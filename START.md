@@ -50,7 +50,7 @@ In einem Claude-Projekt gibt es einen Projekt-Chat (Koordinator) und je Auftrag 
 - **Ein Thread je Auftrag** (in der Regel je Issue oder Paket). Der Koordinator startet bis zu drei Threads parallel, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie gleichzeitig an denselben Dateien. Vor dem Start prüft er offene PRs und `in-arbeit:code`.
 - **Startnotiz** des Koordinators: Repository, Issue/Paket, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread oder als zitierte Nachricht). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Hat Peter für ein Vorhaben „automatisch mergen, wenn alles grün“ angeordnet, mergt ein eigener Thread die PRs, sobald alle Checks grün sind; der Thread, der den PR geschrieben hat, mergt nicht selbst. Ohne solche Anordnung gilt „Arbeitsablauf“, Schritt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur nach Freigabe von Peter (je PR, für einen genannten Satz von PRs oder als ausdrücklich erteilte Dauerfreigabe für ein Vorhaben), von einem eigenen Merge-Thread (ANH-MERGE), als Merge-Commit (Entscheidung Peter, 01.12.2026, Coding-Queue #70). Rollen, gemeinsame Dateien und Ablauf: `CLAUDE.md`, „Arbeitsweise mit Threads“.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Zugang und Schreibzugriff
@@ -69,7 +69,7 @@ Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorl
 3. Umsetzen. Nur Dateien des Auftrags ändern; fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben.
 4. **Prüfen**, mindestens die betroffenen Tests: `python3 scripts/run_tests.py` (ganze Suite) bzw. `python3 -m unittest tests.test_<modul>`. Bei Änderungen an Skripten, Konfiguration oder Workflows zusätzlich `python3 scripts/check_repository.py`, `python3 scripts/security_checks.py --pinning --outputs docs/` und `python3 scripts/validate_config.py config.example.json config.shows.example.json`. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch: was, warum, wie getestet, Risiken, nicht Umgesetztes, `Closes #N`. Zweifelsfälle als Liste für Peter, nicht still entscheiden.
-6. **Merge**, sobald alle Checks am PR grün sind (Squash, Branch danach löschen), wenn keine Freigabe von Peter aussteht und das Issue keinen Merge-Vorbehalt hat. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren. Gibt es keine Checks, müssen die lokalen Tests grün sein; das im PR vermerken.
+6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird nur nach Freigabe von Peter, wenn `validate` für den aktuellen Kopf grün ist, der Merge-Zustand sauber ist und das Issue keinen Merge-Vorbehalt hat; als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren. Gibt es keine Checks, müssen die lokalen Tests grün sein; das im PR vermerken.
 7. Nach dem Merge: `in-arbeit:code` entfernen, Issue schließen bzw. Paket abhaken, `claude/ERINNERUNG-offene-punkte.md` nachziehen.
 
 ## Sendungsbetrieb (verbindlich)
