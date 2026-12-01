@@ -42,6 +42,11 @@ def with_topics(caption):
     return caption + heading + "\n".join("• " + shorten(topic, per_topic) for topic in topics)
 
 
+# Trockenlauf (Issue #52, scripts/trockenlauf.py): nie senden, auch wenn der Workflow-Schritt läuft.
+if os.environ.get("TROCKENLAUF", "").strip().lower() in ("1", "true", "ja", "yes", "on"):
+    print("Trockenlauf: Telegram-Versand übersprungen (nichts veröffentlicht).")
+    sys.exit(0)
+
 cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 tg = cfg.get("telegram", {})
 if not tg.get("enabled", False):

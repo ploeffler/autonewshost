@@ -237,6 +237,10 @@ def main(argv=None):
     parser.add_argument('--root', default=str(ROOT))
     parser.add_argument('--tag', default=os.environ.get('MEDIA_RELEASE_TAG', TAG))
     args = parser.parse_args(argv)
+    # Trockenlauf (Issue #52): lesen ja, nie in den Release schreiben oder dort löschen.
+    if args.command == 'push' and os.environ.get('TROCKENLAUF', '').strip().lower() in ('1', 'true', 'ja', 'yes', 'on'):
+        print(f'Trockenlauf: Medienablage „{args.scope}“ übersprungen (nichts abgelegt, nichts entfernt).')
+        return 0
     repository = os.environ.get('GITHUB_REPOSITORY')
     if not repository:
         parser.error('GITHUB_REPOSITORY fehlt')
