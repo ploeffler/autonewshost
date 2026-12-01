@@ -18,10 +18,9 @@ Messung vom 21.11.2026 (Laufhistorie `main` und dieses Branches), 30-Tage-Monat,
 | `linux-install-smoke.yml` | `push/PR` | 35 | 70 | 525 |
 | `news.yml` | `5 7,12,20 * * *` | 90 | 450 | 3600 |
 | `short-updates.yml` | `7,22,37,52 * * * *` | 2880 | 5940 | 57600 |
-| `task-sync.yml` | `push/PR` | 75 | 75 | 1500 |
 | `validate.yml` | `push/PR` | 100 | 300 | 4700 |
 | `wiki-sync.yml` | `push/PR` | 2 | 2 | 20 |
-| **Summe** | | | **6921** | 68925 |
+| **Summe** | | | **6846** | 67425 |
 
 „Obergrenze Timeouts“ ist der theoretische Höchstwert, wenn jeder Lauf bis zu seinem `timeout-minutes` hängt. Die erwarteten Werte beruhen auf Laufzeiten vor den Einsparungen unten und sind daher eher zu hoch.
 

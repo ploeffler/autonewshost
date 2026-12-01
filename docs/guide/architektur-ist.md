@@ -4,7 +4,7 @@ Stand: 29.10.2026, Entwicklungscommit `bfd1fce13a274c4599e8570d08ed1f8092e01cf5`
 
 Dieses Inventar beschreibt den veröffentlichten Entwicklungsstand einschließlich dieses Inventar-PRs. Nicht integrierte lokale Änderungen anderer 0.1-Aufgaben sind ausgeschlossen. Es ist keine Versionsabnahme und veröffentlicht weder Wiki noch neue Diagramme.
 
-Erfasst: **40 Python-Skripte, 43 Testdateien und 34 Workflows**. Sämtliche Dateien dieser Verzeichnisse sowie README und die vier Konfigurations-/Schemadateien wurden statisch gelesen. Experimentelle Jobs und externe Inhaltsproduktion wurden dafür nicht gestartet.
+Erfasst: **40 Python-Skripte, 43 Testdateien und 34 Workflows**. Nachtrag 01.12.2026 (#54): Die Archiv-Reste des früheren Aufgaben-Boards (3 Skripte, 2 Testdateien, 1 Workflow) sind entfernt und hier gestrichen; die Zahlen nennen den Stand vom 29.10.2026. Sämtliche Dateien dieser Verzeichnisse sowie README und die vier Konfigurations-/Schemadateien wurden statisch gelesen. Experimentelle Jobs und externe Inhaltsproduktion wurden dafür nicht gestartet.
 
 ## Datenfluss und Produktionsgrenzen
 
@@ -33,7 +33,6 @@ Beschreibungen aus den Modulverträgen, ergänzt um die beiden Skripte ohne Modu
 | `scripts/build_broadcast_plan.py` | Build a deterministic, review-aware production plan from RSS topic candidates. |
 | `scripts/build_example_show.py` | Build a labelled offline example of the initial Allgemein newsroom's Newsshow. |
 | `scripts/build_hybrid_demo.py` | Experimental MuseTalk intro + existing bulletin. Does not alter docs/ production. |
-| `scripts/build_task_board.py` | Import planning sources once into an explicit multi-client development board. |
 | `scripts/check_documentation_release.py` | Fail closed unless documentation targets a confirmed completed subversion. |
 | `scripts/check_schedule.py` | Produce the newest due edition, including delayed or missed schedule runs. |
 | `scripts/cleanup_telegram.py` | Compatibility entry point: retention is configured in the Telegram destination. |
@@ -60,8 +59,6 @@ Beschreibungen aus den Modulverträgen, ergänzt um die beiden Skripte ohne Modu
 | `scripts/short_updates.py` | Conservative, extractive short news updates. No article scraping or invented facts. |
 | `scripts/shows.py` | Resolve isolated show configurations without changing the caller's configuration. |
 | `scripts/story_card.py` | Generate original editorial story artwork without external image licensing. |
-| `scripts/sync_github_tasks.py` | Idempotent one-way mirror: authoritative JSON tasks -> GitHub issues/milestones. |
-| `scripts/task_client.py` | JSON task coordination using ordinary fast-forward Git pushes as compare-and-swap. |
 | `scripts/validate_config.py` | Validate configuration locally; errors never echo configuration values/secrets. |
 | `scripts/video_branding.py` | Shared transparent station logo and the red short-update label. |
 
@@ -306,11 +303,10 @@ Timeouts sind Job-Obergrenzen in Minuten; „nicht gesetzt“ bedeutet kein expl
 | `.github/workflows/render-regression.yml` | `{"pull_request":{"paths":["scripts/**","tests/**","assets/**","config.json","config.example.json","config.shows.example.json","config.schema.json","requirements.txt",".github/workflows/render-regression.yml"]},"workflow_dispatch":""}` | render: 15 | [0 s, action_required](https://github.com/ploeffler/PersonalNewsHost/actions/runs/40957875783); `Full-featured-Newsoutlet`; 2026-10-29T21:26:52Z |
 | `.github/workflows/research-feed-catalogs.yml` | `{"workflow_dispatch":{"inputs":{"group":{"description":"Welche Quellengruppe recherchieren?","required":"true","default":"both","type":"choice","options":["both","news","authorities"]}}}}` | news: 25; authorities: 35; source-logos: 20 | keine abgeschlossene Messung im 100-Läufe-Fenster |
 | `.github/workflows/short-updates.yml` | `{"workflow_dispatch":"","push":{"branches":["main"],"paths":[".github/workflows/short-updates.yml","scripts/video_branding.py","scripts/short_update_video.py","assets/logo-video.png","scripts/article_enrichment.py","scripts/collect_news.py","scripts/short_updates.py","scripts/publish_short_updates_telegram.py"]},"schedule":[{"cron":"7,22,37,52 * * * *"}]}` | updates: 15 | [63 s, success](https://github.com/ploeffler/PersonalNewsHost/actions/runs/40954264227); `main`; 2026-10-29T21:02:12Z |
-| `.github/workflows/task-sync.yml` | `{"push":{"branches":["Full-featured-Newsoutlet"],"paths":["planning/task-board.json","planning/project.json","scripts/sync_github_tasks.py",".github/workflows/task-sync.yml"]},"workflow_dispatch":""}` | mirror: 20 | [17 s, success](https://github.com/ploeffler/PersonalNewsHost/actions/runs/40957832315); `Full-featured-Newsoutlet`; 2026-10-29T21:26:33Z |
 | `.github/workflows/telegram-test.yml` | `{"workflow_dispatch":{"inputs":{"target":{"description":"Secret destination","type":"choice","options":["default","secondary"],"default":"default"},"delivery":{"description":"Send a test message or resend the current video","type":"choice","options":["text","video"],"default":"text"}}}}` | test: 3 | [14 s, success](https://github.com/ploeffler/PersonalNewsHost/actions/runs/40853777829); `main`; 2026-10-29T09:58:10Z |
 | `.github/workflows/wiki-sync.yml` | `{"push":{"tags":["v[0-9]*.[0-9]*"]},"workflow_dispatch":{"inputs":{"release_tag":{"description":"Already completed subversion tag, for example v0.1","required":"true","type":"string"}}}}` | publish: nicht gesetzt | [9 s, success](https://github.com/ploeffler/PersonalNewsHost/actions/runs/40878108903); `main`; 2026-10-29T13:00:57Z |
 
-`task-sync.yml` spiegelt den JSON-Bestand auf dem Entwicklungsbranch. `wiki-sync.yml` läuft nur nach Versions-Tag bzw. explizitem Release-Aufruf und prüft den Freigabemarker. `short-updates.yml` enthält weiterhin einen Push-Trigger auf `main`; das ist Bestandsaufnahme, keine Freigabe, diesen Branch zu ändern. Geplante Jobs laufen nach GitHub-Regeln vom Defaultbranch; sie werden durch dieses Inventar nicht aktiviert.
+`wiki-sync.yml` läuft nur nach Versions-Tag bzw. explizitem Release-Aufruf und prüft den Freigabemarker. `short-updates.yml` enthält weiterhin einen Push-Trigger auf `main`; das ist Bestandsaufnahme, keine Freigabe, diesen Branch zu ändern. Geplante Jobs laufen nach GitHub-Regeln vom Defaultbranch; sie werden durch dieses Inventar nicht aktiviert.
 
 ## Externe Dienste und Datenwege
 
@@ -334,7 +330,7 @@ Hosts aus Skripten, Workflows und den drei Konfigurationsdateien, jeweils mit Fu
 - `commons.wikimedia.org`: `scripts/generate.py`
 - `download.pytorch.org`: `.github/workflows/musetalk-25fps-benchmark.yml`, `.github/workflows/musetalk-audio-test.yml`, `.github/workflows/musetalk-conditioned-unet.yml`, `.github/workflows/musetalk-cpu-optimize.yml`, `.github/workflows/musetalk-cpu-smoke.yml`, `.github/workflows/musetalk-dependency-test.yml`, `.github/workflows/musetalk-face-detection.yml`, `.github/workflows/musetalk-first-frame.yml`, `.github/workflows/musetalk-first-video.yml`, `.github/workflows/musetalk-hybrid-interpolation.yml`, `.github/workflows/musetalk-model-load.yml`, `.github/workflows/musetalk-official-frame.yml`, `.github/workflows/musetalk-official-preflight.yml`, `.github/workflows/musetalk-official-video.yml`, `.github/workflows/musetalk-piper-10fps.yml`, `.github/workflows/musetalk-piper-intro.yml`, `.github/workflows/musetalk-quality-check.yml`, `.github/workflows/musetalk-repeat-benchmark.yml`, `.github/workflows/musetalk-unet-forward.yml`, `.github/workflows/musetalk-vae-cpu.yml`, `.github/workflows/parallel-musetalk-broadcast.yml`
 - `example.invalid`: `scripts/build_example_show.py`
-- `github.com`: `.github/workflows/musetalk-25fps-benchmark.yml`, `.github/workflows/musetalk-hybrid-interpolation.yml`, `.github/workflows/musetalk-official-frame.yml`, `.github/workflows/musetalk-official-preflight.yml`, `.github/workflows/musetalk-official-video.yml`, `.github/workflows/musetalk-piper-10fps.yml`, `.github/workflows/musetalk-piper-intro.yml`, `.github/workflows/wiki-sync.yml`, `scripts/render_musetalk_segment.py`, `scripts/sync_github_tasks.py`
+- `github.com`: `.github/workflows/musetalk-25fps-benchmark.yml`, `.github/workflows/musetalk-hybrid-interpolation.yml`, `.github/workflows/musetalk-official-frame.yml`, `.github/workflows/musetalk-official-preflight.yml`, `.github/workflows/musetalk-official-video.yml`, `.github/workflows/musetalk-piper-10fps.yml`, `.github/workflows/musetalk-piper-intro.yml`, `.github/workflows/wiki-sync.yml`, `scripts/render_musetalk_segment.py`
 - `huggingface.co`: `.github/workflows/avatar-test.yml`, `.github/workflows/musetalk-piper-10fps.yml`, `.github/workflows/musetalk-piper-intro.yml`, `.github/workflows/news.yml`, `.github/workflows/parallel-broadcast.yml`, `.github/workflows/parallel-musetalk-broadcast.yml`
 - `mirrors.edge.kernel.org`: `.github/workflows/news.yml`
 - `news.google.com`: `scripts/generate.py`
@@ -373,7 +369,6 @@ Alle vorhandenen Testdateien; Benennung und Testfunktionen geben den geprüften 
 | `tests/test_feed_picker.cjs` | Node-Assertions / Browser-Szenario im Dateieinstieg |
 | `tests/test_feed_picker_browser.cjs` | \n |
 | `tests/test_feed_research.py` | test_stored_catalogues_validate; test_empty_catalogue_is_not_success; test_duplicates_are_rejected; test_research_cannot_activate_a_feed; test_opml_mismatch_is_rejected; test_empty_warning_feed_is_valid_with_adapter_requirement; test_warning_adapter_requirement_cannot_be_omitted; test_failed_run_exports_failure_log_but_no_old_catalogue; test_offline_export_is_labelled_as_stored_snapshot; test_existing_artifact_directory_is_not_reused |
-| `tests/test_github_task_sync.py` | test_create_and_repeat_without_duplicate_or_mutation; test_human_notes_and_unmanaged_labels_are_preserved; test_done_closes_issue_but_not_milestone; test_ambiguous_create_is_recovered_without_duplicate; test_task_title_collision_without_marker_is_not_duplicated; test_duplicate_managed_issues_fail |
 | `tests/test_intro_headlines.py` | test_all_topics_cover_measured_intro_once_in_order; test_single_headline_uses_whole_intro; test_no_topics_or_no_intro |
 | `tests/test_model_residency.py` | test_empty_candidate_is_not_approved; test_destination_outside_allowed_regions; test_complete_documentation_still_needs_independent_approval |
 | `tests/test_news_list.cjs` | Node-Assertions / Browser-Szenario im Dateieinstieg |
@@ -398,7 +393,6 @@ Alle vorhandenen Testdateien; Benennung und Testfunktionen geben den geprüften 
 | `tests/test_speech_config.py` | test_invalid_engine_fails_closed; test_espeak_does_not_call_piper |
 | `tests/test_spoken_timestamp.py` | test_october_example; test_midnight; test_twentieth |
 | `tests/test_subtitles.py` | test_pcm_pause_has_exact_duration_and_silent_samples; test_subtitles_end_before_transition_pause; test_timestamps_carry_and_long_duration; test_speech_boundaries_and_literal_text; test_empty_and_zero_length_segments; test_reject_mismatched_segments |
-| `tests/test_task_client.py` | test_project_board_and_schema; test_claim_conflict_and_file_scope_conflict; test_expired_owner_is_fenced; test_dependency_and_local_pending_block; test_review_is_separate_and_requires_evidence; test_unsafe_or_empty_scopes_rejected; test_state_input_is_not_mutated; test_two_clients_cannot_both_claim_same_task; test_stale_revision_cannot_publish; test_non_shared_evidence_commit_is_rejected |
 | `tests/test_telegram.py` | test_secondary; test_video_caption_lists_broadcast_topics_in_order; test_long_caption_and_emoji_topics_fit_telegram_limit; test_invalid_topic_file_preserves_caption; test_cleanup_never_calls_telegram; test_legacy_deletion_setting_is_ignored; test_missing_video_blocks_send; test_disabled |
 | `tests/test_video_smoke.py` | test_avatar_intro; test_static_color_intro; test_static_image_intro; test_transparent_station_logo_throughout_broadcast; test_default_station_logo_without_config_field |
 
