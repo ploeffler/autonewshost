@@ -234,7 +234,7 @@ jobs:
             git commit -m "Publish latest news bulletin"
             git push
           fi
-      - name: Check site publication boundary
+      - name: Check artifact publication boundary
         id: pnh_site
         if: steps.schedule.outputs.due == 'true'
         env:
@@ -242,7 +242,7 @@ jobs:
             docs
         run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
       - name: Upload public site
-        if: steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success'
+        if: ${{ steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success' }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: docs

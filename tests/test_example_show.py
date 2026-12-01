@@ -35,10 +35,11 @@ class ExampleShowTests(unittest.TestCase):
             self.assertIn('BEISPIEL',args[1])
             self.assertNotIn('LIVE',args[1])
 
-    def test_workflow_only_updates_development_demo(self):
+    def test_workflow_only_updates_demo_on_main_without_video_in_git(self):
         text=(Path(__file__).resolve().parents[1]/'.github/workflows/example-newsshow.yml').read_text()
-        self.assertIn("github.ref == 'refs/heads/Full-featured-Newsoutlet'",text)
+        self.assertIn("github.ref == 'refs/heads/main'",text)
         self.assertNotIn('schedule:',text)
-        self.assertIn('git push origin HEAD:Full-featured-Newsoutlet',text)
-        self.assertNotIn('HEAD:main',text)
+        self.assertIn('git push origin HEAD:main',text)
+        self.assertIn('media_store.py push --scope demo',text)
+        self.assertNotIn('git add demos/newsshow-demo.mp4',text)
         self.assertNotIn('secrets.',text)
