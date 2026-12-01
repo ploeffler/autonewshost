@@ -184,7 +184,7 @@ jobs:
             docs
         run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
       - name: Upload public site
-        if: ${{ steps.pnh_publication_1.outcome == 'success' && env.TROCKENLAUF != 'true' }}
+        if: ${{ env.TROCKENLAUF != 'true' && steps.pnh_publication_1.outcome == 'success' }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: docs
@@ -192,8 +192,15 @@ jobs:
         id: deployment
         if: env.TROCKENLAUF != 'true'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Check artifact publication boundary
+        id: pnh_dry_run
+        if: always() && env.TROCKENLAUF == 'true'
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
       - name: Keep dry-run result as workflow artifact
-        if: ${{ always() && env.TROCKENLAUF == 'true' && steps.pnh_publication_1.outcome == 'success' }}
+        if: ${{ always() && env.TROCKENLAUF == 'true' && steps.pnh_dry_run.outcome == 'success' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: trockenlauf-kurzupdates
