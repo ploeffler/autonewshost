@@ -108,7 +108,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 -m venv .ci-venv
-          .ci-venv/bin/python -m pip install --disable-pip-version-check Pillow
+          .ci-venv/bin/python -m pip install --disable-pip-version-check -c requirements-constraints.txt -r requirements.txt Pillow
       - name: Compile scripts
         run: python3 -m compileall -q scripts tests
       - name: Unit tests (ohne Netzwerk)
