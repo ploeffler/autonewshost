@@ -9,7 +9,7 @@
 | Deutsche Sprachausgabe mit Piper `de_DE-thorsten-high` | Produktiv |
 | eSpeak-NG als Fallback bei fehlendem Piper-Modell | Produktiv |
 | MP4, Webseite, Transkript und Video-RSS | Produktiv |
-| GitHub-Zeitplan | Sendung um 7:05, 12:05 und 20:05 Uhr (Europe/Vienna), RSS-/Kurzupdate-Lauf viertelstündlich; best effort. Optional zusätzlicher externer Taktgeber (siehe unten) |
+| GitHub-Zeitplan | Sendung um 7:05, 12:05 und 20:05 Uhr (Europe/Vienna), RSS-/Kurzupdate-Lauf viertelstündlich; best effort. Für den Sendebetrieb von autonewshost zusätzlich externer Taktgeber (siehe unten) |
 | Konfigurierbares Portrait und Hintergrund | Standbilder produktiv; Hintergrunddatei optional |
 | RSS-Themenanalyse und vorsichtiges Clustering | Experimentell |
 | Sieben parallele Segmente: Intro, fünf Meldungen, Outro | Experimentell |
@@ -31,16 +31,16 @@
 - Für Inhalt, sachliche Richtigkeit und Veröffentlichung der Sendung bleibt der Betreiber verantwortlich.
 
 
-## Zuverlässiger Zeitplan mit externem Taktgeber (optional)
+## Zuverlässiger Zeitplan mit externem Taktgeber
 
-GitHub startet Zeitplan-Läufe (`schedule`) nur nach Möglichkeit. Bei hoher Last werden viele Auslöser verzögert oder ganz ausgelassen. Im November 2026 lief der stündliche Sendungsworkflow so nur drei- bis fünfmal am Tag, der viertelstündliche Kurzupdate-Workflow teilweise nur viermal am Tag. Abhilfe schafft ein kostenloser externer Cron-Dienst, zum Beispiel [cron-job.org](https://cron-job.org), der die Workflows über die GitHub-API startet. Der GitHub-Zeitplan bleibt aktiv: Er startet die Sendung um 7:05, 12:05 und 20:05 Uhr (Europe/Vienna) und den RSS-/Kurzupdate-Lauf viertelstündlich. Ohne externen Taktgeber erscheinen damit höchstens drei Sendungen am Tag; mit stündlichem externem Auslöser gilt der in `automation.interval_hours` eingestellte Takt (derzeit alle 3 Stunden).
+GitHub startet Zeitplan-Läufe (`schedule`) nur nach Möglichkeit. Bei hoher Last werden viele Auslöser verzögert oder ganz ausgelassen. Im November 2026 lief der stündliche Sendungsworkflow so nur drei- bis fünfmal am Tag, der viertelstündliche Kurzupdate-Workflow teilweise nur viermal am Tag. Für `ploeffler/autonewshost` ist der externe Taktgeber deshalb **Pflicht für den Sendebetrieb** (PNH-Issue #208); für Forks bleibt er optional. Abhilfe schafft ein kostenloser externer Cron-Dienst, zum Beispiel [cron-job.org](https://cron-job.org), der die Workflows über die GitHub-API startet. Der GitHub-Zeitplan bleibt aktiv: Er startet die Sendung um 7:05, 12:05 und 20:05 Uhr (Europe/Vienna) und den RSS-/Kurzupdate-Lauf viertelstündlich. Ohne externen Taktgeber erscheinen damit höchstens drei Sendungen am Tag; mit stündlichem externem Auslöser gilt der in `automation.interval_hours` eingestellte Takt (derzeit alle 3 Stunden).
 
 **Doppelte Sendungen entstehen dabei nicht:** Der externe Taktgeber startet die Sendung mit `trigger=schedule`. Dann prüft `scripts/check_schedule.py` wie beim GitHub-Zeitplan, ob ein Zeitfenster fällig und noch nicht veröffentlicht ist. Ein manueller Start in der Actions-Oberfläche (Standard `trigger=manual`) produziert weiterhin immer. Kurzupdates erkennen bereits veröffentlichte Meldungen selbst; zusätzliche Läufe erzeugen keine Duplikate.
 
 ### 1. Eingeschränkten GitHub-Token anlegen
 
 1. Auf GitHub **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token** öffnen.
-2. **Repository access:** *Only select repositories* und ausschließlich das eigene PersonalNewsHost-Repository wählen.
+2. **Repository access:** *Only select repositories* und ausschließlich das eigene Repository wählen (hier `ploeffler/autonewshost`).
 3. **Permissions → Repository permissions → Actions:** *Read and write*. Alle anderen Rechte bleiben auf *No access* (Metadata ist automatisch lesend).
 4. Ablaufdatum setzen (z. B. 1 Jahr) und sich daran erinnern, den Token rechtzeitig zu erneuern.
 
@@ -62,7 +62,7 @@ Content-Type: application/json
 | Sendung | `https://api.github.com/repos/<OWNER>/<REPO>/actions/workflows/news.yml/dispatches` | `{"ref":"main","inputs":{"trigger":"schedule"}}` | stündlich, Minute 17 |
 | Kurzupdates | `https://api.github.com/repos/<OWNER>/<REPO>/actions/workflows/short-updates.yml/dispatches` | `{"ref":"main"}` | Minute 7, 22, 37 und 52 |
 
-`<OWNER>/<REPO>` durch das eigene Repository ersetzen, z. B. `ploeffler/PersonalNewsHost`. GitHub antwortet bei Erfolg mit **HTTP 204** (ohne Inhalt). Den Job im Cron-Dienst so einstellen, dass er bei Fehlern benachrichtigt. Test von der Kommandozeile:
+`<OWNER>/<REPO>` durch das eigene Repository ersetzen, z. B. `ploeffler/autonewshost`. GitHub antwortet bei Erfolg mit **HTTP 204** (ohne Inhalt). Den Job im Cron-Dienst so einstellen, dass er bei Fehlern benachrichtigt. Test von der Kommandozeile:
 
 ```
 curl -X POST -H "Accept: application/vnd.github+json" -H "Authorization: Bearer <TOKEN>" \
@@ -78,6 +78,22 @@ Im Log des Schritts „Check configured production schedule“ steht danach `Pro
 - Beide Workflows teilen sich die Sperre `personalnewshost-publish`. GitHub hält je Sperre nur einen wartenden Lauf; kommt ein weiterer hinzu, wird der ältere wartende abgebrochen. Die versetzten Minuten (Sendung :17, Kurzupdates :07/:22/:37/:52) halten Überschneidungen gering. Eine ausgefallene Sendung holt der nächste Lauf nach.
 - Zusätzliche Läufe verbrauchen Actions-Minuten. Für öffentliche Repositories sind Standard-Runner kostenlos; private Forks verbrauchen ihr Freikontingent. Der Prüfschritt einer nicht fälligen Sendung dauert nur wenige Sekunden.
 - Der externe Dienst ist ein weiterer Anbieter mit eigenen Nutzungsbedingungen und Verfügbarkeit.
+
+
+### Sendung freigeben (`SENDUNG_AKTIV`)
+
+`news.yml` und `short-updates.yml` laufen nur, wenn die Repository-Variable `SENDUNG_AKTIV` den Wert `true` hat (**Settings → Secrets and variables → Actions → Variables**). Ohne die Variable überspringen beide Workflows jeden Auslöser, auch den externen Taktgeber. So senden nie zwei Repositories gleichzeitig: In `autonewshost` wird die Variable erst beim Umschalten gesetzt, nachdem die Zeitpläne in PersonalNewsHost abgeschaltet sind. Forks setzen sie einmalig, sobald Secrets und Pages eingerichtet sind.
+
+
+## Medienablage außerhalb von Git
+
+Sendungsvideos (`docs/latest.mp4`, `docs/broadcasts/*.mp4`), Kurzupdate-Audio und -Video (`docs/short-update-audio/`, `docs/short-update-video/`) und das Demo-Video (`demos/newsshow-demo.mp4`) werden **nicht eingecheckt** (`.gitignore`). Sie liegen als Anhänge im Release `medien` des Repositories, verwaltet von `scripts/media_store.py`:
+
+1. Vor der Produktion holt `media_store.py pull` alle Medien in den Arbeitsbaum, damit Archiv-Rotation und Seiten wie bisher arbeiten.
+2. Nach der Produktion legt `media_store.py push --scope broadcast` (Sendung) bzw. `--scope short` (Kurzupdates) neue und geänderte Dateien ab und entfernt rotierte. Gelöscht wird nur, was beim `pull` vorhanden war; ohne `pull` wird nichts gelöscht.
+3. Die Seite wird samt Medien als **Pages-Artefakt** veröffentlicht (`actions/upload-pages-artifact`, `actions/deploy-pages`). Dafür muss unter **Settings → Pages → Build and deployment → Source** „GitHub Actions“ gewählt sein.
+
+Der Dateiname eines Anhangs ist der Pfad mit `--` statt `/`, z. B. `docs--broadcasts--20261201T085725Z.mp4`. Bestand ansehen: `GITHUB_REPOSITORY=<owner>/<repo> GITHUB_TOKEN=<token> python3 scripts/media_store.py list`. Den Release `medien` nicht von Hand ändern oder als „latest“ markieren.
 
 
 ## Telegram für eigene Forks (optional)
