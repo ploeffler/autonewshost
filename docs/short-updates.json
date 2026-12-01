@@ -1,0 +1,23 @@
+{
+  "updated_at": 1796128119.837295,
+  "updates": [
+    {
+      "id": "e36bd1d9c536a0616dafd871",
+      "title": "Weihnachtsmarkt geräumt: Terrorverdacht in Trier",
+      "text": "Weihnachtsmarkt geräumt: Terrorverdacht in Trier.\nAm Montag herrschte gleich in zwei deutschen Städten Aufregung. Im Zentrum der Ermittlungen steht ein 22 Jahre alter Jordanier.\nQuellen: krone.at, derstandard.at.",
+      "url": "https://www.krone.at/4397302",
+      "source": "krone.at",
+      "sources": [
+        "derstandard.at",
+        "krone.at"
+      ],
+      "published_at": 1796122810.0,
+      "created_at": 1796127904.433898,
+      "expires_at": 1796214304.433898,
+      "reason": "Schwere",
+      "publishers": 2,
+      "audio": "short-update-audio/e36bd1d9c536a0616dafd871.wav",
+      "video": "short-update-video/e36bd1d9c536a0616dafd871.mp4"
+    }
+  ]
+}

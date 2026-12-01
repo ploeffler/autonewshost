@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "segments": [
+    {
+      "type": "intro",
+      "story_index": null,
+      "section": null,
+      "start": 0.0,
+      "end": 3.616
+    },
+    {
+      "type": "intro",
+      "story_index": null,
+      "section": null,
+      "start": 3.616,
+      "end": 8.8242
+    },
+    {
+      "type": "story",
+      "story_index": 0,
+      "section": "general",
+      "start": 8.8242,
+      "end": 43.1751
+    },
+    {
+      "type": "story",
+      "story_index": 1,
+      "section": "general",
+      "start": 43.1751,
+      "end": 59.7488
+    },
+    {
+      "type": "story",
+      "story_index": 2,
+      "section": "general",
+      "start": 59.7488,
+      "end": 81.529
+    },
+    {
+      "type": "story",
+      "story_index": 3,
+      "section": "general",
+      "start": 81.529,
+      "end": 105.4949
+    },
+    {
+      "type": "story",
+      "story_index": 4,
+      "section": "general",
+      "start": 105.4949,
+      "end": 121.0067
+    },
+    {
+      "type": "outro",
+      "story_index": null,
+      "section": null,
+      "start": 121.0067,
+      "end": 125.4927
+    }
+  ],
+  "duration": 125.4927
+}

@@ -1,0 +1,144 @@
+name: validate
+
+# Sparsam mit dem Actions-Kontingent (übernommen aus GhostWriter #277, #439, #485):
+# - Pull Requests prüfen nur die Tests zu den geänderten Dateien (scripts/select_tests.py);
+#   ffmpeg nur, wenn ein ausgewählter Test es braucht; Browser-Tests nur bei Seiten unter docs/.
+# - Ein grüner voller PR-Lauf hinterlegt den geprüften Baum als Artefakt „validate-full-<tree>“.
+#   Hat der Merge-Commit auf main genau diesen Baum, laufen die Tests dort nicht noch einmal.
+# - Ein neuer Push bricht den älteren Lauf desselben PRs bzw. Branchs ab.
+# - Tests laufen parallel je Modul (scripts/run_tests.py), am Ende die langsamsten Module.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_CONSTRAINT: ${{ github.workspace }}/requirements-constraints.txt
+
+permissions:
+  contents: read
+  actions: read        # Artefakte „validate-full-<tree>“ finden
+  pull-requests: read  # geänderte Dateien für die Testauswahl
+
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+      tests: ${{ steps.scope.outputs.tests }}
+      ffmpeg: ${{ steps.scope.outputs.ffmpeg }}
+      browser: ${{ steps.scope.outputs.browser }}
+      tree: ${{ steps.scope.outputs.tree }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Testumfang bestimmen
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          files="repos/$GITHUB_REPOSITORY/pulls/$PR/files"
+          if [ "$EVENT" = "push" ] && [ "$GITHUB_REF_NAME" = "main" ] \
+             && run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=validate-full-$tree&per_page=5" \
+                      --jq '[.artifacts[] | select(.expired | not) | .workflow_run.id][0] // empty' 2>/dev/null) \
+             && [ -n "$run" ] \
+             && [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion 2>/dev/null)" = "success" ]; then
+            printf 'mode=skip\ntests=\nffmpeg=0\nbrowser=0\n' >> "$GITHUB_OUTPUT"
+            msg="Tests übersprungen: Baum $tree schon geprüft im Lauf https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "$msg"; echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$PR" ] \
+             && gh api "$files" --paginate --jq '.[] | select(.status != "removed") | .filename' > /tmp/changed.txt \
+             && gh api "$files" --paginate --jq '.[] | select(.status == "removed" or .status == "renamed") | (.previous_filename // .filename)' > /tmp/removed.txt; then
+            python3 scripts/select_tests.py --files /tmp/changed.txt --removed /tmp/removed.txt --github-output "$GITHUB_OUTPUT"
+          else
+            printf 'mode=full\ntests=\nffmpeg=1\nbrowser=1\n' >> "$GITHUB_OUTPUT"
+            echo "Alle Tests"
+          fi
+
+  python-tests:
+    needs: scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install tools
+        run: |
+          if [ "${{ needs.scope.outputs.ffmpeg }}" = "1" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 -m pip install --disable-pip-version-check Pillow
+      - name: Compile scripts
+        run: python3 -m compileall -q scripts tests
+      - name: Unit tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          MODE: ${{ needs.scope.outputs.mode }}
+          TESTS: ${{ needs.scope.outputs.tests }}
+        run: |
+          case "$MODE" in
+            skip) echo "Keine Tests: derselbe Stand wurde schon im Pull Request vollständig geprüft." ;;
+            none) echo "Keine Python-Tests betroffen (nur Doku oder Seiten)." ;;
+            subset) echo "Nur die betroffenen Tests: $TESTS"; python3 scripts/run_tests.py $TESTS ;;
+            *) python3 scripts/run_tests.py ;;
+          esac
+
+  browser-tests:
+    needs: scope
+    if: needs.scope.outputs.browser == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and axe-core (uses system Chrome)
+        run: npm install --no-save --no-audit --no-fund playwright@1.56.1 playwright-core@1.56.1 axe-core@4.10.3
+      - name: Browser tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory docs >/tmp/http.log 2>&1 &
+          sleep 1
+          # The start-page accessibility test needs a site copy refreshed by homepage.py (as in foundation-ci).
+          cp -r docs "$RUNNER_TEMP/site"
+          python3 scripts/homepage.py --refresh "$RUNNER_TEMP/site" > /dev/null
+          for f in tests/*.cjs; do
+            echo "::group::$f"
+            SITE_DIR="$RUNNER_TEMP/site" node "$f"
+            echo "::endgroup::"
+          done
+
+  mark-validated:
+    # Nur nach einem grünen vollen Lauf im Pull Request: der Lauf auf main erkennt daran
+    # den schon geprüften Baum und spart die Tests.
+    needs: [scope, python-tests, browser-tests]
+    if: github.event_name == 'pull_request' && needs.scope.outputs.mode == 'full' && needs.python-tests.result == 'success' && needs.browser-tests.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: echo "${{ needs.scope.outputs.tree }}" > validate-tree.txt
+      - name: Check artifact publication boundary
+        id: pnh_publication_1
+        env:
+          PNH_OUTPUT_PATHS: |
+            validate-tree.txt
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - if: ${{ steps.pnh_publication_1.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: validate-full-${{ needs.scope.outputs.tree }}
+          path: validate-tree.txt
+          retention-days: 7

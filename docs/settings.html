@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Konfiguration · PersonalNewsHost</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<link rel="stylesheet" href="feed-picker.css">
+<style>
+:root{color-scheme:dark;--bs-body-bg:#0c1727;--bs-body-color:#edf4fc;--bs-border-color:#354963}
+body{background:linear-gradient(155deg,#0d2038 0%,#0c1727 52%,#101d30 100%);color:#edf4fc;line-height:1.55;min-height:100vh}
+main{max-width:1050px;margin:auto;padding:clamp(16px,3vw,36px)}
+.page-header{padding:clamp(16px,3vw,30px) 0 12px}
+.page-header h1{font-size:clamp(1.65rem,4vw,2.45rem);font-weight:750;letter-spacing:-.03em}
+.lead-copy{color:#bdcfe2;max-width:75ch}
+a{color:#85d8f6}a:hover{color:#c0f0ff}
+fieldset{border:1px solid #38516c;border-radius:16px;padding:clamp(16px,2.7vw,26px);margin:0 0 22px;background:#14243a;box-shadow:0 8px 26px #0002;min-width:0}
+legend{float:none;width:auto;padding:0 10px;margin:0 0 8px;font-size:1.16rem;font-weight:700;color:#e9f5ff}
+label{display:block;margin:16px 0 6px;font-weight:550}
+input:not([type="checkbox"]):not([type="color"]),textarea,select{box-sizing:border-box;width:100%;max-width:100%;background:#0c1b2e!important;border:1px solid #58718e!important;border-radius:9px!important;color:#f5f9ff!important;padding:11px 12px!important;font:inherit;min-height:45px}
+input[type="file"]{font-size:.91rem}
+input[type="file"]::file-selector-button{background:#304e6d;color:#fff;border:0;border-radius:5px;padding:7px 10px;margin-right:12px}
+input[type="color"]{display:block;width:90px;height:46px;padding:4px;border:1px solid #58718e;border-radius:9px;background:#0c1b2e}
+input[type="checkbox"]{width:19px;height:19px;margin-right:9px;vertical-align:middle;accent-color:#6acfe7}
+textarea{min-height:115px;resize:vertical}
+select option{background:#0c1b2e;color:#fff}
+button{border:0;border-radius:9px;padding:12px 16px;font-weight:700;cursor:pointer;margin:6px 8px 6px 0;min-height:44px}
+button[type="submit"],#save_github{background:#65cde5;color:#082238}
+#reset{background:#304760;color:#fff}
+#upload_images{background:#bdd9f2;color:#102439}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffcc74;outline-offset:2px}
+small,.muted{display:block;color:#b8cbdf;margin-top:6px}
+.error{color:#ffb5b5;white-space:pre-wrap}.ok{color:#aaf2c6}
+code{color:#a6e8fa;background:#21354d;padding:2px 5px;overflow-wrap:anywhere}
+#status,#result,#save_status,#upload_status{overflow-wrap:anywhere}
+#static_options{margin-top:14px;border-left:3px solid #547b9e;padding-left:15px}
+.action-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.action-bar button{margin:0}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.settings-grid>.wide{grid-column:1/-1}
+.location-grid{gap:8px 20px;align-items:start}
+.location-grid select[size]{min-height:300px;line-height:1.8;padding:6px!important}
+.location-grid select[size] option{padding:9px 10px}
+.location-grid select[size] option:checked{background:#226c91;color:#fff}
+
+.v2-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #56748e;margin:18px 0 16px}
+.v2-tabs button{margin:0;border-radius:9px 9px 0 0;background:#243c57;color:#dcebf7;padding:11px 14px}
+.v2-tabs button[aria-selected="true"]{background:#357195;color:white}
+.v2-tab-panel[hidden]{display:none!important}
+.security-panel{background:#182b43;border:1px solid #476482;border-radius:16px;padding:clamp(16px,2.7vw,26px);margin-bottom:22px}
+.section-links{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:640px){.settings-grid{grid-template-columns:minmax(0,1fr)}.settings-grid>.wide{grid-column:auto}.action-bar{flex-direction:column}.action-bar button{width:100%}fieldset{margin-bottom:14px}h2{font-size:1.25rem}h3{font-size:1.1rem}main{padding:14px}}
+@media(prefers-reduced-motion:no-preference){button{transition:filter .15s ease,transform .15s ease}button:hover:not(:disabled){filter:brightness(1.08)}}
+
+@media(min-width:768px){
+.settings-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;border-bottom:1px solid #45627e;margin:16px 0 22px;scrollbar-width:thin}
+.settings-tabs button{white-space:nowrap;background:transparent;color:#c6d8ea;border-radius:10px 10px 0 0;margin:0;padding:12px clamp(10px,1.6vw,20px);font-size:.94rem}
+.settings-tabs button[aria-selected="true"]{background:#254765;color:#fff;box-shadow:inset 0 -3px #71d8f1}
+.settings-panel{display:none}
+.settings-panel.active-panel{display:block}
+}
+@media(max-width:767.98px){.settings-tabs{display:none}.settings-panel{display:block!important}}
+</style><script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/browsers/sodium.js"></script></head><body><main class="container-fluid">
+<header class="page-header"><div id="pnh-language-switch"></div><p><a href="./">← Zur Nachrichtenseite</a></p>
+<h1>PersonalNewsHost konfigurieren</h1>
+<p class="lead-copy">Nachrichtensendung, Stimme, Bilder und Ausgabekanäle konfigurieren. Im ersten Tab kannst du die Konfiguration speichern oder herunterladen.</p></header>
+<p id="status" role="status" aria-live="polite">Lade Konfiguration …</p>
+<form id="settings" hidden>
+<nav class="settings-tabs" aria-label="Konfigurationsgruppen" role="tablist"><button type="button" id="tab-github" role="tab" aria-controls="panel-github" aria-selected="true" tabindex="0" data-tab="github">GitHub &amp; Speichern</button><button type="button" id="tab-version" role="tab" aria-controls="panel-version" aria-selected="false" tabindex="-1" data-tab="version">Version</button><button type="button" id="tab-automation" role="tab" aria-controls="panel-automation" aria-selected="false" tabindex="-1" data-tab="automation">Automatik</button><button type="button" id="tab-sendung" role="tab" aria-controls="panel-sendung" aria-selected="false" tabindex="-1" data-tab="sendung">Sendung</button><button type="button" id="tab-moderation" role="tab" aria-controls="panel-moderation" aria-selected="false" tabindex="-1" data-tab="moderation">Stimme & Moderator</button><button type="button" id="tab-scenes" role="tab" aria-controls="panel-scenes" aria-selected="false" tabindex="-1" data-tab="scenes">Intro & Outro</button><button type="button" id="tab-telegram" role="tab" aria-controls="panel-telegram" aria-selected="false" tabindex="-1" data-tab="telegram">Telegram</button><button type="button" id="tab-images" role="tab" aria-controls="panel-images" aria-selected="false" tabindex="-1" data-tab="images">Bilder</button></nav>
+<fieldset class="settings-panel active-panel" id="panel-github" role="tabpanel" aria-labelledby="tab-github"><legend>GitHub &amp; Speichern</legend>
+
+<section class="security-panel"><h2>Direkt in GitHub speichern (Beta)</h2>
+<p>Ein <strong>Fine-grained Personal Access Token</strong> mit Zugriff auf dein eigenes Repository und Berechtigung <strong>Secrets: Read and write</strong> ermöglicht verschlüsseltes Speichern in GitHub Actions Secrets. Für Bild-Uploads ist zusätzlich <strong>Contents: Read and write</strong> nötig. Der Token wird nur für diese Sitzung im Eingabefeld gehalten, nicht gespeichert oder ins Repository übertragen. Verwende keinen klassischen Token mit breiten Rechten. Auf einem gemeinsam genutzten Gerät besser die Download-Funktion verwenden.</p>
+<label for="github_token">GitHub Fine-grained Token (nur für direkten Speichervorgang)</label><input id="github_token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+<label><input id="confirm_save" type="checkbox" style="width:auto"> Ich möchte die Konfiguration verschlüsselt als GitHub Actions Secret speichern.</label>
+<p id="save_status" role="status" aria-live="polite"></p></section>
+<section class="security-panel"><h2>Wie werden Änderungen aktiv?</h2>
+<p>Die öffentliche <code>config.json</code> dient als Vorlage. Über „Direkt auf GitHub speichern“ wird die Konfiguration verschlüsselt als <code>PERSONALNEWSHOST_CONFIG</code> im eigenen Repository gespeichert. GitHub Secrets sind nach dem Speichern nicht wieder auslesbar: Für spätere Änderungen die exportierte Konfiguration erneut importieren oder die Werte neu eingeben.</p>
+<p><a href="https://github.com/ploeffler/PersonalNewsHost/edit/main/config.json" rel="noopener noreferrer">config.json auf GitHub bearbeiten</a> · <a href="https://github.com/ploeffler/PersonalNewsHost/actions/workflows/news.yml" rel="noopener noreferrer">Produktionsworkflow starten</a></p>
+</section>
+<div class="action-bar"><button type="submit">Konfiguration herunterladen</button>
+<button type="button" id="save_github">Direkt auf GitHub speichern</button>
+<button type="button" id="reset">Neu laden</button></div>
+<p id="result" role="status" aria-live="polite"></p>
+
+<div id="importrow" hidden><label for="importfile">config.json vom Computer importieren</label><input id="importfile" type="file" accept=".json,application/json"></div>
+
+</fieldset>
+<fieldset class="settings-panel" id="panel-version" role="tabpanel" aria-labelledby="tab-version"><legend>Produktionsversion</legend>
+<label for="production_version">Welche Version soll verwendet werden?</label>
+<select id="production_version"><option value="1.0">Version 1.0 – Minimal (kostenlos)</option><option value="2.0" disabled>Version 2.0 – Erweiterte Dienste (in Vorbereitung)</option></select>
+<p class="muted">Version 1.0 nutzt ausschließlich kostenlose, lokale Werkzeuge und GitHub Actions. Version 2.0 ist für kostenpflichtige KI-Dienste vorgesehen und wird erst auswählbar, wenn die Implementierung und die Kostenkontrollen bereitstehen. Ein Wechsel darf keine kostenpflichtigen Aufrufe ohne ausdrückliche Einrichtung auslösen.</p>
+<section class="security-panel"><h2>Version 2.0 vorbereiten</h2>
+<p>Die folgenden Angaben werden als Entwurf gespeichert. Sie starten keine kostenpflichtigen API-Aufrufe.</p>
+<p id="v2_step_summary" role="status" aria-live="polite">Schritt 1 von 4: Rechenstandort</p><nav class="v2-tabs" role="tablist" aria-label="Version 2.0 vorbereiten"><button type="button" role="tab" id="v2-tab-0" aria-controls="v2-panel-0" aria-selected="true" tabindex="0" data-v2-tab="0">1. Rechenstandort</button><button type="button" role="tab" id="v2-tab-1" aria-controls="v2-panel-1" aria-selected="false" tabindex="-1" data-v2-tab="1">2. Dienste</button><button type="button" role="tab" id="v2-tab-2" aria-controls="v2-panel-2" aria-selected="false" tabindex="-1" data-v2-tab="2">3. Standortnachweis</button><button type="button" role="tab" id="v2-tab-3" aria-controls="v2-panel-3" aria-selected="false" tabindex="-1" data-v2-tab="3">4. Kostenobergrenzen</button></nav><div class="v2-tab-panel" id="v2-panel-0" role="tabpanel" aria-labelledby="v2-tab-0" ><p>Wähle den bevorzugten tatsächlichen Verarbeitungsort für künftige externe Dienste.</p>
+<div class="settings-grid location-grid">
+<div><label for="v2_region">Kontinent / Datenraum</label><select id="v2_region" size="8" aria-label="Kontinent oder Datenraum auswählen"><option value="eu">🇪🇺 Europa – EU/EWR bevorzugt</option><option value="europe">🌍 Europa – einschließlich Nicht-EU</option><option value="north_america">🌎 Nordamerika</option><option value="south_america">🌎 Südamerika</option><option value="asia">🌏 Asien</option><option value="oceania">🌏 Ozeanien</option><option value="africa">🌍 Afrika</option><option value="any">🌐 Weltweit – ohne Ortsvorgabe</option></select></div>
+<div><label for="v2_country">Land der Verarbeitung</label><select id="v2_country" size="8" aria-label="Land der Verarbeitung auswählen"><option value="">🌐 Kein bestimmtes Land</option><option value="AT">🇦🇹 Österreich</option><option value="DE">🇩🇪 Deutschland</option><option value="FR">🇫🇷 Frankreich</option><option value="IE">🇮🇪 Irland</option><option value="NL">🇳🇱 Niederlande</option><option value="SE">🇸🇪 Schweden</option><option value="CH">🇨🇭 Schweiz</option><option value="GB">🇬🇧 Vereinigtes Königreich</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="BR">🇧🇷 Brasilien</option><option value="JP">🇯🇵 Japan</option><option value="SG">🇸🇬 Singapur</option><option value="IN">🇮🇳 Indien</option><option value="AU">🇦🇺 Australien</option><option value="ZA">🇿🇦 Südafrika</option></select></div>
+</div><small>Die Länderliste wird passend zum gewählten Kontinent gefiltert. Beide Listen stehen auf breiten Bildschirmen nebeneinander.</small>
+<label><input id="v2_region_strict" type="checkbox" checked> Nur Anbieter mit nachgewiesenem Rechenstandort zulassen (strikt)</label>
+<small>Maßgeblich ist der tatsächliche Ort der Verarbeitung, nicht der Firmensitz. Rechenstandort, Datenhaltung, Unterauftragsverarbeiter und mögliche Weiterleitungen müssen je Dienst und Modell nachgewiesen werden. Die Anbieter unten sind noch nicht regional geprüft und daher nicht ausführbar.</small>
+</div>
+<div class="v2-tab-panel" id="v2-panel-1" role="tabpanel" aria-labelledby="v2-tab-1" hidden>
+<label for="v2_news">KI-Nachrichtenaufbereitung</label><select id="v2_news"><option value="disabled">Deaktiviert</option><option value="openai">OpenAI (geplant)</option><option value="other">Anderer Anbieter (geplant)</option></select>
+<label for="v2_voice">Sprachausgabe</label><select id="v2_voice"><option value="local">Lokal (kostenlos)</option><option value="openai">OpenAI (geplant)</option><option value="other">Anderer Anbieter (geplant)</option></select>
+<label for="v2_avatar">Moderator / Avatar</label><select id="v2_avatar"><option value="static">Statisches Bild (kostenlos)</option><option value="paid">Externer KI-Avatar (geplant)</option></select>
+<label for="v2_video">Videoproduktion</label><select id="v2_video"><option value="local">Lokal (kostenlos)</option><option value="paid">Externer Videodienst (geplant)</option></select>
+</div>
+<div class="v2-tab-panel" id="v2-panel-2" role="tabpanel" aria-labelledby="v2-tab-2" hidden><section class="security-panel"><h3>3. Standortnachweis je Anbieter</h3><p id="v2_residency_summary" role="status" aria-live="polite"></p><div id="v2_residency_list"></div><small>Kein Anbieter wurde bisher anhand belastbarer Standortunterlagen verifiziert. Firmensitz und vermutete Serverregion gelten nicht als Nachweis. Eine tatsächliche Freigabe ist noch nicht möglich.</small></section>
+<section class="security-panel"><h3>Fehlende Nachweise pro Anbieter</h3><div class="settings-grid"><div><label for="v2_audit_region">Verarbeitungsraum</label><select id="v2_audit_region"><option value="all">Alle</option><option value="eu">EU</option><option value="europe">Europa</option><option value="north_america">Nordamerika</option><option value="asia">Asien</option></select></div><div><label for="v2_audit_country">Land</label><select id="v2_audit_country"><option value="">Alle</option><option value="AT">Österreich</option><option value="DE">Deutschland</option><option value="FR">Frankreich</option><option value="IE">Irland</option><option value="NL">Niederlande</option><option value="SE">Schweden</option><option value="CH">Schweiz</option><option value="GB">Vereinigtes Königreich</option><option value="US">USA</option></select></div><div><label for="v2_audit_service">Dienst</label><select id="v2_audit_service"><option value="all">Alle</option><option value="news">Nachrichten</option><option value="voice">Sprache</option><option value="avatar">Avatar</option><option value="video">Video</option></select></div><div><label for="v2_audit_filter">Nachweisstatus</label><select id="v2_audit_filter"><option value="all">Alle</option><option value="pending">Unvollständig</option><option value="complete">Vollständig</option><option value="approved">Freigegeben</option></select></div></div><small>Standorttreffer erfordern überprüfte Region und Land; unbekannte Standorte werden nicht zugeordnet.</small>
+<p id="v2_audit_status" role="status">Prüfdaten werden geladen …</p><div id="v2_audit_results"></div><button type="button" id="v2_audit_refresh">Prüfdaten aktualisieren</button><small>Diese Anzeige prüft nur Vollständigkeit öffentlich dokumentierter Angaben, nicht die tatsächliche Modellverfügbarkeit. Keine Anbieterfreigabe.</small></section>
+<section class="security-panel"><h3>Dokumentierte EU-Verarbeitungsoptionen (Recherche)</h3>
+<p>Die folgenden Optionen sind <strong>keine freigegebenen Anbieter</strong>. Sie zeigen nur, welche regionalen Betriebsarten die Hersteller dokumentieren. Modell, Endpoint, Vertragsbedingungen und tatsächlicher Verarbeitungsort müssen vor einer Freigabe geprüft werden.</p>
+<p><strong>Microsoft Foundry – EU Data Zone:</strong> Verarbeitung innerhalb der von Microsoft definierten EU-Datenzone; diese kann auch EFTA-Gebiete umfassen. <a href="https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types" target="_blank" rel="noopener noreferrer">Offizielle Dokumentation</a></p>
+<p><strong>Microsoft Foundry – regionale Bereitstellung:</strong> Verarbeitung innerhalb der gewählten Azure-Geografie, abhängig von Modell und Bereitstellungstyp. <a href="https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types" target="_blank" rel="noopener noreferrer">Offizielle Dokumentation</a></p>
+<p><strong>Amazon Bedrock – EU-Geografieprofil:</strong> Verarbeitung in unterstützten Regionen innerhalb des jeweiligen Geografieprofils, nicht zwingend in einem einzigen Land. <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html" target="_blank" rel="noopener noreferrer">Offizielle Dokumentation</a></p>
+<p><strong>Modellgenaue Freigabe:</strong> Für jeden Dienst müssen Modell-ID, Bereitstellungstyp, Ausgangsregion, sämtliche möglichen Zielregionen, Aufbewahrung, Unterauftragsverarbeiter, offizielle Beleg-URL und Prüfdatum dokumentiert werden. Fehlende Angaben bedeuten: nicht freigegeben.</p>
+<p><a href="./provider-research.json">Prüfdatensätze ansehen</a>. Bei AWS muss das Inferenzprofil für die tatsächlich verwendete Ausgangsregion abgefragt werden; bei Microsoft sind Modell und Deployment-SKU gemeinsam zu prüfen.</p>
+<small>Recherche vom 22.10.2026. Keine dieser Optionen ist für ein konkretes PersonalNewsHost-Modell geprüft oder aktiviert. <a href="./provider-research.json">Maschinenlesbarer Recherchekatalog</a>.</small></section>
+</div>
+<div class="v2-tab-panel" id="v2-panel-3" role="tabpanel" aria-labelledby="v2-tab-3" hidden>
+<div class="settings-grid"><div><label for="v2_max_video">Maximalbetrag pro Sendung (EUR)</label><input id="v2_max_video" type="number" min="0" max="1000" step="0.01" value="0"></div><div><label for="v2_max_month">Monatliches Limit (EUR)</label><input id="v2_max_month" type="number" min="0" max="10000" step="0.01" value="0"></div></div>
+<label><input id="v2_allow_paid" type="checkbox"> Kostenpflichtige Dienste künftig ausdrücklich erlauben</label>
+<small>Standard: keine Freigabe und 0 €. API-Schlüssel gehören ausschließlich in GitHub Actions Secrets, niemals in diese öffentliche Konfiguration. Budgetwerte sind derzeit nur Entwürfe, keine wirksame Abrechnungssperre. Version 2.0 bleibt deaktiviert, bis technische Budgetkontrolle und Anbieteranbindungen implementiert sind.</small></div><div class="v2-step-actions"><button type="button" id="v2_prev" disabled>← Zurück</button><button type="button" id="v2_next">Weiter →</button></div></section>
+</fieldset>
+<fieldset class="settings-panel" id="panel-automation" role="tabpanel" aria-labelledby="tab-automation"><legend>Automatische Nachrichtensendungen</legend>
+<label><input id="automation_enabled" type="checkbox" style="width:auto"> Automatische Produktion aktivieren</label>
+<label for="automation_interval">Wie oft soll eine Sendung erzeugt werden?</label>
+<select id="automation_interval"><option value="1">Jede Stunde</option><option value="2">Alle 2 Stunden</option><option value="3">Alle 3 Stunden</option><option value="4">Alle 4 Stunden</option><option value="6">Alle 6 Stunden</option><option value="8">Alle 8 Stunden</option><option value="12">Alle 12 Stunden</option><option value="24">Einmal täglich</option></select>
+<label for="automation_timezone">Zeitzone</label><select id="automation_timezone"><option value="UTC">UTC</option><option value="Europe/Vienna">Wien</option><option value="Europe/Berlin">Berlin</option><option value="Europe/Zurich">Zürich</option><option value="Europe/London">London</option><option value="America/New_York">New York</option><option value="America/Los_Angeles">Los Angeles</option><option value="Asia/Tokyo">Tokio</option><option value="Australia/Sydney">Sydney</option></select><label for="automation_hour">Startstunde (Ortszeit)</label><select id="automation_hour"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select>
+<p id="automation_preview" class="security-panel" aria-live="polite"></p>
+<div id="manual_production" hidden class="security-panel">
+ <button type="button" id="generate_now">Jetzt Nachrichtensendung erzeugen</button>
+ <p id="generate_status" role="status" aria-live="polite"></p>
+ <small>Erfordert einen GitHub Fine-grained Token mit Actions: Read and write für dieses Repository (Eingabefeld im Tab „GitHub &amp; Speichern“). Der manuelle Start funktioniert auch bei deaktivierter Automatik.</small>
+</div><label for="automation_days">Wochentage</label><select id="automation_days"><option value="daily">Jeden Tag</option><option value="weekdays">Montag bis Freitag</option><option value="weekends">Samstag und Sonntag</option></select>
+<small>GitHub Actions prüft stündlich ungefähr um Minute 17 (UTC), ob eine neue Ausgabe fällig ist. Verspätete oder ausgelassene Termine werden beim nächsten Lauf auf einem erlaubten Wochentag mit höchstens einer aktuellen Sendung nachgeholt. Die zuletzt erfolgreich veröffentlichte Ausgabe verhindert Wiederholungen im selben Zeitfenster. Ohne GitHub-Lauf ist kein Nachholen möglich. Startstunde bedeutet Stundenraster, keine minutengenaue Startzeit. Die gewählte Zeitzone berücksichtigt Sommer- und Winterzeit. Doppelte Stunden im Herbst werden nur einmal ausgeführt; entfallende Stunden im Frühjahr werden übersprungen. Manuelle Workflow-Starts bleiben auch bei deaktivierter Automatik möglich.</small>
+</fieldset>
+<fieldset class="settings-panel" id="panel-sendung" role="tabpanel" aria-labelledby="tab-sendung"><legend>Sendung</legend>
+<label for="title">Sendungstitel</label><input id="title" required maxlength="120">
+<section id="feed_picker" class="feed-picker" aria-labelledby="feed_picker_title">
+<div class="feed-toolbar"><div><h3 id="feed_picker_title">RSS-Quellen auswählen</h3><small>Nachrichten, Behörden und Blaulicht aus den recherchierten Quellenlisten.</small></div><button type="button" id="feed_reload">Liste neu laden</button></div>
+<div class="feed-filters">
+<div class="feed-search"><label for="feed_search">Quelle, Thema oder Bundesland suchen</label><input id="feed_search" type="search" placeholder="z. B. Steiermark, ORF, Feuerwehr …"></div>
+<div><label for="feed_group">Quellengruppe</label><select id="feed_group"><option value="">Alle Gruppen</option><option value="news">Nachrichten</option><option value="authorities">Behörden &amp; Blaulicht</option><option value="custom">Eigene Quellen</option></select></div>
+<div><label for="feed_country">Land</label><select id="feed_country"><option value="">Alle Länder</option></select></div>
+<div><label for="feed_region">Bundesland / Region</label><select id="feed_region"><option value="">Alle Bundesländer / Regionen</option></select></div>
+<div><label for="feed_language">Feedsprache</label><select id="feed_language"><option value="">Alle Sprachen</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+</div>
+<div class="feed-options"><label><input id="feed_selected" type="checkbox">Nur ausgewählte Quellen</label><label><input id="feed_review" type="checkbox">Auch Feeds mit Prüfhinweis anzeigen</label></div>
+<p id="feed_load_status" class="muted" role="status" aria-live="polite">Lade recherchierte Quellen …</p>
+<p id="feed_selection_status" class="muted" role="status" aria-live="polite"></p>
+<div id="feed_list" class="feed-list" aria-label="Gruppierte Quellenliste"></div>
+<small>Warnquellen und Web-/API-Angebote sind sichtbar, aber erst nach ihrer Sendungsanbindung auswählbar.</small>
+<details class="feed-manual"><summary>Eigene Feed-Adressen hinzufügen / Auswahl als Adressen bearbeiten</summary><label for="feeds">Ausgewählte RSS-Feeds (eine HTTPS-Adresse pro Zeile)</label><textarea id="feeds" spellcheck="false"></textarea><small>Eigene Adressen bleiben auch beim Neuladen der recherchierten Listen erhalten.</small></details>
+<p class="feed-credits"><a href="assets/regions/README.md" target="_blank" rel="noopener">Bildnachweise der Bundesland-Wappen</a> · <a href="assets/source-logos/README.md" target="_blank" rel="noopener">Quellenlogos</a></p>
+</section>
+<label for="max_items">Anzahl Meldungen (1–10)</label><input id="max_items" type="number" min="1" max="10" required>
+<label for="editorial_style">Nachrichtenstil</label><select id="editorial_style"><option value="original">Original – RSS-Text übernehmen</option><option value="classic">Klassisch – vollständige Sätze, sachlich</option><option value="brief">Kurz – Überschrift und maximal ein vollständiger Satz</option></select>
+<small>Die Aufbereitung erfolgt kostenlos und regelbasiert, ohne externe KI. Es werden keine zusätzlichen Fakten erfunden.</small>
+<label for="media_mode">RSS-Medien in der Sendung</label><select id="media_mode"><option value="off">Aus – nur Nachrichtentext und Standardgrafiken</option><option value="images">Bilder – passende RSS-Bilder einblenden</option><option value="images_and_videos" selected>Bilder und Videos – RSS-Bilder und direkt verlinkte Videodateien verwenden</option></select><small>Medien werden nur aus direkt erreichbaren Bild- und Videodateien geladen (maximal 12 MB pro Datei). Externe Videoplattform-Links werden nicht heruntergeladen. Vor Veröffentlichung sind die Nutzungsrechte der RSS-Quelle zu beachten.</small>
+<label><input id="web_image_fallback" type="checkbox" checked> Wenn RSS-Medien fehlen: im Web nach einem passenden frei nutzbaren Bild suchen (Wikimedia Commons)</label><small>Nur passende Public-Domain-/CC0-Bilder. Solche Bilder sind Illustrationen und nicht zwingend Aufnahmen des Ereignisses.</small>
+<label for="editorial_sentences">Maximale Beschreibungssätze im klassischen Stil (1–4)</label><input id="editorial_sentences" type="number" min="1" max="4" value="2">
+<label for="max_description_chars">Maximale Beschreibungslänge (0–300 Zeichen)</label><input id="max_description_chars" type="number" min="0" max="300" required>
+</fieldset>
+<fieldset class="settings-panel" id="panel-moderation" role="tabpanel" aria-labelledby="tab-moderation"><legend>Stimme und Moderation</legend>
+<label for="tts_engine">Sprachengine</label><select id="tts_engine"><option value="piper">Piper (eSpeak als Fallback)</option><option value="espeak">eSpeak-NG</option></select>
+<label for="piper_length_scale">Piper-Sprechtempo (0,7–1,5; kleiner = schneller)</label><input id="piper_length_scale" type="number" min="0.7" max="1.5" step="0.01" required>
+<label for="voice_pitch_semitones">Stimmlage in Halbtönen (−6 bis +6; negativ = tiefer)</label><input id="voice_pitch_semitones" type="number" min="-6" max="6" step="0.5" value="-1.5" required>
+<small>Standard: −1,5 Halbtöne. Die Sprechgeschwindigkeit bleibt unverändert. Unterstützte neuronale Stimme: de_DE-thorsten-high.</small>
+<label for="presenter_name">Name des Moderators</label><input id="presenter_name" maxlength="100">
+<label for="presenter">Portraitpfad im Repository</label><input id="presenter" placeholder="assets/presenter.png" required>
+<label for="background">Hintergrundpfad im Repository</label><input id="background" placeholder="assets/background.jpg" required>
+<small>Bilder können unten hochgeladen werden. Pfade verweisen auf Dateien im Repository.</small>
+</fieldset>
+<fieldset class="settings-panel" id="panel-scenes" role="tabpanel" aria-labelledby="tab-scenes"><legend>Intro und Outro – Darstellung und Sprechertext</legend>
+<h2>Intro: Avatar oder einfärbiger Hintergrund / Bild</h2>
+<label for="intro_mode">Intro-Darstellung</label><select id="intro_mode"><option value="avatar">Sprechender Avatar (MuseTalk, experimentell)</option><option value="static">Statischer Hintergrund (ohne Avatar)</option></select>
+<div id="static_options"><h3>Intro ohne Avatar – Hintergrund auswählen</h3><label for="intro_static_type">Hintergrundart</label><select id="intro_static_type"><option value="color">Einfärbig</option><option value="image">Bilddatei</option></select>
+<label for="intro_static_color">Hintergrundfarbe</label><input id="intro_static_color" type="color" value="#13243a">
+<label for="intro_static_image">Bildpfad im Repository (bei Bilddatei)</label><input id="intro_static_image" placeholder="assets/background.jpg">
+<small>Diese Einstellungen gelten nur für das Intro ohne Avatar. Eine Bilddatei muss bereits im Repository liegen.</small>
+</div><label for="intro_text">Intro-Sprechertext</label><textarea id="intro_text" maxlength="1500" required></textarea><small>Platzhalter: {title} = Sendungstitel, {moderator} = Name des Moderators.</small>
+<label for="outro_text">Outro-Sprechertext</label><textarea id="outro_text" maxlength="1500" required></textarea><small>Auch hier sind {title} und {moderator} verfügbar.</small>
+
+<label><input id="show_headlines" type="checkbox" style="width:auto"> Schlagzeilen anzeigen</label>
+</fieldset>
+<fieldset class="settings-panel" id="panel-telegram" role="tabpanel" aria-labelledby="tab-telegram"><legend>Telegram-Veröffentlichung (optional)</legend>
+<label><input id="telegram_enabled" type="checkbox" style="width:auto"> Telegram nach der Website-Veröffentlichung benachrichtigen</label>
+<p>Die Löschfrist wird direkt im Telegram-Ziel festgelegt. PersonalNewsHost löscht keine Nachrichten.</p>
+<label for="telegram_target">Zielkanal (GitHub-Secret)</label><select id="telegram_target"><option value="default">Standard: TELEGRAM_CHAT_ID</option><option value="secondary">Zweiter Kanal: TELEGRAM_CHAT_ID_SECONDARY</option></select>
+<label for="telegram_recipient">Empfängerart</label><select id="telegram_recipient"><option value="channel">Kanal</option><option value="private">Privater Chat</option><option value="group">Gruppe</option></select>
+<label for="telegram_delivery">Versandart</label><select id="telegram_delivery"><option value="auto">Automatisch: Video, bei Fehler Link</option><option value="video">Nur Video</option><option value="link">Nur Link</option></select>
+<label for="telegram_caption">Telegram-Nachricht (Platzhalter: {title}, {url})</label><textarea id="telegram_caption" maxlength="1024"></textarea>
+<small>GitHub → Settings → Secrets and variables → Actions: TELEGRAM_BOT_TOKEN und TELEGRAM_CHAT_ID einrichten. Niemals Tokens in die öffentliche Konfiguration eintragen.</small>
+</fieldset>
+<fieldset class="settings-panel" id="panel-images" role="tabpanel" aria-labelledby="tab-images"><legend>Eigene Bilder hochladen (Beta)</legend>
+<p>PNG oder JPEG, maximal 4 MB je Bild. Die Dateien werden öffentlich im GitHub-Repository gespeichert. Keine privaten Fotos oder Zugangsdaten hochladen.</p>
+<label for="upload_presenter">Moderator-Porträt</label><input id="upload_presenter" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+<label for="upload_background">Studiohintergrund</label><input id="upload_background" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+<label for="station_logo">Senderlogo: Bildpfad im Repository (optional)</label><input id="station_logo" placeholder="assets/logo-video.png">
+<small>Standard: assets/logo-video.png (transparenter Hintergrund). Zum Ausschalten des Senderlogos den Bildpfad vollständig leeren und die Konfiguration speichern.</small>
+<label for="upload_station_logo">Senderlogo hochladen</label><input id="upload_station_logo" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+<small>Oben rechts während der gesamten Sendung, maximal 160×90 Pixel mit 30 Pixel Rand. Transparentes PNG empfohlen, mindestens 32×16 Pixel. Zum Deaktivieren den Bildpfad leeren. Nach dem Upload die Konfiguration speichern.</small>
+<label><input id="confirm_upload" type="checkbox" style="width:auto"> Ich bestätige, dass die Bilder öffentlich auf GitHub gespeichert werden dürfen.</label>
+<button type="button" id="upload_images">Ausgewählte Bilder auf GitHub hochladen</button>
+<p id="upload_status" role="status" aria-live="polite"></p>
+<small>Nach erfolgreichem Upload werden die Bildpfade in die Felder übernommen. Anschließend „Direkt auf GitHub speichern“ verwenden, damit config.json ebenfalls aktualisiert wird. Den Token dafür erneut eingeben.</small>
+</fieldset>
+</form>
+<script id="embedded-config" type="application/json">{"title":"PersonalNewsHost","language":"de","voice":"de","max_items":5,"max_description_chars":180,"feeds":["https://www.tagesschau.de/xml/rss2/","https://www.derstandard.at/rss","https://www.derstandard.at/rss/live"],"background":"assets/background.jpg","presenter":"assets/presenter.png","tts_engine":"piper","piper_length_scale":1.06,"presenter_settings":{"name":"NewsHost","gender":"custom","portrait":"assets/presenter.png","background":"assets/background.jpg","voice_model":"de_DE-thorsten-high","lip_sync":{"enabled":false,"engine":"none","fallback":"static","note":"CPU-only lip-sync not yet implemented; enable only after a successful prototype test"},"scenes":{"show_headlines":true,"intro_mode":"avatar","intro_text":"Willkommen bei {title}. Hier sind die Nachrichten.","outro_text":"Das waren die Schlagzeilen. Quellen und Links finden Sie auf unserer Webseite.","intro_static_type":"color","intro_static_color":"#13243a","intro_static_image":"assets/background.jpg"}},"voice_pitch_semitones":-1.5}</script>
+<script src="feed-picker.js"></script>
+<script>
+"use strict";
+const feedPicker=new PNHFeedPicker.FeedPicker(document);
+feedPicker.load();
+let original=null;
+let preparedConfig=null;
+let savingDirectly=false;
+const $=id=>document.getElementById(id);
+function updateStaticOptions(){ $("static_options").hidden=$("intro_mode").value!=="static"; $("intro_static_image").disabled=$("intro_static_type").value!=="image"; }
+$("intro_mode").addEventListener("change",updateStaticOptions);
+$("intro_static_type").addEventListener("change",updateStaticOptions);
+
+const tabIds=["github","version","automation","sendung","moderation","scenes","telegram","images"];
+function activateSettingsTab(id,focus=false){
+ for(const name of tabIds){
+  const active=name===id;
+  const tab=$("tab-"+name),panel=$("panel-"+name);
+  tab.setAttribute("aria-selected",String(active));
+  tab.tabIndex=active?0:-1;
+  panel.classList.toggle("active-panel",active);
+ }
+ if(focus)$("tab-"+id).focus();
+}
+for(const id of tabIds){
+ $("tab-"+id).addEventListener("click",()=>activateSettingsTab(id));
+ $("tab-"+id).addEventListener("keydown",event=>{
+  if(!["ArrowRight","ArrowLeft","Home","End"].includes(event.key))return;
+  event.preventDefault();
+  const index=tabIds.indexOf(id);
+  const next=event.key==="Home"?0:event.key==="End"?tabIds.length-1:(index+(event.key==="ArrowRight"?1:-1)+tabIds.length)%tabIds.length;
+  activateSettingsTab(tabIds[next],true);
+ });
+}
+$("settings").addEventListener("invalid",event=>{
+ const panel=event.target.closest(".settings-panel");
+ if(panel)activateSettingsTab(panel.id.replace("panel-",""));
+},true);
+activateSettingsTab("github");
+
+$("generate_now").addEventListener("click",async()=>{
+ const token=$("github_token").value.trim();
+ const status=$("generate_status");
+ if(!token){status.textContent="Bitte im Tab GitHub & Speichern einen Token mit Actions-Schreibrecht eingeben.";return;}
+ const btn=$("generate_now");btn.disabled=true;
+ status.textContent="Starte GitHub Actions …";
+ try{
+  const repo=location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0]+"/"+location.pathname.split("/").filter(Boolean)[0] : "ploeffler/PersonalNewsHost";
+  const response=await fetch("https://api.github.com/repos/"+repo+"/actions/workflows/news.yml/dispatches",{
+   method:"POST",headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
+   body:JSON.stringify({ref:"main"})
+  });
+  if(!response.ok)throw Error("GitHub API HTTP "+response.status+" – Actions: Read and write prüfen.");
+  status.textContent="Produktion gestartet. Status unter GitHub Actions prüfen.";
+ }catch(error){status.textContent="Start fehlgeschlagen: "+error.message;}
+ finally{btn.disabled=false;}
+});
+function refreshAutomationPreview(){
+ const el=$("automation_preview");
+ $("manual_production").hidden=$("automation_enabled").checked;
+ if(!$("automation_enabled").checked){el.textContent="Automatik deaktiviert. Manuelle Starts sind weiterhin möglich.";return;}
+ const tz=$("automation_timezone").value, interval=Number($("automation_interval").value), start=Number($("automation_hour").value),days=$("automation_days").value;
+ const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23",weekday:"short"});
+ const matches=[];
+ const now=Date.now(),startMs=Math.ceil(now/3600000)*3600000;
+ const seen=new Set();
+ for(let i=0;i<24*21 && matches.length<5;i++){
+  const t=new Date(startMs+i*3600000),p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));
+  const hour=Number(p.hour),day=p.weekday;
+  const allowed=days==="daily"||(days==="weekdays"&&!["Sat","Sun"].includes(day))||(days==="weekends"&&["Sat","Sun"].includes(day));
+  const key=p.year+"-"+p.month+"-"+p.day+" "+p.hour;
+  if(allowed&&(hour-start+24)%interval===0&&!seen.has(key)){
+   seen.add(key);
+   const shown=new Intl.DateTimeFormat("de-AT",{timeZone:tz,weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZoneName:"short"}).format(t);
+   matches.push(shown.replace(/:00/,":17"));
+  }
+ }
+ el.textContent="Nächste mögliche Produktionsfenster (ungefähr): "+(matches.join(" · ")||"Keine in den nächsten 21 Tagen")+". GitHub Actions kann später starten oder Läufe auslassen.";
+}
+for(const id of ["automation_enabled","automation_interval","automation_hour","automation_timezone","automation_days"])$(id).addEventListener("change",refreshAutomationPreview);
+const fields=["title","max_items","max_description_chars","piper_length_scale","voice_pitch_semitones","presenter","background"];
+const auditRequired=["provider","service","model_id","deployment_type","source_region","destination_regions","processing_scope","data_retention_policy","subprocessors_reviewed","evidence_url","checked_on"];
+const auditLabels={provider:"Anbieter",service:"Dienst",model_id:"Modell-ID",deployment_type:"Bereitstellungstyp",source_region:"Ausgangsregion",destination_regions:"Zielregionen",processing_scope:"Verarbeitungsraum",data_retention_policy:"Datenaufbewahrung",subprocessors_reviewed:"Unterauftragsverarbeiter geprüft",evidence_url:"Offizielle Beleg-URL",checked_on:"Prüfdatum"};
+$("v2_prev").addEventListener("click",()=>selectV2Tab(Number(document.querySelector('[data-v2-tab][aria-selected="true"]').dataset.v2Tab)-1));
+$("v2_next").addEventListener("click",()=>selectV2Tab(Number(document.querySelector('[data-v2-tab][aria-selected="true"]').dataset.v2Tab)+1));
+function selectV2Tab(index){
+ index=Number(index);
+ if(!Number.isInteger(index)||index<0||index>3)return;
+ document.querySelectorAll("[data-v2-tab]").forEach(tab=>{
+  const active=tab.dataset.v2Tab===String(index);
+  tab.setAttribute("aria-selected",String(active));
+  tab.tabIndex=active?0:-1;
+  document.getElementById(tab.getAttribute("aria-controls")).hidden=!active;
+ });
+ const names=["Rechenstandort","Dienste","Standortnachweis","Kostenobergrenzen"];
+ $("v2_step_summary").textContent="Schritt "+(index+1)+" von 4: "+names[index];
+ $("v2_prev").disabled=index===0;
+ $("v2_next").disabled=index===3;
+}
+document.querySelectorAll("[data-v2-tab]").forEach(tab=>{
+ tab.addEventListener("click",()=>selectV2Tab(tab.dataset.v2Tab));
+ tab.addEventListener("keydown",event=>{
+  const tabs=Array.from(document.querySelectorAll("[data-v2-tab]"));
+  const i=tabs.indexOf(tab);
+  const next=event.key==="ArrowRight"?(i+1)%tabs.length:event.key==="ArrowLeft"?(i+tabs.length-1)%tabs.length:event.key==="Home"?0:event.key==="End"?tabs.length-1:-1;
+  if(next<0)return;
+  event.preventDefault();selectV2Tab(next);tabs[next].focus();
+ });
+});
+
+let auditCatalog=null;
+async function refreshProviderAudit(){
+ const status=$("v2_audit_status"),target=$("v2_audit_results");
+ status.textContent="Prüfdaten werden geladen …";target.replaceChildren();
+ try{
+  const response=await fetch("./provider-research.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.candidates))throw new Error("Ungültiger Katalog");
+  auditCatalog=data;
+  renderProviderAudit(data);
+ }catch(error){status.textContent="Prüfdaten nicht verfügbar: "+error.message;}
+}
+function renderProviderAudit(data){
+ const status=$("v2_audit_status"),target=$("v2_audit_results");target.replaceChildren();
+ let count=0;
+ for(const candidate of data.candidates){
+  const service=$("v2_audit_service").value,region=$("v2_audit_region").value,country=$("v2_audit_country").value,filter=$("v2_audit_filter").value;
+  if(service!=="all"&&candidate.service!==service)continue;
+  const verified=candidate.verification_status==="verified"&&candidate.model_verified===true;
+  if(region!=="all"&&(!verified||!Array.isArray(candidate.verified_regions)||!candidate.verified_regions.includes(region)))continue;
+  if(country&&(!verified||!Array.isArray(candidate.verified_countries)||!candidate.verified_countries.includes(country)))continue;
+   const missing=auditRequired.filter(key=>key==="subprocessors_reviewed"?candidate[key]!==true:!candidate[key]||(Array.isArray(candidate[key])&&candidate[key].length===0));
+   const complete=missing.length===0;
+   if(filter==="pending"&&complete||filter==="complete"&&!complete||filter==="approved"&&!(verified&&candidate.ready===true&&complete))continue;
+   count++;
+   const article=document.createElement("div");
+   const heading=document.createElement("strong");heading.textContent=(candidate.name||candidate.id||"Unbekannt")+" – nicht freigegeben";
+   const detail=document.createElement("p");detail.textContent=missing.length?"Fehlende Nachweise: "+missing.map(key=>auditLabels[key]).join(", "):"Pflichtfelder vorhanden; unabhängige Standortprüfung und Freigabe fehlen weiterhin.";
+   article.append(heading,detail);target.appendChild(article);
+  }
+ status.textContent=count+" von "+data.candidates.length+" Anbieteroptionen angezeigt (Katalogdaten, keine Live-Abfrage).";
+ if(!count){const p=document.createElement("p");p.textContent="Keine Anbieter mit nachgewiesenen passenden Kriterien gefunden.";target.appendChild(p);}
+}
+$("v2_audit_refresh").addEventListener("click",refreshProviderAudit);
+for(const id of ["v2_audit_region","v2_audit_country","v2_audit_service","v2_audit_filter"])$(id).addEventListener("change",()=>{if(auditCatalog)renderProviderAudit(auditCatalog);});
+refreshProviderAudit();
+
+function refreshResidency(){
+ const region=$("v2_region").selectedOptions[0]?.textContent||"",country=$("v2_country").value,strict=$("v2_region_strict").checked;
+ const pairs=[["Nachrichtenaufbereitung","v2_news","disabled"],["Sprachausgabe","v2_voice","local"],["Avatar","v2_avatar","static"],["Videoproduktion","v2_video","local"]];
+ const list=$("v2_residency_list");list.replaceChildren();
+ let unknown=0;
+ for(const [label,id,local] of pairs){
+  const value=$(id).value,option=$(id).selectedOptions[0]?.textContent||value,free=value===local;
+  if(!free)unknown++;
+  const line=document.createElement("p");
+  line.textContent=label+" – "+option+": "+(free?"kein externer KI-Dienst ausgewählt":"Rechenstandort nicht verifiziert; Quelle: keine; Prüfdatum: offen");
+  list.appendChild(line);
+ }
+ $("v2_residency_summary").textContent="Vorgabe: "+region+(country?", "+country:"")+"; "+(strict?"strikte Prüfung":"Prüfung nicht strikt")+"; "+unknown+" externe Dienst(e) ohne Standortnachweis.";
+}
+for(const id of ["v2_region","v2_country","v2_region_strict","v2_news","v2_voice","v2_avatar","v2_video"])$(id).addEventListener("change",refreshResidency);
+
+const locationCountries={eu:["AT","DE","FR","IE","NL","SE"],europe:["AT","DE","FR","IE","NL","SE","CH","GB"],north_america:["US","CA"],south_america:["BR"],asia:["JP","SG","IN"],oceania:["AU"],africa:["ZA"],any:null};
+function updateCountryChoices(){
+ const region=$("v2_region").value,allowed=locationCountries[region];
+ for(const option of $("v2_country").options)option.hidden=option.value!==""&&Array.isArray(allowed)&&!allowed.includes(option.value);
+ if($("v2_country").selectedOptions[0]?.hidden)$("v2_country").value="";
+}
+function syncResearchLocation(){
+ const region=$("v2_region").value,country=$("v2_country").value;
+ $("v2_audit_region").value=region==="any"?"all":region;
+ $("v2_audit_country").value=country;
+ if(auditCatalog)renderProviderAudit(auditCatalog);
+}
+$("v2_region").addEventListener("change",()=>{updateCountryChoices();syncResearchLocation();});
+$("v2_country").addEventListener("change",syncResearchLocation);
+
+function fill(c){
+ original=c;
+ $("tts_engine").value=c.tts_engine||"piper";
+ $("production_version").value=c.production_version||"1.0";
+ const v=c.advanced_services||{};
+ $("v2_region").value=v.processing_region||"eu";
+ $("v2_country").value=v.processing_country||"";
+ updateCountryChoices();
+ syncResearchLocation();
+ $("v2_region_strict").checked=v.require_verified_region!==false;
+ $("v2_news").value=v.news_provider||"disabled";
+ $("v2_voice").value=v.voice_provider||"local";
+ $("v2_avatar").value=v.avatar_provider||"static";
+ $("v2_video").value=v.video_provider||"local";
+ $("v2_max_video").value=v.max_per_video_eur??0;
+ $("v2_max_month").value=v.max_per_month_eur??0;
+ $("v2_allow_paid").checked=v.allow_paid===true;
+ refreshResidency();
+ for(const key of fields)$(key).value=c[key]??(key==="voice_pitch_semitones"?0:"");
+ $("station_logo").value=c.station_logo??"assets/logo-video.png";
+ feedPicker.setSelected(c.feeds||[]);
+  $("editorial_style").value=c.editorial?.style||"classic";
+  $("editorial_sentences").value=c.editorial?.max_sentences??2;
+  $("media_mode").value=c.media?.mode||"images_and_videos";
+  $("web_image_fallback").checked=c.media?.web_image_fallback??true;
+ const p=c.presenter_settings||{},sc=p.scenes||{};
+ $("presenter_name").value=p.name||"";
+ $("intro_mode").value=sc.intro_mode||"avatar";
+ $("intro_static_type").value=sc.intro_static_type||"color";
+ $("intro_static_color").value=sc.intro_static_color||"#13243a";
+ $("intro_static_image").value=sc.intro_static_image||"assets/background.jpg";
+ $("intro_text").value=sc.intro_text||"Willkommen bei {title}. Hier sind die Nachrichten.";
+ $("outro_text").value=sc.outro_text||"Das waren die Schlagzeilen. Quellen und Links finden Sie auf unserer Webseite.";
+ $("show_headlines").checked=sc.show_headlines!==false;
+ const a=c.automation||{};
+ $("automation_enabled").checked=a.enabled!==false;
+ $("automation_interval").value=String(a.interval_hours??1);
+ $("automation_hour").value=String(a.start_hour_local??a.start_hour_utc??0);
+ $("automation_timezone").value=a.timezone||"UTC";
+ $("automation_days").value=a.days||"daily";
+ const tg=c.telegram||{};
+ $("telegram_enabled").checked=tg.enabled===true;
+ $("telegram_target").value=tg.target||"default";
+ $("telegram_recipient").value=tg.recipient_type||"channel";
+ $("telegram_delivery").value=tg.delivery||"auto";
+ $("telegram_caption").value=tg.caption||"{title} – neue Nachrichtensendung\\n{url}";
+ updateStaticOptions();
+ refreshAutomationPreview();
+ $("settings").hidden=false;$("status").textContent="Konfiguration geladen. Änderungen werden erst durch Übernahme in GitHub wirksam.";
+}
+async function load(){
+ $("status").textContent="Lade Konfiguration …";$("result").textContent="";
+ try{
+   let config;
+   try { const response=await fetch("./config.json",{cache:"no-store"}); if(!response.ok)throw Error("HTTP "+response.status); config=await response.json(); }
+   catch { config=JSON.parse($("embedded-config").textContent); }
+   fill(config);
+   $("status").textContent="Konfiguration geladen. Änderungen können heruntergeladen oder direkt auf GitHub gespeichert werden.";
+ }catch(e){
+   $("status").textContent="Konfiguration konnte nicht geladen werden: "+e.message;
+   $("importrow").hidden=false;
+ }
+}
+function validUrl(raw){
+ const url=new URL(raw);
+ if(url.protocol!=="https:"||url.username||url.password||!url.hostname||/^(localhost|127\.|10\.|192\.168\.)/.test(url.hostname))throw Error("Nur öffentliche HTTPS-RSS-Adressen ohne Zugangsdaten verwenden: "+raw);
+ return url.href;
+}
+$("settings").addEventListener("submit",event=>{
+ event.preventDefault();$("result").className="error";
+ try{
+ const c=structuredClone(original);
+ if($("production_version").value!=="1.0")throw Error("Version 2.0 ist noch nicht verfügbar.");
+ c.production_version=$("production_version").value;
+ c.advanced_services={processing_region:$("v2_region").value,processing_country:$("v2_country").value,require_verified_region:$("v2_region_strict").checked,news_provider:$("v2_news").value,voice_provider:$("v2_voice").value,avatar_provider:$("v2_avatar").value,video_provider:$("v2_video").value,max_per_video_eur:Number($("v2_max_video").value),max_per_month_eur:Number($("v2_max_month").value),allow_paid:$("v2_allow_paid").checked};
+ c.tts_engine=$("tts_engine").value;
+ c.title=$("title").value.trim();
+ c.feeds=[...new Set($("feeds").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(validUrl))];
+ if(!c.title||!c.feeds.length||c.feeds.length>30)throw Error("Titel und 1–30 RSS-Feeds sind erforderlich.");
+ for(const key of ["max_items","max_description_chars"])c[key]=Number($(key).value);
+  c.editorial={...(c.editorial||{}),style:$("editorial_style").value,max_sentences:Number($("editorial_sentences").value)};
+  c.media={...(c.media||{}),mode:$("media_mode").value,max_download_mb:12,web_image_fallback:$("web_image_fallback").checked};
+ c.piper_length_scale=Number($("piper_length_scale").value);
+ c.voice_pitch_semitones=Number($("voice_pitch_semitones").value);
+ c.presenter=$("presenter").value.trim();c.background=$("background").value.trim();
+ c.station_logo=$("station_logo").value.trim();
+ if(c.station_logo&&(!/^assets\/[a-zA-Z0-9_./-]+$/.test(c.station_logo)||c.station_logo.includes("..")))throw Error("Ungültiger Senderlogo-Pfad.");
+ for(const key of ["presenter","background"])if(!/^assets\/[a-zA-Z0-9_./-]+$/.test(c[key])||c[key].includes(".."))throw Error("Ungültiger Asset-Pfad: "+c[key]);
+ c.presenter_settings??={};c.presenter_settings.name=$("presenter_name").value.trim();
+ c.presenter_settings.portrait=c.presenter;c.presenter_settings.background=c.background;
+ c.presenter_settings.scenes??={};
+ c.presenter_settings.scenes.intro_mode=$("intro_mode").value;
+ c.presenter_settings.scenes.intro_static_type=$("intro_static_type").value;
+ c.presenter_settings.scenes.intro_static_color=$("intro_static_color").value;
+ c.presenter_settings.scenes.intro_static_image=$("intro_static_image").value.trim();
+ if(!/^assets\/[a-zA-Z0-9_./-]+$/.test(c.presenter_settings.scenes.intro_static_image)||c.presenter_settings.scenes.intro_static_image.includes(".."))throw Error("Ungültiger Intro-Bildpfad.");
+ c.presenter_settings.scenes.intro_text=$("intro_text").value.trim();
+ c.presenter_settings.scenes.outro_text=$("outro_text").value.trim();
+ if(!c.presenter_settings.scenes.intro_text||!c.presenter_settings.scenes.outro_text)throw Error("Intro- und Outro-Text dürfen nicht leer sein.");
+ c.presenter_settings.scenes.show_headlines=$("show_headlines").checked;
+ c.automation={enabled:$("automation_enabled").checked,interval_hours:Number($("automation_interval").value),start_hour_local:Number($("automation_hour").value),timezone:$("automation_timezone").value,days:$("automation_days").value};
+ c.telegram={target:$("telegram_target").value,enabled:$("telegram_enabled").checked,recipient_type:$("telegram_recipient").value,delivery:$("telegram_delivery").value,caption:$("telegram_caption").value.trim()};
+ if(!c.telegram.caption)throw Error("Telegram-Nachricht darf nicht leer sein.");
+ preparedConfig=c;
+ if(savingDirectly)return;
+ const blob=new Blob([JSON.stringify(c,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="config.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $("result").className="ok";$("result").textContent="config.json heruntergeladen. Bitte im GitHub-Repository übernehmen.";
+ }catch(e){$("result").textContent=e.message}
+});
+$("save_github").addEventListener("click",async()=>{
+ const status=$("save_status");status.className="error";status.textContent="";
+ const token=$("github_token").value.trim();
+ if(!token){status.textContent="Bitte zuerst einen Fine-grained Token eingeben.";return}
+ if(!$("confirm_save").checked){status.textContent="Bitte das Überschreiben ausdrücklich bestätigen.";return}
+ // Use the same validated configuration as the download action.
+ preparedConfig=null;
+ savingDirectly=true;
+ $("settings").requestSubmit();
+ savingDirectly=false;
+ if(!preparedConfig){status.textContent="Bitte zuerst die ungültigen Eingaben korrigieren.";return}
+ const btn=$("save_github");btn.disabled=true;
+ const repo=location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0]+"/"+location.pathname.split("/").filter(Boolean)[0] : "ploeffler/PersonalNewsHost";
+ const headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+ try{
+  if(typeof sodium==="undefined")throw Error("Verschlüsselungsbibliothek nicht geladen; Speichern abgebrochen.");
+  await sodium.ready;
+  const keyResponse=await fetch("https://api.github.com/repos/"+repo+"/actions/secrets/public-key",{headers,cache:"no-store"});
+  if(!keyResponse.ok)throw Error("GitHub Secrets Public Key nicht abrufbar (HTTP "+keyResponse.status+"). Token benötigt Secrets: Read and write.");
+  const key=await keyResponse.json();
+  const data=new TextEncoder().encode(JSON.stringify(preparedConfig));
+  const encrypted=sodium.crypto_box_seal(data,sodium.from_base64(key.key,sodium.base64_variants.ORIGINAL));
+  const response=await fetch("https://api.github.com/repos/"+repo+"/actions/secrets/PERSONALNEWSHOST_CONFIG",{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({encrypted_value:sodium.to_base64(encrypted,sodium.base64_variants.ORIGINAL),key_id:key.key_id})});
+  if(!response.ok)throw Error("GitHub Secrets Speichern fehlgeschlagen (HTTP "+response.status+"). Secrets-Berechtigung prüfen.");
+  status.className="ok";status.textContent="Konfiguration als verschlüsseltes GitHub Actions Secret im Repository "+repo+" gespeichert. Für spätere Bearbeitung die Konfiguration exportieren; Secrets können nicht wieder ausgelesen werden.";
+  original=structuredClone(preparedConfig);
+ }catch(e){status.textContent=e.message}
+ finally{$("github_token").value="";btn.disabled=false;$("confirm_save").checked=false}
+});
+
+function base64FromBytes(bytes){
+ let binary="";
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(binary);
+}
+async function githubUploadImage(file,kind,headers){
+ if(!file)return null;
+ if(file.size===0||file.size>4*1024*1024)throw Error("Bild muss zwischen 1 Byte und 4 MB groß sein: "+file.name);
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const png=bytes.length>24&&[137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b);
+ const jpg=bytes.length>4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes[bytes.length-2]===255&&bytes[bytes.length-1]===217;
+ if(!png&&!jpg)throw Error("Nur echte PNG- oder JPEG-Bilder erlaubt: "+file.name);
+ let bitmap;
+ try{bitmap=await createImageBitmap(new Blob([bytes],{type:png?"image/png":"image/jpeg"}));}
+ catch{throw Error("Bild konnte nicht gelesen werden: "+file.name)}
+ const {width,height}=bitmap;bitmap.close();
+ const minWidth=kind==="station-logo"?32:320,minHeight=kind==="station-logo"?16:240;
+ if(width<minWidth||height<minHeight||width>6000||height>6000)throw Error("Bildgröße muss zwischen "+minWidth+"×"+minHeight+" und 6000×6000 Pixeln liegen: "+file.name);
+ const ext=png?"png":"jpg";
+ const suffix=crypto.randomUUID().replaceAll("-","").slice(0,12);
+ const path="assets/"+kind+"-"+suffix+"."+ext;
+ const repo=location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0]+"/"+location.pathname.split("/").filter(Boolean)[0] : "ploeffler/PersonalNewsHost";
+ const url="https://api.github.com/repos/"+repo+"/contents/"+path;
+ const res=await fetch(url,{method:"PUT",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({message:"Upload "+kind+" image via PersonalNewsHost settings",content:base64FromBytes(bytes),branch:"main"})});
+ if(!res.ok)throw Error("GitHub-Upload fehlgeschlagen (HTTP "+res.status+"): "+file.name);
+ return path;
+}
+$("upload_images").addEventListener("click",async()=>{
+ const status=$("upload_status");status.className="error";status.textContent="";
+ const presenter=$("upload_presenter").files[0],background=$("upload_background").files[0];
+ const stationLogo=$("upload_station_logo").files[0];
+ const token=$("github_token").value.trim();
+ if(!presenter&&!background&&!stationLogo){status.textContent="Bitte mindestens ein Bild auswählen.";return}
+ if(!token){status.textContent="Bitte unten den GitHub-Token eingeben.";return}
+ if(!$("confirm_upload").checked){status.textContent="Bitte die öffentliche Veröffentlichung bestätigen.";return}
+ const btn=$("upload_images");btn.disabled=true;
+ const headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
+ const uploaded=[];
+ try{
+  for(const [file,kind,input] of [[presenter,"presenter","presenter"],[background,"background","background"],[stationLogo,"station-logo","station_logo"]]){
+   if(!file)continue;
+   status.textContent="Lade "+kind+" hoch …";
+   const path=await githubUploadImage(file,kind,headers);
+   $(input).value=path;
+   if(kind==="background"&&$("intro_static_type").value==="image")$("intro_static_image").value=path;
+   uploaded.push(path);
+  }
+  status.className="ok";status.textContent="Hochgeladen: "+uploaded.join(", ")+". Jetzt den GitHub-Token erneut eingeben und „Direkt auf GitHub speichern“ klicken.";
+ }catch(e){
+  status.textContent=e.message+(uploaded.length?" Bereits hochgeladen: "+uploaded.join(", ")+". Bitte Bildpfade anschließend speichern.":"");
+ }finally{
+  $("github_token").value="";$("confirm_upload").checked=false;btn.disabled=false;
+  $("upload_presenter").value="";$("upload_background").value="";
+  $("upload_station_logo").value="";
+ }
+});
+$("reset").addEventListener("click",load);
+$("importfile").addEventListener("change",async e=>{try{fill(JSON.parse(await e.target.files[0].text()));$("status").textContent="Lokale Konfiguration importiert."}catch(err){$("status").textContent="Ungültige JSON-Datei: "+err.message}});
+load();
+</script>
+
+<script src="i18n.js"></script></main></body></html>

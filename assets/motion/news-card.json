@@ -1,0 +1,9 @@
+{
+  "background": "#07182be8",
+  "accent": "#35d9ff",
+  "text": "#ffffff",
+  "width": 635,
+  "padding": 24,
+  "fade_seconds": 0.3,
+  "section_seconds": 1.6
+}

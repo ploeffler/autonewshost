@@ -1,0 +1,301 @@
+{
+  "title": "PersonalNewsHost",
+  "production_version": "1.0",
+  "language": "de",
+  "voice": "de",
+  "max_items": 5,
+  "max_description_chars": 180,
+  "feeds": [
+    "https://www.derstandard.at/rss/live"
+  ],
+  "background": "assets/background.jpg",
+  "presenter": "assets/presenter.png",
+  "station_logo": "assets/logo-video.png",
+  "tts_engine": "piper",
+  "piper_length_scale": 1.06,
+  "presenter_settings": {
+    "name": "NewsHost",
+    "gender": "custom",
+    "portrait": "assets/presenter.png",
+    "background": "assets/background.jpg",
+    "voice_model": "de_DE-thorsten-high",
+    "lip_sync": {
+      "enabled": true,
+      "engine": "audio_envelope",
+      "fallback": "static",
+      "mouth": {
+        "x": 0.5,
+        "y": 0.34,
+        "width": 0.13,
+        "height": 0.045
+      },
+      "note": "Offline speech-energy mouth deformation (not phoneme-accurate neural lip sync)",
+      "fps": 20
+    },
+    "scenes": {
+      "show_headlines": true,
+      "intro_mode": "avatar",
+      "intro_text": "Willkommen bei {title}. Hier sind die Nachrichten.",
+      "outro_text": "Das waren die Schlagzeilen. Quellen und Links finden Sie auf unserer Webseite.",
+      "intro_static_type": "color",
+      "intro_static_color": "#13243a",
+      "intro_static_image": "assets/background.jpg"
+    },
+    "desk_foreground": "assets/desk_foreground.png"
+  },
+  "voice_pitch_semitones": -1.5,
+  "telegram": {
+    "enabled": false,
+    "recipient_type": "channel",
+    "delivery": "auto",
+    "caption": "{title} – neue Nachrichtensendung\n{url}"
+  },
+  "automation": {
+    "enabled": false,
+    "interval_hours": 1,
+    "start_hour_local": 0,
+    "timezone": "UTC",
+    "days": "daily"
+  },
+  "advanced_services": {
+    "processing_region": "eu",
+    "processing_country": "",
+    "require_verified_region": true,
+    "news_provider": "disabled",
+    "voice_provider": "local",
+    "avatar_provider": "static",
+    "video_provider": "local",
+    "max_per_video_eur": 0,
+    "max_per_month_eur": 0,
+    "allow_paid": false
+  },
+  "editorial": {
+    "style": "classic",
+    "max_sentences": 2,
+    "crosscheck": {
+      "enabled": true,
+      "max_sources": 2,
+      "method": "independent_publisher_headline_search",
+      "note": "Finds other publisher coverage, not factual verification of individual claims"
+    },
+    "broadcast_sections": {
+      "enabled": false,
+      "default": "general",
+      "sections": [
+        {
+          "id": "general",
+          "label": "Allgemein",
+          "keywords": []
+        },
+        {
+          "id": "economy",
+          "label": "Wirtschaft",
+          "keywords": [
+            "Wirtschaft",
+            "Inflation",
+            "Börse",
+            "Zinsen",
+            "Arbeitsmarkt",
+            "Konjunktur"
+          ]
+        },
+        {
+          "id": "local",
+          "label": "Lokales",
+          "keywords": []
+        }
+      ],
+      "feed_sections": {
+        "https://www.bmi.gv.at/rss/stmk_presse.xml": "local",
+        "https://www.kleinezeitung.at/rss/steiermark": "local"
+      }
+    },
+    "pipeline": {
+      "enabled": true,
+      "method": "local_extractive_multi_source",
+      "max_store_age_minutes": 30,
+      "prefer_multi_source": true,
+      "llm_pairs": {
+        "enabled": true,
+        "max_pairs_per_run": 40,
+        "time_budget_seconds": 150
+      }
+    }
+  },
+  "media": {
+    "mode": "images_and_videos",
+    "max_download_mb": 12,
+    "web_image_fallback": true,
+    "license_policy": "strict",
+    "licensed_sources": [],
+    "enhancement": "balanced",
+    "enhancement_modes": [
+      "off",
+      "balanced"
+    ],
+    "prefer_article_images": true
+  },
+  "fork_config_initialized": false,
+  "archive": {
+    "path": ""
+  },
+  "about": {
+    "correction_contact": ""
+  },
+  "site": {
+    "base_url": "https://ploeffler.github.io/PersonalNewsHost/"
+  },
+  "search": {
+    "enabled": true,
+    "max_bytes": 1000000
+  },
+  "article_pages": {
+    "enabled": true
+  },
+  "short_updates": {
+    "enabled": true,
+    "freshness_minutes": 60,
+    "window_minutes": 180,
+    "min_publishers": 2,
+    "max_per_day": 6,
+    "interval_minutes": 15,
+    "austria_rule": true,
+    "breaking_feeds": [],
+    "timezone": "Europe/Vienna",
+    "breaking": {
+      "max_clip_seconds": 60,
+      "banner_hours": 3
+    }
+  },
+  "feed_resilience": {
+    "attempts": 3,
+    "backoff_seconds": [2, 6],
+    "cache_max_age_hours": 48,
+    "reuse_seconds": 300,
+    "failure_threshold": 3,
+    "notify_interval_hours": 24,
+    "notify": {
+      "telegram": true,
+      "github_issue": false
+    }
+  },
+  "article_enrichment": {
+    "enabled": true,
+    "max_fetches_per_run": 24
+  },
+  "production": {
+    "parallel_workers": 2
+  },
+  "feed_categories": {},
+  "category_filter": [],
+  "source_policy": {
+    "blocked_domains": [],
+    "excluded_keywords": [],
+    "weights": {}
+  },
+  "providers": [
+    {
+      "id": "mock-text-generation",
+      "kind": "text_generation",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    },
+    {
+      "id": "mock-text-analysis",
+      "kind": "text_analysis",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    },
+    {
+      "id": "mock-factcheck-source",
+      "kind": "factcheck_source",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    },
+    {
+      "id": "mock-video-generation",
+      "kind": "video_generation",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    },
+    {
+      "id": "mock-avatar-video",
+      "kind": "avatar_video",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    },
+    {
+      "id": "mock-tts",
+      "kind": "tts",
+      "adapter": "mock",
+      "enabled": true,
+      "secret_name": "",
+      "endpoint": "",
+      "model": "mock-v1",
+      "timeout_s": 30,
+      "retries": 0,
+      "rate_limit": 0,
+      "cost_model": {
+        "max_cost_eur": 0
+      },
+      "priority": 100
+    }
+  ],
+  "provider_tasks": {},
+  "provider_budgets": {
+    "allow_paid": false,
+    "monthly_budget_eur": 0,
+    "per_run_budget_eur": 0,
+    "unit_limits": {}
+  }
+}
