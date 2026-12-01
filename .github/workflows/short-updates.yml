@@ -69,6 +69,10 @@ jobs:
           path: .cache/feeds
           key: feed-cache-${{ github.run_id }}
           restore-keys: feed-cache-
+      - name: Fetch media from the release store
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py pull
       - name: Store RSS messages from the last 24 hours
         run: python3 scripts/collect_news.py
       - name: Plan language-model checks for borderline pairs
@@ -145,12 +149,16 @@ jobs:
         with:
           path: .cache/feeds
           key: feed-cache-${{ github.run_id }}
+      - name: Store short update media outside Git
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py push --scope short
       - name: Publish short updates
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python3 scripts/security_checks.py --outputs docs/
-          git add docs/feed.xml docs/index.html docs/news-store.json docs/event-pairs.json docs/redaktion.html docs/redaktion.json docs/short-updates.json docs/short-update-state.json docs/short-update-audio/ docs/short-update-video/
+          git add docs/feed.xml docs/index.html docs/news-store.json docs/event-pairs.json docs/redaktion.html docs/redaktion.json docs/short-updates.json docs/short-update-state.json
           if ! git diff --cached --quiet; then
             git commit -m 'Publish short news updates'
             git push

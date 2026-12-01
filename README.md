@@ -10,7 +10,7 @@ Automatisch erzeugte Nachrichtensendungen aus RSS-Quellen – mit Sprachausgabe,
 
 ## Newsshow-Demo
 
-[![Newsshow-Demo ansehen](demos/newsshow-demo.png)](https://raw.githubusercontent.com/ploeffler/PersonalNewsHost/Full-featured-Newsoutlet/demos/newsshow-demo.mp4)
+[![Newsshow-Demo ansehen](demos/newsshow-demo.png)](https://github.com/ploeffler/autonewshost/releases/download/medien/demos--newsshow-demo.mp4)
 
 Vorbereitete Beispielsendung der Redaktion **Allgemein**, keine aktuellen Nachrichten. Zum Abspielen auf die Vorschau klicken.
 

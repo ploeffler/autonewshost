@@ -16,6 +16,8 @@ on:
 permissions:
   contents: write
   issues: write
+  pages: write
+  id-token: write
 concurrency:
   group: personalnewshost-publish
   cancel-in-progress: false
@@ -29,6 +31,9 @@ jobs:
     if: vars.SENDUNG_AKTIV == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -165,6 +170,11 @@ jobs:
           path: .cache/feeds
           key: feed-cache-${{ github.run_id }}
           restore-keys: feed-cache-
+      - name: Fetch broadcast media from the release store
+        if: steps.schedule.outputs.due == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py pull
       - name: Store RSS messages from the last 24 hours
         if: steps.schedule.outputs.due == 'true'
         run: |
@@ -208,6 +218,11 @@ jobs:
           else
             cp config.json docs/config.json
           fi
+      - name: Store broadcast media outside Git
+        if: steps.schedule.outputs.due == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py push --scope broadcast
       - name: Publish generated files
         if: steps.schedule.outputs.due == 'true'
         run: |
@@ -219,6 +234,22 @@ jobs:
             git commit -m "Publish latest news bulletin"
             git push
           fi
+      - name: Check site publication boundary
+        id: pnh_site
+        if: steps.schedule.outputs.due == 'true'
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Upload public site
+        if: steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success'
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: docs
+      - name: Deploy public site
+        id: deployment
+        if: steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
       - name: Send optional Telegram notification
         if: steps.schedule.outputs.due == 'true' && success()
         continue-on-error: true

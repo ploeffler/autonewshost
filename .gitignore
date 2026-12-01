@@ -9,3 +9,11 @@ state/
 
 .venv-pnh/
 .cache/
+
+# Sendungsmedien liegen nicht in Git, sondern im Release „medien“
+# (scripts/media_store.py, PNH-Issue #208 P7).
+docs/latest.mp4
+docs/broadcasts/*.mp4
+docs/short-update-audio/
+docs/short-update-video/
+demos/newsshow-demo.mp4
