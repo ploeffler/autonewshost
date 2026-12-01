@@ -7,9 +7,7 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 
 ## Vor dem Umschalten (P8) einzurichten – Peter
 - Secrets: `PERSONALNEWSHOST_CONFIG` (ggf. `base_url` auf `https://ploeffler.github.io/autonewshost/`), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_CHAT_ID_SECONDARY`, `TELEGRAM_ADMIN_CHAT_ID`.
-- Pages: Source „GitHub Actions“.
-- Externer Taktgeber (cron-job.org) mit fein granuliertem Token nur für `autonewshost` (Actions: Read and write), siehe `docs/guide/betrieb-und-sicherheit.md`.
-- Branch-Schutz `main`: Pflicht-Check `validate`.
+- Erledigt 01.12.: Pages-Quelle „GitHub Actions“; Ruleset „main schützen“ (Löschen/Force-Push gesperrt). Kein Pflicht-Check `validate`, weil der Sendungs-Bot direkt auf `main` committet und GitHub Actions in der Oberfläche nicht als Ausnahme wählbar ist.
 - Medienstand der letzten PNH-Sendung in den Release `medien` übernehmen (sonst fehlen die Archivvideos der letzten zwei Sendungen).
 
 ## Entscheidungen
@@ -19,7 +17,7 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 - Abrufzeit auf Artikelseiten = Zeit der Sendung (keine Zeit je Quelle in den Daten).
 
 ## Offen / zu prüfen (für P7/P8 und danach)
-- **Zeitplan:** GitHub-Cron hielt 7:05/12:05/20:05 und viertelstündlich nicht ein; externer Taktgeber ist dokumentiert, einrichten bei P8.
+- **Zeitplan:** vorerst nur GitHub-Cron, kein externer Taktgeber (Entscheidung Peter, 01.12.2026). Bei verpassten Sendungen cron-job.org nach `docs/guide/betrieb-und-sicherheit.md` nachrüsten.
 - **Übernahme:** `validate` und `foundation-ci` sind zusammengelegt (P7). Offen: Stichwortprüfung `assess()` in `scripts/breaking_news.py` kann entfallen (PR #209, Zweifelsfall 1).
 - **Anzeigename** „PersonalNewsHost“ auf Seite/Telegram und `update_check.py` (Release-Marker aus PNH) noch nicht umgestellt.
 - **`example-newsshow.yml`** pusht direkt auf `main`; mit Branch-Schutz scheitert das (Demo dann per PR).
