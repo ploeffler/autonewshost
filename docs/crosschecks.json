@@ -1,0 +1,159 @@
+[
+  {
+    "status": "source_support_approved",
+    "matches": [],
+    "scope": "stored_source_support",
+    "claim_verified": false,
+    "pipeline_group_id": "63cfd4bbd03011526219169a",
+    "verification": {
+      "status": "approved",
+      "scope": "stored_source_support",
+      "issues": [],
+      "claims": [
+        {
+          "claim_index": 0,
+          "source_id": "e7090d5c9a84603b3194e771",
+          "supported": true,
+          "quote": "Die Kryptowährung von World Liberty Financial, ein Unternehmen, das von der Familie des US-Präsidenten Donald Trump unterstützt wird, ist massiv abgestürzt."
+        },
+        {
+          "claim_index": 1,
+          "source_id": "639f15d02362b48725bdf497",
+          "supported": true,
+          "quote": "Der digitale Token mit dem Namen WLFI brach am Wochenende innerhalb von drei Tagen ein und gab gestern weiter nach, wie aus Schätzungen der Nachrichtenagentur Reuters von gestern (Ortszeit) hervorgeht."
+        },
+        {
+          "claim_index": 2,
+          "source_id": "75471f24235b7b143f8892b0",
+          "supported": true,
+          "quote": "Der Token von World Liberty Financial hat seit dem Handelsstart 2025 gut 97 Prozent an Wert verloren – und notiert aktuell knapp über einem Cent."
+        }
+      ],
+      "conflicts": [],
+      "independent_fact_check": false,
+      "source_independence": "not_assessed"
+    }
+  },
+  {
+    "status": "source_support_approved",
+    "matches": [],
+    "scope": "stored_source_support",
+    "claim_verified": false,
+    "pipeline_group_id": "f58238233dcab783869e3300",
+    "verification": {
+      "status": "approved",
+      "scope": "stored_source_support",
+      "issues": [],
+      "claims": [
+        {
+          "claim_index": 0,
+          "source_id": "c99775e2ebb1a9afa6c33f9d",
+          "supported": true,
+          "quote": "Der Tiroler Landtagsabgeordnete Michael Jäger entschuldigte sich für „schweren Fehler“."
+        },
+        {
+          "claim_index": 1,
+          "source_id": "7f7dbbf58ce9c3a65d43bc66",
+          "supported": true,
+          "quote": "Der Landtagsabgeordnete Michael Jäger wurde nach der Jagd alkoholisiert von der Polizei aufgehalten."
+        }
+      ],
+      "conflicts": [],
+      "independent_fact_check": false,
+      "source_independence": "not_assessed"
+    }
+  },
+  {
+    "status": "source_support_approved",
+    "matches": [],
+    "scope": "stored_source_support",
+    "claim_verified": false,
+    "pipeline_group_id": "1a17e53159ecc8b92d00070f",
+    "verification": {
+      "status": "approved",
+      "scope": "stored_source_support",
+      "issues": [],
+      "claims": [
+        {
+          "claim_index": 0,
+          "source_id": "1ebafa72c59b6a8819ef1eb2",
+          "supported": true,
+          "quote": "Die Einbruchsserie in Grazer Juweliergeschäfte nimmt kein Ende."
+        },
+        {
+          "claim_index": 1,
+          "source_id": "4cc3e93b7eb71c9f1d1bb7ee",
+          "supported": true,
+          "quote": "Bezirk Innere Stadt im Bezirk Graz: Montagfrüh, 30. November 2026, rammten bislang unbekannte Tatverdächtige mit einem Pkw die Eingangstüre eines Juweliers in der Innenstadt und erbeuteten Schmuck."
+        }
+      ],
+      "conflicts": [],
+      "independent_fact_check": false,
+      "source_independence": "not_assessed"
+    }
+  },
+  {
+    "status": "source_support_approved",
+    "matches": [],
+    "scope": "stored_source_support",
+    "claim_verified": false,
+    "pipeline_group_id": "d74f0d284534d61f2e6f7abc",
+    "verification": {
+      "status": "approved",
+      "scope": "stored_source_support",
+      "issues": [],
+      "claims": [
+        {
+          "claim_index": 0,
+          "source_id": "828299d818e673530026cb06",
+          "supported": true,
+          "quote": "Die Mitte-Links-Regierung von Premier Tusk ist mit einem zentralen Wahlkampfversprechen am Veto des rechtskonservativen Präsidenten Karol Nawrocki gescheitert."
+        },
+        {
+          "claim_index": 1,
+          "source_id": "7dc7515c2495d34eac7f5910",
+          "supported": true,
+          "quote": "Die Abtreibungsgesetze in Polen zählen zu den strengsten in ganz Europa."
+        },
+        {
+          "claim_index": 2,
+          "source_id": "3273f134984449e0b0e194a4",
+          "supported": true,
+          "quote": "Polens rechtskonservativer Präsident Karol Nawrocki hat gegen die geplante Liberalisierung des Abtreibungsrechts sein Veto eingelegt."
+        }
+      ],
+      "conflicts": [],
+      "independent_fact_check": false,
+      "source_independence": "not_assessed"
+    }
+  },
+  {
+    "status": "source_support_approved",
+    "matches": [],
+    "scope": "stored_source_support",
+    "claim_verified": false,
+    "pipeline_group_id": "e87ede42bf65ecb65a614f54",
+    "verification": {
+      "status": "approved",
+      "scope": "stored_source_support",
+      "issues": [],
+      "claims": [
+        {
+          "claim_index": 0,
+          "source_id": "89311b2dc5f4ae01607e9bd6",
+          "supported": true,
+          "quote": "Nordkoreas Diktator Kim Jong Un ist am Dienstag auf Einladung von Chinas Staatspräsident Xi Jinping zu einem Staatsbesuch in Peking eingetroffen."
+        },
+        {
+          "claim_index": 1,
+          "source_id": "5ed5b58ebbd5b4f2d152d325",
+          "supported": true,
+          "quote": "Es ist Kim Jong-uns erster offizieller Staatsbesuch in China."
+        }
+      ],
+      "conflicts": [],
+      "independent_fact_check": false,
+      "source_independence": "not_assessed"
+    }
+  }
+]

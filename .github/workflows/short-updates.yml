@@ -1,0 +1,202 @@
+name: Create short news updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/short-updates.yml
+      - scripts/video_branding.py
+      - scripts/short_update_video.py
+      - assets/logo-video.png
+      - scripts/article_enrichment.py
+      - scripts/collect_news.py
+      - scripts/short_updates.py
+      - scripts/editorial_pipeline.py
+      - scripts/llm_pair_judge.py
+      - scripts/editorial_overview.py
+      - scripts/publish_short_updates_telegram.py
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+concurrency:
+  group: personalnewshost-publish
+  cancel-in-progress: false
+env:
+  PIP_CONSTRAINT: ${{ github.workspace }}/requirements-constraints.txt
+  LLAMA_CPP_TAG: b12340
+jobs:
+  updates:
+    # Sendung erst nach dem Umschalten (PNH-Issue #208, P8): Repository-Variable SENDUNG_AKTIV=true.
+    # Nie zwei Sender parallel; solange PNH sendet, bleibt die Variable leer.
+    if: vars.SENDUNG_AKTIV == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Load private configuration
+        env:
+          PRIVATE_CONFIG: ${{ secrets.PERSONALNEWSHOST_CONFIG }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          if os.environ.get('PRIVATE_CONFIG', '').strip():
+              config = json.loads(os.environ['PRIVATE_CONFIG'])
+              if not isinstance(config, dict):
+                  raise ValueError('Configuration must be an object')
+              Path('config.json').write_text(json.dumps(config))
+          PY
+      # Scheduled runs skip the tests; they run on every pull request and push to main (validate) and on manual starts.
+      - name: Test short update and Telegram rules
+        if: github.event_name != 'schedule'
+        run: |
+          python3 -m unittest discover -s tests -p "test_short_updates*.py"
+          python3 -m unittest discover -s tests -p test_breaking_news.py
+          python3 -m unittest discover -s tests -p test_llm_pair_judge.py
+          python3 -m unittest discover -s tests -p test_telegram.py
+          python3 -m unittest discover -s tests -p test_collect_news.py
+          python3 -m unittest discover -s tests -p test_article_enrichment.py
+      - name: Restore last valid feed copies and feed health
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/feeds
+          key: feed-cache-${{ github.run_id }}
+          restore-keys: feed-cache-
+      - name: Fetch media from the release store
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py pull
+      - name: Store RSS messages from the last 24 hours
+        run: python3 scripts/collect_news.py
+      - name: Plan language-model checks for borderline pairs
+        id: pairs
+        run: python3 scripts/llm_pair_judge.py --plan
+      - name: Identify runner CPU for the llama.cpp build cache
+        if: fromJSON(steps.pairs.outputs.pending || '0') > 0
+        id: cpu
+        run: echo "key=$(grep -m1 -E '^(model name|flags)' /proc/cpuinfo | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - name: Restore llama.cpp build
+        if: fromJSON(steps.pairs.outputs.pending || '0') > 0
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/llama
+          key: llama-cpp-${{ env.LLAMA_CPP_TAG }}-${{ steps.cpu.outputs.key }}
+      - name: Restore language model
+        if: fromJSON(steps.pairs.outputs.pending || '0') > 0
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/models
+          key: llm-qwen3-4b-instruct-2507-q4km-v1
+      - name: Start local language model
+        if: fromJSON(steps.pairs.outputs.pending || '0') > 0
+        id: llm
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          if [ ! -x ~/llama/build/bin/llama-server ]; then
+            git clone --depth 1 --branch "$LLAMA_CPP_TAG" https://github.com/ggml-org/llama.cpp ~/llama/src
+            cmake -S ~/llama/src -B ~/llama/build -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null
+            cmake --build ~/llama/build --target llama-server -j 4 > /dev/null
+          fi
+          model=~/models/Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          if [ ! -s "$model" ]; then
+            python3 -m pip install --disable-pip-version-check -q huggingface_hub
+            python3 -c "from huggingface_hub import hf_hub_download as d; d('bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF','Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf',local_dir='$HOME/models')"
+          fi
+          nohup ~/llama/build/bin/llama-server -m "$model" -c 4096 -t 4 --jinja --port 8080 > /tmp/llama-server.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 1; done
+          tail -20 /tmp/llama-server.log; exit 1
+      - name: Check borderline pairs with the language model
+        if: steps.llm.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 scripts/llm_pair_judge.py --judge
+      - name: Detect breaking news and expire old updates
+        id: detect
+        run: python3 scripts/short_updates.py --detect
+      - name: Install speech and video tools (only for breaking news)
+        if: steps.detect.outputs.media_needed == 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y espeak-ng ffmpeg
+          python3 -m pip install -c requirements-constraints.txt --disable-pip-version-check Pillow
+      - name: Produce speech and video for new short updates
+        if: steps.detect.outputs.media_needed == 'true'
+        run: |
+          python3 -m unittest discover -s tests -p "test_short_updates_video.py"
+          python3 scripts/short_updates.py --media
+      - name: Link short updates in the news store
+        run: python3 scripts/collect_news.py --annotations-only
+      - name: Update editorial overview
+        continue-on-error: true
+        run: python3 scripts/editorial_overview.py
+      - name: Report persistently failing feeds
+        if: always()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/feed_resilience.py --notify || true
+      - name: Save last valid feed copies and feed health
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .cache/feeds
+          key: feed-cache-${{ github.run_id }}
+      - name: Store short update media outside Git
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/media_store.py push --scope short
+      - name: Publish short updates
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 scripts/security_checks.py --outputs docs/
+          git add docs/feed.xml docs/index.html docs/news-store.json docs/event-pairs.json docs/redaktion.html docs/redaktion.json docs/short-updates.json docs/short-update-state.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish short news updates'
+            git push
+          fi
+      - name: Check artifact publication boundary
+        id: pnh_publication_1
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Upload public site
+        if: ${{ steps.pnh_publication_1.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: docs
+      - name: Deploy public site
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Reserve new Telegram short updates
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_SECONDARY: ${{ secrets.TELEGRAM_CHAT_ID_SECONDARY }}
+          PUBLIC_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python3 scripts/publish_short_updates_telegram.py --prepare --queue "$RUNNER_TEMP/short-update-telegram-queue.json"
+      - name: Persist Telegram duplicate protection before sending
+        run: |
+          if [ -f .state/short-update-telegram.json ]; then
+            git add .state/short-update-telegram.json
+            if ! git diff --cached --quiet; then
+              git commit -m 'Reserve Telegram short update deliveries'
+              git push
+            fi
+          fi
+      - name: Send Telegram short updates
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID_SECONDARY: ${{ secrets.TELEGRAM_CHAT_ID_SECONDARY }}
+          PUBLIC_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python3 scripts/publish_short_updates_telegram.py --send --queue "$RUNNER_TEMP/short-update-telegram-queue.json"

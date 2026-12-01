@@ -1,0 +1,32 @@
+[
+  {
+    "source": "https://www.krone.at/4396900",
+    "image_origin": "article_metadata_or_rss",
+    "image_processing": "conservative",
+    "original_media_retained": true
+  },
+  {
+    "source": "https://www.kleinezeitung.at/artikel/41510755/tiroler-oevp-politiker-mit-1-44-promille-am-steuer-erwischt",
+    "image_origin": "article_metadata_or_rss",
+    "image_processing": "conservative",
+    "original_media_retained": true
+  },
+  {
+    "source": "https://www.kleinezeitung.at/artikel/41508135/mit-auto-gerammt-erneut-einbruch-bei-juweliergeschaeft-in-graz",
+    "image_origin": "article_metadata_or_rss",
+    "image_processing": "conservative",
+    "original_media_retained": true
+  },
+  {
+    "source": "https://www.krone.at/4396772",
+    "image_origin": "article_metadata_or_rss",
+    "image_processing": "conservative",
+    "original_media_retained": true
+  },
+  {
+    "source": "https://orf.at/stories/3449690/",
+    "image_origin": "article_metadata_or_rss",
+    "image_processing": "conservative",
+    "original_media_retained": true
+  }
+]

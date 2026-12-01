@@ -1,0 +1,120 @@
+{
+  "broadcasts": [
+    {
+      "id": "20261130T190021Z",
+      "kind": "broadcast",
+      "title": "Nachrichten 30.11.2026 um 20:00 Uhr",
+      "created_at": 1796065221.696026,
+      "video": "broadcasts/20261130T190021Z.mp4",
+      "sources": [
+        {
+          "title": "Schäden in Griechenland durch schwere Herbststürme",
+          "url": "https://www.krone.at/4396006"
+        },
+        {
+          "title": "Schäden in Griechenland durch schwere Herbststürme",
+          "url": "https://www.derstandard.at/story/3000000351722/schaeden-in-griechenland-durch-schwere-herbststuerme?ref=rss"
+        },
+        {
+          "title": "Schwere Stürme in Griechenland",
+          "url": "https://orf.at/stories/3449658/"
+        },
+        {
+          "title": "E-Auto über Jahrzehnt um 10.000 Euro billiger als Verbrenner",
+          "url": "https://www.kleinezeitung.at/artikel/41505999/e-auto-ueber-jahrzehnt-um-10000-euro-billiger-als-verbrenner"
+        },
+        {
+          "title": "E-Autos über zehn Jahre deutlich billiger",
+          "url": "https://orf.at/stories/3449645/"
+        },
+        {
+          "title": "Um wie viel ein E-Auto in zehn Jahren günstiger ist als ein Verbrenner",
+          "url": "https://www.derstandard.at/story/3000000351436/um-wieviel-ein-e-auto-in-zehn-jahren-guenstiger-ist-als-ein-verbrenner?ref=rss"
+        },
+        {
+          "title": "Holztransporter in Hanglage: Lenker schwer verletzt",
+          "url": ""
+        },
+        {
+          "title": "Wien: Zwei Schuld-, ein Freispruch im Prozess um Lokal-Schießerei",
+          "url": "https://www.kleinezeitung.at/artikel/41509387/wien-zwei-schuld-ein-freispruch-im-prozess-um-lokal-schiesserei"
+        },
+        {
+          "title": "Zwei Schuld- und ein Freispruch im Prozess um Schießerei in Wiener Lokal",
+          "url": "https://www.derstandard.at/story/3000000351873/zwei-schuld-und-ein-freispruch-im-prozess-um-schie223erei-in-lokal?ref=rss"
+        },
+        {
+          "title": "Präsident stoppt Abtreibungs-Liberalisierung",
+          "url": "https://www.krone.at/4396772"
+        },
+        {
+          "title": "Polen: Präsident stoppt Lockerung des Abtreibungsrechts",
+          "url": "https://orf.at/stories/3449726/"
+        }
+      ],
+      "transcript": "broadcasts/20261130T190021Z.txt",
+      "subtitles": "broadcasts/20261130T190021Z.vtt",
+      "subtitle_download": "broadcasts/20261130T190021Z.srt"
+    },
+    {
+      "id": "20261201T085725Z",
+      "kind": "broadcast",
+      "title": "Nachrichten 01.12.2026 um 09:57 Uhr",
+      "created_at": 1796115445.115843,
+      "video": "broadcasts/20261201T085725Z.mp4",
+      "sources": [
+        {
+          "title": "Trumps Kryptowährung stürzt ab: Milliardenverluste",
+          "url": "https://www.krone.at/4396900"
+        },
+        {
+          "title": "Milliardenverluste nach Absturz von Trumps Kryptowährung",
+          "url": "https://orf.at/stories/3449748/"
+        },
+        {
+          "title": "Milliardenverluste nach Absturz von Trumps Kryptowährung",
+          "url": "https://www.derstandard.at/story/3000000351888/milliardenverluste-nach-absturz-von-trumps-kryptow228hrung?ref=rss"
+        },
+        {
+          "title": "Tiroler ÖVP-Politiker mit 1,44 Promille am Steuer erwischt",
+          "url": "https://www.kleinezeitung.at/artikel/41510755/tiroler-oevp-politiker-mit-1-44-promille-am-steuer-erwischt"
+        },
+        {
+          "title": "Tiroler ÖVP-Abgeordneter mit 1,44 Promille am Steuer erwischt",
+          "url": "https://www.derstandard.at/story/3000000351859/tiroler-214vp-abgeordneter-mit-144-promille-am-steuer-erwischt?ref=rss"
+        },
+        {
+          "title": "Mit Auto gerammt: Erneut Einbruch bei Juweliergeschäft in Graz",
+          "url": "https://www.kleinezeitung.at/artikel/41508135/mit-auto-gerammt-erneut-einbruch-bei-juweliergeschaeft-in-graz"
+        },
+        {
+          "title": "Einbruch in Juweliergeschäft: Polizei sucht Zeugen",
+          "url": ""
+        },
+        {
+          "title": "Präsident stoppt Abtreibungs-Liberalisierung",
+          "url": "https://www.krone.at/4396772"
+        },
+        {
+          "title": "Polens Präsident stoppt Lockerung des Abtreibungsrechts",
+          "url": "https://www.derstandard.at/story/3000000351868/polens-pr228sident-stoppt-lockerung-des-abtreibungsrechts?ref=rss"
+        },
+        {
+          "title": "Polen: Präsident stoppt Lockerung des Abtreibungsrechts",
+          "url": "https://orf.at/stories/3449726/"
+        },
+        {
+          "title": "Kim Jong Un in Peking eingetroffen",
+          "url": "https://orf.at/stories/3449690/"
+        },
+        {
+          "title": "Reise in gepanzertem Sonderzug: Nordkoreas Machthaber Kim in Peking eingetroffen",
+          "url": "https://www.derstandard.at/story/3000000351894/in-gepanzertem-sonderzug-nordkoreas-machthaber-kim-auf-dem-weg-nach-peking?ref=rss"
+        }
+      ],
+      "transcript": "broadcasts/20261201T085725Z.txt",
+      "subtitles": "broadcasts/20261201T085725Z.vtt",
+      "subtitle_download": "broadcasts/20261201T085725Z.srt"
+    }
+  ]
+}

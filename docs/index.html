@@ -1,0 +1,16 @@
+<!doctype html><html lang='de'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>PersonalNewsHost</title><style>body{font:1.1rem system-ui;background:#13243a;color:white;max-width:900px;margin:3rem auto;padding:1rem}a{color:#8ed6ff}video{width:100%}.site-logo{display:block;width:min(320px,75vw);height:auto;margin:0 auto 1.2rem}.logo-link{display:block;text-align:center}</style><link rel="stylesheet" href="playlist.css"><link rel="stylesheet" href="news-list.css">
+<a class='logo-link' href='https://ploeffler.github.io/autonewshost/' aria-label='Zur Nachrichtenseite'><img class='site-logo' src='https://raw.githubusercontent.com/ploeffler/autonewshost/main/assets/logo.png' alt='PersonalNewsHost Logo'></a><h1>PersonalNewsHost</h1><p id="bulletin-timestamp">Stand: 01.12.2026 um 09:57 Uhr</p>
+<main class="broadcast-layout"><section class="broadcast-player" aria-label="Ausgewählter Beitrag">
+<h2 id="playing-title">Aktuelle Sendung</h2><p id="playing-kind" class="playing-kind">Sendung · Video</p>
+<audio id="update-audio" controls preload="none" hidden></audio><div id="update-text" hidden></div>
+<video id="bulletin-video" controls preload="metadata" src='latest.mp4?v=20261201085725'><track kind='subtitles' src='subtitles.de.vtt?v=20261201085725' srclang='de' label='Deutsch' default></video><p><a id='bulletin-subtitles' href='subtitles.de.srt' download>Untertitel (SRT)</a> · <a href='short-updates.html'>Kurzupdates</a> · <a href='redaktion.html'>Redaktionsübersicht</a> · <a href='feed.xml'>Video-RSS abonnieren</a> · <a id='bulletin-transcript' href='transcript.txt'>Transkript</a> · <a href='settings.html'>Konfiguration (Beta)</a> · <a href='browser-studio.html'>Browser-Studio (Beta)</a></p><section id="news-overview" class="news-overview" aria-labelledby="news-heading">
+<h2 id="news-heading" class="news-section-heading">Nachrichten</h2><p><a href="editorial-pipeline.html">Redaktion und Quellenprüfung</a></p><p id="news-count" class="news-count">Letzte 24 Stunden</p>
+<p id="news-status" role="status"></p><div id="news-articles"></div>
+<section class="rss-source-section" aria-labelledby="rss-source-heading"><h2 id="rss-source-heading">RSS-Quellen</h2><ul id="rss-source-list"></ul></section>
+</section><p>Automatisch aus RSS erstellt; Inhalte nicht unabhängig überprüft.</p></section><aside id="broadcast-playlist" class="broadcast-playlist" aria-label="Playlist">
+<div class="playlist-heading"><div><span class="playlist-eyebrow">PERSONALNEWSHOST</span><h2>Playlist</h2></div><span id="playlist-count" class="playlist-count"></span></div>
+<p class="playlist-hint">Sendungen und Kurzupdates in zeitlicher Reihenfolge</p>
+<ol id="playlist-items"><li class="playlist-empty">Playlist wird geladen …</li></ol>
+<p id="playlist-status" class="playlist-status" role="status"></p>
+</aside></main><script src="playlist.js"></script><script src="news-list.js"></script><nav aria-label="Rechtliches"><a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></nav></html>

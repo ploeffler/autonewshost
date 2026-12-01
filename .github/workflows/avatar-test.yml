@@ -1,0 +1,29 @@
+# Nur noch Brücke für scripts/chat_reel.py (Reel-Modus); der Avatar-Versuch wurde
+# am 01.12.2026 entfernt (#208).
+name: Chat reel bridge
+run-name: ${{ inputs.mode == 'reel' && format('Reel {0} · {1}', fromJSON(inputs.request).output_name, inputs.request_id) || 'Chat reel bridge' }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [reel]
+        default: reel
+      request:
+        description: Reel JSON request (only in reel mode)
+        type: string
+        default: '{}'
+      request_id:
+        type: string
+        default: manual
+permissions:
+  contents: read
+env:
+  PIP_CONSTRAINT: ${{ github.workspace }}/requirements-constraints.txt
+
+jobs:
+  reel:
+    if: inputs.mode == 'reel'
+    uses: ./.github/workflows/chat-reel.yml
+    with:
+      request: ${{ inputs.request }}
