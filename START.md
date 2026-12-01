@@ -1,6 +1,6 @@
 # autonewshost – Start für Sitzungen
 
-Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in diesem Repository. `AGENTS.md` und `CLAUDE.md` verweisen hierher; bei Widerspruch gilt diese Datei, bei Widerspruch zu einer neueren Entscheidung von Peter im Issue gilt die Entscheidung.
+Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in diesem Repository. `AGENTS.md` und `CLAUDE.md` verweisen hierher; bei Widerspruch gilt diese Datei, bei Widerspruch zu einer neueren Entscheidung von Peter im Issue gilt die Entscheidung. Die ausführlichen Arbeitsregeln (Rollen, Queues, Labels, Übernahme und Übergabe, PR, Prüfbericht, Merge, Releases, Messung) stehen in [`docs/guide/arbeitsregeln.md`](docs/guide/arbeitsregeln.md) und gelten zusammen mit dieser Datei.
 
 **Herkunft:** `ploeffler/autonewshost` ist der Nachfolger von `ploeffler/PersonalNewsHost` (PNH). Der Stand des PNH-Branchs `Full-featured-Newsoutlet` wurde als ein Initial-Commit ohne Git-Verlauf und ohne eingecheckte Videos übernommen (Entscheidung Peter, 01.12.2026, PNH-Issue #208). PNH bleibt Archiv mit vollem Verlauf; dort wird nicht weiterentwickelt. Fixes, die nur in PNH liegen, werden hier neu eingebracht, nicht durch Merge.
 
@@ -10,7 +10,9 @@ Solange diese Datei noch im PNH-Branch `Full-featured-Newsoutlet` liegt (vor der
 
 **Startprompt Code-Sitzung** (Claude Code im Web oder am Laptop, Codex):
 
-> Code-Sitzung für ploeffler/autonewshost. Auftrag: Issue #<N>. Lies START.md und das Issue samt der letzten Übergabe in den Kommentaren und arbeite danach.
+> Code-Sitzung (ANH-CODE) für ploeffler/autonewshost. Auftrag: Coding-Queue #70, Q<n> (bzw. Issue #<N>). Lies START.md, den Issue samt letzter Übergabe und arbeite danach. Nicht mergen.
+
+Für die Agent-Queue „(ANH-AGENT)“ und „Agent-Queue #71, A<n>“; weitere Startnachrichten in `docs/guide/arbeitsregeln.md`, Abschnitt 2.
 
 **Startprompt Planungssitzung** (Gespräch in der Claude-App):
 
@@ -23,7 +25,7 @@ In einem Claude-Projekt mit diesem Repository genügt ein „Start“; die Rolle
 1. Diese Datei lesen, keine Zusammenfassung davon ausgeben.
 2. **Rolle nennen** (ein Satz): Planungssitzung oder Code-Sitzung. Die Rolle wechselt innerhalb einer Sitzung nie.
 3. **Zugang prüfen** (Abschnitt „Zugang und Schreibzugriff“) und das Ergebnis in einem Satz nennen.
-4. **Stand lesen:** das Auftrags-Issue mit der letzten Übergabe; offene PRs und Branches mit derselben Issue-Nummer (Doppelarbeit vermeiden); Issues mit Label `in-arbeit:code`; kurz `claude/ERINNERUNG-offene-punkte.md`.
+4. **Stand lesen:** das Auftrags-Issue mit der letzten Übergabe; die Queues (Coding-Queue #70, Agent-Queue #71, Planungs-Queue #132) samt neuester Kommentare; offene PRs und Branches mit derselben Issue-Nummer (Doppelarbeit vermeiden); Issues mit Label `in-arbeit:code`; kurz `claude/ERINNERUNG-offene-punkte.md`.
 5. **Sendung prüfen**, wenn der Auftrag Workflows, Zeitplan oder Veröffentlichung berührt: letzter Lauf von `news.yml` und `short-updates.yml` (`gh api repos/<owner>/<repo>/actions/workflows/news.yml/runs?per_page=3`). Ist die Sendung gestört, das zuerst melden.
 6. Dann mit dem Auftrag beginnen. Keine erneuten Einrichtungsfragen, wenn Issue und Übergabe die Antwort enthalten.
 
@@ -32,15 +34,17 @@ In einem Claude-Projekt mit diesem Repository genügt ein „Start“; die Rolle
 - **Planungssitzung:** plant, entscheidet mit Peter, schreibt Issues als Umsetzungsvorlage, pflegt Labels, Meilensteine, Skills und Projekt-Dokumente. Kein Branch, Commit, Push, PR, Merge, kein Schließen von PRs. „Hier umsetzen“ macht daraus keine Code-Sitzung; stattdessen die Startnachricht für eine Code-Sitzung ausgeben.
 - **Code-Sitzung:** setzt genau ein Issue um, testet, öffnet den PR. Trifft keine Planungsentscheidungen; offene Fragen kommen als Kommentar ins Issue und werden Peter genannt.
 - **Wechsel** nur über eine Übergabe (unten) und eine neue Sitzung.
+- **Rollen in Threads** mit Präfix `ANH-`: ANH-PLAN (als Koordinator ANH-CODEBOSS) plant; ANH-CODE, ANH-CODE-2, ANH-CODE-3 und ANH-AGENT setzen um; ANH-MERGE mergt freigegebene PRs; ANH-KALK misst, nur lesend. Rechte und Grenzen je Rolle: `docs/guide/arbeitsregeln.md`, Abschnitt 1.
 
 ## Aufträge: GitHub-Issues
 
 GitHub-Issues sind die Aufträge (Entscheidung Peter, 28.11.2026). Es gibt kein JSON-Board, keine Leases, keinen `task_client.py`-Ablauf und keine `coord:`-Commits mehr; `planning/` ist Archiv (siehe `planning/ARCHIV.md`).
 
 - **Ein Issue = ein Auftrag = ein Branch = ein PR.** Größere Vorhaben als Sammel-Issue mit Paketen (Checkliste), je Paket ein PR.
-- **Labels:** `in-arbeit:code` setzt die Code-Sitzung beim Start und entfernt es nach dem Merge oder bei der Übergabe. `status:*` und `package:*` aus der Übernahme bleiben vorerst als Ordnung erhalten; maßgeblich ist, ob das Issue offen ist und was in Text und Kommentaren steht.
+- **Queues:** Code-Aufträge stehen in der Coding-Queue #70 (Q1, Q2, …, für ANH-CODE, -CODE-2, -CODE-3) bzw. der Agent-Queue #71 (A1, A2, …, für ANH-AGENT), Planungspakete in der Planungs-Queue #132 (P1, P2, …). Nur Aufträge mit Stand „bereit“ nehmen; in der Tabelle nur die eigene Zeile ändern.
+- **Labels:** `in-arbeit:code` und das Rollen-Label (`in-arbeit:anh-code`, `-anh-code-2`, `-anh-code-3`, `-anh-agent`) setzt die Code-Sitzung gemeinsam mit dem Kommentar „Übernahme Qn“ bzw. „Übernahme An“ und entfernt beide gemeinsam nach dem Merge, der das Issue abschließt. `status:*` und `package:*` aus der Übernahme bleiben vorerst als Ordnung erhalten; maßgeblich ist, ob das Issue offen ist und was in Text und Kommentaren steht.
 - **Entscheidungen:** je Entscheidung ein Kommentar „Entscheidung Peter, <Datum>: …“. Die Planungssitzung zieht den Abschnitt „Entscheidungen“ im Issue-Text nach, solange niemand daran arbeitet. Nur Peter entscheidet; eine Weitergabe durch eine andere Sitzung ist keine Entscheidung.
-- **Übergabe:** Kommentar im Issue, beginnt mit „Übergabe an die Code-Sitzung – <Datum>, <Uhrzeit>“ (bzw. „an die Planung“). Inhalt: Ziel, Stand (Branch, PR, letzter Commit), erledigt, als Nächstes, offene Entscheidungen, Stolpersteine. Zusätzlich ein Satz in `claude/ERINNERUNG-offene-punkte.md`.
+- **Übergabe:** Kommentar „Übergabe Qn“ bzw. „Übergabe An“ im Queue-Issue, Link im Ziel-Issue (Vorlage mit Verbrauch: `docs/guide/arbeitsregeln.md`, Abschnitt 5.5). Für Aufträge außerhalb der Queues ein Kommentar im Issue, beginnt mit „Übergabe an die Code-Sitzung – <Datum>, <Uhrzeit>“ (bzw. „an die Planung“). Inhalt: Ziel, Stand (Branch, PR, letzter Commit), erledigt, als Nächstes, offene Entscheidungen, Stolpersteine. Zusätzlich ein Satz in `claude/ERINNERUNG-offene-punkte.md`, wenn Arbeit offen bleibt.
 - **Fehler und Wünsche**, die während eines Auftrags auffallen, als neues Issue anlegen statt sie still mitzuerledigen.
 
 ## Claude-Projekte mit Threads
@@ -50,7 +54,7 @@ In einem Claude-Projekt gibt es einen Projekt-Chat (Koordinator) und je Auftrag 
 - **Ein Thread je Auftrag** (in der Regel je Issue oder Paket). Der Koordinator startet bis zu drei Threads parallel, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie gleichzeitig an denselben Dateien. Vor dem Start prüft er offene PRs und `in-arbeit:code`.
 - **Startnotiz** des Koordinators: Repository, Issue/Paket, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread oder als zitierte Nachricht). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur nach Freigabe von Peter (je PR, für einen genannten Satz von PRs oder als ausdrücklich erteilte Dauerfreigabe für ein Vorhaben), von einem eigenen Merge-Thread (ANH-MERGE), als Merge-Commit (Entscheidung Peter, 01.12.2026, Coding-Queue #70). Rollen, gemeinsame Dateien und Ablauf: `CLAUDE.md`, „Arbeitsweise mit Threads“.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur nach Freigabe von Peter (je PR, für einen genannten Satz von PRs oder als ausdrücklich erteilte Dauerfreigabe für ein Vorhaben), von einem eigenen Merge-Thread (ANH-MERGE), als Merge-Commit (Entscheidung Peter, 01.12.2026, Coding-Queue #70). Rollen, gemeinsame Dateien und Ablauf: `docs/guide/arbeitsregeln.md`.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Zugang und Schreibzugriff
@@ -64,13 +68,13 @@ Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorl
 
 ## Arbeitsablauf (Code-Sitzung)
 
-1. Label `in-arbeit:code` am Issue setzen; offene PRs/Branches zum Issue prüfen.
+1. Offene PRs/Branches zum Issue prüfen; dann `in-arbeit:code` und das Rollen-Label setzen und „Übernahme Qn“ kommentieren (`docs/guide/arbeitsregeln.md`, Abschnitt 5.1).
 2. Branch von `main`: `feat/…`, `fix/…`, `docs/…` oder `ops/…`, mit Issue-Nummer im Namen, z. B. `fix/42-feed-zeitzone`.
 3. Umsetzen. Nur Dateien des Auftrags ändern; fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben.
-4. **Prüfen**, mindestens die betroffenen Tests: `python3 scripts/run_tests.py` (ganze Suite) bzw. `python3 -m unittest tests.test_<modul>`. Bei Änderungen an Skripten, Konfiguration oder Workflows zusätzlich `python3 scripts/check_repository.py`, `python3 scripts/security_checks.py --pinning --outputs docs/` und `python3 scripts/validate_config.py config.example.json config.shows.example.json`. Actions in Workflows immer auf Commit-SHA pinnen.
-5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch: was, warum, wie getestet, Risiken, nicht Umgesetztes, `Closes #N`. Zweifelsfälle als Liste für Peter, nicht still entscheiden.
+4. **Prüfen**, mindestens die betroffenen Tests: `python3 scripts/run_tests.py` (ganze Suite) bzw. `python3 -m unittest tests.test_<modul>`. Gezielte Auswahl mit `python3 scripts/select_tests.py --files <Datei mit Pfadliste>`. Danach den Prüfbericht `python3 scripts/verify.py` (führt `check_repository.py --no-tests`, `security_checks.py --pinning --outputs docs/`, `validate_config.py config.example.json config.shows.example.json`, die Secret-Muster-Suche in den neuen Zeilen und `git diff --check` aus; Tests mit `--tests`). Actions in Workflows immer auf Commit-SHA pinnen.
+5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`: Worum es geht, Änderungen, Berührte Dateien, Belege (Prüfbericht), Doku, Merge-Risiko, Nicht umgesetzt, `Closes #N` bzw. `Refs #N`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
 6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird nur nach Freigabe von Peter, wenn `validate` für den aktuellen Kopf grün ist, der Merge-Zustand sauber ist und das Issue keinen Merge-Vorbehalt hat; als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren. Gibt es keine Checks, müssen die lokalen Tests grün sein; das im PR vermerken.
-7. Nach dem Merge: `in-arbeit:code` entfernen, Issue schließen bzw. Paket abhaken, `claude/ERINNERUNG-offene-punkte.md` nachziehen.
+7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Queue-Zeile auf „erledigt“, Issue schließen bzw. Paket abhaken, `claude/ERINNERUNG-offene-punkte.md` nachziehen.
 
 ## Sendungsbetrieb (verbindlich)
 
