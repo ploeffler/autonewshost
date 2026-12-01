@@ -1,7 +1,7 @@
 name: Build prepared example Newsshow
 on:
   push:
-    branches: [Full-featured-Newsoutlet]
+    branches: [main]
     paths:
       - '.github/workflows/example-newsshow.yml'
       - 'scripts/build_example_show.py'

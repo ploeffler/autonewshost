@@ -24,6 +24,9 @@ env:
 
 jobs:
   generate:
+    # Sendung erst nach dem Umschalten (PNH-Issue #208, P8): Repository-Variable SENDUNG_AKTIV=true.
+    # Nie zwei Sender parallel; solange PNH sendet, bleibt die Variable leer.
+    if: vars.SENDUNG_AKTIV == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

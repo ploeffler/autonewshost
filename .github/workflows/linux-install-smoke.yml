@@ -1,7 +1,7 @@
 name: Linux installation smoke
 on:
   push:
-    branches: [Full-featured-Newsoutlet]
+    branches: [main]
     paths: ['scripts/**', 'requirements*.txt', 'tests/linux_install_smoke.py', '.github/workflows/linux-install-smoke.yml']
   pull_request:
     paths: ['scripts/**', 'requirements*.txt', 'tests/linux_install_smoke.py', '.github/workflows/linux-install-smoke.yml']
