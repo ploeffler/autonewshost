@@ -262,6 +262,10 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         print(f'No readable configuration ({type(exc).__name__}); nothing to report')
         return 0
+    # Trockenlauf (Issue #52): keine Telegram- oder Issue-Meldung, kein Vermerk im Feed-Zustand.
+    if args.notify and os.environ.get('TROCKENLAUF', '').strip().lower() in ('1', 'true', 'ja', 'yes', 'on'):
+        print('Trockenlauf: Feed-Meldungen übersprungen (nichts gesendet).')
+        return 0
     if args.notify:
         channels = notify(args.root, config, os.environ)
         print('Feed notices sent: ' + (', '.join(channels) if channels else 'none'))

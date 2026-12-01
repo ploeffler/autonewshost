@@ -7,6 +7,10 @@ on:
         type: choice
         options: [manual, schedule]
         default: manual
+      trockenlauf:
+        description: 'Trockenlauf: produzieren ohne Veröffentlichung (kein Telegram, kein Pages-Deploy, keine Medienablage, kein Commit). Ergebnis als Artefakt.'
+        type: boolean
+        default: true
   schedule:
     # GitHub startet die Sendungsprüfung um 7, 12 und 20 Uhr (Wiener Zeit).
     # Ein optionaler externer Taktgeber kann zusätzlich stündlich auslösen
@@ -28,9 +32,14 @@ jobs:
   generate:
     # Sendung erst nach dem Umschalten (PNH-Issue #208, P8): Repository-Variable SENDUNG_AKTIV=true.
     # Nie zwei Sender parallel; solange PNH sendet, bleibt die Variable leer.
-    if: vars.SENDUNG_AKTIV == 'true'
+    # Ein Trockenlauf von Hand (Issue #52) veröffentlicht nichts und darf deshalb auch vor dem Umschalten laufen.
+    if: vars.SENDUNG_AKTIV == 'true' || (github.event_name == 'workflow_dispatch' && inputs.trockenlauf)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      # Trockenlauf (Issue #52, scripts/trockenlauf.py): Eingabe beim Handstart oder Repository-Variable
+      # SENDUNG_TROCKENLAUF=true. Die Variable erzwingt den Trockenlauf auch für Zeitplan-Läufe.
+      TROCKENLAUF: ${{ (github.event_name == 'workflow_dispatch' && inputs.trockenlauf) || vars.SENDUNG_TROCKENLAUF == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -41,6 +50,8 @@ jobs:
           # publication even if this scheduled event waited in the queue.
           ref: ${{ github.ref_name }}
           persist-credentials: true
+      - name: Trockenlauf-Status
+        run: python3 scripts/trockenlauf.py --status
       - name: Load private configuration
         env:
           PERSONALNEWSHOST_CONFIG: ${{ secrets.PERSONALNEWSHOST_CONFIG }}
@@ -189,14 +200,14 @@ jobs:
           test -s docs/latest.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 docs/latest.mp4 | grep -q .
       - name: Report persistently failing feeds
-        if: always() && steps.schedule.outputs.due == 'true'
+        if: always() && steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/feed_resilience.py --notify || true
       - name: Save last valid feed copies and feed health
-        if: always() && steps.schedule.outputs.due == 'true'
+        if: always() && steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache/feeds
@@ -219,12 +230,12 @@ jobs:
             cp config.json docs/config.json
           fi
       - name: Store broadcast media outside Git
-        if: steps.schedule.outputs.due == 'true'
+        if: steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/media_store.py push --scope broadcast
       - name: Publish generated files
-        if: steps.schedule.outputs.due == 'true'
+        if: steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -242,16 +253,38 @@ jobs:
             docs
         run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
       - name: Upload public site
-        if: ${{ steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success' }}
+        if: ${{ steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true' && steps.pnh_site.outcome == 'success' }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: docs
       - name: Deploy public site
         id: deployment
-        if: steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success'
+        if: steps.schedule.outputs.due == 'true' && steps.pnh_site.outcome == 'success' && env.TROCKENLAUF != 'true'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Check artifact publication boundary
+        id: pnh_dry_run
+        if: always() && env.TROCKENLAUF == 'true' && steps.schedule.outputs.due == 'true'
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Keep dry-run result as workflow artifact
+        if: ${{ always() && env.TROCKENLAUF == 'true' && steps.pnh_dry_run.outcome == 'success' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: trockenlauf-sendung
+          path: docs
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Report steps skipped by the dry run
+        if: always() && env.TROCKENLAUF == 'true'
+        run: >-
+          python3 scripts/trockenlauf.py --zusammenfassung
+          "Feed-Meldungen (Telegram, Issues)" "Feed-Cache speichern" "Medienablage im Release"
+          "Commit und Push auf main" "Pages-Upload und -Deploy" "Telegram-Benachrichtigung"
+          "Provider-Cache speichern"
       - name: Send optional Telegram notification
-        if: steps.schedule.outputs.due == 'true' && success()
+        if: steps.schedule.outputs.due == 'true' && success() && env.TROCKENLAUF != 'true'
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -275,7 +308,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Preserve provider cache and conservative mock ledger
-        if: always() && hashFiles('state/providers/**') != ''
+        if: always() && hashFiles('state/providers/**') != '' && env.TROCKENLAUF != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: state/providers/

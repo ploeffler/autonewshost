@@ -128,6 +128,10 @@ def main():
     mode.add_argument('--send', action='store_true')
     parser.add_argument('--queue', type=Path, required=True)
     args = parser.parse_args()
+    # Trockenlauf (Issue #52): weder reservieren (.state) noch senden.
+    if os.environ.get('TROCKENLAUF', '').strip().lower() in ('1', 'true', 'ja', 'yes', 'on'):
+        print('Trockenlauf: Telegram-Kurzupdates übersprungen (nichts reserviert, nichts gesendet).')
+        return 0
     try:
         (prepare if args.prepare else deliver)(ROOT, args.queue, os.environ, time.time())
     except Exception as exc:
