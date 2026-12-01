@@ -11,7 +11,7 @@ PersonalNewsHost unterscheidet zwischen einer **öffentlichen Startkonfiguration
 
 ## Erste Einrichtung
 
-1. Öffne die [Konfigurationsoberfläche](https://ploeffler.github.io/PersonalNewsHost/settings.html) bzw. die GitHub-Pages-Seite deines Forks.
+1. Öffne die [Konfigurationsoberfläche](https://ploeffler.github.io/autonewshost/settings.html) bzw. die GitHub-Pages-Seite deines Forks.
 2. Die Seite lädt die öffentliche `docs/config.json` als Startkonfiguration. Prüfe die RSS-Feeds und Einstellungen.
 3. Lade über **Konfiguration herunterladen** eine lokale Sicherung herunter. Bewahre sie sicher auf, wenn du später dieselben Einstellungen bearbeiten möchtest.
 4. Erstelle für dein Repository einen [Fine-grained GitHub Token](https://github.com/settings/personal-access-tokens/new) mit **Secrets: Read and write**. Für Bild-Uploads ist zusätzlich **Contents: Read and write** erforderlich.

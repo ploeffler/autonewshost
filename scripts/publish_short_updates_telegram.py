@@ -91,7 +91,7 @@ def deliver(root, queue, env, now):
     dest = destination(read_json(root / 'config.json', {}), env)
     if dest is None or dest[2] != queued['destination']:
         raise ValueError('Telegram destination changed after reservation')
-    base = env.get('PUBLIC_BASE_URL', 'https://ploeffler.github.io/PersonalNewsHost/')
+    base = env.get('PUBLIC_BASE_URL', 'https://ploeffler.github.io/autonewshost/')
     if not base.startswith('https://') or len(base) > 300:
         raise ValueError('Invalid public site URL')
     attempts = read_json(root / '.state/short-update-telegram.json', {'attempts': {}})['attempts']

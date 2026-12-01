@@ -10,7 +10,7 @@ You need a GitHub account and a browser. Telegram is optional.
 
 ## 2. Fork the repository
 
-1. Open [PersonalNewsHost](https://github.com/ploeffler/PersonalNewsHost).
+1. Open [autonewshost](https://github.com/ploeffler/autonewshost).
 2. Select **Fork** and create a copy under your GitHub account.
 3. Work in **your own fork**. GitHub does not copy the original repository's Actions secrets into forks.
 
@@ -24,7 +24,7 @@ You need a GitHub account and a browser. Telegram is optional.
 
 1. Open **Settings → Pages** in your fork.
 2. Choose **Deploy from a branch**, branch **main**, folder **/docs** and save.
-3. Your site will usually be available at `https://YOUR-USERNAME.github.io/PersonalNewsHost/`. Deployment can take a few minutes.
+3. Your site will usually be available at `https://YOUR-USERNAME.github.io/autonewshost/`. Deployment can take a few minutes.
 
 ## 5. Open the web configurator
 

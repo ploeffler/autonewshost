@@ -8,7 +8,7 @@
 
 [SVG öffnen](assets/workflows/production-de.svg)
 
-Workflow: [Generate news video](https://github.com/ploeffler/PersonalNewsHost/actions/workflows/news.yml)
+Workflow: [Generate news video](https://github.com/ploeffler/autonewshost/actions/workflows/news.yml)
 
 Die produktive Erstellung verarbeitet Artikel und Gegenrecherche, Sprachsegmente
 sowie Medienaufbereitung pro Phase parallel. `production.parallel_workers` begrenzt

@@ -12,7 +12,7 @@ Du benötigst ein GitHub-Konto und einen Browser. Optional benötigst du einen T
 
 ## 2. Repository forken
 
-1. Öffne [PersonalNewsHost](https://github.com/ploeffler/PersonalNewsHost).
+1. Öffne [autonewshost](https://github.com/ploeffler/autonewshost).
 2. Klicke rechts oben auf **Fork** und erstelle eine Kopie in deinem GitHub-Konto.
 3. Arbeite ab jetzt ausschließlich in **deinem Fork**. GitHub übernimmt beim Forken **keine Actions Secrets** des Originalprojekts.
 
@@ -26,7 +26,7 @@ Du benötigst ein GitHub-Konto und einen Browser. Optional benötigst du einen T
 
 1. Öffne **Settings → Pages** in deinem Fork.
 2. Wähle **Deploy from a branch**, Branch **main**, Ordner **/docs** und speichere.
-3. Die öffentliche Adresse lautet typischerweise `https://DEIN-NAME.github.io/PersonalNewsHost/`. Die Bereitstellung kann einige Minuten dauern.
+3. Die öffentliche Adresse lautet typischerweise `https://DEIN-NAME.github.io/autonewshost/`. Die Bereitstellung kann einige Minuten dauern.
 
 ## 5. Weboberfläche öffnen
 

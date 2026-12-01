@@ -143,7 +143,7 @@
     "correction_contact": ""
   },
   "site": {
-    "base_url": "https://ploeffler.github.io/PersonalNewsHost/"
+    "base_url": "https://ploeffler.github.io/autonewshost/"
   },
   "search": {
     "enabled": true,

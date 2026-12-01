@@ -8,7 +8,7 @@
 
 [SVG version](../assets/workflows/production-en.svg)
 
-The main workflow is [Generate news video](https://github.com/ploeffler/PersonalNewsHost/actions/workflows/news.yml). Production runs on GitHub Actions without a dedicated server. The spoken broadcast remains German; the DE/EN website selector does not change narration.
+The main workflow is [Generate news video](https://github.com/ploeffler/autonewshost/actions/workflows/news.yml). Production runs on GitHub Actions without a dedicated server. The spoken broadcast remains German; the DE/EN website selector does not change narration.
 
 ## Research and source handling
 

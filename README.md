@@ -4,9 +4,9 @@
 
 Automatisch erzeugte Nachrichtensendungen aus RSS-Quellen – mit Sprachausgabe, Quellenangaben und optionalen Moderatoren.
 
-**[Zum Wiki: Installation, Konfiguration, Betrieb und Entwicklung](https://github.com/ploeffler/PersonalNewsHost/wiki)**
+**[Zum Wiki: Installation, Konfiguration, Betrieb und Entwicklung](https://github.com/ploeffler/autonewshost/wiki)**
 
-[Nachrichtenseite](https://ploeffler.github.io/PersonalNewsHost/) · [Aktuelle Sendung](https://ploeffler.github.io/PersonalNewsHost/latest.mp4)
+[Nachrichtenseite](https://ploeffler.github.io/autonewshost/) · [Aktuelle Sendung](https://ploeffler.github.io/autonewshost/latest.mp4)
 
 ## Newsshow-Demo
 

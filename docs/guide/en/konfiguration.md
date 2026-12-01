@@ -13,12 +13,12 @@ PersonalNewsHost distinguishes between **public starter settings** and **private
 
 ## Getting started
 
-1. Open [Settings](https://ploeffler.github.io/PersonalNewsHost/settings.html?lang=en) or the corresponding GitHub Pages URL of your fork.
+1. Open [Settings](https://ploeffler.github.io/autonewshost/settings.html?lang=en) or the corresponding GitHub Pages URL of your fork.
 2. Review the RSS feeds and other settings loaded from the public `docs/config.json`.
 3. Download a local JSON backup.
 4. Create a [fine-grained GitHub personal access token](https://github.com/settings/personal-access-tokens/new) limited to your repository with **Secrets: Read and write** permission. Image uploads additionally require **Contents: Read and write**.
 5. Confirm the save operation and choose **Save to GitHub**. The browser encrypts the configuration before uploading it as `PERSONALNEWSHOST_CONFIG`.
-6. Run the [news workflow](https://github.com/ploeffler/PersonalNewsHost/actions/workflows/news.yml) manually to verify production.
+6. Run the [news workflow](https://github.com/ploeffler/autonewshost/actions/workflows/news.yml) manually to verify production.
 
 **Important:** The settings page cannot retrieve the saved secret. Reimport your JSON backup for future changes. The browser-based save flow still requires end-to-end verification with a real token.
 

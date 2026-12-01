@@ -22,8 +22,8 @@ Offizielle Paketquellen: [FFmpeg](https://packages.ubuntu.com/noble/ffmpeg),
 ## 2. Repository in einen neuen Ordner klonen
 
 ```bash
-git clone --branch Full-featured-Newsoutlet https://github.com/ploeffler/PersonalNewsHost.git personalnewshost
-cd personalnewshost
+git clone https://github.com/ploeffler/autonewshost.git autonewshost
+cd autonewshost
 git rev-parse HEAD
 ```
 

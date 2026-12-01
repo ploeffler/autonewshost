@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-DEFAULT_BASE = 'https://ploeffler.github.io/PersonalNewsHost/'
+DEFAULT_BASE = 'https://ploeffler.github.io/autonewshost/'
 START, END = '<!-- pnh:meta:start -->', '<!-- pnh:meta:end -->'
 SECTIONS = ('rubrik', 'sendung', 'artikel')
 ROOT_PAGES = ('index.html', 'archive.html', 'search.html', 'ueber-diese-sendung.html')

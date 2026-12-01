@@ -17,8 +17,8 @@ try:
 except ImportError:
     from reel_show import validate_inputs
 
-REPOSITORY = 'ploeffler/PersonalNewsHost'
-BRANCH = 'Full-featured-Newsoutlet'
+REPOSITORY = 'ploeffler/autonewshost'
+BRANCH = 'main'
 # This existing workflow is registered on the default branch. Dispatch its reel
 # mode at the development ref; it calls chat-reel.yml without changing main.
 WORKFLOW = 'avatar-test.yml'

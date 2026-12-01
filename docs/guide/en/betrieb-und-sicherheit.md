@@ -6,7 +6,7 @@
 
 PersonalNewsHost runs on GitHub Actions and publishes a video, transcript, news page and video RSS feed via GitHub Pages. The default CPU pipeline uses locally executable open-source tools. RSS processing and article extraction do not imply independent fact-checking.
 
-Some capabilities, including advanced lip sync and MuseTalk, are experimental. A successful experimental build does not automatically publish its video. Check the [workflow runs](https://github.com/ploeffler/PersonalNewsHost/actions) for the current state instead of assuming every feature is production-ready.
+Some capabilities, including advanced lip sync and MuseTalk, are experimental. A successful experimental build does not automatically publish its video. Check the [workflow runs](https://github.com/ploeffler/autonewshost/actions) for the current state instead of assuming every feature is production-ready.
 
 ## Costs and responsibility
 
@@ -46,7 +46,7 @@ With `trigger=schedule` the broadcast workflow applies the same due-slot check a
 
 ## Troubleshooting
 
-1. Open [GitHub Actions](https://github.com/ploeffler/PersonalNewsHost/actions) and select the failed run.
+1. Open [GitHub Actions](https://github.com/ploeffler/autonewshost/actions) and select the failed run.
 2. Inspect the failing step and its logs.
 3. Run `python3 -m unittest discover -s tests` to check Python regression tests.
 4. Check RSS URL reachability, optional extraction tools, model downloads and free GitHub runner quotas.

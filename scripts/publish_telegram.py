@@ -63,7 +63,7 @@ if not video.is_file() or video.stat().st_size == 0:
 delivery = tg.get("delivery", "auto")
 if delivery not in ("auto", "video", "link"):
     sys.exit("Invalid telegram.delivery")
-base = os.environ.get("PUBLIC_BASE_URL", "https://ploeffler.github.io/PersonalNewsHost/").rstrip("/") + "/"
+base = os.environ.get("PUBLIC_BASE_URL", "https://ploeffler.github.io/autonewshost/").rstrip("/") + "/"
 url = base + "latest.mp4"
 title = str(cfg.get("title", "PersonalNewsHost"))
 caption = str(tg.get("caption", "{title} – neue Nachrichtensendung\n{url}")).replace("{title}", title).replace("{url}", url)

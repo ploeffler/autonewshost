@@ -101,7 +101,7 @@ class ReelTests(unittest.TestCase):
             self.assertIs(forwarded['test_mode'],False)
             self.assertNotIn('ignored',forwarded)
             self.assertEqual(body['inputs']['mode'],'reel')
-            self.assertEqual(body['ref'],'Full-featured-Newsoutlet')
+            self.assertEqual(body['ref'],'main')
 
     def test_rss_atom_extractive_items_and_exact_requested_count(self):
         data=b'<rss><channel><item><title>One</title><description>Source text</description><link>https://source.example/a?tracking=x</link></item><item><title>One</title><link>https://source.example/b</link></item></channel></rss>'

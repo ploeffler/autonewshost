@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import breaking_news  # noqa: E402  (feed entries, start-page banner, clip length)
 
-DEFAULT_BASE = 'https://ploeffler.github.io/PersonalNewsHost/'
+DEFAULT_BASE = 'https://ploeffler.github.io/autonewshost/'
 PIPELINE = Path(__file__).resolve().parent / 'editorial_pipeline.py'
 MAX_MEDIA_ATTEMPTS = 2
 

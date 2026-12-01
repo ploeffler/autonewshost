@@ -5,7 +5,7 @@ Nachrichtenquellen und Behörden-/Blaulichtquellen in zwei getrennten Jobs.
 Bei der Auswahl `both` laufen sie parallel. Ergebnisse werden als Artefakte
 bereitgestellt; Quellen werden nicht automatisch in der Sendung aktiviert.
 
-[Workflow im Repository](https://github.com/ploeffler/PersonalNewsHost/actions/workflows/research-feed-catalogs.yml)
+[Workflow im Repository](https://github.com/ploeffler/autonewshost/actions/workflows/research-feed-catalogs.yml)
 
 1. Unter **Actions → Research feed catalogues → Run workflow** die Gruppe wählen:
    `news`, `authorities` oder `both`.
