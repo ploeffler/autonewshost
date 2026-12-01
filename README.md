@@ -14,4 +14,10 @@ Automatisch erzeugte Nachrichtensendungen aus RSS-Quellen – mit Sprachausgabe,
 
 Vorbereitete Beispielsendung der Redaktion **Allgemein**, keine aktuellen Nachrichten. Zum Abspielen auf die Vorschau klicken.
 
-**Entwicklungsstand:** Prototyp; der Ausbau erfolgt auf `Full-featured-Newsoutlet`.
+**Entwicklungsstand:** Prototyp. Nachfolger von [PersonalNewsHost](https://github.com/ploeffler/PersonalNewsHost) (dort Archiv mit vollem Verlauf).
+
+## Lizenz und Nutzung
+
+- **Nicht kommerziell:** [PolyForm Noncommercial 1.0.0](LICENSE) mit Zusatzbedingung. Private und andere nicht kommerzielle Nutzung ist erlaubt; für kommerzielle Nutzung ist eine eigene Lizenz nötig (Anfrage über [ploeffler](https://github.com/ploeffler)).
+- **Nutzungsrichtlinie:** Jede Nutzung muss der [Nutzungsrichtlinie](NUTZUNGSRICHTLINIE.md) folgen: keine Inhalte, die Minderjährige gefährden, Gewalt verherrlichen, zu Hass aufstacheln, Desinformation verbreiten oder echte Personen nachahmen; KI-Kennzeichnung und Quellen bleiben sichtbar.
+- **Haftung:** Wer die Software betreibt, ist allein für die erzeugten und veröffentlichten Inhalte verantwortlich. Lizenzgeber und Entwickler stehen mit fremden Installationen in keiner Verbindung und haften nicht für deren Inhalte.
