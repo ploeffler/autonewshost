@@ -63,7 +63,7 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(info['crons'], ['17 3 * * *'])
         self.assertEqual(info['timeouts'], {'check': 15, 'synchronize': 15})
         self.assertTrue(info['concurrency'])
-        self.assertTrue(ss.workflow_info(WORKFLOWS / 'foundation-ci.yml')['push'])
+        self.assertTrue(ss.workflow_info(WORKFLOWS / 'validate.yml')['push'])
 
     def test_budget_is_documented_and_current(self):
         result = ss.budget(config=json.loads((ROOT / 'config.json').read_text()))
@@ -81,7 +81,7 @@ class BudgetTests(unittest.TestCase):
         updates = ss.runs_per_month('7,37 5-22 * * *') * 1   # every 30 min, 6–24 Uhr MEZ, ~1 billed min
         news = ss.runs_per_month('5 5,10,18 * * *') * 5         # three fixed editions per day
         fork_sync = ss.runs_per_month('17 3 * * *') * 2
-        ci = 100 * 3                                             # pushes with foundation checks
+        ci = 100 * 3                                             # pushes with validate checks
         self.assertEqual((updates, news, fork_sync), (1080, 450, 60))
         self.assertLess(updates + news + fork_sync + ci, 2000)
 

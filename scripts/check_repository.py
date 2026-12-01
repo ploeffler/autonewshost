@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Local CI: syntax, secrets, document links and tests with network denied."""
+"""Local CI: syntax, secrets, document links and tests with network denied.
+
+``--no-tests`` stops after the static checks (validate.yml runs the tests separately)."""
 import ast
 from contextlib import contextmanager
 from html.parser import HTMLParser
@@ -130,6 +132,7 @@ def main():
     for error in errors:print(error,file=sys.stderr)
     if errors:return 1
     print('Syntax, secret scan and local Markdown links: OK',flush=True)
+    if '--no-tests' in sys.argv[1:]:return 0
     with offline_network():
         suite=unittest.defaultTestLoader.discover(str(ROOT/'tests'))
         result=unittest.TextTestRunner(verbosity=1).run(suite)

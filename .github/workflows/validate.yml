@@ -6,7 +6,12 @@ name: validate
 # - Ein grüner voller PR-Lauf hinterlegt den geprüften Baum als Artefakt „validate-full-<tree>“.
 #   Hat der Merge-Commit auf main genau diesen Baum, laufen die Tests dort nicht noch einmal.
 # - Ein neuer Push bricht den älteren Lauf desselben PRs bzw. Branchs ab.
-# - Tests laufen parallel je Modul (scripts/run_tests.py), am Ende die langsamsten Module.
+# - Tests laufen parallel je Modul (scripts/run_tests.py), am Ende die langsamsten Module,
+#   ohne Netzwerk (eigener Netzwerk-Namespace, nur Loopback).
+# - Enthält seit der Übernahme nach autonewshost auch die früheren „foundation checks“
+#   (Richtlinien, Konfiguration, Ruff, Syntax/Secrets/Links, JavaScript-Verträge).
+# - Der Job „validate“ am Ende fasst alles zu einem Prüfergebnis zusammen; nur ihn
+#   als Pflicht-Check im Branch-Schutz eintragen.
 
 on:
   pull_request:
@@ -65,6 +70,31 @@ jobs:
             echo "Alle Tests"
           fi
 
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Abhängigkeits- und Veröffentlichungsrichtlinie (vor jeder Installation)
+        run: python3 scripts/security_checks.py --pinning --outputs docs/
+      - name: Konfigurationen und Ruff
+        run: |
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install --disable-pip-version-check -c requirements-constraints.txt -r requirements.txt ruff
+          .ci-venv/bin/python scripts/validate_config.py config.json config.example.json config.shows.example.json
+          .ci-venv/bin/ruff check --select F821,F822,F823 scripts tests
+      - name: Syntax, Secret-Suche und lokale Links
+        run: .ci-venv/bin/python scripts/check_repository.py --no-tests
+      - name: JavaScript-Verträge und Syntax (ohne Netzwerk)
+        run: |
+          sudo unshare --net -- env PATH="$PATH" bash -e -c '
+            node tests/test_feed_picker.cjs
+            node tests/test_news_list.cjs
+            node tests/test_playlist.cjs
+            node tests/test_search_js.cjs
+            for file in docs/*.js tests/*.cjs; do node --check "$file"; done
+          '
+
   python-tests:
     needs: scope
     runs-on: ubuntu-24.04
@@ -77,20 +107,25 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-          python3 -m pip install --disable-pip-version-check Pillow
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install --disable-pip-version-check Pillow
       - name: Compile scripts
         run: python3 -m compileall -q scripts tests
-      - name: Unit tests
+      - name: Unit tests (ohne Netzwerk)
         env:
-          PYTHONDONTWRITEBYTECODE: '1'
           MODE: ${{ needs.scope.outputs.mode }}
           TESTS: ${{ needs.scope.outputs.tests }}
         run: |
+          offline() {
+            # Eigener Netzwerk-Namespace: auch Unterprozesse (FFmpeg) erreichen nur Loopback.
+            sudo unshare --net -- env PATH="$PATH" PNH_RENDER_SECONDS=155 PYTHONDONTWRITEBYTECODE=1 \
+              sh -c 'ip link set lo up && exec "$@"' sh "$PWD/.ci-venv/bin/python" scripts/run_tests.py "$@"
+          }
           case "$MODE" in
             skip) echo "Keine Tests: derselbe Stand wurde schon im Pull Request vollständig geprüft." ;;
             none) echo "Keine Python-Tests betroffen (nur Doku oder Seiten)." ;;
-            subset) echo "Nur die betroffenen Tests: $TESTS"; python3 scripts/run_tests.py $TESTS ;;
-            *) python3 scripts/run_tests.py ;;
+            subset) echo "Nur die betroffenen Tests: $TESTS"; offline $TESTS ;;
+            *) offline ;;
           esac
 
   browser-tests:
@@ -111,7 +146,7 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 --directory docs >/tmp/http.log 2>&1 &
           sleep 1
-          # The start-page accessibility test needs a site copy refreshed by homepage.py (as in foundation-ci).
+          # The start-page accessibility test needs a site copy refreshed by homepage.py (früher foundation-ci).
           cp -r docs "$RUNNER_TEMP/site"
           python3 scripts/homepage.py --refresh "$RUNNER_TEMP/site" > /dev/null
           for f in tests/*.cjs; do
@@ -123,8 +158,8 @@ jobs:
   mark-validated:
     # Nur nach einem grünen vollen Lauf im Pull Request: der Lauf auf main erkennt daran
     # den schon geprüften Baum und spart die Tests.
-    needs: [scope, python-tests, browser-tests]
-    if: github.event_name == 'pull_request' && needs.scope.outputs.mode == 'full' && needs.python-tests.result == 'success' && needs.browser-tests.result == 'success'
+    needs: [scope, policy, python-tests, browser-tests]
+    if: github.event_name == 'pull_request' && needs.scope.outputs.mode == 'full' && needs.policy.result == 'success' && needs.python-tests.result == 'success' && needs.browser-tests.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -142,3 +177,23 @@ jobs:
           name: validate-full-${{ needs.scope.outputs.tree }}
           path: validate-tree.txt
           retention-days: 7
+
+  validate:
+    # Ein Prüfergebnis für den Branch-Schutz: grün, wenn alle Teile grün oder bewusst übersprungen sind.
+    needs: [scope, policy, python-tests, browser-tests, mark-validated]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Ergebnis zusammenfassen
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | python3 -c '
+          import json, sys
+          needs = json.load(sys.stdin)
+          bad = {name: job["result"] for name, job in needs.items() if job["result"] not in ("success", "skipped")}
+          for name, job in needs.items():
+              print(f"{name}: {job["result"]}")
+          sys.exit(f"Nicht grün: {bad}" if bad else 0)
+          '

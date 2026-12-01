@@ -53,7 +53,7 @@ jobs:
                   raise ValueError('Configuration must be an object')
               Path('config.json').write_text(json.dumps(config))
           PY
-      # Scheduled runs skip the tests; they run on every push (foundation-ci) and on manual starts.
+      # Scheduled runs skip the tests; they run on every pull request and push to main (validate) and on manual starts.
       - name: Test short update and Telegram rules
         if: github.event_name != 'schedule'
         run: |

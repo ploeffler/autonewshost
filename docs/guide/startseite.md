@@ -32,7 +32,7 @@ python3 scripts/homepage.py --refresh docs
 - Kontraste im hellen und dunklen Modus nach WCAG AA
 - Logo mit Alternativtext; Untertitel für das Video
 
-Automatische Prüfung: Der Workflow `foundation-ci.yml` erzeugt die Blöcke auf einer Kopie von `docs/` und prüft die Seite mit axe-core (WCAG 2.1 A/AA) im hellen und dunklen Modus (`tests/test_homepage_a11y_browser.cjs`). Der Lauf scheitert bei Verstößen der Stufen „critical“ oder „serious“. Zusätzlich wird geprüft, dass der Design-Knopf per Tastatur funktioniert.
+Automatische Prüfung: Der Workflow `validate.yml` (Job `browser-tests`) erzeugt die Blöcke auf einer Kopie von `docs/` und prüft die Seite mit axe-core (WCAG 2.1 A/AA) im hellen und dunklen Modus (`tests/test_homepage_a11y_browser.cjs`). Der Lauf scheitert bei Verstößen der Stufen „critical“ oder „serious“. Zusätzlich wird geprüft, dass der Design-Knopf per Tastatur funktioniert.
 
 Lokal:
 

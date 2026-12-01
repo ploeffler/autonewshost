@@ -15,13 +15,13 @@ Messung vom 21.11.2026 (Laufhistorie `main` und dieses Branches), 30-Tage-Monat,
 | --- | --- | ---: | ---: | ---: |
 | `example-newsshow.yml` | `push/PR` | 4 | 24 | 80 |
 | `fork-sync.yml` | `17 3 * * *` | 30 | 60 | 900 |
-| `foundation-ci.yml` | `push/PR` | 100 | 300 | 1500 |
 | `linux-install-smoke.yml` | `push/PR` | 35 | 70 | 525 |
 | `news.yml` | `5 7,12,20 * * *` | 90 | 450 | 3600 |
 | `short-updates.yml` | `7,22,37,52 * * * *` | 2880 | 5940 | 57600 |
 | `task-sync.yml` | `push/PR` | 75 | 75 | 1500 |
+| `validate.yml` | `push/PR` | 100 | 300 | 4700 |
 | `wiki-sync.yml` | `push/PR` | 2 | 2 | 20 |
-| **Summe** | | | **6921** | 65725 |
+| **Summe** | | | **6921** | 68925 |
 
 „Obergrenze Timeouts“ ist der theoretische Höchstwert, wenn jeder Lauf bis zu seinem `timeout-minutes` hängt. Die erwarteten Werte beruhen auf Laufzeiten vor den Einsparungen unten und sind daher eher zu hoch.
 
@@ -42,10 +42,10 @@ Damit bleibt ein Puffer von gut 100 Minuten. Der Test `tests/test_show_schedule.
 ## Einsparungen in den Workflows
 
 - **`news.yml`** prüft den Sendeplan jetzt als ersten Schritt. Abhängigkeiten, Konfigurationsprüfung und die Testsuite laufen nur noch, wenn eine Ausgabe fällig ist. Seit der Übernahme aus `main` (#194, #201) startet GitHub die Sendung nur noch um 7, 12 und 20 Uhr (Wiener Zeit, `timezone` im Zeitplan); ein externer Taktgeber kann zusätzlich auslösen (`docs/guide/betrieb-und-sicherheit.md`).
-- **`short-updates.yml`** führt bei geplanten Läufen keine Tests mehr aus. Die Tests laufen bei jedem Push in `foundation-ci.yml` und bei manuellen Starts. Sprachausgabe und FFmpeg werden nur bei einer Eilmeldung installiert (T013).
+- **`short-updates.yml`** führt bei geplanten Läufen keine Tests mehr aus. Die Tests laufen bei jedem Pull Request und Push auf `main` in `validate.yml` und bei manuellen Starts. Sprachausgabe und FFmpeg werden nur bei einer Eilmeldung installiert (T013).
 - **Feeds nur einmal pro Lauf laden:** Eine Feed-Kopie, die jünger als `feed_resilience.reuse_seconds` (Standard 300 s) ist, wird ohne erneuten Download verwendet. So lädt der Kurzupdate-Lauf jeden Feed einmal statt zweimal (Eilmeldungsprüfung und Nachrichtenspeicher).
 - **Caches:** Piper-Stimme, Ubuntu-Pakete und pip-Downloads (`news.yml`), letzte gültige Feeds (`.cache/feeds`, T071).
-- **Concurrency:** Sendung und Kurzupdates teilen die Gruppe `personalnewshost-publish` und laufen nie gleichzeitig. `foundation-ci.yml` und `linux-install-smoke.yml` brechen ältere Läufe ab, sobald ein neuer Push kommt.
+- **Concurrency:** Sendung und Kurzupdates teilen die Gruppe `personalnewshost-publish` und laufen nie gleichzeitig. `validate.yml` und `linux-install-smoke.yml` brechen ältere Läufe ab, sobald ein neuer Push kommt.
 - **Timeouts:** Jeder regelmäßige Workflow hat `timeout-minutes` (Sendung 40, Kurzupdates 15, Prüfungen 15, Wiki 10). Ohne Angabe würde GitHub bis zu 360 Minuten warten.
 
 ## Shows planen
