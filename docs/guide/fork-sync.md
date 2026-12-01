@@ -2,8 +2,9 @@
 
 Stand: 01.11.2026. T195/T196 auf dem Entwicklungsbranch. Diese Funktion vergleicht
 Git-Branches eines Forks mit seinem Original; sie installiert keine Releases,
-Container oder Modelle. Der frühere `update_check.py` prüft weiterhin ausschließlich
-Release-Tags und erfüllt diesen Fork-Abgleich nicht.
+Container oder Modelle. `update_check.py` prüft davon getrennt ausschließlich
+veröffentlichte Releases von ploeffler/autonewshost (siehe [Updates](updates.md))
+und erfüllt diesen Fork-Abgleich nicht.
 
 ## Einmalig im eigenen Fork einrichten
 
@@ -34,7 +35,7 @@ Fork bewusst integriert werden. Ein Repositorywechsel oder ein neuer Fork
 Standardmäßig wird das von GitHub bestätigte Original (`source`) verwendet,
 sonst der direkte Parent. Damit bleibt auch ein Fork eines Forks am Original.
 Ein explizites `--upstream OWNER/REPO` muss Parent oder Source dieses Forks sein.
-Für Forks von ploeffler/PersonalNewsHost ist das Original ploeffler/PersonalNewsHost. Es wird nicht nur der ausgecheckte/default Branch geprüft.
+Für Forks von ploeffler/autonewshost ist das Original ploeffler/autonewshost. Es wird nicht nur der ausgecheckte/default Branch geprüft.
 
 Alle Branchlisten werden vollständig paginiert gelesen. Gleichnamige Branches
 werden anhand ihrer fixierten Commitköpfe verglichen; es ist kein Release-Tag nötig.
@@ -55,11 +56,11 @@ beider Repositorys während anderer Benutzer neue Branches anlegen.
 ### Selbst angelegte Arbeitsbranches mit anderem Namen
 
 Wenn du im Fork z. B. `meine-sendung` angelegt hast und dieser dem Originalbranch
-`Full-featured-Newsoutlet` folgen soll, lege im Fork eine Repository-Variable
+`main` folgen soll, lege im Fork eine Repository-Variable
 `FORK_SYNC_BRANCH_MAP` mit diesem JSON-Wert an:
 
 ```json
-{"meine-sendung": "Full-featured-Newsoutlet"}
+{"meine-sendung": "main"}
 ```
 
 Beide Workflowjobs verwenden dieselbe Zuordnung. Nicht aufgeführte Forkbranches
@@ -70,7 +71,7 @@ konfigurierter Forkbranch ergibt einen Konfigurationsfehler. Die Übernahme änd
 nur den Forkbranch und behält dessen Namen. Bei eigenen Commits gilt weiterhin
 die ausdrückliche Mergeauswahl. Die Tabelle zeigt beide Branchnamen.
 
-CLI-Alternative: `--branch-map-json '{"meine-sendung":"Full-featured-Newsoutlet"}'`
+CLI-Alternative: `--branch-map-json '{"meine-sendung":"main"}'`
 an `fork_check.py` oder `fork_sync.py` übergeben.
 
 Für jeden gemeinsamen bzw. zugeordneten Branch gibt es Ahead-/Behind-Zahlen und einen Vergleichslink.
@@ -144,11 +145,11 @@ oder Installationstests bestanden haben. Branchschutz und CI-Regeln weiterhin nu
 Die Module benötigen nur Python-Standardbibliothek. Aus dem Repository:
 
 ```bash
-python3 scripts/fork_check.py --fork DEIN-NAME/PersonalNewsHost
-python3 scripts/fork_check.py --fork DEIN-NAME/PersonalNewsHost --notify
-python3 scripts/fork_sync.py --fork DEIN-NAME/PersonalNewsHost --branch Full-featured-Newsoutlet
-python3 scripts/fork_sync.py --fork DEIN-NAME/PersonalNewsHost --all-behind
-python3 scripts/fork_sync.py --fork DEIN-NAME/PersonalNewsHost --branch EIGENER-BRANCH --merge
+python3 scripts/fork_check.py --fork DEIN-NAME/autonewshost
+python3 scripts/fork_check.py --fork DEIN-NAME/autonewshost --notify
+python3 scripts/fork_sync.py --fork DEIN-NAME/autonewshost --branch main
+python3 scripts/fork_sync.py --fork DEIN-NAME/autonewshost --all-behind
+python3 scripts/fork_sync.py --fork DEIN-NAME/autonewshost --branch EIGENER-BRANCH --merge
 ```
 
 Die letzten drei Befehle schreiben bewusst in den Remote-Fork. Für CLI-Zugriff

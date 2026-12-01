@@ -1,4 +1,4 @@
-"""T195: public upstream discovery and private, non-installing update status."""
+"""T195/#56: release discovery from autonewshost and private, non-installing update status."""
 import base64
 import copy
 import json
@@ -25,6 +25,7 @@ class UpdateCheckTests(unittest.TestCase):
         self.tags = [{'name': 'v0.2', 'commit': {'sha': B}}, {'name': 'v0.1', 'commit': {'sha': A}}]
         self.calls = []
         self.markers = {B: '0.2', A: '0.1'}
+        self.releases = {'v0.2', 'v0.1'}
         self.release_flags = {}
 
     def get(self, url):
@@ -32,10 +33,11 @@ class UpdateCheckTests(unittest.TestCase):
         if '/tags?' in url:return copy.deepcopy(self.tags)
         if '/contents/VERSION?' in url:
             return {'encoding': 'base64', 'content': base64.b64encode(self.markers[url.split('=')[-1]].encode()).decode()}
-        if '/releases/tags/' in url:return dict(body='Public notes', **self.release_flags)
-        commit = url.split('/')[-3]
-        return {'version': self.markers[commit], 'completed': True, 'tests_passed': True,
-                'branch': 'Full-featured-Newsoutlet'}
+        if '/releases/tags/' in url:
+            if url.rsplit('/', 1)[-1] not in self.releases:
+                raise HTTPError(url, 404, 'not found', {}, None)
+            return dict(body='Public notes', **self.release_flags)
+        raise AssertionError('unexpected request ' + url)
 
     def check(self, **kwargs):
         with patch.object(updater, 'installed', return_value=self.identity):
@@ -54,7 +56,10 @@ class UpdateCheckTests(unittest.TestCase):
             result = self.check(now=100)
         self.assertTrue(result['update_available'])
         self.assertEqual(result['latest_release']['commit'], B)
-        self.assertTrue(all('/ploeffler/PersonalNewsHost/' in url for url in self.calls))
+        self.assertEqual(result['repository'], 'ploeffler/autonewshost')
+        self.assertTrue(all(url.startswith('https://api.github.com/repos/ploeffler/autonewshost/') for url in self.calls))
+        self.assertEqual(result['latest_release']['notes_url'],
+                         'https://github.com/ploeffler/autonewshost/releases/tag/v0.2')
         data = (self.root / 'state/updates/check.json').read_text()
         self.assertNotIn('private-fixture-token', data)
         self.assertEqual(stat.S_IMODE((self.root / 'state/updates/check.json').stat().st_mode), 0o600)
@@ -65,31 +70,71 @@ class UpdateCheckTests(unittest.TestCase):
             self.identity['version'] = version
             self.assertFalse(self.check(now=100, force=True)['update_available'])
 
-    def test_stable_filters_prerelease_and_unreleased_marker(self):
+    def test_stable_filters_prerelease_and_tag_without_release(self):
         self.tags.insert(0, {'name': 'v9.0-rc.1', 'commit': {'sha': 'c' * 40}})
         self.assertEqual(self.check(now=100)['latest_release']['tag'], 'v0.2')
         self.assertNotIn('c' * 40, ' '.join(self.calls))
-        def unconfirmed(url):
-            result = self.get(url)
-            if url.startswith(updater.RAW + '/' + B):result['completed'] = False
-            return result
-        with patch.object(updater, 'installed', return_value=self.identity):
-            result = updater.check(self.root, force=True, get=unconfirmed, now=200)
+        self.releases.discard('v0.2')
+        result = self.check(now=200, force=True)
         self.assertFalse(result['update_available'])
         self.assertEqual(result['latest_release']['tag'], 'v0.1')
+        self.assertEqual(result['status'], 'current_or_development')
 
     def test_draft_and_prerelease_release_objects_are_excluded(self):
         for flag in ['draft', 'prerelease']:
             self.release_flags = {flag: True}
             self.assertIsNone(self.check(now=100, force=True)['latest_release'])
 
-    def test_tag_without_github_release_still_requires_confirmed_marker(self):
-        def tag_only(url):
-            if '/releases/tags/' in url:raise HTTPError(url, 404, 'not found', {}, None)
-            return self.get(url)
+    def test_without_any_release_reports_no_update_instead_of_error(self):
+        cases = [
+            ([], set()),                                              # no tags at all
+            ([{'name': 'medien', 'commit': {'sha': B}}], {'medien'}),  # media release, no version tag
+            (self.tags, set()),                                       # version tags without Release objects
+        ]
+        for tags, releases in cases:
+            self.tags, self.releases = copy.deepcopy(tags), releases
+            result = self.check(now=100, force=True)
+            self.assertIsNone(result['error'])
+            self.assertEqual(result['status'], 'no_release')
+            self.assertFalse(result['update_available'])
+            self.assertIsNone(result['latest_release'])
+            self.assertEqual(result['last_success_at'], 100)
+
+    def test_release_source_is_configurable_and_validated(self):
+        result = self.check(now=100, repository='someone/fork-of-anh')
+        self.assertEqual(result['repository'], 'someone/fork-of-anh')
+        self.assertTrue(all('/repos/someone/fork-of-anh/' in url for url in self.calls))
+        self.calls.clear()
+        with patch.dict('os.environ', {updater.REPOSITORY_ENV: 'other/clone'}):
+            self.assertEqual(self.check(now=101, force=True)['repository'], 'other/clone')
+        self.assertTrue(all('/repos/other/clone/' in url for url in self.calls))
+        for value in ['ploeffler', 'a/b/c', '../x', 'a/..', 'a/b?x=1', 'a b/c']:
+            with self.assertRaises(updater.CheckError):
+                updater.source_repository(value)
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertEqual(updater.source_repository(), 'ploeffler/autonewshost')
+
+    def test_state_of_former_source_is_not_reused(self):
+        folder = self.root / 'state/updates'
+        folder.mkdir(parents=True)
+        (folder / 'check.json').write_text(json.dumps({
+            'repository': 'ploeffler/PersonalNewsHost', 'channel': 'stable', 'installed': self.identity,
+            'seen_tags': {'v0.2': 'c' * 40}, 'next_check_at': 10 ** 9, 'last_success_at': 50,
+            'latest_release': {'tag': 'v0.2', 'commit': 'c' * 40}}))
+        result = self.check(now=100)
+        self.assertTrue(self.calls)
+        self.assertIsNone(result['error'])
+        self.assertEqual(result['repository'], 'ploeffler/autonewshost')
+        self.assertEqual(result['seen_tags'], {'v0.2': B, 'v0.1': A})
+        self.assertEqual(result['latest_release']['commit'], B)
+
+    def test_missing_repository_is_reported_as_error(self):
+        def missing(url):
+            raise HTTPError(url, 404, 'not found', {}, None)
         with patch.object(updater, 'installed', return_value=self.identity):
-            result = updater.check(self.root, get=tag_only, now=100)
-        self.assertTrue(result['update_available'])
+            result = updater.check(self.root, get=missing, now=100)
+        self.assertEqual(result['error'], 'repository_not_found')
+        self.assertEqual(result['status'], 'check_failed')
 
     def test_changed_tag_is_not_silently_accepted_across_restart(self):
         self.check(now=100)
@@ -130,6 +175,7 @@ class UpdateCheckTests(unittest.TestCase):
     def test_development_channel_requires_explicit_selection(self):
         self.tags.insert(0, {'name': 'v0.3-rc.1', 'commit': {'sha': 'c' * 40}})
         self.markers['c' * 40] = '0.3-rc.1'
+        self.releases.add('v0.3-rc.1')
         self.assertEqual(self.check(now=100)['latest_release']['tag'], 'v0.2')
         self.assertEqual(self.check(now=101, channel='development')['latest_release']['tag'], 'v0.3-rc.1')
 
@@ -148,6 +194,11 @@ class UpdateCheckTests(unittest.TestCase):
         self.assertEqual(updater.installed(self.root)['image_digest'], info['image_digest'])
         info['version'] = '0.2';path.write_text(json.dumps(info))
         with self.assertRaises(updater.CheckError):updater.installed(self.root)
+
+    def test_cli_passes_repository(self):
+        with patch.object(updater, 'check', return_value={'error': None}) as check, patch('builtins.print'):
+            self.assertEqual(updater.main(['--repository', 'someone/fork']), 0)
+        self.assertEqual(check.call_args.kwargs['repository'], 'someone/fork')
 
     def test_watch_repeats_without_installation_and_stops_cleanly(self):
         value = {'next_check_at': 100, 'error': None}
