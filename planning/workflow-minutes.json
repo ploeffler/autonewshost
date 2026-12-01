@@ -24,7 +24,6 @@
     "fork-sync.yml": {"kind": "schedule", "minutes": 0.5, "jobs": 2},
     "validate.yml": {"kind": "push", "runs_per_month": 100, "minutes": 2.2},
     "linux-install-smoke.yml": {"kind": "push", "runs_per_month": 35, "minutes": 1.1},
-    "task-sync.yml": {"kind": "push", "runs_per_month": 75, "minutes": 0.5},
     "wiki-sync.yml": {"kind": "push", "runs_per_month": 2, "minutes": 1.0},
     "example-newsshow.yml": {"kind": "push", "runs_per_month": 4, "minutes": 6.0}
   }

@@ -38,7 +38,7 @@ In einem Claude-Projekt mit diesem Repository genügt ein „Start“; die Rolle
 
 ## Aufträge: GitHub-Issues
 
-GitHub-Issues sind die Aufträge (Entscheidung Peter, 28.11.2026). Es gibt kein JSON-Board, keine Leases, keinen `task_client.py`-Ablauf und keine `coord:`-Commits mehr; `planning/` ist Archiv (siehe `planning/ARCHIV.md`).
+GitHub-Issues sind die Aufträge (Entscheidung Peter, 28.11.2026). Es gibt kein JSON-Board, keine Leases und keine `coord:`-Commits mehr (der frühere Board-Code ist entfernt, #54); `planning/` ist Archiv (siehe `planning/ARCHIV.md`).
 
 - **Ein Issue = ein Auftrag = ein Branch = ein PR.** Größere Vorhaben als Sammel-Issue mit Paketen (Checkliste), je Paket ein PR.
 - **Queues:** Code-Aufträge stehen in der Coding-Queue #70 (Q1, Q2, …, für ANH-CODE, -CODE-2, -CODE-3) bzw. der Agent-Queue #71 (A1, A2, …, für ANH-AGENT), Planungspakete in der Planungs-Queue #132 (P1, P2, …). Nur Aufträge mit Stand „bereit“ nehmen; in der Tabelle nur die eigene Zeile ändern.

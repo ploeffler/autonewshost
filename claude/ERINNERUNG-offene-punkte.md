@@ -12,7 +12,7 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 
 ## Entscheidungen
 - **01.12.2026:** `autonewshost` startet frisch ohne Git-Verlauf mit dem Stand von `Full-featured-Newsoutlet`; PNH bleibt Archiv. Videos kommen nicht mehr ins Repository.
-- **28.11.2026:** GitHub-Issues sind die Aufträge; Rollen Planung/Code getrennt; JSON-Board, `task_client.py`, `task-sync` und `coord:`-Commits entfallen.
+- **28.11.2026:** GitHub-Issues sind die Aufträge; Rollen Planung/Code getrennt; JSON-Board, Board-Code, Abgleich-Workflow und `coord:`-Commits entfallen (Code entfernt mit #54).
 - `media.license_policy` ist standardmäßig `strict`: Publisher-Bilder nur mit Freigabe (`media.licensed_sources`), sonst Commons (PD/CC0) oder erzeugte Tafel. Auf `record_only` stellen, um frühere Bildnutzung beizubehalten.
 - Abrufzeit auf Artikelseiten = Zeit der Sendung (keine Zeit je Quelle in den Daten).
 
@@ -21,7 +21,6 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 - **Übernahme:** `validate` und `foundation-ci` sind zusammengelegt (P7). Offen: Stichwortprüfung `assess()` in `scripts/breaking_news.py` kann entfallen (PR #209, Zweifelsfall 1).
 - **Anzeigename** „PersonalNewsHost“ auf Seite/Telegram und `update_check.py` (Release-Marker aus PNH) noch nicht umgestellt.
 - **`example-newsshow.yml`** pusht direkt auf `main`; mit Branch-Schutz scheitert das (Demo dann per PR).
-- **Archiv-Reste:** `task-sync.yml`, `scripts/task_client.py`, `scripts/sync_github_tasks.py` und ihre Tests in `autonewshost` entfernen oder bewusst behalten (eigenes Issue).
 - **`test_service`** scheitert im Offline-Lauf `check_repository.py` (Netzwerkschutz sperrt 127.0.0.1), vorbestehend.
 - **Dienstbetrieb (T182):** Autostart nach echtem Neustart mit systemd auf Ubuntu 24.04 nicht getestet.
 - **KI-Kennzeichnung im Videobild (T050/T280)** fehlt noch; **Abspann-Zeile „Bilder: …“ (T062)** nur im Render-Lauf, nicht visuell geprüft.
