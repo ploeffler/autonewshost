@@ -15,10 +15,10 @@
     "live_sources": false,
     "published": false,
     "ai_label": "AI, bottom right, all frames",
-    "created_at": "2026-10-29T22:42:05.575500+00:00",
+    "created_at": "2026-12-01T16:11:20.856272+00:00",
     "archive_timezone": "Europe/Vienna",
-    "archive": "archive/2026/10/29/main/224205-438c2967/example-de.mp4",
-    "sha256": "66ff27e34275f5058a36eddcf6cc1fac814be44ddfd67a640971b128dbd06168",
-    "duration_seconds": 62.0
+    "archive": "archive/2026/12/01/main/161120-3c9dcb83/example-de.mp4",
+    "sha256": "431f8c81e5094d6ea6db99cacfe376dcb0c7b516af29afbf9cac95554b3d5db5",
+    "duration_seconds": 60.2
   }
 }
