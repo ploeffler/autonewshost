@@ -1,6 +1,6 @@
 # Zusätzlicher Release-Versionscheck
 
-Stand: 01.11.2026, frühere Release-Interpretation / Entwicklung 0.2.
+Stand: 01.12.2026 (#56: Quelle ist ploeffler/autonewshost, Release-Marker ist der GitHub-Release).
 Für den konkretisierten T195/T196-Auftrag siehe [täglicher Fork-/Branch-Abgleich](fork-sync.md).
 Dieses Hilfsprogramm bleibt separat erhalten und ersetzt keine Ahead-/Behind-Prüfung aller Branches. **Prüfung implementiert, Installation
 noch nicht implementiert.** Kein automatisches git pull, kein Imagewechsel und
@@ -22,13 +22,14 @@ Stoppen mit Strg+C. Für eigene Parameter den direkten Einstieg verwenden:
 python3 scripts/update_check.py --force
 python3 scripts/update_check.py --watch --interval 86400
 python3 scripts/update_check.py --watch --channel development
+python3 scripts/update_check.py --force --repository DEIN-NAME/autonewshost
 ```
 
 Standard: stabiler Kanal und 24 Stunden; Intervall 60 Sekunden bis 7 Tage.
 `--force` umgeht beim ersten Versuch die gespeicherte Wartezeit. Bei API-Limits
 nicht wiederholt erzwingen. Der Entwicklungskanal lässt auch Versions-Tags mit
-Vorabkennung zu, verlangt aber ebenfalls einen bestätigten Release-Marker.
-Bewegungen von main oder Full-featured-Newsoutlet sind keine verfügbaren Updates.
+Vorabkennung zu, verlangt aber ebenfalls einen veröffentlichten GitHub-Release.
+Bewegungen von `main` oder anderen Branches sind keine verfügbaren Updates.
 
 Ein dauerhaft startender systemd-/Containerdienst folgt mit dem Betriebsunterbau.
 Jetzt muss der Watch-Prozess explizit gestartet werden; er wird nicht heimlich
@@ -38,19 +39,30 @@ Identität oder ein Kanalwechsel erzwingt eine neue Prüfung statt alter Verfüg
 
 ## Quelle und Freigabe
 
-Originalquelle ist fest `ploeffler/PersonalNewsHost`; ein eigener Fork-origin wird
-nicht als Original behandelt. Der Checker verwendet öffentliche GitHub-Anfragen
-ohne Token und ohne Upload eigener Konfiguration, Secrets, Medien oder Prompts.
-Die [Tags-API](https://docs.github.com/en/rest/repos/repos#list-repository-tags)
+Standardquelle ist `ploeffler/autonewshost`, auch in Forks und Klonen: ein
+eigener Fork-origin wird nicht als Original behandelt. Wer stattdessen die
+Releases eines eigenen Forks prüfen will, nennt ihn ausdrücklich mit
+`--repository OWNER/REPO` oder der Umgebungsvariablen
+`AUTONEWSHOST_UPDATE_REPOSITORY` (die Option hat Vorrang). Der Checker verwendet
+öffentliche GitHub-Anfragen ohne Token und ohne Upload eigener Konfiguration,
+Secrets, Medien oder Prompts. Die
+[Tags-API](https://docs.github.com/en/rest/repos/repos#list-repository-tags)
 liefert Versions-Tags und Commitzuordnung. Tags werden numerisch/semantisch
 sortiert: 0.10 folgt auf 0.9, Vorabversionen liegen vor der fertigen Version.
 
-Ein Kandidat benötigt an seinem fixierten Commit den passenden bestätigten
-`planning/documentation-release.json` mit completed/tests_passed=true und den
-passenden Inhalt von VERSION. Separate GitHub-Releases werden zusätzlich auf
-Entwurf/Vorabstatus geprüft. Ein bestätigter Versionstag ohne separates
-Releaseobjekt bleibt gültig, wie das ursprüngliche v0.1. Die
-[Release-API unterscheidet Releases von reinen Tags](https://docs.github.com/en/rest/releases/releases).
+**Release-Marker:** Ein Update ist nur ein Versions-Tag `v<Version>` (z. B.
+`v0.2`), zu dem ein veröffentlichter
+[GitHub-Release](https://docs.github.com/en/rest/releases/releases) existiert.
+Entwürfe zählen nie, Vorabreleases nur im Entwicklungskanal. Ein reiner Tag ohne
+Release und Tags ohne Versionsform (etwa der Medien-Release `medien`) zählen
+nicht. Die Datei VERSION am Commit des Tags muss zur Version des Tags passen,
+sonst meldet die Prüfung `release_version_mismatch`. Der frühere Marker
+`planning/documentation-release.json` aus PersonalNewsHost wird nicht mehr gelesen.
+
+**Noch kein Release:** Gibt es keinen solchen Release, ist das kein Fehler. Der
+Status lautet `no_release`, `update_available` ist falsch und `error` leer.
+Fehlt das Repository selbst (HTTP 404, z. B. Tippfehler in `--repository`),
+meldet die Prüfung `repository_not_found`.
 
 Bereits beobachtete Tag-Commit-Zuordnungen bleiben gespeichert. Eine spätere
 Änderung ergibt `tag_changed`; auch ein verschobener installierter Tag wird bei
@@ -60,11 +72,15 @@ Signaturprüfung und noch keine Bestätigung der Installationskompatibilität.
 
 ## Status und installierte Identität
 
-`state/updates/check.json` enthält Originalquelle, Kanal, installierte Version,
+`state/updates/check.json` enthält Quelle (`repository`), Kanal, installierte Version,
 Commit/Tag soweit bekannt, neueste bestätigte Version, Notizentext/-Link,
 Zeitpunkte des letzten Versuchs und Erfolgs, nächsten Versuch und Fehlerklasse.
 `update_available` ist nur bei erfolgreicher Prüfung und einer neueren Version
-wahr. Bei Fehlern sind alte erfolgreiche Informationen noch sichtbar, aber nicht
+wahr. `status` ist `update_available`, `current_or_development` (Release
+gefunden, nicht neuer), `no_release` oder `check_failed`. Wechselt die Quelle
+(etwa ein Status aus PersonalNewsHost-Zeiten), werden gespeicherte Tag-Zuordnungen
+und Ergebnisse der alten Quelle verworfen und sofort neu geprüft.
+Bei Fehlern sind alte erfolgreiche Informationen noch sichtbar, aber nicht
 als installierbares Update markiert. Kompatibilität lautet ausdrücklich
 `requires_installation_preflight`; T196 muss sie vor Installation prüfen.
 
