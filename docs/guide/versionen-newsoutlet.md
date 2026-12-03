@@ -1,10 +1,16 @@
-# Versionsplan 0.1 bis 1.0
+# Versionsplan 0.1 bis 1.1
 
-Überarbeitet am 29.10.2026: **143 Aufgaben, 45 Pakete**. Kein CMS; genau zwei Zugänge. Virtuelle Redaktion, Mitarbeiterverwaltung im Ressort, Einzelbeiträge im Mitarbeiternamen und Showplugins bleiben erhalten. IDs bleiben stabil, die früheren Kontenaufgaben wurden inhaltlich ersetzt.
+**Maßgeblich sind die [GitHub-Meilensteine 0.1 bis 1.1](https://github.com/ploeffler/autonewshost/milestones)** (Version = Meilenstein, angelegt am 01.12.2026, #137). Die Aufgaben einer Version sind die Issues des jeweiligen Meilensteins, ihren aktuellen Stand und die aktuellen Zahlen zeigt der Meilenstein. Diese Datei ist nur die Übersicht: Schwerpunkt, Abnahme und Pakete je Version. Aufträge laufen über GitHub-Issues (`START.md`); `planning/` ist Archiv. Meilenstein 0.1 ist geschlossen; die Version 0.1 wurde in PersonalNewsHost abgenommen (Tag `v0.1` dort).
 
-Zielplanung, keine Behauptung fertiger Implementierung. 0.1-Abnahme/Pushstatus siehe `planning/fortschritt.yaml`. Tests und Dokumentation begleiten jede Version. Bis 0.8 Entwicklungsmeilensteine; neue öffentliche Gesamtproduktion erst mit ihren Veröffentlichungsgates.
+Aufgaben mit dem Zusatz „nachträglich aufgenommen“ standen nicht im Plan vom 29.10.2026, sondern kamen später dazu; sie sind in der Version ihres Meilensteins eingeordnet (Entscheidung Peter, 01.12.2026, #137). „In PNH erledigt“ heißt: in `ploeffler/PersonalNewsHost` abgeschlossen, hier ohne eigenes Issue.
 
-| Version | Schwerpunkt | Aufgaben |
+Plan überarbeitet am 29.10.2026: **143 Aufgaben, 45 Pakete**. Kein CMS; genau zwei Zugänge. Virtuelle Redaktion, Mitarbeiterverwaltung im Ressort, Einzelbeiträge im Mitarbeiternamen und Showplugins bleiben erhalten. IDs bleiben stabil, die früheren Kontenaufgaben wurden inhaltlich ersetzt.
+
+Zielplanung, keine Behauptung fertiger Implementierung. Der frühere 0.1-Abnahme- und Pushstatus steht im Archiv `planning/fortschritt.yaml` (eingefroren, keine Quelle). Tests und Dokumentation begleiten jede Version. Bis 0.8 Entwicklungsmeilensteine; neue öffentliche Gesamtproduktion erst mit ihren Veröffentlichungsgates.
+
+Aufgabenzahlen: **Stand 29.10.2026** (ohne nachträglich aufgenommene Aufgaben, nicht fortgeschrieben); aktuelle Zahlen stehen im Meilenstein.
+
+| Version | Schwerpunkt | Aufgaben (Stand 29.10.2026) |
 |---|---|---:|
 | 0.1 | Fundament und Nachrichtenauswahl | 14 |
 | 0.2 | Linux/Docker, gesicherter Betrieb und Archiv | 29 |
@@ -16,6 +22,7 @@ Zielplanung, keine Behauptung fertiger Implementierung. 0.1-Abnahme/Pushstatus s
 | 0.8 | Kurzvideos, Sequenzen und Social-Veröffentlichung | 10 |
 | 0.9 | Getrennte Veröffentlichung, Kosten und Betriebsabnahme | 6 |
 | 1.0 | Stabilisierung, Migration und Gesamtabnahme | 2 |
+| 1.1 | Web-App für die Redaktion | – (nachträglich aufgenommen, 4 Aufgaben) |
 
 ## 0.1 – Fundament und Nachrichtenauswahl
 
@@ -25,6 +32,7 @@ Abnahme: Schema, CI, Provider-Mocks und deterministische Nachrichtenauswahl sind
 - **A01 – Schema, CI und Sicherheit:** T002 Konfigurationsschema einfuehren; T072 Testabdeckung und CI; T073 Datenschutz und Sicherheit.
 - **A02 – Provider-Grundlage ohne externe Aufrufe:** T100 Provider-Interface, Registry und Mock-Provider; T101 Budget- und Quota-Waechter; T103 Ergebnis-Cache und Idempotenz; T104 Datenabfluss-Filter und Protokoll; T130 Analyse-Aufgaben und Ausgabeschemata; T135 Prompt-Injection-Schutz fuer Feed-Inhalte.
 - **A03 – Shows und Nachrichtenauswahl:** T010 Mehrere Sendungsformate (Editionen) unterstuetzen; T011 Rubriken und Themenzuordnung; T012 Duplikat- und Themenclustering; T052 Quellen-Blockliste und Gewichtung.
+- **Nachträglich aufgenommen (in PNH erledigt, Meilenstein 0.1 dort):** T900 Kostenlose einzelne KI-Reel-Sendung per Chat-Action (PNH #174); T901 Werbevideo per Repo-Link und RSS lokal als animiertes Gesamtvideo (PNH #176); T902 Produktions-Lippenkalibrierung und Voice-Profil aus main (PNH #178).
 
 ## 0.2 – Linux/Docker, gesicherter Betrieb und Archiv
 
@@ -41,6 +49,8 @@ Abnahme: Linux- und Docker-Basis, HTTPS 443/8444, Login und persistentes Archiv 
 - **A21 – Admin-Authentifizierung der Konfiguration:** T188 Admin-Zugang über Laufzeitvariablen; T189 Konfigurationsseite und API serverseitig schützen; T190 Admin-Konfiguration in CLI-/Portainer-Dokumentation und Abnahme.
 - **A27 – HTTPS und separater Admin-Port:** T191 HTTPS mit selbstsignierten Zertifikaten und getrennten Listenern; T192 HTTPS-Installation, Portainer und Zugriffstests.
 - **A35 – Verpflichtendes datumsbasiertes Videoarchiv:** T260 Verpflichtendes Videoarchiv Jahr/Monat/Tag.
+- **Nachträglich aufgenommen, in PNH erledigt:** T195 Alle Fork-Branches automatisch mit dem Originalrepository vergleichen (PNH #182); T196 Zurückliegende Fork-Branches mit Originalbranches synchronisieren (PNH #183); T323 Vorgezogene Einrichtungsabläufe je Provider dokumentieren (PNH #181); T324 Stilbeispielbilder und Kontextvorgaben für Fork-Vorschauen (PNH #184); T326 Vorgezogener lokaler Senderstil-Editor mit URL-Recherche und Vorschaujobs (PNH #189).
+- **Nachträglich aufgenommen, hier offen:** T325 Stop-Motion mit Holzgliederfigur vor realistischem Hintergrund (#123); T903 Englische Markenaussprache im Outro (#122; kam nach dem Tag `v0.1` dazu und wurde am 01.12.2026 von 0.1 nach 0.2 umgehängt, Meilenstein 0.1 ist deshalb geschlossen).
 
 ## 0.3 – Redaktionskern, Belege und Pluginvertrag
 
@@ -64,6 +74,7 @@ Abnahme: Zwei getrennte Zugänge; Wizard, Profile, Ressortverwaltung und gemeins
 - **A41 – Unterstützung: lokale und Cloud-KI konfigurieren:** T320 Konfigurationsreiter Unterstützung und Anbieterkatalog; T321 Zugangsdaten, Verbindungsprüfung und Aufgabenzuordnung; T322 Anbieterreiter dokumentieren und abnehmen.
 
 - **A44 – Redaktionelle Mehrsprachigkeit:** T350 Redaktion legt Ausgabesprachen und Standardsprache fest.
+- **Nachträglich aufgenommen:** T216 Versionierter Sender-Basisstil als Corporate Identity (#124); T217 Senderstil aus URL recherchieren und als Entwurf übernehmen (#125).
 
 ## 0.5 – Avatare und Studiogestaltung
 
@@ -73,6 +84,7 @@ Abnahme: Avatar-/Studiowizards und 3D-Upload zeigen ihre tatsächlichen Fähigke
 - **A16 – Avatare, Stimmen und Korrespondenten:** T160 Avatar-Anforderungen und Technologie-Evaluierung; T161 Avatar-Provider-Adapter; T163 Natuerliche deutsche Stimmen; T164 Fiktive Host-Identitaeten; T162 Echtes Lipsync (audiogetrieben); T165 Natuerlichkeit und Studio-Integration; T166 Render-Strategie, Cache und Kosten; T167 Kennzeichnung und Ethik-Richtlinie synthetischer Moderatoren; T168 Automatische Qualitaetskontrolle von Avatar und Lipsync; T152 Korrespondenten-Segment (Schalte).
 - **A30 – Avataridentität, Erstellungswizard und 3D-Upload:** T230 Gemeinsames Mitarbeiter-/Avatarmodell; T231 Avatar-Erstellungswizard und Assetverwaltung; T232 3D-Upload, Validierung und Vorschau.
 - **A32 – Studiomodell, Wizard und Kameraeditor:** T240 Versioniertes Studiomodell und Produktionszuordnung; T241 Studio-Erstellungswizard und Verwaltung; T242 Kameraeditor und Schnittregeln.
+- **Nachträglich aufgenommen:** T218 Kontextbezogene Stilvorschauen nach CI-Übernahme automatisch erzeugen (#126).
 
 ## 0.6 – Modulare Shows und gekennzeichnete Produktion
 
@@ -125,6 +137,12 @@ Abnahme: Migration und vollständiger Mock-/Fallback-Abnahmelauf bestanden; real
 
 - **A17 – Migration und Gesamtabnahme:** T080 Dokumentation aktualisieren; T081 Abnahmelauf Ende-zu-Ende.
 
-[Verbindlicher Gesamtplan](umsetzungsplan-newsoutlet-v2.md). Vollständige Paket-/Versionszuordnung in `planning/versionen-0.1-bis-1.0.yaml`. Alle 143 IDs genau einmal; keine Abhängigkeit auf eine spätere Version.
+## 1.1 – Web-App für die Redaktion
+
+Abnahme (laut Meilenstein 1.1): Geschützte responsive Redaktions-Web-App integriert bestehende redaktionelle Abläufe; Browser-Abnahme, Migration und Regressionstests bestanden. Automatische Updates einschließlich Sicherung, Integritätsprüfung und Rollback sind abgenommen.
+
+- **Nachträglich aufgenommen:** T360 Redaktions-Web-App: Bedienkonzept und Schnittstellen (#127); T361 Redaktions-Web-App implementieren (#128); T362 Redaktions-Web-App abnehmen und dokumentieren (#129); T363 Automatische Updates der Redaktions-Web-App (#130).
+
+[Verbindlicher Gesamtplan](umsetzungsplan-newsoutlet-v2.md). Die Paket-/Versionszuordnung des Plans vom 29.10.2026 steht im Archiv `planning/versionen-0.1-bis-1.0.yaml` (eingefroren, keine Quelle; gilt nur für die 143 Planaufgaben, sie enthält 1.1 und die nachträglich aufgenommenen Aufgaben nicht). Im Plan vom 29.10.2026 stand jede der 143 IDs genau einmal ohne Abhängigkeit auf eine spätere Version.
 
 Die eigene Redaktionsoberfläche in 0.4 stellt bei Ersteinrichtung die Redaktion **Allgemein** bereit (T221); Wizard und initiale Newsshow übernehmen diese Vorgabe idempotent. Keine zusätzliche Mandanten-/Kontenverwaltung.
