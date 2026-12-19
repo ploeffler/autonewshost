@@ -57,6 +57,14 @@ In einem Claude-Projekt gibt es einen Projekt-Chat (Koordinator) und je Auftrag 
 - **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur nach Freigabe von Peter (je PR, für einen genannten Satz von PRs oder als Dauerfreigabe), vom Merge-Wächter (einzurichten) bzw. von einem eigenen Merge-Thread (ANH-MERGE), als Merge-Commit (Entscheidung Peter, 01.12.2026, Coding-Queue #70). Die Dauerfreigabe (Entscheidung Peter, 19.12.2026, #141; ersetzt „keine Dauerfreigabe“ aus #51) ist versionsgebunden („Dauerfreigabe auto-merge bis vX.Y.Z“), gilt nur für Q-PRs und erst, wenn Wächter und Grenze `AUTO_MERGE_BIS` eingerichtet sind; den Release-PR mergt ANH-CODEBOSS selbst. Rollen, Mischbetrieb, Merge-Wächter und Release-Ablauf: `docs/guide/arbeitsregeln.md`, Abschnitte 1, 7 und 8.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
+## Regeln zum Coden und Mischbetrieb
+
+Wer codet, liest vor dem ersten Schreiben diese Datei und die [`Arbeitsregeln`](docs/guide/arbeitsregeln.md); dort steht alles Weitere (Wegweiser „Wo steht welche Regel zum Coden“ am Anfang der Seite):
+
+- **Rollen, Queues, Labels, Übernahme und Übergabe, PR und Prüfbericht (`python3 scripts/verify.py`), Merge, Releases:** `docs/guide/arbeitsregeln.md`, Abschnitte 1 bis 8. Kurzfassung des Ablaufs: Abschnitt „Arbeitsablauf (Code-Sitzung)“ unten.
+- **Aufteilung im Mischbetrieb** (Entscheidung Peter, 19.12.2026): Standard-Arbeitszeilen codiert OpenHands, je Zeile eine eigene Sitzung (Anker im Konto `ploeffler`; Skript und Wecker auf Peters PC; der Wecker läuft erst, wenn eine neue Version zu bauen ist; Grenzen: höchstens 30 Läufe und 20 Sandbox-Starts am Tag). Bei Claude bleiben Workflows, Anmeldung/TLS/Sicherheit, der Veröffentlichungsweg, die Release-Schritte und knifflige Merges. Welche Zeile an wen geht, steht je Welle im Wellenplan in der Coding-Queue #70; Einzelheiten und Voraussetzungen: `docs/guide/arbeitsregeln.md`, Abschnitt 1 und 10. Wecker, Anbindung und Schlüsselordner sind noch einzurichten.
+- Keine Schlüssel, Secret-Werte oder Sandbox-IDs in Issues, PRs oder Dateien.
+
 ## Zugang und Schreibzugriff
 
 Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorliegt; nie abbrechen, nur weil ein Werkzeug des anderen Falls fehlt.

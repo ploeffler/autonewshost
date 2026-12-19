@@ -8,6 +8,25 @@ Diese Seite ist die eine Stelle für die Arbeitsregeln in `ploeffler/autonewshos
 - **Einzurichten:** Werkzeuge, die diese Regeln voraussetzen und im Repository noch fehlen, stehen mit dem Zusatz „einzurichten“ (Verzeichnis: Abschnitt 10). Die jeweilige Regel gilt erst, wenn das Werkzeug da ist; bis dahin gilt der bisherige Ablauf (Merge je PR nach ausdrücklicher Freigabe von Peter, Release auf Ansage).
 - **Herkunft:** übernommen aus dem Arbeitssystem von GhostWriter (Übergabe-Datei „Arbeitssystem aus GhostWriter für autonewshost“, Kommentar in #70) und auf autonewshost zugeschnitten.
 
+## Wo steht welche Regel zum Coden
+
+Wegweiser für neue Sitzungen; die Regeln selbst stehen nur an der genannten Stelle.
+
+| Thema | Wo |
+|---|---|
+| Wiedereinstieg, Rolle, Zugang, Sendungsbetrieb, Grenzen | [`START.md`](../../START.md), Abschnitt 0 und folgende |
+| Rollen, Rechte, Mischbetrieb (OpenHands und Claude), Sandbox-Regel, Lebenszeit einer Sitzung | Abschnitt 1 |
+| Queues Q/A/P, Stände, Startnachrichten | Abschnitt 2 |
+| Labels `in-arbeit:*`, `merge-bereit` | Abschnitt 3 |
+| Gemeinsame Dateien, Parallelität | Abschnitt 4 |
+| Übernehmen, Branch und Commits, Prüfen (`verify.py`, Tests), PR-Aufbau, Übergabe, Konflikte, Verbote | Abschnitt 5 |
+| Umsetzungsvorlage, Freigabe eines Auftrags, Wellenplanung, Vorabprüfung | Abschnitt 6 |
+| Merge, Dauerfreigabe, Merge-Wächter, `AUTO_MERGE_BIS` | Abschnitt 7 |
+| Release vorbereiten und veröffentlichen | Abschnitt 8 |
+| Messung, Verbrauch, CI-Analyse | Abschnitt 9 |
+| Werkzeuge, die noch einzurichten sind | Abschnitt 10 |
+| Verteilung der einzelnen Zeilen auf OpenHands oder Claude (je Welle) | Wellenplan in der Coding-Queue #70 (Kommentare „Wellenplan“ und „Nachtrag“); hier nicht abgeschrieben |
+
 ## 1. Rollen
 
 Präfix **`ANH-`**, damit die Threads nicht mit den GhostWriter-Rollen (`GW-…`) im selben Konto verwechselt werden.
@@ -29,6 +48,12 @@ Grundregeln für alle:
 - In einem Claude-Projekt: ein Thread je Auftrag (Issue bzw. Paket), bis zu fünf Code-Threads (ANH-CODE bis ANH-CODE-5) plus ANH-MERGE parallel, nie zwei an denselben Dateien. ANH-CODE-4 und -5 sind einzurichten (Rollen-Labels `in-arbeit:anh-code-4`, `in-arbeit:anh-code-5`).
 - **ANH-CODEBOSS** ist ein eigener Thread bei Anthropic, nicht über den Wecker. Er verteilt freie Zeilen an freie Coder, zeigt die Auftragsliste in jedem Bericht, plant die Wellen bis zur Veröffentlichung und meldet nur Ergebnisse und echte Blocker. Er ersetzt Peters Auftrag nie durch einen eigenen Plan und weckt pausierte Worker aktiv. Für ANH-CODEBOSS und das Release wird ein stärkeres Modell verwendet; Release-Schritte und knifflige Merges macht Claude.
 - **Mischbetrieb zur Schonung der Limits (einzurichten):** Standard-Arbeitszeilen codiert OpenHands, je Zeile eine eigene Sitzung. Geweckt wird über einen Wecker-Thread auf Peters Rechner; der Wecker weckt nur.
+  - **Aufteilung (Entscheidung Peter, 19.12.2026: „ANH-CODEs laufen bei OpenHands“):**
+    - **OpenHands:** Standard-Arbeitszeilen mit klar umrissenen Dateien, Tests und Doku (Stufe gering oder mittel). Je Zeile eine eigene Sitzung; Spur und Rollen-Label (ANH-CODE bis -5) bleiben wie in der Queue-Tabelle. Der Anker der Sitzungen liegt im Konto `ploeffler`. Das Skript und der Wecker laufen auf Peters PC. Der Wecker läuft erst, wenn eine neue Version zu bauen ist; ohne offene Version weckt er nicht.
+    - **Claude:** Workflows, Anmeldung, TLS und Sicherheit, der Veröffentlichungsweg der Sendung (einschließlich Pages-Ausgabe), die Release-Schritte sowie knifflige Merges und Konfliktbehebung. Merges, die die Sendung berühren, nur zwischen den Sendungen (Abschnitt 7).
+    - **Welche Zeile an wen geht,** steht je Welle im Wellenplan in der Coding-Queue #70 (Nachträge); diese Seite schreibt die Zeilenliste nicht ab. Im Zweifel gilt Claude. Ein Wechsel der Ausführung ist eine Entscheidung von Peter, nicht der Planung.
+    - Für OpenHands gelten dieselben Regeln wie für jede Code-Sitzung (Abschnitt 5): kein Merge, PR mit Prüfbericht, Übergabe über die Queue. Docker-Daemon und Netz sind in deren Sandbox nicht vorausgesetzt; Nicht-live-Geprüftes steht im PR als „nicht live geprüft“.
+    - Bis Wecker, Anbindung und Schlüsselordner eingerichtet sind (Abschnitt 10, Nr. 5), laufen OpenHands-Zeilen nicht; ob sie bis dahin als Claude-Threads starten, entscheidet Peter.
   - Takt: alle 5 Minuten. Grenzen: höchstens 30 Läufe am Tag, hart höchstens 20 Sandbox-Starts am Tag. Stopp, sobald die Kosten über 0 liegen.
   - Ablauf je Weckruf: `POST /api/v1/sandboxes/{id}/resume`, dann `POST /api/v1/app-conversations/{id}/send-message` mit `run: true` (vollständige UUID; bei `409` vorher `resume`). Die Antwort kommt über `/api/v1/conversation/{id}/events/search`. Die Queue ist ein Protokoll, kein Wecker.
   - Der Schlüssel steht nur in der Datei `.OPENHANDS_API_KEY` im Projektordner. Sein Wert wird nie gezeigt, geloggt, committet oder in Issues genannt.
