@@ -1,0 +1,79 @@
+name: merge-watch
+
+# Merge-Wächter (docs/guide/arbeitsregeln.md, Abschnitt 7; Coding-Regeln 13.8).
+# Mergt grüne, freigegebene PRs als Merge-Commit: Q-PRs im Rahmen der Dauerfreigabe
+# (Grenze: Repository-Variable AUTO_MERGE_BIS), sonst nur PRs mit Label „merge-bereit“.
+# Nie Entwürfe, nie release/*, nie Forks. Je Lauf höchstens ein Merge.
+#
+# Nur Ereignisse, kein Zeitplan (kein cron):
+# - validate ist abgeschlossen (workflow_run),
+# - Label-Ereignisse „merge-bereit“ und „braucht-entscheidung“, PR „bereit zur Prüfung“,
+# - von Hand (workflow_dispatch), standardmäßig als Probelauf (dry_run).
+#
+# Sicherheit: pull_request_target und workflow_run laufen im Kontext von main mit
+# Schreibrechten. Es wird nie Code aus einem PR ausgecheckt oder ausgeführt; das Skript
+# liest PR-Daten nur über die API und behandelt sie als Text.
+# Hinweis: Ein Merge mit dem GITHUB_TOKEN löst keine weiteren Workflows aus (auch kein
+# validate auf main); das ist gewollt, die Prüfung lief im PR.
+
+on:
+  workflow_run:
+    workflows: [validate]
+    types: [completed]
+  pull_request_target:
+    types: [labeled, unlabeled, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Probelauf, es wird nichts geschrieben (kein Label, kein Merge)
+        type: boolean
+        default: true
+      pr:
+        description: Nur diesen PR prüfen (Nummer, leer = alle offenen)
+        type: string
+        default: ''
+
+# Ein Lauf nach dem anderen, nie zwei Merges gleichzeitig; wartende Läufe nicht abbrechen.
+concurrency:
+  group: merge-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: write       # Merge-Commit
+  pull-requests: write  # PR mergen
+  issues: write         # Labels und Zeile im Queue-Issue
+  checks: read          # Ergebnis von „validate“ für den aktuellen Kopf
+
+jobs:
+  watch:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'workflow_run'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'pull_request')
+      || (github.event_name == 'pull_request_target'
+          && (github.event.action == 'ready_for_review'
+              || github.event.label.name == 'merge-bereit'
+              || github.event.label.name == 'braucht-entscheidung'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Merge-Wächter
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Leer, wenn die Variable fehlt: dann gilt der Rückfall in scripts/merge_watch.py.
+          AUTO_MERGE_BIS: ${{ vars.AUTO_MERGE_BIS }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          ONLY_PR: ${{ github.event_name == 'workflow_dispatch' && inputs.pr || '' }}
+        run: |
+          args=(--repo "$REPO" --check validate --queue-issue 70 --version-repo "$REPO")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ -n "$ONLY_PR" ]; then
+            case "$ONLY_PR" in *[!0-9]*) echo "Eingabe pr muss eine Nummer sein" >&2; exit 2 ;; esac
+            args+=(--pr "$ONLY_PR")
+          fi
+          python3 scripts/merge_watch.py "${args[@]}"
