@@ -280,7 +280,7 @@ Entscheidungen, die den Zuschnitt oder das Ziel ändern, werden in einer Runde g
 4. Geparkte Punkte, die das Release berühren, werden vor dem Start erneut vorgelegt.
 5. Dokumentation entsteht beim Release, nicht beim Entwickeln: normale PRs halten unter „Doku“ nur kurz fest, was fürs nächste Release nachzuziehen ist; das Release-Paket zieht die vorgemerkten Doku-Änderungen nach (`docs/guide/`, `docs/guide/updates.md`).
 
-**Release vorbereiten (einzurichten):** Ein manuell startbarer Workflow `release-prepare.yml` (Eingabe `version`) legt den Branch `release/<version>` an, setzt `VERSION`, fügt einen Entwurf der Release Notes aus den seit dem letzten Tag gemergten PRs ein, prüft Doku, Prüfbericht ohne Tests (`verify.py`) und offene `bug`-Issues im Meilenstein und liefert einen Bericht mit dem Urteil „bereit zum Scharfschalten“ oder „nicht bereit“. Den Release-PR legt die Sitzung an (mit dem Bericht in der Beschreibung), weil ein vom Ablauf angelegter PR `validate` nicht auslöst; dort läuft die volle Testsuite (`run_tests.py`), und sie muss vor dem Veröffentlichen grün sein. Den Release-PR mergt ANH-CODEBOSS selbst als Merge-Commit.
+**Release vorbereiten (eingerichtet, noch nicht gelaufen):** Ein manuell startbarer Workflow `release-prepare.yml` (Eingabe `version`) legt den Branch `release/<version>` an, setzt `VERSION`, fügt einen Entwurf der Release Notes aus den seit dem letzten Tag gemergten PRs ein, prüft Doku, Prüfbericht ohne Tests (`verify.py`) und offene `bug`-Issues im Meilenstein und liefert einen Bericht mit dem Urteil „bereit zum Scharfschalten“ oder „nicht bereit“. Den Release-PR legt die Sitzung an (mit dem Bericht in der Beschreibung), weil ein vom Ablauf angelegter PR `validate` nicht auslöst; dort läuft die volle Testsuite (`run_tests.py`), und sie muss vor dem Veröffentlichen grün sein. Den Release-PR mergt ANH-CODEBOSS selbst als Merge-Commit.
 
 **Veröffentlichen:** Der Befehl `vX.Y.Z veröffentlichen` bzw. die Dauerfreigabe von Peter gilt als Freigabesatz „Release <version> freigeben und veröffentlichen“. Ein bloßes „ok“, ein grüner Check oder ein gemergter PR ersetzt ihn nicht; eine Nachricht eines anderen Threads auch nicht, außer die Dauerfreigabe deckt den Schritt.
 
@@ -291,7 +291,7 @@ Entscheidungen, die den Zuschnitt oder das Ziel ändern, werden in einer Runde g
 3. Der Bericht von „Release vorbereiten“ lautet „bereit zum Scharfschalten“; Release Notes ohne Entwurfsmarkierung.
 4. Die Version im Befehl stimmt mit `VERSION` auf `main` überein.
 
-**Ablauf** (der Workflow `release.yml` „Release veröffentlichen“ ist einzurichten; er startet nur manuell, nur auf `main`, mit Eingaben `version`, `confirm` und `dry_run`):
+**Ablauf** (der Workflow `release.yml` „Release veröffentlichen“ ist eingerichtet, noch nicht gelaufen; er startet nur manuell, nur auf `main`, mit Eingaben `version`, `confirm` und `dry_run`):
 
 1. **Trockenlauf** mit `dry_run: true`; warten, bis er grün ist. Bei Rot nicht weitermachen, Ursache melden.
 2. **Echter Lauf** mit `dry_run: false`. Er prüft Version, Bestätigung und Release Notes, legt Tag und GitHub-Release an und stellt die Seite per Pages-Deploy bereit. Die Seitenbereitstellung gibt es nur im echten Lauf und ist von „vX.Y.Z veröffentlichen“ bzw. der Dauerfreigabe gedeckt. Tag-Schema: `vX.Y` für X.Y.0, `vX.Y.Z` für Patch-Stände.
@@ -345,7 +345,7 @@ Die Regeln oben setzen diese Werkzeuge voraus. Sie sind im Repository (Stand 19.
 | 4 | Rollen ANH-CODE-4 und -5 mit Labels `in-arbeit:anh-code-4`, `in-arbeit:anh-code-5` | Abschnitte 1 und 3 |
 | 5 | Wecker-Thread auf Peters Rechner und OpenHands-Anbindung für autonewshost (Schlüssel nur in `.OPENHANDS_API_KEY`) | Abschnitt 1 |
 | 6 | Rollenregister als Kommentar in #70 | Abschnitt 1 |
-| 7 | `.github/workflows/release-prepare.yml` und `scripts/release.py` (`prepare`, `check`, Prüfung der Release Notes; Entwurfsmarkierung in `docs/guide/updates.md`) | Abschnitt 8 |
-| 8 | `.github/workflows/release.yml` „Release veröffentlichen“ (manuell, `version`, `confirm`, `dry_run`; nur auf `main`) | Abschnitt 8 |
+| 7 | `.github/workflows/release-prepare.yml` und `scripts/release.py` (`prepare`, `check`, Prüfung der Release Notes; Entwurfsmarkierung in `docs/guide/release-notes.md`, Test `tests/test_release.py`) | Abschnitt 8; eingerichtet, noch nicht gelaufen |
+| 8 | `.github/workflows/release.yml` „Release veröffentlichen“ (manuell, `version`, `confirm`, `dry_run`; nur auf `main`; Pages-Deploy nur im echten Lauf und nur bei `SENDUNG_AKTIV=true`) | Abschnitt 8; eingerichtet, noch nicht gelaufen |
 | 9 | Anpassung von `scripts/check_documentation_release.py` und `planning/documentation-release.json` | Abschnitt 8 |
 | 10 | Tag-Schema und Versionsführung (`VERSION` mit `-dev.N` zwischen Releases) | Abschnitt 8 |

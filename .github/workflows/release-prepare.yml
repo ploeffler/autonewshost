@@ -1,0 +1,69 @@
+name: release-prepare
+
+# Release vorbereiten (docs/guide/arbeitsregeln.md, Abschnitt 8). Nur von Hand.
+# Legt den Branch release/<version> an, setzt VERSION, trägt einen Entwurf der
+# Release Notes ein und liefert den Bericht „bereit zum Scharfschalten“ / „nicht bereit“.
+# Legt KEINEN PR, Tag oder Release an: den Release-PR legt die Sitzung an, weil ein
+# von diesem Ablauf angelegter PR validate nicht auslöst.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Endgültige Version, z. B. 0.2 (kein -dev.N)'
+        required: true
+        type: string
+
+permissions:
+  contents: write   # Branch release/<version> anlegen
+  issues: read      # offene bug-Issues im Meilenstein
+
+concurrency:
+  group: release-prepare
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION_EIN: ${{ inputs.version }}
+      GITHUB_TOKEN: ${{ github.token }}
+      PIP_CONSTRAINT: ${{ github.workspace }}/requirements-constraints.txt
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Version prüfen
+        run: |
+          case "$VERSION_EIN" in
+            [0-9]*.[0-9]*) ;;
+            *) echo "Eingabe version muss X.Y oder X.Y.Z sein" >&2; exit 2 ;;
+          esac
+          case "$VERSION_EIN" in *[!0-9.]*) echo "Nur Ziffern und Punkte" >&2; exit 2 ;; esac
+      - name: Branch anlegen
+        run: git checkout -b "release/$VERSION_EIN"
+      - name: Release vorbereiten
+        run: python3 scripts/release.py prepare --version "$VERSION_EIN" --repo "$GITHUB_REPOSITORY"
+      - name: Prüfbericht ohne Tests
+        id: verify
+        continue-on-error: true
+        run: python3 scripts/verify.py
+      - name: Bericht schreiben
+        run: |
+          python3 scripts/release.py prepare --version "$VERSION_EIN" --repo "$GITHUB_REPOSITORY" \
+            --verify-ok "${{ steps.verify.outcome == 'success' && 'yes' || 'no' }}" --report "$RUNNER_TEMP/release-bericht.md" > /dev/null
+          cat "$RUNNER_TEMP/release-bericht.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Branch veröffentlichen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add VERSION docs/guide/release-notes.md
+          git commit -m "Release $VERSION_EIN vorbereiten (Entwurf der Release Notes)"
+          git push origin "release/$VERSION_EIN"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-bericht-${{ inputs.version }}
+          path: ${{ runner.temp }}/release-bericht.md
