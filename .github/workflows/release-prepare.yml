@@ -63,7 +63,15 @@ jobs:
           git add VERSION docs/guide/release-notes.md
           git commit -m "Release $VERSION_EIN vorbereiten (Entwurf der Release Notes)"
           git push origin "release/$VERSION_EIN"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Check artifact publication boundary
+        id: pnh_boundary
+        env:
+          PNH_OUTPUT_PATHS: |
+            ${{ runner.temp }}/release-bericht.md
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Upload release report
+        if: ${{ steps.pnh_boundary.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-bericht-${{ inputs.version }}
           path: ${{ runner.temp }}/release-bericht.md

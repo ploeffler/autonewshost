@@ -113,14 +113,21 @@ jobs:
         run: |
           gh release view "$TAG" --json tagName,isDraft,url --jq '"\(.tagName) draft=\(.isDraft) \(.url)"'
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "false"
-      - name: Seite hochladen
+      - name: Check artifact publication boundary
+        id: pnh_boundary
         if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' }}
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Seite hochladen
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' && steps.pnh_boundary.outcome == 'success' }}
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: docs
       - name: Seite bereitstellen
         id: deployment
-        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' }}
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' && success() }}
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
       - name: Seite nicht bereitgestellt
         if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV != 'true' }}
