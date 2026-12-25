@@ -1,7 +1,10 @@
 import os as _os
 import tempfile as _tempfile
-# Mandatory archive (Q15): give generate.main() a scratch archive directory for this test module.
-_os.environ.setdefault('PNH_ARCHIVE_PATH', _tempfile.mkdtemp(prefix='pnh-archiv-test-'))
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    return fn(*args)
 import copy
 import datetime as dt
 import json
@@ -34,7 +37,7 @@ class EditorialProductionTests(unittest.TestCase):
                 spoken.append(text)
                 with wave.open(str(path),'wb') as f:f.setparams((1,2,16000,0,'NONE','not compressed'));f.writeframes(b'\0\0'*1600)
             with patch.object(generate,'ROOT',root),patch.object(generate,'DOCS',root/'docs'),patch.object(generate,'CONFIG',cfg),patch.object(generate,'synthesize',side_effect=voice),patch.object(generate,'items_from_feed',side_effect=AssertionError('raw feeds must not be read')),patch.object(generate,'extract_article_text',side_effect=AssertionError('text must not change after approval')),patch.object(generate,'crosscheck_headline',side_effect=AssertionError('old check must not run')):
-                generate.main()
+                _archived_main(generate.main)
             report=json.loads((root/'docs/editorial-report.json').read_text());selected=[g for g in report['groups'] if g['selected']]
             self.assertEqual(len(selected),1);self.assertEqual(selected[0]['used_source_ids'],['a','b'])
             text=selected[0]['draft']['text']
@@ -55,7 +58,7 @@ class EditorialProductionTests(unittest.TestCase):
             root=Path(directory);self.store(root)
             cfg=copy.deepcopy(generate.CONFIG);cfg['editorial']={'pipeline':{'enabled':True}}
             with patch.object(generate,'ROOT',root),patch.object(generate,'DOCS',root/'docs'),patch.object(generate,'CONFIG',cfg),patch.object(editorial_pipeline,'production_plan',side_effect=tampered),patch.object(generate,'synthesize') as voice:
-                with self.assertRaises(RuntimeError):generate.main()
+                with self.assertRaises(RuntimeError):_archived_main(generate.main)
                 voice.assert_not_called()
             report=json.loads((root/'docs/editorial-report.json').read_text())
             self.assertEqual(report['production_error'],'approval_invalidated_before_speech')
@@ -68,7 +71,7 @@ class EditorialProductionTests(unittest.TestCase):
             cfg['editorial']={'pipeline':{'enabled':True}}
             cfg['source_policy']={'blocked_domains':['second.org']}
             with patch.object(generate,'ROOT',root),patch.object(generate,'DOCS',root/'docs'),patch.object(generate,'CONFIG',cfg),patch.object(generate,'synthesize') as voice:
-                with self.assertRaises(RuntimeError):generate.main()
+                with self.assertRaises(RuntimeError):_archived_main(generate.main)
                 voice.assert_not_called()
             report=json.loads((root/'docs/editorial-report.json').read_text())
             self.assertEqual(report['selected_ids'],[])
@@ -79,7 +82,7 @@ class EditorialProductionTests(unittest.TestCase):
             root=Path(directory);self.store(root,empty=True)
             cfg=copy.deepcopy(generate.CONFIG);cfg['editorial']={'pipeline':{'enabled':True}}
             with patch.object(generate,'ROOT',root),patch.object(generate,'DOCS',root/'docs'),patch.object(generate,'CONFIG',cfg),patch.object(generate,'synthesize') as voice,patch.object(generate,'items_from_feed') as fetch:
-                with self.assertRaises(RuntimeError):generate.main()
+                with self.assertRaises(RuntimeError):_archived_main(generate.main)
                 voice.assert_not_called();fetch.assert_not_called()
             self.assertTrue((root/'docs/editorial-report.json').exists())
             self.assertFalse((root/'docs/latest.mp4').exists())

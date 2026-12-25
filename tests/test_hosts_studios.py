@@ -1,7 +1,10 @@
 import os as _os
 import tempfile as _tempfile
-# Mandatory archive (Q15): give generate.main() a scratch archive directory for this test module.
-_os.environ.setdefault('PNH_ARCHIVE_PATH', _tempfile.mkdtemp(prefix='pnh-archiv-test-'))
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    return fn(*args)
 """Hosts and studio variants per show (T060)."""
 import copy
 import json
@@ -135,7 +138,7 @@ class ProductionTests(unittest.TestCase):
                     patch.object(generate, 'extract_article_text', return_value=''), \
                     patch.object(generate, 'synthesize', side_effect=audio):
                 for ident in ('main', 'technology'):
-                    produce(config, ident, out)
+                    _archived_main(produce, config, ident, out)
             meta = {i: json.loads((out / i / 'show.json').read_text()) for i in ('main', 'technology')}
             self.assertEqual((meta['main']['host_id'], meta['main']['studio_id']), ('newshost', 'classic'))
             self.assertEqual((meta['technology']['host_id'], meta['technology']['studio_id']), ('tech', 'tech'))
