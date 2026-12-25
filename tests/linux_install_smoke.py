@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """Fresh-install CI proof: repeat setup, preserve data, render real local speech, serve preview."""
+import os as _os
+import tempfile as _tempfile
+# Mandatory archive (Q15): the smoke test needs a scratch archive directory for generate.main().
+_os.environ.setdefault('PNH_ARCHIVE_PATH', _tempfile.mkdtemp(prefix='pnh-archiv-smoke-'))
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json

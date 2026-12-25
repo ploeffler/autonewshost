@@ -1,3 +1,17 @@
+import os as _os
+import tempfile as _tempfile
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    previous = _os.environ.get('PNH_ARCHIVE_PATH')
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    try:
+        return fn(*args)
+    finally:  # never leak the scratch path into other tests (env overrides config)
+        if previous is None:
+            _os.environ.pop('PNH_ARCHIVE_PATH', None)
+        else:
+            _os.environ['PNH_ARCHIVE_PATH'] = previous
 """Show resolution and production boundaries, including legacy and failure behavior."""
 import copy
 import json
@@ -55,7 +69,7 @@ class ShowTests(unittest.TestCase):
             generate.FEED_DATES['temporary'] = 123
         with tempfile.TemporaryDirectory() as tmp, patch.object(generate, 'main', side_effect=render):
             for ident in ('one', 'two'):
-                produce(self.config, ident, tmp)
+                _archived_main(produce, self.config, ident, tmp)
             self.assertEqual((Path(tmp) / 'one/transcript.txt').read_text(), 'One')
             self.assertEqual((Path(tmp) / 'two/transcript.txt').read_text(), 'Two')
             self.assertFalse(json.loads((Path(tmp) / 'two/show.json').read_text())['publication_requested'])
@@ -65,7 +79,7 @@ class ShowTests(unittest.TestCase):
     def test_error_restores_context_and_does_not_mark_success(self):
         old = generate.CONFIG, generate.DOCS
         with tempfile.TemporaryDirectory() as tmp, patch.object(generate, 'main', side_effect=RuntimeError('failed')):
-            with self.assertRaises(RuntimeError): produce(self.config, 'main', tmp)
+            with self.assertRaises(RuntimeError): _archived_main(produce, self.config, 'main', tmp)
             self.assertFalse((Path(tmp) / 'main/show.json').exists())
         self.assertIs(generate.CONFIG, old[0])
         self.assertEqual(generate.DOCS, old[1])
@@ -75,19 +89,19 @@ class ShowTests(unittest.TestCase):
             root = Path(tmp) / 'out'
             root.mkdir()
             (root / 'main').symlink_to(Path(tmp))
-            with self.assertRaises(ValueError): produce(self.config, 'main', root)
+            with self.assertRaises(ValueError): _archived_main(produce, self.config, 'main', root)
 
     def test_unknown_show_has_no_side_effects(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'not-created'
-            with self.assertRaises(ValueError): produce(self.config, 'missing', out)
+            with self.assertRaises(ValueError): _archived_main(produce, self.config, 'missing', out)
             self.assertFalse(out.exists())
 
     def test_legacy_entrypoint_does_not_ignore_explicit_shows(self):
         config = dict(self.config, shows=[{'id': 'one'}])
         with patch.object(generate, 'CONFIG', config), patch.object(generate, 'items_from_feed') as fetch:
             with self.assertRaisesRegex(ValueError, 'produce_show'):
-                generate.main()
+                _archived_main(generate.main)
             fetch.assert_not_called()
 
     @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
@@ -114,7 +128,7 @@ class ShowTests(unittest.TestCase):
                  patch.object(generate, 'extract_article_text', return_value='Source text.'), \
                  patch.object(generate, 'synthesize', side_effect=audio):
                 for ident in ('one', 'two'):
-                    output = produce(config, ident, root / 'out')
+                    output = _archived_main(produce, config, ident, root / 'out')
                     self.assertGreater((output / 'latest.mp4').stat().st_size, 1000)
                     self.assertTrue((output / 'feed.xml').is_file())
                     analysis=json.loads((output / 'provider-analysis.json').read_text())

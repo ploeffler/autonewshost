@@ -1,3 +1,17 @@
+import os as _os
+import tempfile as _tempfile
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    previous = _os.environ.get('PNH_ARCHIVE_PATH')
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    try:
+        return fn(*args)
+    finally:  # never leak the scratch path into other tests (env overrides config)
+        if previous is None:
+            _os.environ.pop('PNH_ARCHIVE_PATH', None)
+        else:
+            _os.environ['PNH_ARCHIVE_PATH'] = previous
 """Offline FFmpeg smoke tests for configured intro modes; no RSS or paid services."""
 import copy
 import shutil
@@ -51,7 +65,7 @@ class VideoSmokeTests(unittest.TestCase):
                     wav.setframerate(16000)
                     wav.writeframes(bytes(16000 * 5 * 2))
             with patch.object(generate, "ROOT", root), patch.object(generate, "DOCS", root / "docs"), patch.object(generate, "CONFIG", cfg), patch.object(generate, "items_from_feed", return_value=[("Testmeldung", "Kurzer Text", "https://example.org")]), patch.object(generate, "synthesize", side_effect=audio):
-                generate.main()
+                _archived_main(generate.main)
             page = (root / "docs" / "index.html").read_text()
             self.assertIn("<track kind='subtitles'", page)
             self.assertIn("subtitles.de.vtt?v=", page)
