@@ -1545,6 +1545,13 @@ def _generate():
     archive_broadcast(DOCS, now.timestamp(), "Nachrichten " + timestamp,
                       [{"title": item[0], "url": item[2]} for group in story_groups for item in group])
     try:
+        from scripts.archive_store import usage_line
+    except ModuleNotFoundError:
+        from archive_store import usage_line
+    archive_report = usage_line(CONFIG)
+    if archive_report:
+        print(archive_report)
+    try:
         from scripts.article_pages import build_article_pages, link_articles_on_homepage
     except ModuleNotFoundError:
         from article_pages import build_article_pages, link_articles_on_homepage

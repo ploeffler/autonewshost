@@ -21,6 +21,8 @@ services:
       PNH_BIND: 0.0.0.0
       PNH_PORT: 8080
       PNH_TICK_SECONDS: ${PNH_TICK_SECONDS:-60}
+      # Pflicht-Videoarchiv (T260): eigener Speicher, der Neuerstellung und Update des Containers übersteht.
+      PNH_ARCHIVE_PATH: /app/archive
       # Nur Namen, Werte kommen aus .env oder der Umgebung des Hosts.
       TELEGRAM_BOT_TOKEN:
       TELEGRAM_ADMIN_CHAT_ID:
@@ -36,8 +38,11 @@ services:
       - state:/app/state
       - out:/app/out
       - models:/app/models
+      # Videoarchiv mit Manifesten; nie automatisch gelöscht, Sicherung über scripts/backup.py.
+      - archive:/app/archive
 
 volumes:
   state:
   out:
   models:
+  archive:

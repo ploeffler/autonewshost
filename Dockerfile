@@ -28,8 +28,10 @@ COPY requirements.txt requirements-constraints.txt ./
 RUN pip install --no-cache-dir -c requirements-constraints.txt -r requirements.txt Pillow
 
 COPY . .
-RUN mkdir -p /app/state /app/out /app/models \
- && chown -R pnh:pnh /app/state /app/out /app/models
+# /app/archive ist der Einhängepunkt des Archivvolumens (compose.yaml); der Ordner gehört
+# dem Dienstbenutzer, damit ein neues Volume sofort beschreibbar ist.
+RUN mkdir -p /app/state /app/out /app/models /app/archive \
+ && chown -R pnh:pnh /app/state /app/out /app/models /app/archive
 
 USER pnh
 EXPOSE 8080

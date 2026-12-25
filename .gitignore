@@ -17,3 +17,7 @@ docs/broadcasts/*.mp4
 docs/short-update-audio/
 docs/short-update-video/
 demos/newsshow-demo.mp4
+
+# Videoarchiv des Betreibers (T260): liegt außerhalb von Git, siehe docs/guide/archiv.md.
+archive/
+archiv/

@@ -11,6 +11,10 @@
 * The archive is not optional. Without a configured archive path, or when
   storing fails, ``persist_edition`` raises ``ArchiveError`` before anything is
   published; generate.py then keeps the last published edition.
+* Free space is checked before a file is stored (``DISK_MARGIN`` spare) and each
+  production prints one line with the archive size and the free space
+  (``usage_line``). In Docker/Portainer the archive lives in its own volume
+  (``/app/archive``), so it survives recreation and updates of the container.
 * Nothing in this module deletes archived files. Existing files are never
   overwritten; repeating the same archive step is a no-op. Only the temporary
   publication copies under ``docs/broadcasts/`` are rotated (broadcast_archive.py).
@@ -21,6 +25,7 @@ import html
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,6 +33,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = (('video', '.mp4'), ('transcript', '.txt'),
          ('subtitles', '.vtt'), ('subtitle_download', '.srt'))
 DEFAULT_VARIANT = 'main'
+# Room left on the archive storage besides the file itself: the copy is written as a
+# temporary file first, and a full disk must be reported before it is half written.
+DISK_MARGIN = 64 << 20
 SAFE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 WEEKDAYS = ('Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag')
 
@@ -62,6 +70,10 @@ def store_file(source, target):
         if sha256(target) == expected:
             return expected  # same archive step repeated
         raise ArchiveError(f'{target.name} already archived with different content')
+    size = source.stat().st_size
+    free = free_bytes(target.parent)
+    if free < size + DISK_MARGIN:
+        raise ArchiveError(f'Archive storage full: {size} bytes needed, {free} bytes free')
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f'.{target.name}.{os.getpid()}.part')
     try:
@@ -86,6 +98,42 @@ def store_file(source, target):
     finally:
         temporary.unlink(missing_ok=True)
     return expected
+
+
+def _space(path):
+    """Free, used and total bytes of the storage that holds ``path``; the path need not exist yet."""
+    probe = Path(path)
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    return shutil.disk_usage(probe)
+
+
+def free_bytes(path):
+    return _space(path).free
+
+
+def usage(target_root):
+    """Files, bytes and free space of the archive storage (read only, deletes nothing)."""
+    target_root = Path(target_root)
+    files = total = 0
+    if target_root.is_dir():
+        for path in target_root.rglob('*'):
+            if path.is_file():
+                files += 1
+                total += path.stat().st_size
+    space = _space(target_root)
+    return {'files': files, 'bytes': total, 'free_bytes': space.free, 'total_bytes': space.total}
+
+
+def usage_line(config, root=ROOT, env=None):
+    """One log line with archive size and free space; empty when no archive path is configured."""
+    try:
+        target_root = archive_root(config, env, root)
+    except ArchiveError:
+        return ''
+    values = usage(target_root)
+    return (f'Archiv {target_root}: {values["bytes"] / 2 ** 30:.2f} GB in {values["files"]} Dateien, '
+            f'frei {values["free_bytes"] / 2 ** 30:.2f} GB von {values["total_bytes"] / 2 ** 30:.2f} GB')
 
 
 def _read(path, default):
