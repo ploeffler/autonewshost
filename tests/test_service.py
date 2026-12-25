@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts import service
@@ -210,6 +211,72 @@ class LifecycleTests(unittest.TestCase):
         instance.jobs['main'] = {'pid': child.pid, 'slot': 's', 'handle': child}
         instance.terminate_job(instance.jobs['main'])
         self.assertIsNotNone(child.poll())
+
+
+class ContainerTests(unittest.TestCase):
+    """Container-Betrieb: Bind-Adresse per PNH_BIND und der Healthcheck (#50)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write_state(self, **fields):
+        paths = service.service_paths(self.root)
+        paths['dir'].mkdir(parents=True, exist_ok=True)
+        base = {'status': 'running', 'tick_seconds': 60,
+                'updated_at': service.now_iso()}
+        base.update(fields)
+        paths['state'].write_text(json.dumps(base), encoding='utf-8')
+
+    def health(self):
+        return service.cmd_health(self.root, None)
+
+    def test_health_is_green_for_fresh_running_state(self):
+        self.write_state()
+        self.assertEqual(self.health(), 0)
+
+    def test_health_is_red_without_state_or_after_stop(self):
+        self.assertEqual(self.health(), service.EXIT_FAILED)
+        self.write_state(status='stopped')
+        self.assertEqual(self.health(), service.EXIT_FAILED)
+
+    def test_health_is_red_when_state_stops_being_written(self):
+        stale = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec='seconds')
+        self.write_state(updated_at=stale)
+        self.assertEqual(self.health(), service.EXIT_FAILED)
+
+    def test_health_tolerates_a_long_tick_interval(self):
+        # 3 x Takt (600 s) ist größer als die Mindestfrist; 300 s alt bleibt gesund.
+        recent = (datetime.now(timezone.utc) - timedelta(seconds=300)).isoformat(timespec='seconds')
+        self.write_state(tick_seconds=200, updated_at=recent)
+        self.assertEqual(self.health(), 0)
+
+    def test_container_bind_is_reported_and_reachable_from_loopback(self):
+        instance = service.Service(self.root, port=free_port(), tick=60, bind='0.0.0.0',
+                                   due_fn=lambda show: {'due': False})
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['http']['bind'], '0.0.0.0')
+            self.assertEqual(instance.state['http']['status'], 'ok')
+            with socket.create_connection(('127.0.0.1', instance.port), timeout=3) as conn:
+                conn.sendall(b'GET / HTTP/1.0\r\n\r\n')
+                received = b''
+                while chunk := conn.recv(4096):
+                    received += chunk
+                self.assertTrue(received.endswith(b'hallo'))
+        finally:
+            instance.shutdown()
+
+    def test_default_bind_stays_on_loopback(self):
+        instance = service.Service(self.root, port=free_port(), tick=60, due_fn=lambda show: {'due': False})
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
+        finally:
+            instance.shutdown()
 
 
 class SystemdUnitTests(unittest.TestCase):
