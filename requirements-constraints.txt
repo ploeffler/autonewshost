@@ -1,5 +1,6 @@
 # Direct workflow dependencies; verified against PyPI 2026-10-29.
 accelerate==1.11.0
+argon2-cffi==25.1.0
 diffusers==0.36.0
 einops==0.8.1
 face-alignment==1.4.1
