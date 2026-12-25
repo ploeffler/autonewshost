@@ -34,7 +34,12 @@ def main(argv=None):
     if not password:
         print('Fehler: Kein Passwort eingegeben (leer oder Eingaben verschieden).', file=sys.stderr)
         return 1
-    print(make_password_hash(password))
+    try:
+        hashed = make_password_hash(password)
+    except ValueError as error:
+        print('Fehler: ' + str(error) + '.', file=sys.stderr)
+        return 1
+    print(hashed)
     return 0
 
 

@@ -26,6 +26,9 @@ USER_VARIABLE = 'ADMIN_USER'
 HASH_VARIABLE = 'ADMIN_PASSWORD_HASH'
 DEFAULT_USER = 'admin'
 DEFAULT_PASSWORD = 'admin'
+# Mindestlänge für selbst gesetzte Passwörter (Entscheidung Peter, 25.12.2026). Der Standard „admin“
+# ist eine Produktvorgabe und wird nicht über make_password_hash erzeugt.
+MIN_PASSWORD_LENGTH = 8
 # Argon2id mit den Standardparametern von argon2-cffi, Passwort „admin“. Test: tests/test_admin_auth.py.
 DEFAULT_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$J/TWw/yeZL6i1T9WwDHbSg$KonC9ffRak8Sgei+U49tX/92IaGJFEwLnp3+5UdvIzs'
 
@@ -86,7 +89,12 @@ def verify_login(credentials, username, password):
 
 
 def make_password_hash(password):
-    """Erzeugt einen Argon2id-Hash für ADMIN_PASSWORD_HASH. Leere Passwörter werden abgelehnt."""
+    """Erzeugt einen Argon2id-Hash für ADMIN_PASSWORD_HASH.
+
+    Leere und zu kurze Passwörter (unter MIN_PASSWORD_LENGTH Zeichen) werden abgelehnt.
+    """
     if not isinstance(password, str) or not password:
         raise ValueError('Passwort ist leer')
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError('Passwort ist kürzer als ' + str(MIN_PASSWORD_LENGTH) + ' Zeichen')
     return _hasher.hash(password)

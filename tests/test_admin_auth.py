@@ -84,6 +84,16 @@ class HashTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_password_hash('')
 
+    def test_password_shorter_than_eight_characters_is_refused(self):
+        with self.assertRaises(ValueError):
+            make_password_hash('1234567')
+        with self.assertRaises(ValueError):
+            make_password_hash('admin')
+
+    def test_password_of_eight_characters_is_accepted(self):
+        hashed = make_password_hash('12345678')
+        self.assertTrue(verify_login(load_admin_credentials({HASH_VARIABLE: hashed}), 'admin', '12345678'))
+
     def test_wrong_password_for_hash_is_refused(self):
         self.assertFalse(verify_login(load_admin_credentials({HASH_VARIABLE: GOOD_HASH}), 'admin', 'x'))
 
@@ -104,6 +114,13 @@ class CliTests(unittest.TestCase):
         result = self.run_cli('\n')
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, '')
+
+    def test_cli_refuses_password_shorter_than_eight_characters(self):
+        result = self.run_cli('kurz\n')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('8 Zeichen', result.stderr)
+        self.assertNotIn('kurz', result.stderr)
 
 
 if __name__ == '__main__':
