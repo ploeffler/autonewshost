@@ -1,0 +1,38 @@
+# Keine Geheimnisse, keine Laufzeitdaten und keine großen Medien ins Image.
+# Konfiguration und Zugangsdaten kommen zur Laufzeit (Volume bzw. env_file), nie ins Image.
+.git
+.github
+.gitignore
+.dockerignore
+.env
+.env.*
+**/.env
+**/*.key
+**/*.pem
+config.json
+config.*.json
+
+# Laufzeitdaten und lokale Umgebungen
+state/
+out/
+models/
+archive/
+.venv/
+.venv-*/
+.cache/
+.test-tmp/
+.test-tools/
+**/__pycache__/
+**/*.py[cod]
+
+# Große Medien gehören in Release bzw. Pages, nicht ins Image
+docs/latest.mp4
+docs/broadcasts/
+docs/short-update-audio/
+docs/short-update-video/
+demos/*.mp4
+
+# Arbeitsnotizen, für den Betrieb nicht nötig (planning/ und research/ bleiben: Skripte lesen sie)
+claude/
+.state/
+todo-*.yaml
