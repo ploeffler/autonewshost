@@ -3,8 +3,15 @@ import tempfile as _tempfile
 
 def _archived_main(fn, *args):
     """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    previous = _os.environ.get('PNH_ARCHIVE_PATH')
     _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
-    return fn(*args)
+    try:
+        return fn(*args)
+    finally:  # never leak the scratch path into other tests (env overrides config)
+        if previous is None:
+            _os.environ.pop('PNH_ARCHIVE_PATH', None)
+        else:
+            _os.environ['PNH_ARCHIVE_PATH'] = previous
 """Offline FFmpeg smoke tests for configured intro modes; no RSS or paid services."""
 import copy
 import shutil
