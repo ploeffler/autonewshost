@@ -147,3 +147,22 @@ Forks gelten die GitHub-Freikontingente. Quellen:
 Offline-Prüfung: `python3 -m unittest discover -s tests -p test_telegram.py -v`.
 Diese Tests ersetzen alle Telegram-Netzwerkaufrufe durch Mocks.
 Ein echter Versandtest erfordert eine ausdrückliche Freigabe.
+
+## Sicherung und Wiederherstellung
+
+Das Skript `scripts/backup.py` sichert Archiv, Konfiguration und Verbrauchszähler in eine Datei außerhalb des Repositorys (Q13, #58).
+
+```bash
+python3 scripts/backup.py sichern --ziel ~/Sicherungen
+python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz            # nur Plan
+python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz --ausfuehren
+```
+
+- **Inhalt:** `config.json`, `state/usage.sqlite` (Verbrauchszähler und Reservierungen, als konsistente Momentaufnahme) und das Videoarchiv unter `archive.path` bzw. `PNH_ARCHIVE_PATH`, falls konfiguriert. Dazu ein `manifest.json` mit SHA-256 und Größe je Datei.
+- **Zugangsdaten:** `config.json` kann Zugangsdaten enthalten. Die Sicherung ist deshalb nur auf geschützten Medien abzulegen. Das Skript verweigert ein Ziel im Repository.
+- **Vor dem Sichern:** Sendung und Dienst nicht laufen lassen, damit `usage.sqlite` und das Archiv nicht während des Kopierens geschrieben werden.
+- **Wiederherstellung:** Zuerst werden alle Dateien in Teildateien neben ihrem Ziel geschrieben und geprüft (Namen, Prüfsummen, Größen, SQLite-Integrität). Erst danach wird umbenannt. Schlägt eine Prüfung fehl, bleibt alles unverändert. Vorhandene Dateien werden nur mit `--ersetzen` ersetzt; die alte Fassung bleibt als `<Name>.vor-wiederherstellung-<Zeit>` liegen.
+- **Archiv-Ziel:** Das Archiv wird in den aktuell konfigurierten Archivpfad eingespielt. Ist dort keiner konfiguriert, bricht die Wiederherstellung ab, wenn die Sicherung ein Archiv enthält.
+- **Vor einem Update:** Erst sichern, dann aktualisieren. Schlägt die Migration fehl, lässt sich der bisherige Stand mit `wiederherstellen … --ausfuehren --ersetzen` zurückholen. Das eigentliche Update-Verfahren (Trennung von Softwareupdate und Forkabgleich) ist noch nicht eingerichtet und gehört nicht zu diesem Abschnitt.
+
+Prüfung ohne Netz und ohne echte Daten: `python3 -m unittest tests.test_backup -v`.

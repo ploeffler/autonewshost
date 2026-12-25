@@ -1,0 +1,43 @@
+# Betrieb als Container (Docker CLI oder Portainer). Anleitungen folgen mit #53 und #57.
+# Vor dem ersten Start: `cp config.example.json config.json` und anpassen. Zugangsdaten nie in
+# diese Datei schreiben, sondern in `.env` (nicht im Repository, siehe .gitignore).
+name: personalnewshost
+
+services:
+  pnh:
+    build:
+      context: .
+    image: personalnewshost:local
+    restart: unless-stopped
+    # init reicht SIGTERM an den Dienst weiter und räumt Kindprozesse auf.
+    init: true
+    # Der Dienst wartet bis 90 s auf laufende Produktionsläufe, danach beendet er sie selbst.
+    stop_grace_period: 120s
+    stop_signal: SIGTERM
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PNH_BIND: 0.0.0.0
+      PNH_PORT: 8080
+      PNH_TICK_SECONDS: ${PNH_TICK_SECONDS:-60}
+      # Nur Namen, Werte kommen aus .env oder der Umgebung des Hosts.
+      TELEGRAM_BOT_TOKEN:
+      TELEGRAM_ADMIN_CHAT_ID:
+      ADMIN_USER:
+      ADMIN_PASSWORD_HASH:
+    ports:
+      # Standard: nur am eigenen Rechner erreichbar. Anderes Netz: PNH_PUBLISH=0.0.0.0:8080 setzen.
+      - "${PNH_PUBLISH:-127.0.0.1:8080}:8080"
+    volumes:
+      # Konfiguration nur lesend; Änderungen am Host, dann `docker compose restart`.
+      - ./config.json:/app/config.json:ro
+      # Daten bleiben bei Neuerstellung des Containers erhalten (Konfiguration, Archiv, Budget- und Jobzustand).
+      - state:/app/state
+      - out:/app/out
+      - models:/app/models
+
+volumes:
+  state:
+  out:
+  models:

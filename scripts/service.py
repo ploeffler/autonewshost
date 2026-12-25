@@ -36,6 +36,8 @@ ROOT = Path(__file__).resolve().parents[1]
 UNIT_NAME = 'personalnewshost.service'
 EXIT_RUNNING, EXIT_STOPPED, EXIT_FAILED = 0, 3, 1
 DEFAULT_TICK, DEFAULT_PORT, STOP_GRACE = 60, 8080, 90
+DEFAULT_BIND = '127.0.0.1'  # Container-Betrieb setzt PNH_BIND=0.0.0.0 (Dockerfile)
+HEALTH_MIN_AGE = 180  # Sekunden ohne Zustandsschreiben, ab denen der Dienst als ausgefallen gilt
 
 
 def service_paths(root=ROOT):
@@ -114,11 +116,11 @@ class Service:
     """Scheduler loop; clock, due-check and job launch are injectable for tests."""
 
     def __init__(self, root=ROOT, config=None, port=DEFAULT_PORT, tick=DEFAULT_TICK, managed='manual',
-                 due_fn=None, launch_fn=None, clock=None):
+                 due_fn=None, launch_fn=None, clock=None, bind=DEFAULT_BIND):
         self.root, self.paths = Path(root).resolve(), service_paths(root)
         self.layout = local_runtime.layout(self.root)
         self.config = Path(config) if config else self.layout['config']
-        self.port, self.tick_seconds, self.managed = port, tick, managed
+        self.port, self.tick_seconds, self.managed, self.bind = port, tick, managed, bind
         self.due_fn = due_fn or (lambda show: local_runtime.due(self.config, show, self.layout, self.clock()))
         self.launch_fn = launch_fn or self._launch
         self.clock = clock or (lambda: dt.datetime.now(dt.timezone.utc))
@@ -200,7 +202,7 @@ class Service:
         if self.server is not None:
             return
         try:
-            self.server = local_runtime.preview_server(self.layout, self.port)
+            self.server = local_runtime.preview_server(self.layout, self.port, self.bind)
         except (OSError, ValueError) as exc:
             self.http_error = f'{type(exc).__name__}'
             return
@@ -216,7 +218,7 @@ class Service:
             'status': status, 'pid': os.getpid(), 'mode': self.managed, 'updated_at': now_iso(),
             'started_at': self.state.get('started_at') or now_iso(), 'tick_seconds': self.tick_seconds,
             'scheduler': 'ok' if not errors else 'error', 'errors': list(errors)[:5],
-            'http': {'port': self.port, 'bind': '127.0.0.1',
+            'http': {'port': self.port, 'bind': self.bind,
                      'status': 'ok' if self.server is not None and self.http_thread and self.http_thread.is_alive()
                      else ('unavailable: ' + self.http_error if self.http_error else 'stopped')},
             'jobs': {show: {'pid': job['pid'], 'slot': job['slot']} for show, job in self.jobs.items()}})
@@ -290,7 +292,7 @@ def cmd_run(root, args):
         return EXIT_RUNNING
     paths['pid'].write_text(f'{os.getpid()}\n', encoding='utf-8')
     try:
-        Service(root, args.config, args.port, args.tick, args.managed).run()
+        Service(root, args.config, args.port, args.tick, args.managed, bind=args.bind).run()
     finally:
         paths['pid'].unlink(missing_ok=True)
         os.close(descriptor)
@@ -358,6 +360,29 @@ def cmd_status(root, args):
     return EXIT_RUNNING if running else EXIT_STOPPED
 
 
+def cmd_health(root, args):
+    """Container-Healthcheck: gesund, wenn der Dienst seinen Zustand regelmäßig schreibt.
+
+    Der Scheduler schreibt jeden Takt ``state.json``. Bleibt der Zeitstempel länger als
+    ``max(HEALTH_MIN_AGE, 3 × Takt)`` stehen oder steht der Status nicht auf ``running``
+    (Dienst beendet oder nie gestartet), ist der Dienst ausgefallen. Die Auslieferung
+    selbst wird nicht geprüft: fehlt ``out/public`` vor der ersten Sendung, bleibt der
+    Dienst gesund.
+    """
+    paths = service_paths(root)
+    state = read_state(paths)
+    try:
+        updated = dt.datetime.fromisoformat(str(state.get('updated_at')))
+    except ValueError:
+        updated = None
+    tick = state.get('tick_seconds') if isinstance(state.get('tick_seconds'), int) else DEFAULT_TICK
+    limit = max(HEALTH_MIN_AGE, 3 * tick)
+    age = (dt.datetime.now(dt.timezone.utc) - updated).total_seconds() if updated and updated.tzinfo else None
+    healthy = state.get('status') == 'running' and age is not None and age <= limit
+    print('healthy' if healthy else 'unhealthy')
+    return 0 if healthy else EXIT_FAILED
+
+
 def unit_text(root=ROOT, python=None):
     template = (Path(root) / 'deploy' / UNIT_NAME).read_text(encoding='utf-8')
     return template.replace('@ROOT@', str(Path(root).resolve())).replace('@PYTHON@', python or sys.executable)
@@ -392,9 +417,11 @@ def cmd_uninstall_systemd(root, args):
 
 def main(argv=None, root=ROOT):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['run', 'start', 'stop', 'status', 'install-systemd', 'uninstall-systemd'])
+    parser.add_argument('command', choices=['run', 'start', 'stop', 'status', 'health',
+                                            'install-systemd', 'uninstall-systemd'])
     parser.add_argument('--config', type=Path)
     parser.add_argument('--port', type=int, default=int(os.environ.get('PNH_PORT', DEFAULT_PORT)))
+    parser.add_argument('--bind', default=os.environ.get('PNH_BIND', DEFAULT_BIND))
     parser.add_argument('--tick', type=int, default=int(os.environ.get('PNH_TICK_SECONDS', DEFAULT_TICK)))
     parser.add_argument('--managed', choices=['manual', 'systemd'], default='manual')
     parser.add_argument('--timeout', type=int, default=STOP_GRACE + 30)
@@ -404,7 +431,7 @@ def main(argv=None, root=ROOT):
     args = parser.parse_args(argv)
     if not 5 <= args.tick <= 3600:
         parser.error('--tick muss zwischen 5 und 3600 Sekunden liegen')
-    handler = {'run': cmd_run, 'start': cmd_start, 'stop': cmd_stop, 'status': cmd_status,
+    handler = {'run': cmd_run, 'start': cmd_start, 'stop': cmd_stop, 'status': cmd_status, 'health': cmd_health,
                'install-systemd': cmd_install_systemd, 'uninstall-systemd': cmd_uninstall_systemd}[args.command]
     return handler(Path(root).resolve(), args)
 
