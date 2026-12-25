@@ -7,19 +7,25 @@ Eine Sicherung ist ein Archiv ``autonewshost-sicherung-<UTC-Zeit>.tar.gz`` mit:
 * ``config.json`` (falls vorhanden),
 * ``state/usage.sqlite``: Verbrauchszähler und Reservierungen, als konsistente
   Momentaufnahme über die SQLite-Backup-Funktion kopiert,
+* ``state/service/state.json``: Jobzustand des Dienstes (zuletzt produzierte
+  Slots, laufende und unterbrochene Aufträge), sofern vorhanden,
 * ``archiv/…``: das dauerhafte Videoarchiv, sofern ``archive.path`` oder
   ``PNH_ARCHIVE_PATH`` gesetzt ist.
 
 Wiederherstellung prüft zuerst alles: Namen (nur die erwarteten Dateien, keine
-absoluten Pfade, keine ``..``), Prüfsummen, Größen und die SQLite-Integrität.
+absoluten Pfade, keine ``..``), Prüfsummen, Größen, die SQLite-Integrität und den
+Jobzustand als JSON.
 Erst wenn alle Dateien vollständig und geprüft neben ihrem Ziel liegen, wird
 umbenannt. Vorhandene Dateien werden nur mit ``--ersetzen`` ersetzt; die alte
 Fassung bleibt dann als ``<Name>.vor-wiederherstellung-<Zeit>`` liegen. Ohne
-``--ausfuehren`` zeigt die Wiederherstellung nur den Plan.
+``--ausfuehren`` zeigt die Wiederherstellung nur den Plan. Mit ``--nur`` werden
+nur einzelne Bereiche eingespielt (``config``, ``verbrauch``, ``zustand``,
+``archiv``), etwa nach einem Update nur die eigene Konfiguration.
 
   python3 scripts/backup.py sichern --ziel ~/Sicherungen
   python3 scripts/backup.py wiederherstellen DATEI                 # nur Plan
   python3 scripts/backup.py wiederherstellen DATEI --ausfuehren    # ausführen
+  python3 scripts/backup.py wiederherstellen DATEI --nur config --ausfuehren --ersetzen
 
 Vor einer Wiederherstellung Sendung und Dienst anhalten. Eine Sicherung liegt
 außerhalb des Repositorys (das Skript verweigert ein Ziel im Repository). Sie
@@ -43,7 +49,9 @@ FORMAT = 'autonewshost-sicherung-1'
 MANIFEST = 'manifest.json'
 CONFIG = 'config.json'
 USAGE = 'state/usage.sqlite'
+SERVICE_STATE = 'state/service/state.json'  # Pfad wie scripts/service.py, service_paths()
 ARCHIVE_PREFIX = 'archiv/'
+AREAS = {'config': CONFIG, 'verbrauch': USAGE, 'zustand': SERVICE_STATE, 'archiv': ARCHIVE_PREFIX}
 CHUNK = 1024 * 1024
 
 
@@ -53,7 +61,7 @@ class BackupError(RuntimeError):
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
-from scripts.archive_store import archive_root  # noqa: E402
+from scripts.archive_store import ArchiveError, archive_root  # noqa: E402
 
 
 def _sha256(path):
@@ -82,15 +90,23 @@ def _version(root):
 
 
 def _safe_arcname(name):
-    """Nur die drei erwarteten Bereiche; alles andere wird abgelehnt."""
+    """Nur die erwarteten Bereiche; alles andere wird abgelehnt."""
     if not isinstance(name, str) or '\\' in name or not name:
         return False
     path = PurePosixPath(name)
     if path.is_absolute() or any(part in ('', '.', '..') for part in path.parts):
         return False
-    if name == CONFIG or name == USAGE:
+    if name in (CONFIG, USAGE, SERVICE_STATE):
         return True
     return name.startswith(ARCHIVE_PREFIX) and len(path.parts) > 1
+
+
+def _check_json(path):
+    try:
+        json.loads(Path(path).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def _snapshot_sqlite(source, target):
@@ -108,8 +124,16 @@ def _check_sqlite(path):
     return bool(result) and result[0] == 'ok'
 
 
+def _archive_root(config, root, env):
+    """Archivpfad oder ``None``; das Archiv ist seit 0.2 Pflicht, hier aber nicht immer nötig."""
+    try:
+        return archive_root(config, env=env, root=root)
+    except ArchiveError:
+        return None
+
+
 def collect(root=ROOT, env=None):
-    """Liste der Quelldateien als (Quelle, Name im Archiv). Fehlt das Archiv, obwohl es konfiguriert ist, bricht das ab."""
+    """Liste der Quelldateien als (Quelle, Name im Archiv); ohne Archiv wird nicht gesichert."""
     root = Path(root)
     config = _load_config(root)
     items = []
@@ -117,13 +141,16 @@ def collect(root=ROOT, env=None):
         items.append((root / CONFIG, CONFIG))
     if (root / USAGE).is_file():
         items.append((root / USAGE, USAGE))
-    archive = archive_root(config, env=env, root=root)
-    if archive is not None:
-        if not archive.is_dir():
-            raise BackupError('Das konfigurierte Archiv fehlt; Sicherung abgebrochen, damit kein unvollständiges Archiv entsteht.')
-        for path in sorted(archive.rglob('*')):
-            if path.is_file() and not path.is_symlink():
-                items.append((path, ARCHIVE_PREFIX + path.relative_to(archive).as_posix()))
+    if (root / SERVICE_STATE).is_file():
+        items.append((root / SERVICE_STATE, SERVICE_STATE))
+    archive = _archive_root(config, root, env)
+    if archive is None:
+        raise BackupError('Kein Archivpfad konfiguriert (archive.path oder PNH_ARCHIVE_PATH); Sicherung abgebrochen, damit das Archiv nicht fehlt.')
+    if not archive.is_dir():
+        raise BackupError('Das konfigurierte Archiv fehlt; Sicherung abgebrochen, damit kein unvollständiges Archiv entsteht.')
+    for path in sorted(archive.rglob('*')):
+        if path.is_file() and not path.is_symlink():
+            items.append((path, ARCHIVE_PREFIX + path.relative_to(archive).as_posix()))
     return items
 
 
@@ -182,12 +209,24 @@ def _read_manifest(tar):
 def _destinations(root, env):
     """Zieldateien in der aktuellen Installation; Archivziel nur, wenn ein Archiv konfiguriert ist."""
     root = Path(root)
-    archive = archive_root(_load_config(root), env=env, root=root)
-    targets = {CONFIG: root / CONFIG, USAGE: root / USAGE}
+    archive = _archive_root(_load_config(root), root, env)
+    targets = {CONFIG: root / CONFIG, USAGE: root / USAGE, SERVICE_STATE: root / SERVICE_STATE}
     return targets, archive
 
 
-def restore_backup(backup, root=ROOT, env=None, *, apply=False, replace=False, now=None):
+def _selected(name, areas):
+    return any(name == areas[key] or (areas[key] == ARCHIVE_PREFIX and name.startswith(ARCHIVE_PREFIX))
+               for key in areas)
+
+
+def _areas(only):
+    unknown = [key for key in only if key not in AREAS]
+    if unknown:
+        raise BackupError(f'Unbekannter Bereich: {", ".join(unknown)}. Erlaubt sind {", ".join(AREAS)}.')
+    return {key: AREAS[key] for key in only}
+
+
+def restore_backup(backup, root=ROOT, env=None, *, apply=False, replace=False, only=(), now=None):
     root = Path(root).resolve()
     backup = Path(backup).expanduser()
     moment = now or datetime.now(timezone.utc)
@@ -206,8 +245,11 @@ def restore_backup(backup, root=ROOT, env=None, *, apply=False, replace=False, n
         if set(members) != set(expected):
             raise BackupError('Die Sicherung ist unvollständig; Wiederherstellung abgebrochen.')
 
+        areas = _areas(only)
         plan = []
         for name in sorted(expected):
+            if areas and not _selected(name, areas):
+                continue
             if name.startswith(ARCHIVE_PREFIX):
                 if archive is None:
                     raise BackupError('Die Sicherung enthält ein Archiv, aber in dieser Installation ist keines konfiguriert.')
@@ -215,6 +257,9 @@ def restore_backup(backup, root=ROOT, env=None, *, apply=False, replace=False, n
             else:
                 destination = fixed[name]
             plan.append((name, destination))
+
+        if areas and not plan:
+            raise BackupError(f'Die Sicherung enthält keinen der gewählten Bereiche: {", ".join(areas)}.')
 
         summary = {'dateien': len(plan), 'bytes': sum(int(expected[n]['bytes']) for n, _ in plan),
                    'ziel': [str(d) for _, d in plan], 'ausgefuehrt': False}
@@ -243,6 +288,8 @@ def restore_backup(backup, root=ROOT, env=None, *, apply=False, replace=False, n
                     raise BackupError('Prüfsumme stimmt nicht; Wiederherstellung abgebrochen, nichts geändert.')
                 if name == USAGE and not _check_sqlite(part):
                     raise BackupError('Verbrauchszähler sind beschädigt; Wiederherstellung abgebrochen, nichts geändert.')
+                if name == SERVICE_STATE and not _check_json(part):
+                    raise BackupError('Der Jobzustand ist beschädigt; Wiederherstellung abgebrochen, nichts geändert.')
         except BaseException:
             for part, _ in parts:
                 part.unlink(missing_ok=True)
@@ -266,6 +313,8 @@ def _cli(argv=None):
     restore.add_argument('datei')
     restore.add_argument('--ausfuehren', action='store_true', help='tatsächlich einspielen')
     restore.add_argument('--ersetzen', action='store_true', help='vorhandene Dateien beiseite legen und ersetzen')
+    restore.add_argument('--nur', action='append', default=[], metavar='BEREICH',
+                         help=f'nur diese Bereiche einspielen ({", ".join(AREAS)}); mehrfach oder mit Komma')
     args = parser.parse_args(argv)
     try:
         if args.befehl == 'sichern':
@@ -273,7 +322,8 @@ def _cli(argv=None):
             print(f'Sicherung: {target}')
             print(f'Dateien: {len(manifest["dateien"])}, Version {manifest["version"] or "unbekannt"}, {manifest["erstellt_utc"]}')
             return 0
-        summary = restore_backup(args.datei, apply=args.ausfuehren, replace=args.ersetzen)
+        only = [part.strip() for value in args.nur for part in value.split(',') if part.strip()]
+        summary = restore_backup(args.datei, apply=args.ausfuehren, replace=args.ersetzen, only=only)
         print(f'Dateien: {summary["dateien"]}, Größe: {summary["bytes"]} Byte')
         for target in summary['ziel']:
             print(f'  -> {target}')
