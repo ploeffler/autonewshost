@@ -25,3 +25,4 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 - **Dienstbetrieb (T182):** Autostart nach echtem Neustart mit systemd auf Ubuntu 24.04 nicht getestet.
 - **KI-Kennzeichnung im Videobild (T050/T280)** fehlt noch; **Abspann-Zeile „Bilder: …“ (T062)** nur im Render-Lauf, nicht visuell geprüft.
 - **Abnahmen 22.–26.11.2026** (T021, T030, T022, T031, T032, T050, T062, T182) wurden nur selbst abgenommen; unabhängige Prüfung wäre sinnvoll.
+- **Q15/#101 (25.12.2026):** Archivvolume im Container und Platzanzeige stehen in PR #158 (offen, nicht live geprüft). Vor dem Umschalten der Sendung muss PR #155 (Ablage nicht mehr blockierend) oder eine andere Lösung auf `main` sein; sonst endet der Sendungslauf ohne Archivpfad nach dem Rendern ohne Veröffentlichung. Die übrigen Videoarten (Shows, Eilmeldungen, Kurzupdates, Werbung) sind noch nicht im Archiv.
