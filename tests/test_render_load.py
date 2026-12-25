@@ -1,3 +1,7 @@
+import os as _os
+import tempfile as _tempfile
+# Mandatory archive (Q15): give generate.main() a scratch archive directory for this test module.
+_os.environ.setdefault('PNH_ARCHIVE_PATH', _tempfile.mkdtemp(prefix='pnh-archiv-test-'))
 """Offline production-layout regression; set PNH_RENDER_SECONDS=155 for a full-length benchmark."""
 import copy
 import json

@@ -1,17 +1,19 @@
-"""Broadcast archive: JSON index, archive page and optional permanent video store (T030).
+"""Broadcast archive: JSON index, archive page and mandatory permanent video store (T030, T260).
 
 * Every finished broadcast is added to ``docs/archive.json`` (metadata only:
   date, show, stories, sources, video link) and listed on ``docs/archive.html``.
-* If an archive path is configured (``archive.path`` or ``PNH_ARCHIVE_PATH``),
-  the final video, transcript and subtitles are copied to
-  ``<path>/YYYY/MM/DD/<show_id>/<broadcast_id>/`` together with a manifest
-  (SHA-256, size, UTC time and time zone). The date is the local date in the
-  show's time zone.
+* The final video, transcript and subtitles are always copied to the archive
+  path (``PNH_ARCHIVE_PATH`` or ``archive.path``) under
+  ``YYYY/MM/DD/<show_id>/<production_id>/<variant_id>.<ext>`` together with
+  ``manifest.json`` (SHA-256, size, UTC time, time zone, stories, sources).
+  The date is the local date in the show's time zone. The production ID is the
+  broadcast ID, so two productions of one show on one day never collide.
+* The archive is not optional. Without a configured archive path, or when
+  storing fails, ``persist_edition`` raises ``ArchiveError`` before anything is
+  published; generate.py then keeps the last published edition.
 * Nothing in this module deletes archived files. Existing files are never
   overwritten; repeating the same archive step is a no-op. Only the temporary
   publication copies under ``docs/broadcasts/`` are rotated (broadcast_archive.py).
-* An archive failure raises ``ArchiveError``; generate.py then keeps the last
-  published edition.
 """
 import datetime as dt
 import hashlib
@@ -23,8 +25,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = (('video', 'video.mp4'), ('transcript', 'transcript.txt'),
-         ('subtitles', 'subtitles.de.vtt'), ('subtitle_download', 'subtitles.de.srt'))
+FILES = (('video', '.mp4'), ('transcript', '.txt'),
+         ('subtitles', '.vtt'), ('subtitle_download', '.srt'))
+DEFAULT_VARIANT = 'main'
 SAFE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 WEEKDAYS = ('Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag')
 
@@ -34,10 +37,11 @@ class ArchiveError(RuntimeError):
 
 
 def archive_root(config, env=None, root=ROOT):
+    """Return the configured archive directory; the archive is mandatory, so a missing path is an error."""
     env = os.environ if env is None else env
     raw = env.get('PNH_ARCHIVE_PATH') or (config.get('archive') or {}).get('path') or ''
     if not str(raw).strip():
-        return None
+        raise ArchiveError('No archive path configured (archive.path or PNH_ARCHIVE_PATH); edition not published')
     path = Path(str(raw)).expanduser()
     return path if path.is_absolute() else Path(root) / path
 
@@ -117,30 +121,38 @@ def build_record(docs, config):
         'video': entry.get('video'), 'archived': False}
 
 
-def persist_edition(docs, config, root=ROOT, env=None):
-    """Archive the newest broadcast of ``docs`` and refresh archive.json/archive.html."""
+def persist_edition(docs, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
+    """Archive the newest broadcast of ``docs`` and refresh archive.json/archive.html.
+
+    Runs before anything is published: a missing path, a missing video or a
+    storage error raises ``ArchiveError`` and leaves the index untouched.
+    """
     docs = Path(docs)
+    if not SAFE_ID.fullmatch(str(variant)):
+        raise ArchiveError('Unsafe variant ID')
     entry, record = build_record(docs, config)
     target_root = archive_root(config, env, root)
-    if target_root is not None:
-        day = record['local_date'].split('-')
-        folder = target_root.joinpath(*day, record['show'], record['id'])
-        files = {}
-        for key, name in FILES:
-            relative = entry.get(key)
-            if relative and (docs / relative).is_file():
-                files[name] = {'sha256': store_file(docs / relative, folder / name),
-                               'bytes': (docs / relative).stat().st_size}
-        if 'video.mp4' not in files:
-            raise ArchiveError('Broadcast video missing; nothing archived')
-        manifest = {**{k: v for k, v in record.items() if k not in ('video', 'archived')},
-                    'files': files, 'archived_at': dt.datetime.now(dt.timezone.utc).isoformat()}
-        manifest_path = folder / 'manifest.json'
-        if not manifest_path.exists():
-            temporary = folder / '.manifest.json.part'
-            temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-            os.replace(temporary, manifest_path)
-        record.update(archived=True, archive_dir='/'.join([*day, record['show'], record['id']]))
+    day = record['local_date'].split('-')
+    folder = target_root.joinpath(*day, record['show'], record['id'])
+    files = {}
+    for key, suffix in FILES:
+        relative = entry.get(key)
+        if relative and (docs / relative).is_file():
+            files[variant + suffix] = {'sha256': store_file(docs / relative, folder / (variant + suffix)),
+                                       'bytes': (docs / relative).stat().st_size}
+    if variant + '.mp4' not in files:
+        raise ArchiveError('Broadcast video missing; nothing archived')
+    # One manifest per production; further variants are added to it, earlier entries are kept.
+    manifest_path = folder / 'manifest.json'
+    previous = _read(manifest_path, {})
+    manifest = {**{k: v for k, v in record.items() if k not in ('video', 'archived')},
+                'files': {**previous.get('files', {}), **files},
+                'archived_at': previous.get('archived_at') or dt.datetime.now(dt.timezone.utc).isoformat()}
+    if manifest != previous:
+        temporary = folder / '.manifest.json.part'
+        temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        os.replace(temporary, manifest_path)
+    record.update(archived=True, archive_dir='/'.join([*day, record['show'], record['id']]))
     index = _read(docs / 'archive.json', {}).get('broadcasts', [])
     index = [r for r in index if not (r.get('id') == record['id'] and r.get('show') == record['show'])] + [record]
     index.sort(key=lambda r: r['created_at'], reverse=True)

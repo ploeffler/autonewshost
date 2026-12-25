@@ -10,7 +10,9 @@ Jede fertige Sendung kommt ins Archiv. Es gibt zwei Ebenen:
 
 ## Archivpfad
 
-Videos werden nur dauerhaft gespeichert, wenn ein Archivpfad angegeben ist:
+Die dauerhafte Archivierung ist Pflicht und nicht abschaltbar (T260). Jede fertige Sendung wird vor der Veröffentlichung in den Archivpfad geschrieben. Ohne Archivpfad oder bei einem Speicherfehler wird die neue Ausgabe nicht veröffentlicht; die letzte gültige Ausgabe bleibt stehen.
+
+Der Archivpfad wird so angegeben:
 
 ```json
 "archive": {
@@ -18,14 +20,16 @@ Videos werden nur dauerhaft gespeichert, wenn ein Archivpfad angegeben ist:
 }
 ```
 
-oder über die Umgebungsvariable `PNH_ARCHIVE_PATH` (hat Vorrang). Relative Pfade gelten ab dem Projektordner. Ohne Pfad entsteht nur der Archivindex. In GitHub Actions ist der Runner nach jedem Lauf weg; ein Archivpfad ist dort nur sinnvoll auf einem eigenen Runner oder eingebundenen Speicher.
+oder über die Umgebungsvariable `PNH_ARCHIVE_PATH` (hat Vorrang). Relative Pfade gelten ab dem Projektordner. In Docker/Portainer ist ein Archivvolume verpflichtend. In GitHub Actions ist der Runner nach jedem Lauf weg; dort braucht es einen eigenen Runner oder eingebundenen Speicher, sonst wird nicht veröffentlicht.
 
-Ablage pro Sendung:
+Ablage pro Produktion (Sendungs-ID ist die stabile Produktions-ID, Variante ist `main` für die Standardausgabe):
 
 ```
-<archivpfad>/JJJJ/MM/TT/<show_id>/<sendungs_id>/
-    video.mp4  transcript.txt  subtitles.de.vtt  subtitles.de.srt  manifest.json
+<archivpfad>/JJJJ/MM/TT/<show_id>/<produktions_id>/
+    main.mp4  main.txt  main.vtt  main.srt  manifest.json
 ```
+
+Weitere Varianten derselben Produktion (z. B. eine Kurzfassung) liegen als `<variante>.mp4` daneben und werden im `manifest.json` ergänzt, ohne bestehende Dateien zu überschreiben.
 
 - Das Datum ist das lokale Datum in der Zeitzone der Show (`automation.timezone`); eine Sendung um 0:30 Uhr in Wien am 1. Jänner liegt also unter `JJJJ/01/01`, obwohl es in UTC noch der 31. Dezember ist. `manifest.json` enthält UTC-Zeit, Zeitzone, Meldungen, Quellen sowie Größe und SHA-256 jeder Datei.
 - `show_id` ist `main` für die Standardsendung, sonst die Show-ID aus `produce_show.py`. Mehrere Sendungen am selben Tag liegen nebeneinander.

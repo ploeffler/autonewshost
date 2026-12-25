@@ -1,3 +1,7 @@
+import os as _os
+import tempfile as _tempfile
+# Mandatory archive (Q15): give generate.main() a scratch archive directory for this test module.
+_os.environ.setdefault('PNH_ARCHIVE_PATH', _tempfile.mkdtemp(prefix='pnh-archiv-test-'))
 """Show resolution and production boundaries, including legacy and failure behavior."""
 import copy
 import json
