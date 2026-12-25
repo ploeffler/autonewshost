@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # CPU-Basisimage für den Dauerbetrieb (Dienst aus scripts/service.py). Eine GPU-Variante
 # ist ein eigener Auftrag und erst nach technischem Nachweis vorgesehen (#50).
-FROM python:3.12-slim-bookworm
+# Digest des Index-Manifests (Stand 25.12.2026). Updates nur bewusst: neuen Digest eintragen, nicht still übernehmen.
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
