@@ -1,6 +1,9 @@
-"""Anmeldung, Sitzung, CSRF und Listener der Verwaltung (Issue #61 Teil A, Q14)."""
+"""Anmeldung, Sitzung, CSRF, Konfigurationszugriff und Listener der Verwaltung (Issue #61, Q14/Q21)."""
 import http.client
 import json
+import os
+from pathlib import Path
+import tempfile
 import threading
 import unittest
 
@@ -8,6 +11,7 @@ from scripts import admin_server
 from scripts.admin_auth import DEFAULT_PASSWORD, DEFAULT_USER, HASH_VARIABLE, load_admin_credentials, make_password_hash
 from scripts.admin_server import AdminApp, AdminError, LoginLimiter, Request, SessionStore
 
+ROOT = Path(__file__).resolve().parents[1]
 OWN_SECRET = 'eigenes-geheimnis'
 OWN_CREDENTIALS = {HASH_VARIABLE: make_password_hash(OWN_SECRET)}
 
@@ -288,6 +292,227 @@ class ListenerTests(AdminServerTestCase):
         app.allow_public_bind = True
         with admin_server.build_server(app, 0, '0.0.0.0') as server:
             self.assertEqual(server.app, app)
+
+
+class SettingsAndConfigTests(unittest.TestCase):
+    """Konfigurationsseite und Konfig-API nur hinter der Anmeldung (Q21)."""
+
+    def setUp(self):
+        self.configured = json.loads((ROOT / 'config.example.json').read_text(encoding='utf-8'))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / 'admin').mkdir()
+        (self.root / 'admin' / 'settings.html').write_text(
+            '<!doctype html><html><head><title>Konfiguration</title></head><body>'
+            '<script id="embedded-config">{}</script></body></html>',
+            encoding='utf-8')
+        (self.root / 'docs' / 'assets').mkdir(parents=True)
+        (self.root / 'docs' / 'feed-picker.css').write_text('body{}', encoding='utf-8')
+        (self.root / 'docs' / 'components.json').write_text('{}', encoding='utf-8')
+        (self.root / 'docs' / 'assets' / 'logo.png').write_bytes(b'\x89PNG\r\n')
+        (self.root / 'config.json').write_text(json.dumps(self.configured), encoding='utf-8')
+        os.chmod(self.root / 'config.json', 0o640)
+        self.app = AdminApp(load_admin_credentials({}),
+                            config_path=self.root / 'config.json',
+                            site_root=self.root / 'docs',
+                            page_path=self.root / 'admin' / 'settings.html')
+
+    def login(self):
+        return self.cookie(call(self.app, 'POST', '/admin/api/login', login_body()))
+
+    @staticmethod
+    def cookie(response):
+        for value in response.cookies:
+            if value.startswith(admin_server.SESSION_COOKIE + '='):
+                return value.split(';', 1)[0]
+        raise AssertionError('Kein Sitzungscookie in der Antwort')
+
+    def csrf(self, cookie):
+        return self.app.sessions.get(admin_server.cookie_token(cookie)).csrf
+
+    def page(self, path, cookie=None):
+        return call(self.app, 'GET', path, cookie=cookie)
+
+    def test_every_page_path_shows_only_the_login_form_without_a_session(self):
+        for path in admin_server.PAGE_PATHS:
+            with self.subTest(path=path):
+                response = self.page(path)
+                self.assertEqual(response.status, 200)
+                self.assertIn('id="login"', response.payload.decode('utf-8'))
+                self.assertNotIn('embedded-config', response.payload.decode('utf-8'))
+                self.assertEqual(response.headers['Content-Security-Policy'], admin_server.LOGIN_CSP)
+
+    def test_page_after_login_serves_the_configuration_page_with_its_own_policy(self):
+        cookie = self.login()
+        for path in admin_server.PAGE_PATHS:
+            with self.subTest(path=path):
+                response = self.page(path, cookie)
+                self.assertEqual(response.status, 200)
+                self.assertIn('embedded-config', response.payload.decode('utf-8'))
+                self.assertIn('<meta name="pnh-csrf" content="' + self.csrf(cookie) + '">',
+                              response.payload.decode('utf-8'))
+                policy = response.headers['Content-Security-Policy']
+                self.assertEqual(policy, admin_server.PAGE_CSP)
+                self.assertIn("script-src 'self'", policy)
+                self.assertIn('https://cdn.jsdelivr.net', policy)
+                self.assertIn("connect-src 'self' https://api.github.com", policy)
+                self.assertIn("frame-ancestors 'none'", policy)
+
+    def test_config_api_and_companion_files_need_a_session(self):
+        for method, path in [('GET', '/admin/api/config'), ('GET', '/config.json'),
+                             ('GET', '/feed-picker.css'), ('GET', '/assets/logo.png'),
+                             ('PUT', '/admin/api/config')]:
+            with self.subTest(path=path, method=method):
+                with self.assertRaises(AdminError) as refused:
+                    call(self.app, method, path, body={} if method == 'PUT' else None)
+                self.assertEqual(refused.exception.status, 401)
+
+    def test_config_endpoint_returns_the_stored_configuration(self):
+        response = call(self.app, 'GET', '/admin/api/config', cookie=self.login())
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.payload, self.configured)
+
+    def test_saving_needs_csrf_a_valid_object_and_leaves_the_file_intact_on_errors(self):
+        cookie = self.login()
+        before = (self.root / 'config.json').read_text(encoding='utf-8')
+        with self.assertRaises(AdminError) as refused:
+            call(self.app, 'PUT', '/admin/api/config', self.configured, cookie=cookie)
+        self.assertEqual(refused.exception.status, 403)
+        session = self.app.sessions.get(admin_server.cookie_token(cookie))
+        for body in ([self.configured], {'title': 5}):
+            with self.assertRaises(AdminError) as refused:
+                call(self.app, 'PUT', '/admin/api/config', body, cookie=cookie, csrf=session.csrf)
+            self.assertEqual(refused.exception.status, 400)
+        self.assertEqual((self.root / 'config.json').read_text(encoding='utf-8'), before)
+
+    def test_valid_save_replaces_the_file_atomically_and_keeps_its_mode(self):
+        cookie = self.login()
+        session = self.app.sessions.get(admin_server.cookie_token(cookie))
+        changed = dict(self.configured, title='Geänderter Titel')
+        response = call(self.app, 'PUT', '/admin/api/config', changed, cookie=cookie, csrf=session.csrf)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.payload, {'saved': True})
+        stored = json.loads((self.root / 'config.json').read_text(encoding='utf-8'))
+        self.assertEqual(stored['title'], 'Geänderter Titel')
+        self.assertEqual((self.root / 'config.json').stat().st_mode & 0o777, 0o640)
+        self.assertEqual([p.name for p in self.root.iterdir() if p.suffix == '.tmp'], [])
+
+    def test_unlisted_paths_and_traversal_stay_closed(self):
+        cookie = self.login()
+        for path in ('/components.json', '/assets/../config.json', '/assets/../../config.json',
+                     '/admin/settings.html.bak', '/admin/api/unbekannt'):
+            with self.subTest(path=path):
+                with self.assertRaises(AdminError) as refused:
+                    call(self.app, 'GET', path, cookie=cookie)
+                self.assertEqual(refused.exception.status, 404)
+
+    def test_companion_files_are_served_from_the_public_tree_only(self):
+        cookie = self.login()
+        css = call(self.app, 'GET', '/feed-picker.css', cookie=cookie)
+        self.assertEqual((css.status, css.content_type), (200, 'text/css; charset=utf-8'))
+        image = call(self.app, 'GET', '/assets/logo.png', cookie=cookie)
+        self.assertEqual((image.status, image.content_type), (200, 'image/png'))
+        self.assertEqual(image.payload, b'\x89PNG\r\n')
+
+    def test_logout_takes_the_page_away_again(self):
+        cookie = self.login()
+        session = self.app.sessions.get(admin_server.cookie_token(cookie))
+        self.assertIn('embedded-config', self.page('/', cookie).payload.decode('utf-8'))
+        call(self.app, 'POST', '/admin/api/logout', cookie=cookie, csrf=session.csrf)
+        self.assertNotIn('embedded-config', self.page('/', cookie).payload.decode('utf-8'))
+
+
+class SettingsListenerTests(AdminServerTestCase):
+    app_factory = staticmethod(default_app)
+
+    def test_response_headers_keep_the_default_policy_on_api_answers(self):
+        status, body, headers = self.request('GET', '/admin/api/unknown')
+        self.assertEqual(status, 404)
+        self.assertEqual(headers.get('Content-Security-Policy'),
+                         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+
+    def test_login_page_over_the_listener_carries_the_login_policy(self):
+        connection = http.client.HTTPConnection('127.0.0.1', self.port, timeout=15)
+        connection.request('GET', '/', headers={'Host': '127.0.0.1:' + str(self.port)})
+        response = connection.getresponse()
+        page = response.read().decode('utf-8')
+        connection.close()
+        self.assertEqual(response.status, 200)
+        self.assertIn('id="login"', page)
+        self.assertEqual(response.headers.get('Content-Security-Policy'), admin_server.LOGIN_CSP)
+        self.assertEqual(response.headers.get('X-Frame-Options'), 'DENY')
+        self.assertEqual(response.headers.get('Cache-Control'), 'no-store')
+
+
+class SettingsListenerFlowTests(unittest.TestCase):
+    """Anmelden, Seite öffnen und Konfiguration speichern über den echten Listener."""
+
+    def setUp(self):
+        self.configured = json.loads((ROOT / 'config.example.json').read_text(encoding='utf-8'))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.config = self.root / 'config.json'
+        self.config.write_text(json.dumps(self.configured), encoding='utf-8')
+        self.app = AdminApp(load_admin_credentials({}), config_path=self.config)
+        self.server = admin_server.build_server(self.app, 0)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (self.server.shutdown(), self.server.server_close()))
+
+    def raw(self, method, path, payload=None, cookie=None, csrf=None, origin=True, content_type='application/json'):
+        connection = http.client.HTTPConnection('127.0.0.1', self.port, timeout=15)
+        headers = {'Host': '127.0.0.1:' + str(self.port)}
+        body = None
+        if payload is not None:
+            body = json.dumps(payload).encode('utf-8')
+            headers.update({'Content-Type': content_type, 'Content-Length': str(len(body))})
+        if cookie:
+            headers['Cookie'] = cookie
+        if csrf:
+            headers['X-CSRF-Token'] = csrf
+        if origin and method not in admin_server.SAFE_METHODS:
+            headers['Origin'] = 'http://127.0.0.1:' + str(self.port)
+        connection.request(method, path, body=body, headers=headers)
+        response = connection.getresponse()
+        data = response.read()
+        connection.close()
+        return response.status, data, response.headers
+
+    def test_full_login_page_load_and_save_cycle(self):
+        status, page, _ = self.raw('GET', '/')
+        self.assertEqual(status, 200)
+        self.assertIn('id="login"', page.decode('utf-8'))
+        status, body, headers = self.raw('POST', '/admin/api/login', login_body())
+        self.assertEqual(status, 200)
+        cookie = first_cookie(headers)
+        csrf = json.loads(body.decode('utf-8'))['csrf']
+        status, page, headers = self.raw('GET', '/', cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertIn('id="embedded-config"', page.decode('utf-8'))
+        self.assertIn('<meta name="pnh-csrf" content="' + csrf + '">', page.decode('utf-8'))
+        self.assertEqual(headers.get('Content-Security-Policy'), admin_server.PAGE_CSP)
+        status, body, _ = self.raw('GET', '/config.json', cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body.decode('utf-8'))['title'], self.configured['title'])
+        changed = dict(self.configured, title='Über den Listener gespeichert')
+        self.assertEqual(self.raw('PUT', '/admin/api/config', changed, cookie=cookie)[0], 403)
+        status, _, _ = self.raw('PUT', '/admin/api/config', changed, cookie=cookie, csrf=csrf, origin=False)
+        self.assertEqual(status, 403)
+        status, body, _ = self.raw('PUT', '/admin/api/config', changed, cookie=cookie, csrf=csrf)
+        self.assertEqual((status, json.loads(body.decode('utf-8'))), (200, {'saved': True}))
+        self.assertEqual(json.loads(self.config.read_text(encoding='utf-8'))['title'],
+                         'Über den Listener gespeichert')
+
+
+class PublicOutputTests(unittest.TestCase):
+    def test_public_site_has_no_admin_page_and_no_configuration_copy(self):
+        self.assertTrue((ROOT / 'admin' / 'settings.html').is_file())
+        for name in ('settings.html', 'config.json'):
+            with self.subTest(name=name):
+                self.assertFalse((ROOT / 'docs' / name).exists())
+        self.assertNotIn('settings.html', (ROOT / 'scripts' / 'generate.py').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

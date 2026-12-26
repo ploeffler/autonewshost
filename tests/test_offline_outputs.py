@@ -37,7 +37,7 @@ class OfflineOutputTests(unittest.TestCase):
             docs.mkdir()
             # Existing navigation routes/assets are deployment inputs, not generated
             # by the bulletin. Keep them local and explicit in this fixture site.
-            for name in ['short-updates.html','settings.html','browser-studio.html','editorial-pipeline.html','redaktion.html']:
+            for name in ['short-updates.html','browser-studio.html','editorial-pipeline.html','redaktion.html']:
                 (docs/name).write_text('<!doctype html><title>Local fixture route</title>')
             for name in ['playlist.js','playlist.css','news-list.js','news-list.css','breaking-banner.js','site.css','theme.js','search.html','search.js']:
                 shutil.copyfile(ROOT/'docs'/name,docs/name)

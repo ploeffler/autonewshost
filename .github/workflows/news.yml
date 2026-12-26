@@ -219,16 +219,6 @@ jobs:
         if: steps.schedule.outputs.due == 'true'
         continue-on-error: true
         run: python3 scripts/editorial_overview.py
-      - name: Sync public configuration for settings page
-        if: steps.schedule.outputs.due == 'true'
-        env:
-          PRIVATE_CONFIG_PRESENT: ${{ secrets.PERSONALNEWSHOST_CONFIG != '' }}
-        run: |
-          if [ "$PRIVATE_CONFIG_PRESENT" = "true" ]; then
-            echo 'Private configuration active; not publishing it to GitHub Pages.'
-          else
-            cp config.json docs/config.json
-          fi
       - name: Store broadcast media outside Git
         if: steps.schedule.outputs.due == 'true' && env.TROCKENLAUF != 'true'
         env:

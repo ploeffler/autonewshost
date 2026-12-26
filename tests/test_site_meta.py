@@ -21,7 +21,7 @@ def make_site(docs):
     put('index.html', 'Startseite')
     put('archive.html', 'Archiv')
     put('search.html', 'Suche')
-    put('settings.html', 'Konfiguration')
+    put('browser-studio.html', 'Browser-Studio')
     put('rubrik/economy/index.html', 'Wirtschaft')
     put('rubrik/economy/page-2.html', 'Wirtschaft')
     put('sendung/main/index.html', 'Hauptsendung')
@@ -85,7 +85,7 @@ class SiteMetaTests(unittest.TestCase):
 
     def test_unlisted_pages_untouched_and_base_url_validation(self):
         sm.update_site_meta(self.docs, CONFIG)
-        self.assertNotIn(sm.START, (self.docs / 'settings.html').read_text(encoding='utf-8'))
+        self.assertNotIn(sm.START, (self.docs / 'browser-studio.html').read_text(encoding='utf-8'))
         self.assertEqual(sm.base_url({'site': {'base_url': 'javascript:alert(1)'}}, env={}), sm.DEFAULT_BASE)
         self.assertEqual(sm.base_url({}, env={'PNH_BASE_URL': 'https://x.example'}), 'https://x.example/')
 

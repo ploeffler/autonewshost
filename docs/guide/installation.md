@@ -30,8 +30,8 @@ Du benötigst ein GitHub-Konto und einen Browser. Optional benötigst du einen T
 
 ## 5. Weboberfläche öffnen
 
-1. Öffne die Pages-Adresse deines Forks und dort die **Konfiguration** (`settings.html`).
-2. Beim ersten Aufruf werden die öffentlichen Defaultwerte aus `docs/config.json` geladen.
+1. Öffne die Konfigurationsseite im lokalen Dienst: `http://127.0.0.1:8444/` (Port `PNH_ADMIN_PORT`) und melde dich mit `ADMIN_USER` und `ADMIN_PASSWORD_HASH` an. Auf GitHub Pages gibt es keine Verwaltungs- oder Konfigurationsseite (#61).
+2. Beim ersten Aufruf wird die Konfiguration des Dienstes (`config.json`) geladen.
 3. Passe RSS-Feeds, Moderator, Sprache, Ausgabe und Automatik an. Verwende nur RSS-Quellen und Medien, deren Nutzung erlaubt ist.
 
 ## 6. Persönliche Konfiguration sicher speichern
