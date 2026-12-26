@@ -4,27 +4,27 @@
 
 PersonalNewsHost unterscheidet zwischen einer **öffentlichen Startkonfiguration** und einer **privaten Betriebskonfiguration**.
 
-- `config.json` im Repository und `docs/config.json` auf GitHub Pages sind **öffentlich**. Sie dienen ausschließlich als Startwerte für die Weboberfläche und als Fallback, solange kein privates Secret eingerichtet ist.
+- `config.json` im Repository ist **öffentlich** und dient als Startwert und Fallback, solange kein privates Secret eingerichtet ist. Eine Kopie unter `docs/` gibt es seit Issue #61 nicht mehr: Die öffentliche Ausgabe (GitHub Pages, Vorschau) enthält weder eine Verwaltungs- oder Konfigurationsseite noch eine Konfigurationsdatei.
 - `PERSONALNEWSHOST_CONFIG` ist ein **GitHub Actions Secret** im jeweiligen Repository. Es enthält die beim Speichern über die Weboberfläche übertragene JSON-Konfiguration. Der Produktionsworkflow liest es zur Laufzeit und bevorzugt es gegenüber der öffentlichen Datei.
 - GitHub Actions Secrets sind nach dem Speichern **nicht auslesbar** – auch nicht durch die Weboberfläche. Eine spätere Bearbeitung benötigt einen zuvor heruntergeladenen JSON-Export oder eine erneute Eingabe.
 - `TELEGRAM_BOT_TOKEN` und `TELEGRAM_CHAT_ID` bleiben getrennte GitHub Actions Secrets. Tokens und Passwörter gehören **niemals** in die Konfigurationsdatei.
 
 ## Erste Einrichtung
 
-1. Öffne die [Konfigurationsoberfläche](https://ploeffler.github.io/autonewshost/settings.html) bzw. die GitHub-Pages-Seite deines Forks.
-2. Die Seite lädt die öffentliche `docs/config.json` als Startkonfiguration. Prüfe die RSS-Feeds und Einstellungen.
+1. Öffne die Konfigurationsseite im lokalen Dienst: `http://127.0.0.1:8444/` (Port `PNH_ADMIN_PORT`, Bind `PNH_ADMIN_BIND`) und melde dich mit `ADMIN_USER` und `ADMIN_PASSWORD_HASH` an. Auf GitHub Pages gibt es die Seite nicht.
+2. Die Seite lädt die Konfiguration des Dienstes (`config.json`). Prüfe die RSS-Feeds und Einstellungen.
 3. Lade über **Konfiguration herunterladen** eine lokale Sicherung herunter. Bewahre sie sicher auf, wenn du später dieselben Einstellungen bearbeiten möchtest.
 4. Erstelle für dein Repository einen [Fine-grained GitHub Token](https://github.com/settings/personal-access-tokens/new) mit **Secrets: Read and write**. Für Bild-Uploads ist zusätzlich **Contents: Read and write** erforderlich.
 5. Aktiviere die Speicherbestätigung und klicke **Direkt auf GitHub speichern**. Die Seite verschlüsselt die Konfiguration vor der Übertragung an die GitHub-API und speichert sie als `PERSONALNEWSHOST_CONFIG`.
 6. Starte den Produktionsworkflow manuell. Er verwendet bei vorhandenem Secret die private Konfiguration; andernfalls die öffentliche Startkonfiguration.
 
-**Wichtig:** Die Konfigurationsseite zeigt beim erneuten Öffnen nur die **öffentlichen Startwerte**, nicht die zuletzt im Secret gespeicherten Werte. Für Änderungen die eigene Sicherung importieren. Das Secret kann nur überschrieben, nicht zurückgelesen werden.
+**Wichtig:** Für den GitHub-Actions-Betrieb zeigt die Seite beim erneuten Öffnen nur die **öffentlichen Startwerte** aus `config.json`, nicht die zuletzt im Secret gespeicherten Werte. Für Änderungen die eigene Sicherung importieren. Das Secret kann nur überschrieben, nicht zurückgelesen werden. Der lokale Dienst liest und schreibt dagegen seine eigene `config.json` (Lesen `GET /admin/api/config`, Speichern `PUT /admin/api/config`, beides nur nach Anmeldung und mit CSRF-Token).
 
 ## Öffentliche Dateien und Forks
 
 Ein Fork übernimmt die öffentlichen Dateien und ihre Git-Historie, **nicht** die GitHub Actions Secrets des Ursprungsprojekts. Die öffentliche `config.json` darf deshalb keine persönlichen Einstellungen oder Geheimnisse enthalten.
 
-**Migrationshinweis:** In älteren Projektständen können `config.json` und `docs/config.json` noch individuelle Einstellungen enthalten. Vor dem Ersetzen durch neutrale Defaults die bisherige Konfiguration zuerst als `PERSONALNEWSHOST_CONFIG` speichern und lokal sichern. Andernfalls kann die laufende Produktion ihre Einstellungen verlieren.
+**Migrationshinweis:** In älteren Projektständen können `config.json` und eine frühere `docs/config.json` noch individuelle Einstellungen enthalten. Vor dem Ersetzen durch neutrale Defaults die bisherige Konfiguration zuerst als `PERSONALNEWSHOST_CONFIG` speichern und lokal sichern. Andernfalls kann die laufende Produktion ihre Einstellungen verlieren.
 
 Hochgeladene Bilder in `assets/` werden als Repository-Dateien veröffentlicht und sind **nicht privat**.
 

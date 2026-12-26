@@ -4,7 +4,7 @@
 
 Die Extraktion berücksichtigt ORF-Artikelbereiche, strukturierte JSON-LD-Artikeltexte und Artikelabsätze. Wenn installiert, dient `rdrr` als letzte Rückfallebene. Seitentitel und Feedüberschrift müssen zusammenpassen. Navigation, Einwilligungsseiten und erkennbare Bezahlschranken werden nicht als Nachrichtentext übernommen. Weiterleitungen bleiben auf derselben Website; öffentliche HTTP(S)-Adressen, Zeit- und Größenlimits begrenzen den Abruf.
 
-In `config.json`, `config.example.json` und `docs/config.json`:
+In `config.json` und `config.example.json`:
 
 ```json
 "article_enrichment": {

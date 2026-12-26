@@ -28,8 +28,8 @@ You need a GitHub account and a browser. Telegram is optional.
 
 ## 5. Open the web configurator
 
-1. Open the GitHub Pages site of your fork and navigate to `settings.html?lang=en`.
-2. Initially, the page loads public defaults from `docs/config.json`.
+1. Open the settings page of the local service at `http://127.0.0.1:8444/` (port `PNH_ADMIN_PORT`) and sign in with `ADMIN_USER` and `ADMIN_PASSWORD_HASH`. GitHub Pages serves no admin or settings page (#61).
+2. Initially, the page loads the service configuration (`config.json`).
 3. Configure RSS feeds, presenter, output and automation. Only use sources and media you are allowed to republish.
 
 ## 6. Save your configuration securely

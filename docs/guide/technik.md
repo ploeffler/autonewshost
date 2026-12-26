@@ -111,7 +111,7 @@ Mit `python3 -m scripts.audit_provider_research` lässt sich der öffentliche Re
 
 ### Standort-Prüfstatus in der Konfiguration
 
-Im Tab **Version** liest die Konfigurationsseite `docs/provider-research.json` und zeigt je recherchierter Anbieteroption die fehlenden Pflichtangaben an. Der Button **Prüfdaten aktualisieren** lädt die JSON-Datei erneut. Es erfolgt keine externe Anbieter-API-Abfrage; der Browser liest nur die öffentliche Datei der eigenen GitHub-Pages-Seite. Die Anzeige ist eine dokumentarische Vollständigkeitsprüfung und kein Nachweis einer tatsächlichen Datenresidenz oder Modellverfügbarkeit. Alle externen Optionen bleiben nicht freigegeben.
+Im Tab **Version** liest die Konfigurationsseite `docs/provider-research.json` und zeigt je recherchierter Anbieteroption die fehlenden Pflichtangaben an. Der Button **Prüfdaten aktualisieren** lädt die JSON-Datei erneut. Es erfolgt keine externe Anbieter-API-Abfrage; der Browser liest nur die Datei `docs/provider-research.json`, die der Dienst über den angemeldeten Verwaltungszugang ausliefert. Die Anzeige ist eine dokumentarische Vollständigkeitsprüfung und kein Nachweis einer tatsächlichen Datenresidenz oder Modellverfügbarkeit. Alle externen Optionen bleiben nicht freigegeben.
 
 ### Anbieterfilter nach Standort und Nachweisstatus
 

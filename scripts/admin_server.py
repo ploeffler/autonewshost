@@ -1,12 +1,16 @@
-"""Anmeldung, Sitzung und CSRF-Schutz der Verwaltungsoberfläche (Issue #61 Teil A, Q14).
+"""Anmeldung, Sitzung, CSRF und Konfigurationszugriff der Verwaltung (Issue #61).
 
-Der Baustein schützt die Verwaltung des Dienstes; Seiten und Konfigurations-API kommen
-in Q21 (Teil B), die beiden HTTPS-Listener in Q20. Er verlässt sich auf
-``scripts/admin_auth.py`` (Q10) für Benutzer, Hash und Prüfung.
+Teil A (Q14): Anmeldung, Sitzung und CSRF. Teil B (Q21): Konfigurationsseite und
+Konfig-API nur hinter der Anmeldung, Sicherheitsrichtlinie je Route. Die beiden
+HTTPS-Listener folgen in Q20. Der Baustein verlässt sich auf ``scripts/admin_auth.py``
+(Q10) für Benutzer, Hash und Prüfung.
 
 * ``AdminApp``: Anmeldung, Abmeldung, serverseitige Sitzungen, CSRF-Prüfung und
   Anmeldebegrenzung. Weitere Routen kommen über ``AdminApp.register`` dazu; sie sind
   voreingestellt geschützt und verlangen bei Zustandsänderungen den CSRF-Token.
+  Voreingestellt sind außerdem die Konfigurationsseite (``admin/settings.html``) und
+  die Konfig-API; die Seite liegt bewusst außerhalb von ``docs/``, damit die
+  öffentliche Ausgabe keine Verwaltungsseite enthält.
 * ``build_server``: HTTP-Abbild der Routen mit Sicherheitsköpfen, Host- und
   Origin-Prüfung. Standard ist Loopback; eine öffentliche Adresse nur mit TLS und
   eigenem Zugang.
@@ -19,10 +23,13 @@ SameSite=Strict, Path=/ und Secure, sobald der Listener TLS spricht.
 import argparse
 import hashlib
 import hmac
+import html
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import secrets
+import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
@@ -40,7 +47,8 @@ SESSION_COOKIE = 'pnh_admin'
 SESSION_LIFETIME = 8 * 3600
 LOGIN_LIMIT, LOGIN_WINDOW = 5, 900
 LOGIN_RETRY_AFTER = 60
-MAX_BODY = 64 * 1024
+# Konfigurationen sind größer als Formulardaten; die Grenze begrenzt trotzdem jede Anfrage.
+MAX_BODY = 1024 * 1024
 SAFE_METHODS = frozenset({'GET', 'HEAD'})
 LOOPBACK = frozenset({'127.0.0.1', '::1', 'localhost'})
 WILDCARD = frozenset({'0.0.0.0', '::'})
@@ -51,6 +59,64 @@ SECURITY_HEADERS = {
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
+# Die Verwaltungsseite liegt außerhalb von ``docs/``: die öffentliche Ausgabe von
+# Pages und Vorschau enthält keine Verwaltungsseite und keine Konfiguration.
+ADMIN_PAGE = ROOT / 'admin' / 'settings.html'
+CONFIG_PATH = ROOT / 'config.json'
+SITE_ROOT = ROOT / 'docs'
+PAGE_PATHS = ('/', '/settings.html', '/admin/', '/admin/settings.html')
+# Die Seite bindet Bootstrap und libsodium vom CDN, eigene Skripte und Stile und
+# spricht mit der Konfig-API des Dienstes sowie der GitHub-API (Speichern als Secret).
+PAGE_CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://api.github.com; "
+            "img-src 'self' data: blob:; font-src 'self' data:; base-uri 'none'; form-action 'self'; "
+            "frame-ancestors 'none'")
+LOGIN_CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+             "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+# Öffentliche Begleitdateien der Seite; nur diese Namen und der Ordner ``assets/``
+# werden aus ``docs/`` ausgeliefert, und nur nach Anmeldung.
+STATIC_FILES = frozenset({'feed-picker.css', 'feed-picker.js', 'i18n.js', 'provider-research.json'})
+STATIC_PREFIXES = ('assets/',)
+STATIC_TYPES = {'.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+                '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
+                '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
+                '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2'}
+LOGIN_PAGE = """<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Verwaltung · Anmeldung</title>
+<style>
+:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c1727;
+color:#edf4fc;font:16px/1.5 system-ui,sans-serif}main{width:min(360px,92vw);padding:26px;border:1px solid #354963;
+border-radius:16px;background:#14243a}h1{font-size:1.3rem;margin:0 0 18px}label{display:block;margin:14px 0 6px}
+input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #58718e;border-radius:9px;background:#0c1b2e;
+color:#f5f9ff;font:inherit}button{width:100%;margin-top:20px;padding:11px;border:0;border-radius:9px;background:#65cde5;
+color:#082238;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}#status{margin:14px 0 0;color:#ffb5b5;
+min-height:1.5em}#status.ok{color:#aaf2c6}
+</style></head><body><main><h1>Anmeldung</h1>
+<form id="login"><label for="username">Benutzer</label>
+<input id="username" name="username" autocomplete="username" required autofocus>
+<label for="password">Passwort</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Anmelden</button></form>
+<p id="status" role="status"></p></main>
+<script>
+"use strict";
+const form=document.getElementById("login"),status=document.getElementById("status");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=form.querySelector("button");
+ button.disabled=true;status.className="";status.textContent="Anmeldung läuft …";
+ try{
+  const response=await fetch("/admin/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value})});
+  if(!response.ok){status.textContent=response.status===429?"Zu viele Anmeldeversuche; später erneut versuchen.":
+   "Anmeldung fehlgeschlagen (HTTP "+response.status+").";return}
+  location.replace("/");
+ }catch(error){status.textContent="Anmeldung fehlgeschlagen: "+error.message}
+ finally{button.disabled=false}
+});
+</script></body></html>
+"""
 
 
 class AdminError(Exception):
@@ -200,16 +266,25 @@ def cookie_token(cookie_header):
 class AdminApp:
     """Anmeldung, Sitzung und CSRF; offen für weitere Routen der Verwaltung."""
 
-    def __init__(self, credentials, sessions=None, limiter=None, secure_cookies=False):
+    def __init__(self, credentials, sessions=None, limiter=None, secure_cookies=False,
+                 config_path=None, site_root=None, page_path=None):
         self.credentials = credentials
         self.sessions = sessions or SessionStore()
         self.limiter = limiter or LoginLimiter()
         self.secure_cookies = bool(secure_cookies)
+        self.config_path = Path(config_path) if config_path else CONFIG_PATH
+        self.site_root = Path(site_root) if site_root else SITE_ROOT
+        self.page_path = Path(page_path) if page_path else ADMIN_PAGE
         self.routes = {}
         self.allow_public_bind = False
         self.register('POST', '/admin/api/login', self.login, protected=False)
         self.register('POST', '/admin/api/logout', self.logout)
         self.register('GET', '/admin/api/session', self.describe)
+        for path in PAGE_PATHS:
+            self.register('GET', path, self.settings_page, protected=False)
+        self.register('GET', '/config.json', self.read_config)
+        self.register('GET', '/admin/api/config', self.read_config)
+        self.register('PUT', '/admin/api/config', self.write_config)
 
     # --- Routen -------------------------------------------------------------
     def register(self, method, path, handler, protected=True):
@@ -219,7 +294,7 @@ class AdminApp:
     def dispatch(self, request):
         route = self.routes.get((request.method, request.path))
         if route is None:
-            raise AdminError(404, 'Nicht gefunden')
+            return self.static_file(request)
         handler, protected = route
         session = self.authenticate(request.header('cookie'))
         if protected:
@@ -264,6 +339,86 @@ class AdminApp:
         return {'username': session.username, 'csrf': session.csrf,
                 'default_password': session.default_password, 'expires_in': self.sessions.lifetime}
 
+    # --- Konfigurationsseite und Konfig-API ---------------------------------
+    def settings_page(self, request, session=None):
+        """Konfigurationsseite nur mit gültiger Sitzung, sonst die Anmeldeseite."""
+        if session is None:
+            return Response(200, LOGIN_PAGE.encode('utf-8'), 'text/html; charset=utf-8',
+                            headers={'Content-Security-Policy': LOGIN_CSP})
+        try:
+            page = self.page_path.read_text(encoding='utf-8')
+        except OSError:
+            raise AdminError(503, 'Verwaltungsseite fehlt') from None
+        page = inject_csrf(page, session.csrf)
+        return Response(200, page.encode('utf-8'), 'text/html; charset=utf-8',
+                        headers={'Content-Security-Policy': PAGE_CSP})
+
+    def read_config(self, request, session):
+        try:
+            return Response(200, json.loads(self.config_path.read_text(encoding='utf-8')))
+        except (OSError, ValueError):
+            raise AdminError(503, 'Konfiguration nicht lesbar') from None
+
+    def write_config(self, request, session):
+        """Konfiguration prüfen und atomar ersetzen; Fehler lassen die Datei unverändert."""
+        config = request.json()
+        try:
+            validate_config(config)
+        except ImportError:
+            raise AdminError(503, 'Konfigurationsprüfung nicht verfügbar') from None
+        except ValueError as error:
+            raise AdminError(400, 'Ungültige Konfiguration: ' + str(error)) from None
+        try:
+            self.save_config(config)
+        except OSError:
+            raise AdminError(503, 'Konfiguration nicht speicherbar') from None
+        return Response(200, {'saved': True})
+
+    def save_config(self, config):
+        target = self.config_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            mode = target.stat().st_mode & 0o777
+        except OSError:
+            mode = 0o600
+        data = (json.dumps(config, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+        handle, temp = tempfile.mkstemp(prefix=target.name + '.', suffix='.tmp', dir=str(target.parent))
+        try:
+            with os.fdopen(handle, 'wb') as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(temp, mode)
+            os.replace(temp, target)
+        except BaseException:
+            Path(temp).unlink(missing_ok=True)
+            raise
+
+    def static_file(self, request):
+        """Begleitdateien der Seite aus der öffentlichen Ausgabe, nur nach Anmeldung."""
+        if request.method not in SAFE_METHODS:
+            raise AdminError(404, 'Nicht gefunden')
+        relative = request.path.lstrip('/')
+        if relative not in STATIC_FILES and not relative.startswith(STATIC_PREFIXES):
+            raise AdminError(404, 'Nicht gefunden')
+        if self.authenticate(request.header('cookie')) is None:
+            raise AdminError(401, 'Bitte anmelden')
+        root = self.site_root.resolve()
+        candidate = root
+        for part in Path(relative).parts:
+            candidate = candidate / part
+            if part in ('..', '.') or candidate.is_symlink():
+                raise AdminError(404, 'Nicht gefunden')
+        try:
+            resolved = candidate.resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise AdminError(404, 'Nicht gefunden') from None
+        content_type = STATIC_TYPES.get(resolved.suffix.lower())
+        if content_type is None or not resolved.is_file() or not resolved.is_relative_to(root):
+            raise AdminError(404, 'Nicht gefunden')
+        return Response(200, resolved.read_bytes(), content_type)
+
+    # --- Listener -----------------------------------------------------------
     def build(self, port, bind='127.0.0.1', tls=False):
         """Gebundener Listener für diese App (Einzelheiten ``build_server``)."""
         return build_server(self, port, bind=bind, tls=tls)
@@ -275,6 +430,21 @@ class AdminApp:
         if secure or self.secure_cookies:
             parts.append('Secure')
         return '; '.join(parts)
+
+
+def inject_csrf(page, token):
+    """CSRF-Token der Sitzung in die Seite geben, damit sie im Dienst speichern kann."""
+    meta = '<meta name="pnh-csrf" content="' + html.escape(str(token), quote=True) + '">'
+    return page.replace('</head>', meta + '</head>', 1) if '</head>' in page else meta + page
+
+
+def validate_config(config):
+    """Konfigurationsprüfung erst beim Speichern laden; ohne ``jsonschema`` bleibt das Speichern zu."""
+    try:
+        from .validate_config import validate_config as check
+    except ImportError:
+        from validate_config import validate_config as check
+    check(config)
 
 
 def app_from_environment(environ=None, **kwargs):

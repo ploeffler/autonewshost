@@ -60,7 +60,7 @@ code{color:#a6e8fa;background:#21354d;padding:2px 5px;overflow-wrap:anywhere}
 }
 @media(max-width:767.98px){.settings-tabs{display:none}.settings-panel{display:block!important}}
 </style><script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/browsers/sodium.js"></script></head><body><main class="container-fluid">
-<header class="page-header"><div id="pnh-language-switch"></div><p><a href="./">← Zur Nachrichtenseite</a></p>
+<header class="page-header"><div id="pnh-language-switch"></div><p class="muted">Verwaltung des Dienstes · nur nach Anmeldung erreichbar</p>
 <h1>PersonalNewsHost konfigurieren</h1>
 <p class="lead-copy">Nachrichtensendung, Stimme, Bilder und Ausgabekanäle konfigurieren. Im ersten Tab kannst du die Konfiguration speichern oder herunterladen.</p></header>
 <p id="status" role="status" aria-live="polite">Lade Konfiguration …</p>
@@ -73,12 +73,17 @@ code{color:#a6e8fa;background:#21354d;padding:2px 5px;overflow-wrap:anywhere}
 <label for="github_token">GitHub Fine-grained Token (nur für direkten Speichervorgang)</label><input id="github_token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
 <label><input id="confirm_save" type="checkbox" style="width:auto"> Ich möchte die Konfiguration verschlüsselt als GitHub Actions Secret speichern.</label>
 <p id="save_status" role="status" aria-live="polite"></p></section>
+<section class="security-panel" id="service_save_panel" hidden><h2>Im Dienst speichern</h2>
+<p>Speichert die geprüfte Konfiguration in der <code>config.json</code> des Dienstes. Sie gilt ab dem nächsten Produktionslauf; eine Sicherung über „Konfiguration herunterladen“ wird vor dem ersten Überschreiben empfohlen. Diese Funktion gibt es nur im angemeldeten Verwaltungszugang, nicht auf GitHub Pages.</p>
+<label><input id="confirm_service_save" type="checkbox" style="width:auto"> Ich möchte die Konfiguration im Dienst überschreiben.</label>
+<p id="service_status" role="status" aria-live="polite"></p></section>
 <section class="security-panel"><h2>Wie werden Änderungen aktiv?</h2>
 <p>Die öffentliche <code>config.json</code> dient als Vorlage. Über „Direkt auf GitHub speichern“ wird die Konfiguration verschlüsselt als <code>PERSONALNEWSHOST_CONFIG</code> im eigenen Repository gespeichert. GitHub Secrets sind nach dem Speichern nicht wieder auslesbar: Für spätere Änderungen die exportierte Konfiguration erneut importieren oder die Werte neu eingeben.</p>
 <p><a href="https://github.com/ploeffler/PersonalNewsHost/edit/main/config.json" rel="noopener noreferrer">config.json auf GitHub bearbeiten</a> · <a href="https://github.com/ploeffler/PersonalNewsHost/actions/workflows/news.yml" rel="noopener noreferrer">Produktionsworkflow starten</a></p>
 </section>
 <div class="action-bar"><button type="submit">Konfiguration herunterladen</button>
 <button type="button" id="save_github">Direkt auf GitHub speichern</button>
+<button type="button" id="save_service" hidden>Im Dienst speichern</button>
 <button type="button" id="reset">Neu laden</button></div>
 <p id="result" role="status" aria-live="polite"></p>
 
@@ -583,6 +588,28 @@ $("upload_images").addEventListener("click",async()=>{
   $("upload_station_logo").value="";
  }
 });
+const csrfMeta=document.querySelector('meta[name="pnh-csrf"]');
+if(csrfMeta){
+ $("save_service").hidden=false;$("service_save_panel").hidden=false;
+ $("save_service").addEventListener("click",async()=>{
+  const status=$("service_status"),button=$("save_service");
+  status.className="error";status.textContent="";
+  if(!$("confirm_service_save").checked){status.textContent="Bitte das Überschreiben ausdrücklich bestätigen.";return}
+  // Gleiche Prüfung wie beim Download: nur geprüfte Werte verlassen die Seite.
+  preparedConfig=null;savingDirectly=true;$("settings").requestSubmit();savingDirectly=false;
+  if(!preparedConfig){status.textContent="Bitte zuerst die ungültigen Eingaben korrigieren.";return}
+  button.disabled=true;status.textContent="Speichere im Dienst …";
+  try{
+   const response=await fetch("/admin/api/config",{method:"PUT",
+    headers:{"Content-Type":"application/json","X-CSRF-Token":csrfMeta.content},body:JSON.stringify(preparedConfig)});
+   const answer=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(answer.error||("HTTP "+response.status));
+   original=structuredClone(preparedConfig);
+   status.className="ok";status.textContent="Konfiguration im Dienst gespeichert. Wirksam ab dem nächsten Produktionslauf.";
+  }catch(error){status.textContent="Speichern fehlgeschlagen: "+error.message}
+  finally{button.disabled=false;$("confirm_service_save").checked=false}
+ });
+}
 $("reset").addEventListener("click",load);
 $("importfile").addEventListener("change",async e=>{try{fill(JSON.parse(await e.target.files[0].text()));$("status").textContent="Lokale Konfiguration importiert."}catch(err){$("status").textContent="Ungültige JSON-Datei: "+err.message}});
 load();

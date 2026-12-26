@@ -6,15 +6,15 @@
 
 PersonalNewsHost distinguishes between **public starter settings** and **private production settings**.
 
-- `config.json` and `docs/config.json` are public. They provide defaults and a fallback when no private secret is configured.
+- `config.json` in the repository is public and provides defaults and a fallback when no private secret is configured. There is no copy under `docs/` since issue #61: the public output (GitHub Pages, preview) contains neither an admin/settings page nor a configuration file.
 - `PERSONALNEWSHOST_CONFIG` is an encrypted GitHub Actions secret containing your JSON configuration. The production workflow prefers it over public defaults.
 - GitHub does not allow reading back a stored Actions secret. **Download and keep a private JSON backup** before saving.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` must be separate Actions secrets. Never include credentials in public JSON files.
 
 ## Getting started
 
-1. Open [Settings](https://ploeffler.github.io/autonewshost/settings.html?lang=en) or the corresponding GitHub Pages URL of your fork.
-2. Review the RSS feeds and other settings loaded from the public `docs/config.json`.
+1. Open the settings page of the local service at `http://127.0.0.1:8444/` (port `PNH_ADMIN_PORT`, bind `PNH_ADMIN_BIND`) and sign in with `ADMIN_USER` and `ADMIN_PASSWORD_HASH`. GitHub Pages does not serve this page.
+2. Review the RSS feeds and other settings loaded from the service configuration (`config.json`).
 3. Download a local JSON backup.
 4. Create a [fine-grained GitHub personal access token](https://github.com/settings/personal-access-tokens/new) limited to your repository with **Secrets: Read and write** permission. Image uploads additionally require **Contents: Read and write**.
 5. Confirm the save operation and choose **Save to GitHub**. The browser encrypts the configuration before uploading it as `PERSONALNEWSHOST_CONFIG`.

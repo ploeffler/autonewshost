@@ -34,7 +34,7 @@ Experimental MuseTalk and lip-sync workflows are separate from the standard publ
 | `scripts/analyze_topics.py` | Candidate topic clustering |
 | `scripts/build_broadcast_plan.py` | Experimental segment plan |
 | `scripts/assemble_segments.py` | Experimental video assembly |
-| `docs/settings.html` and `docs/i18n.js` | Web settings and interface language |
+| `admin/settings.html` and `docs/i18n.js` | Settings page of the local service (not published) and interface language |
 | `docs/guide/` | Documentation |
 | `docs/` | Published Pages assets |
 
