@@ -43,3 +43,4 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [Bildquellen und Lizenzen](bildquellen.md)
 - [Dienstbetrieb unter Linux](dienst.md)
 - [Betrieb mit Docker CLI](docker-cli.md)
+- [Betrieb mit Docker und Portainer](docker-portainer.md)
