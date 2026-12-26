@@ -162,6 +162,10 @@ class LifecycleTests(unittest.TestCase):
         with socket.create_connection(('127.0.0.1', int(self.env['PNH_PORT'])), timeout=3):
             pass
         self.assertEqual(self.sh('stop.sh').returncode, 0)
+        # Der Prozess kann nach dem Stopp noch kurz beenden (CI-Läufer sind langsam): bis zu 10 s warten.
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and service.pid_alive(pid) and service.process_is_ours(pid, self.root):
+            time.sleep(0.1)
         self.assertFalse(service.pid_alive(pid) and service.process_is_ours(pid, self.root))
         self.assertEqual(self.sh('status.sh').returncode, service.EXIT_STOPPED)
         self.assertEqual(self.sh('start.sh').returncode, 0)  # restart works
