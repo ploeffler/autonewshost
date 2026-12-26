@@ -87,11 +87,8 @@ jobs:
       - name: Validate production configuration
         if: steps.schedule.outputs.due == 'true'
         run: |
-          python3 -m pip install -c requirements-constraints.txt --disable-pip-version-check -r requirements.txt Pillow
+          python3 -m pip install -c requirements-constraints.txt --disable-pip-version-check -r requirements.txt
           python3 scripts/validate_config.py
-      - name: Test provider configuration contracts
-        if: steps.schedule.outputs.due == 'true'
-        run: python3 -m unittest discover -s tests
       - name: Restore cached Ubuntu packages
         if: steps.schedule.outputs.due == 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -146,6 +143,9 @@ jobs:
       - name: Install neural speech engine
         if: steps.schedule.outputs.due == 'true'
         run: python3 -m pip install -c requirements-constraints.txt --disable-pip-version-check --prefer-binary piper-tts Pillow
+      - name: Test provider configuration contracts
+        if: steps.schedule.outputs.due == 'true'
+        run: python3 -m unittest discover -s tests
       - name: Smoke-test FFmpeg intro modes
         if: steps.schedule.outputs.due == 'true'
         run: python3 -m unittest discover -s tests -p test_video_smoke.py -v
