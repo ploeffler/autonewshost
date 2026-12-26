@@ -1,0 +1,135 @@
+name: release
+
+# Release veröffentlichen (docs/guide/arbeitsregeln.md, Abschnitt 8). Nur von Hand, nur auf main.
+# Eingaben: version, confirm (muss "<tag> veröffentlichen" lauten, z. B. "v0.2 veröffentlichen")
+# und dry_run (Standard: true; ein Trockenlauf schreibt nichts).
+# Der echte Lauf legt Tag und GitHub-Release am main-Kopf an und stellt die Seite bereit,
+# aber nur, wenn die Sendung hier läuft (SENDUNG_AKTIV=true; nie zwei Sender parallel).
+# Ein vorhandener Tag am selben Commit bleibt unverändert; zeigt er woandershin, bricht der
+# Lauf ab. Tags werden nie verschoben oder gelöscht.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Endgültige Version, muss mit VERSION auf main übereinstimmen (z. B. 0.2)'
+        required: true
+        type: string
+      confirm:
+        description: 'Bestätigung: "<tag> veröffentlichen", z. B. "v0.2 veröffentlichen"'
+        required: true
+        type: string
+      dry_run:
+        description: 'Trockenlauf, es wird nichts geschrieben (kein Tag, kein Release, kein Pages-Deploy)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # Tag und Release
+  checks: read      # validate am main-Kopf
+  pages: write
+  id-token: write
+
+# Gleiche Sperre wie die Sendung: nie zwei Pages-Deploys gleichzeitig.
+concurrency:
+  group: personalnewshost-publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      VERSION_EIN: ${{ inputs.version }}
+      CONFIRM: ${{ inputs.confirm }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+      - name: Version und Bestätigung prüfen
+        id: pruefung
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'scripts')
+          import release
+          version = os.environ['VERSION_EIN']
+          tag = release.tag_for(version)
+          if os.environ['CONFIRM'].strip() != f'{tag} veröffentlichen':
+              sys.exit(f'Bestätigung muss "{tag} veröffentlichen" lauten')
+          ok, problems = release.check('.', version)
+          if not ok:
+              sys.exit('Release Notes oder VERSION nicht bereit: ' + '; '.join(problems))
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f'tag={tag}\n')
+          with open(os.environ['RUNNER_TEMP'] + '/notes.md', 'w', encoding='utf-8') as notes:
+              notes.write(release.notes_text('.', version))
+          PY
+      - name: validate am main-Kopf grün?
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="validate")] | last | .conclusion // "fehlt"')
+          echo "validate am Kopf $GITHUB_SHA: $result"
+          [ "$result" = "success" ] || { echo "validate ist nicht grün ($result); nicht veröffentlichen" >&2; exit 1; }
+      - name: Prüfbericht
+        run: python3 scripts/verify.py
+      - name: Vorhandenen Tag prüfen
+        id: tag
+        env:
+          TAG: ${{ steps.pruefung.outputs.tag }}
+        run: |
+          if sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null); then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha' 2>/dev/null || echo "$sha")
+            if [ "$commit" != "$GITHUB_SHA" ]; then
+              echo "Tag $TAG zeigt auf $commit, nicht auf $GITHUB_SHA. Abbruch, nichts geändert." >&2; exit 1
+            fi
+            echo "Tag $TAG liegt schon am main-Kopf; bleibt unverändert."
+            echo "vorhanden=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "vorhanden=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Probelauf-Ergebnis
+        if: inputs.dry_run
+        env:
+          TAG: ${{ steps.pruefung.outputs.tag }}
+        run: |
+          echo "Trockenlauf grün: $TAG würde am Commit $GITHUB_SHA angelegt (Tag vorhanden: ${{ steps.tag.outputs.vorhanden }})." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Pages-Deploy im echten Lauf: ${{ vars.SENDUNG_AKTIV == 'true' && 'ja' || 'nein, SENDUNG_AKTIV ist nicht true' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tag und GitHub-Release anlegen
+        if: ${{ !inputs.dry_run && steps.tag.outputs.vorhanden != 'true' }}
+        env:
+          TAG: ${{ steps.pruefung.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "Version $VERSION_EIN" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Release prüfen
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.pruefung.outputs.tag }}
+        run: |
+          gh release view "$TAG" --json tagName,isDraft,url --jq '"\(.tagName) draft=\(.isDraft) \(.url)"'
+          test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "false"
+      - name: Check artifact publication boundary
+        id: pnh_boundary
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' }}
+        env:
+          PNH_OUTPUT_PATHS: |
+            docs
+        run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
+      - name: Seite hochladen
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' && steps.pnh_boundary.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: docs
+      - name: Seite bereitstellen
+        id: deployment
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV == 'true' && success() }}
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Seite nicht bereitgestellt
+        if: ${{ !inputs.dry_run && vars.SENDUNG_AKTIV != 'true' }}
+        run: |
+          echo "Pages-Deploy übersprungen, SENDUNG_AKTIV ist nicht true (die Sendung läuft nicht hier)." | tee -a "$GITHUB_STEP_SUMMARY"
