@@ -27,3 +27,4 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 - **Dienstbetrieb (T182):** Autostart nach echtem Neustart mit systemd auf Ubuntu 24.04 nicht getestet.
 - **KI-Kennzeichnung im Videobild (T050/T280)** fehlt noch; **Abspann-Zeile „Bilder: …“ (T062)** nur im Render-Lauf, nicht visuell geprüft.
 - **Abnahmen 22.–26.11.2026** (T021, T030, T022, T031, T032, T050, T062, T182) wurden nur selbst abgenommen; unabhängige Prüfung wäre sinnvoll.
+- **Q20 (#63 Teil B, PR #167):** Dienst liefert öffentliche Ausgabe und Verwaltung nur noch über zwei HTTPS-Listener (Standard 443/8444, Zertifikat in `state/tls`). Offen: Container-Folgeauftrag (`Dockerfile` mit `openssl` und `PNH_ALLOW_PUBLIC_BIND=1`, `compose.yaml` mit Ports 443/8444 und Zertifikatsbereich; beide Dateien durch Q15 belegt), Doku in `docs/guide/dienst.md` (nennt noch HTTP/8080) und `konfiguration.md`; Handprüfung Browser-Anmeldung über HTTPS und Port-Bind-Recht für 443 bei Peter.
