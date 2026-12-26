@@ -42,3 +42,4 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Bildquellen und Lizenzen](bildquellen.md)
 - [Dienstbetrieb unter Linux](dienst.md)
+- [Betrieb mit Docker CLI](docker-cli.md)

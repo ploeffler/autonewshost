@@ -17,6 +17,7 @@ Kurzer Projektstand für den Wiedereinstieg. Regeln: `START.md`. Aufträge, Ents
 - Abrufzeit auf Artikelseiten = Zeit der Sendung (keine Zeit je Quelle in den Daten).
 
 ## Offen / zu prüfen (für P7/P8 und danach)
+- **Q11 (#53) Docker-CLI-Anleitung:** PR #162 offen, Seite `docs/guide/docker-cli.md` fertig; die Abnahme mit `docker compose` auf einem frischen Docker-Host steht bei Peter aus (nicht live geprüft).
 - **Zeitplan:** vorerst nur GitHub-Cron, kein externer Taktgeber (Entscheidung Peter, 01.12.2026). Bei verpassten Sendungen cron-job.org nach `docs/guide/betrieb-und-sicherheit.md` nachrüsten.
 - **Übernahme:** `validate` und `foundation-ci` sind zusammengelegt (P7). Offen: Stichwortprüfung `assess()` in `scripts/breaking_news.py` kann entfallen (PR #209, Zweifelsfall 1).
 - **Anzeigename** „PersonalNewsHost“ auf Seite/Telegram und `update_check.py` (Release-Marker aus PNH) noch nicht umgestellt.
