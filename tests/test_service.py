@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts import service
+from scripts import admin_server
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -148,8 +149,10 @@ class LifecycleTests(unittest.TestCase):
                               capture_output=True, text=True, timeout=120)
 
     def test_start_status_stop_restart_are_idempotent(self):
-        self.assertEqual(self.sh('status.sh').returncode, service.EXIT_STOPPED)
-        self.assertEqual(self.sh('stop.sh').returncode, 0)  # stopping a stopped service is safe
+        stopped = self.sh('status.sh')
+        self.assertEqual(stopped.returncode, service.EXIT_STOPPED, stopped.stderr)
+        stop = self.sh('stop.sh')
+        self.assertEqual(stop.returncode, 0, stop.stderr)  # stopping a stopped service is safe
         first = self.sh('start.sh')
         self.assertEqual(first.returncode, 0, first.stderr)
         second = self.sh('start.sh')
@@ -161,18 +164,22 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(service.process_is_ours(pid, self.root))
         with socket.create_connection(('127.0.0.1', int(self.env['PNH_PORT'])), timeout=3):
             pass
-        self.assertEqual(self.sh('stop.sh').returncode, 0)
+        stop = self.sh('stop.sh')
+        self.assertEqual(stop.returncode, 0, stop.stderr)
         # Der Prozess kann nach dem Stopp noch kurz beenden (CI-Läufer sind langsam): bis zu 10 s warten.
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and service.pid_alive(pid) and service.process_is_ours(pid, self.root):
             time.sleep(0.1)
         self.assertFalse(service.pid_alive(pid) and service.process_is_ours(pid, self.root))
-        self.assertEqual(self.sh('status.sh').returncode, service.EXIT_STOPPED)
-        self.assertEqual(self.sh('start.sh').returncode, 0)  # restart works
+        stopped = self.sh('status.sh')
+        self.assertEqual(stopped.returncode, service.EXIT_STOPPED, stopped.stderr)
+        restart = self.sh('start.sh')
+        self.assertEqual(restart.returncode, 0, restart.stderr)  # restart works
         self.assertTrue(json.loads(self.sh('status.sh').stdout)['running'])
 
     def test_second_run_in_foreground_is_refused_by_the_lock(self):
-        self.assertEqual(self.sh('start.sh').returncode, 0)
+        started = self.sh('start.sh')
+        self.assertEqual(started.returncode, 0, started.stderr)
         other = subprocess.run([sys.executable, str(self.root / 'scripts' / 'service.py'), 'run'], cwd=self.root,
                                env=self.env, capture_output=True, text=True, timeout=30)
         self.assertEqual(other.returncode, service.EXIT_RUNNING)
@@ -202,8 +209,8 @@ class LifecycleTests(unittest.TestCase):
                 break
             time.sleep(0.1)
         stop = self.sh('stop.sh')
-        self.assertEqual(stop.returncode, service.EXIT_FAILED)
-        self.assertIn('systemctl --user stop', stop.stdout)
+        self.assertEqual(stop.returncode, service.EXIT_FAILED, stop.stderr)
+        self.assertIn('systemctl --user stop', stop.stdout + stop.stderr)
         self.assertIn('systemctl --user start', self.sh('start.sh').stdout)
         self.assertIsNone(proc.poll())
 
@@ -279,6 +286,60 @@ class ContainerTests(unittest.TestCase):
         try:
             instance.tick()
             self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
+        finally:
+            instance.shutdown()
+
+
+class AdminListenerTests(unittest.TestCase):
+    """Verwaltung als eigener Listener im Dienst (Issue #61 Teil A, Q14)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def instance(self, admin, port=None, admin_port=None):
+        return service.Service(self.root, port=port or free_port(), admin_port=admin_port or free_port(), tick=60,
+                               due_fn=lambda show: {'due': False}, admin=admin)
+
+    def test_admin_listener_starts_on_its_own_port_and_is_reported(self):
+        instance = self.instance(admin_server.app_from_environment({}))
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin'], {'port': instance.admin_port, 'bind': '127.0.0.1', 'status': 'ok'})
+            with socket.create_connection(('127.0.0.1', instance.admin_port), timeout=3) as conn:
+                conn.sendall(('GET /admin/api/session HTTP/1.0\r\nHost: 127.0.0.1:%d\r\n\r\n'
+                              % instance.admin_port).encode())
+                received = conn.recv(4096)
+            self.assertTrue(received.startswith(b'HTTP/1.0 401'))
+        finally:
+            instance.shutdown()
+
+    def test_admin_stays_closed_without_access(self):
+        instance = self.instance(None)
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin']['status'], 'disabled')
+        finally:
+            instance.shutdown()
+
+    def test_status_runs_without_argon2(self):
+        blocker = Path(self._tmp.name) / 'ohne-argon2'
+        blocker.mkdir()
+        (blocker / 'argon2.py').write_text('raise ImportError("argon2 fehlt im Test")\n', encoding='utf-8')
+        result = subprocess.run([sys.executable, str(self.root / 'scripts' / 'service.py'), 'status'], cwd=self.root,
+                                env={**os.environ, 'PYTHONPATH': str(blocker)}, capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, service.EXIT_STOPPED, result.stderr)
+
+    def test_admin_does_not_share_the_preview_port(self):
+        port = free_port()
+        instance = self.instance(admin_server.app_from_environment({}), port=port, admin_port=port)
+        try:
+            instance.tick()
+            self.assertTrue(instance.state['admin']['status'].startswith('unavailable'))
+            self.assertIn('Auslieferungsport', instance.admin_error)
         finally:
             instance.shutdown()
 

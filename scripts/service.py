@@ -14,6 +14,9 @@ Befehle: ``run`` (Vordergrund, auch für systemd), ``start`` (im Hintergrund),
   Sendung nur, wenn der Slot fällig ist und noch nicht produziert wurde.
 * Betriebsart ``systemd`` (``run --managed systemd``) und manuelle Skripte werden
   getrennt: Läuft der Dienst unter systemd, verweisen start/stop darauf.
+* Die Verwaltung läuft auf einem eigenen Listener (``PNH_ADMIN_PORT``, Standard 8444,
+  Bind ``PNH_ADMIN_BIND``); ohne gültige Zugangsdaten oder bei einem Fehler bleibt sie zu
+  (``--no-admin`` schaltet sie ab). Anmeldung, Sitzung und CSRF: ``scripts/admin_server.py``.
 """
 import argparse
 import datetime as dt
@@ -37,6 +40,7 @@ UNIT_NAME = 'personalnewshost.service'
 EXIT_RUNNING, EXIT_STOPPED, EXIT_FAILED = 0, 3, 1
 DEFAULT_TICK, DEFAULT_PORT, STOP_GRACE = 60, 8080, 90
 DEFAULT_BIND = '127.0.0.1'  # Container-Betrieb setzt PNH_BIND=0.0.0.0 (Dockerfile)
+DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_BIND = 8444, '127.0.0.1'
 HEALTH_MIN_AGE = 180  # Sekunden ohne Zustandsschreiben, ab denen der Dienst als ausgefallen gilt
 
 
@@ -116,7 +120,8 @@ class Service:
     """Scheduler loop; clock, due-check and job launch are injectable for tests."""
 
     def __init__(self, root=ROOT, config=None, port=DEFAULT_PORT, tick=DEFAULT_TICK, managed='manual',
-                 due_fn=None, launch_fn=None, clock=None, bind=DEFAULT_BIND):
+                 due_fn=None, launch_fn=None, clock=None, bind=DEFAULT_BIND,
+                 admin=None, admin_port=None, admin_bind=None):
         self.root, self.paths = Path(root).resolve(), service_paths(root)
         self.layout = local_runtime.layout(self.root)
         self.config = Path(config) if config else self.layout['config']
@@ -126,6 +131,11 @@ class Service:
         self.clock = clock or (lambda: dt.datetime.now(dt.timezone.utc))
         self.stop_event = threading.Event()
         self.jobs, self.server, self.http_thread = {}, None, None
+        self.admin_app = admin
+        self.admin_port = int(admin_port if admin_port is not None
+                              else os.environ.get('PNH_ADMIN_PORT', DEFAULT_ADMIN_PORT))
+        self.admin_bind = admin_bind if admin_bind is not None else os.environ.get('PNH_ADMIN_BIND', DEFAULT_ADMIN_BIND)
+        self.admin_server, self.admin_thread, self.admin_error = None, None, ''
         self.state = read_state(self.paths)
         self.state.setdefault('produced', {})
 
@@ -195,6 +205,7 @@ class Service:
             self.jobs[show] = {'pid': handle.pid, 'slot': slot, 'handle': handle}
             self.state['produced'].pop(show, None)
         self.ensure_http()
+        self.ensure_admin()
         self.save(errors)
 
     # --- http -------------------------------------------------------------
@@ -210,6 +221,22 @@ class Service:
         self.http_thread = threading.Thread(target=self.server.serve_forever, name='pnh-http', daemon=True)
         self.http_thread.start()
 
+    def ensure_admin(self):
+        """Verwaltung auf eigenem Listener; ohne Zugangsdaten oder bei Fehlern bleibt sie zu."""
+        if self.admin_server is not None or self.admin_app is None:
+            return
+        if self.admin_port == self.port:
+            self.admin_error = 'Port der Verwaltung ist der Auslieferungsport'
+            return
+        try:
+            self.admin_server = self.admin_app.build(self.admin_port, self.admin_bind)
+        except (OSError, ValueError) as exc:
+            self.admin_error = f'{type(exc).__name__}'
+            return
+        self.admin_error = ''
+        self.admin_thread = threading.Thread(target=self.admin_server.serve_forever, name='pnh-admin', daemon=True)
+        self.admin_thread.start()
+
     http_error = ''
 
     # --- state ------------------------------------------------------------
@@ -221,8 +248,16 @@ class Service:
             'http': {'port': self.port, 'bind': self.bind,
                      'status': 'ok' if self.server is not None and self.http_thread and self.http_thread.is_alive()
                      else ('unavailable: ' + self.http_error if self.http_error else 'stopped')},
+            'admin': {'port': self.admin_port, 'bind': self.admin_bind, 'status': self.admin_status()},
             'jobs': {show: {'pid': job['pid'], 'slot': job['slot']} for show, job in self.jobs.items()}})
         write_state(self.paths, self.state)
+
+    def admin_status(self):
+        if self.admin_app is None:
+            return 'disabled'
+        if self.admin_server is not None and self.admin_thread and self.admin_thread.is_alive():
+            return 'ok'
+        return 'unavailable: ' + self.admin_error if self.admin_error else 'stopped'
 
     # --- lifecycle ----------------------------------------------------------
     def run(self):
@@ -245,6 +280,10 @@ class Service:
             self.server.shutdown()
             self.server.server_close()
             self.server = None
+        if self.admin_server is not None:
+            self.admin_server.shutdown()
+            self.admin_server.server_close()
+            self.admin_server = None
         deadline = time.monotonic() + grace
         while self.jobs and time.monotonic() < deadline:
             self.reap()
@@ -284,6 +323,25 @@ def current(paths, root=ROOT):
     return running, pid, state
 
 
+def admin_from_environment():
+    """Verwaltung aus der Umgebung; ``None`` samt Grund, wenn sie nicht starten kann.
+
+    Der Import passiert erst hier, damit ``status`` und ``stop`` auch mit einem
+    Interpreter ohne Argon2 laufen (etwa der Vorgabe-``python3`` der Startskripte).
+    """
+    try:
+        try:
+            from . import admin_server
+        except ImportError:
+            import admin_server
+    except ImportError as exc:
+        return None, f'Modul fehlt ({exc})'
+    try:
+        return admin_server.app_from_environment(), ''
+    except admin_server.AdminConfigError as exc:
+        return None, str(exc)
+
+
 def cmd_run(root, args):
     paths = service_paths(root)
     descriptor = acquire_lock(paths)
@@ -291,8 +349,14 @@ def cmd_run(root, args):
         print('Der Dienst läuft bereits (Sperre belegt); kein zweiter Start.', file=sys.stderr)
         return EXIT_RUNNING
     paths['pid'].write_text(f'{os.getpid()}\n', encoding='utf-8')
+    admin = None
+    if args.admin:
+        admin, problem = admin_from_environment()
+        if problem:
+            print('Verwaltung nicht gestartet: ' + problem, file=sys.stderr)
     try:
-        Service(root, args.config, args.port, args.tick, args.managed, bind=args.bind).run()
+        Service(root, args.config, args.port, args.tick, args.managed, bind=args.bind,
+                admin=admin, admin_port=args.admin_port, admin_bind=args.admin_bind).run()
     finally:
         paths['pid'].unlink(missing_ok=True)
         os.close(descriptor)
@@ -309,7 +373,10 @@ def cmd_start(root, args):
             print(f'Der Dienst läuft bereits (PID {pid}).')
         return EXIT_RUNNING
     paths['dir'].mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, str(Path(__file__).resolve()), 'run', '--port', str(args.port), '--tick', str(args.tick)]
+    command = [sys.executable, str(Path(__file__).resolve()), 'run', '--port', str(args.port), '--tick', str(args.tick),
+               '--admin-port', str(args.admin_port), '--admin-bind', args.admin_bind]
+    if not args.admin:
+        command.append('--no-admin')
     if args.config:
         command += ['--config', str(args.config)]
     with open(paths['log'], 'ab') as log:
@@ -353,7 +420,8 @@ def cmd_status(root, args):
     report = {'running': running, 'pid': pid, 'mode': state.get('mode') if running else None,
               'status': state.get('status') if running else state.get('status', 'never started'),
               'started_at': state.get('started_at'), 'updated_at': state.get('updated_at'),
-              'scheduler': state.get('scheduler'), 'http': state.get('http'), 'jobs': state.get('jobs', {}),
+              'scheduler': state.get('scheduler'), 'http': state.get('http'), 'admin': state.get('admin'),
+              'jobs': state.get('jobs', {}),
               'last_production': state.get('last_production'), 'interrupted': state.get('interrupted', []),
               'errors': state.get('errors', []), 'log': str(paths['log'])}
     print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -422,6 +490,9 @@ def main(argv=None, root=ROOT):
     parser.add_argument('--config', type=Path)
     parser.add_argument('--port', type=int, default=int(os.environ.get('PNH_PORT', DEFAULT_PORT)))
     parser.add_argument('--bind', default=os.environ.get('PNH_BIND', DEFAULT_BIND))
+    parser.add_argument('--admin-port', type=int, default=int(os.environ.get('PNH_ADMIN_PORT', DEFAULT_ADMIN_PORT)))
+    parser.add_argument('--admin-bind', default=os.environ.get('PNH_ADMIN_BIND', DEFAULT_ADMIN_BIND))
+    parser.add_argument('--no-admin', dest='admin', action='store_false', help='Verwaltung nicht starten')
     parser.add_argument('--tick', type=int, default=int(os.environ.get('PNH_TICK_SECONDS', DEFAULT_TICK)))
     parser.add_argument('--managed', choices=['manual', 'systemd'], default='manual')
     parser.add_argument('--timeout', type=int, default=STOP_GRACE + 30)
@@ -431,6 +502,8 @@ def main(argv=None, root=ROOT):
     args = parser.parse_args(argv)
     if not 5 <= args.tick <= 3600:
         parser.error('--tick muss zwischen 5 und 3600 Sekunden liegen')
+    if not 1024 <= args.admin_port <= 65535:
+        parser.error('--admin-port muss zwischen 1024 und 65535 liegen')
     handler = {'run': cmd_run, 'start': cmd_start, 'stop': cmd_stop, 'status': cmd_status, 'health': cmd_health,
                'install-systemd': cmd_install_systemd, 'uninstall-systemd': cmd_uninstall_systemd}[args.command]
     return handler(Path(root).resolve(), args)
