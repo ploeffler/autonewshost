@@ -1,16 +1,17 @@
-"""Broadcast archive: JSON index, archive page and mandatory permanent video store (T030, T260).
+"""Broadcast archive: JSON index, archive page and permanent video store (T030, T260, Q15).
 
 * Every finished broadcast is added to ``docs/archive.json`` (metadata only:
   date, show, stories, sources, video link) and listed on ``docs/archive.html``.
-* The final video, transcript and subtitles are always copied to the archive
-  path (``PNH_ARCHIVE_PATH`` or ``archive.path``) under
-  ``YYYY/MM/DD/<show_id>/<production_id>/<variant_id>.<ext>`` together with
-  ``manifest.json`` (SHA-256, size, UTC time, time zone, stories, sources).
-  The date is the local date in the show's time zone. The production ID is the
-  broadcast ID, so two productions of one show on one day never collide.
-* The archive is not optional. Without a configured archive path, or when
-  storing fails, ``persist_edition`` raises ``ArchiveError`` before anything is
-  published; generate.py then keeps the last published edition.
+* Publishing does not wait for the archive (decision Peter, 25.12.2026). A
+  missing or failing archive marks the broadcast ``archive_pending`` and prints
+  an ALARM line; the edition is still published.
+* The sandbox that produces the broadcast does not store anything. It writes a
+  delivery bundle (``write_delivery``) outside ``docs/``: the files plus
+  ``manifest.json`` and ``SHA256SUMS``. A script on Peter's computer runs
+  ``python3 scripts/archive_store.py deliver <bundle>``: it checks every file
+  against ``SHA256SUMS`` and only then stores it under
+  ``YYYY/MM/DD/<show_id>/<production_id>/<variant_id>.<ext>`` with a manifest.
+  Any mismatch stores nothing and exits with status 1 (alarm).
 * Nothing in this module deletes archived files. Existing files are never
   overwritten; repeating the same archive step is a no-op. Only the temporary
   publication copies under ``docs/broadcasts/`` are rotated (broadcast_archive.py).
@@ -21,6 +22,7 @@ import html
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,6 +30,11 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = (('video', '.mp4'), ('transcript', '.txt'),
          ('subtitles', '.vtt'), ('subtitle_download', '.srt'))
 DEFAULT_VARIANT = 'main'
+# (record key, file in the delivery bundle, suffix of the archived file)
+DELIVERY = (('video', 'video.mp4', '.mp4'), ('transcript', 'transcript.txt', '.txt'),
+            ('subtitles', 'subtitles.de.vtt', '.vtt'), ('subtitle_download', 'subtitles.de.srt', '.srt'))
+SUMS = 'SHA256SUMS'
+SHA_LINE = re.compile(r'([0-9a-f]{64})  \*?([A-Za-z0-9._-]+)')
 SAFE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
 WEEKDAYS = ('Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag')
 
@@ -121,21 +128,12 @@ def build_record(docs, config):
         'video': entry.get('video'), 'archived': False}
 
 
-def persist_edition(docs, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
-    """Archive the newest broadcast of ``docs`` and refresh archive.json/archive.html.
-
-    Runs before anything is published: a missing path, a missing video or a
-    storage error raises ``ArchiveError`` and leaves the index untouched.
-    """
-    docs = Path(docs)
-    if not SAFE_ID.fullmatch(str(variant)):
-        raise ArchiveError('Unsafe variant ID')
-    entry, record = build_record(docs, config)
-    target_root = archive_root(config, env, root)
+def _store_broadcast(docs, entry, record, target_root, variant):
+    """Copy the broadcast files into the archive and write its manifest. Never overwrites."""
     day = record['local_date'].split('-')
     folder = target_root.joinpath(*day, record['show'], record['id'])
     files = {}
-    for key, suffix in FILES:
+    for key, _bundle_name, suffix in DELIVERY:
         relative = entry.get(key)
         if relative and (docs / relative).is_file():
             files[variant + suffix] = {'sha256': store_file(docs / relative, folder / (variant + suffix)),
@@ -145,14 +143,33 @@ def persist_edition(docs, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
     # One manifest per production; further variants are added to it, earlier entries are kept.
     manifest_path = folder / 'manifest.json'
     previous = _read(manifest_path, {})
-    manifest = {**{k: v for k, v in record.items() if k not in ('video', 'archived')},
+    manifest = {**{k: v for k, v in record.items() if k not in ('video', 'archived', 'archive_pending', 'archive_error')},
                 'files': {**previous.get('files', {}), **files},
                 'archived_at': previous.get('archived_at') or dt.datetime.now(dt.timezone.utc).isoformat()}
     if manifest != previous:
         temporary = folder / '.manifest.json.part'
         temporary.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         os.replace(temporary, manifest_path)
-    record.update(archived=True, archive_dir='/'.join([*day, record['show'], record['id']]))
+    return '/'.join([*day, record['show'], record['id']])
+
+
+def persist_edition(docs, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
+    """Refresh archive.json/archive.html for the newest broadcast and try to archive it.
+
+    Publishing is not blocked: if the archive is missing or fails, the record is
+    marked ``archive_pending`` and an ALARM line is printed. The copy is then
+    stored from the delivery bundle (see ``archive_delivery``).
+    """
+    docs = Path(docs)
+    if not SAFE_ID.fullmatch(str(variant)):
+        raise ArchiveError('Unsafe variant ID')
+    entry, record = build_record(docs, config)
+    try:
+        target_root = archive_root(config, env, root)
+        record.update(archived=True, archive_dir=_store_broadcast(docs, entry, record, target_root, variant))
+    except ArchiveError as exc:
+        record.update(archived=False, archive_pending=True, archive_error=str(exc))
+        print(f'ALARM archive pending for {record["show"]}/{record["id"]}: {exc}')
     index = _read(docs / 'archive.json', {}).get('broadcasts', [])
     index = [r for r in index if not (r.get('id') == record['id'] and r.get('show') == record['show'])] + [record]
     index.sort(key=lambda r: r['created_at'], reverse=True)
@@ -160,6 +177,129 @@ def persist_edition(docs, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
                                        encoding='utf-8')
     (docs / 'archive.html').write_text(render_page(index, docs, config), encoding='utf-8')
     return record
+
+
+def _slug(text):
+    slug = re.sub(r'[^a-z0-9]+', '-', str(text).lower()).strip('-')
+    return slug or 'sendung'
+
+
+def delivery_root(env=None, root=ROOT):
+    env = os.environ if env is None else env
+    raw = env.get('PNH_DELIVERY_PATH') or ''
+    if not str(raw).strip():
+        return Path(root) / 'out' / 'delivery'
+    path = Path(str(raw)).expanduser()
+    return path if path.is_absolute() else Path(root) / path
+
+
+def write_delivery(docs, config, out_root):
+    """Sandbox side: write the delivery bundle ``<title>-<date>-<time>/`` outside ``docs/``.
+
+    Holds the broadcast files, ``manifest.json`` and ``SHA256SUMS``. Publishing
+    the bundle (artifact or release) is not part of this module.
+    """
+    docs = Path(docs)
+    entry, record = build_record(docs, config)
+    bundle = Path(out_root) / '-'.join([_slug(config.get('title') or record['show']), record['local_date'],
+                                         record['local_time'].replace(':', '')])
+    bundle.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for key, bundle_name, _suffix in DELIVERY:
+        relative = entry.get(key)
+        if relative and (docs / relative).is_file():
+            shutil.copyfile(docs / relative, bundle / bundle_name)
+            copied.append(bundle_name)
+    if 'video.mp4' not in copied:
+        raise ArchiveError('Broadcast video missing; no delivery written')
+    manifest = {k: v for k, v in record.items() if k not in ('video', 'archived', 'archive_pending', 'archive_error')}
+    manifest['variant'] = DEFAULT_VARIANT
+    (bundle / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    names = sorted([*copied, 'manifest.json'])
+    (bundle / SUMS).write_text(''.join(f'{sha256(bundle / name)}  {name}\n' for name in names), encoding='utf-8')
+    return bundle
+
+
+def read_checksums(bundle):
+    path = Path(bundle) / SUMS
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except OSError as exc:
+        raise ArchiveError(f'{SUMS} missing or unreadable') from exc
+    sums = {}
+    for line in lines:
+        if not line.strip():
+            continue
+        match = SHA_LINE.fullmatch(line)
+        if not match:
+            raise ArchiveError(f'{SUMS}: malformed line')
+        sums[match.group(2)] = match.group(1)
+    return sums
+
+
+def archive_delivery(bundle, config, root=ROOT, env=None, variant=DEFAULT_VARIANT):
+    """Peter's computer: verify every file of the bundle against SHA256SUMS, then store it.
+
+    Any mismatch, missing file or storage error raises ``ArchiveError`` and stores nothing new.
+    """
+    bundle = Path(bundle)
+    if not SAFE_ID.fullmatch(str(variant)):
+        raise ArchiveError('Unsafe variant ID')
+    sums = read_checksums(bundle)
+    if 'manifest.json' not in sums or 'video.mp4' not in sums:
+        raise ArchiveError(f'{SUMS} must list manifest.json and video.mp4')
+    for name, digest in sums.items():
+        path = bundle / name
+        if not path.is_file() or sha256(path) != digest:
+            raise ArchiveError(f'{name}: checksum mismatch or missing; nothing archived')
+    manifest = _read(bundle / 'manifest.json', None)
+    if not isinstance(manifest, dict):
+        raise ArchiveError('manifest.json unreadable')
+    show, production = str(manifest.get('show', '')), str(manifest.get('id', ''))
+    day = str(manifest.get('local_date', ''))
+    if not (SAFE_ID.fullmatch(show) and SAFE_ID.fullmatch(production) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', day)):
+        raise ArchiveError('Unsafe or incomplete manifest')
+    target_root = archive_root(config, env, root)
+    entry = {key: name for key, name, _suffix in DELIVERY if name in sums}
+    record = {**manifest, 'video': None}
+    # The archive copies are named after the variant; the bundle files keep their names.
+    folder = target_root.joinpath(*day.split('-'), show, production)
+    files = {}
+    for key, bundle_name, suffix in DELIVERY:
+        if bundle_name in sums:
+            files[variant + suffix] = {'sha256': store_file(bundle / bundle_name, folder / (variant + suffix)),
+                                       'bytes': (bundle / bundle_name).stat().st_size}
+    previous = _read(folder / 'manifest.json', {})
+    stored = {**{k: v for k, v in manifest.items() if k != 'variant'}, 'variant': variant,
+              'files': {**previous.get('files', {}), **files},
+              'archived_at': previous.get('archived_at') or dt.datetime.now(dt.timezone.utc).isoformat()}
+    if stored != previous:
+        temporary = folder / '.manifest.json.part'
+        temporary.write_text(json.dumps(stored, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        os.replace(temporary, folder / 'manifest.json')
+    return folder
+
+
+def main(argv=None):
+    """Command line for Peter's computer: ``archive_store.py deliver <bundle-dir>``."""
+    import argparse
+    parser = argparse.ArgumentParser(description='Store a delivered broadcast bundle in the permanent archive.')
+    sub = parser.add_subparsers(dest='command', required=True)
+    deliver = sub.add_parser('deliver', help='verify SHA256SUMS and store the bundle')
+    deliver.add_argument('bundle', type=Path)
+    deliver.add_argument('--config', type=Path, default=ROOT / 'config.json')
+    args = parser.parse_args(argv)
+    config = _read(args.config, None)
+    if not isinstance(config, dict):
+        print(f'ALARM cannot read {args.config}; nothing archived')
+        return 1
+    try:
+        folder = archive_delivery(args.bundle, config)
+    except ArchiveError as exc:
+        print(f'ALARM archive failed: {exc}')
+        return 1
+    print(f'Archived to {folder}')
+    return 0
 
 
 def render_page(records, docs, config):
@@ -206,3 +346,7 @@ def render_page(records, docs, config):
             "letzten Sendungen abrufbar; dauerhaft archivierte Sendungen liegen im Archivspeicher des Betreibers.</p>"
             + (''.join(sections) or '<p>Noch keine Sendungen archiviert.</p>')
             + "</main><script src='theme.js'></script></body></html>\n")
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

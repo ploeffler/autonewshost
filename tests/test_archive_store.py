@@ -46,13 +46,14 @@ class ArchiveTests(unittest.TestCase):
         env = {'PNH_ARCHIVE_PATH': str(self.f.store)} if with_store else {}
         return ar.persist_edition(self.f.docs, config, root=Path(self.tmp.name), env=env, variant=variant)
 
-    def test_without_archive_path_nothing_is_published(self):
+    def test_without_archive_path_publishes_and_marks_pending(self):
         self.f.broadcast(ts(2026, 11, 21, 6, 5))
-        with self.assertRaises(ar.ArchiveError):
-            self.persist(with_store=False)
+        record = self.persist(with_store=False)  # publishing is not blocked (Peter, 25.12.2026)
+        self.assertFalse(record['archived'])
+        self.assertTrue(record['archive_pending'])
         self.assertFalse(self.f.store.exists())
-        self.assertFalse((self.f.docs / 'archive.json').exists())
-        self.assertFalse((self.f.docs / 'archive.html').exists())
+        self.assertTrue((self.f.docs / 'archive.json').exists())
+        self.assertTrue((self.f.docs / 'archive.html').exists())
 
     def test_index_and_local_time_after_archiving(self):
         self.f.broadcast(ts(2026, 11, 21, 6, 5))
@@ -82,8 +83,8 @@ class ArchiveTests(unittest.TestCase):
         target = self.f.store / '2026/11/21/main' / stamp / 'main.mp4'
         self.assertEqual(target.read_bytes(), b'one')
         (self.f.docs / 'broadcasts' / f'{stamp}.mp4').write_bytes(b'changed')
-        with self.assertRaises(ar.ArchiveError):
-            self.persist()
+        record = self.persist()  # conflict: pending, never overwritten
+        self.assertTrue(record['archive_pending'])
         self.assertEqual(target.read_bytes(), b'one')
 
     def test_second_variant_of_same_production_is_added_without_overwriting(self):
@@ -132,15 +133,68 @@ class ArchiveTests(unittest.TestCase):
             self.persist({**CONFIG, 'show_id': '../etc'})
         for video in (self.f.docs / 'broadcasts').glob('*.mp4'):
             video.unlink()
-        with self.assertRaises(ar.ArchiveError):
-            self.persist()
+        record = self.persist()  # missing video: pending, index still written
+        self.assertTrue(record['archive_pending'])
 
     def test_relative_archive_path_and_config(self):
-        with self.assertRaises(ar.ArchiveError):  # mandatory: no path means no publication
+        with self.assertRaises(ar.ArchiveError):  # no path: archive_root refuses, persist marks pending
             ar.archive_root({}, env={})
         self.assertEqual(ar.archive_root({'archive': {'path': 'archiv'}}, env={}, root=Path('/srv/pnh')),
                          Path('/srv/pnh/archiv'))
         self.assertEqual(ar.archive_root({'archive': {'path': 'x'}}, env={'PNH_ARCHIVE_PATH': '/data'}), Path('/data'))
+
+
+class DeliveryTests(unittest.TestCase):
+    """Sandbox writes a bundle; Peter's script verifies SHA256SUMS and only then archives."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.f = Fixture(self.tmp.name)
+        self.out = Path(self.tmp.name) / 'out'
+        self.stamp = self.f.broadcast(ts(2026, 12, 31, 23, 30), video=b'final')
+
+    def bundle(self):
+        return ar.write_delivery(self.f.docs, {**CONFIG, 'title': 'Nachrichten Test'}, self.out)
+
+    def test_bundle_is_outside_docs_and_lists_every_file(self):
+        bundle = self.bundle()
+        self.assertFalse(str(bundle).startswith(str(self.f.docs)))
+        sums = ar.read_checksums(bundle)
+        self.assertEqual(sorted(sums), ['manifest.json', 'subtitles.de.vtt', 'transcript.txt', 'video.mp4'])
+        self.assertEqual(bundle.name, 'nachrichten-test-2027-01-01-0030')  # Vienna time, not UTC
+
+    def test_verified_bundle_is_archived_with_date_and_manifest(self):
+        bundle = self.bundle()
+        folder = ar.archive_delivery(bundle, CONFIG, root=Path(self.tmp.name),
+                                     env={'PNH_ARCHIVE_PATH': str(self.f.store)})
+        # The bundle's manifest, written by the sandbox, decides the show and date.
+        self.assertEqual(folder, self.f.store / '2027' / '01' / '01' / 'main' / self.stamp)
+        self.assertEqual((folder / 'main.mp4').read_bytes(), b'final')
+        manifest = json.loads((folder / 'manifest.json').read_text())
+        self.assertEqual(manifest['files']['main.mp4']['sha256'], ar.sha256(folder / 'main.mp4'))
+
+    def test_tampered_file_stores_nothing(self):
+        bundle = self.bundle()
+        (bundle / 'video.mp4').write_bytes(b'altered')
+        with self.assertRaises(ar.ArchiveError):
+            ar.archive_delivery(bundle, CONFIG, root=Path(self.tmp.name), env={'PNH_ARCHIVE_PATH': str(self.f.store)})
+        self.assertFalse(self.f.store.exists())
+
+    def test_missing_checksum_file_stores_nothing(self):
+        bundle = self.bundle()
+        (bundle / 'SHA256SUMS').unlink()
+        with self.assertRaises(ar.ArchiveError):
+            ar.archive_delivery(bundle, CONFIG, root=Path(self.tmp.name), env={'PNH_ARCHIVE_PATH': str(self.f.store)})
+        self.assertFalse(self.f.store.exists())
+
+    def test_command_line_alarm_exit_code(self):
+        bundle = self.bundle()
+        config = Path(self.tmp.name) / 'config.json'
+        config.write_text(json.dumps(CONFIG), encoding='utf-8')
+        self.assertEqual(ar.main(['deliver', str(bundle), '--config', str(config)]), 1)  # no archive path set
+        config.write_text(json.dumps({**CONFIG, 'archive': {'path': str(self.f.store)}}), encoding='utf-8')
+        self.assertEqual(ar.main(['deliver', str(bundle), '--config', str(config)]), 0)
 
 
 class NoDeletionTests(unittest.TestCase):

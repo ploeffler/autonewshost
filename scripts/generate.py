@@ -1583,12 +1583,17 @@ def main():
             _generate()
             report = check_edition(candidate, CONFIG)
             (candidate / 'production-quality.json').write_text(json.dumps(report, indent=2) + '\n')
-            # Archive index and, if configured, the permanent copy; a failure keeps the last edition (T030).
+            # Archive index; publishing is not blocked by the archive (Q15). The permanent copy is stored
+            # later from the delivery bundle on the receiving side (archive_store.py deliver).
             try:
-                from .archive_store import persist_edition
+                from .archive_store import ArchiveError, delivery_root, persist_edition, write_delivery
             except ImportError:
-                from archive_store import persist_edition
+                from archive_store import ArchiveError, delivery_root, persist_edition, write_delivery
             persist_edition(candidate, CONFIG)
+            try:
+                write_delivery(candidate, CONFIG, delivery_root())
+            except ArchiveError as error:
+                print('ALARM delivery bundle not written: ' + str(error))
     except QualityError as error:
         print('Production rejected: ' + str(error))
         raise

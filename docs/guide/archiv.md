@@ -10,7 +10,14 @@ Jede fertige Sendung kommt ins Archiv. Es gibt zwei Ebenen:
 
 ## Archivpfad
 
-Die dauerhafte Archivierung ist Pflicht und nicht abschaltbar (T260). Jede fertige Sendung wird vor der Veröffentlichung in den Archivpfad geschrieben. Ohne Archivpfad oder bei einem Speicherfehler wird die neue Ausgabe nicht veröffentlicht; die letzte gültige Ausgabe bleibt stehen.
+Die dauerhafte Archivierung ist Pflicht (T260), läuft aber nach der Veröffentlichung (Entscheidung Peter, 25.12.2026, Q15). Die Sendung wird veröffentlicht, auch wenn die Ablage fehlt. Fehlt sie oder schlägt sie fehl, wird die Sendung als `archive_pending` markiert und ein ALARM ausgegeben.
+
+Ablauf:
+1. Die Sandbox erzeugt die Sendung und schreibt ein Lieferpaket nach `out/delivery/<titel>-<datum>-<uhrzeit>/` (außerhalb von `docs/`, also nie öffentlich). Es enthält `video.mp4`, `transcript.txt`, `subtitles.de.vtt`, `subtitles.de.srt` (sofern vorhanden), `manifest.json` und `SHA256SUMS`.
+2. Die Sandbox lädt das Paket als GitHub-Artefakt oder Release `<titel>-<datum>-<uhrzeit>` in `ploeffler/autonewshost` hoch. Der Upload ist nicht Teil dieses Codes.
+3. Ein Skript auf dem Rechner des Betreibers holt das Paket und ruft `python3 scripts/archive_store.py deliver <paket-ordner>` auf. Es prüft jede Datei gegen `SHA256SUMS`; nur bei Übereinstimmung wird abgelegt. Abweichung oder fehlende Datei: nichts wird abgelegt, Exit-Code 1 (ALARM).
+
+Der Archivpfad wird so angegeben:
 
 Der Archivpfad wird so angegeben:
 
