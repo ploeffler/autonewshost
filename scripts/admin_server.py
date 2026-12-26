@@ -264,6 +264,10 @@ class AdminApp:
         return {'username': session.username, 'csrf': session.csrf,
                 'default_password': session.default_password, 'expires_in': self.sessions.lifetime}
 
+    def build(self, port, bind='127.0.0.1', tls=False):
+        """Gebundener Listener für diese App (Einzelheiten ``build_server``)."""
+        return build_server(self, port, bind=bind, tls=tls)
+
     # --- Cookies ------------------------------------------------------------
     def cookie(self, session, secure=False):
         parts = [SESSION_COOKIE + '=' + (session.token if session else ''), 'Path=/', 'HttpOnly', 'SameSite=Strict',

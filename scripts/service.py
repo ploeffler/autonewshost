@@ -34,10 +34,6 @@ try:
     from . import local_runtime
 except ImportError:
     import local_runtime
-try:
-    from . import admin_server
-except ImportError:
-    import admin_server
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIT_NAME = 'personalnewshost.service'
@@ -233,7 +229,7 @@ class Service:
             self.admin_error = 'Port der Verwaltung ist der Auslieferungsport'
             return
         try:
-            self.admin_server = admin_server.build_server(self.admin_app, self.admin_port, self.admin_bind)
+            self.admin_server = self.admin_app.build(self.admin_port, self.admin_bind)
         except (OSError, ValueError) as exc:
             self.admin_error = f'{type(exc).__name__}'
             return
@@ -327,6 +323,25 @@ def current(paths, root=ROOT):
     return running, pid, state
 
 
+def admin_from_environment():
+    """Verwaltung aus der Umgebung; ``None`` samt Grund, wenn sie nicht starten kann.
+
+    Der Import passiert erst hier, damit ``status`` und ``stop`` auch mit einem
+    Interpreter ohne Argon2 laufen (etwa der Vorgabe-``python3`` der Startskripte).
+    """
+    try:
+        try:
+            from . import admin_server
+        except ImportError:
+            import admin_server
+    except ImportError as exc:
+        return None, f'Modul fehlt ({exc})'
+    try:
+        return admin_server.app_from_environment(), ''
+    except admin_server.AdminConfigError as exc:
+        return None, str(exc)
+
+
 def cmd_run(root, args):
     paths = service_paths(root)
     descriptor = acquire_lock(paths)
@@ -336,10 +351,9 @@ def cmd_run(root, args):
     paths['pid'].write_text(f'{os.getpid()}\n', encoding='utf-8')
     admin = None
     if args.admin:
-        try:
-            admin = admin_server.app_from_environment()
-        except admin_server.AdminConfigError as exc:
-            print('Verwaltung nicht gestartet: ' + str(exc), file=sys.stderr)
+        admin, problem = admin_from_environment()
+        if problem:
+            print('Verwaltung nicht gestartet: ' + problem, file=sys.stderr)
     try:
         Service(root, args.config, args.port, args.tick, args.managed, bind=args.bind,
                 admin=admin, admin_port=args.admin_port, admin_bind=args.admin_bind).run()
