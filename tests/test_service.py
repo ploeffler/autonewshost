@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts import service
+from scripts import admin_server
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -279,6 +280,52 @@ class ContainerTests(unittest.TestCase):
         try:
             instance.tick()
             self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
+        finally:
+            instance.shutdown()
+
+
+class AdminListenerTests(unittest.TestCase):
+    """Verwaltung als eigener Listener im Dienst (Issue #61 Teil A, Q14)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = make_root(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def instance(self, admin, port=None, admin_port=None):
+        return service.Service(self.root, port=port or free_port(), admin_port=admin_port or free_port(), tick=60,
+                               due_fn=lambda show: {'due': False}, admin=admin)
+
+    def test_admin_listener_starts_on_its_own_port_and_is_reported(self):
+        instance = self.instance(admin_server.app_from_environment({}))
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin'], {'port': instance.admin_port, 'bind': '127.0.0.1', 'status': 'ok'})
+            with socket.create_connection(('127.0.0.1', instance.admin_port), timeout=3) as conn:
+                conn.sendall(('GET /admin/api/session HTTP/1.0\r\nHost: 127.0.0.1:%d\r\n\r\n'
+                              % instance.admin_port).encode())
+                received = conn.recv(4096)
+            self.assertTrue(received.startswith(b'HTTP/1.0 401'))
+        finally:
+            instance.shutdown()
+
+    def test_admin_stays_closed_without_access(self):
+        instance = self.instance(None)
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin']['status'], 'disabled')
+        finally:
+            instance.shutdown()
+
+    def test_admin_does_not_share_the_preview_port(self):
+        port = free_port()
+        instance = self.instance(admin_server.app_from_environment({}), port=port, admin_port=port)
+        try:
+            instance.tick()
+            self.assertTrue(instance.state['admin']['status'].startswith('unavailable'))
+            self.assertIn('Auslieferungsport', instance.admin_error)
         finally:
             instance.shutdown()
 
