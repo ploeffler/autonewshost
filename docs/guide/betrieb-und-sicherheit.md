@@ -158,11 +158,83 @@ python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-
 python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz --ausfuehren
 ```
 
-- **Inhalt:** `config.json`, `state/usage.sqlite` (Verbrauchszähler und Reservierungen, als konsistente Momentaufnahme) und das Videoarchiv unter `archive.path` bzw. `PNH_ARCHIVE_PATH`, falls konfiguriert. Dazu ein `manifest.json` mit SHA-256 und Größe je Datei.
+- **Inhalt:** `config.json`, `state/usage.sqlite` (Verbrauchszähler und Reservierungen, als konsistente Momentaufnahme), `state/service/state.json` (Jobzustand des Dienstes: zuletzt produzierte Slots, laufende und unterbrochene Aufträge, sofern vorhanden) und das Videoarchiv unter `archive.path` bzw. `PNH_ARCHIVE_PATH`. Dazu ein `manifest.json` mit SHA-256 und Größe je Datei. Ohne konfiguriertes Archiv bricht die Sicherung ab, damit keine Sicherung ohne Archiv entsteht.
 - **Zugangsdaten:** `config.json` kann Zugangsdaten enthalten. Die Sicherung ist deshalb nur auf geschützten Medien abzulegen. Das Skript verweigert ein Ziel im Repository.
+- **Konfiguration je Betriebsweg:** Beim lokalen Betrieb (Dienst, Docker, CLI) ist `config.json` im Projektordner die Konfiguration; sie liegt in der Sicherung. Läuft die Sendung über GitHub Actions, kommt die private Konfiguration aus dem Secret `PERSONALNEWSHOST_CONFIG`; Secrets sind nicht Teil der Sicherung und werden nie in Dateien, Issues oder Pull Requests ausgegeben.
 - **Vor dem Sichern:** Sendung und Dienst nicht laufen lassen, damit `usage.sqlite` und das Archiv nicht während des Kopierens geschrieben werden.
-- **Wiederherstellung:** Zuerst werden alle Dateien in Teildateien neben ihrem Ziel geschrieben und geprüft (Namen, Prüfsummen, Größen, SQLite-Integrität). Erst danach wird umbenannt. Schlägt eine Prüfung fehl, bleibt alles unverändert. Vorhandene Dateien werden nur mit `--ersetzen` ersetzt; die alte Fassung bleibt als `<Name>.vor-wiederherstellung-<Zeit>` liegen.
-- **Archiv-Ziel:** Das Archiv wird in den aktuell konfigurierten Archivpfad eingespielt. Ist dort keiner konfiguriert, bricht die Wiederherstellung ab, wenn die Sicherung ein Archiv enthält.
-- **Vor einem Update:** Erst sichern, dann aktualisieren. Schlägt die Migration fehl, lässt sich der bisherige Stand mit `wiederherstellen … --ausfuehren --ersetzen` zurückholen. Das eigentliche Update-Verfahren (Trennung von Softwareupdate und Forkabgleich) ist noch nicht eingerichtet und gehört nicht zu diesem Abschnitt.
+- **Wiederherstellung:** Zuerst werden alle Dateien in Teildateien neben ihrem Ziel geschrieben und geprüft (Namen, Prüfsummen, Größen, SQLite-Integrität, Jobzustand als JSON). Erst danach wird umbenannt. Schlägt eine Prüfung fehl, bleibt alles unverändert. Vorhandene Dateien werden nur mit `--ersetzen` ersetzt; die alte Fassung bleibt als `<Name>.vor-wiederherstellung-<Zeit>` liegen.
+- **Einzelne Bereiche:** `--nur config`, `--nur verbrauch`, `--nur zustand`, `--nur archiv` (mehrfach oder mit Komma) spielt nur diese Bereiche ein. Nach einem Update ist das der Weg, nur die eigene Konfiguration zurückzuholen; eine vollständige Wiederherstellung setzt Verbrauchszähler und Archiv auf den Stand der Sicherung zurück.
+- **Ältere Sicherungen:** Fehlt `state/service/state.json` in einer Sicherung (Stand vor Q13), wird nur wiederhergestellt, was darin ist; der Dienst legt den Jobzustand beim nächsten Start neu an.
+- **Verbrauchszähler und mehrere Worker:** `scripts/provider_budget.py` hält Reservierungen und Anfragen in `state/usage.sqlite` und sperrt die Datenbank je Reservierung (`BEGIN IMMEDIATE`), sodass gleichzeitige Worker die Monats- und Laufgrenze nicht überschreiten. Nachweis: `tests/test_provider_budget.py` (Threads und eigene Prozesse halten die Grenze ein). Das Modul bleibt unverändert (Ist-Stand).
+- **Archiv-Ziel:** Das Archiv wird in den aktuell konfigurierten Archivpfad eingespielt. Ist dort keiner konfiguriert, bricht die Wiederherstellung ab, wenn die Sicherung ein Archiv enthält; `--nur config` funktioniert auch ohne konfiguriertes Archiv.
+- **Vor einem Update:** Erst sichern, dann aktualisieren. Schlägt die Migration fehl, lässt sich der bisherige Stand mit `wiederherstellen … --ausfuehren --ersetzen` zurückholen. Der Ablauf steht im Abschnitt „Update und Rollback“.
 
 Prüfung ohne Netz und ohne echte Daten: `python3 -m unittest tests.test_backup -v`.
+
+
+## Update und Rollback
+
+Ein Update tauscht die Software, nicht die Daten. Softwareupdate und Datenmigration sind getrennt vom Forkabgleich: `scripts/fork_check.py` und `scripts/fork_sync.py` ([fork-sync.md](fork-sync.md)) vergleichen Branches, `scripts/update_check.py` ([updates.md](updates.md)) meldet nur veröffentlichte Releases. Beide installieren nichts und ändern keine Daten. Das Update führt der Betreiber von Hand aus.
+
+**Wo die Benutzerdaten liegen und was ein Update damit macht:**
+
+| Ort | Inhalt | Beim Update |
+| --- | --- | --- |
+| `config.json` | eigene Konfiguration im lokalen Betrieb (bei Actions-Betrieb: Secret `PERSONALNEWSHOST_CONFIG`) | **versioniert**: ein neuer Stand kann die Datei ersetzen. Vorher sichern, danach zurückholen (Schritt 3) |
+| `state/usage.sqlite` | Verbrauchszähler und Reservierungen | nicht versioniert (`.gitignore`), bleibt liegen |
+| `state/service/state.json` | Jobzustand des Dienstes | nicht versioniert, bleibt liegen |
+| Archiv (`archive.path`) | Sendungen und Manifeste | nicht versioniert, bleibt liegen |
+| `docs/`-Medien, `out/` | Videos, Audio, Arbeitsdateien | nicht versioniert, bleiben liegen; `out/` wird neu erzeugt |
+
+**Ablauf**
+
+1. Dienst anhalten und sichern; die bisherige Version notieren:
+
+   ```bash
+   python3 scripts/service.py stop
+   python3 scripts/backup.py sichern --ziel ~/Sicherungen
+   cat VERSION
+   ```
+
+2. Neuen Stand einspielen (git-Checkout oder neues Container-Image) und die Abhängigkeiten erneuern:
+
+   ```bash
+   git pull --ff-only
+   pip install -r requirements.txt
+   ```
+
+3. Eigene Konfiguration prüfen und zurückholen, wenn das Update `config.json` ersetzt hat:
+
+   ```bash
+   python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz --nur config
+   python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz --nur config --ausfuehren --ersetzen
+   ```
+
+   Die vom Update gelieferte Fassung bleibt als `config.json.vor-wiederherstellung-<Zeit>` liegen. Nur `--nur config` einspielen: eine vollständige Wiederherstellung würde Verbrauchszähler und Archiv auf den Stand der Sicherung zurücksetzen.
+
+4. Prüfen und starten:
+
+   ```bash
+   python3 scripts/validate_config.py config.json
+   python3 scripts/service.py start
+   python3 scripts/service.py status
+   ```
+
+   Der Dienst nimmt beim Start die Sperre, liest den Jobzustand und merkt unterbrochene Aufträge vor. Danach die nächste Sendung bzw. das nächste Kurzupdate abwarten und den Status erneut ansehen.
+
+**Rollback**
+
+1. `python3 scripts/service.py stop`
+2. Software auf den vorigen Stand bringen: den vorher notierten Tag oder Commit auschecken bzw. das vorige Image starten.
+3. Sicherung vollständig einspielen:
+
+   ```bash
+   python3 scripts/backup.py wiederherstellen ~/Sicherungen/autonewshost-sicherung-<Zeit>.tar.gz --ausfuehren --ersetzen
+   ```
+
+   Damit stehen Archiv, Verbrauchszähler, Jobzustand und Konfiguration wieder auf dem Stand der Sicherung; die ersetzten Fassungen bleiben als `*.vor-wiederherstellung-<Zeit>` liegen.
+4. `python3 scripts/validate_config.py config.json`, Dienst starten, `status` prüfen.
+
+**Fehlgeschlagene Migration:** Ein Update bringt derzeit keinen Migrationsschritt an `state/` mit; die Datenformate von `usage.sqlite` und `state.json` bleiben unverändert. Kommt ein solcher Schritt hinzu, gilt dasselbe Muster wie bei der Wiederherstellung: erst alles schreiben und prüfen, dann ersetzen, und den Dienst erst nach erfolgreicher Prüfung starten. Bricht er ab, bleibt der bisherige Stand unverändert liegen; Rollback wie oben. Ohne Sicherung kein Update.
+
+**Grenzen:** Der Ablauf ist nicht auf einem echten Betriebsrechner durchgespielt (in der Sandbox fehlen Docker-Daemon und Netz) und steht im PR als „nicht live geprüft“; die Prüfung von Hand macht Peter.

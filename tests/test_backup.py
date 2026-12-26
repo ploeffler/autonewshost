@@ -33,6 +33,8 @@ class BackupTests(unittest.TestCase):
         _write(self.source / 'VERSION', '0.2\n')
         budget = Budget(self.source / 'state' / 'usage.sqlite', monthly_budget_eur=5, per_run_budget_eur=5)
         budget.reserve('app', 'lauf-1', 'mock', '0.50', {'tokens': 12})
+        _write(self.source / 'state' / 'service' / 'state.json',
+               json.dumps({'produced': {'morgen': '2026-12-25T06:05:00Z'}, 'jobs': {}, 'interrupted': []}))
         _write(self.archive / '2026' / '12' / '25' / 'show' / 'b1' / 'video.mp4', b'video-bytes')
         _write(self.archive / '2026' / '12' / '25' / 'show' / 'b1' / 'manifest.json', '{}')
 
@@ -62,6 +64,66 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(restored.read_bytes(), b'video-bytes')
         counters = Budget(root / 'state' / 'usage.sqlite', monthly_budget_eur=5, per_run_budget_eur=5).summary('app', 'lauf-1')
         self.assertEqual(counters['providers']['mock']['reserved_eur'], '0.50')
+        self.assertEqual(json.loads((root / 'state' / 'service' / 'state.json').read_text(encoding='utf-8'))['produced'],
+                         {'morgen': '2026-12-25T06:05:00Z'})
+
+    def test_job_state_is_optional_and_older_backups_still_restore(self):
+        backup, manifest = self._backup()
+        self.assertIn('state/service/state.json', manifest['dateien'])
+        without_state = Path(self.temp.name) / 'ohne-zustand.tar.gz'
+        files = self._members(backup, manifest)
+        del files['state/service/state.json'], manifest['dateien']['state/service/state.json']
+        self._craft(without_state, manifest, files)
+        root = self._restore_root()
+        (root.parent / 'neues-archiv').mkdir()
+        restore_backup(without_state, root=root, apply=True, replace=True, now=self.moment)
+        self.assertTrue((root / 'config.json').is_file())
+        self.assertFalse((root / 'state' / 'service' / 'state.json').exists())
+
+    def test_broken_job_state_changes_nothing(self):
+        backup, manifest = self._backup()
+        files = self._members(backup, manifest)
+        broken = b'{"produced":'
+        files['state/service/state.json'] = broken
+        manifest['dateien']['state/service/state.json'] = {'sha256': hashlib.sha256(broken).hexdigest(),
+                                                           'bytes': len(broken)}
+        damaged = Path(self.temp.name) / 'zustand-kaputt.tar.gz'
+        self._craft(damaged, manifest, files)
+        root = self._restore_root()
+        (root.parent / 'neues-archiv').mkdir()
+        with self.assertRaises(BackupError):
+            restore_backup(damaged, root=root, apply=True, replace=True, now=self.moment)
+        self.assertFalse((root / 'state' / 'service' / 'state.json').exists())
+        self.assertEqual(list(root.rglob('*.teil')), [])
+
+    def test_partial_restore_keeps_counters_and_archive(self):
+        backup, _ = self._backup()
+        root = self._restore_root()
+        (root.parent / 'neues-archiv').mkdir()
+        budget = Budget(root / 'state' / 'usage.sqlite', monthly_budget_eur=5, per_run_budget_eur=5)
+        budget.reserve('app', 'lauf-2', 'mock', '0.25')
+        summary = restore_backup(backup, root=root, apply=True, replace=True, only=['config'], now=self.moment)
+        self.assertTrue(summary['ausgefuehrt'])
+        self.assertEqual(summary['dateien'], 1)
+        self.assertEqual((root / 'config.json').read_text(encoding='utf-8'),
+                         (self.source / 'config.json').read_text(encoding='utf-8'))
+        kept = list(root.glob('config.json.vor-wiederherstellung-*'))
+        self.assertEqual(len(kept), 1)
+        self.assertIn('neues-archiv', kept[0].read_text(encoding='utf-8'))
+        counters = Budget(root / 'state' / 'usage.sqlite', monthly_budget_eur=5, per_run_budget_eur=5).summary('app', 'lauf-2')
+        self.assertEqual(counters['providers']['mock']['reserved_eur'], '0.25')
+        self.assertEqual(list((root.parent / 'neues-archiv').iterdir()), [])
+
+    def test_partial_restore_rejects_area_missing_in_backup(self):
+        backup, manifest = self._backup()
+        files = self._members(backup, manifest)
+        del files['state/service/state.json'], manifest['dateien']['state/service/state.json']
+        without_state = Path(self.temp.name) / 'ohne-zustand.tar.gz'
+        self._craft(without_state, manifest, files)
+        with self.assertRaises(BackupError):
+            restore_backup(without_state, root=self._restore_root(), only=['zustand'])
+        with self.assertRaises(BackupError):
+            restore_backup(backup, root=self._restore_root(), only=['alles'])
 
     def test_dry_run_changes_nothing(self):
         backup, _ = self._backup()
@@ -82,6 +144,16 @@ class BackupTests(unittest.TestCase):
         kept = list(root.glob('config.json.vor-wiederherstellung-*'))
         self.assertEqual(len(kept), 1)
         self.assertIn('neues-archiv', kept[0].read_text(encoding='utf-8'))
+
+    def test_missing_archive_stops_backup_but_allows_config_restore(self):
+        backup, _ = self._backup()
+        root = Path(self.temp.name) / 'ohne-archiv'
+        _write(root / 'config.json', json.dumps({'title': 'eigene Fassung'}))
+        with self.assertRaises(BackupError):
+            create_backup(self.dest, root=root, now=self.moment)
+        restore_backup(backup, root=root, apply=True, replace=True, only=['config'], now=self.moment)
+        self.assertEqual((root / 'config.json').read_text(encoding='utf-8'),
+                         (self.source / 'config.json').read_text(encoding='utf-8'))
 
     def test_destination_inside_repository_is_refused(self):
         with self.assertRaises(BackupError):
@@ -116,6 +188,11 @@ class BackupTests(unittest.TestCase):
         self._craft(backup, manifest, {'/etc/passwd': data})
         with self.assertRaises(BackupError):
             restore_backup(backup, root=self._restore_root(), apply=False)
+
+    @staticmethod
+    def _members(backup, manifest):
+        with tarfile.open(backup) as tar:
+            return {name: tar.extractfile(name).read() for name in manifest['dateien']}
 
     def _craft(self, path, manifest, files):
         with tarfile.open(path, 'w:gz') as tar:
