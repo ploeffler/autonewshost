@@ -1,3 +1,17 @@
+import os as _os
+import tempfile as _tempfile
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    previous = _os.environ.get('PNH_ARCHIVE_PATH')
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    try:
+        return fn(*args)
+    finally:  # never leak the scratch path into other tests (env overrides config)
+        if previous is None:
+            _os.environ.pop('PNH_ARCHIVE_PATH', None)
+        else:
+            _os.environ['PNH_ARCHIVE_PATH'] = previous
 """Offline production-layout regression; set PNH_RENDER_SECONDS=155 for a full-length benchmark."""
 import copy
 import json
@@ -80,7 +94,7 @@ class ProductionRenderTests(unittest.TestCase):
                 return original_run(args)
             started = time.monotonic()
             with patch.object(generate, 'ROOT', root), patch.object(generate, 'DOCS', docs), patch.object(generate, 'CONFIG', config), patch.object(generate, 'items_from_feed', return_value=entries), patch.object(generate, 'synthesize', side_effect=speech), patch.object(generate, 'extract_article_text', return_value=None), patch.object(generate, 'article_image_candidates', return_value=[]), patch.object(generate, 'download_media', return_value=(picture, 'image')), patch.object(generate, 'run', side_effect=run), patch.dict(sys.modules, {'lipsync': types.SimpleNamespace(generate_frames=frames)}):
-                generate.main()
+                _archived_main(generate.main)
             elapsed = time.monotonic() - started
             timeline = json.loads((docs / 'timeline.json').read_text())
             self.assertEqual([part['story_index'] for part in timeline['segments'][2:-1]], list(range(5)))

@@ -59,8 +59,12 @@ def produce(config_path, ident, paths):
     return produce_show(config, ident, paths['productions'])
 
 
-def preview_server(paths, port):
-    """Bound (not yet serving) loopback server for the public preview directory."""
+def preview_server(paths, port, bind='127.0.0.1'):
+    """Bound (not yet serving) server for the public preview directory.
+
+    Standard ist Loopback. Im Container bindet der Dienst auf ``0.0.0.0``
+    (``PNH_BIND``); es wird nur ``out/public`` ausgeliefert, nie ``state/``.
+    """
     if not 1024 <= port <= 65535:
         raise ValueError('Preview port must be 1024..65535')
     public = paths['public']
@@ -71,7 +75,7 @@ def preview_server(paths, port):
     if public.is_symlink() or any(path.is_symlink() for path in public.rglob('*')):
         raise ValueError('Public preview must not contain symlinks')
     handler = partial(SimpleHTTPRequestHandler, directory=str(public))
-    return ThreadingHTTPServer(('127.0.0.1', port), handler)
+    return ThreadingHTTPServer((bind, port), handler)
 
 
 def preview(paths, port):

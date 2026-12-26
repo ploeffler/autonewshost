@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+import multiprocessing
 import tempfile
 import unittest
 
@@ -10,6 +11,17 @@ from scripts.provider_runtime import Request, ProviderQuota
 from scripts.analysis_tasks import SCHEMAS
 from scripts.validate_config import validate_config
 import json
+
+
+def _reserve_in_own_process(args):
+    path, index = args
+    from scripts.provider_budget import Budget, BudgetExceeded
+    budget = Budget(path, monthly_budget_eur='0.03', per_run_budget_eur=1)
+    try:
+        budget.reserve('app', f'prozess-{index}', 'mock', '0.01')
+        return True
+    except BudgetExceeded:
+        return False
 
 
 class BudgetTests(unittest.TestCase):
@@ -29,6 +41,12 @@ class BudgetTests(unittest.TestCase):
             except BudgetExceeded:return False
         with ThreadPoolExecutor(max_workers=8) as pool:
             self.assertEqual(sum(pool.map(reserve,range(8))),3)
+
+    def test_separate_processes_never_exceed_month(self):
+        context = multiprocessing.get_context('spawn')
+        with context.Pool(4) as pool:
+            results = pool.map(_reserve_in_own_process, [(str(self.path), i) for i in range(6)])
+        self.assertEqual(sum(results), 3)
 
     def test_restart_and_month_rollover(self):
         budget=Budget(self.path,monthly_budget_eur=1,per_run_budget_eur=1)

@@ -1,3 +1,17 @@
+import os as _os
+import tempfile as _tempfile
+
+def _archived_main(fn, *args):
+    """Run a production with its own scratch archive (Q15): all tests share one process, so runs must not share a store."""
+    previous = _os.environ.get('PNH_ARCHIVE_PATH')
+    _os.environ['PNH_ARCHIVE_PATH'] = _tempfile.mkdtemp(prefix='pnh-archiv-test-')
+    try:
+        return fn(*args)
+    finally:  # never leak the scratch path into other tests (env overrides config)
+        if previous is None:
+            _os.environ.pop('PNH_ARCHIVE_PATH', None)
+        else:
+            _os.environ['PNH_ARCHIVE_PATH'] = previous
 import copy
 import json
 import os
@@ -179,7 +193,7 @@ class BroadcastTests(unittest.TestCase):
                     patch.object(generate, 'extract_article_text', return_value=''), \
                     patch.object(generate, 'synthesize', side_effect=audio), \
                     patch.object(fr.time, 'sleep') as sleep, patch.dict(generate.FEED_DATES, {}, clear=True):
-                generate.main()
+                _archived_main(generate.main)
             self.assertTrue((root / 'docs/latest.mp4').stat().st_size > 1000)
             backoff = [c.args for c in sleep.call_args_list if c.args in ((2.0,), (6.0,))]
             self.assertEqual(backoff, [(2.0,), (6.0,)])  # three attempts for the failing feed

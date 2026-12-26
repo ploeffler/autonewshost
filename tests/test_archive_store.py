@@ -42,15 +42,22 @@ class ArchiveTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.f = Fixture(self.tmp.name)
 
-    def persist(self, config=CONFIG, with_store=True):
+    def persist(self, config=CONFIG, with_store=True, variant=ar.DEFAULT_VARIANT):
         env = {'PNH_ARCHIVE_PATH': str(self.f.store)} if with_store else {}
-        return ar.persist_edition(self.f.docs, config, root=Path(self.tmp.name), env=env)
+        return ar.persist_edition(self.f.docs, config, root=Path(self.tmp.name), env=env, variant=variant)
 
-    def test_index_without_archive_path_is_metadata_only(self):
+    def test_without_archive_path_nothing_is_published(self):
         self.f.broadcast(ts(2026, 11, 21, 6, 5))
-        record = self.persist(with_store=False)
-        self.assertFalse(record['archived'])
+        with self.assertRaises(ar.ArchiveError):
+            self.persist(with_store=False)
         self.assertFalse(self.f.store.exists())
+        self.assertFalse((self.f.docs / 'archive.json').exists())
+        self.assertFalse((self.f.docs / 'archive.html').exists())
+
+    def test_index_and_local_time_after_archiving(self):
+        self.f.broadcast(ts(2026, 11, 21, 6, 5))
+        record = self.persist()
+        self.assertTrue(record['archived'])
         index = json.loads((self.f.docs / 'archive.json').read_text())['broadcasts']
         self.assertEqual(index[0]['stories'][0]['title'], 'Meldung <A>')
         self.assertEqual((index[0]['local_date'], index[0]['local_time'], index[0]['show']), ('2026-11-21', '07:05', 'main'))
@@ -60,9 +67,9 @@ class ArchiveTests(unittest.TestCase):
         stamp = self.f.broadcast(ts(2026, 12, 31, 23, 30), video=b'final video')
         record = self.persist({**CONFIG, 'show_id': 'technik'})
         folder = self.f.store / '2027' / '01' / '01' / 'technik' / stamp
-        self.assertEqual((folder / 'video.mp4').read_bytes(), b'final video')
+        self.assertEqual((folder / 'main.mp4').read_bytes(), b'final video')
         manifest = json.loads((folder / 'manifest.json').read_text())
-        self.assertEqual(manifest['files']['video.mp4']['sha256'], ar.sha256(folder / 'video.mp4'))
+        self.assertEqual(manifest['files']['main.mp4']['sha256'], ar.sha256(folder / 'main.mp4'))
         self.assertEqual((manifest['timezone'], manifest['local_date']), ('Europe/Vienna', '2027-01-01'))
         self.assertTrue(manifest['created_utc'].startswith('2026-12-31T23:30'))
         self.assertEqual(record['archive_dir'], f'2027/01/01/technik/{stamp}')
@@ -72,12 +79,26 @@ class ArchiveTests(unittest.TestCase):
         stamp = self.f.broadcast(ts(2026, 11, 21, 11, 5), video=b'one')
         self.persist()
         self.persist()
-        target = self.f.store / '2026/11/21/main' / stamp / 'video.mp4'
+        target = self.f.store / '2026/11/21/main' / stamp / 'main.mp4'
         self.assertEqual(target.read_bytes(), b'one')
         (self.f.docs / 'broadcasts' / f'{stamp}.mp4').write_bytes(b'changed')
         with self.assertRaises(ar.ArchiveError):
             self.persist()
         self.assertEqual(target.read_bytes(), b'one')
+
+    def test_second_variant_of_same_production_is_added_without_overwriting(self):
+        stamp = self.f.broadcast(ts(2026, 11, 21, 11, 5), video=b'first')
+        self.persist()
+        folder = self.f.store / '2026/11/21/main' / stamp
+        (self.f.docs / 'broadcasts' / f'{stamp}.mp4').write_bytes(b'second')
+        self.persist(variant='kurz')
+        self.assertEqual((folder / 'main.mp4').read_bytes(), b'first')
+        self.assertEqual((folder / 'kurz.mp4').read_bytes(), b'second')
+        files = json.loads((folder / 'manifest.json').read_text())['files']
+        self.assertIn('kurz.mp4', files)  # manifest keeps both variants
+        self.assertIn('main.mp4', files)
+        with self.assertRaises(ar.ArchiveError):
+            self.persist(variant='../x')
 
     def test_archived_videos_survive_rotation_of_public_copies(self):
         f = self.f  # persist after each broadcast, as generate.py does
@@ -86,7 +107,7 @@ class ArchiveTests(unittest.TestCase):
             self.persist()
         public = sorted(p.name for p in (f.docs / 'broadcasts').glob('*.mp4'))
         self.assertEqual(len(public), 2)  # temporary publication copies rotate
-        archived = sorted(p.parent.name for p in f.store.rglob('video.mp4'))
+        archived = sorted(p.parent.name for p in f.store.rglob('main.mp4'))
         self.assertEqual(len(archived), 3)  # permanent copies stay
         index = json.loads((f.docs / 'archive.json').read_text())['broadcasts']
         self.assertEqual([r['local_date'] for r in index], ['2026-11-23', '2026-11-22', '2026-11-21'])
@@ -115,7 +136,8 @@ class ArchiveTests(unittest.TestCase):
             self.persist()
 
     def test_relative_archive_path_and_config(self):
-        self.assertIsNone(ar.archive_root({}, env={}))
+        with self.assertRaises(ar.ArchiveError):  # mandatory: no path means no publication
+            ar.archive_root({}, env={})
         self.assertEqual(ar.archive_root({'archive': {'path': 'archiv'}}, env={}, root=Path('/srv/pnh')),
                          Path('/srv/pnh/archiv'))
         self.assertEqual(ar.archive_root({'archive': {'path': 'x'}}, env={'PNH_ARCHIVE_PATH': '/data'}), Path('/data'))
