@@ -140,11 +140,19 @@ jobs:
           node-version: '22'
       - name: Install Playwright and axe-core (uses system Chrome)
         run: npm install --no-save --no-audit --no-fund playwright@1.56.1 playwright-core@1.56.1 axe-core@4.10.3
+      - name: Stage the site for browser tests
+        # Die Verwaltungsseite liegt seit #61 außerhalb von docs/ und wird nicht mehr
+        # veröffentlicht. Für die Browsertests kommen Seite und Konfiguration in eine
+        # Kopie der öffentlichen Ausgabe, damit die Seiten-Skripte weiter geprüft werden.
+        run: |
+          cp -r docs "$RUNNER_TEMP/served"
+          cp admin/settings.html "$RUNNER_TEMP/served/settings.html"
+          cp config.json "$RUNNER_TEMP/served/config.json"
       - name: Browser tests
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory docs >/tmp/http.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/served" >/tmp/http.log 2>&1 &
           sleep 1
           # The start-page accessibility test needs a site copy refreshed by homepage.py (früher foundation-ci).
           cp -r docs "$RUNNER_TEMP/site"
