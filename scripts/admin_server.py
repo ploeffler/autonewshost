@@ -1,9 +1,10 @@
 """Anmeldung, Sitzung, CSRF und Konfigurationszugriff der Verwaltung (Issue #61).
 
 Teil A (Q14): Anmeldung, Sitzung und CSRF. Teil B (Q21): Konfigurationsseite und
-Konfig-API nur hinter der Anmeldung, Sicherheitsrichtlinie je Route. Die beiden
-HTTPS-Listener folgen in Q20. Der Baustein verlässt sich auf ``scripts/admin_auth.py``
-(Q10) für Benutzer, Hash und Prüfung.
+Konfig-API nur hinter der Anmeldung, Sicherheitsrichtlinie je Route. Q20 gibt dem
+Listener TLS: ``build_server`` nimmt den Kontext aus ``scripts/tls_certs.py``, setzt
+``Secure``-Cookies und verlangt an einem TLS-Listener eigene Zugangsdaten. Der Baustein
+verlässt sich auf ``scripts/admin_auth.py`` (Q10) für Benutzer, Hash und Prüfung.
 
 * ``AdminApp``: Anmeldung, Abmeldung, serverseitige Sitzungen, CSRF-Prüfung und
   Anmeldebegrenzung. Weitere Routen kommen über ``AdminApp.register`` dazu; sie sind
@@ -11,9 +12,10 @@ HTTPS-Listener folgen in Q20. Der Baustein verlässt sich auf ``scripts/admin_au
   Voreingestellt sind außerdem die Konfigurationsseite (``admin/settings.html``) und
   die Konfig-API; die Seite liegt bewusst außerhalb von ``docs/``, damit die
   öffentliche Ausgabe keine Verwaltungsseite enthält.
-* ``build_server``: HTTP-Abbild der Routen mit Sicherheitsköpfen, Host- und
-  Origin-Prüfung. Standard ist Loopback; eine öffentliche Adresse nur mit TLS und
-  eigenem Zugang.
+* ``build_server``: Abbild der Routen mit Sicherheitsköpfen, Host- und Origin-Prüfung.
+  Standard ist Loopback ohne TLS (Test und Handbetrieb); mit ``tls_context`` spricht der
+  Listener HTTPS, eine öffentliche Adresse gibt es nur mit ``allow_public_bind`` und
+  eigenen Zugangsdaten.
 * ``app_from_environment``: Zugangsdaten aus ``ADMIN_USER`` und ``ADMIN_PASSWORD_HASH``.
 
 Sitzungen und der Sitzungsschlüssel liegen nur im Arbeitsspeicher und entstehen bei
@@ -419,9 +421,9 @@ class AdminApp:
         return Response(200, resolved.read_bytes(), content_type)
 
     # --- Listener -----------------------------------------------------------
-    def build(self, port, bind='127.0.0.1', tls=False):
+    def build(self, port, bind='127.0.0.1', tls_context=None):
         """Gebundener Listener für diese App (Einzelheiten ``build_server``)."""
-        return build_server(self, port, bind=bind, tls=tls)
+        return build_server(self, port, bind=bind, tls_context=tls_context)
 
     # --- Cookies ------------------------------------------------------------
     def cookie(self, session, secure=False):
@@ -534,15 +536,19 @@ class AdminRequestHandler(BaseHTTPRequestHandler):
 class AdminServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, app, tls=False):
+    def __init__(self, address, app, tls_context=None):
         host, port = address
         if host not in LOOPBACK and not app.allow_public_bind:
             raise ValueError('Verwaltung nur an Loopback binden; öffentlich nur mit allow_public_bind und TLS')
-        if app.credentials.is_default_password and (host not in LOOPBACK or tls):
+        if host not in LOOPBACK and tls_context is None:
+            raise ValueError('Verwaltung nur mit TLS öffentlich binden; ohne Zertifikat gibt es keinen HTTP-Ersatz')
+        if app.credentials.is_default_password and (host not in LOOPBACK or tls_context is not None):
             raise ValueError('Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; '
                              'ADMIN_PASSWORD_HASH setzen')
-        self.app, self.tls = app, bool(tls)
+        self.app, self.tls = app, tls_context is not None
         super().__init__((host, port), AdminRequestHandler)
+        if tls_context is not None:
+            self.socket = tls_context.wrap_socket(self.socket, server_side=True)
         bound = self.server_address[1]
         self.allowed_hosts = {'127.0.0.1:' + str(bound), 'localhost:' + str(bound), '[::1]:' + str(bound)}
         if host not in WILDCARD:
@@ -557,12 +563,16 @@ class AdminServer(ThreadingHTTPServer):
         return host in self.allowed_hosts
 
 
-def build_server(app, port, bind='127.0.0.1', tls=False):
-    """Gebundener (noch nicht dienender) Verwaltungsserver; Port 0 wählt einen freien Port."""
+def build_server(app, port, bind='127.0.0.1', tls_context=None):
+    """Gebundener (noch nicht dienender) Verwaltungsserver; Port 0 wählt einen freien Port.
+
+    ``tls_context`` kommt aus ``scripts/tls_certs.py``; mit TLS verlangt der Listener
+    eigene Zugangsdaten (``ADMIN_PASSWORD_HASH``) und setzt ``Secure``-Cookies.
+    """
     port = int(port)
     if not 0 <= port <= 65535:
         raise ValueError('Verwaltungsport muss 0..65535 sein')
-    return AdminServer((bind, port), app, tls=tls)
+    return AdminServer((bind, port), app, tls_context=tls_context)
 
 
 def main(argv=None):

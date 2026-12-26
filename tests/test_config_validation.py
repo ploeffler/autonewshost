@@ -42,6 +42,28 @@ class ConfigValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError) as error: validate_config(self.config)
         self.assertNotIn('private-token', str(error.exception))
 
+    def test_service_listeners_need_own_ports_and_permission(self):
+        self.config['service'] = {'public': {'port': 443, 'bind': '127.0.0.1'},
+                                  'admin': {'port': 8444, 'bind': '127.0.0.1'}}
+        validate_config(self.config)
+        same_port = copy.deepcopy(self.config)
+        same_port['service']['admin']['port'] = 443
+        with self.assertRaises(ValueError):
+            validate_config(same_port)
+        public = copy.deepcopy(self.config)
+        public['service']['public']['bind'] = '0.0.0.0'
+        with self.assertRaisesRegex(ValueError, 'allow_public_bind'):
+            validate_config(public)
+        allowed = copy.deepcopy(self.config)
+        allowed['service']['public'] = {'bind': '0.0.0.0', 'allow_public_bind': True}
+        validate_config(allowed)
+        for broken in ({'public': {'port': 0}}, {'admin': {'port': True}}, {'public': {'port': 'https'}},
+                       {'admin': {'unbekannt': 1}}, {'tls': {'hosts': []}}):
+            invalid = copy.deepcopy(self.config)
+            invalid['service'] = broken
+            with self.subTest(service=broken), self.assertRaises(ValueError):
+                validate_config(invalid)
+
     def test_invalid_config_stops_before_feed_fetch(self):
         self.config['max_items'] = -1
         with patch.object(generate, 'CONFIG', self.config), patch.object(generate, 'items_from_feed') as fetch:
