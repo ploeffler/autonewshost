@@ -297,5 +297,26 @@
     "monthly_budget_eur": 0,
     "per_run_budget_eur": 0,
     "unit_limits": {}
+  },
+  "service": {
+    "public": {
+      "port": 443,
+      "bind": "127.0.0.1",
+      "allow_public_bind": false
+    },
+    "admin": {
+      "port": 8444,
+      "bind": "127.0.0.1",
+      "allow_public_bind": false
+    },
+    "tls": {
+      "certificate": "state/tls/server.crt",
+      "key": "state/tls/server.key",
+      "hosts": [
+        "localhost",
+        "127.0.0.1",
+        "::1"
+      ]
+    }
   }
 }

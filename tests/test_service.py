@@ -1,9 +1,11 @@
-"""Dienstbetrieb: start, status, stop, Sperre, Scheduler und systemd-Unit (T182)."""
+"""Dienstbetrieb: start, status, stop, Sperre, Scheduler und die zwei HTTPS-Listener (T182, #63)."""
+import http.client
 import json
 import os
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -14,8 +16,12 @@ from pathlib import Path
 
 from scripts import service
 from scripts import admin_server
+from scripts import tls_certs
+from scripts.admin_auth import HASH_VARIABLE, load_admin_credentials, make_password_hash
 
 REPO = Path(__file__).resolve().parents[1]
+OWN_SECRET = 'eigenes-geheimnis'
+OWN_CREDENTIALS = {HASH_VARIABLE: make_password_hash(OWN_SECRET)}
 
 
 def make_root(tmp):
@@ -36,6 +42,32 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def ensure_certificate(root):
+    """Selbstsigniertes Paar im Testbaum über ``openssl`` (Q16); liefert die Zertifikatsangaben."""
+    settings = tls_certs.load_settings({}, cert_file=str(Path(root) / 'state/tls/server.crt'),
+                                       key_file=str(Path(root) / 'state/tls/server.key'))
+    info, _created = tls_certs.ensure_certificate(settings)
+    return info
+
+
+def client_context():
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
+
+
+def https_request(port, method='GET', path='/', headers=None, body=None):
+    connection = http.client.HTTPSConnection('127.0.0.1', port, context=client_context(), timeout=15)
+    try:
+        connection.request(method, path, body=json.dumps(body).encode('utf-8') if body is not None else None,
+                           headers=dict(headers or {}))
+        response = connection.getresponse()
+        return response.status, response.read(), response.headers
+    finally:
+        connection.close()
+
+
 class FakeHandle:
     def __init__(self, pid=999_999, code=None):
         self.pid, self.returncode, self._code = pid, code, code
@@ -49,6 +81,7 @@ class SchedulerTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = make_root(tmp.name)
+        ensure_certificate(self.root)
         self.launched = []
         self.due = {'due': True, 'slot_utc': '2027-01-01T06:05:00+00:00'}
 
@@ -57,7 +90,8 @@ class SchedulerTests(unittest.TestCase):
             self.launched.append(show)
             self.handle = FakeHandle()
             return self.handle
-        instance = service.Service(self.root, port=free_port(), tick=5, due_fn=lambda show: self.due, launch_fn=launch)
+        instance = service.Service(self.root, port=free_port(), tick=5, due_fn=lambda show: self.due,
+                                   launch_fn=launch)
         self.addCleanup(lambda: instance.server and (instance.server.shutdown(), instance.server.server_close()))
         return instance
 
@@ -99,7 +133,7 @@ class SchedulerTests(unittest.TestCase):
         instance.tick()
         self.assertEqual(instance.state['scheduler'], 'error')
 
-    def test_http_serves_public_directory_on_loopback_and_recovers(self):
+    def test_public_listener_serves_over_https_and_recovers(self):
         shutil.rmtree(self.root / 'out' / 'public')
         instance = self.svc()
         instance.tick()
@@ -108,13 +142,22 @@ class SchedulerTests(unittest.TestCase):
         (self.root / 'out' / 'public' / 'index.html').write_text('da', encoding='utf-8')
         instance.tick()
         self.assertEqual(instance.state['http']['status'], 'ok')
+        status, body, _headers = https_request(instance.port)
+        self.assertEqual((status, body), (200, b'da'))
+        self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
+        self.assertTrue(instance.state['http']['tls'])
+
+    def test_public_listener_answers_no_plain_http(self):
+        instance = self.svc()
+        instance.tick()
         with socket.create_connection(('127.0.0.1', instance.port), timeout=3) as conn:
             conn.sendall(b'GET / HTTP/1.0\r\n\r\n')
-            received = b''
-            while chunk := conn.recv(4096):
-                received += chunk
-            self.assertTrue(received.endswith(b'da'))
-        self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
+            try:
+                received = conn.recv(4096)
+            except OSError:
+                received = b''
+        self.assertFalse(received.startswith(b'HTTP/'))
+        self.assertEqual(instance.state['http']['status'], 'ok')
 
     def test_shutdown_marks_running_jobs_interrupted(self):
         instance = self.svc()
@@ -225,11 +268,12 @@ class LifecycleTests(unittest.TestCase):
 
 
 class ContainerTests(unittest.TestCase):
-    """Container-Betrieb: Bind-Adresse per PNH_BIND und der Healthcheck (#50)."""
+    """Container-Betrieb: Bind-Adresse per PNH_BIND, öffentliche Bindung nur mit Erlaubnis, Healthcheck (#50)."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = make_root(self._tmp.name)
+        ensure_certificate(self.root)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -266,18 +310,27 @@ class ContainerTests(unittest.TestCase):
         self.assertEqual(self.health(), 0)
 
     def test_container_bind_is_reported_and_reachable_from_loopback(self):
-        instance = service.Service(self.root, port=free_port(), tick=60, bind='0.0.0.0',
+        instance = service.Service(self.root, port=free_port(), tick=60, bind='0.0.0.0', allow_public_bind=True,
                                    due_fn=lambda show: {'due': False})
         try:
             instance.tick()
             self.assertEqual(instance.state['http']['bind'], '0.0.0.0')
             self.assertEqual(instance.state['http']['status'], 'ok')
-            with socket.create_connection(('127.0.0.1', instance.port), timeout=3) as conn:
-                conn.sendall(b'GET / HTTP/1.0\r\n\r\n')
-                received = b''
-                while chunk := conn.recv(4096):
-                    received += chunk
-                self.assertTrue(received.endswith(b'hallo'))
+            status, body, _headers = https_request(instance.port)
+            self.assertEqual((status, body), (200, b'hallo'))
+        finally:
+            instance.shutdown()
+
+    def test_public_bind_without_permission_stays_closed(self):
+        port = free_port()
+        instance = service.Service(self.root, port=port, tick=60, bind='0.0.0.0',
+                                   due_fn=lambda show: {'due': False})
+        try:
+            instance.tick()
+            self.assertTrue(instance.state['http']['status'].startswith('unavailable'))
+            self.assertIn('allow_public_bind', instance.http_error)
+            with self.assertRaises(OSError):
+                socket.create_connection(('127.0.0.1', port), timeout=1).close()
         finally:
             instance.shutdown()
 
@@ -291,29 +344,40 @@ class ContainerTests(unittest.TestCase):
 
 
 class AdminListenerTests(unittest.TestCase):
-    """Verwaltung als eigener Listener im Dienst (Issue #61 Teil A, Q14)."""
+    """Verwaltung als eigener HTTPS-Listener im Dienst (Issue #61 Teil A, Q14; TLS aus Q20)."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = make_root(self._tmp.name)
+        ensure_certificate(self.root)
 
     def tearDown(self):
         self._tmp.cleanup()
+
+    def app(self):
+        return admin_server.AdminApp(load_admin_credentials(OWN_CREDENTIALS))
 
     def instance(self, admin, port=None, admin_port=None):
         return service.Service(self.root, port=port or free_port(), admin_port=admin_port or free_port(), tick=60,
                                due_fn=lambda show: {'due': False}, admin=admin)
 
     def test_admin_listener_starts_on_its_own_port_and_is_reported(self):
+        instance = self.instance(self.app())
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin'],
+                             {'port': instance.admin_port, 'bind': '127.0.0.1', 'tls': True, 'status': 'ok'})
+            status, _body, _headers = https_request(instance.admin_port, path='/admin/api/session')
+            self.assertEqual(status, 401)
+        finally:
+            instance.shutdown()
+
+    def test_default_credentials_do_not_start_a_tls_listener(self):
         instance = self.instance(admin_server.app_from_environment({}))
         try:
             instance.tick()
-            self.assertEqual(instance.state['admin'], {'port': instance.admin_port, 'bind': '127.0.0.1', 'status': 'ok'})
-            with socket.create_connection(('127.0.0.1', instance.admin_port), timeout=3) as conn:
-                conn.sendall(('GET /admin/api/session HTTP/1.0\r\nHost: 127.0.0.1:%d\r\n\r\n'
-                              % instance.admin_port).encode())
-                received = conn.recv(4096)
-            self.assertTrue(received.startswith(b'HTTP/1.0 401'))
+            self.assertTrue(instance.state['admin']['status'].startswith('unavailable'))
+            self.assertIn('ADMIN_PASSWORD_HASH', instance.admin_error)
         finally:
             instance.shutdown()
 
@@ -342,6 +406,169 @@ class AdminListenerTests(unittest.TestCase):
             self.assertIn('Auslieferungsport', instance.admin_error)
         finally:
             instance.shutdown()
+
+
+class ListenerSettingsTests(unittest.TestCase):
+    """Zwei HTTPS-Listener: Konfigurationsschlüssel, Fehlerbilder und Trennung (#63 Teil B, Q20)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = make_root(self._tmp.name)
+        self.tls_info = ensure_certificate(self.root)
+
+    def configure(self, **section):
+        config = json.loads((self.root / 'config.json').read_text(encoding='utf-8'))
+        config['service'] = section
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+
+    def app(self):
+        return admin_server.AdminApp(load_admin_credentials(OWN_CREDENTIALS))
+
+    def instance(self, admin=None, **kwargs):
+        kwargs.setdefault('tick', 60)
+        kwargs.setdefault('due_fn', lambda show: {'due': False})
+        return service.Service(self.root, admin=admin, **kwargs)
+
+    def login_cookie(self, port):
+        status, _body, headers = https_request(
+            port, 'POST', '/admin/api/login', body={'username': 'admin', 'password': OWN_SECRET},
+            headers={'Content-Type': 'application/json', 'Origin': 'https://127.0.0.1:' + str(port)})
+        self.assertEqual(status, 200)
+        cookie = next(value for value in headers.get_all('Set-Cookie') if value.startswith('pnh_admin='))
+        return cookie.split(';', 1)[0]
+
+    def test_ports_and_binds_come_from_the_configuration(self):
+        public, admin = free_port(), free_port()
+        self.configure(public={'port': public, 'bind': '127.0.0.1'},
+                       admin={'port': admin, 'bind': '127.0.0.1'})
+        instance = self.instance()
+        try:
+            instance.tick()
+            self.assertEqual((instance.port, instance.admin_port), (public, admin))
+            self.assertEqual(instance.state['http']['status'], 'ok')
+            self.assertTrue(instance.state['http']['tls'])
+            self.assertEqual(instance.state['tls']['fingerprint'], self.tls_info.fingerprint)
+            self.assertEqual(len(instance.state['tls']['fingerprint']), 64)
+        finally:
+            instance.shutdown()
+
+    def test_default_ports_are_443_and_8444_on_loopback(self):
+        self.configure()
+        settings = service.load_settings(self.root, environ={})
+        self.assertEqual((settings.public.port, settings.admin.port), (443, 8444))
+        self.assertEqual((settings.public.bind, settings.admin.bind), ('127.0.0.1', '127.0.0.1'))
+        self.assertFalse(settings.public.allow_public_bind)
+        self.assertFalse(settings.admin.allow_public_bind)
+
+    def test_argument_then_environment_then_configuration(self):
+        self.configure(public={'port': 4433}, admin={'port': 8443})
+        self.assertEqual(service.load_settings(self.root, environ={}).public.port, 4433)
+        self.assertEqual(service.load_settings(self.root, environ={'PNH_PORT': '5443'}).public.port, 5443)
+        self.assertEqual(service.load_settings(self.root, environ={'PNH_PORT': '5443'},
+                                               overrides={'public_port': 6443}).public.port, 6443)
+        settings = service.load_settings(self.root, environ={'PNH_ALLOW_PUBLIC_BIND': '1'})
+        self.assertTrue(settings.public.allow_public_bind)
+
+    def test_public_bind_without_permission_stays_closed(self):
+        port = free_port()
+        instance = self.instance(port=port, bind='0.0.0.0')
+        try:
+            instance.tick()
+            self.assertIn('allow_public_bind', instance.http_error)
+            with self.assertRaises(OSError):
+                socket.create_connection(('127.0.0.1', port), timeout=1).close()
+        finally:
+            instance.shutdown()
+
+    def test_broken_certificate_blocks_both_listeners_without_http(self):
+        folder = self.root / 'state' / 'tls'
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / 'server.crt').write_text('kaputt', encoding='utf-8')
+        (folder / 'server.key').write_text('kaputt', encoding='utf-8')
+        instance = self.instance(port=free_port(), admin_port=free_port(), admin=self.app())
+        try:
+            instance.tick()
+            self.assertTrue(instance.state['http']['status'].startswith('unavailable'))
+            self.assertIn('TLS', instance.state['http']['status'])
+            self.assertIn('TLS', instance.state['admin']['status'])
+            self.assertFalse(instance.state['tls']['enabled'])
+            self.assertTrue(instance.state['tls']['error'])
+            with self.assertRaises(OSError):
+                socket.create_connection(('127.0.0.1', instance.port), timeout=1).close()
+        finally:
+            instance.shutdown()
+
+    def test_port_collision_is_reported_clearly(self):
+        with socket.socket() as taken:
+            taken.bind(('127.0.0.1', 0))
+            taken.listen(1)
+            instance = self.instance(port=taken.getsockname()[1], admin_port=free_port())
+            try:
+                instance.tick()
+                self.assertTrue(instance.state['http']['status'].startswith('unavailable'))
+                self.assertIn('OSError', instance.http_error)
+            finally:
+                instance.shutdown()
+
+    def test_admin_routes_are_not_available_on_the_public_port(self):
+        instance = self.instance(port=free_port(), admin_port=free_port(), admin=self.app())
+        try:
+            instance.tick()
+            cookie = self.login_cookie(instance.admin_port)
+            self.assertEqual(https_request(instance.admin_port, path='/admin/api/config',
+                                           headers={'Cookie': cookie})[0], 200)
+            for path in ('/admin/api/config', '/admin/api/session', '/admin/settings.html',
+                         '/settings.html', '/config.json'):
+                self.assertEqual(https_request(instance.port, path=path, headers={'Cookie': cookie})[0], 404, path)
+        finally:
+            instance.shutdown()
+
+    def test_origin_from_the_public_port_is_refused_on_the_admin_listener(self):
+        instance = self.instance(port=free_port(), admin_port=free_port(), admin=self.app())
+        try:
+            instance.tick()
+            status, _body, _headers = https_request(
+                instance.admin_port, 'POST', '/admin/api/login', body={'username': 'admin', 'password': OWN_SECRET},
+                headers={'Content-Type': 'application/json', 'Origin': 'https://127.0.0.1:' + str(instance.port)})
+            self.assertEqual(status, 403)
+        finally:
+            instance.shutdown()
+
+    def test_private_key_is_neither_served_nor_written_to_the_state(self):
+        settings = tls_certs.load_settings({}, cert_file=str(self.root / 'state/tls/server.crt'),
+                                           key_file=str(self.root / 'state/tls/server.key'))
+        tls_certs.ensure_certificate(settings)
+        instance = self.instance(port=free_port())
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['http']['status'], 'ok')
+            for path in ('/state/tls/server.key', '/../state/tls/server.key', '/%2e%2e/state/tls/server.key'):
+                self.assertEqual(https_request(instance.port, path=path)[0], 404, path)
+            state = service.service_paths(self.root)['state'].read_text(encoding='utf-8')
+            self.assertNotIn('PRIVATE KEY', state)
+            self.assertNotIn(settings.key_file.read_text(encoding='utf-8').splitlines()[-1], state)
+        finally:
+            instance.shutdown()
+
+    def test_restart_keeps_the_certificate_fingerprint(self):
+        settings = tls_certs.load_settings({}, cert_file=str(self.root / 'state/tls/server.crt'),
+                                           key_file=str(self.root / 'state/tls/server.key'))
+        info, _created = tls_certs.ensure_certificate(settings)
+        first = self.instance(port=free_port())
+        first.tick()
+        fingerprint = first.state['tls']['fingerprint']
+        first.shutdown()
+        second = self.instance(port=free_port())
+        try:
+            second.tick()
+            third = self.instance(port=free_port())
+            third.tick()
+            self.assertEqual(second.state['tls']['fingerprint'], fingerprint)
+            self.assertEqual(third.state['tls']['fingerprint'], fingerprint)
+            self.assertEqual(fingerprint, info.fingerprint)
+        finally:
+            second.shutdown()
 
 
 class SystemdUnitTests(unittest.TestCase):

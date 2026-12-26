@@ -60,13 +60,37 @@ def produce(config_path, ident, paths):
 
 
 def preview_server(paths, port, bind='127.0.0.1'):
-    """Bound (not yet serving) server for the public preview directory.
+    """Bound (not yet serving) plain-HTTP server for the public preview directory.
 
-    Standard ist Loopback. Im Container bindet der Dienst auf ``0.0.0.0``
-    (``PNH_BIND``); es wird nur ``out/public`` ausgeliefert, nie ``state/``.
+    Nur für Vorschau und Handbetrieb am eigenen Rechner gedacht; der Dienst liefert
+    über ``public_server`` ausschließlich über HTTPS aus.
     """
     if not 1024 <= port <= 65535:
         raise ValueError('Preview port must be 1024..65535')
+    return _static_server(paths, port, bind)
+
+
+def public_server(paths, port, bind, tls_context):
+    """Bound (not yet serving) HTTPS server for the public output.
+
+    Ohne TLS-Kontext gibt es keine Auslieferung; einen unverschlüsselten Ersatz gibt es
+    nicht. Ports ab 1 sind erlaubt, damit der Dienst standardmäßig 443 bedienen kann.
+    """
+    if tls_context is None:
+        raise ValueError('HTTPS ist Pflicht; ohne TLS-Kontext wird nichts ausgeliefert')
+    if not 1 <= port <= 65535:
+        raise ValueError('Public port must be 1..65535')
+    server = _static_server(paths, port, bind)
+    server.tls = True
+    try:
+        server.socket = tls_context.wrap_socket(server.socket, server_side=True)
+    except (OSError, ValueError):
+        server.server_close()
+        raise
+    return server
+
+
+def _static_server(paths, port, bind):
     public = paths['public']
     if not public.is_dir():
         raise ValueError('Public preview directory does not exist')

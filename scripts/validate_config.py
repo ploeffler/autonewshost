@@ -10,6 +10,24 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
+LOOPBACK = frozenset({'127.0.0.1', '::1', 'localhost'})
+
+
+def validate_service(config):
+    """Zwei HTTPS-Listener: eigene Ports, öffentliche Bindung nur mit ``allow_public_bind``."""
+    service = config.get('service')
+    if service is None:
+        return
+    ports = {}
+    for name in ('public', 'admin'):
+        listener = service.get(name) or {}
+        if listener.get('port') is not None:
+            ports[name] = listener['port']
+        bind = str(listener.get('bind') or '').strip()
+        if bind and bind not in LOOPBACK and listener.get('allow_public_bind') is not True:
+            raise ValueError(f'Invalid configuration at service.{name}.bind: öffentliche Bindung nur mit allow_public_bind')
+    if len(ports) == 2 and ports['public'] == ports['admin']:
+        raise ValueError('Invalid configuration at service.admin.port: Port der Verwaltung ist der Auslieferungsport')
 
 
 def validate_config(config):
@@ -30,6 +48,7 @@ def validate_config(config):
         elif isinstance(value, list):
             for item in value: finite(item)
     finite(config)
+    validate_service(config)
     try:
         from .configured_providers import validate_provider_specs
     except ImportError:

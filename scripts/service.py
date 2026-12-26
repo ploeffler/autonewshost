@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dauerbetrieb unter Linux: Scheduler und lokale HTTP-Auslieferung als ein Dienst (T182).
+"""Dauerbetrieb unter Linux: Scheduler und HTTPS-Auslieferung als ein Dienst (T182).
 
 Befehle: ``run`` (Vordergrund, auch für systemd), ``start`` (im Hintergrund),
 ``stop``, ``status``, ``install-systemd``/``uninstall-systemd``.
@@ -14,12 +14,19 @@ Befehle: ``run`` (Vordergrund, auch für systemd), ``start`` (im Hintergrund),
   Sendung nur, wenn der Slot fällig ist und noch nicht produziert wurde.
 * Betriebsart ``systemd`` (``run --managed systemd``) und manuelle Skripte werden
   getrennt: Läuft der Dienst unter systemd, verweisen start/stop darauf.
-* Die Verwaltung läuft auf einem eigenen Listener (``PNH_ADMIN_PORT``, Standard 8444,
-  Bind ``PNH_ADMIN_BIND``); ohne gültige Zugangsdaten oder bei einem Fehler bleibt sie zu
-  (``--no-admin`` schaltet sie ab). Anmeldung, Sitzung und CSRF: ``scripts/admin_server.py``.
+* Die öffentliche Ausgabe und die Verwaltung laufen auf zwei getrennten HTTPS-Listenern.
+  Ports und Bind-Adressen stehen in ``service.public`` und ``service.admin`` der
+  Konfiguration; Aufrufargumente und Umgebungsvariablen (``PNH_PORT``, ``PNH_BIND``,
+  ``PNH_ADMIN_PORT``, ``PNH_ADMIN_BIND``, ``PNH_ALLOW_PUBLIC_BIND``,
+  ``PNH_ADMIN_ALLOW_PUBLIC_BIND``) haben Vorrang. Ohne TLS-Zertifikat aus
+  ``scripts/tls_certs.py`` liefert keiner der beiden Listener aus; einen unverschlüsselten
+  Ersatz gibt es nicht. Eine öffentliche Bind-Adresse ist nur mit ``allow_public_bind``
+  erlaubt, und die Verwaltung verlangt an einem TLS-Listener eigene Zugangsdaten
+  (``ADMIN_PASSWORD_HASH``). Anmeldung, Sitzung und CSRF: ``scripts/admin_server.py``.
 """
 import argparse
 import datetime as dt
+from dataclasses import dataclass
 import fcntl
 import json
 import os
@@ -31,17 +38,21 @@ import threading
 import time
 
 try:
-    from . import local_runtime
+    from . import local_runtime, tls_certs
 except ImportError:
     import local_runtime
+    import tls_certs
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIT_NAME = 'personalnewshost.service'
 EXIT_RUNNING, EXIT_STOPPED, EXIT_FAILED = 0, 3, 1
-DEFAULT_TICK, DEFAULT_PORT, STOP_GRACE = 60, 8080, 90
+DEFAULT_TICK, DEFAULT_PUBLIC_PORT, DEFAULT_ADMIN_PORT, STOP_GRACE = 60, 443, 8444, 90
 DEFAULT_BIND = '127.0.0.1'  # Container-Betrieb setzt PNH_BIND=0.0.0.0 (Dockerfile)
-DEFAULT_ADMIN_PORT, DEFAULT_ADMIN_BIND = 8444, '127.0.0.1'
+DEFAULT_ADMIN_BIND = '127.0.0.1'
 HEALTH_MIN_AGE = 180  # Sekunden ohne Zustandsschreiben, ab denen der Dienst als ausgefallen gilt
+LOOPBACK = frozenset({'127.0.0.1', '::1', 'localhost'})
+TRUE_VALUES = frozenset({'1', 'true', 'yes', 'on', 'ja'})
+FALSE_VALUES = frozenset({'0', 'false', 'no', 'off', 'nein'})
 
 
 def service_paths(root=ROOT):
@@ -116,26 +127,149 @@ def pid_alive(pid):
         return False
 
 
+@dataclass(frozen=True)
+class Listener:
+    """Ein Listener: Port, Bind-Adresse und Erlaubnis für eine öffentliche Bindung."""
+
+    port: int
+    bind: str = DEFAULT_BIND
+    allow_public_bind: bool = False
+
+    @property
+    def public(self):
+        return str(self.bind).strip() not in LOOPBACK
+
+
+@dataclass(frozen=True)
+class ServiceSettings:
+    """Beide Listener und die TLS-Einstellungen aus ``scripts/tls_certs.py``."""
+
+    public: Listener
+    admin: Listener
+    tls: tls_certs.TlsSettings
+
+
+def _config_section(config):
+    try:
+        value = json.loads(Path(config).read_text(encoding='utf-8')).get('service')
+    except (OSError, ValueError, AttributeError):
+        return {}  # der Scheduler meldet Konfigurationsfehler selbst
+    return value if isinstance(value, dict) else {}
+
+
+def _setting(section, name, field, overrides, environ, variable, default):
+    """Aufrufargument vor Umgebung vor Konfiguration vor Standard."""
+    value = overrides.get(name + '_' + field)
+    if value not in (None, ''):
+        return value
+    from_environment = str(environ.get(variable, '')).strip()
+    if from_environment:
+        return from_environment
+    value = (section.get(name) or {}).get(field)
+    return default if value is None else value
+
+
+def _port(value, label):
+    try:
+        port = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ValueError(label + ' ist keine ganze Zahl') from None
+    if not 1 <= port <= 65535:
+        raise ValueError(label + ' muss zwischen 1 und 65535 liegen')
+    return port
+
+
+def _boolean(value, label):
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text in TRUE_VALUES:
+        return True
+    if text in FALSE_VALUES:
+        return False
+    raise ValueError(label + ' ist kein Wahrheitswert')
+
+
+def _tls_settings(section, overrides, environ, root):
+    tls = section.get('tls') if isinstance(section.get('tls'), dict) else {}
+    defaults = {'certificate': tls_certs.DEFAULT_CERT, 'key': tls_certs.DEFAULT_KEY}
+
+    def resolve(value):
+        path = Path(str(value)).expanduser()
+        return str((path if path.is_absolute() else Path(root) / path).resolve())
+
+    def chosen(variable, key, field):
+        if overrides.get(key) is not None:
+            return overrides[key]
+        if str(environ.get(variable, '')).strip():
+            return None  # Umgebung hat Vorrang; tls_certs liest die Variable selbst
+        return resolve(tls.get(field) or defaults[field])
+
+    hosts = overrides.get('tls_hosts')
+    if hosts is None and not str(environ.get(tls_certs.HOSTS_VARIABLE, '')).strip():
+        hosts = tls.get('hosts')
+    return tls_certs.load_settings(
+        environ, cert_file=chosen(tls_certs.CERT_VARIABLE, 'tls_cert', 'certificate'),
+        key_file=chosen(tls_certs.KEY_VARIABLE, 'tls_key', 'key'), hosts=hosts)
+
+
+def load_settings(root=ROOT, config=None, environ=None, overrides=None):
+    """Ports, Bind-Adressen und TLS auflösen; Fehler nennen die Einstellung, nie einen Wert."""
+    root = Path(root).resolve()
+    environ = os.environ if environ is None else environ
+    overrides = dict(overrides or {})
+    section = _config_section(config or local_runtime.layout(root)['config'])
+    public = Listener(
+        _port(_setting(section, 'public', 'port', overrides, environ, 'PNH_PORT', DEFAULT_PUBLIC_PORT),
+              'Port der öffentlichen Ausgabe'),
+        str(_setting(section, 'public', 'bind', overrides, environ, 'PNH_BIND', DEFAULT_BIND)).strip(),
+        _boolean(_setting(section, 'public', 'allow_public_bind', overrides, environ,
+                          'PNH_ALLOW_PUBLIC_BIND', False), 'allow_public_bind der öffentlichen Ausgabe'))
+    admin = Listener(
+        _port(_setting(section, 'admin', 'port', overrides, environ, 'PNH_ADMIN_PORT', DEFAULT_ADMIN_PORT),
+              'Port der Verwaltung'),
+        str(_setting(section, 'admin', 'bind', overrides, environ, 'PNH_ADMIN_BIND', DEFAULT_ADMIN_BIND)).strip(),
+        _boolean(_setting(section, 'admin', 'allow_public_bind', overrides, environ,
+                          'PNH_ADMIN_ALLOW_PUBLIC_BIND', False), 'allow_public_bind der Verwaltung'))
+    if not public.bind or not admin.bind:
+        raise ValueError('Bind-Adresse fehlt')
+    return ServiceSettings(public, admin, _tls_settings(section, overrides, environ, root))
+
+
+def describe_error(error):
+    """Kurzer, klarer Text für Zustand und Protokoll; enthält keine Zugangsdaten."""
+    if isinstance(error, OSError) and error.strerror:
+        return f'{type(error).__name__}: {error.strerror}'
+    return f'{type(error).__name__}: {error}'
+
+
 class Service:
     """Scheduler loop; clock, due-check and job launch are injectable for tests."""
 
-    def __init__(self, root=ROOT, config=None, port=DEFAULT_PORT, tick=DEFAULT_TICK, managed='manual',
-                 due_fn=None, launch_fn=None, clock=None, bind=DEFAULT_BIND,
-                 admin=None, admin_port=None, admin_bind=None):
+    def __init__(self, root=ROOT, config=None, port=None, tick=DEFAULT_TICK, managed='manual',
+                 due_fn=None, launch_fn=None, clock=None, bind=None, admin=None, admin_port=None,
+                 admin_bind=None, allow_public_bind=None, admin_allow_public_bind=None,
+                 settings=None):
         self.root, self.paths = Path(root).resolve(), service_paths(root)
         self.layout = local_runtime.layout(self.root)
         self.config = Path(config) if config else self.layout['config']
-        self.port, self.tick_seconds, self.managed, self.bind = port, tick, managed, bind
+        self.settings = settings or load_settings(
+            self.root, self.config, overrides={
+                'public_port': port, 'public_bind': bind, 'public_allow_public_bind': allow_public_bind,
+                'admin_port': admin_port, 'admin_bind': admin_bind,
+                'admin_allow_public_bind': admin_allow_public_bind})
+        self.public_listener, self.admin_listener = self.settings.public, self.settings.admin
+        self.port, self.bind = self.public_listener.port, self.public_listener.bind
+        self.admin_port, self.admin_bind = self.admin_listener.port, self.admin_listener.bind
+        self.tick_seconds, self.managed = tick, managed
         self.due_fn = due_fn or (lambda show: local_runtime.due(self.config, show, self.layout, self.clock()))
         self.launch_fn = launch_fn or self._launch
         self.clock = clock or (lambda: dt.datetime.now(dt.timezone.utc))
         self.stop_event = threading.Event()
         self.jobs, self.server, self.http_thread = {}, None, None
         self.admin_app = admin
-        self.admin_port = int(admin_port if admin_port is not None
-                              else os.environ.get('PNH_ADMIN_PORT', DEFAULT_ADMIN_PORT))
-        self.admin_bind = admin_bind if admin_bind is not None else os.environ.get('PNH_ADMIN_BIND', DEFAULT_ADMIN_BIND)
         self.admin_server, self.admin_thread, self.admin_error = None, None, ''
+        self.tls_context, self.tls_info, self.tls_error = None, None, ''
         self.state = read_state(self.paths)
         self.state.setdefault('produced', {})
 
@@ -209,29 +343,59 @@ class Service:
         self.save(errors)
 
     # --- http -------------------------------------------------------------
+    def tls(self):
+        """TLS-Kontext aus Q16 (einmal aufgebaut); ``None`` samt Grund in ``self.tls_error``."""
+        if self.tls_context is not None or self.tls_error:
+            return self.tls_context
+        try:
+            self.tls_info = tls_certs.certificate_info(self.settings.tls)
+            self.tls_context = tls_certs.server_context(self.settings.tls)
+        except (tls_certs.TlsError, OSError) as error:
+            self.tls_error = str(error) or type(error).__name__
+        return self.tls_context
+
     def ensure_http(self):
+        """Öffentliche Ausgabe über HTTPS; ohne TLS oder Erlaubnis bleibt der Port zu."""
         if self.server is not None:
             return
+        if self.public_listener.public and not self.public_listener.allow_public_bind:
+            self.http_error = f'Bindung an {self.bind} nur mit allow_public_bind'
+            return
+        if self.tls() is None:
+            self.http_error = 'TLS: ' + self.tls_error
+            return
+        if self.public_listener.port == self.admin_listener.port:
+            self.http_error = 'Port der öffentlichen Ausgabe ist der Port der Verwaltung'
+            return
         try:
-            self.server = local_runtime.preview_server(self.layout, self.port, self.bind)
-        except (OSError, ValueError) as exc:
-            self.http_error = f'{type(exc).__name__}'
+            self.server = local_runtime.public_server(self.layout, self.port, self.bind, self.tls_context)
+        except (OSError, ValueError) as error:
+            self.http_error = describe_error(error)
             return
         self.http_error = ''
-        self.http_thread = threading.Thread(target=self.server.serve_forever, name='pnh-http', daemon=True)
+        self.http_thread = threading.Thread(target=self.server.serve_forever, name='pnh-https', daemon=True)
         self.http_thread.start()
 
     def ensure_admin(self):
-        """Verwaltung auf eigenem Listener; ohne Zugangsdaten oder bei Fehlern bleibt sie zu."""
+        """Verwaltung auf eigenem HTTPS-Listener; ohne Zugangsdaten oder bei Fehlern bleibt sie zu."""
         if self.admin_server is not None or self.admin_app is None:
             return
-        if self.admin_port == self.port:
+        if self.admin_listener.port == self.public_listener.port:
             self.admin_error = 'Port der Verwaltung ist der Auslieferungsport'
             return
+        if self.admin_listener.public and not self.admin_listener.allow_public_bind:
+            self.admin_error = f'Bindung an {self.admin_bind} nur mit allow_public_bind'
+            return
+        if self.tls() is None:
+            self.admin_error = 'TLS: ' + self.tls_error
+            return
+        self.admin_app.allow_public_bind = self.admin_listener.allow_public_bind
+        self.admin_app.secure_cookies = True
         try:
-            self.admin_server = self.admin_app.build(self.admin_port, self.admin_bind)
-        except (OSError, ValueError) as exc:
-            self.admin_error = f'{type(exc).__name__}'
+            self.admin_server = self.admin_app.build(self.admin_port, self.admin_bind,
+                                                     tls_context=self.tls_context)
+        except (OSError, ValueError) as error:
+            self.admin_error = describe_error(error)
             return
         self.admin_error = ''
         self.admin_thread = threading.Thread(target=self.admin_server.serve_forever, name='pnh-admin', daemon=True)
@@ -245,12 +409,24 @@ class Service:
             'status': status, 'pid': os.getpid(), 'mode': self.managed, 'updated_at': now_iso(),
             'started_at': self.state.get('started_at') or now_iso(), 'tick_seconds': self.tick_seconds,
             'scheduler': 'ok' if not errors else 'error', 'errors': list(errors)[:5],
-            'http': {'port': self.port, 'bind': self.bind,
+            'http': {'port': self.port, 'bind': self.bind, 'tls': self.tls_context is not None,
                      'status': 'ok' if self.server is not None and self.http_thread and self.http_thread.is_alive()
                      else ('unavailable: ' + self.http_error if self.http_error else 'stopped')},
-            'admin': {'port': self.admin_port, 'bind': self.admin_bind, 'status': self.admin_status()},
+            'admin': {'port': self.admin_port, 'bind': self.admin_bind, 'tls': self.tls_context is not None,
+                      'status': self.admin_status()},
+            'tls': self.tls_status(),
             'jobs': {show: {'pid': job['pid'], 'slot': job['slot']} for show, job in self.jobs.items()}})
         write_state(self.paths, self.state)
+
+    def tls_status(self):
+        """Zertifikat im Zustand: Pfad und öffentlicher Fingerabdruck, nie der Schlüssel."""
+        report = {'certificate': str(self.settings.tls.cert_file), 'enabled': self.tls_context is not None,
+                  'fingerprint': self.tls_info.fingerprint if self.tls_info else ''}
+        if self.tls_info is not None:
+            report['days_left'] = self.tls_info.days_left()
+        if self.tls_error:
+            report['error'] = self.tls_error
+        return report
 
     def admin_status(self):
         if self.admin_app is None:
@@ -349,18 +525,39 @@ def cmd_run(root, args):
         print('Der Dienst läuft bereits (Sperre belegt); kein zweiter Start.', file=sys.stderr)
         return EXIT_RUNNING
     paths['pid'].write_text(f'{os.getpid()}\n', encoding='utf-8')
-    admin = None
-    if args.admin:
-        admin, problem = admin_from_environment()
-        if problem:
-            print('Verwaltung nicht gestartet: ' + problem, file=sys.stderr)
     try:
-        Service(root, args.config, args.port, args.tick, args.managed, bind=args.bind,
-                admin=admin, admin_port=args.admin_port, admin_bind=args.admin_bind).run()
+        try:
+            settings = load_settings(root, args.config, overrides=_overrides(args))
+        except (ValueError, tls_certs.TlsError) as error:
+            print('Dienst nicht gestartet: ' + str(error), file=sys.stderr)
+            return EXIT_FAILED
+        try:
+            info, created = tls_certs.ensure_certificate(settings.tls)
+        except (tls_certs.TlsError, OSError) as error:
+            # Kein HTTP-Rückfall: der Dienst bleibt erreichbar für status, liefert aber nichts aus.
+            print('HTTPS nicht verfügbar: ' + str(error), file=sys.stderr)
+        else:
+            print('HTTPS: ' + str(info.cert_file) + (' (neu erzeugt)' if created else '')
+                  + ' SHA256 ' + info.fingerprint, flush=True)
+            warning = tls_certs.expiry_warning(info, settings.tls.warn_days)
+            if warning:
+                print('Hinweis: ' + warning, file=sys.stderr)
+        admin = None
+        if args.admin:
+            admin, problem = admin_from_environment()
+            if problem:
+                print('Verwaltung nicht gestartet: ' + problem, file=sys.stderr)
+        Service(root, args.config, settings=settings, tick=args.tick, managed=args.managed, admin=admin).run()
     finally:
         paths['pid'].unlink(missing_ok=True)
         os.close(descriptor)
     return 0
+
+
+def _overrides(args):
+    return {'public_port': args.port, 'public_bind': args.bind,
+            'public_allow_public_bind': args.allow_public_bind, 'admin_port': args.admin_port,
+            'admin_bind': args.admin_bind, 'admin_allow_public_bind': args.admin_allow_public_bind}
 
 
 def cmd_start(root, args):
@@ -372,9 +569,19 @@ def cmd_start(root, args):
         else:
             print(f'Der Dienst läuft bereits (PID {pid}).')
         return EXIT_RUNNING
+    try:
+        settings = load_settings(root, args.config, overrides=_overrides(args))
+    except (ValueError, tls_certs.TlsError) as error:
+        print('Dienst nicht gestartet: ' + str(error), file=sys.stderr)
+        return EXIT_FAILED
     paths['dir'].mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, str(Path(__file__).resolve()), 'run', '--port', str(args.port), '--tick', str(args.tick),
-               '--admin-port', str(args.admin_port), '--admin-bind', args.admin_bind]
+    command = [sys.executable, str(Path(__file__).resolve()), 'run', '--tick', str(args.tick),
+               '--port', str(settings.public.port), '--bind', settings.public.bind,
+               '--admin-port', str(settings.admin.port), '--admin-bind', settings.admin.bind]
+    if settings.public.allow_public_bind:
+        command.append('--allow-public-bind')
+    if settings.admin.allow_public_bind:
+        command.append('--admin-allow-public-bind')
     if not args.admin:
         command.append('--no-admin')
     if args.config:
@@ -421,6 +628,7 @@ def cmd_status(root, args):
               'status': state.get('status') if running else state.get('status', 'never started'),
               'started_at': state.get('started_at'), 'updated_at': state.get('updated_at'),
               'scheduler': state.get('scheduler'), 'http': state.get('http'), 'admin': state.get('admin'),
+              'tls': state.get('tls'),
               'jobs': state.get('jobs', {}),
               'last_production': state.get('last_production'), 'interrupted': state.get('interrupted', []),
               'errors': state.get('errors', []), 'log': str(paths['log'])}
@@ -488,10 +696,14 @@ def main(argv=None, root=ROOT):
     parser.add_argument('command', choices=['run', 'start', 'stop', 'status', 'health',
                                             'install-systemd', 'uninstall-systemd'])
     parser.add_argument('--config', type=Path)
-    parser.add_argument('--port', type=int, default=int(os.environ.get('PNH_PORT', DEFAULT_PORT)))
-    parser.add_argument('--bind', default=os.environ.get('PNH_BIND', DEFAULT_BIND))
-    parser.add_argument('--admin-port', type=int, default=int(os.environ.get('PNH_ADMIN_PORT', DEFAULT_ADMIN_PORT)))
-    parser.add_argument('--admin-bind', default=os.environ.get('PNH_ADMIN_BIND', DEFAULT_ADMIN_BIND))
+    parser.add_argument('--port', type=int, help='Port der öffentlichen Ausgabe (Standard 443)')
+    parser.add_argument('--bind', help='Bind-Adresse der öffentlichen Ausgabe (Standard 127.0.0.1)')
+    parser.add_argument('--admin-port', type=int, help='Port der Verwaltung (Standard 8444)')
+    parser.add_argument('--admin-bind', help='Bind-Adresse der Verwaltung (Standard 127.0.0.1)')
+    parser.add_argument('--allow-public-bind', action='store_const', const=True, default=None,
+                        help='öffentliche Bind-Adresse der Ausgabe erlauben')
+    parser.add_argument('--admin-allow-public-bind', action='store_const', const=True, default=None,
+                        help='öffentliche Bind-Adresse der Verwaltung erlauben')
     parser.add_argument('--no-admin', dest='admin', action='store_false', help='Verwaltung nicht starten')
     parser.add_argument('--tick', type=int, default=int(os.environ.get('PNH_TICK_SECONDS', DEFAULT_TICK)))
     parser.add_argument('--managed', choices=['manual', 'systemd'], default='manual')
@@ -502,8 +714,6 @@ def main(argv=None, root=ROOT):
     args = parser.parse_args(argv)
     if not 5 <= args.tick <= 3600:
         parser.error('--tick muss zwischen 5 und 3600 Sekunden liegen')
-    if not 1024 <= args.admin_port <= 65535:
-        parser.error('--admin-port muss zwischen 1024 und 65535 liegen')
     handler = {'run': cmd_run, 'start': cmd_start, 'stop': cmd_stop, 'status': cmd_status, 'health': cmd_health,
                'install-systemd': cmd_install_systemd, 'uninstall-systemd': cmd_uninstall_systemd}[args.command]
     return handler(Path(root).resolve(), args)

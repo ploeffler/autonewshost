@@ -1,13 +1,15 @@
-"""Anmeldung, Sitzung, CSRF, Konfigurationszugriff und Listener der Verwaltung (Issue #61, Q14/Q21)."""
+"""Anmeldung, Sitzung, CSRF, Konfigurationszugriff und Listener der Verwaltung (Issue #61, Q14/Q21; TLS: Q20)."""
 import http.client
 import json
 import os
 from pathlib import Path
+import ssl
 import tempfile
 import threading
 import unittest
 
 from scripts import admin_server
+from scripts import tls_certs
 from scripts.admin_auth import DEFAULT_PASSWORD, DEFAULT_USER, HASH_VARIABLE, load_admin_credentials, make_password_hash
 from scripts.admin_server import AdminApp, AdminError, LoginLimiter, Request, SessionStore
 
@@ -22,6 +24,22 @@ def default_app(**kwargs):
 
 def own_app(**kwargs):
     return AdminApp(load_admin_credentials(OWN_CREDENTIALS), **kwargs)
+
+
+def tls_context(directory):
+    """Selbstsigniertes Paar für den Test-Listener, echt über ``openssl`` (Q16)."""
+    folder = Path(directory) / 'tls'
+    settings = tls_certs.load_settings({}, cert_file=str(folder / 'server.crt'),
+                                       key_file=str(folder / 'server.key'))
+    tls_certs.ensure_certificate(settings)
+    return tls_certs.server_context(settings)
+
+
+def client_context():
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
 
 
 def login_body(username=DEFAULT_USER, secret=DEFAULT_PASSWORD):
@@ -75,8 +93,8 @@ class AdminServerTestCase(unittest.TestCase):
         self.thread.start()
         self.addCleanup(self.stop)
 
-    def start(self, app, tls=False):
-        server = admin_server.build_server(app, 0, tls=tls)
+    def start(self, app, tls_context=None):
+        server = admin_server.build_server(app, 0, tls_context=tls_context)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close()))
         return server
@@ -88,8 +106,9 @@ class AdminServerTestCase(unittest.TestCase):
             self.server = None
 
     def request(self, method, path, body=None, cookie=None, csrf=None, origin=True, host=None,
-                content_type='application/json', port=None, scheme='http'):
-        connection = http.client.HTTPConnection('127.0.0.1', port or self.port, timeout=15)
+                content_type='application/json', port=None, scheme='http', secure_transport=False):
+        connection = http.client.HTTPSConnection('127.0.0.1', port or self.port, timeout=15, context=client_context()) \
+            if secure_transport else http.client.HTTPConnection('127.0.0.1', port or self.port, timeout=15)
         payload, headers = None, {}
         if body is not None:
             payload = json.dumps(body).encode('utf-8')
@@ -270,11 +289,20 @@ class SessionAndRateLimitTests(unittest.TestCase):
 class ListenerTests(AdminServerTestCase):
     app_factory = staticmethod(own_app)
 
+    @classmethod
+    def setUpClass(cls):
+        cls._tls_folder = tempfile.TemporaryDirectory()
+        cls.tls_context = tls_context(cls._tls_folder.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tls_folder.cleanup()
+
     def test_secure_cookies_on_a_tls_listener(self):
-        server = self.start(own_app(), tls=True)
+        server = self.start(own_app(), tls_context=self.tls_context)
         port = server.server_address[1]
         status, body, headers = self.request('POST', '/admin/api/login', login_body(secret=OWN_SECRET),
-                                             port=port, scheme='https')
+                                             port=port, scheme='https', secure_transport=True)
         self.assertEqual(status, 200)
         cookie = '; '.join(headers.get_all('Set-Cookie') or ())
         self.assertIn('Secure', cookie)
@@ -287,10 +315,14 @@ class ListenerTests(AdminServerTestCase):
         with self.assertRaises(ValueError):
             admin_server.build_server(own_app(), 0, '0.0.0.0')
         with self.assertRaises(ValueError):
-            admin_server.build_server(default_app(), 0, '127.0.0.1', tls=True)
+            admin_server.build_server(default_app(), 0, '127.0.0.1', tls_context=self.tls_context)
+        with self.assertRaises(ValueError):
+            app = own_app()
+            app.allow_public_bind = True
+            admin_server.build_server(app, 0, '0.0.0.0', tls_context=None)
         app = own_app()
         app.allow_public_bind = True
-        with admin_server.build_server(app, 0, '0.0.0.0') as server:
+        with admin_server.build_server(app, 0, '0.0.0.0', tls_context=self.tls_context) as server:
             self.assertEqual(server.app, app)
 
 
