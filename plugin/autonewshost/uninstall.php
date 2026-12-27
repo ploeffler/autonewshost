@@ -15,6 +15,7 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	require_once __DIR__ . '/src/Roles/Installer.php';
 	\Autonewshost\Roles\Installer::remove();
 	delete_option( 'anh_settings' );
+	delete_option( 'anh_feeds' );
 	// Telegram: encrypted bot token and chats.
 	delete_option( 'anh_telegram' );
 	// Scripts of episodes.
