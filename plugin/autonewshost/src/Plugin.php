@@ -28,6 +28,7 @@ final class Plugin {
 			return;
 		}
 		Data\Installer::register();
+		Source\Bridge::register();
 		Settings\Page::register();
 		Admin\Menu::register();
 		Newsroom\Module::register();
