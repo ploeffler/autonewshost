@@ -21,8 +21,9 @@ final class Module {
 	 */
 	public static function register(): void {
 		add_action( 'anh_episode_published', array( self::class, 'schedule' ), 10, 0 );
+		add_action( 'anh_episode_approved', array( self::class, 'schedule' ), 10, 0 );
 		add_action( 'anh_ticked', array( self::class, 'schedule' ), 10, 0 );
-		add_action( self::HOOK, array( Planner::class, 'run' ), 10, 0 );
+		add_action( self::HOOK, array( Planner::class, 'cron' ), 10, 0 );
 	}
 
 	/**

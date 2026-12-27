@@ -10,7 +10,7 @@ namespace Autonewshost\Social\Text;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Text for one network. A channel publishes it unchanged and passes it to History::record().
+ * Text for one network, to be published unchanged.
  */
 final class Draft {
 

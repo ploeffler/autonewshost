@@ -14,7 +14,6 @@ use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
-use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Newsroom\PostTypes;
@@ -25,14 +24,19 @@ use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Social\Core\Config;
+use Autonewshost\Social\Core\Ledger;
+use Autonewshost\Social\Core\Publisher;
 use Autonewshost\Social\Text\Builder;
 use Autonewshost\Social\Text\Draft;
-use Autonewshost\Social\Text\History;
+use Autonewshost\Social\Text\Network;
 use Autonewshost\Social\Text\Planner;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
+
+require_once dirname( __DIR__ ) . '/Core/MockChannel.php';
 
 /**
  * From an approved episode to the text of a post.
@@ -55,7 +59,9 @@ class SocialTextTest extends WP_UnitTestCase {
 		Installer::maybe_sync();
 		$this->newsroom = Repository::find( 'allgemein' )->id;
 		$this->verdict  = '';
-		add_filter( 'anh_social_planned_networks', static fn(): array => array( 'mastodon', 'unknown' ) );
+		add_filter( 'anh_social_channels', static fn(): array => array( new MockChannel() ) );
+		add_filter( 'anh_social_text_networks', static fn( array $n ): array => $n + array( 'mock' => new Network( 'mock', 500 ) ) );
+		Config::set( 'mock', true, Config::MANUAL );
 	}
 
 	private function source(): ArrayEventSource {
@@ -141,43 +147,47 @@ class SocialTextTest extends WP_UnitTestCase {
 	}
 
 	private function build( int $id ) {
-		return ( new Builder( $this->source(), $this->ai() ) )->build( $id, 'mastodon' );
+		return ( new Builder( $this->source(), $this->ai() ) )->build( $id, 'mock' );
 	}
 
-	public function test_plans_one_job_per_network_and_keeps_the_gap(): void {
-		$first  = $this->approved();
-		$second = $this->approved();
-		$this->approved( array( 'feed' ) );
-		$jobs = Planner::run();
-		$this->assertCount( 2, $jobs );
-		$this->assertSame( $jobs, Planner::run() );
-		$a = Jobs::get( $jobs[0] );
-		$b = Jobs::get( $jobs[1] );
-		$this->assertSame( Planner::JOB, $a['type'] );
-		$this->assertSame( array( $first->id, $second->id ), array( (int) $a['episode_id'], (int) $b['episode_id'] ) );
-		$this->assertSame( 15 * MINUTE_IN_SECONDS, $b['available_at'] - $a['available_at'] );
+	private function planner(): Planner {
+		return new Planner(
+			new Builder( $this->source(), $this->ai() ),
+			new Publisher( $this->source(), $this->ai() )
+		);
 	}
 
-	public function test_nothing_is_planned_without_a_channel(): void {
-		remove_all_filters( 'anh_social_planned_networks' );
-		$this->approved();
-		$this->assertSame( array(), Planner::run() );
-	}
-
-	public function test_draft_carries_disclosure_and_is_not_repeated(): void {
+	public function test_submits_each_text_once_and_does_not_repeat_a_story(): void {
 		$first = $this->approved();
-		$draft = $this->build( $first->id );
+		$this->approved( array( 'feed' ) );
+		$name = Ledger::name( $first->id, 'mock' );
+		$this->assertSame( array( $name ), $this->planner()->run() );
+		$record = Ledger::get( $name );
+		$this->assertSame( Ledger::WAITING, $record['state'] );
+		$this->assertStringContainsString( '• Die Brücke in Salzburg ist wieder offen', $record['text'] );
+		$this->assertStringContainsString( '#Chronik', $record['text'] );
+		$this->assertSame( array(), $this->planner()->run() );
+
+		$second = $this->approved();
+		$this->assertSame( 'all stories were posted before', $this->build( $second->id )->get_error_message() );
+		$this->assertSame( array(), $this->planner()->run() );
+
+		// A rejected post told nothing.
+		( new Publisher( $this->source(), $this->ai() ) )->reject( $name, 'real', 1 );
+		$this->assertSame( array( Ledger::name( $second->id, 'mock' ) ), $this->planner()->run() );
+	}
+
+	public function test_nothing_is_submitted_to_a_disabled_channel(): void {
+		Config::set( 'mock', false, Config::MANUAL );
+		$this->approved();
+		$this->assertSame( array(), $this->planner()->run() );
+	}
+
+	public function test_draft_carries_the_disclosure(): void {
+		$draft = $this->build( $this->approved()->id );
 		$this->assertInstanceOf( Draft::class, $draft );
 		Gate::assert( $draft->payload() );
-		$this->assertStringContainsString( '• Die Brücke in Salzburg ist wieder offen', $draft->text );
-		$this->assertStringContainsString( '#Chronik', $draft->text );
 		$this->assertSame( array( 1 ), array_keys( $draft->events ) );
-
-		$second = $this->approved();
-		History::record( $draft );
-		$this->assertSame( Builder::NEVER, $this->build( $first->id )->get_error_code() );
-		$this->assertSame( 'all stories were posted before', $this->build( $second->id )->get_error_message() );
-		$this->assertSame( array(), array_filter( Planner::run(), static fn( int $job ): bool => (int) Jobs::get( $job )['episode_id'] === $first->id ) );
 	}
 
 	public function test_a_claim_judged_false_stops_the_post(): void {

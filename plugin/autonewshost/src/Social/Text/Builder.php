@@ -22,9 +22,10 @@ use Autonewshost\Source\Provider;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Call it right before publishing: approval, page and editorial verdicts are read anew.
+ * Approval, page and editorial verdicts are read anew; the channel module checks them again
+ * before sending.
  *
- * The error code tells a channel what to do: LATER means try again, NEVER means drop the post.
+ * The error code says whether it is worth trying again (LATER) or not (NEVER).
  */
 final class Builder {
 
@@ -66,9 +67,6 @@ final class Builder {
 		if ( ! $network || ! $row || ! $show || ! $episode->script || ! in_array( 'social', (array) $show['channels'], true ) ) {
 			return self::never( 'not for this channel' );
 		}
-		if ( History::has_episode( $network_id, $episode_id ) ) {
-			return self::never( 'already posted' );
-		}
 		if ( Status::APPROVED !== $row['status'] ) {
 			return self::later( 'not approved' );
 		}
@@ -107,7 +105,7 @@ final class Builder {
 			return self::later( 'not released' );
 		}
 
-		$fresh = History::fresh( $network_id, $events );
+		$fresh = History::fresh( $network_id, $events, $episode_id );
 		if ( $events && ! $fresh ) {
 			return self::never( 'all stories were posted before' );
 		}
