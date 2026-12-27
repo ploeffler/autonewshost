@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from anh_render import RenderError, __version__, avatar, cards, media, speech, subtitles
+from anh_render import RenderError, __version__, avatar, cards, media, reel, speech, subtitles
 
 
 def write_json(path, data):
@@ -69,7 +69,7 @@ def _animated(job, work, parts, times):
     return pictures, durations
 
 
-def _video(job, work, parts, times, audio, target, metadata):
+def _video(job, work, parts, times, cues, audio, target, metadata):
     """Writes the video and returns what became of the avatar: none, animated or still.
 
     Whatever goes wrong with the animation, the episode is rendered with still pictures.
@@ -77,13 +77,20 @@ def _video(job, work, parts, times, audio, target, metadata):
     state, reason = "none", ""
     if any(look.mouth if look.image else look.figure for look in job.presenters):
         try:
-            pictures, durations = _animated(job, work, parts, times)
+            if job.reel:
+                pictures, durations = reel.pictures(job, work, parts, times, cues, True)
+            else:
+                pictures, durations = _animated(job, work, parts, times)
             media.video(pictures, durations, audio, target, metadata)
             return {"status": "animated"}
         except Exception as error:  # fall back to the still picture
             state = "still"
             reason = str(error) if isinstance(error, (RenderError, ValueError)) else type(error).__name__
-    media.video(_stills(job, work), [end - start for start, _, end in times], audio, target, metadata)
+    if job.reel:
+        pictures, durations = reel.pictures(job, work, parts, times, cues, False)
+    else:
+        pictures, durations = _stills(job, work), [end - start for start, _, end in times]
+    media.video(pictures, durations, audio, target, metadata)
     return {"status": state, "reason": reason} if reason else {"status": state}
 
 
@@ -114,10 +121,14 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             synthesize(segment.text, parts[-1])
         audio = work / "audio.wav"
         times = media.join_audio(parts, audio)
+        width = 42
+        if job.reel:
+            times = reel.fit_length(audio, times)
+            width = reel.CUE_WIDTH
 
         cues = []
         for segment, part, (start, spoken_end, _) in zip(job.segments, parts, times):
-            cues += subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end)
+            cues += subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end, width=width)
         for kind, text in (("srt", subtitles.to_srt(cues)), ("vtt", subtitles.to_vtt(cues))):
             name = "subtitles." + kind
             (out / name).write_text(text, encoding="utf-8")
@@ -128,7 +139,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             media.mp3(audio, out / "media.mp3", metadata)
             files["media.mp3"] = "audio"
         else:
-            animation = _video(job, work, parts, times, audio, out / "media.mp4", metadata)
+            animation = _video(job, work, parts, times, cues, audio, out / "media.mp4", metadata)
             files["media.mp4"] = "video"
 
     result = {

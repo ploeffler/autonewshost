@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "job_id": "beispiel-reel",
+  "episode_id": 1,
+  "script_hash": "",
+  "script_version": 1,
+  "language": "de",
+  "format": "video",
+  "title": "Kurz gemeldet",
+  "segments": [
+    {
+      "type": "story",
+      "event_id": 1,
+      "text": "Automatisch erstellt und freigegeben, mit KI-Unterstützung. In Beispielstadt wurde eine neue Brücke für Fußgänger eröffnet. Sie verbindet die Altstadt mit dem Bahnhofsviertel. Der Bau dauerte rund zwei Jahre. Berichtet wird das laut Beispielblatt und Musterfunk. Mehrere voneinander unabhängige Quellen berichten das."
+    }
+  ],
+  "presenter": {
+    "name": "Alex Beispiel",
+    "voice": "de_DE-thorsten-medium",
+    "figure": "alex"
+  },
+  "station": {
+    "name": "Autonewshost Beispielsender"
+  },
+  "studio": {
+    "background_color": "#13243a",
+    "accent_color": "#19b9b0"
+  },
+  "sources": [
+    {
+      "event_id": 1,
+      "title": "Beispielstadt eröffnet neue Fußgängerbrücke über den Fluss",
+      "publisher": "Beispielblatt",
+      "url": "https://example.org/a"
+    },
+    {
+      "event_id": 1,
+      "title": "Neue Brücke eröffnet",
+      "publisher": "Musterfunk",
+      "url": "https://example.org/b"
+    }
+  ],
+  "subtitles": true,
+  "disclosure": {
+    "kind": "reel",
+    "language": "de",
+    "auto_approved": true,
+    "short": "Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+    "description": "Automatisch erstellt und freigegeben, mit KI-Unterstützung. Stimme und gezeigte Moderationsfiguren sind synthetisch und stellen keine echten Personen dar. Inhalte können Fehler enthalten.",
+    "subtitle": "Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+    "overlay": "KI-erzeugt: automatisch erstellt und freigegeben",
+    "spoken": "Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+    "metadata": {
+      "anh_ai_generated": "true",
+      "anh_ai_label": "Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+      "anh_auto_approved": "true"
+    }
+  }
+}
