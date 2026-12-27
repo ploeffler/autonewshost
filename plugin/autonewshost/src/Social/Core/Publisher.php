@@ -395,17 +395,7 @@ final class Publisher {
 			$action = $failed ? 'social_failed' : 'social_unknown';
 		}
 		$done = Ledger::change( $name, array( Ledger::SENDING ), $change );
-		$sent = $done ? $done : array_merge( $record, $change );
-		self::log( $sent, $action );
-		if ( 'social_failed' !== $action ) {
-			/**
-			 * A post has gone out, or may have.
-			 *
-			 * @param string              $name Record.
-			 * @param array<string,mixed> $sent The record.
-			 */
-			do_action( 'anh_social_sent', $name, $sent );
-		}
+		self::log( $done ? $done : array_merge( $record, $change ), $action );
 		return true;
 	}
 

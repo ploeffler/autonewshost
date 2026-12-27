@@ -17,7 +17,3 @@ Einmalig einzurichten:
 5. Client-ID, Client-Geheimnis und Aktualisierungstoken eintragen, „Test connection“ (lädt nichts hoch).
 
 Hochgeladen wird nur das Video der Folge, immer als synthetisches Medium gekennzeichnet (`containsSyntheticMedia`), mit Voreinstellung `private`. Uploads aus Projekten ohne Googles Prüfung bleiben privat, auch wenn `public` eingestellt ist. Löschen kann der Treiber nicht: solche Beiträge stehen als „Still online: delete it by hand“ in der Liste. Ist das Kontingent erschöpft, pausiert der Kanal bis Mitternacht kalifornischer Zeit.
-
-## Geplante Beiträge
-
-Für eingeschaltete, vollständig eingerichtete Kanäle legt die [Planung](../plugin/autonewshost/src/Social/Text/Planner.php) Aufträge an. Zum geplanten Zeitpunkt entsteht der Text und geht an das Kanalmodul. Kann ein Auftrag einen Tag lang nicht (nicht freigegeben, Seite nicht öffentlich, Video fehlt, Kanal aus), verfällt er.
