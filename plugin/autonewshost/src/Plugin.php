@@ -39,6 +39,7 @@ final class Plugin {
 		Approval\Module::register();
 		Admin\PreviewModule::register();
 		Render\Core\Module::register();
+		Admin\CostsModule::register();
 		// Components that come later register themselves with a class of this name.
 		foreach ( array( Render\Local\Module::class, Render\OpenHands\Module::class, Episode\Module::class ) as $module ) {
 			if ( class_exists( $module ) ) {
