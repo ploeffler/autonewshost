@@ -673,6 +673,38 @@ class ListenerSettingsTests(unittest.TestCase):
         finally:
             instance.shutdown()
 
+    def test_both_listeners_answer_a_client_that_trusts_the_certificate(self):
+        instance = self.instance(port=free_port(), admin_port=free_port(), admin=self.app())
+        try:
+            instance.tick()
+            context = ssl.create_default_context(cafile=str(self.root / 'state' / 'tls' / 'server.crt'))
+            for port, expected in ((instance.port, b'hallo'), (instance.admin_port, b'Anmeldung')):
+                connection = http.client.HTTPSConnection('127.0.0.1', port, context=context, timeout=15)
+                try:
+                    connection.request('GET', '/')
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200, port)
+                    self.assertIn(expected, response.read())
+                finally:
+                    connection.close()
+        finally:
+            instance.shutdown()
+
+    def test_admin_listener_answers_no_plain_http(self):
+        instance = self.instance(port=free_port(), admin_port=free_port(), admin=self.app())
+        try:
+            instance.tick()
+            self.assertEqual(instance.state['admin']['status'], 'ok')
+            with socket.create_connection(('127.0.0.1', instance.admin_port), timeout=3) as conn:
+                conn.sendall(b'GET / HTTP/1.0\r\n\r\n')
+                try:
+                    received = conn.recv(4096)
+                except OSError:
+                    received = b''
+            self.assertFalse(received.startswith(b'HTTP/'))
+        finally:
+            instance.shutdown()
+
     def test_restart_keeps_the_certificate_fingerprint(self):
         settings = tls_certs.load_settings({}, cert_file=str(self.root / 'state/tls/server.crt'),
                                            key_file=str(self.root / 'state/tls/server.key'))

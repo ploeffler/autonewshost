@@ -225,7 +225,7 @@ Aufrufargumente (`--port`, `--bind`, `--admin-port`, `--admin-bind`, `--allow-pu
 - Die Verwaltung verlangt an einem TLS-Listener eigene Zugangsdaten (`ADMIN_PASSWORD_HASH`).
 - `--no-admin` startet nur die Ausgabe und den Scheduler.
 
-Port 443 ist ein privilegierter Port: Ein normaler Benutzer darf ihn nicht binden. Für den Repository-Betrieb ist deshalb ein Port ab 1024 (`PNH_PORT=8443`) oder ein Start mit den passenden Rechten nötig; welche Variante gilt, entscheidet die HTTPS-Installationsanleitung (#64). Im Container ist der interne Port ein unprivilegierter (siehe Abschnitt 11).
+Port 443 ist ein privilegierter Port: Ohne passende Systemeinstellung darf ihn ein normaler Benutzer nicht binden. Für den Repository-Betrieb ist deshalb ein Port ab 1024 (`PNH_PORT=8443`) oder ein Start mit den passenden Rechten nötig; die Varianten, die Adressen und die Prüfung stehen in [HTTPS-Installation und Zugriffstests](https-installation.md), Abschnitte 2 und 3. Im Container ist der interne Port ein unprivilegierter (siehe Abschnitt 11).
 
 Den Zustand beider Listener zeigt `python3 scripts/service.py status` unter `http` und `admin` (Port, Bind-Adresse, `tls`, `status`).
 
@@ -240,7 +240,7 @@ Den Zustand beider Listener zeigt `python3 scripts/service.py status` unter `htt
 - Erzeugt wird mit dem Kommandozeilenwerkzeug `openssl`. Fehlt es, meldet der Dienst `HTTPS nicht verfügbar: …` und liefert nichts aus. Beim Repository-Betrieb ist `openssl` auf Ubuntu üblicherweise vorhanden; der Installer `scripts/install_linux.py` prüft es nicht.
 - Browser zeigen bei selbstsignierten Zertifikaten eine Warnung. Ein echtes Zertifikat oder ein vorgeschalteter Proxy ist nicht Teil dieser Seite.
 
-Einzelheiten zu Pfaden, Rotation und Zustandsfeldern: [Dienstbetrieb unter Linux](dienst.md), Abschnitt „Zertifikate“.
+Einzelheiten zu Pfaden, Rotation und Zustandsfeldern: [Dienstbetrieb unter Linux](dienst.md), Abschnitt „Zertifikate“. Erzeugen, Vertrauen im Browser, Zugriffstests und Erneuerung Schritt für Schritt: [HTTPS-Installation und Zugriffstests](https-installation.md).
 
 ## 11. Die drei Betriebswege im Vergleich
 

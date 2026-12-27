@@ -66,7 +66,7 @@ Nach einem Fehler: `status.sh` lesen, `log_tail` bzw. die Logfassungen prüfen, 
 
 ## Zertifikate
 
-Fehlt das Zertifikatspaar beim Start, erzeugt `scripts/tls_certs.py` ein selbstsigniertes Zertifikat in `state/tls` (Dateirechte nur für den Dienstbenutzer). Es wird beim nächsten Start weiterverwendet; `status` zeigt denselben Fingerabdruck. Läuft es ab, warnt der Start vorher, der Dienst läuft mit dem alten Zertifikat weiter. Ein neues Paar entsteht, wenn die Dateien entfernt und der Dienst neu gestartet wird. Browser zeigen bei selbstsignierten Zertifikaten eine Warnung; im Containerbetrieb muss `openssl` vorhanden sein ([Docker CLI](docker-cli.md), [Portainer](docker-portainer.md)).
+Fehlt das Zertifikatspaar beim Start, erzeugt `scripts/tls_certs.py` ein selbstsigniertes Zertifikat in `state/tls` (Dateirechte nur für den Dienstbenutzer). Es wird beim nächsten Start weiterverwendet; `status` zeigt denselben Fingerabdruck. Läuft es ab, warnt der Start vorher, der Dienst läuft mit dem alten Zertifikat weiter. Ein neues Paar entsteht mit `python3 scripts/tls_certs.py erneuern` (das alte bleibt als `.vor-erneuerung-<UTC>` liegen) oder wenn die Dateien entfernt und der Dienst neu gestartet wird. Browser zeigen bei selbstsignierten Zertifikaten eine Warnung; im Containerbetrieb muss `openssl` vorhanden sein ([Docker CLI](docker-cli.md), [Portainer](docker-portainer.md)). Namen im Zertifikat (SAN), Dateirechte, Fingerabdruck-Vergleich im Browser, Zugriffstests mit vertrautem Zertifikat und die Erneuerung im Ablauf: [HTTPS-Installation und Zugriffstests](https-installation.md).
 
 ## Autostart mit systemd (optional)
 
