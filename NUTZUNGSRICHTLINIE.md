@@ -1,6 +1,6 @@
 # Nutzungsrichtlinie für autonewshost
 
-Diese Richtlinie ist Bedingung der Lizenz (siehe [LICENSE](LICENSE)). Sie gilt für jede Nutzung der Software und für alle damit erzeugten Inhalte: Videos, Audio, Texte, Webseiten, Feeds und Nachrichten, zum Beispiel über Telegram. Wer gegen sie verstößt, verliert die Lizenz nach den Regeln der Lizenz.
+Diese Richtlinie ist ein Hinweis zur verantwortungsvollen Nutzung und **keine Lizenzbedingung**; die Software steht unter der GPL-3.0-or-later (siehe [LICENSE](LICENSE)). Sie beschreibt, wie die Software und die damit erzeugten Inhalte (Videos, Audio, Texte, Webseiten, Feeds und Nachrichten, zum Beispiel über Telegram) genutzt werden sollen. Gesetzliche Pflichten bleiben davon unberührt.
 
 ## 1. Verantwortung des Betreibers
 
@@ -30,11 +30,11 @@ Die Software darf nicht genutzt werden, um Inhalte zu erzeugen, zu verbreiten od
 
 ## 4. Kommerzielle Nutzung
 
-Die Lizenz erlaubt nur nicht kommerzielle Nutzung. Für kommerzielle Nutzung braucht es eine eigene Lizenz des Lizenzgebers (Anfrage über https://github.com/ploeffler). Auch dann gilt diese Richtlinie.
+Die GPL-3.0-or-later erlaubt auch die kommerzielle Nutzung. Diese Richtlinie gilt als Bitte um verantwortungsvolle Nutzung auch dann.
 
 ## 5. Verstöße melden
 
-Verstöße gegen diese Richtlinie durch eine Installation der Software können über ein Issue im Repository [ploeffler/autonewshost](https://github.com/ploeffler/autonewshost/issues) gemeldet werden. Der Lizenzgeber kann bei Verstößen die Lizenz nach den Regeln der Lizenz beenden. Für die Inhalte bleibt der jeweilige Betreiber verantwortlich.
+Verstöße gegen diese Richtlinie durch eine Installation der Software können über ein Issue im Repository [ploeffler/autonewshost](https://github.com/ploeffler/autonewshost/issues) gemeldet werden. Für die Inhalte bleibt der jeweilige Betreiber verantwortlich.
 
 ## 6. Änderungen
 
