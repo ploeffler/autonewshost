@@ -25,6 +25,7 @@ final class Plugin {
 			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
 			return;
 		}
+		Source\Bridge::register();
 		Settings\Page::register();
 		Admin\Menu::register();
 	}
