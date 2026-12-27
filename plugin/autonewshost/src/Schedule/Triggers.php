@@ -19,6 +19,12 @@ final class Triggers {
 	public const KEY_OPTION = 'anh_tick_key';
 
 	/**
+	 * Least seconds between two runs over the REST route.
+	 */
+	public const REST_PAUSE = 20;
+	public const REST_LOCK  = 'anh_tick_rest';
+
+	/**
 	 * Hooks all triggers.
 	 */
 	public static function register(): void {
@@ -142,11 +148,15 @@ final class Triggers {
 	}
 
 	/**
-	 * Runs one tick.
+	 * Runs one tick, at most one every REST_PAUSE seconds.
 	 *
-	 * @return array{jobs:int,complete:bool}
+	 * @return array{jobs:int,complete:bool}|\WP_Error
 	 */
-	public static function rest(): array {
+	public static function rest() {
+		if ( get_transient( self::REST_LOCK ) ) {
+			return new \WP_Error( 'anh_tick_too_soon', 'Too many requests.', array( 'status' => 429 ) );
+		}
+		set_transient( self::REST_LOCK, 1, self::REST_PAUSE );
 		$result = Schedule::tick( 'rest' );
 		return array(
 			'jobs'     => count( $result['jobs'] ),

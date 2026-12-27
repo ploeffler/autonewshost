@@ -39,10 +39,19 @@ final class Actions {
 		$errors = array();
 		$fields = is_array( $input['fields'] ?? null ) ? $input['fields'] : array();
 		$remove = is_array( $input['remove'] ?? null ) ? $input['remove'] : array();
+		$moved  = self::target_changes( $driver, $fields, $remove );
 		foreach ( $driver->fields() as $key => $field ) {
 			$value = NewsroomGuard::text( $fields[ $key ] ?? '' );
 			if ( ! empty( $remove[ $key ] ) ) {
 				$value = '';
+			} elseif ( $moved && ! empty( $field['secret'] ) && '' === trim( $value ) ) {
+				// A stored secret never goes to another server than the one it was entered for.
+				if ( '' === Config::credentials( $driver )->get( $key ) ) {
+					continue;
+				}
+				$value = '';
+				/* translators: %s: name of a setting. */
+				$errors[] = sprintf( __( 'The server has changed, so the stored value of "%s" was removed. Enter it again.', 'autonewshost' ), $field['label'] );
 			} elseif ( ! isset( $fields[ $key ] ) || ( ! empty( $field['secret'] ) && '' === trim( $value ) ) ) {
 				continue;
 			}
@@ -58,6 +67,29 @@ final class Actions {
 		NewsroomGuard::log( $actor, 'social_channel', 0, 'updated', array( 'channel' => $channel ) );
 		Module::schedule();
 		return $errors ? NewsroomGuard::invalid( $errors ) : true;
+	}
+
+	/**
+	 * Whether the form replaces or removes a stored "target", the setting that says where
+	 * secrets are sent.
+	 *
+	 * @param Channel             $driver Driver.
+	 * @param array<string,mixed> $fields Entered values.
+	 * @param array<string,mixed> $remove Ticked removals.
+	 */
+	private static function target_changes( Channel $driver, array $fields, array $remove ): bool {
+		$stored = Config::credentials( $driver );
+		foreach ( $driver->fields() as $key => $field ) {
+			$old = $stored->get( $key );
+			if ( empty( $field['target'] ) || '' === $old || ( ! isset( $fields[ $key ] ) && empty( $remove[ $key ] ) ) ) {
+				continue;
+			}
+			$new = empty( $remove[ $key ] ) ? sanitize_text_field( NewsroomGuard::text( $fields[ $key ] ) ) : '';
+			if ( $new !== $old ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
