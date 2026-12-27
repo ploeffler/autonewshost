@@ -1,0 +1,67 @@
+<?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Checks the requirements and wires the plugin's components into WordPress.
+ */
+final class Plugin {
+
+	/**
+	 * Registers hooks once WordPress has loaded all plugins.
+	 *
+	 * Without a usable Cross-Source Fact Check only an admin notice is shown.
+	 */
+	public static function boot(): void {
+		add_action( 'init', array( self::class, 'load_textdomain' ), 0 );
+		if ( ! self::requirements_met() ) {
+			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
+			return;
+		}
+		Settings\Page::register();
+		Admin\Menu::register();
+	}
+
+	/**
+	 * Whether Cross-Source Fact Check is active in the required version.
+	 */
+	public static function requirements_met(): bool {
+		return defined( 'FACTCHECKER_VERSION' )
+			&& defined( 'ANH_MIN_FACTCHECKER_VERSION' )
+			&& version_compare( (string) FACTCHECKER_VERSION, (string) ANH_MIN_FACTCHECKER_VERSION, '>=' );
+	}
+
+	/**
+	 * Loads the translations.
+	 */
+	public static function load_textdomain(): void {
+		load_plugin_textdomain( 'autonewshost', false, dirname( plugin_basename( ANH_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Tells administrators why the plugin does nothing.
+	 */
+	public static function requirements_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		if ( defined( 'FACTCHECKER_VERSION' ) ) {
+			$message = sprintf(
+				/* translators: 1: required version, 2: installed version. */
+				__( 'Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it.', 'autonewshost' ),
+				ANH_MIN_FACTCHECKER_VERSION,
+				(string) FACTCHECKER_VERSION
+			);
+		} else {
+			$message = __( 'Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then.', 'autonewshost' );
+		}
+		printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $message ) );
+	}
+}
