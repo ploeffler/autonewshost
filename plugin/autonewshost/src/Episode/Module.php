@@ -39,6 +39,7 @@ final class Module {
 		add_filter( 'the_content', array( View::class, 'filter_content' ), 20 );
 		add_filter( 'get_the_excerpt', array( View::class, 'filter_excerpt' ), 20, 2 );
 		add_action( 'wp_head', array( StructuredData::class, 'output' ) );
+		PreviewImage::register();
 	}
 
 	/**

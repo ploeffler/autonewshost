@@ -176,6 +176,7 @@ class FeedTest extends WP_UnitTestCase {
 			$this->assertStringContainsString( $label['description'], $text );
 			$this->assertStringContainsString( 'https://example.org/1?a=1&b=2', $text );
 			$this->assertSame( '4321', $x->evaluate( 'string(enclosure/@length)', $item ) );
+			$this->assertSame( plugins_url( 'assets/branding/beitragsbild-default.webp', ANH_FILE ), $x->evaluate( 'string(itunes:image/@href)', $item ) );
 		}
 
 		$x = $this->valid( Rss::render( $show, Rss::VIDEO ) );
