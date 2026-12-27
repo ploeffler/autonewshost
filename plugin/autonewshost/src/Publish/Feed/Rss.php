@@ -11,6 +11,7 @@ use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Episode\PostType;
+use Autonewshost\Episode\PreviewImage;
 use Autonewshost\Episode\Record;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Show\Template;
@@ -181,7 +182,7 @@ final class Rss {
 		$link  = (string) get_permalink( $post );
 		$bytes = (int) ( $record['media']['bytes'] ?? 0 );
 		$meta  = wp_get_attachment_metadata( $id );
-		$image = (string) get_the_post_thumbnail_url( $post, 'full' );
+		$image = PreviewImage::url( $post->ID, 'full' );
 		$xml   = "<item>\n"
 			. self::tag( 'title', wp_specialchars_decode( $post->post_title, ENT_QUOTES ) )
 			. self::tag( 'link', $link )
@@ -193,9 +194,7 @@ final class Rss {
 		if ( ! empty( $meta['length'] ) ) {
 			$xml .= self::tag( 'itunes:duration', (string) (int) $meta['length'] );
 		}
-		if ( '' !== $image ) {
-			$xml .= '<itunes:image href="' . self::escape( $image ) . '"/>' . "\n";
-		}
+		$xml .= '<itunes:image href="' . self::escape( $image ) . '"/>' . "\n";
 		return $xml . "</item>\n";
 	}
 

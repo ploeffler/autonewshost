@@ -38,10 +38,11 @@ final class PreviewImage {
 	/**
 	 * Address of the featured image, or of the default image.
 	 *
-	 * @param int $post_id Post.
+	 * @param int    $post_id Post.
+	 * @param string $size    Image size.
 	 */
-	public static function url( int $post_id ): string {
-		$own = $post_id ? (string) get_the_post_thumbnail_url( $post_id, 'large' ) : '';
+	public static function url( int $post_id, string $size = 'large' ): string {
+		$own = $post_id ? (string) get_the_post_thumbnail_url( $post_id, $size ) : '';
 		return '' !== $own ? $own : self::fallback_url();
 	}
 
