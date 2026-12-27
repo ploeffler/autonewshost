@@ -2,38 +2,701 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-27T21:42:16+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://github.com/ploeffler/autonewshost\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
 "X-Domain: autonewshost\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
-#: src/Plugin.php
-#. translators: 1: required version, 2: installed version.
-msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
-msgstr ""
-
-#: src/Plugin.php
-msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
-msgstr ""
-
-#: src/Admin/Menu.php
-msgid "Settings"
-msgstr ""
-
-#: src/Admin/Menu.php
+#. Plugin Name of the plugin
+#: autonewshost.php:3
+#: src/Admin/Menu.php:64
+#: src/Admin/Menu.php:65
 msgid "Autonewshost"
 msgstr ""
 
-#: src/Settings/Page.php
+#. Plugin URI of the plugin
+#: autonewshost.php:4
+msgid "https://github.com/ploeffler/autonewshost"
+msgstr ""
+
+#. Description of the plugin
+#: autonewshost.php:5
+msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
+msgstr ""
+
+#. Author of the plugin
+#: autonewshost.php:10
+msgid "ploeffler"
+msgstr ""
+
+#: src/Admin/Menu.php:40
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:52
+msgid "The newsroom needs a name."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:55
+msgid "The language of a newsroom must be a code such as de or en."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:58
+#: src/Admin/NewsroomActions.php:143
+msgid "This newsroom does not exist or is deactivated."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:65
+msgid "The newsroom could not be saved."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:94
+msgid "This newsroom does not exist."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:97
+msgid "The default newsroom cannot be deactivated."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:121
+#: src/Admin/NewsroomActions.php:176
+msgid "This staff member does not exist."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:137
+msgid "The staff member needs a name."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:140
+msgid "Unknown role."
+msgstr ""
+
+#. translators: %s: entered value.
+#: src/Admin/NewsroomActions.php:149
+#, php-format
+msgid "\"%s\" is not an image of the media library."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:159
+msgid "The staff member could not be saved."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:207
+msgid "No such user."
+msgstr ""
+
+#: src/Admin/NewsroomActions.php:228
+msgid "This user is not assigned to the newsroom."
+msgstr ""
+
+#. translators: %s: role, e.g. "Editor".
+#: src/Admin/NewsroomActions.php:259
+#: src/Newsroom/Seeder.php:83
+#, php-format
+msgid "Virtual staff: %s"
+msgstr ""
+
+#: src/Admin/NewsroomForm.php:45
+msgid "Saved."
+msgstr ""
+
+#: src/Admin/NewsroomGuard.php:37
+#: src/Admin/NewsroomModule.php:89
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/NewsroomModule.php:53
+#: src/Admin/NewsroomPages.php:69
+#: src/Newsroom/PostTypes.php:25
+msgid "Newsrooms"
+msgstr ""
+
+#: src/Admin/NewsroomModule.php:58
+#: src/Admin/ShowPages.php:89
+#: src/Show/PostType.php:38
+msgid "Shows"
+msgstr ""
+
+#: src/Admin/NewsroomModule.php:140
+msgid "Unknown action."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:69
+#: src/Admin/NewsroomPages.php:113
+msgid "Add newsroom"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/NewsroomPages.php:176
+#: src/Admin/NewsroomPages.php:318
+msgid "Name"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:71
+msgid "Active virtual staff"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/ShowPages.php:103
+msgid "State"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/ShowPages.php:103
+msgid "Actions"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:88
+#: src/Admin/ShowPages.php:120
+msgid "Active"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:88
+#: src/Admin/NewsroomPages.php:222
+#: src/Admin/ShowPages.php:120
+msgid "Deactivated"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:95
+#: src/Admin/NewsroomPages.php:228
+#: src/Admin/ShowPages.php:125
+msgid "Deactivate"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:95
+#: src/Admin/NewsroomPages.php:228
+#: src/Admin/ShowPages.php:125
+msgid "Activate"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:102
+msgid "No newsroom is assigned to you."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:118
+msgid "A newsroom can run fully virtually: virtual staff fill every role. People are optional and can be assigned later."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:133
+#: src/Admin/NewsroomPages.php:211
+#: src/Newsroom/PostTypes.php:26
+msgid "Virtual staff"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:133
+msgid "Create a virtual staff member for every role"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:134
+msgid "Create newsroom"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:145
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:167
+#: src/Newsroom/PostTypes.php:25
+msgid "Newsroom"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:150
+msgid "All newsrooms"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:165
+msgid "Save newsroom"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:177
+msgid "Description"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:178
+msgid "Sections"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:178
+msgid "Sections of Cross-Source Fact Check, one per line. Empty means all."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:179
+#: src/Admin/ShowPages.php:174
+msgid "Language"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:179
+msgid "Code such as de or en."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:181
+msgid "Station name"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:182
+msgid "Tone"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:183
+msgid "Greeting"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:184
+msgid "Sign-off"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:199
+msgid "Roles and virtual staff"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:208
+msgid "Add virtual staff member"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:211
+#: src/Admin/NewsroomPages.php:319
+msgid "Role"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:235
+msgid "No active virtual staff: this role is not covered without people."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:249
+msgid "People (optional)"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:250
+msgid "What a person may do here comes from their WordPress roles. Administrators have access to every newsroom."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:259
+msgid "Nobody is assigned. The newsroom runs fully virtually."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:272
+msgid "Remove"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:280
+msgid "User name or e-mail address"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:281
+msgid "Assign user"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:297
+#: src/Newsroom/PostTypes.php:26
+msgid "Virtual staff member"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:302
+msgid "Back to the newsroom"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:320
+msgid "Biography"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:321
+msgid "Voice identifier"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:322
+msgid "Images"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:322
+msgid "Ids of images in the media library, separated by commas."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:324
+msgid "Choose images"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:324
+msgid "Choose from media library"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:326
+msgid "Responsibilities"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:326
+#: src/Admin/ShowPages.php:173
+msgid "One per line."
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:327
+msgid "Save staff member"
+msgstr ""
+
+#: src/Admin/NewsroomPages.php:334
+#: src/Admin/ShowPages.php:150
+msgid "Not found, or you have no access."
+msgstr ""
+
+#: src/Admin/ShowActions.php:43
+#: src/Admin/ShowActions.php:114
+#: src/Show/Template.php:96
+msgid "This show does not exist."
+msgstr ""
+
+#: src/Admin/ShowActions.php:55
+msgid "Choose an active newsroom."
+msgstr ""
+
+#. translators: %s: entered value.
+#: src/Admin/ShowActions.php:73
+#, php-format
+msgid "\"%s\" is not a domain."
+msgstr ""
+
+#: src/Admin/ShowActions.php:81
+#: src/Admin/ShowPages.php:189
+msgid "Only people who may approve episodes can change the release rules of a show."
+msgstr ""
+
+#. translators: %s: entered line.
+#: src/Admin/ShowActions.php:154
+#, php-format
+msgid "Invalid section \"%s\": use \"name\" or \"name:weight\" with a weight from 1 to 100."
+msgstr ""
+
+#: src/Admin/ShowPages.php:76
+msgid "Fully automatic"
+msgstr ""
+
+#: src/Admin/ShowPages.php:77
+msgid "Automatic with check rules"
+msgstr ""
+
+#: src/Admin/ShowPages.php:78
+msgid "Draft for people"
+msgstr ""
+
+#: src/Admin/ShowPages.php:79
+msgid "Approval by a person required"
+msgstr ""
+
+#: src/Admin/ShowPages.php:89
+msgid "Add show"
+msgstr ""
+
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:166
+msgid "Title"
+msgstr ""
+
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:168
+msgid "Format"
+msgstr ""
+
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:204
+msgid "Approval"
+msgstr ""
+
+#: src/Admin/ShowPages.php:132
+msgid "No shows yet."
+msgstr ""
+
+#: src/Admin/ShowPages.php:148
+#: src/Show/PostType.php:39
+msgid "Show"
+msgstr ""
+
+#: src/Admin/ShowPages.php:153
+msgid "All shows"
+msgstr ""
+
+#: src/Admin/ShowPages.php:169
+msgid "Length in seconds"
+msgstr ""
+
+#: src/Admin/ShowPages.php:169
+msgid "0 takes the length of the format."
+msgstr ""
+
+#: src/Admin/ShowPages.php:170
+msgid "Maximum number of stories"
+msgstr ""
+
+#: src/Admin/ShowPages.php:170
+msgid "0 takes the number of the format."
+msgstr ""
+
+#: src/Admin/ShowPages.php:171
+msgid "Sections and weights"
+msgstr ""
+
+#: src/Admin/ShowPages.php:171
+msgid "One per line, \"name\" or \"name:weight\" (1 to 100). Empty means all sections of the newsroom."
+msgstr ""
+
+#: src/Admin/ShowPages.php:172
+msgid "Blocked sources"
+msgstr ""
+
+#: src/Admin/ShowPages.php:172
+msgid "One domain per line."
+msgstr ""
+
+#: src/Admin/ShowPages.php:173
+msgid "Blocked terms"
+msgstr ""
+
+#: src/Admin/ShowPages.php:174
+msgid "Code such as de or en_US. Empty takes the language of the newsroom."
+msgstr ""
+
+#: src/Admin/ShowPages.php:177
+msgid "Distribution channels"
+msgstr ""
+
+#: src/Admin/ShowPages.php:180
+msgid "Website"
+msgstr ""
+
+#: src/Admin/ShowPages.php:181
+msgid "Feed"
+msgstr ""
+
+#: src/Admin/ShowPages.php:182
+msgid "Telegram"
+msgstr ""
+
+#: src/Admin/ShowPages.php:183
+msgid "Social media"
+msgstr ""
+
+#: src/Admin/ShowPages.php:187
+msgid "Release rules"
+msgstr ""
+
+#: src/Admin/ShowPages.php:207
+msgid "Minimum rating"
+msgstr ""
+
+#: src/Admin/ShowPages.php:210
+msgid "One source"
+msgstr ""
+
+#: src/Admin/ShowPages.php:211
+msgid "Several sources"
+msgstr ""
+
+#: src/Admin/ShowPages.php:212
+msgid "Officially confirmed"
+msgstr ""
+
+#: src/Admin/ShowPages.php:215
+msgid "Contradictory"
+msgstr ""
+
+#: src/Admin/ShowPages.php:215
+msgid "Also use events with contradictory sources"
+msgstr ""
+
+#: src/Admin/ShowPages.php:216
+msgid "Not verifiable"
+msgstr ""
+
+#: src/Admin/ShowPages.php:216
+msgid "Also use events that cannot be verified"
+msgstr ""
+
+#: src/Admin/ShowPages.php:220
+msgid "Save show"
+msgstr ""
+
+#: src/Newsroom/Roles.php:34
+msgid "Editor-in-chief"
+msgstr ""
+
+#: src/Newsroom/Roles.php:35
+msgid "Editor"
+msgstr ""
+
+#: src/Newsroom/Roles.php:36
+msgid "Script editor"
+msgstr ""
+
+#: src/Newsroom/Roles.php:37
+msgid "Producer"
+msgstr ""
+
+#: src/Newsroom/Roles.php:38
+msgid "Approver"
+msgstr ""
+
+#: src/Newsroom/Roles.php:39
+msgid "Observer"
+msgstr ""
+
+#: src/Newsroom/Roles.php:40
+msgid "Operations"
+msgstr ""
+
+#: src/Newsroom/Roles.php:41
+msgid "Presenter"
+msgstr ""
+
+#: src/Newsroom/Seeder.php:86
+msgid "General"
+msgstr ""
+
+#: src/Newsroom/Seeder.php:87
+msgid "Default newsroom with virtual staff."
+msgstr ""
+
+#: src/Newsroom/ServiceAccount.php:85
+msgid "Virtual newsroom account"
+msgstr ""
+
+#: src/Newsroom/ServiceAccount.php:107
+msgid "This account cannot log in."
+msgstr ""
+
+#. translators: 1: required version, 2: installed version.
+#: src/Plugin.php:66
+#, php-format
+msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
+msgstr ""
+
+#: src/Plugin.php:71
+msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Settings/Page.php:47
 msgid "Autonewshost settings"
 msgstr ""
 
-#: src/Settings/Page.php
+#: src/Settings/Page.php:50
 msgid "Uninstall"
 msgstr ""
 
-#: src/Settings/Page.php
+#: src/Settings/Page.php:56
 msgid "Remove data when uninstalling the plugin"
+msgstr ""
+
+#. translators: %s: format id.
+#: src/Show/Formats.php:76
+#, php-format
+msgid "Duplicate format id \"%s\"."
+msgstr ""
+
+#: src/Show/Formats.php:92
+msgid "The format id is missing or invalid."
+msgstr ""
+
+#: src/Show/Formats.php:95
+msgid "The format title is missing."
+msgstr ""
+
+#: src/Show/Formats.php:98
+msgid "Unknown format kind."
+msgstr ""
+
+#: src/Show/Formats.php:105
+msgid "The duration needs whole seconds with min <= target <= max."
+msgstr ""
+
+#: src/Show/Formats.php:108
+msgid "max_items must be a positive number."
+msgstr ""
+
+#: src/Show/Formats.php:121
+msgid "The format has no segments."
+msgstr ""
+
+#. translators: %s: segment type.
+#: src/Show/Formats.php:130
+#, php-format
+msgid "Unknown segment type \"%s\"."
+msgstr ""
+
+#: src/Show/Formats.php:134
+msgid "The format has no segment for stories."
+msgstr ""
+
+#: src/Show/Formats.php:146
+msgid "Main edition"
+msgstr ""
+
+#: src/Show/Formats.php:147
+msgid "Short update"
+msgstr ""
+
+#: src/Show/Formats.php:148
+msgid "Weekly review"
+msgstr ""
+
+#: src/Show/Formats.php:149
+msgid "Breaking news edition"
+msgstr ""
+
+#. translators: %d: position in the list.
+#: src/Show/Importer.php:40
+#, php-format
+msgid "Show number %d has no unique id and was skipped."
+msgstr ""
+
+#. translators: 1: show id, 2: name of a setting.
+#: src/Show/Importer.php:47
+#, php-format
+msgid "%1$s: \"%2$s\" was not imported."
+msgstr ""
+
+#. translators: 1: show id, 2: old length, 3: new length in seconds.
+#: src/Show/Importer.php:74
+#, php-format
+msgid "%1$s: length changed from %2$d to %3$d seconds."
+msgstr ""
+
+#. translators: %s: show id.
+#: src/Show/Importer.php:88
+#, php-format
+msgid "%s: source weights were not imported."
+msgstr ""
+
+#: src/Show/Template.php:156
+msgid "The show needs a title."
+msgstr ""
+
+#: src/Show/Template.php:159
+msgid "The show needs a newsroom."
+msgstr ""
+
+#: src/Show/Template.php:164
+msgid "Unknown show format."
+msgstr ""
+
+#. translators: 1: shortest, 2: longest length in seconds.
+#: src/Show/Template.php:167
+#, php-format
+msgid "The length must be between %1$d and %2$d seconds for this format."
+msgstr ""
+
+#: src/Show/Template.php:170
+msgid "Unknown minimum rating."
+msgstr ""
+
+#: src/Show/Template.php:173
+msgid "Unknown approval level."
+msgstr ""
+
+#: src/Show/Template.php:176
+msgid "The language must be a code such as de or en_US."
+msgstr ""
+
+#: src/Show/Template.php:179
+msgid "Unknown distribution channel."
 msgstr ""

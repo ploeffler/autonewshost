@@ -1,0 +1,21 @@
+.anh-admin .anh-inline {
+	display: inline-block;
+	margin-left: 8px;
+}
+
+.anh-admin .anh-member {
+	margin-bottom: 6px;
+}
+
+.anh-admin .anh-choice {
+	display: inline-block;
+	margin-right: 16px;
+}
+
+.anh-admin .anh-gap {
+	color: #996800;
+}
+
+.anh-admin td .anh-inline:first-child {
+	margin-left: 0;
+}
