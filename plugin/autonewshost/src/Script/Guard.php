@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Script;
 
+use Autonewshost\I18n\Language;
+use Autonewshost\I18n\Profile;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -45,13 +48,16 @@ final class Guard {
 	 *
 	 * @param string $text     Spoken or written text to check.
 	 * @param string $material Everything the text may draw on.
-	 * @param string $language de or en.
+	 * @param string $language Language code.
 	 * @return string[] Numbers and words without support, empty if none.
 	 */
 	public static function check( string $text, string $material, string $language ): array {
-		$language = 'en' === $language ? 'en' : 'de';
-		$spoken   = self::words( Normalizer::speakable( $text, $language ), $language );
-		$basis    = self::words( Normalizer::speakable( $material, $language ), $language );
+		$language = Language::of( $language );
+		if ( ! Profile::spells_numbers( $language ) ) {
+			return self::check_neutral( $text, $material );
+		}
+		$spoken = self::words( Normalizer::speakable( $text, $language ), $language );
+		$basis  = self::words( Normalizer::speakable( $material, $language ), $language );
 
 		$found = array_values( array_diff_key( self::numbers( $spoken, $language ), self::numbers( $basis, $language ) ) );
 
@@ -78,6 +84,37 @@ final class Guard {
 				continue;
 			}
 			$found[] = $word;
+		}
+		return array_values( array_unique( $found ) );
+	}
+
+	/**
+	 * The check for languages without word lists: figures and capitalized words that do not
+	 * start a sentence must be in the material. Numbers written as words pass unseen.
+	 *
+	 * @param string $text     Text to check.
+	 * @param string $material Everything the text may draw on.
+	 * @return string[]
+	 */
+	private static function check_neutral( string $text, string $material ): array {
+		$figures = static function ( string $s ): array {
+			$s = (string) preg_replace( '/(?<=\d)[ \x{00A0}\x{202F}.,](?=\d{3}(?!\d))/u', '', $s );
+			preg_match_all( '/\d+(?:[.,]\d+)*/', $s, $m );
+			return str_replace( ',', '.', $m[0] );
+		};
+		$found   = array_values( array_diff( $figures( $text ), $figures( $material ) ) );
+
+		$known = array();
+		foreach ( self::words( $material, 'de' ) as $word ) {
+			$known[ mb_strtolower( $word ) ] = true;
+		}
+		foreach ( (array) preg_split( '/(?<=[.!?…:])\s+|\n+/u', $text ) as $sentence ) {
+			$rest = (string) preg_replace( '/^\P{L}*\p{L}+/u', '', (string) $sentence );
+			foreach ( self::words( $rest, 'de' ) as $word ) {
+				if ( preg_match( '/\p{Lu}/u', $word ) && ! self::is_known( mb_strtolower( $word ), $known ) ) {
+					$found[] = $word;
+				}
+			}
 		}
 		return array_values( array_unique( $found ) );
 	}

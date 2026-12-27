@@ -27,6 +27,11 @@ TEXTS = {
 }
 
 
+def language_of(language):
+    """The language of the disclosure for content in this language, as Label::for() picks it."""
+    return "de" if language.startswith("de") else "en"
+
+
 def label(language, auto_approved, kind="episode"):
     """The array ``Disclosure\\Label::for()`` returns for an episode or reel."""
     texts = TEXTS[language]

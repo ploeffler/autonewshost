@@ -11,7 +11,18 @@ VERSION = 1
 FORMATS = ("video", "audio")
 ORIENTATIONS = ("landscape", "portrait")
 SEGMENT_TYPES = ("intro", "alert", "headlines", "story", "recap", "outro")
+# Installed by install.sh. The lists match plugin/autonewshost/src/I18n/Voices.php.
 VOICES = {"de": "de_DE-thorsten-medium", "en": "en_US-joe-medium"}
+# Fetched by "install.sh <language>".
+EXTRA_VOICES = {
+    "es": "es_ES-davefx-medium",
+    "fr": "fr_FR-siwis-medium",
+    "it": "it_IT-paola-medium",
+    "nl": "nl_BE-rdh-medium",
+    "pl": "pl_PL-darkman-medium",
+    "pt": "pt_BR-faber-medium",
+    "sv": "sv_SE-nst-medium",
+}
 
 MAX_JOB_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 20 * 1024 * 1024
@@ -21,6 +32,7 @@ MAX_TOTAL_TEXT = 60000
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(x_low|low|medium|high)")
+_LANGUAGE = re.compile(r"[a-z]{2,3}")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 
@@ -132,12 +144,12 @@ def parse(data, base):
     if data.get("version") != VERSION:
         raise RenderError(f"Unsupported job version; this package reads version {VERSION}.")
     language = data.get("language")
-    if language not in disclosure.TEXTS:
-        raise RenderError("language must be de or en.")
+    if not isinstance(language, str) or not _LANGUAGE.fullmatch(language):
+        raise RenderError("language must be a code such as de or fr.")
     sent = data.get("disclosure")
     if not isinstance(sent, dict) or not isinstance(sent.get("auto_approved"), bool) or sent.get("kind") not in disclosure.KINDS:
         raise RenderError("The disclosure in the job is missing or altered.")
-    label = disclosure.label(language, sent["auto_approved"], sent["kind"])
+    label = disclosure.label(disclosure.language_of(language), sent["auto_approved"], sent["kind"])
     disclosure.check(sent, label)
 
     media_format = data.get("format", "video")
@@ -171,9 +183,14 @@ def parse(data, base):
     disclosure.check_spoken(" ".join(s.text for s in segments), label)
 
     presenter = _object(data.get("presenter"), "presenter")
-    model = presenter.get("voice") or VOICES[language]
-    if not isinstance(model, str) or not _VOICE.fullmatch(model):
+    model = presenter.get("voice") or ""
+    if not isinstance(model, str) or (model and not _VOICE.fullmatch(model)):
         raise RenderError("presenter.voice is not a Piper voice name.")
+    # A voice of another language would garble the text.
+    if not model.startswith(language + "_"):
+        model = VOICES.get(language) or EXTRA_VOICES.get(language)
+    if not model:
+        raise RenderError(f"There is no voice for the language {language}; set presenter.voice.")
     speaker = presenter.get("speaker")
     if speaker is not None:
         speaker = _number(speaker, "presenter.speaker")

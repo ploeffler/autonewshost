@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Episode;
 
+use Autonewshost\I18n\Language;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -40,7 +42,7 @@ final class View {
 		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
 		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ) );
 		if ( '' !== $track ) {
-			$html .= '<track kind="captions" default srclang="' . esc_attr( $label['language'] ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
+			$html .= '<track kind="captions" default srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
 		}
 		$html .= '</' . $tag . '>';
 		$html .= '<p class="anh-media-link"><a href="' . esc_url( $url ) . '">'
@@ -129,9 +131,11 @@ final class View {
 	 */
 	public static function archive( int $limit = 10, int $show = 0 ): string {
 		$query = array(
-			'post_type'   => PostType::NAME,
-			'post_status' => 'publish',
-			'numberposts' => max( 1, min( 100, $limit ) ),
+			'post_type'        => PostType::NAME,
+			'post_status'      => 'publish',
+			'numberposts'      => max( 1, min( 100, $limit ) ),
+			// So that Polylang and WPML show the episodes of the current language.
+			'suppress_filters' => false,
 		);
 		if ( $show ) {
 			$query['meta_key']   = '_anh_show_id'; // phpcs:ignore WordPress.DB.SlowDBQuery

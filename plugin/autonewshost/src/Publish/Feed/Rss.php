@@ -132,6 +132,7 @@ final class Rss {
 			'numberposts' => self::MAX_ITEMS,
 			'meta_key'    => '_anh_show_id', // phpcs:ignore WordPress.DB.SlowDBQuery
 			'meta_value'  => $show_id, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'lang'        => '', // Polylang: the feed of a show is the same on every language path.
 		);
 		return get_posts( $query );
 	}

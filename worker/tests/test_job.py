@@ -15,7 +15,7 @@ def test_example_job(data, tmp_path):
     lambda d: d.pop("disclosure"),
     lambda d: d["disclosure"].update(overlay=""),
     lambda d: d.update(version=2),
-    lambda d: d.update(language="fr"),
+    lambda d: d.update(language="x!"),
     lambda d: d.update(format="gif"),
     lambda d: d.update(segments=[]),
     lambda d: d["segments"][0].update(text=""),

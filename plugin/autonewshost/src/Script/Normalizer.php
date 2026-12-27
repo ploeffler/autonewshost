@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Script;
 
+use Autonewshost\I18n\Language;
+use Autonewshost\I18n\Profile;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -148,16 +151,20 @@ final class Normalizer {
 	 * Spoken form of a text.
 	 *
 	 * @param string $text     Text or HTML.
-	 * @param string $language de or en.
+	 * @param string $language Language code.
 	 */
 	public static function speakable( string $text, string $language ): string {
-		$language = 'en' === $language ? 'en' : 'de';
+		$language = Language::of( $language );
 		$text     = self::clean( $text );
-		$text     = self::currencies( $text );
-		$text     = self::dates( $text, $language );
-		$text     = self::times( $text, $language );
-		$text     = self::abbreviations( $text, $language );
-		$text     = self::numbers( $text, $language );
+		// Other languages keep their figures and abbreviations: the speech engine knows them.
+		if ( ! Profile::spells_numbers( $language ) ) {
+			return self::tidy( $text );
+		}
+		$text = self::currencies( $text );
+		$text = self::dates( $text, $language );
+		$text = self::times( $text, $language );
+		$text = self::abbreviations( $text, $language );
+		$text = self::numbers( $text, $language );
 		return self::tidy( $text );
 	}
 
