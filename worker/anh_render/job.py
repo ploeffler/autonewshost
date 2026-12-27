@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from anh_render import RenderError, disclosure
-from anh_render.avatar import FIGURES
 
 VERSION = 1
 FORMATS = ("video", "audio")
@@ -20,6 +19,8 @@ MAX_SEGMENTS = 60
 MAX_TEXT = 5000
 MAX_TOTAL_TEXT = 60000
 MAX_CO_PRESENTERS = 4
+# The figures avatar.py draws; not imported from there, reading a job needs no Pillow.
+FIGURES = ("alex", "kim")
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(x_low|low|medium|high)")

@@ -1,8 +1,9 @@
 import subprocess
+import sys
 import wave
 
 import pytest
-from conftest import fake_speech, needs_ffmpeg
+from conftest import EXAMPLE, fake_speech, needs_ffmpeg
 from PIL import Image, ImageChops, ImageDraw
 
 from anh_render import RenderError, avatar, cards, job, pipeline
@@ -28,6 +29,13 @@ def frame(video, seconds, target):
 def differs(a, b):
     """Whether two video frames differ by more than compression noise."""
     return ImageChops.difference(a, b).point(lambda v: 255 if v > 48 else 0).getbbox()
+
+
+def test_reading_a_job_needs_no_pillow():
+    code = "import sys; sys.modules['PIL'] = None; from anh_render import job; print(len(job.load(sys.argv[1]).segments))"
+    done = subprocess.run([sys.executable, "-c", code, str(EXAMPLE)], cwd=EXAMPLE.parents[1], capture_output=True, text=True)
+    assert done.stdout.strip() == "3", done.stderr
+    assert set(job.FIGURES) == set(avatar.FIGURES)
 
 
 def test_mouth_follows_the_speech(tmp_path):
