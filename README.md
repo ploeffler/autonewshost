@@ -2,7 +2,7 @@
 
 WordPress-Plugin, das aus den geprüften Meldungen des Plugins [Factchecker (Cross-Source Fact Check)](https://github.com/ploeffler/factchecker) automatisch erzeugte Nachrichtensendungen macht: Skripte, Sprachausgabe, Untertitel und Quellenangaben, mit sichtbarer KI-Kennzeichnung.
 
-**Status:** Neuaufbau, noch nicht lauffähig (Welle 0: Fundament). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
+**Status:** Neuaufbau in Entwicklung (Version 0.3.0-dev), noch ohne Release. Die Wellen 0 bis 4 der [Feinplanung](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md) sind umgesetzt: Redaktionen, Sendungen, Freigabe, Erzeugung, Folgenseiten, Telegram und Feeds. Einrichtung und Bedienung: [docs/](docs/README.md). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
 
 ## Voraussetzungen
 
@@ -17,4 +17,4 @@ Die [Nutzungsrichtlinie](NUTZUNGSRICHTLINIE.md) ist ein Hinweis zur verantwortun
 
 ## Weiterentwicklung
 
-Pläne: siehe `START.md` und `docs/guide/arbeitsregeln.md` (werden in W0-F überarbeitet).
+Einstieg: [`START.md`](START.md), Arbeitsregeln: [`docs/guide/arbeitsregeln.md`](docs/guide/arbeitsregeln.md).

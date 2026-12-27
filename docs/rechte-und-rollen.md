@@ -14,7 +14,7 @@ Das Plugin legt für Menschen diese Rollen an (Namen mit „Autonewshost: “ da
 | Observer | ansehen, Protokoll |
 | Operations | ansehen, Protokoll, Einstellungen (Telegram-Token, *Maintenance*), Kosten, Verbreitung (Telegram, Feeds); Adresse des externen Takts nur zusammen mit dem Recht für Zeitpläne |
 
-Die Rollendefinitionen enthalten weitere Rechte (Skripte bearbeiten und prüfen, Aufträge ausführen, Studio, Medien, Eilmeldung auslösen). Für Menschen gibt es dazu noch keine Oberfläche; virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Seite **Settings** verlangt das WordPress-Recht `manage_options`. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
+Die Rollendefinitionen enthalten weitere Rechte (Skripte bearbeiten und prüfen, Aufträge ausführen, Studio, Medien, Eilmeldung auslösen). Für Menschen gibt es zu diesen Rechten noch keine Arbeitsoberfläche; virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Seite **Settings** verlangt das WordPress-Recht `manage_options`. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
 
 Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_newsrooms`, `anh_manage_staff`, `anh_manage_shows`, `anh_edit_scripts`, `anh_review_scripts`, `anh_approve_episodes`, `anh_publish_episodes`, `anh_delete_episodes`, `anh_manage_schedule`, `anh_trigger_breaking`, `anh_run_jobs`, `anh_view_costs`, `anh_manage_distribution`, `anh_view_log`, `anh_manage_studio`, `anh_manage_media`.
 
@@ -22,9 +22,20 @@ Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_new
 
 Eine Rolle gilt nur in den Redaktionen, denen eine Person zugeordnet ist: **Newsrooms → Redaktion → People (optional)**, Benutzername oder E-Mail-Adresse, **Assign user**.
 
+Unter **Presenters and people → Roles of people** lässt sich eine Person zuordnen und zugleich ihre Autonewshost-Rollen setzen. Das geht nur mit dem WordPress-Recht, Benutzerrollen zu ändern (in der Regel Administratoren); eine Redaktionsrolle allein kann keine Rechte vergeben. Andere WordPress-Rollen bleiben unberührt.
+
 ## Virtuelle Mitarbeiter
 
 Sie haben eine Rolle in ihrer Redaktion (dazu *Presenter* ohne Rechte) und handeln über ein internes Dienstkonto je Redaktion. Dieses Konto hat keine WordPress-Rolle und kein nutzbares Passwort; Anmeldung, Passwort-Reset und Anwendungspasswörter sind gesperrt, auch wenn autonewshost wegen fehlendem Factchecker pausiert.
+
+## Moderation
+
+Moderatorinnen und Moderatoren sind virtuelle Mitarbeiter mit der Rolle *Presenter*. Anlegen, Umbenennen, Bilder und Deaktivieren: **Newsrooms → Redaktion**. Unter **Presenters and people**:
+
+- je Person *Voice identifier*, *Appearance* (Beschreibung) und *Days on air*,
+- je Sendung die Personen und der Wechsel: *Always the first one* oder *Take turns, episode by episode*. Ohne Auswahl gelten alle der Redaktion.
+
+Wer deaktiviert ist oder an dem Tag nicht auftritt, wird ersetzt; kann keine der ausgewählten Personen, springt eine andere der Redaktion ein. Die Folgenseite nennt Moderation und Redaktion. Die Stimmkennung wirkt beim Weg *local*; der Weg *openhands* nutzt eine Stimme je Sprache. *Appearance* wird noch nicht an die Erzeugung übergeben, und *Export* enthält diese Angaben noch nicht.
 
 ## Freigabestufen
 
