@@ -61,28 +61,28 @@ class ScheduleTest extends WP_UnitTestCase {
 		return $id;
 	}
 
-	private function at( string $local ): int {
+	private function local_time( string $local ): int {
 		return ( new DateTimeImmutable( $local, wp_timezone() ) )->getTimestamp();
 	}
 
 	public function test_repeated_ticks_create_one_job_per_time(): void {
 		$show   = $this->show( array( 'times' => array( '07:00' ) ) );
 		$source = new ArrayEventSource();
-		$first  = Schedule::tick( 'cli', $this->at( '2027-01-04 07:00' ), $source );
-		$again  = Schedule::tick( 'cron', $this->at( '2027-01-04 07:01' ), $source );
+		$first  = Schedule::tick( 'cli', $this->local_time( '2027-01-04 07:00' ), $source );
+		$again  = Schedule::tick( 'cron', $this->local_time( '2027-01-04 07:01' ), $source );
 		$this->assertCount( 1, $first['jobs'] );
 		$this->assertSame( $first['jobs'], $again['jobs'] );
 		$job = Jobs::get( $first['jobs'][0] );
 		$this->assertSame( Schedule::JOB, $job['type'] );
 		$this->assertSame( $show, $job['payload']['show_id'] );
-		$this->assertSame( $this->at( '2027-01-04 07:00' ), Episodes::get( $job['episode_id'] )['planned_at'] );
+		$this->assertSame( $this->local_time( '2027-01-04 07:00' ), Episodes::get( $job['episode_id'] )['planned_at'] );
 	}
 
 	public function test_only_the_newest_missed_time_is_made_up(): void {
 		$this->show( array( 'times' => array( '06:00', '07:00', '08:00' ) ) );
-		$result = Schedule::tick( 'cron', $this->at( '2027-01-04 12:00' ), new ArrayEventSource() );
+		$result = Schedule::tick( 'cron', $this->local_time( '2027-01-04 12:00' ), new ArrayEventSource() );
 		$this->assertCount( 1, $result['jobs'] );
-		$this->assertSame( $this->at( '2027-01-04 08:00' ), Jobs::get( $result['jobs'][0] )['payload']['planned_at'] );
+		$this->assertSame( $this->local_time( '2027-01-04 08:00' ), Jobs::get( $result['jobs'][0] )['payload']['planned_at'] );
 	}
 
 	public function test_a_new_schedule_does_not_fill_the_past(): void {
@@ -99,7 +99,7 @@ class ScheduleTest extends WP_UnitTestCase {
 
 	public function test_episode_with_a_script_gets_no_new_job(): void {
 		$this->show( array( 'times' => array( '07:00' ) ) );
-		$now = $this->at( '2027-01-04 07:00' );
+		$now = $this->local_time( '2027-01-04 07:00' );
 		$job = Jobs::get( Schedule::tick( 'cron', $now, new ArrayEventSource() )['jobs'][0] );
 		Episodes::set_script( $job['episode_id'], 'abc' );
 		$this->assertSame( array(), Schedule::tick( 'cron', $now, new ArrayEventSource() )['jobs'] );
@@ -132,7 +132,7 @@ class ScheduleTest extends WP_UnitTestCase {
 
 	public function test_tick_stops_at_its_time_limit(): void {
 		$this->show( array( 'times' => array( '07:00' ) ) );
-		$result = Schedule::tick( 'cron', $this->at( '2027-01-04 07:00' ), new ArrayEventSource(), 0.0 );
+		$result = Schedule::tick( 'cron', $this->local_time( '2027-01-04 07:00' ), new ArrayEventSource(), 0.0 );
 		$this->assertFalse( $result['complete'] );
 		$this->assertSame( array(), $result['jobs'] );
 	}
