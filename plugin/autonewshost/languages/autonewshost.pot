@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T21:42:16+00:00\n"
+"POT-Creation-Date: 2026-12-27T21:46:15+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://github.com/ploeffler/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -109,6 +109,7 @@ msgstr ""
 
 #: src/Admin/NewsroomGuard.php:37
 #: src/Admin/NewsroomModule.php:89
+#: src/Schedule/Health.php:89
 msgid "You are not allowed to do this."
 msgstr ""
 
@@ -566,13 +567,88 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:66
+#: src/Plugin.php:67
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:71
+#: src/Plugin.php:72
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Schedule/Health.php:77
+#: src/Schedule/Health.php:112
+#: src/Schedule/Schedules.php:31
+msgid "Schedule"
+msgstr ""
+
+#: src/Schedule/Health.php:107
+msgid "Cross-Source Fact Check run"
+msgstr ""
+
+#: src/Schedule/Health.php:110
+msgid "external address"
+msgstr ""
+
+#. translators: %d: minutes.
+#: src/Schedule/Health.php:115
+#, php-format
+msgid "No tick for more than %d minutes. Set up a system cron running \"wp cron event run --due-now\" every minute, or have a cron service call the address below."
+msgstr ""
+
+#: src/Schedule/Health.php:120
+#, php-format
+msgid "Last tick: %1$s via %2$s."
+msgstr ""
+
+#: src/Schedule/Health.php:121
+msgid "No tick has run yet."
+msgstr ""
+
+#: src/Schedule/Health.php:124
+msgid "Address for an external cron service (keep it secret):"
+msgstr ""
+
+#: src/Schedule/Health.php:128
+msgid "Create a new key"
+msgstr ""
+
+#: src/Schedule/Plan.php:76
+msgid "The schedule needs a title."
+msgstr ""
+
+#: src/Schedule/Plan.php:80
+msgid "Times must be given as HH:MM."
+msgstr ""
+
+#. translators: %d: shortest interval in minutes.
+#: src/Schedule/Plan.php:86
+#, php-format
+msgid "The interval must be between %d and 1440 minutes."
+msgstr ""
+
+#: src/Schedule/Plan.php:89
+msgid "The interval must end after it starts."
+msgstr ""
+
+#: src/Schedule/Plan.php:92
+msgid "Weekdays are numbers from 1 to 7."
+msgstr ""
+
+#: src/Schedule/Plan.php:97
+msgid "Exceptions must be dates as YYYY-MM-DD."
+msgstr ""
+
+#: src/Schedule/Schedules.php:30
+msgid "Schedules"
+msgstr ""
+
+#: src/Schedule/Schedules.php:80
+msgid "This schedule does not exist."
+msgstr ""
+
+#: src/Schedule/Triggers.php:76
+msgid "Every minute"
 msgstr ""
 
 #: src/Settings/Page.php:47

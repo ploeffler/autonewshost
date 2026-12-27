@@ -35,6 +35,7 @@ final class Plugin {
 		Show\PostType::register();
 		Roles\Module::register();
 		Admin\NewsroomModule::register();
+		Schedule\Module::register();
 	}
 
 	/**

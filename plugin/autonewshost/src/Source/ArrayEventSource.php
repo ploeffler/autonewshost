@@ -42,7 +42,7 @@ final class ArrayEventSource implements EventSource {
 				static fn( Event $event ): bool => $event->activity_at() >= $ts && $filter->matches( $event )
 			)
 		);
-		usort( $found, static fn( Event $a, Event $b ): int => array( $b->activity_at(), $b->id ) <=> array( $a->activity_at(), $a->id ) );
+		usort( $found, static fn( Event $a, Event $b ): int => array( $b->last_at, $b->id ) <=> array( $a->last_at, $a->id ) );
 		return array_slice( $found, $filter->offset, $filter->limit );
 	}
 
