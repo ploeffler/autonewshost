@@ -6,10 +6,12 @@ Stand: Version 0.3.0-dev.
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
+- [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
+- [Kurzvideos (Reels)](reels.md)
 
 Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`) und gelten **nicht** für das Plugin.
 

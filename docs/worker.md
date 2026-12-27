@@ -59,6 +59,10 @@ Ohne Modelle und ohne Netz, nur mit Pillow (`worker/anh_render/avatar.py`). Der 
 
 Das Plugin setzt diese Felder noch nicht; Folgen aus WordPress bleiben bis dahin unverändert.
 
+## Kurzvideos (Reels)
+
+Hat `disclosure` die Art `reel`, entsteht ein Kurzvideo ([`reels.md`](reels.md)): immer `video` in `portrait` (anderes wird abgelehnt), Untertitel in kurzen Zeilen ins Bild eingebrannt und gleich in `subtitles.*`. Unter 15 Sekunden wird mit Stille aufgefüllt, über 60 Sekunden bricht der Lauf ab. Beispiel: [`worker/examples/reel.de.json`](../worker/examples/reel.de.json).
+
 ## KI-Kennzeichnung
 
 Nicht abschaltbar:
@@ -97,5 +101,3 @@ Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen u
 pip install pillow pytest
 python -m pytest worker/tests     # offline, ohne Piper (Testtöne); braucht FFmpeg
 ```
-
-Noch nicht enthalten: eingebrannte Untertitel für Kurzvideos (W6-A).
