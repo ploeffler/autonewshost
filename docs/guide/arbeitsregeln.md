@@ -5,7 +5,7 @@ Diese Seite ist die eine Stelle für die Arbeitsregeln in `ploeffler/autonewshos
 - **Einstieg** bleibt [`START.md`](../../START.md) (Wiedereinstieg, Zugang, Grenzen). `AGENTS.md` und `CLAUDE.md` verweisen hierher und pflegen die Regeln nicht doppelt.
 - **Rangfolge:** Eine neuere Entscheidung von Peter geht vor; sonst gelten `START.md` und diese Seite gemeinsam.
 - **Grundlage des Neustarts:** Entscheidung Peter, 27.12.2026: autonewshost wird ein WordPress-Plugin auf Factchecker-Basis; „Wellen und fünf Coder gelten weiter, alles als Threads, kein Mischbetrieb“. Pläne: [Gesamtplan](neustart/plan-autonewshost-wp-plugin.md), [Feinplanung bis 1.0](neustart/feinplanung-wp-plugin-bis-1.0.md) (dort „Gemeinsame Regeln für jede Zeile“ und die Zeilen je Welle), [Startaufträge Welle 0](neustart/startauftraege-welle-0.md), [Stand und Entscheidungen](neustart/README.md). Widerspricht diese Seite der Feinplanung, gilt die Feinplanung für den Inhalt einer Zeile und diese Seite für den Ablauf.
-- **Beibehalten aus dem früheren Arbeitssystem** (Entscheidung Peter, 01.12.2026): Merge-Commit statt Squash, kein Selbst-Merge durch Code-Threads, Rollenpräfix `ANH-`, Übergabe, Prüfbericht, Verabschiedung. **Entfallen** mit dem Neustart: Mischbetrieb mit OpenHands samt Wecker, Merge-Wächter, Variable `AUTO_MERGE_BIS` und Dauerfreigabe, Agent-Queue, Rolle ANH-KALK, die Python-Prüfskripte (`verify.py`, `select_tests.py`, `run_tests.py`) und der Sendungsbetrieb der Python-Zeit. Das alte Regelwerk steht im Git-Verlauf (vor W0-F).
+- **Beibehalten aus dem früheren Arbeitssystem** (Entscheidung Peter, 01.12.2026): Merge-Commit statt Squash, kein Selbst-Merge durch Code-Threads, Rollenpräfix `ANH-`, Übergabe, Prüfbericht, Verabschiedung. **Entfallen** mit dem Neustart: Mischbetrieb mit OpenHands samt Wecker, Merge-Wächter, Variable `AUTO_MERGE_BIS` und die frühere, an sie gebundene Dauerfreigabe (die neue steht in Abschnitt 6), Agent-Queue, Rolle ANH-KALK, die Python-Prüfskripte (`verify.py`, `select_tests.py`, `run_tests.py`) und der Sendungsbetrieb der Python-Zeit. Das alte Regelwerk steht im Git-Verlauf (vor W0-F).
 
 ## Wo steht welche Regel
 
@@ -29,7 +29,7 @@ Präfix **`ANH-`**, damit die Threads nicht mit Rollen anderer Projekte im selbe
 |---|---|---|---|
 | **ANH-PLAN** (Koordinator: **ANH-CODEBOSS**) | planen, mit Peter entscheiden, Aufträge als Umsetzungsvorlage schreiben, Zeilen einer Welle auf Code-Threads verteilen, Übersicht führen (Wellen, offene PRs, Entscheidungen), Vorabprüfung vor jeder Welle, Merge-Thread beauftragen | lesen, Issues anlegen und kommentieren, Labels; mit ausdrücklichem Auftrag einen Planungs-Thread für Regel- und Plan-Dokumente starten | Code schreiben, Freigaben erteilen, Aufträge selbst umsetzen, mergen |
 | **ANH-CODE**, **ANH-CODE-2** bis **ANH-CODE-5** | genau eine Zeile bzw. ein Issue umsetzen, testen, PR öffnen und melden | Branch, Commit, Push, PR | mergen, Planungsentscheidungen, Dateien anderer Zeilen ändern |
-| **ANH-MERGE** | einen von Peter freigegebenen PR als Merge-Commit mergen (Bedingungen: Abschnitt 6) | mergen, nur freigegebene PRs | PRs ändern oder nachbessern; bei Rot oder Konflikt mergen statt melden |
+| **ANH-MERGE** | einen von Peter einzeln oder durch die Dauerfreigabe freigegebenen PR als Merge-Commit mergen (Bedingungen: Abschnitt 6) | mergen, nur freigegebene PRs | PRs ändern oder nachbessern; bei Rot oder Konflikt mergen statt melden |
 
 Grundregeln für alle:
 
@@ -172,9 +172,11 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Freigabe:** Gemergt wird nur mit ausdrücklicher Freigabe von Peter, je PR oder für einen genannten Satz von PRs. Ein bloßes „ok“, ein PR, ein Upload oder ein grüner Check ist keine Freigabe. Es gibt keine Dauerfreigabe und keinen automatischen Merge.
+- **Dauerfreigabe bis Version 1.0** (Entscheidung Peter, 27.12.2026: „automerge bis zum erreichen des ziels“): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Sie endet mit Version 1.0 oder sobald Peter sie widerruft.
+- **Nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
+- Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
 - Ausgeführt von **ANH-MERGE** im Auftrag von ANH-CODEBOSS, nie vom Thread, der den PR geschrieben hat.
-- **Bedingungen:** die CI für den aktuellen Kopf ist grün (sobald sie eingerichtet ist, W0-C; vorher belegen die Prüfung nach 4.3 und Peters Lesen den Stand), der Merge-Zustand ist sauber, kein offener Änderungswunsch, kein Label `braucht-entscheidung`, im Issue steht kein offener Merge-Vorbehalt. Das Ergebnis für den aktuellen Kopf wird vor dem Merge nachgewiesen, nicht angenommen. Bei Rot, Konflikt oder unbekanntem Zustand mergt niemand, es wird gemeldet.
+- **Bedingungen:** die CI (`.github/workflows/ci.yml`) für den aktuellen Kopf ist grün, der Merge-Zustand ist sauber, kein offener Änderungswunsch, kein Label `braucht-entscheidung`, im Issue steht kein offener Merge-Vorbehalt. Das Ergebnis für den aktuellen Kopf wird vor dem Merge nachgewiesen, nicht angenommen. Bei Rot, Konflikt oder unbekanntem Zustand mergt niemand, es wird gemeldet.
 - **Methode:** immer **Merge-Commit**; nie squashen oder rebasen, nie Force-Push.
 - **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt; PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.
 - **Nach dem Merge:** beide Labels entfernen, Zeile in der Wellenübersicht auf „erledigt (PR #…, Merge sha)“, Übergabe aktualisieren, Issue schließen; Branches nicht löschen, sondern die Liste zur Bereinigung an Peter nennen.

@@ -4,7 +4,7 @@ Stand 27.12.2026. Ergänzung zu [plan-autonewshost-wp-plugin.md](plan-autonewsho
 
 ## Gemeinsame Regeln für jede Zeile
 
-- **Ein Thread = ein Issue = ein Branch = ein PR.** Bis zu 5 Zeilen je Welle parallel, nie zwei an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist. Kein Mischbetrieb, kein OpenHands-Coding; alle Zeilen sind Claude-Threads (ANH-CODE, -CODE-2 bis -CODE-5). Merge nur nach Freigabe von Peter.
+- **Ein Thread = ein Issue = ein Branch = ein PR.** Bis zu 5 Zeilen je Welle parallel, nie zwei an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist. Kein Mischbetrieb, kein OpenHands-Coding; alle Zeilen sind Claude-Threads (ANH-CODE, -CODE-2 bis -CODE-5). Merge durch ANH-MERGE, bis Version 1.0 mit Dauerfreigabe für grüne PRs (`docs/guide/arbeitsregeln.md`, Abschnitt 6).
 - Branch `feat/<Issue>-<kurzname>`; Pfade sind relativ zu `plugin/autonewshost/`, sofern nicht anders genannt. Namensraum PHP `Autonewshost\`, Präfix `anh_`, Textdomain `autonewshost`, PHP 8.1, WP 6.5, WPCS/PHPCS wie Factchecker.
 - **Sicherheit in jeder Zeile:** Eingaben bereinigen, Ausgaben escapen, Nonce plus Capability bei jeder Aktion und REST-Route, `$wpdb->prepare`, keine Schlüssel im Plugin (KI und Verbindungen nur über Factchecker, Issue #530). **KI-Kennzeichnung ist nie abschaltbar.**
 - **Tests:** PHPUnit mit WP-Testsuite (ab W0-C); Zeilen vor W0-C testen mit Brain Monkey. Jede Zeile nennt Befehle `composer test -- --filter <Name>` und `composer lint`; Prüfbericht im PR.
