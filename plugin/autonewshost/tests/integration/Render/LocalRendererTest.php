@@ -1,0 +1,214 @@
+<?php
+/**
+ * Renderer on this server inside a real WordPress.
+ *
+ * @package Autonewshost
+ */
+
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- local test files.
+
+use Autonewshost\Disclosure\Gate;
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\Media;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Core\Status;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\LocalRenderer;
+use Autonewshost\Render\Local\Module;
+use Autonewshost\Render\Local\Workspace;
+
+/**
+ * Host check, audio and video, evil input. Piper is replaced by fake-piper.php.
+ */
+class LocalRendererTest extends WP_UnitTestCase {
+
+	private string $dir;
+
+	private string $ffmpeg = '';
+
+	public function set_up(): void {
+		parent::set_up();
+		$this->dir = get_temp_dir() . 'anh-test-' . wp_generate_password( 8, false );
+		wp_mkdir_p( $this->dir . '/voices' );
+		foreach ( array( 'de_DE-thorsten-medium', 'en_US-joe-medium' ) as $voice ) {
+			touch( $this->dir . '/voices/' . $voice . '.onnx' );
+			touch( $this->dir . '/voices/' . $voice . '.onnx.json' );
+		}
+		copy( __DIR__ . '/fake-piper.php', $this->dir . '/piper' );
+		chmod( $this->dir . '/piper', 0755 );
+		$this->ffmpeg = ( new Host() )->ffmpeg();
+		add_filter( 'anh_piper_path', fn(): string => $this->dir . '/piper' );
+		add_filter( 'anh_piper_voices_dir', fn(): string => $this->dir . '/voices' );
+		add_filter( 'anh_local_render_dir', fn(): string => $this->dir . '/work' );
+	}
+
+	public function tear_down(): void {
+		$items = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $this->dir, FilesystemIterator::SKIP_DOTS ), RecursiveIteratorIterator::CHILD_FIRST );
+		foreach ( $items as $item ) {
+			$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() );
+		}
+		rmdir( $this->dir );
+		parent::tear_down();
+	}
+
+	private function without_ffmpeg(): void {
+		add_filter( 'anh_ffmpeg_path', '__return_empty_string' );
+	}
+
+	private function job( string $format = Availability::VIDEO, string $title = 'Kurz', string $voice = '', string $story = 'Die Brücke ist offen. Das teilte die Stadt mit.' ): RenderJob {
+		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
+		return new RenderJob(
+			1,
+			7,
+			2,
+			'hash',
+			1,
+			'de',
+			$format,
+			$title,
+			array(
+				array(
+					'type'     => 'intro',
+					'text'     => $label['spoken'],
+					'event_id' => 0,
+				),
+				array(
+					'type'     => 'story',
+					'text'     => $story,
+					'event_id' => 1,
+				),
+			),
+			array(
+				'name'  => 'Anna',
+				'voice' => $voice,
+			),
+			array(),
+			array(),
+			true,
+			$label
+		);
+	}
+
+	private function calls(): array {
+		return array_map( static fn( string $line ): array => json_decode( $line, true ), file( $this->dir . '/calls.log', FILE_IGNORE_NEW_LINES ) );
+	}
+
+	public function test_it_is_registered_behind_openhands(): void {
+		Module::register();
+		$this->assertArrayHasKey( 'local', Renderers::all() );
+	}
+
+	public function test_host_check(): void {
+		$this->without_ffmpeg();
+		$available = ( new LocalRenderer() )->available();
+		$this->assertTrue( $available->ok );
+		$this->assertSame( array( Availability::AUDIO ), $available->formats );
+
+		add_filter( 'anh_piper_voices_dir', fn(): string => $this->dir . '/none', 20 );
+		$this->assertSame( 'No Piper voice is installed.', ( new LocalRenderer() )->available()->reason );
+
+		add_filter( 'anh_piper_path', '__return_empty_string', 20 );
+		$available = ( new LocalRenderer() )->available();
+		$this->assertFalse( $available->ok );
+		$this->assertSame( 'Piper is not installed.', $available->reason );
+	}
+
+	public function test_without_ffmpeg_an_audio_episode_is_made(): void {
+		$this->without_ffmpeg();
+		$renderer = new LocalRenderer();
+		$job      = $this->job( voice: '../../etc/passwd' );
+		$remote   = $renderer->submit( $job );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+
+		$this->assertSame( 'audio.wav', $result->filename );
+		$this->assertSame( $job->disclosure, $result->disclosure );
+		$this->assertStringStartsWith( 'WEBVTT', $result->subtitles );
+		$this->assertStringContainsString( 'KI-Unterstützung.', $result->subtitles );
+		Gate::assert(
+			array(
+				'disclosure' => $job->disclosure,
+				'subtitle'   => preg_replace( '/\n[0-9:.]+ --> [0-9:.]+\n|\n+/', ' ', $result->subtitles ),
+			)
+		);
+		// An unknown voice name is never used as path.
+		$this->assertSame( $this->dir . '/voices/de_DE-thorsten-medium.onnx', $this->calls()[0][0][1] );
+		// The delivered file is a copy, fetching again works.
+		wp_delete_file( $result->path );
+		$again = $renderer->fetch( $remote );
+		$this->assertFileExists( $again->path );
+		wp_delete_file( $again->path );
+
+		Module::cleanup( 7 );
+		$this->assertSame( Status::FAILED, $renderer->poll( $remote )->state );
+	}
+
+	public function test_long_scripts_are_spoken_over_several_runs(): void {
+		$this->without_ffmpeg();
+		add_filter( 'anh_local_render_budget', '__return_zero' );
+		$renderer = new LocalRenderer();
+		$remote   = $renderer->submit( $this->job() );
+		$states   = array();
+		for ( $i = 0; $i < 10; $i++ ) {
+			$states[] = $renderer->poll( $remote )->state;
+			if ( Status::DONE === end( $states ) ) {
+				break;
+			}
+		}
+		$this->assertSame( array( Status::RUNNING, Status::RUNNING, Status::DONE ), $states );
+		$this->assertCount( 3, $this->calls() );
+	}
+
+	public function test_video_with_evil_texts(): void {
+		if ( '' === $this->ffmpeg || ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'No ffmpeg with drawtext, libx264 and a font.' );
+		}
+		$marker   = $this->dir . '/pwned';
+		$evil     = "':x=0,movie=/etc/passwd[a];%{pts} \$(touch $marker) `touch $marker` \" ; | \\ -i /etc/passwd";
+		$renderer = new LocalRenderer();
+		$job      = $this->job( title: $evil, story: $evil . '.' );
+		$remote   = $renderer->submit( $job );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+
+		$this->assertSame( 'media.mp4', $result->filename );
+		$this->assertStringContainsString( 'ftyp', (string) file_get_contents( $result->path, false, null, 0, 32 ) );
+		$this->assertStringContainsString( $job->disclosure['short'], (string) file_get_contents( $result->path ) );
+		$this->assertFileDoesNotExist( $marker );
+		$this->assertStringContainsString( $marker, implode( ' ', array_column( $this->calls(), 1 ) ) );
+		wp_delete_file( $result->path );
+	}
+
+	public function test_audio_format_with_ffmpeg_is_mp3(): void {
+		if ( '' === $this->ffmpeg || ! ( new Host() )->features()['mp3'] ) {
+			$this->markTestSkipped( 'No ffmpeg with libmp3lame.' );
+		}
+		$renderer = new LocalRenderer();
+		$remote   = $renderer->submit( $this->job( Availability::AUDIO ) );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$this->assertSame( 'media.mp3', $result->filename );
+		$this->assertSame( Media::TYPES['mp3'], wp_check_filetype_and_ext( $result->path, 'media.mp3', array( 'mp3' => Media::TYPES['mp3'] ) )['type'] );
+		wp_delete_file( $result->path );
+	}
+
+	public function test_failures_are_reported_and_foreign_ids_ignored(): void {
+		file_put_contents( $this->dir . '/piper', "#!/bin/sh\necho kaputt >&2\nexit 1\n" );
+		$renderer = new LocalRenderer();
+		$remote   = $renderer->submit( $this->job() );
+		try {
+			$renderer->poll( $remote );
+			$this->fail( 'No error.' );
+		} catch ( RenderException $error ) {
+			$this->assertStringContainsString( 'kaputt', $error->getMessage() );
+		}
+		$renderer->cancel( $remote );
+		$this->assertSame( '', ( new Workspace() )->dir( $remote ) );
+		$renderer->cancel( '../voices' );
+		$this->assertSame( Status::FAILED, $renderer->poll( '../voices' )->state );
+		$this->assertFileExists( $this->dir . '/voices/de_DE-thorsten-medium.onnx' );
+	}
+}
