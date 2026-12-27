@@ -1,0 +1,85 @@
+<?php
+/**
+ * Builds the job of a reel.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Reel;
+
+use Autonewshost\Approval\Episode;
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\JobFactory;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Source\EventSource;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The job of the whole episode, cut down to one story: same presenter, studio and voice.
+ * The disclosure of the kind "reel" tells the render scripts to make an upright video
+ * with burned-in subtitles.
+ */
+final class Factory {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EventSource $source Events.
+	 */
+	public function __construct( private readonly EventSource $source ) {}
+
+	/**
+	 * The job.
+	 *
+	 * @param int                 $job_id   Job in the queue.
+	 * @param Episode             $episode  Approved episode with script.
+	 * @param array<string,mixed> $show     Show.
+	 * @param bool                $auto     Whether no person approved it.
+	 * @param int                 $event_id Story.
+	 * @throws RenderException If the episode has no such story or it is too long.
+	 */
+	public function build( int $job_id, Episode $episode, array $show, bool $auto, int $event_id ): RenderJob {
+		$whole = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto );
+		$label = Label::for(
+			Label::KIND_REEL,
+			array(
+				'language'      => $whole->language,
+				'auto_approved' => $whole->disclosure['auto_approved'],
+			)
+		);
+		$story = null;
+		foreach ( $whole->segments as $segment ) {
+			if ( 'story' === $segment['type'] && $segment['event_id'] === $event_id ) {
+				$story = $segment['text'];
+				break;
+			}
+		}
+		if ( null === $story ) {
+			throw new RenderException( 'The episode has no such story.' );
+		}
+		// The first story of an episode may carry the disclosure already.
+		$story = trim( str_replace( $label['spoken'], '', $story ) );
+		$short = Text::shorten( $story, $whole->language, Text::MAX_WORDS - Text::words( $label['spoken'] ) );
+		if ( null === $short ) {
+			throw new RenderException( 'The story is too long for a short video.' );
+		}
+
+		$change = array(
+			'format'     => Availability::VIDEO,
+			'segments'   => array(
+				array(
+					'type'     => 'story',
+					'text'     => $label['spoken'] . ' ' . $short,
+					'event_id' => $event_id,
+				),
+			),
+			'sources'    => array_values( array_filter( $whole->sources, static fn( array $s ): bool => $s['event_id'] === $event_id ) ),
+			'disclosure' => $label,
+		);
+		// The property names are the parameter names.
+		return new RenderJob( ...array_merge( get_object_vars( $whole ), $change ) );
+	}
+}

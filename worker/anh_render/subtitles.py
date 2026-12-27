@@ -144,7 +144,7 @@ def cue_chunks(sentence, width=42, lines=2):
     return ['\n'.join(rows[i:i + lines]) for i in range(0, len(rows), lines)]
 
 
-def aligned_cues(text, path, offset=0.0, limit=None):
+def aligned_cues(text, path, offset=0.0, limit=None, width=42):
     """Cues ``(start_ms, end_ms, text)`` for one spoken segment, aligned to its audio."""
     sentences = split_sentences(text)
     times, gaps = sentence_times(sentences, path)
@@ -153,7 +153,7 @@ def aligned_cues(text, path, offset=0.0, limit=None):
     inner = [g for g in gaps if g[1] - g[0] >= MIN_INNER_GAP]
     cues = []
     for sentence, (s_start, s_end) in zip(sentences, times):
-        chunks = cue_chunks(sentence)
+        chunks = cue_chunks(sentence, width)
         total = sum(len(c) for c in chunks)
         bounds, consumed = [s_start], 0
         for chunk in chunks[:-1]:

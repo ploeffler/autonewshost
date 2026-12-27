@@ -11,6 +11,7 @@ Stand: Version 0.3.0-dev.
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
+- [Kurzvideos (Reels)](reels.md)
 
 Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`) und gelten **nicht** für das Plugin.
 
