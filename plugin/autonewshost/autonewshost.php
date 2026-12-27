@@ -22,7 +22,7 @@ define( 'ANH_VERSION', '0.3.0-dev' );
 define( 'ANH_FILE', __FILE__ );
 define( 'ANH_DIR', plugin_dir_path( __FILE__ ) );
 // Lowest Cross-Source Fact Check version this plugin works with.
-define( 'ANH_MIN_FACTCHECKER_VERSION', '2.0.9' );
+define( 'ANH_MIN_FACTCHECKER_VERSION', '2.1.0' );
 
 spl_autoload_register(
 	static function ( string $class_name ): void {

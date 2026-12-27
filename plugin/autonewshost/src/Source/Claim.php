@@ -24,7 +24,8 @@ final class Claim {
 	 * @param string                                                       $kind     Kind of the claim (tatsache for a fact).
 	 * @param string                                                       $rating   Rating key or empty.
 	 * @param string[]                                                     $flags    Flags of the check.
-	 * @param array<int,array{source_id:int,stance:string,quote:string}>   $evidence Verbatim evidence; source_id is SourceRef::$id.
+	 * @param array<int,array{source_id:int,publisher?:string,url?:string,stance:string,quote:string}> $evidence Verbatim evidence; source_id is SourceRef::$id.
+	 * @param string                                                       $editorial_verdict Verdict of the editors: richtig, falsch, nicht_pruefbar or empty.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -34,6 +35,7 @@ final class Claim {
 		public readonly string $kind = '',
 		public readonly string $rating = '',
 		public readonly array $flags = array(),
-		public readonly array $evidence = array()
+		public readonly array $evidence = array(),
+		public readonly string $editorial_verdict = ''
 	) {}
 }

@@ -116,3 +116,13 @@ jobs:
           docker compose run --rm --no-deps --entrypoint wp setup plugin is-active cross-source-fact-check
           docker compose run --rm --no-deps --entrypoint wp setup plugin is-active autonewshost
           docker compose run --rm --no-deps --entrypoint wp setup theme list --status=active
+      - name: Factchecker-Schnittstelle passt zur Mindestversion
+        run: |
+          docker compose run --rm --no-deps --entrypoint wp setup eval '
+            $source = Autonewshost\Source\Provider::get();
+            if ( ! $source instanceof Autonewshost\Source\FactcheckerApi ) {
+              WP_CLI::error( "Kein Zugriff: Factchecker " . FACTCHECKER_VERSION . ", benötigt " . ANH_MIN_FACTCHECKER_VERSION );
+            }
+            $source->events_since( 0 );
+            WP_CLI::success( "Factchecker " . FACTCHECKER_VERSION . ", API " . FACTCHECKER_API_VERSION );
+          '

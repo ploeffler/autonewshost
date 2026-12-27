@@ -8,5 +8,5 @@
 define( 'ABSPATH', dirname( __DIR__ ) . '/' );
 define( 'ANH_FILE', dirname( __DIR__ ) . '/autonewshost.php' );
 define( 'ANH_DIR', dirname( __DIR__ ) . '/' );
-define( 'ANH_MIN_FACTCHECKER_VERSION', '2.0.9' );
+define( 'ANH_MIN_FACTCHECKER_VERSION', '2.1.0' );
 require dirname( __DIR__ ) . '/vendor/autoload.php';

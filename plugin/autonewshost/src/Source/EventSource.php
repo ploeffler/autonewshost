@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
 interface EventSource {
 
 	/**
-	 * Events with activity (report, check or breaking mark) at or after a time, newest first.
+	 * Events changed (report, check, breaking mark, post or editorial verdict) at or after a time,
+	 * the one with the newest report first.
 	 *
 	 * @param int                 $ts     Unix time.
 	 * @param array<string,mixed> $filter See Filter.
@@ -31,7 +32,7 @@ interface EventSource {
 	public function event( int $id ): ?Event;
 
 	/**
-	 * Claims of an event in their order; claims hidden by the editors are left out.
+	 * Claims of an event in their order (id is 0 where the source knows none); claims hidden by the editors are left out.
 	 *
 	 * @param int $event_id Event id.
 	 * @return Claim[]
