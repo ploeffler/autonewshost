@@ -21,12 +21,15 @@ final class Plugin {
 	 */
 	public static function boot(): void {
 		add_action( 'init', array( self::class, 'load_textdomain' ), 0 );
+		// Service accounts stay locked even while the plugin is paused.
+		Newsroom\ServiceAccount::protect();
 		if ( ! self::requirements_met() ) {
 			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
 			return;
 		}
 		Settings\Page::register();
 		Admin\Menu::register();
+		Newsroom\Module::register();
 	}
 
 	/**
