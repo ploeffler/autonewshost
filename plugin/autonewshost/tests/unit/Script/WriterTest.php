@@ -15,6 +15,8 @@ use Autonewshost\Ai\Unavailable;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Writer;
+use Autonewshost\Selection\Item;
+use Autonewshost\Selection\Selection;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
@@ -51,17 +53,19 @@ final class WriterTest extends TestCase {
 		return new Writer( new ArrayEventSource( $events, $claims, $sources ), $ai, static fn(): array => $style );
 	}
 
-	private function selection( array $events, array $extra = array() ): object {
-		return (object) array(
-			'items' => array_map(
-				static fn( Event $e ): object => (object) ( $extra + array(
-					'event'              => $e,
-					'breaking'           => false,
-					'update'             => false,
-					'blocked_source_ids' => array(),
-				) ),
+	private function selection( array $events, array $extra = array() ): Selection {
+		return new Selection(
+			array_map(
+				static fn( Event $e ): Item => new Item(
+					$e,
+					'',
+					30,
+					$extra['breaking'] ?? false,
+					$extra['update'] ?? false,
+					$extra['blocked_source_ids'] ?? array()
+				),
 				$events
-			),
+			)
 		);
 	}
 

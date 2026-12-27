@@ -160,7 +160,7 @@ final class Guard {
 		foreach ( $known as $other => $unused ) {
 			$other = (string) $other;
 			$size  = mb_strlen( $other );
-			// "Salzburg" in "Salzburger", "Berlin" for "Berlins".
+			// The word is the stem of a material word, as Salzburg is of Salzburger.
 			if ( $length >= 3 && str_starts_with( $other, $word ) && preg_match( '/^' . $endings . '$/u', mb_substr( $other, $length ) ) ) {
 				return true;
 			}

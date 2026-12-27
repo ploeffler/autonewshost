@@ -15,6 +15,8 @@ use Autonewshost\Ai\Unavailable;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Selection\Item;
+use Autonewshost\Selection\Selection;
 use Autonewshost\Show\Formats;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
@@ -106,11 +108,10 @@ final class Writer {
 	/**
 	 * Writes the script.
 	 *
-	 * @param object              $selection Autonewshost\Selection\Selection: ->items in broadcast order, each with
-	 *                                       ->event, ->breaking, ->update and ->blocked_source_ids.
+	 * @param Selection           $selection Stories in broadcast order.
 	 * @param array<string,mixed> $show      Result of Show\Template::get().
 	 */
-	public function write( object $selection, array $show ): Script {
+	public function write( Selection $selection, array $show ): Script {
 		$style    = ( $this->newsroom )( (int) ( $show['newsroom_id'] ?? 0 ) );
 		$wanted   = (string) ( $show['language'] ?? '' ) ?: (string) ( $style['language'] ?? '' );
 		$language = '' === $wanted || str_starts_with( strtolower( $wanted ), 'de' ) ? 'de' : 'en';
@@ -205,21 +206,21 @@ final class Writer {
 	/**
 	 * The core of one story: worded by the AI and checked, otherwise the wording of the material.
 	 *
-	 * @param object              $item     Selection item.
+	 * @param Item                $item     Selection item.
 	 * @param array<string,mixed> $show     Show.
 	 * @param string              $language de or en.
 	 * @param array               $notes    Collects notes.
 	 * @return array{text:string,origin:string}|null Null if there is no usable text in this language.
 	 * @throws LimitReached|Unavailable If writing has to wait.
 	 */
-	private function core( object $item, array $show, string $language, array &$notes ): ?array {
+	private function core( Item $item, array $show, string $language, array &$notes ): ?array {
 		$event    = $item->event;
-		$claims   = $this->usable_claims( $event, (array) $item->blocked_source_ids );
+		$claims   = $this->usable_claims( $event, $item->blocked_source_ids );
 		$material = array( $event->heading(), $event->headline, $event->summary );
 		foreach ( $claims as $claim ) {
 			$material[] = $claim->text;
 			foreach ( $claim->evidence as $evidence ) {
-				if ( ! in_array( $evidence['source_id'], (array) $item->blocked_source_ids, true ) ) {
+				if ( ! in_array( $evidence['source_id'], $item->blocked_source_ids, true ) ) {
 					$material[] = $evidence['quote'];
 				}
 			}
@@ -336,12 +337,12 @@ final class Writer {
 	/**
 	 * Lead, core, attribution and rating of one story.
 	 *
-	 * @param object                          $item     Selection item.
+	 * @param Item                            $item     Selection item.
 	 * @param array{text:string,origin:string} $core     Core of the story.
 	 * @param string                          $language de or en.
 	 * @param bool                            $alerted  Whether the format announces breaking news itself.
 	 */
-	private function story( object $item, array $core, string $language, bool $alerted ): Segment {
+	private function story( Item $item, array $core, string $language, bool $alerted ): Segment {
 		$texts = self::TEXTS[ $language ];
 		$event = $item->event;
 		$lead  = '';
@@ -355,7 +356,7 @@ final class Writer {
 			self::join(
 				$lead,
 				$core['text'],
-				$this->attribution( $event, (array) $item->blocked_source_ids, $language ),
+				$this->attribution( $event, $item->blocked_source_ids, $language ),
 				$texts['ratings'][ $event->rating ] ?? ''
 			),
 			$event->id,
