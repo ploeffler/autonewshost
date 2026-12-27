@@ -1,0 +1,139 @@
+<?php
+/**
+ * Wires cleanup, withdrawal, export and import into WordPress.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Maintenance;
+
+use Autonewshost\Roles\Capabilities;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Hooks of this component.
+ */
+final class Module {
+
+	public const HOOK       = 'anh_maintenance';
+	public const CAPABILITY = Capabilities::MANAGE_SETTINGS;
+	public const NOTICE     = 'anh_maintenance_notice_';
+
+	/**
+	 * Hooks everything.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'ensure_cron' ) );
+		add_action( self::HOOK, array( Cleanup::class, 'run' ), 10, 0 );
+		// After the publication lock (99), which may take a publication back.
+		add_action( 'transition_post_status', array( Withdrawal::class, 'on_transition' ), 100, 3 );
+		add_action( 'before_delete_post', array( Withdrawal::class, 'on_delete' ) );
+		add_filter( 'anh_admin_pages', array( self::class, 'pages' ) );
+		add_action( 'admin_post_anh_retention', array( self::class, 'save_retention' ) );
+		add_action( 'admin_post_anh_export', array( self::class, 'export' ) );
+		add_action( 'admin_post_anh_import', array( self::class, 'import' ) );
+	}
+
+	/**
+	 * Schedules the daily run if it is missing.
+	 */
+	public static function ensure_cron(): void {
+		register_deactivation_hook( ANH_FILE, array( self::class, 'unschedule' ) );
+		if ( ! wp_next_scheduled( self::HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::HOOK );
+		}
+	}
+
+	/**
+	 * Removes the daily run.
+	 */
+	public static function unschedule(): void {
+		wp_clear_scheduled_hook( self::HOOK );
+	}
+
+	/**
+	 * Adds the menu entry.
+	 *
+	 * @param array<string,array<string,mixed>> $pages Pages of other components.
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function pages( array $pages ): array {
+		$pages[ Page::SLUG ] = array(
+			'title'      => __( 'Maintenance', 'autonewshost' ),
+			'capability' => self::CAPABILITY,
+			'callback'   => array( Page::class, 'render' ),
+		);
+		return $pages;
+	}
+
+	/**
+	 * Takes the retention form.
+	 */
+	public static function save_retention(): void {
+		self::guard( 'anh_retention', self::CAPABILITY );
+		Retention::save( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce checked in guard(), values cast to numbers.
+		self::back( __( 'Settings saved.', 'autonewshost' ) );
+	}
+
+	/**
+	 * Sends the export file.
+	 */
+	public static function export(): void {
+		self::guard( 'anh_export', 'manage_options' );
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="autonewshost-' . gmdate( 'Y-m-d' ) . '.json"' );
+		echo wp_json_encode( Export::data(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
+		exit;
+	}
+
+	/**
+	 * Takes an uploaded export file.
+	 */
+	public static function import(): void {
+		self::guard( 'anh_import', 'manage_options' );
+		$tmp  = isset( $_FILES['file']['tmp_name'] ) ? sanitize_text_field( wp_unslash( $_FILES['file']['tmp_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked in guard().
+		$json = '' !== $tmp && is_uploaded_file( $tmp )
+			? (string) file_get_contents( $tmp, false, null, 0, Import::MAX_BYTES + 1 ) // phpcs:ignore WordPress.WP.AlternativeFunctions -- uploaded local file.
+			: '';
+		$done = Import::from_json( $json );
+		if ( is_wp_error( $done ) ) {
+			self::back( $done->get_error_message(), true );
+		}
+		/* translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows. */
+		self::back( sprintf( __( 'Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows.', 'autonewshost' ), $done['newsrooms'], $done['staff'], $done['schedules'], $done['shows'] ) );
+	}
+
+	/**
+	 * Stops without nonce or capability.
+	 *
+	 * @param string $action     Nonce action.
+	 * @param string $capability Needed capability.
+	 */
+	private static function guard( string $action, string $capability ): void {
+		check_admin_referer( $action );
+		if ( ! current_user_can( $capability ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'autonewshost' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
+	 * Shows a message on the page.
+	 *
+	 * @param string $message Message.
+	 * @param bool   $error   Whether it is an error.
+	 */
+	private static function back( string $message, bool $error = false ): void {
+		set_transient(
+			self::NOTICE . get_current_user_id(),
+			array(
+				'message' => $message,
+				'error'   => $error,
+			),
+			60
+		);
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Page::SLUG ) );
+		exit;
+	}
+}
