@@ -116,6 +116,24 @@ final class Template {
 	}
 
 	/**
+	 * Sets the schedule of a show. Nothing else changes, in particular not its state or date.
+	 *
+	 * Callers check capability and nonce.
+	 *
+	 * @param int $id       Show id.
+	 * @param int $schedule Schedule id, 0 for none.
+	 */
+	public static function set_schedule( int $id, int $schedule ): void {
+		if ( ! self::get( $id ) ) {
+			return;
+		}
+		$meta                = get_post_meta( $id, self::META, true );
+		$meta                = is_array( $meta ) ? $meta : array();
+		$meta['schedule_id'] = max( 0, $schedule );
+		update_post_meta( $id, self::META, wp_slash( $meta ) );
+	}
+
+	/**
 	 * Brings input into the shape of defaults(). Unknown keys are dropped; values that are
 	 * wrong but well formed stay, so that validate() can report them.
 	 *

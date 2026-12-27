@@ -102,6 +102,15 @@ final class Health {
 		if ( ! current_user_can( Capabilities::MANAGE_SCHEDULE ) ) {
 			return;
 		}
+		echo '<div class="wrap"><h1>' . esc_html__( 'Schedule', 'autonewshost' ) . '</h1>';
+		self::panel();
+		echo '</div>';
+	}
+
+	/**
+	 * Prints the health check without a page around it. Callers check the capability.
+	 */
+	public static function panel(): void {
 		$status = self::status();
 		$names  = array(
 			'hint' => __( 'Cross-Source Fact Check run', 'autonewshost' ),
@@ -109,7 +118,6 @@ final class Health {
 			'cli'  => 'WP-CLI',
 			'rest' => __( 'external address', 'autonewshost' ),
 		);
-		echo '<div class="wrap"><h1>' . esc_html__( 'Schedule', 'autonewshost' ) . '</h1>';
 		if ( $status['stale'] ) {
 			/* translators: %d: minutes. */
 			$warning = sprintf( __( 'No tick for more than %d minutes. Set up a system cron running "wp cron event run --due-now" every minute, or have a cron service call the address below.', 'autonewshost' ), self::STALE_AFTER / 60 );
@@ -128,6 +136,5 @@ final class Health {
 			submit_button( __( 'Create a new key', 'autonewshost' ), 'secondary', 'submit', false );
 			echo '</form>';
 		}
-		echo '</div>';
 	}
 }
