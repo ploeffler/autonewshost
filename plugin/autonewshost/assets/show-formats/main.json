@@ -1,0 +1,25 @@
+{
+	"id": "main",
+	"title": "Main edition",
+	"kind": "regular",
+	"duration": {
+		"target": 300,
+		"min": 120,
+		"max": 900
+	},
+	"max_items": 8,
+	"segments": [
+		{
+			"type": "intro"
+		},
+		{
+			"type": "headlines"
+		},
+		{
+			"type": "stories"
+		},
+		{
+			"type": "outro"
+		}
+	]
+}
