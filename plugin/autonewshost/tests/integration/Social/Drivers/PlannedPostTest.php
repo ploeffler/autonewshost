@@ -13,6 +13,7 @@ use Autonewshost\Approval\Rules;
 use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
+use Autonewshost\Data\Schema;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
@@ -52,6 +53,7 @@ class PlannedPostTest extends WP_UnitTestCase {
 		PostTypes::register();
 		PostType::register_post_type();
 		DataInstaller::maybe_upgrade();
+		update_option( Schema::OPTION, (string) Schema::VERSION );
 		delete_option( Seeder::DONE_OPTION );
 		Seeder::maybe_seed();
 		delete_option( Installer::OPTION );

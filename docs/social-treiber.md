@@ -17,3 +17,7 @@ Einmalig einzurichten:
 5. Client-ID, Client-Geheimnis und Aktualisierungstoken eintragen, „Test connection“ (lädt nichts hoch).
 
 Hochgeladen wird nur das Video der Folge, immer als synthetisches Medium gekennzeichnet (`containsSyntheticMedia`), mit Voreinstellung `private`. Uploads aus Projekten ohne Googles Prüfung bleiben privat, auch wenn `public` eingestellt ist. Löschen kann der Treiber nicht: solche Beiträge stehen als „Still online: delete it by hand“ in der Liste. Ist das Kontingent erschöpft, pausiert der Kanal bis Mitternacht kalifornischer Zeit.
+
+## Woher die Beiträge kommen
+
+Für jede freigegebene Folge und jeden eingeschalteten Kanal schreibt die Planung den Text und reicht ihn beim Kanalmodul ein (siehe [social-kanaele.md](social-kanaele.md)). Für YouTube entsteht der Beitrag erst, wenn die Folge ein Video hat.
