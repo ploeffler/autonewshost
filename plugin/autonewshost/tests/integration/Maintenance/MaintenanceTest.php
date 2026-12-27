@@ -1,0 +1,336 @@
+<?php
+/**
+ * Cleanup, withdrawal, export, import and uninstall inside a real WordPress.
+ *
+ * @package Autonewshost
+ */
+
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL -- test files.
+
+use Autonewshost\Approval\Policy;
+use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Installer as DataInstaller;
+use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Log;
+use Autonewshost\Data\Schema;
+use Autonewshost\Data\Usage;
+use Autonewshost\Episode\Module as EpisodeModule;
+use Autonewshost\Episode\PostType as EpisodePostType;
+use Autonewshost\Episode\Record;
+use Autonewshost\Maintenance\Cleanup;
+use Autonewshost\Maintenance\Export;
+use Autonewshost\Maintenance\Import;
+use Autonewshost\Maintenance\Module;
+use Autonewshost\Maintenance\Retention;
+use Autonewshost\Maintenance\Uninstall;
+use Autonewshost\Newsroom\PostTypes;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Schedule\Schedules;
+use Autonewshost\Schedule\Triggers;
+use Autonewshost\Show\PostType;
+use Autonewshost\Show\Template;
+
+/**
+ * Maintenance component.
+ */
+class MaintenanceTest extends WP_UnitTestCase {
+
+	private int $newsroom;
+
+	public function set_up(): void {
+		parent::set_up();
+		PostTypes::register();
+		PostType::register_post_type();
+		Schedules::register_post_type();
+		DataInstaller::maybe_upgrade();
+		delete_option( Seeder::DONE_OPTION );
+		Seeder::maybe_seed();
+		$this->newsroom = Repository::find( 'allgemein' )->id;
+		// Without Factchecker the plugin stays paused, so the test wires the components.
+		EpisodeModule::register();
+		Module::register();
+	}
+
+	public function tear_down(): void {
+		// The next test registers its own routes.
+		$GLOBALS['wp_rest_server'] = null;
+		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => array( 'inherit', 'private' ), 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_attachment( $id, true );
+		}
+		parent::tear_down();
+	}
+
+	private function file( int $episode_id, string $name, int $age_days = 0 ): int {
+		$upload = wp_upload_bits( $name, null, 'data' );
+		$date   = gmdate( 'Y-m-d H:i:s', time() - $age_days * DAY_IN_SECONDS );
+		$id     = wp_insert_attachment(
+			array(
+				'post_title'     => $name,
+				'post_mime_type' => str_ends_with( $name, '.vtt' ) ? 'text/vtt' : 'audio/mpeg',
+				'post_status'    => 'inherit',
+				'post_date'      => $date,
+				'post_date_gmt'  => $date,
+			),
+			$upload['file']
+		);
+		update_post_meta( $id, '_anh_episode_id', $episode_id );
+		return $id;
+	}
+
+	/**
+	 * A published episode with audio and subtitles.
+	 *
+	 * @return array{episode:int,post:int,audio:int,subtitles:int}
+	 */
+	private function published( int $age_days = 0 ): array {
+		$episode = Episodes::create( 1 );
+		Episodes::set_script( $episode, 'hash' );
+		Episodes::approve( $episode, 'hash', Log::VIRTUAL, 1, true );
+		$audio     = $this->file( $episode, "episode-$episode.mp3", $age_days );
+		$subtitles = $this->file( $episode, "episode-$episode.vtt", $age_days );
+		$record    = array(
+			'episode_id'    => $episode,
+			'script_hash'   => 'hash',
+			'auto_approved' => true,
+			'language'      => 'de',
+			'media'         => array(
+				'attachment_id' => $audio,
+				'subtitles_id'  => $subtitles,
+				'mime'          => 'audio/mpeg',
+			),
+			'stories'       => array(),
+			'transcript'    => 'Text',
+		);
+		$date      = gmdate( 'Y-m-d H:i:s', time() - $age_days * DAY_IN_SECONDS );
+		$post      = wp_insert_post(
+			array(
+				'post_type'     => EpisodePostType::NAME,
+				'post_status'   => 'draft',
+				'post_title'    => 'Episode',
+				'post_date'     => $date,
+				'post_date_gmt' => $date,
+			)
+		);
+		update_post_meta( $post, EpisodePostType::RECORD, $record );
+		foreach ( Record::disclosure( $record )['metadata'] as $name => $value ) {
+			update_post_meta( $post, $name, $value );
+		}
+		Episodes::update( $episode, array( 'post_id' => $post ) );
+		$this->set_status( $post, 'publish' );
+		$this->assertSame( 'publish', get_post_status( $post ) );
+		return compact( 'episode', 'post', 'audio', 'subtitles' );
+	}
+
+	private function set_status( int $post, string $status ): void {
+		wp_update_post(
+			array(
+				'ID'          => $post,
+				'post_status' => $status,
+			)
+		);
+	}
+
+	public function test_a_withdrawn_episode_loses_its_addresses_and_gets_them_back_only_when_published(): void {
+		$e   = $this->published();
+		$old = $this->file( $e['episode'], 'superseded.mp3' );
+		$url = wp_get_attachment_url( $e['audio'] );
+
+		$this->set_status( $e['post'], 'draft' );
+		foreach ( array( $e['audio'], $e['subtitles'], $old ) as $file ) {
+			$this->assertSame( 'private', get_post_status( $file ) );
+			$this->assertStringContainsString( 'anh-withdrawn-', wp_get_attachment_url( $file ) );
+			$this->assertFileExists( get_attached_file( $file ) );
+		}
+		$this->assertFileDoesNotExist( str_replace( wp_get_upload_dir()['baseurl'], wp_get_upload_dir()['basedir'], $url ) );
+		$listed = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/media' ) )->get_data();
+		$this->assertNotContains( $e['audio'], array_column( $listed, 'id' ) );
+		$single = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/media/' . $e['audio'] ) );
+		$this->assertSame( 401, $single->get_status() );
+
+		$this->set_status( $e['post'], 'publish' );
+		$this->assertSame( 'inherit', get_post_field( 'post_status', $e['audio'] ) );
+		$this->assertSame( 'inherit', get_post_field( 'post_status', $e['subtitles'] ) );
+		$this->assertSame( 'private', get_post_status( $old ), 'Superseded files stay hidden.' );
+	}
+
+	public function test_trash_and_deletion_hide_the_files_too(): void {
+		$trashed = $this->published();
+		wp_trash_post( $trashed['post'] );
+		$this->assertSame( 'private', get_post_status( $trashed['audio'] ) );
+		$deleted = $this->published();
+		wp_delete_post( $deleted['post'], true );
+		$this->assertSame( 'private', get_post_status( $deleted['audio'] ) );
+		$this->assertStringContainsString( 'anh-withdrawn-', get_attached_file( $deleted['audio'] ) );
+	}
+
+	public function test_cleanup_removes_only_what_has_expired(): void {
+		global $wpdb;
+		$jobs = Schema::table( 'jobs' );
+		$old  = Jobs::enqueue( 'test' );
+		$new  = Jobs::enqueue( 'test' );
+		$open = Jobs::enqueue( 'test' );
+		Jobs::cancel( $old );
+		Jobs::cancel( $new );
+		$wpdb->query( "UPDATE {$jobs} SET finished_at = 1 WHERE id = {$old}" );
+		Log::add( 'test', 1, 'old', Log::VIRTUAL );
+		$wpdb->query( 'UPDATE ' . Schema::table( 'log' ) . " SET created_at = 1 WHERE action = 'old'" );
+		Log::add( 'test', 1, 'new', Log::VIRTUAL );
+		Usage::add( 'ai' );
+		$wpdb->query( 'UPDATE ' . Schema::table( 'usage' ) . ' SET created_at = 1' );
+		Usage::add( 'ai' );
+		$e      = $this->published( 100 );
+		$stale  = $this->file( $e['episode'], 'stale.mp3', 100 );
+		$recent = $this->file( $e['episode'], 'recent.mp3', 1 );
+		$other  = self::factory()->attachment->create( array( 'post_date' => '2000-01-01 00:00:00' ) );
+
+		$result = Cleanup::run();
+		$this->assertSame( array( 'jobs' => 1, 'log' => 1, 'usage' => 1, 'media' => 0 ), $result ); // phpcs:ignore WordPress.Arrays
+		$this->assertNull( Jobs::get( $old ) );
+		$this->assertNotNull( Jobs::get( $new ) );
+		$this->assertNotNull( Jobs::get( $open ) );
+		$this->assertNotNull( get_post( $stale ), 'Media are kept for ever by default.' );
+
+		Retention::save( array( 'unused_media_days' => 30 ) );
+		$this->assertSame( 1, Cleanup::run()['media'] );
+		$this->assertNull( get_post( $stale ) );
+		foreach ( array( $recent, $other, $e['audio'], $e['subtitles'] ) as $kept ) {
+			$this->assertNotNull( get_post( $kept ) );
+		}
+		$this->assertSame( 'publish', get_post_status( $e['post'] ) );
+	}
+
+	public function test_media_of_published_episodes_expire_with_the_archive_retention(): void {
+		$old = $this->published( 100 );
+		$new = $this->published( 10 );
+		add_filter( 'anh_published_media_days', static fn(): int => 30 );
+		Cleanup::run();
+		$this->assertNull( get_post( $old['audio'] ) );
+		$this->assertNull( get_post( $old['subtitles'] ) );
+		$this->assertSame( 'draft', get_post_status( $old['post'] ) );
+		$this->assertNotNull( get_post( $new['audio'] ) );
+		$this->assertSame( 'publish', get_post_status( $new['post'] ) );
+	}
+
+	private function configuration(): void {
+		$schedule = Schedules::save(
+			array(
+				'title'   => 'Daily',
+				'enabled' => true,
+				'times'   => array( '07:00' ),
+			)
+		);
+		$show     = Template::save(
+			array(
+				'title'       => 'Morning',
+				'newsroom_id' => $this->newsroom,
+				'schedule_id' => $schedule,
+			)
+		);
+		Policy::save_show( $show, array( 'max_per_day' => 3 ) );
+		$room = Repository::save_newsroom(
+			array(
+				'name'     => 'Sport',
+				'ressorts' => array( 'sport' ),
+			)
+		);
+		ServiceAccount::ensure( $room );
+		Repository::save_staff(
+			array(
+				'newsroom_id' => $room,
+				'name'        => 'Alex',
+				'role'        => 'presenter',
+				'voice'       => 'de-1',
+				'active'      => false,
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $room,
+				'post_status' => 'draft',
+			)
+		);
+	}
+
+	public function test_export_holds_no_secrets(): void {
+		$this->configuration();
+		update_option( Triggers::KEY_OPTION, 'SECRET-TICK-KEY' );
+		update_option( 'anh_telegram_token', 'SECRET-BOT-TOKEN' );
+		update_option( 'anh_settings', array( 'bot_token' => 'SECRET-SETTING' ) );
+		update_post_meta( $this->newsroom, '_anh_secret', 'SECRET-META' );
+		$json = wp_json_encode( Export::data() );
+		$this->assertStringNotContainsString( 'SECRET', $json );
+		$this->assertStringNotContainsString( 'user_pass', $json );
+		$this->assertStringNotContainsString( 'autonewshost.invalid', $json );
+		$this->assertStringContainsString( '"Morning"', $json );
+	}
+
+	public function test_import_restores_and_does_not_duplicate(): void {
+		$this->configuration();
+		Retention::save( array( 'log_days' => 90 ) );
+		$file = wp_json_encode( Export::data() );
+		foreach ( get_posts( array( 'post_type' => array( 'anh_show', 'anh_schedule', 'anh_staff', 'anh_newsroom' ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_post( $id, true );
+		}
+		delete_option( Retention::OPTION );
+
+		$first  = Import::from_json( $file );
+		$second = Import::from_json( $file );
+		$this->assertIsArray( $first );
+		$this->assertSame( $first, $second );
+		$this->assertSame( 2, $first['newsrooms'] );
+		$this->assertSame( 90, Retention::all()['log_days'] );
+		$shows = get_posts( array( 'post_type' => 'anh_show', 'fields' => 'ids' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertCount( 1, $shows );
+		$show = Template::get( $shows[0] );
+		$this->assertSame( 'Daily', get_the_title( $show['schedule_id'] ) );
+		$this->assertSame( 3, Policy::show( $shows[0] )['max_per_day'] );
+		$this->assertCount( 1, get_posts( array( 'post_type' => 'anh_schedule', 'fields' => 'ids' ) ) ); // phpcs:ignore WordPress.Arrays
+		$sport = get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Sport', 'post_status' => 'any' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertCount( 1, $sport );
+		$this->assertSame( 'draft', $sport[0]->post_status );
+		$staff = Repository::staff( $sport[0]->ID, null, false );
+		$this->assertCount( 1, $staff );
+		$this->assertFalse( $staff[0]->active );
+		$this->assertSame( 'de-1', $staff[0]->voice );
+	}
+
+	public function test_import_checks_version_and_content_before_writing(): void {
+		$this->configuration();
+		$data = Export::data();
+		foreach ( array( 'no json', '{}', wp_json_encode( array( 'version' => 2 ) + $data ) ) as $bad ) {
+			$this->assertWPError( Import::from_json( $bad ) );
+		}
+		$data['newsrooms'][0]['name'] = 'Renamed';
+		$data['shows'][0]['format']   = 'unknown';
+		$result                       = Import::from_json( wp_json_encode( $data ) );
+		$this->assertWPError( $result );
+		$this->assertCount( 0, get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Renamed', 'post_status' => 'any' ) ) ); // phpcs:ignore WordPress.Arrays
+	}
+
+	public function test_uninstall_removes_shows_episodes_and_own_data_only(): void {
+		$this->configuration();
+		$e     = $this->published();
+		$page  = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$image = self::factory()->attachment->create();
+		$user  = self::factory()->user->create();
+		update_user_meta( $user, 'anh_newsrooms', array( $this->newsroom ) );
+		update_option( Triggers::KEY_OPTION, 'key' );
+		set_transient( 'anh_test', 1, 60 );
+		$account = ServiceAccount::find( $this->newsroom );
+
+		Uninstall::run();
+		wp_cache_flush();
+		global $wpdb;
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type LIKE 'anh\\_%'" ) );
+		$this->assertNull( get_post( $e['audio'] ) );
+		$this->assertNotNull( get_post( $page ) );
+		$this->assertNotNull( get_post( $image ) );
+		$this->assertNotFalse( get_userdata( $user ) );
+		$this->assertFalse( get_userdata( $account ) );
+		$this->assertSame( array(), get_user_meta( $user, 'anh_newsrooms', false ) );
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE (option_name LIKE 'anh\\_%' OR option_name LIKE '\\_transient\\_anh\\_%')" ) );
+		$this->assertFalse( wp_next_scheduled( Module::HOOK ) );
+	}
+}
