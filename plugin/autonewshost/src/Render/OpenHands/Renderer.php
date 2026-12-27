@@ -1,0 +1,229 @@
+<?php
+/**
+ * Rendering in the OpenHands environment of Cross-Source Fact Check.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Render\OpenHands;
+
+use Autonewshost\Data\Usage;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\Media;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Renderer as Contract;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Render\Core\Result;
+use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\Status;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * One job becomes one file job: job.json as input, the render scripts as setup, one ZIP
+ * as result. Factchecker brings the ZIP into the media library, by the one-time upload of
+ * the sandbox or by fetching it, so the job gets no upload token of this plugin. The
+ * core unpacks the ZIP, checks the disclosure and removes it.
+ */
+final class Renderer implements Contract {
+
+	public const ID = 'openhands';
+
+	/**
+	 * Set for a while after Factchecker said there is no usable OpenHands connection,
+	 * so that the next renderer is tried.
+	 */
+	public const UNAVAILABLE = 'anh_openhands_unavailable';
+
+	private const PAUSE      = 600;
+	private const RESULT     = 'episode.zip';
+	private const MAX_RESULT = 1073741824; // Most Factchecker takes: 1 GB.
+	private const TIMEOUT    = 3600;
+
+	private const CHECK   = Package::UNPACK . ' && bash setup/anh-render.sh doctor';
+	private const INSTALL = 'bash setup/install.sh';
+	private const TOOLS   = 'command -v python3 >/dev/null && command -v ffmpeg >/dev/null';
+
+	private const TASK = 'Run exactly this command in the job folder and change no files: '
+		. 'bash setup/anh-render.sh in/job.json --out work --zip out/episode.zip --progress out/progress.json' . "\n"
+		. 'If it fails, end the job as failed and give the last line of its error output as message.';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Jobs         $jobs    File jobs.
+	 * @param Package|null $package Default: the scripts of this installation.
+	 */
+	public function __construct( private readonly Jobs $jobs, private ?Package $package = null ) {}
+
+	public function id(): string {
+		return self::ID;
+	}
+
+	public function available(): Availability {
+		if ( ! $this->jobs->exists() ) {
+			return new Availability( false, 'Cross-Source Fact Check 2.1 or newer is needed for OpenHands.' );
+		}
+		if ( ! $this->package()->is_complete() ) {
+			return new Availability( false, 'The render scripts (folder worker/) are not installed.' );
+		}
+		$paused = get_transient( self::UNAVAILABLE );
+		return $paused ? new Availability( false, (string) $paused ) : new Availability( true );
+	}
+
+	public function submit( RenderJob $job ): string {
+		$request = array(
+			'caller'  => 'autonewshost',
+			'task'    => self::TASK,
+			'inputs'  => array(
+				array(
+					'name' => 'job.json',
+					'text' => (string) wp_json_encode( self::job_data( $job ) ),
+				),
+			),
+			'output'  => array(
+				'filename'  => self::RESULT,
+				'max_bytes' => min( self::MAX_RESULT, Media::max_bytes() ),
+			),
+			'setup'   => array(
+				'check'   => self::CHECK,
+				'install' => self::INSTALL,
+				'files'   => $this->package()->files(),
+			),
+			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
+		);
+		$created = $this->jobs->create( $request );
+		if ( is_wp_error( $created ) ) {
+			$this->refused( $created );
+		}
+		$id = (string) ( $created['id'] ?? '' );
+		if ( '' === $id ) {
+			throw new RenderException( 'OpenHands returned no job id.' );
+		}
+		// Cost stays 0: the interface reports none per job, the limits are Factchecker's.
+		Usage::add(
+			'render',
+			array(
+				'purpose'    => 'episode',
+				'connection' => self::ID,
+				'show_id'    => $job->show_id,
+				'episode_id' => $job->episode_id,
+				'job_id'     => $job->job_id,
+			)
+		);
+		return $id;
+	}
+
+	public function poll( string $remote ): Status {
+		$job = $this->jobs->get( $remote );
+		if ( is_wp_error( $job ) ) {
+			return new Status( Status::FAILED, 0, 'OpenHands: ' . $job->get_error_message() );
+		}
+		$progress = (int) ( $job['progress']['percent'] ?? 0 );
+		$message  = (string) ( $job['progress']['message'] ?? '' );
+		switch ( (string) ( $job['status'] ?? '' ) ) {
+			case 'queued':
+				// Factchecker leaves a note when a limit or the account holds the job back.
+				$note = (string) ( $job['note'] ?? '' );
+				return '' === $note
+					? new Status( Status::RUNNING, 0, 'Starting.' )
+					: new Status( Status::WAITING, 0, 'OpenHands: ' . $note );
+			case 'running':
+				return new Status( Status::RUNNING, $progress, $message );
+			case 'done':
+				return empty( $job['result']['attachment_id'] )
+					? new Status( Status::FAILED, 0, 'OpenHands delivered no file.' )
+					: new Status( Status::DONE, 100 );
+			default:
+				return new Status( Status::FAILED, $progress, $this->reason( $job ) );
+		}
+	}
+
+	public function fetch( string $remote ): Result {
+		$job = $this->jobs->get( $remote );
+		$id  = is_wp_error( $job ) ? 0 : (int) ( $job['result']['attachment_id'] ?? 0 );
+		if ( ! $id ) {
+			throw new RenderException( 'OpenHands delivered no file.' );
+		}
+		return Result::attachment( $id );
+	}
+
+	public function cancel( string $remote ): void {
+		$job = $this->jobs->cancel( $remote );
+		if ( is_wp_error( $job ) ) {
+			return;
+		}
+		// A result that arrived but is not wanted must not stay in the media library.
+		$id = (int) ( $job['result']['attachment_id'] ?? 0 );
+		if ( $id && get_post_meta( $id, '_fc_job_id', true ) === $remote && ! get_post_meta( $id, '_anh_episode_id', true ) ) {
+			wp_delete_attachment( $id, true );
+		}
+	}
+
+	/**
+	 * The job.json of this environment: what the scripts would reject is shortened or left out.
+	 *
+	 * @param RenderJob $job Job.
+	 * @return array<string,mixed>
+	 */
+	private static function job_data( RenderJob $job ): array {
+		$data          = $job->to_array();
+		$data['title'] = mb_substr( $job->title, 0, 200 );
+		// install.sh downloads one voice per language; empty means that one.
+		$data['presenter']['voice'] = '';
+		$data['sources']            = array_map(
+			static fn( array $source ): array => array(
+				'title'     => mb_substr( (string) $source['title'], 0, 300 ),
+				'publisher' => mb_substr( (string) $source['publisher'], 0, 200 ),
+			) + $source,
+			array_slice( $job->sources, 0, 500 )
+		);
+		return $data;
+	}
+
+	/**
+	 * Turns a refused job into the matching exception.
+	 *
+	 * @param \WP_Error $error Error of job_create().
+	 * @return never
+	 * @throws RenderLimit|RenderException Always.
+	 */
+	private function refused( \WP_Error $error ): void {
+		$message = 'OpenHands: ' . $error->get_error_message();
+		if ( 'factchecker_limit' === $error->get_error_code() ) {
+			throw new RenderLimit( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
+		}
+		if ( 'factchecker_no_openhands' === $error->get_error_code() ) {
+			set_transient( self::UNAVAILABLE, $message, self::PAUSE );
+		}
+		throw new RenderException( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
+	}
+
+	/**
+	 * Why a job failed. A sandbox without the tools is named as such.
+	 *
+	 * @param array<string,mixed> $job Result of Api::job().
+	 */
+	private function reason( array $job ): string {
+		$error = (string) ( $job['error'] ?? '' );
+		if ( '' === $error ) {
+			$error = 'cancelled' === ( $job['status'] ?? '' ) ? 'The job was cancelled.' : 'The job failed.';
+		}
+		if ( ! empty( $job['started'] ) && 'failed' === ( $job['status'] ?? '' ) ) {
+			$tools = $this->jobs->check( self::TOOLS );
+			if ( ! is_wp_error( $tools ) && false === ( $tools['present'] ?? null ) ) {
+				$error = 'The sandbox has no FFmpeg or Python 3, and installing them failed. ' . $error;
+			}
+		}
+		return 'OpenHands: ' . $error;
+	}
+
+	/**
+	 * The render scripts.
+	 */
+	private function package(): Package {
+		$this->package ??= Package::locate();
+		return $this->package;
+	}
+}

@@ -73,7 +73,9 @@ Nicht abschaltbar:
 ) );
 ```
 
-Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen. Das Plugin-Zip enthält `worker/` noch nicht; W3-B bzw. W7-D müssen die drei Dateien beim Bauen mitgeben.
+Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen.
+
+Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen und gibt alle drei Dateien als `text` mit: Factchecker hält die Dateien eines wartenden Auftrags in einer Option, Binärinhalt geht dort verloren. Das Archiv reist deshalb als `anh-render-pyz.b64` und wird im Prüfbefehl ausgepackt. Gesucht wird `worker/` im Plugin-Ordner, in einem Klon des Repositorys auch daneben (Filter `anh_worker_dir`). Ein Plugin-Zip muss `worker/` also im Plugin-Ordner mitbringen (W7-D); bis dahin den Ordner dorthin kopieren, sonst meldet sich der Renderer als nicht verfügbar.
 
 ## Entwicklung
 
