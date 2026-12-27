@@ -203,7 +203,14 @@ class ApprovalTest extends WP_UnitTestCase {
 	public function test_fully_virtual_from_the_schedule_to_a_releasable_episode(): void {
 		$show = $this->show();
 		$id   = Episodes::create( $show, time() );
-		$job  = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show, 'trigger' => 'schedule' ), array( 'episode_id' => $id ) );
+		$job  = Jobs::enqueue(
+			Schedule::JOB,
+			array(
+				'show_id' => $show,
+				'trigger' => 'schedule',
+			),
+			array( 'episode_id' => $id )
+		);
 
 		$this->assertSame( 1, ( new Producer( $this->source(), $this->ai() ) )->run() );
 
@@ -304,8 +311,8 @@ class ApprovalTest extends WP_UnitTestCase {
 		foreach ( get_users( array( 'role' => 'administrator' ) ) as $admin ) {
 			$admin->set_role( '' );
 		}
-		$show    = $this->show( array( 'approval' => 'human_required' ) );
-		$first   = $this->written( $show, time() );
+		$show  = $this->show( array( 'approval' => 'human_required' ) );
+		$first = $this->written( $show, time() );
 		$this->engine()->decide( $first );
 		$this->assertSame( array(), $told );
 
@@ -343,7 +350,12 @@ class ApprovalTest extends WP_UnitTestCase {
 		$show = $this->show();
 		$id   = Episodes::create( $show, time() );
 		$job  = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id ) );
-		wp_update_post( array( 'ID' => $show, 'post_status' => 'draft' ) );
+		wp_update_post(
+			array(
+				'ID'          => $show,
+				'post_status' => 'draft',
+			)
+		);
 		$ai = $this->ai();
 		( new Producer( $this->source(), $ai ) )->run();
 
@@ -371,7 +383,14 @@ class ApprovalTest extends WP_UnitTestCase {
 		$show = $this->show();
 		Policy::save_show( $show, array( 'on_failure' => 'retry' ) );
 		$id  = Episodes::create( $show, time() );
-		$job = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id, 'max_attempts' => 2 ) );
+		$job = Jobs::enqueue(
+			Schedule::JOB,
+			array( 'show_id' => $show ),
+			array(
+				'episode_id'   => $id,
+				'max_attempts' => 2,
+			)
+		);
 
 		( new Producer( $this->source( 'no_evidence' ), $this->ai() ) )->run( 1 );
 		$this->assertSame( 'queued', Jobs::get( $job )['status'] );
@@ -386,7 +405,14 @@ class ApprovalTest extends WP_UnitTestCase {
 
 	public function test_a_breaking_job_gets_one_episode(): void {
 		$show = $this->show( array( 'format' => 'breaking' ) );
-		$job  = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show, 'trigger' => 'breaking', 'event_id' => 2 ) );
+		$job  = Jobs::enqueue(
+			Schedule::JOB,
+			array(
+				'show_id'  => $show,
+				'trigger'  => 'breaking',
+				'event_id' => 2,
+			)
+		);
 		( new Producer( $this->source( 'ok', true ), $this->ai() ) )->run();
 
 		$this->assertSame( 'done', Jobs::get( $job )['status'], Jobs::get( $job )['error'] );
