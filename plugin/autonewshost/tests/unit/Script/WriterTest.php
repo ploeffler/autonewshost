@@ -1,0 +1,257 @@
+<?php
+/**
+ * Tests for the script writer.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Tests\Script;
+
+use Autonewshost\Ai\FakeAi;
+use Autonewshost\Ai\GatewayException;
+use Autonewshost\Ai\LimitReached;
+use Autonewshost\Ai\Request;
+use Autonewshost\Ai\Unavailable;
+use Autonewshost\Disclosure\Gate;
+use Autonewshost\Script\Script;
+use Autonewshost\Script\Writer;
+use Autonewshost\Source\ArrayEventSource;
+use Autonewshost\Source\Claim;
+use Autonewshost\Source\Event;
+use Autonewshost\Source\SourceRef;
+use Brain\Monkey;
+use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class WriterTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Monkey\setUp();
+		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
+		Functions\when( '__' )->returnArg();
+	}
+
+	protected function tearDown(): void {
+		Monkey\tearDown();
+		parent::tearDown();
+	}
+
+	public static function samples(): array {
+		$rows  = require __DIR__ . '/samples.php';
+		$cases = array();
+		foreach ( $rows as $i => $row ) {
+			$cases[ $row[0] . ' ' . $i ] = $row;
+		}
+		return $cases;
+	}
+
+	private function writer( array $events, FakeAi $ai, array $claims = array(), array $sources = array(), array $style = array() ): Writer {
+		return new Writer( new ArrayEventSource( $events, $claims, $sources ), $ai, static fn(): array => $style );
+	}
+
+	private function selection( array $events, array $extra = array() ): object {
+		return (object) array(
+			'items' => array_map(
+				static fn( Event $e ): object => (object) ( $extra + array(
+					'event'              => $e,
+					'breaking'           => false,
+					'update'             => false,
+					'blocked_source_ids' => array(),
+				) ),
+				$events
+			),
+		);
+	}
+
+	private function show( array $data = array() ): array {
+		return $data + array(
+			'id'          => 7,
+			'newsroom_id' => 1,
+			'format'      => 'short',
+			'language'    => 'de',
+			'approval'    => 'auto_rules',
+		);
+	}
+
+	private function event( array $data = array() ): Event {
+		$data += array(
+			'id'       => 1,
+			'title'    => 'Brand in Graz',
+			'summary'  => 'In Graz brannte am 12.03. eine Lagerhalle. 3 Menschen wurden verletzt.',
+			'rating'   => 'multiple',
+			'language' => 'de',
+		);
+		return new Event( ...$data );
+	}
+
+	#[DataProvider( 'samples' )]
+	public function test_samples_become_speakable_text( string $language, string $title, string $summary ): void {
+		$event  = $this->event(
+			array(
+				'title'    => $title,
+				'summary'  => $summary,
+				'language' => $language,
+			)
+		);
+		$ai     = new FakeAi( array( 'text' => $summary ) );
+		$script = $this->writer( array( $event ), $ai )->write( $this->selection( array( $event ) ), $this->show( array( 'language' => $language ) ) );
+
+		$this->assertSame( Script::READY, $script->status );
+		$this->assertSame( array(), $script->notes, 'The faithful wording passes the guard.' );
+		$this->assertDoesNotMatchRegularExpression( '#[()\[\]{}<>%€$§&\d]|https?:|www\.#u', $script->text() );
+		Gate::assert( $script->payload() );
+	}
+
+	public function test_twenty_samples_in_two_languages(): void {
+		$rows = require __DIR__ . '/samples.php';
+		$this->assertCount( 20, $rows );
+		$this->assertSame( array( 'de', 'en' ), array_values( array_unique( array_column( $rows, 0 ) ) ) );
+	}
+
+	public function test_structure_of_an_episode(): void {
+		$events  = array(
+			$this->event(),
+			$this->event(
+				array(
+					'id'      => 2,
+					'title'   => 'Neue Brücke in Linz',
+					'rating'  => 'official',
+					'summary' => 'In Linz wurde eine neue Brücke eröffnet.',
+				)
+			),
+		);
+		$sources = array(
+			1 => array( new SourceRef( 11, 'kurier.at' ), new SourceRef( 12, 'APA' ), new SourceRef( 13, 'Gesperrt' ) ),
+			2 => array( new SourceRef( 21, 'ORF' ), new SourceRef( 22, 'Land Oberösterreich', secured: true ) ),
+		);
+		$style   = array(
+			'station_name' => 'Radio Beispiel',
+			'greeting'     => 'Servus',
+			'sign_off'     => 'Bis morgen',
+		);
+		$ai      = new FakeAi( static fn( Request $r ): array => array( 'text' => str_contains( $r->prompt, 'Brücke' ) ? 'In Linz wurde eine neue Brücke eröffnet.' : 'In Graz brannte eine Lagerhalle.' ) );
+		$script  = $this->writer( $events, $ai, array(), $sources, $style )->write( $this->selection( $events, array( 'blocked_source_ids' => array( 13 ) ) ), $this->show( array( 'format' => 'main' ) ) );
+
+		$this->assertSame( array( 'intro', 'headlines', 'story', 'story', 'outro' ), array_column( $script->to_array()['segments'], 'type' ) );
+		$this->assertSame( 'Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.', $script->segments[0]->text );
+		$this->assertSame( 'In Graz brannte eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.', $script->segments[2]->text );
+		$this->assertStringContainsString( 'laut Land Oberösterreich und ORF.', $script->segments[3]->text );
+		$this->assertStringContainsString( 'amtlich bestätigt', $script->segments[3]->text );
+		$this->assertStringNotContainsString( 'Gesperrt', $script->text() );
+		$this->assertStringEndsWith( 'Bis morgen.', $script->text() );
+		$this->assertSame( 7, $ai->requests[0]->show_id );
+	}
+
+	public function test_breaking_format_starts_with_alert_and_disclosure(): void {
+		$event  = $this->event();
+		$ai     = new FakeAi( array( 'text' => 'In Graz brannte eine Lagerhalle.' ) );
+		$script = $this->writer( array( $event ), $ai )->write(
+			$this->selection( array( $event ), array( 'breaking' => true ) ),
+			$this->show(
+				array(
+					'format'   => 'breaking',
+					'approval' => 'human_required',
+				)
+			)
+		);
+
+		$this->assertSame( 'Eilmeldung. Automatisch erstellt mit KI-Unterstützung.', $script->segments[0]->text );
+		$this->assertStringStartsWith( 'In Graz', $script->segments[1]->text );
+	}
+
+	public function test_invented_number_and_name_are_retried_with_correction(): void {
+		$event  = $this->event();
+		$ai     = new FakeAi(
+			array( 'text' => 'In Graz wurden 17 Menschen verletzt, sagte Huber.' ),
+			array( 'text' => 'In Graz wurden drei Menschen verletzt.' )
+		);
+		$script = $this->writer( array( $event ), $ai )->write( $this->selection( array( $event ) ), $this->show() );
+
+		$this->assertCount( 2, $ai->requests );
+		$this->assertStringContainsString( 'siebzehn', $ai->requests[1]->prompt );
+		$this->assertStringContainsString( 'Huber', $ai->requests[1]->prompt );
+		$this->assertStringNotContainsString( 'Huber', $script->text() );
+		$this->assertSame( 'ai', $script->segments[1]->origin );
+	}
+
+	public function test_repeatedly_invented_facts_give_the_wording_of_the_material(): void {
+		$event  = $this->event();
+		$ai     = new FakeAi( array( 'text' => 'In Wien wurden 40 Menschen verletzt.' ) );
+		$script = $this->writer( array( $event ), $ai )->write( $this->selection( array( $event ) ), $this->show() );
+
+		$this->assertCount( 2, $ai->requests );
+		$this->assertSame( 'source', $script->segments[1]->origin );
+		$this->assertStringNotContainsString( 'Wien', $script->text() );
+		$this->assertStringNotContainsString( 'vierzig', $script->text() );
+		$this->assertStringContainsString( 'am zwölften März eine Lagerhalle. drei Menschen', $script->text() );
+	}
+
+	public function test_story_without_text_in_the_show_language_is_left_out(): void {
+		$event  = $this->event();
+		$ai     = new FakeAi( new GatewayException( 'too long' ) );
+		$script = $this->writer( array( $event ), $ai )->write( $this->selection( array( $event ) ), $this->show( array( 'language' => 'en' ) ) );
+
+		$this->assertSame( Script::EMPTY, $script->status );
+		$this->assertSame( 1, $script->skipped[0]['event_id'] );
+		$this->assertSame( '', $script->hash() );
+	}
+
+	#[DataProvider( 'waiting_errors' )]
+	public function test_limit_and_missing_access_mean_waiting( GatewayException $error ): void {
+		$event  = $this->event();
+		$script = $this->writer( array( $event ), new FakeAi( $error ) )->write( $this->selection( array( $event ) ), $this->show() );
+
+		$this->assertSame( Script::WAITING, $script->status );
+		$this->assertSame( array(), $script->segments );
+		$this->assertSame( '', $script->hash() );
+	}
+
+	public static function waiting_errors(): array {
+		return array(
+			'limit'       => array( new LimitReached( 'limit' ) ),
+			'unavailable' => array( new Unavailable( 'none' ) ),
+		);
+	}
+
+	public function test_disputed_and_blocked_claims_are_not_given_to_the_ai(): void {
+		$event  = $this->event();
+		$claims = array(
+			1 => array(
+				new Claim( 1, 1, text: 'Die Halle brannte.', rating: 'multiple' ),
+				new Claim( 2, 1, text: 'Umstrittene Zahl.', rating: 'contradictory' ),
+				new Claim(
+					3,
+					1,
+					text: 'Nur gesperrt belegt.',
+					rating: 'single',
+					evidence: array(
+						array(
+							'source_id' => 13,
+							'stance'    => 'supports',
+							'quote'     => 'x',
+						),
+					)
+				),
+			),
+		);
+		$ai     = new FakeAi( array( 'text' => 'Die Halle brannte.' ) );
+		$this->writer( array( $event ), $ai, $claims )->write( $this->selection( array( $event ), array( 'blocked_source_ids' => array( 13 ) ) ), $this->show() );
+
+		$this->assertStringContainsString( 'Die Halle brannte.', $ai->requests[0]->prompt );
+		$this->assertStringNotContainsString( 'Umstrittene', $ai->requests[0]->prompt );
+		$this->assertStringNotContainsString( 'gesperrt', $ai->requests[0]->prompt );
+	}
+
+	public function test_hash_and_stored_form(): void {
+		$event = $this->event();
+		$write = fn( string $text ): Script => $this->writer( array( $event ), new FakeAi( array( 'text' => $text ) ) )->write( $this->selection( array( $event ) ), $this->show() );
+		$first = $write( 'In Graz brannte eine Lagerhalle.' );
+
+		$this->assertMatchesRegularExpression( '/^[0-9a-f]{64}$/', $first->hash() );
+		$this->assertSame( $first->hash(), $write( 'In Graz brannte eine Lagerhalle.' )->hash() );
+		$this->assertNotSame( $first->hash(), $write( 'Eine Lagerhalle brannte in Graz.' )->hash() );
+		$this->assertSame( $first->to_array(), Script::from_array( $first->to_array() )->to_array() );
+	}
+}
