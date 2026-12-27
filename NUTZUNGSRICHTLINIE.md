@@ -26,7 +26,7 @@ Die Software darf nicht genutzt werden, um Inhalte zu erzeugen, zu verbreiten od
 - **KI-Kennzeichnung:** Automatisch oder mit KI erzeugte Inhalte werden als solche gekennzeichnet. Die Kennzeichnung der Software (im Bild, auf der Seite, im Abspann) wird nicht entfernt oder verdeckt.
 - **Quellen:** Die Quellenangaben der Meldungen bleiben sichtbar und werden nicht verfälscht.
 - **Korrekturen:** Der Betreiber nennt einen Kontakt für Korrekturen und korrigiert oder entfernt falsche oder rechtswidrige Inhalte, sobald er davon erfährt.
-- **Impressum und Datenschutz:** Die Vorlagen (`docs/impressum.html`, `docs/datenschutz.html`) werden vor der öffentlichen Nutzung vollständig ausgefüllt.
+- **Impressum und Datenschutz:** Die Website hat vor der öffentlichen Nutzung ein vollständiges Impressum und eine Datenschutzerklärung des Betreibers. Welche Daten das Plugin wohin überträgt, beschreibt [docs/datenschutz.md](docs/datenschutz.md).
 
 ## 4. Kommerzielle Nutzung
 

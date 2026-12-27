@@ -72,7 +72,14 @@ final class View {
 		if ( '' !== $sources ) {
 			$html .= '<section class="anh-sources"><h2>' . esc_html__( 'Sources', 'autonewshost' ) . '</h2><ol>' . $sources . '</ol></section>';
 		}
-		return $html . '</div>';
+		/**
+		 * Filters the HTML of the player.
+		 *
+		 * @param string              $html    Escaped HTML.
+		 * @param array<string,mixed> $record  Result of Record::get().
+		 * @param int                 $post_id Episode post, 0 if unknown.
+		 */
+		return (string) apply_filters( 'anh_episode_player', $html . '</div>', $record, $post_id );
 	}
 
 	/**
