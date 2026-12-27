@@ -2,37 +2,37 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T21:46:15+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
-"Report-Msgid-Bugs-To: https://github.com/ploeffler/autonewshost\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-27T21:57:22+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: autonewshost\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: autonewshost.php:3
+#: autonewshost.php
 #: src/Admin/Menu.php:64
 #: src/Admin/Menu.php:65
 msgid "Autonewshost"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: autonewshost.php:4
+#: autonewshost.php
 msgid "https://github.com/ploeffler/autonewshost"
 msgstr ""
 
 #. Description of the plugin
-#: autonewshost.php:5
+#: autonewshost.php
 msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
 msgstr ""
 
 #. Author of the plugin
-#: autonewshost.php:10
+#: autonewshost.php
 msgid "ploeffler"
 msgstr ""
 
@@ -108,24 +108,31 @@ msgid "Saved."
 msgstr ""
 
 #: src/Admin/NewsroomGuard.php:37
-#: src/Admin/NewsroomModule.php:89
+#: src/Admin/NewsroomModule.php:106
+#: src/Admin/PreviewActions.php:81
+#: src/Admin/PreviewActions.php:98
+#: src/Admin/PreviewModule.php:66
+#: src/Approval/Engine.php:429
 #: src/Schedule/Health.php:89
 msgid "You are not allowed to do this."
 msgstr ""
 
-#: src/Admin/NewsroomModule.php:53
+#: src/Admin/NewsroomModule.php:57
 #: src/Admin/NewsroomPages.php:69
 #: src/Newsroom/PostTypes.php:25
 msgid "Newsrooms"
 msgstr ""
 
-#: src/Admin/NewsroomModule.php:58
+#: src/Admin/NewsroomModule.php:62
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:178
 #: src/Admin/ShowPages.php:89
 #: src/Show/PostType.php:38
 msgid "Shows"
 msgstr ""
 
-#: src/Admin/NewsroomModule.php:140
+#: src/Admin/NewsroomModule.php:159
+#: src/Admin/PreviewActions.php:51
 msgid "Unknown action."
 msgstr ""
 
@@ -145,6 +152,9 @@ msgid "Active virtual staff"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:71
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:164
 #: src/Admin/ShowPages.php:103
 msgid "State"
 msgstr ""
@@ -155,6 +165,8 @@ msgid "Actions"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:88
+#: src/Admin/SchedulePages.php:102
+#: src/Admin/SchedulePages.php:164
 #: src/Admin/ShowPages.php:120
 msgid "Active"
 msgstr ""
@@ -339,8 +351,313 @@ msgid "Save staff member"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:334
+#: src/Admin/PreviewPages.php:147
 #: src/Admin/ShowPages.php:150
 msgid "Not found, or you have no access."
+msgstr ""
+
+#: src/Admin/PreviewModule.php:50
+#: src/Admin/PreviewPages.php:111
+msgid "Episodes"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:71
+#: src/Admin/ShowPages.php:76
+msgid "Fully automatic"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:72
+#: src/Admin/ShowPages.php:77
+msgid "Automatic with check rules"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:73
+#: src/Admin/ShowPages.php:78
+msgid "Draft for people"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:74
+#: src/Admin/ShowPages.php:79
+msgid "Approval by a person required"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:111
+#: src/Admin/PreviewPages.php:262
+msgid "Release settings"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:115
+msgid "Episode"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/ShowPages.php:148
+#: src/Show/PostType.php:39
+msgid "Show"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:115
+msgid "Planned for"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:131
+msgid "No episodes yet."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:145
+msgid "Episode preview"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:151
+#: src/Admin/PreviewPages.php:263
+msgid "All episodes"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:157
+msgid "Text and flow"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:165
+msgid "There is no script."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:185
+msgid "Approve"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:188
+msgid "Reject"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:191
+msgid "Withdraw approval"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:195
+msgid "Delete"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:207
+msgid "Length and costs"
+msgstr ""
+
+#. translators: %d: seconds.
+#: src/Admin/PreviewPages.php:209
+#, php-format
+msgid "Estimated length: %d seconds"
+msgstr ""
+
+#. translators: 1: spent today, 2: daily limit, both in US dollars.
+#: src/Admin/PreviewPages.php:211
+#, php-format
+msgid "AI costs of this show today: %1$.2f of %2$.2f USD"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:212
+msgid "Speech and video costs are not known before production exists."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:223
+msgid "Check rules (now)"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:232
+msgid "passed"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:232
+msgid "failed"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:244
+msgid "Log"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:246
+msgid "virtual"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:246
+msgid "person"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:264
+msgid "The level of a show is set in the show itself. Here a newsroom can ask for a stricter one; the stricter of the two counts."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:265
+msgid "As usual"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:274
+msgid "Strictest level at least"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:275
+msgid "For breaking news"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:276
+#: src/Admin/PreviewPages.php:293
+#: src/Admin/SchedulePages.php:180
+msgid "Save"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:279
+msgid "Keep as draft"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:280
+msgid "Discard and go on"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:281
+msgid "Write again, then keep as draft"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:288
+msgid "Level for breaking news"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:289
+msgid "If a rule fails"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:290
+msgid "Second review"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:290
+msgid "Another virtual staff member checks the text with the AI."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:291
+msgid "Approved episodes per day at most"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:292
+msgid "AI costs per day at most (USD)"
+msgstr ""
+
+#: src/Admin/ScheduleActions.php:42
+#: src/Admin/SchedulePages.php:122
+#: src/Schedule/Schedules.php:80
+msgid "This schedule does not exist."
+msgstr ""
+
+#: src/Admin/ScheduleActions.php:49
+msgid "Only active shows can be assigned to a schedule."
+msgstr ""
+
+#: src/Admin/ScheduleActions.php:64
+msgid "The interval must be a whole number of minutes."
+msgstr ""
+
+#: src/Admin/SchedulePages.php:70
+#: src/Schedule/Schedules.php:30
+msgid "Schedules"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:70
+msgid "Add schedule"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:163
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:166
+msgid "Title"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:82
+msgid "Next time"
+msgstr ""
+
+#. translators: %s: title of a show.
+#: src/Admin/SchedulePages.php:95
+#, php-format
+msgid "%s (deactivated)"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:102
+msgid "Paused"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:105
+msgid "No schedules yet."
+msgstr ""
+
+#: src/Admin/SchedulePages.php:108
+msgid "Health check"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:120
+#: src/Schedule/Health.php:77
+#: src/Schedule/Health.php:105
+#: src/Schedule/Schedules.php:31
+msgid "Schedule"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:125
+msgid "All schedules"
+msgstr ""
+
+#. translators: 1: show, 2: title of its current schedule.
+#: src/Admin/SchedulePages.php:148
+#, php-format
+msgid "%1$s, now follows \"%2$s\""
+msgstr ""
+
+#: src/Admin/SchedulePages.php:156
+msgid "Shows of other newsrooms follow this schedule, so you cannot change it."
+msgstr ""
+
+#: src/Admin/SchedulePages.php:167
+msgid "Fixed times"
+msgstr ""
+
+#. translators: %s: time zone of the site.
+#: src/Admin/SchedulePages.php:170
+#, php-format
+msgid "HH:MM, separated by spaces, in the time zone of the site (%s)."
+msgstr ""
+
+#: src/Admin/SchedulePages.php:172
+msgid "Every … minutes"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:172
+msgid "Additional times at this interval; 0 switches it off."
+msgstr ""
+
+#: src/Admin/SchedulePages.php:173
+msgid "Interval from"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:174
+msgid "Interval to"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:175
+msgid "Weekdays"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:176
+msgid "Days without a show"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:176
+msgid "YYYY-MM-DD, separated by spaces."
+msgstr ""
+
+#. translators: %s: titles of shows.
+#: src/Admin/SchedulePages.php:183
+#, php-format
+msgid "Deactivated and therefore not produced: %s"
+msgstr ""
+
+#: src/Admin/SchedulePages.php:185
+msgid "Only active shows are planned. Times before the last change are not made up."
 msgstr ""
 
 #: src/Admin/ShowActions.php:43
@@ -370,29 +687,8 @@ msgstr ""
 msgid "Invalid section \"%s\": use \"name\" or \"name:weight\" with a weight from 1 to 100."
 msgstr ""
 
-#: src/Admin/ShowPages.php:76
-msgid "Fully automatic"
-msgstr ""
-
-#: src/Admin/ShowPages.php:77
-msgid "Automatic with check rules"
-msgstr ""
-
-#: src/Admin/ShowPages.php:78
-msgid "Draft for people"
-msgstr ""
-
-#: src/Admin/ShowPages.php:79
-msgid "Approval by a person required"
-msgstr ""
-
 #: src/Admin/ShowPages.php:89
 msgid "Add show"
-msgstr ""
-
-#: src/Admin/ShowPages.php:103
-#: src/Admin/ShowPages.php:166
-msgid "Title"
 msgstr ""
 
 #: src/Admin/ShowPages.php:103
@@ -407,11 +703,6 @@ msgstr ""
 
 #: src/Admin/ShowPages.php:132
 msgid "No shows yet."
-msgstr ""
-
-#: src/Admin/ShowPages.php:148
-#: src/Show/PostType.php:39
-msgid "Show"
 msgstr ""
 
 #: src/Admin/ShowPages.php:153
@@ -518,6 +809,115 @@ msgstr ""
 msgid "Save show"
 msgstr ""
 
+#: src/Approval/Engine.php:156
+msgid "this rule cannot be overruled."
+msgstr ""
+
+#: src/Approval/Engine.php:162
+#: src/Approval/Engine.php:455
+msgid "This episode already has a decision."
+msgstr ""
+
+#: src/Approval/Engine.php:426
+msgid "This episode does not exist."
+msgstr ""
+
+#: src/Approval/Engine.php:432
+msgid "The script has changed in the meantime."
+msgstr ""
+
+#: src/Approval/Rules.php:57
+msgid "Script complete and unchanged"
+msgstr ""
+
+#: src/Approval/Rules.php:58
+msgid "AI disclosure present"
+msgstr ""
+
+#: src/Approval/Rules.php:59
+msgid "Show and newsroom active"
+msgstr ""
+
+#: src/Approval/Rules.php:60
+msgid "Stories worded from the material"
+msgstr ""
+
+#: src/Approval/Rules.php:61
+msgid "No claim judged false"
+msgstr ""
+
+#: src/Approval/Rules.php:62
+msgid "Material unchanged since writing"
+msgstr ""
+
+#: src/Approval/Rules.php:63
+msgid "No disputed or unverifiable story"
+msgstr ""
+
+#: src/Approval/Rules.php:64
+msgid "Rating high enough"
+msgstr ""
+
+#: src/Approval/Rules.php:65
+msgid "Sources and evidence present"
+msgstr ""
+
+#: src/Approval/Rules.php:66
+msgid "No blocked term"
+msgstr ""
+
+#: src/Approval/Rules.php:67
+msgid "Supported without blocked sources"
+msgstr ""
+
+#: src/Approval/Rules.php:68
+msgid "Length within the format"
+msgstr ""
+
+#: src/Approval/Rules.php:69
+msgid "Daily number of episodes"
+msgstr ""
+
+#: src/Approval/Rules.php:70
+msgid "Daily cost limit"
+msgstr ""
+
+#: src/Approval/Rules.php:71
+msgid "Second virtual review"
+msgstr ""
+
+#: src/Approval/Rules.php:72
+msgid "Virtual approver available"
+msgstr ""
+
+#: src/Approval/Status.php:34
+msgid "Planned"
+msgstr ""
+
+#: src/Approval/Status.php:35
+msgid "Approved"
+msgstr ""
+
+#: src/Approval/Status.php:36
+msgid "Draft"
+msgstr ""
+
+#: src/Approval/Status.php:37
+msgid "Waiting for approval"
+msgstr ""
+
+#: src/Approval/Status.php:38
+msgid "Rejected"
+msgstr ""
+
+#: src/Approval/Status.php:39
+msgid "Discarded"
+msgstr ""
+
+#: src/Approval/Status.php:40
+msgid "Skipped: nothing to report"
+msgstr ""
+
 #: src/Newsroom/Roles.php:34
 msgid "Editor-in-chief"
 msgstr ""
@@ -567,49 +967,44 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:67
+#: src/Plugin.php:69
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:72
+#: src/Plugin.php:74
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
 msgstr ""
 
-#: src/Schedule/Health.php:77
-#: src/Schedule/Health.php:112
-#: src/Schedule/Schedules.php:31
-msgid "Schedule"
-msgstr ""
-
-#: src/Schedule/Health.php:107
+#: src/Schedule/Health.php:116
 msgid "Cross-Source Fact Check run"
 msgstr ""
 
-#: src/Schedule/Health.php:110
+#: src/Schedule/Health.php:119
 msgid "external address"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/Schedule/Health.php:115
+#: src/Schedule/Health.php:123
 #, php-format
 msgid "No tick for more than %d minutes. Set up a system cron running \"wp cron event run --due-now\" every minute, or have a cron service call the address below."
 msgstr ""
 
-#: src/Schedule/Health.php:120
+#. translators: 1: date and time, 2: trigger.
+#: src/Schedule/Health.php:128
 #, php-format
 msgid "Last tick: %1$s via %2$s."
 msgstr ""
 
-#: src/Schedule/Health.php:121
+#: src/Schedule/Health.php:129
 msgid "No tick has run yet."
 msgstr ""
 
-#: src/Schedule/Health.php:124
+#: src/Schedule/Health.php:132
 msgid "Address for an external cron service (keep it secret):"
 msgstr ""
 
-#: src/Schedule/Health.php:128
+#: src/Schedule/Health.php:136
 msgid "Create a new key"
 msgstr ""
 
@@ -637,14 +1032,6 @@ msgstr ""
 
 #: src/Schedule/Plan.php:97
 msgid "Exceptions must be dates as YYYY-MM-DD."
-msgstr ""
-
-#: src/Schedule/Schedules.php:30
-msgid "Schedules"
-msgstr ""
-
-#: src/Schedule/Schedules.php:80
-msgid "This schedule does not exist."
 msgstr ""
 
 #: src/Schedule/Triggers.php:76
@@ -743,36 +1130,36 @@ msgstr ""
 msgid "%s: source weights were not imported."
 msgstr ""
 
-#: src/Show/Template.php:156
+#: src/Show/Template.php:174
 msgid "The show needs a title."
 msgstr ""
 
-#: src/Show/Template.php:159
+#: src/Show/Template.php:177
 msgid "The show needs a newsroom."
 msgstr ""
 
-#: src/Show/Template.php:164
+#: src/Show/Template.php:182
 msgid "Unknown show format."
 msgstr ""
 
 #. translators: 1: shortest, 2: longest length in seconds.
-#: src/Show/Template.php:167
+#: src/Show/Template.php:185
 #, php-format
 msgid "The length must be between %1$d and %2$d seconds for this format."
 msgstr ""
 
-#: src/Show/Template.php:170
+#: src/Show/Template.php:188
 msgid "Unknown minimum rating."
 msgstr ""
 
-#: src/Show/Template.php:173
+#: src/Show/Template.php:191
 msgid "Unknown approval level."
 msgstr ""
 
-#: src/Show/Template.php:176
+#: src/Show/Template.php:194
 msgid "The language must be a code such as de or en_US."
 msgstr ""
 
-#: src/Show/Template.php:179
+#: src/Show/Template.php:197
 msgid "Unknown distribution channel."
 msgstr ""

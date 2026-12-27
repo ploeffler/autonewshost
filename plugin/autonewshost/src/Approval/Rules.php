@@ -1,0 +1,241 @@
+<?php
+/**
+ * Check rules of the virtual approval.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Approval;
+
+use Autonewshost\Data\Usage;
+use Autonewshost\Disclosure\Gate;
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Disclosure\MissingDisclosure;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Script\Script;
+use Autonewshost\Script\Segment;
+use Autonewshost\Selection\Blocklist;
+use Autonewshost\Show\Formats;
+use Autonewshost\Show\Template;
+use Autonewshost\Source\Claim;
+use Autonewshost\Source\Event;
+use Autonewshost\Source\EventSource;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads the current state of the events, so a later verdict of the editors counts.
+ */
+final class Rules {
+
+	/**
+	 * Rules a person cannot overrule.
+	 */
+	public const BINDING = array( 'script', 'disclosure', 'active', 'editorial' );
+
+	/**
+	 * How much longer than the longest length of the format a script may be.
+	 */
+	private const TOLERANCE = 1.25;
+
+	private const WORDS_PER_MINUTE = 150;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EventSource $source Events.
+	 */
+	public function __construct( private readonly EventSource $source ) {}
+
+	/**
+	 * Translated rule names.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function labels(): array {
+		return array(
+			'script'        => __( 'Script complete and unchanged', 'autonewshost' ),
+			'disclosure'    => __( 'AI disclosure present', 'autonewshost' ),
+			'active'        => __( 'Show and newsroom active', 'autonewshost' ),
+			'guard'         => __( 'Stories worded from the material', 'autonewshost' ),
+			'editorial'     => __( 'No claim judged false', 'autonewshost' ),
+			'material'      => __( 'Material unchanged since writing', 'autonewshost' ),
+			'disputed'      => __( 'No disputed or unverifiable story', 'autonewshost' ),
+			'rating'        => __( 'Rating high enough', 'autonewshost' ),
+			'evidence'      => __( 'Sources and evidence present', 'autonewshost' ),
+			'blocked_terms' => __( 'No blocked term', 'autonewshost' ),
+			'blocked'       => __( 'Supported without blocked sources', 'autonewshost' ),
+			'length'        => __( 'Length within the format', 'autonewshost' ),
+			'volume'        => __( 'Daily number of episodes', 'autonewshost' ),
+			'cost'          => __( 'Daily cost limit', 'autonewshost' ),
+			'review'        => __( 'Second virtual review', 'autonewshost' ),
+			'approver'      => __( 'Virtual approver available', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * Fingerprint of everything a story was written from.
+	 *
+	 * @param Event   $event  Event.
+	 * @param Claim[] $claims Its claims.
+	 */
+	public static function fingerprint( Event $event, array $claims ): string {
+		$parts = array( $event->heading(), $event->summary, $event->rating );
+		foreach ( $claims as $claim ) {
+			array_push( $parts, $claim->text, $claim->rating, $claim->editorial_verdict );
+		}
+		return hash( 'sha256', implode( "\n", $parts ) );
+	}
+
+	/**
+	 * Limits of the show for today (site time zone).
+	 *
+	 * @param int $show_id Show.
+	 * @return Check[] Rules "volume" and "cost".
+	 */
+	public static function limits( int $show_id ): array {
+		$policy = Policy::show( $show_id );
+		$today  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+		$count  = Store::approved_since( $show_id, $today );
+		$spent  = ( Usage::totals( $today, $show_id )['USD']['cost_micro'] ?? 0 ) / 1000000;
+		$cost   = (float) $policy['max_cost_usd'];
+		return array(
+			new Check( 'volume', $count < (int) $policy['max_per_day'], true, $count . ' / ' . (int) $policy['max_per_day'] ),
+			new Check( 'cost', $spent <= $cost, true, sprintf( '%.2f / %.2f USD', $spent, $cost ) ),
+		);
+	}
+
+	/**
+	 * All rules that need no AI.
+	 *
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Result of Show\Template::get().
+	 * @return Check[]
+	 */
+	public function check( Episode $episode, array $show ): array {
+		$script  = $episode->script;
+		$ready   = $script && Script::READY === $script->status && $script->hash() === $episode->script_hash;
+		$stories = $script ? array_values( array_filter( $script->segments, static fn( Segment $s ): bool => 'story' === $s->type ) ) : array();
+
+		$checks = array(
+			new Check( 'script', $ready && array() !== $stories, true ),
+			new Check( 'disclosure', $script && self::disclosed( $script ), true ),
+			new Check( 'active', self::is_active( $show ), true ),
+			new Check(
+				'guard',
+				array() === array_filter( $stories, static fn( Segment $s ): bool => ! in_array( $s->origin, array( Segment::ORIGIN_AI, Segment::ORIGIN_SOURCE ), true ) ),
+				true
+			),
+		);
+
+		$failed  = array(
+			'editorial' => array(),
+			'material'  => array(),
+			'disputed'  => array(),
+			'rating'    => array(),
+			'evidence'  => array(),
+			'blocked'   => array(),
+		);
+		$minimum = Template::MIN_RATINGS[ $show['min_rating'] ?? '' ] ?? PHP_INT_MAX;
+		foreach ( $stories as $story ) {
+			$id    = $story->event_id;
+			$event = $this->source->event( $id );
+			if ( ! $event ) {
+				$failed['material'][] = $id;
+				continue;
+			}
+			$claims  = $this->source->claims( $id );
+			$sources = $this->source->sources( $id );
+			$blocked = Blocklist::blocked( (array) ( $show['blocked_sources'] ?? array() ), $sources );
+			if ( array_filter( $claims, static fn( Claim $c ): bool => 'falsch' === $c->editorial_verdict ) ) {
+				$failed['editorial'][] = $id;
+			}
+			if ( self::fingerprint( $event, $claims ) !== ( $episode->material[ $id ] ?? '' ) ) {
+				$failed['material'][] = $id;
+			}
+			if ( 'held' === $event->status || 'held' === $event->rating
+				|| ( 'contradictory' === $event->rating && empty( $show['include_contradictory'] ) )
+				|| ( 'unverifiable' === $event->rating && empty( $show['include_unverifiable'] ) ) ) {
+				$failed['disputed'][] = $id;
+			} elseif ( ! in_array( $event->rating, array( 'contradictory', 'unverifiable' ), true )
+				&& ( Template::MIN_RATINGS[ $event->rating ] ?? 0 ) < $minimum ) {
+				$failed['rating'][] = $id;
+			}
+			$evidence = array_filter( $claims, static fn( Claim $c ): bool => array() !== $c->evidence );
+			$secured  = 'official' === $event->rating && array_filter( $sources, static fn( $s ): bool => $s->secured );
+			if ( ! array_filter( $sources, static fn( $s ): bool => '' !== $s->url ) || ( ! $evidence && ! $secured ) ) {
+				$failed['evidence'][] = $id;
+			}
+			if ( ! Blocklist::still_supported( $event->rating, $sources, $blocked ) ) {
+				$failed['blocked'][] = $id;
+			}
+		}
+		foreach ( $failed as $rule => $ids ) {
+			$checks[] = new Check(
+				$rule,
+				array() === $ids,
+				in_array( $rule, array( 'editorial', 'material', 'disputed', 'blocked' ), true ),
+				$ids ? implode( ', ', $ids ) : ''
+			);
+		}
+
+		$term     = $script && ! empty( $show['blocked_terms'] )
+			? Blocklist::term( (array) $show['blocked_terms'], new Event( 0, summary: $script->text() ), array() )
+			: '';
+		$checks[] = new Check( 'blocked_terms', '' === $term, true, $term );
+		$checks[] = $this->length( $episode, $show );
+
+		return array_merge( $checks, self::limits( (int) ( $show['id'] ?? 0 ) ) );
+	}
+
+	/**
+	 * Whether the show and its newsroom are published; deactivated ones are drafts.
+	 *
+	 * @param array<string,mixed> $show Template.
+	 */
+	public static function is_active( array $show ): bool {
+		return ! empty( $show['id'] )
+			&& 'publish' === get_post_status( (int) $show['id'] )
+			&& null !== Repository::find( (int) ( $show['newsroom_id'] ?? 0 ) );
+	}
+
+	/**
+	 * Estimated length from the words of the script.
+	 *
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Template.
+	 */
+	private function length( Episode $episode, array $show ): Check {
+		$format = Formats::load()[ $show['format'] ?? '' ] ?? null;
+		if ( ! $format || ! $episode->script ) {
+			return new Check( 'length', false );
+		}
+		$words   = preg_split( '/\s+/u', $episode->script->text(), -1, PREG_SPLIT_NO_EMPTY );
+		$spoken  = (int) ceil( count( $words ? $words : array() ) * 60 / self::WORDS_PER_MINUTE );
+		$seconds = max( $spoken, $episode->seconds );
+		$min     = (int) $format['duration']['min'];
+		$max     = (int) $format['duration']['max'];
+		return new Check( 'length', $seconds >= $min && $spoken <= $max * self::TOLERANCE, false, sprintf( '%d s (%d–%d s)', $seconds, $min, $max ) );
+	}
+
+	/**
+	 * Whether the script passes the disclosure gate and says it where it starts.
+	 *
+	 * @param Script $script Script.
+	 */
+	private static function disclosed( Script $script ): bool {
+		try {
+			Gate::assert( $script->payload() );
+		} catch ( MissingDisclosure $e ) {
+			return false;
+		}
+		$label = Label::for(
+			Label::KIND_EPISODE,
+			array(
+				'language'      => $script->language,
+				'auto_approved' => $script->auto_approved,
+			)
+		);
+		return isset( $script->segments[0] ) && str_contains( $script->segments[0]->text, $label['spoken'] );
+	}
+}

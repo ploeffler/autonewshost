@@ -36,7 +36,17 @@ final class UninstallTest extends TestCase {
 		Functions\when( 'get_option' )->justReturn( array( 'delete_data_on_uninstall' => true ) );
 		$GLOBALS['wpdb'] = new class() {
 			public $prefix  = 'wp_';
+			public $options = 'wp_options';
 			public $queries = array();
+			public function esc_like( $text ) {
+				return $text;
+			}
+			public function prepare( $sql, ...$args ) {
+				return $sql;
+			}
+			public function get_col( $sql ) {
+				return array( 'anh_ep_7' );
+			}
 			public function query( $sql ) {
 				$this->queries[] = $sql;
 			}
@@ -45,6 +55,7 @@ final class UninstallTest extends TestCase {
 		Functions\expect( 'delete_option' )->once()->with( 'anh_roles_synced' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_db_version' );
+		Functions\expect( 'delete_option' )->once()->with( 'anh_ep_7' );
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_jobs', $GLOBALS['wpdb']->queries );
 		$this->assertCount( 5, $GLOBALS['wpdb']->queries );
