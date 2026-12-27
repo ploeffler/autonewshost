@@ -11,7 +11,7 @@
 - <Datei>
 
 ## Belege
-Prüfbericht (`bin/verify.sh`, ab W0-C; bis dahin die Befehle der Feinplanung):
+Prüfbericht (`bin/verify.sh`):
 ```
 <vollständige Ausgabe>
 ```
@@ -27,5 +27,5 @@ Nicht gelaufen / nicht live geprüft: <!-- was, warum, wer prüft von Hand -->
 ## Nicht umgesetzt
 <!-- Punkt mit Grund oder „keine“. -->
 
-<!-- Closes #N nur, wenn nichts mehr zu prüfen ist; folgt eine Abnahme oder Handprüfung: Refs #N. Kein Selbst-Merge: Merge nur nach Freigabe von Peter durch ANH-MERGE, als Merge-Commit. -->
+<!-- Closes #N nur, wenn nichts mehr zu prüfen ist; folgt eine Abnahme oder Handprüfung: Refs #N. Kein Selbst-Merge: Merge nur durch ANH-MERGE, als Merge-Commit (Freigabe: Arbeitsregeln, Abschnitt 6). -->
 Closes #

@@ -1,0 +1,22 @@
+{
+	"id": "breaking",
+	"title": "Breaking news edition",
+	"kind": "breaking",
+	"duration": {
+		"target": 60,
+		"min": 15,
+		"max": 180
+	},
+	"max_items": 1,
+	"segments": [
+		{
+			"type": "alert"
+		},
+		{
+			"type": "stories"
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

@@ -1,0 +1,153 @@
+<?php
+/**
+ * Show format catalogue.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Show;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads and checks the formats in assets/show-formats/*.json.
+ *
+ * A format is `array( 'id', 'title', 'kind', 'duration' => array( 'target', 'min', 'max' ),
+ * 'max_items', 'segments' => array( array( 'type' ), ... ) )`. Durations are seconds.
+ */
+final class Formats {
+
+	public const KINDS = array( 'regular', 'breaking' );
+
+	public const SEGMENT_TYPES = array( 'intro', 'alert', 'headlines', 'stories', 'recap', 'outro' );
+
+	private const ID_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,63}$/';
+
+	/**
+	 * All valid formats by id. Invalid files and repeated ids are left out.
+	 *
+	 * @param string|null $dir Folder with the JSON files, the plugin's catalogue by default.
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function load( ?string $dir = null ): array {
+		$formats = array();
+		foreach ( self::read( $dir ) as $format ) {
+			if ( ! self::validate_format( $format ) && ! isset( $formats[ $format['id'] ] ) ) {
+				$formats[ $format['id'] ] = $format;
+			}
+		}
+		return $formats;
+	}
+
+	/**
+	 * Decoded content of every file, unchecked. A file that is no JSON object becomes an empty array.
+	 *
+	 * @param string|null $dir Folder with the JSON files.
+	 * @return array<string,array<string,mixed>> By file name.
+	 */
+	public static function read( ?string $dir = null ): array {
+		$dir   = $dir ?? ANH_DIR . 'assets/show-formats';
+		$files = glob( rtrim( $dir, '/' ) . '/*.json' );
+		$read  = array();
+		foreach ( $files ? $files : array() as $file ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file of the plugin.
+			$data                      = json_decode( (string) file_get_contents( $file ), true );
+			$read[ basename( $file ) ] = is_array( $data ) ? $data : array();
+		}
+		return $read;
+	}
+
+	/**
+	 * Errors of a whole catalogue, repeated ids included.
+	 *
+	 * @param array<int|string,array<string,mixed>> $formats Formats, e.g. from read().
+	 * @return string[] Empty when everything is valid.
+	 */
+	public static function validate( array $formats ): array {
+		$errors = array();
+		$seen   = array();
+		foreach ( $formats as $name => $format ) {
+			foreach ( self::validate_format( $format ) as $error ) {
+				$errors[] = $name . ': ' . $error;
+			}
+			$id = is_string( $format['id'] ?? null ) ? $format['id'] : '';
+			if ( '' !== $id && isset( $seen[ $id ] ) ) {
+				/* translators: %s: format id. */
+				$errors[] = $name . ': ' . sprintf( __( 'Duplicate format id "%s".', 'autonewshost' ), $id );
+			}
+			$seen[ $id ] = true;
+		}
+		return $errors;
+	}
+
+	/**
+	 * Errors of one format.
+	 *
+	 * @param array<string,mixed> $format Format.
+	 * @return string[] Empty when the format is valid.
+	 */
+	public static function validate_format( array $format ): array {
+		$errors = array();
+		if ( ! is_string( $format['id'] ?? null ) || ! preg_match( self::ID_PATTERN, $format['id'] ) ) {
+			$errors[] = __( 'The format id is missing or invalid.', 'autonewshost' );
+		}
+		if ( ! is_string( $format['title'] ?? null ) || '' === trim( $format['title'] ) ) {
+			$errors[] = __( 'The format title is missing.', 'autonewshost' );
+		}
+		if ( ! in_array( $format['kind'] ?? null, self::KINDS, true ) ) {
+			$errors[] = __( 'Unknown format kind.', 'autonewshost' );
+		}
+		$duration = is_array( $format['duration'] ?? null ) ? $format['duration'] : array();
+		$min      = $duration['min'] ?? null;
+		$target   = $duration['target'] ?? null;
+		$max      = $duration['max'] ?? null;
+		if ( ! is_int( $min ) || ! is_int( $target ) || ! is_int( $max ) || $min < 1 || $min > $target || $target > $max ) {
+			$errors[] = __( 'The duration needs whole seconds with min <= target <= max.', 'autonewshost' );
+		}
+		if ( ! is_int( $format['max_items'] ?? null ) || $format['max_items'] < 1 ) {
+			$errors[] = __( 'max_items must be a positive number.', 'autonewshost' );
+		}
+		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ) );
+	}
+
+	/**
+	 * Errors of the segment list. Every format needs a segment with stories.
+	 *
+	 * @param mixed $segments Segment list.
+	 * @return string[]
+	 */
+	private static function validate_segments( $segments ): array {
+		if ( ! is_array( $segments ) || ! $segments ) {
+			return array( __( 'The format has no segments.', 'autonewshost' ) );
+		}
+		$errors = array();
+		$types  = array();
+		foreach ( $segments as $segment ) {
+			$type    = is_array( $segment ) && is_string( $segment['type'] ?? null ) ? $segment['type'] : '';
+			$types[] = $type;
+			if ( ! in_array( $type, self::SEGMENT_TYPES, true ) ) {
+				/* translators: %s: segment type. */
+				$errors[] = sprintf( __( 'Unknown segment type "%s".', 'autonewshost' ), $type );
+			}
+		}
+		if ( ! in_array( 'stories', $types, true ) ) {
+			$errors[] = __( 'The format has no segment for stories.', 'autonewshost' );
+		}
+		return $errors;
+	}
+
+	/**
+	 * Translated name of a format.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 */
+	public static function label( array $format ): string {
+		$labels = array(
+			'main'     => __( 'Main edition', 'autonewshost' ),
+			'short'    => __( 'Short update', 'autonewshost' ),
+			'weekly'   => __( 'Weekly review', 'autonewshost' ),
+			'breaking' => __( 'Breaking news edition', 'autonewshost' ),
+		);
+		return $labels[ $format['id'] ?? '' ] ?? (string) ( $format['title'] ?? '' );
+	}
+}
