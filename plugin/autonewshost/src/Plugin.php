@@ -28,6 +28,7 @@ final class Plugin {
 		Data\Installer::register();
 		Settings\Page::register();
 		Admin\Menu::register();
+		Show\PostType::register();
 	}
 
 	/**

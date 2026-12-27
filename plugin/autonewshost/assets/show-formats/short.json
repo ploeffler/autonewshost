@@ -1,0 +1,22 @@
+{
+	"id": "short",
+	"title": "Short update",
+	"kind": "regular",
+	"duration": {
+		"target": 90,
+		"min": 30,
+		"max": 180
+	},
+	"max_items": 3,
+	"segments": [
+		{
+			"type": "intro"
+		},
+		{
+			"type": "stories"
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

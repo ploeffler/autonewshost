@@ -1,0 +1,235 @@
+<?php
+/**
+ * Show templates: what a show contains and how it is released.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Show;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads and writes show templates (post type `anh_show`, all fields in one meta entry).
+ *
+ * Callers check capability and nonce before save().
+ */
+final class Template {
+
+	public const META = '_anh_show';
+
+	/**
+	 * Lowest rating a show can ask for, by rank. Keys are Cross-Source Fact Check ratings.
+	 */
+	public const MIN_RATINGS = array(
+		'single'   => 1,
+		'multiple' => 2,
+		'official' => 3,
+	);
+
+	public const APPROVALS = array( 'auto', 'auto_rules', 'human_draft', 'human_required' );
+
+	public const CHANNELS = array( 'website', 'feed', 'telegram', 'social' );
+
+	/**
+	 * Value of every field of a new template.
+	 *
+	 * 0 or an empty string means "take it from the format or the newsroom", empty `sections`
+	 * means all sections of the newsroom.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function defaults(): array {
+		return array(
+			'title'                 => '',
+			'newsroom_id'           => 0,
+			'format'                => 'main',
+			'length'                => 0,
+			'max_items'             => 0,
+			'sections'              => array(),
+			'blocked_sources'       => array(),
+			'blocked_terms'         => array(),
+			'min_rating'            => 'multiple',
+			'include_contradictory' => false,
+			'include_unverifiable'  => false,
+			'language'              => '',
+			'studio_id'             => 0,
+			'schedule_id'           => 0,
+			'approval'              => 'auto_rules',
+			'channels'              => array( 'website' ),
+		);
+	}
+
+	/**
+	 * One template, `id` included.
+	 *
+	 * @param int $id Post id.
+	 * @return array<string,mixed> Empty when there is no such show.
+	 */
+	public static function get( int $id ): array {
+		$post = get_post( $id );
+		if ( ! $post || PostType::NAME !== $post->post_type || 'trash' === $post->post_status ) {
+			return array();
+		}
+		$meta = get_post_meta( $id, self::META, true );
+		$data = array_merge( self::defaults(), is_array( $meta ) ? $meta : array() );
+		return array_merge(
+			$data,
+			array(
+				'id'    => $id,
+				'title' => $post->post_title,
+			)
+		);
+	}
+
+	/**
+	 * Sanitises, checks and stores a template.
+	 *
+	 * @param array<string,mixed> $data Fields as in defaults().
+	 * @param int                 $id   Existing show, 0 for a new one.
+	 * @return int|\WP_Error Post id.
+	 */
+	public static function save( array $data, int $id = 0 ) {
+		$data   = self::sanitize( $data );
+		$errors = self::validate( $data );
+		if ( $id && ! self::get( $id ) ) {
+			$errors[] = __( 'This show does not exist.', 'autonewshost' );
+		}
+		if ( $errors ) {
+			return new \WP_Error( 'anh_show_invalid', implode( ' ', $errors ), $errors );
+		}
+		$post = array(
+			'post_type'   => PostType::NAME,
+			'post_status' => 'publish',
+			'post_title'  => $data['title'],
+		);
+		if ( $id ) {
+			$post['ID'] = $id;
+		}
+		$saved = wp_insert_post( wp_slash( $post ), true );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		unset( $data['title'] );
+		update_post_meta( $saved, self::META, wp_slash( $data ) );
+		return $saved;
+	}
+
+	/**
+	 * Brings input into the shape of defaults(). Unknown keys are dropped; values that are
+	 * wrong but well formed stay, so that validate() can report them.
+	 *
+	 * @param array<string,mixed> $input Raw fields.
+	 * @return array<string,mixed>
+	 */
+	public static function sanitize( array $input ): array {
+		$data = self::defaults();
+		$in   = array_merge( $data, array_intersect_key( $input, $data ) );
+
+		$data['title'] = sanitize_text_field( self::text( $in['title'] ) );
+		foreach ( array( 'newsroom_id', 'length', 'max_items', 'studio_id', 'schedule_id' ) as $key ) {
+			$data[ $key ] = max( 0, (int) $in[ $key ] );
+		}
+		foreach ( array( 'format', 'min_rating', 'approval' ) as $key ) {
+			$data[ $key ] = sanitize_key( self::text( $in[ $key ] ) );
+		}
+		foreach ( array( 'include_contradictory', 'include_unverifiable' ) as $key ) {
+			$data[ $key ] = filter_var( $in[ $key ], FILTER_VALIDATE_BOOLEAN );
+		}
+		$data['language']        = sanitize_text_field( self::text( $in['language'] ) );
+		$data['sections']        = self::sections( $in['sections'] );
+		$data['blocked_sources'] = self::unique( array_map( array( self::class, 'domain' ), (array) $in['blocked_sources'] ) );
+		$data['blocked_terms']   = self::unique( array_map( static fn( $term ): string => sanitize_text_field( self::text( $term ) ), (array) $in['blocked_terms'] ) );
+		$data['channels']        = self::unique( array_map( static fn( $channel ): string => sanitize_key( self::text( $channel ) ), (array) $in['channels'] ) );
+		return $data;
+	}
+
+	/**
+	 * Errors of a sanitised template. The newsroom is referenced by id only.
+	 *
+	 * @param array<string,mixed> $data Result of sanitize().
+	 * @return string[] Empty when the template is valid.
+	 */
+	public static function validate( array $data ): array {
+		$errors = array();
+		if ( '' === $data['title'] ) {
+			$errors[] = __( 'The show needs a title.', 'autonewshost' );
+		}
+		if ( $data['newsroom_id'] < 1 ) {
+			$errors[] = __( 'The show needs a newsroom.', 'autonewshost' );
+		}
+		$formats = Formats::load();
+		$format  = $formats[ $data['format'] ] ?? null;
+		if ( null === $format ) {
+			$errors[] = __( 'Unknown show format.', 'autonewshost' );
+		} elseif ( $data['length'] && ( $data['length'] < $format['duration']['min'] || $data['length'] > $format['duration']['max'] ) ) {
+			/* translators: 1: shortest, 2: longest length in seconds. */
+			$errors[] = sprintf( __( 'The length must be between %1$d and %2$d seconds for this format.', 'autonewshost' ), $format['duration']['min'], $format['duration']['max'] );
+		}
+		if ( ! isset( self::MIN_RATINGS[ $data['min_rating'] ] ) ) {
+			$errors[] = __( 'Unknown minimum rating.', 'autonewshost' );
+		}
+		if ( ! in_array( $data['approval'], self::APPROVALS, true ) ) {
+			$errors[] = __( 'Unknown approval level.', 'autonewshost' );
+		}
+		if ( '' !== $data['language'] && ! preg_match( '/^[a-z]{2,3}(_[A-Z]{2})?$/', $data['language'] ) ) {
+			$errors[] = __( 'The language must be a code such as de or en_US.', 'autonewshost' );
+		}
+		if ( array_diff( $data['channels'], self::CHANNELS ) ) {
+			$errors[] = __( 'Unknown distribution channel.', 'autonewshost' );
+		}
+		return $errors;
+	}
+
+	/**
+	 * Sections with weights 1 to 100, one entry per section.
+	 *
+	 * @param mixed $input List of `array( 'section' => slug, 'weight' => int )`.
+	 * @return array<int,array{section:string,weight:int}>
+	 */
+	private static function sections( $input ): array {
+		$sections = array();
+		foreach ( is_array( $input ) ? $input : array() as $entry ) {
+			$slug = is_array( $entry ) ? sanitize_title( self::text( $entry['section'] ?? '' ) ) : '';
+			if ( '' !== $slug ) {
+				$sections[ $slug ] = array(
+					'section' => $slug,
+					'weight'  => min( 100, max( 1, (int) ( $entry['weight'] ?? 1 ) ) ),
+				);
+			}
+		}
+		return array_values( $sections );
+	}
+
+	/**
+	 * Host name of a source without "www.", empty when the input has none.
+	 *
+	 * @param mixed $input Domain or address.
+	 */
+	private static function domain( $input ): string {
+		$value = strtolower( trim( self::text( $input ) ) );
+		$value = preg_replace( '#^[a-z][a-z0-9+.-]*://#', '', $value );
+		$value = preg_replace( '#[/?\#:].*$#', '', (string) $value );
+		$value = preg_replace( '#^www\.#', '', (string) $value );
+		return preg_match( '/^([\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]{2,}$/u', (string) $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * A scalar as string, anything else as empty string.
+	 *
+	 * @param mixed $value Value.
+	 */
+	private static function text( $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Non-empty values, each once.
+	 *
+	 * @param string[] $values Values.
+	 * @return string[]
+	 */
+	private static function unique( array $values ): array {
+		return array_values( array_unique( array_filter( $values, static fn( string $v ): bool => '' !== $v ) ) );
+	}
+}
