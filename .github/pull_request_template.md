@@ -11,18 +11,18 @@
 - <Datei>
 
 ## Belege
-Prüfbericht (`python3 scripts/verify.py`):
+Prüfbericht (`bin/verify.sh`, ab W0-C; bis dahin die Befehle der Feinplanung):
 ```
 <vollständige Ausgabe>
 ```
-Gezielte Tests: <!-- python3 scripts/select_tests.py --files … und python3 -m unittest tests.test_<modul>, mit Ergebnis -->
+Gezielte Tests: <!-- z. B. composer test -- --filter <Name>, mit Ergebnis -->
 Nicht gelaufen / nicht live geprüft: <!-- was, warum, wer prüft von Hand -->
 
 ## Doku
 <!-- Betroffene Anleitungen; für das nächste Release vorgemerkt oder „keine“. -->
 
 ## Merge-Risiko
-<!-- niedrig, mittel oder hoch mit Begründung; Auswirkung auf die laufende Sendung. Entscheidungen der Code-Sitzung als „Entscheidung: …“. -->
+<!-- niedrig, mittel oder hoch mit Begründung; Entscheidungen der Code-Sitzung als „Entscheidung: …“. -->
 
 ## Nicht umgesetzt
 <!-- Punkt mit Grund oder „keine“. -->
