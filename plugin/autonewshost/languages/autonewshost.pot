@@ -2,37 +2,37 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T21:46:15+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
-"Report-Msgid-Bugs-To: https://github.com/ploeffler/autonewshost\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-27T21:56:25+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: autonewshost\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: autonewshost.php:3
+#: autonewshost.php
 #: src/Admin/Menu.php:64
 #: src/Admin/Menu.php:65
 msgid "Autonewshost"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: autonewshost.php:4
+#: autonewshost.php
 msgid "https://github.com/ploeffler/autonewshost"
 msgstr ""
 
 #. Description of the plugin
-#: autonewshost.php:5
+#: autonewshost.php
 msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
 msgstr ""
 
 #. Author of the plugin
-#: autonewshost.php:10
+#: autonewshost.php
 msgid "ploeffler"
 msgstr ""
 
@@ -109,6 +109,10 @@ msgstr ""
 
 #: src/Admin/NewsroomGuard.php:37
 #: src/Admin/NewsroomModule.php:89
+#: src/Admin/PreviewActions.php:81
+#: src/Admin/PreviewActions.php:98
+#: src/Admin/PreviewModule.php:66
+#: src/Approval/Engine.php:427
 #: src/Schedule/Health.php:89
 msgid "You are not allowed to do this."
 msgstr ""
@@ -126,6 +130,7 @@ msgid "Shows"
 msgstr ""
 
 #: src/Admin/NewsroomModule.php:140
+#: src/Admin/PreviewActions.php:51
 msgid "Unknown action."
 msgstr ""
 
@@ -145,6 +150,7 @@ msgid "Active virtual staff"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:71
+#: src/Admin/PreviewPages.php:117
 #: src/Admin/ShowPages.php:103
 msgid "State"
 msgstr ""
@@ -339,8 +345,191 @@ msgid "Save staff member"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:334
+#: src/Admin/PreviewPages.php:149
 #: src/Admin/ShowPages.php:150
 msgid "Not found, or you have no access."
+msgstr ""
+
+#: src/Admin/PreviewModule.php:50
+#: src/Admin/PreviewPages.php:113
+msgid "Episodes"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:73
+#: src/Admin/ShowPages.php:76
+msgid "Fully automatic"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:74
+#: src/Admin/ShowPages.php:77
+msgid "Automatic with check rules"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:75
+#: src/Admin/ShowPages.php:78
+msgid "Draft for people"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:76
+#: src/Admin/ShowPages.php:79
+msgid "Approval by a person required"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:113
+#: src/Admin/PreviewPages.php:265
+msgid "Release settings"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:117
+msgid "Episode"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:117
+#: src/Admin/ShowPages.php:148
+#: src/Show/PostType.php:39
+msgid "Show"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:117
+msgid "Planned for"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:133
+msgid "No episodes yet."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:147
+msgid "Episode preview"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:153
+#: src/Admin/PreviewPages.php:266
+msgid "All episodes"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:159
+msgid "Text and flow"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:167
+msgid "There is no script."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:187
+msgid "Approve"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:190
+msgid "Reject"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:193
+msgid "Withdraw approval"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:197
+msgid "Delete"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:209
+msgid "Length and costs"
+msgstr ""
+
+#. translators: %d: seconds.
+#: src/Admin/PreviewPages.php:211
+#, php-format
+msgid "Estimated length: %d seconds"
+msgstr ""
+
+#. translators: 1: spent today, 2: daily limit, both in US dollars.
+#: src/Admin/PreviewPages.php:213
+#, php-format
+msgid "AI costs of this show today: %1$.2f of %2$.2f USD"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:214
+msgid "Speech and video costs are not known before production exists."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:225
+msgid "Check rules (now)"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:235
+msgid "passed"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:235
+msgid "failed"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:247
+msgid "Log"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:249
+msgid "virtual"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:249
+msgid "person"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:267
+msgid "The level of a show is set in the show itself. Here a newsroom can ask for a stricter one; the stricter of the two counts."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:268
+msgid "As usual"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:277
+msgid "Strictest level at least"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:278
+msgid "For breaking news"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:279
+#: src/Admin/PreviewPages.php:296
+msgid "Save"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:282
+msgid "Keep as draft"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:283
+msgid "Discard and go on"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:284
+msgid "Write again, then keep as draft"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:291
+msgid "Level for breaking news"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:292
+msgid "If a rule fails"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:293
+msgid "Second review"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:293
+msgid "Another virtual staff member checks the text with the AI."
+msgstr ""
+
+#: src/Admin/PreviewPages.php:294
+msgid "Approved episodes per day at most"
+msgstr ""
+
+#: src/Admin/PreviewPages.php:295
+msgid "AI costs per day at most (USD)"
 msgstr ""
 
 #: src/Admin/ShowActions.php:43
@@ -370,22 +559,6 @@ msgstr ""
 msgid "Invalid section \"%s\": use \"name\" or \"name:weight\" with a weight from 1 to 100."
 msgstr ""
 
-#: src/Admin/ShowPages.php:76
-msgid "Fully automatic"
-msgstr ""
-
-#: src/Admin/ShowPages.php:77
-msgid "Automatic with check rules"
-msgstr ""
-
-#: src/Admin/ShowPages.php:78
-msgid "Draft for people"
-msgstr ""
-
-#: src/Admin/ShowPages.php:79
-msgid "Approval by a person required"
-msgstr ""
-
 #: src/Admin/ShowPages.php:89
 msgid "Add show"
 msgstr ""
@@ -407,11 +580,6 @@ msgstr ""
 
 #: src/Admin/ShowPages.php:132
 msgid "No shows yet."
-msgstr ""
-
-#: src/Admin/ShowPages.php:148
-#: src/Show/PostType.php:39
-msgid "Show"
 msgstr ""
 
 #: src/Admin/ShowPages.php:153
@@ -518,6 +686,115 @@ msgstr ""
 msgid "Save show"
 msgstr ""
 
+#: src/Approval/Engine.php:154
+msgid "this rule cannot be overruled."
+msgstr ""
+
+#: src/Approval/Engine.php:160
+#: src/Approval/Engine.php:453
+msgid "This episode already has a decision."
+msgstr ""
+
+#: src/Approval/Engine.php:424
+msgid "This episode does not exist."
+msgstr ""
+
+#: src/Approval/Engine.php:430
+msgid "The script has changed in the meantime."
+msgstr ""
+
+#: src/Approval/Rules.php:57
+msgid "Script complete and unchanged"
+msgstr ""
+
+#: src/Approval/Rules.php:58
+msgid "AI disclosure present"
+msgstr ""
+
+#: src/Approval/Rules.php:59
+msgid "Show and newsroom active"
+msgstr ""
+
+#: src/Approval/Rules.php:60
+msgid "Stories worded from the material"
+msgstr ""
+
+#: src/Approval/Rules.php:61
+msgid "No claim judged false"
+msgstr ""
+
+#: src/Approval/Rules.php:62
+msgid "Material unchanged since writing"
+msgstr ""
+
+#: src/Approval/Rules.php:63
+msgid "No disputed or unverifiable story"
+msgstr ""
+
+#: src/Approval/Rules.php:64
+msgid "Rating high enough"
+msgstr ""
+
+#: src/Approval/Rules.php:65
+msgid "Sources and evidence present"
+msgstr ""
+
+#: src/Approval/Rules.php:66
+msgid "No blocked term"
+msgstr ""
+
+#: src/Approval/Rules.php:67
+msgid "Supported without blocked sources"
+msgstr ""
+
+#: src/Approval/Rules.php:68
+msgid "Length within the format"
+msgstr ""
+
+#: src/Approval/Rules.php:69
+msgid "Daily number of episodes"
+msgstr ""
+
+#: src/Approval/Rules.php:70
+msgid "Daily cost limit"
+msgstr ""
+
+#: src/Approval/Rules.php:71
+msgid "Second virtual review"
+msgstr ""
+
+#: src/Approval/Rules.php:72
+msgid "Virtual approver available"
+msgstr ""
+
+#: src/Approval/Status.php:34
+msgid "Planned"
+msgstr ""
+
+#: src/Approval/Status.php:35
+msgid "Approved"
+msgstr ""
+
+#: src/Approval/Status.php:36
+msgid "Draft"
+msgstr ""
+
+#: src/Approval/Status.php:37
+msgid "Waiting for approval"
+msgstr ""
+
+#: src/Approval/Status.php:38
+msgid "Rejected"
+msgstr ""
+
+#: src/Approval/Status.php:39
+msgid "Discarded"
+msgstr ""
+
+#: src/Approval/Status.php:40
+msgid "Skipped: nothing to report"
+msgstr ""
+
 #: src/Newsroom/Roles.php:34
 msgid "Editor-in-chief"
 msgstr ""
@@ -567,12 +844,12 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:67
+#: src/Plugin.php:69
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:72
+#: src/Plugin.php:74
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
 msgstr ""
 
@@ -596,6 +873,7 @@ msgstr ""
 msgid "No tick for more than %d minutes. Set up a system cron running \"wp cron event run --due-now\" every minute, or have a cron service call the address below."
 msgstr ""
 
+#. translators: 1: date and time, 2: trigger.
 #: src/Schedule/Health.php:120
 #, php-format
 msgid "Last tick: %1$s via %2$s."

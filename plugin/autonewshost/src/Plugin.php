@@ -36,6 +36,8 @@ final class Plugin {
 		Roles\Module::register();
 		Admin\NewsroomModule::register();
 		Schedule\Module::register();
+		Approval\Module::register();
+		Admin\PreviewModule::register();
 	}
 
 	/**
