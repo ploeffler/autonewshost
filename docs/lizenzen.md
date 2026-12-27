@@ -96,6 +96,10 @@ An der Quelle geprüft: PyPI-Metadaten der installierten Pakete (Python 3.13) un
 
 `worker/` steht wie das Plugin unter GPL-3.0-or-later. FFmpeg (mit libx264, damit GPL) wird als eigener Prozess aufgerufen.
 
+### Avatar (W5-C)
+
+Keine neuen Pakete und keine Modelle: Die Mundanimation stammt aus dem eigenen `legacy/scripts/lipsync.py`, die Figuren `alex` und `kim` sind eigene Zeichnungen im Quelltext (`worker/anh_render/avatar.py`), alles GPL-3.0-or-later. SadTalker und die übrigen Modelle aus Abschnitt 2 sind weiterhin offen und wurden nicht übernommen.
+
 ### Stimmen
 
 Das Repository `piper-voices` nennt MIT; je Stimme zählen zusätzlich Datensatz und Ausgangsmodell der Modellkarte.

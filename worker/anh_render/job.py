@@ -29,12 +29,25 @@ MAX_ASSET_BYTES = 20 * 1024 * 1024
 MAX_SEGMENTS = 60
 MAX_TEXT = 5000
 MAX_TOTAL_TEXT = 60000
+MAX_CO_PRESENTERS = 4
+# The figures avatar.py draws; not imported from there, reading a job needs no Pillow.
+FIGURES = ("alex", "kim")
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(x_low|low|medium|high)")
 _LANGUAGE = re.compile(r"[a-z]{2,3}")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
+
+
+@dataclass(frozen=True)
+class Look:
+    """How one presenter appears; ``mouth`` or ``figure`` make it an animated avatar."""
+
+    image: Path | None = None
+    figure: str = ""
+    mouth: dict | None = None
+    eyes: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -45,6 +58,7 @@ class Segment:
     headline: str
     sources: tuple
     image: Path | None
+    presenter: int = 0
 
 
 @dataclass(frozen=True)
@@ -59,7 +73,7 @@ class Job:
     station: str
     logo: Path | None
     background: Path | None
-    presenter: Path | None
+    presenters: tuple
     background_color: str
     accent_color: str
     voice: str
@@ -137,6 +151,34 @@ def _sources(value):
     return found
 
 
+def _rectangle(value, name):
+    if not isinstance(value, dict):
+        raise RenderError(f"{name} must be an object with x, y, width and height.")
+    found = {}
+    for key in ("x", "y", "width", "height"):
+        number = value.get(key)
+        if isinstance(number, bool) or not isinstance(number, (int, float)) or not 0 < number < 1:
+            raise RenderError(f"{name}.{key} must be a share of the picture between 0 and 1.")
+        found[key] = float(number)
+    return found
+
+
+def _look(value, name, base):
+    figure = value.get("figure") or ""
+    if not isinstance(figure, str) or (figure and figure not in FIGURES):
+        raise RenderError(f"{name}.figure must be one of: {', '.join(FIGURES)}.")
+    mouth = value.get("mouth")
+    eyes = value.get("eyes") or []
+    if not isinstance(eyes, list) or len(eyes) > 2:
+        raise RenderError(f"{name}.eyes must be a list of at most 2 rectangles.")
+    return Look(
+        image=_asset(value.get("image"), f"{name}.image", base),
+        figure=figure,
+        mouth=None if mouth is None else _rectangle(mouth, f"{name}.mouth"),
+        eyes=tuple(_rectangle(eye, f"{name}.eyes") for eye in eyes),
+    )
+
+
 def parse(data, base):
     """Job from the decoded JSON; ``base`` is the folder asset names refer to."""
     base = Path(base)
@@ -160,6 +202,13 @@ def parse(data, base):
         raise RenderError("orientation must be landscape or portrait.")
     sources = _sources(data.get("sources"))
 
+    presenter = _object(data.get("presenter"), "presenter")
+    others = data.get("co_presenters") or []
+    if not isinstance(others, list) or len(others) > MAX_CO_PRESENTERS:
+        raise RenderError(f"co_presenters must be a list of at most {MAX_CO_PRESENTERS} entries.")
+    presenters = (_look(presenter, "presenter", base),) + tuple(
+        _look(_object(other, "co_presenter"), "co_presenter", base) for other in others)
+
     entries = data.get("segments")
     if not isinstance(entries, list) or not 0 < len(entries) <= MAX_SEGMENTS:
         raise RenderError(f"segments must be a list of 1 to {MAX_SEGMENTS} entries.")
@@ -177,12 +226,14 @@ def parse(data, base):
             headline=_text(entry.get("headline"), f"segment {number}: headline", 300) or first_title,
             sources=publishers,
             image=_asset(entry.get("image"), f"segment {number}: image", base),
+            presenter=_number(entry.get("presenter", 0), f"segment {number}: presenter"),
         ))
+        if segments[-1].presenter >= len(presenters):
+            raise RenderError(f"segment {number}: there is no such presenter.")
     if sum(len(s.text) for s in segments) > MAX_TOTAL_TEXT:
         raise RenderError("The spoken text is too long for one job.")
     disclosure.check_spoken(" ".join(s.text for s in segments), label)
 
-    presenter = _object(data.get("presenter"), "presenter")
     model = presenter.get("voice") or ""
     if not isinstance(model, str) or (model and not _VOICE.fullmatch(model)):
         raise RenderError("presenter.voice is not a Piper voice name.")
@@ -211,7 +262,7 @@ def parse(data, base):
         station=_text(station.get("name"), "station.name", 80),
         logo=_asset(station.get("logo"), "station.logo", base),
         background=_asset(studio.get("background"), "studio.background", base),
-        presenter=_asset(presenter.get("image"), "presenter.image", base),
+        presenters=presenters,
         background_color=_color(studio.get("background_color"), "studio.background_color", "#13243a"),
         accent_color=_color(studio.get("accent_color"), "studio.accent_color", "#19b9b0"),
         voice=model,

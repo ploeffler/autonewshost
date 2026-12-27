@@ -6,7 +6,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from anh_render import __version__, cards, media, speech, subtitles
+from anh_render import RenderError, __version__, avatar, cards, media, speech, subtitles
 
 
 def write_json(path, data):
@@ -26,6 +26,67 @@ def checksum(path):
     return digest.hexdigest()
 
 
+def _stills(job, work):
+    pictures = []
+    for index, segment in enumerate(job.segments):
+        pictures.append(work / f"card-{index:03d}.png")
+        cards.card(job, segment, cards.SIZES[job.orientation]).save(pictures[-1])
+    return pictures
+
+
+def _animated(job, work, parts, times):
+    """``(pictures, durations)`` with a moving presenter; one picture per distinct pose."""
+    size = cards.SIZES[job.orientation]
+    motion = avatar.Motion(f"{job.id}/{job.episode_id}")
+    backdrop = cards.backdrop(job, size)
+    puppets, pictures, durations = {}, [], []
+    for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
+        if segment.presenter not in puppets:
+            puppets[segment.presenter] = cards.puppet(job, segment, size)
+        puppet = puppets[segment.presenter]
+        frames = round((end - start) * media.FPS)
+        if not puppet:
+            pictures.append(work / f"card-{index:03d}.png")
+            cards.card(job, segment, size).save(pictures[-1])
+            durations.append(frames / media.FPS)
+            continue
+        front = cards.text_layer(job, segment, size)
+        position = cards.place(size, puppet.size)
+        poses, previous = {}, None
+        for state in motion.states(avatar.mouth_levels(part, frames), round(start * media.FPS)):
+            if state == previous:
+                durations[-1] += 1 / media.FPS
+                continue
+            previous = state
+            if state not in poses:
+                poses[state] = work / f"pose-{index:03d}-{len(poses):03d}.png"
+                image = backdrop.copy()
+                image.alpha_composite(puppet.pose(*state), position)
+                image.alpha_composite(front)
+                image.convert("RGB").save(poses[state], compress_level=1)
+            pictures.append(poses[state])
+            durations.append(1 / media.FPS)
+    return pictures, durations
+
+
+def _video(job, work, parts, times, audio, target, metadata):
+    """Writes the video and returns what became of the avatar: none, animated or still.
+
+    Whatever goes wrong with the animation, the episode is rendered with still pictures.
+    """
+    state, reason = "none", ""
+    if any(look.mouth if look.image else look.figure for look in job.presenters):
+        try:
+            pictures, durations = _animated(job, work, parts, times)
+            media.video(pictures, durations, audio, target, metadata)
+            return {"status": "animated"}
+        except Exception as error:  # fall back to the still picture
+            state = "still"
+            reason = str(error) if isinstance(error, (RenderError, ValueError)) else type(error).__name__
+    media.video(_stills(job, work), [end - start for start, _, end in times], audio, target, metadata)
+    return {"status": state, "reason": reason} if reason else {"status": state}
+
+
 def render(job, out, synthesize=None, progress=None, voices=None):
     """Writes media, subtitles and result.json to ``out`` and returns the result.
 
@@ -42,6 +103,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
     label = job.disclosure
     metadata = {**label["metadata"], "title": job.title, "comment": label["description"]}
     files = {}
+    animation = {"status": "none"}
 
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
@@ -66,11 +128,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             media.mp3(audio, out / "media.mp3", metadata)
             files["media.mp3"] = "audio"
         else:
-            pictures = []
-            for index, segment in enumerate(job.segments):
-                pictures.append(work / f"card-{index:03d}.png")
-                cards.card(job, segment, cards.SIZES[job.orientation]).save(pictures[-1])
-            media.video(pictures, [end - start for start, _, end in times], audio, out / "media.mp4", metadata)
+            animation = _video(job, work, parts, times, audio, out / "media.mp4", metadata)
             files["media.mp4"] = "video"
 
     result = {
@@ -89,6 +147,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         "spoken": "\n\n".join(s.text for s in job.segments),
         "metadata": label["metadata"],
         "voice": job.voice,
+        "avatar": animation,
         "duration": round(times[-1][2], 3),
         "segments": [
             {"type": s.type, "event_id": s.event_id, "headline": s.headline, "start": round(start, 3), "end": round(end, 3)}

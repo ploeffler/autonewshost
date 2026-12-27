@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from anh_render import RenderError
+from anh_render import RenderError, avatar
 
 SIZES = {"landscape": (1280, 720), "portrait": (720, 1280)}
 FONT_DIRS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF")
@@ -92,14 +92,66 @@ def badge_box(size, text):
     return (size[0] - 24 - width, size[1] - 68, size[0] - 24, size[1] - 24), font
 
 
-def card(job, segment, size):
+def presenter_box(size):
+    """The space a presenter may take, standing at the bottom edge."""
     width, height = size
     portrait = height > width
+    return round(width * (0.8 if portrait else 0.36)), round(height * (0.45 if portrait else 0.8))
+
+
+def place(size, presenter_size):
+    """Top left corner: centred in portrait, else at the right."""
+    width, height = size
+    x = (width - presenter_size[0]) // 2 if height > width else width - presenter_size[0] - 24
+    return x, height - presenter_size[1]
+
+
+def puppet(job, segment, size):
+    """The animated presenter of a segment, or None for a still (or no) picture.
+
+    Raises if the avatar cannot be built; the caller then keeps the still picture.
+    """
+    look = job.presenters[segment.presenter]
+    if look.image:
+        if not look.mouth:
+            return None
+        return avatar.Portrait(ImageOps.contain(_open(look.image), presenter_box(size)), look.mouth, look.eyes)
+    return avatar.Figure(look.figure, presenter_box(size)) if look.figure else None
+
+
+def _still(job, segment, size):
+    look = job.presenters[segment.presenter]
+    if look.image:
+        return ImageOps.contain(_open(look.image), presenter_box(size))
+    if look.figure:
+        try:
+            return avatar.Figure(look.figure, presenter_box(size)).pose()
+        except Exception:  # a failing avatar must not fail the episode
+            return None
+    return None
+
+
+def card(job, segment, size):
+    """The still picture of a segment."""
     image = _background(job, size)
-    if job.presenter:
-        presenter = ImageOps.contain(_open(job.presenter), (round(width * (0.8 if portrait else 0.36)), round(height * (0.45 if portrait else 0.8))))
-        x = (width - presenter.width) // 2 if portrait else width - presenter.width - 24
-        image.alpha_composite(presenter, (x, height - presenter.height))
+    presenter = _still(job, segment, size)
+    if presenter:
+        image.alpha_composite(presenter, place(size, presenter.size))
+    image.alpha_composite(text_layer(job, segment, size))
+    return image.convert("RGB")
+
+
+def backdrop(job, size):
+    """What lies behind an animated presenter."""
+    return _background(job, size)
+
+
+def text_layer(job, segment, size):
+    """Everything in front of the presenter, the disclosure label included."""
+    width, height = size
+    portrait = height > width
+    look = job.presenters[segment.presenter]
+    presenter = bool(look.image or look.figure)
 
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
@@ -115,7 +167,7 @@ def card(job, segment, size):
         draw.rectangle((MARGIN, 84, MARGIN + 140, 90), fill=job.accent_color)
 
     right = width - MARGIN
-    if job.presenter and not portrait:
+    if presenter and not portrait:
         right = round(width * 0.62)
     top, bottom = (170, round(height * 0.5)) if portrait else (170, 540)
     title = segment.headline or job.title
@@ -136,12 +188,11 @@ def card(job, segment, size):
     if segment.sources:
         word = SOURCES_LABEL.get(job.language, SOURCES_LABEL["en"])[len(segment.sources) > 1]
         font = _font(22)
-        lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, width - 2 * MARGIN)[:2]
+        lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, (right if look.figure else width - MARGIN) - MARGIN)[:2]
         for row, line in enumerate(lines):
             y = box[1] - 16 - (len(lines) - row) * 30
             draw.text((MARGIN, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
 
     draw.rounded_rectangle(box, radius=8, fill=(0, 0, 0, 235), outline=INK, width=2)
     draw.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2), job.disclosure["overlay"], font=badge_font, fill="#ffffff", anchor="mm")
-    image.alpha_composite(layer)
-    return image.convert("RGB")
+    return layer

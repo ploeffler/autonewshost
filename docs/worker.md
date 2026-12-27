@@ -29,7 +29,8 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `title` | nein | Überschrift für Blöcke ohne eigene |
 | `segments[]` | ja | 1 bis 60 Blöcke: `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image` |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
-| `presenter` | nein | `voice` (Piper-Stimme; leer oder andere Sprache = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image` |
+| `presenter` | nein | `voice` (Piper-Stimme, leer oder andere Sprache = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
+| `co_presenters[]` | nein | bis zu 4 weitere Moderationsbilder mit `image`, `figure`, `mouth`, `eyes`; `segments[].presenter` wählt sie (`0` = `presenter`, `1` = erster weiterer). Die Stimme bleibt die von `presenter` |
 | `station` | nein | `name`, `logo` |
 | `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`) |
 
@@ -41,9 +42,22 @@ Im Ordner `--out` und gleich benannt im ZIP (`--zip`, unkomprimiert, ohne Untero
 
 - `media.mp4` (H.264, AAC) oder `media.mp3`
 - `subtitles.vtt` und `subtitles.srt`, aus den Pausen der Sprachausgabe getaktet
-- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `files[]` mit `kind`, `bytes`, `sha256`
+- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), `files[]` mit `kind`, `bytes`, `sha256`
 
 `result.json` entsteht zuletzt. Fehlt es, ist der Lauf gescheitert.
+
+## Avatar und Lippenbewegung
+
+Ohne Modelle und ohne Netz, nur mit Pillow (`worker/anh_render/avatar.py`). Der Mund folgt der Lautstärke der Sprachausgabe; das ist eine Näherung, kein lautgenaues Lipsync. Dazu blinzelt die Figur, und der Kopf bewegt sich um wenige Pixel. Nur bei `format: video`.
+
+- **Mitgelieferte Figuren:** `"figure": "alex"` oder `"kim"`. Eigene Zeichnungen aus getrennten, transparenten Ebenen (Körper, Kopf, Augen, Mund), keine realen Personen und keine Vorlagen Dritter.
+- **Eigenes Bild:** `image` (am besten freigestellt) plus `mouth` als Rechteck `{"x", "y", "width", "height"}`, jeweils Anteil am Bild, `x`/`y` die Mundmitte. Optional `eyes`, bis zu zwei solche Rechtecke, zum Blinzeln. Ohne `mouth` bleibt das Bild ein Standbild. Ein `image` hat Vorrang vor `figure`.
+- **Rückfall:** Scheitert die Animation (etwa weil das Rechteck nicht ins Bild passt), entsteht die Folge mit Standbild; `result.json` nennt `avatar.status: "still"` und den Grund.
+- **Kennzeichnung:** „KI-erzeugt“ steht wie immer in jedem Bild, vor der Figur.
+
+**Rechenzeit** (gemessen am 27.12.2026 auf 4 Kernen, Testton statt Piper): Eine Videofolge mit Figur braucht je Sendeminute rund 17 CPU-Sekunden im Querformat und 21 im Hochformat, mit Standbild 15 und 18. Die Sprachausgabe kommt in beiden Fällen dazu.
+
+Das Plugin setzt diese Felder noch nicht; Folgen aus WordPress bleiben bis dahin unverändert.
 
 ## KI-Kennzeichnung
 
@@ -84,4 +98,4 @@ pip install pillow pytest
 python -m pytest worker/tests     # offline, ohne Piper (Testtöne); braucht FFmpeg
 ```
 
-Noch nicht enthalten: Avatar und Lippenbewegung (W5-C), eingebrannte Untertitel für Kurzvideos (W6-A).
+Noch nicht enthalten: eingebrannte Untertitel für Kurzvideos (W6-A).
