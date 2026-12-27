@@ -11,12 +11,14 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Retention settings, newsrooms with their virtual staff, schedules and shows as one
+ * Retention settings (cleanup and archive), newsrooms with their virtual staff, schedules and shows as one
  * array for a JSON file. Only the fields named here are written: no keys, tokens or other
  * secrets, no users, no media, no episodes.
  */
@@ -57,10 +59,11 @@ final class Export {
 		$shows = array();
 		foreach ( ScheduleActions::shows() as $id => $show ) {
 			$shows[] = array_intersect_key( $show, array_flip( self::SHOW_FIELDS ) ) + array(
-				'newsroom' => (int) $show['newsroom_id'],
-				'schedule' => (int) $show['schedule_id'],
-				'active'   => 'publish' === get_post_status( $id ),
-				'policy'   => Policy::show( $id ),
+				'newsroom'      => (int) $show['newsroom_id'],
+				'schedule'      => (int) $show['schedule_id'],
+				'active'        => 'publish' === get_post_status( $id ),
+				'policy'        => Policy::show( $id ),
+				'max_month_usd' => Budget::monthly( $id ),
 			);
 		}
 
@@ -70,6 +73,7 @@ final class Export {
 			'plugin_version' => ANH_VERSION,
 			'exported_at'    => gmdate( 'c' ),
 			'retention'      => Retention::all(),
+			'archive_days'   => Archive::days(),
 			'newsrooms'      => $newsrooms,
 			'schedules'      => $schedules,
 			'shows'          => $shows,

@@ -7,22 +7,27 @@
 
 namespace Autonewshost\Maintenance;
 
+use Autonewshost\Publish\Feed\Retention as Archive;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Settings of the cleanup, option `anh_maintenance`. 0 days means "keep for ever".
  *
- * How long the media of published episodes stay is the retention of the archive.
+ * The media of published episodes are deleted only if `delete_archived_media` is on, and
+ * then when the episode leaves archive and feeds (the retention of the archive).
  */
 final class Retention {
 
 	public const OPTION = 'anh_maintenance';
 
 	public const DEFAULTS = array(
-		'jobs_days'         => 30,
-		'log_days'          => 365,
-		'usage_days'        => 400,
-		'unused_media_days' => 0,
+		'jobs_days'             => 30,
+		'log_days'              => 365,
+		'usage_days'            => 400,
+		'unused_media_days'     => 0,
+		// On or off.
+		'delete_archived_media' => 0,
 	);
 
 	/**
@@ -30,10 +35,11 @@ final class Retention {
 	 * monthly cost limits need two months of usage.
 	 */
 	public const MINIMUMS = array(
-		'jobs_days'         => 8,
-		'log_days'          => 8,
-		'usage_days'        => 62,
-		'unused_media_days' => 8,
+		'jobs_days'             => 8,
+		'log_days'              => 8,
+		'usage_days'            => 62,
+		'unused_media_days'     => 8,
+		'delete_archived_media' => 1,
 	);
 
 	/**
@@ -58,6 +64,9 @@ final class Retention {
 			$value = $input[ $key ] ?? null;
 			if ( is_numeric( $value ) && (int) $value >= 0 ) {
 				$result[ $key ] = 0 === (int) $value ? 0 : max( self::MINIMUMS[ $key ], (int) $value );
+				if ( 'delete_archived_media' === $key ) {
+					$result[ $key ] = min( 1, $result[ $key ] );
+				}
 			}
 		}
 		return $result;
@@ -76,14 +85,7 @@ final class Retention {
 	 * Days the media of published episodes are kept, 0 for ever.
 	 */
 	public static function published_media_days(): int {
-		$archive = '\Autonewshost\Publish\Feed\Retention';
-		$days    = class_exists( $archive ) ? (int) $archive::days() : 0;
-		/**
-		 * Filters how long the media of published episodes are kept.
-		 *
-		 * @param int $days Days, 0 for ever.
-		 */
-		$days = (int) apply_filters( 'anh_published_media_days', $days );
+		$days = self::all()['delete_archived_media'] ? Archive::days() : 0;
 		return $days > 0 ? max( self::MINIMUMS['unused_media_days'], $days ) : 0;
 	}
 }

@@ -41,6 +41,7 @@ use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
+use Autonewshost\Usage\Budget;
 
 require_once __DIR__ . '/MockUploadRenderer.php';
 
@@ -207,6 +208,27 @@ class RenderTest extends WP_UnitTestCase {
 		$this->later();
 		$this->assertSame( 0, $this->runner()->run() );
 		$this->assertCount( 1, $mock->jobs );
+	}
+
+	public function test_cost_limit_lets_the_render_job_wait(): void {
+		$mock            = new MockRenderer();
+		$this->renderers = array( $mock );
+		$e               = $this->approved();
+		Budget::save( $e->show_id, '0', '' );
+
+		$this->runner()->run();
+		$job = $this->job( $e );
+		$this->assertSame( Jobs::QUEUED, $job['status'] );
+		$this->assertSame( 'limit: cost', $job['error'] );
+		$this->assertSame( array(), $mock->jobs );
+
+		// Given up after a week, not kept for ever.
+		global $wpdb;
+		$wpdb->update( Schema::table( 'jobs' ), array( 'created_at' => time() - 8 * DAY_IN_SECONDS ), array( 'id' => $job['id'] ) ); // phpcs:ignore WordPress.DB
+		$this->later();
+		$this->runner()->run();
+		$this->assertSame( Jobs::FAILED, $this->job( $e )['status'] );
+		$this->assertSame( array(), $mock->jobs );
 	}
 
 	public function test_missed_approval_is_caught_up(): void {

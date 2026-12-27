@@ -15,9 +15,11 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Template;
+use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -99,6 +101,9 @@ final class Import {
 		}
 		if ( is_array( $data['retention'] ?? null ) ) {
 			Retention::save( $data['retention'] );
+		}
+		if ( is_int( $data['archive_days'] ?? null ) ) {
+			Archive::save( $data['archive_days'] );
 		}
 		return $count;
 	}
@@ -230,6 +235,8 @@ final class Import {
 			return false;
 		}
 		Policy::save_show( $saved, (array) ( $entry['policy'] ?? array() ) );
+		// The daily limit is part of the policy; this adds the monthly one.
+		Budget::save( $saved, (string) Policy::show( $saved )['max_cost_usd'], self::text( $entry['max_month_usd'] ?? '' ) );
 		if ( empty( $entry['active'] ) ) {
 			wp_update_post(
 				array(

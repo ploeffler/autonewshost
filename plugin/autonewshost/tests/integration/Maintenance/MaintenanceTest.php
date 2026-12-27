@@ -27,10 +27,12 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Schedule\Triggers;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Usage\Budget;
 
 /**
  * Maintenance component.
@@ -204,7 +206,10 @@ class MaintenanceTest extends WP_UnitTestCase {
 	public function test_media_of_published_episodes_expire_with_the_archive_retention(): void {
 		$old = $this->published( 100 );
 		$new = $this->published( 10 );
-		add_filter( 'anh_published_media_days', static fn(): int => 30 );
+		Archive::save( 30 );
+		Cleanup::run();
+		$this->assertNotNull( get_post( $old['audio'] ), 'Leaving the archive alone deletes nothing.' );
+		Retention::save( array( 'delete_archived_media' => 1 ) );
 		Cleanup::run();
 		$this->assertNull( get_post( $old['audio'] ) );
 		$this->assertNull( get_post( $old['subtitles'] ) );
@@ -229,6 +234,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 			)
 		);
 		Policy::save_show( $show, array( 'max_per_day' => 3 ) );
+		Budget::save( $show, '2', '40' );
 		$room = Repository::save_newsroom(
 			array(
 				'name'     => 'Sport',
@@ -269,11 +275,13 @@ class MaintenanceTest extends WP_UnitTestCase {
 	public function test_import_restores_and_does_not_duplicate(): void {
 		$this->configuration();
 		Retention::save( array( 'log_days' => 90 ) );
+		Archive::save( 60 );
 		$file = wp_json_encode( Export::data() );
 		foreach ( get_posts( array( 'post_type' => array( 'anh_show', 'anh_schedule', 'anh_staff', 'anh_newsroom' ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
 			wp_delete_post( $id, true );
 		}
 		delete_option( Retention::OPTION );
+		delete_option( Archive::OPTION );
 
 		$first  = Import::from_json( $file );
 		$second = Import::from_json( $file );
@@ -286,6 +294,9 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$show = Template::get( $shows[0] );
 		$this->assertSame( 'Daily', get_the_title( $show['schedule_id'] ) );
 		$this->assertSame( 3, Policy::show( $shows[0] )['max_per_day'] );
+		$this->assertSame( 40.0, Budget::monthly( $shows[0] ) );
+		$this->assertSame( 2.0, (float) Policy::show( $shows[0] )['max_cost_usd'] );
+		$this->assertSame( 60, Archive::days() );
 		$this->assertCount( 1, get_posts( array( 'post_type' => 'anh_schedule', 'fields' => 'ids' ) ) ); // phpcs:ignore WordPress.Arrays
 		$sport = get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Sport', 'post_status' => 'any' ) ); // phpcs:ignore WordPress.Arrays
 		$this->assertCount( 1, $sport );

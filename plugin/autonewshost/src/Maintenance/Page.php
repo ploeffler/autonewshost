@@ -46,7 +46,8 @@ final class Page {
 			'usage_days'        => __( 'Usage records (days)', 'autonewshost' ),
 			'unused_media_days' => __( 'Media that no published episode shows (days)', 'autonewshost' ),
 		);
-		foreach ( Retention::all() as $key => $value ) {
+		$values = Retention::all();
+		foreach ( array_intersect_key( $values, $labels ) as $key => $value ) {
 			printf(
 				'<tr><th scope="row"><label for="anh-%1$s">%2$s</label></th><td><input type="number" min="0" id="anh-%1$s" name="%1$s" value="%3$d" class="small-text"></td></tr>',
 				esc_attr( $key ),
@@ -54,6 +55,12 @@ final class Page {
 				(int) $value
 			);
 		}
+		printf(
+			'<tr><th scope="row">%1$s</th><td><label><input type="checkbox" name="delete_archived_media" value="1"%2$s> %3$s</label></td></tr>',
+			esc_html__( 'Media of published episodes', 'autonewshost' ),
+			checked( (bool) $values['delete_archived_media'], true, false ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core helper returns a safe attribute.
+			esc_html__( 'Delete them when an episode leaves archive and feeds', 'autonewshost' )
+		);
 		echo '</table>';
 		submit_button();
 		echo '</form>';

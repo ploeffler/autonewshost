@@ -24,6 +24,6 @@ final class RetentionTest extends TestCase {
 				'unused_media_days' => '90',
 			)
 		);
-		$this->assertSame( array( 'jobs_days' => 0, 'log_days' => 8, 'usage_days' => 62, 'unused_media_days' => 90 ), $result ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( array( 'jobs_days' => 0, 'log_days' => 8, 'usage_days' => 62, 'unused_media_days' => 90, 'delete_archived_media' => 0 ), $result ); // phpcs:ignore WordPress.Arrays
 	}
 }
