@@ -17,6 +17,7 @@ use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\Status;
+use Autonewshost\Studio\RenderData;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -73,14 +74,19 @@ final class Renderer implements Contract {
 	}
 
 	public function submit( RenderJob $job ): string {
-		$request = array(
+		// The pictures of the studio travel next to job.json.
+		list( $data, $pictures ) = RenderData::bundle( self::job_data( $job ) );
+		$request                 = array(
 			'caller'  => 'autonewshost',
 			'task'    => self::TASK,
-			'inputs'  => array(
+			'inputs'  => array_merge(
 				array(
-					'name' => 'job.json',
-					'text' => (string) wp_json_encode( self::job_data( $job ) ),
+					array(
+						'name' => 'job.json',
+						'text' => (string) wp_json_encode( $data ),
+					),
 				),
+				$pictures
 			),
 			'output'  => array(
 				'filename'  => self::RESULT,
@@ -93,7 +99,7 @@ final class Renderer implements Contract {
 			),
 			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
 		);
-		$created = $this->jobs->create( $request );
+		$created                 = $this->jobs->create( $request );
 		if ( is_wp_error( $created ) ) {
 			$this->refused( $created );
 		}
