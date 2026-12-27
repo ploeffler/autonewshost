@@ -51,6 +51,7 @@ final class Plugin {
 			}
 		}
 		Social\Core\Module::register();
+		Social\Drivers\Module::register();
 	}
 
 	/**
