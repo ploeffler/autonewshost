@@ -32,7 +32,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 
 - **Planung (ANH-PLAN, Koordinator ANH-CODEBOSS):** plant, entscheidet mit Peter, schreibt Aufträge als Umsetzungsvorlage, verteilt die Zeilen einer Welle auf die Code-Threads, führt die Übersicht (Wellen, offene PRs, Entscheidungen). Kein Branch, kein PR mit Code, kein Merge. Ausnahme: ein Planungs-Thread mit ausdrücklichem Auftrag (etwa Regeln oder Pläne ändern, wie W0-F) darf einen Branch und einen PR mit Dokumenten anlegen, nie mit Code.
 - **Code (ANH-CODE, ANH-CODE-2 bis ANH-CODE-5):** setzt genau eine Zeile bzw. ein Issue um, testet, öffnet den PR und meldet ihn. Trifft keine Planungsentscheidungen; offene Fragen kommen als Kommentar ins Issue und werden Peter genannt.
-- **Merge (ANH-MERGE):** mergt einen von Peter freigegebenen PR als Merge-Commit; ändert nichts am PR.
+- **Merge (ANH-MERGE):** mergt einen von Peter einzeln oder durch die Dauerfreigabe freigegebenen PR als Merge-Commit; ändert nichts am PR.
 - **Wechsel** der Rolle nur über eine Übergabe und einen neuen Thread. Alles läuft als Claude-Threads, es gibt keinen Mischbetrieb mit anderen Werkzeugen.
 
 ## Claude-Projekte mit Threads
@@ -40,7 +40,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread = ein Issue = ein Branch = ein PR.** Der Koordinator startet je Welle bis zu fünf Code-Threads plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur nach Freigabe von Peter (je PR oder für einen genannten Satz von PRs), von ANH-MERGE, als Merge-Commit. Keine Dauerfreigabe.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis zum Erreichen von Version 1.0 gilt eine Dauerfreigabe für grüne PRs, ohne Einzelfreigabe (Entscheidung Peter, 27.12.2026); rote PRs und unumkehrbare Schritte wie Tags, Releases und Löschen sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
@@ -48,9 +48,9 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 1. Offene PRs und Branches zur Zeile prüfen; dann im Issue `in-arbeit:code` und das Rollen-Label setzen und „Übernahme“ kommentieren (`docs/guide/arbeitsregeln.md`, Abschnitt 4.1).
 2. Branch von `main`: `feat/<Issue>-<kurzname>` (bzw. `fix/`, `docs/`, `chore/`), z. B. `feat/12-adapter-factchecker`.
 3. Umsetzen. Nur Dateien des Auftrags ändern; gemeinsame Dateien nur, wenn die Zeile ihr Eigner ist. Fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Sicherheitsregeln der Feinplanung beachten (bereinigen, escapen, Nonce plus Capability, `$wpdb->prepare`, keine Schlüssel im Plugin, KI-Kennzeichnung nie abschaltbar).
-4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; entsteht in W0-C). Bis dahin die in der Feinplanung genannten Befehle (`composer lint`, `composer test -- --filter <Name>`), soweit das Gerüst (W0-B) vorhanden ist; was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
+4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; die WP-Testsuite läuft mit, wenn `WP_TESTS_DIR` gesetzt ist); gezielt `composer test -- --filter <Name>` in `plugin/autonewshost`. Was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
-6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird nur nach Freigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
+6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis 1.0, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
 7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Issue schließen bzw. Zeile abhaken.
 
 ## Zugang und Schreibzugriff
@@ -67,7 +67,7 @@ Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorl
 - Nie Secret-Werte lesen, ausgeben oder committen (`.env`, Tokens, Schlüssel). Keine Schlüssel, Secret-Werte oder Sandbox-IDs in Issues, PRs oder Dateien.
 - Kein Force-Push auf `main`, keine Branch-, Tag- oder Release-Löschung, keine Änderung an Secrets, Variablen oder Repo-Einstellungen ohne ausdrückliche Freigabe von Peter, getrennt je Schritt.
 - Tags, Releases und Veröffentlichungen (auch Pages) nur auf ausdrückliche Freigabe von Peter, je Schritt.
-- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt (W0-C); im PR klar benennen. Der Altbestand dort stammt aus der Python-Zeit und wird nicht als Vorbild verwendet.
+- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt; im PR klar benennen. Der einzige Workflow ist `ci.yml`.
 - Neue geplante Aufgaben (Automatik, Trigger) nur nach Rückfrage.
 - Andere Repositories nur lesen, es sei denn, der Auftrag nennt sie (Factchecker-Änderungen laufen über dessen Issues, z. B. `ploeffler/Factchecker#530`).
 
