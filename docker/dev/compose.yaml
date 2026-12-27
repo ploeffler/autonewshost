@@ -5,7 +5,7 @@
 # Seite:  http://localhost:8080  (Verwaltung: /wp-admin, Benutzer admin, Passwort admin)
 # Ende:   docker compose -f docker/dev/compose.yaml down      (mit -v auch die Daten)
 #
-# Factchecker wird aus einem Klon neben diesem Repository eingebunden. Liegt er
+# Factchecker (ab 2.1.0) wird aus einem Klon neben diesem Repository eingebunden. Liegt er
 # woanders: FACTCHECKER_DIR=/pfad/zu/plugin/cross-source-fact-check (absoluter Pfad).
 name: autonewshost-dev
 

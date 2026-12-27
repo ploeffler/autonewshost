@@ -50,7 +50,7 @@ final class PluginTest extends TestCase {
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_too_old_factchecker_is_rejected(): void {
-		define( 'FACTCHECKER_VERSION', '1.9.0' );
+		define( 'FACTCHECKER_VERSION', '2.0.9' );
 		$this->assertFalse( Plugin::requirements_met() );
 		Plugin::boot();
 		$this->assertFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
@@ -59,7 +59,7 @@ final class PluginTest extends TestCase {
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_with_factchecker_the_menu_is_registered(): void {
-		define( 'FACTCHECKER_VERSION', '2.0.9' );
+		define( 'FACTCHECKER_VERSION', '2.1.0' );
 		$this->assertTrue( Plugin::requirements_met() );
 		Plugin::boot();
 		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
@@ -70,7 +70,7 @@ final class PluginTest extends TestCase {
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_newer_factchecker_is_accepted(): void {
-		define( 'FACTCHECKER_VERSION', '2.1.0' );
+		define( 'FACTCHECKER_VERSION', '2.2.0' );
 		$this->assertTrue( Plugin::requirements_met() );
 	}
 }

@@ -35,21 +35,21 @@ final class FilterTest extends TestCase {
 	}
 
 	public function test_newest_activity_first_and_since(): void {
-		$this->assertSame( array( 4, 3, 2, 1 ), $this->ids( array() ) );
-		$this->assertSame( array( 4, 3 ), $this->ids( array(), 201 ) );
+		$this->assertSame( array( 3, 2, 1, 4 ), $this->ids( array() ) );
+		$this->assertSame( array( 3, 4 ), $this->ids( array(), 201 ) );
 	}
 
 	public function test_each_filter(): void {
-		$this->assertSame( array( 4, 2, 1 ), $this->ids( array( 'until' => 200 ) ) );
+		$this->assertSame( array( 2, 1, 4 ), $this->ids( array( 'until' => 200 ) ) );
 		$this->assertSame( array( 1 ), $this->ids( array( 'ressort' => 'Politik' ) ) );
 		$this->assertSame( array( 2 ), $this->ids( array( 'language' => 'EN' ) ) );
 		$this->assertSame( array( 2, 1 ), $this->ids( array( 'min_rating' => 'multiple' ) ) );
-		$this->assertSame( array( 4, 2, 1 ), $this->ids( array( 'min_rating' => 'single' ) ) );
+		$this->assertSame( array( 2, 1, 4 ), $this->ids( array( 'min_rating' => 'single' ) ) );
 		$this->assertSame( array( 3 ), $this->ids( array( 'ratings' => array( 'contradictory' ) ) ) );
 		$this->assertSame( array( 2 ), $this->ids( array( 'breaking' => true ) ) );
 		$this->assertSame( array( 3, 1 ), $this->ids( array( 'with_post' => true ) ) );
 		$this->assertSame(
-			array( 3, 2 ),
+			array( 2, 1 ),
 			$this->ids(
 				array(
 					'limit'  => 2,

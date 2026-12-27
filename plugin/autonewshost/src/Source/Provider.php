@@ -17,18 +17,19 @@ defined( 'ABSPATH' ) || exit;
 final class Provider {
 
 	/**
-	 * The event source, null without a usable Cross-Source Fact Check.
+	 * The event source, null without a usable Cross-Source Fact Check or its interface version 1.
 	 */
 	public static function get(): ?EventSource {
-		if ( ! Plugin::requirements_met() ) {
+		if ( ! Plugin::requirements_met() || ! defined( 'FACTCHECKER_API_VERSION' )
+			|| 1 !== (int) FACTCHECKER_API_VERSION ) {
 			return null;
 		}
 		/**
 		 * Filters the event source.
 		 *
-		 * @param EventSource $source Default: the internal access to Cross-Source Fact Check.
+		 * @param EventSource $source Default: the public interface of Cross-Source Fact Check.
 		 */
-		$source = apply_filters( 'anh_event_source', new FactcheckerStore() );
+		$source = apply_filters( 'anh_event_source', new FactcheckerApi() );
 		return $source instanceof EventSource ? $source : null;
 	}
 }
