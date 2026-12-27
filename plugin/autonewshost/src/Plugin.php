@@ -50,6 +50,7 @@ final class Plugin {
 				$module::register();
 			}
 		}
+		Social\Core\Module::register();
 	}
 
 	/**
