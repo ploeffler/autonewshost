@@ -28,7 +28,7 @@ final class RenderJob {
 	 * @param string                                                       $format         Wanted: Availability::VIDEO or AUDIO.
 	 * @param string                                                       $title          Title of the show.
 	 * @param array<int,array{type:string,text:string,event_id:int}>       $segments       Script in order.
-	 * @param array{name:string,voice:string}                              $presenter      Who speaks.
+	 * @param array<string,mixed>                                          $presenter      Who speaks: name, voice, optionally figure, mouth, image_attachment.
 	 * @param array<string,mixed>                                          $studio         Studio data, empty for the default.
 	 * @param array<int,array{event_id:int,title:string,publisher:string,url:string}> $sources Reports of the stories.
 	 * @param bool                                                         $subtitles      Whether subtitles are wanted.
