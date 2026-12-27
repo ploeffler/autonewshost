@@ -64,6 +64,7 @@ final class UninstallTest extends TestCase {
 		Functions\expect( 'delete_option' )->once()->with( 'anh_roles_synced' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_telegram' );
+		Functions\expect( 'delete_option' )->once()->with( 'anh_avatar' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_db_version' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_ep_7' );
 		Functions\expect( 'delete_metadata' )->once()->with( 'user', 0, 'anh_newsrooms', '', true );

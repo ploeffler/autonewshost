@@ -1,0 +1,340 @@
+<?php
+/**
+ * Renderer that orders the video from an external avatar service.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Render\Avatar;
+
+use Autonewshost\Data\Schema;
+use Autonewshost\Data\Usage;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\Media;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Renderer as Contract;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Render\Core\Result;
+use Autonewshost\Render\Core\Status;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Local\Text;
+use Autonewshost\Usage\Budget;
+
+defined( 'ABSPATH' ) || exit;
+
+// Own table and local temporary files.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.WP.AlternativeFunctions
+
+/**
+ * The service delivers a video; this server then burns the disclosure into every frame,
+ * whatever the service did. So it needs ffmpeg with drawtext, and nothing is ordered
+ * without it. The price is counted when the video is ordered, estimated from the length of
+ * the text, so that the daily limit holds even if an order is lost.
+ */
+final class AvatarRenderer implements Contract {
+
+	public const ID = 'avatar';
+
+	/**
+	 * Usage records of this renderer.
+	 */
+	public const CALL = 'avatar';
+
+	/**
+	 * State of the order of an episode; uninstalling removes options with `anh_ep_`.
+	 */
+	public const PREFIX = 'anh_ep_avatar_';
+
+	private const CHARS_PER_MINUTE = 800;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Host    $host    Programs.
+	 * @param Process $process Starts programs.
+	 */
+	public function __construct( private readonly Host $host = new Host(), private readonly Process $process = new Process() ) {}
+
+	public function id(): string {
+		return self::ID;
+	}
+
+	public function available(): Availability {
+		$reason = Config::missing();
+		if ( '' === $reason && ! $this->host->features()['video'] ) {
+			$reason = 'ffmpeg with drawtext is needed to put the AI disclosure into the video.';
+		}
+		if ( '' === $reason && self::spent() >= self::limit() ) {
+			$reason = 'The daily limit of the avatar service is reached.';
+		}
+		return new Availability( '' === $reason, $reason, '' === $reason ? array( Availability::VIDEO ) : array() );
+	}
+
+	public function submit( RenderJob $job ): string {
+		if ( Availability::VIDEO !== $job->format ) {
+			throw new RenderException( 'The avatar service makes videos only.' );
+		}
+		$reason = Config::missing();
+		if ( '' !== $reason ) {
+			throw new RenderException( esc_html( $reason ) );
+		}
+		if ( ! $this->host->features()['video'] ) {
+			throw new RenderException( 'ffmpeg with drawtext is needed.' );
+		}
+		$sentences = array();
+		foreach ( $job->segments as $segment ) {
+			array_push( $sentences, ...Text::sentences( (string) $segment['text'] ) );
+		}
+		$text = implode( ' ', $sentences );
+		if ( '' === $text ) {
+			throw new RenderException( 'There is nothing to speak.' );
+		}
+		$cost = self::estimate( $text );
+		if ( self::spent() + $cost > self::limit() ) {
+			throw new RenderLimit( 'The daily limit of the avatar service would be exceeded.' );
+		}
+		$driver = Config::driver();
+		$key    = Config::key();
+		Usage::add(
+			self::CALL,
+			array(
+				'purpose'    => 'episode',
+				'connection' => self::ID . ':' . $driver->id(),
+				'cost_micro' => $cost,
+				'currency'   => 'USD',
+				'show_id'    => $job->show_id,
+				'episode_id' => $job->episode_id,
+				'job_id'     => $job->job_id,
+			)
+		);
+		$request = new Request(
+			$text,
+			$job->language,
+			$job->title,
+			(string) ( $job->presenter['name'] ?? '' ),
+			(string) ( $job->presenter['voice'] ?? '' ),
+			Looks::picture( (int) ( $job->presenter['image_attachment'] ?? 0 ) ),
+			(string) ( $job->disclosure['overlay'] ?? '' )
+		);
+		$order   = self::guarded( $key, static fn() => $driver->submit( $request, $key ) );
+		if ( '' === $order ) {
+			throw new RenderException( 'The avatar service returned no id.' );
+		}
+		$remote = $job->episode_id . ':' . wp_generate_password( 20, false );
+		update_option(
+			self::PREFIX . $job->episode_id,
+			array(
+				'remote'     => $remote,
+				'driver'     => $driver->id(),
+				'order'      => $order,
+				'sentences'  => $sentences,
+				'disclosure' => $job->disclosure,
+				'title'      => $job->title,
+			),
+			false
+		);
+		return $remote;
+	}
+
+	public function poll( string $remote ): Status {
+		$state = self::state( $remote );
+		if ( ! $state ) {
+			return new Status( Status::FAILED, 0, 'The order is not known any more.' );
+		}
+		list( $driver, $key ) = self::connection( $state );
+		$status               = self::guarded( $key, static fn() => $driver->poll( $state['order'], $key ) );
+		return new Status( $status->state, $status->progress, self::mask( $status->message, $key ) );
+	}
+
+	public function fetch( string $remote ): Result {
+		$state = self::state( $remote );
+		if ( ! $state ) {
+			throw new RenderException( 'The order is not known any more.' );
+		}
+		list( $driver, $key ) = self::connection( $state );
+		$dir                  = get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false );
+		if ( ! wp_mkdir_p( $dir ) ) {
+			throw new RenderException( 'The temporary folder cannot be created.' );
+		}
+		try {
+			$source = $dir . '/in.mp4';
+			self::guarded( $key, static fn() => $driver->download( $state['order'], $key, $source ) );
+			clearstatcache( true, $source );
+			if ( ! is_file( $source ) || filesize( $source ) < 1 || filesize( $source ) > Media::max_bytes() ) {
+				throw new RenderException( 'The video of the avatar service is missing or too large.' );
+			}
+			$seconds = $this->label( $dir, (array) $state['disclosure'], (string) $state['title'] );
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			$result = wp_tempnam( 'episode.mp4' );
+			if ( ! copy( $dir . '/media.mp4', $result ) ) {
+				wp_delete_file( $result );
+				throw new RenderException( 'The result cannot be copied.' );
+			}
+			return Result::file( $result, 'episode.mp4', self::subtitles( (array) $state['sentences'], $seconds ), (array) $state['disclosure'] );
+		} finally {
+			foreach ( (array) glob( $dir . '/*' ) as $file ) {
+				wp_delete_file( $file );
+			}
+			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	public function cancel( string $remote ): void {
+		$state = self::state( $remote );
+		if ( ! $state ) {
+			return;
+		}
+		$driver = Config::drivers()[ (string) $state['driver'] ] ?? null;
+		if ( $driver ) {
+			$driver->cancel( (string) $state['order'], Config::key() );
+		}
+		delete_option( self::PREFIX . (int) $remote );
+	}
+
+	/**
+	 * Price of a text in millionths of a US dollar.
+	 *
+	 * @param string $text Spoken text.
+	 */
+	public static function estimate( string $text ): int {
+		return (int) ceil( mb_strlen( $text ) / self::CHARS_PER_MINUTE * (float) Config::all()['usd_per_minute'] * 1000000 );
+	}
+
+	/**
+	 * Costs of today, all drivers, in millionths of a US dollar.
+	 */
+	public static function spent(): int {
+		global $wpdb;
+		$table = Schema::table( 'usage' );
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( "SELECT SUM(cost_micro) FROM {$table} WHERE call_type = %s AND created_at >= %d", self::CALL, Budget::day_start() )
+		);
+	}
+
+	/**
+	 * Daily limit in millionths of a US dollar.
+	 */
+	private static function limit(): int {
+		return (int) round( (float) Config::all()['max_day_usd'] * 1000000 );
+	}
+
+	/**
+	 * Burns the disclosure into the video and tags the file.
+	 *
+	 * @param string              $dir        Folder with in.mp4; media.mp4 is written there.
+	 * @param array<string,mixed> $disclosure Label of the episode.
+	 * @param string              $title      Title.
+	 * @return float Seconds of the video.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	private function label( string $dir, array $disclosure, string $title ): float {
+		$overlay = (string) ( $disclosure['overlay'] ?? '' );
+		if ( '' === $overlay || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
+			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
+		}
+		file_put_contents( $dir . '/overlay.txt', $overlay );
+		$tags     = array_map( 'strval', (array) ( $disclosure['metadata'] ?? array() ) ) + array(
+			'title'   => $title,
+			'comment' => (string) ( $disclosure['description'] ?? '' ),
+		);
+		$metadata = array();
+		foreach ( $tags as $name => $value ) {
+			array_push( $metadata, '-metadata', $name . '=' . $value );
+		}
+		$filter = 'scale=trunc(iw/2)*2:trunc(ih/2)*2,drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white'
+			. ':fontsize=h/28:box=1:boxcolor=black@0.7:boxborderw=12:x=w-text_w-h/30:y=h-text_h-h/30,format=yuv420p';
+		$output = $this->process->run(
+			array_merge(
+				// Only a local MP4 is read, so a file from outside cannot name other files or addresses.
+				array( $this->host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mov', '-i', 'in.mp4' ),
+				array( '-vf', $filter, '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23' ),
+				array( '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart+use_metadata_tags', '-progress', 'pipe:1' ),
+				$metadata,
+				array( 'media.mp4' )
+			),
+			900,
+			$dir
+		);
+		preg_match_all( '/^out_time_us=(\d+)/m', $output, $times );
+		return $times[1] ? (int) end( $times[1] ) / 1000000 : 0.0;
+	}
+
+	/**
+	 * WebVTT with each sentence's share of the time by its length; the service reports no timing.
+	 *
+	 * @param string[] $sentences Sentences.
+	 * @param float    $seconds   Length of the video.
+	 */
+	private static function subtitles( array $sentences, float $seconds ): string {
+		$total  = max( 1, array_sum( array_map( 'mb_strlen', $sentences ) ) );
+		$time   = 0.0;
+		$spoken = array();
+		foreach ( $sentences as $sentence ) {
+			$end      = $time + $seconds * mb_strlen( $sentence ) / $total;
+			$spoken[] = array(
+				'start' => $time,
+				'end'   => $end,
+				'text'  => $sentence,
+			);
+			$time     = $end;
+		}
+		return Text::vtt( $spoken );
+	}
+
+	/**
+	 * State of an order, empty if the id does not match.
+	 *
+	 * @param string $remote Result of submit().
+	 * @return array<string,mixed>
+	 */
+	private static function state( string $remote ): array {
+		$state = get_option( self::PREFIX . (int) $remote, array() );
+		return is_array( $state ) && ( $state['remote'] ?? '' ) === $remote ? $state : array();
+	}
+
+	/**
+	 * Driver and key of an order.
+	 *
+	 * @param array<string,mixed> $state State.
+	 * @return array{0:Driver,1:string}
+	 * @throws RenderException If one of them is gone.
+	 */
+	private static function connection( array $state ): array {
+		$driver = Config::drivers()[ (string) $state['driver'] ] ?? null;
+		$key    = Config::key();
+		if ( ! $driver || '' === $key ) {
+			throw new RenderException( 'The avatar service of this order is not set up any more.' );
+		}
+		return array( $driver, $key );
+	}
+
+	/**
+	 * Calls a driver; its messages lose the key.
+	 *
+	 * @param string   $key  Key.
+	 * @param callable $call Call.
+	 * @return mixed
+	 * @throws RenderLimit|RenderException As the driver.
+	 */
+	private static function guarded( string $key, callable $call ) {
+		try {
+			return $call();
+		} catch ( RenderLimit $limit ) {
+			throw new RenderLimit( esc_html( self::mask( $limit->getMessage(), $key ) ) );
+		} catch ( \Throwable $error ) {
+			throw new RenderException( esc_html( self::mask( $error->getMessage(), $key ) ) );
+		}
+	}
+
+	/**
+	 * A text without the key.
+	 *
+	 * @param string $text Text.
+	 * @param string $key  Key.
+	 */
+	private static function mask( string $text, string $key ): string {
+		return '' === $key ? $text : str_replace( $key, '***', $text );
+	}
+}
