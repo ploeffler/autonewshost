@@ -40,6 +40,7 @@ final class Plugin {
 		Admin\PreviewModule::register();
 		Render\Core\Module::register();
 		Admin\CostsModule::register();
+		Admin\StatsModule::register();
 		Studio\Module::register();
 		Staff\Module::register();
 		Admin\StaffModule::register();
