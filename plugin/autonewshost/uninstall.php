@@ -1,0 +1,14 @@
+<?php
+/**
+ * Runs when the plugin is deleted. Removes data only if the setting
+ * "Remove data when uninstalling the plugin" is on.
+ *
+ * @package Autonewshost
+ */
+
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+$anh_settings = get_option( 'anh_settings', array() );
+if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninstall'] ) ) {
+	delete_option( 'anh_settings' );
+}

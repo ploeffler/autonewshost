@@ -1,0 +1,39 @@
+# Copyright (C) 2026 ploeffler
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Autonewshost 0.3.0-dev\n"
+"Report-Msgid-Bugs-To: https://github.com/ploeffler/autonewshost\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: autonewshost\n"
+
+#: src/Plugin.php
+#. translators: 1: required version, 2: installed version.
+msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
+msgstr ""
+
+#: src/Plugin.php
+msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Admin/Menu.php
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Menu.php
+msgid "Autonewshost"
+msgstr ""
+
+#: src/Settings/Page.php
+msgid "Autonewshost settings"
+msgstr ""
+
+#: src/Settings/Page.php
+msgid "Uninstall"
+msgstr ""
+
+#: src/Settings/Page.php
+msgid "Remove data when uninstalling the plugin"
+msgstr ""
