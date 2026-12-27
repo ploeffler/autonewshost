@@ -48,7 +48,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 1. Offene PRs und Branches zur Zeile prüfen; dann im Issue `in-arbeit:code` und das Rollen-Label setzen und „Übernahme“ kommentieren (`docs/guide/arbeitsregeln.md`, Abschnitt 4.1).
 2. Branch von `main`: `feat/<Issue>-<kurzname>` (bzw. `fix/`, `docs/`, `chore/`), z. B. `feat/12-adapter-factchecker`.
 3. Umsetzen. Nur Dateien des Auftrags ändern; gemeinsame Dateien nur, wenn die Zeile ihr Eigner ist. Fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Sicherheitsregeln der Feinplanung beachten (bereinigen, escapen, Nonce plus Capability, `$wpdb->prepare`, keine Schlüssel im Plugin, KI-Kennzeichnung nie abschaltbar).
-4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; entsteht in W0-C). Bis dahin die in der Feinplanung genannten Befehle (`composer lint`, `composer test -- --filter <Name>`), soweit das Gerüst (W0-B) vorhanden ist; was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
+4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; die WP-Testsuite läuft mit, wenn `WP_TESTS_DIR` gesetzt ist); gezielt `composer test -- --filter <Name>` in `plugin/autonewshost`. Was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
 6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis 1.0, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
 7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Issue schließen bzw. Zeile abhaken.
@@ -67,7 +67,7 @@ Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorl
 - Nie Secret-Werte lesen, ausgeben oder committen (`.env`, Tokens, Schlüssel). Keine Schlüssel, Secret-Werte oder Sandbox-IDs in Issues, PRs oder Dateien.
 - Kein Force-Push auf `main`, keine Branch-, Tag- oder Release-Löschung, keine Änderung an Secrets, Variablen oder Repo-Einstellungen ohne ausdrückliche Freigabe von Peter, getrennt je Schritt.
 - Tags, Releases und Veröffentlichungen (auch Pages) nur auf ausdrückliche Freigabe von Peter, je Schritt.
-- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt (W0-C); im PR klar benennen. Der Altbestand dort stammt aus der Python-Zeit und wird nicht als Vorbild verwendet.
+- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt; im PR klar benennen. Der einzige Workflow ist `ci.yml`.
 - Neue geplante Aufgaben (Automatik, Trigger) nur nach Rückfrage.
 - Andere Repositories nur lesen, es sei denn, der Auftrag nennt sie (Factchecker-Änderungen laufen über dessen Issues, z. B. `ploeffler/Factchecker#530`).
 

@@ -76,11 +76,11 @@ Grundregeln für alle:
 
 ### 4.3 Prüfen vor dem PR
 
-- **Prüfbericht:** `bin/verify.sh` (Lint plus Tests, wird in W0-C eingerichtet); die vollständige Ausgabe kommt unter „Belege“ in den PR. Bis dahin gelten die Composer-Skripte `composer lint` und `composer test -- --filter <Name>` aus der Feinplanung, sobald das Plugin-Gerüst (W0-B) vorhanden ist, davor die Prüfung, die der Auftrag nennt (bei reinen Dokumenten: Verweise und Widersprüche von Hand). Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
-- **Tests:** PHPUnit mit WP-Testsuite (ab W0-C), davor Brain Monkey. Tests nie überspringen oder abschalten.
+- **Prüfbericht:** `bin/verify.sh` (Lint plus Tests); die vollständige Ausgabe kommt unter „Belege“ in den PR. Gezielte Tests laufen mit `composer test -- --filter <Name>` in `plugin/autonewshost`; bei reinen Dokumenten zusätzlich Verweise und Widersprüche von Hand prüfen. Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
+- **Tests:** PHPUnit: Unit-Tests mit Brain Monkey und die WP-Testsuite. Tests nie überspringen oder abschalten.
 - Actions in Workflows auf Commit-SHA pinnen. Workflow-Dateien zu ändern ist sensibel und im PR ausdrücklich zu nennen.
 - Den Diff von Hand durchsehen: unerwünschte Änderungen, Fehlerbehandlung, Randfälle, keine Secret-Werte.
-- Die CI auf GitHub muss für den aktuellen Kopf grün sein, sobald sie eingerichtet ist (W0-C). Der Code-Thread wartet nicht darauf, sondern bessert bei Rot nach.
+- Die CI auf GitHub muss für den aktuellen Kopf grün sein. Der Code-Thread wartet nicht darauf, sondern bessert bei Rot nach.
 - **Sicherheit** in jeder Zeile nach der Feinplanung: Eingaben bereinigen, Ausgaben escapen, Nonce plus Capability bei jeder Aktion und REST-Route, `$wpdb->prepare`, keine Schlüssel im Plugin (KI und Verbindungen nur über Factchecker), KI-Kennzeichnung nie abschaltbar. Nicht live oder am Gerät Prüfbares steht im PR als „nicht live geprüft“ und wird nie als bestanden gemeldet.
 
 ### 4.4 Pull Request
@@ -183,4 +183,4 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 7. Releases
 
-Veröffentlichung, Tags, Release-Pakete und Verteilung des Plugins sind Aufgabe der Zeile W7-D der Feinplanung und derzeit nicht eingerichtet. Bis dahin gilt: Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt; der Release-PR wird wie jeder andere PR nach Abschnitt 6 gemergt. Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt. Die Workflows `release-prepare.yml`, `release.yml` und `merge-watch.yml` im Verzeichnis `.github/workflows/` stammen aus der Python-Zeit, sind nicht Teil dieser Regeln und werden in W0-C bzw. W7-D bereinigt oder ersetzt; bis dahin werden sie nicht gestartet.
+Veröffentlichung, Tags, Release-Pakete und Verteilung des Plugins sind Aufgabe der Zeile W7-D der Feinplanung und derzeit nicht eingerichtet. Bis dahin gilt: Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt; der Release-PR wird wie jeder andere PR nach Abschnitt 6 gemergt. Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt. Die Release-Workflows der Python-Zeit sind entfernt (W0-C).

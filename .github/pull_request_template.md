@@ -11,7 +11,7 @@
 - <Datei>
 
 ## Belege
-Prüfbericht (`bin/verify.sh`, ab W0-C; bis dahin die Befehle der Feinplanung):
+Prüfbericht (`bin/verify.sh`):
 ```
 <vollständige Ausgabe>
 ```
