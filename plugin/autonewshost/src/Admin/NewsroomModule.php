@@ -9,6 +9,7 @@ namespace Autonewshost\Admin;
 
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Schedule\Health;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,6 +30,7 @@ final class NewsroomModule {
 		'anh_staff_state',
 		'anh_save_show',
 		'anh_show_state',
+		'anh_save_schedule',
 	);
 
 	/**
@@ -36,6 +38,8 @@ final class NewsroomModule {
 	 */
 	public static function register(): void {
 		add_filter( 'anh_admin_pages', array( self::class, 'pages' ) );
+		// After the schedule component has added its page.
+		add_filter( 'anh_admin_pages', array( self::class, 'schedule_page' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		foreach ( self::ACTIONS as $action ) {
 			add_action( 'admin_post_' . $action, array( self::class, 'handle' ) );
@@ -63,11 +67,24 @@ final class NewsroomModule {
 	}
 
 	/**
-	 * Style and script of these two screens.
+	 * Puts the schedules on the page "Schedule", above its health check.
+	 *
+	 * @param array<string,array<string,mixed>> $pages Pages of the components.
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function schedule_page( array $pages ): array {
+		if ( isset( $pages[ Health::SLUG ] ) ) {
+			$pages[ Health::SLUG ]['callback'] = array( SchedulePages::class, 'render' );
+		}
+		return $pages;
+	}
+
+	/**
+	 * Style and script of these screens.
 	 */
 	public static function assets(): void {
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects assets.
-		if ( NewsroomPages::SLUG !== $page && ShowPages::SLUG !== $page ) {
+		if ( NewsroomPages::SLUG !== $page && ShowPages::SLUG !== $page && Health::SLUG !== $page ) {
 			return;
 		}
 		wp_enqueue_style( 'anh-admin-newsroom', plugins_url( 'assets/admin-newsroom.css', ANH_FILE ), array(), ANH_VERSION );
@@ -95,7 +112,7 @@ final class NewsroomModule {
 		}
 		$back = wp_get_referer();
 		$back = $back ? $back : admin_url( 'admin.php?page=' . NewsroomPages::SLUG );
-		$save = in_array( $action, array( 'anh_save_newsroom', 'anh_save_staff', 'anh_save_show' ), true );
+		$save = in_array( $action, array( 'anh_save_newsroom', 'anh_save_staff', 'anh_save_show', 'anh_save_schedule' ), true );
 		if ( is_wp_error( $result ) ) {
 			NewsroomNotice::keep( array( $result->get_error_message() ), $action . '_' . $id, $save ? $input : array() );
 		} else {
@@ -136,6 +153,8 @@ final class NewsroomModule {
 				return ShowActions::save( $actor, $input, $id );
 			case 'anh_show_state':
 				return ShowActions::set_active( $actor, $id, $active );
+			case 'anh_save_schedule':
+				return ScheduleActions::save( $actor, $input, $id );
 		}
 		return NewsroomGuard::invalid( array( __( 'Unknown action.', 'autonewshost' ) ) );
 	}
@@ -149,6 +168,9 @@ final class NewsroomModule {
 	private static function edit_url( string $action, int $id ): string {
 		if ( 'anh_save_show' === $action ) {
 			return ShowPages::url( array( 'show' => $id ) );
+		}
+		if ( 'anh_save_schedule' === $action ) {
+			return SchedulePages::url( array( 'schedule' => $id ) );
 		}
 		if ( 'anh_save_staff' === $action ) {
 			return NewsroomPages::url( array( 'staff' => $id ) );

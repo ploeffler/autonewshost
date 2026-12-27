@@ -211,6 +211,7 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 			'anh_staff_state'    => $member->id,
 			'anh_save_show'      => $show,
 			'anh_show_state'     => $show,
+			'anh_save_schedule'  => 0,
 		);
 		$this->assertSame( NewsroomModule::ACTIONS, array_keys( $forms ) );
 		foreach ( $forms as $action => $id ) {
