@@ -1,6 +1,8 @@
 # Datenschutz: welche Daten wohin gehen
 
-Technische Beschreibung für Betreiber, Stand Version 0.3.0-dev. Keine Rechtsberatung. Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers. Was Factchecker selbst abruft und speichert (Feeds, Artikel, Prüfungen), beschreibt dessen Dokumentation.
+Technische Beschreibung und Hinweise für Betreiber, Stand Version 0.3.0-dev. **Keine Rechtsberatung.** Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers; lassen Sie sie prüfen. Was Factchecker selbst abruft und speichert (Feeds, Artikel, Prüfungen), beschreibt dessen Dokumentation.
+
+Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern in eckigen Klammern) zeigt WordPress unter **Einstellungen → Datenschutz → Leitfaden** im Abschnitt *Autonewshost*. Veröffentlicht wird davon nichts von selbst.
 
 ## Externe Dienste
 
@@ -10,12 +12,54 @@ Technische Beschreibung für Betreiber, Stand Version 0.3.0-dev. Keine Rechtsber
 | **OpenHands** (app.all-hands.dev oder eigener Server), über Factchecker | Erzeugung mit dem Weg *openhands* | Auftragstext, die Render-Skripte und `job.json`: Sprechtext, Titel der Sendung, Sprache, Name (und Stimmkennung-Feld, leer) der Moderation, gewählte Figur bzw. Bild der Moderation mit Mundposition, Quellenliste (Titel, Herausgeber, Adresse), Kennzeichnung, interne Nummern. Keine Schlüssel. OpenHands nutzt dafür sein eingestelltes Sprachmodell. |
 | **Externer Avatar-Dienst** (ab Werk aus; nur mit installiertem Treiber, Schlüssel, Grenze und Bestätigung), siehe [avatare.md](avatare.md) | Erzeugung von Video | Schlüssel des Kontos, gesamter Sprechtext, Sprache, Sendungstitel, Name und Stimmkennung der virtuellen Moderation, ggf. deren Bild, Kennzeichnung |
 | **Telegram** (api.telegram.org, Bot API), nur für Sendungen mit dem Kanal *Telegram* und mit hinterlegtem Token und Chat | Versand einer freigegebenen Folge; Löschen einer Nachricht | Bot-Token, Chat-Kennung, Mediendatei (ist sie zu groß zum Hochladen: ein Link), Sendungstitel mit Uhrzeit, Schlagzeilen, Namen der Medien, Link zur Folge, KI-Kennzeichnung |
+| **Mastodon** (oder kompatibler Server, Adresse vom Betreiber), nur für Sendungen mit *Social media* und mit eingeschaltetem Kanal | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Zugriffstoken, Beitragstext (Sendungstitel mit Uhrzeit, Schlagzeilen, Hashtags, KI-Kennzeichnung), Link zur Folge, Sichtbarkeit, Sprache |
+| **YouTube / Google** (oauth2.googleapis.com, www.googleapis.com), unter denselben Voraussetzungen | Verbindungstest; Upload eines Videos | Client-ID, Client-Geheimnis, Aktualisierungstoken; Videodatei, Titel, Beschreibung mit Schlagzeilen, Link und KI-Kennzeichnung, Sichtbarkeit, Angabe *synthetisches Medium*, „nicht speziell für Kinder“ |
 | **Paketquellen der Linux-Distribution, PyPI, Hugging Face** | Einrichtung der Sandbox (erster Lauf) bzw. `worker/install.sh` auf dem eigenen Server | nur Abrufe von Paketen und Stimmen (IP-Adresse der Sandbox bzw. des Servers); keine Inhalte |
 | **Externer Cron-Dienst** (freiwillig) | Aufruf der Takt-Adresse | der Dienst kennt die Adresse samt Schlüssel; sie kann auch in Server-Logs stehen |
 
 Der Weg *local* (Piper und FFmpeg auf dem eigenen Server) überträgt nichts nach außen.
 
-Soziale Netze werden in dieser Version **nicht** beliefert, auch wenn eine Sendung den Kanal *Social media* angehakt hat.
+Die Sprachausgabe (Piper) läuft im Plugin-eigenen Skriptpaket, also in der OpenHands-Sandbox oder auf dem eigenen Server; ein eigener TTS-Dienst wird nicht angesprochen (außer ein Avatar-Dienst, der selbst spricht).
+
+Social-Beiträge gehen ab Werk erst hinaus, nachdem ein Mensch sie freigegeben hat (siehe [social-kanaele.md](social-kanaele.md)). Reels veröffentlicht das Plugin nirgends.
+
+## Auftragsverarbeiter und andere Empfänger
+
+Die Einordnung hängt vom Vertrag und von der Nutzung ab und ist vom Betreiber zu prüfen. Üblich ist:
+
+| Empfänger | Vermutliche Rolle | Zu klären |
+|---|---|---|
+| KI-Dienst, OpenHands, Avatar-Dienst, Hoster, externer Cron-Dienst | Auftragsverarbeiter (arbeiten im Auftrag) | Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), Unterauftragnehmer (OpenHands nutzt ein Sprachmodell eines Anbieters), Speicherdauer, Nutzung zum Training |
+| Telegram, Mastodon-Server, YouTube/Google | meist eigene Verantwortliche, teils gemeinsame Verantwortung für den eigenen Kanal | Nutzungsbedingungen, Hinweis in der Datenschutzerklärung |
+| eigener Server mit Ollama, Piper, OpenHands | kein Empfänger | Zugriffe und Protokolle des eigenen Servers |
+
+Sitzt ein Dienst außerhalb von EU/EWR (bei den US-Anbietern möglich), braucht die Übermittlung eine Grundlage (Art. 44 ff. DSGVO). Für YouTube verlangen die Regeln der API, dass die Datenschutzerklärung auf die [Nutzungsbedingungen von YouTube](https://www.youtube.com/t/terms) und die [Datenschutzerklärung von Google](https://policies.google.com/privacy) verweist. Der Zugriff lässt sich unter [myaccount.google.com/permissions](https://myaccount.google.com/permissions) widerrufen.
+
+## Hinweise für Betreiber
+
+### Impressum
+
+Vor der öffentlichen Nutzung braucht die Website ein Impressum und eine Datenschutzerklärung. Welche Angaben Pflicht sind, hängt vom Land und davon ab, ob die Seite gewerblich betrieben wird (zum Beispiel Österreich: § 5 ECG, §§ 24 und 25 MedienG; Deutschland: § 5 DDG, § 18 MStV). Gerüst zum Ausfüllen:
+
+> **Betreiber:** [Name bzw. Firma], [Anschrift], [E-Mail], [ggf. Telefon]
+> **Verantwortlich für den Inhalt:** [Name], [Anschrift]
+> **Unternehmensangaben, falls zutreffend:** [Rechtsform, Register und Nummer, UID bzw. USt-IdNr., Aufsichtsbehörde]
+> **Grundlegende Richtung (Blattlinie):** [Beschreibung]
+> **Korrekturen und Beschwerden:** [E-Mail oder Formular]
+> **Hinweis:** Die Nachrichtensendungen dieser Seite werden automatisch mit KI-Unterstützung erstellt. Stimmen und Moderationsfiguren sind synthetisch.
+
+Auch Kanäle bei Telegram, Mastodon und YouTube brauchen in der Regel ein Impressum oder einen Link darauf.
+
+### Kennzeichnungspflichten
+
+- Das Plugin kennzeichnet jede Ausgabe als KI-erzeugt, nicht abschaltbar ([ki-kennzeichnung.md](ki-kennzeichnung.md)). Die Kennzeichnung nicht durch Theme, Nachbearbeitung oder Kürzen entfernen.
+- Eigene Pflichten bleiben beim Betreiber, etwa die Transparenzpflichten nach [Art. 50 der KI-Verordnung](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50) (anwendbar seit 2. August 2026) und in Deutschland die Kennzeichnung automatisierter Beiträge in sozialen Netzen (§ 18 Abs. 3 MStV).
+- Regeln der Plattformen (etwa zu synthetischen Medien und automatisierten Konten) gelten zusätzlich.
+- Wer von Hand etwas außerhalb des Plugins veröffentlicht (zum Beispiel ein Reel), kennzeichnet es selbst.
+
+### Nutzungsrichtlinie
+
+Die [Nutzungsrichtlinie](../NUTZUNGSRICHTLINIE.md) ist ein Hinweis zur verantwortungsvollen Nutzung und keine Lizenzbedingung. Die Software steht unter der GPL-3.0-or-later.
 
 ## Feeds und Archiv
 
@@ -29,6 +73,7 @@ Player, Skripte und Medien kommen vom eigenen Server; das Plugin lädt für Besu
 
 - **Inhalte:** Redaktionen, virtuelle Mitarbeiter (Name, Biografie, Stimme, Bilder), Sendungen, Zeitpläne, Sprechtexte, Folgen als Beiträge, Mediendateien und Untertitel in der Mediathek.
 - **Über Menschen:** Zuordnung von Benutzern zu Redaktionen (Benutzer-Meta), wer eine Folge freigegeben oder geändert hat (Benutzer-ID in Folge und Protokoll).
+- **Social-Kanäle und Avatar-Dienst:** Zugangsdaten und Schlüssel (verschlüsselt aus den Salts der Seite; nach deren Wechsel neu eingeben); je Folge und Kanal Text, Stand, Adresse des Beitrags und wer ihn freigegeben hat (Benutzer-ID); welche Meldungen kürzlich je Netz genannt wurden.
 - **Telegram:** Bot-Token (verschlüsselt mit den Schlüsseln aus `wp-config.php`; ändern sich diese, neu eingeben), Chat-Kennungen, je Folge der Versandstand mit Chat und Nachrichtennummer.
 - **Verbrauch:** je KI-Aufruf und Auftrag Zweck, Verbindung, Kosten, Sendung, Folge, Zeitpunkt.
 - **Dienstkonten:** je Redaktion ein gesperrtes Konto mit der Adresse `anh_virtual_actor_<Nummer>@autonewshost.invalid`, an die nie Post geht.
@@ -51,6 +96,8 @@ Unter **Autonewshost → Maintenance** (Recht `anh_manage_settings`) läuft einm
 - Wird ein veröffentlichter Beitrag zurückgenommen, werden seine Mediendateien auf privat gesetzt und umbenannt, sodass die alte Adresse nicht mehr funktioniert.
 - Telegram: *Delete messages after (hours)* 1 bis 47, `0` behält die Nachrichten. Wird eine Folge zurückgenommen oder eine Meldung darin als falsch bewertet, versucht das Plugin die Nachricht zu löschen. Bots dürfen das nur 48 Stunden lang; danach bleibt sie im Chat. Was Telegram selbst speichert, richtet sich nach dessen Regeln.
 - Temporäre Arbeitsdateien des Wegs *local* werden nach Erfolg bzw. spätestens nach einem Tag gelöscht. Factchecker speichert Aufgabe und Eingaben eines OpenHands-Auftrags nur bis zum Start; die Unterhaltung selbst bleibt nach den Regeln des OpenHands-Kontos dort.
+- Social-Beiträge: Wird die Freigabe zurückgenommen, die Seite zurückgezogen oder eine Meldung als falsch bewertet, verwirft das Plugin offene Beiträge und löscht veröffentlichte bei Mastodon. Bei YouTube kann es nicht löschen: solche Videos von Hand entfernen. Kopien auf anderen Servern oder bei Lesern bleiben unberührt.
+- Auskunft und Löschung für Benutzer: Das Plugin ist nicht an die WordPress-Werkzeuge *Personenbezogene Daten exportieren/löschen* angeschlossen. Anfragen beantwortet der Betreiber von Hand (Benutzer-Meta `anh_newsrooms`, Protokoll, Freigaben).
 - **Delete** unter *Episodes* verwirft eine Folge und ihren gespeicherten Sprechtext. Einen bereits veröffentlichten Beitrag und seine Mediendateien zusätzlich in WordPress löschen.
 - Sprechtexte und Folgen werden nicht automatisch gelöscht.
 - Deinstallation mit **Remove data when uninstalling the plugin** (unter *Settings*) entfernt: die eigenen Tabellen, Rollen und Rechte, alle Optionen (auch Bot-Token und Sprechtexte), Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Folgen-Beiträge, die vom Plugin erzeugten Mediendateien, die Dienstkonten und die Benutzer-Zuordnungen. Selbst hochgeladene Bilder und eine angelegte Archivseite bleiben. Ohne das Häkchen bleibt alles erhalten.
