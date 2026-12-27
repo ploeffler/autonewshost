@@ -54,6 +54,7 @@ final class UninstallTest extends TestCase {
 		Functions\when( 'wp_roles' )->justReturn( (object) array( 'roles' => array() ) );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_roles_synced' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
+		Functions\expect( 'delete_option' )->once()->with( 'anh_telegram' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_db_version' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_ep_7' );
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
