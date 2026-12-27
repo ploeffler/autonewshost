@@ -1,0 +1,94 @@
+# Nur für Entwicklung und Tests: WordPress mit Factchecker, autonewshost und Blocksy.
+# Kein Image-Build, keine Produktionswerte; der Port ist nur lokal erreichbar.
+#
+# Start:  docker compose -f docker/dev/compose.yaml up
+# Seite:  http://localhost:8080  (Verwaltung: /wp-admin, Benutzer admin, Passwort admin)
+# Ende:   docker compose -f docker/dev/compose.yaml down      (mit -v auch die Daten)
+#
+# Factchecker wird aus einem Klon neben diesem Repository eingebunden. Liegt er
+# woanders: FACTCHECKER_DIR=/pfad/zu/plugin/cross-source-fact-check (absoluter Pfad).
+name: autonewshost-dev
+
+x-wordpress-env: &wordpress-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: wordpress
+  WORDPRESS_DEBUG: "1"
+
+x-wordpress-volumes: &wordpress-volumes
+  - html:/var/www/html
+  - type: bind
+    source: ../../plugin/autonewshost
+    target: /var/www/html/wp-content/plugins/autonewshost
+    read_only: true
+    bind:
+      create_host_path: false
+  - type: bind
+    source: ${FACTCHECKER_DIR:-../../../factchecker/plugin/cross-source-fact-check}
+    target: /var/www/html/wp-content/plugins/cross-source-fact-check
+    read_only: true
+    bind:
+      create_host_path: false
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ANH_DEV_PORT:-8080}:80"
+    environment: *wordpress-env
+    volumes: *wordpress-volumes
+    healthcheck:
+      test: ["CMD", "test", "-f", "/var/www/html/wp-config.php"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Richtet die Seite einmalig ein und beendet sich danach.
+  setup:
+    image: wordpress:cli-php8.3
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    # www-data im Apache-Image (Debian) hat die Kennung 33, im CLI-Image 82.
+    user: "33:33"
+    environment:
+      <<: *wordpress-env
+      WP_CLI_CACHE_DIR: /tmp/wp-cli-cache
+      ANH_DEV_URL: http://localhost:${ANH_DEV_PORT:-8080}
+    volumes: *wordpress-volumes
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        if ! wp core is-installed 2>/dev/null; then
+          wp core install --url="$$ANH_DEV_URL" --title="autonewshost dev" \
+            --admin_user=admin --admin_password=admin --admin_email=admin@example.org --skip-email
+        fi
+        wp plugin activate cross-source-fact-check
+        wp plugin activate autonewshost
+        # Ohne Netz bleibt das Standard-Theme aktiv, die Seite läuft trotzdem.
+        wp theme is-installed blocksy || wp theme install blocksy || true
+        wp theme activate blocksy || echo "Hinweis: Blocksy nicht installiert, Standard-Theme bleibt aktiv."
+        echo "Fertig: $$ANH_DEV_URL"
+
+volumes:
+  db:
+  html:
