@@ -1,0 +1,235 @@
+<?php
+/**
+ * HTML of episodes.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Episode;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Player, chapters, disclosure, transcript and sources. Works without JavaScript; nothing is
+ * loaded from other servers.
+ */
+final class View {
+
+	/**
+	 * The player of a record.
+	 *
+	 * @param array<string,mixed> $record Result of Record::get().
+	 */
+	public static function player( array $record ): string {
+		$url = (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] );
+		if ( '' === $url ) {
+			return '';
+		}
+		$label = Record::disclosure( $record );
+		$video = str_starts_with( (string) $record['media']['mime'], 'video/' );
+		$id    = 'anh-episode-' . (int) $record['episode_id'];
+		$tag   = $video ? 'video' : 'audio';
+		wp_enqueue_style( Blocks::STYLE );
+		wp_enqueue_script( Blocks::SCRIPT );
+
+		$html  = '<div class="anh-episode" id="' . esc_attr( $id ) . '">';
+		$html .= '<p class="anh-disclosure"><strong>' . esc_html( $label['overlay'] ) . '</strong> ' . esc_html( $label['description'] ) . '</p>';
+		$html .= '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline' : '' )
+			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
+		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
+		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ) );
+		if ( '' !== $track ) {
+			$html .= '<track kind="captions" default srclang="' . esc_attr( $label['language'] ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
+		}
+		$html .= '</' . $tag . '>';
+		$html .= '<p class="anh-media-link"><a href="' . esc_url( $url ) . '">'
+			. esc_html( $video ? __( 'Open the video file', 'autonewshost' ) : __( 'Open the audio file', 'autonewshost' ) ) . '</a></p>';
+
+		$chapters = '';
+		$sources  = '';
+		foreach ( (array) $record['stories'] as $story ) {
+			if ( null !== $story['start'] ) {
+				$chapters .= '<li><a class="anh-chapter" data-anh-player="' . esc_attr( $id ) . '" data-anh-start="' . esc_attr( (string) $story['start'] ) . '" href="'
+					. esc_url( $url . '#t=' . (int) $story['start'] ) . '"><span class="anh-time">' . esc_html( self::time( (float) $story['start'] ) ) . '</span> '
+					. esc_html( $story['title'] ) . '</a></li>';
+			}
+			$sources .= self::story( $story );
+		}
+		if ( '' !== $chapters ) {
+			$html .= '<nav class="anh-chapters" aria-label="' . esc_attr__( 'Chapters', 'autonewshost' ) . '"><h2>' . esc_html__( 'Chapters', 'autonewshost' ) . '</h2><ol>' . $chapters . '</ol></nav>';
+		}
+		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
+		if ( '' !== $transcript ) {
+			$html .= '<details class="anh-transcript"><summary>' . esc_html__( 'Transcript', 'autonewshost' ) . '</summary>';
+			foreach ( preg_split( '/\n{2,}/', $transcript ) as $paragraph ) {
+				$html .= '<p>' . esc_html( $paragraph ) . '</p>';
+			}
+			$html .= '</details>';
+		}
+		if ( '' !== $sources ) {
+			$html .= '<section class="anh-sources"><h2>' . esc_html__( 'Sources', 'autonewshost' ) . '</h2><ol>' . $sources . '</ol></section>';
+		}
+		return $html . '</div>';
+	}
+
+	/**
+	 * What visitors see of an episode post: the player, or a note if the approval is gone.
+	 *
+	 * @param int $post_id Post.
+	 */
+	public static function episode( int $post_id ): string {
+		$record = Record::get( $post_id );
+		if ( ! $record ) {
+			return '';
+		}
+		if ( ! Record::is_current( $record ) ) {
+			return '<p class="anh-unavailable">' . esc_html__( 'This episode is currently not available.', 'autonewshost' ) . '</p>';
+		}
+		return self::player( $record );
+	}
+
+	/**
+	 * Filter `the_content`: the text of an episode post always starts with its player.
+	 *
+	 * @param string $content Content.
+	 */
+	public static function filter_content( $content ): string {
+		$post = get_post();
+		if ( ! $post || PostType::NAME !== $post->post_type || post_password_required( $post ) ) {
+			return (string) $content;
+		}
+		return self::episode( $post->ID ) . $content;
+	}
+
+	/**
+	 * Filter `get_the_excerpt`: teasers of episodes keep the disclosure.
+	 *
+	 * @param string        $excerpt Excerpt.
+	 * @param \WP_Post|null $post    Post.
+	 */
+	public static function filter_excerpt( $excerpt, $post = null ): string {
+		$post = get_post( $post );
+		if ( ! $post || PostType::NAME !== $post->post_type ) {
+			return (string) $excerpt;
+		}
+		$record = Record::get( $post->ID );
+		if ( ! $record ) {
+			return (string) $excerpt;
+		}
+		$short = Record::disclosure( $record )['short'];
+		return str_contains( (string) $excerpt, $short ) ? (string) $excerpt : trim( $excerpt . ' ' . $short );
+	}
+
+	/**
+	 * List of published episodes, newest first.
+	 *
+	 * @param int $limit Most episodes.
+	 * @param int $show  Show, 0 for all.
+	 */
+	public static function archive( int $limit = 10, int $show = 0 ): string {
+		$query = array(
+			'post_type'   => PostType::NAME,
+			'post_status' => 'publish',
+			'numberposts' => max( 1, min( 100, $limit ) ),
+		);
+		if ( $show ) {
+			$query['meta_key']   = '_anh_show_id'; // phpcs:ignore WordPress.DB.SlowDBQuery
+			$query['meta_value'] = $show; // phpcs:ignore WordPress.DB.SlowDBQuery
+		}
+		$items = '';
+		foreach ( get_posts( $query ) as $post ) {
+			$record = Record::get( $post->ID );
+			if ( ! Record::is_current( $record ) ) {
+				continue;
+			}
+			$items .= '<li><a href="' . esc_url( (string) get_permalink( $post ) ) . '">' . esc_html( get_the_title( $post ) ) . '</a> '
+				. '<time datetime="' . esc_attr( (string) get_the_date( 'c', $post ) ) . '">' . esc_html( (string) get_the_date( '', $post ) ) . '</time>'
+				. '<span class="anh-disclosure">' . esc_html( Record::disclosure( $record )['short'] ) . '</span></li>';
+		}
+		wp_enqueue_style( Blocks::STYLE );
+		if ( '' === $items ) {
+			return '<p class="anh-episodes-empty">' . esc_html__( 'No episodes found.', 'autonewshost' ) . '</p>';
+		}
+		return '<ul class="anh-episodes">' . $items . '</ul>';
+	}
+
+	/**
+	 * Content of a subtitle attachment, empty if there is none.
+	 *
+	 * @param int $attachment_id Attachment.
+	 */
+	public static function subtitles( int $attachment_id ): string {
+		$path = $attachment_id ? (string) get_attached_file( $attachment_id ) : '';
+		return '' !== $path && is_readable( $path ) ? (string) file_get_contents( $path ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
+	}
+
+	/**
+	 * Escaped address of the captions. Browsers read VTT only; SRT is converted on the way.
+	 *
+	 * @param int $attachment_id Subtitle attachment.
+	 */
+	private static function track_url( int $attachment_id ): string {
+		$content = self::subtitles( $attachment_id );
+		if ( '' === $content ) {
+			return '';
+		}
+		if ( str_ends_with( strtolower( (string) get_attached_file( $attachment_id ) ), '.vtt' ) ) {
+			return esc_url( (string) wp_get_attachment_url( $attachment_id ) );
+		}
+		$content = str_replace( array( "\xEF\xBB\xBF", "\r" ), '', $content );
+		$content = str_replace( array( '&', '<' ), array( '&amp;', '&lt;' ), $content );
+		$content = (string) preg_replace( '/^(\d\d:\d\d:\d\d),(\d{3}) --> (\d\d:\d\d:\d\d),(\d{3})/m', '$1.$2 --> $3.$4', $content );
+		// A data address of our own making; esc_url() would drop it.
+		return esc_attr( 'data:text/vtt;charset=utf-8;base64,' . base64_encode( "WEBVTT\n\n" . $content ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+	}
+
+	/**
+	 * One story in the list of sources.
+	 *
+	 * @param array<string,mixed> $story Story of a record.
+	 */
+	private static function story( array $story ): string {
+		$post_id = (int) $story['post_id'];
+		$url     = $post_id && 'publish' === get_post_status( $post_id ) ? (string) get_permalink( $post_id ) : (string) $story['url'];
+		$title   = esc_html( $story['title'] );
+		$html    = '<li><h3>' . ( '' !== $url ? '<a href="' . esc_url( $url ) . '">' . $title . '</a>' : $title ) . '</h3>';
+		$rating  = self::rating( (string) $story['rating'] );
+		if ( '' !== $rating ) {
+			/* translators: %s: rating of the fact check. */
+			$html .= '<p class="anh-rating">' . esc_html( sprintf( __( 'Fact check rating: %s', 'autonewshost' ), $rating ) ) . '</p>';
+		}
+		$html .= '<ul>';
+		foreach ( (array) $story['sources'] as $source ) {
+			$name  = '' !== $source['publisher'] ? $source['publisher'] : (string) wp_parse_url( $source['url'], PHP_URL_HOST );
+			$text  = '' !== $source['title'] ? $name . ': ' . $source['title'] : $name;
+			$html .= '<li>' . ( '' !== $source['url'] ? '<a href="' . esc_url( $source['url'] ) . '" rel="nofollow noopener">' . esc_html( $text ) . '</a>' : esc_html( $text ) ) . '</li>';
+		}
+		return $html . '</ul></li>';
+	}
+
+	/**
+	 * Readable name of a rating, empty for an unknown one.
+	 *
+	 * @param string $rating Rating key of Cross-Source Fact Check.
+	 */
+	private static function rating( string $rating ): string {
+		$names = array(
+			'multiple'      => __( 'Confirmed by several sources', 'autonewshost' ),
+			'official'      => __( 'Officially confirmed', 'autonewshost' ),
+			'single'        => __( 'Single source', 'autonewshost' ),
+			'contradictory' => __( 'Contradictory', 'autonewshost' ),
+			'unverifiable'  => __( 'Not verifiable', 'autonewshost' ),
+		);
+		return $names[ $rating ] ?? '';
+	}
+
+	/**
+	 * Seconds as m:ss or h:mm:ss.
+	 *
+	 * @param float $seconds Seconds.
+	 */
+	private static function time( float $seconds ): string {
+		$s = (int) $seconds;
+		return $s >= 3600 ? sprintf( '%d:%02d:%02d', intdiv( $s, 3600 ), intdiv( $s, 60 ) % 60, $s % 60 ) : sprintf( '%d:%02d', intdiv( $s, 60 ), $s % 60 );
+	}
+}

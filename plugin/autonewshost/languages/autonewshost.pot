@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T21:57:22+00:00\n"
+"POT-Creation-Date: 2026-12-27T22:21:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: autonewshost\n"
@@ -358,6 +358,7 @@ msgstr ""
 
 #: src/Admin/PreviewModule.php:50
 #: src/Admin/PreviewPages.php:111
+#: src/Episode/PostType.php:52
 msgid "Episodes"
 msgstr ""
 
@@ -387,6 +388,7 @@ msgid "Release settings"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:115
+#: src/Episode/PostType.php:53
 msgid "Episode"
 msgstr ""
 
@@ -786,10 +788,12 @@ msgid "Several sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:212
+#: src/Episode/View.php:218
 msgid "Officially confirmed"
 msgstr ""
 
 #: src/Admin/ShowPages.php:215
+#: src/Episode/View.php:220
 msgid "Contradictory"
 msgstr ""
 
@@ -798,6 +802,7 @@ msgid "Also use events with contradictory sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:216
+#: src/Episode/View.php:221
 msgid "Not verifiable"
 msgstr ""
 
@@ -918,6 +923,71 @@ msgstr ""
 msgid "Skipped: nothing to report"
 msgstr ""
 
+#: src/Episode/PostType.php:54
+msgid "Edit episode"
+msgstr ""
+
+#: src/Episode/PostType.php:55
+msgid "View episode"
+msgstr ""
+
+#: src/Episode/PostType.php:56
+#: src/Episode/View.php:151
+msgid "No episodes found."
+msgstr ""
+
+#. translators: 1: show, 2: date and time.
+#: src/Episode/Publisher.php:106
+#, php-format
+msgid "%1$s of %2$s"
+msgstr ""
+
+#: src/Episode/View.php:38
+msgid "Episode player"
+msgstr ""
+
+#: src/Episode/View.php:42
+msgid "Subtitles"
+msgstr ""
+
+#: src/Episode/View.php:46
+msgid "Open the video file"
+msgstr ""
+
+#: src/Episode/View.php:46
+msgid "Open the audio file"
+msgstr ""
+
+#: src/Episode/View.php:59
+msgid "Chapters"
+msgstr ""
+
+#: src/Episode/View.php:63
+msgid "Transcript"
+msgstr ""
+
+#: src/Episode/View.php:70
+msgid "Sources"
+msgstr ""
+
+#: src/Episode/View.php:86
+msgid "This episode is currently not available."
+msgstr ""
+
+#. translators: %s: rating of the fact check.
+#: src/Episode/View.php:199
+#, php-format
+msgid "Fact check rating: %s"
+msgstr ""
+
+#: src/Episode/View.php:217
+msgid "Confirmed by several sources"
+msgstr ""
+
+#: src/Episode/View.php:219
+msgid "Single source"
+msgstr ""
+
 #: src/Newsroom/Roles.php:34
 msgid "Editor-in-chief"
 msgstr ""
@@ -967,12 +1037,12 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:69
+#: src/Plugin.php:76
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:74
+#: src/Plugin.php:81
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
 msgstr ""
 
@@ -1130,36 +1200,68 @@ msgstr ""
 msgid "%s: source weights were not imported."
 msgstr ""
 
-#: src/Show/Template.php:174
+#: src/Show/Template.php:177
 msgid "The show needs a title."
 msgstr ""
 
-#: src/Show/Template.php:177
+#: src/Show/Template.php:180
 msgid "The show needs a newsroom."
 msgstr ""
 
-#: src/Show/Template.php:182
+#: src/Show/Template.php:185
 msgid "Unknown show format."
 msgstr ""
 
 #. translators: 1: shortest, 2: longest length in seconds.
-#: src/Show/Template.php:185
+#: src/Show/Template.php:188
 #, php-format
 msgid "The length must be between %1$d and %2$d seconds for this format."
 msgstr ""
 
-#: src/Show/Template.php:188
+#: src/Show/Template.php:191
 msgid "Unknown minimum rating."
 msgstr ""
 
-#: src/Show/Template.php:191
+#: src/Show/Template.php:194
 msgid "Unknown approval level."
 msgstr ""
 
-#: src/Show/Template.php:194
+#: src/Show/Template.php:197
 msgid "The language must be a code such as de or en_US."
 msgstr ""
 
-#: src/Show/Template.php:197
+#: src/Show/Template.php:200
 msgid "Unknown distribution channel."
+msgstr ""
+
+#: assets/player-blocks.js:31
+msgid "Post ID of the episode"
+msgstr ""
+
+#: assets/player-blocks.js:38
+msgid "Number of episodes"
+msgstr ""
+
+#: assets/player-blocks.js:39
+msgid "Show ID (empty: all shows)"
+msgstr ""
+
+#: blocks/episode/block.json
+msgctxt "block title"
+msgid "Episode player"
+msgstr ""
+
+#: blocks/episode/block.json
+msgctxt "block description"
+msgid "Plays one published episode with its disclosure and sources."
+msgstr ""
+
+#: blocks/episodes/block.json
+msgctxt "block title"
+msgid "Episode archive"
+msgstr ""
+
+#: blocks/episodes/block.json
+msgctxt "block description"
+msgid "Lists published episodes, newest first."
 msgstr ""

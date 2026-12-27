@@ -1,0 +1,14 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "autonewshost/episode",
+	"title": "Episode player",
+	"category": "media",
+	"icon": "video-alt3",
+	"description": "Plays one published episode with its disclosure and sources.",
+	"textdomain": "autonewshost",
+	"attributes": { "id": { "type": "integer", "default": 0 } },
+	"supports": { "html": false },
+	"editorScript": "anh-episode-blocks",
+	"style": "anh-player"
+}
