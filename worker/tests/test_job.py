@@ -1,0 +1,40 @@
+import pytest
+
+from anh_render import RenderError, job
+
+
+def test_example_job(data, tmp_path):
+    parsed = job.parse(data, tmp_path)
+    story = parsed.segments[1]
+    assert parsed.auto_approved and parsed.format == "video"
+    assert story.sources == ("Beispielblatt", "Musterfunk")
+    assert story.headline.startswith("Beispielstadt")
+
+
+@pytest.mark.parametrize("change", [
+    lambda d: d.pop("disclosure"),
+    lambda d: d["disclosure"].update(overlay=""),
+    lambda d: d.update(version=2),
+    lambda d: d.update(language="fr"),
+    lambda d: d.update(format="gif"),
+    lambda d: d.update(segments=[]),
+    lambda d: d["segments"][0].update(text=""),
+    lambda d: d["segments"][0].update(type="advert"),
+    lambda d: d.update(segments=[d["segments"][1]]),  # nobody would hear the label
+    lambda d: d["presenter"].update(voice="../../etc/passwd"),
+    lambda d: d.update(studio={"background": "../secret.png"}),
+    lambda d: d.update(studio={"background": "/etc/passwd"}),
+    lambda d: d.update(studio={"background": "missing.png"}),
+    lambda d: d.update(studio={"accent_color": "red"}),
+])
+def test_bad_jobs_are_refused(data, tmp_path, change):
+    change(data)
+    with pytest.raises(RenderError):
+        job.parse(data, tmp_path)
+
+
+def test_link_out_of_the_job_folder_is_refused(data, tmp_path):
+    (tmp_path / "logo.png").symlink_to("/etc/hostname")
+    data["station"]["logo"] = "logo.png"
+    with pytest.raises(RenderError):
+        job.parse(data, tmp_path)
