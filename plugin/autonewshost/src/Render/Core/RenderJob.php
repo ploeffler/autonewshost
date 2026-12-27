@@ -63,7 +63,7 @@ final class RenderJob {
 	public function to_array(): array {
 		return array(
 			'version'        => self::VERSION,
-			'job_id'         => $this->job_id,
+			'job_id'         => (string) $this->job_id,
 			'episode_id'     => $this->episode_id,
 			'script_hash'    => $this->script_hash,
 			'script_version' => $this->script_version,
