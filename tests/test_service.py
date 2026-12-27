@@ -1,5 +1,6 @@
 """Dienstbetrieb: start, status, stop, Sperre, Scheduler und die zwei HTTPS-Listener (T182, #63)."""
 import http.client
+import io
 import json
 import os
 import shutil
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -341,6 +343,126 @@ class ContainerTests(unittest.TestCase):
             self.assertEqual(instance.state['http']['bind'], '127.0.0.1')
         finally:
             instance.shutdown()
+
+
+class StorageTests(unittest.TestCase):
+    """Logrotation, Speichergrenzen und Fehlerdiagnose im Dienst (Q22, #58)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = make_root(self._tmp.name)
+        ensure_certificate(self.root)
+        self.paths = service.service_paths(self.root)
+
+    def svc(self, **kwargs):
+        kwargs.setdefault('port', free_port())
+        kwargs.setdefault('due_fn', lambda show: {'due': False})
+        instance = service.Service(self.root, **kwargs)
+        self.addCleanup(lambda: instance.shutdown(grace=0))
+        return instance
+
+    def write_log(self, text):
+        self.paths['dir'].mkdir(parents=True, exist_ok=True)
+        with open(self.paths['log'], 'a', encoding='utf-8') as handle:
+            handle.write(text)
+
+    def copy(self, number=1):
+        return self.paths['log'].with_name(f'service.log.{number}').read_text(encoding='utf-8')
+
+    def test_log_is_rotated_at_the_limit_and_copies_are_kept(self):
+        self.write_log('erste Zeile\n')
+        instance = self.svc(log_max_bytes=5, log_keep=2)
+        instance.tick()  # der Takt kürzt das Protokoll
+        self.assertEqual(self.paths['log'].read_text(encoding='utf-8'), '')
+        self.assertIn('erste Zeile', self.copy(1))
+        self.assertEqual(instance.state['log_rotation']['kept'], 2)
+        self.write_log('zweite Zeile\n')
+        instance.rotate_logs()
+        self.assertIn('zweite Zeile', self.copy(1))
+        self.assertIn('erste Zeile', self.copy(2))
+
+    def test_running_production_keeps_writing_into_the_same_log(self):
+        # Copy-Truncate: ein laufender Produktionslauf hält das Dateiende und schreibt weiter.
+        self.write_log('alt\n')
+        instance = self.svc(log_max_bytes=2, log_keep=1)
+        with open(self.paths['log'], 'ab') as writer:
+            instance.rotate_logs()
+            writer.write(b'nach der Rotation\n')
+            writer.flush()
+        self.assertEqual(self.paths['log'].read_text(encoding='utf-8'), 'nach der Rotation\n')
+        self.assertIn('alt', self.copy(1))
+
+    def test_rotation_can_be_switched_off(self):
+        self.write_log('viel Text\n')
+        instance = self.svc(log_max_bytes=0)
+        instance.rotate_logs()
+        self.assertIn('viel Text', self.paths['log'].read_text(encoding='utf-8'))
+        self.assertNotIn('log_rotation', instance.state)
+
+    def test_keep_zero_drops_the_old_log(self):
+        self.write_log('viel Text\n')
+        instance = self.svc(log_max_bytes=4, log_keep=0)
+        instance.rotate_logs()
+        self.assertEqual(self.paths['log'].read_text(encoding='utf-8'), '')
+        self.assertFalse(self.paths['log'].with_name('service.log.1').exists())
+
+    def test_limits_come_from_the_environment_and_fall_back_cleanly(self):
+        self.assertEqual(service.log_limits({'PNH_LOG_MAX_BYTES': '1024', 'PNH_LOG_KEEP': '7'}),
+                         (1024, 7, []))
+        max_bytes, keep, notes = service.log_limits({'PNH_LOG_MAX_BYTES': 'viel', 'PNH_LOG_KEEP': '99'})
+        self.assertEqual((max_bytes, keep), (service.LOG_MAX_BYTES, service.LOG_KEEP))
+        self.assertEqual(len(notes), 2)
+        self.assertIn('PNH_LOG_MAX_BYTES', notes[0])
+        self.assertIn('PNH_LOG_KEEP', notes[1])
+
+    def test_storage_report_names_sizes_limits_and_warnings(self):
+        self.write_log('x' * 100)
+        report = service.storage_report(self.root, self.paths, 10, 2)
+        self.assertEqual(report['log_bytes'], 100)
+        self.assertEqual(report['log_max_bytes'], 10)
+        self.assertIn('disk_free_bytes', report)
+        self.assertTrue(any('Protokoll über der Grenze' in text for text in report['warnings']))
+
+    def test_interrupted_list_stays_bounded(self):
+        entries = [{'show': 'main', 'slot': str(index), 'detected_at': service.now_iso()} for index in range(200)]
+        service.write_state(self.paths, {'interrupted': entries})
+        instance = self.svc()
+        instance.save()
+        state = json.loads(self.paths['state'].read_text(encoding='utf-8'))
+        self.assertEqual(len(state['interrupted']), service.INTERRUPTED_KEEP)
+        self.assertEqual(state['interrupted'][-1]['slot'], '199')
+
+    def test_configuration_errors_keep_the_cause_but_not_the_content(self):
+        (self.root / 'config.json').write_text('{kaputt', encoding='utf-8')
+        instance = self.svc()
+        instance.tick()
+        text = instance.state['errors'][0]
+        self.assertTrue(text.startswith('Konfiguration: JSONDecodeError'), text)
+        self.assertNotIn('kaputt', text)
+        self.assertEqual(instance.state['scheduler'], 'error')
+
+    def test_long_error_text_is_capped(self):
+        def explode(show):
+            raise ValueError('x' * 1000)
+        instance = self.svc(due_fn=explode)
+        instance.tick()
+        self.assertLessEqual(len(instance.state['errors'][0]), service.ERROR_TEXT_MAX)
+
+    def test_status_shows_storage_rotation_and_log_tail(self):
+        self.write_log('alt\n')
+        instance = self.svc(log_max_bytes=2, log_keep=1)
+        instance.rotate_logs()
+        instance.save()
+        self.write_log('neu 1\nneu 2\n')
+        with redirect_stdout(io.StringIO()) as out:
+            code = service.main(['status', '--log-lines', '2'], root=self.root)
+        self.assertEqual(code, service.EXIT_STOPPED)
+        report = json.loads(out.getvalue())
+        self.assertEqual(report['log_tail'], ['neu 1', 'neu 2'])
+        self.assertEqual(report['log_rotation']['max_bytes'], 2)
+        self.assertEqual(report['storage']['log_keep'], 1)
+        self.assertIn('disk_free_bytes', report['storage'])
 
 
 class AdminListenerTests(unittest.TestCase):

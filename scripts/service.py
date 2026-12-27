@@ -23,6 +23,15 @@ Befehle: ``run`` (Vordergrund, auch für systemd), ``start`` (im Hintergrund),
   Ersatz gibt es nicht. Eine öffentliche Bind-Adresse ist nur mit ``allow_public_bind``
   erlaubt, und die Verwaltung verlangt an einem TLS-Listener eigene Zugangsdaten
   (``ADMIN_PASSWORD_HASH``). Anmeldung, Sitzung und CSRF: ``scripts/admin_server.py``.
+* Speichergrenzen: ``state/service/service.log`` wird bei Überschreiten von
+  ``PNH_LOG_MAX_BYTES`` (Standard 5 MiB) per Copy-Truncate gekürzt; ``PNH_LOG_KEEP``
+  (Standard 3) gibt an, wie viele Fassungen als ``service.log.1`` bis ``service.log.N``
+  bleiben. ``PNH_LOG_MAX_BYTES=0`` schaltet die Rotation ab, ``PNH_LOG_KEEP=0`` behält
+  keine Fassung. Die Liste ``interrupted`` im Zustand bleibt auf die letzten
+  ``INTERRUPTED_KEEP`` Einträge begrenzt. Der Zustand führt unter ``storage`` die
+  Dateigrößen, den freien Speicher und Warnungen; ``status`` zeigt sie samt Ende des
+  Protokolls (``--log-lines``), damit ein voller Speicher oder ein wachsender Log
+  ohne Handarbeit erkennbar ist.
 """
 import argparse
 import datetime as dt
@@ -31,6 +40,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -50,6 +60,9 @@ DEFAULT_TICK, DEFAULT_PUBLIC_PORT, DEFAULT_ADMIN_PORT, STOP_GRACE = 60, 443, 844
 DEFAULT_BIND = '127.0.0.1'  # Container-Betrieb setzt PNH_BIND=0.0.0.0 (Dockerfile)
 DEFAULT_ADMIN_BIND = '127.0.0.1'
 HEALTH_MIN_AGE = 180  # Sekunden ohne Zustandsschreiben, ab denen der Dienst als ausgefallen gilt
+LOG_MAX_BYTES, LOG_KEEP = 5 * 1024 * 1024, 3
+DISK_WARN_BYTES, STATE_WARN_BYTES = 500 * 1024 * 1024, 256 * 1024
+INTERRUPTED_KEEP, ERROR_TEXT_MAX, LOG_TAIL_LINES = 50, 300, 10
 LOOPBACK = frozenset({'127.0.0.1', '::1', 'localhost'})
 TRUE_VALUES = frozenset({'1', 'true', 'yes', 'on', 'ja'})
 FALSE_VALUES = frozenset({'0', 'false', 'no', 'off', 'nein'})
@@ -239,8 +252,103 @@ def load_settings(root=ROOT, config=None, environ=None, overrides=None):
 def describe_error(error):
     """Kurzer, klarer Text für Zustand und Protokoll; enthält keine Zugangsdaten."""
     if isinstance(error, OSError) and error.strerror:
-        return f'{type(error).__name__}: {error.strerror}'
-    return f'{type(error).__name__}: {error}'
+        text = f'{type(error).__name__}: {error.strerror}'
+    else:
+        text = f'{type(error).__name__}: {error}'
+    return text[:ERROR_TEXT_MAX]
+
+
+def _limit(name, value, default, minimum, maximum):
+    """Umgebungswert prüfen; ein unbrauchbarer Wert fällt auf den Standard zurück und wird gemeldet."""
+    if value is None or str(value).strip() == '':
+        return default, ''
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default, f'{name} ist keine ganze Zahl; es gilt der Standard {default}'
+    if not minimum <= number <= maximum:
+        return default, f'{name} muss zwischen {minimum} und {maximum} liegen; es gilt der Standard {default}'
+    return number, ''
+
+
+def log_limits(environ=None):
+    """(max_bytes, keep, notes) für ``service.log`` aus ``PNH_LOG_MAX_BYTES`` und ``PNH_LOG_KEEP``."""
+    environ = os.environ if environ is None else environ
+    max_bytes, first = _limit('PNH_LOG_MAX_BYTES', environ.get('PNH_LOG_MAX_BYTES'), LOG_MAX_BYTES, 0, 1 << 40)
+    keep, second = _limit('PNH_LOG_KEEP', environ.get('PNH_LOG_KEEP'), LOG_KEEP, 0, 20)
+    return max_bytes, keep, [note for note in (first, second) if note]
+
+
+def rotate_log(paths, max_bytes, keep):
+    """``service.log`` per Copy-Truncate kürzen; ``None``, solange die Grenze nicht erreicht ist.
+
+    Copy-Truncate statt Umbenennen: Produktionsläufe halten das Protokoll über ihr
+    offenes Dateiende (``O_APPEND``) und schrieben sonst in die weggeräumte Fassung weiter.
+    """
+    log = Path(paths['log'])
+    try:
+        size = log.stat().st_size
+    except OSError:
+        return None
+    if max_bytes <= 0 or size <= max_bytes:
+        return None
+    if keep > 0:
+        for index in range(keep - 1, 0, -1):
+            older, newer = log.with_name(f'{log.name}.{index + 1}'), log.with_name(f'{log.name}.{index}')
+            if newer.exists():
+                os.replace(newer, older)
+        shutil.copyfile(log, log.with_name(log.name + '.1'))
+    with open(log, 'r+b') as handle:
+        handle.truncate(0)
+    return {'rotated_at': now_iso(), 'released_bytes': size, 'kept': keep}
+
+
+def log_tail(path, lines=LOG_TAIL_LINES, limit=8192):
+    """Letzte Zeilen des Protokolls für die Diagnose; ohne Datei leer."""
+    if lines <= 0:
+        return []
+    try:
+        with open(path, 'rb') as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - limit))
+            data = handle.read()
+    except OSError:
+        return []
+    return data.decode('utf-8', 'replace').splitlines()[-lines:]
+
+
+def _size(path):
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return 0
+
+
+def trim_state(state, keep=INTERRUPTED_KEEP):
+    """``interrupted`` bleibt begrenzt, damit die Zustandsdatei nicht unbegrenzt wächst."""
+    interrupted = state.get('interrupted')
+    if isinstance(interrupted, list) and len(interrupted) > keep:
+        state['interrupted'] = interrupted[-keep:]
+
+
+def storage_report(root, paths, max_bytes, keep, notes=()):
+    """Speicherlage für Zustand und ``status``: Dateigrößen, freier Platz, Warnungen."""
+    report = {'log': str(paths['log']), 'log_bytes': _size(paths['log']), 'log_max_bytes': max_bytes,
+              'log_keep': keep, 'state_bytes': _size(paths['state']),
+              'state_max_bytes': STATE_WARN_BYTES, 'disk_warn_bytes': DISK_WARN_BYTES,
+              'warnings': list(notes)}
+    try:
+        usage = shutil.disk_usage(str(Path(root)))
+        report.update({'disk_free_bytes': usage.free, 'disk_total_bytes': usage.total})
+    except OSError as error:
+        report['disk_error'] = describe_error(error)
+    if max_bytes > 0 and report['log_bytes'] > max_bytes:
+        report['warnings'].append(f'Protokoll über der Grenze ({report["log_bytes"]} > {max_bytes} Bytes)')
+    if report.get('disk_free_bytes') is not None and report['disk_free_bytes'] < DISK_WARN_BYTES:
+        report['warnings'].append(f'Wenig freier Speicher ({report["disk_free_bytes"]} Bytes)')
+    if report['state_bytes'] > STATE_WARN_BYTES:
+        report['warnings'].append(f'Zustandsdatei groß ({report["state_bytes"]} Bytes)')
+    return report
 
 
 class Service:
@@ -249,10 +357,15 @@ class Service:
     def __init__(self, root=ROOT, config=None, port=None, tick=DEFAULT_TICK, managed='manual',
                  due_fn=None, launch_fn=None, clock=None, bind=None, admin=None, admin_port=None,
                  admin_bind=None, allow_public_bind=None, admin_allow_public_bind=None,
-                 settings=None):
+                 settings=None, environ=None, log_max_bytes=None, log_keep=None):
         self.root, self.paths = Path(root).resolve(), service_paths(root)
         self.layout = local_runtime.layout(self.root)
         self.config = Path(config) if config else self.layout['config']
+        self.log_max_bytes, self.log_keep, self.log_notes = log_limits(environ)
+        if log_max_bytes is not None:
+            self.log_max_bytes = int(log_max_bytes)
+        if log_keep is not None:
+            self.log_keep = int(log_keep)
         self.settings = settings or load_settings(
             self.root, self.config, overrides={
                 'public_port': port, 'public_bind': bind, 'public_allow_public_bind': allow_public_bind,
@@ -272,6 +385,13 @@ class Service:
         self.tls_context, self.tls_info, self.tls_error = None, None, ''
         self.state = read_state(self.paths)
         self.state.setdefault('produced', {})
+
+    # --- storage ------------------------------------------------------------
+    def rotate_logs(self):
+        """Protokoll vor dem nächsten Start kürzen; Ergebnis bleibt für ``status`` im Zustand."""
+        result = rotate_log(self.paths, self.log_max_bytes, self.log_keep)
+        if result is not None:
+            self.state['log_rotation'] = {**result, 'max_bytes': self.log_max_bytes, 'keep': self.log_keep}
 
     # --- jobs -------------------------------------------------------------
     def _launch(self, show):
@@ -319,18 +439,19 @@ class Service:
 
     def tick(self):
         self.reap()
+        self.rotate_logs()
         errors = []
         try:
             ids = self.shows()
         except (OSError, ValueError) as exc:
-            ids, errors = [], [f'Konfiguration: {type(exc).__name__}']
+            ids, errors = [], [f'Konfiguration: {describe_error(exc)}']
         for show in ids:
             if show in self.jobs or self.stop_event.is_set():
                 continue
             try:
                 result = self.due_fn(show)
             except (OSError, ValueError) as exc:
-                errors.append(f'{show}: {type(exc).__name__}')
+                errors.append(f'{show}: {describe_error(exc)}')
                 continue
             slot = result.get('slot_utc')
             if not result.get('due') or self.state['produced'].get(show) == slot:
@@ -405,10 +526,13 @@ class Service:
 
     # --- state ------------------------------------------------------------
     def save(self, errors=(), status='running'):
+        trim_state(self.state)
         self.state.update({
             'status': status, 'pid': os.getpid(), 'mode': self.managed, 'updated_at': now_iso(),
             'started_at': self.state.get('started_at') or now_iso(), 'tick_seconds': self.tick_seconds,
-            'scheduler': 'ok' if not errors else 'error', 'errors': list(errors)[:5],
+            'scheduler': 'ok' if not errors else 'error',
+            'errors': [str(text)[:ERROR_TEXT_MAX] for text in list(errors)[:5]],
+            'storage': storage_report(self.root, self.paths, self.log_max_bytes, self.log_keep, self.log_notes),
             'http': {'port': self.port, 'bind': self.bind, 'tls': self.tls_context is not None,
                      'status': 'ok' if self.server is not None and self.http_thread and self.http_thread.is_alive()
                      else ('unavailable: ' + self.http_error if self.http_error else 'stopped')},
@@ -446,7 +570,7 @@ class Service:
             try:
                 self.tick()
             except Exception as exc:  # the loop must survive a bad tick
-                self.state['last_error'] = f'tick: {type(exc).__name__}'
+                self.state['last_error'] = 'tick: ' + describe_error(exc)
             self.stop_event.wait(self.tick_seconds)
         self.shutdown()
 
@@ -624,14 +748,17 @@ def cmd_stop(root, args):
 def cmd_status(root, args):
     paths = service_paths(root)
     running, pid, state = current(paths, root)
+    max_bytes, keep, notes = log_limits()
+    storage = state.get('storage') or storage_report(root, paths, max_bytes, keep, notes)
     report = {'running': running, 'pid': pid, 'mode': state.get('mode') if running else None,
               'status': state.get('status') if running else state.get('status', 'never started'),
               'started_at': state.get('started_at'), 'updated_at': state.get('updated_at'),
               'scheduler': state.get('scheduler'), 'http': state.get('http'), 'admin': state.get('admin'),
-              'tls': state.get('tls'),
+              'tls': state.get('tls'), 'storage': storage, 'log_rotation': state.get('log_rotation'),
               'jobs': state.get('jobs', {}),
               'last_production': state.get('last_production'), 'interrupted': state.get('interrupted', []),
-              'errors': state.get('errors', []), 'log': str(paths['log'])}
+              'errors': state.get('errors', []), 'log': str(paths['log']),
+              'log_tail': log_tail(paths['log'], args.log_lines)}
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return EXIT_RUNNING if running else EXIT_STOPPED
 
@@ -706,6 +833,8 @@ def main(argv=None, root=ROOT):
                         help='öffentliche Bind-Adresse der Verwaltung erlauben')
     parser.add_argument('--no-admin', dest='admin', action='store_false', help='Verwaltung nicht starten')
     parser.add_argument('--tick', type=int, default=int(os.environ.get('PNH_TICK_SECONDS', DEFAULT_TICK)))
+    parser.add_argument('--log-lines', type=int, default=LOG_TAIL_LINES,
+                        help='Zeilen des Protokolls in `status` (0 = keine; Standard 10)')
     parser.add_argument('--managed', choices=['manual', 'systemd'], default='manual')
     parser.add_argument('--timeout', type=int, default=STOP_GRACE + 30)
     parser.add_argument('--python')
