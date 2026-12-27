@@ -18,6 +18,8 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	delete_option( 'anh_feeds' );
 	// Telegram: encrypted bot token and chats.
 	delete_option( 'anh_telegram' );
+	// Avatar service: encrypted key and limit.
+	delete_option( 'anh_avatar' );
 	// Scripts of episodes.
 	global $wpdb;
 	$anh_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'anh_ep_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -95,7 +95,7 @@ final class JobFactory {
 			array(
 				'name'  => (string) ( $presenter['name'] ?? '' ),
 				'voice' => (string) ( $presenter['voice'] ?? '' ),
-			),
+			) + array_intersect_key( (array) $presenter, array_flip( array( 'figure', 'mouth', 'image_attachment' ) ) ),
 			is_array( $studio ) ? $studio : array(),
 			$this->sources( $segments, $show ),
 			true,
