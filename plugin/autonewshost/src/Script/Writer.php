@@ -302,7 +302,7 @@ final class Writer {
 	 * @param Claim $claim Claim.
 	 */
 	private static function is_false( Claim $claim ): bool {
-		return 'falsch' === ( $claim->editorial_verdict ?? '' );
+		return 'falsch' === ( $claim->editorial_verdict );
 	}
 
 	/**

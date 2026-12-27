@@ -248,6 +248,29 @@ final class WriterTest extends TestCase {
 		$this->assertStringNotContainsString( 'gesperrt', $ai->requests[0]->prompt );
 	}
 
+	public function test_claims_judged_false_are_never_read(): void {
+		$event  = $this->event();
+		$false  = new Claim( 1, 1, text: '3 Menschen wurden verletzt.', rating: 'multiple', editorial_verdict: 'falsch' );
+		$claims = array( 1 => array( $false, new Claim( 2, 1, text: 'Eine Lagerhalle brannte.', rating: 'multiple' ) ) );
+		$ai     = new FakeAi( array( 'text' => 'In Graz wurden 3 Menschen verletzt.' ) );
+		$script = $this->writer( array( $event ), $ai, $claims )->write( $this->selection( array( $event ) ), $this->show() );
+
+		$this->assertStringNotContainsString( 'verletzt', $ai->requests[0]->prompt );
+		$this->assertStringNotContainsString( 'verletzt', $script->text() );
+		$this->assertStringContainsString( 'Eine Lagerhalle brannte.', $script->text() );
+	}
+
+	public function test_story_with_only_false_claims_is_left_out(): void {
+		$event  = $this->event();
+		$claims = array( 1 => array( new Claim( 1, 1, text: 'Falsch.', editorial_verdict: 'falsch' ) ) );
+		$ai     = new FakeAi( array( 'text' => 'Falsch.' ) );
+		$script = $this->writer( array( $event ), $ai, $claims )->write( $this->selection( array( $event ) ), $this->show() );
+
+		$this->assertSame( Script::EMPTY, $script->status );
+		$this->assertSame( 'claims_rejected', $script->skipped[0]['reason'] );
+		$this->assertSame( array(), $ai->requests );
+	}
+
 	public function test_hash_and_stored_form(): void {
 		$event = $this->event();
 		$write = fn( string $text ): Script => $this->writer( array( $event ), new FakeAi( array( 'text' => $text ) ) )->write( $this->selection( array( $event ) ), $this->show() );
