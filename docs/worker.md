@@ -1,0 +1,85 @@
+# Render-Skriptpaket (`worker/`)
+
+`anh-render` macht aus einem Auftrag (`job.json`) eine Folge: Video oder Audio, Untertitel und `result.json`. Es läuft in der OpenHands-Sandbox von Factchecker oder auf jedem Linux mit Python ab 3.10, FFmpeg und den DejaVu-Schriften. Beim Rendern gibt es keinen Netzzugriff; das Paket kennt keine Schlüssel und lädt nichts hoch. Lizenzen: [`lizenzen.md`](lizenzen.md), Abschnitt 6.
+
+## Aufruf
+
+```bash
+bash install.sh                 # einmalig, braucht Netz: FFmpeg, Piper, Pillow, Stimmen
+bash anh-render.sh doctor       # meldet fehlende Werkzeuge, Exit-Code 1
+bash anh-render.sh job.json --out work --zip episode.zip --progress progress.json
+```
+
+`install.sh` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
+
+Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
+
+## Eingabe: `job.json`
+
+Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbekannte Felder werden ignoriert.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `version` | ja | `1` |
+| `job_id`, `episode_id`, `script_hash`, `script_version` | nein | gehen unverändert in `result.json` |
+| `language` | ja | `de` oder `en` |
+| `disclosure` | ja | unverändert das Ergebnis von `Disclosure\Label::for()` (Art `episode` oder `reel`) |
+| `format` | nein | `video` (Standard) oder `audio` |
+| `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
+| `title` | nein | Überschrift für Blöcke ohne eigene |
+| `segments[]` | ja | 1 bis 60 Blöcke: `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image` |
+| `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
+| `presenter` | nein | `voice` (Piper-Stimme, leer = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image` |
+| `station` | nein | `name`, `logo` |
+| `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`) |
+
+Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
+
+## Ausgabe
+
+Im Ordner `--out` und gleich benannt im ZIP (`--zip`, unkomprimiert, ohne Unterordner):
+
+- `media.mp4` (H.264, AAC) oder `media.mp3`
+- `subtitles.vtt` und `subtitles.srt`, aus den Pausen der Sprachausgabe getaktet
+- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `files[]` mit `kind`, `bytes`, `sha256`
+
+`result.json` entsteht zuletzt. Fehlt es, ist der Lauf gescheitert.
+
+## KI-Kennzeichnung
+
+Nicht abschaltbar:
+
+- Der Worker bildet die Texte selbst (ein Test hält sie mit `Label.php` gleich) und lehnt einen Auftrag mit fehlender oder veränderter `disclosure` ab.
+- Der gesprochene Text muss den Hinweis enthalten (`Script\Writer` setzt ihn an Anfang und Ende), damit er auch in reinem Audio und in den Untertiteln steht.
+- Im Video steht er auf jedem Bild rechts unten.
+- Mediendatei (Metadaten) und `result.json` tragen ihn ebenfalls.
+
+## Über Factchecker-Dateiaufträge (für W3-B)
+
+`python3 worker/build.py` legt nach `worker/dist/` die drei Dateien, die ein Auftrag als `setup.files` mitgibt. Eingaben liegen bei Factchecker flach in `in/`, genau eine Ergebnisdatei kommt zurück, deshalb das ZIP. Das Hochladen übernimmt Factchecker.
+
+```php
+\Factchecker\Api::job_create( array(
+	'caller'  => 'autonewshost',
+	'task'    => 'Run exactly: bash setup/anh-render.sh in/job.json --out work --zip out/episode.zip --progress out/progress.json',
+	'inputs'  => array( array( 'name' => 'job.json', 'text' => wp_json_encode( $job ) ) ),
+	'output'  => array( 'filename' => 'episode.zip' ),
+	'setup'   => array(
+		'check'   => 'bash setup/anh-render.sh doctor',
+		'install' => 'bash setup/install.sh',
+		'files'   => $files, // install.sh, anh-render.sh, anh-render.pyz
+	),
+	'timeout' => 3600,
+) );
+```
+
+Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen. Das Plugin-Zip enthält `worker/` noch nicht; W3-B bzw. W7-D müssen die drei Dateien beim Bauen mitgeben.
+
+## Entwicklung
+
+```bash
+pip install pillow pytest
+python -m pytest worker/tests     # offline, ohne Piper (Testtöne); braucht FFmpeg
+```
+
+Noch nicht enthalten: Avatar und Lippenbewegung (W5-C), eingebrannte Untertitel für Kurzvideos (W6-A).
