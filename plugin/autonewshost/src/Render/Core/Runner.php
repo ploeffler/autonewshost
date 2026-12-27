@@ -162,6 +162,10 @@ final class Runner {
 		foreach ( Rules::limits( $episode->show_id ) as $limit ) {
 			// The number of episodes was already checked at the approval.
 			if ( 'cost' === $limit->rule && ! $limit->ok ) {
+				if ( time() - (int) $job['created_at'] > self::MAX_WAITING ) {
+					$this->give_up( $job, 'Waited too long. limit: cost' );
+					return null;
+				}
 				$tomorrow = ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->getTimestamp();
 				Jobs::defer( $job['id'], $job['claim_token'], $tomorrow, 'limit: cost' );
 				return null;

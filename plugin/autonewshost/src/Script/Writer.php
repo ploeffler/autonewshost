@@ -347,7 +347,8 @@ final class Writer {
 				'additionalProperties' => false,
 			),
 			'check',
-			(int) ( $show['id'] ?? 0 )
+			(int) ( $show['id'] ?? 0 ),
+			(int) ( $show['episode_id'] ?? 0 )
 		);
 	}
 

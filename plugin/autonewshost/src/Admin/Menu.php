@@ -24,6 +24,7 @@ final class Menu {
 	 */
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'add_menu' ) );
+		Branding::register();
 	}
 
 	/**
@@ -66,7 +67,7 @@ final class Menu {
 			$first['capability'],
 			self::SLUG,
 			$first['callback'],
-			'dashicons-megaphone'
+			Branding::icon_url()
 		);
 		foreach ( $pages as $slug => $page ) {
 			add_submenu_page( self::SLUG, (string) $page['title'], (string) $page['title'], (string) $page['capability'], $slug, $page['callback'] );
