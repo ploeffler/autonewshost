@@ -65,6 +65,15 @@ class ScheduleTest extends WP_UnitTestCase {
 		return ( new DateTimeImmutable( $local, wp_timezone() ) )->getTimestamp();
 	}
 
+	public function test_editing_a_show_keeps_its_date_and_missed_times(): void {
+		$show = $this->show( array( 'times' => array( '07:00' ) ) );
+		Template::save( array_merge( Template::get( $show ), array( 'title' => 'Renamed' ) ), $show );
+		$this->assertSame( 'Renamed', get_post( $show )->post_title );
+		$this->assertSame( '2020-01-01 00:00:00', get_post( $show )->post_date_gmt );
+		$result = Schedule::tick( 'cli', $this->local_time( '2027-01-04 08:00' ), new ArrayEventSource() );
+		$this->assertCount( 1, $result['jobs'] );
+	}
+
 	public function test_repeated_ticks_create_one_job_per_time(): void {
 		$show   = $this->show( array( 'times' => array( '07:00' ) ) );
 		$source = new ArrayEventSource();
