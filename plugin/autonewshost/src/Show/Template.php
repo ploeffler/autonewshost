@@ -104,9 +104,12 @@ final class Template {
 			'post_title'  => $data['title'],
 		);
 		if ( $id ) {
+			// wp_update_post() keeps the date, which tells the tick since when the show exists.
 			$post['ID'] = $id;
+			$saved      = wp_update_post( wp_slash( $post ), true );
+		} else {
+			$saved = wp_insert_post( wp_slash( $post ), true );
 		}
-		$saved = wp_insert_post( wp_slash( $post ), true );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
 		}
