@@ -209,7 +209,7 @@ final class LocalRenderer implements Renderer {
 				'text'  => $sentence,
 			);
 		}
-		file_put_contents( $dir . '/subtitles.vtt', Text::vtt( $spoken, 'top' === ( $studio['subtitle_position'] ?? '' ) ) );
+		file_put_contents( $dir . '/subtitles.vtt', Text::vtt( $spoken, ( $studio['subtitle_position'] ?? '' ) === 'top' ) );
 		file_put_contents( $dir . '/done.json', (string) wp_json_encode( array( 'file' => $file ) ) );
 	}
 

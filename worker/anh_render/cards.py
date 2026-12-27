@@ -190,8 +190,10 @@ def text_layer(job, segment, size):
     if segment.image:
         picture_height = 100 if beside == "center" else (bottom - top) // 2 + (80 if portrait else 40)
         picture = ImageOps.contain(_open(segment.image), (right - left, picture_height))
-        layer.alpha_composite(picture, (left, top - 40))
-        top += picture.height - 20
+        # Never into the station name.
+        edge = max(104, top - 40)
+        layer.alpha_composite(picture, (left, edge))
+        top = edge + picture.height + 20
     if title:
         font, lines, step = fit(draw, title, right - left - 64, max(34, bottom - top - 56))
         panel_bottom = top + len(lines) * step + 56
