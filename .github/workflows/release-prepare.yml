@@ -53,9 +53,10 @@ jobs:
         run: python3 scripts/verify.py
       - name: Bericht schreiben
         run: |
+          mkdir -p out
           python3 scripts/release.py prepare --version "$VERSION_EIN" --repo "$GITHUB_REPOSITORY" \
-            --verify-ok "${{ steps.verify.outcome == 'success' && 'yes' || 'no' }}" --report "$RUNNER_TEMP/release-bericht.md" > /dev/null
-          cat "$RUNNER_TEMP/release-bericht.md" >> "$GITHUB_STEP_SUMMARY"
+            --verify-ok "${{ steps.verify.outcome == 'success' && 'yes' || 'no' }}" --report out/release-bericht.md > /dev/null
+          cat out/release-bericht.md >> "$GITHUB_STEP_SUMMARY"
       - name: Branch veröffentlichen
         run: |
           git config user.name "github-actions[bot]"
@@ -67,11 +68,11 @@ jobs:
         id: pnh_boundary
         env:
           PNH_OUTPUT_PATHS: |
-            ${{ runner.temp }}/release-bericht.md
+            out/release-bericht.md
         run: python3 scripts/security_checks.py --outputs-env PNH_OUTPUT_PATHS
       - name: Upload release report
         if: ${{ steps.pnh_boundary.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-bericht-${{ inputs.version }}
-          path: ${{ runner.temp }}/release-bericht.md
+          path: out/release-bericht.md
