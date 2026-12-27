@@ -13,7 +13,7 @@ Turns checked events of Cross-Source Fact Check into news content.
 
 == Description ==
 
-Autonewshost builds on the plugin Cross-Source Fact Check, which has to be installed and active. This version is the plugin skeleton: requirement check, admin menu and settings; features follow.
+Autonewshost builds on the plugin Cross-Source Fact Check, which has to be installed and active in version 2.1.0 or newer. This version is the plugin skeleton: requirement check, admin menu and settings; features follow.
 
 == Installation ==
 

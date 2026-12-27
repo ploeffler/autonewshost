@@ -35,6 +35,8 @@ final class Event {
 	 * @param string   $breaking_reason marked, severe, office, regional or empty.
 	 * @param string[] $section_path    Section of the post, top level first.
 	 * @param string   $language        Two-letter code.
+	 * @param int      $modified_at     Last change of the post, 0 if unknown.
+	 * @param string   $url             Address of the post.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -54,7 +56,9 @@ final class Event {
 		public readonly int $breaking_at = 0,
 		public readonly string $breaking_reason = '',
 		public readonly array $section_path = array(),
-		public readonly string $language = ''
+		public readonly string $language = '',
+		public readonly int $modified_at = 0,
+		public readonly string $url = ''
 	) {}
 
 	/**
@@ -65,9 +69,9 @@ final class Event {
 	}
 
 	/**
-	 * Time of the latest activity, the value events_since() compares and sorts by.
+	 * Time of the latest change known here.
 	 */
 	public function activity_at(): int {
-		return max( $this->last_at, $this->updated_at, $this->checked_at, $this->breaking_at );
+		return max( $this->last_at, $this->updated_at, $this->checked_at, $this->breaking_at, $this->modified_at );
 	}
 }

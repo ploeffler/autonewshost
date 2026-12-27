@@ -5,10 +5,14 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Bridge;
+use Autonewshost\Source\Event;
+use Autonewshost\Source\FactcheckerApi;
 use Autonewshost\Source\Provider;
 use Brain\Monkey;
 use Brain\Monkey\Actions;
+use Brain\Monkey\Filters;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -31,17 +35,51 @@ final class BridgeTest extends TestCase {
 
 	public function test_factchecker_actions_are_hooked(): void {
 		Bridge::register();
+		$this->assertSame( 20, has_action( 'factchecker_event_published', array( Bridge::class, 'on_public' ) ) );
+		$this->assertSame( 20, has_action( 'factchecker_event_updated', array( Bridge::class, 'on_public' ) ) );
 		$this->assertSame( 20, has_action( 'factchecker_event_checked', array( Bridge::class, 'on_checked' ) ) );
 		$this->assertSame( 20, has_action( 'factchecker_breaking', array( Bridge::class, 'on_breaking' ) ) );
 		$this->assertSame( 30, has_action( 'factchecker_stage_publish', array( Bridge::class, 'on_stage_publish' ) ) );
 	}
 
-	public function test_only_finished_checks_are_ready(): void {
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_only_checked_public_events_are_ready_and_only_once(): void {
+		define( 'FACTCHECKER_VERSION', '2.1.0' );
+		define( 'FACTCHECKER_API_VERSION', '1.0.0' );
+		Filters\expectApplied( 'anh_event_source' )->andReturn(
+			new ArrayEventSource(
+				array(
+					new Event( 6, status: 'held', post_id: 60 ),
+					new Event( 7, status: 'checked', post_id: 70 ),
+					new Event( 8, status: 'checked' ),
+				)
+			)
+		);
 		Actions\expectDone( 'anh_event_ready' )->once()->with( 7 );
-		foreach ( array( 'error', 'held', 'pending' ) as $status ) {
-			Bridge::on_checked( 6, array( 'status' => $status ) );
-		}
-		Bridge::on_checked( '7', array( 'status' => 'checked' ) );
+
+		Bridge::on_public( 6 );
+		Bridge::on_public( 8 );
+		Bridge::on_public( 99 );
+		Bridge::on_checked( 7, array( 'status' => 'error' ) );
+		Bridge::on_public( '7' );
+		Bridge::on_checked( 7, array( 'status' => 'checked' ) );
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_the_public_interface_is_the_default(): void {
+		define( 'FACTCHECKER_VERSION', '2.1.0' );
+		define( 'FACTCHECKER_API_VERSION', '1.0.0' );
+		$this->assertInstanceOf( FactcheckerApi::class, Provider::get() );
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_another_major_version_of_the_interface_is_not_read(): void {
+		define( 'FACTCHECKER_VERSION', '3.0.0' );
+		define( 'FACTCHECKER_API_VERSION', '2.0.0' );
+		$this->assertNull( Provider::get() );
 	}
 
 	public function test_breaking_and_tick_are_translated(): void {
@@ -55,6 +93,6 @@ final class BridgeTest extends TestCase {
 	#[PreserveGlobalState( false )]
 	public function test_nothing_is_loaded_without_factchecker(): void {
 		$this->assertNull( Provider::get() );
-		$this->assertFalse( class_exists( Autonewshost\Source\FactcheckerStore::class, false ) );
+		$this->assertFalse( class_exists( Autonewshost\Source\FactcheckerApi::class, false ) );
 	}
 }
