@@ -9,15 +9,15 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T22:21:04+00:00\n"
+"POT-Creation-Date: 2026-12-27T22:46:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: autonewshost\n"
 
 #. Plugin Name of the plugin
 #: autonewshost.php
-#: src/Admin/Menu.php:64
 #: src/Admin/Menu.php:65
+#: src/Admin/Menu.php:66
 msgid "Autonewshost"
 msgstr ""
 
@@ -36,7 +36,318 @@ msgstr ""
 msgid "ploeffler"
 msgstr ""
 
-#: src/Admin/Menu.php:40
+#: src/Admin/CostsActions.php:48
+#: src/Admin/CostsModule.php:56
+#: src/Admin/NewsroomGuard.php:37
+#: src/Admin/NewsroomModule.php:106
+#: src/Admin/PreviewActions.php:81
+#: src/Admin/PreviewActions.php:98
+#: src/Admin/PreviewModule.php:66
+#: src/Approval/Engine.php:429
+#: src/Maintenance/Module.php:117
+#: src/Publish/Feed/AdminPage.php:56
+#: src/Publish/Feed/AdminPage.php:163
+#: src/Publish/Telegram/Actions.php:90
+#: src/Publish/Telegram/Page.php:54
+#: src/Schedule/Health.php:89
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: src/Admin/CostsActions.php:53
+msgid "A limit must be an amount of 0 or more."
+msgstr ""
+
+#: src/Admin/CostsModule.php:41
+#: src/Admin/CostsPages.php:109
+msgid "Costs and operations"
+msgstr ""
+
+#: src/Admin/CostsPages.php:48
+#: src/Admin/CostsPages.php:301
+msgid "Today"
+msgstr ""
+
+#: src/Admin/CostsPages.php:49
+msgid "This month"
+msgstr ""
+
+#: src/Admin/CostsPages.php:50
+#: src/Admin/CostsPages.php:301
+msgid "Last 30 days"
+msgstr ""
+
+#: src/Admin/CostsPages.php:113
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:250
+#: src/Admin/CostsPages.php:282
+#: src/Admin/CostsPages.php:300
+msgid "Costs"
+msgstr ""
+
+#: src/Admin/CostsPages.php:124
+msgid "Calls without a currency have no known costs, e.g. rendering in OpenHands. Their limits are set in Cross-Source Fact Check."
+msgstr ""
+
+#: src/Admin/CostsPages.php:140
+msgid "Limits per show"
+msgstr ""
+
+#: src/Admin/CostsPages.php:141
+msgid "Once a limit is reached, jobs wait and are tried again the next day. A daily limit of 0 pauses the show. An empty monthly limit means none. News held back for more than two days is dropped."
+msgstr ""
+
+#: src/Admin/CostsPages.php:142
+#: src/Admin/CostsPages.php:193
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:341
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/ShowPages.php:148
+#: src/Publish/Feed/AdminPage.php:121
+#: src/Show/PostType.php:39
+msgid "Show"
+msgstr ""
+
+#: src/Admin/CostsPages.php:142
+msgid "Today (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:142
+msgid "This month (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:142
+#: src/Admin/CostsPages.php:199
+#: src/Admin/CostsPages.php:341
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:164
+#: src/Admin/ShowPages.php:103
+msgid "State"
+msgstr ""
+
+#: src/Admin/CostsPages.php:142
+msgid "Limits per day and month (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:157
+#: src/Admin/ShowPages.php:132
+msgid "No shows yet."
+msgstr ""
+
+#: src/Admin/CostsPages.php:174
+msgid "Daily limit in USD"
+msgstr ""
+
+#: src/Admin/CostsPages.php:179
+msgid "Monthly limit in USD"
+msgstr ""
+
+#: src/Admin/CostsPages.php:181
+#: src/Admin/PreviewPages.php:276
+#: src/Admin/PreviewPages.php:293
+#: src/Admin/SchedulePages.php:180
+msgid "Save"
+msgstr ""
+
+#: src/Admin/CostsPages.php:190
+msgid "Preview of the next runs"
+msgstr ""
+
+#: src/Admin/CostsPages.php:194
+msgid "Next run"
+msgstr ""
+
+#: src/Admin/CostsPages.php:195
+msgid "Runs in 24 hours"
+msgstr ""
+
+#: src/Admin/CostsPages.php:196
+msgid "Average per episode (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:197
+msgid "Expected in 24 hours (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:198
+msgid "Expected until month end (USD)"
+msgstr ""
+
+#: src/Admin/CostsPages.php:212
+msgid "Will reach a limit"
+msgstr ""
+
+#: src/Admin/CostsPages.php:215
+msgid "not scheduled"
+msgstr ""
+
+#: src/Admin/CostsPages.php:217
+#: src/Admin/CostsPages.php:387
+msgid "unknown"
+msgstr ""
+
+#: src/Admin/CostsPages.php:222
+msgid "No active shows."
+msgstr ""
+
+#: src/Admin/CostsPages.php:223
+msgid "Estimate from the AI costs of the last 30 days. Breaking news is not planned and therefore not included."
+msgstr ""
+
+#: src/Admin/CostsPages.php:233
+msgid "By show"
+msgstr ""
+
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:250
+#: src/Admin/CostsPages.php:282
+#: src/Admin/CostsPages.php:300
+msgid "Calls"
+msgstr ""
+
+#: src/Admin/CostsPages.php:239
+#: src/Admin/CostsPages.php:267
+#: src/Admin/CostsPages.php:287
+msgid "No calls in this period."
+msgstr ""
+
+#: src/Admin/CostsPages.php:249
+msgid "By episode"
+msgstr ""
+
+#: src/Admin/CostsPages.php:250
+#: src/Admin/PreviewPages.php:115
+#: src/Episode/PostType.php:53
+msgid "Episode"
+msgstr ""
+
+#: src/Admin/CostsPages.php:262
+msgid "Without an episode"
+msgstr ""
+
+#: src/Admin/CostsPages.php:277
+msgid "Writing the stories"
+msgstr ""
+
+#: src/Admin/CostsPages.php:278
+#: src/Approval/Rules.php:71
+msgid "Second virtual review"
+msgstr ""
+
+#: src/Admin/CostsPages.php:279
+msgid "Rendering"
+msgstr ""
+
+#: src/Admin/CostsPages.php:281
+msgid "By purpose"
+msgstr ""
+
+#: src/Admin/CostsPages.php:282
+msgid "Purpose"
+msgstr ""
+
+#: src/Admin/CostsPages.php:299
+msgid "Counted by Cross-Source Fact Check"
+msgstr ""
+
+#: src/Admin/CostsPages.php:300
+msgid "Period"
+msgstr ""
+
+#: src/Admin/CostsPages.php:300
+msgid "Tokens"
+msgstr ""
+
+#: src/Admin/CostsPages.php:316
+#: src/Newsroom/Roles.php:40
+msgid "Operations"
+msgstr ""
+
+#: src/Admin/CostsPages.php:319
+msgid "The tick has not run lately. See the page \"Schedule\"."
+msgstr ""
+
+#. translators: 1: date and time, 2: trigger.
+#: src/Admin/CostsPages.php:323
+#: src/Schedule/Health.php:128
+#, php-format
+msgid "Last tick: %1$s via %2$s."
+msgstr ""
+
+#: src/Admin/CostsPages.php:324
+#: src/Schedule/Health.php:129
+msgid "No tick has run yet."
+msgstr ""
+
+#: src/Admin/CostsPages.php:328
+msgid "Waiting"
+msgstr ""
+
+#: src/Admin/CostsPages.php:329
+msgid "Running"
+msgstr ""
+
+#: src/Admin/CostsPages.php:330
+msgid "Done"
+msgstr ""
+
+#: src/Admin/CostsPages.php:331
+msgid "Failed"
+msgstr ""
+
+#: src/Admin/CostsPages.php:332
+msgid "Cancelled"
+msgstr ""
+
+#: src/Admin/CostsPages.php:338
+msgid "Jobs"
+msgstr ""
+
+#: src/Admin/CostsPages.php:340
+msgid "Errors and waiting jobs"
+msgstr ""
+
+#: src/Admin/CostsPages.php:341
+msgid "Job"
+msgstr ""
+
+#: src/Admin/CostsPages.php:341
+msgid "Reason"
+msgstr ""
+
+#: src/Admin/CostsPages.php:341
+msgid "Time"
+msgstr ""
+
+#: src/Admin/CostsPages.php:351
+msgid "Nothing to report."
+msgstr ""
+
+#: src/Admin/CostsPages.php:401
+msgid "Deleted show"
+msgstr ""
+
+#: src/Admin/CostsPages.php:401
+msgid "Without a show"
+msgstr ""
+
+#: src/Admin/CostsPages.php:412
+#: src/Admin/NewsroomPages.php:88
+#: src/Admin/NewsroomPages.php:222
+#: src/Admin/ShowPages.php:120
+msgid "Deactivated"
+msgstr ""
+
+#: src/Admin/CostsPages.php:414
+msgid "Paused: limit reached"
+msgstr ""
+
+#: src/Admin/CostsPages.php:414
+msgid "Runs"
+msgstr ""
+
+#: src/Admin/Menu.php:41
 msgid "Settings"
 msgstr ""
 
@@ -104,17 +415,8 @@ msgid "Virtual staff: %s"
 msgstr ""
 
 #: src/Admin/NewsroomForm.php:45
+#: src/Publish/Telegram/Page.php:83
 msgid "Saved."
-msgstr ""
-
-#: src/Admin/NewsroomGuard.php:37
-#: src/Admin/NewsroomModule.php:106
-#: src/Admin/PreviewActions.php:81
-#: src/Admin/PreviewActions.php:98
-#: src/Admin/PreviewModule.php:66
-#: src/Approval/Engine.php:429
-#: src/Schedule/Health.php:89
-msgid "You are not allowed to do this."
 msgstr ""
 
 #: src/Admin/NewsroomModule.php:57
@@ -152,14 +454,6 @@ msgid "Active virtual staff"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:71
-#: src/Admin/PreviewPages.php:115
-#: src/Admin/SchedulePages.php:82
-#: src/Admin/SchedulePages.php:164
-#: src/Admin/ShowPages.php:103
-msgid "State"
-msgstr ""
-
-#: src/Admin/NewsroomPages.php:71
 #: src/Admin/ShowPages.php:103
 msgid "Actions"
 msgstr ""
@@ -169,12 +463,6 @@ msgstr ""
 #: src/Admin/SchedulePages.php:164
 #: src/Admin/ShowPages.php:120
 msgid "Active"
-msgstr ""
-
-#: src/Admin/NewsroomPages.php:88
-#: src/Admin/NewsroomPages.php:222
-#: src/Admin/ShowPages.php:120
-msgid "Deactivated"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:95
@@ -388,17 +676,6 @@ msgid "Release settings"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:115
-#: src/Episode/PostType.php:53
-msgid "Episode"
-msgstr ""
-
-#: src/Admin/PreviewPages.php:115
-#: src/Admin/ShowPages.php:148
-#: src/Show/PostType.php:39
-msgid "Show"
-msgstr ""
-
-#: src/Admin/PreviewPages.php:115
 msgid "Planned for"
 msgstr ""
 
@@ -497,12 +774,6 @@ msgstr ""
 
 #: src/Admin/PreviewPages.php:275
 msgid "For breaking news"
-msgstr ""
-
-#: src/Admin/PreviewPages.php:276
-#: src/Admin/PreviewPages.php:293
-#: src/Admin/SchedulePages.php:180
-msgid "Save"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:279
@@ -664,6 +935,7 @@ msgstr ""
 
 #: src/Admin/ShowActions.php:43
 #: src/Admin/ShowActions.php:114
+#: src/Publish/Telegram/Actions.php:48
 #: src/Show/Template.php:96
 msgid "This show does not exist."
 msgstr ""
@@ -701,10 +973,6 @@ msgstr ""
 #: src/Admin/ShowPages.php:103
 #: src/Admin/ShowPages.php:204
 msgid "Approval"
-msgstr ""
-
-#: src/Admin/ShowPages.php:132
-msgid "No shows yet."
 msgstr ""
 
 #: src/Admin/ShowPages.php:153
@@ -764,6 +1032,8 @@ msgid "Feed"
 msgstr ""
 
 #: src/Admin/ShowPages.php:182
+#: src/Publish/Telegram/Page.php:38
+#: src/Publish/Telegram/Page.php:76
 msgid "Telegram"
 msgstr ""
 
@@ -788,12 +1058,12 @@ msgid "Several sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:212
-#: src/Episode/View.php:218
+#: src/Episode/View.php:219
 msgid "Officially confirmed"
 msgstr ""
 
 #: src/Admin/ShowPages.php:215
-#: src/Episode/View.php:220
+#: src/Episode/View.php:221
 msgid "Contradictory"
 msgstr ""
 
@@ -802,7 +1072,7 @@ msgid "Also use events with contradictory sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:216
-#: src/Episode/View.php:221
+#: src/Episode/View.php:222
 msgid "Not verifiable"
 msgstr ""
 
@@ -884,11 +1154,7 @@ msgid "Daily number of episodes"
 msgstr ""
 
 #: src/Approval/Rules.php:70
-msgid "Daily cost limit"
-msgstr ""
-
-#: src/Approval/Rules.php:71
-msgid "Second virtual review"
+msgid "Cost limits"
 msgstr ""
 
 #: src/Approval/Rules.php:72
@@ -932,7 +1198,8 @@ msgid "View episode"
 msgstr ""
 
 #: src/Episode/PostType.php:56
-#: src/Episode/View.php:151
+#: src/Episode/View.php:152
+#: src/Publish/Feed/Archive.php:217
 msgid "No episodes found."
 msgstr ""
 
@@ -942,50 +1209,158 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Episode/View.php:38
+#: src/Episode/View.php:39
 msgid "Episode player"
 msgstr ""
 
-#: src/Episode/View.php:42
+#: src/Episode/View.php:43
 msgid "Subtitles"
 msgstr ""
 
-#: src/Episode/View.php:46
+#: src/Episode/View.php:47
 msgid "Open the video file"
 msgstr ""
 
-#: src/Episode/View.php:46
+#: src/Episode/View.php:47
 msgid "Open the audio file"
 msgstr ""
 
-#: src/Episode/View.php:59
+#: src/Episode/View.php:60
 msgid "Chapters"
 msgstr ""
 
-#: src/Episode/View.php:63
+#: src/Episode/View.php:64
 msgid "Transcript"
 msgstr ""
 
-#: src/Episode/View.php:70
+#: src/Episode/View.php:71
 msgid "Sources"
 msgstr ""
 
-#: src/Episode/View.php:86
+#: src/Episode/View.php:87
 msgid "This episode is currently not available."
 msgstr ""
 
 #. translators: %s: rating of the fact check.
-#: src/Episode/View.php:199
+#: src/Episode/View.php:200
 #, php-format
 msgid "Fact check rating: %s"
 msgstr ""
 
-#: src/Episode/View.php:217
+#: src/Episode/View.php:218
 msgid "Confirmed by several sources"
 msgstr ""
 
-#: src/Episode/View.php:219
+#: src/Episode/View.php:220
 msgid "Single source"
+msgstr ""
+
+#: src/Maintenance/Import.php:44
+msgid "This is not an Autonewshost export file."
+msgstr ""
+
+#: src/Maintenance/Import.php:47
+msgid "This export file has a version that this plugin cannot read. Update Autonewshost and try again."
+msgstr ""
+
+#: src/Maintenance/Import.php:122
+msgid "A newsroom has no name or reference."
+msgstr ""
+
+#: src/Maintenance/Import.php:128
+msgid "A staff member has no name or an unknown role."
+msgstr ""
+
+#: src/Maintenance/Import.php:136
+msgid "A schedule has no reference."
+msgstr ""
+
+#: src/Maintenance/Import.php:142
+msgid "A show belongs to a newsroom that is not in the file."
+msgstr ""
+
+#: src/Maintenance/Import.php:294
+msgid "The import stopped because an entry could not be saved. Entries before it were imported."
+msgstr ""
+
+#: src/Maintenance/Module.php:63
+#: src/Maintenance/Page.php:30
+msgid "Maintenance"
+msgstr ""
+
+#: src/Maintenance/Module.php:76
+msgid "Settings saved."
+msgstr ""
+
+#. translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows.
+#: src/Maintenance/Module.php:105
+#, php-format
+msgid "Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows."
+msgstr ""
+
+#: src/Maintenance/Page.php:39
+#: src/Publish/Feed/AdminPage.php:126
+msgid "Retention"
+msgstr ""
+
+#: src/Maintenance/Page.php:40
+msgid "Expired entries and files are deleted once a day and cannot be restored. 0 keeps them for ever."
+msgstr ""
+
+#: src/Maintenance/Page.php:44
+msgid "Finished jobs (days)"
+msgstr ""
+
+#: src/Maintenance/Page.php:45
+msgid "Log entries (days)"
+msgstr ""
+
+#: src/Maintenance/Page.php:46
+msgid "Usage records (days)"
+msgstr ""
+
+#: src/Maintenance/Page.php:47
+msgid "Media that no published episode shows (days)"
+msgstr ""
+
+#: src/Maintenance/Page.php:60
+msgid "Media of published episodes"
+msgstr ""
+
+#: src/Maintenance/Page.php:62
+msgid "Delete them when an episode leaves archive and feeds"
+msgstr ""
+
+#: src/Maintenance/Page.php:69
+msgid "Export and import"
+msgstr ""
+
+#: src/Maintenance/Page.php:70
+msgid "The file holds the retention settings, newsrooms with their virtual staff, schedules and shows. It holds no keys or passwords, no users, media or episodes."
+msgstr ""
+
+#: src/Maintenance/Page.php:72
+msgid "Download export file"
+msgstr ""
+
+#: src/Maintenance/Page.php:75
+msgid "Export file"
+msgstr ""
+
+#: src/Maintenance/Page.php:76
+msgid "Entries with the same name are overwritten, including approval levels and limits. Nothing is removed."
+msgstr ""
+
+#: src/Maintenance/Page.php:77
+msgid "Import"
+msgstr ""
+
+#: src/Maintenance/Page.php:81
+msgid "Backup"
+msgstr ""
+
+#: src/Maintenance/Page.php:82
+msgid "The export file is not a backup. Back up the whole database, including the tables whose names contain \"anh_\", and the uploads folder (wp-content/uploads), and try restoring the backup now and then."
 msgstr ""
 
 #: src/Newsroom/Roles.php:34
@@ -1012,10 +1387,6 @@ msgstr ""
 msgid "Observer"
 msgstr ""
 
-#: src/Newsroom/Roles.php:40
-msgid "Operations"
-msgstr ""
-
 #: src/Newsroom/Roles.php:41
 msgid "Presenter"
 msgstr ""
@@ -1037,13 +1408,166 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:76
+#: src/Plugin.php:77
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:81
+#: src/Plugin.php:82
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:33
+#: src/Publish/Feed/AdminPage.php:94
+msgid "Feeds and archive"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:63
+msgid "Episode archive"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:96
+msgid "Feeds"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:119
+msgid "No show has the distribution channel \"feed\"."
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:121
+#: src/Publish/Feed/Archive.php:64
+msgid "Podcast feed"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:122
+#: src/Publish/Feed/Archive.php:65
+msgid "Video feed"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:123
+msgid "Feeds list episodes that are published on the site, so the show also needs the channel \"website\"."
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:128
+msgid "Days an episode stays in archive and feeds (0 = permanently)"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:133
+msgid "Archive page"
+msgstr ""
+
+#: src/Publish/Feed/AdminPage.php:139
+msgid "Create archive page"
+msgstr ""
+
+#: src/Publish/Feed/Archive.php:83
+msgid "All years"
+msgstr ""
+
+#: src/Publish/Feed/Archive.php:90
+msgid "Archive"
+msgstr ""
+
+#: src/Publish/Feed/Module.php:59
+msgid "There is no such feed."
+msgstr ""
+
+#: src/Publish/Telegram/Actions.php:58
+msgid "This is not a bot token, or this server cannot encrypt it."
+msgstr ""
+
+#: src/Publish/Telegram/Actions.php:60
+msgid "A chat is a channel name such as @name or a numeric chat id."
+msgstr ""
+
+#: src/Publish/Telegram/Actions.php:67
+msgid "Messages can be deleted after 1 to 47 hours, or kept with 0."
+msgstr ""
+
+#: src/Publish/Telegram/Actions.php:93
+msgid "There is nothing to send again."
+msgstr ""
+
+#: src/Publish/Telegram/Actions.php:96
+msgid "The episode is too old to be sent."
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:86
+msgid "Episodes of a show are sent when the show has the distribution channel \"Telegram\" and a chat is set. The bot needs the right to post in the chat."
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:91
+msgid "A token is stored. Leave empty to keep it."
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:91
+msgid "No token is stored."
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:92
+msgid "Bot token"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:95
+msgid "Remove the token"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:96
+msgid "Default chat"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:98
+msgid "Delete messages after (hours)"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:100
+msgid "0 keeps them. Telegram lets a bot delete messages for 48 hours only."
+msgstr ""
+
+#. translators: %s: show.
+#: src/Publish/Telegram/Page.php:116
+#, php-format
+msgid "Chat of \"%s\""
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:118
+msgid "Empty: the default chat."
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:134
+msgid "Being sent"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:135
+msgid "Sent"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:136
+msgid "Refused by Telegram"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:137
+msgid "Unclear: check the chat before sending again"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:138
+msgid "Deleted: episode taken back"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:139
+msgid "Deleted after the retention time"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:140
+msgid "Stays in the chat"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:155
+msgid "Send again"
+msgstr ""
+
+#: src/Publish/Telegram/Page.php:164
+msgid "Last messages"
 msgstr ""
 
 #: src/Schedule/Health.php:116
@@ -1058,16 +1582,6 @@ msgstr ""
 #: src/Schedule/Health.php:123
 #, php-format
 msgid "No tick for more than %d minutes. Set up a system cron running \"wp cron event run --due-now\" every minute, or have a cron service call the address below."
-msgstr ""
-
-#. translators: 1: date and time, 2: trigger.
-#: src/Schedule/Health.php:128
-#, php-format
-msgid "Last tick: %1$s via %2$s."
-msgstr ""
-
-#: src/Schedule/Health.php:129
-msgid "No tick has run yet."
 msgstr ""
 
 #: src/Schedule/Health.php:132

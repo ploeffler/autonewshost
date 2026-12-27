@@ -1,0 +1,105 @@
+# Installation und erste Sendung
+
+## Voraussetzungen
+
+| Was | Hinweis |
+|---|---|
+| WordPress 6.5 oder neuer, PHP 8.1 oder neuer | mit der PHP-Erweiterung `zip` |
+| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn zeigt autonewshost nur einen Hinweis und tut nichts. |
+| Eine KI-Verbindung in Factchecker | für Sprechtexte und die zweite virtuelle Prüfung |
+| Ein Weg zur Erzeugung | OpenHands-Verbindung in Factchecker oder Piper auf dem eigenen Server, siehe [renderer.md](renderer.md) |
+| Ein verlässlicher Cron | siehe unten |
+
+Schlüssel werden ausschließlich in Factchecker eingetragen. autonewshost speichert keine Schlüssel fremder Dienste.
+
+## Installieren
+
+1. Factchecker installieren, aktivieren, Quellen und eine KI-Verbindung einrichten.
+2. Den Ordner `plugin/autonewshost` dieses Repositorys nach `wp-content/plugins/autonewshost` kopieren.
+3. Den Ordner `worker/` des Repositorys **in den Plugin-Ordner** kopieren (`wp-content/plugins/autonewshost/worker`). Ohne ihn steht die Erzeugung über OpenHands nicht zur Verfügung. Nach jedem Update des Plugin-Ordners erneut kopieren. Ein fertiges Installationspaket gibt es noch nicht.
+4. Das Plugin **Autonewshost** aktivieren.
+
+Beim ersten Aufruf legt das Plugin seine Datenbanktabellen, die Rollen und die Redaktion **General** an, mit je einem virtuellen Mitarbeiter pro Rolle.
+
+Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yaml`](../docker/dev/compose.yaml) (Aufruf steht oben in der Datei).
+
+## Erste Sendung
+
+Alle Seiten liegen im Menü **Autonewshost**.
+
+1. **Newsrooms:** die Redaktion *General* prüfen oder mit **Add newsroom** eine eigene anlegen. Felder: *Name*, *Description*, *Sections* (Ressorts aus Factchecker, eines je Zeile, leer = alle), *Language* (`de` oder `en`), *Station name*, *Tone*, *Greeting*, *Sign-off*. *Station name*, *Greeting* und *Sign-off* werden gesprochen; *Tone* wird gespeichert, aber noch nicht ausgewertet.
+2. **Shows → Add show:** *Title*, *Newsroom*, *Format*, *Length in seconds*, *Maximum number of stories*, *Sections and weights*, *Blocked sources*, *Blocked terms*, *Language*, *Distribution channels*. Unter **Release rules**: *Approval*, *Minimum rating*, *Contradictory*, *Not verifiable*.
+3. **Schedule → Add schedule:** *Title*, *Active*, *Fixed times* oder *Every … minutes* mit *Interval from* / *to*, *Weekdays*, *Days without a show*, und unter *Shows* die Sendung auswählen. Zeiten gelten in der Zeitzone der Website.
+4. Die Erzeugung einrichten ([renderer.md](renderer.md)).
+
+Formate:
+
+| Format | Ziellänge (Spanne) in Sekunden | höchstens Meldungen | Meldungen aus den letzten |
+|---|---|---|---|
+| Main edition | 300 (120–900) | 8 | 24 Stunden |
+| Short update | 90 (30–180) | 3 | 24 Stunden |
+| Breaking news edition | 60 (15–180) | 1 | 6 Stunden |
+| Weekly review | 600 (300–1800) | 12 | 7 Tagen |
+
+Eine Sendung im Format *Breaking news edition* entsteht, sobald Factchecker eine Eilmeldung meldet. Sie braucht keinen Zeitplan; ein zugeordneter, abgeschalteter Zeitplan pausiert sie.
+
+Wirkung der *Distribution channels*:
+
+- **Website:** die fertige Folge wird veröffentlicht; ohne sie bleibt der Beitrag ein Entwurf.
+- **Feed:** Podcast- und Video-Feed der Sendung, siehe unten. Er listet nur veröffentlichte Folgen, braucht also auch *Website*.
+- **Telegram:** Versand an einen Chat, siehe unten.
+- **Social media:** noch ohne Wirkung.
+
+## Feeds und Archiv
+
+Die Seite **Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed-Adressen je Sendung, legt mit **Create archive page** eine Archivseite mit dem Shortcode `[anh_archive]` an und bestimmt mit *Days an episode stays in archive and feeds*, wie lange Folgen dort stehen (`0` = dauerhaft).
+
+## Telegram
+
+1. Bei Telegram mit *@BotFather* einen Bot anlegen und ihm im Zielchat das Schreiben erlauben.
+2. Unter **Autonewshost → Telegram** *Bot token* und *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
+3. In der Sendung den Kanal *Telegram* anhaken.
+
+Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. Unter *Last messages* steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
+
+## Cron und Takt
+
+Der **Takt** (WP-Cron-Ereignis `anh_tick`, jede Minute) legt fällige Aufträge an. Schreiben, Erzeugen und Veröffentlichen laufen danach als eigene WP-Cron-Ereignisse. Auf Seiten mit wenig Besuch läuft WP-Cron selten, deshalb einen System-Cron einrichten, der jede Minute dies ausführt:
+
+```bash
+wp cron event run --due-now
+```
+
+Zusätzlich stoßen den Takt an:
+
+- der Veröffentlichungsschritt von Factchecker,
+- `wp autonewshost tick` (legt nur Aufträge an),
+- ein externer Cron-Dienst über die Adresse auf der Seite **Schedule**. Sie enthält einen geheimen Schlüssel und wird nur Personen gezeigt, die Einstellungen **und** Zeitpläne verwalten dürfen (Standard: Administratoren); **Create a new key** macht die alte Adresse ungültig.
+
+Die Seite **Schedule** zeigt den letzten Takt und warnt, wenn seit mehr als 10 Minuten keiner lief. Verpasste Zeiten werden bis 24 Stunden zurück nachgeholt, je Sendung höchstens eine. Zeiten vor der letzten Änderung eines Zeitplans werden nicht nachgeholt.
+
+## Virtueller Betrieb
+
+Eine Redaktion kommt ohne Menschen aus. Voraussetzungen:
+
+- virtuelle Mitarbeiter für die Rollen (bei *General* vorhanden, bei neuen Redaktionen das Häkchen *Virtual staff*),
+- *Approval* der Sendung auf **Fully automatic** oder **Automatic with check rules** (Standard),
+- ein Zeitplan, ein funktionierender Takt, eine KI-Verbindung und ein Weg zur Erzeugung.
+
+Ablauf: Takt → Auswahl der Meldungen → Sprechtext → virtuelle Freigabe → Erzeugung → Folge als Beitrag. Findet sich nichts Berichtenswertes, endet die Folge als *Skipped: nothing to report*.
+
+Grenzen je Sendung stehen unter **Episodes → Release settings**: *Approved episodes per day at most* (Standard 24) und *AI costs per day at most (USD)* (Standard 5). Die Kostengrenze zählt nur die KI-Aufrufe, die Factchecker mit Preis meldet, **nicht** die Erzeugung. Dafür ist die Tagesgrenze an der Verbindung nötig, siehe [renderer.md](renderer.md).
+
+## Kosten und Betrieb
+
+Die Seite **Costs and operations** (Recht `anh_view_costs`) zeigt Kosten je Sendung, Folge und Zweck, eine Vorschau der nächsten Läufe, den letzten Takt sowie Fehler und wartende Aufträge. Unter *Limits per show* lassen sich Tages- und Monatsgrenze in USD setzen (Recht für Kosten und zusätzlich für Einstellungen oder Sendungen). Ist eine Grenze erreicht, warten die Aufträge bis zum nächsten Tag; nach zwei Tagen Wartezeit wegen einer Grenze werden sie verworfen. Tagesgrenze `0` pausiert die Sendung, eine leere Monatsgrenze bedeutet keine.
+
+Menschen können jederzeit unter **Episodes** eingreifen: *Approve*, *Reject*, *Withdraw approval*, *Delete*.
+
+## Beiträge und Einbettung
+
+Folgen erscheinen als eigener Beitragstyp unter `/episodes/`. Zum Einbetten gibt es die Blöcke **Episode player** und **Episode archive** sowie die Shortcodes `[anh_episode id="123"]` und `[anh_episodes limit="10" show="45"]`.
+
+## Deaktivieren und Deinstallieren
+
+Die Aufbewahrungsfristen sowie Export und Import stehen auf der Seite **Maintenance**. Unter **Autonewshost → Settings** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).

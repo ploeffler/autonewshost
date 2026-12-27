@@ -1,0 +1,14 @@
+# Dokumentation des Plugins autonewshost
+
+Stand: Version 0.3.0-dev.
+
+- [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
+- [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
+- [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
+- [KI-Kennzeichnung](ki-kennzeichnung.md)
+- [Datenschutz: welche Daten wohin gehen](datenschutz.md)
+- [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
+
+Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`) und gelten **nicht** für das Plugin.
+
+Die Oberfläche des Plugins ist englisch; die Übersetzungsvorlage liegt in `plugin/autonewshost/languages/`, eine deutsche Übersetzung wird noch nicht mitgeliefert. Menü- und Feldnamen stehen hier deshalb so, wie die Oberfläche sie zeigt.
