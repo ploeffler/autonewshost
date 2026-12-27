@@ -27,6 +27,7 @@ final class Plugin {
 		}
 		Settings\Page::register();
 		Admin\Menu::register();
+		Show\PostType::register();
 	}
 
 	/**
