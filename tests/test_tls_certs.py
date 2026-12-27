@@ -11,10 +11,16 @@ import threading
 import unittest
 from datetime import timedelta
 
-from scripts import tls_certs
+from scripts import local_runtime, tls_certs
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts' / 'tls_certs.py'
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
 
 
 def settings_for(base, **values):
@@ -284,6 +290,71 @@ class ServerContextTests(unittest.TestCase):
                     tls.sendall(b'x')
             thread.join(10)
         self.assertEqual(errors, [])
+
+
+class ClientTrustTests(unittest.TestCase):
+    """Testclient prüft das vertraute Zertifikat und den Namen, statt die Prüfung abzuschalten (#64)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        base = Path(cls.temp.name)
+        cls.public = base / 'public'
+        cls.public.mkdir()
+        (cls.public / 'index.html').write_text('vertraut', encoding='utf-8')
+        cls.settings = settings_for(base, hosts=['news.example.org', '127.0.0.1'], days=30)
+        tls_certs.ensure_certificate(cls.settings)
+        cls.server = local_runtime.public_server({'public': cls.public}, free_port(), '127.0.0.1',
+                                                 tls_certs.server_context(cls.settings))
+        cls.server.handle_error = lambda *args: None  # abgewiesene Handshakes sind hier erwartet
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.temp.cleanup()
+
+    def fetch(self, server_hostname, context=None):
+        """Anfrage mit Namensprüfung: der Name geht als SNI und als Prüfname mit."""
+        context = context or ssl.create_default_context(cafile=str(self.settings.cert_file))
+        with socket.create_connection(('127.0.0.1', self.port), timeout=10) as raw:
+            with context.wrap_socket(raw, server_hostname=server_hostname) as tls:
+                tls.sendall(f'GET / HTTP/1.0\r\nHost: {server_hostname}\r\n\r\n'.encode('ascii'))
+                chunks = []
+                while True:
+                    data = tls.recv(4096)
+                    if not data:
+                        break
+                    chunks.append(data)
+        return b''.join(chunks)
+
+    def test_vertrautes_zertifikat_mit_passender_ip_liefert_aus(self):
+        answer = self.fetch('127.0.0.1')
+        self.assertIn(b'200', answer.split(b'\r\n', 1)[0])
+        self.assertIn(b'vertraut', answer)
+
+    def test_dns_name_aus_den_sans_verbindet(self):
+        answer = self.fetch('news.example.org')
+        self.assertIn(b'200', answer.split(b'\r\n', 1)[0])
+
+    def test_fremder_name_wird_abgewiesen(self):
+        with self.assertRaises(ssl.SSLCertVerificationError) as raised:
+            self.fetch('falsch.example.org')
+        self.assertIn('name', str(raised.exception).lower())
+
+    def test_unbekannte_ca_wird_abgewiesen(self):
+        with self.assertRaises(ssl.SSLCertVerificationError):
+            self.fetch('127.0.0.1', ssl.create_default_context())
+
+    def test_pruefen_nennt_fingerabdruck_und_namen_fuer_den_vergleich(self):
+        info = tls_certs.certificate_info(self.settings)
+        self.assertEqual(len(info.fingerprint), 64)
+        self.assertTrue(info.has_host('news.example.org'))
+        self.assertTrue(info.has_host('127.0.0.1'))
+        self.assertFalse(info.has_host('falsch.example.org'))
 
 
 class CommandLineTests(unittest.TestCase):

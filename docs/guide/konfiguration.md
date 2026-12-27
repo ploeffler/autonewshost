@@ -62,7 +62,7 @@ Der Block `service` legt die beiden HTTPS-Listener des Dienstes fest (Q20, Issue
 
 Aufrufargumente und Umgebungsvariablen (`PNH_PORT`, `PNH_BIND`, `PNH_ADMIN_PORT`, `PNH_ADMIN_BIND`, `PNH_ALLOW_PUBLIC_BIND`, `PNH_ADMIN_ALLOW_PUBLIC_BIND`, `PNH_TLS_*`) haben Vorrang vor diesen Schlüsseln. `scripts/validate_config.py` lehnt gleiche Ports für Ausgabe und Verwaltung sowie eine öffentliche Bind-Adresse ohne `allow_public_bind` ab. Beide Listener sprechen ausschließlich HTTPS; die Verwaltung verlangt zusätzlich eigene Zugangsdaten (`ADMIN_PASSWORD_HASH`). Änderungen an `service` wirken erst nach einem Neustart des Dienstes, weil die Listener beim Start aufgebaut werden.
 
-Diese Schlüssel enthalten keine Geheimnisse: Der private Schlüssel liegt als Datei mit Rechten `0600` neben dem Zertifikat, der Admin-Hash steht in der Laufzeitumgebung, nie in `config.json`. Einzelheiten: [Dienstbetrieb unter Linux](dienst.md) und [Verwaltung und Zugangsdaten](verwaltung.md).
+Diese Schlüssel enthalten keine Geheimnisse: Der private Schlüssel liegt als Datei mit Rechten `0600` neben dem Zertifikat, der Admin-Hash steht in der Laufzeitumgebung, nie in `config.json`. Einzelheiten: [Dienstbetrieb unter Linux](dienst.md), [Verwaltung und Zugangsdaten](verwaltung.md) und [HTTPS-Installation und Zugriffstests](https-installation.md).
 
 ## Sicherheit und Kosten
 

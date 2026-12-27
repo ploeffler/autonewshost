@@ -2,7 +2,7 @@
 
 Diese Anleitung richtet sich an Betreiber, die autonewshost als Container auf einem eigenen Docker-Host betreiben. Sie beschreibt den Weg über die Kommandozeile: Repository auschecken, Image lokal bauen, mit `docker compose` starten, prüfen, sichern, aktualisieren und wieder entfernen. Grundlage sind `Dockerfile` und `compose.yaml` im Repository (Entwicklungsstand T184 / 0.2).
 
-Für den Betrieb ohne Container siehe [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md); für Portainer die [Anleitung zum Portainer-Betrieb](docker-portainer.md). Verwaltung, Anmeldung und Zugangsdaten stehen in [Verwaltung und Zugangsdaten](verwaltung.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md).
+Für den Betrieb ohne Container siehe [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md); für Portainer die [Anleitung zum Portainer-Betrieb](docker-portainer.md). Verwaltung, Anmeldung und Zugangsdaten stehen in [Verwaltung und Zugangsdaten](verwaltung.md), die Ports, das Zertifikat und die Zugriffstests in [HTTPS-Installation und Zugriffstests](https-installation.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md).
 
 **Stand der Prüfung:** Die Schritte sind im Sandkasten ohne Docker-Daemon und ohne Netz entstanden und **nicht live geprüft**; geprüft wurden nur Dateien und Befehle gegen `Dockerfile` und `compose.yaml` auf `main`. Die Abnahme auf einem frischen Docker-Host macht der Betreiber (Abschnitt 16).
 
@@ -117,7 +117,7 @@ docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q pnh)"
 
 Die lokale Auslieferung ist danach unter `http://127.0.0.1:8080/` erreichbar (erste Seite erst nach der ersten Sendung). `docker compose logs -f` beendet nur die Anzeige, nicht den Container.
 
-**Ausgeliefert wird im Container derzeit nichts.** Seit Q20 (#63 Teil B) spricht der Dienst ausschließlich HTTPS und braucht dafür `openssl`; das Image installiert es nicht, veröffentlicht weiterhin nur Port 8080 und setzt kein `PNH_ALLOW_PUBLIC_BIND`. Der Container läuft, der Healthcheck bleibt `healthy`, der Scheduler produziert – aber `http://127.0.0.1:8080/` antwortet nicht, weil der Listener bewusst geschlossen bleibt. `docker compose exec pnh python3 scripts/service.py status` zeigt den Grund unter `http.status`, zum Beispiel `unavailable: TLS: …` oder `Bindung an 0.0.0.0 nur mit allow_public_bind`. Die Verwaltung startet aus demselben Grund nicht (`admin.status`). Das ist kein Fehlgriff der Anleitung, sondern eine offene Lücke: `Dockerfile` und `compose.yaml` brauchen `openssl`, einen unprivilegierten HTTPS-Port, die Portfreigaben und die Erlaubnisse aus einem eigenen Folgeauftrag. Einzelheiten und die Regeln für Zugangsdaten: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 11.
+**Ausgeliefert wird im Container derzeit nichts.** Seit Q20 (#63 Teil B) spricht der Dienst ausschließlich HTTPS und braucht dafür `openssl`; das Image installiert es nicht, veröffentlicht weiterhin nur Port 8080 und setzt kein `PNH_ALLOW_PUBLIC_BIND`. Der Container läuft, der Healthcheck bleibt `healthy`, der Scheduler produziert – aber `http://127.0.0.1:8080/` antwortet nicht, weil der Listener bewusst geschlossen bleibt. `docker compose exec pnh python3 scripts/service.py status` zeigt den Grund unter `http.status`, zum Beispiel `unavailable: TLS: …` oder `Bindung an 0.0.0.0 nur mit allow_public_bind`. Die Verwaltung startet aus demselben Grund nicht (`admin.status`). Das ist kein Fehlgriff der Anleitung, sondern eine offene Lücke: `Dockerfile` und `compose.yaml` brauchen `openssl`, einen unprivilegierten HTTPS-Port, die Portfreigaben und die Erlaubnisse aus einem eigenen Folgeauftrag. Einzelheiten und die Regeln für Zugangsdaten: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 11. Welche Einstellungen der Container danach braucht (beide Ports, `PNH_TLS_HOSTS`, Erlaubnisse, Zertifikatsvolume) und wie der Zugriff dann geprüft wird, steht in [HTTPS-Installation und Zugriffstests](https-installation.md), Abschnitt 12.
 
 ## 7. Ports und Netz
 
@@ -127,7 +127,7 @@ Standardmäßig liegt der Port nur auf dem eigenen Rechner: `${PNH_PUBLISH:-127.
 PNH_PUBLISH=0.0.0.0:8080
 ```
 
-Danach `docker compose up -d`, damit der Container neu erstellt wird. Öffnen Sie den Port nur in einem vertrauenswürdigen Netz und nur mit passender Firewall. Der Dienst arbeitet mit zwei HTTPS-Listenern (öffentliche Ausgabe und Verwaltung); die Regeln für Ports, Bind-Adressen und Erlaubnisse stehen in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 9. Im Container sind sie noch nicht verdrahtet (Abschnitt 6 und 11 dieser Anleitung); ohne TLS gehört die Instanz nicht ins offene Internet.
+Danach `docker compose up -d`, damit der Container neu erstellt wird. Öffnen Sie den Port nur in einem vertrauenswürdigen Netz und nur mit passender Firewall. Der Dienst arbeitet mit zwei HTTPS-Listenern (öffentliche Ausgabe und Verwaltung); die Regeln für Ports, Bind-Adressen und Erlaubnisse stehen in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 9. Im Container sind sie noch nicht verdrahtet (Abschnitt 6 und 11 dieser Anleitung); ohne TLS gehört die Instanz nicht ins offene Internet. Die Adressen im Zielbild (`https://HOST` für die Nachrichten, `https://HOST:8444` für die Verwaltung) und der Unterschied zwischen Host- und Container-Port stehen in [HTTPS-Installation und Zugriffstests](https-installation.md), Abschnitte 1 bis 3.
 
 ## 8. Zeitzone
 
@@ -300,6 +300,7 @@ docker image rm personalnewshost:local   # Image entfernen (optional)
 - **Keine Seite nach dem Start:** Zwei Ursachen. Vor der ersten Sendung existiert kein `out/public` (der Dienst bleibt bis dahin gesund); seit Q20 liefert der Container außerdem gar nichts aus, weil `openssl` fehlt und die Portfreigabe nicht gesetzt ist (Abschnitt 6). `status` zeigt unter `http.status` den Grund.
 - **Verwaltung bleibt zu:** Fehlt `ADMIN_PASSWORD_HASH`, verweigert der Listener den Standardzugang über TLS; `status` zeigt dann `admin.status: unavailable: ValueError: Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; …`. Ist der Wert leer, ungültig oder durch falsches Quoting verkürzt, steht im Protokoll `Verwaltung nicht gestartet: …` und `admin.status` ist `disabled` (Abschnitt 4). Regeln und Prüfbefehl: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitte 2, 4 und 5.
 - **`archive_pending` im Archivindex:** Kein Archivpfad erreichbar. Lieferpaket holen und auf dem Betreiber-Rechner ablegen (Abschnitt 10).
+- **Zertifikat, Ports und HTTPS-Fehler:** `curl: (60)`, `PermissionError`, belegte Ports, fehlende Namen im Zertifikat und die Abhilfen stehen in [HTTPS-Installation und Zugriffstests](https-installation.md), Abschnitt 14.
 
 ## 16. Abnahme auf dem Docker-Host
 
@@ -313,3 +314,4 @@ Die folgenden Schritte sind die Abnahme für #53; sie sind **nicht live geprüft
 - [ ] Ein Neustart des Hosts bringt den Container von selbst zurück.
 - [ ] Sicherung nach Abschnitt 13 entsteht auf dem Host; Wiederherstellung stellt Verbrauchszähler, Jobzustand und Archiv wieder her, `config.json` kommt aus der Sicherung auf dem Host.
 - [ ] `docker compose down` entfernt nur den Container, `down --volumes` löscht zusätzlich die Daten – der Unterschied ist im Ablauf deutlich.
+- [ ] **HTTPS** (nach dem Container-Folgeauftrag): Abnahmeliste in [HTTPS-Installation und Zugriffstests](https-installation.md), Abschnitt 13 – beide Ports, vertrautes Zertifikat, fremder Name abgewiesen, gleicher Fingerabdruck nach `down` und `up -d`.

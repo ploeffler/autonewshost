@@ -106,7 +106,7 @@ Details: [Betriebsvertrag](runtime-vertrag.md).
 
 Für den automatischen Betrieb (Scheduler, lokale Auslieferung, `start.sh`/`stop.sh`/`status.sh`, optional systemd) siehe [Dienstbetrieb unter Linux](dienst.md).
 
-Der Dienst liefert nur über HTTPS aus und führt die Verwaltung auf einem zweiten, ebenfalls verschlüsselten Listener (Standard Port 443 und 8444, beide `127.0.0.1`). Dafür braucht er ein Zertifikat (selbstsigniert wird beim ersten Start erzeugt) und das Kommandozeilenwerkzeug `openssl`; fehlt es, bleibt die Auslieferung zu und `status` nennt den Grund. Port 443 darf ein normaler Benutzer nicht binden – ohne passende Rechte ist `PNH_PORT=8443` der gangbare Weg.
+Der Dienst liefert nur über HTTPS aus und führt die Verwaltung auf einem zweiten, ebenfalls verschlüsselten Listener (Standard Port 443 und 8444, beide `127.0.0.1`). Dafür braucht er ein Zertifikat (selbstsigniert wird beim ersten Start erzeugt) und das Kommandozeilenwerkzeug `openssl`; fehlt es, bleibt die Auslieferung zu und `status` nennt den Grund. Port 443 darf ein normaler Benutzer nur binden, wenn das System es erlaubt (`net.ipv4.ip_unprivileged_port_start`); ohne diese Einstellung ist `PNH_PORT=8443` der gangbare Weg. Ports, Zertifikat, Namen im Zertifikat (SAN), Dateirechte, Browserwarnung und die Zugriffstests stehen vollständig in [HTTPS-Installation und Zugriffstests](https-installation.md).
 
 Die Verwaltung (Konfigurationsseite und Konfig-API) startet nur mit eigenem Zugang. Die Variablen gehören in die Umgebung des Dienstes – `start.sh` liest keine `.env`-Datei, also `export` in der Shell oder `EnvironmentFile=` in der systemd-Unit (Datei `600`):
 
@@ -133,5 +133,7 @@ klären, nicht automatisch löschen. `environment_identity_mismatch`: falscher
 Interpreter/verschobene Umgebung. `environment_or_dependency_setup_failed`:
 venv-Unterstützung, Paketquellen, Netzwerk und freie Kapazität prüfen. Private
 Proxy-/Registryantworten werden nicht in Fehlermeldungen übernommen.
+
+**HTTPS auf diesem Weg:** Zertifikat, Ports und Zugriffstests: [HTTPS-Installation und Zugriffstests](https-installation.md).
 
 **Verwaltung auf diesem Weg:** Der Installer prüft `openssl` nicht mit; fehlt es, bleibt die HTTPS-Auslieferung zu, der Scheduler läuft weiter. Zugang, Hash und Anmeldung sind in [Verwaltung und Zugangsdaten](verwaltung.md) beschrieben, die Abnahme des Zugangs steht dort in Abschnitt 12 (erfolgreicher und abgewiesener Zugriff am Loopback).

@@ -46,3 +46,4 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [Betrieb mit Docker und Portainer](docker-portainer.md)
 - [Repository-Installation unter Linux](linux-installation.md)
 - [Verwaltung und Zugangsdaten](verwaltung.md)
+- [HTTPS-Installation und Zugriffstests](https-installation.md)
