@@ -3,10 +3,11 @@
 import hashlib
 import json
 import tempfile
+import wave
 import zipfile
 from pathlib import Path
 
-from anh_render import RenderError, __version__, avatar, cards, media, reel, speech, subtitles
+from anh_render import RenderError, __version__, avatar, cards, media, reel, speech, studio, subtitles
 
 
 def write_json(path, data):
@@ -51,7 +52,7 @@ def _animated(job, work, parts, times):
             durations.append(frames / media.FPS)
             continue
         front = cards.text_layer(job, segment, size)
-        position = cards.place(size, puppet.size)
+        position = cards.place(size, puppet.size, job.presenter_position)
         poses, previous = {}, None
         for state in motion.states(avatar.mouth_levels(part, frames), round(start * media.FPS)):
             if state == previous:
@@ -69,7 +70,43 @@ def _animated(job, work, parts, times):
     return pictures, durations
 
 
-def _video(job, work, parts, times, cues, audio, target, metadata):
+def _held(durations, lead):
+    """The first picture also stands while the jingle plays."""
+    return [durations[0] + lead] + durations[1:]
+
+
+def _studio_sound(job, work, parts, skipped):
+    """The jingle as a WAV like the speech, or None."""
+    if not job.jingle or job.reel:
+        return None
+    try:
+        studio.jingle(job.jingle, parts[0], work / "jingle.wav")
+    except (RenderError, OSError, EOFError, wave.Error):
+        skipped.append("jingle")
+        return None
+    return work / "jingle.wav"
+
+
+def _studio_clips(job, work, skipped):
+    """``{name: (video, seconds)}`` of intro and outro that could be read; only a video has them."""
+    found = {}
+    if job.reel or job.format != "video" or not (job.intro or job.outro):
+        return found
+    size = cards.SIZES[job.orientation]
+    badge = work / "badge.png"
+    cards.badge_layer(size, job.disclosure["overlay"]).save(badge)
+    for name, source in (("intro", job.intro), ("outro", job.outro)):
+        if not source:
+            continue
+        target = work / f"{name}.mp4"
+        try:
+            found[name] = (target, studio.clip(source, size, badge, target))
+        except (RenderError, OSError, EOFError, wave.Error):
+            skipped.append(name)
+    return found
+
+
+def _video(job, work, parts, times, cues, audio, target, metadata, lead=0.0):
     """Writes the video and returns what became of the avatar: none, animated or still.
 
     Whatever goes wrong with the animation, the episode is rendered with still pictures.
@@ -81,7 +118,7 @@ def _video(job, work, parts, times, cues, audio, target, metadata):
                 pictures, durations = reel.pictures(job, work, parts, times, cues, True)
             else:
                 pictures, durations = _animated(job, work, parts, times)
-            media.video(pictures, durations, audio, target, metadata)
+            media.video(pictures, _held(durations, lead), audio, target, metadata)
             return {"status": "animated"}
         except Exception as error:  # fall back to the still picture
             state = "still"
@@ -90,7 +127,7 @@ def _video(job, work, parts, times, cues, audio, target, metadata):
         pictures, durations = reel.pictures(job, work, parts, times, cues, False)
     else:
         pictures, durations = _stills(job, work), [end - start for start, _, end in times]
-    media.video(pictures, durations, audio, target, metadata)
+    media.video(pictures, _held(durations, lead), audio, target, metadata)
     return {"status": state, "reason": reason} if reason else {"status": state}
 
 
@@ -120,7 +157,10 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             parts.append(work / f"speech-{number:03d}.wav")
             synthesize(segment.text, parts[-1])
         audio = work / "audio.wav"
-        times = media.join_audio(parts, audio)
+        skipped = []
+        jingle = _studio_sound(job, work, parts, skipped)
+        times = media.join_audio(([jingle] if jingle else []) + parts, audio)
+        lead = times.pop(0)[2] if jingle else 0.0
         width = 42
         if job.reel:
             times = reel.fit_length(audio, times)
@@ -129,7 +169,14 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         cues = []
         for segment, part, (start, spoken_end, _) in zip(job.segments, parts, times):
             cues += subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end, width=width)
-        for kind, text in (("srt", subtitles.to_srt(cues)), ("vtt", subtitles.to_vtt(cues))):
+        clips = _studio_clips(job, work, skipped)
+        # Times in the finished file; the pictures of the episode count from its own start.
+        intro = clips["intro"][1] if "intro" in clips else 0.0
+        outro = clips["outro"][1] if "outro" in clips else 0.0
+        shift = round(intro * 1000)
+        shown = [(a + shift, b + shift, text) for a, b, text in cues]
+        top = job.subtitle_position == "top" and not job.reel
+        for kind, text in (("srt", subtitles.to_srt(shown)), ("vtt", subtitles.to_vtt(shown, top))):
             name = "subtitles." + kind
             (out / name).write_text(text, encoding="utf-8")
             files[name] = "subtitles_" + kind
@@ -139,7 +186,12 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             media.mp3(audio, out / "media.mp3", metadata)
             files["media.mp3"] = "audio"
         else:
-            animation = _video(job, work, parts, times, cues, audio, out / "media.mp4", metadata)
+            target = work / "main.mp4" if clips else out / "media.mp4"
+            animation = _video(job, work, parts, times, cues, audio, target, metadata, lead)
+            if clips:
+                videos = [clips[name][0] for name in ("intro",) if name in clips] + [target]
+                videos += [clips[name][0] for name in ("outro",) if name in clips]
+                studio.join(videos, out / "media.mp4", metadata)
             files["media.mp4"] = "video"
 
     result = {
@@ -159,9 +211,10 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         "metadata": label["metadata"],
         "voice": job.voice,
         "avatar": animation,
-        "duration": round(times[-1][2], 3),
+        "duration": round(intro + times[-1][2] + outro, 3),
         "segments": [
-            {"type": s.type, "event_id": s.event_id, "headline": s.headline, "start": round(start, 3), "end": round(end, 3)}
+            {"type": s.type, "event_id": s.event_id, "headline": s.headline,
+             "start": round(intro + start, 3), "end": round(intro + end, 3)}
             for s, (start, _, end) in zip(job.segments, times)
         ],
         "files": [
@@ -169,6 +222,8 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             for name, kind in files.items()
         ],
     }
+    if not job.reel and (job.intro or job.outro or job.jingle):
+        result["studio"] = {"intro": round(intro, 3), "jingle": round(lead, 3), "outro": round(outro, 3), "skipped": skipped}
     write_json(out / "result.json", result)
     report(100, "Done")
     return result

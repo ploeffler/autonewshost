@@ -185,8 +185,9 @@ def to_srt(cues):
     return ''.join(f"{n}\n{_stamp(a, ',')} --> {_stamp(b, ',')}\n{text}\n\n" for n, (a, b, text) in enumerate(cues, 1))
 
 
-def to_vtt(cues):
-    # '<' and '&' start markup in WebVTT cue text.
+def to_vtt(cues, top=False):
+    # '<' and '&' start markup in WebVTT cue text. "line:0" shows a cue at the top.
+    place = ' line:0' if top else ''
     return 'WEBVTT\n\n' + ''.join(
-        f"{_stamp(a, '.')} --> {_stamp(b, '.')}\n{text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}\n\n"
+        f"{_stamp(a, '.')} --> {_stamp(b, '.')}{place}\n{text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}\n\n"
         for a, b, text in cues)

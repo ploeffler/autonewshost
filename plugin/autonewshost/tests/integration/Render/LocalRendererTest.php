@@ -18,6 +18,7 @@ use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\LocalRenderer;
 use Autonewshost\Render\Local\Module;
+use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Workspace;
 
 /**
@@ -192,6 +193,96 @@ class LocalRendererTest extends WP_UnitTestCase {
 		$result = $renderer->fetch( $remote );
 		$this->assertSame( 'media.mp3', $result->filename );
 		$this->assertSame( Media::TYPES['mp3'], wp_check_filetype_and_ext( $result->path, 'media.mp3', array( 'mp3' => Media::TYPES['mp3'] ) )['type'] );
+		wp_delete_file( $result->path );
+	}
+
+	/**
+	 * A file of the media library made by ffmpeg.
+	 *
+	 * @param string   $name      File name.
+	 * @param string   $type      Mime type.
+	 * @param string[] $arguments Input of ffmpeg.
+	 * @return array{attachment_id:int}
+	 */
+	private function media_item( string $name, string $type, array $arguments ): array {
+		$path = $this->dir . '/' . $name;
+		( new Process() )->run( array_merge( array( $this->ffmpeg, '-v', 'error', '-y' ), $arguments, array( $path ) ), 60 );
+		$id = self::factory()->attachment->create_object(
+			$path,
+			0,
+			array(
+				'post_mime_type' => $type,
+				'post_type'      => 'attachment',
+			)
+		);
+		return array( 'attachment_id' => $id );
+	}
+
+	public function test_the_studio_shows_in_the_video(): void {
+		if ( '' === $this->ffmpeg || ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'No ffmpeg with drawtext, libx264 and a font.' );
+		}
+		$studio = array(
+			'background_color'  => '#aa0000',
+			'accent_color'      => '#19b9b0',
+			'station_name'      => "Station ':%{pts}",
+			'logo_mode'         => 'plugin',
+			'subtitle_position' => 'top',
+			'media'             => array(
+				'background' => $this->media_item( 'back.png', 'image/png', array( '-f', 'lavfi', '-i', 'color=c=green:s=200x200', '-frames:v', '1' ) ),
+				'intro'      => $this->media_item( 'intro.mp4', 'video/mp4', array( '-f', 'lavfi', '-i', 'color=c=blue:s=320x240:d=2', '-pix_fmt', 'yuv420p' ) ),
+				'outro'      => $this->media_item( 'outro.webm', 'video/webm', array( '-f', 'lavfi', '-i', 'color=c=red:s=320x240:d=1', '-f', 'lavfi', '-i', 'sine=duration=1' ) ),
+				'jingle'     => $this->media_item( 'jingle.wav', 'audio/wav', array( '-f', 'lavfi', '-i', 'sine=duration=1' ) ),
+			),
+		);
+		$plain  = $this->job();
+		$job    = new RenderJob( ...array_merge( get_object_vars( $plain ), array( 'studio' => $studio ) ) );
+
+		$renderer = new LocalRenderer();
+		$remote   = $renderer->submit( $job );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$dir    = ( new Workspace() )->dir( $remote );
+
+		$this->assertSame( 'media.mp4', $result->filename );
+		// Two seconds of intro, one of jingle and its pause come before the first word.
+		$this->assertMatchesRegularExpression( '/^WEBVTT\n\n00:00:03\.\d{3} --> [0-9:.]+ line:0\n/', $result->subtitles );
+		$this->assertStringContainsString( $job->disclosure['short'], (string) file_get_contents( $result->path ) );
+		foreach ( array( 'intro', 'outro' ) as $slot ) {
+			$this->assertFileExists( $dir . '/' . $slot . '.mp4' );
+		}
+		wp_delete_file( $result->path );
+	}
+
+	public function test_broken_studio_files_are_left_out(): void {
+		if ( '' === $this->ffmpeg || ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'No ffmpeg with drawtext, libx264 and a font.' );
+		}
+		$studio = array( 'media' => array() );
+		foreach ( array(
+			'intro'  => 'video/mp4',
+			'jingle' => 'audio/wav',
+		) as $slot => $type ) {
+			$path = $this->dir . '/broken.' . ( 'intro' === $slot ? 'mp4' : 'wav' );
+			file_put_contents( $path, "#EXTM3U\n/etc/passwd\n" );
+			$studio['media'][ $slot ] = array(
+				'attachment_id' => self::factory()->attachment->create_object(
+					$path,
+					0,
+					array(
+						'post_mime_type' => $type,
+						'post_type'      => 'attachment',
+					)
+				),
+			);
+		}
+		$job      = new RenderJob( ...array_merge( get_object_vars( $this->job() ), array( 'studio' => $studio ) ) );
+		$renderer = new LocalRenderer();
+		$remote   = $renderer->submit( $job );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$this->assertSame( 'media.mp4', $result->filename );
+		$this->assertStringStartsWith( "WEBVTT\n\n00:00:00.000", $result->subtitles );
 		wp_delete_file( $result->path );
 	}
 

@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * data() is `RenderJob.studio`. It names media by attachment id only. A renderer that
- * runs the render scripts elsewhere calls bundle() to get the picture files and to name
+ * runs the render scripts elsewhere calls bundle() to get the media files and to name
  * them in job.json, so job.json never names a file that does not travel with it.
  */
 final class RenderData {
@@ -50,7 +50,7 @@ final class RenderData {
 	}
 
 	/**
-	 * Adds the picture files to a job.json. A file that is gone, too large or of another
+	 * Adds the media files to a job.json. A file that is gone, too large or of another
 	 * type is left out, so the episode renders without it.
 	 *
 	 * @param array<string,mixed> $job job.json with the key "studio".
@@ -71,15 +71,26 @@ final class RenderData {
 		if ( 'plugin' === $studio['logo_mode'] ) {
 			$logo = ANH_DIR . 'assets/studio/logo-on-dark.png';
 		} elseif ( 'own' === $studio['logo_mode'] ) {
-			$logo = self::picture( (int) ( $studio['media']['logo']['attachment_id'] ?? 0 ) );
+			$logo = self::media_file( $studio, 'logo' );
 		}
-		$background = self::picture( (int) ( $studio['media']['background']['attachment_id'] ?? 0 ) );
+		$background = self::media_file( $studio, 'background' );
 
 		if ( '' !== $logo && is_readable( $logo ) ) {
 			$station['logo'] = self::file( $files, 'studio-logo', $logo );
 		}
 		if ( '' !== $background ) {
 			$studio['background'] = self::file( $files, 'studio-background', $background );
+		}
+		// A reel has none of these, and a file of sound only the jingle.
+		$slots = array();
+		if ( 'reel' !== (string) ( $job['disclosure']['kind'] ?? '' ) ) {
+			$slots = 'audio' === (string) ( $job['format'] ?? '' ) ? array( 'jingle' ) : array( 'intro', 'outro', 'jingle' );
+		}
+		foreach ( $slots as $slot ) {
+			$path = self::media_file( $studio, $slot );
+			if ( '' !== $path ) {
+				$studio[ $slot ] = self::file( $files, 'studio-' . $slot, $path );
+			}
 		}
 		$job['studio']  = $studio;
 		$job['station'] = (object) $station;
@@ -104,16 +115,25 @@ final class RenderData {
 	}
 
 	/**
-	 * Path of a usable picture of the media library, empty if there is none.
+	 * Path of the usable file of a slot, empty if there is none.
 	 *
-	 * @param int $id Attachment.
+	 * @param array<string,mixed> $studio Result of data().
+	 * @param string              $slot   Key of Repository::SLOTS.
 	 */
-	private static function picture( int $id ): string {
-		if ( ! $id || 'attachment' !== get_post_type( $id ) || ! in_array( (string) get_post_mime_type( $id ), Repository::SLOTS['background'], true ) ) {
+	public static function media_file( array $studio, string $slot ): string {
+		$id = (int) ( $studio['media'][ $slot ]['attachment_id'] ?? 0 );
+		if ( ! $id || 'attachment' !== get_post_type( $id ) || ! in_array( (string) get_post_mime_type( $id ), Repository::SLOTS[ $slot ], true ) ) {
 			return '';
 		}
-		$path = (string) get_attached_file( $id );
-		if ( ! preg_match( '/\.(png|jpe?g|webp)$/i', $path ) || ! is_readable( $path ) || filesize( $path ) > Repository::MAX_IMAGE_BYTES ) {
+		$path    = (string) get_attached_file( $id );
+		$endings = array(
+			'background' => 'png|jpe?g|webp',
+			'logo'       => 'png|jpe?g|webp',
+			'intro'      => 'mp4|webm',
+			'outro'      => 'mp4|webm',
+			'jingle'     => 'mp3|m4a|wav|ogg',
+		);
+		if ( ! preg_match( '/\.(' . $endings[ $slot ] . ')$/i', $path ) || ! is_readable( $path ) || filesize( $path ) > Repository::max_bytes( $slot ) ) {
 			return '';
 		}
 		return $path;
