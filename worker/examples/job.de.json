@@ -24,7 +24,8 @@
   ],
   "presenter": {
     "name": "Alex Beispiel",
-    "voice": "de_DE-thorsten-medium"
+    "voice": "de_DE-thorsten-medium",
+    "figure": "alex"
   },
   "station": {
     "name": "Autonewshost Beispielsender"
