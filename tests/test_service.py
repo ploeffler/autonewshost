@@ -207,8 +207,16 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual((status.returncode, report['running'], report['mode']), (0, True, 'manual'))
         pid = report['pid']
         self.assertTrue(service.process_is_ours(pid, self.root))
-        with socket.create_connection(('127.0.0.1', int(self.env['PNH_PORT'])), timeout=3):
-            pass
+        # Der Listener öffnet erst nach dem Start (Zertifikat, zweiter Listener): bis zu 15 s warten.
+        deadline = time.monotonic() + 15
+        while True:
+            try:
+                with socket.create_connection(('127.0.0.1', int(self.env['PNH_PORT'])), timeout=3):
+                    break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.2)
         stop = self.sh('stop.sh')
         self.assertEqual(stop.returncode, 0, stop.stderr)
         # Der Prozess kann nach dem Stopp noch kurz beenden (CI-Läufer sind langsam): bis zu 10 s warten.
