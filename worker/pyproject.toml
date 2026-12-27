@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anh-render"
+version = "0.1.0"
+description = "Renders autonewshost episodes (audio, video, subtitles) from a job file"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.10"
+dependencies = ["piper-tts==1.9.2", "Pillow>=10,<14"]
+
+[project.scripts]
+anh-render = "anh_render.cli:main"
+
+[tool.setuptools]
+packages = ["anh_render"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

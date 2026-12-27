@@ -16,8 +16,8 @@ Stand: 27.12.2026 (W0-A). Zweck: Vor dem Wechsel von autonewshost auf **GPL-3.0-
 
 | Bestandteil | Verwendung im Altbestand | Lizenz | GPL-3.0-Vereinbarkeit | Prüfstand |
 |---|---|---|---|---|
-| piper-tts 1.3.0 | Sprachausgabe (`render_segment.py`, `promo_voice.py`) | GPL-3.0 (Projekt `piper1-gpl`) | vereinbar; Worker mit Piper muss unter GPL stehen | bestätigen |
-| Stimme `de_DE-thorsten-high` (Thorsten-Voice) | Standardstimme, Download nach `models/` | CC0-1.0 laut Modellkarte (Thorsten-Datensatz) | vereinbar | bestätigen |
+| piper-tts (Altbestand 1.3.0, `worker/` 1.9.2) | Sprachausgabe | GPL-3.0-or-later (Projekt `piper1-gpl`, PyPI-Metadaten 1.9.2) | vereinbar; Worker mit Piper steht unter GPL | für 1.9.2 bestätigt (W3-D) |
+| Stimme `de_DE-thorsten-high` (Thorsten-Voice) | Standardstimme im Altbestand | Datensatz CC0, aber laut Modellkarte auf der Lessac-Stimme weitertrainiert (siehe Abschnitt 6) | **offen**; im Worker nicht verwendet | geprüft (W3-D) |
 | espeak-ng | Rückfall-Sprachausgabe, Systempaket | GPL-3.0-or-later | vereinbar | sicher |
 | FFmpeg | Videokomposition, Systempaket | LGPL-2.1+ oder GPL-2+/3 je nach Build | vereinbar, wenn als eigener Prozess aufgerufen; Build des Zielsystems prüfen | sicher |
 | fonts-dejavu-core | Schrift für Einblendungen | freie Bitstream-Vera/DejaVu-Lizenz | vereinbar | sicher |
@@ -72,5 +72,39 @@ CI-Werkzeuge (nicht Teil der Auslieferung): Playwright (Apache-2.0), axe-core (M
 ## Folgen für die nächsten Pakete
 
 1. **W0-B:** Plugin-Kopf `License: GPL-3.0-or-later`, `License URI: https://www.gnu.org/licenses/gpl-3.0.html`.
-2. **W3-D (Worker):** Piper, espeak-ng und FFmpeg sind zulässig; Avatar- und Bildmodelle erst nach Klärung der offenen Zeilen.
+2. **W3-D (Worker):** umgesetzt mit Piper und FFmpeg und den Stimmen aus Abschnitt 6; Avatar- und Bildmodelle erst nach Klärung der offenen Zeilen.
 3. **Offene Punkte für Peter:** Herkunft der Bilder in `assets/` (Abschnitt 4); Gewichte von SadTalker und SD-Turbo (Abschnitt 2); Mitwirkende Dritte im Altbestand.
+
+## 6. Befund W3-D: Piper und Stimmen im Worker (27.12.2026)
+
+An der Quelle geprüft: PyPI-Metadaten der installierten Pakete (Python 3.13) und die Modellkarten in [`rhasspy/piper-voices`](https://huggingface.co/rhasspy/piper-voices). Keine Rechtsberatung.
+
+### Pakete
+
+`worker/install.sh` installiert sie in der Sandbox; nichts davon liegt im Repository oder im Plugin.
+
+| Paket | Version | Lizenz laut Metadaten | GPL-3.0 |
+|---|---|---|---|
+| piper-tts | 1.9.2 | GPL-3.0-or-later; enthält die Sprachdaten von espeak-ng (GPL-3.0-or-later), Teile aus g2pW (Apache-2.0) und Nakdimon (MIT) | vereinbar |
+| onnxruntime | 1.32.0 | MIT | vereinbar |
+| pathvalidate | 3.3.1 | MIT | vereinbar |
+| numpy | 2.5.5 | BSD-3-Clause und weitere freie (0BSD, MIT, Zlib, CC0) | vereinbar |
+| protobuf | 7.37.1 | BSD-3-Clause | vereinbar |
+| flatbuffers | 26.12.11 | Apache-2.0 | vereinbar |
+| packaging | 26.4 | Apache-2.0 oder BSD-2-Clause | vereinbar |
+| Pillow | 13.0.0 | MIT-CMU | vereinbar |
+
+`worker/` steht wie das Plugin unter GPL-3.0-or-later. FFmpeg (mit libx264, damit GPL) wird als eigener Prozess aufgerufen.
+
+### Stimmen
+
+Das Repository `piper-voices` nennt MIT; je Stimme zählen zusätzlich Datensatz und Ausgangsmodell der Modellkarte.
+
+| Stimme | Datensatz | trainiert auf | Verwendung |
+|---|---|---|---|
+| `de_DE-thorsten-medium` | CC0 (Thorsten-Voice) | `nl_BE` rdh (CC0, von Grund auf trainiert) | **Standard Deutsch** |
+| `en_US-joe-medium` | CC0 (OHF-Voice) | `nl_BE` rdh (CC0) | **Standard Englisch** |
+| `de_DE-thorsten-high` | CC0 (Thorsten-Voice) | `en_US` lessac | nicht verwendet |
+| `en_US-lessac-*` | Blizzard 2013 (Lessac) | – | nicht verwenden |
+
+**Befund:** Die Lizenz der Lessac-Aufnahmen ([Blizzard 2013](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html)) erlaubt nur Forschungszwecke und schließt kommerzielle Nutzung aus, ausdrücklich auch für Sprachsynthese. Ob das auf Stimmen durchschlägt, die auf der Lessac-Stimme nur weitertrainiert wurden, ist rechtlich offen. Der Worker verwendet deshalb nur Stimmen ohne Lessac in der Herkunft. Wer in `presenter.voice` eine andere Stimme einträgt, muss sie selbst installieren und ihre Modellkarte prüfen.

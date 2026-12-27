@@ -1,6 +1,7 @@
 name: CI
 
-# Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite).
+# Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite)
+# und das Render-Skriptpaket unter worker/ (pytest, Beispielauftrag).
 # Kein Image-Build, kein Release. Actions sind auf Commit-SHA gepinnt.
 on:
   push:
@@ -92,6 +93,32 @@ jobs:
         env:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
           WP_CORE_DIR: /tmp/wordpress
+
+  worker:
+    name: Render-Skriptpaket (worker/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: FFmpeg und Schriften
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core
+      - name: Tests
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet pillow==13.0.0 pytest==9.2.0
+          /tmp/venv/bin/python -m pytest -q worker/tests
+      - name: Einrichtung wie in der Sandbox
+        run: |
+          python3 worker/build.py
+          bash worker/dist/install.sh
+          bash worker/dist/anh-render.sh doctor
+      - name: Beispielauftrag ohne Netz rendern
+        run: |
+          sudo unshare -n sudo -u "$USER" env HOME="$HOME" bash worker/dist/anh-render.sh \
+            worker/examples/job.de.json --out /tmp/beispiel --zip /tmp/beispiel.zip
 
   docker-dev:
     name: Entwicklungsumgebung (docker/dev)
