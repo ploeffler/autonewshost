@@ -42,6 +42,12 @@ final class BridgeTest extends TestCase {
 		$this->assertSame( 30, has_action( 'factchecker_stage_publish', array( Bridge::class, 'on_stage_publish' ) ) );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_only_checked_public_events_are_ready_and_only_once(): void {
@@ -66,6 +72,12 @@ final class BridgeTest extends TestCase {
 		Bridge::on_checked( 7, array( 'status' => 'checked' ) );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_the_public_interface_is_the_default(): void {
@@ -74,6 +86,12 @@ final class BridgeTest extends TestCase {
 		$this->assertInstanceOf( FactcheckerApi::class, Provider::get() );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_another_major_version_of_the_interface_is_not_read(): void {
@@ -89,6 +107,12 @@ final class BridgeTest extends TestCase {
 		Bridge::on_stage_publish();
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_nothing_is_loaded_without_factchecker(): void {

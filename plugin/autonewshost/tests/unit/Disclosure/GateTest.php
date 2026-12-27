@@ -69,6 +69,11 @@ final class GateTest extends TestCase {
 		);
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @dataProvider bad_payloads
+	 */
 	#[DataProvider( 'bad_payloads' )]
 	public function test_incomplete_payload_is_refused( mixed $payload ): void {
 		$this->expectException( MissingDisclosure::class );

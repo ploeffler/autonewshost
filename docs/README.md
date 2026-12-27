@@ -11,6 +11,7 @@ Stand: Version 0.3.0-dev.
 - [Avatare und externe Avatar-Dienste](avatare.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
+- [Release, ZIP-Dateien und WordPress.org](release.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
 

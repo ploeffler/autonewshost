@@ -32,6 +32,11 @@ final class NormalizerTest extends TestCase {
 		);
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @dataProvider texts
+	 */
 	#[DataProvider( 'texts' )]
 	public function test_speakable( string $language, string $input, string $expected ): void {
 		$this->assertSame( $expected, Normalizer::speakable( $input, $language ) );

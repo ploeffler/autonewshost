@@ -90,6 +90,11 @@ final class WriterTest extends TestCase {
 		return new Event( ...$data );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @dataProvider samples
+	 */
 	#[DataProvider( 'samples' )]
 	public function test_samples_become_speakable_text( string $language, string $title, string $summary ): void {
 		$event  = $this->event(
@@ -202,6 +207,11 @@ final class WriterTest extends TestCase {
 		$this->assertSame( '', $script->hash() );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @dataProvider waiting_errors
+	 */
 	#[DataProvider( 'waiting_errors' )]
 	public function test_limit_and_missing_access_mean_waiting( GatewayException $error ): void {
 		$event  = $this->event();

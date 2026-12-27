@@ -26,6 +26,12 @@ final class PluginTest extends TestCase {
 		parent::tearDown();
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_without_factchecker_only_a_notice_is_registered(): void {
@@ -37,6 +43,12 @@ final class PluginTest extends TestCase {
 		$this->assertFalse( has_action( 'admin_init', array( Autonewshost\Settings\Page::class, 'register_setting' ) ) );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_notice_text_without_factchecker(): void {
@@ -47,6 +59,12 @@ final class PluginTest extends TestCase {
 		Plugin::requirements_notice();
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_too_old_factchecker_is_rejected(): void {
@@ -56,6 +74,12 @@ final class PluginTest extends TestCase {
 		$this->assertFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_with_factchecker_the_menu_is_registered(): void {
@@ -67,6 +91,12 @@ final class PluginTest extends TestCase {
 		$this->assertFalse( has_action( 'admin_notices', array( Plugin::class, 'requirements_notice' ) ) );
 	}
 
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
 	public function test_newer_factchecker_is_accepted(): void {
