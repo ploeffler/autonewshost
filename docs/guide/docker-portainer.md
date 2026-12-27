@@ -2,7 +2,7 @@
 
 Diese Anleitung richtet sich an Betreiber, die autonewshost als Container über die Portainer-Oberfläche verwalten statt über die Kommandozeile. Sie beschreibt den Weg von #57: Image auf dem Docker-Zielhost bauen, Stack in Portainer aus einem Compose-Text anlegen, prüfen, sichern, aktualisieren, zurückrollen und wieder entfernen. Grundlage sind `Dockerfile`, `compose.yaml` und die Anleitung [Betrieb mit Docker CLI](docker-cli.md) im Repository (Entwicklungsstand T185 / 0.2).
 
-Portainer baut keine Images und liest keine Dateien aus dem Projektordner des Hosts; beides wird vorbereitet, bevor der Stack angelegt wird. Wer den Weg ohne Portainer will, nimmt [Betrieb mit Docker CLI](docker-cli.md); ohne Container führen [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md), die Zugangsdaten der Anbieter in [Provider einrichten](provider-einrichtung.md).
+Portainer baut keine Images und liest keine Dateien aus dem Projektordner des Hosts; beides wird vorbereitet, bevor der Stack angelegt wird. Wer den Weg ohne Portainer will, nimmt [Betrieb mit Docker CLI](docker-cli.md); ohne Container führen [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md), die Zugangsdaten der Anbieter in [Provider einrichten](provider-einrichtung.md), Verwaltung und Zugangsdaten in [Verwaltung und Zugangsdaten](verwaltung.md).
 
 **Stand der Prüfung:** Die Schritte sind im Sandkasten ohne Docker-Daemon, ohne Netz und ohne Portainer-Instanz entstanden und **nicht live geprüft**. Geprüft wurden nur Dateien, Compose-Felder und Befehle gegen `Dockerfile`, `compose.yaml` und `scripts/` auf `main`. Die Abnahme auf einem echten Docker-Host mit Portainer macht der Betreiber (Abschnitt 18); sie hält auch die tatsächlich verwendete Portainer-Fassung fest.
 
@@ -125,7 +125,7 @@ Im Stack unter **Environment variables** je Zeile Name und Wert eintragen. Porta
 
 - **`PNH_TICK_SECONDS`** ist das Prüfintervall des Dienstes in Sekunden (5 bis 3600, Standard 60). Der Wert steht im Stack-Text, nicht in der Variablenliste.
 - **Telegram** (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`) ist optional; ohne Token wird nichts gesendet. Einrichtung: [Betrieb und Sicherheit](betrieb-und-sicherheit.md).
-- **Admin-Zugang** (`ADMIN_USER`, `ADMIN_PASSWORD_HASH`): Ohne `ADMIN_PASSWORD_HASH` gilt der Standardzugang `admin`/`admin` – setzen Sie den Hash rechtzeitig. Die Anmeldung an der Konfigurationsseite wird erst mit #61 eingebunden; die Anleitung dazu folgt mit der Admin-Doku (#62). Der Verwaltungslistener läuft im Container auf `127.0.0.1:8444` und ist im Stack **nicht** veröffentlicht (Abschnitt 8).
+- **Admin-Zugang** (`ADMIN_USER`, `ADMIN_PASSWORD_HASH`): Ohne `ADMIN_PASSWORD_HASH` gilt der Standardzugang `admin`/`admin` – **im Container startet die Verwaltung damit nicht**, weil sie TLS spricht und eigene Zugangsdaten verlangt; `status` zeigt unter `admin.status` `unavailable: ValueError: Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; ADMIN_PASSWORD_HASH setzen`. Ein leerer oder ungültiger Wert führt dagegen zu `Verwaltung nicht gestartet: …` im Log und `disabled` im Status. Setzen Sie den Hash rechtzeitig; Regeln, Anmeldung und Sitzung stehen in [Verwaltung und Zugangsdaten](verwaltung.md). Der Verwaltungslistener liegt im Container auf `127.0.0.1:8444` und ist im Stack **nicht** veröffentlicht; erreichbar ist er derzeit nicht, weil dem Image `openssl` fehlt (Abschnitt 7).
 
 Hash erzeugen (das Passwort wird verdeckt abgefragt, ausgegeben wird nur der Argon2id-Hash):
 
@@ -136,7 +136,7 @@ docker run --rm -it personalnewshost:0.2-<commit> python3 /app/scripts/admin_has
 **Der `$`-Zeichen wegen – zwei Wege, nicht derselbe:**
 
 - **Docker CLI mit `.env` auf dem Host:** Wert in **einfache Anführungszeichen** setzen, damit die `$` erhalten bleiben: `ADMIN_PASSWORD_HASH='$argon2id$…'` (so in [Betrieb mit Docker CLI](docker-cli.md), Abschnitt 4).
-- **Portainer:** Wert in der Variablenliste **ohne** Anführungszeichen eintragen; Anführungszeichen werden sonst Teil des Werts und der Hash ist ungültig. Compose ersetzt `${ADMIN_PASSWORD_HASH}` durch den gespeicherten Wert und deutet `$` darin nicht erneut. **Nicht live geprüft:** ob Portainer den Wert unverändert weitergibt, prüft die Abnahme (Abschnitt 18); bis dahin gilt dieser Weg als offen (siehe #62).
+- **Portainer:** Wert in der Variablenliste **ohne** Anführungszeichen eintragen; Anführungszeichen werden sonst Teil des Werts und der Hash ist ungültig. Compose ersetzt `${ADMIN_PASSWORD_HASH}` durch den gespeicherten Wert und deutet `$` darin nicht erneut. **Nicht live geprüft:** ob Portainer den Wert unverändert weitergibt, prüft die Abnahme (Abschnitt 18); der Prüfbefehl aus [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 5, zeigt in der Console vorher, was der Prozess sieht (nur „Hash gültig“ samt Benutzer, nie den Wert).
 
 Ein gesetzter, aber leerer `ADMIN_USER` oder `ADMIN_PASSWORD_HASH` ist ein Konfigurationsfehler: Der Container startet weiter, die Verwaltung bleibt zu, und im Protokoll steht `Verwaltung nicht gestartet: …`. Ein ungültiger Hash führt zum selben Verhalten. Deshalb keine leeren Platzhalter anlegen.
 
@@ -154,15 +154,17 @@ Umgebungsvariablen sind kein verschlüsselter Tresor: Wer Portainer bedienen dar
   ```bash
   docker ps --filter name=personalnewshost
   docker inspect --format '{{.State.Health.Status}}' personalnewshost_pnh_1
-  curl -I http://127.0.0.1:8080/
+  curl -I http://127.0.0.1:8080/   # antwortet erst nach dem Container-Folgeauftrag
   ```
 
 Die lokale Auslieferung ist unter `http://127.0.0.1:8080/` erreichbar; die erste Seite entsteht erst mit der ersten Sendung. Bis dahin bleibt der Dienst gesund.
 
+**Ausgeliefert wird im Stack derzeit nichts.** Seit Q20 (#63 Teil B) spricht der Dienst ausschließlich HTTPS und braucht dafür `openssl`; das Image installiert es nicht, der Stack veröffentlicht weiterhin nur `8080` und setzt kein `PNH_ALLOW_PUBLIC_BIND`. Der Container läuft, der Healthcheck bleibt `healthy`, der Scheduler produziert – die Auslieferung bleibt aber zu, und `curl -I http://127.0.0.1:8080/` antwortet nicht. In der Console nennt `python3 scripts/service.py status` den Grund unter `http.status` (`unavailable: TLS: …` bzw. `Bindung an 0.0.0.0 nur mit allow_public_bind`), unter `admin.status` dasselbe für die Verwaltung. Die Lücke schließt ein Folgeauftrag für `Dockerfile` und `compose.yaml` (`openssl`, unprivilegierter HTTPS-Port, Portfreigaben, Erlaubnisse, `ADMIN_PASSWORD_HASH` zwingend); Einzelheiten in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 11.
+
 ## 8. Ports, Netz und Verwaltungszugang
 
 - **Auslieferung:** Standard ist `127.0.0.1:8080:8080`, also nur auf dem Docker-Host erreichbar. Für ein anderes Netz im Stack-Text auf `0.0.0.0:8080:8080` ändern und den Stack aktualisieren. Port nur in einem vertrauenswürdigen Netz und nur mit passender Firewall öffnen.
-- **Verwaltung:** Der Dienst führt einen zweiten Listener auf `127.0.0.1:8444` **innerhalb** des Containers. Er ist im Stack bewusst nicht veröffentlicht. Wer ihn braucht, ergänzt zum Beispiel `- "127.0.0.1:8444:8444"`; ohne TLS gehört er nicht ins Netz. TLS und die getrennten Listener kommen mit #63, die Anleitung dafür mit der HTTPS-Doku (#64).
+- **Verwaltung:** Der Dienst führt einen zweiten Listener auf `127.0.0.1:8444` **innerhalb** des Containers, immer mit TLS und nur nach Anmeldung. Er ist im Stack bewusst nicht veröffentlicht und derzeit auch nicht erreichbar, weil das Image kein `openssl` hat (Abschnitt 7). Regeln für Ports, Bind-Adressen und Erlaubnisse sowie Anmeldung und Sitzung: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitte 6 bis 9.
 - **Ohne TLS** gehört die Instanz nicht ins offene Internet. Ein vorgeschalteter Reverse Proxy mit TLS ist nicht Teil dieser Anleitung (Abschnitt 17).
 
 ## 9. Daten, Volumes und Dateirechte
@@ -315,14 +317,14 @@ Vorhandene Dateien werden nur mit `--ersetzen` ersetzt und bleiben als `*.vor-wi
 - **Rechtefehler bei einem Bind-Mount:** Hostordner mit `sudo install -d -o 10001 -g 10001 <ordner>` vorbereiten.
 - **`unhealthy`:** Der Dienst schreibt seinen Zustand nicht mehr regelmäßig. In der Console `python3 scripts/service.py status` zeigt Scheduler, HTTP-Status und Fehler.
 - **Daten „verschwunden“ nach einer Änderung:** Meist wurde der Stack umbenannt oder mit einem anderen Namen neu angelegt; die alten Volumes liegen unter dem alten Namen weiter. Stack-Namen unverändert lassen (Abschnitt 9).
-- **Verwaltung bleibt zu:** Im Protokoll steht `Verwaltung nicht gestartet: …`; `ADMIN_PASSWORD_HASH` fehlt, ist leer oder kein gültiger Argon2id-Hash (Abschnitt 6). Der Sendebetrieb läuft weiter.
+- **Verwaltung bleibt zu:** Fehlt `ADMIN_PASSWORD_HASH`, verweigert der Listener den Standardzugang über TLS; `admin.status` zeigt `unavailable: ValueError: Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; …`. Ist der Wert leer, ungültig oder durch falsches Quoting verkürzt, steht im Log `Verwaltung nicht gestartet: …` und `admin.status` ist `disabled` (Abschnitt 6). Der Sendebetrieb läuft weiter. Steht dort ein TLS-Fehler, fehlt `openssl` im Image (Abschnitt 7). Regeln und Prüfbefehl: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitte 2, 4 und 5.
 - **Port belegt:** Im Stack-Text die Hostseite des Ports ändern und den Stack aktualisieren.
 - **Keine Seite nach dem Start:** Vor der ersten Sendung existiert kein `out/public`. Die Startseite entsteht mit dem ersten Produktionslauf.
 - **`archive_pending` im Archivindex:** Kein Archivpfad erreichbar. Lieferpaket holen und auf dem Betreiber-Rechner ablegen (Abschnitt 10).
 
 ## 17. Nicht Teil dieser Anleitung
 
-Registry-Betrieb und automatisches Ziehen von Images, HTTPS und Zertifikate (#63), die Anmeldung an der Konfigurationsseite (#61), ein vorgeschalteter Reverse Proxy, Docker Swarm und Portainer Business Edition. Für diese Themen gelten die jeweiligen Aufträge; bis dahin bleibt der Stack lokal und ohne TLS.
+Registry-Betrieb und automatisches Ziehen von Images, ein echtes TLS-Zertifikat statt des selbstsignierten (die Installation mit HTTPS und Zugriffstests ist #64), ein vorgeschalteter Reverse Proxy, Docker Swarm und Portainer Business Edition. Für diese Themen gelten die jeweiligen Aufträge. Der Container-Folgeauftrag aus Abschnitt 7 (openssl im Image, Portfreigaben, Erlaubnisse) gehört ebenfalls nicht zu dieser Anleitung.
 
 ## 18. Abnahme bei Peter (nicht live geprüft)
 
@@ -331,9 +333,11 @@ Diese Schritte sind die Abnahme für #57. Sie sind **nicht live geprüft** und w
 - [ ] Verwendete Fassungen notieren: `docker version`, Portainer-Fassung (in der Oberfläche unter „About“ bzw. in der Fußzeile), Commit des Checkouts.
 - [ ] Abschnitt 3: `docker build` läuft auf einem frischen Checkout durch; `personalnewshost:0.2-<commit>` erscheint in `docker image ls`.
 - [ ] Abschnitt 5: Der Stack lässt sich mit dem Text **ohne Änderung am Anwendungscode** bereitstellen (Abnahmekriterium aus #57).
-- [ ] Der Container ist `healthy`; `http://127.0.0.1:8080/` antwortet nach der ersten Sendung; Status und Logs sind in Portainer nachvollziehbar.
+- [ ] Der Container ist `healthy`; Status und Logs sind in Portainer nachvollziehbar. **Auslieferung:** nach dem Container-Folgeauftrag (Abschnitt 7) antwortet die veröffentlichte HTTPS-Adresse nach der ersten Sendung; bis dahin nennt `http.status` in der Console den Grund.
 - [ ] Der Stack übernimmt absolute Hostpfade für `config.json`; ein relativer Pfad schlägt nachweislich fehl (Verständnis der Pfadregel).
-- [ ] Umgebungsvariablen: `ADMIN_USER` und `ADMIN_PASSWORD_HASH` aus der Variablenliste kommen unverändert im Container an (Hash mit `$` prüfen), ein leerer Wert führt zur geschlossenen Verwaltung mit Protokollzeile.
+- [ ] **Verwaltung, Übergabe des Hashs:** `ADMIN_USER` und `ADMIN_PASSWORD_HASH` aus der Variablenliste kommen unverändert im Container an (Hash mit `$` prüfen, Prüfbefehl in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 5), ein leerer Wert führt zur geschlossenen Verwaltung mit Protokollzeile.
+- [ ] **Verwaltung, erfolgreich** (nach dem Container-Folgeauftrag): Anmeldung über die Verwaltungsadresse gelingt mit genau diesem Passwort; die Konfigurationsseite erscheint.
+- [ ] **Verwaltung, abgewiesen** (nach dem Container-Folgeauftrag): falsches Passwort → `401`; `GET /admin/api/config` ohne Anmeldung → `401`; fremder `Origin` → `403`.
 - [ ] Stack **Stop**/**Start**, Host-Neustart und **Update the stack** erhalten Daten und Konfiguration; ein Update mit ausgeschaltetem „Re-pull“ funktioniert, mit eingeschaltetem scheitert es erwartungsgemäß.
 - [ ] Rollback nach Abschnitt 13 bringt die vorherige Fassung zurück, ohne Daten zu verlieren.
 - [ ] Sicherung nach Abschnitt 14 entsteht auf dem Host; Wiederherstellung stellt Verbrauchszähler, Jobzustand und Archiv wieder her, `config.json` kommt aus der Sicherung auf dem Host.

@@ -1,6 +1,6 @@
 # Dienstbetrieb unter Linux (Scheduler und lokale Auslieferung)
 
-`scripts/service.py` ist ein Dauerdienst: Er prüft regelmäßig, ob eine Sendung fällig ist (Zeitplan aus `automation`, wie `local_runtime.py due`), startet fällige Produktionsläufe als eigene Kindprozesse und liefert `out/public` lokal aus. Die Auslieferung und die Verwaltung laufen auf **zwei getrennten HTTPS-Listenern** (Standard 443 und 8444, beide auf `127.0.0.1`). Ein unverschlüsselter Ersatz existiert nicht: Fehlt ein gültiges Zertifikat, bleibt der Port zu und `status` nennt den Grund. Voraussetzung ist die Installation nach [Linux-Installation](linux-installation.md); Anmeldung an der Verwaltung: [Konfiguration](konfiguration.md).
+`scripts/service.py` ist ein Dauerdienst: Er prüft regelmäßig, ob eine Sendung fällig ist (Zeitplan aus `automation`, wie `local_runtime.py due`), startet fällige Produktionsläufe als eigene Kindprozesse und liefert `out/public` lokal aus. Die Auslieferung und die Verwaltung laufen auf **zwei getrennten HTTPS-Listenern** (Standard 443 und 8444, beide auf `127.0.0.1`). Ein unverschlüsselter Ersatz existiert nicht: Fehlt ein gültiges Zertifikat, bleibt der Port zu und `status` nennt den Grund. Voraussetzung ist die Installation nach [Linux-Installation](linux-installation.md); Anmeldung, Zugangsdaten und Sitzung: [Verwaltung und Zugangsdaten](verwaltung.md).
 
 ## Skripte
 
@@ -24,13 +24,13 @@ Aufrufargumente haben Vorrang vor Umgebungsvariablen, diese vor der Konfiguratio
 | Öffentliche Bindung der Verwaltung erlaubt | `PNH_ADMIN_ALLOW_PUBLIC_BIND` | `service.admin.allow_public_bind` | nein |
 | Prüfintervall in Sekunden | `PNH_TICK_SECONDS` | – | 60 (5–3600) |
 | Zertifikat und Schlüssel | `PNH_TLS_CERT`, `PNH_TLS_KEY` | `service.tls.certificate`, `service.tls.key` | `state/tls/server.crt`, `state/tls/server.key` |
-| Namen im Zertifikat | `PNH_TLS_HOSTS` | `service.tls.hosts` | Hostname des Rechners |
+| Namen im Zertifikat | `PNH_TLS_HOSTS` | `service.tls.hosts` | `localhost,127.0.0.1,::1` |
 | Gültigkeit und Warnfrist | `PNH_TLS_DAYS`, `PNH_TLS_WARN_DAYS` | – | siehe Abschnitt „Zertifikate“ |
 | Loggrenze in Bytes | `PNH_LOG_MAX_BYTES` | – | 5 MiB; `0` schaltet die Rotation ab |
 | Aufbewahrte Logfassungen | `PNH_LOG_KEEP` | – | 3; `0` behält keine Fassung |
 | Zugang zur Verwaltung | `ADMIN_USER`, `ADMIN_PASSWORD_HASH` | – | Benutzer `admin`; ohne Hash startet die Verwaltung nicht |
 
-Die Ports müssen sich unterscheiden; eine öffentliche Bind-Adresse ist nur mit der jeweiligen Erlaubnis zulässig. Die Konfigurationsschlüssel prüft `scripts/validate_config.py`.
+Die Ports müssen sich unterscheiden; eine öffentliche Bind-Adresse ist nur mit der jeweiligen Erlaubnis zulässig. Die Konfigurationsschlüssel prüft `scripts/validate_config.py`. Alle Variablen kommen aus der Umgebung des Dienstes (`export` in der Shell, `EnvironmentFile=` in der systemd-Unit); `start.sh` liest keine `.env`-Datei. Hash erzeugen, `$`-Quoting, Anmeldung und Sitzungsende: [Verwaltung und Zugangsdaten](verwaltung.md).
 
 Logdatei: `state/service/service.log`; Zustand: `state/service/state.json`.
 

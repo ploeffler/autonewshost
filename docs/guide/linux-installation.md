@@ -97,13 +97,25 @@ Vorhandene öffentliche Dateien nicht pauschal überschreiben.
 ```
 
 Der zweite Befehl liefert nur `out/public` über `http://127.0.0.1:8080` aus.
-Das ist eine lokale Vorschau, kein öffentlicher HTTPS-/Adminbetrieb. systemd,
-Scheduler und TLS folgen mit ihren eigenen Aufgaben. Details:
-[Betriebsvertrag](runtime-vertrag.md).
+Das ist eine lokale Vorschau für Handbetrieb, kein öffentlicher HTTPS-/Adminbetrieb
+und nicht derselbe Weg wie der Dienst (HTTPS auf 443 und 8444, siehe
+[Dienstbetrieb unter Linux](dienst.md)). systemd und Scheduler stehen dort.
+Details: [Betriebsvertrag](runtime-vertrag.md).
 
 ## 6. Dauerbetrieb
 
 Für den automatischen Betrieb (Scheduler, lokale Auslieferung, `start.sh`/`stop.sh`/`status.sh`, optional systemd) siehe [Dienstbetrieb unter Linux](dienst.md).
+
+Der Dienst liefert nur über HTTPS aus und führt die Verwaltung auf einem zweiten, ebenfalls verschlüsselten Listener (Standard Port 443 und 8444, beide `127.0.0.1`). Dafür braucht er ein Zertifikat (selbstsigniert wird beim ersten Start erzeugt) und das Kommandozeilenwerkzeug `openssl`; fehlt es, bleibt die Auslieferung zu und `status` nennt den Grund. Port 443 darf ein normaler Benutzer nicht binden – ohne passende Rechte ist `PNH_PORT=8443` der gangbare Weg.
+
+Die Verwaltung (Konfigurationsseite und Konfig-API) startet nur mit eigenem Zugang. Die Variablen gehören in die Umgebung des Dienstes – `start.sh` liest keine `.env`-Datei, also `export` in der Shell oder `EnvironmentFile=` in der systemd-Unit (Datei `600`):
+
+```ini
+ADMIN_USER=admin
+ADMIN_PASSWORD_HASH='$argon2id$v=19$m=65536,t=3,p=4$…$…'
+```
+
+Der Hash entsteht mit `.venv-pnh/bin/python scripts/admin_hash.py` (Passwort verdeckt, mindestens 8 Zeichen) und gehört in **einfache Anführungszeichen**, damit die `$`-Zeichen erhalten bleiben. Danach `./stop.sh && ./start.sh` und `https://127.0.0.1:8444/` im Browser öffnen. Anmeldung, Sitzungsende, Fehlerfälle und die Abnahme: [Verwaltung und Zugangsdaten](verwaltung.md).
 
 ## Abnahme und Fehler
 
@@ -121,3 +133,5 @@ klären, nicht automatisch löschen. `environment_identity_mismatch`: falscher
 Interpreter/verschobene Umgebung. `environment_or_dependency_setup_failed`:
 venv-Unterstützung, Paketquellen, Netzwerk und freie Kapazität prüfen. Private
 Proxy-/Registryantworten werden nicht in Fehlermeldungen übernommen.
+
+**Verwaltung auf diesem Weg:** Der Installer prüft `openssl` nicht mit; fehlt es, bleibt die HTTPS-Auslieferung zu, der Scheduler läuft weiter. Zugang, Hash und Anmeldung sind in [Verwaltung und Zugangsdaten](verwaltung.md) beschrieben, die Abnahme des Zugangs steht dort in Abschnitt 12 (erfolgreicher und abgewiesener Zugriff am Loopback).
