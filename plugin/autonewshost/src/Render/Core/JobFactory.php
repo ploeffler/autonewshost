@@ -65,6 +65,23 @@ final class JobFactory {
 		 */
 		$studio = apply_filters( 'anh_render_studio', array(), $show );
 
+		/**
+		 * Filters who presents the episode.
+		 *
+		 * @param array{name:string,voice:string} $presenter First active presenter of the newsroom.
+		 * @param array<string,mixed>             $show      Show.
+		 * @param Episode                         $episode   Episode.
+		 */
+		$presenter = apply_filters(
+			'anh_render_presenter',
+			array(
+				'name'  => $staff ? $staff[0]->name : '',
+				'voice' => $staff ? $staff[0]->voice : '',
+			),
+			$show,
+			$episode
+		);
+
 		return new RenderJob(
 			$job_id,
 			$episode->id,
@@ -76,8 +93,8 @@ final class JobFactory {
 			(string) $show['title'],
 			array_values( $segments ),
 			array(
-				'name'  => $staff ? $staff[0]->name : '',
-				'voice' => $staff ? $staff[0]->voice : '',
+				'name'  => (string) ( $presenter['name'] ?? '' ),
+				'voice' => (string) ( $presenter['voice'] ?? '' ),
 			),
 			is_array( $studio ) ? $studio : array(),
 			$this->sources( $segments, $show ),
