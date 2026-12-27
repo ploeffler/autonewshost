@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T23:38:42+00:00\n"
+"POT-Creation-Date: 2026-12-27T23:43:47+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -1810,13 +1810,97 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:89
+#: src/Plugin.php:90
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:94
+#: src/Plugin.php:95
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Privacy/Module.php:50
+msgid "These are technical notes and a draft, not legal advice. Have your privacy policy and legal notice checked. Keep only what applies to your setup and fill in everything in square brackets."
+msgstr ""
+
+#: src/Privacy/Module.php:51
+msgid "Legal notice: publish who runs the site (name, address, e-mail), who is responsible for the content and where corrections can be reported. Which details are required depends on your country and on whether you act commercially, for example under section 5 ECG and sections 24 and 25 MedienG in Austria, or section 5 DDG and section 18 MStV in Germany."
+msgstr ""
+
+#: src/Privacy/Module.php:52
+msgid "AI labelling: the plugin labels every episode and post as AI-generated and this cannot be switched off. Do not remove or hide the label with your theme or by editing files. Transparency duties of your own, for example under Article 50 of the EU AI Act, stay with you."
+msgstr ""
+
+#: src/Privacy/Module.php:53
+msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
+msgstr ""
+
+#: src/Privacy/Module.php:54
+msgid "Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data."
+msgstr ""
+
+#: src/Privacy/Module.php:60
+msgid "Which data goes where (German)"
+msgstr ""
+
+#: src/Privacy/Module.php:60
+msgid "Notes on responsible use (German, not a licence condition)"
+msgstr ""
+
+#: src/Privacy/Module.php:69
+msgid "Automatically created news"
+msgstr ""
+
+#: src/Privacy/Module.php:70
+msgid "This website publishes news shows, short videos and posts that are created automatically with AI. Voices and presenter figures are synthetic and do not show real people. Controller: [name, address, e-mail of the operator]. Corrections and requests: [contact]."
+msgstr ""
+
+#: src/Privacy/Module.php:71
+msgid "The news can contain names and statements about people, taken from the published sources that are listed with each story. Legal basis: [legal basis, for example legitimate interest or the journalistic exemption]."
+msgstr ""
+
+#: src/Privacy/Module.php:73
+msgid "Visitors"
+msgstr ""
+
+#: src/Privacy/Module.php:74
+msgid "The player, the media files and the feeds are served by this website. The news plugin sets no cookies for visitors, counts no visits and loads nothing from other servers for them. A link to a source opens that website only when you click it."
+msgstr ""
+
+#: src/Privacy/Module.php:76
+msgid "Services used to create the news"
+msgstr ""
+
+#: src/Privacy/Module.php:77
+msgid "To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgstr ""
+
+#: src/Privacy/Module.php:79
+msgid "Distribution"
+msgstr ""
+
+#: src/Privacy/Module.php:80
+msgid "[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy"
+msgstr ""
+
+#: src/Privacy/Module.php:81
+msgid "[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts."
+msgstr ""
+
+#: src/Privacy/Module.php:82
+msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
+msgstr ""
+
+#: src/Privacy/Module.php:83
+msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
+msgstr ""
+
+#: src/Privacy/Module.php:85
+msgid "Editorial accounts"
+msgstr ""
+
+#: src/Privacy/Module.php:86
+msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:33
