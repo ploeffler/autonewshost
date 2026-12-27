@@ -43,7 +43,24 @@ Formate:
 
 Eine Sendung im Format *Breaking news edition* entsteht, sobald Factchecker eine Eilmeldung meldet. Sie braucht keinen Zeitplan; ein zugeordneter, abgeschalteter Zeitplan pausiert sie.
 
-Unter *Distribution channels* wirkt derzeit nur **Website**: Mit ihr wird die fertige Folge veröffentlicht, ohne sie bleibt der Beitrag ein Entwurf.
+Wirkung der *Distribution channels*:
+
+- **Website:** die fertige Folge wird veröffentlicht; ohne sie bleibt der Beitrag ein Entwurf.
+- **Feed:** Podcast- und Video-Feed der Sendung, siehe unten. Er listet nur veröffentlichte Folgen, braucht also auch *Website*.
+- **Telegram:** Versand an einen Chat, siehe unten.
+- **Social media:** noch ohne Wirkung.
+
+## Feeds und Archiv
+
+Die Seite **Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed-Adressen je Sendung, legt mit **Create archive page** eine Archivseite mit dem Shortcode `[anh_archive]` an und bestimmt mit *Days an episode stays in archive and feeds*, wie lange Folgen dort stehen (`0` = dauerhaft).
+
+## Telegram
+
+1. Bei Telegram mit *@BotFather* einen Bot anlegen und ihm im Zielchat das Schreiben erlauben.
+2. Unter **Autonewshost → Telegram** *Bot token* und *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
+3. In der Sendung den Kanal *Telegram* anhaken.
+
+Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. Unter *Last messages* steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
 
 ## Cron und Takt
 
@@ -73,6 +90,10 @@ Ablauf: Takt → Auswahl der Meldungen → Sprechtext → virtuelle Freigabe →
 
 Grenzen je Sendung stehen unter **Episodes → Release settings**: *Approved episodes per day at most* (Standard 24) und *AI costs per day at most (USD)* (Standard 5). Die Kostengrenze zählt nur die KI-Aufrufe, die Factchecker mit Preis meldet, **nicht** die Erzeugung. Dafür ist die Tagesgrenze an der Verbindung nötig, siehe [renderer.md](renderer.md).
 
+## Kosten und Betrieb
+
+Die Seite **Costs and operations** (Recht `anh_view_costs`) zeigt Kosten je Sendung, Folge und Zweck, eine Vorschau der nächsten Läufe, den letzten Takt sowie Fehler und wartende Aufträge. Unter *Limits per show* lassen sich Tages- und Monatsgrenze in USD setzen (Recht für Kosten und zusätzlich für Einstellungen oder Sendungen). Ist eine Grenze erreicht, warten die Aufträge bis zum nächsten Tag; nach zwei Tagen Wartezeit wegen einer Grenze werden sie verworfen. Tagesgrenze `0` pausiert die Sendung, eine leere Monatsgrenze bedeutet keine.
+
 Menschen können jederzeit unter **Episodes** eingreifen: *Approve*, *Reject*, *Withdraw approval*, *Delete*.
 
 ## Beiträge und Einbettung
@@ -81,4 +102,4 @@ Folgen erscheinen als eigener Beitragstyp unter `/episodes/`. Zum Einbetten gibt
 
 ## Deaktivieren und Deinstallieren
 
-Unter **Autonewshost → Settings** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).
+Die Aufbewahrungsfristen sowie Export und Import stehen auf der Seite **Maintenance**. Unter **Autonewshost → Settings** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).

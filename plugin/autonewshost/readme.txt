@@ -30,7 +30,10 @@ Autonewshost holds no keys of its own. Depending on the setup, data leaves your 
 
 * The AI connection configured in Cross-Source Fact Check receives title, summary and claims of an event to write the script, and the script for the optional second review. Terms and privacy policy are those of the service you chose.
 * OpenHands (via Cross-Source Fact Check), if used for rendering, receives the script, the show title, the presenter name, the source list and the render scripts. https://www.openhands.dev/tos and https://www.openhands.dev/privacy
+* Telegram (api.telegram.org), only for shows with the channel "Telegram" and a bot token and chat set: chat id, media file or link to it, show title and time, headlines, source names, link and AI disclosure. https://telegram.org/tos and https://telegram.org/privacy
 * Setting up the render environment downloads packages from the Linux distribution and PyPI (https://pypi.org/policy/privacy-notice/) and voices from Hugging Face (https://huggingface.co/privacy). No content is sent.
+
+Feeds of shows with the channel "Feed" are public on your own site.
 
 Visitors of your site load nothing from other servers because of this plugin.
 
@@ -50,9 +53,9 @@ No.
 
 = What is removed when I delete the plugin? =
 
-Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes the plugin's tables, roles, settings and stored scripts. Newsrooms, shows, schedules, episode posts, media files and the internal service accounts stay.
+Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, shows, schedules, episode posts, generated media files and the internal service accounts. Images you uploaded yourself and an archive page stay.
 
 == Changelog ==
 
 = 0.3.0-dev =
-* Newsrooms with virtual staff, show templates, schedules, script writing, approval, rendering with OpenHands or on the own server, episode pages.
+* Newsrooms with virtual staff, show templates, schedules, script writing, approval, rendering with OpenHands or on the own server, episode pages, podcast and video feeds, archive, Telegram, cost limits, maintenance with retention, export and import.

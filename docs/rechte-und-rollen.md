@@ -6,15 +6,15 @@ Das Plugin legt für Menschen diese Rollen an (Namen mit „Autonewshost: “ da
 
 | Rolle | Darf |
 |---|---|
-| Editor-in-chief | alles Redaktionelle: Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Freigeben, Veröffentlichen, Löschen, Protokoll |
+| Editor-in-chief | alles Redaktionelle: Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Freigeben, Veröffentlichen, Löschen, Protokoll, Kosten |
 | Editor | Sendungen, Zeitpläne, Protokoll |
 | Script editor | ansehen |
 | Producer | ansehen, Protokoll |
 | Approver | ansehen, Folgen freigeben, ablehnen, Freigabe zurückziehen |
 | Observer | ansehen, Protokoll |
-| Operations | ansehen, Protokoll, Adresse und Schlüssel des externen Takts (zusammen mit dem Recht für Zeitpläne) |
+| Operations | ansehen, Protokoll, Einstellungen (Telegram-Token, *Maintenance*), Kosten, Verbreitung (Telegram, Feeds); Adresse des externen Takts nur zusammen mit dem Recht für Zeitpläne |
 
-Die Rollendefinitionen enthalten weitere Rechte (Skripte bearbeiten und prüfen, Aufträge ausführen, Kosten, Verbreitung, Studio, Medien, Eilmeldung auslösen). Für Menschen gibt es dazu noch keine Oberfläche; virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Seite **Settings** verlangt das WordPress-Recht `manage_options`. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
+Die Rollendefinitionen enthalten weitere Rechte (Skripte bearbeiten und prüfen, Aufträge ausführen, Studio, Medien, Eilmeldung auslösen). Für Menschen gibt es dazu noch keine Oberfläche; virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Seite **Settings** verlangt das WordPress-Recht `manage_options`. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
 
 Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_newsrooms`, `anh_manage_staff`, `anh_manage_shows`, `anh_edit_scripts`, `anh_review_scripts`, `anh_approve_episodes`, `anh_publish_episodes`, `anh_delete_episodes`, `anh_manage_schedule`, `anh_trigger_breaking`, `anh_run_jobs`, `anh_view_costs`, `anh_manage_distribution`, `anh_view_log`, `anh_manage_studio`, `anh_manage_media`.
 
