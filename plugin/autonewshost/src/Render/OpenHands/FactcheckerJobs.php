@@ -28,7 +28,12 @@ final class FactcheckerJobs implements Jobs {
 	}
 
 	public function create( array $request ) {
-		return $this->call( 'job_create', $request );
+		/**
+		 * Filters a file job before it is handed to Cross-Source Fact Check.
+		 *
+		 * @param array<string,mixed> $request caller, task, inputs, output, setup, timeout.
+		 */
+		return $this->call( 'job_create', (array) apply_filters( 'anh_openhands_request', $request ) );
 	}
 
 	public function get( string $id ) {

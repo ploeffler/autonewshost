@@ -43,6 +43,7 @@ final class Plugin {
 		Studio\Module::register();
 		Staff\Module::register();
 		Admin\StaffModule::register();
+		Render\Avatar\Module::register();
 		// Components that come later register themselves with a class of this name.
 		foreach ( array( Render\Local\Module::class, Render\OpenHands\Module::class, Episode\Module::class, Publish\Feed\Module::class, Publish\Telegram\Module::class, Maintenance\Module::class, I18n\Module::class, Social\Text\Module::class ) as $module ) {
 			if ( class_exists( $module ) ) {
