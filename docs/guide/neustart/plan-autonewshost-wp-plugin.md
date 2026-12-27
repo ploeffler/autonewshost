@@ -71,6 +71,21 @@ Schlüssel bleiben bei Factchecker. Die Sandbox bekommt nur Auftragsdaten und ei
 - **M6 Kurzvideos und Social:** Reels, Social-Kanäle mit Freigabe und Protokoll, Kosten- und Betriebsübersicht.
 - **M7 Stabilisierung und Veröffentlichung:** Datenschutz, Sicherheit (Nonces, Capabilities, Secrets), Migration aus der Python-Welt (config.json -> Einstellungen), Release-Zip, ggf. WordPress.org-Einreichung.
 
+### 4a. Ziel für Version 1.5: Redaktionssystem im Frontend (Vorgabe Peter, 27.12.2026)
+
+**Ziel:** Ab 1.5 läuft die gesamte Redaktionsarbeit in einer eigenen Oberfläche im Frontend. WordPress bleibt die technische Grundlage, tritt für die Redaktion aber möglichst nicht in Erscheinung. Bis 1.0 bleibt die Bedienung im WP-Backend wie geplant; an den Wellen 3 bis 7 ändert sich der Umfang nicht.
+
+**Umfang (Vorschlag, Feinplanung nach 1.0):**
+- Redaktionen, virtuelle Mitarbeiter, Sendungen, Sprechtexte, Vorschau, Freigabe, Zeitplan, Folgen und Übersichten im Frontend, auch am Handy bedienbar.
+- Eigene Anmeldeseite und eigene Adresse; Redaktionsrollen sehen weder Admin-Leiste noch `wp-admin`. Administration und Betrieb (Verbindungen, Schlüssel, Updates) bleiben im Backend.
+- Das Verschleiern dient der Bedienung und ist kein Schutz: Rechte werden weiter auf dem Server geprüft, und WordPress bleibt technisch erkennbar. Die KI-Kennzeichnung bleibt sichtbar.
+
+**Schon bis 1.0 beachten, damit kein Umbau nötig wird (Vorschlag, noch nicht entschieden):**
+- **Logik getrennt von den Admin-Seiten:** `src/Admin/` nimmt nur Eingaben entgegen und zeigt an. Prüfen, Speichern und Freigeben liegen in den Fachklassen (`src/Newsroom/`, `src/Show/`, `src/Approval/`, `src/Schedule/`).
+- **Über REST erreichbar machen können:** Fachklassen nehmen einfache Daten entgegen und geben Ergebnisse oder Fehler zurück, ohne `$_POST`, Weiterleitung oder HTML. Die REST-Routen selbst entstehen erst mit 1.5, soweit eine Zeile sie nicht früher braucht.
+- **Rechte nur über `anh_`-Capabilities** und die Zuordnung je Redaktion (Abschnitt 6c), nie über „ist im Backend“ oder `manage_options` für Redaktionsarbeit.
+- **Keine festen Links auf `wp-admin`** in Benachrichtigungen und Protokoll; Adressen über eine zentrale Stelle erzeugen.
+
 ## 5. Entscheidungen und offene Punkte
 
 **Entschieden (Peter, 27.12.2026):**

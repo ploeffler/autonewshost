@@ -22,6 +22,7 @@ Stand: 27.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 10. Rollen sind fest vorgegeben, mit Filter bis 1.0.
 11. Die Umgebung muss auch zu 100 Prozent virtuell laufen. Die KI-Kennzeichnung ist Pflicht.
 12. Die Feinplanung bis 1.0 liegt vor.
+13. Für Version 1.5 ist ein vollständiges Redaktionssystem im Frontend vorgesehen, WordPress tritt dabei möglichst nicht in Erscheinung (Gesamtplan, Abschnitt 4a). Bis 1.0 bleibt die Redaktion im WP-Backend.
 
 ## Status
 
