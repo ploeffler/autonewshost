@@ -83,8 +83,9 @@ final class Jobs {
 		$where = $wpdb->prepare( 'status = %s AND available_at <= %d', self::QUEUED, time() );
 		if ( $types ) {
 			$marks = implode( ',', array_fill( 0, count( $types ), '%s' ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- generated placeholders.
+			// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- generated placeholders.
 			$where .= $wpdb->prepare( " AND type IN ({$marks})", array_values( $types ) );
+			// phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
 		}
 
 		while ( true ) {
