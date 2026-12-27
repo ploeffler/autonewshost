@@ -32,6 +32,7 @@ final class Plugin {
 		Admin\Menu::register();
 		Newsroom\Module::register();
 		Show\PostType::register();
+		Roles\Module::register();
 	}
 
 	/**
