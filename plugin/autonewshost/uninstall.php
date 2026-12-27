@@ -15,6 +15,7 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	require_once __DIR__ . '/src/Roles/Installer.php';
 	\Autonewshost\Roles\Installer::remove();
 	delete_option( 'anh_settings' );
+	delete_option( 'anh_feeds' );
 	// Scripts of episodes.
 	global $wpdb;
 	$anh_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'anh_ep_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
