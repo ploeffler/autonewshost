@@ -10,7 +10,7 @@ bash anh-render.sh doctor       # meldet fehlende Werkzeuge, Exit-Code 1
 bash anh-render.sh job.json --out work --zip episode.zip --progress progress.json
 ```
 
-`install.sh` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
+`install.sh` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Stimme; `bash install.sh fr es` holt weitere (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
 
 Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
 
@@ -22,14 +22,14 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 |---|---|---|
 | `version` | ja | `1` |
 | `job_id`, `episode_id`, `script_hash`, `script_version` | nein | gehen unverändert in `result.json` |
-| `language` | ja | `de` oder `en` |
+| `language` | ja | Sprachkürzel wie `de`, `en` oder `fr` ([`sprachen.md`](sprachen.md)) |
 | `disclosure` | ja | unverändert das Ergebnis von `Disclosure\Label::for()` (Art `episode` oder `reel`) |
 | `format` | nein | `video` (Standard) oder `audio` |
 | `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
 | `title` | nein | Überschrift für Blöcke ohne eigene |
 | `segments[]` | ja | 1 bis 60 Blöcke: `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image` |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
-| `presenter` | nein | `voice` (Piper-Stimme, leer = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
+| `presenter` | nein | `voice` (Piper-Stimme, leer oder andere Sprache = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Moderationsbilder mit `image`, `figure`, `mouth`, `eyes`; `segments[].presenter` wählt sie (`0` = `presenter`, `1` = erster weiterer). Die Stimme bleibt die von `presenter` |
 | `station` | nein | `name`, `logo` |
 | `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`) |

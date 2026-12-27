@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\I18n\Voices;
 use Autonewshost\Render\Core\RenderException;
 
 defined( 'ABSPATH' ) || exit;
@@ -15,14 +16,6 @@ defined( 'ABSPATH' ) || exit;
  * The text goes to Piper on standard input, never into the command line.
  */
 final class PiperSpeech implements Speech {
-
-	/**
-	 * Voice per language if the presenter has none, the same as in worker/.
-	 */
-	private const DEFAULTS = array(
-		'de' => 'de_DE-thorsten-medium',
-		'en' => 'en_US-joe-medium',
-	);
 
 	/**
 	 * Constructor.
@@ -53,7 +46,7 @@ final class PiperSpeech implements Speech {
 	 * An installed voice of the right language: the wanted one, else the default, else
 	 * any other. Only names from the list of installed voices are used.
 	 *
-	 * @param string $language de or en.
+	 * @param string $language Language code.
 	 * @param string $wanted   Voice of the presenter.
 	 * @throws RenderException If there is no voice of this language.
 	 */
@@ -65,8 +58,8 @@ final class PiperSpeech implements Speech {
 			&& ( in_array( $wanted, $fitting, true ) || ! preg_match( '/^[a-z]{2}_/', $wanted ) ) ) {
 			return $wanted;
 		}
-		if ( in_array( self::DEFAULTS[ $language ] ?? '', $fitting, true ) ) {
-			return self::DEFAULTS[ $language ];
+		if ( in_array( Voices::DEFAULTS[ $language ] ?? '', $fitting, true ) ) {
+			return Voices::DEFAULTS[ $language ];
 		}
 		if ( ! $fitting ) {
 			throw new RenderException( esc_html( 'No Piper voice for the language "' . $language . '" is installed.' ) );
