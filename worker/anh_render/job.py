@@ -83,6 +83,7 @@ class Job:
     orientation: str
     segments: tuple
     disclosure: dict
+    reel: bool = False
 
 
 def _object(value, name):
@@ -197,9 +198,13 @@ def parse(data, base):
     media_format = data.get("format", "video")
     if media_format not in FORMATS:
         raise RenderError("format must be video or audio.")
-    orientation = data.get("orientation", "landscape")
+    reel = label["kind"] == "reel"
+    orientation = data.get("orientation", "portrait" if reel else "landscape")
     if orientation not in ORIENTATIONS:
         raise RenderError("orientation must be landscape or portrait.")
+    # A reel is always an upright video.
+    if reel and (orientation, media_format) != ("portrait", "video"):
+        raise RenderError("A reel is a video in portrait orientation.")
     sources = _sources(data.get("sources"))
 
     presenter = _object(data.get("presenter"), "presenter")
@@ -272,6 +277,7 @@ def parse(data, base):
         orientation=orientation,
         segments=tuple(segments),
         disclosure=label,
+        reel=reel,
     )
 
 
