@@ -64,6 +64,8 @@ class FeederTest extends WP_UnitTestCase {
 		$this->newsroom = Repository::find( 'allgemein' )->id;
 		$this->verdict  = '';
 		$this->http     = new HttpDouble();
+		add_filter( 'anh_social_channels', array( Module::class, 'channels' ) );
+		add_action( 'anh_social_sent', array( Feeder::class, 'sent' ), 10, 2 );
 	}
 
 	private function source(): ArrayEventSource {
@@ -227,7 +229,7 @@ class FeederTest extends WP_UnitTestCase {
 		$this->assertSame( Jobs::QUEUED, Jobs::get( $waiting )['status'] );
 		$this->assertSame( 0, Jobs::get( $waiting )['attempts'] );
 		$this->assertSame( Jobs::FAILED, Jobs::get( $old )['status'] );
-		$this->assertNull( Ledger::get( Ledger::name( $episode->id, 'youtube', '' ) ) );
+		$this->assertEmpty( Ledger::get( Ledger::name( $episode->id, 'youtube', '' ) ) );
 		$this->assertCount( 0, $this->http->requests );
 	}
 
@@ -235,7 +237,7 @@ class FeederTest extends WP_UnitTestCase {
 		Config::set( 'youtube', true, Config::AUTO );
 		$episode = $this->episode();
 		$path    = wp_upload_dir()['path'] . '/anh-feeder.mp4';
-		file_put_contents( $path, 'video' );
+		file_put_contents( $path, 'video' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- test file.
 		$video = self::factory()->attachment->create( array( 'post_mime_type' => 'video/mp4' ) );
 		update_attached_file( $video, $path );
 		update_post_meta( $video, '_anh_episode_id', $episode->id );

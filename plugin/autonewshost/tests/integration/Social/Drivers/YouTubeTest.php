@@ -45,7 +45,7 @@ class YouTubeTest extends WP_UnitTestCase {
 	private function message( string $mime = 'video/mp4', ?string $text = null ): Message {
 		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
 		$path  = wp_tempnam( 'anh.mp4' );
-		file_put_contents( $path, '0123456789' );
+		file_put_contents( $path, '0123456789' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- test file.
 		return new Message( $text ?? $label['description'], 'Die <Nachrichten>', '', $path, $mime, $label, 7 );
 	}
 

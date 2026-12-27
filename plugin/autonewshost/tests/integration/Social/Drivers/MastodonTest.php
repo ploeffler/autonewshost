@@ -47,7 +47,7 @@ class MastodonTest extends WP_UnitTestCase {
 
 	private function file(): string {
 		$path = wp_tempnam( 'anh.mp4' );
-		file_put_contents( $path, 'video-bytes' );
+		file_put_contents( $path, 'video-bytes' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- test file.
 		return $path;
 	}
 
