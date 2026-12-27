@@ -32,6 +32,9 @@ final class Archive {
 		$month = $year ? self::arg( 'anh_m' ) : 0;
 		$day   = $month ? self::arg( 'anh_d' ) : 0;
 		$base  = (string) get_permalink();
+		// An address with an impossible date shows what is around it.
+		$month = $month > 12 ? 0 : $month;
+		$day   = $month && $day <= 31 ? $day : 0;
 
 		wp_enqueue_style( Blocks::STYLE );
 		$html = '<div class="anh-archive">' . self::feeds( $show ) . self::breadcrumb( $base, $year, $month, $day );

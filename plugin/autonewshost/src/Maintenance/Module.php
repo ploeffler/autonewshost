@@ -29,6 +29,7 @@ final class Module {
 		// After the publication lock (99), which may take a publication back.
 		add_action( 'transition_post_status', array( Withdrawal::class, 'on_transition' ), 100, 3 );
 		add_action( 'before_delete_post', array( Withdrawal::class, 'on_delete' ) );
+		add_action( 'anh_episode_unapproved', array( Withdrawal::class, 'hide_episode' ) );
 		add_filter( 'anh_admin_pages', array( self::class, 'pages' ) );
 		add_action( 'admin_post_anh_retention', array( self::class, 'save_retention' ) );
 		add_action( 'admin_post_anh_export', array( self::class, 'export' ) );

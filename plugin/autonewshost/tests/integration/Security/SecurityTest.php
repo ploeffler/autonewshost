@@ -1,0 +1,162 @@
+<?php
+/**
+ * Security checks across all components (W7-A).
+ *
+ * @package Autonewshost
+ */
+
+use Autonewshost\Admin;
+use Autonewshost\Maintenance\Withdrawal;
+use Autonewshost\Render;
+use Autonewshost\Publish;
+use Autonewshost\Schedule;
+use Autonewshost\Social;
+use Autonewshost\Social\Core\Config;
+use Autonewshost\Social\Drivers\Mastodon;
+use Autonewshost\Newsroom\Actor;
+
+/**
+ * Every form and route asks for a proof, stored secrets stay with their server and the
+ * files of unapproved episodes leave the web.
+ */
+class SecurityTest extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		Autonewshost\Data\Installer::maybe_upgrade();
+	}
+
+	public function tear_down(): void {
+		Actor::reset();
+		parent::tear_down();
+	}
+
+	private function register_all(): void {
+		foreach ( array(
+			Admin\NewsroomModule::class,
+			Admin\PreviewModule::class,
+			Admin\CostsModule::class,
+			Admin\StatsModule::class,
+			Admin\StaffModule::class,
+			Autonewshost\Studio\Module::class,
+			Render\Avatar\Module::class,
+			Publish\Feed\Module::class,
+			Publish\Telegram\Module::class,
+			Autonewshost\Maintenance\Module::class,
+			Autonewshost\Reel\Module::class,
+			Social\Core\Module::class,
+		) as $module ) {
+			$module::register();
+		}
+		Schedule\Health::register();
+	}
+
+	public function test_every_form_handler_stops_without_a_nonce(): void {
+		global $wp_filter;
+		$this->register_all();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST    = array();
+		$_REQUEST = array();
+		$hooks    = preg_grep( '/^admin_post_anh_/', array_keys( $wp_filter ) );
+		$this->assertGreaterThan( 25, count( $hooks ) );
+		foreach ( $hooks as $hook ) {
+			$stopped = false;
+			try {
+				do_action( $hook );
+			} catch ( WPDieException $die ) {
+				$stopped = true;
+			}
+			$this->assertTrue( $stopped, $hook );
+		}
+		$this->assertEmpty( preg_grep( '/^admin_post_nopriv_anh_/', array_keys( $wp_filter ) ) );
+		$this->assertEmpty( preg_grep( '/^wp_ajax_(nopriv_)?anh_/', array_keys( $wp_filter ) ) );
+	}
+
+	public function test_no_route_is_open(): void {
+		global $wp_rest_server;
+		$wp_rest_server = null;
+		add_action( 'rest_api_init', array( Schedule\Triggers::class, 'register_route' ) );
+		add_action( 'rest_api_init', array( Render\Core\Upload::class, 'register_route' ) );
+		$found = 0;
+		foreach ( rest_get_server()->get_routes( 'autonewshost/v1' ) as $route => $handlers ) {
+			// The index of the namespace is WordPress' own.
+			if ( '/autonewshost/v1' === $route ) {
+				continue;
+			}
+			foreach ( $handlers as $handler ) {
+				++$found;
+				$this->assertNotEmpty( $handler['permission_callback'], $route );
+				$this->assertNotSame( '__return_true', $handler['permission_callback'], $route );
+			}
+		}
+		$this->assertSame( 2, $found );
+	}
+
+	public function test_rest_tick_is_rate_limited(): void {
+		delete_transient( Schedule\Triggers::REST_LOCK );
+		$this->assertIsArray( Schedule\Triggers::rest() );
+		$again = Schedule\Triggers::rest();
+		$this->assertWPError( $again );
+		$this->assertSame( 429, $again->get_error_data()['status'] );
+	}
+
+	public function test_a_stored_token_does_not_follow_a_new_server(): void {
+		$driver = new Mastodon( 0 );
+		add_filter( 'anh_social_channels', static fn(): array => array( $driver ) );
+		Autonewshost\Roles\Installer::maybe_sync();
+		$admin = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$save  = static fn( array $input ) => Social\Core\Actions::save( $admin, Mastodon::ID, $input + array( 'level' => Config::MANUAL ) );
+		$token = static fn(): string => Config::credentials( $driver )->get( 'token' );
+
+		$this->assertTrue(
+			$save(
+				array(
+					'fields' => array(
+						'server' => 'https://one.example',
+						'token'  => 'first-token',
+					),
+				)
+			)
+		);
+		// Same server, empty secret: kept.
+		$same = array(
+			'fields' => array(
+				'server' => 'https://one.example',
+				'token'  => '',
+			),
+		);
+		$this->assertTrue( $save( $same ) );
+		$this->assertSame( 'first-token', $token() );
+
+		$moved = $same;
+
+		$moved['fields']['server'] = 'https://two.example';
+		$this->assertWPError( $save( $moved ) );
+		$this->assertSame( '', $token() );
+
+		$moved['fields']['server'] = 'https://three.example';
+		$moved['fields']['token']  = 'second-token';
+		$this->assertTrue( $save( $moved ) );
+		$this->assertSame( 'second-token', $token() );
+	}
+
+	public function test_files_of_an_unapproved_episode_leave_the_web(): void {
+		add_action( 'anh_episode_unapproved', array( Withdrawal::class, 'hide_episode' ) );
+		$upload = wp_upload_bits( 'anh-episode-7-abc.mp3', null, 'ID3 test' );
+		$file   = self::factory()->attachment->create_object(
+			array(
+				'file'           => $upload['file'],
+				'post_mime_type' => 'audio/mpeg',
+				'post_status'    => 'inherit',
+			)
+		);
+		update_post_meta( $file, '_anh_episode_id', 7 );
+
+		do_action( 'anh_episode_unapproved', 7 );
+
+		$this->assertSame( 'private', get_post_status( $file ) );
+		$this->assertFileDoesNotExist( $upload['file'] );
+		$this->assertStringStartsWith( 'anh-withdrawn-', basename( get_attached_file( $file ) ) );
+		wp_delete_attachment( $file, true );
+	}
+}

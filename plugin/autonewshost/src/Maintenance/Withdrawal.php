@@ -65,7 +65,19 @@ final class Withdrawal {
 	 */
 	public static function withdraw( int $post_id ): void {
 		$episode_id = (int) ( Record::get( $post_id )['episode_id'] ?? 0 );
-		foreach ( $episode_id ? self::files( $episode_id ) : array() as $file ) {
+		if ( $episode_id ) {
+			self::hide_episode( $episode_id );
+		}
+	}
+
+	/**
+	 * Hides all files of an episode. Also for episodes without a post, or with a draft only:
+	 * their files are listed and reachable all the same. Action `anh_episode_unapproved`.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	public static function hide_episode( $episode_id ): void {
+		foreach ( self::files( (int) $episode_id ) as $file ) {
 			self::hide( $file );
 		}
 	}

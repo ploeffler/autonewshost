@@ -4,7 +4,7 @@ Einstellungen unter **Autonewshost → Social channels** (siehe [social-kanaele.
 
 ## Mastodon (und kompatible Server)
 
-Im Konto unter „Entwicklung“ eine Anwendung mit den Rechten `read:accounts`, `write:statuses`, `write:media` anlegen. Serveradresse (`https://…`) und Zugriffstoken eintragen, „Test connection“, Kanal einschalten. Sichtbarkeit: `public` (Voreinstellung), `unlisted` oder `private`. Gesendet werden Text und Link; bei „429“ pausiert der Kanal bis zum Ende der Sperre. Löschen geht über die Liste der Beiträge.
+Im Konto unter „Entwicklung“ eine Anwendung mit den Rechten `read:accounts`, `write:statuses`, `write:media` anlegen. Serveradresse (`https://…`) und Zugriffstoken eintragen, „Test connection“, Kanal einschalten. Wird die Serveradresse geändert, verwirft das Plugin das gespeicherte Token; es wird für den neuen Server neu eingegeben. Sichtbarkeit: `public` (Voreinstellung), `unlisted` oder `private`. Gesendet werden Text und Link; bei „429“ pausiert der Kanal bis zum Ende der Sperre. Löschen geht über die Liste der Beiträge.
 
 ## YouTube (nur Upload)
 
