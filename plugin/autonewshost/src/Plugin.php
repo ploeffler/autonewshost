@@ -27,6 +27,7 @@ final class Plugin {
 			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
 			return;
 		}
+		Data\Installer::register();
 		Settings\Page::register();
 		Admin\Menu::register();
 		Newsroom\Module::register();

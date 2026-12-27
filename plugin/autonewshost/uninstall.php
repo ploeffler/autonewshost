@@ -10,5 +10,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 $anh_settings = get_option( 'anh_settings', array() );
 if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninstall'] ) ) {
+	require_once __DIR__ . '/src/Data/Schema.php';
+	\Autonewshost\Data\Schema::drop_tables();
 	delete_option( 'anh_settings' );
 }

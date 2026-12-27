@@ -27,14 +27,25 @@ final class UninstallTest extends TestCase {
 	public function test_nothing_is_deleted_by_default(): void {
 		Functions\when( 'get_option' )->justReturn( array( 'delete_data_on_uninstall' => false ) );
 		Functions\expect( 'delete_option' )->never();
+		$GLOBALS['wpdb'] = null; // Any database access would fail.
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
 		$this->assertTrue( true );
 	}
 
 	public function test_option_is_deleted_when_requested(): void {
 		Functions\when( 'get_option' )->justReturn( array( 'delete_data_on_uninstall' => true ) );
+		$GLOBALS['wpdb'] = new class() {
+			public $prefix  = 'wp_';
+			public $queries = array();
+			public function query( $sql ) {
+				$this->queries[] = $sql;
+			}
+		};
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
+		Functions\expect( 'delete_option' )->once()->with( 'anh_db_version' );
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
-		$this->assertTrue( true );
+		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_jobs', $GLOBALS['wpdb']->queries );
+		$this->assertCount( 5, $GLOBALS['wpdb']->queries );
+		unset( $GLOBALS['wpdb'] );
 	}
 }
