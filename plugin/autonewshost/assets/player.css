@@ -1,0 +1,14 @@
+/* Colours and fonts come from the theme. */
+.anh-episode .anh-media { display: block; width: 100%; max-width: 100%; }
+.anh-episode video.anh-media { height: auto; background: #000; }
+.anh-episode .anh-disclosure { border-left: 4px solid currentColor; padding: 0.25em 0.75em; }
+.anh-episode .anh-chapters ol { list-style: none; margin-left: 0; padding-left: 0; }
+.anh-episode .anh-time { display: inline-block; min-width: 4em; font-variant-numeric: tabular-nums; }
+.anh-episode .anh-sources h3 { font-size: 1.1em; margin-bottom: 0.25em; }
+.anh-episode .anh-rating { margin: 0 0 0.25em; }
+.anh-episode .anh-transcript { margin-bottom: 1.5em; }
+.anh-episode summary { cursor: pointer; }
+.anh-episode a:focus-visible, .anh-episode summary:focus-visible, .anh-episodes a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.anh-episode, .anh-episodes { overflow-wrap: anywhere; }
+.anh-episodes time { margin-left: 0.5em; }
+.anh-episodes .anh-disclosure { display: block; font-size: 0.85em; }

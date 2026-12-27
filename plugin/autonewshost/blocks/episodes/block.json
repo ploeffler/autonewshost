@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "autonewshost/episodes",
+	"title": "Episode archive",
+	"category": "widgets",
+	"icon": "list-view",
+	"description": "Lists published episodes, newest first.",
+	"textdomain": "autonewshost",
+	"attributes": {
+		"limit": { "type": "integer", "default": 10 },
+		"show": { "type": "integer", "default": 0 }
+	},
+	"supports": { "html": false },
+	"editorScript": "anh-episode-blocks",
+	"style": "anh-player"
+}
