@@ -1,0 +1,316 @@
+<?php
+/**
+ * Chooses the stories of an episode.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Selection;
+
+use Autonewshost\Data\Episodes;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Show\Formats;
+use Autonewshost\Show\Template;
+use Autonewshost\Source\Event;
+use Autonewshost\Source\EventSource;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Deterministic selection: the same events, history and time give the same result.
+ *
+ * Order: breaking news first, then by section (heaviest first). Inside a section by rating,
+ * number of media, latest activity and id. The places of an episode are shared between the
+ * sections in proportion to their weights.
+ */
+final class Selector {
+
+	/**
+	 * How far back an episode looks, in seconds, by format id.
+	 */
+	public const LOOKBACK = array(
+		'weekly'   => 7 * 86400,
+		'breaking' => 6 * 3600,
+	);
+
+	public const DEFAULT_LOOKBACK = 86400;
+
+	/**
+	 * How much longer than the wanted length a regular episode may get.
+	 */
+	private const TOLERANCE = 1.1;
+
+	private const PAGE      = 500;
+	private const MAX_PAGES = 4;
+
+	/**
+	 * Events a show has used: callable(int $show_id, int[] $ids): array<int,int>.
+	 *
+	 * @var callable
+	 */
+	private $history;
+
+	/**
+	 * Newsroom lookup: callable(int $id): ?Newsroom.
+	 *
+	 * @var callable
+	 */
+	private $newsrooms;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EventSource   $source    Events, usually Source\Provider::get().
+	 * @param callable|null $history   Replaces Data\Episodes::used_events() (tests).
+	 * @param callable|null $newsrooms Replaces Newsroom\Repository::find() (tests).
+	 */
+	public function __construct( private EventSource $source, ?callable $history = null, ?callable $newsrooms = null ) {
+		$this->history   = $history ?? array( Episodes::class, 'used_events' );
+		$this->newsrooms = $newsrooms ?? array( Repository::class, 'find' );
+	}
+
+	/**
+	 * Stories for an episode of a show that ends at a time.
+	 *
+	 * @param array<string,mixed> $show  Template from Show\Template::get().
+	 * @param \DateTimeInterface  $until Latest report that counts.
+	 * @return Selection Empty when the format of the show does not exist.
+	 */
+	public function select( array $show, \DateTimeInterface $until ): Selection {
+		$show   = array_merge( Template::defaults(), array( 'id' => 0 ), $show );
+		$format = Formats::load()[ $show['format'] ] ?? null;
+		if ( null === $format ) {
+			return new Selection();
+		}
+		$skipped = array();
+		$pool    = $this->candidates( $show, $format, $until->getTimestamp(), $skipped );
+
+		return $this->fill( $show, $format, $pool, $skipped );
+	}
+
+	/**
+	 * Events that pass all rules of the show.
+	 *
+	 * @param array<string,mixed> $show    Template.
+	 * @param array<string,mixed> $format  Format.
+	 * @param int                 $until   Unix time.
+	 * @param Reason[]            $skipped Receives the omissions.
+	 * @return Item[]
+	 */
+	private function candidates( array $show, array $format, int $until, array &$skipped ): array {
+		$events = $this->events( $until - ( self::LOOKBACK[ $format['id'] ] ?? self::DEFAULT_LOOKBACK ), $until );
+		$used   = $show['id'] && $events ? ( $this->history )( (int) $show['id'], array_keys( $events ) ) : array();
+
+		$newsroom = $show['newsroom_id'] ? ( $this->newsrooms )( (int) $show['newsroom_id'] ) : null;
+		$language = (string) ( $show['language'] ? $show['language'] : ( $newsroom->language ?? '' ) );
+		$language = strtolower( substr( $language, 0, 2 ) );
+
+		$weights = array_column( $show['sections'], 'weight', 'section' );
+		$allowed = $weights ? array_map( 'strval', array_keys( $weights ) ) : array_map( 'sanitize_title', $newsroom->ressorts ?? array() );
+
+		$pool = array();
+		foreach ( $events as $id => $event ) {
+			$path    = array_map( 'sanitize_title', $event->section_path );
+			$matches = array_values( array_intersect( $allowed, $path ) );
+			$version = Item::version_of( $event );
+
+			if ( ! $event->post_id ) {
+				$skipped[] = new Reason( $id, Reason::NO_POST );
+			} elseif ( 'held' === $event->status ) {
+				$skipped[] = new Reason( $id, Reason::HELD );
+			} elseif ( 'breaking' === $format['kind'] && ! $event->breaking ) {
+				$skipped[] = new Reason( $id, Reason::NOT_BREAKING );
+			} elseif ( '' !== $language && $event->language !== $language ) {
+				$skipped[] = new Reason( $id, Reason::LANGUAGE, $event->language );
+			} elseif ( $allowed && ! $matches ) {
+				$skipped[] = new Reason( $id, Reason::SECTION, implode( ' > ', $event->section_path ) );
+			} elseif ( ! $this->rating_allowed( $show, $event->rating ) ) {
+				$skipped[] = new Reason( $id, Reason::RATING, $event->rating );
+			} elseif ( isset( $used[ $id ] ) && $version <= $used[ $id ] ) {
+				$skipped[] = new Reason( $id, Reason::ALREADY_SENT );
+			} else {
+				$term = $show['blocked_terms']
+					? Blocklist::term( $show['blocked_terms'], $event, $this->source->claims( $id ) )
+					: '';
+				if ( '' !== $term ) {
+					$skipped[] = new Reason( $id, Reason::BLOCKED_TERM, $term );
+					continue;
+				}
+				$sources = $show['blocked_sources'] ? $this->source->sources( $id ) : array();
+				$blocked = Blocklist::blocked( $show['blocked_sources'], $sources );
+				if ( ! Blocklist::still_supported( $event->rating, $sources, $blocked ) ) {
+					$skipped[] = new Reason( $id, Reason::BLOCKED_SOURCE, $blocked[0]->publisher );
+					continue;
+				}
+				// The heaviest matching section; without weights the top level.
+				$section = $path[0] ?? '';
+				if ( $weights ) {
+					usort( $matches, static fn( string $a, string $b ): int => $weights[ $b ] <=> $weights[ $a ] );
+					$section = $matches[0];
+				}
+				$pool[] = new Item(
+					$event,
+					$section,
+					Length::of_story( $event ),
+					$event->breaking,
+					isset( $used[ $id ] ),
+					array_map( static fn( $source ): int => $source->id, $blocked )
+				);
+			}
+		}
+		return $pool;
+	}
+
+	/**
+	 * All events of the period by id.
+	 *
+	 * @param int $since Unix time.
+	 * @param int $until Unix time.
+	 * @return array<int,Event>
+	 */
+	private function events( int $since, int $until ): array {
+		$events = array();
+		for ( $page = 0; $page < self::MAX_PAGES; $page++ ) {
+			$found = $this->source->events_since(
+				$since,
+				array(
+					'until'  => $until,
+					'limit'  => self::PAGE,
+					'offset' => $page * self::PAGE,
+				)
+			);
+			foreach ( $found as $event ) {
+				$events[ $event->id ] = $event;
+			}
+			if ( count( $found ) < self::PAGE ) {
+				break;
+			}
+		}
+		return $events;
+	}
+
+	/**
+	 * Whether the show accepts a rating.
+	 *
+	 * @param array<string,mixed> $show   Template.
+	 * @param string              $rating Rating of the event.
+	 */
+	private function rating_allowed( array $show, string $rating ): bool {
+		$min = Template::MIN_RATINGS[ $show['min_rating'] ] ?? null;
+		if ( null === $min ) {
+			return false;
+		}
+		if ( 'contradictory' === $rating ) {
+			return (bool) $show['include_contradictory'];
+		}
+		if ( 'unverifiable' === $rating ) {
+			return (bool) $show['include_unverifiable'];
+		}
+		return ( Template::MIN_RATINGS[ $rating ] ?? 0 ) >= $min;
+	}
+
+	/**
+	 * Fills the episode from the candidates and orders it.
+	 *
+	 * @param array<string,mixed> $show    Template.
+	 * @param array<string,mixed> $format  Format.
+	 * @param Item[]              $pool    Candidates.
+	 * @param Reason[]            $skipped Omissions so far.
+	 */
+	private function fill( array $show, array $format, array $pool, array $skipped ): Selection {
+		$duration  = $format['duration'];
+		$wanted    = $show['length'] ? (int) $show['length'] : $duration['target'];
+		$ceiling   = 'breaking' === $format['kind']
+			? $duration['max']
+			: min( $duration['max'], (int) round( $wanted * self::TOLERANCE ) );
+		$max_items = $show['max_items'] ? (int) $show['max_items'] : $format['max_items'];
+		$weights   = array_column( $show['sections'], 'weight', 'section' );
+
+		usort( $pool, array( self::class, 'compare' ) );
+		$breaking = array();
+		$queues   = array();
+		foreach ( $pool as $item ) {
+			if ( $item->breaking ) {
+				$breaking[] = $item;
+			} else {
+				$queues[ $item->section ][] = $item;
+			}
+		}
+		// Heaviest section first; equal weights in the order of their best story.
+		if ( $weights ) {
+			$order = array_flip( array_map( 'strval', array_keys( $weights ) ) );
+			uksort( $queues, static fn( $a, $b ): int => array( $weights[ $b ], $order[ $a ] ) <=> array( $weights[ $a ], $order[ $b ] ) );
+		}
+
+		$seconds = Length::of_frame( $format );
+		$count   = 0;
+		$take    = static function ( Item $item ) use ( &$seconds, &$count, &$skipped, $ceiling, $max_items ): bool {
+			if ( $count >= $max_items ) {
+				$skipped[] = new Reason( $item->event->id, Reason::MAX_ITEMS );
+			} elseif ( $seconds + $item->seconds > $ceiling ) {
+				$skipped[] = new Reason( $item->event->id, Reason::TOO_LONG, (string) $item->seconds );
+			} else {
+				$seconds += $item->seconds;
+				++$count;
+				return true;
+			}
+			return false;
+		};
+
+		$items = array_values( array_filter( $breaking, $take ) );
+
+		// Highest weight per place already taken gets the next place (D'Hondt).
+		$taken = array_fill_keys( array_keys( $queues ), array() );
+		$open  = $queues;
+		while ( $open ) {
+			$next = null;
+			$best = 0.0;
+			foreach ( $open as $section => $queue ) {
+				$share = ( $weights[ $section ] ?? 1 ) / ( count( $taken[ $section ] ) + 1 );
+				if ( $share > $best ) {
+					$next = $section;
+					$best = $share;
+				}
+			}
+			$item = array_shift( $open[ $next ] );
+			if ( $take( $item ) ) {
+				$taken[ $next ][] = $item;
+			}
+			if ( ! $open[ $next ] ) {
+				unset( $open[ $next ] );
+			}
+		}
+		foreach ( $taken as $list ) {
+			array_push( $items, ...$list );
+		}
+
+		return new Selection( $items, $skipped, $items ? $seconds : 0, $duration['min'], $ceiling );
+	}
+
+	/**
+	 * Better story first.
+	 *
+	 * @param Item $a First.
+	 * @param Item $b Second.
+	 */
+	private static function compare( Item $a, Item $b ): int {
+		return self::rank( $b ) <=> self::rank( $a );
+	}
+
+	/**
+	 * Sort key of a story.
+	 *
+	 * @param Item $item Story.
+	 * @return int[]
+	 */
+	private static function rank( Item $item ): array {
+		$event = $item->event;
+		return array(
+			$item->breaking ? $event->breaking_at : 0,
+			Template::MIN_RATINGS[ $event->rating ] ?? 0,
+			$event->publisher_count,
+			$event->activity_at(),
+			$event->id,
+		);
+	}
+}
