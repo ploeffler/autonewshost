@@ -1,0 +1,118 @@
+name: CI
+
+# Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite).
+# Kein Image-Build, kein Release. Actions sind auf Commit-SHA gepinnt.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHPCS und Syntax
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin/autonewshost
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-interaction --prefer-dist
+      - name: Syntax
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Coding Standards
+        run: composer lint
+
+  unit:
+    name: Unit-Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin/autonewshost
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.3']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer test
+
+  integration:
+    name: WP-Testsuite (PHP ${{ matrix.php }}, WP ${{ matrix.wp }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin/autonewshost
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.3']
+        wp: ['6.5', 'latest']
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          extensions: mysqli
+      - run: composer install --no-interaction --prefer-dist
+      # Die Testsuite von WordPress 6.5 läuft nur mit PHPUnit 9.
+      - name: PHPUnit 9 für WordPress 6.5
+        if: matrix.wp == '6.5'
+        run: composer require --dev --no-interaction --with-all-dependencies phpunit/phpunit:^9.6
+      - name: WordPress-Testsuite installieren
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1:3306 ${{ matrix.wp }}
+      - run: composer test:wp
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+          WP_CORE_DIR: /tmp/wordpress
+
+  docker-dev:
+    name: Entwicklungsumgebung (docker/dev)
+    runs-on: ubuntu-latest
+    env:
+      FACTCHECKER_DIR: ${{ github.workspace }}/factchecker/plugin/cross-source-fact-check
+      COMPOSE_FILE: docker/dev/compose.yaml
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: ploeffler/factchecker
+          path: factchecker
+          persist-credentials: false
+      - name: Stack starten und einrichten
+        run: docker compose run --rm setup
+      - name: Seite antwortet, beide Plugins aktiv
+        run: |
+          curl -fsS -o /dev/null http://localhost:8080/
+          docker compose run --rm --no-deps --entrypoint wp setup plugin is-active cross-source-fact-check
+          docker compose run --rm --no-deps --entrypoint wp setup plugin is-active autonewshost
+          docker compose run --rm --no-deps --entrypoint wp setup theme list --status=active
