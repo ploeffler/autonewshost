@@ -46,13 +46,14 @@ final class Plugin {
 		Admin\StaffModule::register();
 		Render\Avatar\Module::register();
 		// Components that come later register themselves with a class of this name.
-		foreach ( array( Render\Local\Module::class, Render\OpenHands\Module::class, Episode\Module::class, Publish\Feed\Module::class, Publish\Telegram\Module::class, Maintenance\Module::class, I18n\Module::class, Social\Text\Module::class, Reel\Module::class ) as $module ) {
+		foreach ( array( Render\Local\Module::class, Render\OpenHands\Module::class, Episode\Module::class, Publish\Feed\Module::class, Publish\Telegram\Module::class, Maintenance\Module::class, I18n\Module::class, Social\Text\Module::class, Reel\Module::class, Migration\Module::class ) as $module ) {
 			if ( class_exists( $module ) ) {
 				$module::register();
 			}
 		}
 		Social\Core\Module::register();
 		Social\Drivers\Module::register();
+		Privacy\Module::register();
 	}
 
 	/**

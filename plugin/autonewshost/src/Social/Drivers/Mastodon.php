@@ -64,6 +64,7 @@ final class Mastodon implements Channel {
 			'server'     => array(
 				'label'    => __( 'Server address', 'autonewshost' ),
 				'required' => true,
+				'target'   => true,
 				'help'     => __( 'For example https://mastodon.social', 'autonewshost' ),
 			),
 			'token'      => array(

@@ -455,6 +455,13 @@ final class Engine {
 			return new \WP_Error( 'anh_approval_stale', __( 'This episode already has a decision.', 'autonewshost' ) );
 		}
 		Log::add( 'episode', $episode_id, $action, $actor->type, $actor->id );
+		/**
+		 * Fires when a person has rejected, withdrawn or deleted an episode. Its files must
+		 * not stay public, whether or not it has ever been published.
+		 *
+		 * @param int $episode_id Episode.
+		 */
+		do_action( 'anh_episode_unapproved', $episode_id );
 		return new Decision( $to, array(), $actor->type, $actor->id );
 	}
 

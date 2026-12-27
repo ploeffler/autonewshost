@@ -10,6 +10,7 @@ Stand: Version 0.3.0-dev.
 - [Kanal-Treiber: Mastodon und YouTube](social-treiber.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
+- [Sicherheitsprüfung vor Version 1.0](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
