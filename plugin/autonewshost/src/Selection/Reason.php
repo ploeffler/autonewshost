@@ -16,6 +16,8 @@ final class Reason {
 
 	public const NO_POST        = 'no_post';
 	public const HELD           = 'held';
+	public const EDITORIAL      = 'editorial_false';
+	public const OUTDATED       = 'outdated';
 	public const NOT_BREAKING   = 'not_breaking';
 	public const LANGUAGE       = 'language';
 	public const SECTION        = 'section';

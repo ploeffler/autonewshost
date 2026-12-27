@@ -11,6 +11,7 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
+use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\EventSource;
 
@@ -18,6 +19,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Deterministic selection: the same events, history and time give the same result.
+ *
+ * An event with a claim the editors judged false is never chosen: its title and summary were
+ * written before that verdict and may repeat the claim.
  *
  * Order: breaking news first, then by section (heaviest first). Inside a section by rating,
  * number of media, latest activity and id. The places of an episode are shared between the
@@ -98,7 +102,8 @@ final class Selector {
 	 * @return Item[]
 	 */
 	private function candidates( array $show, array $format, int $until, array &$skipped ): array {
-		$events = $this->events( $until - ( self::LOOKBACK[ $format['id'] ] ?? self::DEFAULT_LOOKBACK ), $until );
+		$since  = $until - ( self::LOOKBACK[ $format['id'] ] ?? self::DEFAULT_LOOKBACK );
+		$events = $this->events( $since, $until );
 		$used   = $show['id'] && $events ? ( $this->history )( (int) $show['id'], array_keys( $events ) ) : array();
 
 		$newsroom = $show['newsroom_id'] ? ( $this->newsrooms )( (int) $show['newsroom_id'] ) : null;
@@ -118,6 +123,9 @@ final class Selector {
 				$skipped[] = new Reason( $id, Reason::NO_POST );
 			} elseif ( 'held' === $event->status ) {
 				$skipped[] = new Reason( $id, Reason::HELD );
+			} elseif ( max( $version, $event->checked_at, $event->breaking_at ) < $since ) {
+				// Only the post was edited or the editors added a verdict: no news.
+				$skipped[] = new Reason( $id, Reason::OUTDATED );
 			} elseif ( 'breaking' === $format['kind'] && ! $event->breaking ) {
 				$skipped[] = new Reason( $id, Reason::NOT_BREAKING );
 			} elseif ( '' !== $language && $event->language !== $language ) {
@@ -129,9 +137,12 @@ final class Selector {
 			} elseif ( isset( $used[ $id ] ) && $version <= $used[ $id ] ) {
 				$skipped[] = new Reason( $id, Reason::ALREADY_SENT );
 			} else {
-				$term = $show['blocked_terms']
-					? Blocklist::term( $show['blocked_terms'], $event, $this->source->claims( $id ) )
-					: '';
+				$claims = $this->source->claims( $id );
+				if ( array_filter( $claims, static fn( Claim $claim ): bool => 'falsch' === $claim->editorial_verdict ) ) {
+					$skipped[] = new Reason( $id, Reason::EDITORIAL );
+					continue;
+				}
+				$term = $show['blocked_terms'] ? Blocklist::term( $show['blocked_terms'], $event, $claims ) : '';
 				if ( '' !== $term ) {
 					$skipped[] = new Reason( $id, Reason::BLOCKED_TERM, $term );
 					continue;
