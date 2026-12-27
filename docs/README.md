@@ -5,6 +5,7 @@ Stand: Version 0.3.0-dev.
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
+- [Avatare und externe Avatar-Dienste](avatare.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
