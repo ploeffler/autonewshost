@@ -40,6 +40,11 @@ final class Producer {
 	private const WAIT = 900;
 
 	/**
+	 * A job held back by a limit for longer than this is dropped: its news is old by then.
+	 */
+	private const EXPIRED = 2 * 86400;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param EventSource $source  Events.
@@ -120,6 +125,10 @@ final class Producer {
 		}
 		foreach ( Rules::limits( (int) $show['id'] ) as $limit ) {
 			if ( ! $limit->ok ) {
+				if ( time() - (int) $job['created_at'] > self::EXPIRED ) {
+					$job['episode_id'] ? $this->skip( (int) $job['episode_id'], $id, $token, 'limit: ' . $limit->rule ) : Jobs::cancel( $id );
+					return;
+				}
 				$tomorrow = ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->getTimestamp();
 				Jobs::defer( $id, $token, $tomorrow, 'limit: ' . $limit->rule );
 				return;
@@ -152,7 +161,11 @@ final class Producer {
 
 		// The disclosure follows the level that really counts.
 		$level  = Policy::level( $show, $breaking );
-		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, array( 'approval' => $level ) + $show );
+		$extra  = array(
+			'approval'   => $level,
+			'episode_id' => $episode_id,
+		);
+		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, $extra + $show );
 		if ( Script::WAITING === $script->status ) {
 			Jobs::defer( $id, $token, time() + self::WAIT, 'ai not available' );
 			return;

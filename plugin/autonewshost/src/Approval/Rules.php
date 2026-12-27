@@ -7,7 +7,6 @@
 
 namespace Autonewshost\Approval;
 
-use Autonewshost\Data\Usage;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
@@ -20,6 +19,7 @@ use Autonewshost\Show\Template;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,7 +67,7 @@ final class Rules {
 			'blocked'       => __( 'Supported without blocked sources', 'autonewshost' ),
 			'length'        => __( 'Length within the format', 'autonewshost' ),
 			'volume'        => __( 'Daily number of episodes', 'autonewshost' ),
-			'cost'          => __( 'Daily cost limit', 'autonewshost' ),
+			'cost'          => __( 'Cost limits', 'autonewshost' ),
 			'review'        => __( 'Second virtual review', 'autonewshost' ),
 			'approver'      => __( 'Virtual approver available', 'autonewshost' ),
 		);
@@ -88,7 +88,7 @@ final class Rules {
 	}
 
 	/**
-	 * Limits of the show for today (site time zone).
+	 * Limits of the show for today and, for costs, this month (site time zone).
 	 *
 	 * @param int $show_id Show.
 	 * @return Check[] Rules "volume" and "cost".
@@ -97,11 +97,9 @@ final class Rules {
 		$policy = Policy::show( $show_id );
 		$today  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
 		$count  = Store::approved_since( $show_id, $today );
-		$spent  = ( Usage::totals( $today, $show_id )['USD']['cost_micro'] ?? 0 ) / 1000000;
-		$cost   = (float) $policy['max_cost_usd'];
 		return array(
 			new Check( 'volume', $count < (int) $policy['max_per_day'], true, $count . ' / ' . (int) $policy['max_per_day'] ),
-			new Check( 'cost', $spent <= $cost, true, sprintf( '%.2f / %.2f USD', $spent, $cost ) ),
+			Budget::check( $show_id ),
 		);
 	}
 
