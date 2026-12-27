@@ -215,6 +215,24 @@ class EpisodeTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->publisher()->publish( $e->id ) );
 	}
 
+	public function test_episode_without_featured_image_shows_the_default(): void {
+		$id      = $this->publisher()->publish( $this->rendered()->id );
+		$default = plugins_url( 'assets/branding/beitragsbild-default.webp', ANH_FILE );
+		$this->assertFileExists( ANH_DIR . 'assets/branding/beitragsbild-default.webp' );
+		$this->assertSame( $default, StructuredData::of( $id )['thumbnailUrl'] );
+		$this->assertTrue( has_post_thumbnail( $id ) );
+		$this->assertStringContainsString( $default, get_the_post_thumbnail( $id ) );
+
+		$page = self::factory()->post->create();
+		$this->assertFalse( has_post_thumbnail( $page ) );
+		$this->assertSame( '', get_the_post_thumbnail( $page ) );
+
+		$own = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		set_post_thumbnail( $id, $own );
+		$this->assertStringContainsString( 'canola', StructuredData::of( $id )['thumbnailUrl'] );
+		$this->assertStringNotContainsString( $default, get_the_post_thumbnail( $id ) );
+	}
+
 	public function test_nothing_without_disclosure_can_be_published(): void {
 		$e  = $this->rendered();
 		$id = $this->publisher()->publish( $e->id );

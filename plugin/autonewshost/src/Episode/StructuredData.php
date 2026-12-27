@@ -57,10 +57,7 @@ final class StructuredData {
 		if ( ! empty( $meta['length'] ) ) {
 			$data['duration'] = 'PT' . (int) $meta['length'] . 'S';
 		}
-		$image = (string) get_the_post_thumbnail_url( $post_id, 'large' );
-		if ( '' !== $image ) {
-			$data['thumbnailUrl'] = $image;
-		}
+		$data['thumbnailUrl'] = PreviewImage::url( $post_id );
 		return $data;
 	}
 }
