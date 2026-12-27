@@ -262,7 +262,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 	public function test_export_holds_no_secrets(): void {
 		$this->configuration();
 		update_option( Triggers::KEY_OPTION, 'SECRET-TICK-KEY' );
-		update_option( 'anh_telegram_token', 'SECRET-BOT-TOKEN' );
+		update_option( 'anh_telegram', array( 'token' => 'SECRET-BOT-TOKEN' ) );
 		update_option( 'anh_settings', array( 'bot_token' => 'SECRET-SETTING' ) );
 		update_post_meta( $this->newsroom, '_anh_secret', 'SECRET-META' );
 		$json = wp_json_encode( Export::data() );

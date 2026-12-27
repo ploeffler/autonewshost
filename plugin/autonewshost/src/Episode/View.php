@@ -18,9 +18,10 @@ final class View {
 	/**
 	 * The player of a record.
 	 *
-	 * @param array<string,mixed> $record Result of Record::get().
+	 * @param array<string,mixed> $record  Result of Record::get().
+	 * @param int                 $post_id Episode post, for the poster.
 	 */
-	public static function player( array $record ): string {
+	public static function player( array $record, int $post_id = 0 ): string {
 		$url = (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] );
 		if ( '' === $url ) {
 			return '';
@@ -34,7 +35,7 @@ final class View {
 
 		$html  = '<div class="anh-episode" id="' . esc_attr( $id ) . '">';
 		$html .= '<p class="anh-disclosure"><strong>' . esc_html( $label['overlay'] ) . '</strong> ' . esc_html( $label['description'] ) . '</p>';
-		$html .= '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline' : '' )
+		$html .= '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline poster="' . esc_url( PreviewImage::url( $post_id ) ) . '"' : '' )
 			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
 		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
 		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ) );
@@ -85,7 +86,7 @@ final class View {
 		if ( ! Record::is_current( $record ) ) {
 			return '<p class="anh-unavailable">' . esc_html__( 'This episode is currently not available.', 'autonewshost' ) . '</p>';
 		}
-		return self::player( $record );
+		return self::player( $record, $post_id );
 	}
 
 	/**

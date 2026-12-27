@@ -1,0 +1,401 @@
+<?php
+/**
+ * Telegram distribution against a mocked Bot API. Nothing leaves the test process.
+ *
+ * @package Autonewshost
+ */
+
+// phpcs:disable WordPress.WP.AlternativeFunctions, Generic.CodeAnalysis.UnusedFunctionParameter -- test files.
+
+use Autonewshost\Ai\FakeAi;
+use Autonewshost\Approval\Engine;
+use Autonewshost\Approval\Episode;
+use Autonewshost\Approval\Policy;
+use Autonewshost\Approval\Rules;
+use Autonewshost\Approval\Status as EpisodeStatus;
+use Autonewshost\Approval\Store;
+use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Installer as DataInstaller;
+use Autonewshost\Data\Log;
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Episode\Module as EpisodeModule;
+use Autonewshost\Episode\Publisher;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\PostTypes;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Publish\Telegram\Actions;
+use Autonewshost\Publish\Telegram\BotApi;
+use Autonewshost\Publish\Telegram\Config;
+use Autonewshost\Publish\Telegram\Ledger;
+use Autonewshost\Publish\Telegram\Page;
+use Autonewshost\Publish\Telegram\Sender;
+use Autonewshost\Render\Core\Module as RenderModule;
+use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\State;
+use Autonewshost\Roles\Installer;
+use Autonewshost\Script\Writer;
+use Autonewshost\Selection\Selector;
+use Autonewshost\Show\PostType;
+use Autonewshost\Show\Template;
+use Autonewshost\Source\ArrayEventSource;
+use Autonewshost\Source\Claim;
+use Autonewshost\Source\Event;
+use Autonewshost\Source\SourceRef;
+
+require_once dirname( __DIR__ ) . '/Render/MockRenderer.php';
+
+/**
+ * Sending, protection against doubles, disclosure, deletion and rights.
+ */
+class TelegramTest extends WP_UnitTestCase {
+
+	private const TOKEN = '123456789:AAbbCCddEEffGGhhIIjjKKllMMnnOOppQQr';
+
+	private int $newsroom;
+
+	private MockRenderer $renderer;
+
+	private string $verdict = '';
+
+	/**
+	 * Requests the mock has seen.
+	 *
+	 * @var array<int,array{method:string,body:mixed}>
+	 */
+	private array $calls = array();
+
+	/**
+	 * Answer of the mock: array( status, body ) or a WP_Error.
+	 *
+	 * @var mixed
+	 */
+	private mixed $answer = null;
+
+	public function set_up(): void {
+		parent::set_up();
+		PostTypes::register();
+		PostType::register_post_type();
+		DataInstaller::maybe_upgrade();
+		delete_option( Seeder::DONE_OPTION );
+		Seeder::maybe_seed();
+		delete_option( Installer::OPTION );
+		Installer::maybe_sync();
+		$this->newsroom = Repository::find( 'allgemein' )->id;
+		$this->renderer = new MockRenderer();
+		$this->verdict  = '';
+		$this->calls    = array();
+		$this->answer   = array( 200, array( 'ok' => true, 'result' => array( 'message_id' => 77 ) ) ); // phpcs:ignore WordPress.Arrays
+		add_filter( 'anh_renderers', fn(): array => array( $this->renderer ) );
+		// Every request is answered here; none reaches Telegram.
+		add_filter(
+			'pre_http_request',
+			function ( $pre, $args, $url ) {
+				$this->calls[] = array(
+					'method' => basename( (string) $url ),
+					'body'   => $args['body'],
+				);
+				if ( $this->answer instanceof WP_Error ) {
+					return $this->answer;
+				}
+				return array(
+					'response' => array( 'code' => $this->answer[0] ),
+					'body'     => wp_json_encode( $this->answer[1] ),
+					'headers'  => array(),
+				);
+			},
+			10,
+			3
+		);
+		RenderModule::register();
+		EpisodeModule::register();
+		Config::set_token( self::TOKEN );
+		Config::set_chat( '@testkanal' );
+	}
+
+	public function tear_down(): void {
+		Actor::reset();
+		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_attachment( $id, true );
+		}
+		parent::tear_down();
+	}
+
+	private function source(): ArrayEventSource {
+		$title = 'Die Brücke in Salzburg ist wieder offen';
+		return new ArrayEventSource(
+			array(
+				new Event(
+					1,
+					title: $title,
+					summary: $title . '. Das teilte die Stadt am Vormittag mit und nannte weitere Einzelheiten zur Lage.',
+					status: 'checked',
+					rating: 'multiple',
+					last_at: time() - 600,
+					publisher_count: 2,
+					post_id: 101,
+					language: 'de',
+					url: 'https://example.org/event-1'
+				),
+			),
+			array(
+				1 => array(
+					new Claim(
+						1,
+						1,
+						text: $title,
+						rating: 'multiple',
+						evidence: array(
+							array(
+								'source_id' => 1,
+								'stance'    => 'supports',
+								'quote'     => $title,
+							),
+						),
+						editorial_verdict: $this->verdict
+					),
+				),
+			),
+			array(
+				1 => array(
+					new SourceRef( 1, publisher: 'Stadtblatt', title: 'Brücke offen', url: 'https://example.org/1' ),
+					new SourceRef( 2, publisher: 'Landesfunk', url: 'https://example.net/2' ),
+					new SourceRef( 3, publisher: 'Gesperrt', url: 'https://blocked.example/3' ),
+				),
+			)
+		);
+	}
+
+	private function ai(): FakeAi {
+		return new FakeAi( static fn(): array => array( 'text' => '' ) );
+	}
+
+	/**
+	 * A written, approved and rendered episode.
+	 *
+	 * @param array<string,mixed> $show_fields Fields of the show.
+	 */
+	private function rendered( array $show_fields = array() ): Episode {
+		$show_id = (int) Template::save(
+			$show_fields + array(
+				'title'           => 'Kurz',
+				'newsroom_id'     => $this->newsroom,
+				'format'          => 'short',
+				'language'        => 'de',
+				'blocked_sources' => array( 'blocked.example' ),
+			)
+		);
+		$source  = $this->source();
+		$show    = Template::get( $show_id );
+		$id      = Episodes::create( $show_id );
+		$chosen  = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
+		$script  = ( new Writer( $source, $this->ai() ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
+		$prints  = array();
+		foreach ( $chosen->items as $item ) {
+			$prints[ $item->event->id ] = Rules::fingerprint( $item->event, $source->claims( $item->event->id ) );
+		}
+		Store::write(
+			$id,
+			array(
+				'script'   => $script->to_array(),
+				'seconds'  => 60,
+				'material' => $prints,
+			)
+		);
+		Episodes::set_script( $id, $script->hash() );
+		$decision = ( new Engine( $source, $this->ai() ) )->decide( Episode::load( $id ) );
+		$this->assertSame( EpisodeStatus::APPROVED, $decision->status, implode( ',', $decision->reasons ) );
+		( new Runner( $source, $this->ai() ) )->run();
+		return Episode::load( $id );
+	}
+
+	private function sender(): Sender {
+		return new Sender( new BotApi( self::TOKEN ), $this->source(), $this->ai() );
+	}
+
+	/**
+	 * A rendered episode of a show with the channel "telegram".
+	 *
+	 * @param string[] $channels Channels.
+	 */
+	private function episode( array $channels = array( 'telegram' ) ): Episode {
+		return $this->rendered( array( 'channels' => $channels ) );
+	}
+
+	private function sent_to( string $method ): int {
+		return count( array_filter( $this->calls, static fn( array $c ): bool => $c['method'] === $method ) );
+	}
+
+	private function age_record( int $id, int $seconds ): void {
+		$record             = Ledger::get( $id );
+		$record['sent_at'] -= $seconds;
+		Ledger::save( $id, $record );
+	}
+
+	public function test_sends_the_file_once_with_disclosure_and_sources(): void {
+		$e = $this->episode();
+		$this->sender()->run();
+		$this->sender()->run();
+		$this->assertSame( array( 'sendDocument' ), array_column( $this->calls, 'method' ) );
+		$body  = $this->calls[0]['body'];
+		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de', 'auto_approved' => true ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertStringContainsString( $label['description'], $body );
+		$this->assertStringContainsString( '@testkanal', $body );
+		$this->assertStringContainsString( 'name="document"; filename="anh-episode-', $body );
+		$this->assertStringContainsString( '(Stadtblatt, Landesfunk)', $body );
+		$this->assertStringNotContainsString( 'Gesperrt', $body );
+		$record = Ledger::get( $e->id );
+		$this->assertSame( Ledger::SENT, $record['state'] );
+		$this->assertSame( 77, $record['message_id'] );
+		$this->assertContains( 'telegram_sent', array_column( Log::of( 'episode', $e->id ), 'action' ) );
+	}
+
+	public function test_links_to_the_page_of_a_website_show_and_waits_for_it(): void {
+		$e = $this->episode( array( 'website', 'telegram' ) );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$post = ( new Publisher( $this->source(), $this->ai() ) )->publish( $e->id );
+		$this->sender()->run();
+		$this->assertSame( 1, $this->sent_to( 'sendDocument' ) );
+		$this->assertStringContainsString( (string) get_permalink( $post ), $this->calls[0]['body'] );
+	}
+
+	public function test_needs_the_channel_a_chat_and_a_token(): void {
+		$this->episode( array( 'feed' ) );
+		$this->sender()->run();
+		Config::set_chat( '' );
+		$e = $this->episode();
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		Config::set_chat( '-100123', $e->show_id );
+		$this->sender()->run();
+		$this->assertSame( 1, $this->sent_to( 'sendDocument' ) );
+		Config::set_token( '' );
+		$this->assertNull( Sender::create() );
+	}
+
+	public function test_a_restart_between_attempt_and_answer_never_sends_twice(): void {
+		$e   = $this->episode();
+		$row = Episodes::get( $e->id );
+		$key = State::key( $row['script_hash'], $row['approved_at'] );
+		// The attempt is stored, then the process dies.
+		$this->assertNotNull( Ledger::claim( $e->id, $key, '@testkanal' ) );
+		$this->assertNull( Ledger::claim( $e->id, $key, '@testkanal' ) );
+		$this->sender()->run();
+		$record       = Ledger::get( $e->id );
+		$record['at'] = time() - HOUR_IN_SECONDS;
+		Ledger::save( $e->id, $record );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$this->assertSame( Ledger::UNKNOWN, Ledger::get( $e->id )['state'] );
+	}
+
+	public function test_an_unclear_outcome_is_not_repeated_and_hides_the_token(): void {
+		$e            = $this->episode();
+		$this->answer = new WP_Error( 'http', 'cURL error 28 for https://api.telegram.org/bot' . self::TOKEN . '/sendAudio' );
+		$this->sender()->run();
+		$this->sender()->run();
+		$this->assertCount( 1, $this->calls );
+		$record = Ledger::get( $e->id );
+		$this->assertSame( Ledger::UNKNOWN, $record['state'] );
+		$this->assertStringNotContainsString( self::TOKEN, $record['error'] . wp_json_encode( Log::of( 'episode', $e->id ) ) );
+	}
+
+	public function test_a_refusal_is_repeated_later_and_only_three_times(): void {
+		$e            = $this->episode();
+		$this->answer = array( 429, array( 'ok' => false, 'description' => 'Too Many Requests', 'parameters' => array( 'retry_after' => 5 ) ) ); // phpcs:ignore WordPress.Arrays
+		for ( $i = 0; $i < 5; $i++ ) {
+			$this->sender()->run();
+			$this->sender()->run();
+			$record             = Ledger::get( $e->id );
+			$record['next_try'] = 0;
+			Ledger::save( $e->id, $record );
+		}
+		$this->assertCount( Sender::MAX_ATTEMPTS, $this->calls );
+		$this->assertSame( Ledger::FAILED, Ledger::get( $e->id )['state'] );
+	}
+
+	public function test_deletes_after_the_retention_time_and_does_not_send_again(): void {
+		Config::set_hours( 2 );
+		$e = $this->episode();
+		$this->sender()->run();
+		$this->age_record( $e->id, HOUR_IN_SECONDS );
+		$this->sender()->run();
+		$this->assertSame( 0, $this->sent_to( 'deleteMessage' ) );
+		$this->age_record( $e->id, HOUR_IN_SECONDS );
+		$this->sender()->run();
+		$this->sender()->run();
+		$this->assertSame( 1, $this->sent_to( 'deleteMessage' ) );
+		$this->assertSame( 1, $this->sent_to( 'sendDocument' ) );
+		$this->assertSame( Ledger::EXPIRED, Ledger::get( $e->id )['state'] );
+	}
+
+	public function test_deletes_a_message_whose_episode_is_taken_back(): void {
+		$e = $this->episode();
+		$this->sender()->run();
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->assertNotWPError( ( new Engine( $this->source(), $this->ai() ) )->withdraw( Actor::real( $admin ), $e->id, $e->script_hash ) );
+		$this->sender()->run();
+		$this->assertSame( 1, $this->sent_to( 'deleteMessage' ) );
+		$this->assertSame( Ledger::WITHDRAWN, Ledger::get( $e->id )['state'] );
+	}
+
+	public function test_deletes_after_a_false_verdict_and_gives_up_after_two_days(): void {
+		$e = $this->episode();
+		$this->sender()->run();
+		$this->verdict = 'falsch';
+		$this->answer  = array( 400, array( 'ok' => false, 'description' => "Bad Request: message can't be deleted" ) ); // phpcs:ignore WordPress.Arrays
+		$this->sender()->run();
+		$this->assertSame( Ledger::SENT, Ledger::get( $e->id )['state'] );
+		$this->age_record( $e->id, 2 * DAY_IN_SECONDS );
+		$this->sender()->run();
+		$this->assertSame( Ledger::KEPT, Ledger::get( $e->id )['state'] );
+		$this->assertSame( 2, $this->sent_to( 'deleteMessage' ) );
+	}
+
+	public function test_old_approvals_are_not_caught_up(): void {
+		global $wpdb;
+		$e = $this->episode();
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}anh_episodes SET approved_at = approved_at - %d WHERE id = %d", 2 * DAY_IN_SECONDS, $e->id ) ); // phpcs:ignore WordPress.DB
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+	}
+
+	public function test_token_is_stored_encrypted_and_checked(): void {
+		$this->assertStringNotContainsString( 'AAbbCC', wp_json_encode( get_option( Config::OPTION ) ) );
+		$this->assertSame( self::TOKEN, Config::token() );
+		$this->assertFalse( Config::set_token( 'not a token' ) );
+		$this->assertFalse( Config::set_chat( 'https://t.me/x' ) );
+		$this->assertFalse( Config::set_hours( 48 ) );
+		$this->assertSame( self::TOKEN, Config::token() );
+	}
+
+	public function test_rights_of_the_page_actions(): void {
+		$e     = $this->episode();
+		$none  = Actor::real( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$admin = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertWPError( Actions::save( $none, array( 'chat' => '@fremd' ) ) );
+		$this->assertWPError( Actions::save( $none, array( 'show_chats' => array( $e->show_id => '@fremd' ) ) ) );
+		$this->assertWPError( Actions::retry( $none, $e->id ) );
+		$this->assertSame( '@testkanal', Config::chat( $e->show_id ) );
+		$this->assertTrue( Actions::save( $admin, array( 'show_chats' => array( $e->show_id => '@eigener' ) ) ) );
+		$this->assertSame( '@eigener', Config::chat( $e->show_id ) );
+		$this->assertWPError( Actions::retry( $admin, $e->id ) );
+		$this->answer = new WP_Error( 'http', 'timeout' );
+		$this->sender()->run();
+		$this->assertTrue( Actions::retry( $admin, $e->id ) );
+		$this->assertSame( array(), Ledger::get( $e->id ) );
+	}
+
+	public function test_page_never_prints_the_token(): void {
+		$this->episode();
+		$this->sender()->run();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		Page::render();
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'name="token"', $html );
+		$this->assertStringContainsString( 'Last messages', $html );
+		$this->assertStringNotContainsString( 'AAbbCC', $html );
+	}
+}

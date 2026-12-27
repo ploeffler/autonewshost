@@ -16,6 +16,8 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	\Autonewshost\Roles\Installer::remove();
 	delete_option( 'anh_settings' );
 	delete_option( 'anh_feeds' );
+	// Telegram: encrypted bot token and chats.
+	delete_option( 'anh_telegram' );
 	// Scripts of episodes.
 	global $wpdb;
 	$anh_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'anh_ep_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
