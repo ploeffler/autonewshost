@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Episode;
 
+use Autonewshost\I18n\Language;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -49,7 +51,7 @@ final class StructuredData {
 			'uploadDate'     => (string) get_post_time( 'c', false, $post_id ),
 			'contentUrl'     => (string) wp_get_attachment_url( $id ),
 			'encodingFormat' => (string) $record['media']['mime'],
-			'inLanguage'     => $label['language'],
+			'inLanguage'     => Language::of( (string) ( $record['language'] ?? '' ) ),
 			'url'            => (string) get_permalink( $post_id ),
 			'creditText'     => $label['short'],
 		);

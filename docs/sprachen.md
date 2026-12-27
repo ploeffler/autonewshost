@@ -1,0 +1,30 @@
+# Sprachen
+
+Die Sprache einer Folge ist die Sprache der Sendung, sonst die der Redaktion, sonst Deutsch. Es kommen nur Meldungen in die Folge, deren Factchecker-Beitrag diese Sprache hat.
+
+## Was je Sprache gesprochen wird
+
+| Sprache | Feste Ansagen (Begrüßung, Übergänge, Bewertung, Schluss) | Zahlen und Abkürzungen | Standardstimme (Piper) | Lizenz des Datensatzes |
+|---|---|---|---|---|
+| Deutsch | ja | ausgeschrieben | `de_DE-thorsten-medium` | CC0 |
+| Englisch | ja | ausgeschrieben | `en_US-joe-medium` | CC0 |
+| Französisch | ja | liest die Stimme | `fr_FR-siwis-medium` | CC BY 4.0 (Namensnennung: SIWIS, Universität Edinburgh) |
+| Spanisch | ja | liest die Stimme | `es_ES-davefx-medium` | CC0 |
+| Italienisch | ja | liest die Stimme | `it_IT-paola-medium` | CC0 |
+| Niederländisch | neutral | liest die Stimme | `nl_BE-rdh-medium` | CC0 |
+| Polnisch | neutral | liest die Stimme | `pl_PL-darkman-medium` | CC0 |
+| Portugiesisch | neutral | liest die Stimme | `pt_BR-faber-medium` | CC0 |
+| Schwedisch | neutral | liest die Stimme | `sv_SE-nst-medium` | CC0 |
+| alle anderen | neutral | liest die Stimme | keine: Stimme selbst installieren und beim Moderator eintragen | selbst prüfen |
+
+**Neutrales Profil:** nur die Meldungen mit ihren Quellen („Source: …“), ohne Begrüßung, Übergänge und gesprochene Bewertung. Meldungen, bei denen eine Warnung nötig wäre (nur eine Quelle, widersprüchlich, nicht prüfbar), bleiben weg (`no_warning_in_language` in der Vorschau).
+
+**KI-Kennzeichnung:** Sie ist immer dabei, auf Deutsch in deutschen Folgen, sonst auf Englisch.
+
+**Faktenprüfung des Sprechtexts:** Für Deutsch und Englisch wie bisher. In anderen Sprachen vergleicht sie Ziffern und großgeschriebene Wörter mit dem Material (ohne das erste Wort eines Satzes); als Wort geschriebene Zahlen erkennt sie nicht, deshalb verlangt der Auftrag an die KI Ziffern.
+
+Die Stimmen (außer Deutsch und Englisch) sind nach den Modellkarten auf freien Ausgangsstimmen trainiert, nicht auf der nur für Forschung freigegebenen Lessac-Stimme ([`lizenzen.md`](lizenzen.md), Abschnitt 6). Keine Rechtsberatung.
+
+## Polylang und WPML
+
+Läuft Polylang oder WPML, bekommt jeder Folgen-Beitrag die Sprache seines Sprechtexts und erscheint in Sprachwechsler, Archiv (`[anh_episodes]`) und Player dieser Sprache. Die Sprache muss dort angelegt sein. Mehrere Sprachfassungen derselben Folge werden verknüpft, wenn der Filter `anh_translation_group` ihnen denselben Schlüssel gibt; ohne Filter wird nichts verknüpft. Beide Anbindungen sind nach der Herstellerdokumentation geschrieben und nicht mit den echten Plugins geprüft.

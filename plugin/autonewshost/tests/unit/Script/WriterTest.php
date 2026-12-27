@@ -281,4 +281,49 @@ final class WriterTest extends TestCase {
 		$this->assertNotSame( $first->hash(), $write( 'Eine Lagerhalle brannte in Graz.' )->hash() );
 		$this->assertSame( $first->to_array(), Script::from_array( $first->to_array() )->to_array() );
 	}
+
+	public function test_a_french_show_uses_french_phrases_and_an_english_disclosure(): void {
+		$event  = new Event( 1, 'Un pont ouvre', 'Un pont ouvre', 'La ville ouvre un pont.', 'checked', 'single', language: 'fr', post_id: 5 );
+		$ai     = new FakeAi( array( 'text' => 'La ville ouvre un pont.' ) );
+		$script = $this->writer( array( $event ), $ai )->write( $this->selection( array( $event ) ), $this->show( array( 'language' => 'fr_FR' ) ) );
+
+		$this->assertSame( Script::READY, $script->status );
+		$this->assertSame( 'fr', $script->language );
+		$this->assertStringContainsString( 'Bonjour.', $script->text() );
+		$this->assertStringContainsString( 'une seule source', $script->text() );
+		$this->assertStringContainsString( 'with AI assistance', $script->text() );
+		$this->assertStringContainsString( 'French', $ai->requests[0]->system );
+		Gate::assert( $script->payload() );
+	}
+
+	public function test_the_neutral_profile_runs_and_leaves_out_what_it_cannot_warn_about(): void {
+		$told   = new Event( 1, 'Nova ponto', 'Nova ponto', 'La urbo malfermas ponton.', 'checked', 'multiple', language: 'eo', post_id: 5 );
+		$unsure = new Event( 2, 'Dua afero', 'Dua afero', 'Io okazis.', 'checked', 'single', language: 'eo', post_id: 6 );
+		$ai     = new FakeAi( array( 'text' => 'La urbo malfermas ponton.' ) );
+		$script = $this->writer( array( $told, $unsure ), $ai )->write(
+			$this->selection( array( $told, $unsure ) ),
+			$this->show(
+				array(
+					'language' => 'eo',
+					'format'   => 'main',
+				)
+			)
+		);
+
+		$this->assertSame( Script::READY, $script->status );
+		$this->assertSame(
+			array(
+				array(
+					'event_id' => 2,
+					'reason'   => 'no_warning_in_language',
+				),
+			),
+			$script->skipped
+		);
+		foreach ( $script->segments as $segment ) {
+			$this->assertNotSame( '', $segment->text );
+		}
+		$this->assertStringNotContainsString( 'Guten Tag', $script->text() );
+		Gate::assert( $script->payload() );
+	}
 }

@@ -4,6 +4,7 @@ Stand: Version 0.3.0-dev.
 
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
+- [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)

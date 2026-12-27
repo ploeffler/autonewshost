@@ -13,7 +13,10 @@ from anh_render import RenderError, avatar
 SIZES = {"landscape": (1280, 720), "portrait": (720, 1280)}
 FONT_DIRS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF")
 FORMATS = ("PNG", "JPEG", "WEBP")
-SOURCES_LABEL = {"de": ("Quelle", "Quellen"), "en": ("Source", "Sources")}
+SOURCES_LABEL = {
+    "de": ("Quelle", "Quellen"), "en": ("Source", "Sources"), "es": ("Fuente", "Fuentes"),
+    "fr": ("Source", "Sources"), "it": ("Fonte", "Fonti"),
+}
 INK = "#f4f7fc"
 PANEL = (11, 19, 34, 225)
 MARGIN = 48
@@ -183,7 +186,7 @@ def text_layer(job, segment, size):
 
     box, badge_font = badge_box(size, job.disclosure["overlay"])
     if segment.sources:
-        word = SOURCES_LABEL[job.language][len(segment.sources) > 1]
+        word = SOURCES_LABEL.get(job.language, SOURCES_LABEL["en"])[len(segment.sources) > 1]
         font = _font(22)
         lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, (right if look.figure else width - MARGIN) - MARGIN)[:2]
         for row, line in enumerate(lines):

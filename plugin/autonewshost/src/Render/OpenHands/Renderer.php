@@ -8,6 +8,7 @@
 namespace Autonewshost\Render\OpenHands;
 
 use Autonewshost\Data\Usage;
+use Autonewshost\I18n\Voices;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderException;
@@ -93,8 +94,8 @@ final class Renderer implements Contract {
 				'max_bytes' => min( self::MAX_RESULT, Media::max_bytes() ),
 			),
 			'setup'   => array(
-				'check'   => self::CHECK,
-				'install' => self::INSTALL,
+				'check'   => self::CHECK . self::voice_option( $job->language ),
+				'install' => self::INSTALL . self::language_argument( $job->language ),
 				'files'   => $this->package()->files(),
 			),
 			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
@@ -168,6 +169,24 @@ final class Renderer implements Contract {
 	}
 
 	/**
+	 * What the check of the sandbox needs beyond the two voices that are always there.
+	 *
+	 * @param string $language Language of the script.
+	 */
+	private static function voice_option( string $language ): string {
+		return '' === self::language_argument( $language ) ? '' : ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . Voices::DEFAULTS[ $language ];
+	}
+
+	/**
+	 * Tells install.sh to fetch one more voice; only codes from the fixed list are used.
+	 *
+	 * @param string $language Language of the script.
+	 */
+	private static function language_argument( string $language ): string {
+		return in_array( $language, array( 'de', 'en' ), true ) || ! isset( Voices::DEFAULTS[ $language ] ) ? '' : ' ' . $language;
+	}
+
+	/**
 	 * The job.json of this environment: what the scripts would reject is shortened or left out.
 	 *
 	 * @param RenderJob $job Job.
@@ -176,7 +195,7 @@ final class Renderer implements Contract {
 	private static function job_data( RenderJob $job ): array {
 		$data          = $job->to_array();
 		$data['title'] = mb_substr( $job->title, 0, 200 );
-		// install.sh downloads one voice per language; empty means that one.
+		// The sandbox has the default voice of the language only; empty means that one.
 		$data['presenter']['voice'] = '';
 		$data['sources']            = array_map(
 			static fn( array $source ): array => array(
