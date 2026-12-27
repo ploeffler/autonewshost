@@ -288,6 +288,36 @@ final class SelectorTest extends TestCase {
 		$this->assertSame( array( 1 ), self::ids( $selection ) );
 	}
 
+	public function test_events_with_a_claim_judged_false_are_left_out(): void {
+		$selection = self::select(
+			self::show(),
+			array( self::event( 1 ), self::event( 2 ) ),
+			claims: array(
+				1 => array( new Claim( 0, 1, editorial_verdict: 'richtig' ), new Claim( 0, 1, 1, editorial_verdict: 'falsch' ) ),
+				2 => array( new Claim( 0, 2, editorial_verdict: 'richtig' ) ),
+			)
+		);
+		$this->assertSame( array( 2 ), self::ids( $selection ) );
+		$this->assertSame( array( 1 => 'editorial_false' ), self::reasons( $selection ) );
+	}
+
+	public function test_an_edited_post_does_not_make_old_news_current(): void {
+		$old       = self::NOW - 3 * 86400;
+		$selection = self::select(
+			self::show(),
+			array(
+				self::event(
+					1,
+					array(
+						'last_at'     => $old,
+						'modified_at' => self::NOW - 60,
+					)
+				),
+			)
+		);
+		$this->assertSame( array( 1 => 'outdated' ), self::reasons( $selection ) );
+	}
+
 	public function test_unknown_format_selects_nothing(): void {
 		$selection = self::select( self::show( array( 'format' => 'nope' ) ), self::thirty() );
 		$this->assertSame( array(), $selection->items );
