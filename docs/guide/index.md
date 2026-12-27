@@ -14,7 +14,7 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 
 ## Mitarbeit
 
-- [Arbeitsregeln für Sitzungen und Threads](arbeitsregeln.md): Rollen, Queues, Übernahme und Übergabe, Pull Requests mit Prüfbericht, Merge
+- [Arbeitsregeln für Sitzungen und Threads](arbeitsregeln.md): Rollen, Wellen, Übernahme und Übergabe, Pull Requests mit Prüfbericht, Merge
 
 **Wiki-Synchronisation:** Diese Dokumentation wird im Repository unter `docs/guide/` gepflegt. Der Workflow `.github/workflows/wiki-sync.yml` überträgt die Seiten in das separate GitHub-Wiki, sobald das Actions Secret `WIKI_TOKEN` mit Wiki-Schreibzugriff eingerichtet ist. Das Wiki muss zuvor mit einer ersten Seite initialisiert werden.
 
