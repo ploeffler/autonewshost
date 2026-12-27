@@ -44,3 +44,5 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [Dienstbetrieb unter Linux](dienst.md)
 - [Betrieb mit Docker CLI](docker-cli.md)
 - [Betrieb mit Docker und Portainer](docker-portainer.md)
+- [Repository-Installation unter Linux](linux-installation.md)
+- [Verwaltung und Zugangsdaten](verwaltung.md)

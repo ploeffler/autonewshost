@@ -2,7 +2,7 @@
 
 Diese Anleitung richtet sich an Betreiber, die autonewshost als Container auf einem eigenen Docker-Host betreiben. Sie beschreibt den Weg über die Kommandozeile: Repository auschecken, Image lokal bauen, mit `docker compose` starten, prüfen, sichern, aktualisieren und wieder entfernen. Grundlage sind `Dockerfile` und `compose.yaml` im Repository (Entwicklungsstand T184 / 0.2).
 
-Für den Betrieb ohne Container siehe [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md); für Portainer folgt eine eigene Anleitung. Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md).
+Für den Betrieb ohne Container siehe [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md); für Portainer die [Anleitung zum Portainer-Betrieb](docker-portainer.md). Verwaltung, Anmeldung und Zugangsdaten stehen in [Verwaltung und Zugangsdaten](verwaltung.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md).
 
 **Stand der Prüfung:** Die Schritte sind im Sandkasten ohne Docker-Daemon und ohne Netz entstanden und **nicht live geprüft**; geprüft wurden nur Dateien und Befehle gegen `Dockerfile` und `compose.yaml` auf `main`. Die Abnahme auf einem frischen Docker-Host macht der Betreiber (Abschnitt 16).
 
@@ -77,13 +77,15 @@ PNH_PUBLISH=127.0.0.1:8080
 ```
 
 - **Telegram** ist optional; ohne Token wird nichts gesendet. Einrichtung: [Betrieb und Sicherheit](betrieb-und-sicherheit.md).
-- **Admin-Zugang:** `ADMIN_USER` und `ADMIN_PASSWORD_HASH` sind in `compose.yaml` vorgesehen. Die Anmeldung an der Konfigurationsseite wird erst mit #61 eingebunden; bis dahin haben die Variablen noch keine Wirkung. Ohne `ADMIN_PASSWORD_HASH` gilt der Standardzugang `admin`/`admin` – setzen Sie den Hash rechtzeitig. Ein auskommentierter Platzhalter ist Absicht: Ein gesetzter, aber leerer Wert ist ein Konfigurationsfehler. Erzeugen:
+- **Admin-Zugang:** `ADMIN_USER` und `ADMIN_PASSWORD_HASH` reicht `compose.yaml` aus `.env` in den Container; die Verwaltung ist damit hinter der Anmeldung (Q14/Q21). Ohne `ADMIN_PASSWORD_HASH` gilt der Standardzugang `admin`/`admin` – **im Container startet die Verwaltung dann nicht**, weil sie TLS spricht und eigene Zugangsdaten verlangt; `status` zeigt unter `admin.status` `unavailable: ValueError: Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; ADMIN_PASSWORD_HASH setzen`. Ein leerer oder ungültiger Wert führt dagegen zu `Verwaltung nicht gestartet: …` im Protokoll und `disabled` im Status. Ein auskommentierter Platzhalter ist Absicht: Ein gesetzter, aber leerer Wert ist ein Konfigurationsfehler. Erzeugen:
 
   ```bash
   docker compose run --rm pnh python3 /app/scripts/admin_hash.py
   ```
 
-  Das Passwort wird verdeckt abgefragt; ausgegeben wird nur der Argon2id-Hash. In `.env` gehört der Wert in **einfache Anführungszeichen**, damit die `$`-Zeichen erhalten bleiben: `ADMIN_PASSWORD_HASH='$argon2id$…'`.
+  Das Passwort wird verdeckt abgefragt; ausgegeben wird nur der Argon2id-Hash. In `.env` gehört der Wert in **einfache Anführungszeichen**, damit die `$`-Zeichen erhalten bleiben: `ADMIN_PASSWORD_HASH='$argon2id$…'`. Ohne sie liest Compose `$argon2id`, `$v`, `$m` und `$p` als Variablennamen und der Hash ist ungültig (aus der Compose-Syntax abgeleitet, **nicht live geprüft**).
+
+  Ob der Container den Hash unverändert sieht, prüft der Befehl aus [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 5 – er gibt nur „Hash gültig“ samt Benutzer aus, nie den Wert. Die Anmeldung selbst ist derzeit **nicht erreichbar**: Der Verwaltungsport ist im Container nicht veröffentlicht und dem Image fehlt `openssl` (Abschnitt 7). Bis zum Container-Folgeauftrag bleibt die Verwaltung im Container zu; die Regeln für Hash, Anmeldung und Sitzung stehen vollständig in [Verwaltung und Zugangsdaten](verwaltung.md).
 - **`PNH_TICK_SECONDS`** ist das Prüfintervall des Dienstes in Sekunden (5 bis 3600, Standard 60).
 - **`PNH_PUBLISH`** ist die Portbindung (Abschnitt 7).
 
@@ -115,6 +117,8 @@ docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q pnh)"
 
 Die lokale Auslieferung ist danach unter `http://127.0.0.1:8080/` erreichbar (erste Seite erst nach der ersten Sendung). `docker compose logs -f` beendet nur die Anzeige, nicht den Container.
 
+**Ausgeliefert wird im Container derzeit nichts.** Seit Q20 (#63 Teil B) spricht der Dienst ausschließlich HTTPS und braucht dafür `openssl`; das Image installiert es nicht, veröffentlicht weiterhin nur Port 8080 und setzt kein `PNH_ALLOW_PUBLIC_BIND`. Der Container läuft, der Healthcheck bleibt `healthy`, der Scheduler produziert – aber `http://127.0.0.1:8080/` antwortet nicht, weil der Listener bewusst geschlossen bleibt. `docker compose exec pnh python3 scripts/service.py status` zeigt den Grund unter `http.status`, zum Beispiel `unavailable: TLS: …` oder `Bindung an 0.0.0.0 nur mit allow_public_bind`. Die Verwaltung startet aus demselben Grund nicht (`admin.status`). Das ist kein Fehlgriff der Anleitung, sondern eine offene Lücke: `Dockerfile` und `compose.yaml` brauchen `openssl`, einen unprivilegierten HTTPS-Port, die Portfreigaben und die Erlaubnisse aus einem eigenen Folgeauftrag. Einzelheiten und die Regeln für Zugangsdaten: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 11.
+
 ## 7. Ports und Netz
 
 Standardmäßig liegt der Port nur auf dem eigenen Rechner: `${PNH_PUBLISH:-127.0.0.1:8080}` aus `compose.yaml`. Für ein anderes Netz in `.env` zum Beispiel:
@@ -123,7 +127,7 @@ Standardmäßig liegt der Port nur auf dem eigenen Rechner: `${PNH_PUBLISH:-127.
 PNH_PUBLISH=0.0.0.0:8080
 ```
 
-Danach `docker compose up -d`, damit der Container neu erstellt wird. Öffnen Sie den Port nur in einem vertrauenswürdigen Netz und nur mit passender Firewall; TLS und ein zweiter Listener für die Verwaltung folgen mit #63. Ohne TLS gehört die Instanz nicht ins offene Internet.
+Danach `docker compose up -d`, damit der Container neu erstellt wird. Öffnen Sie den Port nur in einem vertrauenswürdigen Netz und nur mit passender Firewall. Der Dienst arbeitet mit zwei HTTPS-Listenern (öffentliche Ausgabe und Verwaltung); die Regeln für Ports, Bind-Adressen und Erlaubnisse stehen in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 9. Im Container sind sie noch nicht verdrahtet (Abschnitt 6 und 11 dieser Anleitung); ohne TLS gehört die Instanz nicht ins offene Internet.
 
 ## 8. Zeitzone
 
@@ -293,7 +297,8 @@ docker image rm personalnewshost:local   # Image entfernen (optional)
 - **`unhealthy`:** Der Dienst schreibt seinen Zustand nicht mehr regelmäßig. `docker compose exec pnh python3 scripts/service.py status` zeigt Scheduler, HTTP-Status und Fehler.
 - **Rechtefehler bei einem Bind-Mount:** Hostordner mit `sudo install -d -o 10001 -g 10001 <ordner>` vorbereiten.
 - **Port belegt:** `PNH_PUBLISH` in `.env` auf einen freien Port ändern und `docker compose up -d` ausführen.
-- **Keine Seite nach dem Start:** Vor der ersten Sendung existiert kein `out/public`. Die Startseite entsteht mit dem ersten Produktionslauf; der Dienst bleibt bis dahin gesund.
+- **Keine Seite nach dem Start:** Zwei Ursachen. Vor der ersten Sendung existiert kein `out/public` (der Dienst bleibt bis dahin gesund); seit Q20 liefert der Container außerdem gar nichts aus, weil `openssl` fehlt und die Portfreigabe nicht gesetzt ist (Abschnitt 6). `status` zeigt unter `http.status` den Grund.
+- **Verwaltung bleibt zu:** Fehlt `ADMIN_PASSWORD_HASH`, verweigert der Listener den Standardzugang über TLS; `status` zeigt dann `admin.status: unavailable: ValueError: Standardzugang admin/admin ist nur an Loopback ohne TLS zulässig; …`. Ist der Wert leer, ungültig oder durch falsches Quoting verkürzt, steht im Protokoll `Verwaltung nicht gestartet: …` und `admin.status` ist `disabled` (Abschnitt 4). Regeln und Prüfbefehl: [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitte 2, 4 und 5.
 - **`archive_pending` im Archivindex:** Kein Archivpfad erreichbar. Lieferpaket holen und auf dem Betreiber-Rechner ablegen (Abschnitt 10).
 
 ## 16. Abnahme auf dem Docker-Host
@@ -301,7 +306,9 @@ docker image rm personalnewshost:local   # Image entfernen (optional)
 Die folgenden Schritte sind die Abnahme für #53; sie sind **nicht live geprüft** und werden vom Betreiber auf einem frischen Docker-Host durchgeführt:
 
 - [ ] `docker compose version` zeigt mindestens v2.24, `docker compose build` läuft auf einem frischen Checkout durch.
-- [ ] `docker compose up -d` startet, `docker compose ps` zeigt `healthy`, `http://127.0.0.1:8080/` antwortet nach der ersten Sendung.
+- [ ] `docker compose up -d` startet, `docker compose ps` zeigt `healthy`, `docker compose exec pnh python3 scripts/service.py status` zeigt Scheduler und Zustand. **Auslieferung:** nach dem Container-Folgeauftrag (Abschnitt 6) antwortet die veröffentlichte HTTPS-Adresse nach der ersten Sendung; bis dahin nennt `http.status` den Grund.
+- [ ] **Verwaltung, erfolgreich** (nach dem Container-Folgeauftrag): Der Hash aus `.env` kommt unverändert an (Prüfbefehl in [Verwaltung und Zugangsdaten](verwaltung.md), Abschnitt 5), die Anmeldung über die veröffentlichte Verwaltungsadresse gelingt mit dem zugehörigen Passwort, die Konfigurationsseite erscheint.
+- [ ] **Verwaltung, abgewiesen** (nach dem Container-Folgeauftrag): falsches Passwort → `401` ohne Sitzung; `GET /admin/api/config` und `GET /config.json` ohne Anmeldung → `401`; sechster Fehlversuch in 15 Minuten → `429`; ein leerer `ADMIN_PASSWORD_HASH` schließt die Verwaltung mit Protokollzeile.
 - [ ] `docker compose stop` und `docker compose start pnh` erhalten den Zustand; `docker compose down` und erneutes `up -d` ebenso.
 - [ ] Ein Neustart des Hosts bringt den Container von selbst zurück.
 - [ ] Sicherung nach Abschnitt 13 entsteht auf dem Host; Wiederherstellung stellt Verbrauchszähler, Jobzustand und Archiv wieder her, `config.json` kommt aus der Sicherung auf dem Host.

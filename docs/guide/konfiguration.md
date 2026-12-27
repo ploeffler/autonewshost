@@ -11,7 +11,7 @@ PersonalNewsHost unterscheidet zwischen einer **öffentlichen Startkonfiguration
 
 ## Erste Einrichtung
 
-1. Öffne die Konfigurationsseite im lokalen Dienst: `http://127.0.0.1:8444/` (Port `PNH_ADMIN_PORT`, Bind `PNH_ADMIN_BIND`) und melde dich mit `ADMIN_USER` und `ADMIN_PASSWORD_HASH` an. Auf GitHub Pages gibt es die Seite nicht.
+1. Öffne die Konfigurationsseite im lokalen Dienst: `https://127.0.0.1:8444/` (Port `PNH_ADMIN_PORT`, Bind `PNH_ADMIN_BIND`, immer HTTPS mit selbstsigniertem Zertifikat) und melde dich mit dem Benutzer `ADMIN_USER` und dem Passwort zum hinterlegten `ADMIN_PASSWORD_HASH` an. Hash, Anmeldung und Sitzung: [Verwaltung und Zugangsdaten](verwaltung.md). Auf GitHub Pages gibt es die Seite nicht.
 2. Die Seite lädt die Konfiguration des Dienstes (`config.json`). Prüfe die RSS-Feeds und Einstellungen.
 3. Lade über **Konfiguration herunterladen** eine lokale Sicherung herunter. Bewahre sie sicher auf, wenn du später dieselben Einstellungen bearbeiten möchtest.
 4. Erstelle für dein Repository einen [Fine-grained GitHub Token](https://github.com/settings/personal-access-tokens/new) mit **Secrets: Read and write**. Für Bild-Uploads ist zusätzlich **Contents: Read and write** erforderlich.
@@ -43,6 +43,26 @@ Hochgeladene Bilder in `assets/` werden als Repository-Dateien veröffentlicht u
 | `telegram.enabled` | Telegram-Versand aktivieren |
 
 Der GitHub-Actions-Zeitplan prüft um 7:05, 12:05 und 20:05 Uhr (Europe/Vienna), ob eine Produktion fällig ist; ohne externen Taktgeber entstehen so höchstens drei Sendungen am Tag. GitHub garantiert keine minutengenaue Ausführung. Verspätete oder ausgelassene Termine werden beim nächsten Lauf auf einem erlaubten Wochentag mit höchstens einer aktuellen Sendung nachgeholt; alte Sendungen werden nicht einzeln nachproduziert. Als Nachweis zählt das Veröffentlichungsdatum in `docs/feed.xml`, das erst nach erfolgreicher Produktion ins Repository übernommen wird. Fehlgeschlagene Versuche bleiben damit offen. Fehlt dieses Datum oder ist es unlesbar, erzeugt der nächste erlaubte Lauf eine Ausgabe. Bereits veröffentlichte Zeitfenster werden übersprungen. Nach dem Warten auf die gemeinsame Workflow-Sperre lädt der Produktionsworkflow den neuesten Branchstand, damit er auch zwischenzeitlich veröffentlichte Ausgaben berücksichtigt. Manuelle Starts sind unabhängig von der Automatik möglich. GitHub lässt Zeitplan-Läufe unter Last häufig aus; zuverlässiger wird der Ablauf mit einem [externen Taktgeber](betrieb-und-sicherheit.md#zuverlässiger-zeitplan-mit-externem-taktgeber-optional), der den Workflow mit `trigger=schedule` startet und dieselbe Fälligkeitsprüfung durchläuft.
+
+## Listener und Zertifikate (`service`)
+
+Der Block `service` legt die beiden HTTPS-Listener des Dienstes fest (Q20, Issue #63). Vollständige Vorlage: `config.example.json`; Schema: `config.schema.json`.
+
+| Schlüssel | Bedeutung | Standard |
+| --- | --- | --- |
+| `service.public.port` | Port der öffentlichen Ausgabe | 443 |
+| `service.public.bind` | Bind-Adresse der Ausgabe | `127.0.0.1` |
+| `service.public.allow_public_bind` | Bindung außerhalb von Loopback erlaubt | `false` |
+| `service.admin.port` | Port der Verwaltung | 8444 |
+| `service.admin.bind` | Bind-Adresse der Verwaltung | `127.0.0.1` |
+| `service.admin.allow_public_bind` | Bindung außerhalb von Loopback erlaubt | `false` |
+| `service.tls.certificate` | Zertifikat (PEM) | `state/tls/server.crt` |
+| `service.tls.key` | privater Schlüssel (PEM) | `state/tls/server.key` |
+| `service.tls.hosts` | Namen im Zertifikat | `localhost`, `127.0.0.1`, `::1` |
+
+Aufrufargumente und Umgebungsvariablen (`PNH_PORT`, `PNH_BIND`, `PNH_ADMIN_PORT`, `PNH_ADMIN_BIND`, `PNH_ALLOW_PUBLIC_BIND`, `PNH_ADMIN_ALLOW_PUBLIC_BIND`, `PNH_TLS_*`) haben Vorrang vor diesen Schlüsseln. `scripts/validate_config.py` lehnt gleiche Ports für Ausgabe und Verwaltung sowie eine öffentliche Bind-Adresse ohne `allow_public_bind` ab. Beide Listener sprechen ausschließlich HTTPS; die Verwaltung verlangt zusätzlich eigene Zugangsdaten (`ADMIN_PASSWORD_HASH`). Änderungen an `service` wirken erst nach einem Neustart des Dienstes, weil die Listener beim Start aufgebaut werden.
+
+Diese Schlüssel enthalten keine Geheimnisse: Der private Schlüssel liegt als Datei mit Rechten `0600` neben dem Zertifikat, der Admin-Hash steht in der Laufzeitumgebung, nie in `config.json`. Einzelheiten: [Dienstbetrieb unter Linux](dienst.md) und [Verwaltung und Zugangsdaten](verwaltung.md).
 
 ## Sicherheit und Kosten
 
