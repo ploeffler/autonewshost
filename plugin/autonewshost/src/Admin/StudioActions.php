@@ -10,6 +10,7 @@ namespace Autonewshost\Admin;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Template;
 use Autonewshost\Studio\Repository;
 
 defined( 'ABSPATH' ) || exit;
@@ -117,6 +118,31 @@ final class StudioActions {
 		}
 		NewsroomGuard::log( $actor, 'studio', $saved, $id ? 'updated' : 'created' );
 		return $saved;
+	}
+
+	/**
+	 * Sets the studio of one show.
+	 *
+	 * @param Actor $actor  Who acts.
+	 * @param int   $show   Show id.
+	 * @param int   $studio Studio id, 0 for the standard studio.
+	 * @return int|\WP_Error Show id.
+	 */
+	public static function assign( Actor $actor, int $show, int $studio ) {
+		$template = Template::get( $show );
+		if ( ! $template ) {
+			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
+		}
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_STUDIO, (int) $template['newsroom_id'] );
+		if ( $denied ) {
+			return $denied;
+		}
+		if ( $studio && ! Repository::get( $studio ) ) {
+			return NewsroomGuard::invalid( array( __( 'This studio does not exist.', 'autonewshost' ) ) );
+		}
+		Repository::assign( $show, $studio );
+		NewsroomGuard::log( $actor, 'show', $show, 'studio_assigned', array( 'studio_id' => $studio ) );
+		return $show;
 	}
 
 	/**

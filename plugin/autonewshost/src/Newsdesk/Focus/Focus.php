@@ -184,17 +184,13 @@ final class Focus {
 		if ( ! isset( $_POST['anh_nd_status'] ) ) {
 			return;
 		}
-		$text = static fn( string $key ): string => isset( $_POST[ $key ] ) ? wp_unslash( (string) $_POST[ $key ] ) : '';
-		update_term_meta( $term_id, 'anh_nd_image_url', esc_url_raw( $text( 'anh_nd_image_url' ) ) );
-		foreach ( array( 'anh_nd_from', 'anh_nd_to' ) as $key ) {
-			$date = $text( $key );
-			update_term_meta( $term_id, $key, preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : '' );
+		// The two switches of the description are read by Description::on_saved().
+		$input = array();
+		foreach ( array( 'image_url', 'from', 'to', 'status', 'rules', 'auto' ) as $field ) {
+			$input[ $field ] = isset( $_POST[ 'anh_nd_' . $field ] ) ? wp_unslash( (string) $_POST[ 'anh_nd_' . $field ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by Topics.
 		}
-		update_term_meta( $term_id, 'anh_nd_status', 'closed' === $text( 'anh_nd_status' ) ? 'closed' : 'running' );
-		update_term_meta( $term_id, 'anh_nd_rules', sanitize_textarea_field( $text( 'anh_nd_rules' ) ) );
-		update_term_meta( $term_id, 'anh_nd_auto', '1' === $text( 'anh_nd_auto' ) ? '1' : '0' );
 		// phpcs:enable
-		delete_transient( 'anh_nd_focus_stats_' . $term_id );
+		Topics::store( $term_id, $input );
 	}
 
 	/**

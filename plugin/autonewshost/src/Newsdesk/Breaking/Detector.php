@@ -61,6 +61,7 @@ final class Detector {
 			'severe'   => __( 'Severity', 'autonewshost' ),
 			'office'   => __( 'Top office', 'autonewshost' ),
 			'regional' => __( 'Regional relevance', 'autonewshost' ),
+			'manual'   => __( 'Newsroom', 'autonewshost' ),
 		);
 	}
 

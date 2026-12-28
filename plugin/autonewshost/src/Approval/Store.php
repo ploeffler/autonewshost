@@ -101,6 +101,40 @@ final class Store {
 	}
 
 	/**
+	 * Episodes of some shows, newest first.
+	 *
+	 * @param int[]    $show_ids Shows.
+	 * @param string[] $statuses Only these states; empty for all.
+	 * @param int      $limit    Most rows.
+	 * @param int      $offset   Rows to leave out.
+	 * @return array{ids:int[],total:int}
+	 */
+	public static function find( array $show_ids, array $statuses = array(), int $limit = 20, int $offset = 0 ): array {
+		global $wpdb;
+		if ( ! $show_ids ) {
+			return array(
+				'ids'   => array(),
+				'total' => 0,
+			);
+		}
+		$table = Schema::table( 'episodes' );
+		$where = 'show_id IN (' . implode( ',', array_fill( 0, count( $show_ids ), '%d' ) ) . ')';
+		$args  = array_map( 'intval', array_values( $show_ids ) );
+		if ( $statuses ) {
+			$where .= ' AND status IN (' . implode( ',', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+			$args   = array_merge( $args, array_values( $statuses ) );
+		}
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders -- generated placeholders.
+		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE {$where} ORDER BY id DESC LIMIT %d OFFSET %d", array_merge( $args, array( $limit, $offset ) ) ) );
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $args ) );
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
+		return array(
+			'ids'   => array_map( 'intval', $ids ),
+			'total' => $total,
+		);
+	}
+
+	/**
 	 * Newest episodes of some shows.
 	 *
 	 * @param int[] $show_ids Shows.

@@ -6,6 +6,7 @@ Stand: Version 1.0.0.
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
+- [REST-Schnittstelle des Redaktionssystems](rest.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
 - [Kanal-Treiber: Mastodon, Bluesky und YouTube](social-treiber.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)

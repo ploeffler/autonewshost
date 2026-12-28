@@ -120,38 +120,6 @@ final class SourceNewsrooms {
 	}
 
 	/**
-	 * Saves newsroom and address of a source.
-	 *
-	 * @param int    $source_id Source id.
-	 * @param int    $chosen    Newsroom id, 0 to leave it as it is.
-	 * @param string $url       Address.
-	 * @return true|\WP_Error Nothing is changed on an error.
-	 */
-	public static function save( int $source_id, int $chosen, string $url ) {
-		$taken = Feeds::taken( $url, $source_id );
-		if ( $taken ) {
-			return $taken;
-		}
-		$newsroom = Feeds::newsroom_of( $source_id );
-		if ( ! $newsroom ) {
-			$newsroom = Assignment::for_new( Actor::current(), $chosen );
-			if ( is_wp_error( $newsroom ) ) {
-				return $newsroom;
-			}
-		} elseif ( $chosen && $chosen !== $newsroom ) {
-			$result = Assignment::move( Actor::current(), array( $source_id ), $chosen );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			if ( ! $result['moved'] ) {
-				return new \WP_Error( 'anh_forbidden', __( 'You do not manage this newsroom.', 'autonewshost' ) );
-			}
-			$newsroom = $chosen;
-		}
-		return Feeds::save( $source_id, $newsroom, $url );
-	}
-
-	/**
 	 * One line of the import report: address and newsroom that has it.
 	 *
 	 * @param string $url Address.

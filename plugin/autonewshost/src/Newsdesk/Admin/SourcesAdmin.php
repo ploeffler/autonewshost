@@ -15,11 +15,12 @@ use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Publish\Images;
 use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Catalog;
-use Autonewshost\Newsdesk\Sources\Discovery;
+use Autonewshost\Newsdesk\Sources\Editor;
 use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\FailCount;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\Folders;
+use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsroom\Actor;
 
@@ -482,20 +483,6 @@ final class SourcesAdmin {
 	}
 
 	/**
-	 * Choices for the image rights of a source. The keys are the values
-	 * Images::rights() reads; unknown is the default.
-	 *
-	 * @return array<string,string>
-	 */
-	public static function image_rights_options(): array {
-		return array(
-			'unknown'  => __( 'unknown', 'autonewshost' ),
-			'approved' => __( 'approved', 'autonewshost' ),
-			'blocked'  => __( 'blocked', 'autonewshost' ),
-		);
-	}
-
-	/**
 	 * Renders a select element.
 	 *
 	 * @param string               $name    Field name.
@@ -557,7 +544,7 @@ final class SourcesAdmin {
 		self::select( 'anh_nd_section', $paths, (string) $m( 'anh_nd_section' ) );
 		echo '<p class="description">' . esc_html__( 'Posts from events in which this source reports go to this section. "Automatic" lets the feed categories, the address and the AI decide.', 'autonewshost' ) . '</p></td></tr>';
 		echo '<tr><th><label for="' . esc_attr( Images::RIGHTS_META ) . '">' . esc_html__( 'Image rights', 'autonewshost' ) . '</label></th><td>';
-		self::select( Images::RIGHTS_META, self::image_rights_options(), Images::rights( $post->ID ) );
+		self::select( Images::RIGHTS_META, Editor::image_rights_options(), Images::rights( $post->ID ) );
 		echo '<p class="description">' . esc_html__( 'Only sources with approved image rights supply the featured image; unknown and blocked sources supply none. This replaces the old "no images" switch.', 'autonewshost' ) . '</p></td></tr>';
 		echo '<tr><th>' . esc_html__( 'Options', 'autonewshost' ) . '</th><td><label><input type="checkbox" name="anh_nd_active" value="1"' . checked( (bool) $m( 'anh_nd_active' ), true, false ) . '> ' . esc_html__( 'active', 'autonewshost' ) . '</label><br><label><input type="checkbox" name="anh_nd_fulltext" value="1"' . checked( (bool) $m( 'anh_nd_fulltext' ), true, false ) . '> ' . esc_html__( 'Load the article text from the linked page when the feed only has teasers', 'autonewshost' ) . '</label><br><label><input type="checkbox" name="anh_nd_breaking_feed" value="1"' . checked( (bool) $m( 'anh_nd_breaking_feed' ), true, false ) . '> ' . esc_html__( 'Breaking feed: every new report from it counts as breaking news', 'autonewshost' ) . '</label></td></tr>';
 		echo '<tr><th><label for="anh_nd_filter_rules">' . esc_html__( 'Filter rules', 'autonewshost' ) . '</label></th><td><textarea class="large-text code" rows="3" id="anh_nd_filter_rules" name="anh_nd_filter_rules">' . esc_textarea( (string) $m( 'anh_nd_filter_rules' ) ) . '</textarea>';
@@ -650,55 +637,6 @@ final class SourcesAdmin {
 	}
 
 	/**
-	 * Stores a reliability change (administrators only, "secured" needs a reason) and logs it.
-	 *
-	 * @param int    $post_id Source id.
-	 * @param string $to      New value.
-	 * @param string $note    Reason.
-	 * @return bool False when "secured" lacked a reason.
-	 */
-	/**
-	 * Whether the current user may manage a source. Default: administrators only.
-	 *
-	 * @param int $source_id Source post id.
-	 */
-	public static function can_manage_source( int $source_id ): bool {
-		/**
-		 * Filters whether the current user may manage a source.
-		 *
-		 * @param bool $allowed   Default: manage_options.
-		 * @param int  $source_id Source post id.
-		 */
-		return (bool) apply_filters( 'anh_nd_manage_source', current_user_can( 'manage_options' ), $source_id );
-	}
-
-	public static function set_reliability( int $post_id, string $to, string $note ): bool {
-		if ( ! current_user_can( 'manage_options' ) || ! isset( SourcePostType::reliability_options()[ $to ] ) ) {
-			return true;
-		}
-		if ( 'secured' === $to && '' === trim( $note ) ) {
-			return false;
-		}
-		$from     = (string) get_post_meta( $post_id, 'anh_nd_reliability', true ) ?: 'normal';
-		$old_note = (string) get_post_meta( $post_id, 'anh_nd_reliability_note', true );
-		if ( $from === $to && $old_note === $note ) {
-			return true;
-		}
-		update_post_meta( $post_id, 'anh_nd_reliability', $to );
-		update_post_meta( $post_id, 'anh_nd_reliability_note', $note );
-		$log   = array_filter( (array) get_post_meta( $post_id, 'anh_nd_reliability_log', true ) );
-		$log[] = array(
-			'at'   => time(),
-			'user' => get_current_user_id(),
-			'from' => $from,
-			'to'   => $to,
-			'note' => $note,
-		);
-		update_post_meta( $post_id, 'anh_nd_reliability_log', array_slice( $log, -50 ) );
-		return true;
-	}
-
-	/**
 	 * Fetch status line.
 	 *
 	 * @param int $id Source id.
@@ -734,11 +672,15 @@ final class SourcesAdmin {
 		if ( wp_is_post_autosave( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		$value = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		update_post_meta( $post_id, 'anh_nd_site_url', esc_url_raw( $value( 'anh_nd_site_url' ) ) );
-		WebSourcesAdmin::save( $post_id, $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		$address = WebSourcesAdmin::address( $value( 'anh_nd_source_type' ), $value( 'anh_nd_search_query' ), $value( 'anh_nd_feed_url' ) );
-		$saved   = SourceNewsrooms::save( $post_id, absint( $value( SourceNewsrooms::FIELD ) ), $address );
+		$value  = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		$fields = array();
+		foreach ( Editor::FIELDS as $field ) {
+			$key              = 'image_rights' === $field ? Images::RIGHTS_META : 'anh_nd_' . $field;
+			$fields[ $field ] = isset( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified above, sanitised by the editor.
+		}
+		Editor::store( $post_id, $fields );
+		$address = Editor::address( $value( 'anh_nd_source_type' ), $value( 'anh_nd_search_query' ), $value( 'anh_nd_feed_url' ) );
+		$saved   = Editor::place( Actor::current(), $post_id, absint( $value( SourceNewsrooms::FIELD ) ), $address );
 		if ( is_wp_error( $saved ) ) {
 			set_transient( 'anh_nd_source_notice_' . get_current_user_id(), $saved->get_error_message(), MINUTE_IN_SECONDS );
 			if ( 'publish' === $post->post_status && ! Feeds::newsroom_of( $post_id ) ) {
@@ -753,37 +695,7 @@ final class SourcesAdmin {
 				add_action( 'save_post_' . SourcePostType::NAME, array( self::class, 'save' ), 10, 2 );
 			}
 		}
-		update_post_meta( $post_id, 'anh_nd_owner', $value( 'anh_nd_owner' ) );
-		update_post_meta( $post_id, 'anh_nd_filter_rules', isset( $_POST['anh_nd_filter_rules'] ) ? sanitize_textarea_field( wp_unslash( $_POST['anh_nd_filter_rules'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		update_post_meta( $post_id, 'anh_nd_country', strtoupper( substr( preg_replace( '/[^a-z]/i', '', $value( 'anh_nd_country' ) ), 0, 2 ) ) );
-		update_post_meta( $post_id, 'anh_nd_language', strtolower( substr( preg_replace( '/[^a-z-]/i', '', $value( 'anh_nd_language' ) ), 0, 10 ) ) );
-		update_post_meta( $post_id, 'anh_nd_license_note', mb_substr( $value( 'anh_nd_license_note' ), 0, 500 ) );
-		$choices = array(
-			'anh_nd_role'          => SourcePostType::role_options(),
-			'anh_nd_cap_severity'  => SourcePostType::cap_severity_options(),
-			'anh_nd_financing'     => SourcePostType::financing_options(),
-			'anh_nd_genre'         => SourcePostType::genre_options(),
-			'anh_nd_press_council' => SourcePostType::press_council_options(),
-		);
-		foreach ( $choices as $key => $options ) {
-			$default = 'anh_nd_role' === $key ? 'news' : ( 'anh_nd_cap_severity' === $key ? 'severe' : '' );
-			update_post_meta( $post_id, $key, isset( $options[ $value( $key ) ] ) ? $value( $key ) : $default );
-		}
-		$section = trim( preg_replace( '/\s*>\s*/u', ' > ', $value( 'anh_nd_section' ) ) );
-		update_post_meta( $post_id, 'anh_nd_section', in_array( $section, \Autonewshost\Newsdesk\Publish\Categories::paths( \Autonewshost\Newsdesk\Publish\Categories::tree_with_fallback() ), true ) ? $section : '' );
-		update_post_meta( $post_id, 'anh_nd_fetch_interval', min( 1440, max( 1, (int) $value( 'anh_nd_fetch_interval' ) ?: 15 ) ) );
-		$limit = trim( (string) $value( 'anh_nd_display_limit' ) );
-		update_post_meta( $post_id, 'anh_nd_display_limit', '' === $limit ? '' : (string) max( 0, min( 100, (int) $limit ) ) );
-		\Autonewshost\Newsdesk\Display\Limits::flush();
-		update_post_meta( $post_id, 'anh_nd_active', '1' === $value( 'anh_nd_active' ) );
-		update_post_meta( $post_id, 'anh_nd_fulltext', '1' === $value( 'anh_nd_fulltext' ) );
-		$rights = $value( Images::RIGHTS_META );
-		$rights = isset( self::image_rights_options()[ $rights ] ) ? $rights : 'unknown';
-		update_post_meta( $post_id, Images::RIGHTS_META, $rights );
-		// Images::rights() still reads the old switch first, so it has to stay in step with the choice.
-		update_post_meta( $post_id, 'anh_nd_no_image', 'blocked' === $rights );
-		update_post_meta( $post_id, 'anh_nd_breaking_feed', '1' === $value( 'anh_nd_breaking_feed' ) );
-		if ( isset( $_POST['anh_nd_reliability'] ) && ! self::set_reliability( $post_id, $value( 'anh_nd_reliability' ), $value( 'anh_nd_reliability_note' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		if ( isset( $_POST['anh_nd_reliability'] ) && ! Editor::set_reliability( $post_id, $value( 'anh_nd_reliability' ), $value( 'anh_nd_reliability_note' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
 			set_transient( 'anh_nd_source_notice_' . get_current_user_id(), __( '"Secured" needs a reason. The classification was not changed.', 'autonewshost' ), MINUTE_IN_SECONDS );
 		}
 		if ( '' === $post->post_title && '' !== $value( 'anh_nd_feed_url' ) ) {
@@ -982,16 +894,13 @@ final class SourcesAdmin {
 			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
 		}
 		check_admin_referer( 'anh_nd_import_catalog' );
-		$ids      = isset( $_POST['lists'] ) ? array_values( array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_POST['lists'] ) ), array_keys( Catalog::files() ) ) ) : array();
-		$regions  = isset( $_POST['regions'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['regions'] ) ) : array();
 		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 );
 		$taken    = array();
-		if ( is_wp_error( $newsroom ) ) {
-			$message = $newsroom->get_error_message();
-		} elseif ( ! $ids ) {
-			$message = __( 'Select at least one list.', 'autonewshost' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by the importer.
+		$result = is_wp_error( $newsroom ) ? $newsroom : Importer::catalog( $newsroom, wp_unslash( $_POST ) );
+		if ( is_wp_error( $result ) ) {
+			$message = $result->get_error_message();
 		} else {
-			$result  = Catalog::import( $ids, $regions, $newsroom );
 			$taken   = $result['taken'];
 			$message = sprintf(
 				/* translators: 1: created, 2: skipped */
@@ -1133,65 +1042,19 @@ final class SourcesAdmin {
 		if ( is_wp_error( $newsroom ) ) {
 			self::finish( $newsroom->get_error_message() );
 		}
-		$candidates   = array();
-		$file_entries = array();
+		$file = '';
 		if ( ! empty( $_FILES['opml']['tmp_name'] ) && is_uploaded_file( $_FILES['opml']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- temp path from PHP.
-			$xml          = (string) file_get_contents( $_FILES['opml']['tmp_name'], false, null, 0, 5000000 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local upload.
-			$file_entries = Exporter::parse( $xml );
+			$file = (string) file_get_contents( $_FILES['opml']['tmp_name'], false, null, 0, Importer::MAX_BYTES ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local upload.
 		}
-		$text = isset( $_POST['urls'] ) ? sanitize_textarea_field( wp_unslash( $_POST['urls'] ) ) : '';
-		foreach ( Discovery::urls( $text ) as $url ) {
-			$candidates[] = array(
-				'feed_url' => $url,
-				'title'    => '',
-				'site_url' => '',
-				'checked'  => false,
-				'folder'   => '',
-			);
-		}
-		$default_folder = isset( $_POST['folder'] ) ? sanitize_text_field( wp_unslash( $_POST['folder'] ) ) : '';
-		$fulltext       = ! empty( $_POST['fulltext'] );
-		$added          = 0;
-		$taken          = array();
-		$updated        = 0;
-		$failed         = array();
-		$overwrite      = ! empty( $_POST['overwrite'] );
-		foreach ( $file_entries as $entry ) {
-			if ( '' !== $default_folder && ! $entry['folders'] ) {
-				$entry['folders'] = array( $default_folder );
-			}
-			if ( $fulltext && ! isset( $entry['settings']['fulltext'] ) ) {
-				$entry['settings']['fulltext'] = true;
-			}
-			$result = Exporter::apply( $entry, $newsroom, $overwrite );
-			if ( 'created' === $result ) {
-				++$added;
-			} elseif ( 'updated' === $result ) {
-				++$updated;
-			} else {
-				$taken[] = $entry['feed_url'];
-			}
-		}
-		foreach ( $candidates as $candidate ) {
-			$feeds = $candidate['checked'] ? array( $candidate ) : self::discover( $candidate['feed_url'] );
-			if ( ! $feeds ) {
-				$failed[] = $candidate['feed_url'];
-				continue;
-			}
-			foreach ( $feeds as $feed ) {
-				$created = self::create( $feed, $fulltext, $newsroom, '' !== $default_folder ? $default_folder : (string) ( $candidate['folder'] ?? '' ) );
-				if ( is_wp_error( $created ) ) {
-					$taken[] = $feed['feed_url'];
-				} else {
-					++$added;
-				}
-			}
-		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by the importer.
+		$result  = Importer::import( $newsroom, array( 'file' => $file ) + wp_unslash( $_POST ) );
+		$failed  = $result['failed'];
+		$updated = $result['updated'];
 		$message = sprintf(
 			/* translators: 1: added, 2: skipped */
 			__( '%1$d sources created, %2$d already existed.', 'autonewshost' ),
-			$added,
-			count( $taken )
+			$result['created'],
+			count( $result['taken'] )
 		);
 		if ( $updated ) {
 			/* translators: %d: number of sources */
@@ -1201,53 +1064,7 @@ final class SourcesAdmin {
 			/* translators: %s: hosts */
 			$message .= ' ' . sprintf( __( 'No feed found at: %s.', 'autonewshost' ), implode( ', ', array_unique( $failed ) ) ) . ' ' . __( 'For a page without a feed use "Source without a feed" below.', 'autonewshost' );
 		}
-		self::finish( $message, $taken );
-	}
-
-	/**
-	 * The URL itself if it is a feed, else the feeds the page announces.
-	 *
-	 * @param string $url URL.
-	 * @return array<int,array{feed_url:string,title:string,site_url:string}>
-	 */
-	private static function discover( string $url ): array {
-		$response = wp_safe_remote_get(
-			$url,
-			array(
-				'timeout'             => 10,
-				'limit_response_size' => 1000000,
-			)
-		);
-		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			return array();
-		}
-		$body = (string) wp_remote_retrieve_body( $response );
-		if ( Discovery::is_feed( $body ) ) {
-			$title = preg_match( '/<title[^>]*>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/title>/is', $body, $m ) ? trim( html_entity_decode( wp_strip_all_tags( $m[1] ) ) ) : '';
-			return array(
-				array(
-					'feed_url' => $url,
-					'title'    => $title,
-					'site_url' => '',
-				),
-			);
-		}
-		$page_title = preg_match( '/<title[^>]*>(.*?)<\/title>/is', $body, $m ) ? trim( html_entity_decode( wp_strip_all_tags( $m[1] ) ) ) : '';
-		if ( ! Discovery::feed_links( $body, $url ) ) {
-			$probed = WebSourcesAdmin::probe( $url );
-			if ( $probed ) {
-				$probed[0]['title'] = '' !== $page_title ? $page_title : $probed[0]['title'];
-				return $probed;
-			}
-		}
-		return array_map(
-			static fn( array $feed ): array => array(
-				'feed_url' => $feed['feed_url'],
-				'title'    => trim( $page_title . ( '' !== $feed['title'] && $feed['title'] !== $page_title ? ' – ' . $feed['title'] : '' ) ),
-				'site_url' => $url,
-			),
-			Discovery::feed_links( $body, $url )
-		);
+		self::finish( $message, $result['taken'] );
 	}
 
 	/**
@@ -1260,31 +1077,6 @@ final class SourcesAdmin {
 	 * @return int|\WP_Error Source id.
 	 */
 	public static function create( array $feed, bool $fulltext, int $newsroom, string $folder = '' ) {
-		$id = wp_insert_post(
-			array(
-				'post_type'   => SourcePostType::NAME,
-				'post_status' => 'publish',
-				'post_title'  => '' !== $feed['title'] ? mb_substr( $feed['title'], 0, 190 ) : Url::host( $feed['feed_url'] ),
-			),
-			true
-		);
-		if ( is_wp_error( $id ) ) {
-			return $id;
-		}
-		$saved = Feeds::save( $id, $newsroom, $feed['feed_url'] );
-		if ( is_wp_error( $saved ) ) {
-			wp_delete_post( $id, true );
-			return $saved;
-		}
-		update_post_meta( $id, 'anh_nd_source_type', \Autonewshost\Newsdesk\Fetch\WebSource::type( $feed['type'] ?? 'rss' ) );
-		update_post_meta( $id, 'anh_nd_site_url', esc_url_raw( $feed['site_url'] ) );
-		update_post_meta( $id, 'anh_nd_active', true );
-		update_post_meta( $id, 'anh_nd_fulltext', $fulltext );
-		update_post_meta( $id, 'anh_nd_fetch_interval', 15 );
-		$term = Folders::ensure( $folder );
-		if ( $term ) {
-			wp_set_object_terms( $id, array( $term ), Folders::TAXONOMY );
-		}
-		return (int) $id;
+		return Importer::create( $feed, $fulltext, $newsroom, $folder );
 	}
 }

@@ -1,0 +1,356 @@
+<?php
+/**
+ * REST routes for the area "Meldungen": stories, their statements and the focus topics.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+use Autonewshost\Newsdesk\Check\Review;
+use Autonewshost\Newsdesk\Data\Store;
+use Autonewshost\Newsdesk\Focus\Focus;
+use Autonewshost\Newsdesk\Focus\Page as FocusPage;
+use Autonewshost\Newsdesk\Focus\Topics;
+use Autonewshost\Newsdesk\Publish\Desk;
+use Autonewshost\Newsdesk\Publish\Publisher;
+use Autonewshost\Newsdesk\Publish\Rights;
+use Autonewshost\Newsdesk\Publish\Stories;
+use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Capabilities;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Checks and changes are in Newsdesk\Publish\Desk and Newsdesk\Focus\Topics.
+ */
+final class Meldungen extends Controller {
+
+	/**
+	 * Routes.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}>
+	 */
+	public static function routes(): array {
+		$topic = '/meldungen/schwerpunkte';
+		$story = '/meldungen/(?P<id>\d+)';
+		return array(
+			array( 'GET', '/meldungen', Capabilities::VIEW, 'index' ),
+			array( 'GET', $story, Capabilities::VIEW, 'show' ),
+			array( 'POST', $story . '/aussagen/(?P<key>[0-9a-f]{64})', Capabilities::REVIEW_SCRIPTS, 'correct' ),
+			array( 'POST', $story . '/freigabe', Capabilities::APPROVE_EPISODES, 'release' ),
+			array( 'POST', $story . '/eilmeldung', Capabilities::TRIGGER_BREAKING, 'breaking' ),
+			array( 'GET', $topic, Capabilities::VIEW, 'topics' ),
+			array( 'GET', $topic . '/(?P<id>\d+)', Capabilities::VIEW, 'topic' ),
+			array( 'POST', $topic, Capabilities::MANAGE_NEWSROOMS, 'save_topic' ),
+			array( 'POST', $topic . '/(?P<id>\d+)', Capabilities::MANAGE_NEWSROOMS, 'save_topic' ),
+			array( 'DELETE', $topic . '/(?P<id>\d+)', Capabilities::MANAGE_NEWSROOMS, 'delete_topic' ),
+		);
+	}
+
+	/**
+	 * List of stories. Filters: newsroom, status, rating, post, breaking, search.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function index( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$newsrooms = self::scope( $actor, (int) self::filter( $request, 'newsroom' ) );
+		if ( is_wp_error( $newsrooms ) ) {
+			return $newsrooms;
+		}
+		$filters = array( 'breaking' => rest_sanitize_boolean( self::filter( $request, 'breaking' ) ) );
+		foreach ( array( 'status', 'rating', 'post', 'search' ) as $name ) {
+			$filters[ $name ] = self::filter( $request, $name );
+		}
+		list( $limit, $offset ) = self::paging( $request );
+		$found                  = Stories::find( $actor, $newsrooms, $filters, $limit, $offset );
+		return self::page( $request, self::summaries( $found['events'] ), $found['total'] );
+	}
+
+	/**
+	 * Newsrooms whose stories an actor gets.
+	 *
+	 * @param Actor $actor  Who asks.
+	 * @param int   $chosen Only this newsroom; 0 for all the actor sees.
+	 * @return int[]|\WP_Error|null Null for all stories, also those of no newsroom.
+	 */
+	public static function scope( Actor $actor, int $chosen = 0 ) {
+		$seen = self::newsrooms( $actor );
+		if ( $chosen ) {
+			return isset( $seen[ $chosen ] ) ? array( $chosen ) : self::forbidden();
+		}
+		return user_can( $actor->user_id, 'manage_options' ) ? null : array_keys( $seen );
+	}
+
+	/**
+	 * Main data of some stories.
+	 *
+	 * @param object[] $events Event rows.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function summaries( array $events ): array {
+		$ids       = array_map( static fn( object $event ): int => (int) $event->id, $events );
+		$newsrooms = Feeds::newsrooms_of_events( $ids );
+		$details   = Store::check_details( array_map( static fn( object $event ): int => (int) $event->check_id, $events ) );
+		_prime_post_caches( array_filter( array_map( static fn( object $event ): int => (int) $event->post_id, $events ) ), false, true );
+		$rows = array();
+		foreach ( $events as $event ) {
+			$check  = $details[ (int) $event->check_id ] ?? array();
+			$post   = (int) $event->post_id ? get_post( (int) $event->post_id ) : null;
+			$until  = Publisher::breaking_until( $event );
+			$rows[] = array(
+				'id'             => (int) $event->id,
+				'title'          => Publisher::event_title( $event ),
+				'summary'        => (string) $event->summary,
+				'status'         => (string) $event->status,
+				'rating'         => (string) $event->rating,
+				'section'        => Rights::event_path( $check ),
+				'first_at'       => (int) $event->first_at,
+				'last_at'        => (int) $event->last_at,
+				'checked_at'     => (int) $event->checked_at,
+				'articles'       => (int) $event->article_count,
+				'publishers'     => (int) $event->publisher_count,
+				'newsrooms'      => $newsrooms[ (int) $event->id ] ?? array(),
+				'breaking'       => $until > time(),
+				'breaking_until' => $until,
+				'post'           => $post && 'trash' !== $post->post_status ? array(
+					'id'     => $post->ID,
+					'status' => $post->post_status,
+					'url'    => 'publish' === $post->post_status ? (string) get_permalink( $post ) : '',
+				) : null,
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * One story with statements, evidence and reports.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function show( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		return $error ? $error : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Data of show().
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $id    Event id.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function detail( Actor $actor, int $id ) {
+		$event = Desk::event( $actor, Capabilities::VIEW, $id );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$reports = array();
+		foreach ( Store::event_articles( $id ) as $article ) {
+			$reports[ (int) $article['id'] ] = array(
+				'id'           => (int) $article['id'],
+				'source_id'    => (int) $article['source_id'],
+				'publisher'    => (string) $article['publisher'],
+				'title'        => (string) $article['title'],
+				'url'          => (string) $article['url'],
+				'language'     => (string) $article['language'],
+				'published_at' => (int) $article['published_at'],
+			);
+		}
+		$reviews = Review::of_events( array( $id ) )[ $id ] ?? array();
+		$claims  = array();
+		foreach ( Store::claims_of( array( $id ), true )[ $id ] ?? array() as $claim ) {
+			$key      = Review::key( $id, (string) $claim->claim );
+			$review   = $reviews[ $key ] ?? null;
+			$claims[] = array(
+				'key'      => $key,
+				'text'     => (string) $claim->claim,
+				'kind'     => (string) $claim->kind,
+				'rating'   => (string) $claim->rating,
+				'flags'    => array_values( array_filter( explode( ',', (string) $claim->flags ) ) ),
+				'verdict'  => (string) ( $review->verdict ?? '' ),
+				'note'     => (string) ( $review->note ?? '' ),
+				'hidden'   => ! empty( $review->hidden ),
+				'reason'   => (string) ( $review->hide_reason ?? '' ),
+				'evidence' => array_map(
+					static fn( object $item ): array => array(
+						'article_id' => (int) $item->article_id,
+						'publisher'  => $reports[ (int) $item->article_id ]['publisher'] ?? '',
+						'stance'     => (string) $item->stance,
+						'quote'      => (string) $item->quote,
+					),
+					$claim->evidence
+				),
+			);
+		}
+		return self::summaries( array( $event ) )[0] + array(
+			'claims'  => $claims,
+			'reports' => array_values( $reports ),
+			'can'     => array(
+				'correct'  => Desk::may( $actor, Capabilities::REVIEW_SCRIPTS, $id ),
+				'release'  => Desk::may( $actor, Capabilities::APPROVE_EPISODES, $id ),
+				'breaking' => Desk::may( $actor, Capabilities::TRIGGER_BREAKING, $id ),
+			),
+		);
+	}
+
+	/**
+	 * Judges, hides or shows a statement: `action`, `note`, `reason`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function correct( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$result = $error ? $error : Desk::correct( $actor, self::id( $request ), (string) $request->get_url_params()['key'], self::input( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Publishes the waiting post of a story.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function release( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$result = $error ? $error : Desk::release( $actor, self::id( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Marks a story as breaking news.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function breaking( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$result = $error ? $error : Desk::breaking( $actor, self::id( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * List of focus topics. Filters: status, search.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function topics( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$terms  = get_terms(
+			array(
+				'taxonomy'   => Focus::TAXONOMY,
+				'hide_empty' => false,
+				'search'     => self::filter( $request, 'search' ),
+			)
+		);
+		$status = self::filter( $request, 'status' );
+		$terms  = array_filter(
+			is_array( $terms ) ? $terms : array(),
+			static fn( \WP_Term $term ): bool => '' === $status || self::topic_status( $term->term_id ) === $status
+		);
+		return self::slice( $request, $terms, array( self::class, 'topic_data' ) );
+	}
+
+	/**
+	 * One focus topic.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function topic( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$term = get_term( self::id( $request ), Focus::TAXONOMY );
+		return $term instanceof \WP_Term ? self::topic_data( $term ) : self::missing();
+	}
+
+	/**
+	 * Creates or changes a focus topic: `name`, `description`, `parent` and Topics::FIELDS.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function save_topic( Actor $actor, \WP_REST_Request $request ) {
+		$id    = self::id( $request );
+		$error = self::newsdesk_error();
+		if ( ! $error && isset( $request->get_url_params()['id'] ) && ! get_term( $id, Focus::TAXONOMY ) instanceof \WP_Term ) {
+			$error = self::missing();
+		}
+		$saved = $error ? $error : Topics::save( $actor, self::input( $request ), $id );
+		return is_wp_error( $saved ) ? $saved : self::topic_data( get_term( $saved, Focus::TAXONOMY ) );
+	}
+
+	/**
+	 * Deletes a focus topic.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{deleted:int}|\WP_Error
+	 */
+	public static function delete_topic( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( ! $error && ! get_term( self::id( $request ), Focus::TAXONOMY ) instanceof \WP_Term ) {
+			$error = self::missing();
+		}
+		$deleted = $error ? $error : Topics::delete( $actor, self::id( $request ) );
+		return is_wp_error( $deleted ) ? $deleted : array( 'deleted' => $deleted );
+	}
+
+	/**
+	 * State of a focus topic; one without a stored state runs.
+	 *
+	 * @param int $id Term id.
+	 */
+	private static function topic_status( int $id ): string {
+		return 'closed' === get_term_meta( $id, 'anh_nd_status', true ) ? 'closed' : 'running';
+	}
+
+	/**
+	 * Data of one focus topic.
+	 *
+	 * @param \WP_Term $term Term.
+	 * @return array<string,mixed>
+	 */
+	public static function topic_data( \WP_Term $term ): array {
+		$meta = static fn( string $field ): string => (string) get_term_meta( $term->term_id, 'anh_nd_' . $field, true );
+		$link = get_term_link( $term );
+		return array(
+			'id'                 => $term->term_id,
+			'name'               => $term->name,
+			'description'        => $term->description,
+			'parent'             => (int) $term->parent,
+			'url'                => is_wp_error( $link ) ? '' : $link,
+			'image_url'          => $meta( 'image_url' ),
+			'from'               => $meta( 'from' ),
+			'to'                 => $meta( 'to' ),
+			'status'             => self::topic_status( $term->term_id ),
+			'rules'              => $meta( 'rules' ),
+			'auto'               => '1' === $meta( 'auto' ),
+			'focus_text_auto_on' => '0' !== $meta( 'focus_text_auto_on' ),
+			'focus_text_manual'  => '1' === $meta( 'focus_text_manual' ),
+			'stats'              => FocusPage::stats( $term->term_id ),
+		);
+	}
+}

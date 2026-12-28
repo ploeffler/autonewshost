@@ -100,6 +100,33 @@ final class ScheduleActions {
 	}
 
 	/**
+	 * Sets the schedule of one show.
+	 *
+	 * @param Actor $actor    Who acts.
+	 * @param int   $show     Show id.
+	 * @param int   $schedule Schedule id, 0 for none.
+	 * @return int|\WP_Error Show id.
+	 */
+	public static function follow( Actor $actor, int $show, int $schedule ) {
+		$template = Template::get( $show );
+		if ( ! $template ) {
+			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
+		}
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_SCHEDULE, (int) $template['newsroom_id'] );
+		if ( $denied ) {
+			return $denied;
+		}
+		if ( $schedule && ! Schedules::get( $schedule ) ) {
+			return NewsroomGuard::invalid( array( __( 'This schedule does not exist.', 'autonewshost' ) ) );
+		}
+		if ( $schedule && 'publish' !== get_post_status( $show ) ) {
+			return NewsroomGuard::invalid( array( __( 'Only active shows can be assigned to a schedule.', 'autonewshost' ) ) );
+		}
+		self::assign( $actor, $show, $schedule );
+		return $show;
+	}
+
+	/**
 	 * Shows that follow a schedule, deactivated ones included.
 	 *
 	 * @param int $schedule Schedule id.

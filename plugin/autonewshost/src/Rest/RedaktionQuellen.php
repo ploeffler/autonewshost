@@ -1,0 +1,402 @@
+<?php
+/**
+ * REST routes for the area "Redaktion": the sources of the newsrooms.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Newsdesk\Admin\SourcesAdmin;
+use Autonewshost\Newsdesk\Fetch\Fetcher;
+use Autonewshost\Newsdesk\Fetch\WebSource;
+use Autonewshost\Newsdesk\Publish\Images;
+use Autonewshost\Newsdesk\Sources\Assignment;
+use Autonewshost\Newsdesk\Sources\Catalog;
+use Autonewshost\Newsdesk\Sources\Editor;
+use Autonewshost\Newsdesk\Sources\FailCount;
+use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsdesk\Sources\Folders;
+use Autonewshost\Newsdesk\Sources\Importer;
+use Autonewshost\Newsdesk\Sources\SourcePostType;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Capabilities;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Checks and changes are in Newsdesk\Sources\{Editor,Importer,Assignment}.
+ */
+final class RedaktionQuellen extends Controller {
+
+	/**
+	 * Filters of the list that compare one meta field.
+	 */
+	private const META_FILTERS = array(
+		'country'  => 'anh_nd_country',
+		'language' => 'anh_nd_language',
+		'genre'    => 'anh_nd_genre',
+		'type'     => 'anh_nd_source_type',
+	);
+
+	/**
+	 * Routes.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}>
+	 */
+	public static function routes(): array {
+		$base   = '/redaktion/quellen';
+		$source = $base . '/(?P<id>\d+)';
+		return array(
+			array( 'GET', $base, Capabilities::VIEW, 'index' ),
+			array( 'GET', $base . '/auswahl', Capabilities::VIEW, 'choices' ),
+			array( 'GET', $source, Capabilities::VIEW, 'show' ),
+			array( 'POST', $base, Capabilities::MANAGE_NEWSROOMS, 'create' ),
+			array( 'POST', $source, Capabilities::MANAGE_NEWSROOMS, 'update' ),
+			array( 'DELETE', $source, Capabilities::MANAGE_NEWSROOMS, 'trash' ),
+			array( 'POST', $source . '/abrufen', Capabilities::MANAGE_NEWSROOMS, 'fetch' ),
+			array( 'POST', $base . '/vorschau', Capabilities::MANAGE_NEWSROOMS, 'preview' ),
+			array( 'POST', $base . '/import', Capabilities::MANAGE_NEWSROOMS, 'import' ),
+			array( 'GET', $base . '/pakete', Capabilities::MANAGE_NEWSROOMS, 'packages' ),
+			array( 'POST', $base . '/pakete', Capabilities::MANAGE_NEWSROOMS, 'import_packages' ),
+			array( 'POST', $base . '/verschieben', Capabilities::MANAGE_NEWSROOMS, 'move' ),
+		);
+	}
+
+	/**
+	 * List of sources. Filters: newsroom, state (active, inactive, error, stale), folder, country,
+	 * language, genre, type, search.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function index( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$rooms  = self::newsrooms( $actor );
+		$chosen = (int) self::filter( $request, 'newsroom' );
+		if ( $chosen && ! isset( $rooms[ $chosen ] ) ) {
+			return self::forbidden();
+		}
+		list( $limit, $offset ) = self::paging( $request );
+
+		$args = array(
+			'post_type'      => SourcePostType::NAME,
+			'post_status'    => 'publish',
+			'orderby'        => array(
+				'title' => 'ASC',
+				'ID'    => 'ASC',
+			),
+			'posts_per_page' => $limit,
+			'offset'         => $offset,
+			's'              => self::filter( $request, 'search' ),
+			'meta_query'     => SourcesAdmin::view_meta_query( self::filter( $request, 'state' ), time() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- as in the list of the admin pages.
+		);
+		// Administrators also see sources that belong to no newsroom yet.
+		if ( $chosen || ! user_can( $actor->user_id, 'manage_options' ) ) {
+			$ids              = array_merge( array(), ...array_map( array( Feeds::class, 'sources_of' ), $chosen ? array( $chosen ) : array_keys( $rooms ) ) );
+			$args['post__in'] = $ids ? $ids : array( 0 );
+		}
+		foreach ( self::META_FILTERS as $name => $key ) {
+			$value = self::filter( $request, $name );
+			if ( '' !== $value ) {
+				$args['meta_query'][] = array(
+					'key'   => $key,
+					'value' => 'country' === $name ? strtoupper( $value ) : $value,
+				);
+			}
+		}
+		$folder = (int) self::filter( $request, 'folder' );
+		if ( $folder ) {
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- filter of a list.
+				array(
+					'taxonomy' => Folders::TAXONOMY,
+					'terms'    => $folder,
+				),
+			);
+		}
+		$query = new \WP_Query( $args );
+		return self::page( $request, array_map( static fn( \WP_Post $post ): array => self::data( $actor, $post, false ), $query->posts ), (int) $query->found_posts );
+	}
+
+	/**
+	 * Labels for the choices of the form and the folders.
+	 *
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function choices() {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$terms = get_terms(
+			array(
+				'taxonomy'   => Folders::TAXONOMY,
+				'hide_empty' => false,
+			)
+		);
+		return array(
+			'state'         => SourcesAdmin::view_labels(),
+			'role'          => SourcePostType::role_options(),
+			'cap_severity'  => SourcePostType::cap_severity_options(),
+			'reliability'   => SourcePostType::reliability_options(),
+			'financing'     => SourcePostType::financing_options(),
+			'genre'         => SourcePostType::genre_options(),
+			'press_council' => SourcePostType::press_council_options(),
+			'image_rights'  => Editor::image_rights_options(),
+			'folders'       => array_map(
+				static fn( \WP_Term $term ): array => array(
+					'id'     => $term->term_id,
+					'name'   => $term->name,
+					'parent' => $term->parent,
+				),
+				is_array( $terms ) ? $terms : array()
+			),
+		);
+	}
+
+	/**
+	 * A source in a newsroom the actor sees or, for a change, manages.
+	 *
+	 * @param Actor $actor  Who asks.
+	 * @param int   $id     Source id.
+	 * @param bool  $change Whether it is to be changed.
+	 * @return \WP_Post|\WP_Error
+	 */
+	private static function source_for( Actor $actor, int $id, bool $change ) {
+		$error = self::newsdesk_error();
+		$post  = get_post( $id );
+		if ( $error ) {
+			return $error;
+		}
+		if ( ! $post || SourcePostType::NAME !== $post->post_type || 'publish' !== $post->post_status ) {
+			return self::missing();
+		}
+		if ( $change ) {
+			$denied = Editor::deny( $actor, $id );
+			return $denied ? $denied : $post;
+		}
+		$newsroom = Feeds::newsroom_of( $id );
+		$sees     = $newsroom ? NewsroomGuard::sees( $actor, $newsroom ) : user_can( $actor->user_id, 'manage_options' );
+		return $sees ? $post : self::forbidden();
+	}
+
+	/**
+	 * One source with all fields.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function show( Actor $actor, \WP_REST_Request $request ) {
+		return self::done( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * The source after a change, or the error.
+	 *
+	 * @param Actor         $actor  Who asks.
+	 * @param int|\WP_Error $result Source id.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function done( Actor $actor, $result ) {
+		$post = is_wp_error( $result ) ? $result : self::source_for( $actor, $result, false );
+		return is_wp_error( $post ) ? $post : self::data( $actor, $post, true );
+	}
+
+	/**
+	 * Data of one source.
+	 *
+	 * @param Actor    $actor Who asks.
+	 * @param \WP_Post $post  Source.
+	 * @param bool     $all   With the fields that only the form needs.
+	 * @return array<string,mixed>
+	 */
+	private static function data( Actor $actor, \WP_Post $post, bool $all ): array {
+		$fields = array();
+		foreach ( SourcePostType::fields() as $key => $field ) {
+			$value = metadata_exists( 'post', $post->ID, $key ) ? get_post_meta( $post->ID, $key, true ) : $field[1];
+			settype( $value, $field[0] );
+			$fields[ substr( $key, strlen( 'anh_nd_' ) ) ] = $value;
+		}
+		$fails   = FailCount::of( $post->ID );
+		$folders = wp_get_object_terms( $post->ID, Folders::TAXONOMY, array( 'fields' => 'ids' ) );
+		$data    = array(
+			'id'          => $post->ID,
+			'title'       => $post->post_title,
+			'newsroom_id' => Feeds::newsroom_of( $post->ID ),
+			'state'       => SourcesAdmin::state( $fields['active'], $fields['last_fetch'], $fields['last_error'], time(), $fails ),
+			'folder'      => is_array( $folders ) ? (int) ( $folders[0] ?? 0 ) : 0,
+			'can'         => array( 'edit' => null === Editor::deny( $actor, $post->ID ) ),
+		);
+		if ( ! $all ) {
+			return $data + array_intersect_key( $fields, array_flip( array( 'feed_url', 'site_url', 'source_type', 'language', 'country', 'genre', 'section', 'active', 'reliability', 'last_fetch', 'last_error', 'last_new' ) ) );
+		}
+		$rights = (string) get_post_meta( $post->ID, Images::RIGHTS_META, true );
+		return $data + $fields + array( 'image_rights' => isset( Editor::image_rights_options()[ $rights ] ) ? $rights : 'unknown' );
+	}
+
+	/**
+	 * Creates a source: `newsroom_id`, `feed_url` and the fields of the source.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function create( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		return self::done( $actor, $error ? $error : Importer::add( $actor, self::input( $request ) ) );
+	}
+
+	/**
+	 * Changes a source; fields that are left out stay.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function update( Actor $actor, \WP_REST_Request $request ) {
+		$post = self::source_for( $actor, self::id( $request ), true );
+		return self::done( $actor, is_wp_error( $post ) ? $post : Editor::update( $actor, $post->ID, self::input( $request ) ) );
+	}
+
+	/**
+	 * Moves a source to the trash.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{deleted:int}|\WP_Error
+	 */
+	public static function trash( Actor $actor, \WP_REST_Request $request ) {
+		$post    = self::source_for( $actor, self::id( $request ), true );
+		$trashed = is_wp_error( $post ) ? $post : Editor::trash( $actor, $post->ID );
+		return is_wp_error( $trashed ) ? $trashed : array( 'deleted' => $trashed );
+	}
+
+	/**
+	 * Fetches a source now; the answer has the new state and the number of new reports.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function fetch( Actor $actor, \WP_REST_Request $request ) {
+		$post = self::source_for( $actor, self::id( $request ), true );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		$result = Fetcher::fetch_source( $post, time() );
+		return array(
+			'new'     => (int) $result['new'],
+			'updated' => (int) $result['updated'],
+			'source'  => self::data( $actor, $post, true ),
+		);
+	}
+
+	/**
+	 * What a source without a feed would find: `type`, `address`, `rules`, `query`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function preview( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$config = Importer::web_config( self::input( $request ) );
+		if ( ! WebSource::is_web( $config['type'] ) || '' === $config['address'] ) {
+			return NewsroomGuard::invalid( array( __( 'Choose a source type and enter an address or search terms.', 'autonewshost' ) ) );
+		}
+		return WebSource::preview( $config );
+	}
+
+	/**
+	 * Imports a file (content of an OPML or JSON file in `file`) and addresses (`urls`) into
+	 * `newsroom_id`; further `folder` (name), `fulltext`, `overwrite`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function import( Actor $actor, \WP_REST_Request $request ) {
+		$input    = self::switches( self::input( $request ), array( 'fulltext', 'overwrite' ) );
+		$newsroom = self::target( $actor, $input );
+		if ( is_wp_error( $newsroom ) ) {
+			return $newsroom;
+		}
+		if ( strlen( NewsroomGuard::text( $input['file'] ?? '' ) ) > Importer::MAX_BYTES ) {
+			return NewsroomGuard::invalid( array( __( 'The file is too large.', 'autonewshost' ) ) );
+		}
+		return Importer::import( $newsroom, $input );
+	}
+
+	/**
+	 * Newsroom that gets new sources.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $input `newsroom_id`; may be left out if there is only one newsroom.
+	 * @return int|\WP_Error
+	 */
+	private static function target( Actor $actor, array $input ) {
+		$error = self::newsdesk_error();
+		return $error ? $error : Importer::newsroom( $actor, absint( NewsroomGuard::text( $input['newsroom_id'] ?? 0 ) ) );
+	}
+
+	/**
+	 * Ready-made lists with their regions.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function packages(): array {
+		$lists = array();
+		foreach ( Catalog::labels() as $id => $label ) {
+			$lists[] = array(
+				'id'      => $id,
+				'sources' => count( Catalog::entries( $id ) ),
+				'regions' => Catalog::regions( array( $id ) ),
+			) + $label;
+		}
+		return $lists;
+	}
+
+	/**
+	 * Imports ready-made lists: `newsroom_id`, `lists`, `regions` (empty for all).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function import_packages( Actor $actor, \WP_REST_Request $request ) {
+		$input    = self::input( $request );
+		$newsroom = self::target( $actor, $input );
+		return is_wp_error( $newsroom ) ? $newsroom : Importer::catalog( $newsroom, $input );
+	}
+
+	/**
+	 * Moves sources to `newsroom_id`: those in `ids`, or all that match `filter` (newsroom, folder,
+	 * country, section). Sources of newsrooms the actor does not manage stay (`denied`).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{moved:int,denied:int}|\WP_Error
+	 */
+	public static function move( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$input  = self::input( $request );
+		$filter = is_array( $input['filter'] ?? null ) ? array_map( static fn( $value ): string => sanitize_text_field( NewsroomGuard::text( $value ) ), $input['filter'] ) : array();
+		$ids    = isset( $input['ids'] ) ? array_map( 'intval', array_filter( (array) $input['ids'], 'is_scalar' ) ) : Assignment::find( $filter );
+		if ( ! $ids ) {
+			return NewsroomGuard::invalid( array( __( 'No sources were chosen.', 'autonewshost' ) ) );
+		}
+		return Assignment::move( $actor, $ids, absint( NewsroomGuard::text( $input['newsroom_id'] ?? 0 ) ) );
+	}
+}

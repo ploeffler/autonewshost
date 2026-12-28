@@ -448,6 +448,67 @@ final class Publisher {
 	}
 
 	/**
+	 * Hash of what a post shows, to notice changes.
+	 *
+	 * @param string              $content Rendered content.
+	 * @param object              $event   Event row.
+	 * @param array<string,mixed> $data    Result of data().
+	 */
+	private static function content_hash( string $content, object $event, array $data ): string {
+		return md5( $content . '|' . self::event_title( $event ) . '|' . implode( Categories::SEPARATOR, $data['section_path'] ) . '|' . implode( ',', $data['tags'] ) );
+	}
+
+	/**
+	 * Renders the existing post of an event again, e.g. after a statement was hidden. Never creates
+	 * or publishes a post, and leaves a post alone that somebody has edited.
+	 *
+	 * @param int $event_id Event id.
+	 * @return bool Whether the post changed.
+	 */
+	public static function refresh( int $event_id ): bool {
+		return (bool) Rights::internal( static fn(): bool => (bool) \Autonewshost\Newsdesk\Lang\Target::run( static fn(): bool => self::refresh_in_language( $event_id ) ) );
+	}
+
+	/**
+	 * Renders the existing post again; runs in the target language.
+	 *
+	 * @param int $event_id Event id.
+	 */
+	private static function refresh_in_language( int $event_id ): bool {
+		$event   = Store::event( $event_id );
+		$post_id = $event ? (int) $event->post_id : 0;
+		$state   = self::post_state( $post_id );
+		if ( ! $state || ! empty( $state['deleted'] ) || ! empty( $state['locked'] ) ) {
+			return false;
+		}
+		$data    = self::data( $event, (int) get_post_meta( $post_id, '_anh_nd_previous_post', true ) );
+		$content = Renderer::render( $data );
+		$hash    = self::content_hash( $content, $event, $data );
+		if ( $hash === $state['hash'] ) {
+			return false;
+		}
+		$postarr = array(
+			'ID'           => $post_id,
+			'post_content' => $content,
+		);
+		if ( '' !== self::post_title_of( $event ) ) {
+			// Part of the hash, so it has to be current as well.
+			$postarr['post_title'] = self::title( self::event_title( $event ) );
+		}
+		$saved = wp_update_post( wp_slash( $postarr ), true );
+		if ( is_wp_error( $saved ) ) {
+			return false;
+		}
+		update_post_meta( $post_id, '_anh_nd_content_hash', $hash );
+		update_post_meta( $post_id, '_anh_nd_saved_hash', md5( (string) get_post_field( 'post_content', $post_id, 'raw' ) ) );
+		// The structured data is only built again without its key, which does not cover the statements.
+		delete_post_meta( $post_id, ClaimReview::KEY );
+		ClaimReview::save( $post_id, $data );
+		\Autonewshost\Newsdesk\Api\Hooks::saved( $event_id, $post_id, true );
+		return true;
+	}
+
+	/**
 	 * Creates, updates or continues the post of one event.
 	 *
 	 * @param int $event_id Event id.
@@ -479,7 +540,7 @@ final class Publisher {
 		$previous = $post_id ? (int) get_post_meta( $post_id, '_anh_nd_previous_post', true ) : 0;
 		$data     = self::data( $event, $previous );
 		$content  = Renderer::render( $data );
-		$hash     = md5( $content . '|' . self::event_title( $event ) . '|' . implode( Categories::SEPARATOR, $data['section_path'] ) . '|' . implode( ',', $data['tags'] ) );
+		$hash     = self::content_hash( $content, $event, $data );
 		$state    = self::post_state( $post_id );
 		$breaking = self::breaking_until( $event ) > time();
 		$action   = self::decide(

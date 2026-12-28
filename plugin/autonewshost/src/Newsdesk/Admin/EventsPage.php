@@ -14,6 +14,7 @@ use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Data\Store;
+use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Publish\Rights;
 
 defined( 'ABSPATH' ) || exit;
@@ -408,14 +409,7 @@ final class EventsPage {
 		$note    = isset( $_POST['note'] ) ? sanitize_text_field( wp_unslash( $_POST['note'] ) ) : '';
 		$reason  = isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '';
 		$user_id = (int) get_current_user_id();
-		$done    = false;
-		if ( in_array( $do, Review::KEYS, true ) ) {
-			$done = Review::save( $event_id, $claim, $do, $note, $user_id );
-		} elseif ( 'hide' === $do ) {
-			$done = Review::hide( $event_id, $claim, $reason, $user_id );
-		} elseif ( 'show' === $do ) {
-			$done = Review::show( $event_id, $claim, $reason, $user_id );
-		}
+		$done    = Desk::review( $event_id, $claim, $do, $note, $reason, $user_id );
 		if ( $done ) {
 			$message = __( 'The editorial feedback was saved.', 'autonewshost' );
 			if ( 'hide' === $do ) {
