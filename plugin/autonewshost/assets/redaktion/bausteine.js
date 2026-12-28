@@ -136,7 +136,9 @@
 	/* Failure( { error, retry } ): what went wrong, with a way on. */
 	function Failure( { error, retry } ) {
 		const status = error && error.data && error.data.status;
-		const signedOut = status === 401 || ( error && error.code === 'rest_cookie_invalid_nonce' );
+		// Older versions of wp-api-fetch pass on the failed attempt to renew the nonce as it is.
+		const noNonce = error instanceof window.Response && error.url.includes( 'admin-ajax.php' );
+		const signedOut = status === 401 || noNonce || ( error && error.code === 'rest_cookie_invalid_nonce' );
 		let text = ( error && error.message ) || __( 'Something went wrong.', 'autonewshost' );
 		if ( signedOut ) {
 			text = __( 'You are no longer logged in.', 'autonewshost' );
