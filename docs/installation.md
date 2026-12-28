@@ -20,6 +20,8 @@ Schlüssel werden ausschließlich in Factchecker eingetragen. autonewshost speic
 
 Beim ersten Aufruf legt das Plugin seine Datenbanktabellen, die Rollen und die Redaktion **General** an, mit je einem virtuellen Mitarbeiter pro Rolle.
 
+Als fertiger Server mit HTTPS läuft alles im [Portainer-Stack](portainer.md).
+
 Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yaml`](../docker/dev/compose.yaml) (Aufruf steht oben in der Datei).
 
 ## Erste Sendung
