@@ -50,12 +50,10 @@ final class AiConnectionsTest extends TestCase {
 		);
 	}
 
-	public function test_fresh_install_adopts_only_ollama_without_limit(): void {
+	public function test_fresh_install_has_no_connection_and_no_active_ai(): void {
 		Repository::migrate_legacy();
-		$all = Repository::all();
-		$this->assertSame( array( 'ollama-1' ), array_map( static fn( $c ) => $c->id, $all ) );
-		$this->assertNull( $all[0]->limit_calls );
-		$this->assertSame( 'ollama-1', Registry::active_connection()->id );
+		$this->assertSame( array(), Repository::all() );
+		$this->assertFalse( Registry::active_connection()->enabled );
 	}
 
 	public function test_existing_anthropic_is_adopted_with_the_adoption_limit(): void {

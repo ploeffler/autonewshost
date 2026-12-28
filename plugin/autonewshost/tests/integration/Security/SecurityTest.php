@@ -7,6 +7,7 @@
 
 use Autonewshost\Admin;
 use Autonewshost\Maintenance\Withdrawal;
+use Autonewshost\Newsdesk;
 use Autonewshost\Render;
 use Autonewshost\Publish;
 use Autonewshost\Schedule;
@@ -69,7 +70,40 @@ class SecurityTest extends WP_UnitTestCase {
 			$this->assertTrue( $stopped, $hook );
 		}
 		$this->assertEmpty( preg_grep( '/^admin_post_nopriv_anh_/', array_keys( $wp_filter ) ) );
-		$this->assertEmpty( preg_grep( '/^wp_ajax_(nopriv_)?anh_/', array_keys( $wp_filter ) ) );
+		$this->assertEmpty( preg_grep( '/^wp_ajax_nopriv_anh_/', array_keys( $wp_filter ) ) );
+	}
+
+	/**
+	 * The background requests of the newsdesk's admin pages, the only ones of the plugin.
+	 */
+	public function test_every_ajax_handler_stops_without_a_nonce(): void {
+		global $wp_filter;
+		Newsdesk\Admin\SourcesDrawer::register();
+		Newsdesk\Admin\ConnectionsPage::register();
+		Newsdesk\Admin\ResetPage::register();
+		Newsdesk\Publish\Repair::register();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$source   = self::factory()->post->create( array( 'post_type' => 'anh_source' ) );
+		$request  = array( 'id' => (string) $source );
+		$_POST    = $request;
+		$_GET     = array();
+		$_REQUEST = $request;
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', fn(): array => array( $this, 'wp_die_handler' ) );
+		$hooks = preg_grep( '/^wp_ajax_anh_/', array_keys( $wp_filter ) );
+		$this->assertCount( 8, $hooks );
+		foreach ( $hooks as $hook ) {
+			$stopped = false;
+			ob_start();
+			try {
+				do_action( $hook );
+			} catch ( WPDieException $die ) {
+				$stopped = true;
+			}
+			$answer = json_decode( (string) ob_get_clean(), true );
+			$this->assertTrue( $stopped, $hook );
+			$this->assertFalse( $answer['success'] ?? false, $hook );
+		}
 	}
 
 	public function test_no_route_is_open(): void {

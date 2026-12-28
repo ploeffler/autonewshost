@@ -16,7 +16,7 @@ mkdir -p "$plugin/worker/anh_render"
 git -C "$root" ls-files -z -- plugin/autonewshost | while IFS= read -r -d '' file; do
 	rel=${file#plugin/autonewshost/}
 	case "$rel" in
-		assets/* | blocks/* | languages/* | src/* | autonewshost.php | readme.txt | uninstall.php | wpml-config.xml) ;;
+		assets/* | blocks/* | data/* | languages/* | src/* | autonewshost.php | readme.txt | uninstall.php | wpml-config.xml) ;;
 		*) continue ;;
 	esac
 	mkdir -p "$plugin/$(dirname "$rel")"
@@ -34,7 +34,7 @@ rm -f "$out/autonewshost.zip" "$out/autonewshost-wporg.zip"
 # Prüfen, was die ZIPs enthalten müssen und nicht enthalten dürfen.
 for zip in "$out/autonewshost.zip" "$out/autonewshost-wporg.zip"; do
 	list=$(unzip -Z1 "$zip")
-	for need in autonewshost.php readme.txt uninstall.php LICENSE languages/autonewshost.pot \
+	for need in autonewshost.php readme.txt uninstall.php LICENSE languages/autonewshost.pot data/feeds/agencies.json \
 		worker/install.py worker/anh-render.py worker/anh_render/__main__.py worker/anh_render/cli.py; do
 		grep -qx "autonewshost/$need" <<<"$list" || { echo "$zip: $need fehlt" >&2; exit 1; }
 	done

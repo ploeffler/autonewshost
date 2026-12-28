@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Own run: the constant of Cross-Source Fact Check must exist before the plugin loads. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/bootstrap-wp-factchecker.php" colors="true">
+	<testsuites>
+		<testsuite name="integration-factchecker">
+			<directory suffix="Test.php">tests/integration-factchecker</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>

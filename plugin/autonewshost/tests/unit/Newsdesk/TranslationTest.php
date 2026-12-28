@@ -22,6 +22,10 @@ final class TranslationTest extends TestCase {
 			if ( ! preg_match( '/^msgid ((?:".*"\n?)+)/m', $block, $id ) ) {
 				continue;
 			}
+			// Only the strings of the newsdesk; those of Autonewshost itself exist in German only.
+			if ( ! preg_match( '/^#: .*[Nn]ewsdesk\//m', $block ) ) {
+				continue;
+			}
 			$msgid = self::join( $id[1] );
 			if ( '' === $msgid ) {
 				continue;
@@ -128,7 +132,7 @@ final class TranslationTest extends TestCase {
 		$this->assertNull( $first, "$locale changes the order at: $first" );
 		$this->assertCount( count( $pot ), $po, "$locale has strings the template does not" );
 		$this->assertFileExists( self::DIR . "autonewshost-$locale.mo" );
-		$this->assertCount( 7, glob( self::DIR . "autonewshost-$locale-*.json" ), "$locale needs a JSON file per block script" );
+		$this->assertCount( 7, preg_grep( '/newsdesk/', array_map( 'file_get_contents', glob( self::DIR . "autonewshost-$locale-*.json" ) ) ), "$locale needs a JSON file per block script" );
 		$header = (string) file_get_contents( self::DIR . "autonewshost-$locale.po" );
 		$this->assertStringContainsString( 'nplurals=' . $forms, $header );
 	}

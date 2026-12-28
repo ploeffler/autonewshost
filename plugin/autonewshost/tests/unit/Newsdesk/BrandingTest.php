@@ -31,7 +31,6 @@ namespace Autonewshost\Newsdesk\Tests {
         use Autonewshost\Newsdesk\Admin\StatsPage;
         use Autonewshost\Newsdesk\Sources\Folders;
         use Autonewshost\Newsdesk\Sources\SourcePostType;
-        use Autonewshost\Newsdesk\Update\GitHubUpdater;
         use PHPUnit\Framework\TestCase;
 
         final class BrandingTest extends TestCase {
@@ -122,12 +121,6 @@ namespace Autonewshost\Newsdesk\Tests {
                         $this->assertSame( '', self::screen_nav_for( (object) array( 'post_type' => 'post', 'base' => 'edit', 'taxonomy' => '' ) ) );
                         $this->assertSame( '', self::screen_nav_for( (object) array( 'post_type' => SourcePostType::NAME, 'base' => 'post', 'taxonomy' => '' ) ) );
                         $this->assertSame( '', self::screen_nav_for( (object) array( 'post_type' => SourcePostType::NAME, 'base' => 'edit-tags', 'taxonomy' => 'post_tag' ) ) );
-                }
-
-                public function test_updater_icons_point_to_the_repo_assets(): void {
-                        $icons = GitHubUpdater::icons();
-                        $this->assertStringEndsWith( '/assets/newsdesk/icon-128x128.png', $icons['1x'] );
-                        $this->assertStringEndsWith( '/assets/newsdesk/icon-256x256.png', $icons['2x'] );
                 }
 
                 /**

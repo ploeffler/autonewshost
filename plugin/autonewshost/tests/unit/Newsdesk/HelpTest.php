@@ -92,7 +92,7 @@ final class HelpTest extends TestCase {
 	}
 
 	public function test_ai_kind(): void {
-		$this->assertSame( 'local', Content::ai_kind() );
+		$this->assertSame( 'none', Content::ai_kind(), 'a new installation has no AI' );
 		$this->connect( 'anthropic', array( 'api_key' => self::KEY ) );
 		$this->assertSame( 'cloud', Content::ai_kind() );
 	}
