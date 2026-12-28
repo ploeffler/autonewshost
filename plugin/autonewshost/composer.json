@@ -20,8 +20,14 @@
     },
     "scripts": {
         "lint": "phpcs",
-        "test": "phpunit",
-        "test:wp": "phpunit -c phpunit.integration.xml.dist",
+        "test": [
+            "phpunit",
+            "phpunit -c phpunit.newsdesk.xml.dist"
+        ],
+        "test:wp": [
+            "phpunit -c phpunit.integration.xml.dist",
+            "phpunit -c phpunit.integration-factchecker.xml.dist"
+        ],
         "i18n": [
             "wp i18n make-pot . languages/autonewshost.pot --domain=autonewshost --exclude=vendor,tests",
             "wp i18n make-mo languages"

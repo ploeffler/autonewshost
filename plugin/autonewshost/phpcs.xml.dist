@@ -3,6 +3,9 @@
 	<description>WordPress Coding Standards for Autonewshost</description>
 	<file>.</file>
 	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<!-- Taken over unchanged from Factchecker, which does not lint its tests. -->
+	<exclude-pattern>*/tests/unit/Newsdesk/*</exclude-pattern>
+	<exclude-pattern>*/tests/faktencheck/*</exclude-pattern>
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
 	<config name="minimum_wp_version" value="6.5"/>

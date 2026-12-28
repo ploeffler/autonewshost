@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- Tests des Nachrichtenteils (aus Factchecker übernommen). Eigener Lauf, weil ihr bootstrap.php
+     WordPress-Funktionen selbst bereitstellt, die übrigen Unit-Tests dagegen Brain Monkey verwenden. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/unit/Newsdesk/bootstrap.php" colors="true">
+	<testsuites>
+		<testsuite name="newsdesk">
+			<directory>tests/unit/Newsdesk</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>
