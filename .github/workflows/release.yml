@@ -1,0 +1,87 @@
+name: Release
+
+# Muster wie in ploeffler/factchecker: Eine Release entsteht, sobald auf main eine neue
+# Versionsnummer ohne Zusatz liegt (Plugin-Kopf, ANH_VERSION und Stable tag gleich, Tag vX.Y.Z
+# noch nicht vorhanden), ebenso über workflow_dispatch oder einen Tag. Entwicklungsstände
+# (z. B. 0.3.0-dev) erzeugen nie eine Release. Der PR, der die Versionsnummer setzt, IST damit
+# die Veröffentlichung: Er braucht die ausdrückliche Freigabe von Peter und fällt nicht unter
+# die Dauerfreigabe (docs/release.md). In Pull Requests werden die ZIPs nur gebaut und geprüft.
+# Kein Image-Build (Zeile W7-F). Actions sind auf Commit-SHA gepinnt.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  zips:
+    name: Release-ZIPs bauen und prüfen
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: v
+        name: Version prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main=plugin/autonewshost/autonewshost.php
+          header=$(sed -nE 's/^ \* Version:[[:space:]]+([^[:space:]]+).*/\1/p' "$main")
+          const=$(sed -nE "s/.*'ANH_VERSION', '([^']+)'.*/\1/p" "$main")
+          stable=$(sed -nE 's/^Stable tag:[[:space:]]*([^[:space:]]+).*/\1/p' plugin/autonewshost/readme.txt)
+          echo "Kopf $header, Konstante $const, Stable tag $stable"
+          if [ "$header" != "$const" ] || [ "$header" != "$stable" ]; then
+            echo "::error::Die drei Versionsnummern passen nicht zusammen"; exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$header" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $header"; exit 1
+          fi
+          echo "tag=v$header" >> "$GITHUB_OUTPUT"
+          release=false
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [[ "$header" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            if [ "$GITHUB_REF_TYPE" = tag ] || [ "$GITHUB_REF" = refs/heads/main ]; then
+              release=true
+              # Ein Push auf main legt jede Version nur einmal an.
+              if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" != tag ] && gh release view "v$header" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                release=false
+              fi
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: ZIPs bauen
+        run: bin/build-release.sh dist
+
+  release:
+    name: Release anlegen
+    needs: zips
+    if: needs.zips.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: ZIPs bauen
+        run: bin/build-release.sh dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.zips.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi

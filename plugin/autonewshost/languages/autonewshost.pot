@@ -2,37 +2,37 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-28T00:06:12+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-27T22:46:07+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: autonewshost\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: autonewshost.php
+#: autonewshost.php:3
 #: src/Admin/Menu.php:65
 #: src/Admin/Menu.php:66
 msgid "Autonewshost"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: autonewshost.php
+#: autonewshost.php:4
 msgid "https://github.com/ploeffler/autonewshost"
 msgstr ""
 
 #. Description of the plugin
-#: autonewshost.php
+#: autonewshost.php:5
 msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
 msgstr ""
 
 #. Author of the plugin
-#: autonewshost.php
+#: autonewshost.php:10
 msgid "ploeffler"
 msgstr ""
 
@@ -43,13 +43,22 @@ msgstr ""
 #: src/Admin/PreviewActions.php:81
 #: src/Admin/PreviewActions.php:98
 #: src/Admin/PreviewModule.php:66
+#: src/Admin/StaffModule.php:59
+#: src/Admin/StatsModule.php:77
+#: src/Admin/StatsModule.php:93
+#: src/Admin/StudioActions.php:35
 #: src/Approval/Engine.php:429
-#: src/Maintenance/Module.php:117
+#: src/Maintenance/Module.php:118
+#: src/Migration/Module.php:57
 #: src/Publish/Feed/AdminPage.php:56
 #: src/Publish/Feed/AdminPage.php:163
 #: src/Publish/Telegram/Actions.php:90
 #: src/Publish/Telegram/Page.php:54
+#: src/Reel/Module.php:77
+#: src/Reel/Page.php:54
+#: src/Render/Avatar/Page.php:55
 #: src/Schedule/Health.php:89
+#: src/Social/Core/Page.php:54
 msgid "You are not allowed to do this."
 msgstr ""
 
@@ -68,11 +77,13 @@ msgid "Today"
 msgstr ""
 
 #: src/Admin/CostsPages.php:49
+#: src/Admin/StatsPages.php:40
 msgid "This month"
 msgstr ""
 
 #: src/Admin/CostsPages.php:50
 #: src/Admin/CostsPages.php:301
+#: src/Admin/StatsPages.php:39
 msgid "Last 30 days"
 msgstr ""
 
@@ -81,6 +92,8 @@ msgstr ""
 #: src/Admin/CostsPages.php:250
 #: src/Admin/CostsPages.php:282
 #: src/Admin/CostsPages.php:300
+#: src/Admin/StatsPages.php:117
+#: src/Admin/StatsPages.php:155
 msgid "Costs"
 msgstr ""
 
@@ -102,7 +115,10 @@ msgstr ""
 #: src/Admin/CostsPages.php:341
 #: src/Admin/PreviewPages.php:115
 #: src/Admin/ShowPages.php:148
+#: src/Admin/StatsPages.php:113
+#: src/Migration/Module.php:156
 #: src/Publish/Feed/AdminPage.php:121
+#: src/Reel/Page.php:89
 #: src/Show/PostType.php:39
 msgid "Show"
 msgstr ""
@@ -123,6 +139,7 @@ msgstr ""
 #: src/Admin/SchedulePages.php:82
 #: src/Admin/SchedulePages.php:164
 #: src/Admin/ShowPages.php:103
+#: src/Admin/StatsPages.php:153
 msgid "State"
 msgstr ""
 
@@ -147,6 +164,8 @@ msgstr ""
 #: src/Admin/PreviewPages.php:276
 #: src/Admin/PreviewPages.php:293
 #: src/Admin/SchedulePages.php:180
+#: src/Render/Avatar/Page.php:226
+#: src/Social/Core/Page.php:145
 msgid "Save"
 msgstr ""
 
@@ -196,6 +215,7 @@ msgid "Estimate from the AI costs of the last 30 days. Breaking news is not plan
 msgstr ""
 
 #: src/Admin/CostsPages.php:233
+#: src/Admin/StatsPages.php:110
 msgid "By show"
 msgstr ""
 
@@ -218,6 +238,7 @@ msgstr ""
 
 #: src/Admin/CostsPages.php:250
 #: src/Admin/PreviewPages.php:115
+#: src/Admin/StatsPages.php:152
 #: src/Episode/PostType.php:53
 msgid "Episode"
 msgstr ""
@@ -268,7 +289,6 @@ msgstr ""
 msgid "The tick has not run lately. See the page \"Schedule\"."
 msgstr ""
 
-#. translators: 1: date and time, 2: trigger.
 #: src/Admin/CostsPages.php:323
 #: src/Schedule/Health.php:128
 #, php-format
@@ -325,6 +345,7 @@ msgid "Nothing to report."
 msgstr ""
 
 #: src/Admin/CostsPages.php:401
+#: src/Admin/StatsPages.php:185
 msgid "Deleted show"
 msgstr ""
 
@@ -336,6 +357,7 @@ msgstr ""
 #: src/Admin/NewsroomPages.php:88
 #: src/Admin/NewsroomPages.php:222
 #: src/Admin/ShowPages.php:120
+#: src/Admin/StaffPages.php:75
 msgid "Deactivated"
 msgstr ""
 
@@ -400,6 +422,8 @@ msgid "The staff member could not be saved."
 msgstr ""
 
 #: src/Admin/NewsroomActions.php:207
+#: src/Admin/StaffActions.php:109
+#: src/Admin/StaffActions.php:122
 msgid "No such user."
 msgstr ""
 
@@ -409,6 +433,7 @@ msgstr ""
 
 #. translators: %s: role, e.g. "Editor".
 #: src/Admin/NewsroomActions.php:259
+#: src/Migration/Migrator.php:128
 #: src/Newsroom/Seeder.php:83
 #, php-format
 msgid "Virtual staff: %s"
@@ -416,6 +441,7 @@ msgstr ""
 
 #: src/Admin/NewsroomForm.php:45
 #: src/Publish/Telegram/Page.php:83
+#: src/Social/Core/Page.php:87
 msgid "Saved."
 msgstr ""
 
@@ -429,12 +455,14 @@ msgstr ""
 #: src/Admin/SchedulePages.php:82
 #: src/Admin/SchedulePages.php:178
 #: src/Admin/ShowPages.php:89
+#: src/Admin/StudioPages.php:62
 #: src/Show/PostType.php:38
 msgid "Shows"
 msgstr ""
 
 #: src/Admin/NewsroomModule.php:159
 #: src/Admin/PreviewActions.php:51
+#: src/Admin/StaffModule.php:90
 msgid "Unknown action."
 msgstr ""
 
@@ -446,6 +474,8 @@ msgstr ""
 #: src/Admin/NewsroomPages.php:71
 #: src/Admin/NewsroomPages.php:176
 #: src/Admin/NewsroomPages.php:318
+#: src/Admin/StudioPages.php:62
+#: src/Admin/StudioPages.php:121
 msgid "Name"
 msgstr ""
 
@@ -455,6 +485,7 @@ msgstr ""
 
 #: src/Admin/NewsroomPages.php:71
 #: src/Admin/ShowPages.php:103
+#: src/Admin/StudioPages.php:62
 msgid "Actions"
 msgstr ""
 
@@ -502,6 +533,7 @@ msgstr ""
 #: src/Admin/NewsroomPages.php:145
 #: src/Admin/ShowPages.php:103
 #: src/Admin/ShowPages.php:167
+#: src/Migration/Module.php:153
 #: src/Newsroom/PostTypes.php:25
 msgid "Newsroom"
 msgstr ""
@@ -536,6 +568,7 @@ msgid "Code such as de or en."
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:181
+#: src/Admin/StudioPages.php:122
 msgid "Station name"
 msgstr ""
 
@@ -581,14 +614,18 @@ msgid "Nobody is assigned. The newsroom runs fully virtually."
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:272
+#: src/Admin/StudioPages.php:237
+#: src/Social/Core/Page.php:140
 msgid "Remove"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:280
+#: src/Admin/StaffPages.php:156
 msgid "User name or e-mail address"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:281
+#: src/Admin/StaffPages.php:158
 msgid "Assign user"
 msgstr ""
 
@@ -606,6 +643,7 @@ msgid "Biography"
 msgstr ""
 
 #: src/Admin/NewsroomPages.php:321
+#: src/Admin/StaffPages.php:82
 msgid "Voice identifier"
 msgstr ""
 
@@ -641,11 +679,13 @@ msgstr ""
 #: src/Admin/NewsroomPages.php:334
 #: src/Admin/PreviewPages.php:147
 #: src/Admin/ShowPages.php:150
+#: src/Admin/StudioPages.php:101
 msgid "Not found, or you have no access."
 msgstr ""
 
 #: src/Admin/PreviewModule.php:50
 #: src/Admin/PreviewPages.php:111
+#: src/Admin/StatsPages.php:114
 #: src/Episode/PostType.php:52
 msgid "Episodes"
 msgstr ""
@@ -705,6 +745,8 @@ msgid "Approve"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:188
+#: src/Social/Core/Page.php:189
+#: src/Social/Core/Page.php:191
 msgid "Reject"
 msgstr ""
 
@@ -745,6 +787,7 @@ msgid "passed"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:232
+#: src/Migration/Module.php:163
 msgid "failed"
 msgstr ""
 
@@ -846,7 +889,6 @@ msgstr ""
 msgid "Next time"
 msgstr ""
 
-#. translators: %s: title of a show.
 #: src/Admin/SchedulePages.php:95
 #, php-format
 msgid "%s (deactivated)"
@@ -865,6 +907,7 @@ msgid "Health check"
 msgstr ""
 
 #: src/Admin/SchedulePages.php:120
+#: src/Migration/Module.php:157
 #: src/Schedule/Health.php:77
 #: src/Schedule/Health.php:105
 #: src/Schedule/Schedules.php:31
@@ -935,6 +978,7 @@ msgstr ""
 
 #: src/Admin/ShowActions.php:43
 #: src/Admin/ShowActions.php:114
+#: src/Admin/StaffActions.php:66
 #: src/Publish/Telegram/Actions.php:48
 #: src/Show/Template.php:96
 msgid "This show does not exist."
@@ -1058,12 +1102,12 @@ msgid "Several sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:212
-#: src/Episode/View.php:219
+#: src/Episode/View.php:230
 msgid "Officially confirmed"
 msgstr ""
 
 #: src/Admin/ShowPages.php:215
-#: src/Episode/View.php:221
+#: src/Episode/View.php:232
 msgid "Contradictory"
 msgstr ""
 
@@ -1072,7 +1116,7 @@ msgid "Also use events with contradictory sources"
 msgstr ""
 
 #: src/Admin/ShowPages.php:216
-#: src/Episode/View.php:222
+#: src/Episode/View.php:233
 msgid "Not verifiable"
 msgstr ""
 
@@ -1082,6 +1126,382 @@ msgstr ""
 
 #: src/Admin/ShowPages.php:220
 msgid "Save show"
+msgstr ""
+
+#: src/Admin/StaffActions.php:38
+#: src/Render/Avatar/Page.php:118
+msgid "This presenter does not exist."
+msgstr ""
+
+#: src/Admin/StaffActions.php:76
+msgid "Choose presenters of the newsroom of this show."
+msgstr ""
+
+#: src/Admin/StaffActions.php:112
+msgid "Only people who may change user roles in WordPress can do this."
+msgstr ""
+
+#: src/Admin/StaffModule.php:43
+#: src/Admin/StaffPages.php:45
+msgid "Presenters and people"
+msgstr ""
+
+#: src/Admin/StaffPages.php:66
+#: src/Admin/StaffPages.php:111
+msgid "Presenters"
+msgstr ""
+
+#: src/Admin/StaffPages.php:67
+msgid "Add, rename or deactivate presenters on the newsroom screen. A deactivated presenter is replaced by another one."
+msgstr ""
+
+#: src/Admin/StaffPages.php:67
+msgid "Open the newsroom"
+msgstr ""
+
+#: src/Admin/StaffPages.php:70
+msgid "This newsroom has no presenter."
+msgstr ""
+
+#: src/Admin/StaffPages.php:83
+msgid "Appearance"
+msgstr ""
+
+#: src/Admin/StaffPages.php:84
+msgid "Days on air"
+msgstr ""
+
+#: src/Admin/StaffPages.php:85
+msgid "Save presenter"
+msgstr ""
+
+#: src/Admin/StaffPages.php:101
+msgid "Presenters of the shows"
+msgstr ""
+
+#: src/Admin/StaffPages.php:114
+msgid "Change"
+msgstr ""
+
+#: src/Admin/StaffPages.php:117
+msgid "Always the first one"
+msgstr ""
+
+#: src/Admin/StaffPages.php:118
+msgid "Take turns, episode by episode"
+msgstr ""
+
+#: src/Admin/StaffPages.php:120
+msgid "Nobody ticked means all presenters of the newsroom. If none of the ticked ones can appear, another presenter steps in."
+msgstr ""
+
+#: src/Admin/StaffPages.php:122
+msgid "Save choice"
+msgstr ""
+
+#: src/Admin/StaffPages.php:125
+msgid "This newsroom has no show."
+msgstr ""
+
+#: src/Admin/StaffPages.php:144
+msgid "Roles of people (optional)"
+msgstr ""
+
+#: src/Admin/StaffPages.php:145
+msgid "A role counts in every newsroom the person is assigned to. Changing roles needs the WordPress right to change user roles. People are removed from a newsroom on the newsroom screen."
+msgstr ""
+
+#: src/Admin/StaffPages.php:150
+#: src/Admin/StaffPages.php:157
+msgid "Roles"
+msgstr ""
+
+#: src/Admin/StaffPages.php:151
+msgid "Save roles"
+msgstr ""
+
+#: src/Admin/StaffPages.php:154
+msgid "Add a person"
+msgstr ""
+
+#: src/Admin/StatsModule.php:45
+#: src/Admin/StatsPages.php:73
+msgid "Statistics"
+msgstr ""
+
+#: src/Admin/StatsPages.php:41
+msgid "Last 12 months"
+msgstr ""
+
+#: src/Admin/StatsPages.php:91
+msgid "Download as CSV"
+msgstr ""
+
+#: src/Admin/StatsPages.php:92
+msgid "Counts the episodes that were due in the period. Failed jobs and costs are only kept as long as the cleanup settings allow. Costs without an episode are on the page \"Costs and operations\"."
+msgstr ""
+
+#. translators: %d: number of episodes.
+#: src/Admin/StatsPages.php:95
+#, php-format
+msgid "Only the newest %d episodes are counted."
+msgstr ""
+
+#: src/Admin/StatsPages.php:115
+#: src/Admin/StatsPages.php:166
+#: src/Social/Core/Page.php:162
+msgid "Published"
+msgstr ""
+
+#: src/Admin/StatsPages.php:116
+#: src/Admin/StatsPages.php:154
+msgid "Views"
+msgstr ""
+
+#: src/Admin/StatsPages.php:118
+msgid "Average per episode"
+msgstr ""
+
+#: src/Admin/StatsPages.php:119
+#: src/Admin/StatsPages.php:156
+msgid "Posts sent"
+msgstr ""
+
+#: src/Admin/StatsPages.php:120
+#: src/Admin/StatsPages.php:157
+msgid "Posts failed"
+msgstr ""
+
+#: src/Admin/StatsPages.php:121
+#: src/Admin/StatsPages.php:158
+msgid "Jobs failed"
+msgstr ""
+
+#: src/Admin/StatsPages.php:130
+#: src/Admin/StatsPages.php:167
+msgid "not available"
+msgstr ""
+
+#: src/Admin/StatsPages.php:149
+msgid "Newest episodes"
+msgstr ""
+
+#. translators: %d: number of calls.
+#: src/Admin/StatsPages.php:201
+#, php-format
+msgid "%d calls without known costs"
+msgstr ""
+
+#: src/Admin/StatsPages.php:240
+msgid "No episodes in this period."
+msgstr ""
+
+#: src/Admin/StudioActions.php:66
+msgid "This studio is used by a newsroom you do not work for."
+msgstr ""
+
+#: src/Admin/StudioActions.php:95
+#: src/Admin/StudioActions.php:131
+#: src/Studio/Repository.php:141
+msgid "This studio does not exist."
+msgstr ""
+
+#: src/Admin/StudioPages.php:59
+#: src/Studio/Module.php:52
+#: src/Studio/PostType.php:31
+msgid "Studios"
+msgstr ""
+
+#: src/Admin/StudioPages.php:59
+msgid "Add studio"
+msgstr ""
+
+#: src/Admin/StudioPages.php:77
+msgid "Standard studio"
+msgstr ""
+
+#: src/Admin/StudioPages.php:77
+msgid "Built in. Used by every show without its own studio."
+msgstr ""
+
+#: src/Admin/StudioPages.php:83
+msgid "Move to trash"
+msgstr ""
+
+#: src/Admin/StudioPages.php:99
+#: src/Studio/PostType.php:32
+msgid "Studio"
+msgstr ""
+
+#: src/Admin/StudioPages.php:104
+msgid "All studios"
+msgstr ""
+
+#: src/Admin/StudioPages.php:120
+msgid "1. Name and colours"
+msgstr ""
+
+#: src/Admin/StudioPages.php:122
+msgid "Shown in the picture at the top. May stay empty."
+msgstr ""
+
+#: src/Admin/StudioPages.php:123
+msgid "Background colour"
+msgstr ""
+
+#: src/Admin/StudioPages.php:124
+msgid "Accent colour"
+msgstr ""
+
+#: src/Admin/StudioPages.php:127
+msgid "2. Pictures, intro and sounds"
+msgstr ""
+
+#: src/Admin/StudioPages.php:130
+#: src/Studio/Repository.php:275
+msgid "Logo"
+msgstr ""
+
+#: src/Admin/StudioPages.php:133
+msgid "Autonewshost logo"
+msgstr ""
+
+#: src/Admin/StudioPages.php:134
+msgid "Own logo (chosen below)"
+msgstr ""
+
+#: src/Admin/StudioPages.php:135
+msgid "No logo"
+msgstr ""
+
+#: src/Admin/StudioPages.php:143
+msgid "3. Layout"
+msgstr ""
+
+#: src/Admin/StudioPages.php:146
+msgid "Place of the presenter"
+msgstr ""
+
+#: src/Admin/StudioPages.php:149
+msgid "Left"
+msgstr ""
+
+#: src/Admin/StudioPages.php:150
+msgid "Centre"
+msgstr ""
+
+#: src/Admin/StudioPages.php:151
+msgid "Right"
+msgstr ""
+
+#: src/Admin/StudioPages.php:156
+#: src/Episode/View.php:73
+msgid "Sources"
+msgstr ""
+
+#: src/Admin/StudioPages.php:159
+msgid "Bottom left"
+msgstr ""
+
+#: src/Admin/StudioPages.php:160
+msgid "Top left"
+msgstr ""
+
+#: src/Admin/StudioPages.php:162
+msgid "The bottom right corner belongs to the AI disclosure."
+msgstr ""
+
+#: src/Admin/StudioPages.php:166
+#: src/Episode/View.php:45
+msgid "Subtitles"
+msgstr ""
+
+#: src/Admin/StudioPages.php:169
+msgid "Bottom"
+msgstr ""
+
+#: src/Admin/StudioPages.php:170
+msgid "Top"
+msgstr ""
+
+#: src/Admin/StudioPages.php:173
+msgid "With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle."
+msgstr ""
+
+#: src/Admin/StudioPages.php:175
+msgid "4. Shows"
+msgstr ""
+
+#: src/Admin/StudioPages.php:177
+msgid "Use this studio for"
+msgstr ""
+
+#: src/Admin/StudioPages.php:179
+msgid "There is no show you can assign."
+msgstr ""
+
+#: src/Admin/StudioPages.php:185
+msgid "Back"
+msgstr ""
+
+#: src/Admin/StudioPages.php:186
+msgid "Next"
+msgstr ""
+
+#: src/Admin/StudioPages.php:187
+msgid "Save studio"
+msgstr ""
+
+#: src/Admin/StudioPages.php:231
+msgid "Media ID (0: none)"
+msgstr ""
+
+#. translators: %s: name of the media.
+#: src/Admin/StudioPages.php:236
+#, php-format
+msgid "Choose: %s"
+msgstr ""
+
+#: src/Admin/StudioPages.php:236
+msgid "Choose file"
+msgstr ""
+
+#: src/Admin/StudioPages.php:241
+msgid "Source"
+msgstr ""
+
+#: src/Admin/StudioPages.php:247
+msgid "Rights of use"
+msgstr ""
+
+#: src/Admin/StudioPages.php:251
+msgid "Source and rights are required for every file."
+msgstr ""
+
+#: src/Admin/StudioPages.php:271
+msgid "Preview"
+msgstr ""
+
+#: src/Admin/StudioPages.php:285
+msgid "Headline of a story"
+msgstr ""
+
+#: src/Admin/StudioPages.php:286
+#: src/Migration/Module.php:154
+#: src/Newsroom/Roles.php:41
+msgid "Presenter"
+msgstr ""
+
+#: src/Admin/StudioPages.php:287
+msgid "Sources: example.org"
+msgstr ""
+
+#: src/Admin/StudioPages.php:288
+msgid "Subtitle text"
+msgstr ""
+
+#: src/Admin/StudioPages.php:290
+msgid "A sketch, not the rendered picture."
 msgstr ""
 
 #: src/Approval/Engine.php:156
@@ -1178,6 +1598,7 @@ msgid "Waiting for approval"
 msgstr ""
 
 #: src/Approval/Status.php:38
+#: src/Social/Core/Page.php:165
 msgid "Rejected"
 msgstr ""
 
@@ -1198,8 +1619,8 @@ msgid "View episode"
 msgstr ""
 
 #: src/Episode/PostType.php:56
-#: src/Episode/View.php:152
-#: src/Publish/Feed/Archive.php:217
+#: src/Episode/View.php:163
+#: src/Publish/Feed/Archive.php:220
 msgid "No episodes found."
 msgstr ""
 
@@ -1209,49 +1630,41 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: src/Episode/View.php:39
+#: src/Episode/View.php:41
 msgid "Episode player"
 msgstr ""
 
-#: src/Episode/View.php:43
-msgid "Subtitles"
-msgstr ""
-
-#: src/Episode/View.php:47
+#: src/Episode/View.php:49
 msgid "Open the video file"
 msgstr ""
 
-#: src/Episode/View.php:47
+#: src/Episode/View.php:49
 msgid "Open the audio file"
 msgstr ""
 
-#: src/Episode/View.php:60
+#: src/Episode/View.php:62
 msgid "Chapters"
 msgstr ""
 
-#: src/Episode/View.php:64
+#: src/Episode/View.php:66
 msgid "Transcript"
 msgstr ""
 
-#: src/Episode/View.php:71
-msgid "Sources"
-msgstr ""
-
-#: src/Episode/View.php:87
+#: src/Episode/View.php:96
 msgid "This episode is currently not available."
 msgstr ""
 
 #. translators: %s: rating of the fact check.
-#: src/Episode/View.php:200
+#: src/Episode/View.php:211
 #, php-format
 msgid "Fact check rating: %s"
 msgstr ""
 
-#: src/Episode/View.php:218
+#: src/Episode/View.php:229
 msgid "Confirmed by several sources"
 msgstr ""
 
-#: src/Episode/View.php:220
+#: src/Episode/View.php:231
 msgid "Single source"
 msgstr ""
 
@@ -1283,17 +1696,17 @@ msgstr ""
 msgid "The import stopped because an entry could not be saved. Entries before it were imported."
 msgstr ""
 
-#: src/Maintenance/Module.php:63
+#: src/Maintenance/Module.php:64
 #: src/Maintenance/Page.php:30
 msgid "Maintenance"
 msgstr ""
 
-#: src/Maintenance/Module.php:76
+#: src/Maintenance/Module.php:77
 msgid "Settings saved."
 msgstr ""
 
 #. translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows.
-#: src/Maintenance/Module.php:105
+#: src/Maintenance/Module.php:106
 #, php-format
 msgid "Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows."
 msgstr ""
@@ -1363,6 +1776,100 @@ msgstr ""
 msgid "The export file is not a backup. Back up the whole database, including the tables whose names contain \"anh_\", and the uploads folder (wp-content/uploads), and try restoring the backup now and then."
 msgstr ""
 
+#: src/Migration/Config.php:43
+msgid "Imported newsroom"
+msgstr ""
+
+#. translators: %s: id of a host.
+#: src/Migration/Config.php:54
+#, php-format
+msgid "Host \"%s\" has no name and was skipped."
+msgstr ""
+
+#. translators: 1: show id, 2: id of a host.
+#: src/Migration/Config.php:101
+#, php-format
+msgid "%1$s: the host \"%2$s\" is not defined."
+msgstr ""
+
+#. translators: %d: position in the list.
+#: src/Migration/Config.php:236
+#: src/Show/Importer.php:40
+#, php-format
+msgid "Show number %d has no unique id and was skipped."
+msgstr ""
+
+#. translators: %s: show id.
+#: src/Migration/Config.php:271
+#, php-format
+msgid "%s: the schedule has invalid values and was not imported."
+msgstr ""
+
+#. translators: 1: show id, 2: old time zone, 3: time zone of the site.
+#: src/Migration/Config.php:283
+#, php-format
+msgid "%1$s: the times were meant for the time zone %2$s, but now apply in the time zone of the site (%3$s)."
+msgstr ""
+
+#: src/Migration/Migrator.php:42
+msgid "This is not a configuration file of the Python version (config.json)."
+msgstr ""
+
+#. translators: %s: name of a newsroom.
+#: src/Migration/Migrator.php:73
+#, php-format
+msgid "The newsroom \"%s\" is deactivated. Nothing was added to it."
+msgstr ""
+
+#: src/Migration/Module.php:44
+#: src/Migration/Module.php:114
+msgid "Migration"
+msgstr ""
+
+#: src/Migration/Module.php:115
+msgid "Takes over newsroom, presenters, shows and schedules from the config.json of the former Python version. Nothing that exists is changed. Imported schedules are switched off. Keys and passwords are not taken over, and the file is not stored."
+msgstr ""
+
+#: src/Migration/Module.php:125
+msgid "Import now (otherwise this is a dry run that writes nothing)"
+msgstr ""
+
+#: src/Migration/Module.php:126
+msgid "Check file"
+msgstr ""
+
+#: src/Migration/Module.php:155
+msgid "Staff member"
+msgstr ""
+
+#: src/Migration/Module.php:160
+msgid "would be created"
+msgstr ""
+
+#: src/Migration/Module.php:161
+msgid "created"
+msgstr ""
+
+#: src/Migration/Module.php:162
+msgid "exists, left unchanged"
+msgstr ""
+
+#: src/Migration/Module.php:165
+msgid "Import report"
+msgstr ""
+
+#: src/Migration/Module.php:165
+msgid "Dry run: nothing was written"
+msgstr ""
+
+#: src/Migration/Module.php:176
+msgid "Notes"
+msgstr ""
+
+#: src/Migration/Module.php:177
+msgid "Not imported"
+msgstr ""
+
 #: src/Newsroom/Roles.php:34
 msgid "Editor-in-chief"
 msgstr ""
@@ -1387,10 +1894,6 @@ msgstr ""
 msgid "Observer"
 msgstr ""
 
-#: src/Newsroom/Roles.php:41
-msgid "Presenter"
-msgstr ""
-
 #: src/Newsroom/Seeder.php:86
 msgid "General"
 msgstr ""
@@ -1408,13 +1911,97 @@ msgid "This account cannot log in."
 msgstr ""
 
 #. translators: 1: required version, 2: installed version.
-#: src/Plugin.php:77
+#: src/Plugin.php:90
 #, php-format
 msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
 msgstr ""
 
-#: src/Plugin.php:82
+#: src/Plugin.php:95
 msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr ""
+
+#: src/Privacy/Module.php:50
+msgid "These are technical notes and a draft, not legal advice. Have your privacy policy and legal notice checked. Keep only what applies to your setup and fill in everything in square brackets."
+msgstr ""
+
+#: src/Privacy/Module.php:51
+msgid "Legal notice: publish who runs the site (name, address, e-mail), who is responsible for the content and where corrections can be reported. Which details are required depends on your country and on whether you act commercially, for example under section 5 ECG and sections 24 and 25 MedienG in Austria, or section 5 DDG and section 18 MStV in Germany."
+msgstr ""
+
+#: src/Privacy/Module.php:52
+msgid "AI labelling: the plugin labels every episode and post as AI-generated and this cannot be switched off. Do not remove or hide the label with your theme or by editing files. Transparency duties of your own, for example under Article 50 of the EU AI Act, stay with you."
+msgstr ""
+
+#: src/Privacy/Module.php:53
+msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
+msgstr ""
+
+#: src/Privacy/Module.php:54
+msgid "Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data."
+msgstr ""
+
+#: src/Privacy/Module.php:60
+msgid "Which data goes where (German)"
+msgstr ""
+
+#: src/Privacy/Module.php:60
+msgid "Notes on responsible use (German, not a licence condition)"
+msgstr ""
+
+#: src/Privacy/Module.php:69
+msgid "Automatically created news"
+msgstr ""
+
+#: src/Privacy/Module.php:70
+msgid "This website publishes news shows, short videos and posts that are created automatically with AI. Voices and presenter figures are synthetic and do not show real people. Controller: [name, address, e-mail of the operator]. Corrections and requests: [contact]."
+msgstr ""
+
+#: src/Privacy/Module.php:71
+msgid "The news can contain names and statements about people, taken from the published sources that are listed with each story. Legal basis: [legal basis, for example legitimate interest or the journalistic exemption]."
+msgstr ""
+
+#: src/Privacy/Module.php:73
+msgid "Visitors"
+msgstr ""
+
+#: src/Privacy/Module.php:74
+msgid "The player, the media files and the feeds are served by this website. The news plugin sets no cookies for visitors, counts no visits and loads nothing from other servers for them. A link to a source opens that website only when you click it."
+msgstr ""
+
+#: src/Privacy/Module.php:76
+msgid "Services used to create the news"
+msgstr ""
+
+#: src/Privacy/Module.php:77
+msgid "To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgstr ""
+
+#: src/Privacy/Module.php:79
+msgid "Distribution"
+msgstr ""
+
+#: src/Privacy/Module.php:80
+msgid "[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy"
+msgstr ""
+
+#: src/Privacy/Module.php:81
+msgid "[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts."
+msgstr ""
+
+#: src/Privacy/Module.php:82
+msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
+msgstr ""
+
+#: src/Privacy/Module.php:83
+msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
+msgstr ""
+
+#: src/Privacy/Module.php:85
+msgid "Editorial accounts"
+msgstr ""
+
+#: src/Privacy/Module.php:86
+msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:33
@@ -1435,12 +2022,12 @@ msgid "No show has the distribution channel \"feed\"."
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:121
-#: src/Publish/Feed/Archive.php:64
+#: src/Publish/Feed/Archive.php:67
 msgid "Podcast feed"
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:122
-#: src/Publish/Feed/Archive.php:65
+#: src/Publish/Feed/Archive.php:68
 msgid "Video feed"
 msgstr ""
 
@@ -1460,11 +2047,11 @@ msgstr ""
 msgid "Create archive page"
 msgstr ""
 
-#: src/Publish/Feed/Archive.php:83
+#: src/Publish/Feed/Archive.php:86
 msgid "All years"
 msgstr ""
 
-#: src/Publish/Feed/Archive.php:90
+#: src/Publish/Feed/Archive.php:93
 msgid "Archive"
 msgstr ""
 
@@ -1535,6 +2122,7 @@ msgid "Empty: the default chat."
 msgstr ""
 
 #: src/Publish/Telegram/Page.php:134
+#: src/Social/Core/Page.php:161
 msgid "Being sent"
 msgstr ""
 
@@ -1563,11 +2151,188 @@ msgid "Stays in the chat"
 msgstr ""
 
 #: src/Publish/Telegram/Page.php:155
+#: src/Social/Core/Page.php:192
 msgid "Send again"
 msgstr ""
 
 #: src/Publish/Telegram/Page.php:164
 msgid "Last messages"
+msgstr ""
+
+#: src/Reel/Module.php:43
+#: src/Reel/Page.php:73
+msgid "Reels"
+msgstr ""
+
+#: src/Reel/Page.php:77
+msgid "A reel is an upright video of 15 to 60 seconds about one story of an approved episode, with subtitles and the AI disclosure in the picture."
+msgstr ""
+
+#: src/Reel/Page.php:89
+msgid "Story"
+msgstr ""
+
+#: src/Reel/Page.php:89
+msgid "Reel"
+msgstr ""
+
+#: src/Reel/Page.php:123
+msgid "Video"
+msgstr ""
+
+#: src/Reel/Page.php:129
+msgid "Being made"
+msgstr ""
+
+#: src/Reel/Page.php:133
+msgid "Failed:"
+msgstr ""
+
+#: src/Reel/Page.php:142
+msgid "Make reel"
+msgstr ""
+
+#: src/Reel/Runner.php:75
+msgid "This episode is not approved (any more)."
+msgstr ""
+
+#: src/Reel/Runner.php:80
+msgid "There is no story that fits into a short video."
+msgstr ""
+
+#: src/Reel/Runner.php:83
+msgid "The job could not be created."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:39
+#: src/Render/Avatar/Page.php:140
+msgid "Avatars"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:84
+msgid "Limit and price are numbers of 0 or more."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:91
+msgid "Confirm the data protection note to switch the service on."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:94
+msgid "The service needs a driver, a daily limit and a price per minute."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:101
+msgid "This server cannot encrypt the key."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:126
+msgid "The mouth is given as shares of the picture between 0 and 1: width below 0.5, height below 0.2."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:144
+msgid "Appearance in videos"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:145
+msgid "A figure or an own picture moves its mouth with the speech. This applies to videos of the render scripts (OpenHands). An own picture is the first picture of the presenter; give the centre and size of the mouth as shares of the picture."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:164
+msgid "External avatar service"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:165
+msgid "Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:167
+msgid "No driver of an avatar service is installed. Autonewshost brings none; an extension can add one."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:172
+msgid "Provider"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:178
+msgid "Privacy policy"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:181
+msgid "Key"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:182
+msgid "A key is stored. Leave empty to keep it."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:182
+msgid "No key is stored."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:183
+msgid "Remove the key"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:184
+msgid "Daily limit (US dollars)"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:185
+msgid "Without a limit above 0 nothing is ordered. The daily limit of each show applies as well."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:186
+msgid "Price per minute of video (US dollars)"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:187
+msgid "From the price list of the provider. The costs are estimated with it from the length of the text."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:188
+msgid "Use the service"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:189
+msgid "I have read the data protection note."
+msgstr ""
+
+#: src/Render/Avatar/Page.php:190
+msgid "Order videos from this service"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:192
+msgid "Save service"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:204
+msgid "No avatar (still picture)"
+msgstr ""
+
+#. translators: %s: name of a figure.
+#: src/Render/Avatar/Page.php:207
+#, php-format
+msgid "Figure \"%s\""
+msgstr ""
+
+#: src/Render/Avatar/Page.php:209
+msgid "Own picture"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:218
+msgid "Mouth from left"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:219
+msgid "Mouth from top"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:220
+msgid "Mouth width"
+msgstr ""
+
+#: src/Render/Avatar/Page.php:221
+msgid "Mouth height"
 msgstr ""
 
 #: src/Schedule/Health.php:116
@@ -1618,7 +2383,7 @@ msgstr ""
 msgid "Exceptions must be dates as YYYY-MM-DD."
 msgstr ""
 
-#: src/Schedule/Triggers.php:76
+#: src/Schedule/Triggers.php:82
 msgid "Every minute"
 msgstr ""
 
@@ -1690,12 +2455,6 @@ msgstr ""
 msgid "Breaking news edition"
 msgstr ""
 
-#. translators: %d: position in the list.
-#: src/Show/Importer.php:40
-#, php-format
-msgid "Show number %d has no unique id and was skipped."
-msgstr ""
-
 #. translators: 1: show id, 2: name of a setting.
 #: src/Show/Importer.php:47
 #, php-format
@@ -1737,6 +2496,7 @@ msgid "Unknown minimum rating."
 msgstr ""
 
 #: src/Show/Template.php:194
+#: src/Social/Core/Actions.php:65
 msgid "Unknown approval level."
 msgstr ""
 
@@ -1746,6 +2506,367 @@ msgstr ""
 
 #: src/Show/Template.php:200
 msgid "Unknown distribution channel."
+msgstr ""
+
+#. translators: %s: name of a setting.
+#: src/Social/Core/Actions.php:54
+#, php-format
+msgid "The server has changed, so the stored value of \"%s\" was removed. Enter it again."
+msgstr ""
+
+#. translators: %s: name of a setting.
+#: src/Social/Core/Actions.php:60
+#, php-format
+msgid "\"%s\" is too long, or this server cannot encrypt it."
+msgstr ""
+
+#: src/Social/Core/Actions.php:108
+msgid "Fill in and save the required settings first."
+msgstr ""
+
+#. translators: %s: answer of the service.
+#: src/Social/Core/Actions.php:129
+#, php-format
+msgid "The connection does not work: %s"
+msgstr ""
+
+#: src/Social/Core/Actions.php:153
+msgid "This post cannot be changed now."
+msgstr ""
+
+#: src/Social/Core/Actions.php:156
+msgid "Only a person can release a post."
+msgstr ""
+
+#: src/Social/Core/Actions.php:166
+msgid "Not possible: the post or its episode has changed, or the channel refused."
+msgstr ""
+
+#: src/Social/Core/Actions.php:186
+#: src/Social/Core/Publisher.php:87
+msgid "Unknown channel."
+msgstr ""
+
+#: src/Social/Core/Page.php:38
+#: src/Social/Core/Page.php:80
+msgid "Social channels"
+msgstr ""
+
+#: src/Social/Core/Page.php:87
+msgid "The connection works."
+msgstr ""
+
+#: src/Social/Core/Page.php:91
+msgid "Posts go out only for approved episodes of shows with the distribution channel \"Social media\"."
+msgstr ""
+
+#: src/Social/Core/Page.php:95
+msgid "No channel is installed yet."
+msgstr ""
+
+#: src/Social/Core/Page.php:117
+msgid "Publishing"
+msgstr ""
+
+#: src/Social/Core/Page.php:118
+msgid "Publish on this channel"
+msgstr ""
+
+#: src/Social/Core/Page.php:120
+msgid "A person releases every post"
+msgstr ""
+
+#: src/Social/Core/Page.php:121
+msgid "Automatically if a person approved the episode"
+msgstr ""
+
+#: src/Social/Core/Page.php:122
+msgid "Automatically for every approved episode"
+msgstr ""
+
+#: src/Social/Core/Page.php:124
+msgid "Approval level"
+msgstr ""
+
+#: src/Social/Core/Page.php:139
+msgid "A value is stored. Leave empty to keep it."
+msgstr ""
+
+#: src/Social/Core/Page.php:139
+msgid "No value is stored."
+msgstr ""
+
+#: src/Social/Core/Page.php:148
+msgid "Test connection"
+msgstr ""
+
+#: src/Social/Core/Page.php:159
+msgid "Waiting for release"
+msgstr ""
+
+#: src/Social/Core/Page.php:160
+msgid "Released"
+msgstr ""
+
+#: src/Social/Core/Page.php:163
+msgid "Refused by the channel"
+msgstr ""
+
+#: src/Social/Core/Page.php:164
+msgid "Unclear: check the channel before sending again"
+msgstr ""
+
+#: src/Social/Core/Page.php:166
+msgid "Not sent: approval gone or too late"
+msgstr ""
+
+#: src/Social/Core/Page.php:167
+msgid "Deleted"
+msgstr ""
+
+#: src/Social/Core/Page.php:168
+msgid "Still online: delete it by hand"
+msgstr ""
+
+#: src/Social/Core/Page.php:183
+msgid "Open post"
+msgstr ""
+
+#: src/Social/Core/Page.php:188
+msgid "Release"
+msgstr ""
+
+#: src/Social/Core/Page.php:193
+msgid "Delete at the channel"
+msgstr ""
+
+#: src/Social/Core/Page.php:209
+msgid "Posts"
+msgstr ""
+
+#: src/Social/Core/Publisher.php:90
+msgid "Invalid part of a post."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:95
+msgid "The episode is not approved."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:113
+#: src/Social/Drivers/Mastodon.php:113
+#: src/Social/Drivers/YouTube.php:118
+msgid "The text does not carry the AI disclosure."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:116
+msgid "The media file does not belong to this episode."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:124
+msgid "This post has just been changed. Try again."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:137
+msgid "This post has already been published or decided."
+msgstr ""
+
+#: src/Social/Core/Publisher.php:259
+msgid "This channel cannot delete posts. Delete it by hand."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:65
+msgid "Server address"
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:68
+msgid "For example https://mastodon.social"
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:71
+msgid "Access token"
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:74
+msgid "Create an application in the account settings under \"Development\" with the scopes read:accounts, write:statuses and write:media."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:77
+#: src/Social/Drivers/YouTube.php:93
+msgid "Visibility"
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:78
+msgid "public (default), unlisted or private."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:118
+msgid "Unknown visibility; use public, unlisted or private."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:205
+#: src/Social/Drivers/Mastodon.php:209
+msgid "The media file cannot be uploaded to this channel."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:246
+msgid "The server has not finished processing the media file."
+msgstr ""
+
+#: src/Social/Drivers/Mastodon.php:283
+msgid "The server address must start with https://."
+msgstr ""
+
+#: src/Social/Drivers/Quota.php:28
+msgid "The quota of this service is used up."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:77
+msgid "OAuth client ID"
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:79
+msgid "From your project in the Google Cloud console with the YouTube Data API v3 enabled."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:82
+msgid "OAuth client secret"
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:87
+msgid "Refresh token"
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:90
+msgid "Created once for the channel with the scope youtube.upload."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:94
+msgid "private (default), unlisted or public. Google keeps uploads of unaudited projects private."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:122
+msgid "YouTube needs a video file."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:129
+msgid "The text is too long for YouTube or contains angle brackets."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:134
+msgid "Unknown visibility; use private, unlisted or public."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:184
+msgid "YouTube gave no usable upload address."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:214
+#: src/Social/Drivers/YouTube.php:231
+msgid "The media file cannot be read."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:255
+msgid "YouTube answered without a video id."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:278
+msgid "The upload made no progress."
+msgstr ""
+
+#: src/Social/Drivers/YouTube.php:311
+msgid "The refresh token does not allow uploads (scope youtube.upload)."
+msgstr ""
+
+#. translators: 1: presenter, 2: newsroom.
+#: src/Staff/Speaker.php:90
+#, php-format
+msgid "Presenter: %1$s (virtual). Newsroom: %2$s."
+msgstr ""
+
+#: src/Studio/Repository.php:208
+msgid "The studio needs a name."
+msgstr ""
+
+#: src/Studio/Repository.php:212
+msgid "Colours must look like #13243a."
+msgstr ""
+
+#: src/Studio/Repository.php:224
+msgid "Unknown layout choice."
+msgstr ""
+
+#: src/Studio/Repository.php:229
+msgid "Choose a logo file, or another logo setting."
+msgstr ""
+
+#. translators: 1: name of the media, 2: allowed file types.
+#: src/Studio/Repository.php:239
+#, php-format
+msgid "%1$s: choose a file from the media library of one of these types: %2$s."
+msgstr ""
+
+#. translators: 1: name of the media, 2: size in megabytes.
+#: src/Studio/Repository.php:245
+#, php-format
+msgid "%1$s: the file must not be larger than %2$d MB."
+msgstr ""
+
+#. translators: %s: name of the media.
+#: src/Studio/Repository.php:249
+#, php-format
+msgid "%s: enter the source and the rights of use."
+msgstr ""
+
+#: src/Studio/Repository.php:274
+msgid "Background"
+msgstr ""
+
+#: src/Studio/Repository.php:276
+msgid "Intro"
+msgstr ""
+
+#: src/Studio/Repository.php:277
+msgid "Outro"
+msgstr ""
+
+#: src/Studio/Repository.php:278
+msgid "Jingle"
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:162
+msgid "Check for updates"
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:171
+msgid "You are not allowed to update plugins."
+msgstr ""
+
+#. translators: %s: version number.
+#: src/Update/GitHubUpdater.php:207
+#, php-format
+msgid "Autonewshost: version %s is available. You can update it in the plugin list."
+msgstr ""
+
+#. translators: %s: version number.
+#: src/Update/GitHubUpdater.php:210
+#, php-format
+msgid "Autonewshost is up to date (version %s)."
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:212
+msgid "Please wait a moment before checking again."
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:215
+msgid "GitHub rate limit reached, please try again later."
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:216
+msgid "No matching release found."
+msgstr ""
+
+#: src/Update/GitHubUpdater.php:218
+msgid "GitHub cannot be reached."
 msgstr ""
 
 #: assets/player-blocks.js:31

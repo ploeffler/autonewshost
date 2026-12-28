@@ -15,9 +15,8 @@ Schlüssel werden ausschließlich in Factchecker eingetragen. autonewshost speic
 ## Installieren
 
 1. Factchecker installieren, aktivieren, Quellen und eine KI-Verbindung einrichten.
-2. Den Ordner `plugin/autonewshost` dieses Repositorys nach `wp-content/plugins/autonewshost` kopieren.
-3. Den Ordner `worker/` des Repositorys **in den Plugin-Ordner** kopieren (`wp-content/plugins/autonewshost/worker`). Ohne ihn steht die Erzeugung über OpenHands nicht zur Verfügung. Nach jedem Update des Plugin-Ordners erneut kopieren. Ein fertiges Installationspaket gibt es noch nicht.
-4. Das Plugin **Autonewshost** aktivieren.
+2. `autonewshost.zip` unter **Plugins → Installieren → Plugin hochladen** einspielen. Es enthält die Render-Skripte (`worker/`) und aktualisiert sich aus den GitHub-Releases. Solange es noch keine Release gibt: das ZIP mit `bin/build-release.sh` selbst bauen ([release.md](release.md)) oder `plugin/autonewshost` nach `wp-content/plugins/autonewshost` und `worker/` in diesen Ordner kopieren.
+3. Das Plugin **Autonewshost** aktivieren.
 
 Beim ersten Aufruf legt das Plugin seine Datenbanktabellen, die Rollen und die Redaktion **General** an, mit je einem virtuellen Mitarbeiter pro Rolle.
 

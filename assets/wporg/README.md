@@ -1,0 +1,1 @@
+Bilder für das WordPress.org-Verzeichnis (SVN `assets/`), erzeugt aus `plugin/autonewshost/assets/branding/logo.png`. Sie gehören nicht ins Plugin-ZIP. Der GitHub-Updater zeigt sie von hier an. Siehe `docs/release.md`.

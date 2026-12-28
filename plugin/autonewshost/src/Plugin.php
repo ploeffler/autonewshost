@@ -23,6 +23,11 @@ final class Plugin {
 		add_action( 'init', array( self::class, 'load_textdomain' ), 0 );
 		// Service accounts stay locked even while the plugin is paused.
 		Newsroom\ServiceAccount::protect();
+		// Only the GitHub build updates itself from GitHub releases; the WordPress.org build
+		// ships without this class. Registered first, so a paused plugin can still be updated.
+		if ( class_exists( Update\GitHubUpdater::class ) ) {
+			Update\GitHubUpdater::register();
+		}
 		if ( ! self::requirements_met() ) {
 			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
 			return;

@@ -12,6 +12,7 @@ Stand: Version 0.3.0-dev.
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Sicherheitsprüfung vor Version 1.0](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
+- [Release, ZIP-Dateien und WordPress.org](release.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
 
