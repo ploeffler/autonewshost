@@ -46,7 +46,7 @@ Vorher: Website-Sprache auf Deutsch stellen. Factchecker übernimmt sie für neu
 ## Was für 1.0 noch fehlt oder offen ist
 
 - **Version:** `1.0.0`, `Stable tag` und Changelog. Der Merge des PR mit dieser Version nach `main` veröffentlicht die Release.
-- **Deutsche Oberfläche:** Es gibt nur die Vorlage `languages/autonewshost.pot`, keine Übersetzung. Verwaltung und Teile der Folgenseite („Chapters“, „Sources“, Titel „… of December 28“) sind auch auf einer deutschen Seite englisch.
+- **Deutsche Oberfläche:** `de_DE`, `de_DE_formal` und `de_AT` liegen unter `languages/`. Fehlermeldungen beim Rendern und einige Meldungen aus Avatar-Dienst und Upload sind noch fest englisch. Bereits angelegte Folgen behalten ihren alten Titel. Von Hand ansehen.
 - **Weitere Kanäle:** Treiber gibt es für Mastodon und YouTube; Bluesky und andere nicht.
 - **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer), und sie werden auf keinen Kanal geschickt.
 - **Renderer auf dem eigenen Server:** Standbild mit Titel, ohne Moderator und Quellen im Bild.

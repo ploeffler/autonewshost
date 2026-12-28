@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T00:06:12+00:00\n"
+"POT-Creation-Date: 2026-12-28T00:44:17+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -2184,11 +2184,11 @@ msgstr ""
 msgid "Being made"
 msgstr ""
 
-#: src/Reel/Page.php:133
+#: src/Reel/Page.php:136
 msgid "Failed:"
 msgstr ""
 
-#: src/Reel/Page.php:142
+#: src/Reel/Page.php:145
 msgid "Make reel"
 msgstr ""
 
