@@ -58,6 +58,21 @@ services:
       FACTCHECKER_ACME_DNS_USER: ${FACTCHECKER_ACME_DNS_USER:-}
       FACTCHECKER_ACME_DNS_PASSWORD: ${FACTCHECKER_ACME_DNS_PASSWORD:-}
       FACTCHECKER_ACME_DNS_SECRET: ${FACTCHECKER_ACME_DNS_SECRET:-}
+      ANH_HTTPS_PORT: ${HTTPS_PORT:-443}
+    # Ergänzt das Startskript des Images: "default_sni", damit HTTPS auch beim Aufruf über eine
+    # IP-Adresse antwortet (erster Name in FACTCHECKER_LOCAL_NAMES), und die Umleitung von HTTP
+    # auf den geänderten HTTPS_PORT.
+    command:
+      - sh
+      - -c
+      - |
+        first=$${FACTCHECKER_LOCAL_NAMES%%,*}
+        sed "s|^global=\"\"|global=\"default_sni $$first\"|" /usr/local/bin/caddy-start.sh > /tmp/start.sh
+        if [ "$$ANH_HTTPS_PORT" != 443 ]; then
+          printf '\nhttp:// {\n\tredir https://{host}:%s{uri} 308\n}\n' "$$ANH_HTTPS_PORT" >> /etc/caddy/Caddyfile
+          sed -i 's|^{$$|{\n\tauto_https disable_redirects|' /etc/caddy/Caddyfile
+        fi
+        exec sh /tmp/start.sh
     volumes:
       - caddy_data:/data
       - caddy_config:/config
