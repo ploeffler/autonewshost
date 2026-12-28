@@ -53,5 +53,5 @@ Vorher: Website-Sprache auf Deutsch stellen. Factchecker übernimmt sie für neu
 - **Renderer auf dem eigenen Server:** Standbild mit Titel, ohne Moderator und Quellen im Bild.
 - **Avatar-Dienste:** nur die Schnittstelle, kein fertiger Treiber.
 - **Datenschutz-Werkzeuge:** kein Anschluss an den WordPress-Export und die Löschung personenbezogener Daten.
-- **WordPress.org:** *Plugin Check* auf `autonewshost-wporg.zip` meldet 5 Fehler: die zwei `.sh`-Dateien in `worker/`, `proc_open` im Server-Renderer und zweimal `suppress_filters`; dazu rund 90 Warnungen (vor allem Hook-Namen und Datenbankabfragen). Außerdem fehlen Screenshots, und das Konto `ploeffler` muss dort bestehen.
+- **WordPress.org:** *Plugin Check* meldet auf `autonewshost-wporg.zip` keine Fehler mehr, aber 90 Warnungen (vor allem Hook-Namen und Datenbankabfragen); Screenshots liegen in `assets/wporg/` ([`release.md`](release.md)). Offen: Das Konto `ploeffler` muss dort bestehen.
 - **Stack und Image (W7-F):** laut Planung erst ab 1.0.

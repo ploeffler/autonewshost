@@ -1,4 +1,5 @@
 import re
+import runpy
 from pathlib import Path
 
 import pytest
@@ -31,10 +32,11 @@ def test_language_without_voice_is_refused_by_name(data, tmp_path):
         job.parse(_as(data, "cs"), tmp_path)
 
 
-def test_voices_are_the_same_as_in_the_plugin_and_in_install_sh():
+def test_voices_are_the_same_as_in_the_plugin_and_in_install_py():
     source = (ROOT / "plugin/autonewshost/src/I18n/Voices.php").read_text(encoding="utf-8")
     assert dict(re.findall(r"'([a-z]{2})' => '([^']+)'", source)) == {**job.VOICES, **job.EXTRA_VOICES}
-    install = (ROOT / "worker/install.sh").read_text(encoding="utf-8")
-    for voice in [*job.VOICES.values(), *job.EXTRA_VOICES.values()]:
-        assert re.search(rf"fetch \S+ {voice}\.onnx [0-9a-f]{{64}}\n", install), voice
-        assert re.search(rf"fetch \S+ {voice}\.onnx\.json [0-9a-f]{{64}}\n", install), voice
+    install = runpy.run_path(str(ROOT / "worker/install.py"))
+    assert {entry[1] for entry in install["DEFAULT_VOICES"]} == set(job.VOICES.values())
+    assert {code: entry[1] for code, entry in install["VOICES"].items()} == job.EXTRA_VOICES
+    for _, voice, model, config in [*install["DEFAULT_VOICES"], *install["VOICES"].values()]:
+        assert re.fullmatch("[0-9a-f]{64}", model) and re.fullmatch("[0-9a-f]{64}", config), voice

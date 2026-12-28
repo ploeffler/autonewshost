@@ -113,11 +113,11 @@ jobs:
       - name: Einrichtung wie in der Sandbox
         run: |
           python3 worker/build.py
-          bash worker/dist/install.sh
-          bash worker/dist/anh-render.sh doctor
+          python3 worker/dist/install.py
+          python3 worker/dist/anh-render.py doctor
       - name: Beispielauftrag ohne Netz rendern
         run: |
-          sudo unshare -n sudo -u "$USER" env HOME="$HOME" bash worker/dist/anh-render.sh \
+          sudo unshare -n sudo -u "$USER" env HOME="$HOME" python3 worker/dist/anh-render.py \
             worker/examples/job.de.json --out /tmp/beispiel --zip /tmp/beispiel.zip
 
   docker-dev:

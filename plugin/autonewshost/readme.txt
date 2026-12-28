@@ -76,6 +76,12 @@ No.
 
 Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, shows, schedules, episode posts, generated media files and the internal service accounts. Images you uploaded yourself and an archive page stay.
 
+== Screenshots ==
+
+1. Episode page with the video, subtitles, chapters, sources and the AI disclosure.
+2. Settings of a show.
+3. Costs and limits per show.
+
 == Changelog ==
 
 = 0.3.0-dev =

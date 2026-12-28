@@ -43,12 +43,12 @@ final class Renderer implements Contract {
 	private const MAX_RESULT = 1073741824; // Most Factchecker takes: 1 GB.
 	private const TIMEOUT    = 3600;
 
-	private const CHECK   = Package::UNPACK . ' && bash setup/anh-render.sh doctor';
-	private const INSTALL = 'bash setup/install.sh';
+	private const CHECK   = Package::UNPACK . ' && python3 setup/anh-render.py doctor';
+	private const INSTALL = 'python3 setup/install.py';
 	private const TOOLS   = 'command -v python3 >/dev/null && command -v ffmpeg >/dev/null';
 
 	private const TASK = 'Run exactly this command in the job folder and change no files: '
-		. 'bash setup/anh-render.sh in/job.json --out work --zip out/episode.zip --progress out/progress.json' . "\n"
+		. 'python3 setup/anh-render.py in/job.json --out work --zip out/episode.zip --progress out/progress.json' . "\n"
 		. 'If it fails, end the job as failed and give the last line of its error output as message.';
 
 	/**
@@ -178,7 +178,7 @@ final class Renderer implements Contract {
 	}
 
 	/**
-	 * Tells install.sh to fetch one more voice; only codes from the fixed list are used.
+	 * Tells install.py to fetch one more voice; only codes from the fixed list are used.
 	 *
 	 * @param string $language Language of the script.
 	 */

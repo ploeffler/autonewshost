@@ -47,7 +47,7 @@ class Host {
 		/**
 		 * Filters the folder of the Piper voices.
 		 *
-		 * @param string $folder ANH_PIPER_VOICES, or the folder of worker/install.sh.
+		 * @param string $folder ANH_PIPER_VOICES, or the folder of worker/install.py.
 		 */
 		return rtrim( (string) apply_filters( 'anh_piper_voices_dir', $default ), '/' );
 	}
