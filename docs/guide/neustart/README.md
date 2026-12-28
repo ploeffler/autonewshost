@@ -6,6 +6,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 - [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
 - [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Wellen 8 bis 11 als Umsetzungsvorlage
+- [`sendungstypen.md`](sendungstypen.md): Vorschlag für neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion, Entscheidungen offen
 - [`plan-autonewshost-wp-plugin.md`](plan-autonewshost-wp-plugin.md): Gesamtplan
 - [`feinplanung-wp-plugin-bis-1.0.md`](feinplanung-wp-plugin-bis-1.0.md): Feinplanung bis 1.0
 - [`startauftraege-welle-0.md`](startauftraege-welle-0.md): Startaufträge der Welle 0
