@@ -253,12 +253,22 @@ class RouteRightsTest extends RestCase {
 			'GET /auswertung/kosten'                     => $list( '/auswertung/kosten' ),
 			'GET /auswertung/folgen'                     => $list( '/auswertung/folgen' ),
 			'GET /auswertung/betrieb'                    => $list( '/auswertung/betrieb' ),
-			// Calls of the whole site, for administrators.
-			'GET /auswertung/abrufe'                     => array(
-				'url'  => '/auswertung/abrufe',
+			'GET /auswertung/folgen/csv'                 => $list( '/auswertung/folgen/csv' ),
+			'GET /auswertung/quellen'                    => $list( '/auswertung/quellen' ),
+			'GET /auswertung/quellen/csv'                => $list( '/auswertung/quellen/csv' ),
+			"GET /auswertung/quellen/$id"                => array( 'url' => '/auswertung/quellen/{source}' ),
+			'GET /auswertung/eilmeldungen'               => $list( '/auswertung/eilmeldungen' ),
+			'GET /auswertung/bestaetigung'               => $list( '/auswertung/bestaetigung' ),
+			'GET /auswertung/abdeckung'                  => $list( '/auswertung/abdeckung' ),
+			'GET /auswertung/verteilung'                 => $list( '/auswertung/verteilung' ),
+			'GET /auswertung/bewertungen'                => $list( '/auswertung/bewertungen' ),
+			'GET /auswertung/bilder'                     => $list( '/auswertung/bilder' ),
+			'GET /auswertung/zuverlaessigkeit'           => $list( '/auswertung/zuverlaessigkeit' ),
+			// Counts for the whole site, for administrators.
+			'POST /auswertung/berechnen'                 => array(
+				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-			'GET /auswertung/quellen'                    => $list( '/auswertung/quellen' ),
 		);
 	}
 
@@ -371,7 +381,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
 		self::login( 'anh_editor_in_chief', $this->ids['general'] );
-		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/quellen' ) as $url ) {
+		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/folgen/csv', '/auswertung/quellen', '/auswertung/quellen/csv', '/auswertung/eilmeldungen', '/auswertung/bestaetigung', '/auswertung/abdeckung', '/auswertung/verteilung', '/auswertung/bewertungen', '/auswertung/bilder', '/auswertung/zuverlaessigkeit' ) as $url ) {
 			$this->assertSame( 403, $this->call( 'GET', $url . '?newsroom={home}' )->get_status(), $url );
 			$this->assertSame( 200, $this->call( 'GET', $url . '?newsroom={general}' )->get_status(), $url );
 		}
@@ -386,7 +396,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_unknown_objects_are_not_found(): void {
 		self::login( 'administrator' );
-		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}' ) as $url ) {
+		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}

@@ -6,12 +6,13 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 
 - **Anmeldung:** nur für angemeldete Personen. Mit der WordPress-Anmeldung im Browser gehört der Kopf `X-WP-Nonce` dazu (Aktion `wp_rest`). Dienstkonten haben keinen Zugang.
 - **Rechte:** Jeder Weg verlangt das Recht aus der Liste in mindestens einer Redaktion. Danach prüft die Fachklasse die Redaktion des Gegenstands. Listen enthalten nur, was die Person sehen darf.
-- **Redaktionsübergreifend** sind Zeitpläne, Studios und Schwerpunkte. Zeitpläne und Studios ändert nur, wer das Recht in jeder Redaktion hat, deren Sendungen sie benutzen; fremde Sendungen erscheinen nur als Zahl (`other_shows`). `/auswertung/abrufe` gilt für die ganze Website und ist Administratoren vorbehalten.
+- **Redaktionsübergreifend** sind Zeitpläne, Studios und Schwerpunkte. Zeitpläne und Studios ändert nur, wer das Recht in jeder Redaktion hat, deren Sendungen sie benutzen; fremde Sendungen erscheinen nur als Zahl (`other_shows`). `/auswertung/berechnen` gilt für die ganze Website und ist Administratoren vorbehalten.
 - **Listen:** `page`, `per_page` (Vorgabe 20, höchstens 100); Gesamtzahl in `X-WP-Total` und `X-WP-TotalPages`. Die Filter stehen am Kopf der jeweiligen Methode in `src/Rest/`.
 - **Ändern:** `POST` auf einen vorhandenen Gegenstand ändert nur die gesendeten Felder.
 - **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
 - **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
+- **Auswertung:** Ohne Filter `newsroom` bekommen Administratoren die ganze Website, auch was keiner Redaktion gehört (`site` ist dann `true`), alle anderen die Summe ihrer Redaktionen. Eine Meldung aus Quellen mehrerer Redaktionen zählt in jeder. Zahlen je Verbindung, Anbieter oder Modell gibt es nur im WordPress-Adminbereich. Die Wege auf `/csv` antworten mit `name` und `csv` (Inhalt der Datei) und nehmen dieselben Filter wie die Liste.
 - **Beträge** aus der Auswertung sind Millionstel der Währung (`cost_micro`), Zeiten sind Unix-Zeiten.
 
 | Status | Bedeutung |
@@ -99,8 +100,18 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/auswertung/kosten` | `anh_view_costs` |
 | `GET` | `/auswertung/folgen` | `anh_view_costs` |
 | `GET` | `/auswertung/betrieb` | `anh_view_costs` |
-| `GET` | `/auswertung/abrufe` | `anh_view_costs` |
+| `GET` | `/auswertung/folgen/csv` | `anh_view_costs` |
 | `GET` | `/auswertung/quellen` | `anh_view_costs` |
+| `GET` | `/auswertung/quellen/csv` | `anh_view_costs` |
+| `GET` | `/auswertung/quellen/{id}` | `anh_view_costs` |
+| `GET` | `/auswertung/eilmeldungen` | `anh_view_costs` |
+| `GET` | `/auswertung/bestaetigung` | `anh_view_costs` |
+| `GET` | `/auswertung/abdeckung` | `anh_view_costs` |
+| `GET` | `/auswertung/verteilung` | `anh_view_costs` |
+| `GET` | `/auswertung/bewertungen` | `anh_view_costs` |
+| `GET` | `/auswertung/bilder` | `anh_view_costs` |
+| `GET` | `/auswertung/zuverlaessigkeit` | `anh_view_costs` |
+| `POST` | `/auswertung/berechnen` | `anh_view_costs` |
 | `GET` | `/einrichtung` | Administrator |
 | `POST` | `/einrichtung/ki` | Administrator |
 | `POST` | `/einrichtung/lauf` | Administrator |

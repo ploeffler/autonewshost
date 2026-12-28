@@ -119,15 +119,17 @@ final class Ratings {
 	/**
 	 * Checked events of a period with their rating and section.
 	 *
-	 * @param int $from Unix time.
-	 * @param int $to   Unix time.
+	 * @param int        $from      Unix time.
+	 * @param int        $to        Unix time.
+	 * @param int[]|null $newsrooms Only what belongs to these newsrooms, null = everything.
 	 * @return array<int,array<string,mixed>> at, rating, ressort.
 	 */
-	public static function rows( int $from, int $to ): array {
+	public static function rows( int $from, int $to, ?array $newsrooms = null ): array {
 		global $wpdb;
 		$events = Schema::table( 'events' );
 		$checks = Schema::table( 'checks' );
-		$rows   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT e.rating, e.checked_at, c.details FROM {$events} e LEFT JOIN {$checks} c ON c.id = e.check_id WHERE e.checked_at >= %d AND e.checked_at < %d AND e.status = 'checked' ORDER BY e.checked_at DESC LIMIT %d", $from, $to, self::LIMIT ) );
+		$scope  = Scope::events( $newsrooms );
+		$rows   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT e.rating, e.checked_at, c.details FROM {$events} e LEFT JOIN {$checks} c ON c.id = e.check_id WHERE e.checked_at >= %d AND e.checked_at < %d AND e.status = 'checked'{$scope} ORDER BY e.checked_at DESC LIMIT %d", $from, $to, self::LIMIT ) );
 		$out    = array();
 		foreach ( $rows as $row ) {
 			$details = (array) json_decode( (string) $row->details, true );

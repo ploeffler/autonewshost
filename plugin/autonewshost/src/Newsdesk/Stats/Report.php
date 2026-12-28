@@ -102,13 +102,13 @@ final class Report {
 	}
 
 	/**
-	 * Rows of one period narrowed by section, folder, language and country. Empty filters keep everything.
+	 * Rows of one period narrowed by section, folder, language, country and type. Empty filters keep everything.
 	 * A row whose source has no attribute for a set filter is dropped, so the page never shows a source that
 	 * does not belong to the chosen group.
 	 *
 	 * @param array<int,array<string,mixed>> $rows       Counters (see Table::rows()).
-	 * @param array<string,string>           $filters    ressort, folder, language, country; empty = all.
-	 * @param array<int,array<string,mixed>> $attributes By source id: folders (slugs), language, country.
+	 * @param array<string,string>           $filters    ressort, folder, language, country, genre; empty = all.
+	 * @param array<int,array<string,mixed>> $attributes By source id: folders (slugs), language, country, genre.
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function filter( array $rows, array $filters, array $attributes ): array {
@@ -116,7 +116,8 @@ final class Report {
 		$folder   = (string) ( $filters['folder'] ?? '' );
 		$language = (string) ( $filters['language'] ?? '' );
 		$country  = (string) ( $filters['country'] ?? '' );
-		if ( '' === $ressort && '' === $folder && '' === $language && '' === $country ) {
+		$genre    = (string) ( $filters['genre'] ?? '' );
+		if ( '' === $ressort && '' === $folder && '' === $language && '' === $country && '' === $genre ) {
 			return array_values( $rows );
 		}
 		$out = array();
@@ -132,6 +133,9 @@ final class Report {
 				continue;
 			}
 			if ( '' !== $country && (string) ( $of_source['country'] ?? '' ) !== $country ) {
+				continue;
+			}
+			if ( '' !== $genre && (string) ( $of_source['genre'] ?? '' ) !== $genre ) {
 				continue;
 			}
 			$out[] = $row;

@@ -10,6 +10,7 @@ namespace Autonewshost\Newsdesk\Stats;
 
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\StatusStore;
+use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\Image\OpenAIImage;
 use Autonewshost\Newsdesk\Publish\Images;
@@ -17,6 +18,7 @@ use Autonewshost\Newsdesk\Publish\Images;
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- own read of the post table, no object cache layer.
+// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema::table(), the condition from Scope::events().
 
 /**
  * Image shares and estimated cost.
@@ -122,15 +124,18 @@ final class Pictures {
 	/**
 	 * Published posts of a period with the kind of their featured image.
 	 *
-	 * @param int $from Unix time.
-	 * @param int $to   Unix time.
+	 * @param int        $from      Unix time.
+	 * @param int        $to        Unix time.
+	 * @param int[]|null $newsrooms Only what belongs to these newsrooms, null = everything.
 	 * @return array<int,array<string,mixed>> kind, provider, model.
 	 */
-	public static function rows( int $from, int $to ): array {
+	public static function rows( int $from, int $to, ?array $newsrooms = null ): array {
 		global $wpdb;
+		$events = Schema::table( 'events' );
+		$scope  = null === $newsrooms ? '' : " AND p.ID IN ( SELECT e.post_id FROM {$events} e WHERE e.post_id > 0" . Scope::events( $newsrooms ) . ' )';
 		$posts  = (array) $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT p.ID, pm.meta_value AS thumb FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = '_thumbnail_id' WHERE p.post_type = 'post' AND p.post_status = 'publish' AND p.post_date_gmt >= %s AND p.post_date_gmt < %s ORDER BY p.ID DESC LIMIT %d",
+				"SELECT p.ID, pm.meta_value AS thumb FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = '_thumbnail_id' WHERE p.post_type = 'post' AND p.post_status = 'publish' AND p.post_date_gmt >= %s AND p.post_date_gmt < %s{$scope} ORDER BY p.ID DESC LIMIT %d",
 				gmdate( 'Y-m-d H:i:s', $from ),
 				gmdate( 'Y-m-d H:i:s', $to ),
 				self::LIMIT
