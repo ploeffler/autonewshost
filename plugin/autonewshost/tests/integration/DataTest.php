@@ -28,7 +28,9 @@ class DataTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down(): void {
+		// The plugin made its tables when the test site started; the other tests need them.
 		Schema::drop_tables();
+		Installer::maybe_upgrade();
 		self::commit_transaction();
 		parent::tear_down();
 	}

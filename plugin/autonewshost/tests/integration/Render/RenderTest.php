@@ -67,7 +67,7 @@ class RenderTest extends WP_UnitTestCase {
 		$this->newsroom  = Repository::find( 'allgemein' )->id;
 		$this->renderers = array();
 		add_filter( 'anh_renderers', fn(): array => $this->renderers );
-		// Without Factchecker the plugin stays paused, so the test wires the component.
+		// Tests of single parts may run without the boot of the plugin.
 		Module::register();
 	}
 

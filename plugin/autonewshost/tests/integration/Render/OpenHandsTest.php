@@ -65,7 +65,6 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$this->newsroom = Repository::find( 'allgemein' )->id;
 		$this->server   = new FakeOpenHands();
 		add_filter( 'anh_renderers', fn(): array => array( new Renderer( $this->server ) ) );
-		// Without Factchecker the plugin stays paused, so the test wires the component.
 		Module::register();
 	}
 
@@ -183,8 +182,8 @@ class OpenHandsTest extends WP_UnitTestCase {
 		remove_all_filters( 'anh_renderers' );
 		OpenHands::register();
 		$this->assertArrayHasKey( 'openhands', Renderers::all() );
-		// No Factchecker in the test site.
-		$this->assertFalse( Renderers::all()['openhands']->available()->ok );
+		// The own newsdesk has the interface for file jobs.
+		$this->assertTrue( Renderers::all()['openhands']->available()->ok );
 	}
 
 	public function test_job_progress_and_result(): void {
@@ -255,14 +254,18 @@ class OpenHandsTest extends WP_UnitTestCase {
 		mkdir( $dir );
 		mkdir( $dir . '/setup' );
 		file_put_contents( $dir . '/setup/anh-render-pyz.b64', $request['setup']['files'][2]['text'] );
-		file_put_contents( $dir . '/job.json', $request['inputs'][0]['text'] );
+		foreach ( $request['inputs'] as $input ) {
+			file_put_contents( $dir . '/' . $input['name'], $input['text'] ?? file_get_contents( $input['path'] ) );
+		}
 		$run     = 'cd ' . escapeshellarg( $dir ) . ' && ' . Package::UNPACK . ' && ';
 		$version = shell_exec( $run . 'python3 setup/anh-render.pyz --help 2>&1' );
 		$parsed  = shell_exec( $run . 'PYTHONPATH=setup/anh-render.pyz python3 -c "from anh_render import job; print(len(job.load(\'job.json\').segments))" 2>&1' );
 		unlink( $dir . '/setup/anh-render.pyz' );
 		unlink( $dir . '/setup/anh-render-pyz.b64' );
 		rmdir( $dir . '/setup' );
-		unlink( $dir . '/job.json' );
+		foreach ( $request['inputs'] as $input ) {
+			unlink( $dir . '/' . $input['name'] );
+		}
 		rmdir( $dir );
 		$this->assertStringContainsString( 'anh-render', (string) $version );
 		$this->assertSame( (string) count( $data['segments'] ), trim( (string) $parsed ) );
@@ -278,6 +281,32 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $job['attempts'] );
 		$this->assertStringContainsString( 'Daily limit reached.', $job['error'] );
 		$this->assertSame( array(), Usage::totals( 0 ) );
+	}
+
+	public function test_the_codes_of_the_newsdesk_are_known(): void {
+		$this->server->refuses = new WP_Error( 'anh_nd_limit', 'Daily limit reached.' );
+		$e                     = $this->approved();
+		$this->runner()->run();
+		$this->assertSame( Jobs::QUEUED, $this->job( $e )['status'] );
+		$this->assertSame( 0, $this->job( $e )['attempts'] );
+
+		$this->server->refuses = new WP_Error( 'anh_nd_no_openhands', 'OpenHands is not set up.' );
+		$this->later();
+		$this->runner()->run();
+		$this->assertFalse( ( new Renderer( $this->server ) )->available()->ok );
+	}
+
+	public function test_cancel_removes_an_unwanted_result_of_the_newsdesk(): void {
+		$this->approved();
+		$this->runner()->run();
+		$zip = $this->server->finish( 'job1' );
+		delete_post_meta( $zip, '_fc_job_id' );
+		update_post_meta( $zip, '_anh_nd_job_id', 'job2' );
+		( new Renderer( $this->server ) )->cancel( 'job1' );
+		$this->assertNotNull( get_post( $zip ), 'The file of another job stays.' );
+		update_post_meta( $zip, '_anh_nd_job_id', 'job1' );
+		( new Renderer( $this->server ) )->cancel( 'job1' );
+		$this->assertNull( get_post( $zip ) );
 	}
 
 	public function test_held_back_job_waits(): void {

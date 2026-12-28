@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Render\OpenHands;
 
+use Autonewshost\Newsdesk\Module as Newsdesk;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -29,7 +31,7 @@ final class Module {
 	 */
 	public static function renderers( $renderers ): array {
 		$renderers   = is_array( $renderers ) ? $renderers : array();
-		$renderers[] = new Renderer( new FactcheckerJobs() );
+		$renderers[] = new Renderer( Newsdesk::blocked() ? new FactcheckerJobs() : new NewsdeskJobs() );
 		return $renderers;
 	}
 }

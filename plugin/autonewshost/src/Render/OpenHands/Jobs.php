@@ -10,8 +10,8 @@ namespace Autonewshost\Render\OpenHands;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The part of the Cross-Source Fact Check interface this renderer uses (docs/api.md there,
- * "Aufträge mit Dateiergebnis"). Tests replace it with a simulated environment.
+ * The part of the newsdesk interface this renderer uses (docs/newsdesk/api.md); that of
+ * Cross-Source Fact Check is the same. Tests replace it with a simulated environment.
  */
 interface Jobs {
 

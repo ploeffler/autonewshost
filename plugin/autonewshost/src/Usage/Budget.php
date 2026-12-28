@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * The daily limit is part of the release settings (Approval\Policy) and always set; 0 pauses
  * the show. The monthly limit lives in the post meta `_anh_budget` and is optional.
  * "Today" and "this month" follow the site time zone. Only US dollars are counted, the
- * currency Cross-Source Fact Check reports.
+ * currency the connections report.
  *
  * Callers of save() check capability and nonce.
  */

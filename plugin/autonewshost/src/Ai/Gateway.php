@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The only way Autonewshost asks an AI model. Implementations never hold keys:
- * connections, limits and costs belong to Cross-Source Fact Check.
+ * connections, limits and costs belong to the newsdesk.
  */
 interface Gateway {
 
