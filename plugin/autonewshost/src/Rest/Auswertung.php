@@ -12,12 +12,15 @@ use Autonewshost\Admin\StatsModule;
 use Autonewshost\Admin\StatsPages;
 use Autonewshost\Newsdesk\Admin\StatsPage;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Stats\Evaluation;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Stats\Report as Episodes;
+use Autonewshost\Usage\Budget;
 use Autonewshost\Usage\Forecast;
 use Autonewshost\Usage\Report;
 
@@ -29,6 +32,18 @@ defined( 'ABSPATH' ) || exit;
  * administrators. Amounts are in millionths of the currency.
  */
 final class Auswertung extends Controller {
+
+	/**
+	 * Periods of costs and episodes, today included: days, or 0 for the current month.
+	 */
+	private const PERIODS = array(
+		'today' => 1,
+		'7d'    => 7,
+		'month' => 0,
+		'30d'   => 30,
+		'90d'   => 90,
+		'365d'  => 365,
+	);
 
 	/**
 	 * Routes.
@@ -66,19 +81,22 @@ final class Auswertung extends Controller {
 	}
 
 	/**
-	 * A period of the request.
+	 * The period of the request.
 	 *
-	 * @param \WP_REST_Request     $request Request.
-	 * @param array<string,string> $periods Known periods.
-	 * @param string               $usual   Period without a choice.
+	 * @param \WP_REST_Request $request Request.
+	 * @param string           $usual   Period without a choice.
+	 * @return array{0:string,1:int} Key and start; the same starts as on the admin pages.
 	 */
-	private static function period( \WP_REST_Request $request, array $periods, string $usual ): string {
+	private static function period( \WP_REST_Request $request, string $usual ): array {
 		$period = self::filter( $request, 'period' );
-		return isset( $periods[ $period ] ) ? $period : $usual;
+		$period = isset( self::PERIODS[ $period ] ) ? $period : $usual;
+		$days   = self::PERIODS[ $period ];
+		return array( $period, $days ? Budget::day_start( time() - ( $days - 1 ) * DAY_IN_SECONDS ) : Budget::month_start() );
 	}
 
 	/**
-	 * Costs by show, episode and purpose. `period`: today, month or 30d.
+	 * Costs by show, episode and purpose. `period`: a key of PERIODS. `site_calls` says whether
+	 * the actor may ask for calls().
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -89,11 +107,10 @@ final class Auswertung extends Controller {
 		if ( is_wp_error( $scope ) ) {
 			return $scope;
 		}
-		list( $shows, $ids ) = $scope;
-		$period              = self::period( $request, CostsPages::periods(), 'month' );
-		$since               = CostsPages::since( $period );
-		$by_show             = Report::usage( 'show_id', $since, $ids );
-		$total               = array();
+		list( $shows, $ids )    = $scope;
+		list( $period, $since ) = self::period( $request, 'month' );
+		$by_show                = Report::usage( 'show_id', $since, $ids );
+		$total                  = array();
 		foreach ( $by_show as $row ) {
 			$sum = $total[ $row['currency'] ] ?? array(
 				'currency'   => $row['currency'],
@@ -119,12 +136,14 @@ final class Auswertung extends Controller {
 			'by_episode' => Report::usage( 'episode_id', $since, $ids ),
 			'by_purpose' => Report::usage( 'purpose', $since, $ids ),
 			'forecast'   => $forecast,
+			'site_calls' => user_can( $actor->user_id, 'manage_options' ),
+			'timezone'   => wp_timezone_string(),
 			'shows'      => (object) array_map( static fn( array $show ): string => (string) $show['title'], $shows ),
 		);
 	}
 
 	/**
-	 * Episodes with views, costs and failures. `period`: 30d, month or 365d.
+	 * Episodes with views, costs and failures. `period`: a key of PERIODS.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -135,10 +154,10 @@ final class Auswertung extends Controller {
 		if ( is_wp_error( $scope ) ) {
 			return $scope;
 		}
-		list( $shows, $ids ) = $scope;
-		$period              = self::period( $request, StatsPages::periods(), StatsPages::DEFAULT_PERIOD );
-		$rows                = Episodes::episodes( StatsPages::since( $period ), $ids );
-		$by_show             = array();
+		list( $shows, $ids )    = $scope;
+		list( $period, $since ) = self::period( $request, StatsPages::DEFAULT_PERIOD );
+		$rows                   = Episodes::episodes( $since, $ids );
+		$by_show                = array();
 		foreach ( Episodes::by_show( $rows ) as $id => $sums ) {
 			$by_show[] = array(
 				'show_id' => $id,
@@ -149,6 +168,7 @@ final class Auswertung extends Controller {
 		$response->set_data(
 			array(
 				'period'   => $period,
+				'timezone' => wp_timezone_string(),
 				'by_show'  => $by_show,
 				'episodes' => $response->get_data(),
 			)
@@ -173,6 +193,7 @@ final class Auswertung extends Controller {
 
 	/**
 	 * AI calls by connection and by caller over `days` (1, 7 or 30). They belong to no newsroom.
+	 * `names` holds the names of the connections that still exist.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -188,6 +209,7 @@ final class Auswertung extends Controller {
 			'days'        => $days,
 			'connections' => (object) Usage::totals( $days ),
 			'callers'     => (object) CallerUsage::totals( $days ),
+			'names'       => (object) array_map( static fn( Connection $connection ): string => '' !== $connection->label ? $connection->label : $connection->driver, array_column( Connections::all(), null, 'id' ) ),
 		);
 	}
 
