@@ -1,5 +1,7 @@
 # Plan: autonewshost als WordPress-Plugin auf Basis von Factchecker
 
+> **Teilweise überholt (28.12.2026):** Factchecker ist keine Voraussetzung mehr, und die Redaktion kommt früher ins Frontend. Es gilt [`planaenderung-1.1.md`](planaenderung-1.1.md), wo sie abweicht.
+
 Stand 27.12.2026. Nur Planung; im Repo wurde nichts geändert. Grundlage: `ploeffler/factchecker` (Plugin „Cross-Source Fact Check“ 2.0.8, GPL-3.0, PHP 8.1, WP 6.5) und der Stand von `ploeffler/autonewshost` (Release 0.2, Python-Skripte).
 
 ## 1. Was Factchecker schon liefert

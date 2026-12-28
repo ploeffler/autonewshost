@@ -24,6 +24,7 @@ final class NewsroomModule {
 	public const ACTIONS = array(
 		'anh_save_newsroom',
 		'anh_newsroom_state',
+		'anh_delete_newsroom',
 		'anh_add_user',
 		'anh_remove_user',
 		'anh_save_staff',
@@ -117,6 +118,9 @@ final class NewsroomModule {
 			NewsroomNotice::keep( array( $result->get_error_message() ), $action . '_' . $id, $save ? $input : array() );
 		} else {
 			NewsroomNotice::keep( array() );
+			if ( 'anh_delete_newsroom' === $action ) {
+				$back = NewsroomPages::url();
+			}
 			if ( $save && ! $id ) {
 				$back = self::edit_url( $action, (int) $result );
 			}
@@ -141,6 +145,8 @@ final class NewsroomModule {
 				return NewsroomActions::save_newsroom( $actor, $input, $id );
 			case 'anh_newsroom_state':
 				return NewsroomActions::set_newsroom_active( $actor, $id, $active );
+			case 'anh_delete_newsroom':
+				return NewsroomActions::delete_newsroom( $actor, $id, ! empty( $input['confirm'] ) );
 			case 'anh_add_user':
 				return NewsroomActions::add_user( $actor, $id, sanitize_text_field( NewsroomGuard::text( $input['login'] ?? '' ) ) );
 			case 'anh_remove_user':

@@ -6,7 +6,7 @@ Das Kanalmodul (`src/Social/Core/`) veröffentlicht Beiträge zu freigegebenen S
 
 Seite **Autonewshost → Social channels** (Recht `anh_manage_distribution`):
 
-- je Kanal: Ein/Aus, Freigabestufe, Zugangsdaten, **Test connection**. Geheime Felder werden verschlüsselt gespeichert, nie angezeigt und stehen weder im Protokoll noch im Export. Nach einem Wechsel der WordPress-Salts sind sie neu einzugeben.
+- je Kanal: Ein/Aus, Freigabestufe, Zugangsdaten, **Test connection**. Geheime Felder werden verschlüsselt gespeichert, nie angezeigt und stehen weder im Protokoll noch im Export. Nach einem Wechsel der WordPress-Salts sind sie neu einzugeben. Die Zugangsdaten stehen in **Connections → Telegram and social media**; nur solange Factchecker aktiv ist, und für Kanäle aus Erweiterungen, werden sie auf dieser Seite eingetragen.
 - Freigabestufen: **A person releases every post** (Voreinstellung), **Automatically if a person approved the episode**, **Automatically for every approved episode**.
 - Liste der Beiträge mit Freigeben, Ablehnen, erneut senden und am Kanal löschen.
 

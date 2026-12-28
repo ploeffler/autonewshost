@@ -7,7 +7,7 @@ WordPress-Plugin, das aus den geprüften Meldungen des Plugins [Factchecker (Cro
 ## Voraussetzungen
 
 - WordPress 6.5 oder neuer, PHP 8.1 oder neuer
-- Das Plugin **Factchecker** (`cross-source-fact-check`) muss installiert und aktiv sein. Ohne es startet autonewshost nicht und zeigt einen Hinweis.
+- Für Sendungen und Folgen muss vorerst das Plugin **Factchecker** (`cross-source-fact-check`) installiert und aktiv sein. Ohne es sind sie pausiert; Quellen, Meldungen, Prüfung und Beiträge laufen dann in autonewshost selbst (`src/Newsdesk/`, übernommen aus Factchecker).
 
 ## Lizenz
 

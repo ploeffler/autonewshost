@@ -20,6 +20,7 @@ final class Reason {
 	public const OUTDATED       = 'outdated';
 	public const NOT_BREAKING   = 'not_breaking';
 	public const LANGUAGE       = 'language';
+	public const NEWSROOM       = 'newsroom';
 	public const SECTION        = 'section';
 	public const RATING         = 'rating';
 	public const ALREADY_SENT   = 'already_sent';

@@ -1,6 +1,6 @@
 <?php
 /**
- * Encryption of the bot token at rest.
+ * Reads credentials that version 1.0 stored.
  *
  * @package Autonewshost
  */
@@ -10,34 +10,19 @@ namespace Autonewshost\Publish\Telegram;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * AES-256-GCM with a key derived from the salts of this site, as Cross-Source Fact Check
- * does for its mirrored secrets (it offers no public interface for that).
+ * AES-256-GCM with a key derived from the salts of this site: iv (12 bytes), tag (16 bytes),
+ * text. Used by Telegram, the social channels and the avatar service until their credentials
+ * moved into the connections; new values are encrypted there (Newsdesk\Mirror\Vault).
  */
 final class Vault {
 
 	private const CIPHER = 'aes-256-gcm';
-	private const PREFIX = 'v1:';
-
-	/**
-	 * Encrypted form of a value, empty if this server cannot encrypt.
-	 *
-	 * @param string $plain Value.
-	 */
-	public static function seal( string $plain ): string {
-		if ( '' === $plain || ! function_exists( 'openssl_encrypt' ) ) {
-			return '';
-		}
-		$iv     = random_bytes( 12 );
-		$tag    = '';
-		$cipher = openssl_encrypt( $plain, self::CIPHER, self::key(), OPENSSL_RAW_DATA, $iv, $tag );
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- binary to text.
-		return false === $cipher ? '' : self::PREFIX . base64_encode( $iv . $tag . $cipher );
-	}
+	public const PREFIX  = 'v1:';
 
 	/**
 	 * The value, empty if it cannot be read (e.g. the salts have changed).
 	 *
-	 * @param string $sealed Result of seal().
+	 * @param string $sealed Stored value.
 	 */
 	public static function open( string $sealed ): string {
 		if ( ! str_starts_with( $sealed, self::PREFIX ) || ! function_exists( 'openssl_decrypt' ) ) {

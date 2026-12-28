@@ -203,15 +203,16 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 		$observer = $this->person( 'observer' );
 		$member   = Repository::staff( $this->newsroom, 'editor' )[0];
 		$forms    = array(
-			'anh_save_newsroom'  => $this->newsroom,
-			'anh_newsroom_state' => $this->newsroom,
-			'anh_add_user'       => $this->newsroom,
-			'anh_remove_user'    => $this->newsroom,
-			'anh_save_staff'     => $member->id,
-			'anh_staff_state'    => $member->id,
-			'anh_save_show'      => $show,
-			'anh_show_state'     => $show,
-			'anh_save_schedule'  => 0,
+			'anh_save_newsroom'   => $this->newsroom,
+			'anh_newsroom_state'  => $this->newsroom,
+			'anh_delete_newsroom' => $this->newsroom,
+			'anh_add_user'        => $this->newsroom,
+			'anh_remove_user'     => $this->newsroom,
+			'anh_save_staff'      => $member->id,
+			'anh_staff_state'     => $member->id,
+			'anh_save_show'       => $show,
+			'anh_show_state'      => $show,
+			'anh_save_schedule'   => 0,
 		);
 		$this->assertSame( NewsroomModule::ACTIONS, array_keys( $forms ) );
 		foreach ( $forms as $action => $id ) {

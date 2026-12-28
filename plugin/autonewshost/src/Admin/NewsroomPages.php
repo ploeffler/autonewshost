@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Admin;
 
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
@@ -165,6 +166,35 @@ final class NewsroomPages {
 		NewsroomForm::close( $editable, __( 'Save newsroom', 'autonewshost' ) );
 		self::staff_list( $actor, $id );
 		self::users( $id, $editable );
+		if ( $editable && Seeder::DEFAULT_KEY !== $newsroom->key ) {
+			self::delete_form( $id );
+		}
+	}
+
+	/**
+	 * Form that deletes a newsroom after a confirmation.
+	 *
+	 * @param int $id Newsroom id.
+	 */
+	private static function delete_form( int $id ): void {
+		$sources = Feeds::ready() ? count( Feeds::sources_of( $id ) ) : 0;
+		echo '<h2>' . esc_html__( 'Delete newsroom', 'autonewshost' ) . '</h2>';
+		if ( Repository::shows( $id ) ) {
+			echo '<p>' . esc_html__( 'This newsroom still has shows. Move them to another newsroom first, or deactivate the newsroom.', 'autonewshost' ) . '</p>';
+			return;
+		}
+		$text = __( 'Delete this newsroom and its virtual staff for good', 'autonewshost' );
+		if ( $sources ) {
+			$text = sprintf(
+				/* translators: 1: number of sources, 2: default newsroom. */
+				_n( 'Delete this newsroom and its virtual staff for good; its %1$d source goes to "%2$s"', 'Delete this newsroom and its virtual staff for good; its %1$d sources go to "%2$s"', $sources, 'autonewshost' ),
+				$sources,
+				Feeds::name( Feeds::default_newsroom() )
+			);
+		}
+		NewsroomForm::open( 'anh_delete_newsroom', $id );
+		NewsroomForm::checkbox( 'confirm', __( 'Confirmation', 'autonewshost' ), false, $text );
+		NewsroomForm::close( true, __( 'Delete newsroom', 'autonewshost' ) );
 	}
 
 	/**

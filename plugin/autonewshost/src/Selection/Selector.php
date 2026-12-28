@@ -23,6 +23,9 @@ defined( 'ABSPATH' ) || exit;
  * An event with a claim the editors judged false is never chosen: its title and summary were
  * written before that verdict and may repeat the claim.
  *
+ * A show gets the events its newsroom's sources report on. Those of other newsrooms are not
+ * even listed as omissions, but their reports still count as evidence.
+ *
  * Order: breaking news first, then by section (heaviest first). Inside a section by rating,
  * number of media, latest activity and id. The places of an episode are shared between the
  * sections in proportion to their weights.
@@ -103,7 +106,7 @@ final class Selector {
 	 */
 	private function candidates( array $show, array $format, int $until, array &$skipped ): array {
 		$since  = $until - ( self::LOOKBACK[ $format['id'] ] ?? self::DEFAULT_LOOKBACK );
-		$events = $this->events( $since, $until );
+		$events = $this->events( $since, $until, (int) $show['newsroom_id'] );
 		$used   = $show['id'] && $events ? ( $this->history )( (int) $show['id'], array_keys( $events ) ) : array();
 
 		$newsroom = $show['newsroom_id'] ? ( $this->newsrooms )( (int) $show['newsroom_id'] ) : null;
@@ -119,7 +122,9 @@ final class Selector {
 			$matches = array_values( array_intersect( $allowed, $path ) );
 			$version = Item::version_of( $event );
 
-			if ( ! $event->post_id ) {
+			if ( $show['newsroom_id'] && ! $event->belongs_to( (int) $show['newsroom_id'] ) ) {
+				$skipped[] = new Reason( $id, Reason::NEWSROOM ); // Only from a source that ignores the filter.
+			} elseif ( ! $event->post_id ) {
 				$skipped[] = new Reason( $id, Reason::NO_POST );
 			} elseif ( 'held' === $event->status ) {
 				$skipped[] = new Reason( $id, Reason::HELD );
@@ -175,19 +180,21 @@ final class Selector {
 	/**
 	 * All events of the period by id.
 	 *
-	 * @param int $since Unix time.
-	 * @param int $until Unix time.
+	 * @param int $since    Unix time.
+	 * @param int $until    Unix time.
+	 * @param int $newsroom Newsroom id, 0 for all.
 	 * @return array<int,Event>
 	 */
-	private function events( int $since, int $until ): array {
+	private function events( int $since, int $until, int $newsroom ): array {
 		$events = array();
 		for ( $page = 0; $page < self::MAX_PAGES; $page++ ) {
 			$found = $this->source->events_since(
 				$since,
 				array(
-					'until'  => $until,
-					'limit'  => self::PAGE,
-					'offset' => $page * self::PAGE,
+					'until'    => $until,
+					'newsroom' => $newsroom,
+					'limit'    => self::PAGE,
+					'offset'   => $page * self::PAGE,
 				)
 			);
 			foreach ( $found as $event ) {

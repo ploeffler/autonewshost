@@ -10,6 +10,7 @@ namespace Autonewshost\Render\Avatar;
 use Autonewshost\Admin\NewsroomForm;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
@@ -69,6 +70,7 @@ final class Page {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy.
+	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
 	 */
 	public static function save_service( Actor $actor, array $input ) {
@@ -86,18 +88,17 @@ final class Page {
 			$amounts[] = (float) $value;
 		}
 		$enabled = ! empty( $input['enabled'] );
-		$driver  = sanitize_key( NewsroomGuard::text( $input['driver'] ?? '' ) );
+		$own     = isset( $input['driver'] );
+		$driver  = $own ? sanitize_key( NewsroomGuard::text( $input['driver'] ) ) : Config::provider();
 		if ( $enabled && empty( $input['privacy'] ) ) {
 			return NewsroomGuard::invalid( array( __( 'Confirm the data protection note to switch the service on.', 'autonewshost' ) ) );
 		}
 		if ( $enabled && ( ! isset( Config::drivers()[ $driver ] ) || $amounts[0] <= 0 || $amounts[1] <= 0 ) ) {
 			return NewsroomGuard::invalid( array( __( 'The service needs a driver, a daily limit and a price per minute.', 'autonewshost' ) ) );
 		}
-		$key = trim( NewsroomGuard::text( $input['key'] ?? '' ) );
-		// The key of one provider is never handed to another one.
-		$previous = (string) Config::all()['driver'];
-		$other    = '' !== $previous && '' !== $driver && $driver !== $previous && '' === $key;
-		if ( ! Config::save( $enabled, $driver, $key, $amounts[0], $amounts[1], $other || ! empty( $input['remove_key'] ) ) ) {
+		if ( ! $own ) {
+			Config::save_use( $enabled, $driver, $amounts[0], $amounts[1] );
+		} elseif ( ! Config::save( $enabled, $driver, trim( NewsroomGuard::text( $input['key'] ?? '' ) ), $amounts[0], $amounts[1], ! empty( $input['remove_key'] ) ) ) {
 			return NewsroomGuard::invalid( array( __( 'This server cannot encrypt the key.', 'autonewshost' ) ) );
 		}
 		NewsroomGuard::log( $actor, 'avatar_service', 0, 'updated' );
@@ -169,18 +170,21 @@ final class Page {
 		}
 		self::form( self::SERVICE, 0 );
 		echo '<table class="form-table" role="presentation">';
-		echo '<tr><th scope="row"><label for="anh-av-driver">' . esc_html__( 'Provider', 'autonewshost' ) . '</label></th><td><select id="anh-av-driver" name="driver">';
-		foreach ( $drivers as $id => $driver ) {
-			echo '<option value="' . esc_attr( $id ) . '"' . selected( $config['driver'], $id, false ) . '>' . esc_html( $driver->label() ) . '</option>';
+		if ( Services::central( Services::AVATAR ) ) {
+			$provider = $drivers[ Config::provider() ] ?? null;
+			echo '<tr><th scope="row">' . esc_html__( 'Provider and key', 'autonewshost' ) . '</th><td><p>'
+				. esc_html( $provider ? $provider->label() : __( 'No provider is chosen.', 'autonewshost' ) ) . ' ';
+			Services::hint();
+			echo '</p>';
+			self::privacy_links( $drivers );
+			if ( $config['enabled'] && Config::provider() !== $config['driver'] ) {
+				echo '<p class="description">' . esc_html__( 'The provider has changed. Nothing is ordered until you confirm the data protection note and save.', 'autonewshost' ) . '</p>';
+				$config['enabled'] = false;
+			}
+			echo '</td></tr>';
+		} else {
+			self::provider_fields( $drivers, (string) $config['driver'] );
 		}
-		echo '</select>';
-		foreach ( $drivers as $driver ) {
-			echo '<p class="description">' . esc_html( $driver->label() ) . ': <a href="' . esc_url( $driver->privacy_url() ) . '" rel="noopener noreferrer" target="_blank">' . esc_html__( 'Privacy policy', 'autonewshost' ) . '</a></p>';
-		}
-		echo '</td></tr>';
-		echo '<tr><th scope="row"><label for="anh-av-key">' . esc_html__( 'Key', 'autonewshost' ) . '</label></th><td><input type="password" id="anh-av-key" name="key" class="regular-text" autocomplete="off">';
-		echo '<p class="description">' . esc_html( '' !== Config::key() ? __( 'A key is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No key is stored.', 'autonewshost' ) ) . '</p>';
-		echo '<label><input type="checkbox" name="remove_key" value="1"> ' . esc_html__( 'Remove the key', 'autonewshost' ) . '</label></td></tr>';
 		echo '<tr><th scope="row"><label for="anh-av-limit">' . esc_html__( 'Daily limit (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-limit" name="max_day_usd" value="' . esc_attr( (string) $config['max_day_usd'] ) . '">';
 		echo '<p class="description">' . esc_html__( 'Without a limit above 0 nothing is ordered. The daily limit of each show applies as well.', 'autonewshost' ) . '</p></td></tr>';
 		echo '<tr><th scope="row"><label for="anh-av-price">' . esc_html__( 'Price per minute of video (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-price" name="usd_per_minute" value="' . esc_attr( (string) $config['usd_per_minute'] ) . '">';
@@ -191,6 +195,36 @@ final class Page {
 		echo '</table>';
 		submit_button( __( 'Save service', 'autonewshost' ) );
 		echo '</form>';
+	}
+
+	/**
+	 * Fields for provider and key, while the page "Connections" does not exist.
+	 *
+	 * @param array<string,Driver> $drivers Drivers.
+	 * @param string               $chosen  Stored driver id.
+	 */
+	private static function provider_fields( array $drivers, string $chosen ): void {
+		echo '<tr><th scope="row"><label for="anh-av-driver">' . esc_html__( 'Provider', 'autonewshost' ) . '</label></th><td><select id="anh-av-driver" name="driver">';
+		foreach ( $drivers as $id => $driver ) {
+			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chosen, $id, false ) . '>' . esc_html( $driver->label() ) . '</option>';
+		}
+		echo '</select>';
+		self::privacy_links( $drivers );
+		echo '</td></tr>';
+		echo '<tr><th scope="row"><label for="anh-av-key">' . esc_html__( 'Key', 'autonewshost' ) . '</label></th><td><input type="password" id="anh-av-key" name="key" class="regular-text" autocomplete="off">';
+		echo '<p class="description">' . esc_html( '' !== Config::key() ? __( 'A key is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No key is stored.', 'autonewshost' ) ) . '</p>';
+		echo '<label><input type="checkbox" name="remove_key" value="1"> ' . esc_html__( 'Remove the key', 'autonewshost' ) . '</label></td></tr>';
+	}
+
+	/**
+	 * Privacy policies of the providers.
+	 *
+	 * @param array<string,Driver> $drivers Drivers.
+	 */
+	private static function privacy_links( array $drivers ): void {
+		foreach ( $drivers as $driver ) {
+			echo '<p class="description">' . esc_html( $driver->label() ) . ': <a href="' . esc_url( $driver->privacy_url() ) . '" rel="noopener noreferrer" target="_blank">' . esc_html__( 'Privacy policy', 'autonewshost' ) . '</a></p>';
+		}
 	}
 
 	/**

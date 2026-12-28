@@ -394,7 +394,9 @@ class TelegramTest extends WP_UnitTestCase {
 		ob_start();
 		Page::render();
 		$html = ob_get_clean();
-		$this->assertStringContainsString( 'name="token"', $html );
+		$this->assertStringContainsString( 'A token is stored.', $html );
+		$this->assertStringContainsString( 'page=anh-nd-connections', $html, 'The token is entered under Connections' );
+		$this->assertStringNotContainsString( 'name="token"', $html );
 		$this->assertStringContainsString( 'Last messages', $html );
 		$this->assertStringNotContainsString( 'AAbbCC', $html );
 	}

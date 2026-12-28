@@ -9,6 +9,7 @@ use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Bridge;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\FactcheckerApi;
+use Autonewshost\Source\NewsdeskSource;
 use Autonewshost\Source\Provider;
 use Brain\Monkey;
 use Brain\Monkey\Actions;
@@ -33,13 +34,33 @@ final class BridgeTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function test_factchecker_actions_are_hooked(): void {
+	/**
+	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_factchecker_actions_are_hooked_while_it_is_active(): void {
+		define( 'FACTCHECKER_VERSION', '2.1.0' );
 		Bridge::register();
+		$this->assertFalse( has_action( 'anh_nd_event_published' ) );
 		$this->assertSame( 20, has_action( 'factchecker_event_published', array( Bridge::class, 'on_public' ) ) );
 		$this->assertSame( 20, has_action( 'factchecker_event_updated', array( Bridge::class, 'on_public' ) ) );
 		$this->assertSame( 20, has_action( 'factchecker_event_checked', array( Bridge::class, 'on_checked' ) ) );
 		$this->assertSame( 20, has_action( 'factchecker_breaking', array( Bridge::class, 'on_breaking' ) ) );
 		$this->assertSame( 30, has_action( 'factchecker_stage_publish', array( Bridge::class, 'on_stage_publish' ) ) );
+	}
+
+	public function test_otherwise_the_actions_of_the_newsdesk_are_hooked(): void {
+		Bridge::register();
+		$this->assertSame( 20, has_action( 'anh_nd_event_published', array( Bridge::class, 'on_public' ) ) );
+		$this->assertSame( 20, has_action( 'anh_nd_event_updated', array( Bridge::class, 'on_public' ) ) );
+		$this->assertSame( 20, has_action( 'anh_nd_event_checked', array( Bridge::class, 'on_checked' ) ) );
+		$this->assertSame( 20, has_action( 'anh_nd_breaking', array( Bridge::class, 'on_breaking' ) ) );
+		$this->assertSame( 30, has_action( 'anh_nd_stage_publish', array( Bridge::class, 'on_stage_publish' ) ) );
+		$this->assertFalse( has_action( 'factchecker_event_published' ) );
 	}
 
 	/**
@@ -115,8 +136,8 @@ final class BridgeTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_nothing_is_loaded_without_factchecker(): void {
-		$this->assertNull( Provider::get() );
+	public function test_without_factchecker_the_newsdesk_is_read(): void {
+		$this->assertInstanceOf( NewsdeskSource::class, Provider::get() );
 		$this->assertFalse( class_exists( Autonewshost\Source\FactcheckerApi::class, false ) );
 	}
 }

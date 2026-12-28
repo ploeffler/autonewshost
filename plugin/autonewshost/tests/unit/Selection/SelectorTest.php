@@ -318,6 +318,35 @@ final class SelectorTest extends TestCase {
 		$this->assertSame( array( 1 => 'outdated' ), self::reasons( $selection ) );
 	}
 
+	public function test_newsroom_comes_before_the_section(): void {
+		$events = array(
+			self::event( 1, array( 'newsrooms' => array( 3 ) ) ),
+			self::event( 2, array( 'newsrooms' => array( 3, 4 ) ) ),
+			self::event( 3, array( 'newsrooms' => array( 4 ) ) ),
+			self::event( 4 ), // Cross-Source Fact Check does not name newsrooms.
+			self::event(
+				5,
+				array(
+					'newsrooms'    => array( 3 ),
+					'section_path' => array( 'Sport' ),
+				)
+			),
+		);
+		$result = self::select( self::show( array( 'newsroom_id' => 3 ) ), $events );
+		$ids    = self::ids( $result );
+		sort( $ids );
+		$this->assertSame( array( 1, 2, 4 ), $ids );
+		$this->assertSame( array( 5 => 'section' ), self::reasons( $result ) );
+	}
+
+	public function test_breaking_news_of_another_newsroom_is_refused(): void {
+		$source   = new ArrayEventSource( array( self::event( 1, array( 'newsrooms' => array( 4 ) ) ) ) );
+		$selector = new Selector( new Autonewshost\Approval\OneEvent( $source, 1 ), static fn(): array => array(), static fn() => null );
+		$result   = $selector->select( self::show( array( 'newsroom_id' => 3 ) ), new DateTimeImmutable( '@' . self::NOW ) );
+		$this->assertSame( array(), $result->items );
+		$this->assertSame( array( 1 => 'newsroom' ), self::reasons( $result ) );
+	}
+
 	public function test_unknown_format_selects_nothing(): void {
 		$selection = self::select( self::show( array( 'format' => 'nope' ) ), self::thirty() );
 		$this->assertSame( array(), $selection->items );

@@ -1,0 +1,90 @@
+<?php
+/**
+ * Starts the newsdesk: sources, events, checks and posts, taken over from the plugin
+ * Cross-Source Fact Check (see bin/newsdesk-copy.py).
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Newsdesk;
+
+use Autonewshost\Newsdesk\Display\SourceArchive;
+use Autonewshost\Newsdesk\Focus\Focus;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The newsdesk and Cross-Source Fact Check never run at the same time: both would fetch the
+ * same feeds, publish the same posts and pay for the same AI calls.
+ */
+final class Module {
+
+	/**
+	 * Starts the newsdesk unless Cross-Source Fact Check is active. Call on plugins_loaded or later.
+	 */
+	public static function register(): void {
+		if ( self::blocked() ) {
+			self::pause();
+			return;
+		}
+		Plugin::boot();
+	}
+
+	/**
+	 * Whether Cross-Source Fact Check is active, in any version.
+	 */
+	public static function blocked(): bool {
+		return defined( 'FACTCHECKER_VERSION' );
+	}
+
+	/**
+	 * Plugin activation: creates the tables and lets the next request rebuild the addresses.
+	 */
+	public static function activate(): void {
+		if ( self::blocked() ) {
+			return;
+		}
+		Plugin::activate();
+		self::forget_addresses();
+	}
+
+	/**
+	 * Plugin deactivation: no planned run stays behind.
+	 */
+	public static function deactivate(): void {
+		self::unschedule();
+		Plugin::deactivate();
+	}
+
+	/**
+	 * Cross-Source Fact Check has taken over. Removes the planned runs, once; the data stays.
+	 */
+	private static function pause(): void {
+		if ( false === get_option( SourceArchive::BASE_OPTION ) ) {
+			return;
+		}
+		self::unschedule();
+		self::forget_addresses();
+	}
+
+	/**
+	 * The taxonomies rebuild the rewrite rules on init when these options are missing.
+	 */
+	private static function forget_addresses(): void {
+		delete_option( SourceArchive::BASE_OPTION );
+		delete_option( Focus::BASE_OPTION );
+	}
+
+	/**
+	 * Removes every planned run of the newsdesk.
+	 */
+	private static function unschedule(): void {
+		foreach ( (array) _get_cron_array() as $events ) {
+			foreach ( array_keys( (array) $events ) as $hook ) {
+				if ( str_starts_with( (string) $hook, 'anh_nd_' ) ) {
+					wp_unschedule_hook( (string) $hook );
+				}
+			}
+		}
+	}
+}

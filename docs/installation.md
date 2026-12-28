@@ -5,12 +5,12 @@
 | Was | Hinweis |
 |---|---|
 | WordPress 6.5 oder neuer, PHP 8.1 oder neuer | mit der PHP-Erweiterung `zip` |
-| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn zeigt autonewshost nur einen Hinweis und tut nichts. |
+| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | für Sendungen vorerst nötig, installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn sind die Sendungen pausiert, und autonewshost sammelt, prüft und veröffentlicht Meldungen selbst. Solange Factchecker aktiv ist, ruht dieser Teil. Eine Übernahme der Factchecker-Daten gibt es noch nicht. |
 | Eine KI-Verbindung in Factchecker | für Sprechtexte und die zweite virtuelle Prüfung |
 | Ein Weg zur Erzeugung | OpenHands-Verbindung in Factchecker oder Piper auf dem eigenen Server, siehe [renderer.md](renderer.md) |
 | Ein verlässlicher Cron | siehe unten |
 
-Schlüssel werden ausschließlich in Factchecker eingetragen. autonewshost speichert keine Schlüssel fremder Dienste.
+Für Sendungen werden die Schlüssel in Factchecker eingetragen. Ist Factchecker nicht aktiv, werden die Verbindungen für die Prüfung in autonewshost eingetragen; ohne Verbindung und Tageslimit läuft keine kostenpflichtige KI.
 
 ## Installieren
 
@@ -58,7 +58,7 @@ Die Seite **Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed
 ## Telegram
 
 1. Bei Telegram mit *@BotFather* einen Bot anlegen und ihm im Zielchat das Schreiben erlauben.
-2. Unter **Autonewshost → Telegram** *Bot token* und *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
+2. *Bot token* eintragen: unter **Connections → Telegram and social media** (nur Administratoren), solange Factchecker aktiv ist unter **Autonewshost → Telegram**. Unter **Autonewshost → Telegram** *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
 3. In der Sendung den Kanal *Telegram* anhaken.
 
 Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. Unter *Last messages* steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
