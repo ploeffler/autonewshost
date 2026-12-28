@@ -9,7 +9,7 @@ namespace Autonewshost\Admin;
 
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Policy;
-use Autonewshost\Ai\FactcheckerAi;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -47,10 +47,11 @@ final class PreviewActions {
 			'anh_episode_delete'   => 'delete',
 		);
 		$source  = Provider::get();
-		if ( ! isset( $methods[ $action ] ) || ! $source ) {
+		$gateway = Ai::get();
+		if ( ! isset( $methods[ $action ] ) || ! $source || ! $gateway ) {
 			return NewsroomGuard::invalid( array( __( 'Unknown action.', 'autonewshost' ) ) );
 		}
-		$engine = new Engine( $source, new FactcheckerAi() );
+		$engine = new Engine( $source, $gateway );
 		return $engine->{$methods[ $action ]}( $actor, $id, sanitize_text_field( NewsroomGuard::text( $input['hash'] ?? '' ) ) );
 	}
 

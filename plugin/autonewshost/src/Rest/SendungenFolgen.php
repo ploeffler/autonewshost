@@ -8,6 +8,7 @@
 namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\PreviewActions;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Rules;
@@ -238,7 +239,7 @@ final class SendungenFolgen extends Controller {
 		if ( is_wp_error( $found ) ) {
 			return $found;
 		}
-		if ( ! Provider::get() ) {
+		if ( ! Provider::get() || ! Ai::get() ) {
 			return new \WP_Error( self::UNAVAILABLE, __( 'There is no source of stories on this site.', 'autonewshost' ) );
 		}
 		// A DELETE request may carry the hash in the address.

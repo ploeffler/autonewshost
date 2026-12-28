@@ -468,9 +468,6 @@ class RestBehaviourTest extends RestCase {
 	}
 
 	public function test_decisions_need_the_current_script(): void {
-		if ( ! Autonewshost\Source\Provider::get() ) {
-			$this->markTestSkipped( 'Needs a source of stories.' );
-		}
 		$this->chief();
 		$this->refused( 409, 'POST', '/sendungen/folgen/{episode}/freigeben', array( 'hash' => 'old' ) );
 		$this->assertSame( 'approved', $this->ok( 'POST', '/sendungen/folgen/{episode}/freigeben', array( 'hash' => '{hash}' ) )['status'] );

@@ -8,7 +8,6 @@
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
-use Autonewshost\Source\Provider;
 
 require_once __DIR__ . '/RestCase.php';
 
@@ -25,7 +24,7 @@ class RouteRightsTest extends RestCase {
 	/**
 	 * "METHOD path" as in Module::routes() => address, body, and what people of another newsroom get:
 	 * 403, or 200 where the answer is limited to what they may see. `role` overrides the role of
-	 * the allowed person. `source` marks routes that need a source of stories.
+	 * the allowed person.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -133,30 +132,25 @@ class RouteRightsTest extends RestCase {
 			'GET /sendungen/folgen'                      => $list( '/sendungen/folgen' ),
 			"GET $folge"                                 => array( 'url' => '/sendungen/folgen/{episode}' ),
 			"POST $folge/freigeben"                      => array(
-				'url'    => '/sendungen/folgen/{episode}/freigeben',
-				'body'   => $hash,
-				'source' => true,
+				'url'  => '/sendungen/folgen/{episode}/freigeben',
+				'body' => $hash,
 			),
 			"POST $folge/ablehnen"                       => array(
-				'url'    => '/sendungen/folgen/{episode}/ablehnen',
-				'body'   => $hash,
-				'source' => true,
+				'url'  => '/sendungen/folgen/{episode}/ablehnen',
+				'body' => $hash,
 			),
 			"POST $folge/zuruecknehmen"                  => array(
 				'url'      => '/sendungen/folgen/{episode}/zuruecknehmen',
 				'body'     => $hash,
-				'source'   => true,
 				'approved' => true,
 			),
 			"DELETE $folge"                              => array(
-				'url'    => '/sendungen/folgen/{episode}?hash={hash}',
-				'source' => true,
+				'url' => '/sendungen/folgen/{episode}?hash={hash}',
 			),
 			"GET $folge/reels"                           => array( 'url' => '/sendungen/folgen/{episode}/reels' ),
 			"POST $folge/reels"                          => array(
 				'url'      => '/sendungen/folgen/{episode}/reels',
 				'body'     => array( 'event_id' => 1 ),
-				'source'   => true,
 				'approved' => true,
 			),
 
@@ -331,10 +325,6 @@ class RouteRightsTest extends RestCase {
 		$case = $this->prepare( $method, $path );
 		self::login( $case['role'] ?? self::role_with( $cap ), $this->ids['home'], $this->ids['empty'] );
 		$response = $this->send( $method, $case );
-		if ( ! empty( $case['source'] ) && ! Provider::get() ) {
-			$this->assertSame( 503, $response->get_status() );
-			return;
-		}
 		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
 	}
 

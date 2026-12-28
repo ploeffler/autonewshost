@@ -18,7 +18,6 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
-use Autonewshost\Rest\Module;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
@@ -53,7 +52,6 @@ abstract class RestCase extends WP_UnitTestCase {
 		add_filter( 'pre_http_request', array( self::class, 'offline' ), 10, 3 );
 		add_filter( 'anh_event_source', static fn(): ArrayEventSource => self::events() );
 		$GLOBALS['wp_rest_server'] = null;
-		Module::register();
 		$this->fixtures();
 	}
 
