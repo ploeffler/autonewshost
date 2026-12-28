@@ -296,7 +296,7 @@
 			el(
 				'div',
 				{ className: 'anh-r-actions' },
-				el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( 'json' ) }, __( 'JSON, with all settings', 'autonewshost' ) ),
+				el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( 'json' ) }, __( 'JSON, for autonewshost', 'autonewshost' ) ),
 				el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( 'opml' ) }, __( 'OPML, for feed readers', 'autonewshost' ) )
 			)
 		);
