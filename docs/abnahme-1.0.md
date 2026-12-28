@@ -39,18 +39,19 @@ Vorher: Website-Sprache auf Deutsch stellen. Factchecker übernimmt sie für neu
 3. **OpenHands:** Tageslimit setzen, eine Folge erzeugen (mit Moderator im Bild), danach ein Reel.
 4. **Telegram:** Bot-Token und Testkanal, Versand prüfen, Freigabe zurücknehmen, Nachricht muss verschwinden.
 5. **Mastodon:** Testkonto, „Test connection“, Beitrag, Rücknahme.
-6. **YouTube:** Google-Cloud-Einrichtung nach [`social-treiber.md`](social-treiber.md), ein privater Upload; Löschen geht nur von Hand.
-7. **Echter Server:** Takt per Cron läuft (Seite „Costs and operations“), Mails oder Hinweise zur Freigabe wie gewünscht.
-8. **Rechtstexte:** [`datenschutz.md`](datenschutz.md) und Impressum ansehen; nicht anwaltlich geprüft.
+6. **Bluesky:** Testkonto mit App-Passwort, „Test connection“, Beitrag, ein Reel, Rücknahme.
+7. **YouTube:** Google-Cloud-Einrichtung nach [`social-treiber.md`](social-treiber.md), ein privater Upload; Löschen geht nur von Hand.
+8. **Echter Server:** Takt per Cron läuft (Seite „Costs and operations“), Mails oder Hinweise zur Freigabe wie gewünscht.
+9. **Rechtstexte:** [`datenschutz.md`](datenschutz.md) und Impressum ansehen; nicht anwaltlich geprüft.
 
 ## Was für 1.0 noch fehlt oder offen ist
 
 - **Version:** `1.0.0`, `Stable tag` und Changelog. Der Merge des PR mit dieser Version nach `main` veröffentlicht die Release.
 - **Deutsche Oberfläche:** `de_DE`, `de_DE_formal` und `de_AT` liegen unter `languages/`. Fehlermeldungen beim Rendern und einige Meldungen aus Avatar-Dienst und Upload sind noch fest englisch. Bereits angelegte Folgen behalten ihren alten Titel. Von Hand ansehen.
-- **Weitere Kanäle:** Treiber gibt es für Mastodon und YouTube; Bluesky und andere nicht.
-- **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer), und sie werden auf keinen Kanal geschickt.
+- **Weitere Kanäle:** Treiber gibt es für Mastodon, Bluesky (seit dem Nachtrag, nur mit Testdoppel geprüft) und YouTube.
+- **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer). Versand an die Social-Kanäle seit dem Nachtrag, nur mit Testdoppel geprüft.
 - **Renderer auf dem eigenen Server:** Standbild mit Titel, ohne Moderator und Quellen im Bild.
 - **Avatar-Dienste:** nur die Schnittstelle, kein fertiger Treiber.
 - **Datenschutz-Werkzeuge:** kein Anschluss an den WordPress-Export und die Löschung personenbezogener Daten.
-- **WordPress.org:** *Plugin Check* auf `autonewshost-wporg.zip` meldet 5 Fehler: die zwei `.sh`-Dateien in `worker/`, `proc_open` im Server-Renderer und zweimal `suppress_filters`; dazu rund 90 Warnungen (vor allem Hook-Namen und Datenbankabfragen). Außerdem fehlen Screenshots, und das Konto `ploeffler` muss dort bestehen.
+- **WordPress.org:** *Plugin Check* meldet auf `autonewshost-wporg.zip` keine Fehler mehr, aber 90 Warnungen (vor allem Hook-Namen und Datenbankabfragen); Screenshots liegen in `assets/wporg/` ([`release.md`](release.md)). Offen: Das Konto `ploeffler` muss dort bestehen.
 - **Stack und Image (W7-F):** laut Planung erst ab 1.0.

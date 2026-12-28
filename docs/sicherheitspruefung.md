@@ -36,4 +36,4 @@ Kein Fund der Stufe **hoch**. Zwei Funde der Stufe mittel und drei der Stufe nie
 - Die Upload-Route hat keine eigene Begrenzung; das Token ist nicht erratbar.
 - Personen mit Rechten an Folgen sehen in der Beitragsliste auch Entwürfe anderer Redaktionen; Ändern und Löschen bleibt auf die eigene beschränkt.
 - Wer Redaktionen verwaltet, erfährt beim Zuordnen, ob es ein Konto zu einer E-Mail-Adresse gibt.
-- `worker/install.sh` legt die Versionen der Python-Pakete fest, aber keine Prüfsummen (bei den Stimmen schon).
+- `worker/install.py` legt die Versionen der Python-Pakete fest, aber keine Prüfsummen (bei den Stimmen schon).

@@ -47,7 +47,10 @@ class Process {
 		}
 		try {
 			file_put_contents( $files['in'], $input );
-			$process = proc_open(
+			// Plugin Check forbids proc_open in general. Here it starts Piper and FFmpeg on the
+			// server: the programs come from the site's configuration, never from a request,
+			// and the command is an array, so there is no shell.
+			$process = proc_open( // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found
 				array_values( $command ),
 				array(
 					0 => array( 'file', $files['in'], 'r' ),

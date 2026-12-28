@@ -5,12 +5,12 @@
 ## Aufruf
 
 ```bash
-bash install.sh                 # einmalig, braucht Netz: FFmpeg, Piper, Pillow, Stimmen
-bash anh-render.sh doctor       # meldet fehlende Werkzeuge, Exit-Code 1
-bash anh-render.sh job.json --out work --zip episode.zip --progress progress.json
+python3 install.py              # einmalig, braucht Netz: FFmpeg, Piper, Pillow, Stimmen
+python3 anh-render.py doctor       # meldet fehlende Werkzeuge, Exit-Code 1
+python3 anh-render.py job.json --out work --zip episode.zip --progress progress.json
 ```
 
-`install.sh` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Stimme; `bash install.sh fr es` holt weitere (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
+`install.py` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Stimme; `python3 install.py fr es` holt weitere (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
 
 Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
 
@@ -79,13 +79,13 @@ Nicht abschaltbar:
 ```php
 \Factchecker\Api::job_create( array(
 	'caller'  => 'autonewshost',
-	'task'    => 'Run exactly: bash setup/anh-render.sh in/job.json --out work --zip out/episode.zip --progress out/progress.json',
+	'task'    => 'Run exactly: python3 setup/anh-render.py in/job.json --out work --zip out/episode.zip --progress out/progress.json',
 	'inputs'  => array( array( 'name' => 'job.json', 'text' => wp_json_encode( $job ) ) ),
 	'output'  => array( 'filename' => 'episode.zip' ),
 	'setup'   => array(
-		'check'   => 'bash setup/anh-render.sh doctor',
-		'install' => 'bash setup/install.sh',
-		'files'   => $files, // install.sh, anh-render.sh, anh-render.pyz
+		'check'   => 'python3 setup/anh-render.py doctor',
+		'install' => 'python3 setup/install.py',
+		'files'   => $files, // install.py, anh-render.py, anh-render.pyz
 	),
 	'timeout' => 3600,
 ) );

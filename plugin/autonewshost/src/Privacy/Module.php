@@ -79,6 +79,7 @@ final class Module {
 			__( 'Distribution', 'autonewshost' )       => array(
 				__( '[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy', 'autonewshost' ),
 				__( '[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts.', 'autonewshost' ),
+				__( '[If used] Bluesky: posts with title, headlines and link and short videos are published through the server [server] and Bluesky Social, PBC. Posts are public and copied across the network. https://bsky.social/about/support/privacy-policy', 'autonewshost' ),
 				__( '[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply.', 'autonewshost' ),
 				__( 'When you use one of these services to read our posts, that service processes your data under its own rules.', 'autonewshost' ),
 			),

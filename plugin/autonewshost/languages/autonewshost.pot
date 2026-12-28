@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T00:44:17+00:00\n"
+"POT-Creation-Date: 2026-12-28T01:03:33+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -54,7 +54,7 @@ msgstr ""
 #: src/Publish/Feed/AdminPage.php:163
 #: src/Publish/Telegram/Actions.php:90
 #: src/Publish/Telegram/Page.php:54
-#: src/Reel/Module.php:77
+#: src/Reel/Module.php:78
 #: src/Reel/Page.php:54
 #: src/Render/Avatar/Page.php:55
 #: src/Schedule/Health.php:89
@@ -1989,18 +1989,22 @@ msgid "[If used] Mastodon: posts with title, headlines and link are published on
 msgstr ""
 
 #: src/Privacy/Module.php:82
-msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
+msgid "[If used] Bluesky: posts with title, headlines and link and short videos are published through the server [server] and Bluesky Social, PBC. Posts are public and copied across the network. https://bsky.social/about/support/privacy-policy"
 msgstr ""
 
 #: src/Privacy/Module.php:83
+msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
+msgstr ""
+
+#: src/Privacy/Module.php:84
 msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
 msgstr ""
 
-#: src/Privacy/Module.php:85
+#: src/Privacy/Module.php:86
 msgid "Editorial accounts"
 msgstr ""
 
-#: src/Privacy/Module.php:86
+#: src/Privacy/Module.php:87
 msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
 msgstr ""
 
@@ -2159,7 +2163,7 @@ msgstr ""
 msgid "Last messages"
 msgstr ""
 
-#: src/Reel/Module.php:43
+#: src/Reel/Module.php:44
 #: src/Reel/Page.php:73
 msgid "Reels"
 msgstr ""
@@ -2653,6 +2657,7 @@ msgid "The episode is not approved."
 msgstr ""
 
 #: src/Social/Core/Publisher.php:113
+#: src/Social/Drivers/Bluesky.php:110
 #: src/Social/Drivers/Mastodon.php:113
 #: src/Social/Drivers/YouTube.php:118
 msgid "The text does not carry the AI disclosure."
@@ -2674,8 +2679,61 @@ msgstr ""
 msgid "This channel cannot delete posts. Delete it by hand."
 msgstr ""
 
+#: src/Social/Drivers/Bluesky.php:72
 #: src/Social/Drivers/Mastodon.php:65
 msgid "Server address"
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:75
+msgid "Usually https://bsky.social"
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:78
+msgid "Handle"
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:80
+msgid "For example name.bsky.social"
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:83
+msgid "App password"
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:86
+msgid "Create an app password in the Bluesky settings; never enter the password of the account."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:118
+msgid "The text is too long for Bluesky."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:165
+msgid "Bluesky answered without a post address."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:188
+msgid "This post belongs to another account."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:223
+#: src/Social/Drivers/Mastodon.php:283
+msgid "The server address must start with https://."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:393
+msgid "Bluesky could not process the video."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:397
+#: src/Social/Drivers/Mastodon.php:246
+msgid "The server has not finished processing the media file."
+msgstr ""
+
+#: src/Social/Drivers/Bluesky.php:524
+#: src/Social/Drivers/Mastodon.php:205
+#: src/Social/Drivers/Mastodon.php:209
+msgid "The media file cannot be uploaded to this channel."
 msgstr ""
 
 #: src/Social/Drivers/Mastodon.php:68
@@ -2701,19 +2759,6 @@ msgstr ""
 
 #: src/Social/Drivers/Mastodon.php:118
 msgid "Unknown visibility; use public, unlisted or private."
-msgstr ""
-
-#: src/Social/Drivers/Mastodon.php:205
-#: src/Social/Drivers/Mastodon.php:209
-msgid "The media file cannot be uploaded to this channel."
-msgstr ""
-
-#: src/Social/Drivers/Mastodon.php:246
-msgid "The server has not finished processing the media file."
-msgstr ""
-
-#: src/Social/Drivers/Mastodon.php:283
-msgid "The server address must start with https://."
 msgstr ""
 
 #: src/Social/Drivers/Quota.php:28

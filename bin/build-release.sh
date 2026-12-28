@@ -22,7 +22,7 @@ git -C "$root" ls-files -z -- plugin/autonewshost | while IFS= read -r -d '' fil
 	mkdir -p "$plugin/$(dirname "$rel")"
 	cp "$root/$file" "$plugin/$rel"
 done
-git -C "$root" ls-files -z -- worker/install.sh worker/anh-render.sh 'worker/anh_render/*.py' | while IFS= read -r -d '' file; do
+git -C "$root" ls-files -z -- worker/install.py worker/anh-render.py 'worker/anh_render/*.py' | while IFS= read -r -d '' file; do
 	cp "$root/$file" "$plugin/$file"
 done
 cp "$root/LICENSE" "$plugin/LICENSE"
@@ -35,11 +35,16 @@ rm -f "$out/autonewshost.zip" "$out/autonewshost-wporg.zip"
 for zip in "$out/autonewshost.zip" "$out/autonewshost-wporg.zip"; do
 	list=$(unzip -Z1 "$zip")
 	for need in autonewshost.php readme.txt uninstall.php LICENSE languages/autonewshost.pot \
-		worker/install.sh worker/anh-render.sh worker/anh_render/__main__.py worker/anh_render/cli.py; do
+		worker/install.py worker/anh-render.py worker/anh_render/__main__.py worker/anh_render/cli.py; do
 		grep -qx "autonewshost/$need" <<<"$list" || { echo "$zip: $need fehlt" >&2; exit 1; }
 	done
 	if grep -E '/(tests|vendor|__pycache__)/|/(icon-[0-9x]+|banner-[0-9x]+|screenshot-[0-9]+)\.(png|jpg|svg)$' <<<"$list"; then
 		echo "$zip: enthält Dateien, die nicht ins ZIP gehören" >&2
+		exit 1
+	fi
+	# Plugin Check (WordPress.org) verbietet Shell-Skripte (application_detected).
+	if grep -E '\.sh$' <<<"$list"; then
+		echo "$zip: enthält Shell-Skripte" >&2
 		exit 1
 	fi
 done

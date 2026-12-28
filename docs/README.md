@@ -7,7 +7,7 @@ Stand: Version 0.3.0-dev.
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
-- [Kanal-Treiber: Mastodon und YouTube](social-treiber.md)
+- [Kanal-Treiber: Mastodon, Bluesky und YouTube](social-treiber.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Sicherheitsprüfung vor Version 1.0](sicherheitspruefung.md)

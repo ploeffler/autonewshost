@@ -26,12 +26,12 @@ Das GitHub-Paket fragt die neueste Release von `ploeffler/autonewshost` ab und b
 
 ## WordPress.org
 
-Die Einreichung ist ein eigener Schritt von Peter. Vorbereitet sind `readme.txt` (externe Dienste offengelegt), das ZIP ohne Updater und die Bilder in [`assets/wporg/`](../assets/wporg/) (Icon 128/256, Banner 772×250 und 1544×500); sie gehören ins SVN-Verzeichnis `assets/`, nicht ins ZIP.
+Die Einreichung ist ein eigener Schritt von Peter. Vorbereitet sind `readme.txt` (externe Dienste offengelegt), das ZIP ohne Updater und die Bilder in [`assets/wporg/`](../assets/wporg/) (Icon 128/256, Banner 772×250 und 1544×500, drei Screenshots zum Abschnitt „Screenshots“ der `readme.txt`); sie gehören ins SVN-Verzeichnis `assets/`, nicht ins ZIP.
 
 Vor der Einreichung zu klären:
 
-- **Shell-Skripte:** Das Prüfwerkzeug *Plugin Check* meldet `.sh`-Dateien als nicht erlaubt (`application_detected`). Betroffen sind `worker/install.sh` und `worker/anh-render.sh`, die die Erzeugung über OpenHands braucht.
-- **Nachladen von Programmen:** `install.sh` lädt Pakete und Stimmen nach (in der Sandbox bzw. von Hand auf dem eigenen Server). Das kann bei der Prüfung Rückfragen auslösen.
+- **Plugin Check:** Auf `autonewshost-wporg.zip` meldet es keine Fehler mehr, aber noch Warnungen (vor allem Hook-Namen und Datenbankabfragen). Shell-Skripte sind nicht erlaubt (`application_detected`), deshalb sind die Skripte in `worker/` in Python geschrieben; `bin/build-release.sh` bricht ab, wenn eine `.sh`-Datei im ZIP liegt.
+- **`proc_open`:** Der Renderer auf dem eigenen Server startet damit Piper und FFmpeg (Befehl als Liste, ohne Shell). Plugin Check verbietet die Funktion allgemein; die Zeile in `src/Render/Local/Process.php` ist mit Begründung davon ausgenommen. Verlangt die Prüfung bei WordPress.org mehr, bliebe als Ausweg, diesen Renderer wie den Updater aus dem WordPress.org-ZIP zu nehmen.
+- **Nachladen von Programmen:** `install.py` lädt Pakete und Stimmen nach (in der Sandbox bzw. von Hand auf dem eigenen Server). Das kann bei der Prüfung Rückfragen auslösen.
 - **Konto:** `Contributors: ploeffler` muss der Benutzername bei WordPress.org sein.
-- **Screenshots** fehlen noch.
-- Plugin Check selbst ist nicht gelaufen.
+- **Screenshots:** aus `docker/dev/` mit erfundenen Meldungen; bei sichtbaren Änderungen an den gezeigten Seiten neu aufnehmen.

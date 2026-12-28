@@ -81,7 +81,7 @@ An der Quelle geprüft: PyPI-Metadaten der installierten Pakete (Python 3.13) un
 
 ### Pakete
 
-`worker/install.sh` installiert sie in der Sandbox; nichts davon liegt im Repository oder im Plugin.
+`worker/install.py` installiert sie in der Sandbox; nichts davon liegt im Repository oder im Plugin.
 
 | Paket | Version | Lizenz laut Metadaten | GPL-3.0 |
 |---|---|---|---|
@@ -113,4 +113,4 @@ Das Repository `piper-voices` nennt MIT; je Stimme zählen zusätzlich Datensatz
 
 **Befund:** Die Lizenz der Lessac-Aufnahmen ([Blizzard 2013](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html)) erlaubt nur Forschungszwecke und schließt kommerzielle Nutzung aus, ausdrücklich auch für Sprachsynthese. Ob das auf Stimmen durchschlägt, die auf der Lessac-Stimme nur weitertrainiert wurden, ist rechtlich offen. Der Worker verwendet deshalb nur Stimmen ohne Lessac in der Herkunft. Wer in `presenter.voice` eine andere Stimme einträgt, muss sie selbst installieren und ihre Modellkarte prüfen.
 
-Weitere Standardstimmen seit W5-E (Datensatz laut Modellkarte, keine auf Lessac trainiert; Liste und Lizenzen: [`sprachen.md`](sprachen.md)): `es_ES-davefx-medium`, `fr_FR-siwis-medium`, `it_IT-paola-medium`, `nl_BE-rdh-medium`, `pl_PL-darkman-medium`, `pt_BR-faber-medium`, `sv_SE-nst-medium`. Ausgangsmodelle: `nl_BE` rdh (CC0), `en_US` hifi_tts_92 (Hi-Fi TTS) oder von Grund auf trainiert. `install.sh` lädt sie nur auf Anforderung.
+Weitere Standardstimmen seit W5-E (Datensatz laut Modellkarte, keine auf Lessac trainiert; Liste und Lizenzen: [`sprachen.md`](sprachen.md)): `es_ES-davefx-medium`, `fr_FR-siwis-medium`, `it_IT-paola-medium`, `nl_BE-rdh-medium`, `pl_PL-darkman-medium`, `pt_BR-faber-medium`, `sv_SE-nst-medium`. Ausgangsmodelle: `nl_BE` rdh (CC0), `en_US` hifi_tts_92 (Hi-Fi TTS) oder von Grund auf trainiert. `install.py` lädt sie nur auf Anforderung.
