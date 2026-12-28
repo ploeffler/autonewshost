@@ -13,7 +13,7 @@ Welle 8 ist zugeschnitten (#233, #234). Die Wellen 9 bis 11 sind vorab feingepla
 | 8 | W8-A, W8-B | L, M | nacheinander | Plan gemergt |
 | 9 | W9-A bis W9-E | M, M, L, L, M | parallel, Merge in der Reihenfolge B, C, A, D, E | Welle 8 gemergt |
 | 10 | W10-A bis W10-E | L, L, L, M, M | parallel | Welle 9 gemergt |
-| 10, Nachtrag | W10-F bis W10-K | M, L, L, M, S, M | F, H, J sofort; I nach PR #257; G nach F; K nach J | je Zeile, siehe dort |
+| 10, Nachtrag | W10-F bis W10-J | M, L, L, M, S | F, H, J sofort; I nach PR #257; G nach F | je Zeile, siehe dort |
 | 11 | W11-A bis W11-D | M, L, M, M | A und B parallel, dann C, dann D | W11-A nach dem Nachtrag, W11-B schon nach PR #257 |
 
 ## Regeln, die für die Wellen 9 bis 11 zusätzlich gelten
@@ -183,7 +183,6 @@ Entscheidung Peter, 28.12.2026: Alles, was es bisher nur in den alten Admin-Seit
 | **W10-H** Auswertung vollständig | L | sofort | `auswertung.js`, `Rest/Auswertung.php`, `src/Newsdesk/Stats/`, `src/Stats/` |
 | **W10-I** Sendungen: Versand und Sprechtext | M | nach Merge von PR #257 | `sendungen.js`, `Rest/Sendungen*.php`, `src/Approval/`, `src/Script/` |
 | **W10-J** Quellen-Export, Einrichtung ohne KI-Formular | S | sofort | `redaktion.js`, `Rest/RedaktionQuellen.php`, `einrichtung.js`, `src/Redaktion/Setup*`, `docs/installation.md` |
-| **W10-K** Start-Assistent vervollständigen | M | nach Merge von W10-J (gleiche Dateien) | `einrichtung.js`, `src/Redaktion/Setup*`, `docs/installation.md` |
 
 Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `bin/verify.sh`, kein `languages/`). Die Fachlogik wandert aus den alten Seiten in Dienstklassen, die alte Seite ruft sie bis W11-A weiter auf. `docs/rest.md`, `RouteRightsTest.php`, `RestBehaviourTest.php` und `SecurityTest.php` ergänzt jede Zeile nur um ihre eigenen Einträge; wer später gemergt wird, holt vorher `main`. `src/Rest/Module.php` ändert nur W10-G. Jede neue Route bekommt einen Test für erlaubt, ohne Recht und fremde Redaktion.
 
@@ -226,18 +225,7 @@ Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `b
 - **Einrichtung:** Der erste Schritt zeigt nur noch, ob eine KI-Verbindung mit Limit bereit ist, und führt sonst zur Seite „Verbindungen“ im Backend und von dort zurück. Formular und Weg `/einrichtung/ki` entfallen. OpenHands kommt nicht in die Einrichtung, sondern bleibt mit „Initialisieren“ im Backend.
 - **Abnahme:** Export wieder importierbar; frische Seite kommt über das Backend und zurück bis zur ersten Folge; kein Skript unter `assets/redaktion/` ruft `newsdesk/connections` auf (Test).
 
-### W10-K Start-Assistent vervollständigen
-
-Wunsch von Peter, 29.12.2026: ein Start-Assistent. Der Durchgang aus W10-E (PR #256) führt schon in fünf Schritten von der KI-Verbindung bis zur ersten Folge. Der folgende Zuschnitt der Lücken ist ein Vorschlag.
-
-- **Öffnet sich selbst:** Nach dem Aktivieren auf einer neuen Seite einmal zum Assistenten weiterleiten, nur für Administratoren. Nicht bei Sammelaktivierung, WP-CLI, Netzwerkaktivierung oder Aktualisierung. Heute gibt es nur einen Hinweis auf dem Dashboard.
-- **Neuer erster Schritt „Deine Redaktion“:** Name, Sprache, Ton und Land. Das Land wählt im Schritt Quellen passende Listen vor.
-- **Moderator mit Aussehen:** Figur oder eigenes Bild statt nur eines Beschreibungstextes, mit Vorschau. Hörprobe nur, wenn die Stimme auf dem Server liegt.
-- **Sendung mit Aussehen und Kanälen:** Sendername, Farben oder Logo und die Kanäle Website und Feed. Telegram und Social bleiben außerhalb, mit Verweis auf „Verbindungen“.
-- **Neuer Schritt „Video“:** zeigt, ob Videos erzeugt werden können und was fehlt, mit Link ins Backend und zurück. Keine Zugangsdaten im Frontend. Ohne Videoweg lässt sich der Assistent abschließen; die Folge entsteht dann als Text und wartet auf die Erzeugung.
-- **Factchecker vorhanden:** Statt der leeren Einrichtung bietet der Assistent die Datenübernahme (W9-A) an. Heute gibt es ihn neben aktivem Factchecker gar nicht.
-- **Wieder auffindbar:** solange etwas fehlt, eine Zeile „Einrichtung fortsetzen“ unter „Heute“; kein neuer Menüpunkt.
-- **Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Jeder Schritt lässt sich überspringen und später fortsetzen. Eine bestehende Seite wird nie umgeleitet (Test).
+Der ausführliche Start-Assistent und die neuen Sendungstypen kommen in Version 1.2 (Entscheidung Peter, 29.12.2026): [`start-assistent.md`](start-assistent.md), [`sendungstypen.md`](sendungstypen.md).
 
 ## Welle 11: Aufräumen und Abnahme
 

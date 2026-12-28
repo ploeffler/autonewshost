@@ -6,10 +6,9 @@ Stand 29.12.2026. Nur Planung, kein Code. Gelesen am Stand von `main` (`25ea93b`
 
 **Wunsch von Peter (29.12.2026):** neue Sendungstypen, wählbare Anzahl der Moderatoren, „virtuelle Diskussion“.
 
-**Offen, Entscheidung bei Peter:**
+**Entschieden (Peter, 29.12.2026):** gebaut wird in Version 1.2, zusammen mit dem [Start-Assistenten](start-assistent.md).
 
-1. Was die Teilnehmer einer virtuellen Diskussion sagen dürfen (Abschnitt 4).
-2. Wann gebaut wird (Abschnitt 6).
+**Offen, Entscheidung bei Peter:** Was die Teilnehmer einer virtuellen Diskussion sagen dürfen (Abschnitt 4).
 
 Alles Übrige ist ein Vorschlag.
 
@@ -84,8 +83,8 @@ Reihenfolge: A und B parallel, dann C und D parallel, dann E.
 
 **Abnahme:** Eine Folge jedes neuen Typs entsteht mit Testdaten bis zum fertigen Video. In einer Diskussion sind Sprecher an Stimme, Bild und Namen unterscheidbar. Ein Test belegt, dass eine nicht belegte Tatsache abgelehnt wird und dass die Kennzeichnung nicht entfernbar ist. Bestehende Sendungen ergeben denselben Sprechtext wie vorher.
 
-Der Start-Assistent (W10-K in der [Feinplanung 1.1](feinplanung-1.1.md)) bietet neue Typen von selbst an, weil er die Liste der Typen vom Server liest.
+Der Start-Assistent ([start-assistent.md](start-assistent.md)) bietet neue Typen von selbst an, weil er die Liste der Typen vom Server liest.
 
 ## 6. Zeitpunkt
 
-**Vorschlag: Version 1.2, direkt nach der Abnahme von 1.1.** Sprechtext und Sendungsseite werden gerade in W10-I geändert, dieselben Dateien wie in S-B und S-D. Außerdem würde 1.1, das den Umstieg von Factchecker bringt, um fünf Aufträge länger dauern. Vorziehen lässt sich S-A, weil es nichts davon berührt.
+Version 1.2, nach der Abnahme von 1.1 (Entscheidung Peter, 29.12.2026). Sprechtext und Sendungsseite werden in 1.1 noch in W10-I geändert, dieselben Dateien wie in S-B und S-D.
