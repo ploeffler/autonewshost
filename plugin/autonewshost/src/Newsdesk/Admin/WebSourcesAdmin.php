@@ -8,13 +8,9 @@
 
 namespace Autonewshost\Newsdesk\Admin;
 
-use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Fetch\WebSource;
 use Autonewshost\Newsdesk\Sources\Assignment;
-use Autonewshost\Newsdesk\Sources\Discovery;
-use Autonewshost\Newsdesk\Sources\Folders;
-use Autonewshost\Newsdesk\Sources\Listing;
-use Autonewshost\Newsdesk\Sources\Sitemap;
+use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsroom\Actor;
 
@@ -79,40 +75,6 @@ final class WebSourcesAdmin {
 	}
 
 	/**
-	 * Saves the fields of the edit box (nonce already checked by the caller).
-	 *
-	 * @param int                 $post_id Source id.
-	 * @param array<string,mixed> $post    Posted values.
-	 */
-	public static function save( int $post_id, array $post ): void {
-		$type = WebSource::type( isset( $post['anh_nd_source_type'] ) ? sanitize_key( wp_unslash( (string) $post['anh_nd_source_type'] ) ) : 'rss' );
-		update_post_meta( $post_id, 'anh_nd_source_type', $type );
-		update_post_meta( $post_id, 'anh_nd_page_rules', isset( $post['anh_nd_page_rules'] ) ? sanitize_textarea_field( wp_unslash( (string) $post['anh_nd_page_rules'] ) ) : '' );
-		$query = isset( $post['anh_nd_search_query'] ) ? sanitize_text_field( wp_unslash( (string) $post['anh_nd_search_query'] ) ) : '';
-		update_post_meta( $post_id, 'anh_nd_search_query', $query );
-	}
-
-	/**
-	 * Address of a source from the edit box: search terms stand for the address of a search.
-	 *
-	 * @param string $type    Source type.
-	 * @param string $query   Search terms.
-	 * @param string $address Entered address.
-	 */
-	public static function address( string $type, string $query, string $address ): string {
-		return 'search' === WebSource::type( $type ) && '' !== $query ? self::search_address( $query ) : $address;
-	}
-
-	/**
-	 * Address that stands for a search source (unique per search terms, never fetched).
-	 *
-	 * @param string $query Search terms.
-	 */
-	public static function search_address( string $query ): string {
-		return 'https://yep.com/search?q=' . rawurlencode( $query );
-	}
-
-	/**
 	 * Form for a source without a feed on the import page.
 	 */
 	public static function render_form(): void {
@@ -154,17 +116,7 @@ final class WebSourcesAdmin {
 				'country'  => get_post_meta( $source, 'anh_nd_country', true ),
 			);
 		} else {
-			$config = array(
-				'type'     => WebSource::type( isset( $request['type'] ) ? sanitize_key( wp_unslash( (string) $request['type'] ) ) : '' ),
-				'address'  => isset( $request['address'] ) ? esc_url_raw( trim( wp_unslash( (string) $request['address'] ) ) ) : '',
-				'rules'    => isset( $request['rules'] ) ? sanitize_textarea_field( wp_unslash( (string) $request['rules'] ) ) : '',
-				'query'    => isset( $request['query'] ) ? sanitize_text_field( wp_unslash( (string) $request['query'] ) ) : '',
-				'language' => '',
-				'country'  => '',
-			);
-			if ( 'search' === $config['type'] ) {
-				$config['address'] = self::search_address( (string) $config['query'] );
-			}
+			$config = Importer::web_config( wp_unslash( $request ) );
 		}
 		// phpcs:enable
 		$result = WebSource::preview( $config );
@@ -204,81 +156,18 @@ final class WebSourcesAdmin {
 			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( 'anh_nd_create_web' );
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified above.
-		$type    = WebSource::type( isset( $_POST['type'] ) ? sanitize_key( wp_unslash( (string) $_POST['type'] ) ) : '' );
-		$address = isset( $_POST['address'] ) ? esc_url_raw( wp_unslash( (string) $_POST['address'] ) ) : '';
-		$query   = isset( $_POST['query'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['query'] ) ) : '';
-		$rules   = isset( $_POST['rules'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['rules'] ) ) : '';
-		// phpcs:enable
-		if ( ! WebSource::is_web( $type ) || '' === $address ) {
+		$config = Importer::web_config( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by the importer.
+		if ( ! WebSource::is_web( $config['type'] ) || '' === $config['address'] ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . SourcesAdmin::IMPORT_SLUG ) );
 			exit;
 		}
-		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		if ( is_wp_error( $newsroom ) ) {
-			wp_die( esc_html( $newsroom->get_error_message() ), '', array( 'back_link' => true ) );
-		}
-		$id = SourcesAdmin::create(
-			array(
-				'feed_url' => $address,
-				'title'    => 'search' === $type ? $query : '',
-				'site_url' => 'search' === $type ? '' : $address,
-				'type'     => $type,
-			),
-			false,
-			$newsroom
-		);
+		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 );
+		$id       = is_wp_error( $newsroom ) ? $newsroom : Importer::create_web( $newsroom, $config );
 		if ( is_wp_error( $id ) ) {
 			wp_die( esc_html( $id->get_error_message() ), '', array( 'back_link' => true ) );
 		}
-		update_post_meta( $id, 'anh_nd_page_rules', $rules );
-		update_post_meta( $id, 'anh_nd_search_query', $query );
-		update_post_meta( $id, 'anh_nd_fetch_interval', WebSource::MIN_INTERVAL );
 		wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $id ) );
 		exit;
-	}
-
-	/**
-	 * Feeds or sitemaps of a site that announces no feed: well-known feed
-	 * paths first, then sitemaps (robots.txt entry, well-known names).
-	 *
-	 * @param string $url Address of the site.
-	 * @return array<int,array{feed_url:string,title:string,site_url:string,type:string}>
-	 */
-	public static function probe( string $url ): array {
-		foreach ( Discovery::feed_paths( $url ) as $path ) {
-			$page = WebSource::get( $path, 'application/rss+xml,application/atom+xml,application/xml,text/xml', 1000000 );
-			if ( 'ok' === $page['status'] && Discovery::is_feed( $page['body'] ) ) {
-				return array(
-					array(
-						'feed_url' => $path,
-						'title'    => Url::host( $url ),
-						'site_url' => $url,
-						'type'     => 'rss',
-					),
-				);
-			}
-		}
-		$candidates = array();
-		$robots     = \Autonewshost\Newsdesk\Fetch\Robots::for_host( $url );
-		foreach ( $robots ? Sitemap::from_robots( $robots ) : array() as $found ) {
-			$candidates[] = $found;
-		}
-		$candidates = array_merge( $candidates, Sitemap::known_paths( $url ) );
-		foreach ( array_slice( array_unique( $candidates ), 0, 6 ) as $map ) {
-			$page = WebSource::get( $map, 'application/xml,text/xml', 2000000 );
-			if ( 'ok' === $page['status'] && Sitemap::is_sitemap( $page['body'] ) ) {
-				return array(
-					array(
-						'feed_url' => $map,
-						'title'    => Url::host( $url ),
-						'site_url' => $url,
-						'type'     => 'sitemap',
-					),
-				);
-			}
-		}
-		return array();
 	}
 
 	/**

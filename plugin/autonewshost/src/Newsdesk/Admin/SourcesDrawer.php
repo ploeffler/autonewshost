@@ -11,13 +11,16 @@
 
 namespace Autonewshost\Newsdesk\Admin;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Fetch\Fetcher;
 use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Fetch\WebSource;
 use Autonewshost\Newsdesk\Publish\Images;
+use Autonewshost\Newsdesk\Sources\Editor;
 use Autonewshost\Newsdesk\Sources\FailCount;
 use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
+use Autonewshost\Newsroom\Actor;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -174,7 +177,7 @@ final class SourcesDrawer {
 				'reason'   => _x( 'Reason', 'newsdesk', 'autonewshost' ),
 				'required' => __( 'A reason is required to classify a source as secured. Only secured sources can serve as anchors.', 'autonewshost' ),
 			),
-			'rights_choices' => SourcesAdmin::image_rights_options(),
+			'rights_choices' => Editor::image_rights_options(),
 		);
 	}
 
@@ -225,26 +228,6 @@ final class SourcesDrawer {
 	}
 
 	/**
-	 * Stores the classification. "Secured" needs a reason and only
-	 * administrators may change it. The advanced screen writes the change log.
-	 *
-	 * @param int    $source_id Source id.
-	 * @param bool   $secured   Whether the source is secured.
-	 * @param string $reason    Reason, required for "secured".
-	 * @return bool False when the request is refused (no reason or no rights).
-	 */
-	public static function save_classification( int $source_id, bool $secured, string $reason ): bool {
-		$reason = trim( $reason );
-		if ( $secured && '' === $reason ) {
-			return false;
-		}
-		if ( ! SourcesAdmin::can_manage_source( $source_id ) ) {
-			return SourcePostType::is_secured( $source_id ) === $secured;
-		}
-		return SourcesAdmin::set_reliability( $source_id, $secured ? 'secured' : 'normal', $reason );
-	}
-
-	/**
 	 * Ajax: fields of a source.
 	 */
 	public static function ajax_get(): void {
@@ -258,39 +241,32 @@ final class SourcesDrawer {
 		$post = self::guard();
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked in guard().
 		$value = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+		$input = array(
+			'title'          => $value( 'title' ),
+			'active'         => '1' === $value( 'active' ),
+			'fulltext'       => '1' === $value( 'fulltext' ),
+			'fetch_interval' => $value( 'interval' ),
+			'folder'         => $value( 'folder' ),
+		);
 		// A missing field keeps the stored classification: the list script sends neither.
-		$class = self::classification( $post->ID );
-		if ( isset( $_POST['secured'] ) || isset( $_POST['reason'] ) ) {
-			$secured = isset( $_POST['secured'] ) ? '1' === $value( 'secured' ) : $class['secured'];
-			$reason  = isset( $_POST['reason'] ) ? $value( 'reason' ) : $class['reason'];
-			if ( ! $class['can_secure'] ) {
-				wp_send_json_error( array( 'message' => __( 'Only administrators can change the classification.', 'autonewshost' ) ), 403 );
-			}
-			if ( ! self::save_classification( $post->ID, $secured, $reason ) ) {
-				wp_send_json_error( array( 'message' => __( 'A reason is required to classify a source as secured.', 'autonewshost' ) ), 400 );
-			}
+		if ( isset( $_POST['secured'] ) ) {
+			$input['reliability'] = '1' === $value( 'secured' ) ? 'secured' : 'normal';
+		}
+		if ( isset( $_POST['reason'] ) ) {
+			$input['reliability_note'] = $value( 'reason' );
 		}
 		if ( ! WebSource::is_web( WebSource::type( get_post_meta( $post->ID, 'anh_nd_source_type', true ) ) ) ) {
-			$saved = SourceNewsrooms::save( $post->ID, 0, $value( 'feed_url' ) );
-			if ( is_wp_error( $saved ) ) {
-				wp_send_json_error( array( 'message' => $saved->get_error_message() ), 409 );
-			}
+			$input['feed_url'] = $value( 'feed_url' );
 		}
-		$title = trim( $value( 'title' ) );
-		if ( '' !== $title && $title !== $post->post_title ) {
-			wp_update_post(
-				array(
-					'ID'         => $post->ID,
-					'post_title' => $title,
-				)
-			);
-		}
-		update_post_meta( $post->ID, 'anh_nd_active', '1' === $value( 'active' ) );
-		update_post_meta( $post->ID, 'anh_nd_fulltext', '1' === $value( 'fulltext' ) );
-		update_post_meta( $post->ID, 'anh_nd_fetch_interval', min( 1440, max( 1, (int) $value( 'interval' ) ?: 15 ) ) );
-		$folder = absint( $value( 'folder' ) );
-		wp_set_object_terms( $post->ID, $folder && term_exists( $folder, Folders::TAXONOMY ) ? array( $folder ) : array(), Folders::TAXONOMY );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$saved = Editor::apply( Actor::current(), $post->ID, $input );
+		if ( is_wp_error( $saved ) ) {
+			$status = array(
+				NewsroomGuard::FORBIDDEN => 403,
+				NewsroomGuard::INVALID   => 400,
+			);
+			wp_send_json_error( array( 'message' => $saved->get_error_message() ), $status[ $saved->get_error_code() ] ?? 409 );
+		}
 		wp_send_json_success( self::fields( get_post( $post->ID ) ) );
 	}
 

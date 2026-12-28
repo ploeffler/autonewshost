@@ -68,10 +68,6 @@ final class BreakingStage {
 		if ( $settings['enabled'] ) {
 			$chosen = self::detect( $settings, $now );
 			if ( $chosen ) {
-				$row      = array(
-					'breaking_at'     => $now,
-					'breaking_reason' => $chosen['reason'],
-				);
 				$articles = Store::event_articles( $chosen['id'] );
 				$target   = \Autonewshost\Newsdesk\Lang\Target::code();
 				$calls    = 0;
@@ -81,34 +77,52 @@ final class BreakingStage {
 					(string) $chosen['headline'],
 					Headline::translator( $target, 1, $calls )
 				);
-				if ( '' !== $headline['title'] ) {
-					$row['headline'] = mb_substr( $headline['title'], 0, 1000 );
-				}
-				Store::save_event( $chosen['id'], $row );
-				if ( '' !== $headline['title'] ) {
-					Publisher::publish_event( $chosen['id'] );
-					$event = Store::event( $chosen['id'] );
-					if ( $event && (int) $event->post_id ) {
-						Publisher::mark_breaking( (int) $event->post_id, Publisher::breaking_until( $event ) );
-					}
-				} else {
+				if ( '' === $headline['title'] ) {
 					// No headline in the target language and no translation: the post waits for the check.
 					$summary['held'] = 'translation';
 				}
 				$summary['event']  = $chosen['id'];
 				$summary['reason'] = $chosen['reason'];
-				/**
-				 * Fires when an event became breaking news.
-				 *
-				 * @param int    $event_id Event id.
-				 * @param string $reason   marked, severe, office or regional.
-				 */
-				do_action( 'anh_nd_breaking', $chosen['id'], $chosen['reason'] );
+				self::mark( $chosen['id'], $chosen['reason'], $now, $headline['title'] );
 			}
 		}
 		update_option( 'anh_nd_last_breaking_summary', $summary, false );
 		RunLog::record( 'breaking', $summary );
 		return $summary;
+	}
+
+	/**
+	 * Makes an event breaking news: stores it, publishes its post and tells the shows.
+	 *
+	 * @param int         $event_id Event id.
+	 * @param string      $reason   marked, severe, office, regional or manual.
+	 * @param int         $now      Current time.
+	 * @param string|null $headline New headline; empty if there is none in the target language, then
+	 *                              nothing is published yet; null keeps the stored one.
+	 */
+	public static function mark( int $event_id, string $reason, int $now, ?string $headline = null ): void {
+		$row = array(
+			'breaking_at'     => $now,
+			'breaking_reason' => $reason,
+		);
+		if ( null !== $headline && '' !== $headline ) {
+			$row['headline'] = mb_substr( $headline, 0, 1000 );
+		}
+		Store::save_event( $event_id, $row );
+		if ( '' !== $headline ) {
+			Publisher::publish_event( $event_id );
+			$event = Store::event( $event_id );
+			if ( $event && (int) $event->post_id ) {
+				Publisher::mark_breaking( (int) $event->post_id, Publisher::breaking_until( $event ) );
+			}
+		}
+		/**
+		 * Fires when an event became breaking news.
+		 *
+		 * @param int    $event_id Event id.
+		 * @param string $reason   marked, severe, office, regional or manual.
+		 */
+		do_action( 'anh_nd_breaking', $event_id, $reason );
 	}
 
 	/**
