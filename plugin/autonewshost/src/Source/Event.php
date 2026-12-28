@@ -37,6 +37,7 @@ final class Event {
 	 * @param string   $language        Two-letter code.
 	 * @param int      $modified_at     Last change of the post, 0 if unknown.
 	 * @param string   $url             Address of the post.
+	 * @param int[]|null $newsrooms     Newsrooms whose sources report on it; null if the source of the event does not tell.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -58,7 +59,8 @@ final class Event {
 		public readonly array $section_path = array(),
 		public readonly string $language = '',
 		public readonly int $modified_at = 0,
-		public readonly string $url = ''
+		public readonly string $url = '',
+		public readonly ?array $newsrooms = null
 	) {}
 
 	/**
@@ -66,6 +68,15 @@ final class Event {
 	 */
 	public function heading(): string {
 		return '' !== trim( $this->title ) ? $this->title : $this->headline;
+	}
+
+	/**
+	 * Whether a newsroom gets this event. Without information every newsroom does.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	public function belongs_to( int $newsroom ): bool {
+		return null === $this->newsrooms || in_array( $newsroom, $this->newsrooms, true );
 	}
 
 	/**

@@ -59,6 +59,21 @@ final class FilterTest extends TestCase {
 		);
 	}
 
+	public function test_newsroom_filter_lets_events_without_information_pass(): void {
+		$source = new ArrayEventSource(
+			array(
+				new Event( 1, last_at: 100, newsrooms: array( 7, 8 ) ),
+				new Event( 2, last_at: 90, newsrooms: array( 8 ) ),
+				new Event( 3, last_at: 80, newsrooms: array() ),
+				new Event( 4, last_at: 70 ),
+			)
+		);
+		$ids    = static fn( array $filter ): array => array_map( static fn( Event $event ): int => $event->id, $source->events_since( 0, $filter ) );
+		$this->assertSame( array( 1, 4 ), $ids( array( 'newsroom' => 7 ) ) );
+		$this->assertSame( array( 1, 2, 4 ), $ids( array( 'newsroom' => '8' ) ) );
+		$this->assertSame( array( 1, 2, 3, 4 ), $ids( array( 'newsroom' => 0 ) ) );
+	}
+
 	public function test_unknown_minimum_allows_nothing(): void {
 		$this->assertSame( array(), $this->ids( array( 'min_rating' => 'typo' ) ) );
 		$this->assertSame(

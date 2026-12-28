@@ -7,6 +7,10 @@
 
 namespace Autonewshost\Newsroom;
 
+use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Show\PostType as ShowPostType;
+use Autonewshost\Show\Template;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -148,6 +152,48 @@ final class Repository {
 			self::set_meta( $id, self::META_STYLE, $style );
 		}
 		return $id;
+	}
+
+	/**
+	 * Shows of a newsroom, deactivated ones included.
+	 *
+	 * @param int $id Newsroom id.
+	 * @return int[]
+	 */
+	public static function shows( int $id ): array {
+		$shows = get_posts(
+			array(
+				'post_type'   => ShowPostType::NAME,
+				'post_status' => array( 'publish', 'draft' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		return array_values( array_filter( $shows, static fn( int $show ): bool => (int) ( Template::get( $show )['newsroom_id'] ?? 0 ) === $id ) );
+	}
+
+	/**
+	 * Deletes a newsroom with its virtual staff. Its sources go to the default newsroom first.
+	 * The service account stays, because it is the author of finished episodes.
+	 *
+	 * @param int $id Newsroom id.
+	 * @return bool False for the default newsroom, one that still has shows, or an unknown id.
+	 */
+	public static function delete_newsroom( int $id ): bool {
+		if ( PostTypes::NEWSROOM !== get_post_type( $id ) || Seeder::DEFAULT_KEY === get_post_meta( $id, self::META_KEY, true ) || self::shows( $id ) ) {
+			return false;
+		}
+		if ( Feeds::ready() && Feeds::sources_of( $id ) ) {
+			$default = Feeds::default_newsroom();
+			if ( ! $default || $default === $id ) {
+				return false;
+			}
+			Feeds::move_all( $id, $default );
+		}
+		foreach ( self::staff( $id, null, false ) as $member ) {
+			wp_delete_post( $member->id, true );
+		}
+		return (bool) wp_delete_post( $id, true );
 	}
 
 	/**

@@ -14,6 +14,7 @@ use Autonewshost\Newsdesk\Fetch\Tier;
 use Autonewshost\Newsdesk\Mirror\Translations;
 use Autonewshost\Newsdesk\Publish\Categories;
 use Autonewshost\Newsdesk\Publish\Publisher;
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 
 defined( 'ABSPATH' ) || exit;
@@ -147,6 +148,7 @@ final class Events {
 		$ids     = array_map( static fn( object $r ): int => (int) $r->id, $rows );
 		$claims  = Store::claims_of( $ids );
 		$reviews = Review::of_events( $ids );
+		$rooms   = Feeds::newsrooms_of_events( $ids );
 		$now     = time();
 		$out     = array();
 		foreach ( $rows as $row ) {
@@ -207,6 +209,7 @@ final class Events {
 				),
 				'claims'          => $list,
 				'sources'         => $sources,
+				'newsrooms'       => $rooms[ $id ],
 			);
 		}
 		return $out;

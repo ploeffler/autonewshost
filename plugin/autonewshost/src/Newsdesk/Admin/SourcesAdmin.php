@@ -13,12 +13,15 @@ use Autonewshost\Newsdesk\Fetch\FullText;
 use Autonewshost\Newsdesk\Fetch\Tier;
 use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Publish\Images;
+use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Catalog;
 use Autonewshost\Newsdesk\Sources\Discovery;
 use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\FailCount;
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
+use Autonewshost\Newsroom\Actor;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -523,6 +526,7 @@ final class SourcesAdmin {
 			'anh_nd_language' => array( __( 'Language (e.g. de)', 'autonewshost' ), 'text' ),
 		);
 		echo '<table class="form-table" role="presentation">';
+		SourceNewsrooms::box_row( $post );
 		WebSourcesAdmin::box_rows( $post );
 		foreach ( $text as $key => [ $label, $type ] ) {
 			echo '<tr><th><label for="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" type="' . esc_attr( $type ) . '" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( (string) $m( $key ) ) . '"></td></tr>';
@@ -731,10 +735,24 @@ final class SourcesAdmin {
 			return;
 		}
 		$value = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-		foreach ( array( 'anh_nd_feed_url', 'anh_nd_site_url' ) as $key ) {
-			update_post_meta( $post_id, $key, esc_url_raw( $value( $key ) ) );
-		}
+		update_post_meta( $post_id, 'anh_nd_site_url', esc_url_raw( $value( 'anh_nd_site_url' ) ) );
 		WebSourcesAdmin::save( $post_id, $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		$address = WebSourcesAdmin::address( $value( 'anh_nd_source_type' ), $value( 'anh_nd_search_query' ), $value( 'anh_nd_feed_url' ) );
+		$saved   = SourceNewsrooms::save( $post_id, absint( $value( SourceNewsrooms::FIELD ) ), $address );
+		if ( is_wp_error( $saved ) ) {
+			set_transient( 'anh_nd_source_notice_' . get_current_user_id(), $saved->get_error_message(), MINUTE_IN_SECONDS );
+			if ( 'publish' === $post->post_status && ! Feeds::newsroom_of( $post_id ) ) {
+				// A new source without newsroom or with a taken address does not go live.
+				remove_action( 'save_post_' . SourcePostType::NAME, array( self::class, 'save' ) );
+				wp_update_post(
+					array(
+						'ID'          => $post_id,
+						'post_status' => 'draft',
+					)
+				);
+				add_action( 'save_post_' . SourcePostType::NAME, array( self::class, 'save' ), 10, 2 );
+			}
+		}
 		update_post_meta( $post_id, 'anh_nd_owner', $value( 'anh_nd_owner' ) );
 		update_post_meta( $post_id, 'anh_nd_filter_rules', isset( $_POST['anh_nd_filter_rules'] ) ? sanitize_textarea_field( wp_unslash( $_POST['anh_nd_filter_rules'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
 		update_post_meta( $post_id, 'anh_nd_country', strtoupper( substr( preg_replace( '/[^a-z]/i', '', $value( 'anh_nd_country' ) ), 0, 2 ) ) );
@@ -890,8 +908,16 @@ final class SourcesAdmin {
 		echo '<div class="wrap fc-sources">';
 		Branding::heading( __( 'Import and export sources', 'autonewshost' ) );
 		Branding::nav( self::IMPORT_SLUG );
-		if ( $notice ) {
-			echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>';
+		if ( is_array( $notice ) ) {
+			echo '<div class="notice notice-info"><p>' . esc_html( $notice['message'] ) . '</p>';
+			if ( $notice['taken'] ) {
+				echo '<details><summary>' . esc_html__( 'Skipped addresses and the newsroom that has them', 'autonewshost' ) . '</summary><ul>';
+				foreach ( $notice['taken'] as $line ) {
+					echo '<li>' . esc_html( $line ) . '</li>';
+				}
+				echo '</ul></details>';
+			}
+			echo '</div>';
 		}
 		self::render_catalog();
 		echo '<h2>' . esc_html__( 'Import', 'autonewshost' ) . '</h2>';
@@ -899,6 +925,7 @@ final class SourcesAdmin {
 		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'anh_nd_import' );
 		echo '<input type="hidden" name="action" value="anh_nd_import">';
+		SourceNewsrooms::field( 'anh_nd_import_newsroom' );
 		echo '<p><label for="anh_nd_urls"><strong>' . esc_html__( 'Addresses', 'autonewshost' ) . '</strong></label><br><textarea id="anh_nd_urls" name="urls" rows="8" class="large-text code" placeholder="https://rss.orf.at/news.xml&#10;https://www.derstandard.at"></textarea></p>';
 		echo '<p><label for="anh_nd_opml"><strong>' . esc_html__( 'OPML file', 'autonewshost' ) . '</strong></label><br><input type="file" id="anh_nd_opml" name="opml" accept=".opml,.xml,.json,text/xml,application/xml,application/json"></p>';
 		echo '<p><label><input type="checkbox" name="overwrite" value="1"> ' . esc_html__( 'Overwrite existing sources with the settings from the file (only for Autonewshost exports)', 'autonewshost' ) . '</label></p>';
@@ -907,6 +934,7 @@ final class SourcesAdmin {
 		submit_button( __( 'Import', 'autonewshost' ) );
 		echo '</form>';
 		WebSourcesAdmin::render_form();
+		SourceNewsrooms::render_move_form();
 		self::render_export_form();
 		echo '</div>';
 	}
@@ -922,6 +950,7 @@ final class SourcesAdmin {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'anh_nd_import_catalog' );
 		echo '<input type="hidden" name="action" value="anh_nd_import_catalog">';
+		SourceNewsrooms::field( 'anh_nd_catalog_newsroom' );
 		foreach ( Catalog::labels() as $id => $text ) {
 			$entries = Catalog::entries( $id );
 			$alerts  = count( array_filter( $entries, static fn( array $e ): bool => 'alert' === ( $e['settings']['role'] ?? '' ) ) );
@@ -953,12 +982,17 @@ final class SourcesAdmin {
 			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
 		}
 		check_admin_referer( 'anh_nd_import_catalog' );
-		$ids     = isset( $_POST['lists'] ) ? array_values( array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_POST['lists'] ) ), array_keys( Catalog::files() ) ) ) : array();
-		$regions = isset( $_POST['regions'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['regions'] ) ) : array();
-		if ( ! $ids ) {
+		$ids      = isset( $_POST['lists'] ) ? array_values( array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_POST['lists'] ) ), array_keys( Catalog::files() ) ) ) : array();
+		$regions  = isset( $_POST['regions'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['regions'] ) ) : array();
+		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 );
+		$taken    = array();
+		if ( is_wp_error( $newsroom ) ) {
+			$message = $newsroom->get_error_message();
+		} elseif ( ! $ids ) {
 			$message = __( 'Select at least one list.', 'autonewshost' );
 		} else {
-			$result  = Catalog::import( $ids, $regions );
+			$result  = Catalog::import( $ids, $regions, $newsroom );
+			$taken   = $result['taken'];
 			$message = sprintf(
 				/* translators: 1: created, 2: skipped */
 				__( '%1$d sources created, %2$d already existed.', 'autonewshost' ),
@@ -974,7 +1008,24 @@ final class SourcesAdmin {
 				$message .= ' ' . sprintf( __( '%d are inactive (outdated or unconfirmed feed).', 'autonewshost' ), $result['inactive'] );
 			}
 		}
-		set_transient( self::NOTICE, $message, MINUTE_IN_SECONDS );
+		self::finish( $message, $taken );
+	}
+
+	/**
+	 * Keeps the result of an import for the import page and goes there.
+	 *
+	 * @param string   $message Message.
+	 * @param string[] $taken   Addresses that were skipped because a source has them.
+	 */
+	public static function finish( string $message, array $taken = array() ): void {
+		set_transient(
+			self::NOTICE,
+			array(
+				'message' => $message,
+				'taken'   => array_map( array( SourceNewsrooms::class, 'taken' ), array_values( array_unique( $taken ) ) ),
+			),
+			MINUTE_IN_SECONDS
+		);
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::IMPORT_SLUG ) );
 		exit;
 	}
@@ -1078,6 +1129,10 @@ final class SourcesAdmin {
 			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
 		}
 		check_admin_referer( 'anh_nd_import' );
+		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 );
+		if ( is_wp_error( $newsroom ) ) {
+			self::finish( $newsroom->get_error_message() );
+		}
 		$candidates   = array();
 		$file_entries = array();
 		if ( ! empty( $_FILES['opml']['tmp_name'] ) && is_uploaded_file( $_FILES['opml']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- temp path from PHP.
@@ -1096,13 +1151,11 @@ final class SourcesAdmin {
 		}
 		$default_folder = isset( $_POST['folder'] ) ? sanitize_text_field( wp_unslash( $_POST['folder'] ) ) : '';
 		$fulltext       = ! empty( $_POST['fulltext'] );
-		$known          = self::known_feeds();
 		$added          = 0;
-		$skipped        = 0;
+		$taken          = array();
 		$updated        = 0;
 		$failed         = array();
 		$overwrite      = ! empty( $_POST['overwrite'] );
-		$existing       = $file_entries ? Exporter::existing() : array();
 		foreach ( $file_entries as $entry ) {
 			if ( '' !== $default_folder && ! $entry['folders'] ) {
 				$entry['folders'] = array( $default_folder );
@@ -1110,14 +1163,13 @@ final class SourcesAdmin {
 			if ( $fulltext && ! isset( $entry['settings']['fulltext'] ) ) {
 				$entry['settings']['fulltext'] = true;
 			}
-			$result = Exporter::apply( $entry, (int) ( $existing[ $entry['feed_url'] ] ?? 0 ), $overwrite );
+			$result = Exporter::apply( $entry, $newsroom, $overwrite );
 			if ( 'created' === $result ) {
 				++$added;
-				$known[ $entry['feed_url'] ] = true;
 			} elseif ( 'updated' === $result ) {
 				++$updated;
 			} else {
-				++$skipped;
+				$taken[] = $entry['feed_url'];
 			}
 		}
 		foreach ( $candidates as $candidate ) {
@@ -1127,20 +1179,19 @@ final class SourcesAdmin {
 				continue;
 			}
 			foreach ( $feeds as $feed ) {
-				if ( isset( $known[ $feed['feed_url'] ] ) ) {
-					++$skipped;
-					continue;
+				$created = self::create( $feed, $fulltext, $newsroom, '' !== $default_folder ? $default_folder : (string) ( $candidate['folder'] ?? '' ) );
+				if ( is_wp_error( $created ) ) {
+					$taken[] = $feed['feed_url'];
+				} else {
+					++$added;
 				}
-				$known[ $feed['feed_url'] ] = true;
-				self::create( $feed, $fulltext, '' !== $default_folder ? $default_folder : (string) ( $candidate['folder'] ?? '' ) );
-				++$added;
 			}
 		}
 		$message = sprintf(
 			/* translators: 1: added, 2: skipped */
 			__( '%1$d sources created, %2$d already existed.', 'autonewshost' ),
 			$added,
-			$skipped
+			count( $taken )
 		);
 		if ( $updated ) {
 			/* translators: %d: number of sources */
@@ -1150,30 +1201,7 @@ final class SourcesAdmin {
 			/* translators: %s: hosts */
 			$message .= ' ' . sprintf( __( 'No feed found at: %s.', 'autonewshost' ), implode( ', ', array_unique( $failed ) ) ) . ' ' . __( 'For a page without a feed use "Source without a feed" below.', 'autonewshost' );
 		}
-		set_transient( self::NOTICE, $message, MINUTE_IN_SECONDS );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::IMPORT_SLUG ) );
-		exit;
-	}
-
-	/**
-	 * Feed URLs already stored.
-	 *
-	 * @return array<string,true>
-	 */
-	private static function known_feeds(): array {
-		$known = array();
-		$ids   = get_posts(
-			array(
-				'post_type'      => SourcePostType::NAME,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			)
-		);
-		foreach ( $ids as $id ) {
-			$known[ (string) get_post_meta( $id, 'anh_nd_feed_url', true ) ] = true;
-		}
-		return $known;
+		self::finish( $message, $taken );
 	}
 
 	/**
@@ -1223,26 +1251,32 @@ final class SourcesAdmin {
 	}
 
 	/**
-	 * Creates one source.
+	 * Creates one source, or nothing when another source has the address.
 	 *
 	 * @param array{feed_url:string,title:string,site_url:string,type?:string} $feed     Feed.
 	 * @param bool                                                            $fulltext Load article texts.
+	 * @param int                                                             $newsroom Newsroom id.
 	 * @param string                                                          $folder   Folder name, empty for none.
-	 * @return int Source id, 0 on failure.
+	 * @return int|\WP_Error Source id.
 	 */
-	public static function create( array $feed, bool $fulltext, string $folder = '' ): int {
+	public static function create( array $feed, bool $fulltext, int $newsroom, string $folder = '' ) {
 		$id = wp_insert_post(
 			array(
 				'post_type'   => SourcePostType::NAME,
 				'post_status' => 'publish',
 				'post_title'  => '' !== $feed['title'] ? mb_substr( $feed['title'], 0, 190 ) : Url::host( $feed['feed_url'] ),
-			)
+			),
+			true
 		);
-		if ( ! $id || is_wp_error( $id ) ) {
-			return 0;
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		$saved = Feeds::save( $id, $newsroom, $feed['feed_url'] );
+		if ( is_wp_error( $saved ) ) {
+			wp_delete_post( $id, true );
+			return $saved;
 		}
 		update_post_meta( $id, 'anh_nd_source_type', \Autonewshost\Newsdesk\Fetch\WebSource::type( $feed['type'] ?? 'rss' ) );
-		update_post_meta( $id, 'anh_nd_feed_url', esc_url_raw( $feed['feed_url'] ) );
 		update_post_meta( $id, 'anh_nd_site_url', esc_url_raw( $feed['site_url'] ) );
 		update_post_meta( $id, 'anh_nd_active', true );
 		update_post_meta( $id, 'anh_nd_fulltext', $fulltext );

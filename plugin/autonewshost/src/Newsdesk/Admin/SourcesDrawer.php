@@ -270,6 +270,12 @@ final class SourcesDrawer {
 				wp_send_json_error( array( 'message' => __( 'A reason is required to classify a source as secured.', 'autonewshost' ) ), 400 );
 			}
 		}
+		if ( ! WebSource::is_web( WebSource::type( get_post_meta( $post->ID, 'anh_nd_source_type', true ) ) ) ) {
+			$saved = SourceNewsrooms::save( $post->ID, 0, $value( 'feed_url' ) );
+			if ( is_wp_error( $saved ) ) {
+				wp_send_json_error( array( 'message' => $saved->get_error_message() ), 409 );
+			}
+		}
 		$title = trim( $value( 'title' ) );
 		if ( '' !== $title && $title !== $post->post_title ) {
 			wp_update_post(
@@ -278,9 +284,6 @@ final class SourcesDrawer {
 					'post_title' => $title,
 				)
 			);
-		}
-		if ( ! WebSource::is_web( WebSource::type( get_post_meta( $post->ID, 'anh_nd_source_type', true ) ) ) ) {
-			update_post_meta( $post->ID, 'anh_nd_feed_url', esc_url_raw( $value( 'feed_url' ) ) );
 		}
 		update_post_meta( $post->ID, 'anh_nd_active', '1' === $value( 'active' ) );
 		update_post_meta( $post->ID, 'anh_nd_fulltext', '1' === $value( 'fulltext' ) );

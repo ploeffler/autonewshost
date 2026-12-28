@@ -23,6 +23,8 @@ final class Plugin {
 		add_action( 'init', array( Sources\SourcePostType::class, 'register' ) );
 		add_action( 'init', array( Sources\Folders::class, 'register' ) );
 		Data\Schema::maybe_install();
+		Sources\Feeds::register();
+		Sources\RestNewsroom::register();
 		AI\Registry::register();
 		Connections\Repository::register();
 		Connectors\Repository::register();
@@ -85,6 +87,7 @@ final class Plugin {
 			Admin\EventsPage::register();
 			Admin\StatsPage::register();
 			Admin\SourcesAdmin::register();
+			Admin\SourceNewsrooms::register();
 			Admin\SourcesDrawer::register();
 			Admin\WebSourcesAdmin::register();
 			Admin\ConnectionsPage::register();

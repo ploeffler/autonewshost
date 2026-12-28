@@ -168,21 +168,23 @@ final class Catalog {
 	 * Creates the sources of the chosen lists. Sources that exist already
 	 * (same feed address) are left as they are.
 	 *
-	 * @param string[] $ids     List ids.
-	 * @param string[] $regions Regions; empty for all.
-	 * @return array{created:int,skipped:int,inactive:int,alerts:int}
+	 * @param string[] $ids      List ids.
+	 * @param string[] $regions  Regions; empty for all.
+	 * @param int      $newsroom Newsroom that gets the sources.
+	 * @return array{created:int,skipped:int,inactive:int,alerts:int,taken:string[]} taken: addresses that were skipped.
 	 */
-	public static function import( array $ids, array $regions ): array {
-		$existing = Exporter::existing();
-		$result   = array(
+	public static function import( array $ids, array $regions, int $newsroom ): array {
+		$result = array(
 			'created'  => 0,
 			'skipped'  => 0,
+			'taken'    => array(),
 			'inactive' => 0,
 			'alerts'   => 0,
 		);
 		foreach ( self::select( $ids, $regions ) as $entry ) {
-			if ( 'created' !== Exporter::apply( $entry, (int) ( $existing[ $entry['feed_url'] ] ?? 0 ), false ) ) {
+			if ( 'created' !== Exporter::apply( $entry, $newsroom, false ) ) {
 				++$result['skipped'];
+				$result['taken'][] = $entry['feed_url'];
 				continue;
 			}
 			++$result['created'];

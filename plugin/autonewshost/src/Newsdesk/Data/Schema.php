@@ -14,13 +14,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const VERSION = '13';
+	public const VERSION = '14';
 	public const OPTION  = 'anh_nd_db_version';
 
 	/**
 	 * Table name with prefix.
 	 *
-	 * @param string $name articles, events, pairs, checks, claims, evidence, claim_reviews, claim_log, stats, stat_pairs, stat_claims, stat_clusters or stat_report.
+	 * @param string $name articles, events, pairs, checks, claims, evidence, claim_reviews, claim_log, stats, stat_pairs, stat_claims, stat_clusters, stat_report or feeds.
 	 */
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -56,6 +56,7 @@ final class Schema {
 		$claims_st   = self::table( 'stat_claims' );
 		$clusters_st = self::table( 'stat_clusters' );
 		$report_st   = self::table( 'stat_report' );
+		$feeds       = self::table( 'feeds' );
 		dbDelta(
 			"CREATE TABLE {$articles} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -268,6 +269,14 @@ CREATE TABLE {$report_st} (
   generated_at int(10) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (period,ressort,source_id),
   KEY source_id (source_id)
+) {$charset};
+CREATE TABLE {$feeds} (
+  source_id bigint(20) unsigned NOT NULL,
+  newsroom_id bigint(20) unsigned NOT NULL,
+  feed_key char(64) DEFAULT NULL,
+  PRIMARY KEY  (source_id),
+  UNIQUE KEY feed_key (feed_key),
+  KEY newsroom_id (newsroom_id)
 ) {$charset};"
 		);
 		update_option( self::OPTION, self::VERSION );
@@ -278,7 +287,7 @@ CREATE TABLE {$report_st} (
 	 */
 	public static function drop(): void {
 		global $wpdb;
-		foreach ( array( 'articles', 'events', 'pairs', 'checks', 'claims', 'evidence', 'claim_reviews', 'claim_log', 'stats', 'stat_pairs', 'stat_claims', 'stat_clusters', 'stat_report' ) as $name ) {
+		foreach ( array( 'articles', 'events', 'pairs', 'checks', 'claims', 'evidence', 'claim_reviews', 'claim_log', 'stats', 'stat_pairs', 'stat_claims', 'stat_clusters', 'stat_report', 'feeds' ) as $name ) {
 			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $name ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- fixed table names.
 		}
 		delete_option( self::OPTION );
