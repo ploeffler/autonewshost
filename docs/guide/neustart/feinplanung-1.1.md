@@ -216,7 +216,7 @@ Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `b
 
 - **Versand je Folge:** Stand für Telegram und jeden Social-Kanal mit Link, Fehler und „Erneut senden“; Bestätigung bei unklarem Stand wie bisher, damit nichts doppelt erscheint. Recht `anh_manage_distribution`.
 - **Feed-Adressen** der Sendung (Podcast, Video) zum Kopieren.
-- **Sprechtext ändern** (offen, Entscheidung Peter): Das gab es auch in den alten Seiten nicht, nur das Recht `anh_edit_scripts` ist vorhanden. Vorschlag: je Abschnitt ändern, solange die Folge nicht freigegeben ist. Der Abgleich mit den Belegen (`Script\Guard`) läuft erneut, Kennzeichnung und Quellenangabe sind nicht entfernbar. Jede Änderung ergibt eine neue Fassung, die neu freigegeben werden muss, mit Eintrag im Protokoll; die Automatik gibt eine von Hand geänderte Fassung nicht selbst frei.
+- **Sprechtext ändern** (Entscheidung Peter, 28.12.2026: in 1.1): Das gab es auch in den alten Seiten nicht, nur das Recht `anh_edit_scripts` ist vorhanden. Je Abschnitt änderbar, solange die Folge nicht freigegeben ist. Der Abgleich mit den Belegen (`Script\Guard`) läuft erneut, Kennzeichnung und Quellenangabe sind nicht entfernbar. Jede Änderung ergibt eine neue Fassung, die neu freigegeben werden muss, mit Eintrag im Protokoll; die Automatik gibt eine von Hand geänderte Fassung nicht selbst frei.
 - **Abnahme:** erneuter Versand sendet genau einmal; eine Freigabe für die alte Fassung wird nach einer Änderung abgelehnt (409, Test).
 
 ### W10-J Quellen-Export, Einrichtung ohne KI-Formular
