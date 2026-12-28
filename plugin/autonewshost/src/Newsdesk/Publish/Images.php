@@ -1096,7 +1096,8 @@ final class Images {
 		$restricted = self::restricted( $details ) && ! $place_only;
 
 		// A sensitive topic keeps its approved source image or the default image: the topic image is not looked up at all.
-		$ai_able        = $allow_ai && ! $restricted && self::ai_ready() && Badge::available() && $suitable;
+		$ai_ready       = self::ai_ready();
+		$ai_able        = $allow_ai && ! $restricted && $ai_ready && Badge::available() && $suitable;
 		$queries        = self::commons_queries( $details, $title );
 		$focus          = $restricted ? null : self::focus_image( $post_id );
 		$order          = self::order(
@@ -1186,12 +1187,14 @@ final class Images {
 		self::remember(
 			$post_id,
 			array(
-				'at'      => time(),
-				'mode'    => self::mode(),
-				'order'   => $order,
-				'chosen'  => $id ? (string) get_post_meta( $id, self::META, true ) : ( $default ? 'default' : 'none' ),
-				'reasons' => $why,
-				'prompt'  => $prompt,
+				'at'       => time(),
+				'mode'     => self::mode(),
+				'order'    => $order,
+				'chosen'   => $id ? (string) get_post_meta( $id, self::META, true ) : ( $default ? 'default' : 'none' ),
+				'reasons'  => $why,
+				'prompt'   => $prompt,
+				// Only the connection stood in the way: no reason to show outside the administration.
+				'ai_waits' => $allow_ai && ! $restricted && $suitable && ! $ai_ready,
 			)
 		);
 		if ( isset( $details['image_scene'] ) ) {

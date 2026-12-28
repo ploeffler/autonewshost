@@ -128,6 +128,19 @@ final class Rights {
 		if ( $admin ) {
 			return true;
 		}
+		$chosen = self::roles_for( $config, $action, $path );
+		return $chosen ? (bool) array_intersect( $chosen, $roles ) : 'check' !== $action;
+	}
+
+	/**
+	 * Roles chosen for an action in a section; the nearest section with a choice applies.
+	 *
+	 * @param array<string,array<string,mixed>> $config Stored rights.
+	 * @param string                            $action view, check or publish.
+	 * @param string                            $path   Section path.
+	 * @return string[] Empty if no section on the path has a choice.
+	 */
+	public static function roles_for( array $config, string $action, string $path ): array {
 		$by_key = array();
 		foreach ( $config as $key => $entry ) {
 			$by_key[ Sections::key( (string) $key ) ] = (array) $entry;
@@ -136,11 +149,11 @@ final class Rights {
 		while ( $parts ) {
 			$entry = $by_key[ Sections::key( implode( Categories::SEPARATOR, $parts ) ) ] ?? null;
 			if ( $entry && ! empty( $entry[ $action ] ) ) {
-				return (bool) array_intersect( (array) $entry[ $action ], $roles );
+				return (array) $entry[ $action ];
 			}
 			array_pop( $parts );
 		}
-		return 'check' !== $action;
+		return array();
 	}
 
 	/**

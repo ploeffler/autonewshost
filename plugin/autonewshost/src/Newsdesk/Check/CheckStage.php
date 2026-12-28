@@ -9,6 +9,7 @@
 namespace Autonewshost\Newsdesk\Check;
 
 use Autonewshost\Newsdesk\AI\Registry;
+use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Publish\Categories;
 use Autonewshost\Newsdesk\Publish\Sections;
@@ -25,6 +26,11 @@ defined( 'ABSPATH' ) || exit;
 final class CheckStage {
 
 	private const TIME_BUDGET_S = 240;
+
+	/**
+	 * After this time the lock of a check that died counts no more.
+	 */
+	private const STALE = 15 * MINUTE_IN_SECONDS;
 
 	/**
 	 * Hooks the stage.
@@ -102,6 +108,10 @@ final class CheckStage {
 			}
 			--$left;
 			$result = self::run_check( $event_id, $sources, $fingerprint );
+			if ( 'running' === $result['status'] ) {
+				++$left; // Somebody checks this event by hand right now.
+				continue;
+			}
 			if ( 'error' === $result['status'] ) {
 				++$summary['errors'];
 				$summary['error'] = $result['error'];
@@ -365,14 +375,71 @@ final class CheckStage {
 	}
 
 	/**
-	 * Checks one event now and stores the result. A manual check always runs,
-	 * even when the cache key is unchanged.
+	 * Checks one event now and stores the result, even when nothing changed since its last check.
+	 * The limits of the scheduled run apply. Nothing is stored when the check has to wait.
 	 *
 	 * @param int $event_id Event id.
-	 * @return array<string,mixed> Checker result.
+	 * @return array<string,mixed> Checker result; also status "waiting" (a limit is reached or no
+	 *                             connection is ready) and "running" (this event is being checked).
 	 */
 	public static function check_event( int $event_id ): array {
-		return (array) \Autonewshost\Newsdesk\Lang\Target::run( static fn(): array => self::check_event_in_language( $event_id ) );
+		if ( self::waits() ) {
+			return array(
+				'status' => 'waiting',
+				'error'  => __( 'The check is waiting. Please try again later.', 'autonewshost' ),
+			);
+		}
+		return self::locked( $event_id, static fn(): array => self::check_event_in_language( $event_id ) );
+	}
+
+	/**
+	 * Whether no check may start now: a limit is reached, or the connection cannot be used.
+	 */
+	public static function waits(): bool {
+		$left = min( self::setting( 'anh_nd_check_per_run' ), self::setting( 'anh_nd_check_daily_limit' ) - Store::checks_since( time() - DAY_IN_SECONDS ) );
+		return $left <= 0 || null !== Gate::check( Registry::active_connection() );
+	}
+
+	/**
+	 * Whether an event is being checked right now.
+	 *
+	 * @param int $event_id Event id.
+	 */
+	public static function running( int $event_id ): bool {
+		return (int) get_option( self::lock_name( $event_id ) . '.lock' ) > time() - self::STALE;
+	}
+
+	/**
+	 * Name of the lock of an event.
+	 *
+	 * @param int $event_id Event id.
+	 */
+	private static function lock_name( int $event_id ): string {
+		return 'anh_nd_check_' . $event_id;
+	}
+
+	/**
+	 * Runs a check in the target language, unless the event is being checked already.
+	 *
+	 * @param int      $event_id Event id.
+	 * @param callable $check    Returns the checker result.
+	 * @return array<string,mixed> Checker result.
+	 */
+	private static function locked( int $event_id, callable $check ): array {
+		if ( ! class_exists( 'WP_Upgrader' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		}
+		if ( ! \WP_Upgrader::create_lock( self::lock_name( $event_id ), self::STALE ) ) {
+			return array(
+				'status' => 'running',
+				'error'  => __( 'This story is being checked right now.', 'autonewshost' ),
+			);
+		}
+		try {
+			return (array) \Autonewshost\Newsdesk\Lang\Target::run( $check );
+		} finally {
+			\WP_Upgrader::release_lock( self::lock_name( $event_id ) );
+		}
 	}
 
 	/**
@@ -384,7 +451,7 @@ final class CheckStage {
 	 * @return array<string,mixed> Checker result.
 	 */
 	private static function run_check( int $event_id, array $sources, string $fingerprint ): array {
-		return (array) \Autonewshost\Newsdesk\Lang\Target::run( static fn(): array => self::check_event_in_language( $event_id, $sources, $fingerprint ) );
+		return self::locked( $event_id, static fn(): array => self::check_event_in_language( $event_id, $sources, $fingerprint ) );
 	}
 
 	/**
@@ -453,6 +520,7 @@ final class CheckStage {
 					'image_sensitivity' => $result['image_sensitivity'] ?? 'none',
 					'image_scene'       => $result['image_scene'] ?? '',
 					'image_ok'          => ! empty( $result['image_ok'] ),
+					'image_reason'      => $result['image_reason'] ?? '',
 					'fingerprint'       => $fingerprint,
 					'rules'             => Calibration::RULES,
 					'second_pass'       => $result['second_pass'] ?? array(),

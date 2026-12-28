@@ -2,7 +2,7 @@
  * Area "Stories" of the newsroom workspace.
  *
  *   #/meldungen                       list of stories
- *   #/meldungen/12                    one story: rating, statements, evidence, correction, release
+ *   #/meldungen/12                    one story: rating, statements, evidence, correction, new check, image, release
  *   #/meldungen/schwerpunkte          list of focus topics
  *   #/meldungen/schwerpunkte/neu      new focus topic
  *   #/meldungen/schwerpunkte/5        one focus topic
@@ -47,6 +47,11 @@
 .anh-m-more summary::before { content: "+"; width: 20px; }
 .anh-m-more[open] summary::before { content: "–"; }
 .anh-m-text { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; overflow-wrap: anywhere; }
+.anh-m-image { max-width: 300px; height: auto; border-radius: 14px; }
+.anh-m-details { display: flex; flex-direction: column; gap: 20px; }
+.anh-m-details h3 { margin: 0 0 8px; font-size: 17px; }
+.anh-m-details p { margin: 0; overflow-wrap: anywhere; }
+.anh-m-code { margin: 0; padding: 12px; border-radius: 10px; background: #f3f6f9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 782px) {
 	.anh-m-filters { grid-template-columns: 1fr 1fr; }
 }
@@ -406,8 +411,152 @@
 		return el( 'section', { className: 'anh-m-section' }, el( 'h2', null, title ), children );
 	}
 
-	function More( { label, children } ) {
-		return el( 'details', { className: 'anh-m-more' }, el( 'summary', null, label ), children );
+	function More( { label, onOpen, children } ) {
+		return el( 'details', { className: 'anh-m-more', onToggle: ( event ) => onOpen && event.currentTarget.open && onOpen() }, el( 'summary', null, label ), children );
+	}
+
+	/* How the last check came to its result. */
+	function CheckDetails( { path } ) {
+		const { data, error, reload } = useData( path );
+		if ( ! data ) {
+			return error ? el( Failure, { error, retry: reload } ) : el( Loading );
+		}
+		const { image, tools, similarity, owners, countries } = data;
+		const part = ( title, ...children ) => el( 'div', null, el( 'h3', null, title ), ...children );
+		const percent = ( value ) => Math.round( value * 100 );
+		return el(
+			'div',
+			{ className: 'anh-m-details' },
+			( owners.length > 0 || countries.length > 0 ) &&
+				part(
+					__( 'Origin of the reports', 'autonewshost' ),
+					/* translators: %s: owners */
+					owners.length > 0 && el( 'p', null, sprintf( __( 'Owners: %s', 'autonewshost' ), owners.join( ', ' ) ) ),
+					/* translators: %s: countries */
+					countries.length > 0 && el( 'p', null, sprintf( __( 'Countries: %s', 'autonewshost' ), countries.join( ', ' ) ) )
+				),
+			part(
+				__( 'Image choice', 'autonewshost' ),
+				! image && el( 'p', { className: 'anh-m-soft' }, __( 'No image run recorded yet.', 'autonewshost' ) ),
+				/* translators: %s: reason. */
+				image && image.reason && el( 'p', null, sprintf( __( 'Assessment of the check: %s', 'autonewshost' ), image.reason ) ),
+				image &&
+					image.stages.length > 0 &&
+					el(
+						'ul',
+						{ className: 'anh-m-evidence' },
+						image.stages.map( ( stage ) => el( 'li', { key: stage.name }, stage.taken ? el( 'strong', null, stage.name + ': ' + stage.status ) : stage.name + ': ' + stage.status ) )
+					),
+				image && image.prompt && el( More, { label: __( 'AI prompt', 'autonewshost' ) }, el( 'pre', { className: 'anh-m-code' }, image.prompt ) )
+			),
+			part(
+				__( 'Tools in this check', 'autonewshost' ),
+				! tools && el( 'p', { className: 'anh-m-soft' }, __( 'The AI used no tools.', 'autonewshost' ) ),
+				tools && tools.failed && el( 'p', null, __( 'Tools were tried and failed, the check went on without them.', 'autonewshost' ) ),
+				tools &&
+					tools.calls.length > 0 &&
+					el(
+						'ul',
+						{ className: 'anh-m-list' },
+						tools.calls.map( ( call, index ) =>
+							el( 'li', { key: index }, el( 'strong', null, call.tool ), ! call.ok && ' – ' + __( 'did not work', 'autonewshost' ), el( 'pre', { className: 'anh-m-code' }, [ call.input, call.result ].filter( Boolean ).join( '\n\n' ) ) )
+						)
+					),
+				tools &&
+					tools.hints.length > 0 &&
+					el(
+						Fragment,
+						null,
+						el( 'p', null, __( 'Sources to check (found by tools, not evidence):', 'autonewshost' ) ),
+						el( 'ul', { className: 'anh-m-evidence' }, tools.hints.map( ( href, index ) => el( 'li', { key: index }, el( Outside, { href }, href ) ) ) )
+					)
+			),
+			similarity &&
+				part(
+					__( 'Similarity of the reports', 'autonewshost' ),
+					similarity.length
+						? el( List, {
+								label: __( 'Similarity of the reports', 'autonewshost' ),
+								rows: similarity.map( ( pair, id ) => ( { ...pair, id } ) ),
+								columns: [
+									{ key: 'pair', label: __( 'Pair', 'autonewshost' ), render: ( pair ) => pair.a + ' / ' + pair.b },
+									{ key: 'shingle', label: __( 'Text (%)', 'autonewshost' ), render: ( pair ) => percent( pair.shingle ) },
+									{ key: 'lead', label: __( 'Opening (%)', 'autonewshost' ), render: ( pair ) => percent( pair.lead ) },
+									{ key: 'facts', label: __( 'Facts (%)', 'autonewshost' ), render: ( pair ) => percent( pair.facts ) },
+									{ key: 'agency', label: __( 'Agency', 'autonewshost' ), render: ( pair ) => pair.agency || '–' },
+									{ key: 'related', label: __( 'Same origin', 'autonewshost' ), render: ( pair ) => ( pair.related ? __( 'yes', 'autonewshost' ) : __( 'no', 'autonewshost' ) ) },
+								],
+						  } )
+						: el( 'p', { className: 'anh-m-soft' }, __( 'There is only one report.', 'autonewshost' ) )
+				)
+		);
+	}
+
+	/* Why a post has no image of its own, and a new try. create( overrule ) sends it. */
+	function ImageDialog( { path, create, close } ) {
+		const { data, error, reload } = useData( path );
+		const [ busy, setBusy ] = useState( '' );
+		const [ failure, setFailure ] = useState( null );
+
+		async function run( overrule ) {
+			if ( busy ) {
+				return;
+			}
+			setBusy( overrule ? 'overrule' : 'create' );
+			setFailure( null );
+			try {
+				await create( overrule );
+				close();
+			} catch ( problem ) {
+				setFailure( problem );
+				setBusy( '' );
+			}
+		}
+
+		const button = ( name, label, variant ) => el( Button, { variant, isBusy: busy === name, 'aria-disabled': Boolean( busy ), onClick: () => run( name === 'overrule' ) }, label );
+		return el(
+			Modal,
+			{ title: __( 'Create image', 'autonewshost' ), onRequestClose: close },
+			el(
+				'div',
+				{ className: 'anh-m-section' },
+				failure && el( Failure, { error: failure } ),
+				! data && ( error ? el( Failure, { error, retry: reload } ) : el( Loading ) ),
+				data && data.reasons.length > 0 && el( 'p', null, __( 'Why there is no AI image yet:', 'autonewshost' ) ),
+				data &&
+					data.reasons.length > 0 &&
+					el(
+						'ul',
+						{ className: 'anh-m-evidence' },
+						data.reasons.map( ( reason, index ) => el( 'li', { key: index }, reason.text, reason.overridable && ' (' + __( 'can be overruled', 'autonewshost' ) + ')' ) )
+					),
+				data &&
+					/* translators: %s: kind of image, such as "AI image". */
+					el( 'p', null, data.next ? sprintf( __( 'A new try would take: %s', 'autonewshost' ), data.next ) : __( 'Without overruling a reason, a new try would find no image.', 'autonewshost' ) ),
+				data && ( data.create || data.overrule ) && el( 'p', { className: 'anh-m-soft' }, __( 'An AI image costs money and always carries its mark. This can take a minute.', 'autonewshost' ) ),
+				data &&
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						data.create && button( 'create', __( 'Create image', 'autonewshost' ), 'primary' ),
+						data.overrule && button( 'overrule', __( 'Overrule and create', 'autonewshost' ), data.create ? 'secondary' : 'primary' ),
+						el( Button, { variant: 'tertiary', onClick: close }, data.create || data.overrule ? __( 'Cancel', 'autonewshost' ) : __( 'Close', 'autonewshost' ) )
+					)
+			)
+		);
+	}
+
+	/* Image of the post, and the way to one. */
+	function PostImage( { post, path, create } ) {
+		const [ open, setOpen ] = useState( false );
+		return el(
+			Section,
+			{ title: __( 'Image of the post', 'autonewshost' ) },
+			post.image_url && el( 'img', { className: 'anh-m-image', src: post.image_url, alt: '' } ),
+			! post.image_own && el( 'p', { className: 'anh-m-soft' }, post.image_url ? __( 'This is the default image of the website.', 'autonewshost' ) : __( 'The post has no image.', 'autonewshost' ) ),
+			! post.image_own && create && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', onClick: () => setOpen( true ) }, __( 'Create image', 'autonewshost' ) ) ),
+			open && el( ImageDialog, { path, create, close: () => setOpen( false ) } )
+		);
 	}
 
 	function changeText( entry ) {
@@ -423,6 +572,8 @@
 		const path = STORIES_PATH + '/' + id;
 		const loaded = useData( path );
 		const [ changed, setChanged ] = useState( null );
+		const [ details, setDetails ] = useState( false );
+		const [ round, setRound ] = useState( 0 );
 		const story = changed || loaded.data;
 		const back = { href: link( AREA ), label: __( 'All stories', 'autonewshost' ) };
 		if ( ! story ) {
@@ -432,6 +583,7 @@
 		async function send( address, data ) {
 			const result = await wp.apiFetch( { path: path + address, method: 'POST', data } );
 			setChanged( result );
+			setRound( ( value ) => value + 1 ); // The details of the check are loaded again.
 			return result;
 		}
 
@@ -454,7 +606,31 @@
 			}
 		}
 
+		async function check() {
+			const result = await send( '/pruefung' );
+			if ( result.status === 'held' ) {
+				notify( __( 'Held: the AI cited evidence that does not appear verbatim in the sources.', 'autonewshost' ), 'warning' );
+				return;
+			}
+			const rating = RATINGS[ result.rating ];
+			/* translators: %s: rating */
+			notify( sprintf( __( 'Checked: %s.', 'autonewshost' ), rating ? rating.label : result.rating ) );
+		}
+
+		async function createImage( overrule ) {
+			const result = await send( '/bild', { overrule } );
+			if ( result.post && result.post.image_own ) {
+				notify( __( 'The post has an image now.', 'autonewshost' ) );
+			} else {
+				notify( __( 'No image was found. The details of the check say why.', 'autonewshost' ), 'warning' );
+			}
+		}
+
 		const { post, coverage } = story;
+		const checkText = {
+			running: __( 'This story is being checked right now.', 'autonewshost' ),
+			waiting: __( 'The check is waiting at the moment.', 'autonewshost' ),
+		}[ story.checking ];
 		const waits = post && [ 'pending', 'draft' ].includes( post.status );
 		const facts = [
 			/* translators: %d: number of outlets. */
@@ -485,6 +661,13 @@
 							notify( __( 'The post is published.', 'autonewshost' ) );
 						},
 					} ),
+				! checkText &&
+					story.can.check &&
+					el( Ask, {
+						label: story.checked_at ? __( 'Check again', 'autonewshost' ) : __( 'Check now', 'autonewshost' ),
+						question: __( 'The AI checks all reports again. This costs money and can take a few minutes. The result applies in every newsroom whose sources report on this story, and the post is updated unless it was edited by hand.', 'autonewshost' ),
+						onConfirm: check,
+					} ),
 				! story.breaking &&
 					story.can.breaking &&
 					el( Ask, {
@@ -508,6 +691,7 @@
 			el( 'p', { className: 'anh-m-soft' }, facts.join( ' · ' ) ),
 			/* translators: 1: time, 2: time. */
 			el( 'p', { className: 'anh-m-soft' }, sprintf( __( 'Last report %1$s, last check %2$s', 'autonewshost' ), when( story.last_at ), when( story.checked_at ) ) ),
+			checkText && story.can.check && el( 'p', { className: 'anh-r-note' }, checkText ),
 			post && post.edited && el( 'p', { className: 'anh-r-note' }, __( 'The post was edited by hand. Corrections made here do not change it.', 'autonewshost' ) ),
 			story.conflicts.length > 0 &&
 				el(
@@ -526,6 +710,9 @@
 					  )
 					: el( 'p', { className: 'anh-r-empty' }, __( 'No statements yet. They appear after the check.', 'autonewshost' ) )
 			),
+			story.checked_at > 0 &&
+				el( More, { label: __( 'Details of the check', 'autonewshost' ), onOpen: () => setDetails( true ) }, details && el( CheckDetails, { key: round, path: path + '/pruefung' } ) ),
+			post && el( PostImage, { post, path: path + '/bild', create: story.can.image ? createImage : null } ),
 			post && post.text.length > 0 && el( More, { label: __( 'Read the text of the post', 'autonewshost' ) }, el( 'div', { className: 'anh-m-text' }, post.text.map( ( part, index ) => el( 'p', { key: index }, part ) ) ) ),
 			el(
 				Section,

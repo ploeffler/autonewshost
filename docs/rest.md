@@ -11,6 +11,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Ändern:** `POST` auf einen vorhandenen Gegenstand ändert nur die gesendeten Felder.
 - **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
 - **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
+- **Meldung erneut prüfen:** Es gelten die Grenzen des Laufs. Ist eine erreicht oder läuft schon eine Prüfung, kommt 409, und die Meldung bleibt unverändert. Verbindung, Modell und Limit nennt keine Antwort.
+- **Bild erzeugen:** `GET` nennt die Gründe, warum es noch kein eigenes Bild gibt. `POST` mit `overrule` übergeht die Gründe, die `overridable` sind.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
 - **Beträge** aus der Auswertung sind Millionstel der Währung (`cost_micro`), Zeiten sind Unix-Zeiten.
 
@@ -21,7 +23,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | 403 | Recht fehlt oder fremde Redaktion |
 | 404 | gibt es nicht |
 | 409 | Stand hat sich geändert, Adresse vergeben oder schon erledigt |
-| 503 | Nachrichtenteil ruht |
+| 503 | Nachrichtenteil ruht, oder die KI hat bei einer erneuten Prüfung nicht geantwortet |
 
 ## Alle Wege
 
@@ -31,6 +33,10 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/meldungen` | `anh_view` |
 | `GET` | `/meldungen/{id}` | `anh_view` |
 | `POST` | `/meldungen/{id}/aussagen/{key}` | `anh_review_scripts` |
+| `GET` | `/meldungen/{id}/pruefung` | `anh_view` |
+| `POST` | `/meldungen/{id}/pruefung` | `anh_review_scripts` |
+| `GET` | `/meldungen/{id}/bild` | `anh_manage_media` |
+| `POST` | `/meldungen/{id}/bild` | `anh_manage_media` |
 | `POST` | `/meldungen/{id}/freigabe` | `anh_approve_episodes` |
 | `POST` | `/meldungen/{id}/eilmeldung` | `anh_trigger_breaking` |
 | `GET` | `/meldungen/schwerpunkte` | `anh_view` |
