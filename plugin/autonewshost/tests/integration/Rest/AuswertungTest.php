@@ -45,6 +45,8 @@ final class AuswertungTest extends RestCase {
 			'source'  => array( 'AT', 'agency', 'Geheim Owner' ),
 			'foreign' => array( 'DE', 'blog', 'Fremd Owner' ),
 		) as $key => list( $country, $genre, $owner ) ) {
+			// Set, because the test suite of WordPress 6.5 drops registered defaults after the first test.
+			update_post_meta( $this->ids[ $key ], 'anh_nd_language', 'de' );
 			update_post_meta( $this->ids[ $key ], 'anh_nd_country', $country );
 			update_post_meta( $this->ids[ $key ], 'anh_nd_genre', $genre );
 			update_post_meta( $this->ids[ $key ], 'anh_nd_owner', $owner );
