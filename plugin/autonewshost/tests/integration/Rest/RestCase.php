@@ -58,6 +58,7 @@ abstract class RestCase extends WP_UnitTestCase {
 	public function tear_down(): void {
 		Actor::reset();
 		$GLOBALS['wp_rest_server'] = null; // Later tests build their own routes.
+		$this->remove_added_uploads();
 		parent::tear_down();
 	}
 
@@ -347,18 +348,45 @@ abstract class RestCase extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An uploaded file as in $_FILES, a small picture unless told otherwise.
+	 *
+	 * @param string      $name    Name the browser sends.
+	 * @param string|null $content Content.
+	 * @return array{file:array<string,mixed>}
+	 */
+	protected static function picture( string $name = 'ada.png', ?string $content = null ): array {
+		$path = wp_tempnam( $name );
+		if ( null === $content ) {
+			imagepng( imagecreatetruecolor( 40, 30 ), $path );
+		} else {
+			file_put_contents( $path, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- temporary file of a test.
+		}
+		return array(
+			'file' => array(
+				'name'     => $name,
+				'tmp_name' => $path,
+				'type'     => 'image/png',
+				'size'     => filesize( $path ),
+				'error'    => UPLOAD_ERR_OK,
+			),
+		);
+	}
+
+	/**
 	 * Sends a request with a JSON body.
 	 *
 	 * @param string                   $method Method.
 	 * @param string                   $path   Path with placeholders such as {show}, and query.
 	 * @param array<string,mixed>|null $body   Body with placeholders as whole values.
+	 * @param array<string,mixed>      $files  Uploaded files as in $_FILES.
 	 */
-	protected function call( string $method, string $path, ?array $body = null ): WP_REST_Response {
+	protected function call( string $method, string $path, ?array $body = null, array $files = array() ): WP_REST_Response {
 		$fill    = fn( string $text ): string => (string) preg_replace_callback( '/\{(\w+)\}/', fn( array $m ): string => (string) $this->ids[ $m[1] ], $text );
 		$parts   = explode( '?', $fill( $path ), 2 );
 		$request = new WP_REST_Request( $method, '/autonewshost/v1' . $parts[0] );
 		wp_parse_str( $parts[1] ?? '', $query );
 		$request->set_query_params( $query );
+		$request->set_file_params( $files );
 		if ( null !== $body ) {
 			array_walk_recursive(
 				$body,

@@ -9,6 +9,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Redaktionsübergreifend** sind Zeitpläne, Studios und Schwerpunkte. Zeitpläne und Studios ändert nur, wer das Recht in jeder Redaktion hat, deren Sendungen sie benutzen; fremde Sendungen erscheinen nur als Zahl (`other_shows`). `/auswertung/abrufe` gilt für die ganze Website und ist Administratoren vorbehalten.
 - **Listen:** `page`, `per_page` (Vorgabe 20, höchstens 100); Gesamtzahl in `X-WP-Total` und `X-WP-TotalPages`. Die Filter stehen am Kopf der jeweiligen Methode in `src/Rest/`.
 - **Ändern:** `POST` auf einen vorhandenen Gegenstand ändert nur die gesendeten Felder.
+- **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
+- **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
 - **Beträge** aus der Auswertung sind Millionstel der Währung (`cost_micro`), Zeiten sind Unix-Zeiten.
 
@@ -65,6 +67,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/sendungen/folgen/{id}/reels` | `anh_view` |
 | `POST` | `/sendungen/folgen/{id}/reels` | `anh_manage_media` |
 | `GET` | `/redaktion` | `anh_view` |
+| `GET` | `/redaktion/auswahl` | `anh_view` |
 | `GET` | `/redaktion/{id}` | `anh_view` |
 | `POST` | `/redaktion` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}` | `anh_manage_newsrooms` |
@@ -79,6 +82,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/redaktion/mitarbeiter/{id}` | `anh_view` |
 | `POST` | `/redaktion/mitarbeiter/{id}` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/status` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/aussehen` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
 | `GET` | `/redaktion/quellen` | `anh_view` |
 | `GET` | `/redaktion/quellen/auswahl` | `anh_view` |
 | `GET` | `/redaktion/quellen/{id}` | `anh_view` |
