@@ -47,6 +47,11 @@ class SocialTextTest extends WP_UnitTestCase {
 
 	private string $verdict = '';
 
+	/**
+	 * Fixed per test: a moving time would make the same event look changed.
+	 */
+	private int $reported_at;
+
 	public function set_up(): void {
 		parent::set_up();
 		PostTypes::register();
@@ -57,8 +62,9 @@ class SocialTextTest extends WP_UnitTestCase {
 		Seeder::maybe_seed();
 		delete_option( Installer::OPTION );
 		Installer::maybe_sync();
-		$this->newsroom = Repository::find( 'allgemein' )->id;
-		$this->verdict  = '';
+		$this->newsroom    = Repository::find( 'allgemein' )->id;
+		$this->verdict     = '';
+		$this->reported_at = time() - 600;
 		add_filter( 'anh_social_channels', static fn(): array => array( new MockChannel() ) );
 		add_filter( 'anh_social_text_networks', static fn( array $n ): array => $n + array( 'mock' => new Network( 'mock', 500 ) ) );
 		Config::set( 'mock', true, Config::MANUAL );
@@ -74,7 +80,7 @@ class SocialTextTest extends WP_UnitTestCase {
 					summary: $title . '. Das teilte die Stadt am Vormittag mit und nannte weitere Einzelheiten zur Lage.',
 					status: 'checked',
 					rating: 'multiple',
-					last_at: time() - 600,
+					last_at: $this->reported_at,
 					publisher_count: 2,
 					post_id: 101,
 					section_path: array( 'Chronik' ),

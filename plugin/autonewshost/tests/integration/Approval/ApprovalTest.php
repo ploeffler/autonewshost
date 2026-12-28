@@ -267,7 +267,10 @@ class ApprovalTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'anh_forbidden', $this->engine()->reject( $observer, $episode->id, $episode->script_hash )->get_error_code() );
 		$this->assertSame( 'anh_approval_stale', $this->engine()->reject( $chief, $episode->id, 'old' )->get_error_code() );
+		$unapproved = did_action( 'anh_episode_unapproved' );
 		$this->assertSame( 'rejected', $this->engine()->reject( $chief, $episode->id, $episode->script_hash )->status );
+		// Its files leave the web, see Maintenance\Withdrawal.
+		$this->assertSame( $unapproved + 1, did_action( 'anh_episode_unapproved' ) );
 
 		// The new version no longer says that no person approved it, and virtual staff leave it alone.
 		$after = Episode::load( $episode->id );

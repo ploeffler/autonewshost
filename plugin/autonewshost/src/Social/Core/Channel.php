@@ -37,7 +37,7 @@ interface Channel {
 	/**
 	 * Settings the driver needs.
 	 *
-	 * @return array<string,array{label:string,secret?:bool,required?:bool,help?:string}> Field
+	 * @return array<string,array{label:string,secret?:bool,target?:bool,required?:bool,help?:string}> Field
 	 *         key (a-z, 0-9, _) => definition. Secret fields are stored encrypted and never shown.
 	 */
 	public function fields(): array;

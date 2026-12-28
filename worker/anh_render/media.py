@@ -53,7 +53,7 @@ def join_audio(parts, target):
     return times
 
 
-def _metadata(values):
+def metadata_arguments(values):
     return [part for key, value in values.items() for part in ("-metadata", f"{key}={value}")]
 
 
@@ -69,8 +69,8 @@ def video(pictures, durations, audio, target, metadata):
          "-vf", f"fps={FPS},format=yuv420p", "-map", "0:v", "-map", "1:a",
          "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-crf", "23",
          "-c:a", "aac", "-ar", "48000", "-b:a", "128k", "-t", f"{sum(durations):.6f}",
-         "-movflags", "+faststart+use_metadata_tags", *_metadata(metadata), str(target)])
+         "-movflags", "+faststart+use_metadata_tags", *metadata_arguments(metadata), str(target)])
 
 
 def mp3(audio, target, metadata):
-    run(["-i", str(audio), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", *_metadata(metadata), str(target)])
+    run(["-i", str(audio), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", *metadata_arguments(metadata), str(target)])

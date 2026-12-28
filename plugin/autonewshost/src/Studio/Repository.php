@@ -38,6 +38,12 @@ final class Repository {
 	 */
 	public const MAX_IMAGE_BYTES = 20971520;
 
+	/**
+	 * Largest intro or outro, and largest jingle. A file job carries them into the sandbox.
+	 */
+	public const MAX_CLIP_BYTES   = 52428800;
+	public const MAX_JINGLE_BYTES = 20971520;
+
 	public const LOGO_MODES = array( 'plugin', 'own', 'none' );
 
 	public const PRESENTER_POSITIONS = array( 'left', 'center', 'right' );
@@ -233,12 +239,10 @@ final class Repository {
 				$errors[] = sprintf( __( '%1$s: choose a file from the media library of one of these types: %2$s.', 'autonewshost' ), $labels[ $slot ], implode( ', ', $types ) );
 				continue;
 			}
-			if ( str_starts_with( $types[0], 'image/' ) ) {
-				$file = (string) get_attached_file( $entry['id'] );
-				if ( is_file( $file ) && filesize( $file ) > self::MAX_IMAGE_BYTES ) {
-					/* translators: %s: name of the media. */
-					$errors[] = sprintf( __( '%s: the picture must not be larger than 20 MB.', 'autonewshost' ), $labels[ $slot ] );
-				}
+			$file = (string) get_attached_file( $entry['id'] );
+			if ( is_file( $file ) && filesize( $file ) > self::max_bytes( $slot ) ) {
+				/* translators: 1: name of the media, 2: size in megabytes. */
+				$errors[] = sprintf( __( '%1$s: the file must not be larger than %2$d MB.', 'autonewshost' ), $labels[ $slot ], self::max_bytes( $slot ) >> 20 );
 			}
 			if ( '' === $entry['source'] || '' === $entry['rights'] ) {
 				/* translators: %s: name of the media. */
@@ -246,6 +250,18 @@ final class Repository {
 			}
 		}
 		return $errors;
+	}
+
+	/**
+	 * Largest file of a slot.
+	 *
+	 * @param string $slot Key of SLOTS.
+	 */
+	public static function max_bytes( string $slot ): int {
+		if ( 'intro' === $slot || 'outro' === $slot ) {
+			return self::MAX_CLIP_BYTES;
+		}
+		return 'jingle' === $slot ? self::MAX_JINGLE_BYTES : self::MAX_IMAGE_BYTES;
 	}
 
 	/**

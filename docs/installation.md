@@ -99,6 +99,12 @@ Menschen können jederzeit unter **Episodes** eingreifen: *Approve*, *Reject*, *
 
 Folgen erscheinen als eigener Beitragstyp unter `/episodes/`. Zum Einbetten gibt es die Blöcke **Episode player** und **Episode archive** sowie die Shortcodes `[anh_episode id="123"]` und `[anh_episodes limit="10" show="45"]`.
 
+## Migration aus der Python-Version
+
+Die Seite **Autonewshost → Migration** (nur Administratoren) liest die `config.json` der früheren Python-Version. Ohne Häkchen ist der Lauf ein Trockenlauf, der nichts schreibt und berichtet, was entstehen würde und welche Einstellungen nicht übernommen werden. Zum Importieren die Datei erneut wählen und das Häkchen setzen. Auf der Kommandozeile: `wp autonewshost migrate config.json` (Trockenlauf), mit `--apply` zum Schreiben.
+
+Übernommen werden Redaktion (Name, Sprache, Begrüßung, Abschied), Moderatoren, Sendungen (Titel, Länge, Anzahl der Meldungen, Ressorts, Sperrlisten, Kanäle) und Zeitpläne. Vorhandenes mit gleichem Namen bleibt unverändert. Importierte Zeitpläne sind **ausgeschaltet** und gelten in der Zeitzone der Website; nach der Prüfung in der Sendung einschalten. Feeds verwaltet Factchecker; Studios, Bilder, Telegram-Ziel, Anbieter, Schlüssel und Passwörter werden nicht übernommen.
+
 ## Deaktivieren und Deinstallieren
 
 Die Aufbewahrungsfristen sowie Export und Import stehen auf der Seite **Maintenance**. Unter **Autonewshost → Settings** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).

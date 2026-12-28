@@ -94,7 +94,10 @@ final class Page {
 			return NewsroomGuard::invalid( array( __( 'The service needs a driver, a daily limit and a price per minute.', 'autonewshost' ) ) );
 		}
 		$key = trim( NewsroomGuard::text( $input['key'] ?? '' ) );
-		if ( ! Config::save( $enabled, $driver, $key, $amounts[0], $amounts[1], ! empty( $input['remove_key'] ) ) ) {
+		// The key of one provider is never handed to another one.
+		$previous = (string) Config::all()['driver'];
+		$other    = '' !== $previous && '' !== $driver && $driver !== $previous && '' === $key;
+		if ( ! Config::save( $enabled, $driver, $key, $amounts[0], $amounts[1], $other || ! empty( $input['remove_key'] ) ) ) {
 			return NewsroomGuard::invalid( array( __( 'This server cannot encrypt the key.', 'autonewshost' ) ) );
 		}
 		NewsroomGuard::log( $actor, 'avatar_service', 0, 'updated' );

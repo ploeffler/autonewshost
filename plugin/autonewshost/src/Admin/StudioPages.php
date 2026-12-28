@@ -170,7 +170,7 @@ final class StudioPages {
 				'top'    => __( 'Top', 'autonewshost' ),
 			)
 		);
-		self::step_end( __( 'The render scripts use colours, station name, logo and background with OpenHands. Positions, intro, outro and jingle are stored and handed to the renderer, but not yet shown.', 'autonewshost' ) );
+		self::step_end( __( 'With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) );
 
 		self::step( __( '4. Shows', 'autonewshost' ) );
 		if ( $shows ) {

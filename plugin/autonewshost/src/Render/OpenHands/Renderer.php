@@ -75,9 +75,9 @@ final class Renderer implements Contract {
 	}
 
 	public function submit( RenderJob $job ): string {
-		// The pictures of the studio travel next to job.json.
-		list( $data, $pictures ) = RenderData::bundle( self::job_data( $job ) );
-		$request                 = array(
+		// The media files of the studio travel next to job.json.
+		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
+		$request              = array(
 			'caller'  => 'autonewshost',
 			'task'    => self::TASK,
 			'inputs'  => array_merge(
@@ -87,7 +87,7 @@ final class Renderer implements Contract {
 						'text' => (string) wp_json_encode( $data ),
 					),
 				),
-				$pictures
+				$media
 			),
 			'output'  => array(
 				'filename'  => self::RESULT,
@@ -100,7 +100,7 @@ final class Renderer implements Contract {
 			),
 			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
 		);
-		$created                 = $this->jobs->create( $request );
+		$created              = $this->jobs->create( $request );
 		if ( is_wp_error( $created ) ) {
 			$this->refused( $created );
 		}
