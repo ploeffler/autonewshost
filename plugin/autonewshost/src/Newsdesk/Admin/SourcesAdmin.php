@@ -73,7 +73,7 @@ final class SourcesAdmin {
 	 */
 	public static function parent_file( string $parent_file ): string {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		return $screen && Folders::TAXONOMY === $screen->taxonomy ? EventsPage::SLUG : $parent_file;
+		return $screen && Folders::TAXONOMY === $screen->taxonomy ? EventsPage::PARENT : $parent_file;
 	}
 
 	/**
@@ -467,8 +467,8 @@ final class SourcesAdmin {
 	 * Adds the import page.
 	 */
 	public static function menu(): void {
-		add_submenu_page( EventsPage::SLUG, __( 'Folders', 'autonewshost' ), __( 'Folders', 'autonewshost' ), 'manage_options', 'edit-tags.php?taxonomy=' . Folders::TAXONOMY . '&post_type=' . SourcePostType::NAME );
-		add_submenu_page( EventsPage::SLUG, __( 'Import and export sources', 'autonewshost' ), __( 'Import / export', 'autonewshost' ), 'manage_options', self::IMPORT_SLUG, array( self::class, 'render_import' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'Folders', 'autonewshost' ), __( 'Folders', 'autonewshost' ), 'manage_options', 'edit-tags.php?taxonomy=' . Folders::TAXONOMY . '&post_type=' . SourcePostType::NAME );
+		add_submenu_page( EventsPage::PARENT, __( 'Import and export sources', 'autonewshost' ), __( 'Import / export', 'autonewshost' ), 'manage_options', self::IMPORT_SLUG, array( self::class, 'render_import' ) );
 	}
 
 	/**

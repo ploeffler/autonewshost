@@ -68,8 +68,8 @@ final class ConnectionsPage {
 	 * Adds this page below the Autonewshost menu.
 	 */
 	public static function menu(): void {
-		add_submenu_page( EventsPage::SLUG, __( 'Connections', 'autonewshost' ), __( 'Connections', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
-		add_submenu_page( EventsPage::SLUG, __( 'Costs', 'autonewshost' ), __( 'Costs', 'autonewshost' ), 'manage_options', self::COSTS_SLUG, array( self::class, 'render_costs' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'Connections', 'autonewshost' ), __( 'Connections', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'Costs', 'autonewshost' ), __( 'Costs', 'autonewshost' ), 'manage_options', self::COSTS_SLUG, array( self::class, 'render_costs' ) );
 	}
 
 	/**

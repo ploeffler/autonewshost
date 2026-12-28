@@ -22,6 +22,9 @@ final class Focus {
 
 	public const TAXONOMY = 'anh_focus';
 
+	/** Address base the rewrite rules were last built for. */
+	public const BASE_OPTION = 'anh_nd_focus_base';
+
 	/**
 	 * Hooks.
 	 */
@@ -59,6 +62,7 @@ final class Focus {
 					'all_items'     => __( 'All focus topics', 'autonewshost' ),
 				),
 				'public'            => true,
+				'query_var'         => 'fc_focus', // Public address, unchanged since Cross-Source Fact Check.
 				'hierarchical'      => true,
 				'show_ui'           => true,
 				'show_in_rest'      => true,
@@ -91,9 +95,9 @@ final class Focus {
 				)
 			);
 		}
-		if ( get_option( 'anh_nd_focus_base' ) !== self::base() ) {
+		if ( get_option( self::BASE_OPTION ) !== self::base() ) {
 			flush_rewrite_rules( false );
-			update_option( 'anh_nd_focus_base', self::base() );
+			update_option( self::BASE_OPTION, self::base() );
 		}
 	}
 

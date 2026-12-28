@@ -110,7 +110,7 @@ final class SettingsPage {
 	 * Adds the page.
 	 */
 	public static function menu(): void {
-		add_submenu_page( EventsPage::SLUG, __( 'Settings', 'autonewshost' ), __( 'Settings', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'Settings', 'autonewshost' ), __( 'Settings', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
 	}
 
 	/**

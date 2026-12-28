@@ -168,7 +168,7 @@ abstract class Base implements Provider, Driver {
 				$settings[ $field ] = $value;
 			}
 		}
-		$active = (string) get_option( Registry::OPTION, 'ollama' ) === static::id();
+		$active = (string) get_option( Registry::OPTION, '' ) === static::id(); // A new installation starts without any AI.
 		if ( ! $settings && ! $active && ! $configured_when_empty ) {
 			return null;
 		}

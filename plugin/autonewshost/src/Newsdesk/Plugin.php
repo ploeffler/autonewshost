@@ -10,7 +10,7 @@ namespace Autonewshost\Newsdesk;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Wires the plugin's components into WordPress.
+ * Wires the newsdesk's components into WordPress. Started by Module.
  */
 final class Plugin {
 
@@ -80,11 +80,6 @@ final class Plugin {
 		Display\EventList::register();
 		Display\Sidebar::register();
 		Help\View::register();
-		// The GitHub and Docker builds update themselves from GitHub releases;
-		// the WordPress.org build ships without this class and updates from there.
-		if ( class_exists( Update\GitHubUpdater::class ) ) {
-			Update\GitHubUpdater::register();
-		}
 		if ( is_admin() ) {
 			Admin\Branding::register();
 			Admin\EventsPage::register();

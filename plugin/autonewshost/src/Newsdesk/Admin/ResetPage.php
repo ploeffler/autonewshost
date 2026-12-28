@@ -37,7 +37,7 @@ final class ResetPage {
 	 */
 	public static function menu(): void {
 		if ( Reset::enabled() ) {
-			add_submenu_page( EventsPage::SLUG, __( 'Reset test system', 'autonewshost' ), __( 'Reset', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+			add_submenu_page( EventsPage::PARENT, __( 'Reset test system', 'autonewshost' ), __( 'Reset', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
 		}
 	}
 

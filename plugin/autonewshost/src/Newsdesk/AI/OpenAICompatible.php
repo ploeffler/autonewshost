@@ -47,7 +47,7 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 					'1' => __( 'Yes, free or local', 'autonewshost' ),
 				),
 			),
-			'connectors'    => Tools::fields()['connectors'],
+			'connectors'    => Tools::fields()['connectors'] ?? null,
 		);
 	}
 

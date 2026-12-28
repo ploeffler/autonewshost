@@ -26,7 +26,7 @@ final class HeaderSearch {
 	/** Query var of the section select, the same one the WordPress search reads. */
 	public const PARAM_RESSORT = 'cat';
 
-	/** Query var of the focus topic select; the taxonomy name is its own query var. */
+	/** Query var of the focus topic select, as registered with the taxonomy. */
 	public const PARAM_FOCUS = 'fc_focus';
 
 	/** Upper limit for each select. */

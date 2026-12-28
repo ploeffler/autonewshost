@@ -33,7 +33,7 @@ final class HelpPage {
 	 * Adds the sub menu entry.
 	 */
 	public static function menu(): void {
-		add_submenu_page( EventsPage::SLUG, __( 'How it works', 'autonewshost' ), __( 'How it works', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'How it works', 'autonewshost' ), __( 'How it works', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
 	}
 
 	/**

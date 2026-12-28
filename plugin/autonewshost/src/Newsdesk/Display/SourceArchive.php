@@ -18,6 +18,9 @@ final class SourceArchive {
 
 	public const TAXONOMY = 'anh_source_tag';
 
+	/** Address base the rewrite rules were last built for. */
+	public const BASE_OPTION = 'anh_nd_source_base';
+
 	/**
 	 * Hooks.
 	 */
@@ -48,6 +51,7 @@ final class SourceArchive {
 					'singular_name' => __( 'Source', 'autonewshost' ),
 				),
 				'public'            => true,
+				'query_var'         => 'fc_source', // Public address, unchanged since Cross-Source Fact Check.
 				'hierarchical'      => false,
 				'show_ui'           => false,
 				'show_in_rest'      => false,
@@ -58,9 +62,9 @@ final class SourceArchive {
 				),
 			)
 		);
-		if ( get_option( 'anh_nd_source_base' ) !== self::base() ) {
+		if ( get_option( self::BASE_OPTION ) !== self::base() ) {
 			flush_rewrite_rules( false );
-			update_option( 'anh_nd_source_base', self::base() );
+			update_option( self::BASE_OPTION, self::base() );
 		}
 	}
 

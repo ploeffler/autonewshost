@@ -37,7 +37,7 @@ final class Ollama extends Base implements ToolCapable, ToolChat {
 			'model'         => array( __( 'Model for checks', 'autonewshost' ), 'text', 'qwen3.5:4b' ),
 			'model_routine' => array( __( 'Model for routine tasks (empty = same as checks)', 'autonewshost' ), 'text', '' ),
 			'model_hard'    => array( __( 'Model for hard cases (empty = same as checks)', 'autonewshost' ), 'text', '' ),
-			'connectors'    => Tools::fields()['connectors'],
+			'connectors'    => Tools::fields()['connectors'] ?? null,
 		);
 	}
 

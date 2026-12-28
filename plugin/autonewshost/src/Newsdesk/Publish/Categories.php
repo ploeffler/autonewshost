@@ -230,6 +230,7 @@ final class Categories {
 					'singular_name' => __( 'Rating', 'autonewshost' ),
 				),
 				'public'            => true,
+				'query_var'         => 'fc_rating', // Public address, unchanged since Cross-Source Fact Check.
 				'hierarchical'      => false,
 				'show_admin_column' => true,
 				'show_in_rest'      => true,
@@ -245,6 +246,7 @@ final class Categories {
 					'singular_name' => __( 'Country', 'autonewshost' ),
 				),
 				'public'            => true,
+				'query_var'         => 'fc_region', // Public address, unchanged since Cross-Source Fact Check.
 				'hierarchical'      => false,
 				'show_admin_column' => true,
 				'show_in_rest'      => true,

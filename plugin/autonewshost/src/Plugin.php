@@ -17,7 +17,8 @@ final class Plugin {
 	/**
 	 * Registers hooks once WordPress has loaded all plugins.
 	 *
-	 * Without a usable Cross-Source Fact Check only an admin notice is shown.
+	 * Without a usable Cross-Source Fact Check the shows are paused and an admin notice is
+	 * shown. The newsdesk runs exactly when Cross-Source Fact Check is not active.
 	 */
 	public static function boot(): void {
 		add_action( 'init', array( self::class, 'load_textdomain' ), 0 );
@@ -28,6 +29,7 @@ final class Plugin {
 		if ( class_exists( Update\GitHubUpdater::class ) ) {
 			Update\GitHubUpdater::register();
 		}
+		Newsdesk\Module::register();
 		if ( ! self::requirements_met() ) {
 			add_action( 'admin_notices', array( self::class, 'requirements_notice' ) );
 			return;
@@ -78,7 +80,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Tells administrators why the plugin does nothing.
+	 * Tells administrators why the shows are paused.
 	 */
 	public static function requirements_notice(): void {
 		if ( ! current_user_can( 'activate_plugins' ) ) {
@@ -92,7 +94,7 @@ final class Plugin {
 				(string) FACTCHECKER_VERSION
 			);
 		} else {
-			$message = __( 'Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then.', 'autonewshost' );
+			$message = __( 'Shows and episodes of Autonewshost still need the plugin Cross-Source Fact Check and are paused until it is active. Sources, events and posts work without it; while Cross-Source Fact Check is active, it does this work instead.', 'autonewshost' );
 		}
 		printf( '<div class="notice notice-warning"><p>%s</p></div>', esc_html( $message ) );
 	}

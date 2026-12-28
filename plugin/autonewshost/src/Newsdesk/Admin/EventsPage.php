@@ -25,6 +25,9 @@ final class EventsPage {
 
 	public const SLUG = 'anh-nd-events';
 
+	/** Menu all newsdesk pages hang under. */
+	public const PARENT = \Autonewshost\Admin\Menu::SLUG;
+
 	/**
 	 * Registers the menu.
 	 */
@@ -35,11 +38,15 @@ final class EventsPage {
 	}
 
 	/**
-	 * Adds the top-level menu with this page as its first entry.
+	 * Adds the top-level menu with this page as its first entry. While the newsdesk runs, the
+	 * pages for shows are not registered (Autonewshost\Plugin::boot()), so the menu is made here.
 	 */
 	public static function menu(): void {
-		add_menu_page( 'Autonewshost', 'Autonewshost', 'edit_posts', self::SLUG, array( self::class, 'render' ), Branding::menu_icon(), 58 );
-		add_submenu_page( self::SLUG, __( 'Events', 'autonewshost' ), __( 'Events', 'autonewshost' ), 'edit_posts', self::SLUG, array( self::class, 'render' ) );
+		add_menu_page( 'Autonewshost', 'Autonewshost', 'edit_posts', self::PARENT, '', \Autonewshost\Admin\Branding::icon_url(), 58 );
+		add_action( 'admin_head', array( \Autonewshost\Admin\Branding::class, 'styles' ) );
+		add_submenu_page( self::PARENT, __( 'Events', 'autonewshost' ), __( 'Events', 'autonewshost' ), 'edit_posts', self::SLUG, array( self::class, 'render' ) );
+		// WordPress repeats the menu itself as first entry; it has no page of its own.
+		remove_submenu_page( self::PARENT, self::PARENT );
 	}
 
 	/**

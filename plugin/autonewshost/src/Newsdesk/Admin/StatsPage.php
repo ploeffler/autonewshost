@@ -52,7 +52,7 @@ final class StatsPage {
 	 * Adds the page below the Autonewshost menu.
 	 */
 	public static function menu(): void {
-		add_submenu_page( EventsPage::SLUG, __( 'Source evaluation', 'autonewshost' ), __( 'Source evaluation', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
+		add_submenu_page( EventsPage::PARENT, __( 'Source evaluation', 'autonewshost' ), __( 'Source evaluation', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
 	}
 
 	/**

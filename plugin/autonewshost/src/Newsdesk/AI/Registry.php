@@ -132,7 +132,7 @@ final class Registry {
 		}
 		$class = self::providers()[ $driver ] ?? Ollama::class;
 		$c     = is_subclass_of( $class, Driver::class ) ? $class::legacy() : null;
-		return $c ?? new Connection( $class::id() . '-1', $class::id(), $class::label(), true, Base::PURPOSES );
+		return $c ?? new Connection( $class::id() . '-1', $class::id(), $class::label(), false, Base::PURPOSES ); // Off: nobody set it up.
 	}
 
 	/**
