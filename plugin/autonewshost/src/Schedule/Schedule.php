@@ -202,7 +202,6 @@ final class Schedule {
 				'orderby'          => 'ID',
 				'order'            => 'ASC',
 				'fields'           => 'ids',
-				'suppress_filters' => true,
 			)
 		);
 		return array_values( array_filter( array_map( array( Template::class, 'get' ), array_map( 'intval', $ids ) ) ) );

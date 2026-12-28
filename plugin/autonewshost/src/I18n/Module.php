@@ -151,7 +151,6 @@ final class Module {
 				'meta_key'         => self::GROUP, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- few posts per key.
 				'meta_value'       => $group, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 				'lang'             => '', // Polylang: all languages.
-				'suppress_filters' => true,
 			)
 		);
 		$found = array();

@@ -20,7 +20,7 @@ Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
 
 ### Was in der Sandbox passiert
 
-Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung) und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.sh`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über den einmaligen Upload von Factchecker zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
+Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung) und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.py`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über den einmaligen Upload von Factchecker zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
 
 Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `anh_render_max_bytes`). Meldet Factchecker, dass keine OpenHands-Verbindung eingerichtet ist, pausiert der Weg 10 Minuten. Ist die Grenze der Verbindung erreicht, wartet die Folge.
 
@@ -44,6 +44,6 @@ define( 'ANH_PIPER_VOICES', '/opt/piper/voices' );
 define( 'ANH_FFMPEG', '/usr/bin/ffmpeg' );
 ```
 
-Ohne Angabe werden die Programme im `PATH`, in `/usr/local/bin` und `/usr/bin` gesucht, die Stimmen in `~/.local/share/anh-render/voices` des PHP-Benutzers (dorthin legt sie `worker/install.sh`). Arbeitsdateien liegen im temporären Ordner und werden nach Erfolg bzw. spätestens nach einem Tag gelöscht; nötig sind mindestens 200 MB freier Platz.
+Ohne Angabe werden die Programme im `PATH`, in `/usr/local/bin` und `/usr/bin` gesucht, die Stimmen in `~/.local/share/anh-render/voices` des PHP-Benutzers (dorthin legt sie `worker/install.py`). Arbeitsdateien liegen im temporären Ordner und werden nach Erfolg bzw. spätestens nach einem Tag gelöscht; nötig sind mindestens 200 MB freier Platz.
 
 Stimmen und ihre Lizenzen: [lizenzen.md](lizenzen.md), Abschnitt 6.
