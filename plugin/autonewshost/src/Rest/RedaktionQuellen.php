@@ -18,6 +18,7 @@ use Autonewshost\Newsdesk\Publish\Images;
 use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Catalog;
 use Autonewshost\Newsdesk\Sources\Editor;
+use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\FailCount;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\Folders;
@@ -29,7 +30,7 @@ use Autonewshost\Roles\Capabilities;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Checks and changes are in Newsdesk\Sources\{Editor,Importer,Assignment}.
+ * Checks and changes are in Newsdesk\Sources\{Editor,Importer,Exporter,Assignment}.
  */
 final class RedaktionQuellen extends Controller {
 
@@ -54,6 +55,7 @@ final class RedaktionQuellen extends Controller {
 		return array(
 			array( 'GET', $base, Capabilities::VIEW, 'index' ),
 			array( 'GET', $base . '/auswahl', Capabilities::VIEW, 'choices' ),
+			array( 'GET', $base . '/export', Capabilities::MANAGE_NEWSROOMS, 'export' ),
 			array( 'GET', $source, Capabilities::VIEW, 'show' ),
 			array( 'POST', $base, Capabilities::MANAGE_NEWSROOMS, 'create' ),
 			array( 'POST', $source, Capabilities::MANAGE_NEWSROOMS, 'update' ),
@@ -411,6 +413,61 @@ final class RedaktionQuellen extends Controller {
 	}
 
 	/**
+	 * The sources of one newsroom as a file that import() reads. Query: `newsroom`, `format`
+	 * (json or opml), and the filters of index().
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{name:string,type:string,content:string,sources:int,cleaned:int}|\WP_Error
+	 *         `cleaned`: sources that lost credentials in an address.
+	 */
+	public static function export( Actor $actor, \WP_REST_Request $request ) {
+		$error    = self::newsdesk_error();
+		$newsroom = (int) self::filter( $request, 'newsroom' );
+		$format   = self::filter( $request, 'format' );
+		if ( $error ) {
+			return $error;
+		}
+		if ( ! $newsroom ) {
+			return NewsroomGuard::invalid( array( __( 'Choose a newsroom.', 'autonewshost' ) ) );
+		}
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom );
+		if ( $denied ) {
+			return $denied;
+		}
+		if ( ! in_array( $format, array( 'json', 'opml' ), true ) ) {
+			return NewsroomGuard::invalid( array( __( 'The format must be json or opml.', 'autonewshost' ) ) );
+		}
+		$filter = array();
+		foreach ( self::filters() as $name ) {
+			$filter[ $name ] = self::filter( $request, $name );
+		}
+		$ids = self::find( $actor, $filter );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+		$sources = Exporter::entries( $ids );
+		$clean   = Exporter::without_credentials( $sources );
+		$opml    = 'opml' === $format;
+		return array(
+			'name'    => sanitize_file_name( 'sources-' . sanitize_title( self::newsrooms( $actor )[ $newsroom ]['name'] ?? '' ) . '-' . wp_date( 'Y-m-d' ) . '.' . $format ),
+			'type'    => $opml ? 'text/x-opml' : 'application/json',
+			'content' => $opml ? Exporter::to_opml( $clean, ANH_ND_VERSION, time() ) : Exporter::to_json( $clean, ANH_ND_VERSION, time() ),
+			'sources' => count( $clean ),
+			'cleaned' => count( array_filter( $sources, static fn( array $source ): bool => Exporter::any_sensitive( array( $source ) ) ) ),
+		);
+	}
+
+	/**
+	 * Names of the filters of index().
+	 *
+	 * @return string[]
+	 */
+	private static function filters(): array {
+		return array_merge( array( 'newsroom', 'state', 'folder', 'section', 'search' ), array_keys( self::META_FILTERS ) );
+	}
+
+	/**
 	 * Newsroom that gets new sources.
 	 *
 	 * @param Actor               $actor Who asks.
@@ -489,8 +546,7 @@ final class RedaktionQuellen extends Controller {
 	 */
 	private static function find( Actor $actor, array $filter ) {
 		$filter = array_filter( $filter, static fn( string $value ): bool => '' !== $value );
-		$known  = array_merge( array( 'newsroom', 'state', 'folder', 'section', 'search' ), array_keys( self::META_FILTERS ) );
-		if ( array_diff( array_keys( $filter ), $known ) ) {
+		if ( array_diff( array_keys( $filter ), self::filters() ) ) {
 			return NewsroomGuard::invalid( array( __( 'Unknown filter.', 'autonewshost' ) ) );
 		}
 		$args = $filter ? self::query( $actor, static fn( string $name ): string => $filter[ $name ] ?? '' ) : array();

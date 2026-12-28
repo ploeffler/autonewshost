@@ -219,6 +219,7 @@ class RouteRightsTest extends RestCase {
 
 			"GET $quelle"                                => $list( $quelle ),
 			"GET $quelle/auswahl"                        => $list( "$quelle/auswahl" ),
+			"GET $quelle/export"                         => array( 'url' => "$quelle/export?newsroom={home}&format=json" ),
 			"GET $quelle/$id"                            => array( 'url' => "$quelle/{source}" ),
 			"POST $quelle"                               => array(
 				'url'  => $quelle,
