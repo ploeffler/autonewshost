@@ -15,6 +15,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Studio\Files;
 use Autonewshost\Studio\Repository;
 
 defined( 'ABSPATH' ) || exit;
@@ -42,6 +43,7 @@ final class SendungenPlanung extends Controller {
 			array( 'GET', $studio, Capabilities::VIEW, 'studios' ),
 			array( 'GET', $studio . $id, Capabilities::VIEW, 'studio' ),
 			array( 'POST', $studio, Capabilities::MANAGE_STUDIO, 'save_studio' ),
+			array( 'POST', $studio . '/dateien', Capabilities::MANAGE_STUDIO, 'add_file' ),
 			array( 'POST', $studio . $id, Capabilities::MANAGE_STUDIO, 'save_studio' ),
 			array( 'DELETE', $studio . $id, Capabilities::MANAGE_STUDIO, 'trash_studio' ),
 		);
@@ -189,6 +191,19 @@ final class SendungenPlanung extends Controller {
 	}
 
 	/**
+	 * Stores a file for a studio: `slot` (key of Studio\Repository::SLOTS) and `file` as a form with
+	 * a file. The studio uses it once its id is saved there.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{id:int,name:string,url:string}|\WP_Error
+	 */
+	public static function add_file( Actor $actor, \WP_REST_Request $request ) {
+		$file = $request->get_file_params()['file'] ?? array();
+		return Files::add( $actor, sanitize_key( NewsroomGuard::text( self::input( $request )['slot'] ?? '' ) ), is_array( $file ) ? $file : array() );
+	}
+
+	/**
 	 * Moves a studio to the trash; its shows get the standard studio.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -209,6 +224,8 @@ final class SendungenPlanung extends Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function studio_data( Actor $actor, array $studio ): array {
-		return $studio + self::used_by( $actor, Repository::shows_of( (int) $studio['id'] ), Capabilities::MANAGE_STUDIO );
+		return $studio
+			+ array( 'files' => array_map( static fn( array $entry ): array => Files::describe( (int) $entry['id'] ), $studio['media'] ) )
+			+ self::used_by( $actor, Repository::shows_of( (int) $studio['id'] ), Capabilities::MANAGE_STUDIO );
 	}
 }

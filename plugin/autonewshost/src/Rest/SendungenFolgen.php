@@ -20,9 +20,13 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Reel\Page as ReelPage;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
+use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Schedule\Schedule;
 use Autonewshost\Source\Provider;
+use Autonewshost\Usage\Report;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -145,6 +149,8 @@ final class SendungenFolgen extends Controller {
 			'hash'     => $episode->script_hash,
 			'breaking' => $episode->breaking,
 			'seconds'  => $episode->seconds,
+			'media'    => self::media( $episode->id ),
+			'work'     => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
 			'level'    => Policy::level( $show, $episode->breaking ),
 			'script'   => $episode->script ? array(
 				'language' => $episode->script->language,
@@ -179,6 +185,47 @@ final class SendungenFolgen extends Controller {
 				'reel'     => Status::APPROVED === $episode->status && Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $newsroom ),
 			),
 		);
+	}
+
+	/**
+	 * Finished video or sound of an approved episode.
+	 *
+	 * @param int $id Episode id.
+	 * @return array{url:string,mime:string}|null
+	 */
+	private static function media( int $id ): ?array {
+		$media = Queue::media( $id );
+		$url   = $media ? (string) wp_get_attachment_url( (int) $media['attachment_id'] ) : '';
+		return '' === $url ? null : array(
+			'url'  => $url,
+			'mime' => (string) $media['mime'],
+		);
+	}
+
+	/**
+	 * State of the work on an episode: writing while it is planned, rendering once it is approved.
+	 *
+	 * @param Episode $episode Episode.
+	 * @return array{status:string,error:string}|null Null if there is nothing to tell.
+	 */
+	private static function work( Episode $episode ): ?array {
+		$work = array();
+		if ( Status::PLANNED === $episode->status ) {
+			foreach ( Report::problems( array( $episode->show_id ), 100 ) as $problem ) {
+				if ( $episode->id === $problem['episode_id'] && Schedule::JOB === $problem['type'] ) {
+					$work = $problem;
+					break;
+				}
+			}
+		} elseif ( Status::APPROVED === $episode->status ) {
+			$row   = Episodes::get( $episode->id );
+			$state = State::read( $episode->id );
+			$work  = State::key( $row['script_hash'], $row['approved_at'] ) === ( $state['key'] ?? '' ) ? $state : array();
+		}
+		return $work ? array(
+			'status' => (string) ( $work['status'] ?? '' ),
+			'error'  => (string) ( $work['error'] ?? '' ),
+		) : null;
 	}
 
 	/**
@@ -288,7 +335,8 @@ final class SendungenFolgen extends Controller {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private static function reel_list( Episode $episode ): array {
-		$list = array();
+		$list   = array();
+		$source = Provider::get();
 		foreach ( $episode->script ? $episode->script->segments : array() as $segment ) {
 			if ( ! $segment->event_id || isset( $list[ $segment->event_id ] ) ) {
 				continue;
@@ -297,6 +345,7 @@ final class SendungenFolgen extends Controller {
 			$media                      = Reels::media( $episode->id, $segment->event_id );
 			$list[ $segment->event_id ] = array(
 				'event_id' => $segment->event_id,
+				'title'    => (string) $source?->event( $segment->event_id )?->heading(),
 				'text'     => $segment->text,
 				'status'   => (string) ( $state['status'] ?? '' ),
 				'error'    => (string) ( $state['error'] ?? '' ),

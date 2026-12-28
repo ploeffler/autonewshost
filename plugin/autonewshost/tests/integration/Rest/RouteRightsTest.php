@@ -66,6 +66,7 @@ class RouteRightsTest extends RestCase {
 			"DELETE $topic/$id"                          => $list( "$topic/{topic}" ),
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
+			'GET /sendungen/formate'                     => $list( '/sendungen/formate' ),
 			"GET $show"                                  => array( 'url' => '/sendungen/{show}' ),
 			'POST /sendungen'                            => array(
 				'url'  => '/sendungen',
@@ -103,6 +104,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/{show}/studio',
 				'body' => array( 'studio_id' => 0 ),
 			),
+			"POST $show/telegram"                        => array(
+				'url'  => '/sendungen/{show}/telegram',
+				'body' => array( 'chat' => '@newsroom' ),
+			),
 			"POST $show/folge"                           => array( 'url' => '/sendungen/{show}/folge' ),
 
 			// Schedules and studios belong to no newsroom; the shows that use them do.
@@ -123,6 +128,10 @@ class RouteRightsTest extends RestCase {
 			'GET /sendungen/studios'                     => $list( '/sendungen/studios' ),
 			"GET /sendungen/studios/$id"                 => $list( '/sendungen/studios/{studio}' ),
 			'POST /sendungen/studios'                    => $list( '/sendungen/studios' ) + array( 'body' => array( 'title' => 'Red studio' ) ),
+			'POST /sendungen/studios/dateien'            => $list( '/sendungen/studios/dateien' ) + array(
+				'body'  => array( 'slot' => 'logo' ),
+				'files' => true,
+			),
 			"POST /sendungen/studios/$id"                => array(
 				'url'  => '/sendungen/studios/{studio}',
 				'body' => array( 'accent_color' => '#ff0000' ),
