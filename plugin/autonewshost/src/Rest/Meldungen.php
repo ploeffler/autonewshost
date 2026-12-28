@@ -11,6 +11,7 @@ use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Page as FocusPage;
+use Autonewshost\Newsdesk\Focus\Rules;
 use Autonewshost\Newsdesk\Focus\Topics;
 use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Publish\Publisher;
@@ -192,14 +193,73 @@ final class Meldungen extends Controller {
 				),
 			);
 		}
-		return self::summaries( array( $event ) )[0] + array(
-			'claims'  => $claims,
-			'reports' => array_values( $reports ),
-			'can'     => array(
+		$summary  = self::summaries( array( $event ) )[0];
+		$rendered = Publisher::data( $event );
+		if ( $summary['post'] ) {
+			$summary['post'] += self::post_data( get_post( $summary['post']['id'] ) );
+		}
+		return $summary + array(
+			'claims'    => $claims,
+			'reports'   => array_values( $reports ),
+			'conflicts' => $rendered['conflicts'],
+			'coverage'  => array_map( 'intval', array_intersect_key( $rendered['coverage'], array_flip( array( 'media', 'secured', 'independent' ) ) ) ) + array(
+				'media'       => 0,
+				'secured'     => 0,
+				'independent' => 0,
+			),
+			'history'   => self::history( $id ),
+			'can'       => array(
 				'correct'  => Desk::may( $actor, Capabilities::REVIEW_SCRIPTS, $id ),
 				'release'  => Desk::may( $actor, Capabilities::APPROVE_EPISODES, $id ),
 				'breaking' => Desk::may( $actor, Capabilities::TRIGGER_BREAKING, $id ),
 			),
+		);
+	}
+
+	/**
+	 * What a person needs to know about the post before releasing or correcting it. The roles of
+	 * the newsroom have no access to the editor of WordPress.
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return array{edited:bool,modified_at:int,text:string[]}
+	 */
+	private static function post_data( \WP_Post $post ): array {
+		$text = '';
+		foreach ( parse_blocks( $post->post_content ) as $block ) {
+			// The fact check of the post is a block of HTML; its statements are listed on their own.
+			$text .= 'core/html' === $block['blockName'] ? '' : "\n\n" . $block['innerHTML'];
+		}
+		$text = html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' );
+		return array(
+			// Like Publisher, which leaves such a post alone.
+			'edited'      => '' !== (string) get_post_meta( $post->ID, '_anh_nd_content_hash', true )
+				&& md5( $post->post_content ) !== (string) get_post_meta( $post->ID, '_anh_nd_saved_hash', true ),
+			'modified_at' => (int) get_post_modified_time( 'U', true, $post ),
+			'text'        => array_values( array_filter( array_map( 'trim', (array) preg_split( '/\n{2,}/', $text ) ) ) ),
+		);
+	}
+
+	/**
+	 * Corrections of a story, newest first.
+	 *
+	 * @param int $id Event id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function history( int $id ): array {
+		return array_map(
+			static function ( object $row ): array {
+				$user = get_userdata( (int) $row->user_id );
+				return array(
+					'id'        => (int) $row->id,
+					'at'        => (int) $row->created_at,
+					'statement' => (string) $row->claim,
+					'action'    => (string) $row->action,
+					'verdict'   => (string) $row->verdict,
+					'reason'    => (string) $row->reason,
+					'person'    => $user ? $user->display_name : '',
+				);
+			},
+			Review::recent_log( array( $id ), 50 )
 		);
 	}
 
@@ -338,14 +398,16 @@ final class Meldungen extends Controller {
 		$link = get_term_link( $term );
 		return array(
 			'id'                 => $term->term_id,
-			'name'               => $term->name,
-			'description'        => $term->description,
+			// WordPress stores both with HTML entities.
+			'name'               => wp_specialchars_decode( $term->name, ENT_QUOTES ),
+			'description'        => wp_specialchars_decode( $term->description, ENT_QUOTES ),
 			'parent'             => (int) $term->parent,
 			'url'                => is_wp_error( $link ) ? '' : $link,
 			'image_url'          => $meta( 'image_url' ),
 			'from'               => $meta( 'from' ),
 			'to'                 => $meta( 'to' ),
 			'status'             => self::topic_status( $term->term_id ),
+			'running'            => Rules::running( $meta( 'status' ), Focus::time_of( $meta( 'to' ), true ), time() ),
 			'rules'              => $meta( 'rules' ),
 			'auto'               => '1' === $meta( 'auto' ),
 			'focus_text_auto_on' => '0' !== $meta( 'focus_text_auto_on' ),

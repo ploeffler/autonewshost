@@ -12,6 +12,7 @@ use Autonewshost\Approval\Store;
 use Autonewshost\Newsdesk\Publish\Stories;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Schedule\Health;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Usage\Report;
@@ -41,7 +42,7 @@ final class Heute extends Controller {
 
 	/**
 	 * Overview of the newsrooms the actor sees. Filter: newsroom. `stories` is null while the
-	 * newsdesk rests, `problems` without the right to see the log.
+	 * newsdesk rests, `problems` and `tick` without the right to see the log.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -59,6 +60,7 @@ final class Heute extends Controller {
 		$running = Store::find( array_keys( $shows ), array( Status::PLANNED ), self::ROWS );
 		return array(
 			'now'      => time(),
+			'timezone' => wp_timezone_string(),
 			'stories'  => self::newsdesk_error() ? null : array(
 				'waiting'  => self::stories( $actor, $newsrooms, array( 'post' => 'pending' ) ),
 				'breaking' => self::stories( $actor, $newsrooms, array( 'breaking' => true ) ),
@@ -69,7 +71,21 @@ final class Heute extends Controller {
 			),
 			'jobs'     => Report::job_counts( array_keys( $shows ) ),
 			'next'     => self::upcoming( $shows ),
-			'problems' => $logged ? Report::problems( array_keys( $logged ), self::ROWS ) : null,
+			'problems' => $logged ? self::problems( $logged ) : null,
+			'tick'     => $logged ? Health::status() : null,
+		);
+	}
+
+	/**
+	 * Failed jobs and jobs that wait for a reason, with the title of their show.
+	 *
+	 * @param array<int,array<string,mixed>> $shows Templates by id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function problems( array $shows ): array {
+		return array_map(
+			static fn( array $job ): array => $job + array( 'show' => (string) ( $shows[ $job['show_id'] ]['title'] ?? '' ) ),
+			Report::problems( array_keys( $shows ), self::ROWS )
 		);
 	}
 
@@ -115,20 +131,22 @@ final class Heute extends Controller {
 	}
 
 	/**
-	 * Broadcasts planned for the next 24 hours, earliest first.
+	 * Shows with episodes planned for the next 24 hours, earliest first: the next time and the number.
 	 *
 	 * @param array<int,array<string,mixed>> $shows Templates by id.
-	 * @return array<int,array{show_id:int,show:string,at:int}>
+	 * @return array<int,array{show_id:int,show:string,at:int,runs:int}>
 	 */
 	private static function upcoming( array $shows ): array {
 		$slots = array();
 		foreach ( $shows as $id => $show ) {
-			$plan = $show['active'] ? Schedules::get( (int) $show['schedule_id'] ) : array();
-			foreach ( $plan ? Plan::slots( $plan, wp_timezone(), time() + 1, time() + DAY_IN_SECONDS ) : array() as $at ) {
+			$plan  = $show['active'] ? Schedules::get( (int) $show['schedule_id'] ) : array();
+			$times = $plan ? Plan::slots( $plan, wp_timezone(), time() + 1, time() + DAY_IN_SECONDS ) : array();
+			if ( $times ) {
 				$slots[] = array(
 					'show_id' => $id,
 					'show'    => (string) $show['title'],
-					'at'      => (int) $at,
+					'at'      => (int) min( $times ),
+					'runs'    => count( $times ),
 				);
 			}
 		}
