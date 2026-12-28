@@ -1,0 +1,59 @@
+name: Docker-Images
+
+# Veröffentlicht die Images autonewshost und autonewshost-caddy in ghcr.io. Läuft nur von Hand
+# (Actions > Docker-Images > Run workflow) und nur mit ausdrücklicher Freigabe von Peter; die
+# Dauerfreigabe für grüne PRs umfasst das nicht. Gebaut wird der gewählte Branch oder Tag.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag der Images, z. B. test oder v1.1.0'
+        required: true
+        type: string
+      latest:
+        description: 'Auch als latest veröffentlichen (nur für Releases)'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Images bauen und veröffentlichen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ inputs.tag }}
+      LATEST: ${{ inputs.latest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Tag prüfen
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::Ungültiger Tag"; exit 1; }
+          [ "$TAG" != latest ] || { echo "::error::latest nur über das Häkchen"; exit 1; }
+      - name: Anmelden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Bauen und hochladen (amd64, arm64)
+        run: |
+          docker buildx create --use
+          publish() { # Image, Dockerfile
+            local tags=(-t "ghcr.io/ploeffler/$1:$TAG")
+            if [ "$LATEST" = true ]; then tags+=(-t "ghcr.io/ploeffler/$1:latest"); fi
+            docker buildx build --platform linux/amd64,linux/arm64 --pull --push \
+              --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+              --label org.opencontainers.image.revision="$GITHUB_SHA" \
+              -f "$2" "${tags[@]}" .
+          }
+          publish autonewshost docker/Dockerfile
+          publish autonewshost-caddy docker/caddy/Dockerfile

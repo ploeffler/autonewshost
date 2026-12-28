@@ -1,50 +1,95 @@
 # Portainer-Stack mit HTTPS
 
-[`docker/portainer/docker-compose.yml`](../docker/portainer/docker-compose.yml) startet WordPress mit Factchecker und autonewshost hinter Caddy. Es wird nichts gebaut: Die Images von Factchecker kommen aus der Registry, autonewshost aus der GitHub-Release.
+[`docker/portainer/docker-compose.yml`](../docker/portainer/docker-compose.yml) startet WordPress mit autonewshost und dem Theme Blocksy hinter Caddy. Factchecker ist nicht mehr nötig. Es wird nichts gebaut, die Images kommen aus der Registry `ghcr.io/ploeffler`.
+
+> **Bis zur ersten Veröffentlichung der Images** findet Portainer sie nicht. Bis dahin [selbst bauen](#images-selbst-bauen).
 
 ## Anlegen
 
 1. In Portainer **Stacks → Add stack → Web editor**, Inhalt der Datei einfügen.
 2. Unter **Environment variables** mindestens `DB_PASSWORD` und `WP_ADMIN_PASSWORD` eintragen, dazu die Variablen der gewünschten HTTPS-Art.
-3. **Deploy the stack.** Der erste Start dauert einige Minuten. Der Container `autonewshost` installiert das Plugin und beendet sich danach; das ist kein Fehler.
-4. Anmelden unter `<WP_URL>/wp-admin` und in Factchecker eine KI-Verbindung einrichten. Weiter mit [installation.md](installation.md#erste-sendung).
+3. **Deploy the stack.** Die Seite ist bereit, wenn im Log des Containers `wordpress` die Zeile `[anh-stack] Fertig: …` mit der Adresse steht.
+4. Anmelden unter `<Adresse>/wp-admin`. Der Hinweis auf dem Dashboard öffnet den Durchgang **Setup**, der bis zur ersten Folge führt.
 
-Die Ports 80 und 443 müssen frei sein, sonst `HTTP_PORT` und `HTTPS_PORT` setzen (dann den Port auch in `WP_URL` angeben). HTTP leitet auf den gesetzten HTTPS-Port um.
+Die Ports 80 und 443 müssen frei sein, sonst `HTTP_PORT` und `HTTPS_PORT` setzen. HTTP leitet auf den gesetzten HTTPS-Port um.
 
-## Zugriff über eine IP-Adresse
+## Zugriff per Name und IP-Adresse
 
-Im Heimnetz ohne Namen: die IP des Docker-Hosts eintragen und den Stack aktualisieren.
+Im Heimnetz alle Namen und IP-Adressen des Docker-Hosts eintragen, mit Komma getrennt:
 
 ```
-FACTCHECKER_LOCAL_NAMES=192.168.1.10
+ANH_LOCAL_NAMES=news.lan,192.168.1.10
 HTTPS_PORT=8643
-WP_URL=https://192.168.1.10:8643
 ```
 
-Die IP muss in `FACTCHECKER_LOCAL_NAMES` an erster Stelle stehen. Bei Port 443 entfallen `HTTPS_PORT` und `:8643`.
+Die Seite antwortet dann unter `https://news.lan:8643` und `https://192.168.1.10:8643`; Links zeigen jeweils auf die benutzte Adresse. Der erste Eintrag ist die Hauptadresse, etwa für E-Mails und Feeds. Eine andere Hauptadresse setzt `WP_URL`. Den Namen muss das Heimnetz selbst auflösen (Router oder `hosts`-Datei).
 
 ## HTTPS
 
 | Art | Variablen |
 |---|---|
-| Lokal, eigenes Zertifikat (Standard) | keine für `https://localhost`. Für eine IP oder einen anderen Namen `FACTCHECKER_LOCAL_NAMES=news.lan` und `WP_URL=https://news.lan` |
-| Eigene Domain, aus dem Internet erreichbar (Let's Encrypt) | `FACTCHECKER_DOMAIN=news.example.org`, `WP_URL=https://news.example.org`, `FACTCHECKER_ACME_EMAIL` |
-| Eigene Domain, nicht aus dem Internet erreichbar (DNS-Challenge) | zusätzlich `FACTCHECKER_ACME_DNS` (`cloudflare`, `hetzner`, `desec` mit `FACTCHECKER_ACME_DNS_TOKEN`; `inwx` mit `FACTCHECKER_ACME_DNS_USER`, `FACTCHECKER_ACME_DNS_PASSWORD`, optional `FACTCHECKER_ACME_DNS_SECRET`) |
+| Lokal, eigenes Zertifikat (Standard) | keine für `https://localhost`, sonst `ANH_LOCAL_NAMES` |
+| Eigene Domain, aus dem Internet erreichbar (Let's Encrypt) | `ANH_DOMAIN=news.example.org`, `ANH_ACME_EMAIL` |
+| Eigene Domain, nicht aus dem Internet erreichbar (DNS-Challenge) | zusätzlich `ANH_ACME_DNS` (`cloudflare`, `hetzner`, `desec` mit `ANH_ACME_DNS_TOKEN`; `inwx` mit `ANH_ACME_DNS_USER`, `ANH_ACME_DNS_PASSWORD`, optional `ANH_ACME_DNS_SECRET`) |
+
+Bei `hetzner` ist ein API-Token aus der Hetzner Console nötig; Tokens der früheren DNS Console funktionieren nicht.
 
 Beim eigenen Zertifikat warnt der Browser, bis das Wurzelzertifikat als vertrauenswürdig eingetragen ist. Es liegt im Container `caddy` unter `/data/caddy/pki/authorities/local/root.crt`.
 
-## Cronjob
+## Umstieg vom Stack von 1.0.0
 
-Der Dienst `anh-cron` ruft jede Minute über WP-CLI `wp autonewshost tick` und danach `wp cron event run --due-now` auf. Ein eigener System-Cron ist nicht nötig. Im Log des Containers steht jede Minute eine Zeile mit der Uhrzeit und dem Ergebnis; die Seite **Schedule** zeigt den letzten Takt. Die Läufe von Factchecker startet weiterhin der Dienst `cron` alle `FACTCHECKER_INTERVAL_MINUTES` Minuten.
+Vorher die Datenbank sichern. Dann im Web editor den Text ersetzen und **Update the stack** wählen. Den Stack nicht umbenennen, sonst entstehen neue, leere Volumes.
 
-Bestehender Stack: im Web editor den Text ersetzen und **Update the stack** wählen. Daten und Variablen bleiben.
+- Beiträge, Konten, Einstellungen, Theme und Zertifikate bleiben. Die bisherigen Variablen `FACTCHECKER_*` und `WP_URL` gelten weiter; `ANH_TAG` und `FACTCHECKER_AI_*` haben keine Wirkung mehr.
+- autonewshost kommt jetzt aus dem Image und ersetzt die vorhandene Version, wenn diese nicht neuer ist.
+- Factchecker bleibt installiert und aktiv, und seine Läufe gehen weiter. Der eigene Nachrichtenteil startet erst nach der Übernahme: [Von Factchecker wechseln](installation.md#von-factchecker-wechseln). Danach lässt sich Factchecker löschen und kommt nicht wieder.
+- Der alte Container `autonewshost` wird nicht mehr gebraucht. Bleibt er stehen, kann er gelöscht werden.
+- Blocksy und automatische Updates richtet der Stack nur auf neuen Seiten ein.
+
+## Updates
+
+- **autonewshost und Blocksy** aktualisieren sich auf neuen Seiten selbst. Umschalten: **Plugins** bzw. **Design → Themes**, Spalte bzw. Link für automatische Updates.
+- **WordPress** aktualisiert sich selbst.
+- **Images:** in Portainer **Update the stack** mit **Re-pull image**. Eine neuere Version von autonewshost, die WordPress schon geladen hat, bleibt dabei erhalten.
+
+## Dienste
+
+| Dienst | Aufgabe |
+|---|---|
+| `caddy` | HTTPS, einziger Dienst mit offenen Ports |
+| `db` | MariaDB |
+| `wordpress` | die Seite; richtet sie beim ersten Start ein |
+| `cron` | Nachrichtenläufe im Abstand aus den Einstellungen des Nachrichtenteils, oder fest alle `ANH_INTERVAL_MINUTES` Minuten |
+| `anh-cron` | jede Minute `wp autonewshost tick` und `wp cron event run --due-now` |
+
+Ein eigener System-Cron ist nicht nötig. Nur `anh-cron` darf fällige Ereignisse starten, und zwar in genau einem Container: Laufen zwei nebeneinander, kann dasselbe Ereignis doppelt ausgeführt werden. Im Log von `anh-cron` steht jede Minute die Uhrzeit mit dem Ergebnis.
+
+WP-CLI von Hand: im Container `wordpress` den Befehl `wp …` aufrufen; er läuft immer als `www-data`.
 
 ## Weitere Variablen
 
-`WP_TITLE`, `WP_ADMIN_USER`, `WP_ADMIN_EMAIL`, `FACTCHECKER_AI_PROVIDER` (Standard `openhands`), `FACTCHECKER_AI_BASE_URL`, `FACTCHECKER_AI_MODEL`, `FACTCHECKER_AI_KEY`, `FACTCHECKER_INTERVAL_MINUTES` (Standard 15), `FACTCHECKER_TAG` (Standard `latest`), `ANH_TAG` (Standard `v1.0.0`, wirkt nur bei der ersten Installation; danach Updates in WordPress).
+`WP_TITLE`, `WP_ADMIN_USER`, `WP_ADMIN_EMAIL` und `WP_ADMIN_PASSWORD` wirken nur bei der ersten Einrichtung. `ANH_IMAGE_TAG` (Standard `latest`) wählt die Version der Images.
+
+KI-Verbindungen werden nicht über Variablen gesetzt, sondern im Durchgang **Setup** oder unter **Connections**.
+
+## Images selbst bauen
+
+Im Klon des Repositorys, mit `DB_PASSWORD` und `WP_ADMIN_PASSWORD` in der Umgebung oder einer `.env` neben der Stack-Datei:
+
+```bash
+docker compose -f docker/portainer/docker-compose.yml -f docker/portainer/compose.build.yml up -d --build
+```
+
+In Portainer: **Add stack → Repository**, Adresse `https://github.com/ploeffler/autonewshost`, *Compose path* `docker/portainer/docker-compose.yml`, unter *Additional paths* `docker/portainer/compose.build.yml`.
+
+Prüfen, wie in der CI: `docker/test/test-stack.sh fresh` und `docker/test/test-stack.sh upgrade` (nach dem Bauen von `autonewshost:local` und `autonewshost-caddy:local`).
+
+## Images veröffentlichen
+
+**Nur mit ausdrücklicher Freigabe von Peter.** Auf GitHub **Actions → Docker-Images → Run workflow** mit einem Tag, etwa `test` oder `v1.1.0`; `latest` nur für Releases ankreuzen. Nach der ersten Veröffentlichung müssen beide Pakete in den Paket-Einstellungen auf *Public* stehen, sonst verlangt Portainer eine Anmeldung.
 
 ## Grenzen
 
 - Ein lokales Sprachmodell ist nicht enthalten.
-- Piper und FFmpeg sind nicht in den Images: Ton und Video entstehen über die OpenHands-Verbindung ([renderer.md](renderer.md)).
-- Geprüft wurde der Start mit Docker Compose und lokalem Zertifikat, nicht in Portainer selbst und nicht mit Let's Encrypt.
+- Piper und FFmpeg sind nicht im Image: Ton und Video entstehen über die OpenHands-Verbindung ([renderer.md](renderer.md)).
+- Geprüft mit Docker Compose und lokalem Zertifikat, nicht in Portainer selbst und nicht mit Let's Encrypt.
