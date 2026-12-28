@@ -11,6 +11,7 @@ use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Script\Editor;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
@@ -115,15 +116,16 @@ final class Rules {
 		$ready   = $script && Script::READY === $script->status && $script->hash() === $episode->script_hash;
 		$stories = $script ? array_values( array_filter( $script->segments, static fn( Segment $s ): bool => 'story' === $s->type ) ) : array();
 
+		$origins = array( Segment::ORIGIN_AI, Segment::ORIGIN_SOURCE, Segment::ORIGIN_PERSON );
+		$worded  = array() === array_filter( $stories, static fn( Segment $s ): bool => ! in_array( $s->origin, $origins, true ) );
+		// The other texts have been compared with the material when they were written.
+		$unsupported = $script ? Editor::unsupported( $script, $show, $this->source ) : array();
+
 		$checks = array(
 			new Check( 'script', $ready && array() !== $stories, true ),
 			new Check( 'disclosure', $script && self::disclosed( $script ), true ),
 			new Check( 'active', self::is_active( $show ), true ),
-			new Check(
-				'guard',
-				array() === array_filter( $stories, static fn( Segment $s ): bool => ! in_array( $s->origin, array( Segment::ORIGIN_AI, Segment::ORIGIN_SOURCE ), true ) ),
-				true
-			),
+			new Check( 'guard', $worded && ! $unsupported, true, implode( ', ', $unsupported ) ),
 		);
 
 		$failed  = array(

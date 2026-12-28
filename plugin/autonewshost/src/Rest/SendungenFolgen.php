@@ -7,8 +7,10 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Ai\Provider as Ai;
+use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Rules;
@@ -17,6 +19,7 @@ use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Publish\Distribution;
 use Autonewshost\Reel\Page as ReelPage;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
@@ -25,6 +28,8 @@ use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Schedule;
+use Autonewshost\Script\Editor;
+use Autonewshost\Script\Script;
 use Autonewshost\Source\Provider;
 use Autonewshost\Usage\Report;
 
@@ -49,6 +54,9 @@ final class SendungenFolgen extends Controller {
 			array( 'POST', $episode . '/ablehnen', Capabilities::APPROVE_EPISODES, 'reject' ),
 			array( 'POST', $episode . '/zuruecknehmen', Capabilities::APPROVE_EPISODES, 'withdraw' ),
 			array( 'DELETE', $episode, Capabilities::DELETE_EPISODES, 'delete' ),
+			array( 'POST', $episode . '/sprechtext', Capabilities::EDIT_SCRIPTS, 'edit' ),
+			array( 'GET', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribution' ),
+			array( 'POST', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribute' ),
 			array( 'GET', $episode . '/reels', Capabilities::VIEW, 'reels' ),
 			array( 'POST', $episode . '/reels', Capabilities::MANAGE_MEDIA, 'request_reel' ),
 		);
@@ -154,7 +162,7 @@ final class SendungenFolgen extends Controller {
 			'level'    => Policy::level( $show, $episode->breaking ),
 			'script'   => $episode->script ? array(
 				'language' => $episode->script->language,
-				'segments' => array_map( 'get_object_vars', $episode->script->segments ),
+				'segments' => self::segments( $episode->script ),
 				'skipped'  => $episode->script->skipped,
 				'notes'    => $episode->script->notes,
 			) : null,
@@ -182,9 +190,25 @@ final class SendungenFolgen extends Controller {
 				'reject'   => $approve && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true ),
 				'withdraw' => $approve && Status::APPROVED === $episode->status,
 				'delete'   => Status::DISCARDED !== $episode->status && Matrix::allowed( $actor, Capabilities::DELETE_EPISODES, $newsroom ),
+				'edit'     => $episode->script && in_array( $episode->status, Status::EDITABLE, true ) && Matrix::allowed( $actor, Capabilities::EDIT_SCRIPTS, $newsroom ),
+				'send'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ),
 				'reel'     => Status::APPROVED === $episode->status && Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $newsroom ),
 			),
 		);
+	}
+
+	/**
+	 * Blocks of a script, each with the sentences that must stay when it is changed.
+	 *
+	 * @param Script $script Script.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function segments( Script $script ): array {
+		$list = array();
+		foreach ( $script->segments as $index => $segment ) {
+			$list[] = get_object_vars( $segment ) + array( 'fixed' => array_values( array_filter( Editor::fixed( $script, $index ) ) ) );
+		}
+		return $list;
 	}
 
 	/**
@@ -293,6 +317,57 @@ final class SendungenFolgen extends Controller {
 		$input  = self::input( $request ) + array( 'hash' => self::filter( $request, 'hash' ) );
 		$result = PreviewActions::run( $actor, 'anh_episode_' . $decision, $found[0]->id, $input );
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * Changes the text of one block: `hash`, `segment` (position from 0) and `text`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function edit( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::EDIT_SCRIPTS );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$source  = Provider::get();
+		$gateway = Ai::get();
+		if ( ! $source || ! $gateway ) {
+			return new \WP_Error( self::UNAVAILABLE, __( 'There is no source of stories on this site.', 'autonewshost' ) );
+		}
+		$input   = self::input( $request );
+		$segment = $input['segment'] ?? null;
+		if ( ! is_int( $segment ) || ! is_string( $input['text'] ?? null ) ) {
+			return NewsroomGuard::invalid( array( __( 'The position and the new text are required.', 'autonewshost' ) ) );
+		}
+		$result = ( new Engine( $source, $gateway ) )->edit( $actor, $found[0]->id, sanitize_text_field( NewsroomGuard::text( $input['hash'] ?? '' ) ), $segment, $input['text'] );
+		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * Telegram message and social posts of an episode.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function distribution( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::MANAGE_DISTRIBUTION );
+		return is_wp_error( $found ) ? $found : Distribution::of( $found[0]->id );
+	}
+
+	/**
+	 * Sends one of them again, releases, rejects or deletes it: `id`, `action`, `digest`, `confirmed`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function distribute( Actor $actor, \WP_REST_Request $request ) {
+		$found  = self::find( $actor, self::id( $request ), Capabilities::MANAGE_DISTRIBUTION );
+		$result = is_wp_error( $found ) ? $found : Distribution::act( $actor, $found[0]->id, self::input( $request ) );
+		return is_wp_error( $result ) ? $result : Distribution::of( $found[0]->id );
 	}
 
 	/**

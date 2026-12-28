@@ -156,6 +156,23 @@ class RouteRightsTest extends RestCase {
 			"DELETE $folge"                              => array(
 				'url' => '/sendungen/folgen/{episode}?hash={hash}',
 			),
+			"POST $folge/sprechtext"                     => array(
+				'url'  => '/sendungen/folgen/{episode}/sprechtext',
+				'body' => $hash + array(
+					'segment' => 0,
+					'text'    => 'Guten Abend. Automatisch erstellt mit KI-Unterstützung.',
+				),
+			),
+			"GET $folge/versand"                         => array( 'url' => '/sendungen/folgen/{episode}/versand' ),
+			"POST $folge/versand"                        => array(
+				'url'      => '/sendungen/folgen/{episode}/versand',
+				'body'     => array(
+					'id'     => 'telegram',
+					'action' => 'retry',
+				),
+				'approved' => true,
+				'failed'   => true,
+			),
 			"GET $folge/reels"                           => array( 'url' => '/sendungen/folgen/{episode}/reels' ),
 			"POST $folge/reels"                          => array(
 				'url'      => '/sendungen/folgen/{episode}/reels',
@@ -333,6 +350,9 @@ class RouteRightsTest extends RestCase {
 				),
 				array( 'id' => $this->ids['episode'] )
 			);
+		}
+		if ( ! empty( $case['failed'] ) ) {
+			$this->failed_message();
 		}
 		return $case;
 	}
