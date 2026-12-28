@@ -186,22 +186,24 @@ final class Quality {
 	/**
 	 * Events of a period whose check ended with a single source or rested only on teasers.
 	 *
-	 * @param int $from Unix time.
-	 * @param int $to   Unix time.
+	 * @param int        $from      Unix time.
+	 * @param int        $to        Unix time.
+	 * @param int[]|null $newsrooms Only what belongs to these newsrooms, null = everything.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function weak_event_rows( int $from, int $to ): array {
+	public static function weak_event_rows( int $from, int $to, ?array $newsrooms = null ): array {
 		global $wpdb;
 		$events = Schema::table( 'events' );
 		$checks = Schema::table( 'checks' );
 		$claims = Schema::table( 'claims' );
+		$scope  = Scope::events( $newsrooms );
 		$rows   = (array) $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT e.id, e.headline, e.checked_at, e.rating, e.post_id, c.details,
 				EXISTS( SELECT 1 FROM {$claims} cl WHERE cl.check_id = e.check_id AND FIND_IN_SET( 'teaser_basis', cl.flags ) ) AS teaser
 			FROM {$events} e LEFT JOIN {$checks} c ON c.id = e.check_id
 			WHERE e.checked_at >= %d AND e.checked_at < %d AND e.status = 'checked'
-			AND ( e.rating = 'single' OR EXISTS( SELECT 1 FROM {$claims} cl2 WHERE cl2.check_id = e.check_id AND FIND_IN_SET( 'teaser_basis', cl2.flags ) ) )
+			AND ( e.rating = 'single' OR EXISTS( SELECT 1 FROM {$claims} cl2 WHERE cl2.check_id = e.check_id AND FIND_IN_SET( 'teaser_basis', cl2.flags ) ) ){$scope}
 			ORDER BY e.checked_at DESC LIMIT %d",
 				$from,
 				$to,

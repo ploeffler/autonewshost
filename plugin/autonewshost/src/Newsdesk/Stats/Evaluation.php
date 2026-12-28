@@ -66,6 +66,14 @@ final class Evaluation {
 	}
 
 	/**
+	 * Counts the days that are still open and sums them up at once, for the button "Calculate now".
+	 */
+	public static function calculate_now(): void {
+		Nightly::run();
+		self::refresh();
+	}
+
+	/**
 	 * Sums the daily counters into the standard periods and stores them. Also called by the button "Calculate now".
 	 *
 	 * @param int $now Time, 0 = now.

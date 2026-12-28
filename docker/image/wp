@@ -1,0 +1,7 @@
+#!/bin/sh
+# WP-CLI für die Seite, immer als www-data: Dateien, die root anlegt, könnte WordPress nicht ändern.
+if [ "$(id -u)" = 0 ]; then
+	exec setpriv --reuid=www-data --regid=www-data --init-groups "$0" "$@"
+fi
+export HOME=/tmp WP_CLI_CACHE_DIR=/tmp/wp-cli-cache
+exec php /usr/local/lib/wp-cli.phar --path=/var/www/html "$@"
