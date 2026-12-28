@@ -5,6 +5,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 ## Dateien
 
 - [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
+- [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Welle 8 als Umsetzungsvorlage
 - [`plan-autonewshost-wp-plugin.md`](plan-autonewshost-wp-plugin.md): Gesamtplan
 - [`feinplanung-wp-plugin-bis-1.0.md`](feinplanung-wp-plugin-bis-1.0.md): Feinplanung bis 1.0
 - [`startauftraege-welle-0.md`](startauftraege-welle-0.md): Startaufträge der Welle 0
@@ -29,10 +30,11 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 13. Factchecker ist keine Voraussetzung mehr. autonewshost enthält dessen ganze Funktionalität selbst. Das hebt die Entscheidungen 2 und 9 auf und ändert 4 und 8 (OpenHands-Anbindung und Docker-Image ohne Factchecker-Plugin). Factchecker bleibt ein eigenes Projekt von Peter; sein Code darf 1:1 kopiert werden.
 14. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen.
 15. Die Quellenliste wird beim Integrieren umgebaut, sodass es eindeutige Feeds je Redaktion gibt.
+16. Begriffsmodell und Navigation gelten wie im Klickmuster gezeigt: fünf Bereiche im Frontend, eine Seite mit vier Reitern im Backend.
 
 Einzelheiten, Vorschläge und offene Punkte: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
 ## Status
 
 - Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
-- Begriffsmodell, Navigation und Wellen 8 bis 11 der Planänderung warten auf Freigabe von Peter.
+- Begriffsmodell und Navigation der Planänderung sind freigegeben. Welle 8 ist zugeschnitten und noch nicht gestartet.

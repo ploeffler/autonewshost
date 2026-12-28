@@ -10,10 +10,11 @@ Stand 28.12.2026. Nur Planung, kein Code. Geprüft an autonewshost 1.0.0 (`773ff
 2. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen. Diese Datei ersetzt damit PR #198.
 3. Beim Integrieren wird die Quellenliste umgebaut, sodass es eindeutige Feeds je Redaktion gibt. Gelesen als: Jeder Feed gehört genau einer Redaktion.
 4. Factchecker ist ein eigenes Projekt und gehört ebenfalls Peter. Sein Code darf 1:1 kopiert werden.
+5. Begriffsmodell (Abschnitt 3) und Navigation (Abschnitt 4) gelten, freigegeben anhand des [Klickmusters](https://claude.ai/artifact/MzSLreNE5Sm58D7eAvRJTE), ausdrücklich auch der Teil, der im Backend bleibt. Das Klickmuster zeigt auch die beiden Regeln zu geteilten Quellen (Abschnitt 3, „Quellen je Redaktion“).
 
 **Anlass (Kritik von Peter):** zu viele Einstellungsseiten, und der Zusammenhang von Redaktion, Sendung, Avatar und Newshost ist nicht erkennbar.
 
-**Vorschlag, noch nicht entschieden:** Begriffsmodell (Abschnitt 3) samt Regeln für geteilte Meldungen, Navigation (4), Art der Übernahme (6), Wellen und Versionsnummer 1.1 (8).
+**Planung, von Peter nicht einzeln bestätigt:** Technik im Frontend (Abschnitt 5), Art der Übernahme (6), Wellen und Versionsnummer 1.1 (8). Die Aufträge der Welle 8 stehen in der [Feinplanung 1.1](feinplanung-1.1.md).
 
 ## 2. Befund: warum es unübersichtlich ist
 
@@ -35,7 +36,7 @@ Die Seiten folgen den Code-Modulen, nicht der Arbeit. Dadurch liegt Zusammengeh�
 
 Außerdem steht der Sendername doppelt, in der Redaktion und im Studio. Und **zwischen Quellen und Redaktionen gibt es heute gar keine Verbindung**: Eine Redaktion filtert nur über Ressortnamen, alle Quellen liegen in einer gemeinsamen Liste mit Ordnern.
 
-## 3. Begriffsmodell (Vorschlag)
+## 3. Begriffsmodell
 
 Ein Satz: **Die Redaktion macht aus Meldungen Sendungen. Eine Sendung erscheint als Folge, und eine Folge wird ausgespielt.**
 
@@ -75,13 +76,13 @@ Regeln dazu:
 ### Quellen je Redaktion
 
 - **Ein Feed, eine Redaktion.** Die Zuordnung ist Pflicht. Dieselbe Feed-Adresse lässt sich kein zweites Mal anlegen; die Oberfläche nennt dann die Redaktion, die sie schon hat.
-- **Geprüft wird über alle Quellen (Vorschlag).** Die Zuordnung bestimmt, welche Meldungen eine Redaktion bekommt, nicht, was als Beleg zählt. Sonst hätte eine kleine Redaktion oft nur eine Quelle, und fast nichts wäre „mehrfach belegt“.
-- **Berichten Quellen mehrerer Redaktionen über dasselbe Ereignis (Vorschlag),** ist es eine gemeinsame Meldung mit einem Beitrag. Jede dieser Redaktionen sieht sie und kann sie senden. So wird nichts doppelt geprüft oder bezahlt.
+- **Geprüft wird über alle Quellen.** Die Zuordnung bestimmt, welche Meldungen eine Redaktion bekommt, nicht, was als Beleg zählt. Sonst hätte eine kleine Redaktion oft nur eine Quelle, und fast nichts wäre „mehrfach belegt“.
+- **Berichten Quellen mehrerer Redaktionen über dasselbe Ereignis,** ist es eine gemeinsame Meldung mit einem Beitrag. Jede dieser Redaktionen sieht sie und kann sie senden. So wird nichts doppelt geprüft oder bezahlt.
 - **Ressort bleibt das Thema,** Redaktion ist die Zuständigkeit. Eine Redaktion kann ihre Meldungen weiter auf Ressorts eingrenzen.
 - **Quellenpakete** (mitgeliefert: 678 Einträge zu Agenturen, Sendern und Behörden) werden beim Hinzufügen einer Redaktion zugeordnet. Der Ordnerbaum entfällt, Land, Art und Sprache werden Filter.
 - **Bestehende Quellen** kommen bei der Übernahme zunächst in die Standardredaktion „Allgemein“. Eine Sammelaktion verschiebt sie nach Ordner, Land oder Ressort.
 
-## 4. Navigation (Vorschlag)
+## 4. Navigation
 
 ### Frontend: fünf Bereiche für die tägliche Arbeit
 
@@ -139,7 +140,7 @@ Factchecker 2.2.2 umfasst rund 60.000 Zeilen PHP unter `src/`, davon 7.600 für 
 | Display, Frontend, Help | 6.000 | Blöcke, Shortcodes, Startseite, Blocksy-Anpassungen, Hilfeseite | übernehmen; Namen der Shortcodes und Blöcke beibehalten, sonst brechen bestehende Seiten |
 | Stats | 2.800 | Auswertung, Quellenqualität | übernehmen; Anzeige in „Auswertung“ |
 | Run, Data, Settings, Maintenance, Lang, Api | 4.200 | Lauf, 13 Tabellen `fc_*`, Reset, Zielsprache, Schnittstelle | übernehmen; `Api` nur, soweit Dritte sie brauchen |
-| Admin | 7.600 | WP-Seiten | **nicht** übernehmen; geht in Abschnitt 4 auf, die Logik darin in die Fachklassen |
+| Admin | 7.600 | WP-Seiten | nur vorübergehend mitkopieren, damit der Nachrichtenteil von Anfang an bedienbar ist; die Logik wandert in W9-D in die Fachklassen, die Seiten entfallen in W11-A |
 | Update | 340 | GitHub-Updater | entfällt, ANH hat einen eigenen |
 
 Dazu kommen 150 Testdateien unter `tests/unit`, die Prüfsammlung `tests/faktencheck`, Übersetzungen und `docs/hooks.md`.
@@ -151,8 +152,8 @@ Die Kopplung ist schmal: `Source\FactcheckerApi`, `Source\Bridge`, `Ai\Factcheck
 ### Vorgehen (Vorschlag)
 
 1. Code 1:1 kopieren (Entscheidung 4), unter `src/Newsdesk/` mit Namensraum `Autonewshost\Newsdesk`, mit den Tests. Erst unverändert zum Laufen bringen, dann umbauen.
-2. **Eigene Tabellen- und Optionsnamen mit `anh_`.** Der Grund: Wird Factchecker in WordPress gelöscht, entfernt dessen `uninstall.php` die Kerntabellen `fc_*`, die Einstellungen samt Verbindungen und die Schwerpunkte. Nutzte ANH dieselben Namen, wären die Daten danach weg.
-3. **Übernahme vorhandener Daten** per Knopf mit Trockenlauf: kopiert Tabellen, Einstellungen, Verbindungen, Schwerpunkte und die Beitragsfelder `_fc_*`, überschreibt nichts. Quellen und Beiträge bleiben in WordPress. Erst danach darf Factchecker gelöscht werden; ANH sagt das ausdrücklich.
+2. **Eigene Namen mit `anh_nd_`** für Tabellen, Optionen und Beitragsfelder. Der Grund: Wird Factchecker in WordPress gelöscht, entfernt dessen `uninstall.php` die Kerntabellen `fc_*`, die Einstellungen samt Verbindungen und die Schwerpunkte. Nutzte ANH dieselben Namen, wären die Daten danach weg.
+3. **Übernahme vorhandener Daten** per Knopf mit Trockenlauf: kopiert Tabellen, Einstellungen, Verbindungen, Schwerpunkte, Quellen und die Beitragsfelder `_fc_*`, überschreibt nichts. Beiträge bleiben, wo sie sind. Erst danach darf Factchecker gelöscht werden; ANH sagt das ausdrücklich.
 4. **Nie beide gleichzeitig.** Ist Factchecker aktiv, startet der Nachrichtenteil von ANH nicht und bietet die Übernahme an. Sonst würden Quellen doppelt abgerufen, Beiträge doppelt erzeugt und KI-Kosten doppelt anfallen.
 
 ## 7. Auswirkung auf M0 bis M7
@@ -212,6 +213,6 @@ Regeln wie bisher: ein Thread je Zeile, nie zwei an denselben Dateien, nächste 
 
 ## 10. Offen
 
-1. Freigabe von Begriffsmodell und Navigation (Abschnitte 3 und 4).
-2. Bestätigung der beiden Vorschläge zu Quellen: Prüfung über alle Quellen, gemeinsame Meldung bei mehreren Redaktionen.
+1. Start der Welle 8.
+2. Feinplanung der Wellen 9 bis 11: jeweils, wenn die Welle davor gemergt ist, weil sie auf deren Schnittstellen aufbaut.
 3. Nicht geprüft: offene Issues und PRs im Factchecker-Repository, Laufzeitverhalten beider Plugins zusammen, Aufwand in Zeit.
