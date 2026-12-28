@@ -112,6 +112,8 @@ final class Module {
 		delete_transient( self::REPORT . get_current_user_id() );
 
 		echo '<div class="wrap"><h1>' . esc_html__( 'Migration', 'autonewshost' ) . '</h1>';
+		TakeoverPage::render();
+		echo '<h2>' . esc_html__( 'Import the configuration of the Python version', 'autonewshost' ) . '</h2>';
 		echo '<p>' . esc_html__( 'Takes over newsroom, presenters, shows and schedules from the config.json of the former Python version. Nothing that exists is changed. Imported schedules are switched off. Keys and passwords are not taken over, and the file is not stored.', 'autonewshost' ) . '</p>';
 		if ( is_string( $report ) ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $report ) );
@@ -162,7 +164,7 @@ final class Module {
 			'exists'  => __( 'exists, left unchanged', 'autonewshost' ),
 			'failed'  => __( 'failed', 'autonewshost' ),
 		);
-		echo '<h2>' . esc_html( $report['applied'] ? __( 'Import report', 'autonewshost' ) : __( 'Dry run: nothing was written', 'autonewshost' ) ) . '</h2>';
+		echo '<h3>' . esc_html( $report['applied'] ? __( 'Import report', 'autonewshost' ) : __( 'Dry run: nothing was written', 'autonewshost' ) ) . '</h3>';
 		echo '<table class="widefat striped"><tbody>';
 		foreach ( $report['items'] as $item ) {
 			printf(

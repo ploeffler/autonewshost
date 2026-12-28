@@ -72,12 +72,12 @@ final class Services {
 
 	/**
 	 * Whether the credentials of a service are entered on the page "Connections". While
-	 * Cross-Source Fact Check is active that page does not exist.
+	 * the newsdesk rests that page does not exist.
 	 *
 	 * @param string $driver Driver id.
 	 */
 	public static function central( string $driver ): bool {
-		return ! Module::blocked() && isset( Repository::drivers()[ $driver ] );
+		return Module::running() && isset( Repository::drivers()[ $driver ] );
 	}
 
 	/**

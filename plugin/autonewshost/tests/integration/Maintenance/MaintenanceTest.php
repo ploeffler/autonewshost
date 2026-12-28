@@ -27,6 +27,11 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Data\Schema as NewsdeskSchema;
+use Autonewshost\Newsdesk\Sources\Exporter;
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Schedule\Triggers;
@@ -305,6 +310,70 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $staff );
 		$this->assertFalse( $staff[0]->active );
 		$this->assertSame( 'de-1', $staff[0]->voice );
+	}
+
+	public function test_export_and_import_cover_the_newsdesk_without_keys(): void {
+		NewsdeskSchema::install();
+		$room = Repository::save_newsroom( array( 'name' => 'Sport' ) );
+		ServiceAccount::ensure( $room );
+		$entry = static fn( string $url, string $title ): array => array(
+			'feed_url' => $url,
+			'title'    => $title,
+			'folders'  => array( 'News > Region' ),
+			'settings' => array( 'filter_rules' => "-Quiz\n+C:\\path" ),
+		);
+		$this->assertSame( 'created', Exporter::apply( $entry( 'https://one.example.org/feed', 'One & Co' ), $room, false ) );
+		$this->assertSame( 'created', Exporter::apply( $entry( 'https://two.example.org/feed?token=SECRET-FEED', 'Two' ), $this->newsroom, false ) );
+		$folder = get_term_by( 'name', 'Region', 'anh_folder' );
+		update_term_meta( $folder->term_id, 'anh_nd_folder_rules', '-Sport' );
+		$topic = self::factory()->term->create(
+			array(
+				'taxonomy'    => 'anh_focus',
+				'name'        => 'Bridge',
+				'description' => 'All <strong>about</strong> it',
+			)
+		);
+		update_term_meta( $topic, 'anh_nd_rules', 'bridge' );
+		update_term_meta( $topic, 'anh_nd_status', 'closed' );
+		update_option( 'anh_nd_interval_minutes', 45 );
+		update_option( 'anh_nd_publish_mode', 'draft' );
+		update_option( 'anh_nd_cron_key', 'SECRET-CRON' );
+		update_option( 'anh_nd_post_author', 77 );
+		Connections::save( new Connection( '', 'anthropic', 'AI', true, array( 'check' ), array( 'api_key' => 'SECRET-AI' ) ) );
+
+		$file = (string) wp_json_encode( Export::data() );
+		$this->assertStringNotContainsString( 'SECRET', $file );
+		$this->assertStringNotContainsString( 'fcv1:', $file );
+		$this->assertArrayNotHasKey( 'anh_nd_post_author', json_decode( $file, true )['newsdesk']['settings'] );
+
+		// On the same website nothing is doubled.
+		$count = Import::from_json( $file )['newsdesk'];
+		$this->assertSame( 1, $count['sources'], 'The source with access data is left alone.' );
+		$this->assertCount( 2, Exporter::collect() );
+
+		// On an empty one everything comes back.
+		foreach ( get_posts( array( 'post_type' => array( 'anh_source', 'anh_newsroom' ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_post( $id, true );
+		}
+		wp_delete_term( $topic, 'anh_focus' );
+		wp_delete_term( $folder->term_id, 'anh_folder' );
+		delete_option( 'anh_nd_interval_minutes' );
+		$first  = Import::from_json( $file )['newsdesk'];
+		$second = Import::from_json( $file )['newsdesk'];
+		$this->assertSame( 2, $first['sources'] );
+		$this->assertSame( 1, $first['topics'] );
+		$this->assertSame( 1, $second['sources'] );
+		$one = Feeds::owner( 'https://one.example.org/feed' );
+		$two = Feeds::owner( 'https://two.example.org/feed' );
+		$this->assertSame( 'Sport', Feeds::name( $one['newsroom_id'] ) );
+		$this->assertSame( 'One & Co', wp_specialchars_decode( get_post_field( 'post_title', $one['source_id'], 'raw' ) ) );
+		$this->assertTrue( (bool) get_post_meta( $one['source_id'], 'anh_nd_active', true ) );
+		$this->assertFalse( (bool) get_post_meta( $two['source_id'], 'anh_nd_active', true ), 'It cannot be read without its key.' );
+		$this->assertSame( '-Sport', get_term_meta( get_term_by( 'name', 'Region', 'anh_folder' )->term_id, 'anh_nd_folder_rules', true ) );
+		$bridge = get_term_by( 'slug', 'bridge', 'anh_focus' );
+		$this->assertSame( 'All <strong>about</strong> it', $bridge->description );
+		$this->assertSame( 'closed', get_term_meta( $bridge->term_id, 'anh_nd_status', true ) );
+		$this->assertSame( 45, (int) get_option( 'anh_nd_interval_minutes' ) );
 	}
 
 	public function test_import_checks_version_and_content_before_writing(): void {

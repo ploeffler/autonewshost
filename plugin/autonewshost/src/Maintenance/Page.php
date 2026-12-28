@@ -68,6 +68,7 @@ final class Page {
 		if ( current_user_can( 'manage_options' ) ) {
 			echo '<h2>' . esc_html__( 'Export and import', 'autonewshost' ) . '</h2>';
 			echo '<p>' . esc_html__( 'The file holds the retention settings, newsrooms with their virtual staff, schedules and shows. It holds no keys or passwords, no users, media or episodes.', 'autonewshost' ) . '</p>';
+			echo '<p>' . esc_html__( 'While the newsdesk runs, the file also holds sources with their newsroom, focus topics and the settings of the newsdesk. Connections, access data in feed addresses and choices that point to this website (categories, author, standard image) are left out. A source whose address had access data is imported switched off.', 'autonewshost' ) . '</p>';
 			self::open( 'anh_export' );
 			submit_button( __( 'Download export file', 'autonewshost' ), 'secondary' );
 			echo '</form>';

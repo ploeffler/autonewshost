@@ -8,6 +8,9 @@
 
 namespace Autonewshost\Newsdesk;
 
+use Autonewshost\Migration\Renamed;
+use Autonewshost\Migration\Takeover;
+use Autonewshost\Migration\TakeoverPage;
 use Autonewshost\Newsdesk\Display\SourceArchive;
 use Autonewshost\Newsdesk\Focus\Focus;
 
@@ -20,12 +23,23 @@ defined( 'ABSPATH' ) || exit;
 final class Module {
 
 	/**
-	 * Starts the newsdesk unless Cross-Source Fact Check is active. Call on plugins_loaded or later.
+	 * Starts the newsdesk unless Cross-Source Fact Check is active or its data has not been taken
+	 * over yet. Call on plugins_loaded or later.
 	 */
 	public static function register(): void {
+		TakeoverPage::register();
 		if ( self::blocked() ) {
 			self::pause();
 			return;
+		}
+		if ( Takeover::waiting() ) {
+			Takeover::offer();
+			self::pause();
+			return;
+		}
+		Takeover::started();
+		if ( Takeover::copied() ) {
+			Renamed::register();
 		}
 		Plugin::boot();
 	}
@@ -38,10 +52,17 @@ final class Module {
 	}
 
 	/**
+	 * Whether the newsdesk works on this site. It also rests while it waits for the takeover.
+	 */
+	public static function running(): bool {
+		return ! self::blocked() && ! Takeover::waiting();
+	}
+
+	/**
 	 * Plugin activation: creates the tables and lets the next request rebuild the addresses.
 	 */
 	public static function activate(): void {
-		if ( self::blocked() ) {
+		if ( ! self::running() ) {
 			return;
 		}
 		Plugin::activate();
@@ -57,7 +78,7 @@ final class Module {
 	}
 
 	/**
-	 * Cross-Source Fact Check has taken over. Removes the planned runs, once; the data stays.
+	 * The newsdesk rests. Removes the planned runs, once; the data stays.
 	 */
 	private static function pause(): void {
 		if ( false === get_option( SourceArchive::BASE_OPTION ) ) {
