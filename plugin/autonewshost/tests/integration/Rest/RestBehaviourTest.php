@@ -11,12 +11,17 @@ use Autonewshost\Data\Schema as Tables;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Publish\Publisher;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Migration\Names;
+use Autonewshost\Migration\Takeover;
 use Autonewshost\Newsroom\Membership;
+use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Studio\Station;
 use Autonewshost\Usage\Report;
 
 require_once __DIR__ . '/RestCase.php';
@@ -629,6 +634,121 @@ class RestBehaviourTest extends RestCase {
 		get_userdata( $user )->add_role( 'anh_editor_in_chief' );
 		update_user_meta( $user, Membership::META, array( $newsroom ) );
 		return $user;
+	}
+
+	public function test_the_station_name_comes_from_the_studio(): void {
+		$this->chief();
+		$newsroom = array( 'id' => $this->ids['home'] );
+		Repository::save_newsroom( $newsroom + array( 'style' => array( 'station_name' => 'Old Radio' ) ) );
+		$this->assertSame( 'Old Radio', $this->ok( 'GET', '/sendungen/{show}' )['station_name'] );
+
+		// The newsroom form no longer has the name; saving it must not silence the greeting.
+		Repository::save_newsroom( $newsroom + array( 'style' => array( 'tone' => 'calm' ) ) );
+		$this->assertSame( 'Old Radio', Station::name( Template::get( $this->ids['show'] ) ) );
+
+		$this->ok( 'POST', '/sendungen/studios/{studio}', array( 'station_name' => 'Blue TV' ) );
+		$this->assertSame( 'Blue TV', $this->ok( 'GET', '/sendungen/{show}' )['station_name'] );
+		$this->ok( 'POST', '/sendungen/{show}/studio', array( 'studio_id' => 0 ) );
+		$this->assertSame( 'Old Radio', $this->ok( 'GET', '/sendungen/{show}' )['station_name'] );
+	}
+
+	public function test_a_studio_takes_only_files_it_can_use(): void {
+		$this->chief();
+		$this->assertFalse( current_user_can( 'upload_files' ) );
+		$file = $this->call( 'POST', '/sendungen/studios/dateien', array( 'slot' => 'logo' ), self::picture() )->get_data();
+		$this->assertSame( 'image/png', get_post_mime_type( $file['id'] ) );
+		$studio = $this->ok(
+			'POST',
+			'/sendungen/studios/{studio}',
+			array(
+				'logo_mode' => 'own',
+				'media'     => array(
+					'logo' => array(
+						'id'     => $file['id'],
+						'source' => 'Own work',
+						'rights' => 'Own',
+					),
+				),
+			)
+		);
+		$this->assertSame( $file, $studio['files']['logo'] );
+		wp_delete_attachment( $file['id'], true );
+
+		foreach ( array(
+			array( 'logo', self::picture( 'logo.php', '<?php // This is no picture.' ) ),
+			array( 'logo', self::picture( 'logo.png', '<?php // This is no picture.' ) ),
+			array( 'jingle', self::picture() ),
+			array( 'unknown', self::picture() ),
+		) as list( $slot, $files ) ) {
+			$this->assertSame( 400, $this->call( 'POST', '/sendungen/studios/dateien', array( 'slot' => $slot ), $files )->get_status(), $slot . ' ' . $files['file']['name'] );
+		}
+		$this->refused( 400, 'POST', '/sendungen/studios/dateien', array( 'slot' => 'logo' ) );
+	}
+
+	public function test_only_distribution_sees_the_chat_of_a_show(): void {
+		self::login( 'anh_operator', $this->ids['home'] );
+		$this->assertSame( '@evening', $this->ok( 'POST', '/sendungen/{show}/telegram', array( 'chat' => '@evening' ) )['telegram']['chat'] );
+		$this->refused( 400, 'POST', '/sendungen/{show}/telegram', array( 'chat' => 'not a chat' ) );
+		$this->refused( 400, 'POST', '/sendungen/{show}/telegram', array() );
+		$this->assertSame( '@evening', $this->ok( 'GET', '/sendungen/{show}' )['telegram']['chat'] );
+		$this->chief();
+		$this->assertNull( $this->ok( 'GET', '/sendungen/{show}' )['telegram'] );
+	}
+
+	public function test_an_episode_tells_what_it_waits_for(): void {
+		$this->chief();
+		$id  = $this->ok( 'POST', '/sendungen/{show}/folge' )['episode_id'];
+		$url = '/sendungen/folgen/' . $id;
+		$this->assertNull( $this->ok( 'GET', $url )['work'] );
+		$job = Jobs::claim( array( Schedule::JOB ) );
+		Jobs::defer( $job['id'], $job['claim_token'], time() + 60, 'limit: cost' );
+		$this->assertSame(
+			array(
+				'status' => 'queued',
+				'error'  => 'limit: cost',
+			),
+			$this->ok( 'GET', $url )['work']
+		);
+		self::login( 'anh_approver', $this->ids['home'] );
+		$this->assertNull( $this->ok( 'GET', $url )['work'] );
+	}
+
+	public function test_an_approved_episode_shows_its_video(): void {
+		$this->chief();
+		$url     = '/sendungen/folgen/{episode}';
+		$episode = $this->ok( 'POST', $url . '/freigeben', array( 'hash' => '{hash}' ) );
+		$this->assertNull( $episode['media'] );
+		$file = self::factory()->attachment->create_object( 'episode.mp4', 0, array( 'post_mime_type' => 'video/mp4' ) );
+		State::reset(
+			$this->ids['episode'],
+			array(
+				'key'    => State::key( $this->ids['hash'], $episode['approved_at'] ),
+				'status' => State::DONE,
+				'media'  => array(
+					'attachment_id' => $file,
+					'mime'          => 'video/mp4',
+				),
+			)
+		);
+		$episode = $this->ok( 'GET', $url );
+		$this->assertSame( array( wp_get_attachment_url( $file ), 'done' ), array( $episode['media']['url'], $episode['work']['status'] ) );
+		$this->assertSame( self::STATEMENT, $this->ok( 'GET', $url . '/reels' )[0]['title'] );
+		$this->assertNull( $this->ok( 'POST', $url . '/zuruecknehmen', array( 'hash' => '{hash}' ) )['media'] );
+	}
+
+	/**
+	 * Until the takeover, changes would get lost or stand in its way.
+	 */
+	public function test_the_newsdesk_refuses_while_the_takeover_is_open(): void {
+		$this->chief();
+		$this->ok( 'GET', '/meldungen/{story}' );
+		update_option( Names::DB_VERSION, '13' );
+		update_option( Takeover::OPTION, array( 'status' => Takeover::OFFERED ) );
+		$this->assertTrue( Takeover::waiting() );
+		$this->assertSame( 'anh_unavailable', $this->refused( 503, 'GET', '/meldungen/{story}' )['code'] );
+		$this->refused( 503, 'POST', '/meldungen/{story}/freigabe', array() );
+		$this->refused( 503, 'POST', '/redaktion/quellen/{source}', array( 'title' => 'New' ) );
+		$this->ok( 'GET', '/sendungen/{show}' );
 	}
 
 	public function test_decisions_need_the_current_script(): void {

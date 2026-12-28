@@ -31,6 +31,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 14. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen.
 15. Die Quellenliste wird beim Integrieren umgebaut, sodass es eindeutige Feeds je Redaktion gibt.
 16. Begriffsmodell und Navigation gelten wie im Klickmuster gezeigt: fünf Bereiche im Frontend, eine Seite mit vier Reitern im Backend.
+17. Alles, was es nur in den alten Admin-Seiten gibt, kommt vor deren Entfernen ins Frontend, je Redaktion. Ausnahme: Die ganze KI-Verbindungs-Thematik bleibt im Backend.
 
 Einzelheiten, Vorschläge und offene Punkte: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 

@@ -145,9 +145,11 @@ final class Repository {
 			self::set_meta( $id, self::META_LANGUAGE, sanitize_key( (string) $data['language'] ) );
 		}
 		if ( isset( $data['style'] ) ) {
-			$style = array();
+			// A field that is left out stays.
+			$stored = (array) get_post_meta( $id, self::META_STYLE, true );
+			$style  = array();
 			foreach ( self::STYLE_FIELDS as $field ) {
-				$style[ $field ] = sanitize_text_field( (string) ( $data['style'][ $field ] ?? '' ) );
+				$style[ $field ] = sanitize_text_field( (string) ( $data['style'][ $field ] ?? $stored[ $field ] ?? '' ) );
 			}
 			self::set_meta( $id, self::META_STYLE, $style );
 		}
