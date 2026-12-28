@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-27T23:43:47+00:00\n"
+"POT-Creation-Date: 2026-12-28T00:06:12+00:00\n"
 "Project-Id-Version: Autonewshost 0.3.0-dev\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -48,7 +48,8 @@ msgstr ""
 #: src/Admin/StatsModule.php:93
 #: src/Admin/StudioActions.php:35
 #: src/Approval/Engine.php:429
-#: src/Maintenance/Module.php:117
+#: src/Maintenance/Module.php:118
+#: src/Migration/Module.php:57
 #: src/Publish/Feed/AdminPage.php:56
 #: src/Publish/Feed/AdminPage.php:163
 #: src/Publish/Telegram/Actions.php:90
@@ -115,6 +116,7 @@ msgstr ""
 #: src/Admin/PreviewPages.php:115
 #: src/Admin/ShowPages.php:148
 #: src/Admin/StatsPages.php:113
+#: src/Migration/Module.php:156
 #: src/Publish/Feed/AdminPage.php:121
 #: src/Reel/Page.php:89
 #: src/Show/PostType.php:39
@@ -162,7 +164,7 @@ msgstr ""
 #: src/Admin/PreviewPages.php:276
 #: src/Admin/PreviewPages.php:293
 #: src/Admin/SchedulePages.php:180
-#: src/Render/Avatar/Page.php:223
+#: src/Render/Avatar/Page.php:226
 #: src/Social/Core/Page.php:145
 msgid "Save"
 msgstr ""
@@ -431,6 +433,7 @@ msgstr ""
 
 #. translators: %s: role, e.g. "Editor".
 #: src/Admin/NewsroomActions.php:259
+#: src/Migration/Migrator.php:128
 #: src/Newsroom/Seeder.php:83
 #, php-format
 msgid "Virtual staff: %s"
@@ -530,6 +533,7 @@ msgstr ""
 #: src/Admin/NewsroomPages.php:145
 #: src/Admin/ShowPages.php:103
 #: src/Admin/ShowPages.php:167
+#: src/Migration/Module.php:153
 #: src/Newsroom/PostTypes.php:25
 msgid "Newsroom"
 msgstr ""
@@ -783,6 +787,7 @@ msgid "passed"
 msgstr ""
 
 #: src/Admin/PreviewPages.php:232
+#: src/Migration/Module.php:163
 msgid "failed"
 msgstr ""
 
@@ -902,6 +907,7 @@ msgid "Health check"
 msgstr ""
 
 #: src/Admin/SchedulePages.php:120
+#: src/Migration/Module.php:157
 #: src/Schedule/Health.php:77
 #: src/Schedule/Health.php:105
 #: src/Schedule/Schedules.php:31
@@ -1123,7 +1129,7 @@ msgid "Save show"
 msgstr ""
 
 #: src/Admin/StaffActions.php:38
-#: src/Render/Avatar/Page.php:115
+#: src/Render/Avatar/Page.php:118
 msgid "This presenter does not exist."
 msgstr ""
 
@@ -1296,7 +1302,7 @@ msgstr ""
 
 #: src/Admin/StudioActions.php:95
 #: src/Admin/StudioActions.php:131
-#: src/Studio/Repository.php:135
+#: src/Studio/Repository.php:141
 msgid "This studio does not exist."
 msgstr ""
 
@@ -1352,7 +1358,7 @@ msgid "2. Pictures, intro and sounds"
 msgstr ""
 
 #: src/Admin/StudioPages.php:130
-#: src/Studio/Repository.php:259
+#: src/Studio/Repository.php:275
 msgid "Logo"
 msgstr ""
 
@@ -1419,7 +1425,7 @@ msgid "Top"
 msgstr ""
 
 #: src/Admin/StudioPages.php:173
-msgid "The render scripts use colours, station name, logo and background with OpenHands. Positions, intro, outro and jingle are stored and handed to the renderer, but not yet shown."
+msgid "With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle."
 msgstr ""
 
 #: src/Admin/StudioPages.php:175
@@ -1481,6 +1487,7 @@ msgid "Headline of a story"
 msgstr ""
 
 #: src/Admin/StudioPages.php:286
+#: src/Migration/Module.php:154
 #: src/Newsroom/Roles.php:41
 msgid "Presenter"
 msgstr ""
@@ -1613,7 +1620,7 @@ msgstr ""
 
 #: src/Episode/PostType.php:56
 #: src/Episode/View.php:163
-#: src/Publish/Feed/Archive.php:217
+#: src/Publish/Feed/Archive.php:220
 msgid "No episodes found."
 msgstr ""
 
@@ -1689,17 +1696,17 @@ msgstr ""
 msgid "The import stopped because an entry could not be saved. Entries before it were imported."
 msgstr ""
 
-#: src/Maintenance/Module.php:63
+#: src/Maintenance/Module.php:64
 #: src/Maintenance/Page.php:30
 msgid "Maintenance"
 msgstr ""
 
-#: src/Maintenance/Module.php:76
+#: src/Maintenance/Module.php:77
 msgid "Settings saved."
 msgstr ""
 
 #. translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows.
-#: src/Maintenance/Module.php:105
+#: src/Maintenance/Module.php:106
 #, php-format
 msgid "Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows."
 msgstr ""
@@ -1767,6 +1774,100 @@ msgstr ""
 
 #: src/Maintenance/Page.php:82
 msgid "The export file is not a backup. Back up the whole database, including the tables whose names contain \"anh_\", and the uploads folder (wp-content/uploads), and try restoring the backup now and then."
+msgstr ""
+
+#: src/Migration/Config.php:43
+msgid "Imported newsroom"
+msgstr ""
+
+#. translators: %s: id of a host.
+#: src/Migration/Config.php:54
+#, php-format
+msgid "Host \"%s\" has no name and was skipped."
+msgstr ""
+
+#. translators: 1: show id, 2: id of a host.
+#: src/Migration/Config.php:101
+#, php-format
+msgid "%1$s: the host \"%2$s\" is not defined."
+msgstr ""
+
+#. translators: %d: position in the list.
+#: src/Migration/Config.php:236
+#: src/Show/Importer.php:40
+#, php-format
+msgid "Show number %d has no unique id and was skipped."
+msgstr ""
+
+#. translators: %s: show id.
+#: src/Migration/Config.php:271
+#, php-format
+msgid "%s: the schedule has invalid values and was not imported."
+msgstr ""
+
+#. translators: 1: show id, 2: old time zone, 3: time zone of the site.
+#: src/Migration/Config.php:283
+#, php-format
+msgid "%1$s: the times were meant for the time zone %2$s, but now apply in the time zone of the site (%3$s)."
+msgstr ""
+
+#: src/Migration/Migrator.php:42
+msgid "This is not a configuration file of the Python version (config.json)."
+msgstr ""
+
+#. translators: %s: name of a newsroom.
+#: src/Migration/Migrator.php:73
+#, php-format
+msgid "The newsroom \"%s\" is deactivated. Nothing was added to it."
+msgstr ""
+
+#: src/Migration/Module.php:44
+#: src/Migration/Module.php:114
+msgid "Migration"
+msgstr ""
+
+#: src/Migration/Module.php:115
+msgid "Takes over newsroom, presenters, shows and schedules from the config.json of the former Python version. Nothing that exists is changed. Imported schedules are switched off. Keys and passwords are not taken over, and the file is not stored."
+msgstr ""
+
+#: src/Migration/Module.php:125
+msgid "Import now (otherwise this is a dry run that writes nothing)"
+msgstr ""
+
+#: src/Migration/Module.php:126
+msgid "Check file"
+msgstr ""
+
+#: src/Migration/Module.php:155
+msgid "Staff member"
+msgstr ""
+
+#: src/Migration/Module.php:160
+msgid "would be created"
+msgstr ""
+
+#: src/Migration/Module.php:161
+msgid "created"
+msgstr ""
+
+#: src/Migration/Module.php:162
+msgid "exists, left unchanged"
+msgstr ""
+
+#: src/Migration/Module.php:165
+msgid "Import report"
+msgstr ""
+
+#: src/Migration/Module.php:165
+msgid "Dry run: nothing was written"
+msgstr ""
+
+#: src/Migration/Module.php:176
+msgid "Notes"
+msgstr ""
+
+#: src/Migration/Module.php:177
+msgid "Not imported"
 msgstr ""
 
 #: src/Newsroom/Roles.php:34
@@ -1921,12 +2022,12 @@ msgid "No show has the distribution channel \"feed\"."
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:121
-#: src/Publish/Feed/Archive.php:64
+#: src/Publish/Feed/Archive.php:67
 msgid "Podcast feed"
 msgstr ""
 
 #: src/Publish/Feed/AdminPage.php:122
-#: src/Publish/Feed/Archive.php:65
+#: src/Publish/Feed/Archive.php:68
 msgid "Video feed"
 msgstr ""
 
@@ -1946,11 +2047,11 @@ msgstr ""
 msgid "Create archive page"
 msgstr ""
 
-#: src/Publish/Feed/Archive.php:83
+#: src/Publish/Feed/Archive.php:86
 msgid "All years"
 msgstr ""
 
-#: src/Publish/Feed/Archive.php:90
+#: src/Publish/Feed/Archive.php:93
 msgid "Archive"
 msgstr ""
 
@@ -2104,7 +2205,7 @@ msgid "The job could not be created."
 msgstr ""
 
 #: src/Render/Avatar/Page.php:39
-#: src/Render/Avatar/Page.php:137
+#: src/Render/Avatar/Page.php:140
 msgid "Avatars"
 msgstr ""
 
@@ -2120,117 +2221,117 @@ msgstr ""
 msgid "The service needs a driver, a daily limit and a price per minute."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:98
+#: src/Render/Avatar/Page.php:101
 msgid "This server cannot encrypt the key."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:123
+#: src/Render/Avatar/Page.php:126
 msgid "The mouth is given as shares of the picture between 0 and 1: width below 0.5, height below 0.2."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:141
+#: src/Render/Avatar/Page.php:144
 msgid "Appearance in videos"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:142
+#: src/Render/Avatar/Page.php:145
 msgid "A figure or an own picture moves its mouth with the speech. This applies to videos of the render scripts (OpenHands). An own picture is the first picture of the presenter; give the centre and size of the mouth as shares of the picture."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:161
+#: src/Render/Avatar/Page.php:164
 msgid "External avatar service"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:162
+#: src/Render/Avatar/Page.php:165
 msgid "Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:164
+#: src/Render/Avatar/Page.php:167
 msgid "No driver of an avatar service is installed. Autonewshost brings none; an extension can add one."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:169
+#: src/Render/Avatar/Page.php:172
 msgid "Provider"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:175
+#: src/Render/Avatar/Page.php:178
 msgid "Privacy policy"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:178
+#: src/Render/Avatar/Page.php:181
 msgid "Key"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:179
+#: src/Render/Avatar/Page.php:182
 msgid "A key is stored. Leave empty to keep it."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:179
+#: src/Render/Avatar/Page.php:182
 msgid "No key is stored."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:180
+#: src/Render/Avatar/Page.php:183
 msgid "Remove the key"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:181
+#: src/Render/Avatar/Page.php:184
 msgid "Daily limit (US dollars)"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:182
+#: src/Render/Avatar/Page.php:185
 msgid "Without a limit above 0 nothing is ordered. The daily limit of each show applies as well."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:183
+#: src/Render/Avatar/Page.php:186
 msgid "Price per minute of video (US dollars)"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:184
+#: src/Render/Avatar/Page.php:187
 msgid "From the price list of the provider. The costs are estimated with it from the length of the text."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:185
+#: src/Render/Avatar/Page.php:188
 msgid "Use the service"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:186
+#: src/Render/Avatar/Page.php:189
 msgid "I have read the data protection note."
 msgstr ""
 
-#: src/Render/Avatar/Page.php:187
+#: src/Render/Avatar/Page.php:190
 msgid "Order videos from this service"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:189
+#: src/Render/Avatar/Page.php:192
 msgid "Save service"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:201
+#: src/Render/Avatar/Page.php:204
 msgid "No avatar (still picture)"
 msgstr ""
 
 #. translators: %s: name of a figure.
-#: src/Render/Avatar/Page.php:204
+#: src/Render/Avatar/Page.php:207
 #, php-format
 msgid "Figure \"%s\""
 msgstr ""
 
-#: src/Render/Avatar/Page.php:206
+#: src/Render/Avatar/Page.php:209
 msgid "Own picture"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:215
+#: src/Render/Avatar/Page.php:218
 msgid "Mouth from left"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:216
+#: src/Render/Avatar/Page.php:219
 msgid "Mouth from top"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:217
+#: src/Render/Avatar/Page.php:220
 msgid "Mouth width"
 msgstr ""
 
-#: src/Render/Avatar/Page.php:218
+#: src/Render/Avatar/Page.php:221
 msgid "Mouth height"
 msgstr ""
 
@@ -2282,7 +2383,7 @@ msgstr ""
 msgid "Exceptions must be dates as YYYY-MM-DD."
 msgstr ""
 
-#: src/Schedule/Triggers.php:76
+#: src/Schedule/Triggers.php:82
 msgid "Every minute"
 msgstr ""
 
@@ -2354,12 +2455,6 @@ msgstr ""
 msgid "Breaking news edition"
 msgstr ""
 
-#. translators: %d: position in the list.
-#: src/Show/Importer.php:40
-#, php-format
-msgid "Show number %d has no unique id and was skipped."
-msgstr ""
-
 #. translators: 1: show id, 2: name of a setting.
 #: src/Show/Importer.php:47
 #, php-format
@@ -2401,7 +2496,7 @@ msgid "Unknown minimum rating."
 msgstr ""
 
 #: src/Show/Template.php:194
-#: src/Social/Core/Actions.php:56
+#: src/Social/Core/Actions.php:65
 msgid "Unknown approval level."
 msgstr ""
 
@@ -2414,34 +2509,40 @@ msgid "Unknown distribution channel."
 msgstr ""
 
 #. translators: %s: name of a setting.
-#: src/Social/Core/Actions.php:51
+#: src/Social/Core/Actions.php:54
+#, php-format
+msgid "The server has changed, so the stored value of \"%s\" was removed. Enter it again."
+msgstr ""
+
+#. translators: %s: name of a setting.
+#: src/Social/Core/Actions.php:60
 #, php-format
 msgid "\"%s\" is too long, or this server cannot encrypt it."
 msgstr ""
 
-#: src/Social/Core/Actions.php:76
+#: src/Social/Core/Actions.php:108
 msgid "Fill in and save the required settings first."
 msgstr ""
 
 #. translators: %s: answer of the service.
-#: src/Social/Core/Actions.php:97
+#: src/Social/Core/Actions.php:129
 #, php-format
 msgid "The connection does not work: %s"
 msgstr ""
 
-#: src/Social/Core/Actions.php:121
+#: src/Social/Core/Actions.php:153
 msgid "This post cannot be changed now."
 msgstr ""
 
-#: src/Social/Core/Actions.php:124
+#: src/Social/Core/Actions.php:156
 msgid "Only a person can release a post."
 msgstr ""
 
-#: src/Social/Core/Actions.php:134
+#: src/Social/Core/Actions.php:166
 msgid "Not possible: the post or its episode has changed, or the channel refused."
 msgstr ""
 
-#: src/Social/Core/Actions.php:154
+#: src/Social/Core/Actions.php:186
 #: src/Social/Core/Publisher.php:87
 msgid "Unknown channel."
 msgstr ""
@@ -2552,7 +2653,7 @@ msgid "The episode is not approved."
 msgstr ""
 
 #: src/Social/Core/Publisher.php:113
-#: src/Social/Drivers/Mastodon.php:112
+#: src/Social/Drivers/Mastodon.php:113
 #: src/Social/Drivers/YouTube.php:118
 msgid "The text does not carry the AI disclosure."
 msgstr ""
@@ -2577,41 +2678,41 @@ msgstr ""
 msgid "Server address"
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:67
+#: src/Social/Drivers/Mastodon.php:68
 msgid "For example https://mastodon.social"
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:70
+#: src/Social/Drivers/Mastodon.php:71
 msgid "Access token"
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:73
+#: src/Social/Drivers/Mastodon.php:74
 msgid "Create an application in the account settings under \"Development\" with the scopes read:accounts, write:statuses and write:media."
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:76
+#: src/Social/Drivers/Mastodon.php:77
 #: src/Social/Drivers/YouTube.php:93
 msgid "Visibility"
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:77
+#: src/Social/Drivers/Mastodon.php:78
 msgid "public (default), unlisted or private."
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:117
+#: src/Social/Drivers/Mastodon.php:118
 msgid "Unknown visibility; use public, unlisted or private."
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:204
-#: src/Social/Drivers/Mastodon.php:208
+#: src/Social/Drivers/Mastodon.php:205
+#: src/Social/Drivers/Mastodon.php:209
 msgid "The media file cannot be uploaded to this channel."
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:245
+#: src/Social/Drivers/Mastodon.php:246
 msgid "The server has not finished processing the media file."
 msgstr ""
 
-#: src/Social/Drivers/Mastodon.php:282
+#: src/Social/Drivers/Mastodon.php:283
 msgid "The server address must start with https://."
 msgstr ""
 
@@ -2682,53 +2783,53 @@ msgstr ""
 msgid "Presenter: %1$s (virtual). Newsroom: %2$s."
 msgstr ""
 
-#: src/Studio/Repository.php:202
+#: src/Studio/Repository.php:208
 msgid "The studio needs a name."
 msgstr ""
 
-#: src/Studio/Repository.php:206
+#: src/Studio/Repository.php:212
 msgid "Colours must look like #13243a."
 msgstr ""
 
-#: src/Studio/Repository.php:218
+#: src/Studio/Repository.php:224
 msgid "Unknown layout choice."
 msgstr ""
 
-#: src/Studio/Repository.php:223
+#: src/Studio/Repository.php:229
 msgid "Choose a logo file, or another logo setting."
 msgstr ""
 
 #. translators: 1: name of the media, 2: allowed file types.
-#: src/Studio/Repository.php:233
+#: src/Studio/Repository.php:239
 #, php-format
 msgid "%1$s: choose a file from the media library of one of these types: %2$s."
 msgstr ""
 
-#. translators: %s: name of the media.
-#: src/Studio/Repository.php:240
+#. translators: 1: name of the media, 2: size in megabytes.
+#: src/Studio/Repository.php:245
 #, php-format
-msgid "%s: the picture must not be larger than 20 MB."
+msgid "%1$s: the file must not be larger than %2$d MB."
 msgstr ""
 
 #. translators: %s: name of the media.
-#: src/Studio/Repository.php:245
+#: src/Studio/Repository.php:249
 #, php-format
 msgid "%s: enter the source and the rights of use."
 msgstr ""
 
-#: src/Studio/Repository.php:258
+#: src/Studio/Repository.php:274
 msgid "Background"
 msgstr ""
 
-#: src/Studio/Repository.php:260
+#: src/Studio/Repository.php:276
 msgid "Intro"
 msgstr ""
 
-#: src/Studio/Repository.php:261
+#: src/Studio/Repository.php:277
 msgid "Outro"
 msgstr ""
 
-#: src/Studio/Repository.php:262
+#: src/Studio/Repository.php:278
 msgid "Jingle"
 msgstr ""
 
