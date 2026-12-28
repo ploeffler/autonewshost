@@ -105,4 +105,4 @@ Unter **Autonewshost → Maintenance** (Recht `anh_manage_settings`) läuft einm
 
 ## Export und Sicherung
 
-Administratoren können unter **Maintenance** die Einstellungen der Aufbewahrung, Redaktionen mit virtuellen Mitarbeitern, Zeitpläne und Sendungen als JSON-Datei herunterladen und wieder einlesen. Sie enthält keine Schlüssel, Benutzer, Medien oder Folgen und ist **keine Sicherung**.
+Administratoren können unter **Maintenance** die Einstellungen der Aufbewahrung, Redaktionen mit virtuellen Mitarbeitern, Zeitpläne und Sendungen als JSON-Datei herunterladen und wieder einlesen. Läuft der Nachrichtenteil, stehen auch die Quellen mit ihrer Redaktion, die Schwerpunkte und die Einstellungen des Nachrichtenteils darin; Verbindungen, Zugangsdaten in Feed-Adressen, die Kontaktadresse für Bilder und Verweise auf diese Website (Kategorien, Autor, Standardbild) fehlen. Eine Quelle, deren Adresse Zugangsdaten enthielt, wird abgeschaltet eingelesen. Die Datei enthält keine Schlüssel, Benutzer, Medien oder Folgen und ist **keine Sicherung**.

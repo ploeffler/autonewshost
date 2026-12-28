@@ -24,7 +24,7 @@ final class Module {
 	private const ENDPOINTS = array( 'admin-ajax.php', 'admin-post.php', 'async-upload.php' );
 
 	/**
-	 * Hooks everything. While Cross-Source Fact Check is active, people go on working in
+	 * Hooks everything. While the newsdesk rests, people go on working in
 	 * wp-admin as in version 1.0; the workspace is only an addition then.
 	 */
 	public static function register(): void {
@@ -32,7 +32,7 @@ final class Module {
 		if ( class_exists( Setup::class ) ) {
 			Setup::register();
 		}
-		if ( Newsdesk\Module::blocked() ) {
+		if ( ! Newsdesk\Module::running() ) {
 			return;
 		}
 		add_filter( 'login_redirect', array( self::class, 'after_login' ), 20, 3 );

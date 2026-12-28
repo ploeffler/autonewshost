@@ -5,7 +5,7 @@
 | Was | Hinweis |
 |---|---|
 | WordPress 6.5 oder neuer, PHP 8.1 oder neuer | mit der PHP-Erweiterung `zip` |
-| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | für Sendungen vorerst nötig, installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn sind die Sendungen pausiert, und autonewshost sammelt, prüft und veröffentlicht Meldungen selbst. Solange Factchecker aktiv ist, ruht dieser Teil. Eine Übernahme der Factchecker-Daten gibt es noch nicht. |
+| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | nicht mehr nötig: Ohne Factchecker sammelt, prüft und veröffentlicht autonewshost Meldungen selbst und versorgt damit die Sendungen. Solange Factchecker aktiv ist, ruht dieser Teil, und die Sendungen bekommen ihre Meldungen von dort. Der Wechsel steht unter [Von Factchecker wechseln](#von-factchecker-wechseln). |
 | Eine KI-Verbindung in Factchecker | für Sprechtexte und die zweite virtuelle Prüfung |
 | Ein Weg zur Erzeugung | OpenHands-Verbindung in Factchecker oder Piper auf dem eigenen Server, siehe [renderer.md](renderer.md) |
 | Ein verlässlicher Cron | siehe unten |
@@ -100,6 +100,20 @@ Menschen können jederzeit unter **Episodes** eingreifen: *Approve*, *Reject*, *
 ## Beiträge und Einbettung
 
 Folgen erscheinen als eigener Beitragstyp unter `/episodes/`. Zum Einbetten gibt es die Blöcke **Episode player** und **Episode archive** sowie die Shortcodes `[anh_episode id="123"]` und `[anh_episodes limit="10" show="45"]`.
+
+## Von Factchecker wechseln
+
+autonewshost übernimmt die Daten eines vorhandenen Factcheckers ab Version 2.2.2. Es kopiert nur; die Daten von Factchecker bleiben unverändert.
+
+1. Datenbank sichern und Factchecker auf 2.2.2 aktualisieren. Factchecker bleibt vorerst **aktiv**.
+2. **Autonewshost → Migration** öffnen (nur Administratoren). Die Tabelle zeigt je Art, was da ist und was noch fehlt; das Öffnen der Seite schreibt nichts.
+3. **Take over now** wählen. Die Seite arbeitet in kurzen Schritten und macht von selbst weiter; nach einem Abbruch geht es mit **Continue** an derselben Stelle weiter. Auf der Kommandozeile: `wp autonewshost takeover` (Probelauf), mit `--apply` zum Kopieren.
+4. Meldet die Seite, dass alles übernommen ist, Factchecker gleich deaktivieren und danach löschen. Hat Factchecker inzwischen weitergearbeitet, vorher **Take over again** wählen: Bis zum ersten Start des Nachrichtenteils bringt jeder weitere Lauf die Kopien auf den neuesten Stand; was in autonewshost eingestellt wurde, bleibt.
+5. Die Liste **To be done by hand** abarbeiten: neue Adresse für einen externen Cron, Anzeige-Instanzen, neue Anmeldungen (OAuth) unter **Connections**.
+
+Übernommen werden Quellen mit Ordnern (alle in die Redaktion *General*), Ereignisse, Meldungen und Prüfungen mit denselben Nummern, die Prüfdaten der Beiträge, Schwerpunkte, Quellenarchive, Einstellungen, Zähler, Widgets, Theme-Einstellungen sowie Verbindungen und Konnektoren mit ihren Schlüsseln (verschlüsselt). Gibt es eine Feed-Adresse schon, wird die zweite Quelle ausgelassen und in der Liste **Sources left out** genannt.
+
+Wird Factchecker deaktiviert, bevor alles übernommen ist, wartet der Nachrichtenteil und ein Hinweis führt zur Seite **Migration**. Wer die alten Daten nicht braucht, wählt dort **Start without the data**. Sobald der Nachrichtenteil einmal gelaufen ist, lässt sich nichts mehr übernehmen, weil neue Ereignisse sonst dieselben Nummern bekämen wie alte.
 
 ## Migration aus der Python-Version
 

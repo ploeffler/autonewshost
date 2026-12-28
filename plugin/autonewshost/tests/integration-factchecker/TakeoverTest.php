@@ -336,6 +336,7 @@ class TakeoverTest extends WP_UnitTestCase {
 		$this->take_over();
 		Takeover::started();
 		$this->assertSame( 'live', Takeover::obstacle() );
+		$this->assertStringContainsString( 'has already started', $this->page() );
 		$before = $this->snapshot( true );
 		update_option( 'factchecker_interval_minutes', 99 );
 		Takeover::run( 60 );

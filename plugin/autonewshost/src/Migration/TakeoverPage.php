@@ -138,6 +138,11 @@ final class TakeoverPage {
 			return;
 		}
 		echo '<h2>' . esc_html__( 'Take over data from Cross-Source Fact Check', 'autonewshost' ) . '</h2>';
+		if ( in_array( $obstacle, array( 'live', 'nothing' ), true ) && Takeover::copied() && ! Newsdesk::blocked() ) {
+			echo '<div class="notice notice-success inline"><p>' . esc_html( 'live' === $obstacle ? __( 'Everything has been taken over, and the newsdesk of Autonewshost is running. You can delete Cross-Source Fact Check.', 'autonewshost' ) : __( 'Everything has been taken over, and Cross-Source Fact Check has been deleted.', 'autonewshost' ) ) . '</p></div>';
+			self::result( $state );
+			return;
+		}
 		if ( '' !== $obstacle ) {
 			echo '<p>' . esc_html( self::obstacle( $obstacle ) ) . '</p>';
 			self::decline_form();
@@ -148,7 +153,7 @@ final class TakeoverPage {
 		$survey   = Takeover::survey();
 		$finished = Takeover::copied() && ! Takeover::outdated() && 0 === array_sum( array_column( $survey, 'missing' ) );
 		if ( $finished ) {
-			echo '<div class="notice notice-success inline"><p>' . esc_html( Newsdesk::blocked() ? __( 'Everything has been taken over. You can now deactivate Cross-Source Fact Check and then delete it. What you still change there after this has to be taken over again first.', 'autonewshost' ) : __( 'Everything has been taken over. You can delete Cross-Source Fact Check.', 'autonewshost' ) ) . '</p></div>';
+			echo '<div class="notice notice-success inline"><p>' . esc_html__( 'Everything has been taken over. You can now deactivate Cross-Source Fact Check and then delete it. What you still change there after this has to be taken over again first.', 'autonewshost' ) . '</p></div>';
 		} elseif ( Takeover::FAILED === $state['status'] ) {
 			/* translators: %s: error message. */
 			echo '<div class="notice notice-error inline"><p>' . esc_html( sprintf( __( 'The takeover stopped: %s Nothing is lost; continue once the cause is removed.', 'autonewshost' ), $state['error'] ) ) . '</p></div>';
