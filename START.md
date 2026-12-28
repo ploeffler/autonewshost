@@ -2,7 +2,11 @@
 
 Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in diesem Repository. `AGENTS.md` und `CLAUDE.md` verweisen hierher; bei Widerspruch gilt diese Datei, bei Widerspruch zu einer neueren Entscheidung von Peter gilt die Entscheidung. Die ausführlichen Arbeitsregeln (Rollen, Aufträge, Wellen, PR, Prüfbericht, Merge, Übergabe) stehen in [`docs/guide/arbeitsregeln.md`](docs/guide/arbeitsregeln.md) und gelten zusammen mit dieser Datei.
 
-**Stand des Neustarts (Entscheidung Peter, 27.12.2026):** `autonewshost` wird ein WordPress-Plugin auf Basis des Factchecker-Plugins (`ploeffler/factchecker`, Voraussetzung). Die frühere Python-Pipeline ist abgebrochen und liegt als Altbestand unter `legacy/` (Tag `python-0.2`); dort wird nicht weiterentwickelt. Lizenz GPL-3.0-or-later. Grundlage der Arbeit sind zwei Pläne:
+**Stand des Neustarts (Entscheidung Peter, 27.12.2026):** `autonewshost` wird ein WordPress-Plugin auf Basis des Factchecker-Plugins (`ploeffler/factchecker`, Voraussetzung). Die frühere Python-Pipeline ist abgebrochen und liegt als Altbestand unter `legacy/` (Tag `python-0.2`); dort wird nicht weiterentwickelt. Lizenz GPL-3.0-or-later.
+
+**Planänderung (Entscheidung Peter, 28.12.2026):** Factchecker ist keine Voraussetzung mehr, autonewshost übernimmt dessen ganze Funktionalität; das Redaktionssystem im Frontend wird vorgezogen. Vor jeder neuen Arbeit [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md) lesen, Abschnitt 9 nennt, was pausiert. Version 1.0.0 setzt Factchecker noch voraus.
+
+Grundlage der Arbeit sind diese Pläne:
 
 - [`plan-autonewshost-wp-plugin.md`](docs/guide/neustart/plan-autonewshost-wp-plugin.md): Gesamtplan, Entscheidungen, Wellen
 - [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): je Zeile Umfang, Dateien, Abnahme; dort „Gemeinsame Regeln für jede Zeile“

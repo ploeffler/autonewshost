@@ -1,9 +1,10 @@
 # Neustart: autonewshost als WordPress-Plugin
 
-Stand: 27.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand des Neustarts fest. Sie liegt unter `docs/guide/neustart/`, weil W0-A (PR 174) alles andere unter `docs/` nach `legacy/` verschiebt.
+Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand des Neustarts fest. Sie liegt unter `docs/guide/neustart/`, weil W0-A (PR 174) alles andere unter `docs/` nach `legacy/` verschiebt.
 
 ## Dateien
 
+- [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
 - [`plan-autonewshost-wp-plugin.md`](plan-autonewshost-wp-plugin.md): Gesamtplan
 - [`feinplanung-wp-plugin-bis-1.0.md`](feinplanung-wp-plugin-bis-1.0.md): Feinplanung bis 1.0
 - [`startauftraege-welle-0.md`](startauftraege-welle-0.md): Startaufträge der Welle 0
@@ -23,8 +24,15 @@ Stand: 27.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 11. Die Umgebung muss auch zu 100 Prozent virtuell laufen. Die KI-Kennzeichnung ist Pflicht.
 12. Die Feinplanung bis 1.0 liegt vor.
 
+## Entscheidungen (Peter, 28.12.2026)
+
+13. Factchecker ist keine Voraussetzung mehr. autonewshost enthält dessen ganze Funktionalität selbst. Das hebt die Entscheidungen 2 und 9 auf und ändert 4 und 8 (OpenHands-Anbindung und Docker-Image ohne Factchecker-Plugin).
+14. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen.
+15. Die Quellenliste wird beim Integrieren umgebaut, sodass es eindeutige Feeds je Redaktion gibt.
+
+Einzelheiten, Vorschläge und offene Punkte: [`planaenderung-1.1.md`](planaenderung-1.1.md).
+
 ## Status
 
-- Welle 0 ist gestartet.
-- W0-A ist als Entwurfs-PR 174 vorbereitet.
-- Ausstehend, Freigabe von Peter je Schritt: Tag `python-0.2`, Verschieben nach `legacy/`, Lizenzwechsel auf GPL-3.0.
+- Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
+- Begriffsmodell, Navigation und Wellen 8 bis 11 der Planänderung warten auf Freigabe von Peter.
