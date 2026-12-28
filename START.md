@@ -44,7 +44,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread = ein Issue = ein Branch = ein PR.** Der Koordinator startet je Welle bis zu fünf Code-Threads plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis zum Erreichen von Version 1.0 gilt eine Dauerfreigabe für grüne PRs, ohne Einzelfreigabe (Entscheidung Peter, 27.12.2026); rote PRs und unumkehrbare Schritte wie Tags, Releases und Löschen sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis zum Erreichen von Version 1.1 gilt eine Dauerfreigabe für grüne PRs, ohne Einzelfreigabe (Entscheidung Peter, 28.12.2026); rote PRs und unumkehrbare Schritte wie Tags, Releases und Löschen sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
@@ -54,7 +54,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 3. Umsetzen. Nur Dateien des Auftrags ändern; gemeinsame Dateien nur, wenn die Zeile ihr Eigner ist. Fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Sicherheitsregeln der Feinplanung beachten (bereinigen, escapen, Nonce plus Capability, `$wpdb->prepare`, keine Schlüssel im Plugin, KI-Kennzeichnung nie abschaltbar).
 4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; die WP-Testsuite läuft mit, wenn `WP_TESTS_DIR` gesetzt ist); gezielt `composer test -- --filter <Name>` in `plugin/autonewshost`. Was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
-6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis 1.0, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
+6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis 1.1, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
 7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Issue schließen bzw. Zeile abhaken.
 
 ## Zugang und Schreibzugriff

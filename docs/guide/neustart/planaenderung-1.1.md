@@ -14,7 +14,7 @@ Stand 28.12.2026. Nur Planung, kein Code. Geprüft an autonewshost 1.0.0 (`773ff
 
 **Anlass (Kritik von Peter):** zu viele Einstellungsseiten, und der Zusammenhang von Redaktion, Sendung, Avatar und Newshost ist nicht erkennbar.
 
-**Planung, von Peter nicht einzeln bestätigt:** Technik im Frontend (Abschnitt 5), Art der Übernahme (6), Wellen und Versionsnummer 1.1 (8). Die Aufträge der Welle 8 stehen in der [Feinplanung 1.1](feinplanung-1.1.md).
+**Planung, von Peter nicht einzeln bestätigt:** Technik im Frontend (Abschnitt 5), Art der Übernahme (6), Wellen und Versionsnummer 1.1 (8). Die Aufträge der Wellen 8 bis 11 stehen in der [Feinplanung 1.1](feinplanung-1.1.md).
 
 ## 2. Befund: warum es unübersichtlich ist
 
@@ -214,5 +214,5 @@ Regeln wie bisher: ein Thread je Zeile, nie zwei an denselben Dateien, nächste 
 ## 10. Offen
 
 1. Start der Welle 8.
-2. Feinplanung der Wellen 9 bis 11: jeweils, wenn die Welle davor gemergt ist, weil sie auf deren Schnittstellen aufbaut.
+2. Die Wellen 9 bis 11 sind in der [Feinplanung 1.1](feinplanung-1.1.md) vorab feingeplant; vor jeder Welle wird mit dem gemergten Stand abgeglichen.
 3. Nicht geprüft: offene Issues und PRs im Factchecker-Repository, Laufzeitverhalten beider Plugins zusammen, Aufwand in Zeit.
