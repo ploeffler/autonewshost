@@ -18,6 +18,7 @@ use Autonewshost\Newsdesk\Stats\Pictures;
 use Autonewshost\Newsdesk\Stats\Quality;
 use Autonewshost\Newsdesk\Stats\Ratings;
 use Autonewshost\Newsdesk\Stats\Report;
+use Autonewshost\Newsdesk\Stats\SourceFigures;
 use Autonewshost\Newsdesk\Stats\SourceQuality;
 use Autonewshost\Newsdesk\Stats\Table;
 use Autonewshost\Newsdesk\Sources\Folders;
@@ -77,7 +78,7 @@ final class StatsPage {
 	 */
 	public static function rows( int $days, array $filters, string $sort, bool $desc ): array {
 		$stored = Evaluation::stored( $days );
-		return Report::sort( Report::by_source( Report::filter( $stored, $filters, self::source_attributes( self::source_ids( $stored ) ) ) ), $sort, $desc );
+		return Report::sort( Report::by_source( Report::filter( $stored, $filters, self::source_attributes( SourceFigures::ids( $stored ) ) ) ), $sort, $desc );
 	}
 
 	/**
@@ -146,45 +147,19 @@ final class StatsPage {
 	}
 
 	/**
-	 * Distinct source ids of the rows.
-	 *
-	 * @param array<int,array<string,mixed>> $rows Counters.
-	 * @return int[]
-	 */
-	private static function source_ids( array $rows ): array {
-		$ids = array();
-		foreach ( $rows as $row ) {
-			$id = (int) ( $row['source_id'] ?? 0 );
-			if ( $id > 0 ) {
-				$ids[ $id ] = $id;
-			}
-		}
-		return array_values( $ids );
-	}
-
-	/**
 	 * Folder, language, country, owner, funding, type and domain of the sources, for the filters and the tables.
 	 *
 	 * @param int[] $source_ids Source ids.
 	 * @return array<int,array{folders:string[],language:string,country:string,owner:string,financing:string,genre:string,domain:string}>
 	 */
 	private static function source_attributes( array $source_ids ): array {
-		if ( ! $source_ids ) {
-			return array();
-		}
-		update_meta_cache( 'post', $source_ids );
-		$out = array();
-		foreach ( $source_ids as $id ) {
-			$terms            = wp_get_object_terms( (int) $id, Folders::TAXONOMY, array( 'fields' => 'slugs' ) );
-			$out[ (int) $id ] = array(
-				'folders'   => is_wp_error( $terms ) ? array() : array_map( 'strval', (array) $terms ),
-				'language'  => (string) get_post_meta( (int) $id, 'anh_nd_language', true ),
-				'country'   => (string) get_post_meta( (int) $id, 'anh_nd_country', true ),
-				'owner'     => (string) get_post_meta( (int) $id, 'anh_nd_owner', true ),
-				'financing' => (string) get_post_meta( (int) $id, 'anh_nd_financing', true ),
-				'genre'     => (string) get_post_meta( (int) $id, 'anh_nd_genre', true ),
-				'domain'    => SourcesAdmin::domain( (int) $id ),
-			);
+		$out = SourceFigures::attributes( $source_ids );
+		foreach ( $out as $id => $attributes ) {
+			$terms      = wp_get_object_terms( $id, Folders::TAXONOMY, array( 'fields' => 'slugs' ) );
+			$out[ $id ] = array(
+				'folders' => is_wp_error( $terms ) ? array() : array_map( 'strval', (array) $terms ),
+				'domain'  => SourcesAdmin::domain( $id ),
+			) + $attributes;
 		}
 		return $out;
 	}
@@ -258,8 +233,7 @@ final class StatsPage {
 			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
 		}
 		check_admin_referer( 'anh_nd_stats_run' );
-		Nightly::run();
-		Evaluation::refresh();
+		Evaluation::calculate_now();
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&done=1' ) );
 		exit;
 	}
@@ -280,7 +254,7 @@ final class StatsPage {
 		$filters                  = self::request_filters();
 		list( $from, $to, $days ) = self::period( $days, time() );
 		$all                      = Evaluation::stored( $days );
-		$attributes               = self::source_attributes( self::source_ids( $all ) );
+		$attributes               = self::source_attributes( SourceFigures::ids( $all ) );
 		$filtered                 = Report::filter( $all, $filters, $attributes );
 		$by_source                = Report::by_source( $filtered );
 		$rows                     = Report::sort( $by_source, $sort, $desc );
@@ -300,7 +274,7 @@ final class StatsPage {
 		$compare_rows = array();
 		if ( self::DAYS_DEFAULT === $days ) {
 			$longer       = Evaluation::stored( self::DAYS_COMPARE );
-			$longer_rows  = Report::by_source( Report::filter( $longer, $filters, self::source_attributes( self::source_ids( $longer ) ) ) );
+			$longer_rows  = Report::by_source( Report::filter( $longer, $filters, self::source_attributes( SourceFigures::ids( $longer ) ) ) );
 			$compare_rows = Report::comparison( $by_source, $longer_rows );
 		}
 		$state     = (array) get_option( Nightly::STATE, array() );
@@ -928,7 +902,7 @@ final class StatsPage {
 		);
 		$rows       = Evaluation::stored( $days );
 		$daily      = Table::rows( $from, $to );
-		$attributes = self::source_attributes( array_values( array_unique( array_merge( self::source_ids( $rows ), self::source_ids( $daily ) ) ) ) );
+		$attributes = self::source_attributes( array_values( array_unique( array_merge( SourceFigures::ids( $rows ), SourceFigures::ids( $daily ) ) ) ) );
 		$label      = static fn( string $value ): string => '' === $value ? __( '(not set)', 'autonewshost' ) : $value;
 
 		echo '<form method="get" style="margin:1em 0"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '"><input type="hidden" name="tab" value="distribution">';

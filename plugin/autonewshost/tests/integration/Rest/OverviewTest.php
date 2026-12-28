@@ -9,8 +9,6 @@ use Autonewshost\Admin\CostsPages;
 use Autonewshost\Admin\StatsPages;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema as Tables;
-use Autonewshost\Newsdesk\Connections\Connection;
-use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Schedule\Health;
 use Autonewshost\Stats\Report as Episodes;
@@ -67,21 +65,6 @@ final class OverviewTest extends RestCase {
 		$this->assertSame( 15000000, $this->usd( '365d' ) );
 		$this->assertSame( 'month', $this->get( '/auswertung/kosten?period=never' )['period'] );
 		$this->assertSame( '30d', $this->get( '/auswertung/folgen?period=never' )['period'] );
-	}
-
-	public function test_calls_come_with_the_names_of_the_connections_only(): void {
-		Connections::save( new Connection( 'openai-1', 'openai', 'Main AI', settings: array( 'api_key' => 'sk-geheim' ) ) );
-		Connections::save( new Connection( 'yep-1', 'yep' ) );
-		$this->administrator();
-		$this->assertTrue( $this->get( '/auswertung/kosten' )['site_calls'] );
-		$calls = $this->get( '/auswertung/abrufe' );
-		$this->assertSame( 'Main AI', $calls['names']['openai-1'] );
-		$this->assertSame( 'yep', $calls['names']['yep-1'] );
-		$this->assertStringNotContainsString( 'sk-geheim', (string) wp_json_encode( $calls ) );
-
-		self::login( 'anh_editor_in_chief', $this->ids['home'] );
-		$this->assertFalse( $this->get( '/auswertung/kosten' )['site_calls'] );
-		$this->assertSame( 403, $this->call( 'GET', '/auswertung/abrufe' )->get_status() );
 	}
 
 	public function test_today_names_the_show_of_a_problem_and_tells_whether_the_automation_runs(): void {

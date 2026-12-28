@@ -1,7 +1,10 @@
-/* Area "Analytics" of the newsroom workspace: costs, episodes, calls and source quality of one period. */
+/*
+ * Area "Analytics" of the newsroom workspace: costs and episodes, and the evaluations of the sources
+ * under '#/auswertung/<tab>'. Figures by connection, provider or model are only in the WordPress admin.
+ */
 ( function ( wp, api ) {
-	const { createElement: el, useState } = wp.element;
-	const { SelectControl } = wp.components;
+	const { createElement: el, Fragment, useRef, useState } = wp.element;
+	const { Button, SelectControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Header, List, Loading, Failure } = api;
 	const BASE = '/autonewshost/v1/auswertung/';
@@ -9,31 +12,38 @@
 
 	const STACK = { display: 'flex', flexDirection: 'column', gap: '12px' };
 
-	/*
-	 * Calls are counted for 31 days, source quality is prepared every night for 7, 30 and 90 days.
-	 * Where a period is not available, the section uses the closest one and says so.
-	 */
+	const STYLE = `
+.anh-a-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; border-bottom: 1px solid var(--line); }
+.anh-r .anh-a-tabs a { display: flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: var(--ink-soft); font-weight: 600; text-decoration: none; }
+.anh-r .anh-a-tabs a[aria-current] { border-color: var(--link); color: var(--ink); }
+.anh-a-filters { display: grid; grid-template-columns: repeat( auto-fit, minmax( 150px, 1fr ) ); gap: 12px; max-width: none; }
+.anh-r-list th, .anh-r-list td { overflow-wrap: break-word; }
+.anh-a-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+`;
+
 	const PERIODS = {
-		today: { label: __( 'Today', 'autonewshost' ), calls: 1, sources: 7 },
-		'7d': { label: __( 'Last 7 days', 'autonewshost' ), calls: 7, sources: 7 },
-		month: { label: __( 'This month', 'autonewshost' ), calls: 30, sources: 30 },
-		'30d': { label: __( 'Last 30 days', 'autonewshost' ), calls: 30, sources: 30 },
-		'90d': { label: __( 'Last 90 days', 'autonewshost' ), calls: 30, sources: 90 },
-		'365d': { label: __( 'Last 12 months', 'autonewshost' ), calls: 30, sources: 90 },
+		today: __( 'Today', 'autonewshost' ),
+		'7d': __( 'Last 7 days', 'autonewshost' ),
+		month: __( 'This month', 'autonewshost' ),
+		'30d': __( 'Last 30 days', 'autonewshost' ),
+		'90d': __( 'Last 90 days', 'autonewshost' ),
+		'365d': __( 'Last 12 months', 'autonewshost' ),
 	};
 
-	/* Kept while the workspace is open: another newsroom starts the area again. */
-	const chosen = { period: 'month', all: false, sort: 'articles' };
+	/* The evaluations of the sources are prepared every night for these periods. */
+	const DAYS = [ 7, 30, 90 ];
+
+	const NO_FILTERS = { section: '', country: '', language: '', genre: '' };
+
+	/* Kept while the workspace is open: another newsroom or tab starts the area again. */
+	const chosen = { period: 'month', days: 30, all: false, sort: 'articles', by: 'country', section: '', filters: NO_FILTERS };
 
 	const locale = document.documentElement.lang || undefined;
 	const number = ( value, digits = 0 ) => new Intl.NumberFormat( locale, { minimumFractionDigits: digits, maximumFractionDigits: digits } ).format( value );
 	const money = ( micro, currency ) => number( micro / 1000000, 2 ) + ' ' + currency;
 	const share = ( value ) => ( value === null ? __( 'too little data', 'autonewshost' ) : number( value * 100, 1 ) + ' %' );
 
-	function days( count ) {
-		/* translators: %d: number of days. */
-		return count === 1 ? __( 'Today', 'autonewshost' ) : sprintf( __( 'Last %d days', 'autonewshost' ), count );
-	}
+	const lastDays = ( count ) => sprintf( /* translators: %d: number of days. */ __( 'Last %d days', 'autonewshost' ), count );
 
 	function unpriced( calls ) {
 		/* translators: %d: number of calls. */
@@ -62,8 +72,8 @@
 		return ( seconds ) => format.format( new Date( seconds * 1000 ) );
 	}
 
-	function Section( { title, intro, children } ) {
-		return el( 'section', { style: STACK, 'aria-label': title }, el( 'h2', null, title ), intro && el( 'p', { className: 'anh-r-sub' }, intro ), children );
+	function Section( { title, intro, action, children } ) {
+		return el( 'section', { style: STACK, 'aria-label': title }, el( 'h2', null, title ), intro && el( 'p', { className: 'anh-r-sub' }, intro ), action, children );
 	}
 
 	function Choice( { label, options, value, onChange } ) {
@@ -138,7 +148,7 @@
 			return el( Section, { title: __( 'Costs of the shows', 'autonewshost' ) }, el( 'p', { className: 'anh-r-empty' }, __( 'No calls in this period.', 'autonewshost' ) ) );
 		}
 		return el(
-			wp.element.Fragment,
+			Fragment,
 			null,
 			el( Section, { title: __( 'Costs of the shows', 'autonewshost' ) }, el( Total, { total: data.total } ) ),
 			el(
@@ -201,6 +211,31 @@
 		return result.data ? children( result.data, result ) : el( Loading );
 	}
 
+	/* Fetches a file with the rights of the user and lets the browser save it. */
+	function Download( { path } ) {
+		const [ busy, setBusy ] = useState( false );
+		async function save() {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				const file = await wp.apiFetch( { path } );
+				const link = document.createElement( 'a' );
+				link.href = window.URL.createObjectURL( new window.Blob( [ file.csv ], { type: 'text/csv;charset=utf-8' } ) );
+				link.download = file.name;
+				document.body.append( link );
+				link.click();
+				link.remove();
+				setTimeout( () => window.URL.revokeObjectURL( link.href ), 60000 );
+			} catch ( error ) {
+				api.notify( error.message || __( 'The file could not be created.', 'autonewshost' ), 'error' );
+			}
+			setBusy( false );
+		}
+		return el( 'div', null, el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: save }, __( 'Download as CSV', 'autonewshost' ) ) );
+	}
+
 	function Episodes( { period, query } ) {
 		const [ page, setPage ] = useState( 1 );
 		const result = api.useData( BASE + 'folgen?period=' + period + query + '&per_page=' + PER_PAGE + '&page=' + page );
@@ -215,12 +250,13 @@
 			{
 				title: __( 'Episodes', 'autonewshost' ),
 				intro: __( 'Episodes that were due in the period, with the costs of their whole life. The sum can therefore differ from the costs above.', 'autonewshost' ),
+				action: el( Download, { path: BASE + 'folgen/csv?period=' + period + query } ),
 			},
 			el( Loaded, { result }, ( data ) => {
 				const time = formatter( data.timezone );
 				const names = Object.fromEntries( data.by_show.map( ( row ) => [ row.show_id, row.show ] ) );
 				return el(
-					wp.element.Fragment,
+					Fragment,
 					null,
 					data.by_show.length > 0 &&
 						el( List, {
@@ -262,131 +298,697 @@
 		);
 	}
 
-	function Calls( { period } ) {
-		const count = PERIODS[ period ].calls;
-		const result = api.useData( BASE + 'abrufe?days=' + count );
+	const minutes = ( value ) => ( value === null ? __( 'too little data', 'autonewshost' ) : sprintf( /* translators: %s: number of minutes. */ __( '%s min', 'autonewshost' ), number( value ) ) );
+	const sectionName = ( name ) => name || __( '(no section)', 'autonewshost' );
+	const storyLink = ( row ) => el( 'a', { href: api.link( 'meldungen', row.id ) }, row.headline || '#' + row.id );
+	const day = ( text ) => new Intl.DateTimeFormat( locale, { dateStyle: 'medium', timeZone: 'UTC' } ).format( new Date( text + 'T00:00:00Z' ) );
+
+	function Select( { label, value, options, onChange } ) {
+		return el( SelectControl, { label, value, options, onChange, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } );
+	}
+
+	/* What the figures cover. */
+	function Covers( { data } ) {
 		return el(
-			Section,
-			{
-				/* translators: %s: period such as "Last 30 days". */
-				title: sprintf( __( 'Calls of all connections: %s', 'autonewshost' ), days( count ) ),
-				intro: __( 'Counted for the whole website, checks of the stories included. The calls of the shows are also part of the costs above. Days begin at 0:00 UTC.', 'autonewshost' ),
-			},
-			el( Loaded, { result }, ( data ) => {
-				const rows = Object.entries( data.connections ).map( ( [ id, row ] ) => ( { ...row, id } ) );
-				const sum = rows.reduce( ( all, row ) => ( { calls: all.calls + row.calls, usd: all.usd + row.usd, tokens: all.tokens + row.tokens } ), { calls: 0, usd: 0, tokens: 0 } );
-				return el( List, {
-					label: __( 'Calls by connection', 'autonewshost' ),
-					columns: [
-						{ key: 'name', label: __( 'Connection', 'autonewshost' ), render: ( row ) => row.name || data.names[ row.id ] || row.id },
-						{ key: 'calls', label: __( 'Calls', 'autonewshost' ), render: ( row ) => number( row.calls ) },
-						{ key: 'tokens', label: __( 'Tokens', 'autonewshost' ), render: ( row ) => number( row.tokens ) },
-						{ key: 'usd', label: __( 'Costs', 'autonewshost' ), render: ( row ) => number( row.usd, 2 ) + ' USD' },
-					],
-					rows: rows.length > 1 ? [ ...rows, { ...sum, id: '|sum', name: __( 'Total', 'autonewshost' ) } ] : rows,
-					empty: __( 'No calls in this period.', 'autonewshost' ),
-				} );
-			} )
+			'p',
+			{ className: 'anh-r-sub' },
+			/* translators: 1: first day, 2: last day. */
+			sprintf( __( '%1$s to %2$s.', 'autonewshost' ), day( data.from ), day( data.to ) ),
+			data.site && ' ' + __( 'Whole website, including what belongs to no newsroom.', 'autonewshost' )
 		);
 	}
 
-	function lag( minutes ) {
-		if ( minutes === null ) {
-			return __( 'too little data', 'autonewshost' );
-		}
-		/* translators: %s: number of minutes. */
-		return sprintf( __( '%s min', 'autonewshost' ), number( minutes ) );
+	/* A list that is complete in the browser, shown in pages. */
+	function Paged( { rows, ...props } ) {
+		const [ page, setPage ] = useState( 1 );
+		const pages = Math.max( 1, Math.ceil( rows.length / PER_PAGE ) );
+		const current = Math.min( page, pages );
+		return el( List, { ...props, rows: rows.slice( ( current - 1 ) * PER_PAGE, current * PER_PAGE ), page: current, pages, onPage: setPage } );
 	}
 
-	function Sources( { period, query } ) {
+	const sourceColumns = () => [
+		{ key: 'name', label: __( 'Source', 'autonewshost' ) },
+		{ key: 'articles', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.articles ) },
+		{ key: 'full_share', label: __( 'Full text', 'autonewshost' ), render: ( row ) => share( row.full_share ) },
+		{ key: 'hit_rate', label: __( 'Statements confirmed', 'autonewshost' ), render: ( row ) => share( row.hit_rate ) },
+		{ key: 'copy_share', label: __( 'Same wording as others', 'autonewshost' ), render: ( row ) => share( row.copy_share ) },
+		{ key: 'first_share', label: __( 'First to report', 'autonewshost' ), render: ( row ) => share( row.first_share ) },
+		{ key: 'median_lag', label: __( 'Usual delay', 'autonewshost' ), render: ( row ) => minutes( row.median_lag ) },
+	];
+
+	/* Only for administrators: counts for the whole website what is otherwise counted at night. */
+	function Calculate( { done } ) {
+		const [ busy, setBusy ] = useState( false );
+		async function run() {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				await wp.apiFetch( { path: BASE + 'berechnen', method: 'POST' } );
+				api.notify( __( 'The statistics are up to date.', 'autonewshost' ) );
+				done();
+			} catch ( error ) {
+				api.notify( error.message || __( 'Something went wrong.', 'autonewshost' ), 'error' );
+			}
+			setBusy( false );
+		}
+		return el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: run }, __( 'Calculate statistics now', 'autonewshost' ) );
+	}
+
+	function Sources( { count, query } ) {
 		const [ page, setPage ] = useState( 1 );
 		const [ sort, setSort ] = useState( chosen.sort );
-		const count = PERIODS[ period ].sources;
+		const [ filters, setFilters ] = useState( chosen.filters );
 		const order = sort === 'name' || sort === 'median_lag' ? 'asc' : 'desc';
-		const result = api.useData( BASE + 'quellen?days=' + count + query + '&sort=' + sort + '&order=' + order + '&per_page=' + PER_PAGE + '&page=' + page );
-		const columns = [
-			{ key: 'name', label: __( 'Source', 'autonewshost' ) },
-			{ key: 'articles', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.articles ) },
-			{ key: 'hit_rate', label: __( 'Statements confirmed', 'autonewshost' ), render: ( row ) => share( row.hit_rate ) },
-			{ key: 'copy_share', label: __( 'Same wording as others', 'autonewshost' ), render: ( row ) => share( row.copy_share ) },
-			{ key: 'first_share', label: __( 'First to report', 'autonewshost' ), render: ( row ) => share( row.first_share ) },
-			{ key: 'median_lag', label: __( 'Usual delay', 'autonewshost' ), render: ( row ) => lag( row.median_lag ) },
-		];
+		const wanted = Object.entries( filters ).filter( ( [ , value ] ) => value ).map( ( [ name, value ] ) => '&' + name + '=' + encodeURIComponent( value ) ).join( '' );
+		const path = '?days=' + count + query + wanted + '&sort=' + sort + '&order=' + order;
+		const result = api.useData( BASE + 'quellen' + path + '&per_page=' + PER_PAGE + '&page=' + page );
+		const labels = {
+			section: [ __( 'Section', 'autonewshost' ), __( 'All sections', 'autonewshost' ) ],
+			country: [ __( 'Country', 'autonewshost' ), __( 'All countries', 'autonewshost' ) ],
+			language: [ __( 'Language', 'autonewshost' ), __( 'All languages', 'autonewshost' ) ],
+			genre: [ __( 'Type', 'autonewshost' ), __( 'All types', 'autonewshost' ) ],
+		};
+		const columns = sourceColumns();
+		// The filters stay in place while another list loads.
+		const last = useRef( null );
+		last.current = result.data || last.current;
+		const known = last.current;
+		function filter( next ) {
+			chosen.filters = next;
+			setFilters( next );
+			setPage( 1 );
+		}
+		function options( name ) {
+			// A choice from another newsroom stays visible, so that it can be taken back.
+			const values = [ ...new Set( [ ...known.options[ name ], filters[ name ] ] ) ].filter( Boolean );
+			return [ { value: '', label: labels[ name ][ 1 ] }, ...values.map( ( value ) => ( { value, label: ( name === 'genre' && known.genres[ value ] ) || value } ) ) ];
+		}
 		return el(
 			Section,
 			{
-				/* translators: %s: period such as "Last 30 days". */
-				title: sprintf( __( 'Source quality: %s', 'autonewshost' ), days( count ) ),
-				intro: __( 'Key figures up to yesterday, not a judgement of the newsroom. A share is only shown from at least 20 cases.', 'autonewshost' ),
+				title: __( 'Source quality', 'autonewshost' ),
+				intro: __( 'Key figures, not a judgement of the newsroom. A share is only shown from at least 20 cases.', 'autonewshost' ),
 			},
-			el(
-				'div',
-				{ className: 'anh-r-form', style: { maxWidth: '320px' } },
-				el( SelectControl, {
-					label: __( 'Sort by', 'autonewshost' ),
-					value: sort,
-					options: columns.map( ( column ) => ( { value: column.key, label: column.label } ) ),
-					onChange: ( value ) => {
-						chosen.sort = value;
-						setSort( value );
-						setPage( 1 );
-					},
-					__nextHasNoMarginBottom: true,
-					__next40pxDefaultSize: true,
-				} )
-			),
+			known &&
+				el(
+					'div',
+					{ className: 'anh-r-form anh-a-filters' },
+					Object.keys( labels ).map( ( name ) => el( Select, { key: name, label: labels[ name ][ 0 ], value: filters[ name ], options: options( name ), onChange: ( value ) => filter( { ...filters, [ name ]: value } ) } ) ),
+					el( Select, {
+						label: __( 'Sort by', 'autonewshost' ),
+						value: sort,
+						options: columns.map( ( column ) => ( { value: column.key, label: column.label } ) ),
+						onChange: ( value ) => {
+							chosen.sort = value;
+							setSort( value );
+							setPage( 1 );
+						},
+					} )
+				),
 			el( Loaded, { result }, ( data ) =>
-				el( List, {
-					label: __( 'Source quality', 'autonewshost' ),
-					columns,
-					rows: data.map( ( row ) => ( { ...row, id: row.source_id } ) ),
-					empty: __( 'No sources were counted in this period yet.', 'autonewshost' ),
-					page,
-					pages: result.pages,
-					onPage: setPage,
-				} )
+				el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					el(
+						'p',
+						{ className: 'anh-r-sub' },
+						sprintf(
+							/* translators: 1: number of sources, 2: number of reports, 3: number of statements. */
+							__( 'Sources: %1$s, reports: %2$s, statements: %3$s.', 'autonewshost' ),
+							number( data.volume.sources ),
+							number( data.volume.articles ),
+							number( data.volume.statements )
+						),
+						/* translators: %s: day. */
+						data.counted && ' ' + sprintf( __( 'Counted up to %s.', 'autonewshost' ), day( data.counted ) )
+					),
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						wanted && el( Button, { variant: 'tertiary', onClick: () => filter( NO_FILTERS ) }, __( 'Remove filters', 'autonewshost' ) ),
+						el( Download, { path: BASE + 'quellen/csv' + path } ),
+						data.calculate && el( Calculate, { done: result.reload } )
+					),
+					el( List, {
+						label: __( 'Source quality', 'autonewshost' ),
+						columns,
+						rows: data.sources.map( ( row ) => ( { ...row, id: row.source_id } ) ),
+						href: ( row ) => api.link( 'auswertung', 'quellen', row.id ),
+						empty: wanted ? __( 'No source matches the filters.', 'autonewshost' ) : __( 'No sources were counted in this period yet.', 'autonewshost' ),
+						page,
+						pages: result.pages,
+						onPage: setPage,
+					} )
+				)
 			)
 		);
 	}
 
-	function Analytics( { newsroom, newsrooms } ) {
-		const [ period, setPeriod ] = useState( chosen.period );
-		const [ all, setAll ] = useState( chosen.all );
-		// With a single newsroom also count what belongs to no show, as far as the user may see it.
-		const query = all || newsrooms.length < 2 ? '' : '&newsroom=' + newsroom;
-		const costs = api.useData( BASE + 'kosten?period=' + period + query );
-		const key = period + query;
+	function Partners( { title, rows } ) {
 		return el(
-			wp.element.Fragment,
+			Fragment,
 			null,
-			el( Header, { title: __( 'Analytics', 'autonewshost' ) } ),
+			el( 'h3', { style: { margin: 0 } }, title ),
+			el( List, {
+				label: title,
+				columns: [
+					{ key: 'name', label: __( 'Source', 'autonewshost' ), render: ( row ) => row.name || __( 'Sources of other newsrooms', 'autonewshost' ) },
+					{ key: 'n', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.n ) },
+					...( rows.some( ( row ) => 'share' in row ) ? [ { key: 'share', label: __( 'Share', 'autonewshost' ), render: ( row ) => share( row.share ) } ] : [] ),
+				],
+				rows: rows.map( ( row ) => ( { ...row, id: row.source_id } ) ),
+				empty: __( 'None in this period.', 'autonewshost' ),
+			} )
+		);
+	}
+
+	function Source( { id, count } ) {
+		const result = api.useData( BASE + 'quellen/' + id + '?days=' + count );
+		return el( Loaded, { result }, ( data ) => {
+			const time = formatter( data.timezone );
+			const { figures } = data;
+			const compared = data.comparison.figures;
+			const metrics = [ [ 'articles', number ], [ 'full_share', share ], [ 'hit_rate', share ], [ 'copy_share', share ], [ 'first_share', share ] ];
+			const labels = Object.fromEntries( sourceColumns().map( ( column ) => [ column.key, column.label ] ) );
+			return el(
+				Fragment,
+				null,
+				el(
+					Section,
+					{ title: data.name, intro: __( 'Key figures, not a judgement of the newsroom. A share is only shown from at least 20 cases.', 'autonewshost' ) },
+					el( Covers, { data } ),
+					figures
+						? el( List, {
+							label: data.name,
+							columns: [ { key: 'label', label: __( 'Figure', 'autonewshost' ) }, { key: 'value', label: __( 'Value', 'autonewshost' ) } ],
+							rows: sourceColumns().slice( 1 ).map( ( column ) => ( { id: column.key, label: column.label, value: column.render( figures ) } ) ),
+						} )
+						: el( 'p', { className: 'anh-r-empty' }, __( 'No reports of this source were counted in this period.', 'autonewshost' ) )
+				),
+				compared &&
+					el(
+						Section,
+						{ title: __( 'Comparison of two periods', 'autonewshost' ) },
+						el( List, {
+							label: __( 'Comparison of two periods', 'autonewshost' ),
+							columns: [
+								{ key: 'label', label: __( 'Figure', 'autonewshost' ) },
+								{ key: 'current', label: lastDays( data.comparison.days[ 0 ] ) },
+								{ key: 'compare', label: lastDays( data.comparison.days[ 1 ] ) },
+							],
+							rows: metrics.map( ( [ key, format ] ) => ( { id: key, label: labels[ key ], current: format( compared[ key ].current ), compare: format( compared[ key ].compare ) } ) ),
+						} )
+					),
+				el(
+					Section,
+					{ title: __( 'Same wording', 'autonewshost' ), intro: __( 'Reports with nearly the same text. The oldest one counts as the original. A high share is a measurement, not a downgrade of the source.', 'autonewshost' ) },
+					el( Partners, { title: __( 'Takes over from', 'autonewshost' ), rows: data.takes } ),
+					el( Partners, { title: __( 'Passes on to', 'autonewshost' ), rows: data.gives } )
+				),
+				el(
+					Section,
+					{ title: __( 'Reported first', 'autonewshost' ), intro: __( 'The newest stories with at least two sources in which this one was first.', 'autonewshost' ) },
+					el( List, {
+						label: __( 'Reported first', 'autonewshost' ),
+						columns: [
+							{ key: 'headline', label: __( 'Story', 'autonewshost' ), render: storyLink },
+							{ key: 'at', label: __( 'Time', 'autonewshost' ), render: ( row ) => time( row.at ) },
+							{ key: 'ressort', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.ressort ) },
+							{ key: 'sources', label: __( 'Sources', 'autonewshost' ) },
+							{ key: 'lag', label: __( 'Lead over the others', 'autonewshost' ), render: ( row ) => minutes( row.lag ) },
+						],
+						rows: data.firsts.map( ( row ) => ( { ...row, id: row.event_id } ) ),
+						empty: __( 'None in this period.', 'autonewshost' ),
+					} )
+				),
+				el(
+					Section,
+					{ title: __( 'Day by day', 'autonewshost' ) },
+					el( Paged, {
+						label: __( 'Day by day', 'autonewshost' ),
+						columns: [
+							{ key: 'day', label: __( 'Day', 'autonewshost' ), render: ( row ) => day( row.day ) },
+							{ key: 'articles', label: __( 'Reports', 'autonewshost' ) },
+							{ key: 'full_text', label: __( 'Full text', 'autonewshost' ) },
+							{ key: 'supports', label: __( 'Statements', 'autonewshost' ) },
+							{ key: 'events', label: __( 'Stories', 'autonewshost' ) },
+							{ key: 'firsts', label: __( 'First to report', 'autonewshost' ) },
+							{ key: 'median_lag', label: __( 'Usual delay', 'autonewshost' ), render: ( row ) => ( row.median_lag === null ? '–' : minutes( row.median_lag ) ) },
+						],
+						// Newest first, like everywhere else.
+						rows: [ ...data.history ].reverse().map( ( row ) => ( { ...row, id: row.day } ) ),
+						empty: __( 'None in this period.', 'autonewshost' ),
+					} )
+				)
+			);
+		} );
+	}
+
+	/* Newest stories of an evaluation, page by page from the server. */
+	function Stories( { data, columns, page, pages, onPage } ) {
+		const time = formatter( data.timezone );
+		return el(
+			Fragment,
+			null,
+			el( 'h3', { style: { margin: 0 } }, __( 'Stories', 'autonewshost' ) ),
+			el( List, {
+				label: __( 'Stories', 'autonewshost' ),
+				columns: [ { key: 'headline', label: __( 'Story', 'autonewshost' ), render: storyLink }, { key: 'at', label: __( 'Time', 'autonewshost' ), render: ( row ) => time( row.at ) }, ...columns ],
+				rows: data.events,
+				empty: __( 'No stories in this period.', 'autonewshost' ),
+				page,
+				pages,
+				onPage,
+			} )
+		);
+	}
+
+	function Breaking( { count, query } ) {
+		const [ page, setPage ] = useState( 1 );
+		const result = api.useData( BASE + 'eilmeldungen?days=' + count + query + '&per_page=' + PER_PAGE + '&page=' + page );
+		return el(
+			Section,
+			{
+				title: __( 'Breaking news', 'autonewshost' ),
+				intro: __( 'A story counts as not confirmed when its check ended contradictory, not verifiable or held. A share is only shown from at least 20 checked stories.', 'autonewshost' ),
+			},
+			el( Loaded, { result }, ( data ) =>
+				el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					el(
+						'p',
+						null,
+						/* translators: 1: number of breaking stories, 2: checked, 3: not confirmed, 4: share. */
+						sprintf( __( 'Breaking stories: %1$s, checked: %2$s, not confirmed: %3$s (%4$s).', 'autonewshost' ), number( data.total ), number( data.checked ), number( data.not_confirmed ), share( data.share ) )
+					),
+					data.reasons.length > 0 &&
+						el( List, {
+							label: __( 'Reasons', 'autonewshost' ),
+							columns: [
+								{ key: 'reason', label: __( 'Reason', 'autonewshost' ), render: ( row ) => row.reason || '–' },
+								{ key: 'total', label: __( 'Stories', 'autonewshost' ) },
+								{ key: 'not_confirmed', label: __( 'Not confirmed', 'autonewshost' ) },
+							],
+							rows: data.reasons.map( ( row ) => ( { ...row, id: row.reason } ) ),
+						} ),
+					el( Stories, {
+						data,
+						columns: [
+							{ key: 'reason', label: __( 'Reason', 'autonewshost' ), render: ( row ) => row.reason || '–' },
+							{ key: 'rating', label: __( 'Rating', 'autonewshost' ), render: ( row ) => row.rating || __( 'not checked yet', 'autonewshost' ) },
+						],
+						page,
+						pages: result.pages,
+						onPage: setPage,
+					} )
+				)
+			)
+		);
+	}
+
+	function Weak( { count, query } ) {
+		const [ page, setPage ] = useState( 1 );
+		const result = api.useData( BASE + 'bestaetigung?days=' + count + query + '&per_page=' + PER_PAGE + '&page=' + page );
+		return el(
+			Section,
+			{
+				title: __( 'Weak confirmation', 'autonewshost' ),
+				intro: __( 'Checked stories that rest on a single source or only on teasers. A list to follow up, not a judgement of the sources.', 'autonewshost' ),
+			},
+			el( Loaded, { result }, ( data ) =>
+				el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					data.sections.length > 0 &&
+						el( Paged, {
+							label: __( 'By section', 'autonewshost' ),
+							columns: [
+								{ key: 'section', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.section ) },
+								{ key: 'events', label: __( 'Stories', 'autonewshost' ) },
+							],
+							rows: data.sections.map( ( row ) => ( { ...row, id: 's' + row.section } ) ),
+						} ),
+					el( Stories, {
+						data,
+						columns: [
+							{ key: 'section', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.section ) },
+							{ key: 'teaser', label: __( 'Basis', 'autonewshost' ), render: ( row ) => ( row.teaser ? __( 'Teaser only', 'autonewshost' ) : __( 'Single source', 'autonewshost' ) ) },
+						],
+						page,
+						pages: result.pages,
+						onPage: setPage,
+					} )
+				)
+			)
+		);
+	}
+
+	function Coverage( { count, query } ) {
+		const [ section, setSection ] = useState( chosen.section );
+		const result = api.useData( BASE + 'abdeckung?days=' + count + query );
+		return el(
+			Section,
+			{ title: __( 'Section coverage', 'autonewshost' ), intro: __( 'Reports per section and source. A section with only one source is a gap: it rests on one outlet alone.', 'autonewshost' ) },
+			el( Loaded, { result }, ( data ) => {
+				// Keys of the choice: '' for all, otherwise '=' and the name, which can be empty.
+				const known = data.sections.some( ( row ) => '=' + row.section === section ) ? section : '';
+				const reports = ( row ) => ( known ? ( row.counts.find( ( entry ) => '=' + entry.section === known ) || { articles: 0 } ).articles : row.total );
+				return el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					el( Paged, {
+						label: __( 'Section coverage', 'autonewshost' ),
+						columns: [
+							{ key: 'section', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.section ) },
+							{ key: 'articles', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.articles ) },
+							{ key: 'sources', label: __( 'Sources', 'autonewshost' ) },
+							{ key: 'only', label: __( 'Only source', 'autonewshost' ), render: ( row ) => row.only || '–' },
+						],
+						rows: data.sections.map( ( row ) => ( { ...row, id: 's' + row.section } ) ),
+						empty: __( 'No reports in this period.', 'autonewshost' ),
+					} ),
+					data.sources.length > 0 &&
+						el(
+							Fragment,
+							null,
+							el( 'h3', { style: { margin: 0 } }, __( 'Reports by source', 'autonewshost' ) ),
+							el(
+								'div',
+								{ className: 'anh-r-form', style: { maxWidth: '320px' } },
+								el( Select, {
+									label: __( 'Section', 'autonewshost' ),
+									value: known,
+									options: [ { value: '', label: __( 'All sections', 'autonewshost' ) }, ...data.sections.map( ( row ) => ( { value: '=' + row.section, label: sectionName( row.section ) } ) ) ],
+									onChange: ( value ) => {
+										chosen.section = value;
+										setSection( value );
+									},
+								} )
+							),
+							el( Paged, {
+								key: known,
+								label: __( 'Reports by source', 'autonewshost' ),
+								columns: [ { key: 'name', label: __( 'Source', 'autonewshost' ) }, { key: 'reports', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.reports ) } ],
+								rows: data.sources
+									.map( ( row ) => ( { id: row.source_id, name: row.name, reports: reports( row ) } ) )
+									.filter( ( row ) => row.reports > 0 )
+									.sort( ( a, b ) => b.reports - a.reports ),
+								href: ( row ) => api.link( 'auswertung', 'quellen', row.id ),
+							} )
+						)
+				);
+			} )
+		);
+	}
+
+	function Distribution( { count, query } ) {
+		const [ by, setBy ] = useState( chosen.by );
+		const result = api.useData( BASE + 'verteilung?days=' + count + '&by=' + by + query );
+		const names = {
+			country: __( 'Country', 'autonewshost' ),
+			owner: __( 'Owner', 'autonewshost' ),
+			financing: __( 'Funding', 'autonewshost' ),
+			genre: __( 'Type', 'autonewshost' ),
+		};
+		return el(
+			Section,
+			{ title: __( 'Countries and owners', 'autonewshost' ), intro: __( 'Reports by an attribute of their source. A share is only shown from at least 20 reports.', 'autonewshost' ) },
+			el( Choice, {
+				label: __( 'Reports by', 'autonewshost' ),
+				options: Object.entries( names ).map( ( [ value, label ] ) => ( { value, label } ) ),
+				value: by,
+				onChange: ( value ) => {
+					chosen.by = value;
+					setBy( value );
+				},
+			} ),
+			el( Loaded, { result }, ( data ) => {
+				const label = ( value ) => ( value === '' ? __( '(not set)', 'autonewshost' ) : data.labels[ value ] || value );
+				// The most frequent values get a column in the weeks, the others are summed up.
+				const top = data.values.slice( 0, 5 ).map( ( row ) => row.value );
+				const inWeek = ( row, value ) => ( row.values.find( ( entry ) => entry.value === value ) || { articles: 0 } ).articles;
+				const figures = [
+					{ key: 'articles', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.articles ) },
+					{ key: 'events', label: __( 'Stories', 'autonewshost' ), render: ( row ) => number( row.events ) },
+				];
+				return el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					el( Paged, {
+						label: names[ by ],
+						columns: [
+							{ key: 'value', label: names[ by ], render: ( row ) => label( row.value ) },
+							...figures,
+							{ key: 'sources', label: __( 'Sources', 'autonewshost' ) },
+							{ key: 'share', label: __( 'Share', 'autonewshost' ), render: ( row ) => share( row.share ) },
+						],
+						rows: data.values.map( ( row ) => ( { ...row, id: 'v' + row.value } ) ),
+						empty: __( 'No reports in this period.', 'autonewshost' ),
+					} ),
+					data.weeks.length > 0 &&
+						el(
+							Fragment,
+							null,
+							el( 'h3', { style: { margin: 0 } }, __( 'By week', 'autonewshost' ) ),
+							el( Paged, {
+								label: __( 'By week', 'autonewshost' ),
+								columns: [
+									{ key: 'week', label: __( 'Week', 'autonewshost' ) },
+									...top.map( ( value ) => ( { key: 'v' + value, label: label( value ), render: ( row ) => number( inWeek( row, value ) ) } ) ),
+									...( data.values.length > top.length ? [ { key: 'rest', label: __( 'Others', 'autonewshost' ), render: ( row ) => number( row.total - top.reduce( ( sum, value ) => sum + inWeek( row, value ), 0 ) ) } ] : [] ),
+									{ key: 'total', label: __( 'Reports', 'autonewshost' ), render: ( row ) => number( row.total ) },
+								],
+								rows: data.weeks.map( ( row ) => ( { ...row, id: row.week } ) ),
+							} )
+						),
+					data.sections.length > 0 &&
+						el(
+							Fragment,
+							null,
+							el( 'h3', { style: { margin: 0 } }, __( 'By section', 'autonewshost' ) ),
+							el( Paged, {
+								key: by,
+								label: __( 'By section', 'autonewshost' ),
+								columns: [ { key: 'section', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.section ) }, { key: 'value', label: names[ by ], render: ( row ) => label( row.value ) }, ...figures ],
+								rows: data.sections.flatMap( ( group ) => group.values.map( ( row ) => ( { ...row, section: group.ressort, id: group.ressort + '|' + row.value } ) ) ),
+							} )
+						)
+				);
+			} )
+		);
+	}
+
+	function Ratings( { count, query } ) {
+		const result = api.useData( BASE + 'bewertungen?days=' + count + query );
+		return el(
+			Section,
+			{ title: __( 'Ratings over time', 'autonewshost' ), intro: __( 'Overall rating of the checked stories. A share is only shown from at least 20 checked stories.', 'autonewshost' ) },
+			el( Loaded, { result }, ( data ) => {
+				function cell( row, key ) {
+					const n = row.counts[ key ] || 0;
+					const part = row.shares[ key ];
+					return n && typeof part === 'number' ? number( n ) + ' (' + share( part ) + ')' : number( n );
+				}
+				const table = ( title, first, rows ) =>
+					el(
+						Fragment,
+						null,
+						el( 'h3', { style: { margin: 0 } }, title ),
+						el( Paged, {
+							label: title,
+							columns: [ first, ...data.ratings.map( ( rating ) => ( { key: rating.key, label: rating.label, render: ( row ) => cell( row, rating.key ) } ) ), { key: 'total', label: __( 'Checked stories', 'autonewshost' ), render: ( row ) => number( row.total ) } ],
+							rows,
+							empty: __( 'No checked stories in this period.', 'autonewshost' ),
+						} )
+					);
+				return el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					table( __( 'By week', 'autonewshost' ), { key: 'week', label: __( 'Week', 'autonewshost' ) }, data.weeks.map( ( row ) => ( { ...row, id: row.week } ) ) ),
+					data.sections.length > 0 &&
+						table( __( 'By section', 'autonewshost' ), { key: 'section', label: __( 'Section', 'autonewshost' ), render: ( row ) => sectionName( row.ressort ) }, data.sections.map( ( row ) => ( { ...row, id: 's' + row.ressort } ) ) )
+				);
+			} )
+		);
+	}
+
+	function Pictures( { count, query } ) {
+		const result = api.useData( BASE + 'bilder?days=' + count + query );
+		const kinds = {
+			source: __( 'Image of a source', 'autonewshost' ),
+			commons: __( 'Wikimedia Commons', 'autonewshost' ),
+			ai: __( 'AI image', 'autonewshost' ),
+			focus: __( 'Focus topic image', 'autonewshost' ),
+			default: __( 'Default image', 'autonewshost' ),
+			other: __( 'Set by hand', 'autonewshost' ),
+			none: __( 'No image', 'autonewshost' ),
+		};
+		return el(
+			Section,
+			{ title: __( 'Images', 'autonewshost' ), intro: __( 'Where the images of the published posts come from. A share is only shown from at least 20 posts.', 'autonewshost' ) },
+			el( Loaded, { result }, ( data ) => {
+				const cost = [
+					/* translators: %s: amount in US dollars. */
+					data.ai_cost !== null && sprintf( __( 'Estimated cost of the AI images: %s USD.', 'autonewshost' ), number( data.ai_cost, 2 ) ),
+					/* translators: %d: number of images. */
+					data.ai_unknown > 0 && sprintf( _n( '%d AI image without a known price.', '%d AI images without a known price.', data.ai_unknown, 'autonewshost' ), data.ai_unknown ),
+				].filter( Boolean );
+				return el(
+					Fragment,
+					null,
+					el( Covers, { data } ),
+					el( List, {
+						label: __( 'Images', 'autonewshost' ),
+						columns: [
+							{ key: 'kind', label: __( 'Kind', 'autonewshost' ), render: ( row ) => kinds[ row.kind ] || row.kind },
+							{ key: 'posts', label: __( 'Posts', 'autonewshost' ), render: ( row ) => number( row.posts ) },
+							{ key: 'share', label: __( 'Share', 'autonewshost' ), render: ( row ) => share( row.share ) },
+						],
+						rows: data.total ? data.kinds.map( ( row ) => ( { ...row, id: row.kind } ) ) : [],
+						empty: __( 'No published posts in this period.', 'autonewshost' ),
+					} ),
+					cost.length > 0 && el( 'p', { className: 'anh-r-sub' }, cost.join( ' ' ) )
+				);
+			} )
+		);
+	}
+
+	function Reliability( { query } ) {
+		const result = api.useData( BASE + 'zuverlaessigkeit?' + query.slice( 1 ) );
+		return el(
+			Section,
+			{
+				title: __( 'Source reliability', 'autonewshost' ),
+				intro: __( 'Measured with a test set confirmed by hand, not with the current stories: how often a source carried a claim and how that claim was confirmed.', 'autonewshost' ),
+			},
+			el( Loaded, { result }, ( data ) => {
+				if ( ! data.at ) {
+					return el( 'p', { className: 'anh-r-empty' }, __( 'Nothing was measured yet. An administrator starts the measurement on the command line.', 'autonewshost' ) );
+				}
+				const figures = [
+					{ key: 'claims', label: __( 'Confirmed claims', 'autonewshost' ) },
+					{ key: 'covered', label: __( 'Covered', 'autonewshost' ) },
+					{ key: 'partly', label: __( 'Partly', 'autonewshost' ) },
+					{ key: 'unverifiable', label: __( 'Not verifiable', 'autonewshost' ) },
+					{ key: 'hit_rate', label: __( 'Hit rate', 'autonewshost' ), render: ( row ) => share( row.hit_rate ) },
+				];
+				const reliability = { key: 'reliability', label: __( 'Reliability (set by hand)', 'autonewshost' ) };
+				return el(
+					Fragment,
+					null,
+					/* translators: 1: date and time, 2: number of claims. */
+					el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'Measured %1$s. The hit rate is shown from %2$d confirmed claims.', 'autonewshost' ), formatter( data.timezone )( data.at ), data.min ) ),
+					el( Paged, {
+						label: __( 'Source reliability', 'autonewshost' ),
+						columns: [ { key: 'source', label: __( 'Source', 'autonewshost' ) }, reliability, ...figures ],
+						rows: data.sources.map( ( row ) => ( { ...row, id: row.source } ) ),
+						empty: __( 'The test set names none of these sources.', 'autonewshost' ),
+					} ),
+					data.groups.length > 0 &&
+						el(
+							Fragment,
+							null,
+							el( 'h3', { style: { margin: 0 } }, reliability.label ),
+							el( List, {
+								label: reliability.label,
+								columns: [ reliability, { key: 'sources', label: __( 'Sources', 'autonewshost' ) }, ...figures ],
+								rows: data.groups.map( ( row ) => ( { ...row, id: row.reliability } ) ),
+							} )
+						)
+				);
+			} )
+		);
+	}
+
+	const TABS = {
+		uebersicht: { title: __( 'Costs and episodes', 'autonewshost' ) },
+		quellen: { title: __( 'Sources', 'autonewshost' ), view: Sources },
+		eilmeldungen: { title: __( 'Breaking news', 'autonewshost' ), view: Breaking },
+		bestaetigung: { title: __( 'Weak confirmation', 'autonewshost' ), view: Weak },
+		abdeckung: { title: __( 'Sections', 'autonewshost' ), view: Coverage },
+		verteilung: { title: __( 'Countries and owners', 'autonewshost' ), view: Distribution },
+		bewertungen: { title: __( 'Ratings', 'autonewshost' ), view: Ratings },
+		bilder: { title: __( 'Images', 'autonewshost' ), view: Pictures },
+		zuverlaessigkeit: { title: __( 'Reliability', 'autonewshost' ), view: Reliability },
+	};
+
+	function Overview( { query } ) {
+		const [ period, setPeriod ] = useState( chosen.period );
+		const costs = api.useData( BASE + 'kosten?period=' + period + query );
+		return el(
+			Fragment,
+			null,
 			el( Choice, {
 				label: __( 'Period', 'autonewshost' ),
-				options: Object.entries( PERIODS ).map( ( [ value, { label } ] ) => ( { value, label } ) ),
+				options: Object.entries( PERIODS ).map( ( [ value, label ] ) => ( { value, label } ) ),
 				value: period,
 				onChange: ( value ) => {
 					chosen.period = value;
 					setPeriod( value );
 				},
 			} ),
-			newsrooms.length > 1 &&
-				el( Choice, {
-					label: __( 'Numbers of', 'autonewshost' ),
-					options: [
-						{ value: false, label: __( 'This newsroom', 'autonewshost' ) },
-						{ value: true, label: __( 'All newsrooms', 'autonewshost' ) },
-					],
-					value: all,
-					onChange: ( value ) => {
-						chosen.all = value;
-						setAll( value );
-					},
-				} ),
-			el( Loaded, { result: costs }, ( data ) => el( Costs, { data } ) ),
-			costs.data && el( Preview, { data: costs.data } ),
-			el( Episodes, { key: 'episodes' + key, period, query } ),
-			costs.data && costs.data.site_calls && el( Calls, { period } ),
-			el( Sources, { key: 'sources' + key, period, query } )
+			el( Loaded, { result: costs }, ( data ) => el( Fragment, null, data.site && el( 'p', { className: 'anh-r-sub' }, __( 'Whole website, including what belongs to no newsroom.', 'autonewshost' ) ), el( Costs, { data } ), el( Preview, { data } ) ) ),
+			el( Episodes, { key: period + query, period, query } )
+		);
+	}
+
+	function Analytics( { newsroom, newsrooms, path } ) {
+		const [ count, setCount ] = useState( chosen.days );
+		const [ all, setAll ] = useState( chosen.all );
+		const current = TABS[ path[ 0 ] ] ? path[ 0 ] : 'uebersicht';
+		const source = current === 'quellen' ? Number( path[ 1 ] ) || 0 : 0;
+		// With a single newsroom also count what belongs to none, as far as the user may see it.
+		const query = all || newsrooms.length < 2 ? '' : '&newsroom=' + newsroom;
+		const { view } = TABS[ current ];
+		return el(
+			Fragment,
+			null,
+			el( 'style', null, STYLE ),
+			el( Header, { title: __( 'Analytics', 'autonewshost' ), back: source ? { href: api.link( 'auswertung', 'quellen' ), label: __( 'All sources', 'autonewshost' ) } : undefined } ),
+			el(
+				'nav',
+				{ className: 'anh-a-tabs', 'aria-label': __( 'Analytics', 'autonewshost' ) },
+				Object.entries( TABS ).map( ( [ key, { title } ] ) => el( 'a', { key, href: key === 'uebersicht' ? api.link( 'auswertung' ) : api.link( 'auswertung', key ), 'aria-current': key === current ? 'page' : undefined }, title ) )
+			),
+			el(
+				'div',
+				{ className: 'anh-a-bar' },
+				newsrooms.length > 1 &&
+					! source &&
+					el( Choice, {
+						label: __( 'Numbers of', 'autonewshost' ),
+						options: [
+							{ value: false, label: __( 'This newsroom', 'autonewshost' ) },
+							{ value: true, label: __( 'All newsrooms', 'autonewshost' ) },
+						],
+						value: all,
+						onChange: ( value ) => {
+							chosen.all = value;
+							setAll( value );
+						},
+					} ),
+				view &&
+					view !== Reliability &&
+					el( Choice, {
+						label: __( 'Period', 'autonewshost' ),
+						options: DAYS.map( ( value ) => ( { value, label: lastDays( value ) } ) ),
+						value: count,
+						onChange: ( value ) => {
+							chosen.days = value;
+							setCount( value );
+						},
+					} )
+			),
+			source ? el( Source, { id: source, count } ) : el( view || Overview, { key: view ? count + query : query, count, query } )
 		);
 	}
 

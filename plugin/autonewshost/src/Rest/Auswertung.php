@@ -1,6 +1,6 @@
 <?php
 /**
- * REST routes for the area "Auswertung": costs, episodes, operations and source quality.
+ * REST routes for the area "Auswertung": costs, episodes, operations and the evaluation of the sources.
  *
  * @package Autonewshost
  */
@@ -10,15 +10,17 @@ namespace Autonewshost\Rest;
 use Autonewshost\Admin\CostsPages;
 use Autonewshost\Admin\StatsModule;
 use Autonewshost\Admin\StatsPages;
-use Autonewshost\Newsdesk\Admin\StatsPage;
-use Autonewshost\Newsdesk\Connections\CallerUsage;
-use Autonewshost\Newsdesk\Connections\Connection;
-use Autonewshost\Newsdesk\Connections\Repository as Connections;
-use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsdesk\Stats\Evaluation;
+use Autonewshost\Newsdesk\Stats\Nightly;
+use Autonewshost\Newsdesk\Stats\Report as Figures;
+use Autonewshost\Newsdesk\Stats\Scope;
+use Autonewshost\Newsdesk\Stats\SourceFigures;
+use Autonewshost\Newsdesk\Stats\Views;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Stats\Csv;
 use Autonewshost\Stats\Report as Episodes;
 use Autonewshost\Usage\Budget;
 use Autonewshost\Usage\Forecast;
@@ -27,9 +29,12 @@ use Autonewshost\Usage\Report;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Read-only. The sums come from the classes the admin pages use, so both show the same.
- * Everybody gets the numbers of their newsrooms; records without a newsroom are only for
- * administrators. Amounts are in millionths of the currency.
+ * The sums come from the classes the admin pages use, so both show the same. Everybody gets the
+ * numbers of their newsrooms; records without a newsroom are only for administrators, `site` says
+ * that they are included. Amounts are in millionths of the currency. Figures by connection,
+ * provider or model are not here but in the WordPress admin.
+ *
+ * The evaluations of the sources take `days` (7, 30 or 90, ending yesterday) and `newsroom`.
  */
 final class Auswertung extends Controller {
 
@@ -55,8 +60,18 @@ final class Auswertung extends Controller {
 			array( 'GET', '/auswertung/kosten', Capabilities::VIEW_COSTS, 'costs' ),
 			array( 'GET', '/auswertung/folgen', Capabilities::VIEW_COSTS, 'episodes' ),
 			array( 'GET', '/auswertung/betrieb', Capabilities::VIEW_COSTS, 'operations' ),
-			array( 'GET', '/auswertung/abrufe', Capabilities::VIEW_COSTS, 'calls' ),
+			array( 'GET', '/auswertung/folgen/csv', Capabilities::VIEW_COSTS, 'episodes_csv' ),
 			array( 'GET', '/auswertung/quellen', Capabilities::VIEW_COSTS, 'sources' ),
+			array( 'GET', '/auswertung/quellen/csv', Capabilities::VIEW_COSTS, 'sources_csv' ),
+			array( 'GET', '/auswertung/quellen/(?P<id>\d+)', Capabilities::VIEW_COSTS, 'source' ),
+			array( 'GET', '/auswertung/eilmeldungen', Capabilities::VIEW_COSTS, 'breaking' ),
+			array( 'GET', '/auswertung/bestaetigung', Capabilities::VIEW_COSTS, 'weak' ),
+			array( 'GET', '/auswertung/abdeckung', Capabilities::VIEW_COSTS, 'coverage' ),
+			array( 'GET', '/auswertung/verteilung', Capabilities::VIEW_COSTS, 'distribution' ),
+			array( 'GET', '/auswertung/bewertungen', Capabilities::VIEW_COSTS, 'ratings' ),
+			array( 'GET', '/auswertung/bilder', Capabilities::VIEW_COSTS, 'pictures' ),
+			array( 'GET', '/auswertung/zuverlaessigkeit', Capabilities::VIEW_COSTS, 'reliability' ),
+			array( 'POST', '/auswertung/berechnen', Capabilities::VIEW_COSTS, 'calculate' ),
 		);
 	}
 
@@ -95,8 +110,7 @@ final class Auswertung extends Controller {
 	}
 
 	/**
-	 * Costs by show, episode and purpose. `period`: a key of PERIODS. `site_calls` says whether
-	 * the actor may ask for calls().
+	 * Costs by show, episode and purpose. `period`: a key of PERIODS.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -136,7 +150,7 @@ final class Auswertung extends Controller {
 			'by_episode' => Report::usage( 'episode_id', $since, $ids ),
 			'by_purpose' => Report::usage( 'purpose', $since, $ids ),
 			'forecast'   => $forecast,
-			'site_calls' => user_can( $actor->user_id, 'manage_options' ),
+			'site'       => null === $ids,
 			'timezone'   => wp_timezone_string(),
 			'shows'      => (object) array_map( static fn( array $show ): string => (string) $show['title'], $shows ),
 		);
@@ -177,6 +191,38 @@ final class Auswertung extends Controller {
 	}
 
 	/**
+	 * The file with all episodes of episodes(), at most Episodes::LIMIT.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{name:string,csv:string}|\WP_Error
+	 */
+	public static function episodes_csv( Actor $actor, \WP_REST_Request $request ) {
+		$scope = self::scope( $actor, $request );
+		if ( is_wp_error( $scope ) ) {
+			return $scope;
+		}
+		list( $shows, $ids )    = $scope;
+		list( $period, $since ) = self::period( $request, StatsPages::DEFAULT_PERIOD );
+		$titles                 = array_map( static fn( array $show ): string => (string) $show['title'], $shows );
+		return self::file( 'episodes-' . $period, Csv::build( Episodes::episodes( $since, $ids ), $titles ) );
+	}
+
+	/**
+	 * A file for the browser to save.
+	 *
+	 * @param string $name Name without date and ending.
+	 * @param string $csv  Content.
+	 * @return array{name:string,csv:string}
+	 */
+	private static function file( string $name, string $csv ): array {
+		return array(
+			'name' => 'autonewshost-' . $name . '-' . wp_date( 'Y-m-d' ) . '.csv',
+			'csv'  => $csv,
+		);
+	}
+
+	/**
 	 * Jobs per status and the newest problems.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -192,64 +238,266 @@ final class Auswertung extends Controller {
 	}
 
 	/**
-	 * AI calls by connection and by caller over `days` (1, 7 or 30). They belong to no newsroom.
-	 * `names` holds the names of the connections that still exist.
+	 * Newsrooms the evaluations of the sources cover.
 	 *
 	 * @param Actor            $actor   Who asks.
-	 * @param \WP_REST_Request $request Request.
-	 * @return array<string,mixed>|\WP_Error
+	 * @param \WP_REST_Request $request Request with an optional filter `newsroom`.
+	 * @return int[]|\WP_Error|null Null for the whole website.
 	 */
-	public static function calls( Actor $actor, \WP_REST_Request $request ) {
-		if ( ! user_can( $actor->user_id, 'manage_options' ) ) {
-			return self::forbidden();
+	private static function rooms( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
 		}
-		$days = (int) self::filter( $request, 'days' );
-		$days = in_array( $days, array( 1, 7, 30 ), true ) ? $days : 30;
-		return array(
-			'days'        => $days,
-			'connections' => (object) Usage::totals( $days ),
-			'callers'     => (object) CallerUsage::totals( $days ),
-			'names'       => (object) array_map( static fn( Connection $connection ): string => '' !== $connection->label ? $connection->label : $connection->driver, array_column( Connections::all(), null, 'id' ) ),
-		);
+		$rooms  = self::newsrooms( $actor, Capabilities::VIEW_COSTS );
+		$chosen = (int) self::filter( $request, 'newsroom' );
+		if ( $chosen ) {
+			return isset( $rooms[ $chosen ] ) ? array( $chosen ) : self::forbidden();
+		}
+		return user_can( $actor->user_id, 'manage_options' ) ? null : array_keys( $rooms );
 	}
 
 	/**
-	 * Quality of the sources. `days`: 7, 30 or 90; filters section, folder (slug), language, country,
-	 * newsroom; `sort` (column) and `order` (asc or desc).
+	 * Period of the evaluations.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	private static function days( \WP_REST_Request $request ): int {
+		return Evaluation::period( (int) self::filter( $request, 'days' ), time() )[2];
+	}
+
+	/**
+	 * Answers with an evaluation of Views and the period it covers.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @param callable         $view    Takes days and newsrooms, returns the data.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function view( Actor $actor, \WP_REST_Request $request, callable $view ) {
+		$rooms = self::rooms( $actor, $request );
+		if ( is_wp_error( $rooms ) ) {
+			return $rooms;
+		}
+		list( $from, $to, $days ) = Evaluation::period( self::days( $request ), time() );
+		return array(
+			'days'     => $days,
+			'from'     => $from,
+			'to'       => $to,
+			'site'     => null === $rooms,
+			'timezone' => wp_timezone_string(),
+		) + $view( $days, $rooms );
+	}
+
+	/**
+	 * Like view(), with one page of the list `events`. The sums count all events, the list leaves
+	 * out sections the actor may not see.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @param callable         $view    Takes days and newsrooms, returns the data.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private static function events( Actor $actor, \WP_REST_Request $request, callable $view ) {
+		$data = self::view( $actor, $request, $view );
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
+		$response = self::slice( $request, Scope::readable( $actor, $data['events'] ) );
+		$response->set_data( array( 'events' => $response->get_data() ) + $data );
+		return $response;
+	}
+
+	/**
+	 * Breaking news and how many of them the check did not confirm.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
+	public static function breaking( Actor $actor, \WP_REST_Request $request ) {
+		return self::events( $actor, $request, array( Views::class, 'breaking' ) );
+	}
+
+	/**
+	 * Events that rest on one source or on teasers.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function weak( Actor $actor, \WP_REST_Request $request ) {
+		return self::events( $actor, $request, array( Views::class, 'weak' ) );
+	}
+
+	/**
+	 * Reports per section and source.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function coverage( Actor $actor, \WP_REST_Request $request ) {
+		return self::view( $actor, $request, array( Views::class, 'coverage' ) );
+	}
+
+	/**
+	 * Reports by an attribute of the sources. `by`: country, owner, financing or genre.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function distribution( Actor $actor, \WP_REST_Request $request ) {
+		$by = self::filter( $request, 'by' );
+		return self::view( $actor, $request, static fn( int $days, ?array $rooms ): array => Views::distribution( $days, $rooms, $by ) );
+	}
+
+	/**
+	 * Ratings per week and section.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function ratings( Actor $actor, \WP_REST_Request $request ) {
+		return self::view( $actor, $request, array( Views::class, 'ratings' ) );
+	}
+
+	/**
+	 * Where the images of the posts come from.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function pictures( Actor $actor, \WP_REST_Request $request ) {
+		return self::view( $actor, $request, array( Views::class, 'pictures' ) );
+	}
+
+	/**
+	 * Reliability of the sources in the test set. Has no period.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function reliability( Actor $actor, \WP_REST_Request $request ) {
+		return self::view( $actor, $request, static fn( int $days, ?array $rooms ): array => Views::reliability( $rooms ) );
+	}
+
+	/**
+	 * Table of the sources with the filters of a request: section, language, country, genre;
+	 * `sort` (column) and `order` (asc or desc).
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @param int[]|null       $rooms   Newsroom ids.
+	 * @return array<string,mixed> See SourceFigures::table().
+	 */
+	private static function table( \WP_REST_Request $request, ?array $rooms ): array {
+		$sort = self::filter( $request, 'sort' );
+		$desc = 'desc' === self::filter( $request, 'order' );
+		return SourceFigures::table(
+			self::days( $request ),
+			array(
+				'ressort'  => self::filter( $request, 'section' ),
+				'language' => self::filter( $request, 'language' ),
+				'country'  => self::filter( $request, 'country' ),
+				'genre'    => self::filter( $request, 'genre' ),
+			),
+			'' === $sort ? 'name' : $sort,
+			$desc,
+			Scope::sources( $rooms )
+		);
+	}
+
+	/**
+	 * Quality of the sources, filtered and sorted as in table(). `options` holds the values of the
+	 * filters, `genres` the names of the types.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error Page of sources.
+	 */
 	public static function sources( Actor $actor, \WP_REST_Request $request ) {
-		$error    = self::newsdesk_error();
-		$rooms    = self::newsrooms( $actor, Capabilities::VIEW_COSTS );
-		$newsroom = (int) self::filter( $request, 'newsroom' );
+		$data = self::view( $actor, $request, static fn( int $days, ?array $rooms ): array => self::table( $request, $rooms ) );
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
+		$response = self::slice( $request, $data['rows'] );
+		unset( $data['rows'] );
+		$response->set_data(
+			$data + array(
+				'genres'    => SourcePostType::genre_options(),
+				'counted'   => (string) ( ( (array) get_option( Nightly::STATE, array() ) )['last'] ?? '' ),
+				'generated' => Evaluation::generated( $data['days'] ),
+				'calculate' => user_can( $actor->user_id, 'manage_options' ),
+				'sources'   => $response->get_data(),
+			)
+		);
+		return $response;
+	}
+
+	/**
+	 * The file with all rows of sources().
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{name:string,csv:string}|\WP_Error
+	 */
+	public static function sources_csv( Actor $actor, \WP_REST_Request $request ) {
+		$rooms = self::rooms( $actor, $request );
+		// The byte order mark tells spreadsheets that the file is UTF-8.
+		return is_wp_error( $rooms ) ? $rooms : self::file( 'sources-' . self::days( $request ) . 'd', "\xEF\xBB\xBF" . Figures::csv( self::table( $request, $rooms )['rows'] ) );
+	}
+
+	/**
+	 * Everything about one source. Sources of newsrooms the actor does not belong to are not named.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function source( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
 		if ( $error ) {
 			return $error;
 		}
-		if ( $newsroom && ! isset( $rooms[ $newsroom ] ) ) {
+		$id    = self::id( $request );
+		$admin = user_can( $actor->user_id, 'manage_options' );
+		$rooms = self::newsrooms( $actor, Capabilities::VIEW_COSTS );
+		$post  = SourcePostType::NAME === get_post_type( $id );
+		if ( ! $admin && ! isset( $rooms[ Feeds::newsroom_of( $id ) ] ) ) {
+			return $post ? self::forbidden() : self::missing();
+		}
+		$data = SourceFigures::detail( $id, self::days( $request ), Scope::sources( $admin ? null : array_keys( $rooms ) ) );
+		// The counters of a deleted source stay.
+		if ( ! $post && ! $data['figures'] ) {
+			return self::missing();
+		}
+		$data['firsts'] = SourceFigures::firsts( Scope::readable( $actor, $data['firsts'], 'event_id' ) );
+		return array(
+			'id'       => $id,
+			'name'     => $data['figures']['name'] ?? get_post_field( 'post_title', $id, 'raw' ),
+			'timezone' => wp_timezone_string(),
+		) + $data;
+	}
+
+	/**
+	 * Counts the open days now instead of at night. It concerns the whole website.
+	 *
+	 * @param Actor $actor Who asks.
+	 * @return array{generated:int}|\WP_Error
+	 */
+	public static function calculate( Actor $actor ) {
+		if ( ! user_can( $actor->user_id, 'manage_options' ) ) {
 			return self::forbidden();
 		}
-		$days = (int) self::filter( $request, 'days' );
-		$days = in_array( $days, Evaluation::PERIODS, true ) ? $days : Evaluation::DEFAULT_DAYS;
-		$sort = self::filter( $request, 'sort' );
-		$desc = 'desc' === self::filter( $request, 'order' );
-		$rows = StatsPage::rows(
-			$days,
-			array(
-				'ressort'  => self::filter( $request, 'section' ),
-				'folder'   => self::filter( $request, 'folder' ),
-				'language' => self::filter( $request, 'language' ),
-				'country'  => self::filter( $request, 'country' ),
-			),
-			'' === $sort ? 'name' : $sort,
-			$desc
-		);
-		if ( $newsroom || ! user_can( $actor->user_id, 'manage_options' ) ) {
-			$own  = array_flip( array_merge( array(), ...array_map( array( Feeds::class, 'sources_of' ), $newsroom ? array( $newsroom ) : array_keys( $rooms ) ) ) );
-			$rows = array_filter( $rows, static fn( array $row ): bool => isset( $own[ $row['source_id'] ] ) );
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
 		}
-		return self::slice( $request, $rows );
+		Evaluation::calculate_now();
+		return array( 'generated' => Evaluation::generated( Evaluation::DEFAULT_DAYS ) );
 	}
 }

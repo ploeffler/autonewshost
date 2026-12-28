@@ -131,15 +131,17 @@ final class Extra {
 	/**
 	 * Breaking events of a period with the rating of their check.
 	 *
-	 * @param int $from Unix time.
-	 * @param int $to   Unix time.
+	 * @param int        $from      Unix time.
+	 * @param int        $to        Unix time.
+	 * @param int[]|null $newsrooms Only what belongs to these newsrooms, null = everything.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function breaking_events( int $from, int $to ): array {
+	public static function breaking_events( int $from, int $to, ?array $newsrooms = null ): array {
 		global $wpdb;
 		$table = Schema::table( 'events' );
+		$scope = Scope::events( $newsrooms, 'id' );
 		$out   = array();
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, headline, breaking_at, breaking_reason, rating, post_id FROM {$table} WHERE breaking_at >= %d AND breaking_at < %d ORDER BY breaking_at DESC", $from, $to ) ) as $row ) {
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, headline, breaking_at, breaking_reason, rating, post_id FROM {$table} WHERE breaking_at >= %d AND breaking_at < %d{$scope} ORDER BY breaking_at DESC", $from, $to ) ) as $row ) {
 			$out[] = array(
 				'id'       => (int) $row->id,
 				'headline' => (string) $row->headline,
