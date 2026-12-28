@@ -180,6 +180,7 @@ class RouteRightsTest extends RestCase {
 				'body' => array( 'login' => '{stranger_login}' ),
 			),
 			"DELETE $room/personen/(?P<user>\d+)"        => array( 'url' => '/redaktion/{home}/personen/{colleague}' ),
+			'GET /redaktion/auswahl'                     => $list( '/redaktion/auswahl' ),
 			"GET $staff"                                 => $list( $staff ),
 			"POST $staff"                                => array(
 				'url'  => $staff,
@@ -197,6 +198,14 @@ class RouteRightsTest extends RestCase {
 			"POST $staff/$id/status"                     => array(
 				'url'  => "$staff/{member}/status",
 				'body' => array( 'active' => false ),
+			),
+			"POST $staff/$id/aussehen"                   => array(
+				'url'  => "$staff/{member}/aussehen",
+				'body' => array( 'look' => 'kim' ),
+			),
+			"POST $staff/$id/bild"                       => array(
+				'url'   => "$staff/{member}/bild",
+				'files' => true,
 			),
 
 			"GET $quelle"                                => $list( $quelle ),
@@ -284,7 +293,7 @@ class RouteRightsTest extends RestCase {
 	 * @param array<string,mixed> $spec Entry of cases().
 	 */
 	private function send( string $method, array $spec ): WP_REST_Response {
-		return $this->call( $method, $spec['url'], $spec['body'] ?? ( 'POST' === $method ? array() : null ) );
+		return $this->call( $method, $spec['url'], $spec['body'] ?? ( 'POST' === $method ? array() : null ), empty( $spec['files'] ) ? array() : self::picture() );
 	}
 
 	/**

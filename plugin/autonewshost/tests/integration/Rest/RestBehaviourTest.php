@@ -326,6 +326,58 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( array( 'berta', 'Blue jacket' ), array( $member['voice'], $member['appearance'] ) );
 	}
 
+	public function test_the_look_in_videos_keeps_what_was_left_out(): void {
+		$this->chief();
+		$url   = '/redaktion/mitarbeiter/{member}/aussehen';
+		$mouth = array(
+			'x'      => 0.4,
+			'y'      => 0.7,
+			'width'  => 0.2,
+			'height' => 0.05,
+		);
+		$this->ok(
+			'POST',
+			$url,
+			array(
+				'look'  => 'picture',
+				'mouth' => $mouth,
+			)
+		);
+		$member = $this->ok( 'POST', $url, array( 'look' => 'kim' ) );
+		$this->assertSame(
+			array(
+				'look'  => 'kim',
+				'mouth' => $mouth,
+			),
+			$member['avatar']
+		);
+		$this->refused( 400, 'POST', $url, array( 'look' => 'nobody' ) );
+		$this->assertSame( 'kim', $this->ok( 'GET', '/redaktion/mitarbeiter/{member}' )['avatar']['look'] );
+	}
+
+	public function test_a_picture_is_added_and_anything_else_refused(): void {
+		$this->chief();
+		$url    = '/redaktion/mitarbeiter/{member}/bild';
+		$before = wp_count_attachments()->{'image/png'} ?? 0;
+		foreach ( array(
+			self::picture( 'ada.png', '<?php echo 1;' ),
+			self::picture( 'ada.php' ),
+			self::picture( 'ada.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>' ),
+			array(),
+		) as $files ) {
+			$this->assertSame( 400, $this->call( 'POST', $url, null, $files )->get_status() );
+		}
+		$this->assertEquals( $before, wp_count_attachments()->{'image/png'} ?? 0 );
+
+		$first  = $this->call( 'POST', $url, null, self::picture() )->get_data()['images'];
+		$member = $this->call( 'POST', $url, null, self::picture() )->get_data();
+		$this->assertCount( 2, $member['images'] );
+		$this->assertSame( $first[0], $member['images'][0] );
+		$this->assertCount( 2, $member['image_urls'] );
+		$this->assertSame( 'anna', $member['voice'] );
+		$this->assertSame( array( $member['images'][1] ), $this->ok( 'POST', '/redaktion/mitarbeiter/{member}', array( 'images' => array( $member['images'][1] ) ) )['images'] );
+	}
+
 	public function test_people_are_added_and_only_administrators_hand_out_roles(): void {
 		$this->chief();
 		$people = $this->ok( 'POST', '/redaktion/{home}/personen', array( 'login' => '{stranger_login}' ) );
@@ -380,6 +432,47 @@ class RestBehaviourTest extends RestCase {
 		foreach ( array( 'country=de', 'state=inactive', 'search=Nothing', 'newsroom={general}', 'genre=blog' ) as $filter ) {
 			$this->assertSame( array(), $this->ok( 'GET', '/redaktion/quellen?' . $filter ), $filter );
 		}
+	}
+
+	public function test_all_filtered_sources_are_moved_and_no_others(): void {
+		$this->chief();
+		$new = array(
+			'newsroom_id' => '{home}',
+			'feed_url'    => 'https://new.example.org/feed',
+			'title'       => 'New',
+			'language'    => 'fr',
+			'genre'       => 'agency',
+			'section'     => 'Wirtschaft',
+		);
+		$id  = $this->ok( 'POST', '/redaktion/quellen', $new )['id'];
+		$this->assertSame( array( 'de', 'fr' ), $this->ok( 'GET', '/redaktion/quellen/auswahl?newsroom={home}' )['languages'] );
+		$filter = array(
+			'newsroom' => '{home}',
+			'language' => 'fr',
+			'genre'    => 'agency',
+		);
+		$this->assertSame( array( $id ), array_column( $this->ok( 'GET', '/redaktion/quellen?newsroom={home}&language=fr&genre=agency' ), 'id' ) );
+		$this->assertSame( array( $this->ids['source'] ), array_column( $this->ok( 'GET', '/redaktion/quellen?language=de&type=rss' ), 'id' ) );
+		$move = array( 'newsroom_id' => '{general}' );
+		$this->refused( 400, 'POST', '/redaktion/quellen/verschieben', $move + array( 'filter' => array( 'langauge' => 'fr' ) + $filter ) );
+		$this->assertSame( 1, $this->ok( 'POST', '/redaktion/quellen/verschieben', $move + array( 'filter' => $filter ) )['moved'] );
+		$this->assertSame( array( $this->ids['general'], $this->ids['home'] ), array( Feeds::newsroom_of( $id ), Feeds::newsroom_of( $this->ids['source'] ) ) );
+		$this->assertSame( array(), $this->ok( 'GET', '/redaktion/quellen/auswahl?newsroom={home}' )['countries'] );
+		$this->refused( 400, 'POST', '/redaktion/quellen/verschieben', $move + array( 'filter' => $filter ) );
+	}
+
+	public function test_choices_of_another_newsroom_are_refused(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		$this->refused( 403, 'GET', '/redaktion/quellen/auswahl?newsroom={home}' );
+		$this->refused(
+			403,
+			'POST',
+			'/redaktion/quellen/verschieben',
+			array(
+				'newsroom_id' => '{general}',
+				'filter'      => array( 'newsroom' => '{home}' ),
+			)
+		);
 	}
 
 	public function test_a_source_is_fetched_and_imported(): void {

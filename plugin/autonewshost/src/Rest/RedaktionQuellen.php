@@ -9,8 +9,11 @@ namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Admin\SourcesAdmin;
+use Autonewshost\Newsdesk\Admin\WebSourcesAdmin;
+use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Fetch\Fetcher;
 use Autonewshost\Newsdesk\Fetch\WebSource;
+use Autonewshost\Newsdesk\Publish\Categories;
 use Autonewshost\Newsdesk\Publish\Images;
 use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Catalog;
@@ -66,7 +69,7 @@ final class RedaktionQuellen extends Controller {
 
 	/**
 	 * List of sources. Filters: newsroom, state (active, inactive, error, stale), folder, country,
-	 * language, genre, type, search.
+	 * language, genre, type, section (with those below it), search.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -77,24 +80,43 @@ final class RedaktionQuellen extends Controller {
 		if ( $error ) {
 			return $error;
 		}
-		$rooms  = self::newsrooms( $actor );
-		$chosen = (int) self::filter( $request, 'newsroom' );
-		if ( $chosen && ! isset( $rooms[ $chosen ] ) ) {
-			return self::forbidden();
+		$args = self::query( $actor, static fn( string $name ): string => self::filter( $request, $name ) );
+		if ( is_wp_error( $args ) ) {
+			return $args;
 		}
 		list( $limit, $offset ) = self::paging( $request );
 
+		$query = new \WP_Query(
+			array(
+				'posts_per_page' => $limit,
+				'offset'         => $offset,
+			) + $args
+		);
+		return self::page( $request, array_map( static fn( \WP_Post $post ): array => self::data( $actor, $post, false ), $query->posts ), (int) $query->found_posts );
+	}
+
+	/**
+	 * Query for the sources an actor sees and that match the filters of index().
+	 *
+	 * @param Actor    $actor  Who asks.
+	 * @param callable $filter Takes the name of a filter, returns its sanitised value or an empty string.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function query( Actor $actor, callable $filter ) {
+		$rooms  = self::newsrooms( $actor );
+		$chosen = (int) $filter( 'newsroom' );
+		if ( $chosen && ! isset( $rooms[ $chosen ] ) ) {
+			return self::forbidden();
+		}
 		$args = array(
-			'post_type'      => SourcePostType::NAME,
-			'post_status'    => 'publish',
-			'orderby'        => array(
+			'post_type'   => SourcePostType::NAME,
+			'post_status' => 'publish',
+			'orderby'     => array(
 				'title' => 'ASC',
 				'ID'    => 'ASC',
 			),
-			'posts_per_page' => $limit,
-			'offset'         => $offset,
-			's'              => self::filter( $request, 'search' ),
-			'meta_query'     => SourcesAdmin::view_meta_query( self::filter( $request, 'state' ), time() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- as in the list of the admin pages.
+			's'           => $filter( 'search' ),
+			'meta_query'  => SourcesAdmin::view_meta_query( $filter( 'state' ), time() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- as in the list of the admin pages.
 		);
 		// Administrators also see sources that belong to no newsroom yet.
 		if ( $chosen || ! user_can( $actor->user_id, 'manage_options' ) ) {
@@ -102,15 +124,34 @@ final class RedaktionQuellen extends Controller {
 			$args['post__in'] = $ids ? $ids : array( 0 );
 		}
 		foreach ( self::META_FILTERS as $name => $key ) {
-			$value = self::filter( $request, $name );
-			if ( '' !== $value ) {
-				$args['meta_query'][] = array(
-					'key'   => $key,
-					'value' => 'country' === $name ? strtoupper( $value ) : $value,
-				);
+			$value = $filter( $name );
+			if ( '' === $value ) {
+				continue;
 			}
+			$match = array(
+				'key'   => $key,
+				'value' => 'country' === $name ? strtoupper( $value ) : $value,
+			);
+			// A source without the field has its default.
+			$args['meta_query'][] = SourcePostType::fields()[ $key ][1] === $value ? array(
+				'relation' => 'OR',
+				$match,
+				array(
+					'key'     => $key,
+					'compare' => 'NOT EXISTS',
+				),
+			) : $match;
 		}
-		$folder = (int) self::filter( $request, 'folder' );
+		$section = $filter( 'section' );
+		if ( '' !== $section ) {
+			$below                = array_filter( Categories::paths( Categories::tree_with_fallback() ), static fn( string $path ): bool => str_starts_with( $path, $section . ' > ' ) );
+			$args['meta_query'][] = array(
+				'key'     => 'anh_nd_section',
+				'value'   => array_merge( array( $section ), array_values( $below ) ),
+				'compare' => 'IN',
+			);
+		}
+		$folder = (int) $filter( 'folder' );
 		if ( $folder ) {
 			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- filter of a list.
 				array(
@@ -119,19 +160,26 @@ final class RedaktionQuellen extends Controller {
 				),
 			);
 		}
-		$query = new \WP_Query( $args );
-		return self::page( $request, array_map( static fn( \WP_Post $post ): array => self::data( $actor, $post, false ), $query->posts ), (int) $query->found_posts );
+		return $args;
 	}
 
 	/**
-	 * Labels for the choices of the form and the folders.
+	 * Labels for the choices of the form, the folders, and the countries and languages of the
+	 * sources there are. Filter: newsroom, for the latter two.
 	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
 	 * @return array<string,mixed>|\WP_Error
 	 */
-	public static function choices() {
+	public static function choices( Actor $actor, \WP_REST_Request $request ) {
 		$error = self::newsdesk_error();
 		if ( $error ) {
 			return $error;
+		}
+		$rooms  = array_keys( self::newsrooms( $actor ) );
+		$chosen = (int) self::filter( $request, 'newsroom' );
+		if ( $chosen && ! in_array( $chosen, $rooms, true ) ) {
+			return self::forbidden();
 		}
 		$terms = get_terms(
 			array(
@@ -141,6 +189,10 @@ final class RedaktionQuellen extends Controller {
 		);
 		return array(
 			'state'         => SourcesAdmin::view_labels(),
+			'type'          => WebSourcesAdmin::type_labels(),
+			'countries'     => self::values( 'anh_nd_country', $chosen ? array( $chosen ) : $rooms ),
+			'languages'     => self::values( 'anh_nd_language', $chosen ? array( $chosen ) : $rooms ),
+			'sections'      => Categories::paths( Categories::tree_with_fallback() ),
 			'role'          => SourcePostType::role_options(),
 			'cap_severity'  => SourcePostType::cap_severity_options(),
 			'reliability'   => SourcePostType::reliability_options(),
@@ -156,7 +208,29 @@ final class RedaktionQuellen extends Controller {
 				),
 				is_array( $terms ) ? $terms : array()
 			),
+			// Only administrators change the classification, see Editor.
+			'can'           => array( 'classify' => user_can( $actor->user_id, 'manage_options' ) ),
 		);
+	}
+
+	/**
+	 * Values of a field among the sources of newsrooms, with the default for those without it.
+	 *
+	 * @param string $key   Meta key.
+	 * @param int[]  $rooms Newsroom ids.
+	 * @return string[]
+	 */
+	private static function values( string $key, array $rooms ): array {
+		global $wpdb;
+		$marks = implode( ',', array_fill( 0, count( $rooms ), '%d' ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders -- own table; $marks holds one %d per id.
+		return $rooms ? $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT COALESCE(m.meta_value, %s) AS value FROM %i f INNER JOIN {$wpdb->posts} p ON p.ID = f.source_id AND p.post_status = 'publish' LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s WHERE f.newsroom_id IN ({$marks}) HAVING value <> '' ORDER BY value",
+				array_merge( array( SourcePostType::fields()[ $key ][1], Schema::table( 'feeds' ), $key ), $rooms )
+			)
+		) : array();
+		// phpcs:enable
 	}
 
 	/**
@@ -349,15 +423,17 @@ final class RedaktionQuellen extends Controller {
 	}
 
 	/**
-	 * Ready-made lists with their regions.
+	 * Ready-made lists with their regions, and a notice where terms of use limit the feeds.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function packages(): array {
 		$lists = array();
 		foreach ( Catalog::labels() as $id => $label ) {
+			$limited = array_filter( Catalog::entries( $id ), array( Catalog::class, 'non_commercial' ) );
 			$lists[] = array(
 				'id'      => $id,
+				'notice'  => $limited ? Catalog::license_notice() : '',
 				'sources' => count( Catalog::entries( $id ) ),
 				'regions' => Catalog::regions( array( $id ) ),
 			) + $label;
@@ -379,8 +455,8 @@ final class RedaktionQuellen extends Controller {
 	}
 
 	/**
-	 * Moves sources to `newsroom_id`: those in `ids`, or all that match `filter` (newsroom, folder,
-	 * country, section). Sources of newsrooms the actor does not manage stay (`denied`).
+	 * Moves sources to `newsroom_id`: those in `ids`, or all that match `filter`, which takes the
+	 * filters of index(). Sources of newsrooms the actor does not manage stay (`denied`).
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -393,10 +469,43 @@ final class RedaktionQuellen extends Controller {
 		}
 		$input  = self::input( $request );
 		$filter = is_array( $input['filter'] ?? null ) ? array_map( static fn( $value ): string => sanitize_text_field( NewsroomGuard::text( $value ) ), $input['filter'] ) : array();
-		$ids    = isset( $input['ids'] ) ? array_map( 'intval', array_filter( (array) $input['ids'], 'is_scalar' ) ) : Assignment::find( $filter );
+		$ids    = isset( $input['ids'] ) ? array_map( 'intval', array_filter( (array) $input['ids'], 'is_scalar' ) ) : self::find( $actor, $filter );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
 		if ( ! $ids ) {
 			return NewsroomGuard::invalid( array( __( 'No sources were chosen.', 'autonewshost' ) ) );
 		}
 		return Assignment::move( $actor, $ids, absint( NewsroomGuard::text( $input['newsroom_id'] ?? 0 ) ) );
+	}
+
+	/**
+	 * Ids of all sources that match filters.
+	 *
+	 * @param Actor                $actor  Who asks.
+	 * @param array<string,string> $filter Name => value, names as in index(); others are refused, so
+	 *                                     that a typing error never moves more than was meant.
+	 * @return int[]|\WP_Error Empty without any filter.
+	 */
+	private static function find( Actor $actor, array $filter ) {
+		$filter = array_filter( $filter, static fn( string $value ): bool => '' !== $value );
+		$known  = array_merge( array( 'newsroom', 'state', 'folder', 'section', 'search' ), array_keys( self::META_FILTERS ) );
+		if ( array_diff( array_keys( $filter ), $known ) ) {
+			return NewsroomGuard::invalid( array( __( 'Unknown filter.', 'autonewshost' ) ) );
+		}
+		$args = $filter ? self::query( $actor, static fn( string $name ): string => $filter[ $name ] ?? '' ) : array();
+		if ( ! $args || is_wp_error( $args ) ) {
+			return $args;
+		}
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'posts_per_page'   => -1,
+					'fields'           => 'ids',
+					'suppress_filters' => false,
+				) + $args
+			)
+		);
 	}
 }
