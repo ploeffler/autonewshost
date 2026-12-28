@@ -33,6 +33,12 @@ Die IP muss in `FACTCHECKER_LOCAL_NAMES` an erster Stelle stehen. Bei Port 443 e
 
 Beim eigenen Zertifikat warnt der Browser, bis das Wurzelzertifikat als vertrauenswürdig eingetragen ist. Es liegt im Container `caddy` unter `/data/caddy/pki/authorities/local/root.crt`.
 
+## Cronjob
+
+Der Dienst `anh-cron` ruft jede Minute über WP-CLI `wp autonewshost tick` und danach `wp cron event run --due-now` auf. Ein eigener System-Cron ist nicht nötig. Im Log des Containers steht jede Minute eine Zeile mit der Uhrzeit und dem Ergebnis; die Seite **Schedule** zeigt den letzten Takt. Die Läufe von Factchecker startet weiterhin der Dienst `cron` alle `FACTCHECKER_INTERVAL_MINUTES` Minuten.
+
+Bestehender Stack: im Web editor den Text ersetzen und **Update the stack** wählen. Daten und Variablen bleiben.
+
 ## Weitere Variablen
 
 `WP_TITLE`, `WP_ADMIN_USER`, `WP_ADMIN_EMAIL`, `FACTCHECKER_AI_PROVIDER` (Standard `openhands`), `FACTCHECKER_AI_BASE_URL`, `FACTCHECKER_AI_MODEL`, `FACTCHECKER_AI_KEY`, `FACTCHECKER_INTERVAL_MINUTES` (Standard 15), `FACTCHECKER_TAG` (Standard `latest`), `ANH_TAG` (Standard `v1.0.0`, wirkt nur bei der ersten Installation; danach Updates in WordPress).
