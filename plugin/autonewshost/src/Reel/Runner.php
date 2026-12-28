@@ -230,9 +230,10 @@ final class Runner {
 				$episode_id,
 				$event_id,
 				array(
-					'status' => State::DONE,
-					'media'  => $media,
-					'error'  => '',
+					'status'  => State::DONE,
+					'media'   => $media,
+					'error'   => '',
+					'done_at' => time(),
 				)
 			);
 			Jobs::complete( $job['id'], $job['claim_token'] );

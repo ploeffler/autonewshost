@@ -81,7 +81,7 @@ final class Actions {
 		$stored = Config::credentials( $driver );
 		foreach ( $driver->fields() as $key => $field ) {
 			$old = $stored->get( $key );
-			if ( empty( $field['target'] ) || '' === $old || ( ! isset( $fields[ $key ] ) && empty( $remove[ $key ] ) ) ) {
+			if ( empty( $field['target'] ) || ( ! isset( $fields[ $key ] ) && empty( $remove[ $key ] ) ) ) {
 				continue;
 			}
 			$new = empty( $remove[ $key ] ) ? sanitize_text_field( NewsroomGuard::text( $fields[ $key ] ) ) : '';

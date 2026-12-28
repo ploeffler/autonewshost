@@ -36,4 +36,6 @@ $publisher->submit( new Autonewshost\Social\Core\Post( $episode_id, 'mastodon', 
 
 `$text` muss den Kurztext aus `Disclosure\Label::for( $kind, array( 'language' => …, 'auto_approved' => … ) )['short']` enthalten. Eine Mediendatei muss zur Folge gehören (Meta `_anh_episode_id`). `$part` unterscheidet mehrere Beiträge einer Folge (etwa Reels), `$not_before` setzt den geplanten Zeitpunkt. Rückgabe ist der Name des Eintrags oder ein `WP_Error`.
 
+Fertige Reels reicht `Reel\Dispatch` ein, je eingeschaltetem Kanal mit Teil `r<Meldung>` (Filter `anh_social_reel_channels`).
+
 Die Texte selbst baut `Social\Text` (W6-B): Für jede freigegebene Folge und jeden eingeschalteten Kanal, dessen Id ein bekanntes Netz ist (`mastodon`, `bluesky`, `youtube`; weitere über den Filter `anh_social_text_networks`), reicht der Planer einen Beitrag ein. Verzögerung, Mindestabstand (15 Minuten) und Ruhezeiten ändert der Filter `anh_social_timing`. Eine unveränderte Meldung wird je Netz sieben Tage lang nicht noch einmal genannt.

@@ -23,6 +23,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Reel\Dispatch;
 use Autonewshost\Reel\Page;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
@@ -36,6 +37,9 @@ use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Social\Core\Config;
+use Autonewshost\Social\Core\Ledger;
+use Autonewshost\Social\Core\Publisher;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
@@ -43,6 +47,7 @@ use Autonewshost\Source\SourceRef;
 
 require_once dirname( __DIR__ ) . '/Render/MockRenderer.php';
 require_once dirname( __DIR__ ) . '/Render/FakeOpenHands.php';
+require_once dirname( __DIR__ ) . '/Social/Core/MockChannel.php';
 
 /**
  * Request, job, stored video, refusals and rights.
@@ -55,6 +60,8 @@ class ReelTest extends WP_UnitTestCase {
 
 	private MockRenderer $renderer;
 
+	private MockChannel $channel;
+
 	public function set_up(): void {
 		parent::set_up();
 		PostTypes::register();
@@ -66,6 +73,11 @@ class ReelTest extends WP_UnitTestCase {
 		Installer::maybe_sync();
 		$this->newsroom = Repository::find( 'allgemein' )->id;
 		$this->renderer = new MockRenderer();
+		$this->channel  = new class() extends MockChannel {
+			public function id(): string {
+				return 'mastodon';
+			}
+		};
 		add_filter( 'anh_renderers', fn(): array => array( $this->renderer ) );
 		add_filter( 'anh_reel_renderers', fn(): array => array( 'mock' ) );
 		$this->renderer->result = static fn( RenderJob $job ): Result => self::video( $job );
@@ -130,9 +142,12 @@ class ReelTest extends WP_UnitTestCase {
 		return new Runner( $this->source(), $this->ai() );
 	}
 
-	private function approved(): Episode {
+	/**
+	 * @param array<string,mixed> $fields More fields of the show.
+	 */
+	private function approved( array $fields = array() ): Episode {
 		$show_id = (int) Template::save(
-			array(
+			$fields + array(
 				'title'       => 'Kurz',
 				'newsroom_id' => $this->newsroom,
 				'format'      => 'short',
@@ -256,6 +271,84 @@ class ReelTest extends WP_UnitTestCase {
 		$this->assertSame( 0, Jobs::get( $job )['attempts'] );
 		$this->assertSame( array(), $this->renderer->jobs );
 		$this->assertNotSame( '', Reels::state( $e->id, 1 )['error'] );
+	}
+
+	/**
+	 * A finished reel of a show with social media, and a switched on test channel.
+	 */
+	private function reel_on_channel( string $level ): Episode {
+		add_filter(
+			'anh_social_channels',
+			fn(): array => array( $this->channel )
+		);
+		add_filter( 'anh_social_reel_channels', static fn(): array => array( 'mastodon' ) );
+		Config::set( 'mastodon', true, $level );
+		Config::set_field( $this->channel, 'server', 'https://social.example' );
+		Config::set_field( $this->channel, 'token', 'TOKEN' );
+		$e = $this->approved( array( 'channels' => array( 'social' ) ) );
+		$this->runner()->request( $e->id, 1 );
+		$this->runner()->run();
+		return $e;
+	}
+
+	private function dispatch(): Dispatch {
+		return new Dispatch( $this->source(), $this->ai(), new Publisher( $this->source(), $this->ai() ) );
+	}
+
+	private function publish(): void {
+		( new Publisher( $this->source(), $this->ai() ) )->run();
+	}
+
+	public function test_a_reel_waits_for_a_person_by_default(): void {
+		$e    = $this->reel_on_channel( Config::MANUAL );
+		$name = Ledger::name( $e->id, 'mastodon', 'r1' );
+
+		$this->assertSame( array( $name ), $this->dispatch()->run() );
+		$this->assertSame( array(), $this->dispatch()->run() );
+		$this->publish();
+
+		$record = Ledger::get( $name );
+		$this->assertSame( Ledger::WAITING, $record['state'] );
+		$this->assertSame( 'reel', $record['kind'] );
+		$this->assertSame( Reels::media( $e->id, 1 )['attachment_id'], $record['attachment_id'] );
+		$this->assertStringContainsString(
+			Label::for(
+				Label::KIND_REEL,
+				array(
+					'language'      => 'de',
+					'auto_approved' => true,
+				)
+			)['short'],
+			$record['text']
+		);
+		$this->assertStringContainsString( self::TITLE, $record['text'] );
+		$this->assertSame( array(), $this->channel->published );
+	}
+
+	public function test_an_automatic_channel_gets_the_video_once(): void {
+		$this->reel_on_channel( Config::AUTO );
+		$this->dispatch()->run();
+		$this->publish();
+		$this->assertSame( array(), $this->dispatch()->run() );
+		$this->publish();
+
+		$this->assertCount( 1, $this->channel->published );
+		$this->assertSame( 'video/mp4', $this->channel->published[0]->mime );
+		$this->assertFileExists( $this->channel->published[0]->file );
+	}
+
+	public function test_no_post_for_old_reels_other_shows_or_switched_off_channels(): void {
+		$e = $this->reel_on_channel( Config::MANUAL );
+		$this->assertSame( array(), $this->dispatch()->run( time() + 2 * DAY_IN_SECONDS ) );
+		Config::set( 'mastodon', false, Config::MANUAL );
+		remove_all_filters( 'anh_social_reel_channels' );
+		$this->assertSame( array(), $this->dispatch()->run() );
+
+		Config::set( 'mastodon', true, Config::MANUAL );
+		$other = $this->approved( array( 'channels' => array( 'website' ) ) );
+		$this->runner()->request( $other->id, 1 );
+		$this->runner()->run();
+		$this->assertSame( array( Ledger::name( $e->id, 'mastodon', 'r1' ) ), $this->dispatch()->run() );
 	}
 
 	public function test_unknown_story_and_missing_right(): void {

@@ -27,7 +27,7 @@ What it does:
 * Newsrooms with virtual staff, show templates and schedules, including breaking news editions.
 * Script writing with a check against the sources, and approval by rules, by people or both.
 * Audio and video with subtitles, studio design, simple avatars and short videos (reels).
-* Episode pages with sources, podcast and video feeds, archive, Telegram, Mastodon and YouTube.
+* Episode pages with sources, podcast and video feeds, archive, Telegram, Mastodon, Bluesky and YouTube.
 * Cost limits, statistics, maintenance with retention, export and import.
 
 This is a development version. The interface is in English. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
@@ -40,6 +40,7 @@ Autonewshost holds no keys of its own. Depending on the setup, data leaves your 
 * OpenHands (via Cross-Source Fact Check), if used for rendering, receives the script, the show title, the presenter name, the source list and the render scripts. https://www.openhands.dev/tos and https://www.openhands.dev/privacy
 * Telegram (api.telegram.org), only for shows with the channel "Telegram" and a bot token and chat set: chat id, media file or link to it, show title and time, headlines, source names, link and AI disclosure. https://telegram.org/tos and https://telegram.org/privacy
 * Mastodon or a compatible server, only if you set up and switch on this channel: your access token, post text, link, AI disclosure and the media file of the episode go to the server address you entered. Terms and privacy policy are those of that server, for example https://mastodon.social/terms-of-service and https://mastodon.social/privacy-policy
+* Bluesky (the server you entered, usually bsky.social, and video.bsky.app for videos), only if you set up and switch on this channel: your handle and app password (to your server only), post text, link, AI disclosure and short videos. https://bsky.social/about/support/tos and https://bsky.social/about/support/privacy-policy
 * YouTube (Google, *.googleapis.com), only if you set up and switch on this channel: your OAuth client and refresh token, the video, title, description and AI disclosure. https://www.youtube.com/t/terms, https://developers.google.com/youtube/terms/api-services-terms-of-service and https://policies.google.com/privacy
 * An external avatar service, only if you install a driver for one (the plugin brings none), enter its key and a daily limit and switch it on: the script, language, show title, presenter name, voice identifier and possibly the presenter picture, and the AI disclosure. The settings page links the privacy policy of the service.
 * GitHub (api.github.com and github.com), only in the build distributed through GitHub, never in the WordPress.org build: it asks for the latest release of the plugin and downloads it when you update. The server sends its IP address and no content. https://docs.github.com/en/site-policy/github-terms/github-terms-of-service and https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
@@ -79,5 +80,5 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 
 = 0.3.0-dev =
 * Newsrooms with virtual staff, show templates, schedules, script writing, approval, rendering with OpenHands or on the own server, episode pages, podcast and video feeds, archive, Telegram, cost limits, maintenance with retention, export and import.
-* Studio design with a setup wizard, presenters and avatars, more languages, reels, social media channels (Mastodon, YouTube) and statistics.
+* Studio design with a setup wizard, presenters and avatars, more languages, reels, social media channels (Mastodon, Bluesky, YouTube) and statistics.
 * Release ZIP with the render scripts and, in the GitHub build, updates from GitHub releases.

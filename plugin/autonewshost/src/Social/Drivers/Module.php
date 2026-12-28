@@ -33,6 +33,7 @@ final class Module {
 	public static function channels( array $channels ): array {
 		$channels[] = new Mastodon();
 		$channels[] = new YouTube();
+		$channels[] = new Bluesky();
 		return $channels;
 	}
 }
