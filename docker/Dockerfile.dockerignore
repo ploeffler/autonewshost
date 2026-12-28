@@ -1,0 +1,18 @@
+# Nur, was docker/Dockerfile braucht; Auswahl wie in bin/build-release.sh.
+*
+!LICENSE
+!docker/image
+!plugin/autonewshost/assets
+!plugin/autonewshost/blocks
+!plugin/autonewshost/data
+!plugin/autonewshost/languages
+!plugin/autonewshost/src
+!plugin/autonewshost/autonewshost.php
+!plugin/autonewshost/readme.txt
+!plugin/autonewshost/uninstall.php
+!plugin/autonewshost/wpml-config.xml
+!worker/install.py
+!worker/anh-render.py
+!worker/anh_render
+**/__pycache__
+**/.DS_Store

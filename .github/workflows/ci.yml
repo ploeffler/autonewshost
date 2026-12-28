@@ -2,7 +2,7 @@ name: CI
 
 # Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite)
 # und das Render-Skriptpaket unter worker/ (pytest, Beispielauftrag).
-# Kein Image-Build, kein Release. Actions sind auf Commit-SHA gepinnt.
+# Images werden nur gebaut und geprüft, nie veröffentlicht. Kein Release. Actions sind auf Commit-SHA gepinnt.
 on:
   push:
     branches: [main]
@@ -153,3 +153,26 @@ jobs:
             $source->events_since( 0 );
             WP_CLI::success( "Factchecker " . FACTCHECKER_VERSION . ", API " . FACTCHECKER_API_VERSION );
           '
+
+  docker-stack:
+    name: Portainer-Stack (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fresh, upgrade]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Images bauen
+        run: |
+          docker build -f docker/Dockerfile -t autonewshost:local .
+          docker build -f docker/caddy/Dockerfile -t autonewshost-caddy:local .
+      - name: Plugin im Image gleicht dem Release-ZIP
+        run: |
+          bin/build-release.sh /tmp/zips
+          unzip -q /tmp/zips/autonewshost.zip -d /tmp/zip
+          docker run --rm -v /tmp/zip:/zip:ro autonewshost:local diff -r /zip/autonewshost /usr/src/autonewshost/plugins/autonewshost
+      - name: Stack starten und prüfen
+        run: docker/test/test-stack.sh ${{ matrix.mode }}
