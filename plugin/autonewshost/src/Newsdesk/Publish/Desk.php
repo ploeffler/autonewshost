@@ -1,7 +1,7 @@
 <?php
 /**
- * What editors do with a story: judge and hide statements, release a waiting post, and
- * mark a story as breaking news. The event page and the REST routes of the workspace share it.
+ * What editors do with a story: judge and hide statements, check it again, find an image,
+ * release a waiting post, and mark a story as breaking news. The event page and the REST routes of the workspace share it.
  *
  * @package Autonewshost
  */
@@ -10,6 +10,7 @@ namespace Autonewshost\Newsdesk\Publish;
 
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Breaking\BreakingStage;
+use Autonewshost\Newsdesk\Check\CheckStage;
 use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Lang\Target;
@@ -28,6 +29,7 @@ final class Desk {
 
 	public const MISSING  = 'anh_story_missing';
 	public const CONFLICT = 'anh_story_conflict';
+	public const FAILED   = 'anh_unavailable';
 
 	/**
 	 * Whether an actor may do something with an event. Events without a newsroom are left to
@@ -205,6 +207,108 @@ final class Desk {
 		BreakingStage::mark( $id, 'manual', time() );
 		NewsroomGuard::log( $actor, 'event', $id, 'breaking' );
 		return $id;
+	}
+
+	/**
+	 * Whether an actor may start a check of an event. Where section rights choose the groups that
+	 * check, they count as well.
+	 *
+	 * @param Actor  $actor Who acts.
+	 * @param object $event Event row.
+	 */
+	public static function may_check( Actor $actor, object $event ): bool {
+		$path = self::path( $event );
+		return self::may( $actor, Capabilities::REVIEW_SCRIPTS, (int) $event->id )
+			&& ( ! Rights::roles_for( Rights::config(), 'check', $path ) || self::section_allows( $actor, 'check', $path ) );
+	}
+
+	/**
+	 * Checks an event again. The result applies in every newsroom whose sources report on it.
+	 *
+	 * @param Actor $actor Who acts.
+	 * @param int   $id    Event id.
+	 * @return int|\WP_Error Event id.
+	 */
+	public static function recheck( Actor $actor, int $id ) {
+		$event = self::event( $actor, Capabilities::REVIEW_SCRIPTS, $id );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		if ( ! self::may_check( $actor, $event ) ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You may not check stories in this section.', 'autonewshost' ) );
+		}
+		ignore_user_abort( true ); // A check that was paid for is stored, even if the browser gave up waiting.
+		$result = Rights::internal( static fn(): array => CheckStage::check_event( $id ) );
+		if ( in_array( $result['status'], array( 'waiting', 'running' ), true ) ) {
+			return new \WP_Error( self::CONFLICT, $result['error'] );
+		}
+		NewsroomGuard::log( $actor, 'event', $id, 'checked_again', array( 'status' => $result['status'] ) );
+		if ( 'error' === $result['status'] ) {
+			// The message of the AI can name the connection and its limit.
+			return new \WP_Error( self::FAILED, __( 'The check did not work. The story stays as it was. Please try again later.', 'autonewshost' ) );
+		}
+		return $id;
+	}
+
+	/**
+	 * Post of an event whose image an actor may change.
+	 *
+	 * @param Actor $actor Who acts.
+	 * @param int   $id    Event id.
+	 * @return int|\WP_Error Post id.
+	 */
+	private static function image_post( Actor $actor, int $id ) {
+		$event = self::event( $actor, Capabilities::MANAGE_MEDIA, $id );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$status = (int) $event->post_id ? get_post_status( (int) $event->post_id ) : false;
+		return $status && 'trash' !== $status ? (int) $event->post_id : new \WP_Error( self::CONFLICT, __( 'This story has no post yet.', 'autonewshost' ) );
+	}
+
+	/**
+	 * Why the post of an event has no image of its own, see StoryImage::state().
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $id    Event id.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function image_state( Actor $actor, int $id ) {
+		$post = self::image_post( $actor, $id );
+		return is_wp_error( $post ) ? $post : StoryImage::state( $post, $id );
+	}
+
+	/**
+	 * Finds or makes an image for the post of an event.
+	 *
+	 * @param Actor $actor    Who acts.
+	 * @param int   $id       Event id.
+	 * @param bool  $overrule Overrule the softer reasons against an image.
+	 * @return bool|\WP_Error Whether the post has an image of its own now.
+	 */
+	public static function create_image( Actor $actor, int $id, bool $overrule ) {
+		$post = self::image_post( $actor, $id );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		ignore_user_abort( true );
+		$refused = StoryImage::create( $post, $id, $overrule );
+		if ( '' !== $refused ) {
+			return new \WP_Error( self::CONFLICT, $refused );
+		}
+		$done = StoryImage::has_own( $post );
+		NewsroomGuard::log(
+			$actor,
+			'event',
+			$id,
+			'image_tried',
+			array(
+				'post_id'  => $post,
+				'overrule' => $overrule,
+				'found'    => $done,
+			)
+		);
+		return $done;
 	}
 
 	/**

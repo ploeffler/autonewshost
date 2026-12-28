@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Newsdesk\Check\CheckStage;
+use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Focus\Focus;
@@ -17,6 +19,7 @@ use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Publish\Publisher;
 use Autonewshost\Newsdesk\Publish\Rights;
 use Autonewshost\Newsdesk\Publish\Stories;
+use Autonewshost\Newsdesk\Publish\StoryImage;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -40,6 +43,10 @@ final class Meldungen extends Controller {
 			array( 'GET', '/meldungen', Capabilities::VIEW, 'index' ),
 			array( 'GET', $story, Capabilities::VIEW, 'show' ),
 			array( 'POST', $story . '/aussagen/(?P<key>[0-9a-f]{64})', Capabilities::REVIEW_SCRIPTS, 'correct' ),
+			array( 'GET', $story . '/pruefung', Capabilities::VIEW, 'check_details' ),
+			array( 'POST', $story . '/pruefung', Capabilities::REVIEW_SCRIPTS, 'recheck' ),
+			array( 'GET', $story . '/bild', Capabilities::MANAGE_MEDIA, 'image_state' ),
+			array( 'POST', $story . '/bild', Capabilities::MANAGE_MEDIA, 'create_image' ),
 			array( 'POST', $story . '/freigabe', Capabilities::APPROVE_EPISODES, 'release' ),
 			array( 'POST', $story . '/eilmeldung', Capabilities::TRIGGER_BREAKING, 'breaking' ),
 			array( 'GET', $topic, Capabilities::VIEW, 'topics' ),
@@ -194,6 +201,7 @@ final class Meldungen extends Controller {
 			);
 		}
 		$summary  = self::summaries( array( $event ) )[0];
+		$checking = CheckStage::waits() ? 'waiting' : '';
 		$rendered = Publisher::data( $event );
 		if ( $summary['post'] ) {
 			$summary['post'] += self::post_data( get_post( $summary['post']['id'] ) );
@@ -208,7 +216,11 @@ final class Meldungen extends Controller {
 				'independent' => 0,
 			),
 			'history'   => self::history( $id ),
+			// Whether a check could start now: "running", "waiting" or empty.
+			'checking'  => CheckStage::running( $id ) ? 'running' : $checking,
 			'can'       => array(
+				'check'    => Desk::may_check( $actor, $event ),
+				'image'    => Desk::may( $actor, Capabilities::MANAGE_MEDIA, $id ),
 				'correct'  => Desk::may( $actor, Capabilities::REVIEW_SCRIPTS, $id ),
 				'release'  => Desk::may( $actor, Capabilities::APPROVE_EPISODES, $id ),
 				'breaking' => Desk::may( $actor, Capabilities::TRIGGER_BREAKING, $id ),
@@ -221,7 +233,7 @@ final class Meldungen extends Controller {
 	 * the newsroom have no access to the editor of WordPress.
 	 *
 	 * @param \WP_Post $post Post.
-	 * @return array{edited:bool,modified_at:int,text:string[]}
+	 * @return array{edited:bool,modified_at:int,text:string[],image_url:string,image_own:bool}
 	 */
 	private static function post_data( \WP_Post $post ): array {
 		$text = '';
@@ -236,6 +248,9 @@ final class Meldungen extends Controller {
 				&& md5( $post->post_content ) !== (string) get_post_meta( $post->ID, '_anh_nd_saved_hash', true ),
 			'modified_at' => (int) get_post_modified_time( 'U', true, $post ),
 			'text'        => array_values( array_filter( array_map( 'trim', (array) preg_split( '/\n{2,}/', $text ) ) ) ),
+			'image_url'   => (string) get_the_post_thumbnail_url( $post, 'medium' ),
+			// Not the default image of the website.
+			'image_own'   => StoryImage::has_own( $post->ID ),
 		);
 	}
 
@@ -273,6 +288,58 @@ final class Meldungen extends Controller {
 	public static function correct( Actor $actor, \WP_REST_Request $request ) {
 		$error  = self::newsdesk_error();
 		$result = $error ? $error : Desk::correct( $actor, self::id( $request ), (string) $request->get_url_params()['key'], self::input( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * How the last check came to its result; without connections, models and limits.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function check_details( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		$event = $error ? $error : Desk::event( $actor, Capabilities::VIEW, self::id( $request ) );
+		return is_wp_error( $event ) ? $event : Details::of( $event );
+	}
+
+	/**
+	 * Checks a story again.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function recheck( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$result = $error ? $error : Desk::recheck( $actor, self::id( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Why the post of a story has no image of its own, and whether a try makes sense.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function image_state( Actor $actor, \WP_REST_Request $request ) {
+		$error = self::newsdesk_error();
+		return $error ? $error : Desk::image_state( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Finds or makes an image for the post of a story: `overrule` for the softer reasons against it.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function create_image( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$input  = self::switches( self::input( $request ), array( 'overrule' ) );
+		$result = $error ? $error : Desk::create_image( $actor, self::id( $request ), ! empty( $input['overrule'] ) );
 		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
 	}
 

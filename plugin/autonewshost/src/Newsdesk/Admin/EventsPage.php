@@ -9,10 +9,9 @@
 namespace Autonewshost\Newsdesk\Admin;
 
 use Autonewshost\Newsdesk\Check\CheckStage;
+use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Check\Rating;
 use Autonewshost\Newsdesk\Check\Review;
-use Autonewshost\Newsdesk\Connections\Repository;
-use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Publish\Rights;
@@ -287,10 +286,7 @@ final class EventsPage {
 	 * @param string $text Text.
 	 */
 	public static function mask_all( string $text ): string {
-		foreach ( Repository::all() as $c ) {
-			$text = Secrets::mask( $text, $c );
-		}
-		return Secrets::mask( $text );
+		return Details::mask( $text );
 	}
 
 	/**
@@ -338,10 +334,10 @@ final class EventsPage {
 	 * @param int $event_id Event id.
 	 */
 	private static function render_similarity( int $event_id ): void {
-		if ( ! get_option( \Autonewshost\Newsdesk\Check\Independence::OPTION_DEBUG, false ) || ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$pairs = \Autonewshost\Newsdesk\Check\Independence::pairs( \Autonewshost\Newsdesk\Data\Store::event_articles( $event_id ) );
+		$pairs = Details::similarity( $event_id );
 		if ( ! $pairs ) {
 			return;
 		}
@@ -387,6 +383,7 @@ final class EventsPage {
 		$message = match ( $result['status'] ) {
 			'checked' => sprintf( /* translators: %s: rating */ __( 'Checked: %s.', 'autonewshost' ), self::rating_label( (string) $result['rating'] ) ),
 			'held'    => __( 'Held: the AI cited evidence that does not appear verbatim in the sources.', 'autonewshost' ),
+			'waiting', 'running' => $result['error'],
 			default   => __( 'Check failed:', 'autonewshost' ) . ' ' . ( $result['error'] ?? '' ),
 		};
 		set_transient( 'anh_nd_check_notice_' . get_current_user_id(), $message, MINUTE_IN_SECONDS );
