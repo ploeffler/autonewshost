@@ -20,6 +20,8 @@ Für Sendungen werden die Schlüssel in Factchecker eingetragen. Ist Factchecker
 
 Beim ersten Aufruf legt das Plugin seine Datenbanktabellen, die Rollen und die Redaktion **General** an, mit je einem virtuellen Mitarbeiter pro Rolle.
 
+Ohne Factchecker führt danach der Durchgang **Setup** zur ersten Folge: KI-Verbindung mit Tageslimit, Quellen, Moderator, Sendung, Folge. Der Hinweis auf dem Dashboard öffnet ihn, später der Link **Setup** in der Liste der Plugins. Er ist Administratoren vorbehalten, lässt sich jederzeit verlassen und wiederholen und liegt unter `/redaktion/#/einrichtung`.
+
 Als fertiger Server mit HTTPS läuft alles im [Portainer-Stack](portainer.md).
 
 Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yaml`](../docker/dev/compose.yaml) (Aufruf steht oben in der Datei).

@@ -101,3 +101,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/auswertung/betrieb` | `anh_view_costs` |
 | `GET` | `/auswertung/abrufe` | `anh_view_costs` |
 | `GET` | `/auswertung/quellen` | `anh_view_costs` |
+| `GET` | `/einrichtung` | Administrator |
+| `POST` | `/einrichtung/ki` | Administrator |
+| `POST` | `/einrichtung/lauf` | Administrator |
+| `POST` | `/einrichtung/ende` | Administrator |
