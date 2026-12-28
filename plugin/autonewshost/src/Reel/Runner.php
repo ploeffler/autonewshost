@@ -207,6 +207,7 @@ final class Runner {
 				$state + array(
 					'status'        => State::RUNNING,
 					'waiting_since' => 0,
+					'error'         => '',
 				)
 			);
 		} else {
@@ -284,7 +285,11 @@ final class Runner {
 		Reels::update(
 			$episode_id,
 			$event_id,
-			array( 'waiting_since' => $since ? $since : time() ) + ( $queued ? array( 'status' => State::QUEUED ) : array() )
+			array(
+				'waiting_since' => $since ? $since : time(),
+				// Shown on the reels page, so nobody waits for a video that cannot be made.
+				'error'         => mb_substr( sanitize_text_field( $reason ), 0, 300 ),
+			) + ( $queued ? array( 'status' => State::QUEUED ) : array() )
 		);
 		Jobs::defer( $job['id'], $job['claim_token'], time() + self::WAIT, mb_substr( sanitize_text_field( $reason ), 0, 300 ) );
 		return true;

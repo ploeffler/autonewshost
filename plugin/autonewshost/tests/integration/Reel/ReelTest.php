@@ -255,6 +255,7 @@ class ReelTest extends WP_UnitTestCase {
 		$this->assertSame( Jobs::QUEUED, Jobs::get( $job )['status'] );
 		$this->assertSame( 0, Jobs::get( $job )['attempts'] );
 		$this->assertSame( array(), $this->renderer->jobs );
+		$this->assertNotSame( '', Reels::state( $e->id, 1 )['error'] );
 	}
 
 	public function test_unknown_story_and_missing_right(): void {
