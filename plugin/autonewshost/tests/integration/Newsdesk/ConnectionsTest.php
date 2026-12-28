@@ -47,6 +47,7 @@ class ConnectionsTest extends WP_UnitTestCase {
 
 	public function tear_down(): void {
 		Actor::reset();
+		$GLOBALS['wp_rest_server'] = null; // Later tests register routes of their own.
 		parent::tear_down();
 	}
 
