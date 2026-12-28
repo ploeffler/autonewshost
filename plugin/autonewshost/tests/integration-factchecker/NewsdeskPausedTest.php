@@ -8,7 +8,7 @@
 use Autonewshost\Newsdesk\Display\SourceArchive;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Newsdesk\Run\Runner;
-use Autonewshost\Plugin;
+use Autonewshost\Source\Bridge;
 
 /**
  * Autonewshost behaves like 1.0.0: no tables, no runs, no shortcodes.
@@ -40,7 +40,8 @@ class NewsdeskPausedTest extends WP_UnitTestCase {
 
 	public function test_shows_run_and_the_newsdesk_does_not(): void {
 		$this->assertTrue( Module::blocked() );
-		$this->assertTrue( Plugin::requirements_met() );
+		$this->assertNotFalse( has_action( 'factchecker_event_published', array( Bridge::class, 'on_public' ) ) );
+		$this->assertTrue( post_type_exists( 'anh_show' ) );
 		$this->assertFalse( post_type_exists( 'anh_source' ) );
 		$this->assertSame( 0, did_action( 'anh_nd_loaded' ) );
 		foreach ( array( 'anh_folder', 'anh_source_tag', 'anh_focus', 'anh_rating', 'anh_region' ) as $taxonomy ) {

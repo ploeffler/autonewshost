@@ -70,7 +70,7 @@ class StaffTest extends WP_UnitTestCase {
 				'voice'       => 'voice-b',
 			)
 		);
-		// Without Factchecker the plugin stays paused, so the test wires the component.
+		// Tests of single parts may run without the boot of the plugin.
 		Module::register();
 	}
 

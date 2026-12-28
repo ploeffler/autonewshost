@@ -7,8 +7,8 @@
 
 namespace Autonewshost\Publish\Telegram;
 
-use Autonewshost\Ai\FactcheckerAi;
 use Autonewshost\Ai\Gateway;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
@@ -74,8 +74,8 @@ final class Sender {
 	public static function create(): ?self {
 		$token   = Config::token();
 		$source  = Provider::get();
-		$gateway = apply_filters( 'anh_ai_gateway', new FactcheckerAi() );
-		return '' !== $token && $source && $gateway instanceof Gateway ? new self( new BotApi( $token ), $source, $gateway ) : null;
+		$gateway = Ai::get();
+		return '' !== $token && $source && $gateway ? new self( new BotApi( $token ), $source, $gateway ) : null;
 	}
 
 	/**

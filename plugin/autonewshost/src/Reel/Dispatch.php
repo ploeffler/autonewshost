@@ -7,8 +7,8 @@
 
 namespace Autonewshost\Reel;
 
-use Autonewshost\Ai\FactcheckerAi;
 use Autonewshost\Ai\Gateway;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Data\Episodes;
@@ -78,9 +78,9 @@ final class Dispatch {
 	 */
 	public static function cron(): void {
 		$source    = Provider::get();
-		$gateway   = apply_filters( 'anh_ai_gateway', new FactcheckerAi() );
+		$gateway   = Ai::get();
 		$publisher = Publisher::create();
-		if ( $source && $gateway instanceof Gateway && $publisher ) {
+		if ( $source && $gateway && $publisher ) {
 			( new self( $source, $gateway, $publisher ) )->run();
 		}
 	}
