@@ -196,12 +196,12 @@ final class Schedule {
 	private static function shows(): array {
 		$ids = get_posts(
 			array(
-				'post_type'        => PostType::NAME,
-				'post_status'      => 'publish',
-				'numberposts'      => -1,
-				'orderby'          => 'ID',
-				'order'            => 'ASC',
-				'fields'           => 'ids',
+				'post_type'   => PostType::NAME,
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
 			)
 		);
 		return array_values( array_filter( array_map( array( Template::class, 'get' ), array_map( 'intval', $ids ) ) ) );
