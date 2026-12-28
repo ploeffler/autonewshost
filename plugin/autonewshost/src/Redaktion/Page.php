@@ -1,0 +1,216 @@
+<?php
+/**
+ * The page of the newsroom workspace.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Redaktion;
+
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\Newsroom;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Matrix;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * A complete HTML document of its own, without theme, admin bar and the scripts other plugins
+ * add to the site. Shows the login form, a refusal or the application.
+ */
+final class Page {
+
+	public const HANDLE = 'anh-redaktion';
+
+	/**
+	 * Sends the page.
+	 */
+	public static function send(): void {
+		$user = wp_get_current_user();
+		if ( $user->exists() ) {
+			switch_to_user_locale( $user->ID );
+		}
+		nocache_headers();
+		send_frame_options_header();
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		header( 'Referrer-Policy: same-origin' );
+		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
+		status_header( $user->exists() && ! $user->has_cap( Capabilities::VIEW ) ? 403 : 200 );
+		self::render( $user );
+	}
+
+	/**
+	 * Prints the document for a user.
+	 *
+	 * @param \WP_User $user Current user, not existing for visitors.
+	 */
+	public static function render( \WP_User $user ): void {
+		$app = $user->has_cap( Capabilities::VIEW );
+		self::register_assets();
+		?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="robots" content="noindex, nofollow">
+	<title><?php echo esc_html( self::title() ); ?></title>
+	<link rel="icon" href="<?php echo esc_url( plugins_url( 'assets/branding/favicon.ico', ANH_FILE ) ); ?>">
+		<?php wp_styles()->do_items( array( self::HANDLE ) ); ?>
+</head>
+<body class="anh-r">
+		<?php
+		if ( $app ) {
+			self::app( $user );
+		} elseif ( $user->exists() ) {
+			self::refusal();
+		} else {
+			self::login();
+		}
+		?>
+</body>
+</html>
+		<?php
+	}
+
+	/**
+	 * What the scripts need to know.
+	 *
+	 * @param \WP_User $user User with access.
+	 * @return array<string,mixed>
+	 */
+	public static function settings( \WP_User $user ): array {
+		$areas = array();
+		foreach ( Areas::of_user( $user->ID ) as $key => $area ) {
+			$areas[] = array(
+				'key'   => $key,
+				'title' => $area['title'],
+				'nav'   => $area['nav'],
+			);
+		}
+		$actor     = Actor::real( $user->ID );
+		$newsrooms = array_filter( Repository::all(), static fn( Newsroom $newsroom ): bool => Matrix::allowed( $actor, Capabilities::VIEW, $newsroom->id ) );
+		return array(
+			'title'     => self::title(),
+			'areas'     => $areas,
+			'newsrooms' => array_values(
+				array_map(
+					static fn( Newsroom $newsroom ): array => array(
+						'id'   => $newsroom->id,
+						'name' => $newsroom->name,
+					),
+					$newsrooms
+				)
+			),
+			'can'       => array_values( array_filter( Capabilities::all(), static fn( string $cap ): bool => $user->has_cap( $cap ) ) ),
+			'user'      => $user->display_name,
+			'links'     => array(
+				'home'     => home_url( '/' ),
+				'login'    => Address::url(),
+				'logout'   => html_entity_decode( wp_logout_url( Address::url() ), ENT_QUOTES ),
+				'password' => wp_lostpassword_url( Address::url() ),
+				'admin'    => Module::works_here( $user ) ? '' : admin_url(),
+			),
+		);
+	}
+
+	/**
+	 * The application. The AI notice is printed here, outside the part the scripts control, and
+	 * there is no option or filter for it.
+	 *
+	 * @param \WP_User $user User with access.
+	 */
+	private static function app( \WP_User $user ): void {
+		?>
+	<div id="anh-redaktion"><p class="anh-r-loading"><?php esc_html_e( 'Loading …', 'autonewshost' ); ?></p></div>
+	<noscript><p class="anh-r-note is-error"><?php esc_html_e( 'The newsroom needs JavaScript.', 'autonewshost' ); ?></p></noscript>
+	<footer class="anh-r-ai"><?php echo esc_html( Label::for( Label::KIND_POST, array( 'language' => determine_locale() ) )['description'] ); ?></footer>
+		<?php
+		wp_add_inline_script(
+			self::HANDLE,
+			'window.anhRedaktionSettings = ' . wp_json_encode( self::settings( $user ), JSON_HEX_TAG | JSON_HEX_AMP ) . ';',
+			'before'
+		);
+		$handles = array( self::HANDLE );
+		foreach ( array_keys( Areas::of_user( $user->ID ) ) as $key ) {
+			$handles[] = self::HANDLE . '-' . $key;
+		}
+		$handles[] = self::HANDLE . '-app';
+		wp_scripts()->do_items( $handles );
+	}
+
+	/**
+	 * The login form. It is sent to WordPress, so protection added by other plugins applies, and
+	 * a wrong password shows the login page of WordPress, which leads back here.
+	 */
+	private static function login(): void {
+		self::box_start();
+		wp_login_form( array( 'redirect' => Address::url() ) );
+		?>
+		<p><a href="<?php echo esc_url( wp_lostpassword_url( Address::url() ) ); ?>"><?php esc_html_e( 'Lost your password?', 'autonewshost' ); ?></a></p>
+		<?php
+		self::box_end();
+	}
+
+	/**
+	 * Logged in, but without a newsroom role.
+	 */
+	private static function refusal(): void {
+		self::box_start();
+		?>
+		<p><?php esc_html_e( 'Your account has no access to the newsroom. Ask an administrator for a role.', 'autonewshost' ); ?></p>
+		<p><a href="<?php echo esc_url( wp_logout_url( Address::url() ) ); ?>"><?php esc_html_e( 'Log out', 'autonewshost' ); ?></a></p>
+		<?php
+		self::box_end();
+	}
+
+	/**
+	 * Opens the box of the pages without application.
+	 */
+	private static function box_start(): void {
+		?>
+	<main class="anh-r-login">
+		<img src="<?php echo esc_url( plugins_url( 'assets/branding/logo.png', ANH_FILE ) ); ?>" alt="Autonewshost" width="240" height="81">
+		<h1><?php echo esc_html( self::title() ); ?></h1>
+		<?php
+	}
+
+	/**
+	 * Closes the box.
+	 */
+	private static function box_end(): void {
+		?>
+		<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Back to the website', 'autonewshost' ); ?></a></p>
+	</main>
+		<?php
+	}
+
+	/**
+	 * Name of the workspace.
+	 */
+	private static function title(): string {
+		/* translators: %s: name of the website. */
+		return sprintf( __( 'Newsroom of %s', 'autonewshost' ), wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+	}
+
+	/**
+	 * Registers styles and scripts: the shared parts first, then the areas, the frame last.
+	 */
+	private static function register_assets(): void {
+		$url = plugins_url( 'assets/redaktion/', ANH_FILE );
+		wp_register_style( self::HANDLE, $url . 'redaktion.css', array( 'wp-components' ), ANH_VERSION );
+		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), ANH_VERSION, true );
+		$scripts = array( self::HANDLE );
+		foreach ( array_keys( Areas::all() ) as $key ) {
+			$scripts[] = self::HANDLE . '-' . $key;
+			wp_register_script( self::HANDLE . '-' . $key, $url . $key . '.js', array( self::HANDLE ), ANH_VERSION, true );
+		}
+		$scripts[] = self::HANDLE . '-app';
+		wp_register_script( self::HANDLE . '-app', $url . 'app.js', array( self::HANDLE ), ANH_VERSION, true );
+		foreach ( $scripts as $handle ) {
+			wp_set_script_translations( $handle, 'autonewshost', ANH_DIR . 'languages' );
+		}
+	}
+}
