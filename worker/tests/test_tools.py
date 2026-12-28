@@ -40,7 +40,7 @@ def test_archive_is_reproducible_and_runs(tmp_path):
     assert "anh_render/cli.py" in zipfile.ZipFile(second).namelist()
     version = subprocess.run([sys.executable, str(second), "x", "--out", "y", "--version"], capture_output=True, text=True)
     assert version.stdout.strip() == "0.1.0"
-    assert (tmp_path / "b/install.sh").is_file() and (tmp_path / "b/anh-render.sh").is_file()
+    assert (tmp_path / "b/install.py").is_file() and (tmp_path / "b/anh-render.py").is_file()
 
 
 def test_voices_follow_anh_home(monkeypatch, tmp_path):

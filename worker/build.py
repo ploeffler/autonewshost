@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packs the package into dist/: anh-render.pyz plus the two shell scripts.
+"""Packs the package into dist/: anh-render.pyz plus the two scripts around it.
 
 These three files are what a job hands to the sandbox (setup.files). The
 archive is reproducible: same sources, same bytes.
@@ -24,7 +24,7 @@ def build(dist=ROOT / "dist"):
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             archive.writestr(info, path.read_bytes())
-    for name in ("install.sh", "anh-render.sh"):
+    for name in ("install.py", "anh-render.py"):
         shutil.copyfile(ROOT / name, dist / name)
     return target
 

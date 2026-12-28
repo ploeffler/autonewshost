@@ -37,7 +37,7 @@ def main(argv=None):
         if args.zip:
             pipeline.bundle(args.out, result, args.zip)
     except ImportError as error:
-        print(f"anh-render: {error} (run install.sh)", file=sys.stderr)
+        print(f"anh-render: {error} (run install.py)", file=sys.stderr)
         return 2
     except RenderError as error:
         print(f"anh-render: {error}", file=sys.stderr)

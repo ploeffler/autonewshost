@@ -12,7 +12,7 @@ use Autonewshost\Render\Core\RenderException;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds the three files of docs/worker.md (install.sh, anh-render.sh, anh-render.pyz)
+ * Builds the three files of docs/worker.md (install.py, anh-render.py, anh-render.pyz)
  * from the sources under worker/, so there is no built copy that could go stale. All of
  * them go as text: Factchecker keeps the files of a queued job in an option, where binary
  * content does not survive. The archive therefore goes base64 encoded, and self::UNPACK
@@ -26,7 +26,7 @@ final class Package {
 	 */
 	public const UNPACK = 'base64 -d setup/anh-render-pyz.b64 > setup/anh-render.pyz';
 
-	private const SCRIPTS = array( 'install.sh', 'anh-render.sh' );
+	private const SCRIPTS = array( 'install.py', 'anh-render.py' );
 
 	/**
 	 * Constructor.

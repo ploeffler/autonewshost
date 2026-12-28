@@ -11,9 +11,9 @@ VERSION = 1
 FORMATS = ("video", "audio")
 ORIENTATIONS = ("landscape", "portrait")
 SEGMENT_TYPES = ("intro", "alert", "headlines", "story", "recap", "outro")
-# Installed by install.sh. The lists match plugin/autonewshost/src/I18n/Voices.php.
+# Installed by install.py. The lists match plugin/autonewshost/src/I18n/Voices.php.
 VOICES = {"de": "de_DE-thorsten-medium", "en": "en_US-joe-medium"}
-# Fetched by "install.sh <language>".
+# Fetched by "install.py <language>".
 EXTRA_VOICES = {
     "es": "es_ES-davefx-medium",
     "fr": "fr_FR-siwis-medium",

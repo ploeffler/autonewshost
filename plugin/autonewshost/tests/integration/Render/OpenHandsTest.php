@@ -228,11 +228,11 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$request = $this->server->requests[0];
 
 		$this->assertSame( 'autonewshost', $request['caller'] );
-		$this->assertStringContainsString( 'bash setup/anh-render.sh in/job.json', $request['task'] );
+		$this->assertStringContainsString( 'python3 setup/anh-render.py in/job.json', $request['task'] );
 		$this->assertSame( 'episode.zip', $request['output']['filename'] );
-		$this->assertSame( Package::UNPACK . ' && bash setup/anh-render.sh doctor', $request['setup']['check'] );
-		$this->assertSame( 'bash setup/install.sh', $request['setup']['install'] );
-		$this->assertSame( array( 'install.sh', 'anh-render.sh', 'anh-render-pyz.b64' ), array_column( $request['setup']['files'], 'name' ) );
+		$this->assertSame( Package::UNPACK . ' && python3 setup/anh-render.py doctor', $request['setup']['check'] );
+		$this->assertSame( 'python3 setup/install.py', $request['setup']['install'] );
+		$this->assertSame( array( 'install.py', 'anh-render.py', 'anh-render-pyz.b64' ), array_column( $request['setup']['files'], 'name' ) );
 		$this->assertLessThanOrEqual( 7200, $request['timeout'] );
 
 		// Binary content would get lost in the option Factchecker queues the job in.
