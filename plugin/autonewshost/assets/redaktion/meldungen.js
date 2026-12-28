@@ -49,7 +49,8 @@
 .anh-m-text { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; overflow-wrap: anywhere; }
 .anh-m-image { max-width: 300px; height: auto; border-radius: 14px; }
 .anh-m-details { display: flex; flex-direction: column; gap: 20px; }
-.anh-m-details h3 { margin: 0 0 8px; font-size: 17px; }
+.anh-m-details > div { display: flex; flex-direction: column; gap: 8px; }
+.anh-m-details h3 { margin: 0; font-size: 17px; }
 .anh-m-details p { margin: 0; overflow-wrap: anywhere; }
 .anh-m-code { margin: 0; padding: 12px; border-radius: 10px; background: #f3f6f9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 782px) {
@@ -170,6 +171,7 @@
 					Modal,
 					{
 						title: label,
+						size: 'medium',
 						onRequestClose: () => {
 							setOpen( false );
 							setError( null );
@@ -516,7 +518,7 @@
 		const button = ( name, label, variant ) => el( Button, { variant, isBusy: busy === name, 'aria-disabled': Boolean( busy ), onClick: () => run( name === 'overrule' ) }, label );
 		return el(
 			Modal,
-			{ title: __( 'Create image', 'autonewshost' ), onRequestClose: close },
+			{ title: __( 'Create image', 'autonewshost' ), size: 'medium', onRequestClose: close },
 			el(
 				'div',
 				{ className: 'anh-m-section' },
