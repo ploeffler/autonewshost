@@ -1,5 +1,7 @@
 # Feinplanung autonewshost als WP-Plugin bis Version 1.0
 
+> **Teilweise überholt (28.12.2026):** Factchecker ist keine Voraussetzung mehr, und die Redaktion kommt früher ins Frontend. Es gilt [`planaenderung-1.1.md`](planaenderung-1.1.md), wo sie abweicht.
+
 Stand 27.12.2026. Ergänzung zu [plan-autonewshost-wp-plugin.md](plan-autonewshost-wp-plugin.md) (Abschnitte 5 bis 7). **Nur Planung: keine Issues, Threads, Branches oder Repo-Änderungen. Nichts ist freigegeben.** Schnittstellen, Dateinamen und Testfälle sind Vorschläge; die Code-Thread-Sitzung gleicht sie mit dem Ist-Stand ab und legt Abweichungen als Kommentar im Issue ab.
 
 ## Gemeinsame Regeln für jede Zeile
