@@ -13,7 +13,8 @@ Welle 8 ist zugeschnitten (#233, #234). Die Wellen 9 bis 11 sind vorab feingepla
 | 8 | W8-A, W8-B | L, M | nacheinander | Plan gemergt |
 | 9 | W9-A bis W9-E | M, M, L, L, M | parallel, Merge in der Reihenfolge B, C, A, D, E | Welle 8 gemergt |
 | 10 | W10-A bis W10-E | L, L, L, M, M | parallel | Welle 9 gemergt |
-| 11 | W11-A bis W11-D | M, L, M, M | A und B parallel, dann C, dann D | Welle 10 gemergt |
+| 10, Nachtrag | W10-F bis W10-J | M, L, L, M, S | F, H, J sofort; I nach PR #257; G nach F | je Zeile, siehe dort |
+| 11 | W11-A bis W11-D | M, L, M, M | A und B parallel, dann C, dann D | W11-A nach dem Nachtrag, W11-B schon nach PR #257 |
 
 ## Regeln, die für die Wellen 9 bis 11 zusätzlich gelten
 
@@ -162,16 +163,78 @@ Jede Zeile ändert ihre Skripte unter `assets/redaktion/` und ihren Controller a
 | **W10-D** Heute und Auswertung | M | `heute.js`, `auswertung.js`, `Rest/Heute*`, `Rest/Auswertung*` | laufend, wartet auf Freigabe, nächste Folgen, Fehler; Kosten, Abrufe, Quellenqualität in einer Ansicht mit Zeitraum | Kostensumme gleich wie in den alten Seiten |
 | **W10-E** Einrichtung | M | `einrichtung.js`, `src/Redaktion/Setup*` | ein Durchgang: KI-Verbindung mit Limit, Quellenpaket, Moderator, erste Sendung; jederzeit abbrechbar und wiederholbar | frische Seite bis zur ersten Folge nur mit diesem Durchgang |
 
+## Welle 10, Nachtrag: Funktionen aus den alten Seiten
+
+Entscheidung Peter, 28.12.2026: Alles, was es bisher nur in den alten Admin-Seiten gibt, kommt vor deren Entfernen ins neue Frontend, je Redaktion. Grundlage sind die Abschnitte „Nicht umgesetzt“ der PRs #253 bis #257 und ein Abgleich mit den alten Seiten am Stand `d22a6e2`.
+
+**Ausnahme (Entscheidung Peter, 28.12.2026):** „Die ganze KI-Verbindungs-Thematik bleibt auch im Backend.“ Gelesen als: Verbindungen, Schlüssel, Modelle, Limits, OpenHands und alle Zahlen je Verbindung, Anbieter oder Modell gibt es nur im Backend. Kosten und Budget je Sendung und Folge bleiben im Frontend. Zwei schon gebaute Teile werden deshalb zurückgebaut: das Verbindungsformular der Einrichtung (PR #256, in W10-J) und „Abrufe je Verbindung“ in der Auswertung (PR #253, in W10-H).
+
+**Was „je Redaktion“ hier heißt:**
+
+- Zahlen, Listen und Aktionen umfassen nur Meldungen und Quellen der eigenen Redaktionen; die Auswahl oben grenzt weiter ein. Die Zuordnung kommt aus den Quellen (`Feeds::newsrooms_of_events()`, `Feeds::sources_of()`), gerechnet wird sie auf dem Server.
+- Eine Meldung aus Quellen mehrerer Redaktionen zählt in jeder. Ohne Auswahl zählt sie einmal, Summen über Redaktionen sind deshalb größer als die Gesamtzahl.
+- Wer etwas darf, regeln die `anh_`-Rechte in der jeweiligen Redaktion, nicht mehr `manage_options` oder die WordPress-Rechte der alten Seiten.
+- Was sich keiner Redaktion zuordnen lässt, sehen nur Administratoren, und es ist so beschriftet.
+
+| Zeile | Größe | Start | Dateien |
+|---|---|---|---|
+| **W10-F** Meldungen: Prüfung und Bild | M | sofort | `meldungen.js`, `Rest/Meldungen.php`, Dienstklassen in `src/Newsdesk/Check/` und `src/Newsdesk/Publish/` |
+| **W10-G** Schwerpunkte mit KI | L | nach Merge von W10-F (gleiches Skript) | `meldungen.js`, neu `Rest/MeldungenSchwerpunkte.php`, `src/Newsdesk/Focus/` |
+| **W10-H** Auswertung vollständig | L | sofort | `auswertung.js`, `Rest/Auswertung.php`, `src/Newsdesk/Stats/`, `src/Stats/` |
+| **W10-I** Sendungen: Versand und Sprechtext | M | nach Merge von PR #257 | `sendungen.js`, `Rest/Sendungen*.php`, `src/Approval/`, `src/Script/` |
+| **W10-J** Quellen-Export, Einrichtung ohne KI-Formular | S | sofort | `redaktion.js`, `Rest/RedaktionQuellen.php`, `einrichtung.js`, `src/Redaktion/Setup*`, `docs/installation.md` |
+
+Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `bin/verify.sh`, kein `languages/`). Die Fachlogik wandert aus den alten Seiten in Dienstklassen, die alte Seite ruft sie bis W11-A weiter auf. `docs/rest.md`, `RouteRightsTest.php`, `RestBehaviourTest.php` und `SecurityTest.php` ergänzt jede Zeile nur um ihre eigenen Einträge; wer später gemergt wird, holt vorher `main`. `src/Rest/Module.php` ändert nur W10-G. Jede neue Route bekommt einen Test für erlaubt, ohne Recht und fremde Redaktion.
+
+### W10-F Meldungen: Prüfung und Bild
+
+- **Erneut prüfen** je Meldung. Recht `anh_review_scripts`. Rückfrage vorher, weil es ein KI-Aufruf ist und das Ergebnis in jeder beteiligten Redaktion gilt. Tageslimits wirken wie im Lauf; läuft schon eine Prüfung, wird abgelehnt.
+- **Prüfdetails** aufklappbar: Bildauswahl mit Begründung, genutzte KI-Werkzeuge und Abrufe, Textähnlichkeit der Berichte. Verbindung, Modell und Limits werden nicht genannt; ist ein Limit erreicht, steht nur, dass die Prüfung wartet. Ähnlichkeit nur, wenn sie wie bisher eingeschaltet ist. Schlüssel und Adressen mit Zugangsdaten bleiben maskiert (`mask_all`).
+- **Bild erzeugen** mit den Gründen, warum es noch keines gibt (bisher in der WordPress-Beitragsliste, die Redaktionsrollen nicht mehr erreichen). Recht `anh_manage_media`.
+- **Abnahme:** erneute Prüfung ändert Bewertung und Beitrag mit Test-KI; ohne Limit oder über dem Limit kein Aufruf; kein Schlüssel in der Antwort (Test).
+
+### W10-G Schwerpunkte mit KI
+
+- **Vorschläge für neue Schwerpunkte:** erzeugen, annehmen, ablehnen. Stand und abgelehnte Namen werden je Redaktion gespeichert (heute einmal für die ganze Website), Grundlage sind nur Meldungen der Redaktion.
+- **Vorgeschlagene Beiträge** bestätigen oder verwerfen, nur Beiträge der eigenen Redaktion.
+- **Nachträglich zuordnen** mit Vorschau, geschätzten Kosten (ohne Modell), Start, Abbruch und Fortschritt; **Beschreibungen jetzt schreiben**. Je Website läuft weiter höchstens ein solcher Lauf; andere Redaktionen sehen, dass gerade einer läuft.
+- **Bleibt gemeinsam:** Der Schwerpunkt selbst ist eine öffentliche Seite der ganzen Website und gehört keiner Redaktion. Recht zum Ändern wie bisher `anh_manage_newsrooms`.
+- **Abnahme:** Vorschläge zweier Redaktionen beeinflussen sich nicht; ein Lauf fasst keinen Beitrag einer fremden Redaktion an (Test).
+
+### W10-H Auswertung vollständig
+
+- **Filter** der Quellen nach Ressort, Land, Sprache und Art. Der Ordnerfilter entfällt mit den Ordnern.
+- **Einzelansicht einer Quelle:** Verlauf, übereinstimmende Quellen, Erstmeldungen, Vergleich zweier Zeiträume.
+- **Reiter je Redaktion:** Eilmeldungen, schwache Bestätigung, Abdeckung der Ressorts, Länder und Eigentümer, Bewertungen im Verlauf, Bilder, Zuverlässigkeit der Quellen (Testreihe, nur eigene Quellen).
+- **Bleibt im Backend:** KI-Kosten je Modell, „Laufzeiten und Fehler“ und „Qualität der KI-Prüfung“ (beide je Anbieter und Modell). „Abrufe je Verbindung“ und der Weg `/auswertung/abrufe` verschwinden aus dem Frontend; die Zahlen stehen auf der Kostenseite der Verbindungen.
+- **Nur für Administratoren:** „Statistik jetzt berechnen“, weil es die ganze Website betrifft.
+- **CSV-Download** für Folgen und Quellen mit denselben Filtern und derselben Eingrenzung wie die Ansicht; Schutz vor Formeln bleibt.
+- **Umsetzung:** Die Abfragen haben feste Obergrenzen. Die Redaktion muss vor der Obergrenze eingegrenzt werden, sonst fehlen kleinen Redaktionen Daten. Quoten weiter erst ab 20 Prüfungen.
+- **Abnahme:** ohne Eingrenzung dieselben Zahlen wie auf den alten Seiten; CSV und REST enthalten keine Daten fremder Redaktionen (Test).
+
+### W10-I Sendungen: Versand und Sprechtext
+
+- **Versand je Folge:** Stand für Telegram und jeden Social-Kanal mit Link, Fehler und „Erneut senden“; Bestätigung bei unklarem Stand wie bisher, damit nichts doppelt erscheint. Recht `anh_manage_distribution`.
+- **Feed-Adressen** der Sendung (Podcast, Video) zum Kopieren.
+- **Sprechtext ändern** (Entscheidung Peter, 28.12.2026: in 1.1): Das gab es auch in den alten Seiten nicht, nur das Recht `anh_edit_scripts` ist vorhanden. Je Abschnitt änderbar, solange die Folge nicht freigegeben ist. Der Abgleich mit den Belegen (`Script\Guard`) läuft erneut, Kennzeichnung und Quellenangabe sind nicht entfernbar. Jede Änderung ergibt eine neue Fassung, die neu freigegeben werden muss, mit Eintrag im Protokoll; die Automatik gibt eine von Hand geänderte Fassung nicht selbst frei.
+- **Abnahme:** erneuter Versand sendet genau einmal; eine Freigabe für die alte Fassung wird nach einer Änderung abgelehnt (409, Test).
+
+### W10-J Quellen-Export, Einrichtung ohne KI-Formular
+
+- **Export** der Quellen als JSON und OPML, nur die eigene Redaktion, mit den Filtern der Liste, ohne Zugangsdaten in Adressen. Recht `anh_manage_newsrooms`.
+- **Einrichtung:** Der erste Schritt zeigt nur noch, ob eine KI-Verbindung mit Limit bereit ist, und führt sonst zur Seite „Verbindungen“ im Backend und von dort zurück. Formular und Weg `/einrichtung/ki` entfallen. OpenHands kommt nicht in die Einrichtung, sondern bleibt mit „Initialisieren“ im Backend.
+- **Abnahme:** Export wieder importierbar; frische Seite kommt über das Backend und zurück bis zur ersten Folge; kein Skript unter `assets/redaktion/` ruft `newsdesk/connections` auf (Test).
+
 ## Welle 11: Aufräumen und Abnahme
 
 ### W11-A Backend auf eine Seite
-M · Abhängig: Welle 10 · Dateien: `src/Admin/`, `src/Newsdesk/Admin/`, die `Page`- und `Module`-Klassen mit eigenem Menüpunkt
+M · Abhängig: Welle 10 samt Nachtrag · Dateien: `src/Admin/`, `src/Newsdesk/Admin/`, die `Page`- und `Module`-Klassen mit eigenem Menüpunkt
 
-- **Ziel:** eine Seite „AutoNewsHost“ mit den Reitern Verbindungen, Lauf, Website, Wartung. Alte Seiten und der Filter `anh_admin_pages` entfallen; Links kommen aus einer Stelle. Vorher eine Liste: jede alte Einstellung und ihr neuer Ort, keine geht verloren.
+- **Ziel:** eine Seite „AutoNewsHost“ mit den Reitern Verbindungen, Lauf, Website, Wartung. Alte Seiten und der Filter `anh_admin_pages` entfallen; Links kommen aus einer Stelle. Vorher eine Liste: jede alte Einstellung und ihr neuer Ort, keine geht verloren. Der Reiter Verbindungen enthält die ganze KI-Verbindungs-Thematik: Schlüssel, Modelle, Limits, OpenHands mit „Initialisieren“, Abrufe je Verbindung, Kosten je Modell sowie Laufzeiten, Fehler und Qualität der KI-Prüfung je Anbieter. Der Link aus der Einrichtung (W10-J) zeigt dorthin.
 - **Abnahme:** ein Menüpunkt; alte Adressen und Links in E-Mails oder Hinweisen führen ans neue Ziel; `bin/verify.sh` grün.
 
 ### W11-B Eigener Docker- und Portainer-Stack
-L · Abhängig: Welle 10 · Dateien: `docker/`, `.github/workflows/` (in diesem Auftrag genannt), `docs/portainer.md`
+L · Abhängig: W10-A bis W10-E · Dateien: `docker/`, `.github/workflows/` (in diesem Auftrag genannt), `docs/portainer.md`
 
 - **Ziel:** eigenes Image (WordPress, autonewshost, Blocksy, Auto-Update, HTTPS) statt des Factchecker-Images; ersetzt W7-F.
 - **Grenzen:** Veröffentlichen des Images nur nach Peters Freigabe. Bestehende Volumes bleiben nutzbar, damit die Übernahme (W9-A) darauf laufen kann.
