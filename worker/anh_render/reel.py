@@ -17,6 +17,9 @@ CUE_WIDTH = 26
 # Upper edge of the subtitles: between the headline panel and the presenter's face.
 CAPTION_TOP = 652
 CAPTION_SIZE = 40
+# Upper edge with subtitles at the top: below logo and station, or below sources there.
+CAPTION_HIGH = 130
+CAPTION_BELOW_SOURCES = 172
 
 
 def fit_length(audio, times):
@@ -42,8 +45,8 @@ def fit_length(audio, times):
     return times[:-1] + [(start, spoken_end, MIN_SECONDS)]
 
 
-def caption_layer(text, size):
-    """A subtitle on a dark panel, centred below the headline."""
+def caption_layer(text, size, edge=CAPTION_TOP):
+    """A subtitle on a dark panel, centred, its upper edge at ``edge``."""
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     width = size[0]
@@ -55,8 +58,8 @@ def caption_layer(text, size):
             break
         points -= 2
     text_width, text_height = box[2] - box[0], box[3] - box[1]
-    left, top = (width - text_width) // 2, CAPTION_TOP + 20
-    draw.rounded_rectangle((left - 20, CAPTION_TOP, left + text_width + 20, top + text_height + 20), radius=14, fill=cards.PANEL)
+    left, top = (width - text_width) // 2, edge + 20
+    draw.rounded_rectangle((left - 20, edge, left + text_width + 20, top + text_height + 20), radius=14, fill=cards.PANEL)
     draw.multiline_text((left - box[0], top - box[1]), text, font=font, fill=cards.INK, spacing=8, align="center")
     return layer
 
@@ -82,12 +85,15 @@ def pictures(job, work, parts, times, cues, animate):
         puppet = cards.puppet(job, segment, size) if animate else None
         if puppet:
             front = cards.text_layer(job, segment, size)
-            position = cards.place(size, puppet.size)
+            position = cards.place(size, puppet.size, job.presenter_position)
             states = list(motion.states(avatar.mouth_levels(part, last - first), first))
         else:
             base = cards.card(job, segment, size).convert("RGBA")
             states = [None] * (last - first)
         made = {}
+        edge = CAPTION_TOP
+        if job.subtitle_position == "top":
+            edge = CAPTION_BELOW_SOURCES if segment.sources and job.source_position == "top_left" else CAPTION_HIGH
         for number, state in enumerate(states):
             cue = _cue_at(cues, (first + number) * 1000 // media.FPS)
             key = (index, state, cue)
@@ -104,7 +110,7 @@ def pictures(job, work, parts, times, cues, animate):
                 else:
                     image = base.copy()
                 if cue is not None:
-                    image.alpha_composite(caption_layer(cues[cue][2], size))
+                    image.alpha_composite(caption_layer(cues[cue][2], size, edge))
                 image.convert("RGB").save(made[key], compress_level=1)
             files.append(made[key])
             durations.append(1 / media.FPS)

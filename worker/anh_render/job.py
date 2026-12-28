@@ -32,8 +32,15 @@ MAX_TOTAL_TEXT = 60000
 MAX_CO_PRESENTERS = 4
 # The figures avatar.py draws; not imported from there, reading a job needs no Pillow.
 FIGURES = ("alex", "kim")
+# The choices of a studio; the first one is the standard studio.
+PRESENTER_POSITIONS = ("right", "left", "center")
+SOURCE_POSITIONS = ("bottom_left", "top_left")
+SUBTITLE_POSITIONS = ("bottom", "top")
+MAX_CLIP_BYTES = 50 * 1024 * 1024
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
+_CLIP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp4|webm)", re.I)
+_JINGLE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp3|m4a|wav|ogg)", re.I)
 _VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(x_low|low|medium|high)")
 _LANGUAGE = re.compile(r"[a-z]{2,3}")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -84,6 +91,12 @@ class Job:
     segments: tuple
     disclosure: dict
     reel: bool = False
+    presenter_position: str = "right"
+    source_position: str = "bottom_left"
+    subtitle_position: str = "bottom"
+    intro: Path | None = None
+    outro: Path | None = None
+    jingle: Path | None = None
 
 
 def _object(value, name):
@@ -105,16 +118,16 @@ def _text(value, name, limit, required=False):
     return value
 
 
-def _asset(value, name, base):
+def _asset(value, name, base, pattern=_FILE, kinds="PNG, JPEG or WebP", limit=MAX_ASSET_BYTES):
     """A plain file name next to job.json; no paths, no links leading elsewhere."""
     if value is None or value == "":
         return None
-    if not isinstance(value, str) or not _FILE.fullmatch(value):
-        raise RenderError(f"{name} must be the name of a PNG, JPEG or WebP file next to the job.")
+    if not isinstance(value, str) or not pattern.fullmatch(value):
+        raise RenderError(f"{name} must be the name of a {kinds} file next to the job.")
     path = base / value
     if path.is_symlink() or not path.is_file():
         raise RenderError(f"{name}: file {value} is missing.")
-    if path.stat().st_size > MAX_ASSET_BYTES:
+    if path.stat().st_size > limit:
         raise RenderError(f"{name}: file {value} is too large.")
     return path
 
@@ -124,6 +137,14 @@ def _color(value, name, default):
         return default
     if not isinstance(value, str) or not _COLOR.fullmatch(value):
         raise RenderError(f"{name} must look like #13243a.")
+    return value
+
+
+def _choice(value, name, choices):
+    if value is None or value == "":
+        return choices[0]
+    if value not in choices:
+        raise RenderError(f"{name} must be one of: {', '.join(choices)}.")
     return value
 
 
@@ -278,6 +299,12 @@ def parse(data, base):
         segments=tuple(segments),
         disclosure=label,
         reel=reel,
+        presenter_position=_choice(studio.get("presenter_position"), "studio.presenter_position", PRESENTER_POSITIONS),
+        source_position=_choice(studio.get("source_position"), "studio.source_position", SOURCE_POSITIONS),
+        subtitle_position=_choice(studio.get("subtitle_position"), "studio.subtitle_position", SUBTITLE_POSITIONS),
+        intro=_asset(studio.get("intro"), "studio.intro", base, _CLIP, "MP4 or WebM", MAX_CLIP_BYTES),
+        outro=_asset(studio.get("outro"), "studio.outro", base, _CLIP, "MP4 or WebM", MAX_CLIP_BYTES),
+        jingle=_asset(studio.get("jingle"), "studio.jingle", base, _JINGLE, "MP3, M4A, WAV or Ogg"),
     )
 
 

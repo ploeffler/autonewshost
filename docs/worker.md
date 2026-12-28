@@ -32,9 +32,9 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `presenter` | nein | `voice` (Piper-Stimme, leer oder andere Sprache = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Moderationsbilder mit `image`, `figure`, `mouth`, `eyes`; `segments[].presenter` wählt sie (`0` = `presenter`, `1` = erster weiterer). Die Stimme bleibt die von `presenter` |
 | `station` | nein | `name`, `logo` |
-| `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`) |
+| `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
 
-Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
+Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`, ebenso die Dateien des Studios; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
 
 ## Ausgabe
 

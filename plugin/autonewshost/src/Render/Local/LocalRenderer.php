@@ -13,6 +13,7 @@ use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Status;
+use Autonewshost\Studio\RenderData;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,6 +26,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * With ffmpeg, x264, drawtext and a font the result is a video with a still picture,
  * otherwise audio (MP3, or WAV without ffmpeg). The subtitles are a VTT file.
+ *
+ * Of the studio it takes colours, station name, logo, background, jingle, the place of
+ * the subtitles and, in a video, intro and outro. It draws neither presenter nor
+ * sources. A file that cannot be used is left out.
  */
 final class LocalRenderer implements Renderer {
 
@@ -97,7 +102,7 @@ final class LocalRenderer implements Renderer {
 		$budget = $this->budget();
 		$mixing = $this->compose_timeout();
 		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( $budget + self::SENTENCE_TIMEOUT + 2 * $mixing ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
+			@set_time_limit( $budget + self::SENTENCE_TIMEOUT + 8 * $mixing ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
 		}
 		$end   = microtime( true ) + $budget;
 		$parts = array();
@@ -172,29 +177,143 @@ final class LocalRenderer implements Renderer {
 	 * @param int                 $timeout   Seconds for ffmpeg.
 	 */
 	private function compose( string $dir, array $job, array $sentences, array $parts, int $timeout ): void {
-		$times  = Wav::join( $parts, $dir . '/audio.wav' );
-		$spoken = array();
-		foreach ( $sentences as $number => $sentence ) {
-			$spoken[] = $times[ $number ] + array( 'text' => $sentence );
-		}
-		file_put_contents( $dir . '/subtitles.vtt', Text::vtt( $spoken ) );
-
+		$studio   = (array) ( $job['studio'] ?? array() );
 		$label    = (array) ( $job['disclosure'] ?? array() );
+		$features = $this->host->features();
+		$video    = Availability::VIDEO === ( $job['format'] ?? '' ) && $features['video'];
+		$jingle   = $features['video'] || $features['mp3'] ? $this->jingle( $dir, $studio, $parts[0], $timeout ) : '';
+		$times    = Wav::join( $jingle ? array_merge( array( $jingle ), $parts ) : $parts, $dir . '/audio.wav' );
+		if ( $jingle ) {
+			array_shift( $times );
+		}
 		$metadata = array_map( 'strval', (array) ( $label['metadata'] ?? array() ) ) + array(
 			'title'   => (string) ( $job['title'] ?? '' ),
 			'comment' => (string) ( $label['description'] ?? '' ),
 		);
-		$features = $this->host->features();
-		if ( Availability::VIDEO === ( $job['format'] ?? '' ) && $features['video'] ) {
+		$offset   = 0.0;
+		if ( $video ) {
 			$info    = Wav::info( $dir . '/audio.wav' );
 			$seconds = $info['bytes'] / ( $info['rate'] * $info['channels'] * 2 );
-			$file    = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout );
+			$file    = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout, $this->look( $dir, $studio ) );
+			$offset  = $this->frame( $dir, $studio, $metadata, $timeout );
 		} elseif ( $features['mp3'] ) {
 			$file = $this->composer->mp3( $dir, $metadata, $timeout );
 		} else {
 			$file = 'audio.wav';
 		}
+		$spoken = array();
+		foreach ( $sentences as $number => $sentence ) {
+			$spoken[] = array(
+				'start' => $times[ $number ]['start'] + $offset,
+				'end'   => $times[ $number ]['end'] + $offset,
+				'text'  => $sentence,
+			);
+		}
+		file_put_contents( $dir . '/subtitles.vtt', Text::vtt( $spoken, ( $studio['subtitle_position'] ?? '' ) === 'top' ) );
 		file_put_contents( $dir . '/done.json', (string) wp_json_encode( array( 'file' => $file ) ) );
+	}
+
+	/**
+	 * Copies the file of a studio slot into the folder, under a fixed name.
+	 *
+	 * @param string              $dir    Folder.
+	 * @param array<string,mixed> $studio Studio of the job.
+	 * @param string              $slot   Slot.
+	 * @return string Name in $dir, empty if there is no usable file.
+	 */
+	private function take( string $dir, array $studio, string $slot ): string {
+		$path = RenderData::media_file( $studio, $slot );
+		if ( '' === $path ) {
+			return '';
+		}
+		$name = 'studio-' . $slot . '.' . strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
+		return copy( $path, $dir . '/' . $name ) ? $name : '';
+	}
+
+	/**
+	 * The jingle that plays before the first sentence.
+	 *
+	 * @param string              $dir     Folder.
+	 * @param array<string,mixed> $studio  Studio of the job.
+	 * @param string              $speech  A speech file, for the format.
+	 * @param int                 $timeout Seconds for ffmpeg.
+	 * @return string Path of the WAV, empty without a usable jingle.
+	 */
+	private function jingle( string $dir, array $studio, string $speech, int $timeout ): string {
+		$name = $this->take( $dir, $studio, 'jingle' );
+		if ( '' === $name ) {
+			return '';
+		}
+		try {
+			$info = Wav::info( $speech );
+			$wav  = $this->composer->jingle( $dir, $name, $info['channels'], $info['rate'], $timeout );
+			Wav::info( $wav );
+			return $wav;
+		} catch ( RenderException $error ) {
+			return '';
+		}
+	}
+
+	/**
+	 * How the picture looks.
+	 *
+	 * @param string              $dir    Folder.
+	 * @param array<string,mixed> $studio Studio of the job.
+	 * @return array<string,string> See Composer::video().
+	 */
+	private function look( string $dir, array $studio ): array {
+		if ( ! isset( $studio['logo_mode'] ) ) {
+			return array();
+		}
+		$logo = '';
+		if ( 'own' === $studio['logo_mode'] ) {
+			$logo = $this->take( $dir, $studio, 'logo' );
+		} elseif ( 'plugin' === $studio['logo_mode'] && copy( ANH_DIR . 'assets/studio/logo-on-dark.png', $dir . '/studio-logo.png' ) ) {
+			$logo = 'studio-logo.png';
+		}
+		return array(
+			'color'      => (string) ( $studio['background_color'] ?? '' ),
+			'accent'     => (string) ( $studio['accent_color'] ?? '' ),
+			'station'    => (string) ( $studio['station_name'] ?? '' ),
+			'background' => $this->take( $dir, $studio, 'background' ),
+			'logo'       => $logo,
+		);
+	}
+
+	/**
+	 * Puts intro and outro around media.mp4.
+	 *
+	 * @param string               $dir      Folder.
+	 * @param array<string,mixed>  $studio   Studio of the job.
+	 * @param array<string,string> $metadata Tags of the file.
+	 * @param int                  $timeout  Seconds for ffmpeg.
+	 * @return float Length of the intro, which moves the subtitles.
+	 */
+	private function frame( string $dir, array $studio, array $metadata, int $timeout ): float {
+		$videos  = array( 'main.mp4' );
+		$seconds = 0.0;
+		foreach ( array( 'intro', 'outro' ) as $slot ) {
+			$name = $this->take( $dir, $studio, $slot );
+			if ( '' === $name ) {
+				continue;
+			}
+			try {
+				$length = $this->composer->clip( $dir, $name, $slot, $timeout );
+			} catch ( RenderException $error ) {
+				continue;
+			}
+			if ( 'intro' === $slot ) {
+				array_unshift( $videos, $slot . '.mp4' );
+				$seconds = $length;
+			} else {
+				$videos[] = $slot . '.mp4';
+			}
+		}
+		if ( count( $videos ) > 1 ) {
+			rename( $dir . '/media.mp4', $dir . '/main.mp4' );
+			$this->composer->join( $dir, $videos, $metadata, $timeout );
+		}
+		return $seconds;
 	}
 
 	/**

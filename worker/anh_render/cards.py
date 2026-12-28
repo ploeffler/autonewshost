@@ -92,17 +92,22 @@ def badge_box(size, text):
     return (size[0] - 24 - width, size[1] - 68, size[0] - 24, size[1] - 24), font
 
 
-def presenter_box(size):
+def presenter_box(size, position="right"):
     """The space a presenter may take, standing at the bottom edge."""
     width, height = size
-    portrait = height > width
-    return round(width * (0.8 if portrait else 0.36)), round(height * (0.45 if portrait else 0.8))
+    if height > width:
+        return round(width * 0.8), round(height * 0.45)
+    # In the middle it stays below the headline.
+    return round(width * 0.36), round(height * (0.52 if position == "center" else 0.8))
 
 
-def place(size, presenter_size):
-    """Top left corner: centred in portrait, else at the right."""
+def place(size, presenter_size, position="right"):
+    """Top left corner; in portrait there is room in the centre only."""
     width, height = size
-    x = (width - presenter_size[0]) // 2 if height > width else width - presenter_size[0] - 24
+    if height > width or position == "center":
+        x = (width - presenter_size[0]) // 2
+    else:
+        x = 24 if position == "left" else width - presenter_size[0] - 24
     return x, height - presenter_size[1]
 
 
@@ -115,17 +120,18 @@ def puppet(job, segment, size):
     if look.image:
         if not look.mouth:
             return None
-        return avatar.Portrait(ImageOps.contain(_open(look.image), presenter_box(size)), look.mouth, look.eyes)
-    return avatar.Figure(look.figure, presenter_box(size)) if look.figure else None
+        picture = ImageOps.contain(_open(look.image), presenter_box(size, job.presenter_position))
+        return avatar.Portrait(picture, look.mouth, look.eyes)
+    return avatar.Figure(look.figure, presenter_box(size, job.presenter_position)) if look.figure else None
 
 
 def _still(job, segment, size):
     look = job.presenters[segment.presenter]
     if look.image:
-        return ImageOps.contain(_open(look.image), presenter_box(size))
+        return ImageOps.contain(_open(look.image), presenter_box(size, job.presenter_position))
     if look.figure:
         try:
-            return avatar.Figure(look.figure, presenter_box(size)).pose()
+            return avatar.Figure(look.figure, presenter_box(size, job.presenter_position)).pose()
         except Exception:  # a failing avatar must not fail the episode
             return None
     return None
@@ -136,7 +142,7 @@ def card(job, segment, size):
     image = _background(job, size)
     presenter = _still(job, segment, size)
     if presenter:
-        image.alpha_composite(presenter, place(size, presenter.size))
+        image.alpha_composite(presenter, place(size, presenter.size, job.presenter_position))
     image.alpha_composite(text_layer(job, segment, size))
     return image.convert("RGB")
 
@@ -166,33 +172,64 @@ def text_layer(job, segment, size):
         draw.text((MARGIN, 40), lines[0], font=font, fill=INK)
         draw.rectangle((MARGIN, 84, MARGIN + 140, 90), fill=job.accent_color)
 
-    right = width - MARGIN
-    if presenter and not portrait:
-        right = round(width * 0.62)
+    left, right = MARGIN, width - MARGIN
     top, bottom = (170, round(height * 0.5)) if portrait else (170, 540)
+    beside = job.presenter_position if presenter and not portrait else ""
+    if beside == "right":
+        right = round(width * 0.62)
+    elif beside == "left":
+        left = round(width * 0.38)
+    elif beside == "center":
+        top, bottom = 130, 330
+    sources_on_top = bool(segment.sources) and job.source_position == "top_left"
+    if sources_on_top:
+        top = max(top, 210)
+    if job.reel and job.subtitle_position == "top":
+        top = max(top, 340)
     title = segment.headline or job.title
     if segment.image:
-        picture_height = (bottom - top) // 2 + (80 if portrait else 40)
-        picture = ImageOps.contain(_open(segment.image), (right - MARGIN, picture_height))
-        layer.alpha_composite(picture, (MARGIN, top - 40))
-        top += picture.height - 20
+        picture_height = 100 if beside == "center" else (bottom - top) // 2 + (80 if portrait else 40)
+        picture = ImageOps.contain(_open(segment.image), (right - left, picture_height))
+        # Never into the station name.
+        edge = max(104, top - 40)
+        layer.alpha_composite(picture, (left, edge))
+        top = edge + picture.height + 20
     if title:
-        font, lines, step = fit(draw, title, right - MARGIN - 64, bottom - top - 56)
+        font, lines, step = fit(draw, title, right - left - 64, max(34, bottom - top - 56))
         panel_bottom = top + len(lines) * step + 56
-        draw.rounded_rectangle((MARGIN, top, right, panel_bottom), radius=18, fill=PANEL)
-        draw.rectangle((MARGIN, top, MARGIN + 12, panel_bottom), fill=job.accent_color)
+        draw.rounded_rectangle((left, top, right, panel_bottom), radius=18, fill=PANEL)
+        draw.rectangle((left, top, left + 12, panel_bottom), fill=job.accent_color)
         for row, line in enumerate(lines):
-            draw.text((MARGIN + 36, top + 28 + row * step), line, font=font, fill=INK)
+            draw.text((left + 36, top + 28 + row * step), line, font=font, fill=INK)
 
-    box, badge_font = badge_box(size, job.disclosure["overlay"])
+    box = badge_box(size, job.disclosure["overlay"])[0]
     if segment.sources:
         word = SOURCES_LABEL.get(job.language, SOURCES_LABEL["en"])[len(segment.sources) > 1]
         font = _font(22)
-        lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, (right if look.figure else width - MARGIN) - MARGIN)[:2]
+        end = width - MARGIN
+        if sources_on_top:
+            end -= logo_width
+        elif beside == "center":
+            end = (width - presenter_box(size, "center")[0]) // 2 - 16
+        elif beside == "right" and look.figure:
+            end = right
+        lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, end - left)[:2]
         for row, line in enumerate(lines):
-            y = box[1] - 16 - (len(lines) - row) * 30
-            draw.text((MARGIN, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
+            y = 104 + row * 30 if sources_on_top else box[1] - 16 - (len(lines) - row) * 30
+            draw.text((left, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
 
-    draw.rounded_rectangle(box, radius=8, fill=(0, 0, 0, 235), outline=INK, width=2)
-    draw.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2), job.disclosure["overlay"], font=badge_font, fill="#ffffff", anchor="mm")
+    _badge(draw, size, job.disclosure["overlay"])
     return layer
+
+
+def badge_layer(size, text):
+    """The disclosure label alone, for pictures that are not drawn here."""
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    _badge(ImageDraw.Draw(layer), size, text)
+    return layer
+
+
+def _badge(draw, size, text):
+    box, font = badge_box(size, text)
+    draw.rounded_rectangle(box, radius=8, fill=(0, 0, 0, 235), outline=INK, width=2)
+    draw.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2), text, font=font, fill="#ffffff", anchor="mm")

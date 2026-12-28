@@ -75,8 +75,9 @@ final class Text {
 	 * WebVTT file from spoken sentences; a long sentence shares its time by length.
 	 *
 	 * @param array<int,array{start:float,end:float,text:string}> $spoken Sentences.
+	 * @param bool                                                $top    Whether the cues show at the top.
 	 */
-	public static function vtt( array $spoken ): string {
+	public static function vtt( array $spoken, bool $top = false ): string {
 		$vtt = "WEBVTT\n\n";
 		foreach ( $spoken as $sentence ) {
 			$cues  = array_map( static fn( array $pair ): string => implode( "\n", $pair ), array_chunk( self::lines( $sentence['text'] ), 2 ) );
@@ -85,7 +86,7 @@ final class Text {
 			foreach ( $cues as $cue ) {
 				$end = min( $sentence['end'], $time + ( $sentence['end'] - $sentence['start'] ) * mb_strlen( $cue ) / $total );
 				// "<" and "&" start markup in cue text.
-				$vtt .= self::stamp( $time ) . ' --> ' . self::stamp( $end ) . "\n" . str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $cue ) . "\n\n";
+				$vtt .= self::stamp( $time ) . ' --> ' . self::stamp( $end ) . ( $top ? ' line:0' : '' ) . "\n" . str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $cue ) . "\n\n";
 				$time = $end;
 			}
 		}

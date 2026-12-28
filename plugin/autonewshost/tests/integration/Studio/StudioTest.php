@@ -136,6 +136,34 @@ class StudioTest extends WP_UnitTestCase {
 		$this->assertSame( 'studio-logo.png', $server->input()['station']['logo'] );
 	}
 
+	public function test_intro_outro_and_jingle_travel_along(): void {
+		$data          = RenderData::data( 0 );
+		$data['media'] = array(
+			'intro'  => array( 'attachment_id' => $this->picture( 'intro.mp4', 'video/mp4' ) ),
+			'outro'  => array( 'attachment_id' => $this->picture( 'outro.webm', 'video/webm' ) ),
+			'jingle' => array( 'attachment_id' => $this->picture( 'jingle.mp3', 'audio/mpeg' ) ),
+		);
+		$bundle        = static fn( string $format, string $kind ): array => RenderData::bundle(
+			array(
+				'studio'     => (object) $data,
+				'format'     => $format,
+				'disclosure' => array( 'kind' => $kind ),
+			)
+		);
+
+		list( $job, $files ) = $bundle( 'video', 'episode' );
+		$this->assertSame( array( 'studio-logo.png', 'studio-intro.mp4', 'studio-outro.webm', 'studio-jingle.mp3' ), array_column( $files, 'name' ) );
+		$this->assertSame( 'studio-intro.mp4', $job['studio']['intro'] );
+		$this->assertSame( 'studio-jingle.mp3', $job['studio']['jingle'] );
+
+		list( $job, $files ) = $bundle( 'audio', 'episode' );
+		$this->assertSame( array( 'studio-logo.png', 'studio-jingle.mp3' ), array_column( $files, 'name' ) );
+		$this->assertArrayNotHasKey( 'intro', $job['studio'] );
+
+		list( , $files ) = $bundle( 'video', 'reel' );
+		$this->assertSame( array( 'studio-logo.png' ), array_column( $files, 'name' ) );
+	}
+
 	public function test_studio_data_of_others_stays(): void {
 		$this->assertSame( array( 'x' => 1 ), apply_filters( 'anh_render_studio', array( 'x' => 1 ), array() ) );
 		$job = array( 'studio' => (object) array( 'background' => 'mine.png' ) );
