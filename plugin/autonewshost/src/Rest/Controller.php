@@ -290,10 +290,11 @@ abstract class Controller {
 	}
 
 	/**
-	 * Error while the newsdesk rests because Cross-Source Fact Check is active, else null.
+	 * Error while the newsdesk rests, because Cross-Source Fact Check is active or its data has
+	 * not been taken over yet, else null.
 	 */
 	protected static function newsdesk_error(): ?\WP_Error {
-		if ( ! Newsdesk::blocked() && Feeds::ready() ) {
+		if ( Newsdesk::running() && Feeds::ready() ) {
 			return null;
 		}
 		return new \WP_Error( self::UNAVAILABLE, __( 'The newsdesk is not running on this site.', 'autonewshost' ) );

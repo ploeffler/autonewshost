@@ -125,7 +125,7 @@ final class Writer {
 		$own      = static fn( string $key, string $fallback ): string => self::sentence(
 			Normalizer::speakable( (string) ( $style[ $key ] ?? '' ), $language )
 		) ?: $fallback;
-		$station  = Normalizer::speakable( (string) ( $style['station_name'] ?? '' ), $language );
+		$station  = Normalizer::speakable( (string) ( $show['station_name'] ?? $style['station_name'] ?? '' ), $language );
 		$greeting = self::join(
 			$own( 'greeting', $texts['greeting'] ),
 			'' === $station ? '' : sprintf( $texts['station'], rtrim( $station, '.' ) )

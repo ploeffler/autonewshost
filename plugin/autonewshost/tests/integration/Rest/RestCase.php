@@ -352,14 +352,29 @@ abstract class RestCase extends WP_UnitTestCase {
 	 * @param string                   $method Method.
 	 * @param string                   $path   Path with placeholders such as {show}, and query.
 	 * @param array<string,mixed>|null $body   Body with placeholders as whole values.
+	 * @param string                   $file   File to upload; the body is then sent as a form.
 	 */
-	protected function call( string $method, string $path, ?array $body = null ): WP_REST_Response {
+	protected function call( string $method, string $path, ?array $body = null, string $file = '' ): WP_REST_Response {
 		$fill    = fn( string $text ): string => (string) preg_replace_callback( '/\{(\w+)\}/', fn( array $m ): string => (string) $this->ids[ $m[1] ], $text );
 		$parts   = explode( '?', $fill( $path ), 2 );
 		$request = new WP_REST_Request( $method, '/autonewshost/v1' . $parts[0] );
 		wp_parse_str( $parts[1] ?? '', $query );
 		$request->set_query_params( $query );
-		if ( null !== $body ) {
+		if ( '' !== $file ) {
+			$copy = wp_tempnam( $file );
+			copy( $file, $copy );
+			$request->set_body_params( (array) $body );
+			$request->set_file_params(
+				array(
+					'file' => array(
+						'name'     => basename( $file ),
+						'tmp_name' => $copy,
+						'error'    => UPLOAD_ERR_OK,
+						'size'     => filesize( $file ),
+					),
+				)
+			);
+		} elseif ( null !== $body ) {
 			array_walk_recursive(
 				$body,
 				function ( &$value ): void {
