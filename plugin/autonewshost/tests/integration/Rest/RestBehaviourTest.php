@@ -494,6 +494,77 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( array( 'https://new.example.org/feed' ), $this->ok( 'POST', '/redaktion/quellen/import', $import )['taken'] );
 	}
 
+	public function test_exported_sources_can_be_imported_again(): void {
+		$this->chief();
+		$this->ok(
+			'POST',
+			'/redaktion/quellen/{source}',
+			array(
+				'country'      => 'at',
+				'filter_rules' => "keyword: Brücke\n-keyword: Horoskop",
+				'active'       => false,
+			)
+		);
+		foreach ( array( 'json', 'opml' ) as $format ) {
+			$file = $this->ok( 'GET', '/redaktion/quellen/export?newsroom={home}&format=' . $format );
+			$this->assertSame( array( 1, 0 ), array( $file['sources'], $file['cleaned'] ) );
+			$this->assertStringEndsWith( '.' . $format, $file['name'] );
+
+			wp_delete_post( $this->ids['source'], true );
+			$result = $this->ok(
+				'POST',
+				'/redaktion/quellen/import',
+				array(
+					'newsroom_id' => '{home}',
+					'file'        => $file['content'],
+				)
+			);
+			$this->assertSame( 1, $result['created'], $format );
+			$this->ids['source'] = Feeds::owner( 'https://geheim.example.org/feed' )['source_id'];
+			$source              = $this->ok( 'GET', '/redaktion/quellen/{source}' );
+			$this->assertSame(
+				array( 'Geheim Paper', 'AT', "keyword: Brücke\n-keyword: Horoskop", false, $this->ids['home'] ),
+				array( $source['title'], $source['country'], $source['filter_rules'], $source['active'], $source['newsroom_id'] ),
+				$format
+			);
+		}
+	}
+
+	public function test_an_export_has_no_credentials_and_no_other_sources(): void {
+		$this->chief();
+		foreach ( array(
+			'home'    => 'https://paid.example.org/feed?token=klartext&page=2',
+			'general' => 'https://general.example.org/feed',
+		) as $newsroom => $address ) {
+			$this->ok(
+				'POST',
+				'/redaktion/quellen',
+				array(
+					'newsroom_id' => '{' . $newsroom . '}',
+					'feed_url'    => $address,
+					'title'       => 'Paid ' . $newsroom,
+					'language'    => 'fr',
+				)
+			);
+		}
+		update_post_meta( $this->ids['source'], 'anh_nd_site_url', 'https://someone:klartext@geheim.example.org/' );
+		$url = '/redaktion/quellen/export?newsroom={home}&format=';
+		foreach ( array( 'json', 'opml' ) as $format ) {
+			$file = $this->ok( 'GET', $url . $format );
+			$this->assertSame( array( 2, 2 ), array( $file['sources'], $file['cleaned'] ) );
+			$this->assertStringContainsString( 'https://paid.example.org/feed?page=2', $file['content'] );
+			$this->assertStringNotContainsString( 'klartext', $file['content'] );
+			$this->assertStringNotContainsString( 'general.example.org', $file['content'] );
+		}
+		$this->assertSame( 1, $this->ok( 'GET', $url . 'json&language=fr' )['sources'] );
+		$this->assertSame( 0, $this->ok( 'GET', $url . 'json&language=it' )['sources'] );
+
+		$this->refused( 400, 'GET', $url . 'csv' );
+		$this->refused( 400, 'GET', '/redaktion/quellen/export?format=json' );
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		$this->refused( 403, 'GET', $url . 'json' );
+	}
+
 	public function test_sources_of_others_are_not_moved(): void {
 		$move = array(
 			'newsroom_id' => '{general}',

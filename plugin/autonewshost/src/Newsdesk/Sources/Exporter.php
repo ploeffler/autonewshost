@@ -388,6 +388,17 @@ final class Exporter {
 				)
 			)
 		);
+		return self::entries( $ids );
+	}
+
+	/**
+	 * Certain sources as entries, in the given order.
+	 *
+	 * @param int[] $ids Source ids.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function entries( array $ids ): array {
+		_prime_post_caches( $ids );
 		$out = array();
 		foreach ( $ids as $id ) {
 			$settings = array();
