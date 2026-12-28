@@ -10,7 +10,6 @@ namespace Autonewshost\Redaktion;
 use Autonewshost\Approval\Store;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\AI\Registry;
-use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
@@ -35,8 +34,8 @@ use Autonewshost\Usage\Report;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Connections, sources, presenters, shows and episodes are written through the routes of their
- * own areas. Nothing here calls an AI or returns credentials.
+ * Sources, presenters, shows and episodes are written through the routes of their own areas,
+ * connections in wp-admin. Nothing here calls an AI or returns credentials.
  */
 final class SetupRest {
 
@@ -45,7 +44,6 @@ final class SetupRest {
 	 */
 	public const ROUTES = array(
 		array( '/einrichtung', 'GET', 'show' ),
-		array( '/einrichtung/ki', 'POST', 'use_connection' ),
 		array( '/einrichtung/lauf', 'POST', 'run' ),
 		array( '/einrichtung/ende', 'POST', 'close' ),
 	);
@@ -68,7 +66,7 @@ final class SetupRest {
 	}
 
 	/**
-	 * Administrators only, as for the credentials.
+	 * Administrators only, as for the connections the setup leads to.
 	 */
 	public static function allowed(): bool {
 		return current_user_can( Setup::CAPABILITY );
@@ -93,14 +91,13 @@ final class SetupRest {
 		}
 		$show = $shows ? Template::get( $chosen ? $chosen : max( $shows ) ) : array();
 		return array(
-			'connection' => self::connection(),
+			'connection' => self::connection() + array( 'url' => Setup::connections_url() ),
 			'sources'    => self::active_sources( $newsroom->id ),
 			'presenter'  => self::has_presenter( $newsroom->id ),
 			'choices'    => array(
-				'currency' => Currency::code(),
-				'voices'   => array_values( Voices::DEFAULTS ),
-				'formats'  => self::formats(),
-				'terms'    => Catalog::license_notice(),
+				'voices'  => array_values( Voices::DEFAULTS ),
+				'formats' => self::formats(),
+				'terms'   => Catalog::license_notice(),
 			),
 			'show'       => $show ? array(
 				'id'    => (int) $show['id'],
@@ -116,7 +113,7 @@ final class SetupRest {
 	 *
 	 * @return array{id:string,ready:bool,problem:string}
 	 */
-	private static function connection(): array {
+	public static function connection(): array {
 		if ( ! Registry::connections() ) {
 			return array(
 				'id'      => '',
@@ -217,23 +214,6 @@ final class SetupRest {
 	}
 
 	/**
-	 * Makes a connection the one the newsdesk asks first: `id`.
-	 *
-	 * @param \WP_REST_Request $request Request.
-	 * @return array{id:string,ready:bool,problem:string}|\WP_Error
-	 */
-	private static function use_connection( \WP_REST_Request $request ) {
-		$id = $request->get_param( 'id' );
-		foreach ( Registry::connections() as $connection ) {
-			if ( $connection->id === $id ) {
-				Registry::set_active( $connection->id );
-				return self::connection();
-			}
-		}
-		return self::missing();
-	}
-
-	/**
 	 * Starts a run in the background: fetch, group, check, publish. The limits of the
 	 * connections apply.
 	 *
@@ -255,7 +235,7 @@ final class SetupRest {
 	}
 
 	/**
-	 * Error for an unknown newsroom, show or connection.
+	 * Error for an unknown newsroom or show.
 	 */
 	private static function missing(): \WP_Error {
 		return new \WP_Error( Controller::MISSING, __( 'Not found.', 'autonewshost' ), array( 'status' => 404 ) );

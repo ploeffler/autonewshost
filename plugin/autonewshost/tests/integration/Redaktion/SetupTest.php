@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
@@ -42,6 +43,7 @@ class SetupTest extends RestCase {
 		set_current_screen( $screen );
 		ob_start();
 		Setup::notice();
+		Setup::way_back();
 		unset( $GLOBALS['current_screen'] );
 		return (string) ob_get_clean();
 	}
@@ -95,6 +97,7 @@ class SetupTest extends RestCase {
 				'id'      => '',
 				'ready'   => false,
 				'problem' => '',
+				'url'     => Setup::connections_url(),
 			),
 			$state['connection']
 		);
@@ -125,24 +128,46 @@ class SetupTest extends RestCase {
 
 	public function test_a_paid_connection_without_a_limit_is_not_ready(): void {
 		$this->admin();
-		$open = self::connect( 0 );
-		$this->assertSame( $open, $this->call( 'POST', '/einrichtung/ki', array( 'id' => $open ) )->get_data()['id'] );
+		$id    = self::connect( 0 );
 		$state = $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['connection'];
-		$this->assertFalse( $state['ready'] );
+		$this->assertSame( array( $id, false ), array( $state['id'], $state['ready'] ) );
 		$this->assertNotSame( '', $state['problem'] );
 
-		$limited = self::connect( 50 );
-		$answer  = $this->call( 'POST', '/einrichtung/ki', array( 'id' => $limited ) );
-		$this->assertSame(
-			array(
-				'id'      => $limited,
-				'ready'   => true,
-				'problem' => '',
-			),
-			$answer->get_data()
-		);
-		$this->assertStringNotContainsString( self::SECRET, (string) wp_json_encode( $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data() ) );
-		$this->assertSame( 404, $this->call( 'POST', '/einrichtung/ki', array( 'id' => 'gibtsnicht' ) )->get_status() );
+		Connections::delete( $id );
+		self::connect( 50 );
+		$data = $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data();
+		$this->assertSame( array( true, '' ), array( $data['connection']['ready'], $data['connection']['problem'] ) );
+		$this->assertStringNotContainsString( self::SECRET, (string) wp_json_encode( $data ) );
+	}
+
+	public function test_the_page_of_the_connections_leads_back_to_the_setup(): void {
+		$page = 'autonewshost_page_' . ConnectionsPage::SLUG;
+		$this->admin();
+		$this->assertSame( '', self::notice( $page ), 'Not for those who came another way.' );
+
+		wp_parse_str( (string) wp_parse_url( Setup::connections_url(), PHP_URL_QUERY ), $query );
+		$this->assertSame( ConnectionsPage::SLUG, $query['page'] );
+		$_GET = $query;
+		$this->assertStringContainsString( 'Back to the setup', self::notice( $page ) );
+		$_GET = array(); // Saving a connection opens the page without the argument.
+		self::connect( 50 );
+		$notice = self::notice( $page );
+		$this->assertStringContainsString( 'Continue the setup', $notice );
+		$this->assertStringContainsString( esc_url( Setup::url() ), $notice );
+
+		$_GET = $query;
+		$this->assertStringNotContainsString( 'the setup', self::notice( 'edit-post' ) );
+		self::login( 'anh_chief', $this->ids['home'] );
+		$this->assertSame( '', self::notice( $page ) );
+		$_GET = array();
+	}
+
+	public function test_no_script_of_the_workspace_touches_connections(): void {
+		$scripts = glob( ANH_DIR . 'assets/redaktion/*.js' );
+		$this->assertNotEmpty( $scripts );
+		foreach ( $scripts as $script ) {
+			$this->assertStringNotContainsString( 'newsdesk/connections', (string) file_get_contents( $script ), basename( $script ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+		}
 	}
 
 	public function test_progress_belongs_to_a_show_of_the_newsroom(): void {

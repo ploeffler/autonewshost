@@ -11,6 +11,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Ändern:** `POST` auf einen vorhandenen Gegenstand ändert nur die gesendeten Felder.
 - **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
 - **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
+- **Quellen exportieren:** immer eine Redaktion (`newsroom`), `format` ist `json` oder `opml`, dazu die Filter der Liste. Die Antwort enthält Dateiname (`name`), Inhalt (`content`), die Zahl der Quellen (`sources`) und die Zahl der Quellen, aus deren Adressen Zugangsdaten entfernt wurden (`cleaned`). `/redaktion/quellen/import` liest beide Formate.
 - **Meldung erneut prüfen:** Es gelten die Grenzen des Laufs. Ist eine erreicht oder läuft schon eine Prüfung, kommt 409, und die Meldung bleibt unverändert. Verbindung, Modell und Limit nennt keine Antwort.
 - **Bild erzeugen:** `GET` nennt die Gründe, warum es noch kein eigenes Bild gibt. `POST` mit `overrule` übergeht die Gründe, die `overridable` sind.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
@@ -92,6 +93,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
 | `GET` | `/redaktion/quellen` | `anh_view` |
 | `GET` | `/redaktion/quellen/auswahl` | `anh_view` |
+| `GET` | `/redaktion/quellen/export` | `anh_manage_newsrooms` |
 | `GET` | `/redaktion/quellen/{id}` | `anh_view` |
 | `POST` | `/redaktion/quellen` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/quellen/{id}` | `anh_manage_newsrooms` |
@@ -108,6 +110,5 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/auswertung/abrufe` | `anh_view_costs` |
 | `GET` | `/auswertung/quellen` | `anh_view_costs` |
 | `GET` | `/einrichtung` | Administrator |
-| `POST` | `/einrichtung/ki` | Administrator |
 | `POST` | `/einrichtung/lauf` | Administrator |
 | `POST` | `/einrichtung/ende` | Administrator |
