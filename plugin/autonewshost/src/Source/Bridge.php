@@ -1,16 +1,18 @@
 <?php
 /**
- * Translates Cross-Source Fact Check actions into Autonewshost actions.
+ * Translates the actions of the newsdesk into those the shows listen to.
  *
  * @package Autonewshost
  */
 
 namespace Autonewshost\Source;
 
+use Autonewshost\Newsdesk\Module as Newsdesk;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Other components listen to anh_* only.
+ * Shows and episodes listen to anh_event_ready, anh_breaking and anh_tick_hint only.
  */
 final class Bridge {
 
@@ -22,14 +24,16 @@ final class Bridge {
 	private static array $announced = array();
 
 	/**
-	 * Hooks the Factchecker actions. Runs after Factchecker's own handlers, so a new post already exists.
+	 * Hooks the actions of the own newsdesk, or those of Cross-Source Fact Check while it is
+	 * active. Runs after the handlers there, so a new post already exists.
 	 */
 	public static function register(): void {
-		add_action( 'factchecker_event_published', array( self::class, 'on_public' ), 20, 1 );
-		add_action( 'factchecker_event_updated', array( self::class, 'on_public' ), 20, 1 );
-		add_action( 'factchecker_event_checked', array( self::class, 'on_checked' ), 20, 2 );
-		add_action( 'factchecker_breaking', array( self::class, 'on_breaking' ), 20, 2 );
-		add_action( 'factchecker_stage_publish', array( self::class, 'on_stage_publish' ), 30, 0 );
+		$prefix = Newsdesk::blocked() ? 'factchecker_' : 'anh_nd_';
+		add_action( $prefix . 'event_published', array( self::class, 'on_public' ), 20, 1 );
+		add_action( $prefix . 'event_updated', array( self::class, 'on_public' ), 20, 1 );
+		add_action( $prefix . 'event_checked', array( self::class, 'on_checked' ), 20, 2 );
+		add_action( $prefix . 'breaking', array( self::class, 'on_breaking' ), 20, 2 );
+		add_action( $prefix . 'stage_publish', array( self::class, 'on_stage_publish' ), 30, 0 );
 	}
 
 	/**
@@ -86,11 +90,11 @@ final class Bridge {
 	}
 
 	/**
-	 * Factchecker has published: a good moment to look for due work.
+	 * The newsdesk has published: a good moment to look for due work.
 	 */
 	public static function on_stage_publish(): void {
 		/**
-		 * Fires after Factchecker's publish stage.
+		 * Fires after the publish stage of the newsdesk.
 		 */
 		do_action( 'anh_tick_hint' );
 	}

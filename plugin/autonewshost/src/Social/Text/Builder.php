@@ -7,8 +7,8 @@
 
 namespace Autonewshost\Social\Text;
 
-use Autonewshost\Ai\FactcheckerAi;
 use Autonewshost\Ai\Gateway;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
@@ -48,8 +48,8 @@ final class Builder {
 	 */
 	public static function create(): ?self {
 		$source  = Provider::get();
-		$gateway = apply_filters( 'anh_ai_gateway', new FactcheckerAi() );
-		return $source && $gateway instanceof Gateway ? new self( $source, $gateway ) : null;
+		$gateway = Ai::get();
+		return $source && $gateway ? new self( $source, $gateway ) : null;
 	}
 
 	/**

@@ -10,7 +10,7 @@ namespace Autonewshost\Source;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The only way Autonewshost reads Cross-Source Fact Check data. Implementations never write.
+ * The only way shows and episodes read checked events. Implementations never write.
  */
 interface EventSource {
 

@@ -1,11 +1,12 @@
 <?php
 /**
- * Tests for the requirement check and the boot sequence.
+ * Tests for the boot sequence with and without Cross-Source Fact Check.
  *
  * @package Autonewshost
  */
 
 use Autonewshost\Plugin;
+use Autonewshost\Source\Bridge;
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
@@ -34,17 +35,18 @@ final class PluginTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_without_factchecker_the_newsdesk_runs_and_shows_are_paused(): void {
+	public function test_without_factchecker_newsdesk_and_shows_run(): void {
 		Functions\when( 'get_option' )->justReturn( Autonewshost\Newsdesk\Data\Schema::VERSION ); // Tables exist.
 		Functions\when( 'is_admin' )->justReturn( true );
-		$this->assertFalse( Plugin::requirements_met() );
 		Plugin::boot();
 		$this->assertNotFalse( has_action( 'init', array( Autonewshost\Newsdesk\Sources\SourcePostType::class, 'register' ) ) );
 		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Newsdesk\Admin\EventsPage::class, 'menu' ) ) );
 		$this->assertNotFalse( has_action( 'init', array( Plugin::class, 'load_textdomain' ) ) );
-		$this->assertNotFalse( has_action( 'admin_notices', array( Plugin::class, 'requirements_notice' ) ) );
-		$this->assertFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
-		$this->assertFalse( has_action( 'admin_init', array( Autonewshost\Settings\Page::class, 'register_setting' ) ) );
+		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
+		$this->assertNotFalse( has_action( 'admin_init', array( Autonewshost\Settings\Page::class, 'register_setting' ) ) );
+		$this->assertNotFalse( has_action( 'anh_nd_event_published', array( Bridge::class, 'on_public' ) ) );
+		$this->assertNotFalse( has_filter( 'do_parse_request', array( Autonewshost\Redaktion\Module::class, 'serve' ) ) );
+		$this->assertFalse( has_action( 'admin_notices', array( Plugin::class, 'old_factchecker_notice' ) ) );
 	}
 
 	/**
@@ -55,29 +57,17 @@ final class PluginTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_notice_text_without_factchecker(): void {
-		Functions\when( 'current_user_can' )->justReturn( true );
-		Functions\when( '__' )->returnArg();
-		Functions\when( 'esc_html' )->returnArg();
-		$this->expectOutputRegex( '/still need the plugin Cross-Source Fact Check/' );
-		Plugin::requirements_notice();
-	}
-
-	/**
-	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
-	#[RunInSeparateProcess]
-	#[PreserveGlobalState( false )]
-	public function test_too_old_factchecker_is_rejected(): void {
-		define( 'FACTCHECKER_VERSION', '2.0.9' );
+	public function test_a_too_old_factchecker_is_named(): void {
+		define( 'FACTCHECKER_VERSION', '2.0.9' ); // Without an interface.
 		Functions\when( 'get_option' )->justReturn( false );
-		$this->assertFalse( Plugin::requirements_met() );
 		Plugin::boot();
-		$this->assertFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
+		$this->assertNotFalse( has_action( 'admin_notices', array( Plugin::class, 'old_factchecker_notice' ) ) );
+		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
 		$this->assertFalse( has_action( 'init', array( Autonewshost\Newsdesk\Sources\SourcePostType::class, 'register' ) ), 'An old version blocks the newsdesk as well.' );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'esc_html__' )->returnArg();
+		$this->expectOutputRegex( '/Cross-Source Fact Check is too old/' );
+		Plugin::old_factchecker_notice();
 	}
 
 	/**
@@ -88,27 +78,15 @@ final class PluginTest extends TestCase {
 	 */
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_with_factchecker_the_menu_is_registered(): void {
+	public function test_with_factchecker_the_shows_run_and_the_newsdesk_does_not(): void {
 		define( 'FACTCHECKER_VERSION', '2.1.0' );
+		define( 'FACTCHECKER_API_VERSION', '1.0.0' );
 		Functions\when( 'get_option' )->justReturn( false );
-		$this->assertTrue( Plugin::requirements_met() );
 		Plugin::boot();
 		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
 		$this->assertNotFalse( has_action( 'admin_init', array( Autonewshost\Settings\Page::class, 'register_setting' ) ) );
-		$this->assertFalse( has_action( 'admin_notices', array( Plugin::class, 'requirements_notice' ) ) );
+		$this->assertNotFalse( has_action( 'factchecker_event_published', array( Bridge::class, 'on_public' ) ) );
+		$this->assertFalse( has_action( 'admin_notices', array( Plugin::class, 'old_factchecker_notice' ) ) );
 		$this->assertFalse( has_action( 'init', array( Autonewshost\Newsdesk\Sources\SourcePostType::class, 'register' ) ) );
-	}
-
-	/**
-	 * PHPUnit 9 reads these annotations, PHPUnit 10 the attributes.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
-	#[RunInSeparateProcess]
-	#[PreserveGlobalState( false )]
-	public function test_newer_factchecker_is_accepted(): void {
-		define( 'FACTCHECKER_VERSION', '2.2.0' );
-		$this->assertTrue( Plugin::requirements_met() );
 	}
 }

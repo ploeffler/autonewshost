@@ -67,7 +67,7 @@ class EpisodeTest extends WP_UnitTestCase {
 		$this->renderer = new MockRenderer();
 		$this->verdict  = '';
 		add_filter( 'anh_renderers', fn(): array => array( $this->renderer ) );
-		// Without Factchecker the plugin stays paused, so the test wires the components.
+		// Tests of single parts may run without the boot of the plugin.
 		RenderModule::register();
 		Module::register();
 	}

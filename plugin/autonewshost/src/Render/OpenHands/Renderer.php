@@ -1,6 +1,6 @@
 <?php
 /**
- * Rendering in the OpenHands environment of Cross-Source Fact Check.
+ * Rendering in the OpenHands environment of the newsdesk.
  *
  * @package Autonewshost
  */
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * One job becomes one file job: job.json as input, the render scripts as setup, one ZIP
- * as result. Factchecker brings the ZIP into the media library, by the one-time upload of
+ * as result. The newsdesk brings the ZIP into the media library, by the one-time upload of
  * the sandbox or by fetching it, so the job gets no upload token of this plugin. The
  * core unpacks the ZIP, checks the disclosure and removes it.
  */
@@ -33,15 +33,22 @@ final class Renderer implements Contract {
 	public const ID = 'openhands';
 
 	/**
-	 * Set for a while after Factchecker said there is no usable OpenHands connection,
+	 * Set for a while after the newsdesk said there is no usable OpenHands connection,
 	 * so that the next renderer is tried.
 	 */
 	public const UNAVAILABLE = 'anh_openhands_unavailable';
 
 	private const PAUSE      = 600;
 	private const RESULT     = 'episode.zip';
-	private const MAX_RESULT = 1073741824; // Most Factchecker takes: 1 GB.
+	private const MAX_RESULT = 1073741824; // Most the newsdesk takes: 1 GB.
 	private const TIMEOUT    = 3600;
+
+	/**
+	 * Error codes and post field of the newsdesk, then of Cross-Source Fact Check.
+	 */
+	private const LIMIT        = array( 'anh_nd_limit', 'factchecker_limit' );
+	private const NO_OPENHANDS = array( 'anh_nd_no_openhands', 'factchecker_no_openhands' );
+	private const JOB_FIELDS   = array( '_anh_nd_job_id', '_fc_job_id' );
 
 	private const CHECK   = Package::UNPACK . ' && python3 setup/anh-render.py doctor';
 	private const INSTALL = 'python3 setup/install.py';
@@ -108,7 +115,7 @@ final class Renderer implements Contract {
 		if ( '' === $id ) {
 			throw new RenderException( 'OpenHands returned no job id.' );
 		}
-		// Cost stays 0: the interface reports none per job, the limits are Factchecker's.
+		// Cost stays 0: the interface reports none per job, the limits are those of the connection.
 		Usage::add(
 			'render',
 			array(
@@ -131,7 +138,7 @@ final class Renderer implements Contract {
 		$message  = (string) ( $job['progress']['message'] ?? '' );
 		switch ( (string) ( $job['status'] ?? '' ) ) {
 			case 'queued':
-				// Factchecker leaves a note when a limit or the account holds the job back.
+				// The newsdesk leaves a note when a limit or the account holds the job back.
 				$note = (string) ( $job['note'] ?? '' );
 				return '' === $note
 					? new Status( Status::RUNNING, 0, 'Starting.' )
@@ -162,8 +169,9 @@ final class Renderer implements Contract {
 			return;
 		}
 		// A result that arrived but is not wanted must not stay in the media library.
-		$id = (int) ( $job['result']['attachment_id'] ?? 0 );
-		if ( $id && get_post_meta( $id, '_fc_job_id', true ) === $remote && ! get_post_meta( $id, '_anh_episode_id', true ) ) {
+		$id     = (int) ( $job['result']['attachment_id'] ?? 0 );
+		$owners = array_map( static fn( string $field ): string => (string) get_post_meta( $id, $field, true ), self::JOB_FIELDS );
+		if ( $id && in_array( $remote, $owners, true ) && ! get_post_meta( $id, '_anh_episode_id', true ) ) {
 			wp_delete_attachment( $id, true );
 		}
 	}
@@ -216,10 +224,10 @@ final class Renderer implements Contract {
 	 */
 	private function refused( \WP_Error $error ): void {
 		$message = 'OpenHands: ' . $error->get_error_message();
-		if ( 'factchecker_limit' === $error->get_error_code() ) {
+		if ( in_array( $error->get_error_code(), self::LIMIT, true ) ) {
 			throw new RenderLimit( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
 		}
-		if ( 'factchecker_no_openhands' === $error->get_error_code() ) {
+		if ( in_array( $error->get_error_code(), self::NO_OPENHANDS, true ) ) {
 			set_transient( self::UNAVAILABLE, $message, self::PAUSE );
 		}
 		throw new RenderException( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.

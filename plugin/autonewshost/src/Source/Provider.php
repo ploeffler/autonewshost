@@ -7,29 +7,36 @@
 
 namespace Autonewshost\Source;
 
-use Autonewshost\Plugin;
+use Autonewshost\Newsdesk\Module as Newsdesk;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Hands out the event source.
+ * Hands out the event source: the own newsdesk, or Cross-Source Fact Check while it is active.
  */
 final class Provider {
 
 	/**
-	 * The event source, null without a usable Cross-Source Fact Check or its interface version 1.
+	 * The event source; null if the active Cross-Source Fact Check lacks version 1 of its interface.
 	 */
 	public static function get(): ?EventSource {
-		if ( ! Plugin::requirements_met() || ! defined( 'FACTCHECKER_API_VERSION' )
-			|| 1 !== (int) FACTCHECKER_API_VERSION ) {
+		$blocked = Newsdesk::blocked();
+		if ( $blocked && ! self::factchecker_usable() ) {
 			return null;
 		}
 		/**
 		 * Filters the event source.
 		 *
-		 * @param EventSource $source Default: the public interface of Cross-Source Fact Check.
+		 * @param EventSource $source Default: the own newsdesk, or Cross-Source Fact Check while it is active.
 		 */
-		$source = apply_filters( 'anh_event_source', new FactcheckerApi() );
+		$source = apply_filters( 'anh_event_source', $blocked ? new FactcheckerApi() : new NewsdeskSource() );
 		return $source instanceof EventSource ? $source : null;
+	}
+
+	/**
+	 * Whether Cross-Source Fact Check has version 1 of its interface (2.1.0 or newer).
+	 */
+	public static function factchecker_usable(): bool {
+		return defined( 'FACTCHECKER_API_VERSION' ) && 1 === (int) FACTCHECKER_API_VERSION;
 	}
 }

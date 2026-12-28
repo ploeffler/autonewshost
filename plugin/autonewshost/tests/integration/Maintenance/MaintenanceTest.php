@@ -55,7 +55,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 		delete_option( Seeder::DONE_OPTION );
 		Seeder::maybe_seed();
 		$this->newsroom = Repository::find( 'allgemein' )->id;
-		// Without Factchecker the plugin stays paused, so the test wires the components.
+		// Tests of single parts may run without the boot of the plugin.
 		EpisodeModule::register();
 		Module::register();
 	}

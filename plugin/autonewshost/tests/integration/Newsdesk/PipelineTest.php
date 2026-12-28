@@ -1,24 +1,42 @@
 <?php
 /**
- * Integration test: from the source to the post, without Cross-Source Fact Check (W8-A).
+ * Integration test: from the source to the post (W8-A) and on to the episode (W9-B), without
+ * Cross-Source Fact Check.
  *
  * @package Autonewshost
  */
 
 use Autonewshost\Admin\Menu;
+use Autonewshost\Approval\Producer;
+use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Jobs;
 use Autonewshost\Newsdesk\Admin;
+use Autonewshost\Newsdesk\Api;
+use Autonewshost\Newsdesk\Api\Jobs as FileJobs;
+use Autonewshost\Newsdesk\AI\OpenHands;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Newsdesk\Run\Runner;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\Runner as RenderRunner;
+use Autonewshost\Render\Core\State;
+use Autonewshost\Schedule\Schedule;
+use Autonewshost\Schedule\Schedules;
 use Autonewshost\Selection\Selection;
 use Autonewshost\Selection\Selector;
-use Autonewshost\Source\FactcheckerApi;
+use Autonewshost\Show\Template;
+use Autonewshost\Source\NewsdeskSource;
+use Autonewshost\Source\Provider;
+use Autonewshost\Usage\Report;
+
+require_once dirname( __DIR__ ) . '/Render/FakeOpenHands.php';
 
 /**
  * Feeds and AI answers are fixed; every other request fails.
@@ -86,6 +104,10 @@ class PipelineTest extends WP_UnitTestCase {
 				'application/json'
 			);
 		}
+		if ( str_contains( $url, '/api/v1/app-conversations/search' ) ) {
+			// Every place in OpenHands is taken, so a file job waits in the queue.
+			return self::response( wp_json_encode( array( 'items' => array_fill( 0, OpenHands::MAX_RUNNING, array( 'execution_status' => 'running' ) ) ) ), 'application/json' );
+		}
 		return new WP_Error( 'offline', 'No request leaves this test: ' . $url );
 	}
 
@@ -101,6 +123,9 @@ class PipelineTest extends WP_UnitTestCase {
 		}
 		if ( in_array( 'findings', $fields, true ) ) {
 			return array( 'findings' => array() );
+		}
+		if ( array( 'text' ) === $fields ) {
+			return array( 'text' => 'The harbour bridge in Talheim was closed on Monday. Repairs will take six weeks.' );
 		}
 		if ( ! in_array( 'claims', $fields, true ) ) {
 			return array();
@@ -221,7 +246,7 @@ class PipelineTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- built anew for this test.
 		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- built anew for this test.
-		foreach ( array( Admin\EventsPage::class, Admin\StatsPage::class, Admin\ConnectionsPage::class, Admin\SettingsPage::class, Admin\HelpPage::class ) as $page ) {
+		foreach ( array( Admin\EventsPage::class, Admin\StatsPage::class, Admin\ConnectionsPage::class, Admin\SettingsPage::class, Admin\HelpPage::class, Menu::class ) as $page ) {
 			$page::register();
 		}
 		do_action( 'admin_menu' );
@@ -229,6 +254,7 @@ class PipelineTest extends WP_UnitTestCase {
 		$slugs = array_column( $submenu[ Menu::SLUG ], 2 );
 		$this->assertContains( 'anh-nd-events', $slugs );
 		$this->assertContains( 'edit.php?post_type=anh_source', $slugs );
+		$this->assertContains( 'anh-costs', $slugs );
 		$this->assertGreaterThan( 5, count( $slugs ), implode( ' ', $slugs ) );
 		$this->assertSame( array( Menu::SLUG ), array_values( array_intersect( array_keys( $submenu ), preg_grep( '/^(anh|autonewshost|factchecker)/', array_keys( $submenu ) ) ) ) );
 	}
@@ -275,9 +301,7 @@ class PipelineTest extends WP_UnitTestCase {
 	 * @param int $newsroom Newsroom id.
 	 */
 	private static function select( int $newsroom ): Selection {
-		$api      = 'Autonewshost\Newsdesk\Api';
-		$selector = new Selector( new FactcheckerApi( array( $api, 'events' ), array( $api, 'event' ) ) );
-		return $selector->select(
+		return ( new Selector( Provider::get() ) )->select(
 			array(
 				'newsroom_id'      => $newsroom,
 				'format'           => 'main',
@@ -315,9 +339,9 @@ class PipelineTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $events );
 		$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', Schema::table( 'checks' ) ) ) );
 		$this->assertCount( 1, get_posts( array( 'numberposts' => -1 ) ) );
-		$this->assertSame( array( $first, $second ), Autonewshost\Newsdesk\Api::event( (int) $events[0]->id )['newsrooms'] );
+		$this->assertSame( array( $first, $second ), Api::event( (int) $events[0]->id )['newsrooms'] );
 
-		$api = new FactcheckerApi( array( 'Autonewshost\Newsdesk\Api', 'events' ), array( 'Autonewshost\Newsdesk\Api', 'event' ) );
+		$api = Provider::get();
 		foreach ( array( $first, $second ) as $newsroom ) {
 			$items = self::select( $newsroom )->items;
 			$this->assertCount( 1, $items );
@@ -344,6 +368,162 @@ class PipelineTest extends WP_UnitTestCase {
 			$this->assertNotSame( 'checked', $event->status );
 			$this->assertSame( 0, (int) $event->post_id );
 		}
+	}
+
+	/**
+	 * A show of the default newsroom that is due every 15 minutes since long ago.
+	 */
+	private static function show(): int {
+		delete_option( Seeder::DONE_OPTION );
+		Seeder::maybe_seed(); // Adds the virtual staff.
+		$plan = Schedules::save(
+			array(
+				'title'    => 'Plan',
+				'interval' => 15,
+			)
+		);
+		update_post_meta( $plan, Schedules::META, array( 'active_from' => 0 ) + get_post_meta( $plan, Schedules::META, true ) );
+		$show = Template::save(
+			array(
+				'title'       => 'Bridge news',
+				'newsroom_id' => Feeds::default_newsroom(),
+				'format'      => 'short',
+				'language'    => 'en',
+				'min_rating'  => 'single',
+				'schedule_id' => $plan,
+			)
+		);
+		self::assertIsInt( $show );
+		wp_update_post(
+			array(
+				'ID'            => $show,
+				'post_date'     => '2020-01-01 00:00:00',
+				'post_date_gmt' => '2020-01-01 00:00:00',
+			)
+		);
+		return $show;
+	}
+
+	/**
+	 * The waiting or finished jobs of a type.
+	 *
+	 * @param string $type Job type.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function jobs( string $type ): array {
+		global $wpdb;
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE type = %s ORDER BY id', Autonewshost\Data\Schema::table( 'jobs' ), $type ) );
+		return array_map( static fn( $id ): array => Jobs::get( (int) $id ), $ids );
+	}
+
+	/** Makes waiting jobs due again. */
+	private static function later(): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET available_at = 0 WHERE status = %s', Autonewshost\Data\Schema::table( 'jobs' ), Jobs::QUEUED ) );
+	}
+
+	/**
+	 * An initialized OpenHands connection. Nothing answers behind it.
+	 *
+	 * @param int $limit Calls per day.
+	 */
+	private static function connect_openhands( int $limit ): void {
+		Repository::save( new Connection( 'openhands-1', 'openhands', 'OpenHands', true, array( 'check' ), array( 'api_key' => 'test' ), $limit ) );
+		update_option( OpenHands::OPT_CONVERSATION, 'anchor' );
+	}
+
+	public function test_an_event_becomes_an_episode_with_a_file(): void {
+		$this->create_sources();
+		$this->connect_ai( 50 );
+		$show  = self::show();
+		$ready = array();
+		add_action(
+			'anh_event_ready',
+			static function ( $id ) use ( &$ready ): void {
+				$ready[] = $id;
+			}
+		);
+		$this->assertTrue( Runner::run( 'manual' ) );
+		$event = self::events()[0];
+		$this->assertSame( array( (int) $event->id ), $ready );
+		$this->assertInstanceOf( NewsdeskSource::class, Provider::get() );
+		$this->assertSame( array( Feeds::default_newsroom() ), Provider::get()->event( (int) $event->id )->newsrooms );
+
+		// The run itself has looked for due shows.
+		$jobs = self::jobs( Schedule::JOB );
+		$this->assertCount( 1, $jobs );
+		$before = count( $this->asked );
+		$this->assertSame( 1, Producer::create()->run() );
+		$episode = Autonewshost\Approval\Episode::load( $jobs[0]['episode_id'] );
+		$this->assertNotNull( $episode->script, wp_json_encode( Jobs::get( $jobs[0]['id'] ) ) );
+		$stories = array_values( array_filter( $episode->script->segments, static fn( $segment ): bool => 'story' === $segment->type ) );
+		$this->assertCount( 1, $stories );
+		$this->assertSame( (int) $event->id, $stories[0]->event_id );
+		$this->assertStringContainsString( 'harbour bridge', $stories[0]->text );
+		$this->assertSame( array( 'text' ), array_values( array_unique( array_slice( $this->asked, $before ) ) ) );
+		// Counted once for the show and once by the connections.
+		$this->assertSame( $show, Report::usage( 'show_id', 0 )[0]['show_id'] );
+		$this->assertSame( count( $this->asked ) - $before, Report::connections( 1 )['calls'] );
+
+		$this->assertSame( 'approved', Episodes::get( $episode->id )['status'], wp_json_encode( Autonewshost\Data\Log::of( 'episode', $episode->id ) ) );
+		self::connect_openhands( 5 );
+		RenderRunner::create()->run();
+		$remote = (string) Jobs::get( (int) State::read( $episode->id )['job_id'] )['remote_id'];
+		$file   = Api::job( $remote );
+		$this->assertIsArray( $file, wp_json_encode( State::read( $episode->id ) ) );
+		$this->assertSame( 'autonewshost', $file['caller'] );
+		$this->assertSame( 'episode.zip', $file['filename'] );
+
+		// What the sandbox would hand back for the queued job.json.
+		$input = get_option( FileJobs::PREFIX . $remote )['request']['inputs'][0];
+		$this->assertSame( 'job.json', $input['name'] );
+		$fake = new FakeOpenHands();
+		$fake->create( array( 'inputs' => array( array( 'text' => $input['content'] ) ) ) );
+		$zip = $fake->finish( 'job1' );
+		update_option(
+			FileJobs::PREFIX . $remote,
+			array(
+				'status' => FileJobs::DONE,
+				'result' => array( 'attachment_id' => $zip ),
+			) + get_option( FileJobs::PREFIX . $remote )
+		);
+		self::later();
+		RenderRunner::create()->run();
+		$media = Queue::media( $episode->id );
+		$this->assertSame( 'audio/wav', $media['mime'] ?? null, wp_json_encode( State::read( $episode->id ) ) );
+		wp_delete_attachment( $media['attachment_id'] ?? 0, true );
+		wp_delete_attachment( $media['subtitles_id'], true );
+	}
+
+	public function test_no_script_without_a_limit_and_no_file_job_beyond_it(): void {
+		$this->create_sources();
+		$this->connect_ai( 50 );
+		self::show();
+		$this->assertTrue( Runner::run( 'manual' ) );
+		$this->connect_ai( null );
+		foreach ( Repository::all() as $connection ) {
+			if ( $connection->has_limit() ) {
+				Repository::delete( $connection->id );
+			}
+		}
+		$this->asked = array();
+		$this->assertSame( 1, Producer::create()->run() );
+		$this->assertSame( array(), $this->asked );
+		$job = self::jobs( Schedule::JOB )[0];
+		$this->assertSame( Jobs::QUEUED, $job['status'] );
+		$this->assertSame( 'ai not available', $job['error'] );
+		$this->assertSame( array(), Report::usage( 'show_id', 0 ) );
+
+		self::connect_openhands( 1 );
+		Usage::record( Repository::get( 'openhands-1' ), 0.0 );
+		$refused = ( new Autonewshost\Render\OpenHands\NewsdeskJobs() )->create(
+			array(
+				'caller' => 'autonewshost',
+				'task'   => 'x',
+				'output' => array( 'filename' => 'x.zip' ),
+			)
+		);
+		$this->assertSame( 'anh_nd_limit', $refused->get_error_code() );
 	}
 
 	public function test_uninstall_removes_the_newsdesk_and_leaves_factchecker(): void {

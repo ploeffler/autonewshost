@@ -137,6 +137,7 @@ class SecurityTest extends WP_UnitTestCase {
 	public function test_a_stored_token_does_not_follow_a_new_server(): void {
 		$driver = new Mastodon( 0 );
 		add_filter( 'anh_social_channels', static fn(): array => array( $driver ) );
+		delete_option( Autonewshost\Roles\Installer::OPTION ); // Other tests change the roles in memory.
 		Autonewshost\Roles\Installer::maybe_sync();
 		$admin = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$save  = static fn( array $input ) => Social\Core\Actions::save( $admin, Mastodon::ID, $input + array( 'level' => Config::MANUAL ) );

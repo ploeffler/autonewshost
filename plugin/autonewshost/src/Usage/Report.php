@@ -9,6 +9,8 @@ namespace Autonewshost\Usage;
 
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
+use Autonewshost\Newsdesk\Api;
+use Autonewshost\Newsdesk\Module as Newsdesk;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,10 +119,21 @@ final class Report {
 	}
 
 	/**
-	 * What Cross-Source Fact Check itself counted for this plugin, all shows together.
+	 * What the connections counted for the shows, all together: the own ones, or those of
+	 * Cross-Source Fact Check while it is active.
+	 *
+	 * @param int $days Days, today included.
+	 * @return array{calls:int,usd:float,tokens:int}|null Null if Cross-Source Fact Check cannot tell.
+	 */
+	public static function connections( int $days ): ?array {
+		return Newsdesk::blocked() ? self::factchecker( $days ) : self::factchecker( $days, array( Api::class, 'usage' ) );
+	}
+
+	/**
+	 * The part of this plugin in what Cross-Source Fact Check counted.
 	 *
 	 * @param int           $days Days, today included.
-	 * @param callable|null $call Replaces Factchecker\Api::usage() in tests.
+	 * @param callable|null $call Another counter of the same shape instead of Factchecker\Api::usage().
 	 * @return array{calls:int,usd:float,tokens:int}|null Null if Factchecker cannot tell.
 	 */
 	public static function factchecker( int $days, ?callable $call = null ): ?array {
