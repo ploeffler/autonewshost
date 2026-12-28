@@ -31,8 +31,8 @@ msgstr "https://github.com/ploeffler/autonewshost"
 
 #. Description of the plugin
 #: autonewshost.php:5
-msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
-msgstr "Macht aus geprüften Ereignissen des Plugins Cross-Source Fact Check Nachrichteninhalte. Benötigt Cross-Source Fact Check."
+msgid "Collects and checks news across sources and turns the checked events into news shows. Shows still need the plugin Cross-Source Fact Check."
+msgstr "Sammelt und prüft Nachrichten quellenübergreifend und macht aus den geprüften Ereignissen Nachrichtensendungen. Sendungen brauchen noch das Plugin Cross-Source Fact Check."
 
 #. Author of the plugin
 #: autonewshost.php:10
@@ -2025,8 +2025,8 @@ msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s
 msgstr "Autonewshost benötigt Cross-Source Fact Check %1$s oder neuer (installiert: %2$s). Autonewshost ist pausiert, bis du es aktualisierst."
 
 #: src/Plugin.php:95
-msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
-msgstr "Autonewshost benötigt das Plugin Cross-Source Fact Check. Installiere und aktiviere es; bis dahin ist Autonewshost pausiert."
+msgid "Shows and episodes of Autonewshost still need the plugin Cross-Source Fact Check and are paused until it is active. Sources, events and posts work without it; while Cross-Source Fact Check is active, it does this work instead."
+msgstr "Sendungen und Folgen von Autonewshost brauchen noch das Plugin Cross-Source Fact Check und sind pausiert, bis es aktiv ist. Quellen, Ereignisse und Beiträge funktionieren ohne; solange Cross-Source Fact Check aktiv ist, übernimmt es diese Arbeit."
 
 #: src/Privacy/Module.php:50
 msgid "These are technical notes and a draft, not legal advice. Have your privacy policy and legal notice checked. Keep only what applies to your setup and fill in everything in square brackets."

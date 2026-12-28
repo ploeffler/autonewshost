@@ -30,7 +30,7 @@ msgstr ""
 
 #. Description of the plugin
 #: autonewshost.php:5
-msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
+msgid "Collects and checks news across sources and turns the checked events into news shows. Shows still need the plugin Cross-Source Fact Check."
 msgstr ""
 
 #. Author of the plugin
@@ -2024,7 +2024,7 @@ msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s
 msgstr ""
 
 #: src/Plugin.php:95
-msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgid "Shows and episodes of Autonewshost still need the plugin Cross-Source Fact Check and are paused until it is active. Sources, events and posts work without it; while Cross-Source Fact Check is active, it does this work instead."
 msgstr ""
 
 #: src/Privacy/Module.php:50

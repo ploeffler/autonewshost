@@ -4,20 +4,21 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Requires Plugins: cross-source-fact-check
 Stable tag: 1.0.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Turns checked events of Cross-Source Fact Check into news shows with virtual presenters and a mandatory AI disclosure.
+Checks news across sources and turns the checked events into news shows with virtual presenters and a mandatory AI disclosure.
 
 == Description ==
 
-Autonewshost turns checked events of the plugin Cross-Source Fact Check into news shows: script, speech or video, subtitles, sources and a mandatory AI disclosure. A newsroom can run with virtual staff only, or people can approve every episode.
+Autonewshost collects reports from your sources, groups them into events, checks them across sources and publishes posts with a rating. This part came from the plugin Cross-Source Fact Check and runs while that plugin is not active.
+
+From checked events it makes news shows: script, speech or video, subtitles, sources and a mandatory AI disclosure. A newsroom can run with virtual staff only, or people can approve every episode.
 
 Requirements:
 
-* Cross-Source Fact Check 2.1.0 or newer, installed and active, with an AI connection.
+* For shows and episodes, for now: Cross-Source Fact Check 2.1.0 or newer, installed and active, with an AI connection. While it is active, it also does the collecting and checking.
 * PHP 8.1 or newer with the zip extension.
 * For rendering: an OpenHands connection in Cross-Source Fact Check, or Piper (and FFmpeg for MP3 or video) on your server.
 * A reliable cron, e.g. a system cron running `wp cron event run --due-now` every minute.
@@ -34,7 +35,9 @@ This is a development version. The interface is in English. Full documentation (
 
 == External services ==
 
-Autonewshost holds no keys of its own. Depending on the setup, data leaves your site as follows:
+Depending on the setup, data leaves your site as follows:
+
+* While Cross-Source Fact Check is not active, Autonewshost fetches the sources you add and uses only the services you set up under Connections (AI providers, web search, image services) with your keys and your daily limits. The settings page names each service with the data it receives and links its terms and privacy policy.
 
 * The AI connection configured in Cross-Source Fact Check receives title, summary and claims of an event to write the script, and the script for the optional second review. Terms and privacy policy are those of the service you chose.
 * OpenHands (via Cross-Source Fact Check), if used for rendering, receives the script, the show title, the presenter name, the source list and the render scripts. https://www.openhands.dev/tos and https://www.openhands.dev/privacy
@@ -52,7 +55,7 @@ Visitors of your site load nothing from other servers because of this plugin.
 
 == Installation ==
 
-1. Install and activate Cross-Source Fact Check and set up an AI connection.
+1. For shows: install and activate Cross-Source Fact Check and set up an AI connection.
 2. Install the ZIP file of the plugin (it includes the render scripts in `worker/`). From a copy of the repository instead: upload `plugin/autonewshost` to `wp-content/plugins/` and copy the folder `worker/` into it.
 3. Activate the plugin.
 4. Under Autonewshost, check the newsroom, add a show and a schedule.

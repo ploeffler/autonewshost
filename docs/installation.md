@@ -5,12 +5,12 @@
 | Was | Hinweis |
 |---|---|
 | WordPress 6.5 oder neuer, PHP 8.1 oder neuer | mit der PHP-Erweiterung `zip` |
-| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn zeigt autonewshost nur einen Hinweis und tut nichts. |
+| Factchecker (`cross-source-fact-check`) 2.1.0 oder neuer | für Sendungen vorerst nötig, installiert und aktiv; der Plugin-Ordner heißt `cross-source-fact-check`. Ohne ihn sind die Sendungen pausiert, und autonewshost sammelt, prüft und veröffentlicht Meldungen selbst. Solange Factchecker aktiv ist, ruht dieser Teil. Eine Übernahme der Factchecker-Daten gibt es noch nicht. |
 | Eine KI-Verbindung in Factchecker | für Sprechtexte und die zweite virtuelle Prüfung |
 | Ein Weg zur Erzeugung | OpenHands-Verbindung in Factchecker oder Piper auf dem eigenen Server, siehe [renderer.md](renderer.md) |
 | Ein verlässlicher Cron | siehe unten |
 
-Schlüssel werden ausschließlich in Factchecker eingetragen. autonewshost speichert keine Schlüssel fremder Dienste.
+Für Sendungen werden die Schlüssel in Factchecker eingetragen. Ist Factchecker nicht aktiv, werden die Verbindungen für die Prüfung in autonewshost eingetragen; ohne Verbindung und Tageslimit läuft keine kostenpflichtige KI.
 
 ## Installieren
 
