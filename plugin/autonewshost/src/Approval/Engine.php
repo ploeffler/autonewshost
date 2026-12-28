@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Approval;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Ai\Gateway;
 use Autonewshost\Ai\GatewayException;
 use Autonewshost\Ai\LimitReached;
@@ -14,7 +15,9 @@ use Autonewshost\Ai\Request;
 use Autonewshost\Ai\Unavailable;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
+use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\StaffId;
@@ -22,6 +25,7 @@ use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Script\Editor;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Template;
@@ -67,7 +71,11 @@ final class Engine {
 		if ( ! $e->script || Script::READY !== $e->script->status ) {
 			return new Decision( Decision::WAITING, array( 'script' ) );
 		}
-		$level    = Policy::level( $show, $e->breaking );
+		$level = Policy::level( $show, $e->breaking );
+		if ( Policy::is_automatic( $level ) && $e->script->is_edited() ) {
+			// What a person has changed is approved by a person.
+			$level = 'human_draft';
+		}
 		$policy   = Policy::show( $e->show_id );
 		$checks   = $this->rules->check( $e, $show );
 		$failed   = array();
@@ -197,6 +205,61 @@ final class Engine {
 			$this->rewrite_for_people( Episode::load( $episode_id ) );
 		}
 		return $result;
+	}
+
+	/**
+	 * A person changes the text of one block. The result is a new version that needs a new
+	 * decision by a person.
+	 *
+	 * @param Actor  $actor      Who acts.
+	 * @param int    $episode_id Episode.
+	 * @param string $hash       Script hash that was shown.
+	 * @param int    $segment    Position of the block, from 0.
+	 * @param string $text       New text, unslashed.
+	 * @return Decision|\WP_Error
+	 */
+	public function edit( Actor $actor, int $episode_id, string $hash, int $segment, string $text ) {
+		$found = $this->concerned( $actor, $episode_id, $hash, Capabilities::EDIT_SCRIPTS );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$e = $found[0];
+		if ( Status::APPROVED === $e->status ) {
+			return new \WP_Error( 'anh_approval_blocked', __( 'The episode is approved. Withdraw the approval before you change its text.', 'autonewshost' ) );
+		}
+		// A "planned" episode may still be written again.
+		if ( ! $e->script || ! in_array( $e->status, Status::EDITABLE, true ) ) {
+			return new \WP_Error( 'anh_approval_blocked', __( 'The text of this episode cannot be changed now.', 'autonewshost' ) );
+		}
+		if ( $e->script->hash() !== $hash ) {
+			return new \WP_Error( 'anh_approval_stale', __( 'The script has changed in the meantime.', 'autonewshost' ) );
+		}
+		if ( ! isset( $e->script->segments[ $segment ] ) ) {
+			return NewsroomGuard::invalid( array( __( 'This part of the text does not exist.', 'autonewshost' ) ) );
+		}
+		try {
+			$script = Editor::change( $e->script, $segment, $text );
+			Gate::assert( $script->payload() );
+		} catch ( \InvalidArgumentException $error ) {
+			return NewsroomGuard::invalid( array( $error->getMessage() ) );
+		} catch ( MissingDisclosure $error ) {
+			return NewsroomGuard::invalid( array( __( 'The text does not carry the AI disclosure.', 'autonewshost' ) ) );
+		}
+		if ( $script->hash() === $hash ) {
+			return new Decision( $e->status, array(), $actor->type, $actor->id );
+		}
+		// The row first: only who changes it may store the text.
+		if ( ! Store::revise( $e->id, $hash, $script->hash(), Status::EDITABLE ) ) {
+			return new \WP_Error( 'anh_approval_stale', __( 'The script has changed in the meantime.', 'autonewshost' ) );
+		}
+		Store::write( $e->id, array( 'script' => $script->to_array() ) + Store::read( $e->id ) );
+		$details = array(
+			'version' => $e->version + 1,
+			'segment' => $segment + 1,
+			'type'    => $script->segments[ $segment ]->type,
+		);
+		Log::add( 'episode', $e->id, 'edited', $actor->type, $actor->id, $details );
+		return new Decision( Status::PENDING === $e->status ? Status::PENDING : Status::DRAFT, array(), $actor->type, $actor->id );
 	}
 
 	/**

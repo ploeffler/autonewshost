@@ -18,6 +18,8 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Publish\Telegram\Config as TelegramConfig;
+use Autonewshost\Publish\Telegram\Ledger;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
@@ -295,6 +297,27 @@ abstract class RestCase extends WP_UnitTestCase {
 		Episodes::set_script( $id, $script->hash() );
 		$GLOBALS['wpdb']->update( Autonewshost\Data\Schema::table( 'episodes' ), array( 'status' => 'pending' ), array( 'id' => $id ) );
 		return $id;
+	}
+
+	/**
+	 * A Telegram message of the episode that did not go out.
+	 *
+	 * @param string $state State in the ledger.
+	 */
+	protected function failed_message( string $state = Ledger::FAILED ): void {
+		Template::save( array( 'channels' => array( 'telegram', 'feed' ) ) + Template::get( $this->ids['show'] ), $this->ids['show'] );
+		TelegramConfig::set_chat( '@geheim_kanal', $this->ids['show'] );
+		Ledger::save(
+			$this->ids['episode'],
+			array(
+				'state'    => $state,
+				'key'      => 'old',
+				'chat'     => '@geheim_kanal',
+				'attempts' => 3,
+				'error'    => 'Forbidden',
+				'at'       => time(),
+			)
+		);
 	}
 
 	protected static function events(): ArrayEventSource {

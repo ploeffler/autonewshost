@@ -9,8 +9,8 @@
  *   #/sendungen/studios/neu/12         new studio for show 12
  */
 ( function ( wp, api ) {
-	const { createElement: el, Fragment, useEffect, useState } = wp.element;
-	const { Button, TextControl } = wp.components;
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { Button, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, link, go, notify, useData } = api;
 
@@ -42,6 +42,14 @@ summary.anh-s-head::after { content: ""; flex: none; align-self: center; width: 
 .anh-s-script > li:first-child { border-top: 0; }
 .anh-s-script strong { color: var(--ink-soft); font-size: 14px; }
 .anh-s-script p { max-width: 70ch; overflow-wrap: anywhere; }
+.anh-s-write { max-width: 760px; display: flex; flex-direction: column; gap: 10px; }
+.anh-s-write textarea { font-size: 16px; line-height: 1.5; }
+.anh-s-post { white-space: pre-wrap; }
+.anh-s-copy { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.anh-s-copy > :first-child { flex: 1 1 260px; max-width: 640px; }
+.anh-s-copy input { min-height: 44px !important; font-size: 16px !important; }
+.anh-s .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
+.anh-s-copy .components-base-control__label, .anh-s-write .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
 .anh-s-list { margin: 0; padding-left: 20px; }
 .anh-s-list li { margin: 6px 0; overflow-wrap: anywhere; }
 .anh-s-media { display: block; width: 100%; max-width: 760px; max-height: 70vh; border-radius: 14px; background: #0b1b2c; }
@@ -110,6 +118,7 @@ audio.anh-s-media { background: none; }
 		retry: __( 'Written again', 'autonewshost' ),
 		draft: __( 'Kept as draft', 'autonewshost' ),
 		pending: __( 'Waiting for approval', 'autonewshost' ),
+		edited: __( 'Text changed by hand', 'autonewshost' ),
 		approved: __( 'Approved', 'autonewshost' ),
 		rejected: __( 'Rejected', 'autonewshost' ),
 		withdrawn: __( 'Approval withdrawn', 'autonewshost' ),
@@ -123,6 +132,23 @@ audio.anh-s-media { background: none; }
 		reel_failed: __( 'Reel failed', 'autonewshost' ),
 		published: __( 'Published', 'autonewshost' ),
 		unpublished: __( 'Taken off the website', 'autonewshost' ),
+		telegram_sent: __( 'Sent to Telegram', 'autonewshost' ),
+		telegram_failed: __( 'Refused by Telegram', 'autonewshost' ),
+		telegram_unknown: __( 'Telegram: unclear whether it arrived', 'autonewshost' ),
+		telegram_deleted: __( 'Deleted on Telegram', 'autonewshost' ),
+		telegram_kept: __( 'Stays on Telegram', 'autonewshost' ),
+		telegram_retry: __( 'Sent to Telegram again', 'autonewshost' ),
+		social_submitted: __( 'Social post prepared', 'autonewshost' ),
+		social_released: __( 'Social post released', 'autonewshost' ),
+		social_rejected: __( 'Social post rejected', 'autonewshost' ),
+		social_published: __( 'Social post published', 'autonewshost' ),
+		social_failed: __( 'Social post refused by the channel', 'autonewshost' ),
+		social_unknown: __( 'Social post: unclear whether it is online', 'autonewshost' ),
+		social_retry: __( 'Social post sent again', 'autonewshost' ),
+		social_cancelled: __( 'Social post not sent', 'autonewshost' ),
+		social_withdrawn: __( 'Social post deleted', 'autonewshost' ),
+		social_delete_failed: __( 'Social post could not be deleted', 'autonewshost' ),
+		social_kept: __( 'Social post still online', 'autonewshost' ),
 	};
 	const slots = {
 		background: [ __( 'Background', 'autonewshost' ), 'image/png,image/jpeg,image/webp' ],
@@ -206,6 +232,27 @@ audio.anh-s-media { background: none; }
 
 	function Page( { children } ) {
 		return el( 'div', { className: 'anh-s' }, el( 'style', null, CSS ), children );
+	}
+
+	/* A value to copy. Without access to the clipboard it is selected, ready for the keyboard. */
+	function Copy( { label, value } ) {
+		const field = useRef();
+		async function copy() {
+			try {
+				await window.navigator.clipboard.writeText( value );
+				notify( __( 'Copied.', 'autonewshost' ) );
+			} catch ( error ) {
+				field.current.focus();
+				field.current.select();
+			}
+		}
+		return el(
+			'div',
+			{ className: 'anh-s-copy' },
+			el( TextControl, { ref: field, label, value, readOnly: true, onChange: () => {}, onFocus: ( event ) => event.target.select(), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
+			/* translators: %s: name of an address. */
+			el( Button, { variant: 'secondary', onClick: copy, 'aria-label': sprintf( __( 'Copy: %s', 'autonewshost' ), label ) }, __( 'Copy', 'autonewshost' ) )
+		);
 	}
 
 	/* List of shows. */
@@ -592,7 +639,11 @@ audio.anh-s-media { background: none; }
 					},
 				],
 				onSave: async ( values ) => onShow( await post( '/' + show.id + '/telegram', { chat: values.chat.trim() } ) ),
-			} )
+			} ),
+			show.feeds && el( Copy, { label: __( 'Podcast feed', 'autonewshost' ), value: show.feeds.podcast } ),
+			show.feeds && el( Copy, { label: __( 'Video feed', 'autonewshost' ), value: show.feeds.video } ),
+			show.feeds && ! show.channels.includes( 'website' ) &&
+				el( 'p', { className: 'anh-r-note' }, __( 'The feeds list episodes that are published on the website. Without the channel "Website" they stay empty.', 'autonewshost' ) )
 		);
 	}
 
@@ -766,10 +817,115 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* Changes one block of the spoken text. The text stays in the field if it is refused. */
+	function Write( { segment, busy, onSave, onCancel } ) {
+		const [ text, setText ] = useState( segment.text );
+		return el(
+			'div',
+			{ className: 'anh-s-write' },
+			el( TextareaControl, {
+				label: __( 'Spoken text', 'autonewshost' ),
+				rows: 8,
+				value: text,
+				onChange: setText,
+				/* translators: %s: sentences. */
+				help: segment.fixed.length ? sprintf( __( 'Must stay as it is: %s', 'autonewshost' ), segment.fixed.join( ' … ' ) ) : undefined,
+				__nextHasNoMarginBottom: true,
+			} ),
+			el( 'p', { className: 'anh-s-soft' }, __( 'Saving makes a new version that a person has to approve. Names and numbers are compared with the material again.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Action, { name: 'edit', busy, variant: 'primary', onClick: () => onSave( text ) }, __( 'Save text', 'autonewshost' ) ),
+				el( Button, { variant: 'tertiary', onClick: onCancel }, __( 'Cancel', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* Telegram message and social posts of an episode. */
+	function Distribution( { id, approved, onChange } ) {
+		const path = '/folgen/' + id + '/versand';
+		const loaded = useData( REST + path );
+		const [ busy, run ] = useAction();
+		const [ asked, setAsked ] = useState( false );
+		const list = loaded.data || [];
+		const moving = list.some( ( entry ) => [ 'queued', 'sending' ].includes( entry.state ) || ( asked && ! entry.state ) );
+		useEffect( () => {
+			if ( ! moving ) {
+				return undefined;
+			}
+			const timer = setInterval( () => ! document.hidden && loaded.reload(), 10000 );
+			return () => clearInterval( timer );
+		}, [ moving ] );
+		const title = __( 'Distribution', 'autonewshost' );
+		if ( ! loaded.data ) {
+			return el( Part, { title, state: loaded.error ? loaded.error.message : __( 'Loading …', 'autonewshost' ) } );
+		}
+		const act = ( entry, action, text ) =>
+			run(
+				entry.id + action,
+				async () => {
+					try {
+						await post( path, { id: entry.id, action, digest: entry.digest, confirmed: entry.unclear } );
+						setAsked( true );
+					} finally {
+						loaded.reload();
+						onChange();
+					}
+				},
+				text
+			);
+		const buttons = {
+			release: ( entry, props ) => el( Action, { ...props, variant: 'primary', onClick: () => act( entry, 'release', __( 'The post is on its way.', 'autonewshost' ) ) }, __( 'Release', 'autonewshost' ) ),
+			reject: ( entry, props ) => el( Action, { ...props, onClick: () => act( entry, 'reject', __( 'Post rejected.', 'autonewshost' ) ) }, __( 'Reject', 'autonewshost' ) ),
+			retry: ( entry, props ) => {
+				const onClick = () => act( entry, 'retry', __( 'It is being sent again.', 'autonewshost' ) );
+				return entry.unclear
+					? el( Careful, { ...props, onClick, label: __( 'Send again', 'autonewshost' ), question: __( 'It did not arrive: send again', 'autonewshost' ) } )
+					: el( Action, { ...props, onClick }, __( 'Send again', 'autonewshost' ) );
+			},
+			withdraw: ( entry, props ) =>
+				el( Careful, { ...props, onClick: () => act( entry, 'withdraw', __( 'Post deleted.', 'autonewshost' ) ), label: __( 'Delete at the channel', 'autonewshost' ), question: __( 'Delete for good', 'autonewshost' ) } ),
+		};
+		const waiting = list.filter( ( entry ) => entry.actions.includes( 'release' ) ).length;
+		const wrong = list.filter( ( entry ) => [ 'failed', 'unknown' ].includes( entry.state ) ).length;
+		const state = [
+			/* translators: %d: number of posts. */
+			...( waiting ? [ sprintf( _n( '%d post waits for its release', '%d posts wait for their release', waiting, 'autonewshost' ), waiting ) ] : [] ),
+			/* translators: %d: number of messages. */
+			...( wrong ? [ sprintf( _n( '%d did not go out safely', '%d did not go out safely', wrong, 'autonewshost' ), wrong ) ] : [] ),
+		].join( ' · ' ) || list.map( ( entry ) => entry.channel ).join( ', ' ) || __( 'Nothing sent yet', 'autonewshost' );
+		// Before the approval there is only something to see if it was sent once.
+		return ( approved || list.length > 0 ) && el(
+			Part,
+			{ title, state, open: waiting + wrong > 0 },
+			list.length > 0 && el(
+				'ul',
+				{ className: 'anh-s-script' },
+				list.map( ( entry ) =>
+					el(
+						'li',
+						{ key: entry.id },
+						el( 'strong', null, entry.channel ),
+						el( 'p', { className: [ 'failed', 'unknown' ].includes( entry.state ) ? 'anh-s-bad' : undefined }, [ entry.state_label, ...( entry.at ? [ when( entry.at ) ] : [] ) ].join( ' · ' ) ),
+						entry.error && el( 'p', null, entry.error ),
+						entry.url && el( 'p', null, el( 'a', { href: entry.url, target: '_blank', rel: 'noopener noreferrer' }, __( 'Open post', 'autonewshost' ) ) ),
+						entry.text && ( entry.actions.includes( 'release' )
+							? el( 'p', { className: 'anh-s-post' }, entry.text )
+							: el( More, { label: __( 'Text of the post', 'autonewshost' ) }, el( 'p', { className: 'anh-s-post' }, entry.text ) ) ),
+						entry.actions.length > 0 && el( 'div', { className: 'anh-r-actions' }, entry.actions.map( ( action ) => el( Fragment, { key: entry.state + action }, buttons[ action ]( entry, { name: entry.id + action, busy } ) ) ) )
+					)
+				)
+			)
+		);
+	}
+
 	function Episode( { id } ) {
 		const episode = useData( REST + '/folgen/' + id );
 		const reels = useData( REST + '/folgen/' + id + '/reels' );
 		const [ busy, run ] = useAction();
+		// The block being changed: { index, hash } with the version it was opened in.
+		const [ writing, setWriting ] = useState( null );
 		const data = episode.data;
 		const reelList = reels.data || [];
 		const working = Boolean( data ) && ( data.status === 'planned' || ( data.status === 'approved' && ! data.media && ( data.work || {} ).status !== 'failed' ) );
@@ -813,6 +969,12 @@ audio.anh-s-media { background: none; }
 			await post( '/folgen/' + id + '/reels', { event_id: event } );
 			reels.reload();
 		}, __( 'The reel has been requested.', 'autonewshost' ) );
+
+		const saveText = ( text ) => run( 'edit', async () => {
+			await post( '/folgen/' + id + '/sprechtext', { hash: writing.hash, segment: writing.index, text } );
+			setWriting( null );
+			refresh();
+		}, __( 'Text saved. It waits for approval.', 'autonewshost' ) );
 
 		const failed = data.rules.filter( ( rule ) => ! rule.ok );
 		const passed = data.rules.filter( ( rule ) => rule.ok );
@@ -869,12 +1031,18 @@ audio.anh-s-media { background: none; }
 								'li',
 								{ key: index },
 								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
-								el( 'p', null, segment.text ),
+								data.can.edit && writing && writing.index === index
+									? el( Write, { segment, busy, onSave: saveText, onCancel: () => setWriting( null ) } )
+									: el( 'p', null, segment.text ),
+								segment.origin === 'person' && ! ( writing && writing.index === index ) && el( 'span', { className: 'anh-s-soft' }, __( 'Changed by hand', 'autonewshost' ) ),
+								data.can.edit && ! writing &&
+									el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', onClick: () => setWriting( { index, hash: data.hash } ) }, __( 'Change text', 'autonewshost' ) ) ),
 								reel && el( Reel, { reel, may: data.can.reel, busy, onMake: () => makeReel( reel.event_id ) } )
 							);
 						} )
 					)
 				),
+			data.can.send && [ 'approved', 'draft', 'rejected', 'discarded' ].includes( data.status ) && el( Distribution, { key: data.status + data.approved_at, id, approved: data.status === 'approved', onChange: episode.reload } ),
 			data.log &&
 				el(
 					Part,

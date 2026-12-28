@@ -47,6 +47,7 @@ abstract class Controller {
 		'anh_approval_stale'     => 409,
 		'anh_approval_blocked'   => 409,
 		'anh_reel_not_released'  => 409,
+		'anh_send_unclear'       => 409,
 		self::UNAVAILABLE        => 503,
 	);
 

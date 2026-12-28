@@ -17,6 +17,7 @@ use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Publish\Feed\Rss;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Roles\Capabilities;
@@ -140,6 +141,10 @@ final class Sendungen extends Controller {
 			'telegram'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
 				'chat'    => (string) ( Telegram::all()['show_chats'][ $id ] ?? '' ),
 				'default' => '' !== (string) Telegram::all()['chat'],
+			) : null,
+			'feeds'        => Rss::show( $id ) ? array(
+				'podcast' => Rss::url( $id, Rss::PODCAST ),
+				'video'   => Rss::url( $id, Rss::VIDEO ),
 			) : null,
 			'can'          => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),

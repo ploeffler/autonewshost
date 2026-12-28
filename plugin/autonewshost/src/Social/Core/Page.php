@@ -163,17 +163,12 @@ final class Page {
 	 * @param Actor $actor Who looks.
 	 */
 	private static function posts( Actor $actor ): void {
-		$states = array(
-			Ledger::WAITING   => __( 'Waiting for release', 'autonewshost' ),
-			Ledger::QUEUED    => __( 'Released', 'autonewshost' ),
-			Ledger::SENDING   => __( 'Being sent', 'autonewshost' ),
-			Ledger::PUBLISHED => __( 'Published', 'autonewshost' ),
-			Ledger::FAILED    => __( 'Refused by the channel', 'autonewshost' ),
-			Ledger::UNKNOWN   => __( 'Unclear: check the channel before sending again', 'autonewshost' ),
-			Ledger::REJECTED  => __( 'Rejected', 'autonewshost' ),
-			Ledger::CANCELLED => __( 'Not sent: approval gone or too late', 'autonewshost' ),
-			Ledger::WITHDRAWN => __( 'Deleted', 'autonewshost' ),
-			Ledger::KEPT      => __( 'Still online: delete it by hand', 'autonewshost' ),
+		$states = Ledger::labels();
+		$names  = array(
+			'release'  => __( 'Release', 'autonewshost' ),
+			'reject'   => __( 'Reject', 'autonewshost' ),
+			'retry'    => __( 'Send again', 'autonewshost' ),
+			'withdraw' => __( 'Delete at the channel', 'autonewshost' ),
 		);
 		$rows   = '';
 		foreach ( Ledger::recent( 50 ) as $name => $record ) {
@@ -190,18 +185,9 @@ final class Page {
 			if ( ! empty( $record['url'] ) ) {
 				$rows .= '<br><a href="' . esc_url( $record['url'] ) . '" rel="noopener noreferrer">' . esc_html__( 'Open post', 'autonewshost' ) . '</a>';
 			}
-			$rows   .= '</td><td>';
-			$buttons = match ( $record['state'] ) {
-				Ledger::WAITING => array(
-					'release' => __( 'Release', 'autonewshost' ),
-					'reject'  => __( 'Reject', 'autonewshost' ),
-				),
-				Ledger::QUEUED => array( 'reject' => __( 'Reject', 'autonewshost' ) ),
-				Ledger::FAILED, Ledger::UNKNOWN => array( 'retry' => __( 'Send again', 'autonewshost' ) ),
-				Ledger::PUBLISHED, Ledger::KEPT => array( 'withdraw' => __( 'Delete at the channel', 'autonewshost' ) ),
-				default => array(),
-			};
-			foreach ( $buttons as $what => $label ) {
+			$rows .= '</td><td>';
+			foreach ( Ledger::actions( (string) $record['state'] ) as $what ) {
+				$label = $names[ $what ];
 				ob_start();
 				self::form_start( self::DECIDE, $name );
 				echo '<input type="hidden" name="what" value="' . esc_attr( $what ) . '"><input type="hidden" name="digest" value="' . esc_attr( Publisher::digest( $record ) ) . '">';
