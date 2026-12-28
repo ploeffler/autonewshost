@@ -2,9 +2,9 @@
 
 Stand 28.12.2026. Umsetzungsvorlage zu [`planaenderung-1.1.md`](planaenderung-1.1.md), Abschnitt 8. Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md) (Pfade relativ zu `plugin/autonewshost/`, Sicherheit, Tests, Größen), außer dort, wo Factchecker als Voraussetzung genannt ist. Namen und Schnittstellen sind Vorschläge; der Code-Thread gleicht sie mit dem Ist-Stand ab und nennt Abweichungen im Issue.
 
-Welle 8 ist zugeschnitten (#233, #234). Die Wellen 9 bis 11 sind vorab feingeplant, gelesen am Stand von PR #235 (`73dd59e`, W8-A, noch nicht gemergt). W8-B ist noch nicht gebaut. Vor dem Start jeder Welle gleicht die Planung deren Zeilen mit dem gemergten Stand ab. Issues entstehen je Welle erst nach Peters Freigabe.
+Welle 8 ist zugeschnitten (#233, #234). Die Wellen 9 bis 11 sind vorab feingeplant, gelesen am Stand von PR #235 (`73dd59e`, W8-A, noch nicht gemergt). W8-B ist noch nicht gebaut. Vor dem Start jeder Welle gleicht die Planung deren Zeilen mit dem gemergten Stand ab. Issues entstehen je Welle nach diesem Abgleich und Peters Freigabe der Welle.
 
-**Merge:** Die Dauerfreigabe galt bis Version 1.0. Seit 1.0.0 braucht jeder Merge Peters Einzelfreigabe, solange nichts anderes entschieden ist.
+**Merge:** Bis Version 1.1 gilt eine Dauerfreigabe: ANH-MERGE mergt grüne PRs ohne Einzelfreigabe (Entscheidung Peter, 28.12.2026). Tags, Releases, Veröffentlichen und Löschen brauchen weiter Peters Freigabe je Schritt. Bedingungen: [Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6.
 
 ## Übersicht
 
