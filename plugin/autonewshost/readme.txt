@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: cross-source-fact-check
-Stable tag: 0.3.0-dev
+Stable tag: 1.0.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -84,7 +84,8 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 
 == Changelog ==
 
-= 0.3.0-dev =
+= 1.0.0 =
+* First release.
 * Newsrooms with virtual staff, show templates, schedules, script writing, approval, rendering with OpenHands or on the own server, episode pages, podcast and video feeds, archive, Telegram, cost limits, maintenance with retention, export and import.
 * Studio design with a setup wizard, presenters and avatars, more languages, reels, social media channels (Mastodon, Bluesky, YouTube) and statistics.
 * Release ZIP with the render scripts and, in the GitHub build, updates from GitHub releases.

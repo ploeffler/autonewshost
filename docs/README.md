@@ -1,6 +1,6 @@
 # Dokumentation des Plugins autonewshost
 
-Stand: Version 0.3.0-dev.
+Stand: Version 1.0.0.
 
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist

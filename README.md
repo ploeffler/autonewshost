@@ -2,7 +2,7 @@
 
 WordPress-Plugin, das aus den geprüften Meldungen des Plugins [Factchecker (Cross-Source Fact Check)](https://github.com/ploeffler/factchecker) automatisch erzeugte Nachrichtensendungen macht: Skripte, Sprachausgabe, Untertitel und Quellenangaben, mit sichtbarer KI-Kennzeichnung.
 
-**Status:** Neuaufbau in Entwicklung (Version 0.3.0-dev), noch ohne Release. Die Wellen 0 bis 4 der [Feinplanung](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md) sind umgesetzt: Redaktionen, Sendungen, Freigabe, Erzeugung, Folgenseiten, Telegram und Feeds. Einrichtung und Bedienung: [docs/](docs/README.md). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
+**Status:** Version 1.0.0, Download als `autonewshost.zip` von der [neuesten Release](https://github.com/ploeffler/autonewshost/releases/latest). Umgesetzt sind Redaktionen, Sendungen, Freigabe, Erzeugung, Folgenseiten, Telegram, weitere Social-Kanäle und Feeds nach der [Feinplanung](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md). Einrichtung und Bedienung: [docs/](docs/README.md). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
 
 ## Voraussetzungen
 

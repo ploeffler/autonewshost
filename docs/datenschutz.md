@@ -1,6 +1,6 @@
 # Datenschutz: welche Daten wohin gehen
 
-Technische Beschreibung und Hinweise für Betreiber, Stand Version 0.3.0-dev. **Keine Rechtsberatung.** Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers; lassen Sie sie prüfen. Was Factchecker selbst abruft und speichert (Feeds, Artikel, Prüfungen), beschreibt dessen Dokumentation.
+Technische Beschreibung und Hinweise für Betreiber, Stand Version 1.0.0. **Keine Rechtsberatung.** Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers; lassen Sie sie prüfen. Was Factchecker selbst abruft und speichert (Feeds, Artikel, Prüfungen), beschreibt dessen Dokumentation.
 
 Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern in eckigen Klammern) zeigt WordPress unter **Einstellungen → Datenschutz → Leitfaden** im Abschnitt *Autonewshost*. Veröffentlicht wird davon nichts von selbst.
 

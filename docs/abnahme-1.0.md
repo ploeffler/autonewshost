@@ -1,6 +1,6 @@
 # Gesamtabnahme für Version 1.0 (Zeile W7-E)
 
-Stand 28.12.2026, `main` mit allen Zeilen bis W7-D und dem Studio-Nachtrag, Factchecker 2.1.1. Die Version bleibt `0.3.0-dev`; ob und wann 1.0.0 erscheint, entscheidet Peter ([`release.md`](release.md)).
+Stand 28.12.2026, `main` mit allen Zeilen bis W7-D und dem Studio-Nachtrag, Factchecker 2.1.1. Getestet wurde der Stand `0.3.0-dev`. Peter hat am 28.12.2026 entschieden, 1.0.0 ohne die Handprüfungen unten zu veröffentlichen; Fehler kommen als neue Issues.
 
 ## So wurde geprüft
 
@@ -46,7 +46,6 @@ Vorher: Website-Sprache auf Deutsch stellen. Factchecker übernimmt sie für neu
 
 ## Was für 1.0 noch fehlt oder offen ist
 
-- **Version:** `1.0.0`, `Stable tag` und Changelog. Der Merge des PR mit dieser Version nach `main` veröffentlicht die Release.
 - **Deutsche Oberfläche:** `de_DE`, `de_DE_formal` und `de_AT` liegen unter `languages/`. Fehlermeldungen beim Rendern und einige Meldungen aus Avatar-Dienst und Upload sind noch fest englisch. Bereits angelegte Folgen behalten ihren alten Titel. Von Hand ansehen.
 - **Weitere Kanäle:** Treiber gibt es für Mastodon, Bluesky (seit dem Nachtrag, nur mit Testdoppel geprüft) und YouTube.
 - **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer). Versand an die Social-Kanäle seit dem Nachtrag, nur mit Testdoppel geprüft.
