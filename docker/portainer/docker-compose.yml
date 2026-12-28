@@ -34,7 +34,8 @@ x-factchecker-start: &factchecker-start
     printf 'upload_max_filesize=512M\npost_max_size=520M\nmemory_limit=512M\n' > /usr/local/etc/php/conf.d/zz-autonewshost.ini
     db_ready() { php -r 'mysqli_report(MYSQLI_REPORT_OFF); exit(@mysqli_connect(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME")) ? 0 : 1);'; }
     export -f db_ready
-    sed -i 's/wpcli db check/db_ready/' /usr/local/bin/factchecker-setup.sh
+    # Fällige WP-Cron-Ereignisse startet nur der Dienst anh-cron, sonst liefen sie doppelt.
+    sed -i -e 's/wpcli db check/db_ready/' -e '/wpcli cron event run --due-now/d' /usr/local/bin/factchecker-setup.sh
     exec factchecker-setup.sh "$$@"
   - --
 
@@ -58,6 +59,21 @@ services:
       FACTCHECKER_ACME_DNS_USER: ${FACTCHECKER_ACME_DNS_USER:-}
       FACTCHECKER_ACME_DNS_PASSWORD: ${FACTCHECKER_ACME_DNS_PASSWORD:-}
       FACTCHECKER_ACME_DNS_SECRET: ${FACTCHECKER_ACME_DNS_SECRET:-}
+      ANH_HTTPS_PORT: ${HTTPS_PORT:-443}
+    # Ergänzt das Startskript des Images: "default_sni", damit HTTPS auch beim Aufruf über eine
+    # IP-Adresse antwortet (erster Name in FACTCHECKER_LOCAL_NAMES), und die Umleitung von HTTP
+    # auf den geänderten HTTPS_PORT.
+    command:
+      - sh
+      - -c
+      - |
+        first=$${FACTCHECKER_LOCAL_NAMES%%,*}
+        sed "s|^global=\"\"|global=\"default_sni $$first\"|" /usr/local/bin/caddy-start.sh > /tmp/start.sh
+        if [ "$$ANH_HTTPS_PORT" != 443 ]; then
+          printf '\nhttp:// {\n\tredir https://{host}:%s{uri} 308\n}\n' "$$ANH_HTTPS_PORT" >> /etc/caddy/Caddyfile
+          sed -i 's|^{$$|{\n\tauto_https disable_redirects|' /etc/caddy/Caddyfile
+        fi
+        exec sh /tmp/start.sh
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -84,7 +100,7 @@ services:
     volumes:
       - wordpress:/var/www/html
 
-  # Factchecker-Läufe und jede Minute die fälligen WP-Cron-Ereignisse (auch der Takt von autonewshost).
+  # Factchecker-Läufe alle FACTCHECKER_INTERVAL_MINUTES.
   cron:
     image: ghcr.io/ploeffler/factchecker:${FACTCHECKER_TAG:-latest}
     restart: unless-stopped
@@ -95,6 +111,30 @@ services:
     entrypoint: *factchecker-start
     volumes:
       - wordpress:/var/www/html
+
+  # Cronjob über WP-CLI, zu jeder vollen Minute: Takt von autonewshost, danach alle fälligen
+  # WP-Cron-Ereignisse. Lange Aufträge laufen im Hintergrund und halten den Takt nicht auf;
+  # flock verhindert, dass zwei Durchgänge dieselben Ereignisse ausführen.
+  anh-cron:
+    image: ghcr.io/ploeffler/factchecker:${FACTCHECKER_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    depends_on: [wordpress]
+    environment: *wordpress-env
+    volumes:
+      - wordpress:/var/www/html
+    entrypoint:
+      - bash
+      - -c
+      - |
+        wpcli() { wp --allow-root --path=/var/www/html "$$@"; }
+        until [ -f /var/www/html/wp-config.php ] && wpcli core is-installed >/dev/null 2>&1; do sleep 5; done
+        while true; do
+          sleep $$(( 60 - $$(date +%s) % 60 ))
+          date '+%F %T %Z'
+          wpcli autonewshost tick || true
+          ( flock -n 9 || exit 0; wpcli cron event run --due-now --quiet ) 9>/tmp/anh-cron.lock &
+        done
 
   # Läuft bei jedem Start einmal: installiert autonewshost, falls es fehlt, und aktiviert es.
   # Vorhandene Installationen bleiben; Updates kommen über den WordPress-Update-Dialog.
