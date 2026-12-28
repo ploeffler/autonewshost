@@ -7,9 +7,6 @@
 
 namespace Autonewshost\Newsdesk\Publish;
 
-use Autonewshost\Newsdesk\Publish\Image\Badge;
-use Autonewshost\Newsdesk\Data\Store;
-
 /**
  * Row action "Create image" on the posts list, with the reasons and an override for soft blocks.
  */
@@ -43,73 +40,6 @@ final class ImageButton {
 	}
 
 	/**
-	 * Reasons why a post has no AI image now. Each reason says whether it may be overruled.
-	 *
-	 * @param int $post_id  Post.
-	 * @param int $event_id Event.
-	 * @return array<int,array{code:string,text:string,overridable:bool}>
-	 */
-	public static function blockers( int $post_id, int $event_id ): array {
-		$event   = Store::event( $event_id );
-		$details = $event ? ( Store::check_details( array( (int) $event->check_id ) )[ (int) $event->check_id ] ?? array() ) : array();
-		$title   = (string) get_the_title( $post_id );
-		$neutral = Images::neutral_scene( $details, $title );
-		$scene   = $neutral['scene'];
-		$sens    = (string) ( $details['image_sensitivity'] ?? 'none' );
-		$out     = array();
-		if ( preg_match( Images::TOPIC_BLOCK, $title ) ) {
-			$out[] = array(
-				'code'        => 'sensitive',
-				'text'        => __( 'Violence, victims or the dead: no AI image.', 'autonewshost' ),
-				'overridable' => false,
-			);
-		}
-		if ( '' === $scene && Images::person_topic( $title ) ) {
-			// Minors and missing persons get a neutral place picture only; without a known place there is nothing to show.
-			$out[] = array(
-				'code'        => 'person',
-				'text'        => __( 'Minors or missing persons without a known place: only a place picture is allowed, and there is no place.', 'autonewshost' ),
-				'overridable' => false,
-			);
-		} elseif ( '' === $scene ) {
-			$out[] = array(
-				'code'        => 'no_scene',
-				'text'        => __( 'No picture type and no known place: no scene possible.', 'autonewshost' ),
-				'overridable' => false,
-			);
-		} elseif ( ! Images::topic_suitable( $title, $scene, ! empty( $details['image_ok'] ), $sens, (string) ( $details['image_kind'] ?? '' ), $neutral['place'] ) ) {
-			$out[] = array(
-				'code'        => 'topic',
-				'text'        => __( 'Topic filter: the model said no, or the scene names people.', 'autonewshost' ),
-				'overridable' => Images::overridable( $title, $scene, $sens ),
-			);
-		}
-		$tried = (int) get_post_meta( $post_id, '_anh_nd_image_tried', true );
-		if ( $tried && time() - $tried < 12 * HOUR_IN_SECONDS ) {
-			$out[] = array(
-				'code'        => 'retry',
-				'text'        => __( 'Tried less than 12 hours ago.', 'autonewshost' ),
-				'overridable' => true,
-			);
-		}
-		if ( ! Images::ai_ready() ) {
-			$out[] = array(
-				'code'        => 'limit',
-				'text'        => __( 'The image connection has no key, is switched off or has reached its daily limit.', 'autonewshost' ),
-				'overridable' => false,
-			);
-		}
-		if ( ! Badge::available() ) {
-			$out[] = array(
-				'code'        => 'badge',
-				'text'        => __( 'The server cannot draw the AI mark (GD functions missing).', 'autonewshost' ),
-				'overridable' => false,
-			);
-		}
-		return $out;
-	}
-
-	/**
 	 * Runs the button, or shows the reasons first.
 	 */
 	public static function handle(): void {
@@ -121,7 +51,7 @@ final class ImageButton {
 		$event    = (int) get_post_meta( $id, '_anh_nd_event_id', true );
 		$override = isset( $_GET['override'] ) && '1' === $_GET['override']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$confirm  = isset( $_GET['confirm'] ) && '1' === $_GET['confirm']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$reasons  = self::blockers( $id, $event );
+		$reasons  = StoryImage::reasons( $id, $event );
 		if ( ! $confirm && $reasons ) {
 			self::explain( $id, $event, $reasons );
 			return;

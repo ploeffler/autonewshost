@@ -10,11 +10,14 @@ use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
 
 require_once __DIR__ . '/RestCase.php';
+require_once __DIR__ . '/CheckAi.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
  */
 class RouteRightsTest extends RestCase {
+
+	use CheckAi;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -56,6 +59,13 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/meldungen/{story}/aussagen/{key}',
 				'body' => array( 'action' => 'richtig' ),
 			),
+			"GET $story/pruefung"                        => array( 'url' => '/meldungen/{story}/pruefung' ),
+			"POST $story/pruefung"                       => array(
+				'url' => '/meldungen/{story}/pruefung',
+				'ai'  => true,
+			),
+			"GET $story/bild"                            => array( 'url' => '/meldungen/{story}/bild' ),
+			"POST $story/bild"                           => array( 'url' => '/meldungen/{story}/bild' ),
 			"POST $story/freigabe"                       => array( 'url' => '/meldungen/{story}/freigabe' ),
 			"POST $story/eilmeldung"                     => array( 'url' => '/meldungen/{story}/eilmeldung' ),
 			// Focus topics belong to the whole site.
@@ -341,6 +351,9 @@ class RouteRightsTest extends RestCase {
 	private function prepare( string $method, string $path ): array {
 		$case = self::cases()[ "$method $path" ] ?? null;
 		$this->assertNotNull( $case, "No case for $method $path." );
+		if ( ! empty( $case['ai'] ) ) {
+			$this->connect_ai();
+		}
 		if ( ! empty( $case['approved'] ) ) {
 			$GLOBALS['wpdb']->update(
 				Autonewshost\Data\Schema::table( 'episodes' ),
