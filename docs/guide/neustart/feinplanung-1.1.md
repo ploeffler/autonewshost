@@ -225,7 +225,7 @@ Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `b
 - **Einrichtung:** Der erste Schritt zeigt nur noch, ob eine KI-Verbindung mit Limit bereit ist, und führt sonst zur Seite „Verbindungen“ im Backend und von dort zurück. Formular und Weg `/einrichtung/ki` entfallen. OpenHands kommt nicht in die Einrichtung, sondern bleibt mit „Initialisieren“ im Backend.
 - **Abnahme:** Export wieder importierbar; frische Seite kommt über das Backend und zurück bis zur ersten Folge; kein Skript unter `assets/redaktion/` ruft `newsdesk/connections` auf (Test).
 
-Der ausführliche Start-Assistent und die neuen Sendungstypen kommen in Version 1.2 (Entscheidung Peter, 29.12.2026): [`start-assistent.md`](start-assistent.md), [`sendungstypen.md`](sendungstypen.md).
+Der ausführliche Start-Assistent und die neuen Sendungstypen kommen in Version 1.2 (Entscheidung Peter, 29.12.2026): [`start-assistent.md`](start-assistent.md), [`sendungstypen.md`](sendungstypen.md). Für 1.2 vorgeschlagen: [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md).
 
 ## Welle 11: Aufräumen und Abnahme
 
