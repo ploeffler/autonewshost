@@ -9,6 +9,7 @@ Stand 28.12.2026. Nur Planung, kein Code. Geprüft an autonewshost 1.0.0 (`773ff
 1. Factchecker ist keine Voraussetzung mehr. ANH enthält dessen ganze Funktionalität selbst: dort herauslösen, in ANH integrieren.
 2. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen. Diese Datei ersetzt damit PR #198.
 3. Beim Integrieren wird die Quellenliste umgebaut, sodass es eindeutige Feeds je Redaktion gibt. Gelesen als: Jeder Feed gehört genau einer Redaktion.
+4. Factchecker ist ein eigenes Projekt und gehört ebenfalls Peter. Sein Code darf 1:1 kopiert werden.
 
 **Anlass (Kritik von Peter):** zu viele Einstellungsseiten, und der Zusammenhang von Redaktion, Sendung, Avatar und Newshost ist nicht erkennbar.
 
@@ -149,7 +150,7 @@ Die Kopplung ist schmal: `Source\FactcheckerApi`, `Source\Bridge`, `Ai\Factcheck
 
 ### Vorgehen (Vorschlag)
 
-1. Code einmalig übernehmen, unter `src/Newsdesk/` mit Namensraum `Autonewshost\Newsdesk`, mit den Tests. Erst unverändert zum Laufen bringen, dann umbauen.
+1. Code 1:1 kopieren (Entscheidung 4), unter `src/Newsdesk/` mit Namensraum `Autonewshost\Newsdesk`, mit den Tests. Erst unverändert zum Laufen bringen, dann umbauen.
 2. **Eigene Tabellen- und Optionsnamen mit `anh_`.** Der Grund: Wird Factchecker in WordPress gelöscht, entfernt dessen `uninstall.php` die Kerntabellen `fc_*`, die Einstellungen samt Verbindungen und die Schwerpunkte. Nutzte ANH dieselben Namen, wären die Daten danach weg.
 3. **Übernahme vorhandener Daten** per Knopf mit Trockenlauf: kopiert Tabellen, Einstellungen, Verbindungen, Schwerpunkte und die Beitragsfelder `_fc_*`, überschreibt nichts. Quellen und Beiträge bleiben in WordPress. Erst danach darf Factchecker gelöscht werden; ANH sagt das ausdrücklich.
 4. **Nie beide gleichzeitig.** Ist Factchecker aktiv, startet der Nachrichtenteil von ANH nicht und bietet die Übernahme an. Sonst würden Quellen doppelt abgerufen, Beiträge doppelt erzeugt und KI-Kosten doppelt anfallen.
@@ -205,7 +206,7 @@ Regeln wie bisher: ein Thread je Zeile, nie zwei an denselben Dateien, nächste 
 | Eigenes Docker-Image (W7-F) und weitere Arbeit am Portainer-Stack | pausieren bis W11-B |
 | Neue oder geänderte Admin-Seiten in autonewshost | pausieren, sie werden ersetzt |
 | Einreichung bei WordPress.org | pausieren, bis 1.1 ohne Voraussetzung steht |
-| Neue Funktionen in `ploeffler/factchecker` | pausieren ab Beginn von W8-A, sonst laufen die Stände auseinander; Fehlerkorrekturen gehen weiter und werden in ANH nachgezogen |
+| Neue Funktionen in `ploeffler/factchecker` | unabhängig von ANH, eigenes Projekt. Nach der Kopie in W8-A gibt es keinen automatischen Abgleich; Fehlerkorrekturen, die beide betreffen, werden in ANH einzeln nachgezogen |
 | Issues #127 bis #130 (Redaktions-Web-App, noch aus der Python-Zeit) | nicht umsetzen, inhaltlich durch Abschnitt 5 ersetzt |
 | Fehlerkorrekturen an Rendern, Sprechtext, Feeds, Social-Treibern | laufen weiter |
 
@@ -213,5 +214,4 @@ Regeln wie bisher: ein Thread je Zeile, nie zwei an denselben Dateien, nächste 
 
 1. Freigabe von Begriffsmodell und Navigation (Abschnitte 3 und 4).
 2. Bestätigung der beiden Vorschläge zu Quellen: Prüfung über alle Quellen, gemeinsame Meldung bei mehreren Redaktionen.
-3. Was aus Factchecker als eigenem Plugin wird. Annahme hier: Es bleibt bestehen und bekommt nur noch Fehlerkorrekturen. Das berührt die dort für 2.0 festgehaltene Pro-Version.
-4. Nicht geprüft: offene Issues und PRs im Factchecker-Repository, Laufzeitverhalten beider Plugins zusammen, Aufwand in Zeit.
+3. Nicht geprüft: offene Issues und PRs im Factchecker-Repository, Laufzeitverhalten beider Plugins zusammen, Aufwand in Zeit.

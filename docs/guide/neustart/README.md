@@ -26,7 +26,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 ## Entscheidungen (Peter, 28.12.2026)
 
-13. Factchecker ist keine Voraussetzung mehr. autonewshost enthält dessen ganze Funktionalität selbst. Das hebt die Entscheidungen 2 und 9 auf und ändert 4 und 8 (OpenHands-Anbindung und Docker-Image ohne Factchecker-Plugin).
+13. Factchecker ist keine Voraussetzung mehr. autonewshost enthält dessen ganze Funktionalität selbst. Das hebt die Entscheidungen 2 und 9 auf und ändert 4 und 8 (OpenHands-Anbindung und Docker-Image ohne Factchecker-Plugin). Factchecker bleibt ein eigenes Projekt von Peter; sein Code darf 1:1 kopiert werden.
 14. Das für 1.5 vorgesehene Redaktionssystem im Frontend wird vorgezogen.
 15. Die Quellenliste wird beim Integrieren umgebaut, sodass es eindeutige Feeds je Redaktion gibt.
 
