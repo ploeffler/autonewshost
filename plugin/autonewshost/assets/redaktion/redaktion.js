@@ -257,6 +257,51 @@
 		);
 	}
 
+	/* Downloads the sources that match the filters, as a file the import reads. */
+	function Export( { total, filter } ) {
+		const action = useAction();
+		const [ cleaned, setCleaned ] = useState( 0 );
+		const save = ( format ) =>
+			action.run( async () => {
+				setCleaned( 0 );
+				const file = await wp.apiFetch( { path: query( SOURCES + '/export', { ...filter, format } ) } );
+				const address = URL.createObjectURL( new Blob( [ file.content ], { type: file.type } ) );
+				const anchor = document.createElement( 'a' );
+				anchor.href = address;
+				anchor.download = file.name;
+				document.body.append( anchor );
+				anchor.click();
+				anchor.remove();
+				// Some browsers still read the address after the click.
+				setTimeout( () => URL.revokeObjectURL( address ), 60000 );
+				setCleaned( file.cleaned );
+			} );
+		return el(
+			More,
+			{ title: __( 'Export sources', 'autonewshost' ) },
+			action.error && el( Failure, { error: action.error } ),
+			el(
+				'p',
+				{ className: 'anh-r-sub' },
+				/* translators: %d: number of sources. */
+				sprintf( _n( 'The file contains the %d source that matches the filters, with its settings. Passwords and keys in addresses are left out.', 'The file contains the %d sources that match the filters, with their settings. Passwords and keys in addresses are left out.', total, 'autonewshost' ), total )
+			),
+			cleaned > 0 &&
+				el(
+					'p',
+					{ className: 'anh-r-note', role: 'status' },
+					/* translators: %d: number of sources. */
+					sprintf( _n( '%d address contained a password or key. Add it again after an import.', '%d addresses contained a password or key. Add them again after an import.', cleaned, 'autonewshost' ), cleaned )
+				),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( 'json' ) }, __( 'JSON, for autonewshost', 'autonewshost' ) ),
+				el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( 'opml' ) }, __( 'OPML, for feed readers', 'autonewshost' ) )
+			)
+		);
+	}
+
 	function Sources( { newsroom, rooms, reloadRooms } ) {
 		const [ view, setView ] = useState( lists[ newsroom ] || { filter: NO_FILTER, page: 1 } );
 		const [ chosen, setChosen ] = useState( [] );
@@ -353,7 +398,8 @@
 									choices.reload();
 									reloadRooms();
 								},
-							} )
+							} ),
+						edit && sources.total > 0 && el( Export, { key: JSON.stringify( filter ), total: sources.total, filter } )
 					)
 				)
 		);

@@ -12,12 +12,7 @@
 	const { Failure, Form, Header, Loading, go, link, notify, useData } = api;
 	const AREA = 'einrichtung';
 	const BASE = '/autonewshost/v1';
-	const CONNECTIONS = BASE + '/newsdesk/connections';
 
-	// Calls per day a new paid connection starts with; people see and confirm it in the form.
-	const CALLS = 200;
-	// Needs further steps in wp-admin before it answers.
-	const NOT_HERE = [ 'openhands' ];
 	const POLL = 5000;
 	// A run that has not shown up after this many seconds could not be started.
 	const NO_RUN = 90;
@@ -57,126 +52,19 @@
 		return el( 'div', { className: 'anh-r-note' }, el( 'p', null, text ), el( Button, { variant: 'secondary', href: link( AREA, ...next ) }, __( 'Next step', 'autonewshost' ) ) );
 	}
 
-	/* Step 1 */
+	/* Step 1: connections are set up in wp-admin; a notice there leads back. */
 	function Connection( { state, next } ) {
-		const list = useData( CONNECTIONS );
-		const [ choice, setChoice ] = useState( null );
-		// The connection created by a first attempt, so that a second one changes it.
-		const created = useRef( {} );
-
-		if ( list.error ) {
-			return el( Failure, { error: list.error, retry: list.reload } );
-		}
-		if ( ! list.data ) {
-			return el( Loading );
-		}
-		const drivers = list.data.drivers.filter( ( driver ) => driver.type === 'ai' );
-		const stored = list.data.connections.filter( ( connection ) => connection.type === 'ai' );
-		const chosen = choice ?? ( state.connection.id || '' );
-		const connection = stored.find( ( entry ) => entry.id === chosen );
-		const driver = drivers.find( ( entry ) => ( connection ? entry.id === connection.driver : 'new:' + entry.id === chosen ) );
-
-		async function save( values ) {
-			const id = connection ? connection.id : created.current[ driver.id ];
-			const settings = {};
-			driver.fields.forEach( ( field ) => {
-				const value = values[ field.key ];
-				// An empty key field keeps the stored key.
-				if ( field.key in values && ( field.type !== 'password' || value ) ) {
-					// A default is not stored: a named model would also replace the cheaper one for routine tasks.
-					settings[ field.key ] = value === field.default ? '' : value;
-				}
-			} );
-			const data = {
-				enabled: true,
-				settings,
-				limit: {
-					calls: values.limit_calls,
-					amount: values.limit_amount,
-					unit: connection ? connection.limit.unit : 'usd',
-					currency: ( connection && connection.limit.currency ) || state.choices.currency,
-				},
-			};
-			const saved = await wp.apiFetch( id ? { path: CONNECTIONS + '/' + id, method: 'PATCH', data } : { path: CONNECTIONS, method: 'POST', data: { ...data, driver: driver.id } } );
-			created.current[ driver.id ] = saved.id;
-			if ( saved.messages.length ) {
-				throw new Error( saved.messages.join( ' ' ) );
-			}
-			await wp.apiFetch( { path: CONNECTIONS + '/' + saved.id + '/check', method: 'POST' } );
-			const result = await post( '/einrichtung/ki', { id: saved.id } );
-			if ( ! result.ready ) {
-				/* translators: %s: reason. */
-				throw new Error( sprintf( __( 'The connection is saved, but it does not work yet: %s', 'autonewshost' ), result.problem ) );
-			}
-			go( AREA, ...next );
-		}
-
+		const { ready, problem, url } = state.connection;
 		return el(
 			Fragment,
 			null,
-			el( 'p', null, __( 'An AI checks the reports and writes the texts. The service you choose receives the titles and texts of the reports. Your key is stored encrypted and never shown again.', 'autonewshost' ) ),
-			state.connection.ready && el( Done, { text: __( 'The AI connection works.', 'autonewshost' ), next } ),
-			state.connection.problem && el( 'p', { className: 'anh-r-note is-error' }, state.connection.problem ),
-			el(
-				'div',
-				{ className: 'anh-r-form' },
-				el( SelectControl, {
-					label: __( 'Service', 'autonewshost' ),
-					value: chosen,
-					options: [
-						{ value: '', label: __( 'Choose a service', 'autonewshost' ), disabled: true },
-						...stored.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ),
-						...drivers
-							.filter( ( entry ) => entry.can_add && ! NOT_HERE.includes( entry.id ) )
-							/* translators: %s: name of a service. */
-							.map( ( entry ) => ( { value: 'new:' + entry.id, label: stored.length ? sprintf( __( 'New: %s', 'autonewshost' ), entry.label ) : entry.label } ) ),
-					],
-					onChange: setChoice,
-					__nextHasNoMarginBottom: true,
-					__next40pxDefaultSize: true,
-				} )
-			),
-			driver && el( ConnectionForm, { key: chosen, driver, connection, currency: state.choices.currency, save } )
+			el( 'p', null, __( 'An AI checks the reports and writes the texts. The service you choose receives the titles and texts of the reports.', 'autonewshost' ) ),
+			ready
+				? el( Done, { text: __( 'The AI connection is ready.', 'autonewshost' ), next } )
+				: el( 'p', { className: 'anh-r-note' + ( problem ? ' is-error' : '' ) }, problem || __( 'There is no AI connection yet.', 'autonewshost' ) ),
+			! ready && el( 'p', null, __( 'Connections are set up in the WordPress admin: choose a service, enter its key and set a daily limit. A paid service never runs without a limit. A link there brings you back here.', 'autonewshost' ) ),
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: ready ? 'tertiary' : 'primary', href: url }, ready ? __( 'Change connections', 'autonewshost' ) : __( 'Set up the AI connection', 'autonewshost' ) ) )
 		);
-	}
-
-	function ConnectionForm( { driver, connection, currency, save } ) {
-		const fields = [];
-		const values = {};
-		driver.fields
-			.filter( ( field ) => [ 'base_url', 'api_key', 'model', 'llm_model', 'free' ].includes( field.key ) )
-			.forEach( ( field ) => {
-				const secret = field.type === 'password';
-				const hasSecret = Boolean( secret && connection && connection.secrets[ field.key ] );
-				const options = Object.entries( field.options ).map( ( [ value, label ] ) => ( { value, label } ) );
-				fields.push( {
-					name: field.key,
-					label: field.label,
-					type: options.length ? 'select' : field.type,
-					options,
-					help: hasSecret ? __( 'A key is stored. Leave this empty to keep it.', 'autonewshost' ) : field.help,
-					required: ! hasSecret && ( field.key === 'base_url' || field.key === 'model' || ( secret && driver.paid && ! driver.fields.some( ( other ) => other.key === 'free' ) ) ),
-				} );
-				values[ field.key ] = secret ? '' : ( connection && connection.settings[ field.key ] ) || field.default;
-			} );
-		const unit = connection && connection.limit.unit !== 'usd' ? connection.limit.unit : ( connection && connection.limit.currency ) || currency;
-		fields.push(
-			{
-				name: 'limit_calls',
-				label: __( 'Most calls per day', 'autonewshost' ),
-				type: 'number',
-				min: 1,
-				step: 1,
-				help: driver.paid
-					? __( 'A paid service never runs without a limit. Set the calls, the amount, or both.', 'autonewshost' )
-					: __( 'Optional, this service is free of charge.', 'autonewshost' ),
-			},
-			/* translators: %s: currency or unit. */
-			{ name: 'limit_amount', label: sprintf( __( 'Most per day in %s', 'autonewshost' ), unit ), type: 'number', min: 0, step: 'any' }
-		);
-		values.limit_calls = connection ? connection.limit.calls ?? '' : driver.paid ? CALLS : '';
-		values.limit_amount = connection ? connection.limit.amount ?? '' : '';
-		return el( Form, { fields, values, onSave: save, submit: __( 'Save and check', 'autonewshost' ) } );
 	}
 
 	/* Step 2 */

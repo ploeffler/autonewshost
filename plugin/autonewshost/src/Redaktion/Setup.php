@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Redaktion;
 
+use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Show\PostType;
@@ -15,8 +16,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * An area of the workspace without an entry in the navigation, for administrators only: it
- * takes credentials. What is done is read from the data (SetupRest), so the walk can be left
- * at any time and repeated. Only whether the site still offers it by itself is stored.
+ * leads to the AI connections, which are set up in wp-admin. What is done is read from the data
+ * (SetupRest), so the walk can be left at any time and repeated. Only whether the site still
+ * offers it by itself is stored.
  */
 final class Setup {
 
@@ -29,12 +31,19 @@ final class Setup {
 	public const CLOSED = 'anh_setup_closed';
 
 	/**
+	 * Marks the way from the setup to the connections: query argument, and with the user id a
+	 * transient, because saving on that page drops the argument.
+	 */
+	private const AWAY = 'anh_setup_away';
+
+	/**
 	 * Hooks everything. Called by Module::register().
 	 */
 	public static function register(): void {
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		add_action( 'rest_api_init', array( SetupRest::class, 'register_routes' ) );
 		add_action( 'admin_notices', array( self::class, 'notice' ) );
+		add_action( 'admin_notices', array( self::class, 'way_back' ) );
 		add_filter( 'plugin_action_links', array( self::class, 'add_link' ), 10, 2 );
 	}
 
@@ -43,6 +52,38 @@ final class Setup {
 	 */
 	public static function url(): string {
 		return Address::url() . '#/' . self::AREA;
+	}
+
+	/**
+	 * Address of the AI connections in wp-admin, with the way back to the setup.
+	 */
+	public static function connections_url(): string {
+		return admin_url( 'admin.php?page=' . ConnectionsPage::SLUG . '&section=ai&' . self::AWAY . '=1' );
+	}
+
+	/**
+	 * On the page of the connections: leads those who came from the setup back to it.
+	 */
+	public static function way_back(): void {
+		$screen = get_current_screen();
+		if ( ! $screen || ! str_ends_with( $screen->id, '_page_' . ConnectionsPage::SLUG ) || ! current_user_can( self::CAPABILITY ) ) {
+			return;
+		}
+		$key = self::AWAY . '_' . get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether a link is shown.
+		if ( isset( $_GET[ self::AWAY ] ) ) {
+			set_transient( $key, 1, HOUR_IN_SECONDS );
+		} elseif ( ! get_transient( $key ) ) {
+			return;
+		}
+		$ready = SetupRest::connection()['ready'];
+		printf(
+			'<div class="notice notice-%1$s"><p>%2$s <a href="%3$s">%4$s</a></p></div>',
+			$ready ? 'success' : 'info',
+			$ready ? esc_html__( 'The AI connection is ready.', 'autonewshost' ) : esc_html__( 'Add an AI connection, enter its key and set a daily limit.', 'autonewshost' ),
+			esc_url( self::url() ),
+			$ready ? esc_html__( 'Continue the setup', 'autonewshost' ) : esc_html__( 'Back to the setup', 'autonewshost' )
+		);
 	}
 
 	/**
