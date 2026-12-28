@@ -17,6 +17,7 @@ use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
@@ -208,6 +209,8 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 				wp_delete_post( (int) $id, true );
 			}
 			delete_option( Seeder::DONE_OPTION );
+			// Left behind, it would keep later tests from writing the roles again.
+			delete_option( Autonewshost\Roles\Installer::OPTION );
 			self::commit_transaction();
 		}
 	}
@@ -385,6 +388,8 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 	}
 
 	public function test_rest_needs_a_newsroom_and_refuses_taken_addresses(): void {
+		// The test suite of WordPress 6.5 drops all registered meta fields after each test.
+		SourcePostType::register();
 		self::admin();
 		$send = static function ( array $body, int $id = 0 ): WP_REST_Response {
 			$request = new WP_REST_Request( 'POST', '/wp/v2/anh_source' . ( $id ? '/' . $id : '' ) );
