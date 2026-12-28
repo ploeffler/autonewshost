@@ -1,0 +1,2948 @@
+# Copyright (C) 2026 ploeffler
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de_DE_formal\n"
+"Language-Team: Deutsch\n"
+"Last-Translator: ploeffler\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-28T00:00:00+00:00\n"
+"POT-Creation-Date: 2026-12-28T01:03:33+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Project-Id-Version: Autonewshost 0.3.0-dev\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
+"X-Domain: autonewshost\n"
+
+#. Plugin Name of the plugin
+#: autonewshost.php:3
+#: src/Admin/Menu.php:65
+#: src/Admin/Menu.php:66
+msgid "Autonewshost"
+msgstr "Autonewshost"
+
+#. Plugin URI of the plugin
+#: autonewshost.php:4
+msgid "https://github.com/ploeffler/autonewshost"
+msgstr "https://github.com/ploeffler/autonewshost"
+
+#. Description of the plugin
+#: autonewshost.php:5
+msgid "Turns checked events of the Cross-Source Fact Check plugin into news content. Requires Cross-Source Fact Check."
+msgstr "Macht aus geprüften Ereignissen des Plugins Cross-Source Fact Check Nachrichteninhalte. Benötigt Cross-Source Fact Check."
+
+#. Author of the plugin
+#: autonewshost.php:10
+msgid "ploeffler"
+msgstr "ploeffler"
+
+#: src/Admin/CostsActions.php:48
+#: src/Admin/CostsModule.php:56
+#: src/Admin/NewsroomGuard.php:37
+#: src/Admin/NewsroomModule.php:106
+#: src/Admin/PreviewActions.php:81
+#: src/Admin/PreviewActions.php:98
+#: src/Admin/PreviewModule.php:66
+#: src/Admin/StaffModule.php:59
+#: src/Admin/StatsModule.php:77
+#: src/Admin/StatsModule.php:93
+#: src/Admin/StudioActions.php:35
+#: src/Approval/Engine.php:429
+#: src/Maintenance/Module.php:118
+#: src/Migration/Module.php:57
+#: src/Publish/Feed/AdminPage.php:56
+#: src/Publish/Feed/AdminPage.php:163
+#: src/Publish/Telegram/Actions.php:90
+#: src/Publish/Telegram/Page.php:54
+#: src/Reel/Module.php:78
+#: src/Reel/Page.php:54
+#: src/Render/Avatar/Page.php:55
+#: src/Schedule/Health.php:89
+#: src/Social/Core/Page.php:54
+msgid "You are not allowed to do this."
+msgstr "Dazu fehlt die Berechtigung."
+
+#: src/Admin/CostsActions.php:53
+msgid "A limit must be an amount of 0 or more."
+msgstr "Ein Limit muss ein Betrag von 0 oder mehr sein."
+
+#: src/Admin/CostsModule.php:41
+#: src/Admin/CostsPages.php:109
+msgid "Costs and operations"
+msgstr "Kosten und Betrieb"
+
+#: src/Admin/CostsPages.php:48
+#: src/Admin/CostsPages.php:301
+msgid "Today"
+msgstr "Heute"
+
+#: src/Admin/CostsPages.php:49
+#: src/Admin/StatsPages.php:40
+msgid "This month"
+msgstr "Dieser Monat"
+
+#: src/Admin/CostsPages.php:50
+#: src/Admin/CostsPages.php:301
+#: src/Admin/StatsPages.php:39
+msgid "Last 30 days"
+msgstr "Letzte 30 Tage"
+
+#: src/Admin/CostsPages.php:113
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:250
+#: src/Admin/CostsPages.php:282
+#: src/Admin/CostsPages.php:300
+#: src/Admin/StatsPages.php:117
+#: src/Admin/StatsPages.php:155
+msgid "Costs"
+msgstr "Kosten"
+
+#: src/Admin/CostsPages.php:124
+msgid "Calls without a currency have no known costs, e.g. rendering in OpenHands. Their limits are set in Cross-Source Fact Check."
+msgstr "Für Aufrufe ohne Währung sind keine Kosten bekannt, z. B. beim Rendern in OpenHands. Deren Limits werden in Cross-Source Fact Check eingestellt."
+
+#: src/Admin/CostsPages.php:140
+msgid "Limits per show"
+msgstr "Limits pro Sendung"
+
+#: src/Admin/CostsPages.php:141
+msgid "Once a limit is reached, jobs wait and are tried again the next day. A daily limit of 0 pauses the show. An empty monthly limit means none. News held back for more than two days is dropped."
+msgstr "Ist ein Limit erreicht, warten die Aufträge und werden am nächsten Tag erneut versucht. Ein Tageslimit von 0 pausiert die Sendung. Ein leeres Monatslimit bedeutet keines. Meldungen, die länger als zwei Tage zurückgehalten wurden, werden verworfen."
+
+#: src/Admin/CostsPages.php:142
+#: src/Admin/CostsPages.php:193
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:341
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/ShowPages.php:148
+#: src/Admin/StatsPages.php:113
+#: src/Migration/Module.php:156
+#: src/Publish/Feed/AdminPage.php:121
+#: src/Reel/Page.php:89
+#: src/Show/PostType.php:39
+msgid "Show"
+msgstr "Sendung"
+
+#: src/Admin/CostsPages.php:142
+msgid "Today (USD)"
+msgstr "Heute (USD)"
+
+#: src/Admin/CostsPages.php:142
+msgid "This month (USD)"
+msgstr "Dieser Monat (USD)"
+
+#: src/Admin/CostsPages.php:142
+#: src/Admin/CostsPages.php:199
+#: src/Admin/CostsPages.php:341
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:164
+#: src/Admin/ShowPages.php:103
+#: src/Admin/StatsPages.php:153
+msgid "State"
+msgstr "Status"
+
+#: src/Admin/CostsPages.php:142
+msgid "Limits per day and month (USD)"
+msgstr "Limits pro Tag und Monat (USD)"
+
+#: src/Admin/CostsPages.php:157
+#: src/Admin/ShowPages.php:132
+msgid "No shows yet."
+msgstr "Noch keine Sendungen."
+
+#: src/Admin/CostsPages.php:174
+msgid "Daily limit in USD"
+msgstr "Tageslimit in USD"
+
+#: src/Admin/CostsPages.php:179
+msgid "Monthly limit in USD"
+msgstr "Monatslimit in USD"
+
+#: src/Admin/CostsPages.php:181
+#: src/Admin/PreviewPages.php:276
+#: src/Admin/PreviewPages.php:293
+#: src/Admin/SchedulePages.php:180
+#: src/Render/Avatar/Page.php:226
+#: src/Social/Core/Page.php:145
+msgid "Save"
+msgstr "Speichern"
+
+#: src/Admin/CostsPages.php:190
+msgid "Preview of the next runs"
+msgstr "Vorschau auf die nächsten Läufe"
+
+#: src/Admin/CostsPages.php:194
+msgid "Next run"
+msgstr "Nächster Lauf"
+
+#: src/Admin/CostsPages.php:195
+msgid "Runs in 24 hours"
+msgstr "Läufe in 24 Stunden"
+
+#: src/Admin/CostsPages.php:196
+msgid "Average per episode (USD)"
+msgstr "Durchschnitt pro Folge (USD)"
+
+#: src/Admin/CostsPages.php:197
+msgid "Expected in 24 hours (USD)"
+msgstr "Erwartet in 24 Stunden (USD)"
+
+#: src/Admin/CostsPages.php:198
+msgid "Expected until month end (USD)"
+msgstr "Erwartet bis Monatsende (USD)"
+
+#: src/Admin/CostsPages.php:212
+msgid "Will reach a limit"
+msgstr "Wird ein Limit erreichen"
+
+#: src/Admin/CostsPages.php:215
+msgid "not scheduled"
+msgstr "nicht geplant"
+
+#: src/Admin/CostsPages.php:217
+#: src/Admin/CostsPages.php:387
+msgid "unknown"
+msgstr "unbekannt"
+
+#: src/Admin/CostsPages.php:222
+msgid "No active shows."
+msgstr "Keine aktiven Sendungen."
+
+#: src/Admin/CostsPages.php:223
+msgid "Estimate from the AI costs of the last 30 days. Breaking news is not planned and therefore not included."
+msgstr "Schätzung aus den KI-Kosten der letzten 30 Tage. Eilmeldungen sind nicht geplant und daher nicht enthalten."
+
+#: src/Admin/CostsPages.php:233
+#: src/Admin/StatsPages.php:110
+msgid "By show"
+msgstr "Nach Sendung"
+
+#: src/Admin/CostsPages.php:234
+#: src/Admin/CostsPages.php:250
+#: src/Admin/CostsPages.php:282
+#: src/Admin/CostsPages.php:300
+msgid "Calls"
+msgstr "Aufrufe"
+
+#: src/Admin/CostsPages.php:239
+#: src/Admin/CostsPages.php:267
+#: src/Admin/CostsPages.php:287
+msgid "No calls in this period."
+msgstr "Keine Aufrufe in diesem Zeitraum."
+
+#: src/Admin/CostsPages.php:249
+msgid "By episode"
+msgstr "Nach Folge"
+
+#: src/Admin/CostsPages.php:250
+#: src/Admin/PreviewPages.php:115
+#: src/Admin/StatsPages.php:152
+#: src/Episode/PostType.php:53
+msgid "Episode"
+msgstr "Folge"
+
+#: src/Admin/CostsPages.php:262
+msgid "Without an episode"
+msgstr "Ohne Folge"
+
+#: src/Admin/CostsPages.php:277
+msgid "Writing the stories"
+msgstr "Schreiben der Meldungen"
+
+#: src/Admin/CostsPages.php:278
+#: src/Approval/Rules.php:71
+msgid "Second virtual review"
+msgstr "Zweite virtuelle Prüfung"
+
+#: src/Admin/CostsPages.php:279
+msgid "Rendering"
+msgstr "Rendern"
+
+#: src/Admin/CostsPages.php:281
+msgid "By purpose"
+msgstr "Nach Zweck"
+
+#: src/Admin/CostsPages.php:282
+msgid "Purpose"
+msgstr "Zweck"
+
+#: src/Admin/CostsPages.php:299
+msgid "Counted by Cross-Source Fact Check"
+msgstr "Von Cross-Source Fact Check gezählt"
+
+#: src/Admin/CostsPages.php:300
+msgid "Period"
+msgstr "Zeitraum"
+
+#: src/Admin/CostsPages.php:300
+msgid "Tokens"
+msgstr "Token"
+
+#: src/Admin/CostsPages.php:316
+#: src/Newsroom/Roles.php:40
+msgid "Operations"
+msgstr "Betrieb"
+
+#: src/Admin/CostsPages.php:319
+msgid "The tick has not run lately. See the page \"Schedule\"."
+msgstr "Der Takt ist in letzter Zeit nicht gelaufen. Siehe die Seite „Sendeplan“."
+
+#: src/Admin/CostsPages.php:323
+#: src/Schedule/Health.php:128
+#, php-format
+msgid "Last tick: %1$s via %2$s."
+msgstr "Letzter Takt: %1$s über %2$s."
+
+#: src/Admin/CostsPages.php:324
+#: src/Schedule/Health.php:129
+msgid "No tick has run yet."
+msgstr "Bisher ist noch kein Takt gelaufen."
+
+#: src/Admin/CostsPages.php:328
+msgid "Waiting"
+msgstr "Wartet"
+
+#: src/Admin/CostsPages.php:329
+msgid "Running"
+msgstr "Läuft"
+
+#: src/Admin/CostsPages.php:330
+msgid "Done"
+msgstr "Erledigt"
+
+#: src/Admin/CostsPages.php:331
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: src/Admin/CostsPages.php:332
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#: src/Admin/CostsPages.php:338
+msgid "Jobs"
+msgstr "Aufträge"
+
+#: src/Admin/CostsPages.php:340
+msgid "Errors and waiting jobs"
+msgstr "Fehler und wartende Aufträge"
+
+#: src/Admin/CostsPages.php:341
+msgid "Job"
+msgstr "Auftrag"
+
+#: src/Admin/CostsPages.php:341
+msgid "Reason"
+msgstr "Grund"
+
+#: src/Admin/CostsPages.php:341
+msgid "Time"
+msgstr "Zeit"
+
+#: src/Admin/CostsPages.php:351
+msgid "Nothing to report."
+msgstr "Nichts zu melden."
+
+#: src/Admin/CostsPages.php:401
+#: src/Admin/StatsPages.php:185
+msgid "Deleted show"
+msgstr "Gelöschte Sendung"
+
+#: src/Admin/CostsPages.php:401
+msgid "Without a show"
+msgstr "Ohne Sendung"
+
+#: src/Admin/CostsPages.php:412
+#: src/Admin/NewsroomPages.php:88
+#: src/Admin/NewsroomPages.php:222
+#: src/Admin/ShowPages.php:120
+#: src/Admin/StaffPages.php:75
+msgid "Deactivated"
+msgstr "Deaktiviert"
+
+#: src/Admin/CostsPages.php:414
+msgid "Paused: limit reached"
+msgstr "Pausiert: Limit erreicht"
+
+#: src/Admin/CostsPages.php:414
+msgid "Runs"
+msgstr "Läufe"
+
+#: src/Admin/Menu.php:41
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/Admin/NewsroomActions.php:52
+msgid "The newsroom needs a name."
+msgstr "Die Redaktion braucht einen Namen."
+
+#: src/Admin/NewsroomActions.php:55
+msgid "The language of a newsroom must be a code such as de or en."
+msgstr "Die Sprache einer Redaktion muss ein Code wie de oder en sein."
+
+#: src/Admin/NewsroomActions.php:58
+#: src/Admin/NewsroomActions.php:143
+msgid "This newsroom does not exist or is deactivated."
+msgstr "Diese Redaktion existiert nicht oder ist deaktiviert."
+
+#: src/Admin/NewsroomActions.php:65
+msgid "The newsroom could not be saved."
+msgstr "Die Redaktion konnte nicht gespeichert werden."
+
+#: src/Admin/NewsroomActions.php:94
+msgid "This newsroom does not exist."
+msgstr "Diese Redaktion existiert nicht."
+
+#: src/Admin/NewsroomActions.php:97
+msgid "The default newsroom cannot be deactivated."
+msgstr "Die Standardredaktion kann nicht deaktiviert werden."
+
+#: src/Admin/NewsroomActions.php:121
+#: src/Admin/NewsroomActions.php:176
+msgid "This staff member does not exist."
+msgstr "Dieses Teammitglied existiert nicht."
+
+#: src/Admin/NewsroomActions.php:137
+msgid "The staff member needs a name."
+msgstr "Das Teammitglied braucht einen Namen."
+
+#: src/Admin/NewsroomActions.php:140
+msgid "Unknown role."
+msgstr "Unbekannte Rolle."
+
+#. translators: %s: entered value.
+#: src/Admin/NewsroomActions.php:149
+#, php-format
+msgid "\"%s\" is not an image of the media library."
+msgstr "„%s“ ist kein Bild aus der Mediathek."
+
+#: src/Admin/NewsroomActions.php:159
+msgid "The staff member could not be saved."
+msgstr "Das Teammitglied konnte nicht gespeichert werden."
+
+#: src/Admin/NewsroomActions.php:207
+#: src/Admin/StaffActions.php:109
+#: src/Admin/StaffActions.php:122
+msgid "No such user."
+msgstr "Diesen Benutzer gibt es nicht."
+
+#: src/Admin/NewsroomActions.php:228
+msgid "This user is not assigned to the newsroom."
+msgstr "Dieser Benutzer ist der Redaktion nicht zugeordnet."
+
+#. translators: %s: role, e.g. "Editor".
+#: src/Admin/NewsroomActions.php:259
+#: src/Migration/Migrator.php:128
+#: src/Newsroom/Seeder.php:83
+#, php-format
+msgid "Virtual staff: %s"
+msgstr "Virtuelles Team: %s"
+
+#: src/Admin/NewsroomForm.php:45
+#: src/Publish/Telegram/Page.php:83
+#: src/Social/Core/Page.php:87
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: src/Admin/NewsroomModule.php:57
+#: src/Admin/NewsroomPages.php:69
+#: src/Newsroom/PostTypes.php:25
+msgid "Newsrooms"
+msgstr "Redaktionen"
+
+#: src/Admin/NewsroomModule.php:62
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:178
+#: src/Admin/ShowPages.php:89
+#: src/Admin/StudioPages.php:62
+#: src/Show/PostType.php:38
+msgid "Shows"
+msgstr "Sendungen"
+
+#: src/Admin/NewsroomModule.php:159
+#: src/Admin/PreviewActions.php:51
+#: src/Admin/StaffModule.php:90
+msgid "Unknown action."
+msgstr "Unbekannte Aktion."
+
+#: src/Admin/NewsroomPages.php:69
+#: src/Admin/NewsroomPages.php:113
+msgid "Add newsroom"
+msgstr "Redaktion hinzufügen"
+
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/NewsroomPages.php:176
+#: src/Admin/NewsroomPages.php:318
+#: src/Admin/StudioPages.php:62
+#: src/Admin/StudioPages.php:121
+msgid "Name"
+msgstr "Name"
+
+#: src/Admin/NewsroomPages.php:71
+msgid "Active virtual staff"
+msgstr "Aktive virtuelle Teammitglieder"
+
+#: src/Admin/NewsroomPages.php:71
+#: src/Admin/ShowPages.php:103
+#: src/Admin/StudioPages.php:62
+msgid "Actions"
+msgstr "Aktionen"
+
+#: src/Admin/NewsroomPages.php:88
+#: src/Admin/SchedulePages.php:102
+#: src/Admin/SchedulePages.php:164
+#: src/Admin/ShowPages.php:120
+msgid "Active"
+msgstr "Aktiv"
+
+#: src/Admin/NewsroomPages.php:95
+#: src/Admin/NewsroomPages.php:228
+#: src/Admin/ShowPages.php:125
+msgid "Deactivate"
+msgstr "Deaktivieren"
+
+#: src/Admin/NewsroomPages.php:95
+#: src/Admin/NewsroomPages.php:228
+#: src/Admin/ShowPages.php:125
+msgid "Activate"
+msgstr "Aktivieren"
+
+#: src/Admin/NewsroomPages.php:102
+msgid "No newsroom is assigned to you."
+msgstr "Ihnen ist keine Redaktion zugeordnet."
+
+#: src/Admin/NewsroomPages.php:118
+msgid "A newsroom can run fully virtually: virtual staff fill every role. People are optional and can be assigned later."
+msgstr "Eine Redaktion kann vollständig virtuell arbeiten: Virtuelle Teammitglieder besetzen jede Rolle. Menschen sind optional und können später zugeordnet werden."
+
+#: src/Admin/NewsroomPages.php:133
+#: src/Admin/NewsroomPages.php:211
+#: src/Newsroom/PostTypes.php:26
+msgid "Virtual staff"
+msgstr "Virtuelles Team"
+
+#: src/Admin/NewsroomPages.php:133
+msgid "Create a virtual staff member for every role"
+msgstr "Für jede Rolle ein virtuelles Teammitglied anlegen"
+
+#: src/Admin/NewsroomPages.php:134
+msgid "Create newsroom"
+msgstr "Redaktion anlegen"
+
+#: src/Admin/NewsroomPages.php:145
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:167
+#: src/Migration/Module.php:153
+#: src/Newsroom/PostTypes.php:25
+msgid "Newsroom"
+msgstr "Redaktion"
+
+#: src/Admin/NewsroomPages.php:150
+msgid "All newsrooms"
+msgstr "Alle Redaktionen"
+
+#: src/Admin/NewsroomPages.php:165
+msgid "Save newsroom"
+msgstr "Redaktion speichern"
+
+#: src/Admin/NewsroomPages.php:177
+msgid "Description"
+msgstr "Beschreibung"
+
+#: src/Admin/NewsroomPages.php:178
+msgid "Sections"
+msgstr "Ressorts"
+
+#: src/Admin/NewsroomPages.php:178
+msgid "Sections of Cross-Source Fact Check, one per line. Empty means all."
+msgstr "Ressorts aus Cross-Source Fact Check, eines pro Zeile. Leer bedeutet alle."
+
+#: src/Admin/NewsroomPages.php:179
+#: src/Admin/ShowPages.php:174
+msgid "Language"
+msgstr "Sprache"
+
+#: src/Admin/NewsroomPages.php:179
+msgid "Code such as de or en."
+msgstr "Code wie de oder en."
+
+#: src/Admin/NewsroomPages.php:181
+#: src/Admin/StudioPages.php:122
+msgid "Station name"
+msgstr "Sendername"
+
+#: src/Admin/NewsroomPages.php:182
+msgid "Tone"
+msgstr "Tonfall"
+
+#: src/Admin/NewsroomPages.php:183
+msgid "Greeting"
+msgstr "Begrüßung"
+
+#: src/Admin/NewsroomPages.php:184
+msgid "Sign-off"
+msgstr "Verabschiedung"
+
+#: src/Admin/NewsroomPages.php:199
+msgid "Roles and virtual staff"
+msgstr "Rollen und virtuelles Team"
+
+#: src/Admin/NewsroomPages.php:208
+msgid "Add virtual staff member"
+msgstr "Virtuelles Teammitglied hinzufügen"
+
+#: src/Admin/NewsroomPages.php:211
+#: src/Admin/NewsroomPages.php:319
+msgid "Role"
+msgstr "Rolle"
+
+#: src/Admin/NewsroomPages.php:235
+msgid "No active virtual staff: this role is not covered without people."
+msgstr "Kein aktives virtuelles Teammitglied: Ohne Menschen ist diese Rolle nicht besetzt."
+
+#: src/Admin/NewsroomPages.php:249
+msgid "People (optional)"
+msgstr "Menschen (optional)"
+
+#: src/Admin/NewsroomPages.php:250
+msgid "What a person may do here comes from their WordPress roles. Administrators have access to every newsroom."
+msgstr "Was eine Person hier darf, ergibt sich aus ihren WordPress-Rollen. Administratoren haben Zugriff auf jede Redaktion."
+
+#: src/Admin/NewsroomPages.php:259
+msgid "Nobody is assigned. The newsroom runs fully virtually."
+msgstr "Niemand ist zugeordnet. Die Redaktion arbeitet vollständig virtuell."
+
+#: src/Admin/NewsroomPages.php:272
+#: src/Admin/StudioPages.php:237
+#: src/Social/Core/Page.php:140
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/Admin/NewsroomPages.php:280
+#: src/Admin/StaffPages.php:156
+msgid "User name or e-mail address"
+msgstr "Benutzername oder E-Mail-Adresse"
+
+#: src/Admin/NewsroomPages.php:281
+#: src/Admin/StaffPages.php:158
+msgid "Assign user"
+msgstr "Benutzer zuordnen"
+
+#: src/Admin/NewsroomPages.php:297
+#: src/Newsroom/PostTypes.php:26
+msgid "Virtual staff member"
+msgstr "Virtuelles Teammitglied"
+
+#: src/Admin/NewsroomPages.php:302
+msgid "Back to the newsroom"
+msgstr "Zurück zur Redaktion"
+
+#: src/Admin/NewsroomPages.php:320
+msgid "Biography"
+msgstr "Biografie"
+
+#: src/Admin/NewsroomPages.php:321
+#: src/Admin/StaffPages.php:82
+msgid "Voice identifier"
+msgstr "Stimmkennung"
+
+#: src/Admin/NewsroomPages.php:322
+msgid "Images"
+msgstr "Bilder"
+
+#: src/Admin/NewsroomPages.php:322
+msgid "Ids of images in the media library, separated by commas."
+msgstr "IDs von Bildern aus der Mediathek, durch Kommas getrennt."
+
+#: src/Admin/NewsroomPages.php:324
+msgid "Choose images"
+msgstr "Bilder auswählen"
+
+#: src/Admin/NewsroomPages.php:324
+msgid "Choose from media library"
+msgstr "Aus der Mediathek wählen"
+
+#: src/Admin/NewsroomPages.php:326
+msgid "Responsibilities"
+msgstr "Zuständigkeiten"
+
+#: src/Admin/NewsroomPages.php:326
+#: src/Admin/ShowPages.php:173
+msgid "One per line."
+msgstr "Eine pro Zeile."
+
+#: src/Admin/NewsroomPages.php:327
+msgid "Save staff member"
+msgstr "Teammitglied speichern"
+
+#: src/Admin/NewsroomPages.php:334
+#: src/Admin/PreviewPages.php:147
+#: src/Admin/ShowPages.php:150
+#: src/Admin/StudioPages.php:101
+msgid "Not found, or you have no access."
+msgstr "Nicht gefunden oder kein Zugriff."
+
+#: src/Admin/PreviewModule.php:50
+#: src/Admin/PreviewPages.php:111
+#: src/Admin/StatsPages.php:114
+#: src/Episode/PostType.php:52
+msgid "Episodes"
+msgstr "Folgen"
+
+#: src/Admin/PreviewPages.php:71
+#: src/Admin/ShowPages.php:76
+msgid "Fully automatic"
+msgstr "Vollautomatisch"
+
+#: src/Admin/PreviewPages.php:72
+#: src/Admin/ShowPages.php:77
+msgid "Automatic with check rules"
+msgstr "Automatisch mit Prüfregeln"
+
+#: src/Admin/PreviewPages.php:73
+#: src/Admin/ShowPages.php:78
+msgid "Draft for people"
+msgstr "Entwurf für Menschen"
+
+#: src/Admin/PreviewPages.php:74
+#: src/Admin/ShowPages.php:79
+msgid "Approval by a person required"
+msgstr "Freigabe durch eine Person erforderlich"
+
+#: src/Admin/PreviewPages.php:111
+#: src/Admin/PreviewPages.php:262
+msgid "Release settings"
+msgstr "Freigabe-Einstellungen"
+
+#: src/Admin/PreviewPages.php:115
+msgid "Planned for"
+msgstr "Geplant für"
+
+#: src/Admin/PreviewPages.php:131
+msgid "No episodes yet."
+msgstr "Noch keine Folgen."
+
+#: src/Admin/PreviewPages.php:145
+msgid "Episode preview"
+msgstr "Vorschau der Folge"
+
+#: src/Admin/PreviewPages.php:151
+#: src/Admin/PreviewPages.php:263
+msgid "All episodes"
+msgstr "Alle Folgen"
+
+#: src/Admin/PreviewPages.php:157
+msgid "Text and flow"
+msgstr "Text und Ablauf"
+
+#: src/Admin/PreviewPages.php:165
+msgid "There is no script."
+msgstr "Es gibt kein Skript."
+
+#: src/Admin/PreviewPages.php:185
+msgid "Approve"
+msgstr "Freigeben"
+
+#: src/Admin/PreviewPages.php:188
+#: src/Social/Core/Page.php:189
+#: src/Social/Core/Page.php:191
+msgid "Reject"
+msgstr "Ablehnen"
+
+#: src/Admin/PreviewPages.php:191
+msgid "Withdraw approval"
+msgstr "Freigabe zurückziehen"
+
+#: src/Admin/PreviewPages.php:195
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/Admin/PreviewPages.php:207
+msgid "Length and costs"
+msgstr "Länge und Kosten"
+
+#. translators: %d: seconds.
+#: src/Admin/PreviewPages.php:209
+#, php-format
+msgid "Estimated length: %d seconds"
+msgstr "Geschätzte Länge: %d Sekunden"
+
+#. translators: 1: spent today, 2: daily limit, both in US dollars.
+#: src/Admin/PreviewPages.php:211
+#, php-format
+msgid "AI costs of this show today: %1$.2f of %2$.2f USD"
+msgstr "KI-Kosten dieser Sendung heute: %1$.2f von %2$.2f USD"
+
+#: src/Admin/PreviewPages.php:212
+msgid "Speech and video costs are not known before production exists."
+msgstr "Die Kosten für Sprache und Video sind erst bekannt, wenn produziert wurde."
+
+#: src/Admin/PreviewPages.php:223
+msgid "Check rules (now)"
+msgstr "Prüfregeln (jetzt)"
+
+#: src/Admin/PreviewPages.php:232
+msgid "passed"
+msgstr "bestanden"
+
+#: src/Admin/PreviewPages.php:232
+#: src/Migration/Module.php:163
+msgid "failed"
+msgstr "nicht bestanden"
+
+#: src/Admin/PreviewPages.php:244
+msgid "Log"
+msgstr "Protokoll"
+
+#: src/Admin/PreviewPages.php:246
+msgid "virtual"
+msgstr "virtuell"
+
+#: src/Admin/PreviewPages.php:246
+msgid "person"
+msgstr "Person"
+
+#: src/Admin/PreviewPages.php:264
+msgid "The level of a show is set in the show itself. Here a newsroom can ask for a stricter one; the stricter of the two counts."
+msgstr "Die Freigabestufe wird in der Sendung selbst eingestellt. Hier kann eine Redaktion eine strengere verlangen; es gilt die strengere von beiden."
+
+#: src/Admin/PreviewPages.php:265
+msgid "As usual"
+msgstr "Wie gewohnt"
+
+#: src/Admin/PreviewPages.php:274
+msgid "Strictest level at least"
+msgstr "Mindestens die strengste Stufe"
+
+#: src/Admin/PreviewPages.php:275
+msgid "For breaking news"
+msgstr "Bei Eilmeldungen"
+
+#: src/Admin/PreviewPages.php:279
+msgid "Keep as draft"
+msgstr "Als Entwurf behalten"
+
+#: src/Admin/PreviewPages.php:280
+msgid "Discard and go on"
+msgstr "Verwerfen und weitermachen"
+
+#: src/Admin/PreviewPages.php:281
+msgid "Write again, then keep as draft"
+msgstr "Neu schreiben, danach als Entwurf behalten"
+
+#: src/Admin/PreviewPages.php:288
+msgid "Level for breaking news"
+msgstr "Stufe für Eilmeldungen"
+
+#: src/Admin/PreviewPages.php:289
+msgid "If a rule fails"
+msgstr "Wenn eine Regel nicht erfüllt ist"
+
+#: src/Admin/PreviewPages.php:290
+msgid "Second review"
+msgstr "Zweite Prüfung"
+
+#: src/Admin/PreviewPages.php:290
+msgid "Another virtual staff member checks the text with the AI."
+msgstr "Ein weiteres virtuelles Teammitglied prüft den Text mit der KI."
+
+#: src/Admin/PreviewPages.php:291
+msgid "Approved episodes per day at most"
+msgstr "Höchstzahl freigegebener Folgen pro Tag"
+
+#: src/Admin/PreviewPages.php:292
+msgid "AI costs per day at most (USD)"
+msgstr "Höchste KI-Kosten pro Tag (USD)"
+
+#: src/Admin/ScheduleActions.php:42
+#: src/Admin/SchedulePages.php:122
+#: src/Schedule/Schedules.php:80
+msgid "This schedule does not exist."
+msgstr "Dieser Sendeplan existiert nicht."
+
+#: src/Admin/ScheduleActions.php:49
+msgid "Only active shows can be assigned to a schedule."
+msgstr "Nur aktive Sendungen können einem Sendeplan zugeordnet werden."
+
+#: src/Admin/ScheduleActions.php:64
+msgid "The interval must be a whole number of minutes."
+msgstr "Das Intervall muss eine ganze Zahl von Minuten sein."
+
+#: src/Admin/SchedulePages.php:70
+#: src/Schedule/Schedules.php:30
+msgid "Schedules"
+msgstr "Sendepläne"
+
+#: src/Admin/SchedulePages.php:70
+msgid "Add schedule"
+msgstr "Sendeplan hinzufügen"
+
+#: src/Admin/SchedulePages.php:82
+#: src/Admin/SchedulePages.php:163
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:166
+msgid "Title"
+msgstr "Titel"
+
+#: src/Admin/SchedulePages.php:82
+msgid "Next time"
+msgstr "Nächster Termin"
+
+#: src/Admin/SchedulePages.php:95
+#, php-format
+msgid "%s (deactivated)"
+msgstr "%s (deaktiviert)"
+
+#: src/Admin/SchedulePages.php:102
+msgid "Paused"
+msgstr "Pausiert"
+
+#: src/Admin/SchedulePages.php:105
+msgid "No schedules yet."
+msgstr "Noch keine Sendepläne."
+
+#: src/Admin/SchedulePages.php:108
+msgid "Health check"
+msgstr "Funktionsprüfung"
+
+#: src/Admin/SchedulePages.php:120
+#: src/Migration/Module.php:157
+#: src/Schedule/Health.php:77
+#: src/Schedule/Health.php:105
+#: src/Schedule/Schedules.php:31
+msgid "Schedule"
+msgstr "Sendeplan"
+
+#: src/Admin/SchedulePages.php:125
+msgid "All schedules"
+msgstr "Alle Sendepläne"
+
+#. translators: 1: show, 2: title of its current schedule.
+#: src/Admin/SchedulePages.php:148
+#, php-format
+msgid "%1$s, now follows \"%2$s\""
+msgstr "%1$s folgt jetzt „%2$s“"
+
+#: src/Admin/SchedulePages.php:156
+msgid "Shows of other newsrooms follow this schedule, so you cannot change it."
+msgstr "Diesem Sendeplan folgen Sendungen anderer Redaktionen, daher kann er hier nicht geändert werden."
+
+#: src/Admin/SchedulePages.php:167
+msgid "Fixed times"
+msgstr "Feste Uhrzeiten"
+
+#. translators: %s: time zone of the site.
+#: src/Admin/SchedulePages.php:170
+#, php-format
+msgid "HH:MM, separated by spaces, in the time zone of the site (%s)."
+msgstr "HH:MM, durch Leerzeichen getrennt, in der Zeitzone der Website (%s)."
+
+#: src/Admin/SchedulePages.php:172
+msgid "Every … minutes"
+msgstr "Alle … Minuten"
+
+#: src/Admin/SchedulePages.php:172
+msgid "Additional times at this interval; 0 switches it off."
+msgstr "Zusätzliche Termine in diesem Abstand; 0 schaltet das ab."
+
+#: src/Admin/SchedulePages.php:173
+msgid "Interval from"
+msgstr "Intervall ab"
+
+#: src/Admin/SchedulePages.php:174
+msgid "Interval to"
+msgstr "Intervall bis"
+
+#: src/Admin/SchedulePages.php:175
+msgid "Weekdays"
+msgstr "Wochentage"
+
+#: src/Admin/SchedulePages.php:176
+msgid "Days without a show"
+msgstr "Tage ohne Sendung"
+
+#: src/Admin/SchedulePages.php:176
+msgid "YYYY-MM-DD, separated by spaces."
+msgstr "JJJJ-MM-TT, durch Leerzeichen getrennt."
+
+#. translators: %s: titles of shows.
+#: src/Admin/SchedulePages.php:183
+#, php-format
+msgid "Deactivated and therefore not produced: %s"
+msgstr "Deaktiviert und daher nicht produziert: %s"
+
+#: src/Admin/SchedulePages.php:185
+msgid "Only active shows are planned. Times before the last change are not made up."
+msgstr "Nur aktive Sendungen werden eingeplant. Termine vor der letzten Änderung werden nicht nachgeholt."
+
+#: src/Admin/ShowActions.php:43
+#: src/Admin/ShowActions.php:114
+#: src/Admin/StaffActions.php:66
+#: src/Publish/Telegram/Actions.php:48
+#: src/Show/Template.php:96
+msgid "This show does not exist."
+msgstr "Diese Sendung existiert nicht."
+
+#: src/Admin/ShowActions.php:55
+msgid "Choose an active newsroom."
+msgstr "Wählen Sie eine aktive Redaktion."
+
+#. translators: %s: entered value.
+#: src/Admin/ShowActions.php:73
+#, php-format
+msgid "\"%s\" is not a domain."
+msgstr "„%s“ ist keine Domain."
+
+#: src/Admin/ShowActions.php:81
+#: src/Admin/ShowPages.php:189
+msgid "Only people who may approve episodes can change the release rules of a show."
+msgstr "Die Freigaberegeln einer Sendung kann nur ändern, wer Folgen freigeben darf."
+
+#. translators: %s: entered line.
+#: src/Admin/ShowActions.php:154
+#, php-format
+msgid "Invalid section \"%s\": use \"name\" or \"name:weight\" with a weight from 1 to 100."
+msgstr "Ungültiges Ressort „%s“: „Name“ oder „Name:Gewichtung“ mit einer Gewichtung von 1 bis 100 verwenden."
+
+#: src/Admin/ShowPages.php:89
+msgid "Add show"
+msgstr "Sendung hinzufügen"
+
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:168
+msgid "Format"
+msgstr "Format"
+
+#: src/Admin/ShowPages.php:103
+#: src/Admin/ShowPages.php:204
+msgid "Approval"
+msgstr "Freigabe"
+
+#: src/Admin/ShowPages.php:153
+msgid "All shows"
+msgstr "Alle Sendungen"
+
+#: src/Admin/ShowPages.php:169
+msgid "Length in seconds"
+msgstr "Länge in Sekunden"
+
+#: src/Admin/ShowPages.php:169
+msgid "0 takes the length of the format."
+msgstr "0 übernimmt die Länge des Formats."
+
+#: src/Admin/ShowPages.php:170
+msgid "Maximum number of stories"
+msgstr "Höchstzahl der Meldungen"
+
+#: src/Admin/ShowPages.php:170
+msgid "0 takes the number of the format."
+msgstr "0 übernimmt die Zahl des Formats."
+
+#: src/Admin/ShowPages.php:171
+msgid "Sections and weights"
+msgstr "Ressorts und Gewichtung"
+
+#: src/Admin/ShowPages.php:171
+msgid "One per line, \"name\" or \"name:weight\" (1 to 100). Empty means all sections of the newsroom."
+msgstr "Eines pro Zeile, „Name“ oder „Name:Gewichtung“ (1 bis 100). Leer bedeutet alle Ressorts der Redaktion."
+
+#: src/Admin/ShowPages.php:172
+msgid "Blocked sources"
+msgstr "Gesperrte Quellen"
+
+#: src/Admin/ShowPages.php:172
+msgid "One domain per line."
+msgstr "Eine Domain pro Zeile."
+
+#: src/Admin/ShowPages.php:173
+msgid "Blocked terms"
+msgstr "Gesperrte Begriffe"
+
+#: src/Admin/ShowPages.php:174
+msgid "Code such as de or en_US. Empty takes the language of the newsroom."
+msgstr "Code wie de oder en_US. Leer übernimmt die Sprache der Redaktion."
+
+#: src/Admin/ShowPages.php:177
+msgid "Distribution channels"
+msgstr "Ausspielkanäle"
+
+#: src/Admin/ShowPages.php:180
+msgid "Website"
+msgstr "Website"
+
+#: src/Admin/ShowPages.php:181
+msgid "Feed"
+msgstr "Feed"
+
+#: src/Admin/ShowPages.php:182
+#: src/Publish/Telegram/Page.php:38
+#: src/Publish/Telegram/Page.php:76
+msgid "Telegram"
+msgstr "Telegram"
+
+#: src/Admin/ShowPages.php:183
+msgid "Social media"
+msgstr "Social Media"
+
+#: src/Admin/ShowPages.php:187
+msgid "Release rules"
+msgstr "Freigaberegeln"
+
+#: src/Admin/ShowPages.php:207
+msgid "Minimum rating"
+msgstr "Mindestbewertung"
+
+#: src/Admin/ShowPages.php:210
+msgid "One source"
+msgstr "Eine Quelle"
+
+#: src/Admin/ShowPages.php:211
+msgid "Several sources"
+msgstr "Mehrere Quellen"
+
+#: src/Admin/ShowPages.php:212
+#: src/Episode/View.php:230
+msgid "Officially confirmed"
+msgstr "Amtlich bestätigt"
+
+#: src/Admin/ShowPages.php:215
+#: src/Episode/View.php:232
+msgid "Contradictory"
+msgstr "Widersprüchlich"
+
+#: src/Admin/ShowPages.php:215
+msgid "Also use events with contradictory sources"
+msgstr "Auch Ereignisse mit widersprüchlichen Quellen verwenden"
+
+#: src/Admin/ShowPages.php:216
+#: src/Episode/View.php:233
+msgid "Not verifiable"
+msgstr "Nicht überprüfbar"
+
+#: src/Admin/ShowPages.php:216
+msgid "Also use events that cannot be verified"
+msgstr "Auch Ereignisse verwenden, die nicht überprüft werden können"
+
+#: src/Admin/ShowPages.php:220
+msgid "Save show"
+msgstr "Sendung speichern"
+
+#: src/Admin/StaffActions.php:38
+#: src/Render/Avatar/Page.php:118
+msgid "This presenter does not exist."
+msgstr "Diese Moderationsfigur existiert nicht."
+
+#: src/Admin/StaffActions.php:76
+msgid "Choose presenters of the newsroom of this show."
+msgstr "Wählen Sie Moderationsfiguren aus der Redaktion dieser Sendung."
+
+#: src/Admin/StaffActions.php:112
+msgid "Only people who may change user roles in WordPress can do this."
+msgstr "Das geht nur mit dem Recht, in WordPress Benutzerrollen zu ändern."
+
+#: src/Admin/StaffModule.php:43
+#: src/Admin/StaffPages.php:45
+msgid "Presenters and people"
+msgstr "Moderation und Menschen"
+
+#: src/Admin/StaffPages.php:66
+#: src/Admin/StaffPages.php:111
+msgid "Presenters"
+msgstr "Moderationsfiguren"
+
+#: src/Admin/StaffPages.php:67
+msgid "Add, rename or deactivate presenters on the newsroom screen. A deactivated presenter is replaced by another one."
+msgstr "Moderationsfiguren werden auf der Seite der Redaktion hinzugefügt, umbenannt oder deaktiviert. Eine deaktivierte Figur wird durch eine andere ersetzt."
+
+#: src/Admin/StaffPages.php:67
+msgid "Open the newsroom"
+msgstr "Redaktion öffnen"
+
+#: src/Admin/StaffPages.php:70
+msgid "This newsroom has no presenter."
+msgstr "Diese Redaktion hat keine Moderationsfigur."
+
+#: src/Admin/StaffPages.php:83
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+#: src/Admin/StaffPages.php:84
+msgid "Days on air"
+msgstr "Sendetage"
+
+#: src/Admin/StaffPages.php:85
+msgid "Save presenter"
+msgstr "Moderationsfigur speichern"
+
+#: src/Admin/StaffPages.php:101
+msgid "Presenters of the shows"
+msgstr "Moderation der Sendungen"
+
+#: src/Admin/StaffPages.php:114
+msgid "Change"
+msgstr "Ändern"
+
+#: src/Admin/StaffPages.php:117
+msgid "Always the first one"
+msgstr "Immer die erste"
+
+#: src/Admin/StaffPages.php:118
+msgid "Take turns, episode by episode"
+msgstr "Abwechselnd, Folge für Folge"
+
+#: src/Admin/StaffPages.php:120
+msgid "Nobody ticked means all presenters of the newsroom. If none of the ticked ones can appear, another presenter steps in."
+msgstr "Ist niemand angekreuzt, gelten alle Moderationsfiguren der Redaktion. Kann keine der angekreuzten auftreten, springt eine andere ein."
+
+#: src/Admin/StaffPages.php:122
+msgid "Save choice"
+msgstr "Auswahl speichern"
+
+#: src/Admin/StaffPages.php:125
+msgid "This newsroom has no show."
+msgstr "Diese Redaktion hat keine Sendung."
+
+#: src/Admin/StaffPages.php:144
+msgid "Roles of people (optional)"
+msgstr "Rollen von Menschen (optional)"
+
+#: src/Admin/StaffPages.php:145
+msgid "A role counts in every newsroom the person is assigned to. Changing roles needs the WordPress right to change user roles. People are removed from a newsroom on the newsroom screen."
+msgstr "Eine Rolle gilt in jeder Redaktion, der die Person zugeordnet ist. Zum Ändern von Rollen ist das WordPress-Recht zum Ändern von Benutzerrollen nötig. Aus einer Redaktion entfernt werden Personen auf der Seite der Redaktion."
+
+#: src/Admin/StaffPages.php:150
+#: src/Admin/StaffPages.php:157
+msgid "Roles"
+msgstr "Rollen"
+
+#: src/Admin/StaffPages.php:151
+msgid "Save roles"
+msgstr "Rollen speichern"
+
+#: src/Admin/StaffPages.php:154
+msgid "Add a person"
+msgstr "Person hinzufügen"
+
+#: src/Admin/StatsModule.php:45
+#: src/Admin/StatsPages.php:73
+msgid "Statistics"
+msgstr "Statistik"
+
+#: src/Admin/StatsPages.php:41
+msgid "Last 12 months"
+msgstr "Letzte 12 Monate"
+
+#: src/Admin/StatsPages.php:91
+msgid "Download as CSV"
+msgstr "Als CSV herunterladen"
+
+#: src/Admin/StatsPages.php:92
+msgid "Counts the episodes that were due in the period. Failed jobs and costs are only kept as long as the cleanup settings allow. Costs without an episode are on the page \"Costs and operations\"."
+msgstr "Gezählt werden die Folgen, die im Zeitraum fällig waren. Fehlgeschlagene Aufträge und Kosten werden nur so lange aufbewahrt, wie es die Einstellungen zum Aufräumen erlauben. Kosten ohne Folge stehen auf der Seite „Kosten und Betrieb“."
+
+#. translators: %d: number of episodes.
+#: src/Admin/StatsPages.php:95
+#, php-format
+msgid "Only the newest %d episodes are counted."
+msgstr "Nur die neuesten %d Folgen werden gezählt."
+
+#: src/Admin/StatsPages.php:115
+#: src/Admin/StatsPages.php:166
+#: src/Social/Core/Page.php:162
+msgid "Published"
+msgstr "Veröffentlicht"
+
+#: src/Admin/StatsPages.php:116
+#: src/Admin/StatsPages.php:154
+msgid "Views"
+msgstr "Aufrufe"
+
+#: src/Admin/StatsPages.php:118
+msgid "Average per episode"
+msgstr "Durchschnitt pro Folge"
+
+#: src/Admin/StatsPages.php:119
+#: src/Admin/StatsPages.php:156
+msgid "Posts sent"
+msgstr "Gesendete Beiträge"
+
+#: src/Admin/StatsPages.php:120
+#: src/Admin/StatsPages.php:157
+msgid "Posts failed"
+msgstr "Fehlgeschlagene Beiträge"
+
+#: src/Admin/StatsPages.php:121
+#: src/Admin/StatsPages.php:158
+msgid "Jobs failed"
+msgstr "Fehlgeschlagene Aufträge"
+
+#: src/Admin/StatsPages.php:130
+#: src/Admin/StatsPages.php:167
+msgid "not available"
+msgstr "nicht verfügbar"
+
+#: src/Admin/StatsPages.php:149
+msgid "Newest episodes"
+msgstr "Neueste Folgen"
+
+#. translators: %d: number of calls.
+#: src/Admin/StatsPages.php:201
+#, php-format
+msgid "%d calls without known costs"
+msgstr "%d Aufrufe ohne bekannte Kosten"
+
+#: src/Admin/StatsPages.php:240
+msgid "No episodes in this period."
+msgstr "Keine Folgen in diesem Zeitraum."
+
+#: src/Admin/StudioActions.php:66
+msgid "This studio is used by a newsroom you do not work for."
+msgstr "Dieses Studio wird von einer Redaktion genutzt, für die Sie nicht arbeiten."
+
+#: src/Admin/StudioActions.php:95
+#: src/Admin/StudioActions.php:131
+#: src/Studio/Repository.php:141
+msgid "This studio does not exist."
+msgstr "Dieses Studio existiert nicht."
+
+#: src/Admin/StudioPages.php:59
+#: src/Studio/Module.php:52
+#: src/Studio/PostType.php:31
+msgid "Studios"
+msgstr "Studios"
+
+#: src/Admin/StudioPages.php:59
+msgid "Add studio"
+msgstr "Studio hinzufügen"
+
+#: src/Admin/StudioPages.php:77
+msgid "Standard studio"
+msgstr "Standardstudio"
+
+#: src/Admin/StudioPages.php:77
+msgid "Built in. Used by every show without its own studio."
+msgstr "Fest eingebaut. Wird von jeder Sendung ohne eigenes Studio verwendet."
+
+#: src/Admin/StudioPages.php:83
+msgid "Move to trash"
+msgstr "In den Papierkorb legen"
+
+#: src/Admin/StudioPages.php:99
+#: src/Studio/PostType.php:32
+msgid "Studio"
+msgstr "Studio"
+
+#: src/Admin/StudioPages.php:104
+msgid "All studios"
+msgstr "Alle Studios"
+
+#: src/Admin/StudioPages.php:120
+msgid "1. Name and colours"
+msgstr "1. Name und Farben"
+
+#: src/Admin/StudioPages.php:122
+msgid "Shown in the picture at the top. May stay empty."
+msgstr "Erscheint oben im Bild. Darf leer bleiben."
+
+#: src/Admin/StudioPages.php:123
+msgid "Background colour"
+msgstr "Hintergrundfarbe"
+
+#: src/Admin/StudioPages.php:124
+msgid "Accent colour"
+msgstr "Akzentfarbe"
+
+#: src/Admin/StudioPages.php:127
+msgid "2. Pictures, intro and sounds"
+msgstr "2. Bilder, Intro und Töne"
+
+#: src/Admin/StudioPages.php:130
+#: src/Studio/Repository.php:275
+msgid "Logo"
+msgstr "Logo"
+
+#: src/Admin/StudioPages.php:133
+msgid "Autonewshost logo"
+msgstr "Autonewshost-Logo"
+
+#: src/Admin/StudioPages.php:134
+msgid "Own logo (chosen below)"
+msgstr "Eigenes Logo (unten gewählt)"
+
+#: src/Admin/StudioPages.php:135
+msgid "No logo"
+msgstr "Kein Logo"
+
+#: src/Admin/StudioPages.php:143
+msgid "3. Layout"
+msgstr "3. Anordnung"
+
+#: src/Admin/StudioPages.php:146
+msgid "Place of the presenter"
+msgstr "Platz der Moderation"
+
+#: src/Admin/StudioPages.php:149
+msgid "Left"
+msgstr "Links"
+
+#: src/Admin/StudioPages.php:150
+msgid "Centre"
+msgstr "Mitte"
+
+#: src/Admin/StudioPages.php:151
+msgid "Right"
+msgstr "Rechts"
+
+#: src/Admin/StudioPages.php:156
+#: src/Episode/View.php:73
+msgid "Sources"
+msgstr "Quellen"
+
+#: src/Admin/StudioPages.php:159
+msgid "Bottom left"
+msgstr "Unten links"
+
+#: src/Admin/StudioPages.php:160
+msgid "Top left"
+msgstr "Oben links"
+
+#: src/Admin/StudioPages.php:162
+msgid "The bottom right corner belongs to the AI disclosure."
+msgstr "Die Ecke rechts unten gehört der KI-Kennzeichnung."
+
+#: src/Admin/StudioPages.php:166
+#: src/Episode/View.php:45
+msgid "Subtitles"
+msgstr "Untertitel"
+
+#: src/Admin/StudioPages.php:169
+msgid "Bottom"
+msgstr "Unten"
+
+#: src/Admin/StudioPages.php:170
+msgid "Top"
+msgstr "Oben"
+
+#: src/Admin/StudioPages.php:173
+msgid "With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle."
+msgstr "Mit OpenHands wird alles verwendet. Der Renderer auf diesem Server zeigt weder Moderation noch Quellen. Intro und Outro gibt es nur in Videos, jeweils bis zu 30 Sekunden; Kurzvideos haben weder sie noch den Jingle."
+
+#: src/Admin/StudioPages.php:175
+msgid "4. Shows"
+msgstr "4. Sendungen"
+
+#: src/Admin/StudioPages.php:177
+msgid "Use this studio for"
+msgstr "Dieses Studio verwenden für"
+
+#: src/Admin/StudioPages.php:179
+msgid "There is no show you can assign."
+msgstr "Es gibt keine Sendung, die Sie zuordnen können."
+
+#: src/Admin/StudioPages.php:185
+msgid "Back"
+msgstr "Zurück"
+
+#: src/Admin/StudioPages.php:186
+msgid "Next"
+msgstr "Weiter"
+
+#: src/Admin/StudioPages.php:187
+msgid "Save studio"
+msgstr "Studio speichern"
+
+#: src/Admin/StudioPages.php:231
+msgid "Media ID (0: none)"
+msgstr "Medien-ID (0: keine)"
+
+#. translators: %s: name of the media.
+#: src/Admin/StudioPages.php:236
+#, php-format
+msgid "Choose: %s"
+msgstr "Auswählen: %s"
+
+#: src/Admin/StudioPages.php:236
+msgid "Choose file"
+msgstr "Datei auswählen"
+
+#: src/Admin/StudioPages.php:241
+msgid "Source"
+msgstr "Quelle"
+
+#: src/Admin/StudioPages.php:247
+msgid "Rights of use"
+msgstr "Nutzungsrechte"
+
+#: src/Admin/StudioPages.php:251
+msgid "Source and rights are required for every file."
+msgstr "Für jede Datei sind Quelle und Rechte erforderlich."
+
+#: src/Admin/StudioPages.php:271
+msgid "Preview"
+msgstr "Vorschau"
+
+#: src/Admin/StudioPages.php:285
+msgid "Headline of a story"
+msgstr "Schlagzeile einer Meldung"
+
+#: src/Admin/StudioPages.php:286
+#: src/Migration/Module.php:154
+#: src/Newsroom/Roles.php:41
+msgid "Presenter"
+msgstr "Moderation"
+
+#: src/Admin/StudioPages.php:287
+msgid "Sources: example.org"
+msgstr "Quellen: example.org"
+
+#: src/Admin/StudioPages.php:288
+msgid "Subtitle text"
+msgstr "Untertiteltext"
+
+#: src/Admin/StudioPages.php:290
+msgid "A sketch, not the rendered picture."
+msgstr "Eine Skizze, nicht das gerenderte Bild."
+
+#: src/Approval/Engine.php:156
+msgid "this rule cannot be overruled."
+msgstr "diese Regel kann nicht übergangen werden."
+
+#: src/Approval/Engine.php:162
+#: src/Approval/Engine.php:455
+msgid "This episode already has a decision."
+msgstr "Über diese Folge wurde bereits entschieden."
+
+#: src/Approval/Engine.php:426
+msgid "This episode does not exist."
+msgstr "Diese Folge existiert nicht."
+
+#: src/Approval/Engine.php:432
+msgid "The script has changed in the meantime."
+msgstr "Das Skript hat sich inzwischen geändert."
+
+#: src/Approval/Rules.php:57
+msgid "Script complete and unchanged"
+msgstr "Skript vollständig und unverändert"
+
+#: src/Approval/Rules.php:58
+msgid "AI disclosure present"
+msgstr "KI-Kennzeichnung vorhanden"
+
+#: src/Approval/Rules.php:59
+msgid "Show and newsroom active"
+msgstr "Sendung und Redaktion aktiv"
+
+#: src/Approval/Rules.php:60
+msgid "Stories worded from the material"
+msgstr "Meldungen aus dem Material formuliert"
+
+#: src/Approval/Rules.php:61
+msgid "No claim judged false"
+msgstr "Keine Behauptung als falsch bewertet"
+
+#: src/Approval/Rules.php:62
+msgid "Material unchanged since writing"
+msgstr "Material seit dem Schreiben unverändert"
+
+#: src/Approval/Rules.php:63
+msgid "No disputed or unverifiable story"
+msgstr "Keine umstrittene oder unüberprüfbare Meldung"
+
+#: src/Approval/Rules.php:64
+msgid "Rating high enough"
+msgstr "Bewertung hoch genug"
+
+#: src/Approval/Rules.php:65
+msgid "Sources and evidence present"
+msgstr "Quellen und Belege vorhanden"
+
+#: src/Approval/Rules.php:66
+msgid "No blocked term"
+msgstr "Kein gesperrter Begriff"
+
+#: src/Approval/Rules.php:67
+msgid "Supported without blocked sources"
+msgstr "Auch ohne gesperrte Quellen belegt"
+
+#: src/Approval/Rules.php:68
+msgid "Length within the format"
+msgstr "Länge passt zum Format"
+
+#: src/Approval/Rules.php:69
+msgid "Daily number of episodes"
+msgstr "Zahl der Folgen pro Tag"
+
+#: src/Approval/Rules.php:70
+msgid "Cost limits"
+msgstr "Kostenlimits"
+
+#: src/Approval/Rules.php:72
+msgid "Virtual approver available"
+msgstr "Virtuelle Freigabeinstanz verfügbar"
+
+#: src/Approval/Status.php:34
+msgid "Planned"
+msgstr "Geplant"
+
+#: src/Approval/Status.php:35
+msgid "Approved"
+msgstr "Freigegeben"
+
+#: src/Approval/Status.php:36
+msgid "Draft"
+msgstr "Entwurf"
+
+#: src/Approval/Status.php:37
+msgid "Waiting for approval"
+msgstr "Wartet auf Freigabe"
+
+#: src/Approval/Status.php:38
+#: src/Social/Core/Page.php:165
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+#: src/Approval/Status.php:39
+msgid "Discarded"
+msgstr "Verworfen"
+
+#: src/Approval/Status.php:40
+msgid "Skipped: nothing to report"
+msgstr "Übersprungen: nichts zu melden"
+
+#: src/Episode/PostType.php:54
+msgid "Edit episode"
+msgstr "Folge bearbeiten"
+
+#: src/Episode/PostType.php:55
+msgid "View episode"
+msgstr "Folge ansehen"
+
+#: src/Episode/PostType.php:56
+#: src/Episode/View.php:163
+#: src/Publish/Feed/Archive.php:220
+msgid "No episodes found."
+msgstr "Keine Folgen gefunden."
+
+#. translators: 1: show, 2: date and time.
+#: src/Episode/Publisher.php:106
+#, php-format
+msgid "%1$s of %2$s"
+msgstr "%1$s vom %2$s"
+
+#: src/Episode/View.php:41
+msgid "Episode player"
+msgstr "Folgenplayer"
+
+#: src/Episode/View.php:49
+msgid "Open the video file"
+msgstr "Videodatei öffnen"
+
+#: src/Episode/View.php:49
+msgid "Open the audio file"
+msgstr "Audiodatei öffnen"
+
+#: src/Episode/View.php:62
+msgid "Chapters"
+msgstr "Kapitel"
+
+#: src/Episode/View.php:66
+msgid "Transcript"
+msgstr "Transkript"
+
+#: src/Episode/View.php:96
+msgid "This episode is currently not available."
+msgstr "Diese Folge ist derzeit nicht verfügbar."
+
+#. translators: %s: rating of the fact check.
+#: src/Episode/View.php:211
+#, php-format
+msgid "Fact check rating: %s"
+msgstr "Bewertung des Faktenchecks: %s"
+
+#: src/Episode/View.php:229
+msgid "Confirmed by several sources"
+msgstr "Von mehreren Quellen bestätigt"
+
+#: src/Episode/View.php:231
+msgid "Single source"
+msgstr "Eine einzige Quelle"
+
+#: src/Maintenance/Import.php:44
+msgid "This is not an Autonewshost export file."
+msgstr "Das ist keine Autonewshost-Exportdatei."
+
+#: src/Maintenance/Import.php:47
+msgid "This export file has a version that this plugin cannot read. Update Autonewshost and try again."
+msgstr "Diese Exportdatei hat eine Version, die dieses Plugin nicht lesen kann. Aktualisieren Sie Autonewshost und versuchen Sie es erneut."
+
+#: src/Maintenance/Import.php:122
+msgid "A newsroom has no name or reference."
+msgstr "Eine Redaktion hat keinen Namen oder keine Referenz."
+
+#: src/Maintenance/Import.php:128
+msgid "A staff member has no name or an unknown role."
+msgstr "Ein Teammitglied hat keinen Namen oder eine unbekannte Rolle."
+
+#: src/Maintenance/Import.php:136
+msgid "A schedule has no reference."
+msgstr "Ein Sendeplan hat keine Referenz."
+
+#: src/Maintenance/Import.php:142
+msgid "A show belongs to a newsroom that is not in the file."
+msgstr "Eine Sendung gehört zu einer Redaktion, die nicht in der Datei steht."
+
+#: src/Maintenance/Import.php:294
+msgid "The import stopped because an entry could not be saved. Entries before it were imported."
+msgstr "Der Import wurde abgebrochen, weil ein Eintrag nicht gespeichert werden konnte. Die Einträge davor wurden importiert."
+
+#: src/Maintenance/Module.php:64
+#: src/Maintenance/Page.php:30
+msgid "Maintenance"
+msgstr "Wartung"
+
+#: src/Maintenance/Module.php:77
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#. translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows.
+#: src/Maintenance/Module.php:106
+#, php-format
+msgid "Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows."
+msgstr "Importiert: %1$d Redaktionen, %2$d Teammitglieder, %3$d Sendepläne, %4$d Sendungen."
+
+#: src/Maintenance/Page.php:39
+#: src/Publish/Feed/AdminPage.php:126
+msgid "Retention"
+msgstr "Aufbewahrung"
+
+#: src/Maintenance/Page.php:40
+msgid "Expired entries and files are deleted once a day and cannot be restored. 0 keeps them for ever."
+msgstr "Abgelaufene Einträge und Dateien werden einmal täglich gelöscht und können nicht wiederhergestellt werden. 0 bewahrt sie für immer auf."
+
+#: src/Maintenance/Page.php:44
+msgid "Finished jobs (days)"
+msgstr "Abgeschlossene Aufträge (Tage)"
+
+#: src/Maintenance/Page.php:45
+msgid "Log entries (days)"
+msgstr "Protokolleinträge (Tage)"
+
+#: src/Maintenance/Page.php:46
+msgid "Usage records (days)"
+msgstr "Verbrauchsdaten (Tage)"
+
+#: src/Maintenance/Page.php:47
+msgid "Media that no published episode shows (days)"
+msgstr "Medien, die keine veröffentlichte Folge zeigt (Tage)"
+
+#: src/Maintenance/Page.php:60
+msgid "Media of published episodes"
+msgstr "Medien veröffentlichter Folgen"
+
+#: src/Maintenance/Page.php:62
+msgid "Delete them when an episode leaves archive and feeds"
+msgstr "Löschen, sobald eine Folge aus Archiv und Feeds herausfällt"
+
+#: src/Maintenance/Page.php:69
+msgid "Export and import"
+msgstr "Export und Import"
+
+#: src/Maintenance/Page.php:70
+msgid "The file holds the retention settings, newsrooms with their virtual staff, schedules and shows. It holds no keys or passwords, no users, media or episodes."
+msgstr "Die Datei enthält die Aufbewahrungseinstellungen, Redaktionen mit ihrem virtuellen Team, Sendepläne und Sendungen. Sie enthält keine Schlüssel oder Passwörter, keine Benutzer, Medien oder Folgen."
+
+#: src/Maintenance/Page.php:72
+msgid "Download export file"
+msgstr "Exportdatei herunterladen"
+
+#: src/Maintenance/Page.php:75
+msgid "Export file"
+msgstr "Exportdatei"
+
+#: src/Maintenance/Page.php:76
+msgid "Entries with the same name are overwritten, including approval levels and limits. Nothing is removed."
+msgstr "Einträge mit gleichem Namen werden überschrieben, auch Freigabestufen und Limits. Es wird nichts entfernt."
+
+#: src/Maintenance/Page.php:77
+msgid "Import"
+msgstr "Importieren"
+
+#: src/Maintenance/Page.php:81
+msgid "Backup"
+msgstr "Sicherung"
+
+#: src/Maintenance/Page.php:82
+msgid "The export file is not a backup. Back up the whole database, including the tables whose names contain \"anh_\", and the uploads folder (wp-content/uploads), and try restoring the backup now and then."
+msgstr "Die Exportdatei ist keine Sicherung. Sichern Sie die gesamte Datenbank einschließlich der Tabellen, deren Namen „anh_“ enthalten, und den Upload-Ordner (wp-content/uploads), und probieren Sie ab und zu die Wiederherstellung aus."
+
+#: src/Migration/Config.php:43
+msgid "Imported newsroom"
+msgstr "Importierte Redaktion"
+
+#. translators: %s: id of a host.
+#: src/Migration/Config.php:54
+#, php-format
+msgid "Host \"%s\" has no name and was skipped."
+msgstr "Der Host „%s“ hat keinen Namen und wurde übersprungen."
+
+#. translators: 1: show id, 2: id of a host.
+#: src/Migration/Config.php:101
+#, php-format
+msgid "%1$s: the host \"%2$s\" is not defined."
+msgstr "%1$s: Der Host „%2$s“ ist nicht definiert."
+
+#. translators: %d: position in the list.
+#: src/Migration/Config.php:236
+#: src/Show/Importer.php:40
+#, php-format
+msgid "Show number %d has no unique id and was skipped."
+msgstr "Die Sendung Nummer %d hat keine eindeutige ID und wurde übersprungen."
+
+#. translators: %s: show id.
+#: src/Migration/Config.php:271
+#, php-format
+msgid "%s: the schedule has invalid values and was not imported."
+msgstr "%s: Der Sendeplan hat ungültige Werte und wurde nicht importiert."
+
+#. translators: 1: show id, 2: old time zone, 3: time zone of the site.
+#: src/Migration/Config.php:283
+#, php-format
+msgid "%1$s: the times were meant for the time zone %2$s, but now apply in the time zone of the site (%3$s)."
+msgstr "%1$s: Die Uhrzeiten waren für die Zeitzone %2$s gedacht, gelten jetzt aber in der Zeitzone der Website (%3$s)."
+
+#: src/Migration/Migrator.php:42
+msgid "This is not a configuration file of the Python version (config.json)."
+msgstr "Das ist keine Konfigurationsdatei der Python-Version (config.json)."
+
+#. translators: %s: name of a newsroom.
+#: src/Migration/Migrator.php:73
+#, php-format
+msgid "The newsroom \"%s\" is deactivated. Nothing was added to it."
+msgstr "Die Redaktion „%s“ ist deaktiviert. Ihr wurde nichts hinzugefügt."
+
+#: src/Migration/Module.php:44
+#: src/Migration/Module.php:114
+msgid "Migration"
+msgstr "Migration"
+
+#: src/Migration/Module.php:115
+msgid "Takes over newsroom, presenters, shows and schedules from the config.json of the former Python version. Nothing that exists is changed. Imported schedules are switched off. Keys and passwords are not taken over, and the file is not stored."
+msgstr "Übernimmt Redaktion, Moderationsfiguren, Sendungen und Sendepläne aus der config.json der früheren Python-Version. Vorhandenes wird nicht geändert. Importierte Sendepläne sind ausgeschaltet. Schlüssel und Passwörter werden nicht übernommen, und die Datei wird nicht gespeichert."
+
+#: src/Migration/Module.php:125
+msgid "Import now (otherwise this is a dry run that writes nothing)"
+msgstr "Jetzt importieren (sonst ist es ein Probelauf, der nichts schreibt)"
+
+#: src/Migration/Module.php:126
+msgid "Check file"
+msgstr "Datei prüfen"
+
+#: src/Migration/Module.php:155
+msgid "Staff member"
+msgstr "Teammitglied"
+
+#: src/Migration/Module.php:160
+msgid "would be created"
+msgstr "würde angelegt"
+
+#: src/Migration/Module.php:161
+msgid "created"
+msgstr "angelegt"
+
+#: src/Migration/Module.php:162
+msgid "exists, left unchanged"
+msgstr "vorhanden, unverändert gelassen"
+
+#: src/Migration/Module.php:165
+msgid "Import report"
+msgstr "Importbericht"
+
+#: src/Migration/Module.php:165
+msgid "Dry run: nothing was written"
+msgstr "Probelauf: Es wurde nichts geschrieben"
+
+#: src/Migration/Module.php:176
+msgid "Notes"
+msgstr "Hinweise"
+
+#: src/Migration/Module.php:177
+msgid "Not imported"
+msgstr "Nicht importiert"
+
+#: src/Newsroom/Roles.php:34
+msgid "Editor-in-chief"
+msgstr "Chefredaktion"
+
+#: src/Newsroom/Roles.php:35
+msgid "Editor"
+msgstr "Redakteur/in"
+
+#: src/Newsroom/Roles.php:36
+msgid "Script editor"
+msgstr "Skriptredaktion"
+
+#: src/Newsroom/Roles.php:37
+msgid "Producer"
+msgstr "Produktion"
+
+#: src/Newsroom/Roles.php:38
+msgid "Approver"
+msgstr "Freigabe"
+
+#: src/Newsroom/Roles.php:39
+msgid "Observer"
+msgstr "Beobachter/in"
+
+#: src/Newsroom/Seeder.php:86
+msgid "General"
+msgstr "Allgemein"
+
+#: src/Newsroom/Seeder.php:87
+msgid "Default newsroom with virtual staff."
+msgstr "Standardredaktion mit virtuellem Team."
+
+#: src/Newsroom/ServiceAccount.php:85
+msgid "Virtual newsroom account"
+msgstr "Virtuelles Redaktionskonto"
+
+#: src/Newsroom/ServiceAccount.php:107
+msgid "This account cannot log in."
+msgstr "Mit diesem Konto ist keine Anmeldung möglich."
+
+#. translators: 1: required version, 2: installed version.
+#: src/Plugin.php:90
+#, php-format
+msgid "Autonewshost needs Cross-Source Fact Check %1$s or newer (installed: %2$s). Autonewshost is paused until you update it."
+msgstr "Autonewshost benötigt Cross-Source Fact Check %1$s oder neuer (installiert: %2$s). Autonewshost ist pausiert, bis Sie es aktualisieren."
+
+#: src/Plugin.php:95
+msgid "Autonewshost needs the plugin Cross-Source Fact Check. Install and activate it; Autonewshost is paused until then."
+msgstr "Autonewshost benötigt das Plugin Cross-Source Fact Check. Installieren und aktivieren Sie es; bis dahin ist Autonewshost pausiert."
+
+#: src/Privacy/Module.php:50
+msgid "These are technical notes and a draft, not legal advice. Have your privacy policy and legal notice checked. Keep only what applies to your setup and fill in everything in square brackets."
+msgstr "Dies sind technische Hinweise und ein Entwurf, keine Rechtsberatung. Lassen Sie Ihre Datenschutzerklärung und Ihr Impressum prüfen. Behalten Sie nur, was auf Ihre Installation zutrifft, und füllen Sie alles in eckigen Klammern aus."
+
+#: src/Privacy/Module.php:51
+msgid "Legal notice: publish who runs the site (name, address, e-mail), who is responsible for the content and where corrections can be reported. Which details are required depends on your country and on whether you act commercially, for example under section 5 ECG and sections 24 and 25 MedienG in Austria, or section 5 DDG and section 18 MStV in Germany."
+msgstr "Impressum: Veröffentlichen Sie, wer die Website betreibt (Name, Anschrift, E-Mail), wer für die Inhalte verantwortlich ist und wo Korrekturen gemeldet werden können. Welche Angaben erforderlich sind, hängt vom Land ab und davon, ob Sie geschäftlich handeln, zum Beispiel nach § 5 ECG und §§ 24 und 25 MedienG in Österreich oder § 5 DDG und § 18 MStV in Deutschland."
+
+#: src/Privacy/Module.php:52
+msgid "AI labelling: the plugin labels every episode and post as AI-generated and this cannot be switched off. Do not remove or hide the label with your theme or by editing files. Transparency duties of your own, for example under Article 50 of the EU AI Act, stay with you."
+msgstr "KI-Kennzeichnung: Das Plugin kennzeichnet jede Folge und jeden Beitrag als KI-erzeugt, und das lässt sich nicht abschalten. Die Kennzeichnung darf weder durch das Theme noch durch das Bearbeiten von Dateien entfernt oder verborgen werden. Eigene Transparenzpflichten, zum Beispiel nach Artikel 50 der KI-Verordnung der EU, bleiben bei Ihnen."
+
+#: src/Privacy/Module.php:53
+msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
+msgstr "Empfänger: Prüfen Sie für jeden Dienst, den Sie einschalten, die Nutzungsbedingungen, ob ein Auftragsverarbeitungsvertrag nötig ist (meist dort, wo er in Ihrem Auftrag arbeitet, etwa KI-, OpenHands- oder Avatar-Dienste) oder ob er selbst Verantwortlicher ist (meist soziale Netzwerke und Messenger), und ob Daten die EU oder den EWR verlassen."
+
+#: src/Privacy/Module.php:54
+msgid "Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data."
+msgstr "Daten Ihrer Benutzer: Das Plugin fügt seine Daten nicht in die WordPress-Werkzeuge zum Exportieren und Löschen personenbezogener Daten ein."
+
+#: src/Privacy/Module.php:60
+msgid "Which data goes where (German)"
+msgstr "Welche Daten wohin gehen (deutsch)"
+
+#: src/Privacy/Module.php:60
+msgid "Notes on responsible use (German, not a licence condition)"
+msgstr "Hinweise zum verantwortungsvollen Einsatz (deutsch, keine Lizenzbedingung)"
+
+#: src/Privacy/Module.php:69
+msgid "Automatically created news"
+msgstr "Automatisch erstellte Nachrichten"
+
+#: src/Privacy/Module.php:70
+msgid "This website publishes news shows, short videos and posts that are created automatically with AI. Voices and presenter figures are synthetic and do not show real people. Controller: [name, address, e-mail of the operator]. Corrections and requests: [contact]."
+msgstr "Diese Website veröffentlicht Nachrichtensendungen, Kurzvideos und Beiträge, die automatisch mit KI erstellt werden. Stimmen und Moderationsfiguren sind synthetisch und zeigen keine echten Personen. Verantwortlicher: [Name, Anschrift, E-Mail des Betreibers]. Korrekturen und Anfragen: [Kontakt]."
+
+#: src/Privacy/Module.php:71
+msgid "The news can contain names and statements about people, taken from the published sources that are listed with each story. Legal basis: [legal basis, for example legitimate interest or the journalistic exemption]."
+msgstr "Die Nachrichten können Namen von und Aussagen über Personen enthalten, die aus den veröffentlichten Quellen stammen, die bei jeder Meldung angeführt sind. Rechtsgrundlage: [Rechtsgrundlage, zum Beispiel berechtigtes Interesse oder das Medienprivileg]."
+
+#: src/Privacy/Module.php:73
+msgid "Visitors"
+msgstr "Besucher"
+
+#: src/Privacy/Module.php:74
+msgid "The player, the media files and the feeds are served by this website. The news plugin sets no cookies for visitors, counts no visits and loads nothing from other servers for them. A link to a source opens that website only when you click it."
+msgstr "Player, Mediendateien und Feeds werden von dieser Website ausgeliefert. Das Nachrichten-Plugin setzt für Besucher keine Cookies, zählt keine Besuche und lädt für sie nichts von anderen Servern. Ein Link zu einer Quelle öffnet deren Website erst beim Anklicken."
+
+#: src/Privacy/Module.php:76
+msgid "Services used to create the news"
+msgstr "Dienste, mit denen die Nachrichten erstellt werden"
+
+#: src/Privacy/Module.php:77
+msgid "To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgstr "Zum Schreiben und Prüfen der Skripte werden Texte von Nachrichtenmeldungen an [KI-Dienst und Land] gesendet. Zum Erzeugen von Audio und Video werden Skripte, Namen der virtuellen Moderationsfiguren, ihre Bilder und Quellenlisten an [OpenHands-Dienst oder eigener Server] gesendet. [Falls genutzt: Skript und Bild der Moderationsfigur werden an den Avatar-Dienst (Name, Land) gesendet.]"
+
+#: src/Privacy/Module.php:79
+msgid "Distribution"
+msgstr "Verbreitung"
+
+#: src/Privacy/Module.php:80
+msgid "[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy"
+msgstr "[Falls genutzt] Telegram (Telegram Messenger): Freigegebene Folgen werden mit Titel, Schlagzeilen, Quellennamen, Link und Mediendatei an unseren Kanal gesendet. Datenschutzerklärung: https://telegram.org/privacy"
+
+#: src/Privacy/Module.php:81
+msgid "[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts."
+msgstr "[Falls genutzt] Mastodon: Beiträge mit Titel, Schlagzeilen und Link werden auf dem Server [Server] veröffentlicht. Es gilt dessen Datenschutzerklärung, und andere Server des Netzwerks erhalten Kopien öffentlicher Beiträge."
+
+#: src/Privacy/Module.php:82
+msgid "[If used] Bluesky: posts with title, headlines and link and short videos are published through the server [server] and Bluesky Social, PBC. Posts are public and copied across the network. https://bsky.social/about/support/privacy-policy"
+msgstr "[Falls genutzt] Bluesky: Beiträge mit Titel, Schlagzeilen und Link sowie Kurzvideos werden über den Server [Server] und Bluesky Social, PBC veröffentlicht. Beiträge sind öffentlich und werden im Netzwerk weiterverbreitet. https://bsky.social/about/support/privacy-policy"
+
+#: src/Privacy/Module.php:83
+msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
+msgstr "[Falls genutzt] YouTube (Google): Videos der Folgen werden über die YouTube API Services in unseren Kanal hochgeladen. Es gelten die Nutzungsbedingungen von YouTube (https://www.youtube.com/t/terms) und die Datenschutzerklärung von Google (https://policies.google.com/privacy)."
+
+#: src/Privacy/Module.php:84
+msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
+msgstr "Wenn Sie einen dieser Dienste nutzen, um unsere Beiträge zu lesen, verarbeitet dieser Dienst Ihre Daten nach seinen eigenen Regeln."
+
+#: src/Privacy/Module.php:86
+msgid "Editorial accounts"
+msgstr "Redaktionskonten"
+
+#: src/Privacy/Module.php:87
+msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
+msgstr "Von Personen, die im Redaktionssystem arbeiten, speichern wir, welchen Redaktionen sie angehören und mit welchen ihrer Aktionen eine Folge oder ein Beitrag freigegeben, geändert oder veröffentlicht wurde (Benutzer-ID und Zeitpunkt). Protokolleinträge werden [Anzahl] Tage aufbewahrt; zu einer Folge gespeicherte Freigaben so lange wie die Folge."
+
+#: src/Publish/Feed/AdminPage.php:33
+#: src/Publish/Feed/AdminPage.php:94
+msgid "Feeds and archive"
+msgstr "Feeds und Archiv"
+
+#: src/Publish/Feed/AdminPage.php:63
+msgid "Episode archive"
+msgstr "Folgenarchiv"
+
+#: src/Publish/Feed/AdminPage.php:96
+msgid "Feeds"
+msgstr "Feeds"
+
+#: src/Publish/Feed/AdminPage.php:119
+msgid "No show has the distribution channel \"feed\"."
+msgstr "Keine Sendung hat den Ausspielkanal „Feed“."
+
+#: src/Publish/Feed/AdminPage.php:121
+#: src/Publish/Feed/Archive.php:67
+msgid "Podcast feed"
+msgstr "Podcast-Feed"
+
+#: src/Publish/Feed/AdminPage.php:122
+#: src/Publish/Feed/Archive.php:68
+msgid "Video feed"
+msgstr "Video-Feed"
+
+#: src/Publish/Feed/AdminPage.php:123
+msgid "Feeds list episodes that are published on the site, so the show also needs the channel \"website\"."
+msgstr "Feeds listen Folgen, die auf der Website veröffentlicht sind, daher braucht die Sendung auch den Kanal „Website“."
+
+#: src/Publish/Feed/AdminPage.php:128
+msgid "Days an episode stays in archive and feeds (0 = permanently)"
+msgstr "Tage, die eine Folge in Archiv und Feeds bleibt (0 = dauerhaft)"
+
+#: src/Publish/Feed/AdminPage.php:133
+msgid "Archive page"
+msgstr "Archivseite"
+
+#: src/Publish/Feed/AdminPage.php:139
+msgid "Create archive page"
+msgstr "Archivseite anlegen"
+
+#: src/Publish/Feed/Archive.php:86
+msgid "All years"
+msgstr "Alle Jahre"
+
+#: src/Publish/Feed/Archive.php:93
+msgid "Archive"
+msgstr "Archiv"
+
+#: src/Publish/Feed/Module.php:59
+msgid "There is no such feed."
+msgstr "Diesen Feed gibt es nicht."
+
+#: src/Publish/Telegram/Actions.php:58
+msgid "This is not a bot token, or this server cannot encrypt it."
+msgstr "Das ist kein Bot-Token, oder dieser Server kann es nicht verschlüsseln."
+
+#: src/Publish/Telegram/Actions.php:60
+msgid "A chat is a channel name such as @name or a numeric chat id."
+msgstr "Ein Chat ist ein Kanalname wie @name oder eine numerische Chat-ID."
+
+#: src/Publish/Telegram/Actions.php:67
+msgid "Messages can be deleted after 1 to 47 hours, or kept with 0."
+msgstr "Nachrichten können nach 1 bis 47 Stunden gelöscht oder mit 0 behalten werden."
+
+#: src/Publish/Telegram/Actions.php:93
+msgid "There is nothing to send again."
+msgstr "Es gibt nichts erneut zu senden."
+
+#: src/Publish/Telegram/Actions.php:96
+msgid "The episode is too old to be sent."
+msgstr "Die Folge ist zu alt, um gesendet zu werden."
+
+#: src/Publish/Telegram/Page.php:86
+msgid "Episodes of a show are sent when the show has the distribution channel \"Telegram\" and a chat is set. The bot needs the right to post in the chat."
+msgstr "Folgen einer Sendung werden gesendet, wenn die Sendung den Ausspielkanal „Telegram“ hat und ein Chat eingestellt ist. Der Bot braucht das Recht, im Chat zu posten."
+
+#: src/Publish/Telegram/Page.php:91
+msgid "A token is stored. Leave empty to keep it."
+msgstr "Ein Token ist gespeichert. Leer lassen, um es zu behalten."
+
+#: src/Publish/Telegram/Page.php:91
+msgid "No token is stored."
+msgstr "Kein Token gespeichert."
+
+#: src/Publish/Telegram/Page.php:92
+msgid "Bot token"
+msgstr "Bot-Token"
+
+#: src/Publish/Telegram/Page.php:95
+msgid "Remove the token"
+msgstr "Token entfernen"
+
+#: src/Publish/Telegram/Page.php:96
+msgid "Default chat"
+msgstr "Standard-Chat"
+
+#: src/Publish/Telegram/Page.php:98
+msgid "Delete messages after (hours)"
+msgstr "Nachrichten löschen nach (Stunden)"
+
+#: src/Publish/Telegram/Page.php:100
+msgid "0 keeps them. Telegram lets a bot delete messages for 48 hours only."
+msgstr "0 behält sie. Telegram erlaubt einem Bot das Löschen von Nachrichten nur 48 Stunden lang."
+
+#. translators: %s: show.
+#: src/Publish/Telegram/Page.php:116
+#, php-format
+msgid "Chat of \"%s\""
+msgstr "Chat von „%s“"
+
+#: src/Publish/Telegram/Page.php:118
+msgid "Empty: the default chat."
+msgstr "Leer: der Standard-Chat."
+
+#: src/Publish/Telegram/Page.php:134
+#: src/Social/Core/Page.php:161
+msgid "Being sent"
+msgstr "Wird gesendet"
+
+#: src/Publish/Telegram/Page.php:135
+msgid "Sent"
+msgstr "Gesendet"
+
+#: src/Publish/Telegram/Page.php:136
+msgid "Refused by Telegram"
+msgstr "Von Telegram abgelehnt"
+
+#: src/Publish/Telegram/Page.php:137
+msgid "Unclear: check the chat before sending again"
+msgstr "Unklar: Vor erneutem Senden den Chat prüfen"
+
+#: src/Publish/Telegram/Page.php:138
+msgid "Deleted: episode taken back"
+msgstr "Gelöscht: Folge zurückgezogen"
+
+#: src/Publish/Telegram/Page.php:139
+msgid "Deleted after the retention time"
+msgstr "Gelöscht nach Ablauf der Aufbewahrungszeit"
+
+#: src/Publish/Telegram/Page.php:140
+msgid "Stays in the chat"
+msgstr "Bleibt im Chat"
+
+#: src/Publish/Telegram/Page.php:155
+#: src/Social/Core/Page.php:192
+msgid "Send again"
+msgstr "Erneut senden"
+
+#: src/Publish/Telegram/Page.php:164
+msgid "Last messages"
+msgstr "Letzte Nachrichten"
+
+#: src/Reel/Module.php:44
+#: src/Reel/Page.php:73
+msgid "Reels"
+msgstr "Reels"
+
+#: src/Reel/Page.php:77
+msgid "A reel is an upright video of 15 to 60 seconds about one story of an approved episode, with subtitles and the AI disclosure in the picture."
+msgstr "Ein Reel ist ein Hochformatvideo von 15 bis 60 Sekunden über eine Meldung einer freigegebenen Folge, mit Untertiteln und KI-Kennzeichnung im Bild."
+
+#: src/Reel/Page.php:89
+msgid "Story"
+msgstr "Meldung"
+
+#: src/Reel/Page.php:89
+msgid "Reel"
+msgstr "Reel"
+
+#: src/Reel/Page.php:123
+msgid "Video"
+msgstr "Video"
+
+#: src/Reel/Page.php:129
+msgid "Being made"
+msgstr "Wird erstellt"
+
+#: src/Reel/Page.php:136
+msgid "Failed:"
+msgstr "Fehlgeschlagen:"
+
+#: src/Reel/Page.php:145
+msgid "Make reel"
+msgstr "Reel erstellen"
+
+#: src/Reel/Runner.php:75
+msgid "This episode is not approved (any more)."
+msgstr "Diese Folge ist nicht (mehr) freigegeben."
+
+#: src/Reel/Runner.php:80
+msgid "There is no story that fits into a short video."
+msgstr "Es gibt keine Meldung, die in ein Kurzvideo passt."
+
+#: src/Reel/Runner.php:83
+msgid "The job could not be created."
+msgstr "Der Auftrag konnte nicht angelegt werden."
+
+#: src/Render/Avatar/Page.php:39
+#: src/Render/Avatar/Page.php:140
+msgid "Avatars"
+msgstr "Avatare"
+
+#: src/Render/Avatar/Page.php:84
+msgid "Limit and price are numbers of 0 or more."
+msgstr "Limit und Preis sind Zahlen ab 0."
+
+#: src/Render/Avatar/Page.php:91
+msgid "Confirm the data protection note to switch the service on."
+msgstr "Zum Einschalten des Dienstes den Datenschutzhinweis bestätigen."
+
+#: src/Render/Avatar/Page.php:94
+msgid "The service needs a driver, a daily limit and a price per minute."
+msgstr "Der Dienst braucht einen Treiber, ein Tageslimit und einen Preis pro Minute."
+
+#: src/Render/Avatar/Page.php:101
+msgid "This server cannot encrypt the key."
+msgstr "Dieser Server kann den Schlüssel nicht verschlüsseln."
+
+#: src/Render/Avatar/Page.php:126
+msgid "The mouth is given as shares of the picture between 0 and 1: width below 0.5, height below 0.2."
+msgstr "Der Mund wird als Anteil des Bildes zwischen 0 und 1 angegeben: Breite unter 0,5, Höhe unter 0,2."
+
+#: src/Render/Avatar/Page.php:144
+msgid "Appearance in videos"
+msgstr "Erscheinungsbild in Videos"
+
+#: src/Render/Avatar/Page.php:145
+msgid "A figure or an own picture moves its mouth with the speech. This applies to videos of the render scripts (OpenHands). An own picture is the first picture of the presenter; give the centre and size of the mouth as shares of the picture."
+msgstr "Eine Figur oder ein eigenes Bild bewegt beim Sprechen den Mund. Das gilt für Videos der Render-Skripte (OpenHands). Ein eigenes Bild ist das erste Bild der Moderationsfigur; Mitte und Größe des Mundes als Anteile des Bildes angeben."
+
+#: src/Render/Avatar/Page.php:164
+msgid "External avatar service"
+msgstr "Externer Avatar-Dienst"
+
+#: src/Render/Avatar/Page.php:165
+msgid "Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video."
+msgstr "Datenschutz: Ist der Dienst eingeschaltet, werden der gesamte gesprochene Text, der Titel der Sendung, Name und Stimme der virtuellen Moderationsfigur und, falls hinterlegt, ihr Bild an den gewählten Anbieter gesendet. Vor dem Einschalten dessen Bedingungen und den Vertrag zur Datenverarbeitung prüfen. Die KI-Kennzeichnung kommt immer ins Video."
+
+#: src/Render/Avatar/Page.php:167
+msgid "No driver of an avatar service is installed. Autonewshost brings none; an extension can add one."
+msgstr "Es ist kein Treiber für einen Avatar-Dienst installiert. Autonewshost bringt keinen mit; eine Erweiterung kann einen hinzufügen."
+
+#: src/Render/Avatar/Page.php:172
+msgid "Provider"
+msgstr "Anbieter"
+
+#: src/Render/Avatar/Page.php:178
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
+#: src/Render/Avatar/Page.php:181
+msgid "Key"
+msgstr "Schlüssel"
+
+#: src/Render/Avatar/Page.php:182
+msgid "A key is stored. Leave empty to keep it."
+msgstr "Ein Schlüssel ist gespeichert. Leer lassen, um ihn zu behalten."
+
+#: src/Render/Avatar/Page.php:182
+msgid "No key is stored."
+msgstr "Kein Schlüssel gespeichert."
+
+#: src/Render/Avatar/Page.php:183
+msgid "Remove the key"
+msgstr "Schlüssel entfernen"
+
+#: src/Render/Avatar/Page.php:184
+msgid "Daily limit (US dollars)"
+msgstr "Tageslimit (US-Dollar)"
+
+#: src/Render/Avatar/Page.php:185
+msgid "Without a limit above 0 nothing is ordered. The daily limit of each show applies as well."
+msgstr "Ohne ein Limit über 0 wird nichts bestellt. Das Tageslimit jeder Sendung gilt zusätzlich."
+
+#: src/Render/Avatar/Page.php:186
+msgid "Price per minute of video (US dollars)"
+msgstr "Preis pro Videominute (US-Dollar)"
+
+#: src/Render/Avatar/Page.php:187
+msgid "From the price list of the provider. The costs are estimated with it from the length of the text."
+msgstr "Laut Preisliste des Anbieters. Damit werden die Kosten anhand der Textlänge geschätzt."
+
+#: src/Render/Avatar/Page.php:188
+msgid "Use the service"
+msgstr "Dienst nutzen"
+
+#: src/Render/Avatar/Page.php:189
+msgid "I have read the data protection note."
+msgstr "Ich habe den Datenschutzhinweis gelesen."
+
+#: src/Render/Avatar/Page.php:190
+msgid "Order videos from this service"
+msgstr "Videos bei diesem Dienst bestellen"
+
+#: src/Render/Avatar/Page.php:192
+msgid "Save service"
+msgstr "Dienst speichern"
+
+#: src/Render/Avatar/Page.php:204
+msgid "No avatar (still picture)"
+msgstr "Kein Avatar (Standbild)"
+
+#. translators: %s: name of a figure.
+#: src/Render/Avatar/Page.php:207
+#, php-format
+msgid "Figure \"%s\""
+msgstr "Figur „%s“"
+
+#: src/Render/Avatar/Page.php:209
+msgid "Own picture"
+msgstr "Eigenes Bild"
+
+#: src/Render/Avatar/Page.php:218
+msgid "Mouth from left"
+msgstr "Mund von links"
+
+#: src/Render/Avatar/Page.php:219
+msgid "Mouth from top"
+msgstr "Mund von oben"
+
+#: src/Render/Avatar/Page.php:220
+msgid "Mouth width"
+msgstr "Mundbreite"
+
+#: src/Render/Avatar/Page.php:221
+msgid "Mouth height"
+msgstr "Mundhöhe"
+
+#: src/Schedule/Health.php:116
+msgid "Cross-Source Fact Check run"
+msgstr "Lauf von Cross-Source Fact Check"
+
+#: src/Schedule/Health.php:119
+msgid "external address"
+msgstr "externe Adresse"
+
+#. translators: %d: minutes.
+#: src/Schedule/Health.php:123
+#, php-format
+msgid "No tick for more than %d minutes. Set up a system cron running \"wp cron event run --due-now\" every minute, or have a cron service call the address below."
+msgstr "Seit mehr als %d Minuten kein Takt. Richten Sie einen System-Cron ein, der jede Minute „wp cron event run --due-now“ ausführt, oder lassen Sie einen Cron-Dienst die Adresse unten aufrufen."
+
+#: src/Schedule/Health.php:132
+msgid "Address for an external cron service (keep it secret):"
+msgstr "Adresse für einen externen Cron-Dienst (geheim halten):"
+
+#: src/Schedule/Health.php:136
+msgid "Create a new key"
+msgstr "Neuen Schlüssel erzeugen"
+
+#: src/Schedule/Plan.php:76
+msgid "The schedule needs a title."
+msgstr "Der Sendeplan braucht einen Titel."
+
+#: src/Schedule/Plan.php:80
+msgid "Times must be given as HH:MM."
+msgstr "Uhrzeiten müssen als HH:MM angegeben werden."
+
+#. translators: %d: shortest interval in minutes.
+#: src/Schedule/Plan.php:86
+#, php-format
+msgid "The interval must be between %d and 1440 minutes."
+msgstr "Das Intervall muss zwischen %d und 1440 Minuten liegen."
+
+#: src/Schedule/Plan.php:89
+msgid "The interval must end after it starts."
+msgstr "Das Intervall muss nach seinem Beginn enden."
+
+#: src/Schedule/Plan.php:92
+msgid "Weekdays are numbers from 1 to 7."
+msgstr "Wochentage sind Zahlen von 1 bis 7."
+
+#: src/Schedule/Plan.php:97
+msgid "Exceptions must be dates as YYYY-MM-DD."
+msgstr "Ausnahmen müssen Daten im Format JJJJ-MM-TT sein."
+
+#: src/Schedule/Triggers.php:82
+msgid "Every minute"
+msgstr "Jede Minute"
+
+#: src/Settings/Page.php:47
+msgid "Autonewshost settings"
+msgstr "Autonewshost-Einstellungen"
+
+#: src/Settings/Page.php:50
+msgid "Uninstall"
+msgstr "Deinstallation"
+
+#: src/Settings/Page.php:56
+msgid "Remove data when uninstalling the plugin"
+msgstr "Beim Deinstallieren des Plugins die Daten entfernen"
+
+#. translators: %s: format id.
+#: src/Show/Formats.php:76
+#, php-format
+msgid "Duplicate format id \"%s\"."
+msgstr "Doppelte Format-ID „%s“."
+
+#: src/Show/Formats.php:92
+msgid "The format id is missing or invalid."
+msgstr "Die Format-ID fehlt oder ist ungültig."
+
+#: src/Show/Formats.php:95
+msgid "The format title is missing."
+msgstr "Der Formattitel fehlt."
+
+#: src/Show/Formats.php:98
+msgid "Unknown format kind."
+msgstr "Unbekannte Formatart."
+
+#: src/Show/Formats.php:105
+msgid "The duration needs whole seconds with min <= target <= max."
+msgstr "Die Dauer braucht ganze Sekunden mit min <= target <= max."
+
+#: src/Show/Formats.php:108
+msgid "max_items must be a positive number."
+msgstr "max_items muss eine positive Zahl sein."
+
+#: src/Show/Formats.php:121
+msgid "The format has no segments."
+msgstr "Das Format hat keine Abschnitte."
+
+#. translators: %s: segment type.
+#: src/Show/Formats.php:130
+#, php-format
+msgid "Unknown segment type \"%s\"."
+msgstr "Unbekannter Abschnittstyp „%s“."
+
+#: src/Show/Formats.php:134
+msgid "The format has no segment for stories."
+msgstr "Das Format hat keinen Abschnitt für Meldungen."
+
+#: src/Show/Formats.php:146
+msgid "Main edition"
+msgstr "Hauptausgabe"
+
+#: src/Show/Formats.php:147
+msgid "Short update"
+msgstr "Kurzupdate"
+
+#: src/Show/Formats.php:148
+msgid "Weekly review"
+msgstr "Wochenrückblick"
+
+#: src/Show/Formats.php:149
+msgid "Breaking news edition"
+msgstr "Eilmeldungsausgabe"
+
+#. translators: 1: show id, 2: name of a setting.
+#: src/Show/Importer.php:47
+#, php-format
+msgid "%1$s: \"%2$s\" was not imported."
+msgstr "%1$s: „%2$s“ wurde nicht importiert."
+
+#. translators: 1: show id, 2: old length, 3: new length in seconds.
+#: src/Show/Importer.php:74
+#, php-format
+msgid "%1$s: length changed from %2$d to %3$d seconds."
+msgstr "%1$s: Länge von %2$d auf %3$d Sekunden geändert."
+
+#. translators: %s: show id.
+#: src/Show/Importer.php:88
+#, php-format
+msgid "%s: source weights were not imported."
+msgstr "%s: Die Quellengewichtungen wurden nicht importiert."
+
+#: src/Show/Template.php:177
+msgid "The show needs a title."
+msgstr "Die Sendung braucht einen Titel."
+
+#: src/Show/Template.php:180
+msgid "The show needs a newsroom."
+msgstr "Die Sendung braucht eine Redaktion."
+
+#: src/Show/Template.php:185
+msgid "Unknown show format."
+msgstr "Unbekanntes Sendungsformat."
+
+#. translators: 1: shortest, 2: longest length in seconds.
+#: src/Show/Template.php:188
+#, php-format
+msgid "The length must be between %1$d and %2$d seconds for this format."
+msgstr "Die Länge muss für dieses Format zwischen %1$d und %2$d Sekunden liegen."
+
+#: src/Show/Template.php:191
+msgid "Unknown minimum rating."
+msgstr "Unbekannte Mindestbewertung."
+
+#: src/Show/Template.php:194
+#: src/Social/Core/Actions.php:65
+msgid "Unknown approval level."
+msgstr "Unbekannte Freigabestufe."
+
+#: src/Show/Template.php:197
+msgid "The language must be a code such as de or en_US."
+msgstr "Die Sprache muss ein Code wie de oder en_US sein."
+
+#: src/Show/Template.php:200
+msgid "Unknown distribution channel."
+msgstr "Unbekannter Ausspielkanal."
+
+#. translators: %s: name of a setting.
+#: src/Social/Core/Actions.php:54
+#, php-format
+msgid "The server has changed, so the stored value of \"%s\" was removed. Enter it again."
+msgstr "Der Server hat sich geändert, daher wurde der gespeicherte Wert von „%s“ entfernt. Bitte erneut eingeben."
+
+#. translators: %s: name of a setting.
+#: src/Social/Core/Actions.php:60
+#, php-format
+msgid "\"%s\" is too long, or this server cannot encrypt it."
+msgstr "„%s“ ist zu lang, oder dieser Server kann den Wert nicht verschlüsseln."
+
+#: src/Social/Core/Actions.php:108
+msgid "Fill in and save the required settings first."
+msgstr "Zuerst die erforderlichen Einstellungen ausfüllen und speichern."
+
+#. translators: %s: answer of the service.
+#: src/Social/Core/Actions.php:129
+#, php-format
+msgid "The connection does not work: %s"
+msgstr "Die Verbindung funktioniert nicht: %s"
+
+#: src/Social/Core/Actions.php:153
+msgid "This post cannot be changed now."
+msgstr "Dieser Beitrag kann jetzt nicht geändert werden."
+
+#: src/Social/Core/Actions.php:156
+msgid "Only a person can release a post."
+msgstr "Nur eine Person kann einen Beitrag freigeben."
+
+#: src/Social/Core/Actions.php:166
+msgid "Not possible: the post or its episode has changed, or the channel refused."
+msgstr "Nicht möglich: Der Beitrag oder seine Folge hat sich geändert, oder der Kanal hat abgelehnt."
+
+#: src/Social/Core/Actions.php:186
+#: src/Social/Core/Publisher.php:87
+msgid "Unknown channel."
+msgstr "Unbekannter Kanal."
+
+#: src/Social/Core/Page.php:38
+#: src/Social/Core/Page.php:80
+msgid "Social channels"
+msgstr "Social-Media-Kanäle"
+
+#: src/Social/Core/Page.php:87
+msgid "The connection works."
+msgstr "Die Verbindung funktioniert."
+
+#: src/Social/Core/Page.php:91
+msgid "Posts go out only for approved episodes of shows with the distribution channel \"Social media\"."
+msgstr "Beiträge gehen nur für freigegebene Folgen von Sendungen mit dem Ausspielkanal „Social Media“ hinaus."
+
+#: src/Social/Core/Page.php:95
+msgid "No channel is installed yet."
+msgstr "Noch kein Kanal installiert."
+
+#: src/Social/Core/Page.php:117
+msgid "Publishing"
+msgstr "Veröffentlichen"
+
+#: src/Social/Core/Page.php:118
+msgid "Publish on this channel"
+msgstr "Auf diesem Kanal veröffentlichen"
+
+#: src/Social/Core/Page.php:120
+msgid "A person releases every post"
+msgstr "Eine Person gibt jeden Beitrag frei"
+
+#: src/Social/Core/Page.php:121
+msgid "Automatically if a person approved the episode"
+msgstr "Automatisch, wenn eine Person die Folge freigegeben hat"
+
+#: src/Social/Core/Page.php:122
+msgid "Automatically for every approved episode"
+msgstr "Automatisch für jede freigegebene Folge"
+
+#: src/Social/Core/Page.php:124
+msgid "Approval level"
+msgstr "Freigabestufe"
+
+#: src/Social/Core/Page.php:139
+msgid "A value is stored. Leave empty to keep it."
+msgstr "Ein Wert ist gespeichert. Leer lassen, um ihn zu behalten."
+
+#: src/Social/Core/Page.php:139
+msgid "No value is stored."
+msgstr "Kein Wert gespeichert."
+
+#: src/Social/Core/Page.php:148
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+#: src/Social/Core/Page.php:159
+msgid "Waiting for release"
+msgstr "Wartet auf Freigabe"
+
+#: src/Social/Core/Page.php:160
+msgid "Released"
+msgstr "Freigegeben"
+
+#: src/Social/Core/Page.php:163
+msgid "Refused by the channel"
+msgstr "Vom Kanal abgelehnt"
+
+#: src/Social/Core/Page.php:164
+msgid "Unclear: check the channel before sending again"
+msgstr "Unklar: Vor erneutem Senden den Kanal prüfen"
+
+#: src/Social/Core/Page.php:166
+msgid "Not sent: approval gone or too late"
+msgstr "Nicht gesendet: Freigabe entfallen oder zu spät"
+
+#: src/Social/Core/Page.php:167
+msgid "Deleted"
+msgstr "Gelöscht"
+
+#: src/Social/Core/Page.php:168
+msgid "Still online: delete it by hand"
+msgstr "Noch online: von Hand löschen"
+
+#: src/Social/Core/Page.php:183
+msgid "Open post"
+msgstr "Beitrag öffnen"
+
+#: src/Social/Core/Page.php:188
+msgid "Release"
+msgstr "Freigeben"
+
+#: src/Social/Core/Page.php:193
+msgid "Delete at the channel"
+msgstr "Beim Kanal löschen"
+
+#: src/Social/Core/Page.php:209
+msgid "Posts"
+msgstr "Beiträge"
+
+#: src/Social/Core/Publisher.php:90
+msgid "Invalid part of a post."
+msgstr "Ungültiger Teil eines Beitrags."
+
+#: src/Social/Core/Publisher.php:95
+msgid "The episode is not approved."
+msgstr "Die Folge ist nicht freigegeben."
+
+#: src/Social/Core/Publisher.php:113
+#: src/Social/Drivers/Bluesky.php:110
+#: src/Social/Drivers/Mastodon.php:113
+#: src/Social/Drivers/YouTube.php:118
+msgid "The text does not carry the AI disclosure."
+msgstr "Der Text enthält die KI-Kennzeichnung nicht."
+
+#: src/Social/Core/Publisher.php:116
+msgid "The media file does not belong to this episode."
+msgstr "Die Mediendatei gehört nicht zu dieser Folge."
+
+#: src/Social/Core/Publisher.php:124
+msgid "This post has just been changed. Try again."
+msgstr "Dieser Beitrag wurde gerade geändert. Bitte erneut versuchen."
+
+#: src/Social/Core/Publisher.php:137
+msgid "This post has already been published or decided."
+msgstr "Dieser Beitrag wurde bereits veröffentlicht oder entschieden."
+
+#: src/Social/Core/Publisher.php:259
+msgid "This channel cannot delete posts. Delete it by hand."
+msgstr "Dieser Kanal kann keine Beiträge löschen. Bitte von Hand löschen."
+
+#: src/Social/Drivers/Bluesky.php:72
+#: src/Social/Drivers/Mastodon.php:65
+msgid "Server address"
+msgstr "Serveradresse"
+
+#: src/Social/Drivers/Bluesky.php:75
+msgid "Usually https://bsky.social"
+msgstr "Üblicherweise https://bsky.social"
+
+#: src/Social/Drivers/Bluesky.php:78
+msgid "Handle"
+msgstr "Handle"
+
+#: src/Social/Drivers/Bluesky.php:80
+msgid "For example name.bsky.social"
+msgstr "Zum Beispiel name.bsky.social"
+
+#: src/Social/Drivers/Bluesky.php:83
+msgid "App password"
+msgstr "App-Passwort"
+
+#: src/Social/Drivers/Bluesky.php:86
+msgid "Create an app password in the Bluesky settings; never enter the password of the account."
+msgstr "In den Bluesky-Einstellungen ein App-Passwort anlegen; nie das Passwort des Kontos eingeben."
+
+#: src/Social/Drivers/Bluesky.php:118
+msgid "The text is too long for Bluesky."
+msgstr "Der Text ist für Bluesky zu lang."
+
+#: src/Social/Drivers/Bluesky.php:165
+msgid "Bluesky answered without a post address."
+msgstr "Bluesky hat ohne Beitragsadresse geantwortet."
+
+#: src/Social/Drivers/Bluesky.php:188
+msgid "This post belongs to another account."
+msgstr "Dieser Beitrag gehört zu einem anderen Konto."
+
+#: src/Social/Drivers/Bluesky.php:223
+#: src/Social/Drivers/Mastodon.php:283
+msgid "The server address must start with https://."
+msgstr "Die Serveradresse muss mit https:// beginnen."
+
+#: src/Social/Drivers/Bluesky.php:393
+msgid "Bluesky could not process the video."
+msgstr "Bluesky konnte das Video nicht verarbeiten."
+
+#: src/Social/Drivers/Bluesky.php:397
+#: src/Social/Drivers/Mastodon.php:246
+msgid "The server has not finished processing the media file."
+msgstr "Der Server hat die Mediendatei noch nicht fertig verarbeitet."
+
+#: src/Social/Drivers/Bluesky.php:524
+#: src/Social/Drivers/Mastodon.php:205
+#: src/Social/Drivers/Mastodon.php:209
+msgid "The media file cannot be uploaded to this channel."
+msgstr "Die Mediendatei kann nicht auf diesen Kanal hochgeladen werden."
+
+#: src/Social/Drivers/Mastodon.php:68
+msgid "For example https://mastodon.social"
+msgstr "Zum Beispiel https://mastodon.social"
+
+#: src/Social/Drivers/Mastodon.php:71
+msgid "Access token"
+msgstr "Zugriffstoken"
+
+#: src/Social/Drivers/Mastodon.php:74
+msgid "Create an application in the account settings under \"Development\" with the scopes read:accounts, write:statuses and write:media."
+msgstr "In den Kontoeinstellungen unter „Entwicklung“ eine Anwendung mit den Berechtigungen read:accounts, write:statuses und write:media anlegen."
+
+#: src/Social/Drivers/Mastodon.php:77
+#: src/Social/Drivers/YouTube.php:93
+msgid "Visibility"
+msgstr "Sichtbarkeit"
+
+#: src/Social/Drivers/Mastodon.php:78
+msgid "public (default), unlisted or private."
+msgstr "public (Standard), unlisted oder private."
+
+#: src/Social/Drivers/Mastodon.php:118
+msgid "Unknown visibility; use public, unlisted or private."
+msgstr "Unbekannte Sichtbarkeit; public, unlisted oder private verwenden."
+
+#: src/Social/Drivers/Quota.php:28
+msgid "The quota of this service is used up."
+msgstr "Das Kontingent dieses Dienstes ist aufgebraucht."
+
+#: src/Social/Drivers/YouTube.php:77
+msgid "OAuth client ID"
+msgstr "OAuth-Client-ID"
+
+#: src/Social/Drivers/YouTube.php:79
+msgid "From your project in the Google Cloud console with the YouTube Data API v3 enabled."
+msgstr "Aus Ihrem Projekt in der Google Cloud Console mit aktivierter YouTube Data API v3."
+
+#: src/Social/Drivers/YouTube.php:82
+msgid "OAuth client secret"
+msgstr "OAuth-Client-Secret"
+
+#: src/Social/Drivers/YouTube.php:87
+msgid "Refresh token"
+msgstr "Aktualisierungstoken (Refresh-Token)"
+
+#: src/Social/Drivers/YouTube.php:90
+msgid "Created once for the channel with the scope youtube.upload."
+msgstr "Einmalig für den Kanal mit dem Scope youtube.upload erstellt."
+
+#: src/Social/Drivers/YouTube.php:94
+msgid "private (default), unlisted or public. Google keeps uploads of unaudited projects private."
+msgstr "private (Standard), unlisted oder public. Google hält Uploads von nicht geprüften Projekten privat."
+
+#: src/Social/Drivers/YouTube.php:122
+msgid "YouTube needs a video file."
+msgstr "YouTube benötigt eine Videodatei."
+
+#: src/Social/Drivers/YouTube.php:129
+msgid "The text is too long for YouTube or contains angle brackets."
+msgstr "Der Text ist für YouTube zu lang oder enthält spitze Klammern."
+
+#: src/Social/Drivers/YouTube.php:134
+msgid "Unknown visibility; use private, unlisted or public."
+msgstr "Unbekannte Sichtbarkeit; private, unlisted oder public verwenden."
+
+#: src/Social/Drivers/YouTube.php:184
+msgid "YouTube gave no usable upload address."
+msgstr "YouTube hat keine nutzbare Upload-Adresse geliefert."
+
+#: src/Social/Drivers/YouTube.php:214
+#: src/Social/Drivers/YouTube.php:231
+msgid "The media file cannot be read."
+msgstr "Die Mediendatei kann nicht gelesen werden."
+
+#: src/Social/Drivers/YouTube.php:255
+msgid "YouTube answered without a video id."
+msgstr "YouTube hat ohne Video-ID geantwortet."
+
+#: src/Social/Drivers/YouTube.php:278
+msgid "The upload made no progress."
+msgstr "Der Upload kam nicht voran."
+
+#: src/Social/Drivers/YouTube.php:311
+msgid "The refresh token does not allow uploads (scope youtube.upload)."
+msgstr "Das Refresh-Token erlaubt keine Uploads (Scope youtube.upload)."
+
+#. translators: 1: presenter, 2: newsroom.
+#: src/Staff/Speaker.php:90
+#, php-format
+msgid "Presenter: %1$s (virtual). Newsroom: %2$s."
+msgstr "Moderation: %1$s (virtuell). Redaktion: %2$s."
+
+#: src/Studio/Repository.php:208
+msgid "The studio needs a name."
+msgstr "Das Studio braucht einen Namen."
+
+#: src/Studio/Repository.php:212
+msgid "Colours must look like #13243a."
+msgstr "Farben müssen wie #13243a aussehen."
+
+#: src/Studio/Repository.php:224
+msgid "Unknown layout choice."
+msgstr "Unbekannte Anordnung."
+
+#: src/Studio/Repository.php:229
+msgid "Choose a logo file, or another logo setting."
+msgstr "Wählen Sie eine Logodatei oder eine andere Logo-Einstellung."
+
+#. translators: 1: name of the media, 2: allowed file types.
+#: src/Studio/Repository.php:239
+#, php-format
+msgid "%1$s: choose a file from the media library of one of these types: %2$s."
+msgstr "%1$s: Wählen Sie eine Datei aus der Mediathek in einem dieser Formate: %2$s."
+
+#. translators: 1: name of the media, 2: size in megabytes.
+#: src/Studio/Repository.php:245
+#, php-format
+msgid "%1$s: the file must not be larger than %2$d MB."
+msgstr "%1$s: Die Datei darf nicht größer als %2$d MB sein."
+
+#. translators: %s: name of the media.
+#: src/Studio/Repository.php:249
+#, php-format
+msgid "%s: enter the source and the rights of use."
+msgstr "%s: Geben Sie Quelle und Nutzungsrechte an."
+
+#: src/Studio/Repository.php:274
+msgid "Background"
+msgstr "Hintergrund"
+
+#: src/Studio/Repository.php:276
+msgid "Intro"
+msgstr "Intro"
+
+#: src/Studio/Repository.php:277
+msgid "Outro"
+msgstr "Outro"
+
+#: src/Studio/Repository.php:278
+msgid "Jingle"
+msgstr "Jingle"
+
+#: src/Update/GitHubUpdater.php:162
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+#: src/Update/GitHubUpdater.php:171
+msgid "You are not allowed to update plugins."
+msgstr "Dazu fehlt die Berechtigung, Plugins zu aktualisieren."
+
+#. translators: %s: version number.
+#: src/Update/GitHubUpdater.php:207
+#, php-format
+msgid "Autonewshost: version %s is available. You can update it in the plugin list."
+msgstr "Autonewshost: Version %s ist verfügbar. Das Update ist in der Plugin-Liste möglich."
+
+#. translators: %s: version number.
+#: src/Update/GitHubUpdater.php:210
+#, php-format
+msgid "Autonewshost is up to date (version %s)."
+msgstr "Autonewshost ist aktuell (Version %s)."
+
+#: src/Update/GitHubUpdater.php:212
+msgid "Please wait a moment before checking again."
+msgstr "Bitte vor dem nächsten Prüfen einen Moment warten."
+
+#: src/Update/GitHubUpdater.php:215
+msgid "GitHub rate limit reached, please try again later."
+msgstr "Das Abfragelimit von GitHub ist erreicht, bitte später erneut versuchen."
+
+#: src/Update/GitHubUpdater.php:216
+msgid "No matching release found."
+msgstr "Keine passende Version gefunden."
+
+#: src/Update/GitHubUpdater.php:218
+msgid "GitHub cannot be reached."
+msgstr "GitHub ist nicht erreichbar."
+
+#: assets/player-blocks.js:31
+msgid "Post ID of the episode"
+msgstr "Beitrags-ID der Folge"
+
+#: assets/player-blocks.js:38
+msgid "Number of episodes"
+msgstr "Anzahl der Folgen"
+
+#: assets/player-blocks.js:39
+msgid "Show ID (empty: all shows)"
+msgstr "Sendungs-ID (leer: alle Sendungen)"
+
+#: blocks/episode/block.json
+msgctxt "block title"
+msgid "Episode player"
+msgstr "Folgenplayer"
+
+#: blocks/episode/block.json
+msgctxt "block description"
+msgid "Plays one published episode with its disclosure and sources."
+msgstr "Spielt eine veröffentlichte Folge mit Kennzeichnung und Quellen ab."
+
+#: blocks/episodes/block.json
+msgctxt "block title"
+msgid "Episode archive"
+msgstr "Folgenarchiv"
+
+#: blocks/episodes/block.json
+msgctxt "block description"
+msgid "Lists published episodes, newest first."
+msgstr "Listet veröffentlichte Folgen, die neuesten zuerst."
