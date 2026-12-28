@@ -1,0 +1,320 @@
+<?php
+/**
+ * REST routes for the area "Sendungen": shows and their settings.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+use Autonewshost\Admin\CostsActions;
+use Autonewshost\Admin\EpisodeActions;
+use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Admin\PreviewActions;
+use Autonewshost\Admin\ScheduleActions;
+use Autonewshost\Admin\ShowActions;
+use Autonewshost\Admin\StaffActions;
+use Autonewshost\Admin\StudioActions;
+use Autonewshost\Approval\Policy;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Schedule\Plan;
+use Autonewshost\Schedule\Schedules;
+use Autonewshost\Show\Template;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Usage\Budget;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Checks and changes are in the *Actions classes of Admin, which the pages use as well.
+ */
+final class Sendungen extends Controller {
+
+	/**
+	 * Routes.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}>
+	 */
+	public static function routes(): array {
+		$show = '/sendungen/(?P<id>\d+)';
+		return array(
+			array( 'GET', '/sendungen', Capabilities::VIEW, 'index' ),
+			array( 'GET', $show, Capabilities::VIEW, 'show' ),
+			array( 'POST', '/sendungen', Capabilities::MANAGE_SHOWS, 'create' ),
+			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
+			array( 'POST', $show . '/status', Capabilities::MANAGE_SHOWS, 'status' ),
+			array( 'POST', $show . '/moderation', Capabilities::MANAGE_SHOWS, 'presenters' ),
+			array( 'POST', $show . '/freigaberegeln', Capabilities::MANAGE_SHOWS, 'release_rules' ),
+			array( 'POST', $show . '/grenzen', Capabilities::VIEW_COSTS, 'limits' ),
+			array( 'POST', $show . '/zeitplan', Capabilities::MANAGE_SCHEDULE, 'schedule' ),
+			array( 'POST', $show . '/studio', Capabilities::MANAGE_STUDIO, 'studio' ),
+			array( 'POST', $show . '/folge', Capabilities::RUN_JOBS, 'produce' ),
+		);
+	}
+
+	/**
+	 * List of shows. Filters: newsroom, active, search.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function index( Actor $actor, \WP_REST_Request $request ) {
+		$newsroom = (int) self::filter( $request, 'newsroom' );
+		if ( $newsroom && ! isset( self::newsrooms( $actor )[ $newsroom ] ) ) {
+			return self::forbidden();
+		}
+		$active = self::filter( $request, 'active' );
+		$search = self::filter( $request, 'search' );
+		$shows  = array_filter(
+			self::shows( $actor ),
+			static fn( array $show ): bool => ( ! $newsroom || (int) $show['newsroom_id'] === $newsroom )
+				&& ( '' === $active || rest_sanitize_boolean( $active ) === $show['active'] )
+				&& ( '' === $search || false !== mb_stripos( $show['title'], $search ) )
+		);
+		return self::slice( $request, $shows, static fn( array $show ): array => self::data( $actor, $show ) );
+	}
+
+	/**
+	 * One show.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function show( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ) );
+		return is_wp_error( $show ) ? $show : self::data( $actor, $show );
+	}
+
+	/**
+	 * Data of one show.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Template plus `active`.
+	 * @return array<string,mixed>
+	 */
+	private static function data( Actor $actor, array $show ): array {
+		$id       = (int) $show['id'];
+		$newsroom = (int) $show['newsroom_id'];
+		$rules    = Policy::show( $id );
+		$costs    = self::can( $actor, $newsroom, array( 'costs' => Capabilities::VIEW_COSTS ) )['costs'];
+		return $show + array(
+			'presenters' => Presenters::of_show( $id ),
+			'release'    => $rules,
+			'level'      => Policy::level( $show, false ),
+			'next'       => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
+			'limits'     => $costs ? array(
+				'max_cost_usd'      => (float) $rules['max_cost_usd'],
+				'max_month_usd'     => Budget::monthly( $id ),
+				'spent_day_micro'   => Budget::spent( $id, Budget::day_start() ),
+				'spent_month_micro' => Budget::spent( $id, Budget::month_start() ),
+				'reached'           => ! Budget::check( $id )->ok,
+			) : null,
+			'can'        => array(
+				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
+				'limit'   => CostsActions::may_limit( $actor, $newsroom ),
+			) + self::can(
+				$actor,
+				$newsroom,
+				array(
+					'edit'     => Capabilities::MANAGE_SHOWS,
+					'schedule' => Capabilities::MANAGE_SCHEDULE,
+					'studio'   => Capabilities::MANAGE_STUDIO,
+					'produce'  => Capabilities::RUN_JOBS,
+				)
+			),
+		);
+	}
+
+	/**
+	 * Next time of a schedule within a week, 0 for none.
+	 *
+	 * @param int $schedule Schedule id.
+	 */
+	public static function next( int $schedule ): int {
+		$plan = Schedules::get( $schedule );
+		return $plan ? (int) ( Plan::slots( $plan, wp_timezone(), time() + 1, time() + WEEK_IN_SECONDS )[0] ?? 0 ) : 0;
+	}
+
+	/**
+	 * Creates a show: fields of Template::defaults() without studio and schedule.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function create( Actor $actor, \WP_REST_Request $request ) {
+		$defaults = Template::defaults();
+		return self::done( $actor, ShowActions::save( $actor, self::form( self::input( $request ), $defaults ) ) );
+	}
+
+	/**
+	 * Changes a show; fields that are left out stay.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function update( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		return is_wp_error( $show ) ? $show : self::done( $actor, ShowActions::save( $actor, self::form( self::input( $request ), $show ), (int) $show['id'] ) );
+	}
+
+	/**
+	 * The complete form ShowActions::save() expects.
+	 *
+	 * @param array<string,mixed> $input Fields sent.
+	 * @param array<string,mixed> $show  Fields as stored.
+	 * @return array<string,mixed>
+	 */
+	private static function form( array $input, array $show ): array {
+		$form = self::switches( $input, array( 'include_contradictory', 'include_unverifiable' ) ) + $show;
+		if ( is_array( $form['sections'] ) ) {
+			// The form has one line "section:weight" per section.
+			$form['sections'] = array_map(
+				static fn( $row ) => is_array( $row ) ? ( $row['section'] ?? '' ) . ':' . ( $row['weight'] ?? 1 ) : $row,
+				array_filter( $form['sections'], static fn( $row ): bool => ! is_array( $row ) || ! array_filter( $row, 'is_array' ) )
+			);
+		}
+		return $form;
+	}
+
+	/**
+	 * Activates or deactivates a show: `active`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function status( Actor $actor, \WP_REST_Request $request ) {
+		$show   = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		$active = is_wp_error( $show ) ? $show : self::active( $request );
+		return is_wp_error( $active ) ? $active : self::done( $actor, ShowActions::set_active( $actor, (int) $show['id'], $active ) );
+	}
+
+	/**
+	 * Presenters of a show: `presenters` (staff ids, empty for all) and `mode`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function presenters( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$stored = Presenters::of_show( (int) $show['id'] );
+		$input  = self::input( $request ) + array(
+			'presenters' => $stored['ids'],
+			'mode'       => $stored['mode'],
+		);
+		return self::done( $actor, StaffActions::save_show( $actor, (int) $show['id'], $input ) );
+	}
+
+	/**
+	 * Rules for the release: fields of Policy::SHOW_DEFAULTS.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function release_rules( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$input = self::switches( self::input( $request ), array( 'second_review' ) ) + Policy::show( (int) $show['id'] );
+		return self::done( $actor, PreviewActions::run( $actor, 'anh_show_release', (int) $show['id'], $input ) );
+	}
+
+	/**
+	 * Budget of a show: `max_cost_usd` per day and `max_month_usd`, null for no monthly limit.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function limits( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::VIEW_COSTS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$id    = (int) $show['id'];
+		$input = self::input( $request ) + array(
+			'max_cost_usd'  => Policy::show( $id )['max_cost_usd'],
+			'max_month_usd' => Budget::monthly( $id ),
+		);
+		$saved = CostsActions::save_limits( $actor, $id, $input );
+		return self::done( $actor, is_wp_error( $saved ) ? $saved : $id );
+	}
+
+	/**
+	 * Schedule of a show: `schedule_id`, 0 for none.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function schedule( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SCHEDULE );
+		$id   = is_wp_error( $show ) ? $show : self::chosen( $request, 'schedule_id' );
+		return is_wp_error( $id ) ? $id : self::done( $actor, ScheduleActions::follow( $actor, (int) $show['id'], $id ) );
+	}
+
+	/**
+	 * Studio of a show: `studio_id`, 0 for the standard studio.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function studio( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_STUDIO );
+		$id   = is_wp_error( $show ) ? $show : self::chosen( $request, 'studio_id' );
+		return is_wp_error( $id ) ? $id : self::done( $actor, StudioActions::assign( $actor, (int) $show['id'], $id ) );
+	}
+
+	/**
+	 * Asks for an episode now; the answer has its id.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{episode_id:int}|\WP_Error
+	 */
+	public static function produce( Actor $actor, \WP_REST_Request $request ) {
+		$show    = self::show_for( $actor, self::id( $request ), Capabilities::RUN_JOBS );
+		$episode = is_wp_error( $show ) ? $show : EpisodeActions::produce( $actor, (int) $show['id'] );
+		return is_wp_error( $episode ) ? $episode : array( 'episode_id' => $episode );
+	}
+
+	/**
+	 * An id in the body that must be there, so that an empty request removes nothing.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @param string           $name    Field.
+	 * @return int|\WP_Error
+	 */
+	private static function chosen( \WP_REST_Request $request, string $name ) {
+		$value = self::input( $request )[ $name ] ?? null;
+		if ( is_int( $value ) || ( is_string( $value ) && ctype_digit( $value ) ) ) {
+			return absint( $value );
+		}
+		/* translators: %s: name of a field. */
+		return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" must be an id or 0.', 'autonewshost' ), $name ) ) );
+	}
+
+	/**
+	 * The show after a change, or the error.
+	 *
+	 * @param Actor         $actor  Who asks.
+	 * @param int|\WP_Error $result Show id.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function done( Actor $actor, $result ) {
+		$show = is_wp_error( $result ) ? $result : self::show_for( $actor, (int) $result );
+		return is_wp_error( $show ) ? $show : self::data( $actor, $show );
+	}
+}

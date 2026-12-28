@@ -1,0 +1,48 @@
+<?php
+/**
+ * REST interface of the workspace.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * One controller per area of the workspace; large areas have several.
+ */
+final class Module {
+
+	/**
+	 * Controllers in the order of the navigation.
+	 */
+	public const CONTROLLERS = array(
+		Heute::class,
+		Meldungen::class,
+		Sendungen::class,
+		SendungenPlanung::class,
+		SendungenFolgen::class,
+		Redaktion::class,
+		RedaktionQuellen::class,
+		Auswertung::class,
+	);
+
+	/**
+	 * Hooks the routes.
+	 */
+	public static function register(): void {
+		foreach ( self::CONTROLLERS as $controller ) {
+			add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
+		}
+	}
+
+	/**
+	 * Every route with the right it needs.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}> Method, path, capability, callback.
+	 */
+	public static function routes(): array {
+		return array_merge( ...array_map( static fn( string $controller ): array => $controller::routes(), self::CONTROLLERS ) );
+	}
+}

@@ -1,0 +1,138 @@
+<?php
+/**
+ * REST route for the area "Heute": what runs, what waits and what went wrong.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+use Autonewshost\Approval\Status;
+use Autonewshost\Approval\Store;
+use Autonewshost\Newsdesk\Publish\Stories;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Schedule\Plan;
+use Autonewshost\Schedule\Schedules;
+use Autonewshost\Usage\Report;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * An overview; the lists with paging are in the other areas.
+ */
+final class Heute extends Controller {
+
+	/**
+	 * Most rows of each list.
+	 */
+	private const ROWS = 10;
+
+	/**
+	 * Routes.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}>
+	 */
+	public static function routes(): array {
+		return array(
+			array( 'GET', '/heute', Capabilities::VIEW, 'index' ),
+		);
+	}
+
+	/**
+	 * Overview of the newsrooms the actor sees. Filter: newsroom. `stories` is null while the
+	 * newsdesk rests, `problems` without the right to see the log.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function index( Actor $actor, \WP_REST_Request $request ) {
+		$chosen    = (int) self::filter( $request, 'newsroom' );
+		$newsrooms = Meldungen::scope( $actor, $chosen );
+		if ( is_wp_error( $newsrooms ) ) {
+			return $newsrooms;
+		}
+		$shows   = self::in_newsroom( self::shows( $actor ), $chosen );
+		$logged  = self::in_newsroom( self::shows( $actor, Capabilities::VIEW_LOG ), $chosen );
+		$waiting = Store::find( array_keys( $shows ), array( Status::DRAFT, Status::PENDING ), self::ROWS );
+		$running = Store::find( array_keys( $shows ), array( Status::PLANNED ), self::ROWS );
+		return array(
+			'now'      => time(),
+			'stories'  => self::newsdesk_error() ? null : array(
+				'waiting'  => self::stories( $actor, $newsrooms, array( 'post' => 'pending' ) ),
+				'breaking' => self::stories( $actor, $newsrooms, array( 'breaking' => true ) ),
+			),
+			'episodes' => array(
+				'waiting' => self::episodes( $waiting, $shows ),
+				'running' => self::episodes( $running, $shows ),
+			),
+			'jobs'     => Report::job_counts( array_keys( $shows ) ),
+			'next'     => self::upcoming( $shows ),
+			'problems' => $logged ? Report::problems( array_keys( $logged ), self::ROWS ) : null,
+		);
+	}
+
+	/**
+	 * Shows of one newsroom.
+	 *
+	 * @param array<int,array<string,mixed>> $shows    Templates by id.
+	 * @param int                            $newsroom Newsroom id, 0 for all.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function in_newsroom( array $shows, int $newsroom ): array {
+		return $newsroom ? array_filter( $shows, static fn( array $show ): bool => (int) $show['newsroom_id'] === $newsroom ) : $shows;
+	}
+
+	/**
+	 * Newest stories and their number.
+	 *
+	 * @param Actor               $actor     Who asks.
+	 * @param int[]|null          $newsrooms Newsroom ids, null for all.
+	 * @param array<string,mixed> $filters   Filters of Stories::find().
+	 * @return array{total:int,items:array<int,array<string,mixed>>}
+	 */
+	private static function stories( Actor $actor, ?array $newsrooms, array $filters ): array {
+		$found = Stories::find( $actor, $newsrooms, $filters, self::ROWS, 0 );
+		return array(
+			'total' => $found['total'],
+			'items' => Meldungen::summaries( $found['events'] ),
+		);
+	}
+
+	/**
+	 * Episodes and their number.
+	 *
+	 * @param array{ids:int[],total:int}     $found Result of Store::find().
+	 * @param array<int,array<string,mixed>> $shows Templates by id.
+	 * @return array{total:int,items:array<int,array<string,mixed>>}
+	 */
+	private static function episodes( array $found, array $shows ): array {
+		return array(
+			'total' => $found['total'],
+			'items' => SendungenFolgen::summaries( $found['ids'], $shows ),
+		);
+	}
+
+	/**
+	 * Broadcasts planned for the next 24 hours, earliest first.
+	 *
+	 * @param array<int,array<string,mixed>> $shows Templates by id.
+	 * @return array<int,array{show_id:int,show:string,at:int}>
+	 */
+	private static function upcoming( array $shows ): array {
+		$slots = array();
+		foreach ( $shows as $id => $show ) {
+			$plan = $show['active'] ? Schedules::get( (int) $show['schedule_id'] ) : array();
+			foreach ( $plan ? Plan::slots( $plan, wp_timezone(), time() + 1, time() + DAY_IN_SECONDS ) : array() as $at ) {
+				$slots[] = array(
+					'show_id' => $id,
+					'show'    => (string) $show['title'],
+					'at'      => (int) $at,
+				);
+			}
+		}
+		usort( $slots, static fn( array $a, array $b ): int => $a['at'] <=> $b['at'] );
+		return array_slice( $slots, 0, self::ROWS );
+	}
+}

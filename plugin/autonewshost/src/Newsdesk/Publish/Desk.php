@@ -127,7 +127,7 @@ final class Desk {
 		}
 		$text = '';
 		foreach ( Store::claims_of( array( $id ), true )[ $id ] ?? array() as $claim ) {
-			if ( $key === Review::key( $id, (string) $claim->claim ) ) {
+			if ( Review::key( $id, (string) $claim->claim ) === $key ) {
 				$text = (string) $claim->claim;
 			}
 		}

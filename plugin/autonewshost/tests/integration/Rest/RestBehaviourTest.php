@@ -1,0 +1,479 @@
+<?php
+/**
+ * What the REST routes store and answer.
+ *
+ * @package Autonewshost
+ */
+
+use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Log;
+use Autonewshost\Data\Schema as Tables;
+use Autonewshost\Newsdesk\Data\Schema;
+use Autonewshost\Newsdesk\Publish\Publisher;
+use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsroom\Membership;
+use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Schedule\Schedule;
+use Autonewshost\Show\Template;
+use Autonewshost\Staff\Access;
+use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Usage\Report;
+
+require_once __DIR__ . '/RestCase.php';
+
+/**
+ * Partial changes, paging, conflicts and the way into the published post.
+ */
+class RestBehaviourTest extends RestCase {
+
+	private function chief(): int {
+		return self::login( 'anh_editor_in_chief', $this->ids['home'], $this->ids['general'] );
+	}
+
+	/**
+	 * Sends a request that must succeed.
+	 *
+	 * @param array<string,mixed>|null $body Body.
+	 * @return mixed
+	 */
+	private function ok( string $method, string $path, ?array $body = null ) {
+		$response = $this->call( $method, $path, $body );
+		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		return $response->get_data();
+	}
+
+	/**
+	 * Sends a request that must fail with a status.
+	 *
+	 * @param array<string,mixed>|null $body Body.
+	 * @return array<string,mixed>
+	 */
+	private function refused( int $status, string $method, string $path, ?array $body = null ): array {
+		$response = $this->call( $method, $path, $body );
+		$this->assertSame( $status, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		return $response->get_data();
+	}
+
+	public function test_a_changed_show_keeps_what_was_left_out(): void {
+		$this->chief();
+		$before = Template::get( $this->ids['show'] );
+		$data   = $this->ok( 'POST', '/sendungen/{show}', array( 'title' => 'Renamed' ) );
+		$this->assertSame( 'Renamed', $data['title'] );
+		$this->assertSame( array( 'title' => 'Renamed' ) + $before, array( 'title' => 'Renamed' ) + Template::get( $this->ids['show'] ) );
+
+		$this->ok(
+			'POST',
+			'/sendungen/{show}',
+			array(
+				'include_unverifiable' => 'false',
+				'sections'             => array( array( 'section' => 'kultur' ) ),
+			)
+		);
+		$show = Template::get( $this->ids['show'] );
+		$this->assertFalse( $show['include_unverifiable'] );
+		$this->assertSame(
+			array(
+				array(
+					'section' => 'kultur',
+					'weight'  => 1,
+				),
+			),
+			$show['sections']
+		);
+		$errors = $this->refused( 400, 'POST', '/sendungen/{show}', array( 'title' => '' ) );
+		$this->assertNotEmpty( $errors['data']['errors'] );
+	}
+
+	public function test_only_approvers_change_what_goes_on_air_without_a_person(): void {
+		self::login( 'anh_editor', $this->ids['home'] );
+		$this->refused( 403, 'POST', '/sendungen/{show}', array( 'approval' => 'auto' ) );
+		$this->refused( 403, 'POST', '/sendungen/{show}/freigaberegeln', array( 'max_per_day' => 9 ) );
+	}
+
+	public function test_a_state_needs_a_clear_answer(): void {
+		$this->chief();
+		$this->refused( 400, 'POST', '/sendungen/{show}/status', array() );
+		$this->refused( 400, 'POST', '/sendungen/{show}/zeitplan', array() );
+		$this->assertFalse( $this->ok( 'POST', '/sendungen/{show}/status', array( 'active' => 'false' ) )['active'] );
+		$this->assertSame( 'draft', get_post_status( $this->ids['show'] ) );
+	}
+
+	public function test_limits_and_release_rules_are_kept_apart(): void {
+		$this->chief();
+		$this->ok( 'POST', '/sendungen/{show}/freigaberegeln', array( 'second_review' => true ) );
+		$data = $this->ok( 'POST', '/sendungen/{show}/grenzen', array( 'max_month_usd' => 30 ) );
+		$this->assertTrue( $data['release']['second_review'] );
+		$this->assertSame( 30.0, $data['limits']['max_month_usd'] );
+		$this->assertNull( $this->ok( 'POST', '/sendungen/{show}/grenzen', array( 'max_month_usd' => null ) )['limits']['max_month_usd'] );
+		$this->refused( 400, 'POST', '/sendungen/{show}/grenzen', array( 'max_cost_usd' => -1 ) );
+	}
+
+	public function test_costs_are_only_shown_to_those_who_may_see_them(): void {
+		self::login( 'anh_editor', $this->ids['home'] );
+		$this->assertNull( $this->ok( 'GET', '/sendungen/{show}' )['limits'] );
+	}
+
+	public function test_a_new_schedule_reaches_the_show_and_a_change_keeps_it(): void {
+		$this->chief();
+		$plan = $this->ok(
+			'POST',
+			'/sendungen/zeitplaene',
+			array(
+				'title' => 'Morning',
+				'times' => array( '6:00', '18:30' ),
+				'shows' => array( '{show}' ),
+			)
+		);
+		$this->assertSame( array( '06:00', '18:30' ), $plan['times'] );
+		$this->assertSame( $plan['id'], Template::get( $this->ids['show'] )['schedule_id'] );
+		$this->assertGreaterThan( time(), $plan['next'] );
+
+		$plan = $this->ok( 'POST', '/sendungen/zeitplaene/' . $plan['id'], array( 'enabled' => 'false' ) );
+		$this->assertFalse( $plan['enabled'] );
+		$this->assertSame( array( '06:00', '18:30' ), $plan['times'] );
+		$this->assertSame( array( $this->ids['show'] ), array_column( $plan['shows'], 'id' ) );
+		$this->assertSame( 0, $plan['next'] );
+	}
+
+	public function test_a_shared_studio_hides_other_shows_and_cannot_be_changed(): void {
+		self::login( 'anh_producer', $this->ids['general'] );
+		$studio = $this->ok( 'GET', '/sendungen/studios/{studio}' );
+		$this->assertSame( array( array(), 1, false ), array( $studio['shows'], $studio['other_shows'], $studio['can']['edit'] ) );
+		$this->refused( 403, 'POST', '/sendungen/studios/{studio}', array( 'title' => 'Mine' ) );
+	}
+
+	public function test_a_studio_keeps_its_shows_and_can_be_trashed(): void {
+		self::login( 'anh_producer', $this->ids['home'] );
+		$studio = $this->ok( 'POST', '/sendungen/studios/{studio}', array( 'accent_color' => '#ff0000' ) );
+		$this->assertSame( array( '#ff0000', 'Blue studio' ), array( $studio['accent_color'], $studio['title'] ) );
+		$this->assertSame( $this->ids['studio'], Template::get( $this->ids['show'] )['studio_id'] );
+		$this->ok( 'DELETE', '/sendungen/studios/{studio}' );
+		$this->assertSame( array(), Studios::get( $this->ids['studio'] ) );
+		$this->refused( 404, 'GET', '/sendungen/studios/{studio}' );
+	}
+
+	public function test_an_episode_on_demand_is_a_job(): void {
+		$user    = self::login( 'anh_producer', $this->ids['home'] );
+		$episode = $this->ok( 'POST', '/sendungen/{show}/folge' )['episode_id'];
+		$job     = $GLOBALS['wpdb']->get_row( $GLOBALS['wpdb']->prepare( 'SELECT * FROM ' . Tables::table( 'jobs' ) . ' WHERE episode_id = %d', $episode ) );
+		$this->assertSame( array( Schedule::JOB, Jobs::QUEUED ), array( $job->type, $job->status ) );
+		$log = Log::of( 'episode', $episode );
+		$this->assertSame( array( 'requested', $user ), array( end( $log )['action'], (int) end( $log )['actor_id'] ) );
+
+		wp_update_post(
+			array(
+				'ID'          => $this->ids['show'],
+				'post_status' => 'draft',
+			)
+		);
+		$this->refused( 400, 'POST', '/sendungen/{show}/folge' );
+	}
+
+	public function test_episodes_are_paged_and_filtered(): void {
+		$this->chief();
+		$this->episode( $this->ids['show'], 60 );
+		$this->episode( $this->ids['other'], 60 );
+		$response = $this->call( 'GET', '/sendungen/folgen?per_page=2&page=2' );
+		$this->assertCount( 1, $response->get_data() );
+		$this->assertSame( array( '3', '2' ), array( $response->get_headers()['X-WP-Total'], $response->get_headers()['X-WP-TotalPages'] ) );
+		$this->assertCount( 2, $this->ok( 'GET', '/sendungen/folgen?show={show}&status=pending,draft' ) );
+		$this->assertCount( 0, $this->ok( 'GET', '/sendungen/folgen?status=approved' ) );
+	}
+
+	public function test_an_episode_shows_script_and_the_open_decisions(): void {
+		$this->chief();
+		$episode = $this->ok( 'GET', '/sendungen/folgen/{episode}' );
+		$this->assertSame( $this->ids['hash'], $episode['hash'] );
+		$this->assertStringContainsString( 'Geheim', implode( ' ', array_column( $episode['script']['segments'], 'text' ) ) );
+		$this->assertTrue( $episode['can']['approve'] );
+		$this->assertFalse( $episode['can']['withdraw'] );
+		self::login( 'anh_editor', $this->ids['home'] );
+		$this->assertFalse( $this->ok( 'GET', '/sendungen/folgen/{episode}' )['can']['approve'] );
+	}
+
+	public function test_a_correction_reaches_the_story(): void {
+		$this->chief();
+		$claims = $this->ok(
+			'POST',
+			'/meldungen/{story}/aussagen/{key}',
+			array(
+				'action' => 'falsch',
+				'note'   => 'Still closed',
+			)
+		)['claims'];
+		$this->assertSame( array( 'falsch', 'Still closed', false ), array( $claims[0]['verdict'], $claims[0]['note'], $claims[0]['hidden'] ) );
+		$this->assertSame( 'Geheim Paper', $claims[0]['evidence'][0]['publisher'] );
+		$this->refused( 400, 'POST', '/meldungen/{story}/aussagen/{key}', array( 'action' => 'hide' ) );
+		$this->refused( 400, 'POST', '/meldungen/{story}/aussagen/{key}', array( 'action' => 'unknown' ) );
+		$this->refused( 404, 'POST', '/meldungen/{story}/aussagen/' . str_repeat( '0', 64 ), array( 'action' => 'richtig' ) );
+	}
+
+	public function test_a_hidden_statement_leaves_the_published_post(): void {
+		global $wpdb;
+		$wpdb->update( Schema::table( 'events' ), array( 'post_id' => 0 ), array( 'id' => $this->ids['story'] ) );
+		update_option( Publisher::THRESHOLD_OPTION, 1 );
+		Publisher::publish_event( $this->ids['story'] );
+		$post = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT post_id FROM %i WHERE id = %d', Schema::table( 'events' ), $this->ids['story'] ) );
+		$this->assertGreaterThan( 0, $post );
+		wp_update_post(
+			array(
+				'ID'          => $post,
+				'post_status' => 'publish',
+			)
+		);
+		$count = static fn(): int => substr_count( get_post( $post )->post_content, self::STATEMENT );
+		$shown = $count();
+
+		$this->chief();
+		$hide = array(
+			'action' => 'hide',
+			'reason' => 'Not true',
+		);
+		$this->assertTrue( $this->ok( 'POST', '/meldungen/{story}/aussagen/{key}', $hide )['claims'][0]['hidden'] );
+		$this->assertLessThan( $shown, $count() );
+		$this->assertSame( 'publish', get_post_status( $post ) );
+
+		$this->ok(
+			'POST',
+			'/meldungen/{story}/aussagen/{key}',
+			array(
+				'action' => 'show',
+				'reason' => 'Checked again',
+			)
+		);
+		$this->assertSame( $shown, $count() );
+	}
+
+	public function test_a_story_is_released_and_marked_once(): void {
+		self::login( 'anh_approver', $this->ids['home'] );
+		$this->assertSame( 'publish', $this->ok( 'POST', '/meldungen/{story}/freigabe' )['post']['status'] );
+		$this->refused( 409, 'POST', '/meldungen/{story}/freigabe' );
+		self::login( 'anh_editor', $this->ids['home'] );
+		$this->assertTrue( $this->ok( 'POST', '/meldungen/{story}/eilmeldung' )['breaking'] );
+		$this->refused( 409, 'POST', '/meldungen/{story}/eilmeldung' );
+		$this->assertCount( 1, $this->ok( 'GET', '/meldungen?breaking=true' ) );
+	}
+
+	public function test_stories_are_filtered(): void {
+		$this->chief();
+		$this->assertSame( array( $this->ids['story'] ), array_column( $this->ok( 'GET', '/meldungen?search=Salzburg&rating=multiple&post=pending' ), 'id' ) );
+		foreach ( array( 'search=Nowhere', 'rating=single', 'post=publish', 'post=none', 'breaking=true', 'status=new', 'newsroom={general}' ) as $filter ) {
+			$this->assertSame( array(), $this->ok( 'GET', '/meldungen?' . $filter ), $filter );
+		}
+	}
+
+	public function test_a_section_that_others_may_not_view_stays_hidden(): void {
+		update_option(
+			Autonewshost\Newsdesk\Publish\Rights::OPTION,
+			array( 'Politik' => array( 'view' => array( 'anh_operator' ) ) )
+		);
+		$this->chief();
+		$response = $this->call( 'GET', '/meldungen' );
+		$this->assertSame( array( array(), '0' ), array( $response->get_data(), $response->get_headers()['X-WP-Total'] ) );
+		$this->refused( 403, 'GET', '/meldungen/{story}' );
+		self::login( 'administrator' );
+		$this->assertCount( 1, $this->ok( 'GET', '/meldungen' ) );
+	}
+
+	public function test_a_topic_keeps_what_was_left_out(): void {
+		$this->chief();
+		$topic = $this->ok(
+			'POST',
+			'/meldungen/schwerpunkte',
+			array(
+				'name'  => 'Floods',
+				'rules' => 'flood',
+				'auto'  => true,
+			)
+		);
+		$topic = $this->ok( 'POST', '/meldungen/schwerpunkte/' . $topic['id'], array( 'status' => 'closed' ) );
+		$this->assertSame( array( 'Floods', 'flood', true, 'closed' ), array( $topic['name'], $topic['rules'], $topic['auto'], $topic['status'] ) );
+		$this->assertCount( 1, $this->ok( 'GET', '/meldungen/schwerpunkte?status=closed' ) );
+		$this->ok( 'DELETE', '/meldungen/schwerpunkte/' . $topic['id'] );
+		$this->refused( 404, 'GET', '/meldungen/schwerpunkte/' . $topic['id'] );
+	}
+
+	public function test_a_newsroom_keeps_what_was_left_out(): void {
+		$this->chief();
+		$room = $this->ok(
+			'POST',
+			'/redaktion/{home}',
+			array(
+				'description' => 'Changed',
+				'style'       => array( 'tone' => 'calm' ),
+			)
+		);
+		$this->assertSame( array( 'Geheim Newsroom', array( 'politik' ), 'de', 'calm' ), array( $room['name'], $room['ressorts'], $room['language'], $room['style']['tone'] ) );
+		$this->refused( 400, 'DELETE', '/redaktion/{home}', array( 'confirmed' => true ) );
+		self::login( 'administrator' );
+		$this->refused( 400, 'DELETE', '/redaktion/{empty}' );
+		$this->ok( 'DELETE', '/redaktion/{empty}?confirmed=true' );
+		$this->refused( 404, 'GET', '/redaktion/{empty}' );
+	}
+
+	public function test_a_presenter_keeps_what_was_left_out(): void {
+		$this->chief();
+		$member = $this->ok(
+			'POST',
+			'/redaktion/mitarbeiter/{member}',
+			array(
+				'appearance' => 'Blue jacket',
+				'weekdays'   => array( 1, 2 ),
+			)
+		);
+		$this->assertSame( array( 'Geheim Presenter', 'anna', array( 'Evening' ), 'Blue jacket', array( 1, 2 ) ), array( $member['name'], $member['voice'], $member['duties'], $member['appearance'], $member['weekdays'] ) );
+		$member = $this->ok( 'POST', '/redaktion/mitarbeiter/{member}', array( 'voice' => 'berta' ) );
+		$this->assertSame( array( 'berta', 'Blue jacket' ), array( $member['voice'], $member['appearance'] ) );
+	}
+
+	public function test_people_are_added_and_only_administrators_hand_out_roles(): void {
+		$this->chief();
+		$people = $this->ok( 'POST', '/redaktion/{home}/personen', array( 'login' => '{stranger_login}' ) );
+		$this->assertContains( $this->ids['stranger_login'], array_column( $people, 'login' ) );
+		$roles = array(
+			'user_id' => '{colleague}',
+			'roles'   => array( 'approver' ),
+		);
+		$this->refused( 403, 'POST', '/redaktion/{home}/personen', $roles );
+		self::login( 'administrator' );
+		$this->ok( 'POST', '/redaktion/{home}/personen', $roles );
+		$this->assertSame( array( 'approver' ), Access::roles( $this->ids['colleague'] ) );
+		$this->ok( 'DELETE', '/redaktion/{home}/personen/{colleague}' );
+		$this->assertFalse( Membership::has( $this->ids['colleague'], $this->ids['home'] ) );
+	}
+
+	public function test_an_address_has_one_source(): void {
+		$this->chief();
+		$new    = array(
+			'newsroom_id' => '{general}',
+			'feed_url'    => 'https://new.example.org/feed',
+			'title'       => 'New',
+			'country'     => 'at',
+		);
+		$source = $this->ok( 'POST', '/redaktion/quellen', $new );
+		$this->assertSame( array( 'New', 'AT', true, 'new' ), array( $source['title'], $source['country'], $source['active'], $source['state'] ) );
+		$this->refused( 409, 'POST', '/redaktion/quellen', $new );
+		$this->refused( 409, 'POST', '/redaktion/quellen/{source}', array( 'feed_url' => 'http://www.new.example.org/feed/' ) );
+		$this->refused( 400, 'POST', '/redaktion/quellen', array( 'feed_url' => 'http://localhost/feed' ) + $new );
+		$this->refused( 400, 'POST', '/redaktion/quellen', array( 'feed_url' => 'https://no.example.org/feed' ) );
+	}
+
+	public function test_a_refused_source_leaves_nothing_behind(): void {
+		$this->chief();
+		$this->refused(
+			403,
+			'POST',
+			'/redaktion/quellen',
+			array(
+				'newsroom_id' => '{home}',
+				'feed_url'    => 'https://new.example.org/feed',
+				'reliability' => 'secured',
+			)
+		);
+		$this->assertNull( Feeds::owner( 'https://new.example.org/feed' ) );
+	}
+
+	public function test_sources_are_filtered(): void {
+		$this->chief();
+		$this->ok( 'POST', '/redaktion/quellen/{source}', array( 'country' => 'at' ) );
+		$this->assertSame( array( $this->ids['source'] ), array_column( $this->ok( 'GET', '/redaktion/quellen?country=at&state=active&search=Paper' ), 'id' ) );
+		foreach ( array( 'country=de', 'state=inactive', 'search=Nothing', 'newsroom={general}', 'genre=blog' ) as $filter ) {
+			$this->assertSame( array(), $this->ok( 'GET', '/redaktion/quellen?' . $filter ), $filter );
+		}
+	}
+
+	public function test_a_source_is_fetched_and_imported(): void {
+		$this->chief();
+		$result = $this->ok( 'POST', '/redaktion/quellen/{source}/abrufen' );
+		$this->assertSame( 1, $result['new'] );
+		$this->assertSame( '', $result['source']['last_error'] );
+		$import = array(
+			'newsroom_id' => '{home}',
+			'urls'        => "https://new.example.org/feed\nhttps://nothing.example.org/",
+		);
+		$result = $this->ok( 'POST', '/redaktion/quellen/import', $import );
+		$this->assertSame( array( 1, array( 'https://nothing.example.org/' ) ), array( $result['created'], $result['failed'] ) );
+		$this->assertSame( array( 'https://new.example.org/feed' ), $this->ok( 'POST', '/redaktion/quellen/import', $import )['taken'] );
+	}
+
+	public function test_sources_of_others_are_not_moved(): void {
+		$move = array(
+			'newsroom_id' => '{general}',
+			'ids'         => array( '{source}' ),
+		);
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		$this->assertSame(
+			array(
+				'moved'  => 0,
+				'denied' => 1,
+			),
+			$this->ok( 'POST', '/redaktion/quellen/verschieben', $move )
+		);
+		$this->refused( 400, 'POST', '/redaktion/quellen/verschieben', array( 'newsroom_id' => '{general}' ) );
+		$this->chief();
+		unset( $move['ids'] );
+		$this->assertSame( 1, $this->ok( 'POST', '/redaktion/quellen/verschieben', $move + array( 'filter' => array( 'newsroom' => '{home}' ) ) )['moved'] );
+		$this->assertSame( $this->ids['general'], Feeds::newsroom_of( $this->ids['source'] ) );
+	}
+
+	public function test_costs_are_the_sums_of_the_pages(): void {
+		global $wpdb;
+		foreach ( array(
+			'show'  => 1500000,
+			'other' => 700000,
+		) as $show => $cost ) {
+			$wpdb->insert(
+				Tables::table( 'usage' ),
+				array(
+					'show_id'    => $this->ids[ $show ],
+					'episode_id' => 0,
+					'purpose'    => 'script_story',
+					'currency'   => 'USD',
+					'cost_micro' => $cost,
+					'created_at' => time(),
+				)
+			);
+		}
+		self::login( 'administrator' );
+		$costs = $this->ok( 'GET', '/auswertung/kosten?period=today' );
+		$this->assertSame( 'today', $costs['period'] );
+		$this->assertSame( array( 2, 2200000 ), array( $costs['total'][0]['calls'], $costs['total'][0]['cost_micro'] ) );
+		$this->assertSame( Report::usage( 'show_id', $costs['since'] ), $costs['by_show'] );
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		$this->assertSame( 700000, $this->ok( 'GET', '/auswertung/kosten' )['total'][0]['cost_micro'] );
+	}
+
+	public function test_today_lists_what_waits(): void {
+		$this->chief();
+		$today = $this->ok( 'GET', '/heute' );
+		$this->assertSame( array( $this->ids['story'] ), array_column( $today['stories']['waiting']['items'], 'id' ) );
+		$this->assertSame( array( $this->ids['episode'] ), array_column( $today['episodes']['waiting']['items'], 'id' ) );
+		$this->assertSame( $this->ids['show'], $today['next'][0]['show_id'] );
+		$this->assertSame( array(), $today['problems'] );
+		self::login( 'anh_approver', $this->ids['home'] );
+		$this->assertNull( $this->ok( 'GET', '/heute' )['problems'] );
+	}
+
+	public function test_a_service_account_has_no_access(): void {
+		wp_set_current_user( self::service_account( $this->ids['home'] ) );
+		$this->refused( 403, 'GET', '/sendungen' );
+	}
+
+	private static function service_account( int $newsroom ): int {
+		$user = (int) ServiceAccount::ensure( $newsroom );
+		self::assertTrue( ServiceAccount::is_service_account( $user ) );
+		get_userdata( $user )->add_role( 'anh_editor_in_chief' );
+		update_user_meta( $user, Membership::META, array( $newsroom ) );
+		return $user;
+	}
+
+	public function test_decisions_need_the_current_script(): void {
+		if ( ! Autonewshost\Source\Provider::get() ) {
+			$this->markTestSkipped( 'Needs a source of stories.' );
+		}
+		$this->chief();
+		$this->refused( 409, 'POST', '/sendungen/folgen/{episode}/freigeben', array( 'hash' => 'old' ) );
+		$this->assertSame( 'approved', $this->ok( 'POST', '/sendungen/folgen/{episode}/freigeben', array( 'hash' => '{hash}' ) )['status'] );
+		$this->assertSame( 'draft', $this->ok( 'POST', '/sendungen/folgen/{episode}/zuruecknehmen', array( 'hash' => '{hash}' ) )['status'] );
+	}
+}

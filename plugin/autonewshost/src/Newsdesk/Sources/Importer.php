@@ -44,6 +44,53 @@ final class Importer {
 	}
 
 	/**
+	 * Creates one source with all its fields.
+	 *
+	 * @param Actor               $actor Who acts.
+	 * @param array<string,mixed> $input `newsroom_id`, `feed_url` and the fields of Editor::apply(). Sources
+	 *                                   without a feed also have `source_type`, `page_rules`, `search_query`.
+	 * @return int|\WP_Error Source id.
+	 */
+	public static function add( Actor $actor, array $input ) {
+		$newsroom = self::newsroom( $actor, absint( NewsroomGuard::text( $input['newsroom_id'] ?? 0 ) ) );
+		if ( is_wp_error( $newsroom ) ) {
+			return $newsroom;
+		}
+		$config = self::web_config(
+			array(
+				'type'    => $input['source_type'] ?? 'rss',
+				'address' => $input['feed_url'] ?? '',
+				'query'   => $input['search_query'] ?? '',
+			)
+		);
+		if ( ! Url::allowed( $config['address'] ) || ( 'search' === $config['type'] && '' === $config['query'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'Enter a valid address or search terms.', 'autonewshost' ) ) );
+		}
+		$id = self::create(
+			array(
+				'feed_url' => $config['address'],
+				'title'    => sanitize_text_field( NewsroomGuard::text( $input['title'] ?? $config['query'] ) ),
+				'site_url' => '',
+				'type'     => $config['type'],
+			),
+			false,
+			$newsroom
+		);
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		$input += WebSource::is_web( $config['type'] ) ? array( 'fetch_interval' => WebSource::MIN_INTERVAL ) : array();
+		$saved  = Editor::apply( $actor, $id, array_diff_key( $input, array_flip( array( 'newsroom_id', 'feed_url', 'source_type' ) ) ) );
+		if ( is_wp_error( $saved ) ) {
+			// Created a moment ago in this request, nobody has used it yet.
+			wp_delete_post( $id, true );
+			return $saved;
+		}
+		NewsroomGuard::log( $actor, 'source', $id, 'created' );
+		return $id;
+	}
+
+	/**
 	 * Imports the sources of a file and of a list of addresses.
 	 *
 	 * @param int                 $newsroom Newsroom id.

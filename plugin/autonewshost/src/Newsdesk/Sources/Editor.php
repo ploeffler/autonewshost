@@ -126,7 +126,8 @@ final class Editor {
 			self::set_reliability( $id, ...$classify );
 		}
 		$title = trim( sanitize_text_field( self::text( $input['title'] ?? '' ) ) );
-		if ( '' !== $title && $title !== get_post_field( 'post_title', $id, 'raw' ) ) {
+		$old   = get_post_field( 'post_title', $id, 'raw' );
+		if ( '' !== $title && $old !== $title ) {
 			wp_update_post(
 				wp_slash(
 					array(
@@ -160,7 +161,8 @@ final class Editor {
 		}
 		if ( array_key_exists( 'image_rights', $input ) ) {
 			// Images::rights() still reads the old switch first, so it has to stay in step with the choice.
-			update_post_meta( $id, 'anh_nd_no_image', 'blocked' === self::sanitize( 'image_rights', $input['image_rights'] ) );
+			$blocked = 'blocked' === self::sanitize( 'image_rights', $input['image_rights'] );
+			update_post_meta( $id, 'anh_nd_no_image', $blocked );
 		}
 		if ( array_key_exists( 'display_limit', $input ) ) {
 			Limits::flush();

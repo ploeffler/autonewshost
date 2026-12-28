@@ -1,0 +1,415 @@
+<?php
+/**
+ * REST routes for the area "Redaktion": newsrooms, their virtual staff and their people.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Rest;
+
+use Autonewshost\Admin\NewsroomActions;
+use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Admin\PreviewActions;
+use Autonewshost\Admin\StaffActions;
+use Autonewshost\Approval\Policy;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
+use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Staff\Access;
+use Autonewshost\Staff\Presenters;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Checks and changes are in NewsroomActions and StaffActions. The list of people is only for
+ * those who manage the newsroom.
+ */
+final class Redaktion extends Controller {
+
+	/**
+	 * Routes.
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:string}>
+	 */
+	public static function routes(): array {
+		$newsroom = '/redaktion/(?P<id>\d+)';
+		$staff    = '/redaktion/mitarbeiter';
+		return array(
+			array( 'GET', '/redaktion', Capabilities::VIEW, 'index' ),
+			array( 'GET', $newsroom, Capabilities::VIEW, 'show' ),
+			array( 'POST', '/redaktion', Capabilities::MANAGE_NEWSROOMS, 'create' ),
+			array( 'POST', $newsroom, Capabilities::MANAGE_NEWSROOMS, 'update' ),
+			array( 'DELETE', $newsroom, Capabilities::MANAGE_NEWSROOMS, 'delete' ),
+			array( 'POST', $newsroom . '/status', Capabilities::MANAGE_NEWSROOMS, 'status' ),
+			array( 'POST', $newsroom . '/freigaberegeln', Capabilities::MANAGE_NEWSROOMS, 'release_rules' ),
+			array( 'GET', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'people' ),
+			array( 'POST', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'save_person' ),
+			array( 'DELETE', $newsroom . '/personen/(?P<user>\d+)', Capabilities::MANAGE_NEWSROOMS, 'remove_person' ),
+			array( 'GET', $staff, Capabilities::VIEW, 'staff' ),
+			array( 'POST', $staff, Capabilities::MANAGE_STAFF, 'create_member' ),
+			array( 'GET', $staff . '/(?P<id>\d+)', Capabilities::VIEW, 'member' ),
+			array( 'POST', $staff . '/(?P<id>\d+)', Capabilities::MANAGE_STAFF, 'update_member' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/status', Capabilities::MANAGE_STAFF, 'member_status' ),
+		);
+	}
+
+	/**
+	 * List of newsrooms. Filter: active.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public static function index( Actor $actor, \WP_REST_Request $request ): \WP_REST_Response {
+		$active = self::filter( $request, 'active' );
+		$rooms  = array_filter( self::newsrooms( $actor ), static fn( array $room ): bool => '' === $active || rest_sanitize_boolean( $active ) === $room['active'] );
+		return self::slice( $request, $rooms, static fn( array $room ): array => self::data( $actor, $room ) );
+	}
+
+	/**
+	 * One newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function show( Actor $actor, \WP_REST_Request $request ) {
+		return self::done( $actor, self::id( $request ) );
+	}
+
+	/**
+	 * Data of a newsroom, for whoever sees it.
+	 *
+	 * @param Actor         $actor  Who asks.
+	 * @param int|\WP_Error $result Newsroom id, or the error of a change.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function done( Actor $actor, $result ) {
+		$room = is_wp_error( $result ) ? $result : self::newsroom_for( $actor, $result, Capabilities::VIEW );
+		return is_wp_error( $room ) ? $room : self::data( $actor, $room );
+	}
+
+	/**
+	 * A newsroom in which the actor holds a right.
+	 *
+	 * @param Actor  $actor Who asks.
+	 * @param int    $id    Newsroom id.
+	 * @param string $cap   Capability.
+	 * @return array{id:int,name:string,active:bool}|\WP_Error
+	 */
+	private static function newsroom_for( Actor $actor, int $id, string $cap ) {
+		$room = NewsroomGuard::newsrooms()[ $id ] ?? null;
+		if ( ! $room ) {
+			return self::missing();
+		}
+		$denied = NewsroomGuard::deny( $actor, $cap, $id );
+		return $denied ? $denied : $room;
+	}
+
+	/**
+	 * Data of one newsroom. A deactivated one has only id, name and state.
+	 *
+	 * @param Actor                                 $actor Who asks.
+	 * @param array{id:int,name:string,active:bool} $room  Newsroom.
+	 * @return array<string,mixed>
+	 */
+	private static function data( Actor $actor, array $room ): array {
+		$id       = $room['id'];
+		$newsroom = Repository::find( $id );
+		return $room + ( $newsroom ? array(
+			'key'         => $newsroom->key,
+			'description' => $newsroom->description,
+			'ressorts'    => $newsroom->ressorts,
+			'language'    => $newsroom->language,
+			'style'       => $newsroom->style,
+		) : array() ) + array(
+			'release' => Policy::newsroom( $id ),
+			'can'     => array(
+				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_NEWSROOMS, $id ),
+			) + self::can(
+				$actor,
+				$id,
+				array(
+					'edit'  => Capabilities::MANAGE_NEWSROOMS,
+					'staff' => Capabilities::MANAGE_STAFF,
+				)
+			),
+		);
+	}
+
+	/**
+	 * Creates a newsroom: `name`, `description`, `ressorts`, `language`, `style`, `virtual_staff`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function create( Actor $actor, \WP_REST_Request $request ) {
+		return self::done( $actor, NewsroomActions::save_newsroom( $actor, self::switches( self::input( $request ), array( 'virtual_staff' ) ) ) );
+	}
+
+	/**
+	 * Changes a newsroom; fields that are left out stay.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function update( Actor $actor, \WP_REST_Request $request ) {
+		$id   = self::id( $request );
+		$room = self::newsroom_for( $actor, $id, Capabilities::MANAGE_NEWSROOMS );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		$input  = self::input( $request );
+		$stored = Repository::find( $id );
+		if ( $stored ) {
+			$input         += get_object_vars( $stored );
+			$input['style'] = ( is_array( $input['style'] ) ? $input['style'] : array() ) + $stored->style;
+		}
+		return self::done( $actor, NewsroomActions::save_newsroom( $actor, $input, $id ) );
+	}
+
+	/**
+	 * Deletes a newsroom with its virtual staff: `confirmed` must be true. Its sources go to the
+	 * default newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{deleted:int}|\WP_Error
+	 */
+	public static function delete( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		$input   = self::switches( self::input( $request ) + array( 'confirmed' => self::filter( $request, 'confirmed' ) ), array( 'confirmed' ) );
+		$deleted = NewsroomActions::delete_newsroom( $actor, $room['id'], $input['confirmed'] );
+		return is_wp_error( $deleted ) ? $deleted : array( 'deleted' => $deleted );
+	}
+
+	/**
+	 * Activates or deactivates a newsroom: `active`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function status( Actor $actor, \WP_REST_Request $request ) {
+		$room   = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		$active = is_wp_error( $room ) ? $room : self::active( $request );
+		return self::done( $actor, is_wp_error( $active ) ? $active : NewsroomActions::set_newsroom_active( $actor, $room['id'], $active ) );
+	}
+
+	/**
+	 * Strictest level of a newsroom: `level`, `breaking_level`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function release_rules( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		return self::done( $actor, PreviewActions::run( $actor, 'anh_newsroom_release', $room['id'], self::input( $request ) + Policy::newsroom( $room['id'] ) ) );
+	}
+
+	/**
+	 * People assigned to a newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function people( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		return array_map(
+			static fn( \WP_User $user ): array => array(
+				'id'             => (int) $user->ID,
+				'name'           => (string) $user->display_name,
+				'login'          => (string) $user->user_login,
+				'roles'          => Access::roles( (int) $user->ID ),
+				'can_edit_roles' => user_can( $actor->user_id, 'promote_user', $user->ID ),
+			),
+			Access::members( $room['id'] )
+		);
+	}
+
+	/**
+	 * Assigns a person: `login` or `user_id`, and `roles`. Without `roles` the person keeps theirs.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function save_person( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		$input = self::input( $request );
+		if ( isset( $input['roles'] ) ) {
+			$saved = StaffActions::save_access( $actor, $room['id'], $input );
+		} else {
+			$user  = get_userdata( absint( NewsroomGuard::text( $input['user_id'] ?? 0 ) ) );
+			$saved = NewsroomActions::add_user( $actor, $room['id'], $user ? $user->user_login : sanitize_text_field( NewsroomGuard::text( $input['login'] ?? '' ) ) );
+		}
+		return is_wp_error( $saved ) ? $saved : self::people( $actor, $request );
+	}
+
+	/**
+	 * Takes a person out of a newsroom; the user stays.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public static function remove_person( Actor $actor, \WP_REST_Request $request ) {
+		$room    = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		$removed = is_wp_error( $room ) ? $room : NewsroomActions::remove_user( $actor, $room['id'], self::id( $request, 'user' ) );
+		return is_wp_error( $removed ) ? $removed : self::people( $actor, $request );
+	}
+
+	/**
+	 * List of virtual staff. Filters: newsroom, role, active.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function staff( Actor $actor, \WP_REST_Request $request ) {
+		$rooms  = self::newsrooms( $actor );
+		$chosen = (int) self::filter( $request, 'newsroom' );
+		if ( $chosen && ! isset( $rooms[ $chosen ] ) ) {
+			return self::forbidden();
+		}
+		$role   = self::filter( $request, 'role' );
+		$active = self::filter( $request, 'active' );
+		$staff  = array();
+		foreach ( $chosen ? array( $chosen ) : array_keys( $rooms ) as $id ) {
+			$staff = array_merge( $staff, Repository::staff( $id, null, false ) );
+		}
+		$staff = array_filter(
+			$staff,
+			static fn( StaffMember $member ): bool => ( '' === $role || $member->role === $role )
+				&& ( '' === $active || rest_sanitize_boolean( $active ) === $member->active )
+		);
+		return self::slice( $request, $staff, static fn( StaffMember $member ): array => self::member_data( $actor, $member ) );
+	}
+
+	/**
+	 * A virtual staff member in a newsroom where the actor holds a right.
+	 *
+	 * @param Actor  $actor Who asks.
+	 * @param int    $id    Staff id.
+	 * @param string $cap   Capability.
+	 * @return StaffMember|\WP_Error
+	 */
+	private static function member_for( Actor $actor, int $id, string $cap ) {
+		$member = Repository::member( $id );
+		if ( ! $member ) {
+			return self::missing();
+		}
+		$denied = NewsroomGuard::deny( $actor, $cap, $member->newsroom_id );
+		return $denied ? $denied : $member;
+	}
+
+	/**
+	 * One virtual staff member.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::VIEW );
+		return is_wp_error( $member ) ? $member : self::member_data( $actor, $member );
+	}
+
+	/**
+	 * Data of one virtual staff member.
+	 *
+	 * @param Actor       $actor  Who asks.
+	 * @param StaffMember $member Member.
+	 * @return array<string,mixed>
+	 */
+	private static function member_data( Actor $actor, StaffMember $member ): array {
+		$data                = get_object_vars( $member );
+		$data['role_label']  = Roles::all()[ $member->role ] ?? $member->role;
+		$data['image_urls']  = array_values( array_filter( array_map( static fn( int $image ): string => (string) wp_get_attachment_image_url( $image, 'medium' ), $member->images ) ) );
+		$data['appearance']  = Presenters::appearance( $member->id );
+		$data['weekdays']    = Presenters::weekdays( $member->id );
+		$data['can']['edit'] = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
+		return $data;
+	}
+
+	/**
+	 * Creates a virtual staff member: `newsroom_id`, `name`, `role`, `biography`, `voice`, `images`,
+	 * `duties`; presenters also `appearance` and `weekdays`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function create_member( Actor $actor, \WP_REST_Request $request ) {
+		return self::save_member( $actor, self::input( $request ), null );
+	}
+
+	/**
+	 * Changes a virtual staff member; fields that are left out stay.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function update_member( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		return is_wp_error( $member ) ? $member : self::save_member( $actor, self::input( $request ), $member );
+	}
+
+	/**
+	 * Stores a virtual staff member.
+	 *
+	 * @param Actor               $actor  Who asks.
+	 * @param array<string,mixed> $input  Fields sent.
+	 * @param StaffMember|null    $member Member as stored, null for a new one.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function save_member( Actor $actor, array $input, ?StaffMember $member ) {
+		$id     = $member ? $member->id : 0;
+		$input += $member ? get_object_vars( $member ) : array();
+		if ( is_array( $input['images'] ?? null ) ) {
+			$input['images'] = implode( ',', array_filter( $input['images'], 'is_scalar' ) );
+		}
+		$saved = NewsroomActions::save_staff( $actor, $input, $id );
+		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && ( isset( $input['appearance'] ) || isset( $input['weekdays'] ) ) ) {
+			$input += array(
+				'appearance' => Presenters::appearance( $saved ),
+				'weekdays'   => Presenters::weekdays( $saved ),
+				'voice'      => '',
+			);
+			$saved  = StaffActions::save_presenter( $actor, $saved, $input );
+		}
+		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, Repository::member( $saved ) );
+	}
+
+	/**
+	 * Activates or deactivates a virtual staff member: `active`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_status( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		$active = is_wp_error( $member ) ? $member : self::active( $request );
+		$saved  = is_wp_error( $active ) ? $active : NewsroomActions::set_staff_active( $actor, $member->id, $active );
+		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, Repository::member( $saved ) );
+	}
+}

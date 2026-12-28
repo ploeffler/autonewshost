@@ -1,0 +1,394 @@
+<?php
+/**
+ * Every REST route: allowed, without the right, from another newsroom, not logged in.
+ *
+ * @package Autonewshost
+ */
+
+use Autonewshost\Newsroom\Membership;
+use Autonewshost\Rest\Module;
+use Autonewshost\Roles\Definitions;
+use Autonewshost\Source\Provider;
+
+require_once __DIR__ . '/RestCase.php';
+
+/**
+ * CASES has one entry for each route; a route without an entry fails.
+ */
+class RouteRightsTest extends RestCase {
+
+	/**
+	 * Roles in the order in which one with the right is looked for.
+	 */
+	private const ROLES = array( 'editor_in_chief', 'producer', 'approver', 'editor', 'operator' );
+
+	/**
+	 * "METHOD path" as in Module::routes() => address, body, and what people of another newsroom get:
+	 * 403, or 200 where the answer is limited to what they may see. `role` overrides the role of
+	 * the allowed person. `source` marks routes that need a source of stories.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function cases(): array {
+		$id     = '(?P<id>\d+)';
+		$source = array(
+			'newsroom_id' => '{home}',
+			'title'       => 'New source',
+			'feed_url'    => 'https://new.example.org/feed',
+		);
+		$hash   = array( 'hash' => '{hash}' );
+		$list   = static fn( string $url ): array => array(
+			'url'     => $url,
+			'foreign' => 200,
+		);
+		$story  = "/meldungen/$id";
+		$topic  = '/meldungen/schwerpunkte';
+		$show   = "/sendungen/$id";
+		$folge  = "/sendungen/folgen/$id";
+		$room   = "/redaktion/$id";
+		$quelle = '/redaktion/quellen';
+		$staff  = '/redaktion/mitarbeiter';
+		return array(
+			'GET /heute'                                 => $list( '/heute' ),
+
+			'GET /meldungen'                             => $list( '/meldungen' ),
+			"GET $story"                                 => array( 'url' => '/meldungen/{story}' ),
+			"POST $story/aussagen/(?P<key>[0-9a-f]{64})" => array(
+				'url'  => '/meldungen/{story}/aussagen/{key}',
+				'body' => array( 'action' => 'richtig' ),
+			),
+			"POST $story/freigabe"                       => array( 'url' => '/meldungen/{story}/freigabe' ),
+			"POST $story/eilmeldung"                     => array( 'url' => '/meldungen/{story}/eilmeldung' ),
+			// Focus topics belong to the whole site.
+			"GET $topic"                                 => $list( $topic ),
+			"GET $topic/$id"                             => $list( "$topic/{topic}" ),
+			"POST $topic"                                => $list( $topic ) + array( 'body' => array( 'name' => 'Floods' ) ),
+			"POST $topic/$id"                            => $list( "$topic/{topic}" ) + array( 'body' => array( 'status' => 'closed' ) ),
+			"DELETE $topic/$id"                          => $list( "$topic/{topic}" ),
+
+			'GET /sendungen'                             => $list( '/sendungen' ),
+			"GET $show"                                  => array( 'url' => '/sendungen/{show}' ),
+			'POST /sendungen'                            => array(
+				'url'  => '/sendungen',
+				'body' => array(
+					'title'       => 'New show',
+					'newsroom_id' => '{home}',
+					'format'      => 'short',
+				),
+			),
+			"POST $show"                                 => array(
+				'url'  => '/sendungen/{show}',
+				'body' => array( 'title' => 'Geheim Show 2' ),
+			),
+			"POST $show/status"                          => array(
+				'url'  => '/sendungen/{show}/status',
+				'body' => array( 'active' => false ),
+			),
+			"POST $show/moderation"                      => array(
+				'url'  => '/sendungen/{show}/moderation',
+				'body' => array( 'presenters' => array( '{member}' ) ),
+			),
+			"POST $show/freigaberegeln"                  => array(
+				'url'  => '/sendungen/{show}/freigaberegeln',
+				'body' => array( 'max_per_day' => 4 ),
+			),
+			"POST $show/grenzen"                         => array(
+				'url'  => '/sendungen/{show}/grenzen',
+				'body' => array( 'max_cost_usd' => 2.5 ),
+			),
+			"POST $show/zeitplan"                        => array(
+				'url'  => '/sendungen/{show}/zeitplan',
+				'body' => array( 'schedule_id' => 0 ),
+			),
+			"POST $show/studio"                          => array(
+				'url'  => '/sendungen/{show}/studio',
+				'body' => array( 'studio_id' => 0 ),
+			),
+			"POST $show/folge"                           => array( 'url' => '/sendungen/{show}/folge' ),
+
+			// Schedules and studios belong to no newsroom; the shows that use them do.
+			'GET /sendungen/zeitplaene'                  => $list( '/sendungen/zeitplaene' ),
+			"GET /sendungen/zeitplaene/$id"              => $list( '/sendungen/zeitplaene/{schedule}' ),
+			'POST /sendungen/zeitplaene'                 => array(
+				'url'  => '/sendungen/zeitplaene',
+				'body' => array(
+					'title' => 'Morning',
+					'times' => array( '06:00' ),
+					'shows' => array( '{show}' ),
+				),
+			),
+			"POST /sendungen/zeitplaene/$id"             => array(
+				'url'  => '/sendungen/zeitplaene/{schedule}',
+				'body' => array( 'title' => 'Hourly' ),
+			),
+			'GET /sendungen/studios'                     => $list( '/sendungen/studios' ),
+			"GET /sendungen/studios/$id"                 => $list( '/sendungen/studios/{studio}' ),
+			'POST /sendungen/studios'                    => $list( '/sendungen/studios' ) + array( 'body' => array( 'title' => 'Red studio' ) ),
+			"POST /sendungen/studios/$id"                => array(
+				'url'  => '/sendungen/studios/{studio}',
+				'body' => array( 'accent_color' => '#ff0000' ),
+			),
+			"DELETE /sendungen/studios/$id"              => array( 'url' => '/sendungen/studios/{studio}' ),
+
+			'GET /sendungen/folgen'                      => $list( '/sendungen/folgen' ),
+			"GET $folge"                                 => array( 'url' => '/sendungen/folgen/{episode}' ),
+			"POST $folge/freigeben"                      => array(
+				'url'    => '/sendungen/folgen/{episode}/freigeben',
+				'body'   => $hash,
+				'source' => true,
+			),
+			"POST $folge/ablehnen"                       => array(
+				'url'    => '/sendungen/folgen/{episode}/ablehnen',
+				'body'   => $hash,
+				'source' => true,
+			),
+			"POST $folge/zuruecknehmen"                  => array(
+				'url'      => '/sendungen/folgen/{episode}/zuruecknehmen',
+				'body'     => $hash,
+				'source'   => true,
+				'approved' => true,
+			),
+			"DELETE $folge"                              => array(
+				'url'    => '/sendungen/folgen/{episode}?hash={hash}',
+				'source' => true,
+			),
+			"GET $folge/reels"                           => array( 'url' => '/sendungen/folgen/{episode}/reels' ),
+			"POST $folge/reels"                          => array(
+				'url'      => '/sendungen/folgen/{episode}/reels',
+				'body'     => array( 'event_id' => 1 ),
+				'source'   => true,
+				'approved' => true,
+			),
+
+			'GET /redaktion'                             => $list( '/redaktion' ),
+			"GET $room"                                  => array( 'url' => '/redaktion/{home}' ),
+			// Everybody who manages a newsroom may open another one.
+			'POST /redaktion'                            => $list( '/redaktion' ) + array( 'body' => array( 'name' => 'New newsroom' ) ),
+			"POST $room"                                 => array(
+				'url'  => '/redaktion/{home}',
+				'body' => array( 'description' => 'Changed' ),
+			),
+			"DELETE $room"                               => array(
+				'url'  => '/redaktion/{empty}',
+				'body' => array( 'confirmed' => true ),
+			),
+			"POST $room/status"                          => array(
+				'url'  => '/redaktion/{home}/status',
+				'body' => array( 'active' => false ),
+			),
+			"POST $room/freigaberegeln"                  => array(
+				'url'  => '/redaktion/{home}/freigaberegeln',
+				'body' => array( 'level' => 'human_required' ),
+			),
+			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
+			"POST $room/personen"                        => array(
+				'url'  => '/redaktion/{home}/personen',
+				'body' => array( 'login' => '{stranger_login}' ),
+			),
+			"DELETE $room/personen/(?P<user>\d+)"        => array( 'url' => '/redaktion/{home}/personen/{colleague}' ),
+			"GET $staff"                                 => $list( $staff ),
+			"POST $staff"                                => array(
+				'url'  => $staff,
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'name'        => 'Ada',
+					'role'        => 'editor',
+				),
+			),
+			"GET $staff/$id"                             => array( 'url' => "$staff/{member}" ),
+			"POST $staff/$id"                            => array(
+				'url'  => "$staff/{member}",
+				'body' => array( 'voice' => 'berta' ),
+			),
+			"POST $staff/$id/status"                     => array(
+				'url'  => "$staff/{member}/status",
+				'body' => array( 'active' => false ),
+			),
+
+			"GET $quelle"                                => $list( $quelle ),
+			"GET $quelle/auswahl"                        => $list( "$quelle/auswahl" ),
+			"GET $quelle/$id"                            => array( 'url' => "$quelle/{source}" ),
+			"POST $quelle"                               => array(
+				'url'  => $quelle,
+				'body' => $source,
+			),
+			"POST $quelle/$id"                           => array(
+				'url'  => "$quelle/{source}",
+				'body' => array( 'country' => 'at' ),
+			),
+			"DELETE $quelle/$id"                         => array( 'url' => "$quelle/{source}" ),
+			"POST $quelle/$id/abrufen"                   => array( 'url' => "$quelle/{source}/abrufen" ),
+			"POST $quelle/vorschau"                      => $list( "$quelle/vorschau" ) + array(
+				'body' => array(
+					'type'    => 'page',
+					'address' => 'https://new.example.org/',
+				),
+			),
+			"POST $quelle/import"                        => array(
+				'url'  => "$quelle/import",
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'urls'        => 'https://new.example.org/feed',
+				),
+			),
+			"GET $quelle/pakete"                         => $list( "$quelle/pakete" ),
+			"POST $quelle/pakete"                        => array(
+				'url'  => "$quelle/pakete",
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'lists'       => array( 'agencies' ),
+				),
+			),
+			"POST $quelle/verschieben"                   => array(
+				'url'  => "$quelle/verschieben",
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'ids'         => array( '{source}' ),
+				),
+			),
+
+			'GET /auswertung/kosten'                     => $list( '/auswertung/kosten' ),
+			'GET /auswertung/folgen'                     => $list( '/auswertung/folgen' ),
+			'GET /auswertung/betrieb'                    => $list( '/auswertung/betrieb' ),
+			// Calls of the whole site, for administrators.
+			'GET /auswertung/abrufe'                     => array(
+				'url'  => '/auswertung/abrufe',
+				'role' => 'administrator',
+			),
+			'GET /auswertung/quellen'                    => $list( '/auswertung/quellen' ),
+		);
+	}
+
+	/**
+	 * Routes by name.
+	 *
+	 * @return array<string,array{0:string,1:string,2:string}> Method, path, capability.
+	 */
+	public static function routes(): array {
+		$routes = array();
+		foreach ( Module::routes() as $route ) {
+			$routes[ $route[0] . ' ' . $route[1] ] = array( $route[0], $route[1], $route[2] );
+		}
+		return $routes;
+	}
+
+	/**
+	 * WordPress role with a right.
+	 */
+	private static function role_with( string $cap ): string {
+		foreach ( self::ROLES as $role ) {
+			if ( in_array( $cap, Definitions::capabilities( $role ), true ) ) {
+				return 'anh_' . $role;
+			}
+		}
+		return 'administrator';
+	}
+
+	/**
+	 * Sends the request of a case.
+	 *
+	 * @param array<string,mixed> $spec Entry of cases().
+	 */
+	private function send( string $method, array $spec ): WP_REST_Response {
+		return $this->call( $method, $spec['url'], $spec['body'] ?? ( 'POST' === $method ? array() : null ) );
+	}
+
+	/**
+	 * The case of a route, with an approved episode where it needs one.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function prepare( string $method, string $path ): array {
+		$case = self::cases()[ "$method $path" ] ?? null;
+		$this->assertNotNull( $case, "No case for $method $path." );
+		if ( ! empty( $case['approved'] ) ) {
+			$GLOBALS['wpdb']->update(
+				Autonewshost\Data\Schema::table( 'episodes' ),
+				array(
+					'status'      => 'approved',
+					'approved_at' => time(),
+				),
+				array( 'id' => $this->ids['episode'] )
+			);
+		}
+		return $case;
+	}
+
+	public function test_all_routes_are_registered_and_no_case_is_left_over(): void {
+		$this->assertSame( array(), array_diff( array_keys( self::cases() ), array_keys( self::routes() ) ) );
+		$registered = rest_get_server()->get_routes( 'autonewshost/v1' );
+		foreach ( self::routes() as list( $method, $path ) ) {
+			$this->assertArrayHasKey( '/autonewshost/v1' . $path, $registered );
+			$methods = array_merge( ...array_column( $registered[ '/autonewshost/v1' . $path ], 'methods' ) );
+			$this->assertArrayHasKey( $method, $methods );
+		}
+	}
+
+	/**
+	 * @dataProvider routes
+	 */
+	public function test_allowed( string $method, string $path, string $cap ): void {
+		$case = $this->prepare( $method, $path );
+		self::login( $case['role'] ?? self::role_with( $cap ), $this->ids['home'], $this->ids['empty'] );
+		$response = $this->send( $method, $case );
+		if ( ! empty( $case['source'] ) && ! Provider::get() ) {
+			$this->assertSame( 503, $response->get_status() );
+			return;
+		}
+		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+	}
+
+	/**
+	 * @dataProvider routes
+	 */
+	public function test_without_the_right( string $method, string $path, string $cap ): void {
+		$case = $this->prepare( $method, $path );
+		$role = in_array( $cap, Definitions::capabilities( 'observer' ), true ) ? 'subscriber' : 'anh_observer';
+		self::login( $role, $this->ids['home'], $this->ids['empty'] );
+		$response = $this->send( $method, $case );
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'anh_forbidden', $response->get_data()['code'] );
+	}
+
+	/**
+	 * @dataProvider routes
+	 */
+	public function test_from_another_newsroom( string $method, string $path, string $cap ): void {
+		$case = $this->prepare( $method, $path );
+		self::login( self::role_with( $cap ), $this->ids['general'] );
+		$response = $this->send( $method, $case );
+		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ) );
+	}
+
+	/**
+	 * @dataProvider routes
+	 */
+	public function test_not_logged_in( string $method, string $path ): void {
+		$case = $this->prepare( $method, $path );
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, $this->send( $method, $case )->get_status() );
+	}
+
+	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/quellen' ) as $url ) {
+			$this->assertSame( 403, $this->call( 'GET', $url . '?newsroom={home}' )->get_status(), $url );
+			$this->assertSame( 200, $this->call( 'GET', $url . '?newsroom={general}' )->get_status(), $url );
+		}
+	}
+
+	public function test_a_person_without_a_newsroom_gets_nothing(): void {
+		$user = self::login( 'anh_editor_in_chief' );
+		$this->assertSame( array(), Membership::get( $user ) );
+		$this->assertSame( 403, $this->call( 'GET', '/sendungen' )->get_status() );
+		$this->assertSame( 403, $this->call( 'POST', '/redaktion', array( 'name' => 'Mine' ) )->get_status() );
+	}
+
+	public function test_unknown_objects_are_not_found(): void {
+		self::login( 'administrator' );
+		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}' ) as $url ) {
+			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
+		}
+	}
+}
