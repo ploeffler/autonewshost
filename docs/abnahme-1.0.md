@@ -39,16 +39,17 @@ Vorher: Website-Sprache auf Deutsch stellen. Factchecker übernimmt sie für neu
 3. **OpenHands:** Tageslimit setzen, eine Folge erzeugen (mit Moderator im Bild), danach ein Reel.
 4. **Telegram:** Bot-Token und Testkanal, Versand prüfen, Freigabe zurücknehmen, Nachricht muss verschwinden.
 5. **Mastodon:** Testkonto, „Test connection“, Beitrag, Rücknahme.
-6. **YouTube:** Google-Cloud-Einrichtung nach [`social-treiber.md`](social-treiber.md), ein privater Upload; Löschen geht nur von Hand.
-7. **Echter Server:** Takt per Cron läuft (Seite „Costs and operations“), Mails oder Hinweise zur Freigabe wie gewünscht.
-8. **Rechtstexte:** [`datenschutz.md`](datenschutz.md) und Impressum ansehen; nicht anwaltlich geprüft.
+6. **Bluesky:** Testkonto mit App-Passwort, „Test connection“, Beitrag, ein Reel, Rücknahme.
+7. **YouTube:** Google-Cloud-Einrichtung nach [`social-treiber.md`](social-treiber.md), ein privater Upload; Löschen geht nur von Hand.
+8. **Echter Server:** Takt per Cron läuft (Seite „Costs and operations“), Mails oder Hinweise zur Freigabe wie gewünscht.
+9. **Rechtstexte:** [`datenschutz.md`](datenschutz.md) und Impressum ansehen; nicht anwaltlich geprüft.
 
 ## Was für 1.0 noch fehlt oder offen ist
 
 - **Version:** `1.0.0`, `Stable tag` und Changelog. Der Merge des PR mit dieser Version nach `main` veröffentlicht die Release.
 - **Deutsche Oberfläche:** Es gibt nur die Vorlage `languages/autonewshost.pot`, keine Übersetzung. Verwaltung und Teile der Folgenseite („Chapters“, „Sources“, Titel „… of December 28“) sind auch auf einer deutschen Seite englisch.
-- **Weitere Kanäle:** Treiber gibt es für Mastodon und YouTube; Bluesky und andere nicht.
-- **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer), und sie werden auf keinen Kanal geschickt.
+- **Weitere Kanäle:** Treiber gibt es für Mastodon, Bluesky (seit dem Nachtrag, nur mit Testdoppel geprüft) und YouTube.
+- **Reels:** nur über OpenHands (oder einen nachgerüsteten Renderer). Versand an die Social-Kanäle seit dem Nachtrag, nur mit Testdoppel geprüft.
 - **Renderer auf dem eigenen Server:** Standbild mit Titel, ohne Moderator und Quellen im Bild.
 - **Avatar-Dienste:** nur die Schnittstelle, kein fertiger Treiber.
 - **Datenschutz-Werkzeuge:** kein Anschluss an den WordPress-Export und die Löschung personenbezogener Daten.

@@ -121,6 +121,34 @@ final class Reels {
 	}
 
 	/**
+	 * Reels that were finished lately, oldest first.
+	 *
+	 * @param int $since Unix time.
+	 * @return array<int,array{episode_id:int,event_id:int}>
+	 */
+	public static function finished( int $since ): array {
+		global $wpdb;
+		$prefix = Store::PREFIX . 'reel_';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- names of own options.
+		$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC LIMIT 500", $wpdb->esc_like( $prefix ) . '%' ) );
+		$found = array();
+		foreach ( $names as $name ) {
+			if ( preg_match( '/_(\d+)_(\d+)$/', $name, $match ) ) {
+				$state = self::state( (int) $match[1], (int) $match[2] );
+				if ( State::DONE === ( $state['status'] ?? '' ) && (int) ( $state['done_at'] ?? 0 ) >= $since ) {
+					$found[] = array(
+						'done_at'    => (int) $state['done_at'],
+						'episode_id' => (int) $match[1],
+						'event_id'   => (int) $match[2],
+					);
+				}
+			}
+		}
+		sort( $found );
+		return array_map( static fn( array $reel ): array => array_slice( $reel, 1 ), $found );
+	}
+
+	/**
 	 * Name of the option of a reel.
 	 *
 	 * @param int $episode_id Episode.

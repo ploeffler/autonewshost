@@ -1,10 +1,16 @@
-# Kanal-Treiber: Mastodon und YouTube
+# Kanal-Treiber: Mastodon, Bluesky und YouTube
 
 Einstellungen unter **Autonewshost → Social channels** (siehe [social-kanaele.md](social-kanaele.md)). Freigabe durch einen Menschen ist die Voreinstellung.
 
 ## Mastodon (und kompatible Server)
 
 Im Konto unter „Entwicklung“ eine Anwendung mit den Rechten `read:accounts`, `write:statuses`, `write:media` anlegen. Serveradresse (`https://…`) und Zugriffstoken eintragen, „Test connection“, Kanal einschalten. Wird die Serveradresse geändert, verwirft das Plugin das gespeicherte Token; es wird für den neuen Server neu eingegeben. Sichtbarkeit: `public` (Voreinstellung), `unlisted` oder `private`. Gesendet werden Text und Link; bei „429“ pausiert der Kanal bis zum Ende der Sperre. Löschen geht über die Liste der Beiträge.
+
+## Bluesky
+
+In Bluesky unter „Einstellungen → Datenschutz und Sicherheit → App-Passwörter“ ein App-Passwort anlegen (nie das Passwort des Kontos eintragen). Serveradresse (`https://bsky.social`, bei eigenem Server dessen Adresse), Handle und App-Passwort eintragen, „Test connection“, Kanal einschalten. Wird die Serveradresse geändert, verwirft das Plugin das gespeicherte Passwort.
+
+Gesendet werden Text und Link (Link und Hashtags anklickbar), höchstens 300 Zeichen; längere Texte werden abgelehnt, nie gekürzt. Videos (nur MP4) laufen über den Videodienst `video.bsky.app`; das Konto braucht dafür eine bestätigte E-Mail-Adresse, und Bluesky begrenzt Videos je Tag. Bei „429“ pausiert der Kanal bis zum Ende der Sperre. Löschen geht über die Liste der Beiträge.
 
 ## YouTube (nur Upload)
 
@@ -20,4 +26,4 @@ Hochgeladen wird nur das Video der Folge, immer als synthetisches Medium gekennz
 
 ## Woher die Beiträge kommen
 
-Für jede freigegebene Folge und jeden eingeschalteten Kanal schreibt die Planung den Text und reicht ihn beim Kanalmodul ein (siehe [social-kanaele.md](social-kanaele.md)). Für YouTube entsteht der Beitrag erst, wenn die Folge ein Video hat.
+Für jede freigegebene Folge und jeden eingeschalteten Kanal schreibt die Planung den Text und reicht ihn beim Kanalmodul ein (siehe [social-kanaele.md](social-kanaele.md)). Für YouTube entsteht der Beitrag erst, wenn die Folge ein Video hat. Fertige Kurzvideos kommen als eigene Beiträge dazu (siehe [reels.md](reels.md)).

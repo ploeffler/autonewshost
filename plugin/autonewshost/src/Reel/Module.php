@@ -30,6 +30,7 @@ final class Module {
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'handle' ) );
 		add_action( 'anh_ticked', array( self::class, 'schedule' ), 10, 0 );
 		add_action( Runner::HOOK, array( self::class, 'run' ), 10, 0 );
+		Dispatch::register();
 	}
 
 	/**
