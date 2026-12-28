@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Maintenance;
 
+use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
@@ -103,7 +104,14 @@ final class Module {
 			self::back( $done->get_error_message(), true );
 		}
 		/* translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows. */
-		self::back( sprintf( __( 'Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows.', 'autonewshost' ), $done['newsrooms'], $done['staff'], $done['schedules'], $done['shows'] ) );
+		$text = sprintf( __( 'Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows.', 'autonewshost' ), $done['newsrooms'], $done['staff'], $done['schedules'], $done['shows'] );
+		if ( $done['newsdesk'] ) {
+			/* translators: 1: sources, 2: focus topics, 3: settings. */
+			$text .= ' ' . sprintf( __( 'Newsdesk: %1$d sources, %2$d focus topics, %3$d settings.', 'autonewshost' ), $done['newsdesk']['sources'], $done['newsdesk']['topics'], $done['newsdesk']['settings'] );
+		} elseif ( ! Newsdesk::running() ) {
+			$text .= ' ' . __( 'Sources, focus topics and newsdesk settings were left out, because the newsdesk is off.', 'autonewshost' );
+		}
+		self::back( $text );
 	}
 
 	/**

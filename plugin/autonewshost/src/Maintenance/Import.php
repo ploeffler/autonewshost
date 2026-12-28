@@ -36,7 +36,7 @@ final class Import {
 	 * Imports the content of an export file.
 	 *
 	 * @param string $json File content.
-	 * @return array{newsrooms:int,staff:int,schedules:int,shows:int}|\WP_Error
+	 * @return array{newsrooms:int,staff:int,schedules:int,shows:int,newsdesk:array{sources:int,topics:int,settings:int}|null}|\WP_Error Newsdesk is null if it is off or not in the file.
 	 */
 	public static function from_json( string $json ) {
 		$data = strlen( $json ) <= self::MAX_BYTES ? json_decode( $json, true ) : null;
@@ -90,6 +90,7 @@ final class Import {
 			}
 			++$count['shows'];
 		}
+		$count['newsdesk'] = empty( $data['newsdesk'] ) ? null : NewsdeskData::import( $data['newsdesk'], $rooms );
 		// Last, so that staff and shows could still be added to them.
 		foreach ( $inactive as $id ) {
 			wp_update_post(

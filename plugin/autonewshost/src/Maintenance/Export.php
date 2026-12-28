@@ -18,8 +18,8 @@ use Autonewshost\Usage\Budget;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Retention settings (cleanup and archive), newsrooms with their virtual staff, schedules and shows as one
- * array for a JSON file. Only the fields named here are written: no keys, tokens or other
+ * Retention settings (cleanup and archive), newsrooms with their virtual staff, schedules, shows and the
+ * newsdesk (see NewsdeskData) as one array for a JSON file. Only the fields named here are written: no keys, tokens or other
  * secrets, no users, no media, no episodes.
  */
 final class Export {
@@ -77,6 +77,7 @@ final class Export {
 			'newsrooms'      => $newsrooms,
 			'schedules'      => $schedules,
 			'shows'          => $shows,
+			'newsdesk'       => NewsdeskData::data(),
 		);
 	}
 
