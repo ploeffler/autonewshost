@@ -56,19 +56,23 @@ final class Menu {
 	}
 
 	/**
-	 * Adds the top-level menu and its submenus.
+	 * Adds the top-level menu and its submenus. While the newsdesk runs, its pages come first
+	 * and have made the menu already.
 	 */
 	public static function add_menu(): void {
+		global $menu;
 		$pages = self::pages();
 		$first = $pages[ self::SLUG ];
-		add_menu_page(
-			__( 'Autonewshost', 'autonewshost' ),
-			__( 'Autonewshost', 'autonewshost' ),
-			$first['capability'],
-			self::SLUG,
-			$first['callback'],
-			Branding::icon_url()
-		);
+		if ( ! in_array( self::SLUG, array_column( (array) $menu, 2 ), true ) ) {
+			add_menu_page(
+				__( 'Autonewshost', 'autonewshost' ),
+				__( 'Autonewshost', 'autonewshost' ),
+				$first['capability'],
+				self::SLUG,
+				$first['callback'],
+				Branding::icon_url()
+			);
+		}
 		foreach ( $pages as $slug => $page ) {
 			add_submenu_page( self::SLUG, (string) $page['title'], (string) $page['title'], (string) $page['capability'], $slug, $page['callback'] );
 		}

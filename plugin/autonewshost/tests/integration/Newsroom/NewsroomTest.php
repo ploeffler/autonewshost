@@ -15,8 +15,7 @@ use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Newsroom\StaffId;
 
 /**
- * The plugin is paused here (no Cross-Source Fact Check), so the test registers
- * the post types itself. The login guards are active either way.
+ * The test registers the post types itself, so it does not depend on the boot of the plugin.
  */
 class NewsroomTest extends WP_UnitTestCase {
 

@@ -22,11 +22,14 @@ class PluginLoadTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Without Cross-Source Fact Check the requirements are not met only the notice is registered and no menu.
+	 * Shows need no other plugin.
 	 */
-	public function test_requirements_not_met_without_factchecker(): void {
-		$this->assertFalse( Plugin::requirements_met() );
-		$this->assertNotFalse( has_action( 'admin_notices', array( Plugin::class, 'requirements_notice' ) ) );
-		$this->assertFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
+	public function test_shows_run_without_factchecker(): void {
+		$this->assertFalse( defined( 'FACTCHECKER_VERSION' ) );
+		$this->assertTrue( post_type_exists( Autonewshost\Show\PostType::NAME ) );
+		$this->assertFalse( has_action( 'admin_notices', array( Plugin::class, 'old_factchecker_notice' ) ) );
+		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
+		$this->assertInstanceOf( Autonewshost\Source\NewsdeskSource::class, Autonewshost\Source\Provider::get() );
+		$this->assertInstanceOf( Autonewshost\Ai\NewsdeskAi::class, Autonewshost\Ai\Provider::get() );
 	}
 }

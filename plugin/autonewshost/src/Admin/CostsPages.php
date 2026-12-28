@@ -9,6 +9,7 @@ namespace Autonewshost\Admin;
 
 use Autonewshost\Approval\Policy;
 use Autonewshost\Data\Episodes;
+use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -121,9 +122,13 @@ final class CostsPages {
 		self::by_show( $shows, Report::usage( 'show_id', $since, $ids ) );
 		self::by_episode( $shows, Report::usage( 'episode_id', $since, $ids ) );
 		self::by_purpose( Report::usage( 'purpose', $since, $ids ) );
-		echo '<p class="description">' . esc_html__( 'Calls without a currency have no known costs, e.g. rendering in OpenHands. Their limits are set in Cross-Source Fact Check.', 'autonewshost' ) . '</p>';
+		echo '<p class="description">' . esc_html(
+			Newsdesk::blocked()
+				? __( 'Calls without a currency have no known costs, e.g. rendering in OpenHands. Their limits are set in Cross-Source Fact Check.', 'autonewshost' )
+				: __( 'Calls without a currency have no known costs, e.g. rendering in OpenHands. Their limits are set under Connections.', 'autonewshost' )
+		) . '</p>';
 		if ( $all ) {
-			self::factchecker();
+			self::connections();
 		}
 
 		self::operations( $shows, $ids );
@@ -288,15 +293,15 @@ final class CostsPages {
 	}
 
 	/**
-	 * What Cross-Source Fact Check counted for this plugin.
+	 * What the connections counted for the shows.
 	 */
-	private static function factchecker(): void {
-		$today = Report::factchecker( 1 );
-		$month = Report::factchecker( 30 );
+	private static function connections(): void {
+		$today = Report::connections( 1 );
+		$month = Report::connections( 30 );
 		if ( null === $today || null === $month ) {
 			return;
 		}
-		echo '<h3>' . esc_html__( 'Counted by Cross-Source Fact Check', 'autonewshost' ) . '</h3>';
+		echo '<h3>' . esc_html( Newsdesk::blocked() ? __( 'Counted by Cross-Source Fact Check', 'autonewshost' ) : __( 'Counted by the connections', 'autonewshost' ) ) . '</h3>';
 		self::table( array( __( 'Period', 'autonewshost' ), __( 'Calls', 'autonewshost' ), __( 'Tokens', 'autonewshost' ), __( 'Costs', 'autonewshost' ) ) );
 		foreach ( array( array( __( 'Today', 'autonewshost' ), $today ), array( __( 'Last 30 days', 'autonewshost' ), $month ) ) as $line ) {
 			list( $label, $sum ) = $line;

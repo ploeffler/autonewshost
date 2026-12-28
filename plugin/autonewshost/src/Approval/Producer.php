@@ -7,8 +7,8 @@
 
 namespace Autonewshost\Approval;
 
-use Autonewshost\Ai\FactcheckerAi;
 use Autonewshost\Ai\Gateway;
+use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
@@ -60,13 +60,8 @@ final class Producer {
 		if ( ! $source ) {
 			return null;
 		}
-		/**
-		 * Filters the AI access.
-		 *
-		 * @param Gateway $gateway Default: through Cross-Source Fact Check.
-		 */
-		$gateway = apply_filters( 'anh_ai_gateway', new FactcheckerAi() );
-		return $gateway instanceof Gateway ? new self( $source, $gateway ) : null;
+		$gateway = Ai::get();
+		return $gateway ? new self( $source, $gateway ) : null;
 	}
 
 	/**
