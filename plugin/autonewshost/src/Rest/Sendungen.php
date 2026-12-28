@@ -17,11 +17,16 @@ use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Publish\Telegram\Actions as TelegramActions;
+use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Studio\Station;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -40,6 +45,7 @@ final class Sendungen extends Controller {
 		$show = '/sendungen/(?P<id>\d+)';
 		return array(
 			array( 'GET', '/sendungen', Capabilities::VIEW, 'index' ),
+			array( 'GET', '/sendungen/formate', Capabilities::VIEW, 'formats' ),
 			array( 'GET', $show, Capabilities::VIEW, 'show' ),
 			array( 'POST', '/sendungen', Capabilities::MANAGE_SHOWS, 'create' ),
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
@@ -49,6 +55,7 @@ final class Sendungen extends Controller {
 			array( 'POST', $show . '/grenzen', Capabilities::VIEW_COSTS, 'limits' ),
 			array( 'POST', $show . '/zeitplan', Capabilities::MANAGE_SCHEDULE, 'schedule' ),
 			array( 'POST', $show . '/studio', Capabilities::MANAGE_STUDIO, 'studio' ),
+			array( 'POST', $show . '/telegram', Capabilities::MANAGE_DISTRIBUTION, 'telegram' ),
 			array( 'POST', $show . '/folge', Capabilities::RUN_JOBS, 'produce' ),
 		);
 	}
@@ -77,6 +84,23 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Formats a show can have, with the lengths they allow.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function formats(): array {
+		return array_map(
+			static fn( array $format ): array => array(
+				'id'        => $format['id'],
+				'label'     => Formats::label( $format ),
+				'duration'  => $format['duration'],
+				'max_items' => $format['max_items'],
+			),
+			array_values( Formats::load() )
+		);
+	}
+
+	/**
 	 * One show.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -99,20 +123,25 @@ final class Sendungen extends Controller {
 		$id       = (int) $show['id'];
 		$newsroom = (int) $show['newsroom_id'];
 		$rules    = Policy::show( $id );
-		$costs    = self::can( $actor, $newsroom, array( 'costs' => Capabilities::VIEW_COSTS ) )['costs'];
+		$costs    = Matrix::allowed( $actor, Capabilities::VIEW_COSTS, $newsroom );
 		return $show + array(
-			'presenters' => Presenters::of_show( $id ),
-			'release'    => $rules,
-			'level'      => Policy::level( $show, false ),
-			'next'       => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
-			'limits'     => $costs ? array(
+			'presenters'   => Presenters::of_show( $id ),
+			'station_name' => Station::name( $show ),
+			'release'      => $rules,
+			'level'        => Policy::level( $show, false ),
+			'next'         => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
+			'limits'       => $costs ? array(
 				'max_cost_usd'      => (float) $rules['max_cost_usd'],
 				'max_month_usd'     => Budget::monthly( $id ),
 				'spent_day_micro'   => Budget::spent( $id, Budget::day_start() ),
 				'spent_month_micro' => Budget::spent( $id, Budget::month_start() ),
 				'reached'           => ! Budget::check( $id )->ok,
 			) : null,
-			'can'        => array(
+			'telegram'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
+				'chat'    => (string) ( Telegram::all()['show_chats'][ $id ] ?? '' ),
+				'default' => '' !== (string) Telegram::all()['chat'],
+			) : null,
+			'can'          => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
 				'limit'   => CostsActions::may_limit( $actor, $newsroom ),
 			) + self::can(
@@ -275,6 +304,28 @@ final class Sendungen extends Controller {
 		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_STUDIO );
 		$id   = is_wp_error( $show ) ? $show : self::chosen( $request, 'studio_id' );
 		return is_wp_error( $id ) ? $id : self::done( $actor, StudioActions::assign( $actor, (int) $show['id'], $id ) );
+	}
+
+	/**
+	 * Telegram chat of a show: `chat`, empty for the general one.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function telegram( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_DISTRIBUTION );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$chat = self::input( $request )['chat'] ?? null;
+		if ( ! is_string( $chat ) ) {
+			/* translators: %s: name of a field. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" is missing.', 'autonewshost' ), 'chat' ) ) );
+		}
+		$id    = (int) $show['id'];
+		$saved = TelegramActions::save( $actor, array( 'show_chats' => array( $id => $chat ) ) );
+		return self::done( $actor, is_wp_error( $saved ) ? $saved : $id );
 	}
 
 	/**
