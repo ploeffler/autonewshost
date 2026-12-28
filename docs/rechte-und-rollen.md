@@ -12,7 +12,7 @@ Das Plugin legt für Menschen diese Rollen an (Namen mit „Autonewshost: “ da
 | Producer | ansehen, Protokoll |
 | Approver | ansehen, Folgen freigeben, ablehnen, Freigabe zurückziehen |
 | Observer | ansehen, Protokoll |
-| Operations | ansehen, Protokoll, Einstellungen (Telegram-Token, *Maintenance*), Kosten, Verbreitung (Telegram, Feeds); Adresse des externen Takts nur zusammen mit dem Recht für Zeitpläne |
+| Operations | ansehen, Protokoll, Einstellungen (*Maintenance*; Telegram-Token nur, solange Factchecker aktiv ist, sonst trägt Zugangsdaten nur ein Administrator unter *Connections* ein), Kosten, Verbreitung (Telegram, Feeds); Adresse des externen Takts nur zusammen mit dem Recht für Zeitpläne |
 
 Die Rollendefinitionen enthalten weitere Rechte (Skripte bearbeiten und prüfen, Aufträge ausführen, Studio, Medien, Eilmeldung auslösen). Für Menschen gibt es zu diesen Rechten noch keine Arbeitsoberfläche; virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Seite **Settings** verlangt das WordPress-Recht `manage_options`. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
 

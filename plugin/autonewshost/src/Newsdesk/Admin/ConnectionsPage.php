@@ -23,16 +23,19 @@ use Autonewshost\Newsdesk\Mirror\Pickup;
 use Autonewshost\Newsdesk\Mirror\Puller;
 use Autonewshost\Newsdesk\Mirror\Queue;
 use Autonewshost\Newsdesk\Mirror\Reconcile;
+use Autonewshost\Newsdesk\Mirror\Vault;
 use Autonewshost\Newsdesk\Mirror\WpStore;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\AI\TokenLog;
 use Autonewshost\Newsdesk\AI\Warmup;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Currency;
+use Autonewshost\Newsdesk\Connections\Editor;
 use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsdesk\Connections\Quota;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
@@ -122,6 +125,8 @@ final class ConnectionsPage {
 			'search'       => __( 'News search', 'autonewshost' ),
 			'fetch'        => __( 'Page text', 'autonewshost' ),
 			'mirror'       => __( 'Display instances', 'autonewshost' ),
+			'channel'      => __( 'Telegram and social media', 'autonewshost' ),
+			'avatar'       => __( 'Avatar service', 'autonewshost' ),
 		);
 	}
 
@@ -246,6 +251,13 @@ final class ConnectionsPage {
 	 * @return array{kind:string,text:string,percent:float|null}
 	 */
 	public static function standing( Connection $c, ?Status $s ): array {
+		if ( Services::is_service( $c->driver ) ) { // Limits, if any, belong to the service's own settings.
+			return array(
+				'kind'    => 'none',
+				'text'    => '',
+				'percent' => null,
+			);
+		}
 		$class = Repository::drivers()[ $c->driver ] ?? null;
 		$paid  = ( $class ? $class::paid() : true ) && '1' !== $c->get( 'free' );
 		if ( $s && $s->quota && 'provider' === $s->quota->source && Quota::UNKNOWN !== $s->quota->kind ) {
@@ -324,7 +336,7 @@ final class ConnectionsPage {
 		$starts       = $is_openhands ? OpenHands::starts_stored() : null;
 		$credits      = $is_openhands ? OpenHands::credits_stored() : null;
 		$blocked      = '';
-		$code         = $c->enabled ? Gate::check( $c, 0.0 ) : null;
+		$code         = $c->enabled && ! Services::is_service( $c->driver ) ? Gate::check( $c, 0.0 ) : null;
 		if ( null !== $code ) {
 			$blocked = Gate::reason_text( $code, $c );
 		}
@@ -365,87 +377,23 @@ final class ConnectionsPage {
 	// ---------------------------------------------------------------- saving (pure part).
 
 	/**
-	 * Applies a submitted form to a connection. Empty key fields keep the stored key.
+	 * Applies a submitted form to a connection, see Editor::apply().
 	 *
 	 * @param Connection          $c    Connection.
 	 * @param array<string,mixed> $post Unslashed form data.
 	 */
 	public static function apply_post( Connection $c, array $post ): Connection {
-		$class    = Repository::drivers()[ $c->driver ] ?? null;
-		$settings = $c->settings;
-		if ( $class ) {
-			foreach ( $class::fields() as $key => $spec ) {
-				$posted = isset( $post['f'][ $key ] ) ? trim( (string) $post['f'][ $key ] ) : '';
-				if ( 'password' === $spec[1] ) {
-					if ( ! empty( $post['clear'][ $key ] ) ) {
-						unset( $settings[ $key ] );
-					} elseif ( '' !== $posted ) {
-						$value            = sanitize_text_field( $posted );
-						$settings[ $key ] = method_exists( $class, 'protect_secret' ) ? $class::protect_secret( $key, $value ) : $value;
-					}
-					continue;
-				}
-				if ( 'select' === $spec[1] ) {
-					$posted = isset( $spec[3] ) && array_key_exists( $posted, (array) $spec[3] ) ? $posted : (string) $spec[2];
-				} else {
-					$posted = 'url' === $spec[1] ? esc_url_raw( $posted ) : sanitize_text_field( $posted );
-				}
-				if ( '' === $posted ) {
-					unset( $settings[ $key ] );
-				} else {
-					$settings[ $key ] = $posted;
-				}
-			}
-		}
-		if ( $class && 'ai' === $class::type() ) { // Connectors of an AI connection (at most three, default none).
-			$settings = ConnectorRepository::assign( $c->with_settings( $settings ), \Autonewshost\Newsdesk\Connectors\Admin::posted_assignment( $post ) )->settings;
-		}
-		$label = isset( $post['label'] ) ? sanitize_text_field( (string) $post['label'] ) : '';
-
-		$calls = isset( $post['limit_calls'] ) ? (int) $post['limit_calls'] : 0;
-		$sum   = isset( $post['limit_amount'] ) ? (float) str_replace( ',', '.', (string) $post['limit_amount'] ) : 0.0;
-		$unit  = sanitize_key( (string) ( $post['limit_unit'] ?? Quota::USD ) );
-		$unit  = in_array( $unit, array( Quota::CREDITS, Quota::TOKENS ), true ) ? $unit : Quota::USD;
-		$code  = strtoupper( sanitize_text_field( (string) ( $post['limit_currency'] ?? Currency::code() ) ) );
-		$code  = in_array( $code, Currency::supported(), true ) ? $code : Currency::code();
-		$old   = $c->limit_amount;
-		if ( Quota::USD !== $unit ) {
-			$amount = $sum > 0 ? array(
-				'amount' => $sum,
-				'unit'   => $unit,
-			) : null;
-		} elseif ( $sum > 0 && is_array( $old ) && (float) $old['amount'] === $sum && ( $old['currency'] ?? '' ) === $code ) {
-			$amount = $old; // Unchanged: keep the rate it was saved with.
-		} else {
-			$amount = $sum > 0 ? Currency::limit( $sum, $code ) : null;
-		}
-
-		return $c->with(
-			array(
-				'label'         => '' !== $label ? $label : $c->label,
-				'enabled'       => ! empty( $post['enabled'] ),
-				'settings'      => $settings,
-				'limit_calls'   => $calls > 0 ? $calls : null,
-				'limit_amount'  => $amount,
-				'order'         => isset( $post['order'] ) ? (int) $post['order'] : $c->order,
-				'limit_adopted' => false, // Saving the form confirms a taken-over limit.
-			)
-		);
+		return Editor::apply( $c, $post );
 	}
 
 	/**
-	 * A new connection of a driver with the driver's usual purposes.
+	 * A new connection of a driver, see Editor::create().
 	 *
 	 * @param string $driver Driver id.
 	 * @param string $label  Name; empty = the driver's name.
 	 */
 	public static function new_connection( string $driver, string $label = '' ): ?Connection {
-		$class = Repository::drivers()[ $driver ] ?? null;
-		if ( ! $class ) {
-			return null;
-		}
-		$label = '' !== trim( $label ) ? trim( $label ) : $class::label();
-		return new Connection( '', $driver, $label, true, 'ai' === $class::type() ? Base::PURPOSES : array( $class::type() ) );
+		return Editor::create( $driver, $label );
 	}
 
 	// ---------------------------------------------------------------- actions.
@@ -500,8 +448,14 @@ final class ConnectionsPage {
 			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() ran; apply_post() sanitizes every field.
-		$saved = Repository::save( self::apply_post( $c, wp_unslash( $_POST ) ) );
+		$post     = wp_unslash( $_POST );
+		$saved    = self::apply_post( $c, $post );
+		$problems = Editor::problems( $c, $saved, $post );
+		Repository::save( $saved );
 		StatusStore::forget( $saved->id );
+		if ( $problems ) {
+			self::back( false, implode( ' ', $problems ), $saved->id );
+		}
 		self::back( true, __( 'Saved.', 'autonewshost' ), $saved->id );
 	}
 
@@ -517,6 +471,9 @@ final class ConnectionsPage {
 		$c = self::new_connection( $driver, $label );
 		if ( ! $c ) {
 			self::back( false, __( 'Unknown kind of connection.', 'autonewshost' ) );
+		}
+		if ( Services::taken( $driver ) ) {
+			self::back( false, __( 'There is already a connection of this kind.', 'autonewshost' ) );
 		}
 		$saved = Repository::save( $c );
 		self::back( true, __( 'Connection added. Enter the key and set a limit.', 'autonewshost' ), $saved->id );
@@ -642,7 +599,7 @@ final class ConnectionsPage {
 			}
 		}
 		if ( 'newkey' === $do ) {
-			set_transient( 'anh_nd_pickup_key_' . get_current_user_id(), Pickup::create_key( $c ), 300 );
+			set_transient( 'anh_nd_pickup_key_' . get_current_user_id(), Vault::protect( Pickup::create_key( $c ) ), 300 );
 			self::back( true, __( 'A new pickup key was created. It is shown once below; the old key no longer works.', 'autonewshost' ), $c->id );
 		}
 		if ( 'reconcile' === $do ) {
@@ -705,7 +662,7 @@ final class ConnectionsPage {
 		}
 		$pull = 'pull' === $c->get( 'transfer', 'push' );
 		$last = Reconcile::last( $c->id );
-		$key  = (string) get_transient( 'anh_nd_pickup_key_' . get_current_user_id() );
+		$key  = Vault::reveal( (string) get_transient( 'anh_nd_pickup_key_' . get_current_user_id() ) );
 		if ( '' !== $key ) {
 			delete_transient( 'anh_nd_pickup_key_' . get_current_user_id() );
 		}
@@ -831,24 +788,7 @@ final class ConnectionsPage {
 		if ( ! $c ) {
 			wp_send_json_error( null, 404 );
 		}
-		$force  = ! empty( $_POST['force'] );
-		$status = $force ? null : StatusStore::fresh( $id );
-		$class  = Repository::drivers()[ $c->driver ] ?? null;
-		if ( ! $status && $class && $c->enabled ) {
-			try {
-				$status = ( new $class( $c ) )->status( $c );
-			} catch ( \Throwable $e ) {
-				$status = new Status( Status::ERROR, null, null, null, null, null, $e->getMessage(), time(), null, time() );
-			}
-			$row = $status->to_array();
-			if ( null !== $row['error'] ) {
-				$row['error'] = Secrets::mask( (string) $row['error'], $c );
-			}
-			$status = Status::from_array( $row );
-			StatusStore::put( $id, $status );
-			$status = StatusStore::get( $id );
-		}
-		wp_send_json_success( self::row_data( $c, $status ?? StatusStore::get( $id ) ) );
+		wp_send_json_success( self::row_data( $c, Editor::check( $c, ! empty( $_POST['force'] ) ) ) );
 	}
 
 	// ---------------------------------------------------------------- output.
@@ -1037,7 +977,7 @@ final class ConnectionsPage {
 		);
 		foreach ( $connections as $c ) {
 			$class = $drivers[ $c->driver ] ?? null;
-			if ( ! $class ) {
+			if ( ! $class || in_array( $class::type(), Services::TYPES, true ) ) {
 				continue;
 			}
 			$row = self::cost_row(
@@ -1326,18 +1266,21 @@ final class ConnectionsPage {
 				<p><?php esc_html_e( 'No connection of this kind yet.', 'autonewshost' ); ?></p>
 			<?php endif; ?>
 
+			<?php $addable = array_filter( $drivers, static fn( string $id ): bool => ! Services::taken( $id ), ARRAY_FILTER_USE_KEY ); ?>
+			<?php if ( $addable ) : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-add">
 				<input type="hidden" name="action" value="anh_nd_connection_add">
 				<?php wp_nonce_field( 'anh_nd_connection_add' ); ?>
 				<label for="fc-add-driver-<?php echo esc_attr( $type ); ?>"><?php esc_html_e( 'Add a connection', 'autonewshost' ); ?></label>
 				<select id="fc-add-driver-<?php echo esc_attr( $type ); ?>" name="driver">
-					<?php foreach ( $drivers as $id => $class ) : ?>
+					<?php foreach ( $addable as $id => $class ) : ?>
 						<option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $class::label() ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<input type="text" name="label" placeholder="<?php esc_attr_e( 'Name (optional)', 'autonewshost' ); ?>" aria-label="<?php esc_attr_e( 'Name (optional)', 'autonewshost' ); ?>">
 				<?php submit_button( __( 'Add', 'autonewshost' ), 'secondary', 'submit', false ); ?>
 			</form>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -1450,9 +1393,13 @@ final class ConnectionsPage {
 								<?php else : ?>
 									<input type="<?php echo esc_attr( 'url' === $spec[1] ? 'url' : 'text' ); ?>" class="regular-text" id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $c->get( $key ) ); ?>" placeholder="<?php echo esc_attr( $spec[2] ); ?>">
 								<?php endif; ?>
+								<?php if ( ! empty( $spec[4] ) ) : ?>
+									<p class="description"><?php echo esc_html( $spec[4] ); ?></p>
+								<?php endif; ?>
 							</td>
 						</tr>
 					<?php endforeach; ?>
+					<?php if ( ! Services::is_service( $c->driver ) ) : ?>
 					<tr>
 						<th scope="row"><label for="fc-calls-<?php echo esc_attr( $c->id ); ?>"><?php esc_html_e( 'Limit: calls per day', 'autonewshost' ); ?></label></th>
 						<td>
@@ -1493,12 +1440,13 @@ final class ConnectionsPage {
 							</p>
 						</td>
 					</tr>
+					<?php endif; ?>
 					<?php
 					if ( $is_ai ) {
 						\Autonewshost\Newsdesk\Connectors\Admin::render_assignment_row( $c, $driver_class );
 					}
 					?>
-					<?php if ( ! $is_ai ) : ?>
+					<?php if ( ! $is_ai && ! Services::is_service( $c->driver ) ) : ?>
 						<tr>
 							<th scope="row"><label for="fc-order-<?php echo esc_attr( $c->id ); ?>"><?php esc_html_e( 'Position', 'autonewshost' ); ?></label></th>
 							<td><input type="number" step="1" class="small-text" id="fc-order-<?php echo esc_attr( $c->id ); ?>" name="order" value="<?php echo esc_attr( (string) $c->order ); ?>">

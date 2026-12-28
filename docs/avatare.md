@@ -19,7 +19,8 @@ Das Plugin bringt **keinen Treiber für einen bestimmten Anbieter** mit. Eine Er
 Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgrenze in US-Dollar, Preis je Videominute, Bestätigung des Datenschutzhinweises und „Order videos from this service“.
 
 - Ohne Schlüssel, Tagesgrenze und Preis über 0 wird nichts bestellt.
-- Der Schlüssel wird verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Factchecker bietet für solche Dienste keine öffentliche Schnittstelle, deshalb liegen Schlüssel und Grenze hier.
+- Anbieter und Schlüssel stehen in **Connections → Avatar service** und werden verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Solange Factchecker aktiv ist, gibt es diese Seite nicht; dann werden sie hier eingetragen. Grenze, Preis und Bestätigung bleiben hier.
+- Nach einem Wechsel des Anbieters wird der alte Schlüssel entfernt und nichts bestellt, bis der Datenschutzhinweis hier erneut bestätigt ist.
 - Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und unter **Costs and operations** gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
 - Der Dienst kommt vor den anderen Wegen, aber nur für Video. Ist seine Tagesgrenze erreicht, übernimmt der nächste Weg; würde eine einzelne Folge sie überschreiten, wartet diese.
 - Nötig ist **FFmpeg mit `drawtext`** auf dem eigenen Server (wie beim Weg local): Die KI-Kennzeichnung wird nach dem Herunterladen in jedes Bild geschrieben, unabhängig davon, was der Dienst geliefert hat. Ohne FFmpeg wird der Dienst nicht benutzt.

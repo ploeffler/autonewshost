@@ -10,6 +10,7 @@ namespace Autonewshost\Publish\Telegram;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Data\Episodes;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -88,11 +89,17 @@ final class Page {
 		self::form_start( self::SAVE, 0 );
 		echo '<table class="form-table" role="presentation">';
 		if ( $general ) {
-			$set = '' !== Config::token() ? __( 'A token is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No token is stored.', 'autonewshost' );
-			echo '<tr><th scope="row"><label for="anh-tg-token">' . esc_html__( 'Bot token', 'autonewshost' ) . '</label></th><td>';
-			echo '<input type="password" id="anh-tg-token" name="token" class="regular-text" autocomplete="off">';
-			echo '<p class="description">' . esc_html( $set ) . '</p>';
-			echo '<label><input type="checkbox" name="remove_token" value="1"> ' . esc_html__( 'Remove the token', 'autonewshost' ) . '</label></td></tr>';
+			$set     = '' !== Config::token() ? __( 'A token is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No token is stored.', 'autonewshost' );
+			$central = Services::central( Services::TELEGRAM );
+			echo '<tr><th scope="row"><label' . ( $central ? '' : ' for="anh-tg-token"' ) . '>' . esc_html__( 'Bot token', 'autonewshost' ) . '</label></th><td>';
+			if ( $central ) {
+				$set = '' !== Config::token() ? __( 'A token is stored.', 'autonewshost' ) : __( 'No token is stored.', 'autonewshost' );
+				echo '<p>' . esc_html( $set ) . ' ';
+				Services::hint();
+				echo '</p></td></tr>';
+			} else {
+				self::token_field( $set );
+			}
 			echo '<tr><th scope="row"><label for="anh-tg-chat">' . esc_html__( 'Default chat', 'autonewshost' ) . '</label></th><td>';
 			echo '<input type="text" id="anh-tg-chat" name="chat" class="regular-text" value="' . esc_attr( (string) $config['chat'] ) . '"></td></tr>';
 			echo '<tr><th scope="row"><label for="anh-tg-hours">' . esc_html__( 'Delete messages after (hours)', 'autonewshost' ) . '</label></th><td>';
@@ -122,6 +129,17 @@ final class Page {
 		echo '</form>';
 		self::history( $actor );
 		echo '</div>';
+	}
+
+	/**
+	 * Field for the token, while the page "Connections" does not exist.
+	 *
+	 * @param string $state Whether a token is stored.
+	 */
+	private static function token_field( string $state ): void {
+		echo '<input type="password" id="anh-tg-token" name="token" class="regular-text" autocomplete="off">';
+		echo '<p class="description">' . esc_html( $state ) . '</p>';
+		echo '<label><input type="checkbox" name="remove_token" value="1"> ' . esc_html__( 'Remove the token', 'autonewshost' ) . '</label></td></tr>';
 	}
 
 	/**

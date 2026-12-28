@@ -252,8 +252,14 @@ final class McpLoopTest extends TestCase {
 		$this->assertFalse( $this->provider( $this->conn( 'openai_compatible' ) )->tools_ready() );
 	}
 
-	public function test_connectors_field_is_offered(): void {
-		$this->assertArrayHasKey( 'connectors', Ollama::fields() );
-		$this->assertArrayHasKey( 'connectors', OpenAICompatible::fields() );
+	public function test_every_settings_field_is_complete(): void {
+		// Connectors are assigned in their own row; an entry without a definition caused PHP warnings.
+		foreach ( array( Ollama::fields(), OpenAICompatible::fields() ) as $fields ) {
+			$this->assertArrayNotHasKey( 'connectors', $fields );
+			foreach ( $fields as $key => $spec ) {
+				$this->assertIsArray( $spec, $key );
+				$this->assertGreaterThanOrEqual( 3, count( $spec ), $key );
+			}
+		}
 	}
 }

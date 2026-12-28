@@ -58,7 +58,7 @@ Die Seite **Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed
 ## Telegram
 
 1. Bei Telegram mit *@BotFather* einen Bot anlegen und ihm im Zielchat das Schreiben erlauben.
-2. Unter **Autonewshost → Telegram** *Bot token* und *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
+2. *Bot token* eintragen: unter **Connections → Telegram and social media** (nur Administratoren), solange Factchecker aktiv ist unter **Autonewshost → Telegram**. Unter **Autonewshost → Telegram** *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
 3. In der Sendung den Kanal *Telegram* anhaken.
 
 Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. Unter *Last messages* steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
