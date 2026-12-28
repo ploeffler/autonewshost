@@ -12,11 +12,16 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Approval\Policy;
+use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Page as Avatars;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Definitions;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
 
@@ -29,6 +34,15 @@ defined( 'ABSPATH' ) || exit;
 final class Redaktion extends Controller {
 
 	/**
+	 * Pictures the render scripts can use.
+	 */
+	private const IMAGES = array(
+		'jpg|jpeg' => 'image/jpeg',
+		'png'      => 'image/png',
+		'webp'     => 'image/webp',
+	);
+
+	/**
 	 * Routes.
 	 *
 	 * @return array<int,array{0:string,1:string,2:string,3:string}>
@@ -38,6 +52,7 @@ final class Redaktion extends Controller {
 		$staff    = '/redaktion/mitarbeiter';
 		return array(
 			array( 'GET', '/redaktion', Capabilities::VIEW, 'index' ),
+			array( 'GET', '/redaktion/auswahl', Capabilities::VIEW, 'choices' ),
 			array( 'GET', $newsroom, Capabilities::VIEW, 'show' ),
 			array( 'POST', '/redaktion', Capabilities::MANAGE_NEWSROOMS, 'create' ),
 			array( 'POST', $newsroom, Capabilities::MANAGE_NEWSROOMS, 'update' ),
@@ -52,6 +67,8 @@ final class Redaktion extends Controller {
 			array( 'GET', $staff . '/(?P<id>\d+)', Capabilities::VIEW, 'member' ),
 			array( 'POST', $staff . '/(?P<id>\d+)', Capabilities::MANAGE_STAFF, 'update_member' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/status', Capabilities::MANAGE_STAFF, 'member_status' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/aussehen', Capabilities::MANAGE_STAFF, 'member_look' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/bild', Capabilities::MANAGE_STAFF, 'add_image' ),
 		);
 	}
 
@@ -65,6 +82,25 @@ final class Redaktion extends Controller {
 		$active = self::filter( $request, 'active' );
 		$rooms  = array_filter( self::newsrooms( $actor ), static fn( array $room ): bool => '' === $active || rest_sanitize_boolean( $active ) === $room['active'] );
 		return self::slice( $request, $rooms, static fn( array $room ): array => self::data( $actor, $room ) );
+	}
+
+	/**
+	 * Labels for the choices of the forms.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function choices(): array {
+		$roles  = Roles::all();
+		$access = array();
+		foreach ( Definitions::all() as $key => $role ) {
+			$access[ $key ] = $roles[ $key ] ?? $role['name'];
+		}
+		return array(
+			'role'        => $roles,
+			'access_role' => $access,
+			'figures'     => Looks::FIGURES,
+			'voices'      => Voices::DEFAULTS,
+		);
 	}
 
 	/**
@@ -124,6 +160,8 @@ final class Redaktion extends Controller {
 			'language'    => $newsroom->language,
 			'style'       => $newsroom->style,
 		) : array() ) + array(
+			// The default newsroom takes over the sources of deleted ones and always stays.
+			'default' => Seeder::DEFAULT_KEY === get_post_meta( $id, Repository::META_KEY, true ),
 			'release' => Policy::newsroom( $id ),
 			'can'     => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_NEWSROOMS, $id ),
@@ -340,11 +378,19 @@ final class Redaktion extends Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function member_data( Actor $actor, StaffMember $member ): array {
-		$data                = get_object_vars( $member );
-		$data['role_label']  = Roles::all()[ $member->role ] ?? $member->role;
-		$data['image_urls']  = array_values( array_filter( array_map( static fn( int $image ): string => (string) wp_get_attachment_image_url( $image, 'medium' ), $member->images ) ) );
+		$data               = get_object_vars( $member );
+		$data['role_label'] = Roles::all()[ $member->role ] ?? $member->role;
+		$data['image_urls'] = array_values( array_filter( array_map( static fn( int $image ): string => (string) wp_get_attachment_image_url( $image, 'medium' ), $member->images ) ) );
+		$data['pictures']   = array();
+		foreach ( $member->images as $image ) {
+			$data['pictures'][] = array(
+				'id'  => $image,
+				'url' => (string) wp_get_attachment_image_url( $image, 'medium' ),
+			);
+		}
 		$data['appearance']  = Presenters::appearance( $member->id );
 		$data['weekdays']    = Presenters::weekdays( $member->id );
+		$data['avatar']      = Looks::get( $member->id );
 		$data['can']['edit'] = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
 		return $data;
 	}
@@ -411,5 +457,65 @@ final class Redaktion extends Controller {
 		$active = is_wp_error( $member ) ? $member : self::active( $request );
 		$saved  = is_wp_error( $active ) ? $active : NewsroomActions::set_staff_active( $actor, $member->id, $active );
 		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, Repository::member( $saved ) );
+	}
+
+	/**
+	 * How a presenter appears in videos: `look` (empty, a figure or "picture") and `mouth`
+	 * (x, y, width, height as shares of the first picture). What is left out stays.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_look( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		$saved  = is_wp_error( $member ) ? $member : Avatars::save_look( $actor, $member->id, self::input( $request ) + Looks::get( $member->id ) );
+		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, $member );
+	}
+
+	/**
+	 * Adds a picture, sent as the file `file`, to a virtual staff member. Newsroom roles have no
+	 * access to the media library; the right to manage staff is enough for this one use.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function add_image( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$file = $request->get_file_params()['file'] ?? null;
+		if ( ! is_array( $file ) || ! is_string( $file['tmp_name'] ?? null ) || UPLOAD_ERR_OK !== (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+			return NewsroomGuard::invalid( array( __( 'The picture did not arrive. It may be too large.', 'autonewshost' ) ) );
+		}
+		$name = sanitize_file_name( NewsroomGuard::text( $file['name'] ?? '' ) );
+		$type = wp_check_filetype_and_ext( $file['tmp_name'], $name, self::IMAGES );
+		if ( ! $type['type'] || ! wp_getimagesize( $file['tmp_name'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'Choose a picture in the format JPEG, PNG or WebP.', 'autonewshost' ) ) );
+		}
+		$image = media_handle_sideload(
+			array(
+				'name'     => $type['proper_filename'] ? $type['proper_filename'] : $name,
+				'tmp_name' => $file['tmp_name'],
+				'size'     => (int) filesize( $file['tmp_name'] ),
+				'error'    => UPLOAD_ERR_OK,
+			),
+			0,
+			$member->name
+		);
+		if ( is_wp_error( $image ) ) {
+			return NewsroomGuard::invalid( array( $image->get_error_message() ) );
+		}
+		$saved = self::save_member( $actor, array( 'images' => array_merge( $member->images, array( $image ) ) ), $member );
+		if ( is_wp_error( $saved ) ) {
+			// Uploaded a moment ago in this request, nothing uses it yet.
+			wp_delete_attachment( $image, true );
+		}
+		return $saved;
 	}
 }

@@ -1,0 +1,374 @@
+/* Area "Newsroom" of the newsroom workspace. Loaded by redaktion.js, builds on redaktion.css. */
+
+.anh-red-tabs {
+	display: flex;
+	gap: 4px;
+	border-bottom: 1px solid var(--line);
+}
+
+.anh-r .anh-red-tabs a {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 6px 14px;
+	border-bottom: 3px solid transparent;
+	color: var(--ink-soft);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.anh-r .anh-red-tabs a[aria-current] {
+	border-color: var(--link);
+	color: var(--ink);
+}
+
+.anh-r-main .components-button {
+	justify-content: center;
+	height: auto;
+}
+
+.anh-red-section {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+}
+
+.anh-red-more {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+
+.anh-red-more > summary {
+	min-height: 48px;
+	padding: 12px 16px;
+	font-weight: 600;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.anh-red-more > div {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 4px 16px 16px;
+}
+
+.anh-red-checks {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.anh-red-checks legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+.anh-red-checks > p {
+	color: var(--ink-soft);
+}
+
+.anh-red-checks > div {
+	max-height: 320px;
+	margin-top: 8px;
+	padding: 2px;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: 0 16px;
+	overflow-y: auto;
+}
+
+/* A line that is easy to hit with a thumb. */
+.anh-red-checks .components-checkbox-control label {
+	padding: 10px 0;
+	font-size: 16px;
+	line-height: 24px;
+}
+
+.anh-red-checks .components-checkbox-control__input-container {
+	margin-top: 12px;
+}
+
+.anh-red-packages {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.anh-red-packages label {
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.anh-red-packages .components-base-control__help,
+.anh-r-form .components-base-control__help {
+	font-size: 14px;
+}
+
+.anh-red-confirm {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 16px;
+	border-radius: 12px;
+	background: #ffe0dd;
+	color: #6f110b;
+}
+
+.anh-r .anh-red-filters {
+	max-width: none;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 12px;
+	align-items: end;
+}
+
+.anh-red-tick {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	min-height: 32px;
+	cursor: pointer;
+}
+
+.anh-red-tick input {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+}
+
+.anh-red-badge {
+	display: inline-block;
+	padding: 1px 10px;
+	border-radius: 99px;
+	background: #edf1f5;
+	color: #3a4c5f;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.anh-red-badge.is-ok {
+	background: #d5f2dd;
+	color: #0d4a22;
+}
+
+.anh-red-badge.is-warning,
+.anh-red-badge.is-stale {
+	background: #ffeec2;
+	color: #5b3f00;
+}
+
+.anh-red-badge.is-error {
+	background: #ffe0dd;
+	color: #6f110b;
+}
+
+.anh-red-state {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	color: var(--ink-soft);
+}
+
+.anh-red-result {
+	padding: 12px 16px;
+	border-radius: 12px;
+	background: #edf1f5;
+	overflow-wrap: anywhere;
+}
+
+.anh-red-result summary {
+	min-height: 32px;
+	cursor: pointer;
+}
+
+.anh-red-result ul {
+	max-height: 260px;
+	margin: 6px 0;
+	padding-left: 20px;
+	overflow-y: auto;
+}
+
+.anh-red-file {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.anh-red-file input {
+	max-width: 100%;
+	font: inherit;
+	font-weight: 400;
+}
+
+.anh-red-facts {
+	display: grid;
+	gap: 12px;
+	max-width: 640px;
+	margin: 0;
+}
+
+.anh-red-facts dt {
+	color: var(--ink-soft);
+	font-size: 15px;
+}
+
+.anh-red-facts dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+/* Team */
+
+.anh-red-cards,
+.anh-red-pictures,
+.anh-red-people,
+.anh-red-resting {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.anh-red-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+	gap: 14px;
+}
+
+.anh-red-card {
+	position: relative;
+	display: flex;
+	gap: 14px;
+	min-width: 0;
+	padding: 16px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+}
+
+.anh-red-card:hover {
+	border-color: var(--field);
+}
+
+.anh-red-card > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.anh-red-card h3 {
+	margin: 0;
+	font-size: 17px;
+}
+
+/* The whole card opens the member. */
+.anh-red-card h3 a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 14px;
+}
+
+.anh-red-card .anh-red-badge {
+	margin-left: 8px;
+}
+
+.anh-red-card .anh-r-sub {
+	font-size: 15px;
+}
+
+.anh-red-portrait {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: #cfeff5;
+	color: #064a5a;
+	font-size: 22px;
+	font-weight: 700;
+	object-fit: cover;
+}
+
+.anh-red-people {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.anh-red-resting li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 8px 0;
+}
+
+.anh-red-pictures {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+
+.anh-red-pictures li {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 150px;
+}
+
+.anh-red-pictures img {
+	width: 150px;
+	height: 150px;
+	border-radius: 12px;
+	object-fit: cover;
+}
+
+.anh-red-mouth {
+	position: relative;
+	align-self: flex-start;
+	max-width: 100%;
+	line-height: 0;
+	cursor: crosshair;
+}
+
+.anh-red-mouth img {
+	max-width: 100%;
+	height: auto;
+	border-radius: 12px;
+}
+
+.anh-red-mouth span {
+	position: absolute;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px var(--ink);
+	pointer-events: none;
+}
+
+@media (max-width: 782px) {
+	.anh-r .anh-red-filters {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.anh-red-filters > :first-child {
+		grid-column: 1 / -1;
+	}
+
+	.anh-red-tabs a {
+		flex: 1;
+		justify-content: center;
+	}
+
+	.anh-red-checks > div {
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	}
+}

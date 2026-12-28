@@ -8,6 +8,7 @@
 use Autonewshost\Admin;
 use Autonewshost\Maintenance\Withdrawal;
 use Autonewshost\Newsdesk;
+use Autonewshost\Redaktion;
 use Autonewshost\Render;
 use Autonewshost\Rest;
 use Autonewshost\Publish;
@@ -124,7 +125,7 @@ class SecurityTest extends WP_UnitTestCase {
 				$this->assertNotSame( '__return_true', $handler['permission_callback'], $route );
 			}
 		}
-		$this->assertSame( 2 + count( Rest\Module::routes() ), $found );
+		$this->assertSame( 2 + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
 	}
 
 	public function test_rest_tick_is_rate_limited(): void {
