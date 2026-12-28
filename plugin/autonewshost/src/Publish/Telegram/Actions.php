@@ -8,6 +8,7 @@
 namespace Autonewshost\Publish\Telegram;
 
 use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Approval\Status;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -24,6 +25,11 @@ defined( 'ABSPATH' ) || exit;
  * settings; the chat of a show needs the right to manage distribution in its newsroom.
  */
 final class Actions {
+
+	/**
+	 * Error code: it may have arrived, so sending again needs a confirmation.
+	 */
+	public const UNCLEAR = 'anh_send_unclear';
 
 	/**
 	 * Saves the form. Fields a person may not change are refused, not ignored.
@@ -81,23 +87,50 @@ final class Actions {
 	 *
 	 * @param Actor $actor      Who acts.
 	 * @param int   $episode_id Episode.
+	 * @param bool  $confirmed  Whether the person knows that an unclear message may have arrived.
 	 * @return true|\WP_Error
 	 */
-	public static function retry( Actor $actor, int $episode_id ) {
+	public static function retry( Actor $actor, int $episode_id, bool $confirmed = true ) {
 		$row  = Episodes::get( $episode_id );
 		$show = $row ? Template::get( $row['show_id'] ) : array();
 		if ( ! $show || ! Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, (int) $show['newsroom_id'] ) ) {
 			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You are not allowed to do this.', 'autonewshost' ) );
 		}
-		if ( ! in_array( Ledger::get( $episode_id )['state'] ?? '', array( Ledger::FAILED, Ledger::UNKNOWN ), true ) ) {
+		$refusal = self::refusal( $episode_id );
+		if ( null !== $refusal ) {
+			return NewsroomGuard::invalid( array( $refusal ) );
+		}
+		if ( ! $confirmed && Ledger::UNKNOWN === Ledger::get( $episode_id )['state'] ) {
+			return new \WP_Error( self::UNCLEAR, __( 'The message may have arrived. Check the chat and confirm before it is sent again.', 'autonewshost' ) );
+		}
+		if ( ! Ledger::release( $episode_id, $confirmed ? array( Ledger::FAILED, Ledger::UNKNOWN ) : array( Ledger::FAILED ) ) ) {
 			return NewsroomGuard::invalid( array( __( 'There is nothing to send again.', 'autonewshost' ) ) );
 		}
-		if ( $row['approved_at'] < time() - Sender::CATCH_UP_WINDOW ) {
-			return NewsroomGuard::invalid( array( __( 'The episode is too old to be sent.', 'autonewshost' ) ) );
-		}
-		Ledger::release( $episode_id );
 		NewsroomGuard::log( $actor, 'episode', $episode_id, 'telegram_retry' );
 		Module::schedule();
 		return true;
+	}
+
+	/**
+	 * Why an episode cannot be sent again, null if it can.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	public static function refusal( int $episode_id ): ?string {
+		if ( ! in_array( Ledger::get( $episode_id )['state'] ?? '', array( Ledger::FAILED, Ledger::UNKNOWN ), true ) ) {
+			return __( 'There is nothing to send again.', 'autonewshost' );
+		}
+		$row  = Episodes::get( $episode_id );
+		$show = $row ? Template::get( $row['show_id'] ) : array();
+		if ( ! $show || Status::APPROVED !== $row['status'] ) {
+			return __( 'The episode is not approved.', 'autonewshost' );
+		}
+		if ( $row['approved_at'] < time() - Sender::CATCH_UP_WINDOW ) {
+			return __( 'The episode is too old to be sent.', 'autonewshost' );
+		}
+		if ( ! in_array( 'telegram', (array) $show['channels'], true ) || '' === Config::chat( $row['show_id'] ) ) {
+			return __( 'Telegram is not set up for this show.', 'autonewshost' );
+		}
+		return null;
 	}
 }

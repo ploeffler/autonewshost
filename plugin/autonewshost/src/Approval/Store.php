@@ -87,6 +87,33 @@ final class Store {
 	}
 
 	/**
+	 * Sets the hash of a text changed by hand as a new version. The episode waits for a
+	 * decision again; of concurrent changes and decisions only the first takes effect.
+	 *
+	 * @param int      $id   Episode.
+	 * @param string   $hash Script hash the change is based on.
+	 * @param string   $next Hash of the changed script.
+	 * @param string[] $from Status values the episode may have now.
+	 */
+	public static function revise( int $id, string $hash, string $next, array $from ): bool {
+		global $wpdb;
+		$table = Schema::table( 'episodes' );
+		$marks = implode( ',', array_fill( 0, count( $from ), '%s' ) );
+		$args  = array_merge( array( Status::PENDING, Status::PENDING, Status::DRAFT, time(), $next, $id, $hash ), array_values( $from ) );
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders -- generated placeholders, values in one array.
+		$changed = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET version = version + 1, status = IF(status = %s, %s, %s),
+				approved_by = 0, approved_by_type = '', approved_at = 0, auto_approved = 0, updated_at = %d, script_hash = %s
+				WHERE id = %d AND script_hash = %s AND status IN ({$marks})",
+				$args
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
+		return 1 === $changed;
+	}
+
+	/**
 	 * Approved episodes of a show since a time.
 	 *
 	 * @param int $show_id Show.

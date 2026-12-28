@@ -23,6 +23,11 @@ defined( 'ABSPATH' ) || exit;
 final class Actions {
 
 	/**
+	 * Error code: it may be online, so sending again needs a confirmation.
+	 */
+	public const UNCLEAR = 'anh_send_unclear';
+
+	/**
 	 * Saves the settings of one channel.
 	 *
 	 * @param Actor               $actor   Who acts.
@@ -137,9 +142,10 @@ final class Actions {
 	 * @param string $name   Record.
 	 * @param string         $digest    For "release": Publisher::digest() of what was shown.
 	 * @param Publisher|null $publisher Null for the one of this site.
+	 * @param bool           $confirmed For "retry": whether the person knows that an unclear post may be online.
 	 * @return true|\WP_Error
 	 */
-	public static function decide( Actor $actor, string $what, string $name, string $digest = '', ?Publisher $publisher = null ) {
+	public static function decide( Actor $actor, string $what, string $name, string $digest = '', ?Publisher $publisher = null, bool $confirmed = true ) {
 		$record = Ledger::get( $name );
 		$row    = $record ? Episodes::get( (int) $record['episode_id'] ) : null;
 		$show   = $row ? Template::get( $row['show_id'] ) : array();
@@ -155,10 +161,13 @@ final class Actions {
 		if ( 'release' === $what && $actor->is_virtual() ) {
 			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'Only a person can release a post.', 'autonewshost' ) );
 		}
+		if ( 'retry' === $what && ! $confirmed && Ledger::UNKNOWN === $record['state'] ) {
+			return new \WP_Error( self::UNCLEAR, __( 'The post may be online. Check the channel and confirm before it is sent again.', 'autonewshost' ) );
+		}
 		$done = match ( $what ) {
 			'release'  => $publisher->release( $name, $digest, $actor->type, $actor->id ),
 			'reject'   => $publisher->reject( $name, $actor->type, $actor->id ),
-			'retry'    => $publisher->retry( $name, $actor->type, $actor->id ),
+			'retry'    => $publisher->retry( $name, $actor->type, $actor->id, $confirmed ),
 			'withdraw' => $publisher->withdraw( $name, $actor->type, $actor->id ),
 			default    => false,
 		};

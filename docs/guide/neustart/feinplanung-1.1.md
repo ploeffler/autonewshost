@@ -215,6 +215,7 @@ Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `b
 ### W10-I Sendungen: Versand und Sprechtext
 
 - **Versand je Folge:** Stand für Telegram und jeden Social-Kanal mit Link, Fehler und „Erneut senden“; Bestätigung bei unklarem Stand wie bisher, damit nichts doppelt erscheint. Recht `anh_manage_distribution`.
+- **Social-Beiträge** freigeben, ablehnen und beim Kanal löschen, bisher nur auf der alten Seite „Social“ (Nachtrag nach der Entscheidung Peter, 28.12.2026: alle Funktionen der alten Seiten, je Redaktion). Gleiches Recht.
 - **Feed-Adressen** der Sendung (Podcast, Video) zum Kopieren.
 - **Sprechtext ändern** (Entscheidung Peter, 28.12.2026: in 1.1): Das gab es auch in den alten Seiten nicht, nur das Recht `anh_edit_scripts` ist vorhanden. Je Abschnitt änderbar, solange die Folge nicht freigegeben ist. Der Abgleich mit den Belegen (`Script\Guard`) läuft erneut, Kennzeichnung und Quellenangabe sind nicht entfernbar. Jede Änderung ergibt eine neue Fassung, die neu freigegeben werden muss, mit Eintrag im Protokoll; die Automatik gibt eine von Hand geänderte Fassung nicht selbst frei.
 - **Abnahme:** erneuter Versand sendet genau einmal; eine Freigabe für die alte Fassung wird nach einer Änderung abgelehnt (409, Test).
@@ -230,7 +231,7 @@ Es gelten die Regeln der Welle 10 (Handy, Bildschirmfotos, Browser-Durchlauf, `b
 ### W11-A Backend auf eine Seite
 M · Abhängig: Welle 10 samt Nachtrag · Dateien: `src/Admin/`, `src/Newsdesk/Admin/`, die `Page`- und `Module`-Klassen mit eigenem Menüpunkt
 
-- **Ziel:** eine Seite „AutoNewsHost“ mit den Reitern Verbindungen, Lauf, Website, Wartung. Alte Seiten und der Filter `anh_admin_pages` entfallen; Links kommen aus einer Stelle. Vorher eine Liste: jede alte Einstellung und ihr neuer Ort, keine geht verloren. Der Reiter Verbindungen enthält die ganze KI-Verbindungs-Thematik: Schlüssel, Modelle, Limits, OpenHands mit „Initialisieren“, Abrufe je Verbindung, Kosten je Modell sowie Laufzeiten, Fehler und Qualität der KI-Prüfung je Anbieter. Der Link aus der Einrichtung (W10-J) zeigt dorthin.
+- **Ziel:** eine Seite „AutoNewsHost“ mit den Reitern Verbindungen, Lauf, Website, Wartung. Alte Seiten und der Filter `anh_admin_pages` entfallen; Links kommen aus einer Stelle. Vorher eine Liste: jede alte Einstellung und ihr neuer Ort, keine geht verloren. Der Reiter Verbindungen enthält die ganze KI-Verbindungs-Thematik: Schlüssel, Modelle, Limits, OpenHands mit „Initialisieren“, Abrufe je Verbindung, Kosten je Modell sowie Laufzeiten, Fehler und Qualität der KI-Prüfung je Anbieter. Der Link aus der Einrichtung (W10-J) zeigt dorthin. Der Reiter Website übernimmt von der alten Seite „Feeds und Archiv“ die Aufbewahrungstage und „Archivseite anlegen“; beides gilt für die ganze Website.
 - **Abnahme:** ein Menüpunkt; alte Adressen und Links in E-Mails oder Hinweisen führen ans neue Ziel; `bin/verify.sh` grün.
 
 ### W11-B Eigener Docker- und Portainer-Stack

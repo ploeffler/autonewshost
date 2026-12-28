@@ -105,12 +105,40 @@ final class Ledger {
 	}
 
 	/**
-	 * Drops a record so that the next run sends again. Only on the order of a person.
+	 * Drops a record so that the next run sends again. Only on the order of a person. Of
+	 * parallel orders only one succeeds, and none once a new attempt has begun.
 	 *
-	 * @param int $episode_id Episode.
+	 * @param int      $episode_id Episode.
+	 * @param string[] $states     States the record may have now.
 	 */
-	public static function release( int $episode_id ): void {
-		delete_option( self::PREFIX . $episode_id );
+	public static function release( int $episode_id, array $states ): bool {
+		global $wpdb;
+		$raw    = self::raw( $episode_id );
+		$record = json_decode( (string) $raw, true );
+		if ( ! is_array( $record ) || ! in_array( $record['state'] ?? '', $states, true ) ) {
+			return false;
+		}
+		$name = self::PREFIX . $episode_id;
+		$done = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $name, $raw ) );
+		self::forget( $name );
+		return 1 === $done;
+	}
+
+	/**
+	 * Translated names of the states.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function labels(): array {
+		return array(
+			self::SENDING   => __( 'Being sent', 'autonewshost' ),
+			self::SENT      => __( 'Sent', 'autonewshost' ),
+			self::FAILED    => __( 'Refused by Telegram', 'autonewshost' ),
+			self::UNKNOWN   => __( 'Unclear: check the chat before sending again', 'autonewshost' ),
+			self::WITHDRAWN => __( 'Deleted: episode taken back', 'autonewshost' ),
+			self::EXPIRED   => __( 'Deleted after the retention time', 'autonewshost' ),
+			self::KEPT      => __( 'Stays in the chat', 'autonewshost' ),
+		);
 	}
 
 	/**

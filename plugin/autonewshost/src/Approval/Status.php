@@ -25,6 +25,11 @@ final class Status {
 	public const SKIPPED   = 'skipped';
 
 	/**
+	 * States in which a person may change the text.
+	 */
+	public const EDITABLE = array( self::DRAFT, self::PENDING, self::REJECTED );
+
+	/**
 	 * Translated names.
 	 *
 	 * @return array<string,string>

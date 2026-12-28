@@ -148,15 +148,7 @@ final class Page {
 	 * @param Actor $actor Who looks.
 	 */
 	private static function history( Actor $actor ): void {
-		$states = array(
-			Ledger::SENDING   => __( 'Being sent', 'autonewshost' ),
-			Ledger::SENT      => __( 'Sent', 'autonewshost' ),
-			Ledger::FAILED    => __( 'Refused by Telegram', 'autonewshost' ),
-			Ledger::UNKNOWN   => __( 'Unclear: check the chat before sending again', 'autonewshost' ),
-			Ledger::WITHDRAWN => __( 'Deleted: episode taken back', 'autonewshost' ),
-			Ledger::EXPIRED   => __( 'Deleted after the retention time', 'autonewshost' ),
-			Ledger::KEPT      => __( 'Stays in the chat', 'autonewshost' ),
-		);
+		$states = Ledger::labels();
 		$rows   = '';
 		foreach ( Ledger::recent( 20 ) as $episode_id => $record ) {
 			$row  = Episodes::get( $episode_id );

@@ -125,6 +125,54 @@ final class Ledger {
 	}
 
 	/**
+	 * Records of one episode, oldest first.
+	 *
+	 * @param int $episode_id Episode.
+	 * @return array<string,array<string,mixed>> Name => record.
+	 */
+	public static function of_episode( int $episode_id ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_id, option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id LIMIT 100", $wpdb->esc_like( self::PREFIX . $episode_id . '_' ) . '%' ) );
+		return self::records( $rows );
+	}
+
+	/**
+	 * Translated names of the states.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function labels(): array {
+		return array(
+			self::WAITING   => __( 'Waiting for release', 'autonewshost' ),
+			self::QUEUED    => __( 'Released', 'autonewshost' ),
+			self::SENDING   => __( 'Being sent', 'autonewshost' ),
+			self::PUBLISHED => __( 'Published', 'autonewshost' ),
+			self::FAILED    => __( 'Refused by the channel', 'autonewshost' ),
+			self::UNKNOWN   => __( 'Unclear: check the channel before sending again', 'autonewshost' ),
+			self::REJECTED  => __( 'Rejected', 'autonewshost' ),
+			self::CANCELLED => __( 'Not sent: approval gone or too late', 'autonewshost' ),
+			self::WITHDRAWN => __( 'Deleted', 'autonewshost' ),
+			self::KEPT      => __( 'Still online: delete it by hand', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * What a person can do with a post in a state, see Actions::decide().
+	 *
+	 * @param string $state State.
+	 * @return string[]
+	 */
+	public static function actions( string $state ): array {
+		return match ( $state ) {
+			self::WAITING                => array( 'release', 'reject' ),
+			self::QUEUED                 => array( 'reject' ),
+			self::FAILED, self::UNKNOWN  => array( 'retry' ),
+			self::PUBLISHED, self::KEPT  => array( 'withdraw' ),
+			default                      => array(),
+		};
+	}
+
+	/**
 	 * The newest records, newest first.
 	 *
 	 * @param int $limit Most records.
