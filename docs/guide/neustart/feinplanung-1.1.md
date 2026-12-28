@@ -2,9 +2,24 @@
 
 Stand 28.12.2026. Umsetzungsvorlage zu [`planaenderung-1.1.md`](planaenderung-1.1.md), Abschnitt 8. Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md) (Pfade relativ zu `plugin/autonewshost/`, Sicherheit, Tests, Größen), außer dort, wo Factchecker als Voraussetzung genannt ist. Namen und Schnittstellen sind Vorschläge; der Code-Thread gleicht sie mit dem Ist-Stand ab und nennt Abweichungen im Issue.
 
-Die Wellen 9 bis 11 werden zugeschnitten, sobald die Welle davor gemergt ist.
+Welle 8 ist zugeschnitten (#233, #234). Die Wellen 9 bis 11 sind vorab feingeplant, gelesen am Stand von PR #235 (`73dd59e`, W8-A, noch nicht gemergt). W8-B ist noch nicht gebaut. Vor dem Start jeder Welle gleicht die Planung deren Zeilen mit dem gemergten Stand ab. Issues entstehen je Welle erst nach Peters Freigabe.
 
 **Merge:** Die Dauerfreigabe galt bis Version 1.0. Seit 1.0.0 braucht jeder Merge Peters Einzelfreigabe, solange nichts anderes entschieden ist.
+
+## Übersicht
+
+| Welle | Zeilen | Größen | Ablauf | Start, wenn |
+|---|---|---|---|---|
+| 8 | W8-A, W8-B | L, M | nacheinander | Plan gemergt |
+| 9 | W9-A bis W9-E | M, M, L, L, M | parallel, Merge in der Reihenfolge B, C, A, D, E | Welle 8 gemergt |
+| 10 | W10-A bis W10-E | L, L, L, M, M | parallel | Welle 9 gemergt |
+| 11 | W11-A bis W11-D | M, L, M, M | A und B parallel, dann C, dann D | Welle 10 gemergt |
+
+## Regeln, die für die Wellen 9 bis 11 zusätzlich gelten
+
+- **Übersetzungen:** Keine Zeile der Wellen 9 und 10 ändert `languages/`, sonst kollidieren alle parallelen PRs. Neue Texte sind englisch und über die Textdomain übersetzbar; W11-C übersetzt gesammelt. Bis dahin ist Neues auf der deutschen Oberfläche englisch.
+- **Umstieg ohne Ausfall:** Der GitHub-Updater bringt bestehende 1.0.0-Seiten auf 1.1, auf denen Factchecker noch läuft. Solange Factchecker aktiv ist, muss dort alles weiter wie in 1.0.0 laufen. Erst nach Übernahme und Deaktivieren arbeitet der eigene Nachrichtenteil.
+- **Regeldateien** (`START.md`, `AGENTS.md`, `CLAUDE.md`, `docs/guide/arbeitsregeln.md`) nennen Factchecker noch als Voraussetzung. Eigner ist W11-C.
 
 ## Welle 8: Nachrichtenteil in ANH (nacheinander)
 
@@ -61,3 +76,116 @@ M · Abhängig: W8-A · Dateien: `src/Newsdesk/Sources/`, `src/Newsdesk/Data/`, 
   - Eine Meldung ohne Quelle der Redaktion kommt nicht in deren Folge, zählt aber fremde Quellen als Beleg.
   - Nach dem Verschieben einer Quelle folgt die Auswahl der neuen Zuordnung.
   - `bin/verify.sh` grün.
+
+## Welle 9: Umstieg, Anbindung, Unterbau des Frontends (parallel)
+
+Gemeinsame Dateien: `autonewshost.php` und `src/Plugin.php` gehören W9-B. W9-B trägt die neuen Module `Rest\Module` und `Redaktion\Module` in die vorhandene `class_exists`-Liste ein, damit W9-D und W9-E die Datei nicht anfassen. Das Tabellenschema des Nachrichtenteils gehört W9-A; keine andere Zeile legt Tabellen an.
+
+### W9-A Daten aus Factchecker übernehmen
+M · Abhängig: W8-B · Dateien: `src/Migration/`, `src/Newsdesk/Module.php`, `src/Maintenance/`, Tests dazu
+
+- **Ziel:** Eine bestehende Seite behält nach dem Umstieg Quellen, Meldungen, Verbindungen, Schwerpunkte, Beiträge und Einstellungen.
+- **Ablauf:** Seite „Migration“ mit Trockenlauf (Zahlen je Art) und Übernahme in Schritten, die nach einem Abbruch weiterlaufen. Kopiert wird, nichts wird gelöscht oder überschrieben; ein zweiter Lauf ergänzt nur Fehlendes.
+- **Umfang:**
+  - 13 Tabellen `fc_*` nach `anh_nd_*` mit gleichen Ids, damit Folgen und Protokolle ihre Meldungen behalten.
+  - Optionen `factchecker_*` nach `anh_nd_*`, Verbindungen und OAuth über die Repository-Klassen.
+  - Quellen (`fc_source` nach `anh_source`) und Ordner, alle zunächst in die Redaktion „Allgemein“. Doppelte Adressen werden übersprungen und im Bericht genannt.
+  - Beitragsfelder `_fc_*` nach `_anh_nd_*`, Begriffe und Zuordnungen der Taxonomien `fc_focus`, `fc_source` (nach `anh_source_tag`), `fc_rating`, `fc_region`.
+  - Widgets und Theme-Einstellungen mit umbenannten Kennungen (Merge-Risiko in PR #235).
+- **Bericht „von Hand zu erledigen“:** neue Adresse des externen Cron-Aufrufs, Anzeige-Instanzen neu koppeln (REST-Pfad heißt anders), OAuth-Anmeldungen, die wegen der neuen Rücksprungadresse neu nötig sind.
+- **Sicherung:** Export und Import in `src/Maintenance/` umfassen auch Quellen mit Redaktion, Schwerpunkte und Einstellungen des Nachrichtenteils, keine Schlüssel.
+- **Schutz:** Solange Factchecker aktiv ist, startet der Nachrichtenteil nicht; der Hinweis führt zur Übernahme. Die Übernahme legt die Tabellen auch in diesem Zustand an. Erst nach vollständigem Lauf sagt die Seite, dass Factchecker deaktiviert und gelöscht werden darf.
+- **Nicht tun:** Factchecker deaktivieren oder dessen Daten ändern.
+- **Abnahme:**
+  - Testbestand aus Factchecker 2.2.2: Zahlen vorher und nachher gleich, zweiter Lauf ändert nichts.
+  - Danach Factchecker löschen (mit dessen `uninstall.php`): in ANH fehlt nichts (Test).
+  - Eine Folge aus 1.0.0 zeigt weiter ihre Meldungen und Quellen.
+  - `bin/verify.sh` grün.
+
+### W9-B Sendungen an den eigenen Nachrichtenteil anbinden
+M · Abhängig: W8-B · Dateien: `autonewshost.php`, `src/Plugin.php`, `src/Source/`, `src/Ai/`, `src/Render/OpenHands/`, `src/Usage/`, `src/Approval/Producer.php`, `src/Social/Text/Builder.php`, `src/Publish/Telegram/Sender.php`, `src/Admin/CostsPages.php`
+
+- **Ziel:** Sendungen und Folgen laufen ohne Factchecker. Die Voraussetzung entfällt samt Hinweis und `ANH_MIN_FACTCHECKER_VERSION`.
+- **Umfang:** `Source\NewsdeskSource`, `Ai\NewsdeskAi`, `Render\OpenHands\NewsdeskJobs` hinter den vorhandenen Schnittstellen (`EventSource`, `Gateway`, `Jobs`); `Source\Bridge` hört auf `anh_nd_*`; Kostenanzeige liest den eigenen Zähler. Die drei Stellen, die `FactcheckerAi` fest erzeugen, holen die KI über eine Fabrik. `NewsdeskSource` liefert die Redaktionen je Meldung (W8-B).
+- **Übergang:** Die Factchecker-Adapter bleiben und werden genau dann gewählt, wenn Factchecker aktiv ist.
+- **Abnahme:**
+  - Ohne Factchecker: mit Testquelle und Test-KI von der Meldung bis zum Folgenentwurf, auch ein Datei-Auftrag mit Testdoppel.
+  - Mit aktivem Factchecker: vorhandene Tests für 1.0.0 unverändert grün.
+  - Kein KI-Aufruf ohne gesetztes Limit (Test).
+  - `bin/verify.sh` grün.
+
+### W9-C Eine Verbindungsverwaltung
+L · Abhängig: W8-B · Dateien: `src/Newsdesk/Connections/`, `src/Newsdesk/Connectors/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `src/Publish/Telegram/{Config,Vault,Page}.php`, `src/Social/Core/{Config,Credentials,Page}.php`, `src/Render/Avatar/{Config,Page}.php`
+
+- **Ziel:** Alle Zugangsdaten an einer Stelle: KI, Bilder, Suche, OpenHands, MCP, Avatar-Dienst, Telegram, Social.
+- **Umfang:** Verbindungsarten um Telegram, Social und Avatar-Dienst erweitern; die bisherigen Klassen lesen von dort. Vorhandene 1.0.0-Zugänge werden beim Update einmal umgezogen, Zuordnung je Sendung (Telegram-Chat) bleibt bei der Sendung. Schlüssel verschlüsselt speichern, nie ausgeben, in Meldungen maskieren; die bisher im Klartext gespeicherten Verbindungen des Nachrichtenteils werden dabei umgestellt. REST-Fähigkeit für den Backend-Reiter aus W11-A.
+- **Mitnehmen:** PHP-Warnung `connectors` bei Ollama und OpenAI-kompatiblen Verbindungen (Factchecker #536) in der Kopie beheben.
+- **Nicht tun:** `Sender.php` (W9-B).
+- **Abnahme:**
+  - Nach dem Update funktionieren vorhandene Telegram-, Social- und Avatar-Zugänge ohne neue Eingabe (Test).
+  - Kein Schlüssel steht im Klartext in der Datenbank, im HTML oder in REST-Antworten (Test).
+  - `bin/verify.sh` grün.
+
+### W9-D Fachklassen und REST für die Redaktion
+L · Abhängig: W8-B · Dateien: neu `src/Rest/`, `src/Admin/*Actions.php`, `src/Admin/NewsroomGuard.php`, neue Dienstklassen für Meldungen, Quellen und Schwerpunkte in `src/Newsdesk/`, die betroffenen Seiten in `src/Newsdesk/Admin/` (ohne `ConnectionsPage.php`)
+
+- **Ziel:** Jede Prüfung und jedes Speichern liegt in einer Fachklasse, die Admin-Seite und REST gemeinsam nutzen.
+- **Umfang:** Ein Controller je Frontend-Bereich unter `autonewshost/v1` (`Heute`, `Meldungen`, `Sendungen`, `Redaktion`, `Auswertung`), damit die Zeilen der Welle 10 getrennte Dateien haben. Lesen mit Seitenwahl und Filtern; Schreiben für Meldungen (Korrektur, Freigabe, Eilmeldung), Schwerpunkte, Quellen samt Import und Verschieben, Team, Sendungen mit Zeitplan, Studios, Folgen, Reels.
+- **Rechte:** jede Route prüft `anh_`-Recht und Redaktion; eine Liste aller Routen mit Recht steht im PR.
+- **Nicht tun:** Zugangsdaten (W9-C), Kostenseiten (W9-B), Oberfläche.
+- **Abnahme:**
+  - Je Route ein Test für erlaubt, ohne Recht und fremde Redaktion.
+  - Die vorhandenen Admin-Seiten verhalten sich unverändert.
+  - `bin/verify.sh` grün.
+
+### W9-E Frontend-Rahmen
+M · Abhängig: W8-B · Dateien: neu `src/Redaktion/`, `assets/redaktion/`
+
+- **Ziel:** Eigene Adresse `/redaktion/` mit Anmeldung, fünf Bereichen und Handytauglichkeit, noch ohne Inhalte.
+- **Umfang:** eigene Seite ohne Theme, Admin-Leiste und `wp-admin` für Redaktionsrollen; Anmelden und Abmelden über WordPress; Navigation nach Planänderung Abschnitt 4; Bereiche ohne Recht sind ausgeblendet; Auswahl der Redaktion nur bei mehr als einer; gemeinsame Bausteine (Liste, Formular, Meldungen, Laden, Fehler); KI-Hinweis fest. Je Bereich eine leere Datei `assets/redaktion/<bereich>.js`, die Welle 10 füllt.
+- **Technik:** mitgeliefertes `wp-element`, `wp-components`, `wp-api-fetch`, ohne Build-Schritt wie die vorhandenen Skripte, keine Fremddienste.
+- **Abnahme:**
+  - Eine Redaktionsrolle landet nach der Anmeldung in `/redaktion/` und kommt nicht nach `wp-admin`.
+  - Ohne Anmeldung nur die Anmeldeseite.
+  - Bildschirmfotos Desktop und 390 Pixel Breite im PR.
+  - `bin/verify.sh` grün.
+
+## Welle 10: Die fünf Bereiche (parallel)
+
+Jede Zeile ändert ihre Skripte unter `assets/redaktion/` und ihren Controller aus W9-D. Gemeinsame Bausteine aus W9-E ändert keine Zeile; Fehlendes bleibt in der eigenen Datei und wird im PR genannt. Je Zeile gilt: am Handy bedienbar, Bildschirmfotos im PR, ein Durchlauf im Browser gegen `docker/dev`, `bin/verify.sh` grün.
+
+| Zeile | Größe | Dateien | Inhalt | Abnahme zusätzlich |
+|---|---|---|---|---|
+| **W10-A** Sendungen | L | `sendungen.js`, `Rest/Sendungen*` | Liste; in der Sendung alles auf einer Seite: Inhalt, Zeiten, Moderation, Studio, Freigabe, Kanäle, Budget, Folgen mit Sprechtext, Video und Reels. Sendername steht nur noch im Studio | Sendung anlegen, Folge erzeugen, freigeben, zurücknehmen ohne `wp-admin` |
+| **W10-B** Meldungen | L | `meldungen.js`, `Rest/Meldungen*` | Liste mit Bewertung, Aussagen, Belegen, Korrektur, Freigabe, Eilmeldung; Reiter Schwerpunkte | Korrektur wirkt im veröffentlichten Beitrag |
+| **W10-C** Redaktion | L | `redaktion.js`, `Rest/Redaktion*` | Reiter Quellen (eigene Feeds, Quellenpakete, Import, Verschieben), Team (Karte mit Rolle, Aussehen, Stimme), Profil. Ordnerbaum entfällt, Land, Art und Sprache sind Filter | Redaktion mit Quellenpaket und Moderator vollständig anlegen |
+| **W10-D** Heute und Auswertung | M | `heute.js`, `auswertung.js`, `Rest/Heute*`, `Rest/Auswertung*` | laufend, wartet auf Freigabe, nächste Folgen, Fehler; Kosten, Abrufe, Quellenqualität in einer Ansicht mit Zeitraum | Kostensumme gleich wie in den alten Seiten |
+| **W10-E** Einrichtung | M | `einrichtung.js`, `src/Redaktion/Setup*` | ein Durchgang: KI-Verbindung mit Limit, Quellenpaket, Moderator, erste Sendung; jederzeit abbrechbar und wiederholbar | frische Seite bis zur ersten Folge nur mit diesem Durchgang |
+
+## Welle 11: Aufräumen und Abnahme
+
+### W11-A Backend auf eine Seite
+M · Abhängig: Welle 10 · Dateien: `src/Admin/`, `src/Newsdesk/Admin/`, die `Page`- und `Module`-Klassen mit eigenem Menüpunkt
+
+- **Ziel:** eine Seite „AutoNewsHost“ mit den Reitern Verbindungen, Lauf, Website, Wartung. Alte Seiten und der Filter `anh_admin_pages` entfallen; Links kommen aus einer Stelle. Vorher eine Liste: jede alte Einstellung und ihr neuer Ort, keine geht verloren.
+- **Abnahme:** ein Menüpunkt; alte Adressen und Links in E-Mails oder Hinweisen führen ans neue Ziel; `bin/verify.sh` grün.
+
+### W11-B Eigener Docker- und Portainer-Stack
+L · Abhängig: Welle 10 · Dateien: `docker/`, `.github/workflows/` (in diesem Auftrag genannt), `docs/portainer.md`
+
+- **Ziel:** eigenes Image (WordPress, autonewshost, Blocksy, Auto-Update, HTTPS) statt des Factchecker-Images; ersetzt W7-F.
+- **Grenzen:** Veröffentlichen des Images nur nach Peters Freigabe. Bestehende Volumes bleiben nutzbar, damit die Übernahme (W9-A) darauf laufen kann.
+- **Abnahme:** frischer Start und Umstieg vom 1.0.0-Stack mit vorhandenen Daten; Zugriff per Name und IP.
+
+### W11-C Sicherheit, Datenschutz, Übersetzung, Doku
+M · Abhängig: W11-A, W11-B · Dateien: `languages/`, `docs/`, `readme.txt`, `README.md`, Regeldateien, Sicherheitskorrekturen
+
+- **Umfang:** Sicherheitsprüfung über den ganzen neuen Code (Routen, AJAX, Uploads, abgerufene fremde Inhalte); Datenschutztext und Liste externer Dienste in `readme.txt`; deutsche Übersetzungen vollständig; Regeldateien ohne Factchecker als Voraussetzung; WordPress.org-Prüfung (*Plugin Check*).
+- **Abnahme:** keine offenen Funde mit hoher Schwere, keine Fehler im *Plugin Check*, `bin/verify.sh` grün.
+
+### W11-D Gesamtabnahme
+M · Abhängig: W11-C · Dateien: `docs/abnahme-1.1.md`, Fehlerkorrekturen
+
+- **Läufe:** Neuinstallation nur mit ANH ohne Menschen bis zur Folge; Update von 1.0.0 mit Factchecker samt Übernahme und Löschen von Factchecker; mit Menschen (Rechte, Freigabe, Rücknahme); Ausfälle wie in der 1.0-Abnahme.
+- **Von Hand (Peter):** die offenen Prüfungen aus [`abnahme-1.0.md`](../../abnahme-1.0.md) mit echten Diensten, zusätzlich echte Feeds und echte KI im eigenen Nachrichtenteil.
+- **Grenzen:** Tag und Release 1.1.0 nur nach Peters Freigabe.
