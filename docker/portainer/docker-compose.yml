@@ -1,0 +1,130 @@
+# autonewshost für Portainer (Stacks > Add stack > Web editor): WordPress mit Factchecker und
+# autonewshost hinter Caddy mit HTTPS. Kein Build und keine Dateien auf dem Host nötig.
+# Variablen unter "Environment variables" eintragen; Pflicht: DB_PASSWORD und WP_ADMIN_PASSWORD.
+# Anleitung: docs/portainer.md
+
+x-wordpress-env: &wordpress-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+  WORDPRESS_CONFIG_EXTRA: |
+    if (($$_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') { $$_SERVER['HTTPS'] = 'on'; }
+    define('WP_HOME', getenv('WP_URL') ?: 'https://localhost');
+    define('WP_SITEURL', WP_HOME);
+    define('DISABLE_WP_CRON', true);
+  WP_URL: ${WP_URL:-https://localhost}
+  WP_TITLE: ${WP_TITLE:-Autonewshost}
+  WP_ADMIN_USER: ${WP_ADMIN_USER:-admin}
+  WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:?WP_ADMIN_PASSWORD fehlt}
+  WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-admin@example.com}
+  # KI läuft nur über Factchecker; Verbindung und Schlüssel auch später im Backend änderbar.
+  FACTCHECKER_AI_PROVIDER: ${FACTCHECKER_AI_PROVIDER:-openhands}
+  FACTCHECKER_AI_BASE_URL: ${FACTCHECKER_AI_BASE_URL:-}
+  FACTCHECKER_AI_MODEL: ${FACTCHECKER_AI_MODEL:-}
+  FACTCHECKER_AI_KEY: ${FACTCHECKER_AI_KEY:-}
+  FACTCHECKER_INTERVAL_MINUTES: ${FACTCHECKER_INTERVAL_MINUTES:-15}
+
+# Start von WordPress und Cron. Die Factchecker-Images bis 2.1.0 warten mit "wp db check" auf die
+# Datenbank, haben aber kein mariadb-check und warten deshalb endlos; hier prüft PHP stattdessen.
+x-factchecker-start: &factchecker-start
+  - bash
+  - -c
+  - |
+    printf 'upload_max_filesize=512M\npost_max_size=520M\nmemory_limit=512M\n' > /usr/local/etc/php/conf.d/zz-autonewshost.ini
+    db_ready() { php -r 'mysqli_report(MYSQLI_REPORT_OFF); exit(@mysqli_connect(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME")) ? 0 : 1);'; }
+    export -f db_ready
+    sed -i 's/wpcli db check/db_ready/' /usr/local/bin/factchecker-setup.sh
+    exec factchecker-setup.sh "$$@"
+  - --
+
+services:
+  # Einziger Dienst mit offenen Ports. Ohne FACTCHECKER_DOMAIN: eigenes Zertifikat für localhost;
+  # mit Domain: Let's Encrypt (HTTP-Challenge, oder DNS-Challenge über FACTCHECKER_ACME_DNS).
+  caddy:
+    image: ghcr.io/ploeffler/factchecker-caddy:${FACTCHECKER_TAG:-latest}
+    restart: unless-stopped
+    depends_on: [wordpress]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      FACTCHECKER_DOMAIN: ${FACTCHECKER_DOMAIN:-}
+      FACTCHECKER_LOCAL_NAMES: ${FACTCHECKER_LOCAL_NAMES:-localhost}
+      FACTCHECKER_ACME_EMAIL: ${FACTCHECKER_ACME_EMAIL:-}
+      FACTCHECKER_ACME_DNS: ${FACTCHECKER_ACME_DNS:-}
+      FACTCHECKER_ACME_DNS_TOKEN: ${FACTCHECKER_ACME_DNS_TOKEN:-}
+      FACTCHECKER_ACME_DNS_USER: ${FACTCHECKER_ACME_DNS_USER:-}
+      FACTCHECKER_ACME_DNS_PASSWORD: ${FACTCHECKER_ACME_DNS_PASSWORD:-}
+      FACTCHECKER_ACME_DNS_SECRET: ${FACTCHECKER_ACME_DNS_SECRET:-}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+
+  wordpress:
+    image: ghcr.io/ploeffler/factchecker:${FACTCHECKER_TAG:-latest}
+    restart: unless-stopped
+    depends_on: [db]
+    environment: *wordpress-env
+    # Größere Uploads (im Startskript): fertige Folgen bis 500 MB kommen per Upload zurück.
+    entrypoint: *factchecker-start
+    command: ["apache2-foreground"]
+    volumes:
+      - wordpress:/var/www/html
+
+  # Factchecker-Läufe und jede Minute die fälligen WP-Cron-Ereignisse (auch der Takt von autonewshost).
+  cron:
+    image: ghcr.io/ploeffler/factchecker:${FACTCHECKER_TAG:-latest}
+    restart: unless-stopped
+    depends_on: [wordpress]
+    environment:
+      <<: *wordpress-env
+      FACTCHECKER_ROLE: cron
+    entrypoint: *factchecker-start
+    volumes:
+      - wordpress:/var/www/html
+
+  # Läuft bei jedem Start einmal: installiert autonewshost, falls es fehlt, und aktiviert es.
+  # Vorhandene Installationen bleiben; Updates kommen über den WordPress-Update-Dialog.
+  autonewshost:
+    image: ghcr.io/ploeffler/factchecker:${FACTCHECKER_TAG:-latest}
+    restart: "no"
+    depends_on: [wordpress]
+    environment:
+      <<: *wordpress-env
+      ANH_TAG: ${ANH_TAG:-v1.0.0}
+    volumes:
+      - wordpress:/var/www/html
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -euo pipefail
+        wpcli() { wp --allow-root --path=/var/www/html "$$@"; }
+        echo "Warte auf WordPress und Factchecker ..."
+        until [ -f /var/www/html/wp-config.php ] && wpcli plugin is-active cross-source-fact-check >/dev/null 2>&1; do sleep 5; done
+        if ! wpcli plugin is-installed autonewshost; then
+          curl -fsSL --retry 5 -o /tmp/autonewshost.zip "https://github.com/ploeffler/autonewshost/releases/download/$$ANH_TAG/autonewshost.zip"
+          wpcli plugin install /tmp/autonewshost.zip
+          chown -R www-data:www-data /var/www/html/wp-content/plugins/autonewshost
+        fi
+        wpcli plugin activate autonewshost
+        echo "autonewshost ist aktiv."
+
+volumes:
+  caddy_data:
+  caddy_config:
+  db:
+  wordpress:
