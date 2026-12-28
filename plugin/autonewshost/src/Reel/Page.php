@@ -127,6 +127,9 @@ final class Page {
 		$status = (string) ( $state['status'] ?? '' );
 		if ( in_array( $status, array( 'queued', 'running' ), true ) ) {
 			echo esc_html__( 'Being made', 'autonewshost' );
+			if ( '' !== (string) ( $state['error'] ?? '' ) ) {
+				echo '<p class="description">' . esc_html( (string) $state['error'] ) . '</p>';
+			}
 			return;
 		}
 		if ( 'failed' === $status ) {

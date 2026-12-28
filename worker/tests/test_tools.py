@@ -6,7 +6,7 @@ from pathlib import Path
 
 import build
 
-from anh_render import cli, doctor
+from anh_render import cli, doctor, speech
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = sorted((ROOT / "anh_render").glob("*.py"))
@@ -41,3 +41,11 @@ def test_archive_is_reproducible_and_runs(tmp_path):
     version = subprocess.run([sys.executable, str(second), "x", "--out", "y", "--version"], capture_output=True, text=True)
     assert version.stdout.strip() == "0.1.0"
     assert (tmp_path / "b/install.sh").is_file() and (tmp_path / "b/anh-render.sh").is_file()
+
+
+def test_voices_follow_anh_home(monkeypatch, tmp_path):
+    monkeypatch.delenv("ANH_VOICES_DIR", raising=False)
+    monkeypatch.setenv("ANH_HOME", str(tmp_path))
+    assert speech.voices_dir() == tmp_path / "voices"
+    monkeypatch.setenv("ANH_VOICES_DIR", str(tmp_path / "other"))
+    assert speech.voices_dir() == tmp_path / "other"

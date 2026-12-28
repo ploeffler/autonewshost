@@ -13,6 +13,7 @@ Stand: Version 0.3.0-dev.
 - [Sicherheitsprüfung vor Version 1.0](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Release, ZIP-Dateien und WordPress.org](release.md)
+- [Gesamtabnahme für Version 1.0: Ergebnisse, Handprüfungen, Offenes](abnahme-1.0.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
 

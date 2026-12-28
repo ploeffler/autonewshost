@@ -10,7 +10,10 @@ SENTENCE_SILENCE = 0.35
 
 
 def voices_dir(explicit=None):
-    return Path(explicit or os.environ.get("ANH_VOICES_DIR") or Path.home() / ".local/share/anh-render/voices")
+    if explicit or os.environ.get("ANH_VOICES_DIR"):
+        return Path(explicit or os.environ["ANH_VOICES_DIR"])
+    # The same folder install.sh writes to.
+    return Path(os.environ.get("ANH_HOME") or Path.home() / ".local/share/anh-render") / "voices"
 
 
 def model_path(name, directory=None):
