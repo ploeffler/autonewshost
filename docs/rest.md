@@ -12,6 +12,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
 - **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
+- **Sprechtext ändern:** `hash`, `segment` (Stelle ab 0) und `text`. Nur vor der Freigabe; jede Änderung ist eine neue Fassung, die ein Mensch freigibt. Die Sätze in `fixed` (KI-Kennzeichnung, Quellen und Bewertung) müssen bleiben, sonst kommt 400. Namen und Zahlen ohne Beleg nennt danach die Regel `guard`.
+- **Versand:** `id` und `action` (`retry`, bei Social auch `release` mit `digest`, `reject`, `withdraw`). Ist `unclear` gesetzt, verlangt `retry` zusätzlich `confirmed`, sonst kommt 409.
 - **Beträge** aus der Auswertung sind Millionstel der Währung (`cost_micro`), Zeiten sind Unix-Zeiten.
 
 | Status | Bedeutung |
@@ -64,6 +66,9 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/folgen/{id}/ablehnen` | `anh_approve_episodes` |
 | `POST` | `/sendungen/folgen/{id}/zuruecknehmen` | `anh_approve_episodes` |
 | `DELETE` | `/sendungen/folgen/{id}` | `anh_delete_episodes` |
+| `POST` | `/sendungen/folgen/{id}/sprechtext` | `anh_edit_scripts` |
+| `GET` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
+| `POST` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
 | `GET` | `/sendungen/folgen/{id}/reels` | `anh_view` |
 | `POST` | `/sendungen/folgen/{id}/reels` | `anh_manage_media` |
 | `GET` | `/redaktion` | `anh_view` |

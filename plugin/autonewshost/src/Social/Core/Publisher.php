@@ -195,15 +195,16 @@ final class Publisher {
 	 * @param string $name       Record.
 	 * @param string $actor_type Who.
 	 * @param int    $actor_id   Who.
+	 * @param bool   $unclear    Whether an unclear post may be sent again too.
 	 */
-	public function retry( string $name, string $actor_type, int $actor_id ): bool {
+	public function retry( string $name, string $actor_type, int $actor_id, bool $unclear = true ): bool {
 		$old = Ledger::get( $name );
 		if ( ! $old || ! $this->stands( $old ) ) {
 			return false;
 		}
 		$record = Ledger::change(
 			$name,
-			array( Ledger::FAILED, Ledger::UNKNOWN ),
+			$unclear ? array( Ledger::FAILED, Ledger::UNKNOWN ) : array( Ledger::FAILED ),
 			array(
 				'state'       => Ledger::QUEUED,
 				'attempts'    => 0,
