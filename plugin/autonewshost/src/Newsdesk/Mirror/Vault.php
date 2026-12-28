@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Vault {
 
-	private const PREFIX = 'fcv1:';
+	public const PREFIX  = 'fcv1:';
 	private const CIPHER = 'aes-256-gcm';
 
 	/**

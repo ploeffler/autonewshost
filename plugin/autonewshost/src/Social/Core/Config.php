@@ -7,14 +7,15 @@
 
 namespace Autonewshost\Social\Core;
 
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Publish\Telegram\Vault;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Option `anh_social` (not autoloaded, not part of the export, removed with all `anh_`
- * options on uninstall): per channel "enabled", "level" and "fields". Secret fields are
- * stored encrypted.
+ * options on uninstall): per channel "enabled" and "level". The fields of a channel are in
+ * its connection (Services::channel()).
  */
 final class Config {
 
@@ -43,7 +44,7 @@ final class Config {
 	 * Stored entry of a channel over the defaults.
 	 *
 	 * @param string $channel Channel id.
-	 * @return array{enabled:bool,level:string,fields:array<string,string>}
+	 * @return array{enabled:bool,level:string}
 	 */
 	public static function of( string $channel ): array {
 		$saved = get_option( self::OPTION, array() );
@@ -51,7 +52,6 @@ final class Config {
 		return array(
 			'enabled' => ! empty( $entry['enabled'] ),
 			'level'   => in_array( $entry['level'] ?? '', self::LEVELS, true ) ? $entry['level'] : self::MANUAL,
-			'fields'  => is_array( $entry['fields'] ?? null ) ? $entry['fields'] : array(),
 		);
 	}
 
@@ -61,14 +61,22 @@ final class Config {
 	 * @param Channel $channel Driver.
 	 */
 	public static function credentials( Channel $channel ): Credentials {
-		$stored  = self::of( $channel->id() )['fields'];
+		self::adopt();
+		return self::open( $channel, Services::settings( Services::channel( $channel->id() ) ) );
+	}
+
+	/**
+	 * Settings of a connection as credentials of its channel.
+	 *
+	 * @param Channel              $channel  Driver.
+	 * @param array<string,string> $settings Settings in clear text.
+	 */
+	public static function open( Channel $channel, array $settings ): Credentials {
 		$values  = array();
 		$secrets = array();
 		foreach ( $channel->fields() as $key => $field ) {
-			$secret         = ! empty( $field['secret'] );
-			$value          = (string) ( $stored[ $key ] ?? '' );
-			$values[ $key ] = $secret && '' !== $value ? Vault::open( $value ) : $value;
-			if ( $secret ) {
+			$values[ $key ] = (string) ( $settings[ $key ] ?? '' );
+			if ( ! empty( $field['secret'] ) ) {
 				$secrets[] = $key;
 			}
 		}
@@ -125,22 +133,54 @@ final class Config {
 		if ( null === $field || strlen( $value ) > self::MAX_LENGTH ) {
 			return false;
 		}
-		if ( '' !== $value && ! empty( $field['secret'] ) ) {
-			$value = Vault::seal( $value );
-			if ( '' === $value ) {
-				return false;
-			}
-		} elseif ( '' !== $value ) {
+		if ( empty( $field['secret'] ) ) {
 			$value = sanitize_text_field( $value );
 		}
-		$fields = self::of( $channel->id() )['fields'];
-		if ( '' === $value ) {
-			unset( $fields[ $key ] );
-		} else {
-			$fields[ $key ] = $value;
+		self::adopt();
+		if ( ! Services::store( Services::channel( $channel->id() ), array( $key => $value ), $channel->label() ) ) {
+			return false;
 		}
-		self::write( $channel->id(), array( 'fields' => $fields ) );
+		self::forget( $channel->id(), array( $key ) );
 		return true;
+	}
+
+	/**
+	 * Moves the fields version 1.0 kept in this option into the connections. Works without the
+	 * channel drivers. A secret that cannot be read (the salts have changed) stays where it is.
+	 */
+	public static function adopt(): void {
+		$saved = get_option( self::OPTION, array() );
+		foreach ( is_array( $saved ) ? $saved : array() as $channel => $entry ) {
+			$fields = array();
+			foreach ( is_array( $entry['fields'] ?? null ) ? $entry['fields'] : array() as $key => $value ) {
+				$value = (string) $value;
+				$value = str_starts_with( $value, Vault::PREFIX ) ? Vault::open( $value ) : $value;
+				if ( '' !== $value ) {
+					$fields[ $key ] = $value;
+				}
+			}
+			if ( $fields && Services::store( Services::channel( (string) $channel ), $fields, (string) $channel ) ) {
+				self::forget( (string) $channel, array_keys( $fields ) );
+			}
+		}
+	}
+
+	/**
+	 * Removes fields that version 1.0 left in the option.
+	 *
+	 * @param string   $channel Channel id.
+	 * @param string[] $keys    Fields.
+	 */
+	private static function forget( string $channel, array $keys ): void {
+		$saved = get_option( self::OPTION, array() );
+		if ( ! is_array( $saved ) || ! is_array( $saved[ $channel ]['fields'] ?? null ) ) {
+			return;
+		}
+		$saved[ $channel ]['fields'] = array_diff_key( $saved[ $channel ]['fields'], array_flip( $keys ) );
+		if ( ! $saved[ $channel ]['fields'] ) {
+			unset( $saved[ $channel ]['fields'] );
+		}
+		update_option( self::OPTION, $saved, false );
 	}
 
 	/**
@@ -152,7 +192,7 @@ final class Config {
 	private static function write( string $channel, array $values ): void {
 		$saved             = get_option( self::OPTION, array() );
 		$saved             = is_array( $saved ) ? $saved : array();
-		$saved[ $channel ] = array_merge( self::of( $channel ), $values );
+		$saved[ $channel ] = array_merge( is_array( $saved[ $channel ] ?? null ) ? $saved[ $channel ] : array(), $values );
 		update_option( self::OPTION, $saved, false );
 	}
 }

@@ -10,6 +10,7 @@ namespace Autonewshost\Social\Core;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Data\Episodes;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -126,7 +127,14 @@ final class Page {
 			echo '<option value="' . esc_attr( $value ) . '"' . selected( $config['level'], $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></td></tr>';
-		foreach ( $channel->fields() as $key => $field ) {
+		$central = Services::central( Services::channel( $id ) );
+		if ( $central ) {
+			$state = Config::complete( $channel ) ? __( 'The credentials are stored.', 'autonewshost' ) : __( 'Required credentials are missing.', 'autonewshost' );
+			echo '<tr><th scope="row">' . esc_html__( 'Credentials', 'autonewshost' ) . '</th><td><p>' . esc_html( $state ) . ' ';
+			Services::hint();
+			echo '</p></td></tr>';
+		}
+		foreach ( $central ? array() : $channel->fields() as $key => $field ) {
 			$secret = ! empty( $field['secret'] );
 			$input  = 'anh-so-' . $id . '-' . $key;
 			echo '<tr><th scope="row"><label for="' . esc_attr( $input ) . '">' . esc_html( $field['label'] ) . '</label></th><td>';

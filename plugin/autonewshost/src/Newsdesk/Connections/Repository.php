@@ -7,15 +7,23 @@
 
 namespace Autonewshost\Newsdesk\Connections;
 
+use Autonewshost\Newsdesk\Mirror\Vault;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Reads and writes connections and adopts the old 1.6 settings once per driver.
+ * Reads and writes connections and adopts the old 1.6 settings once per driver. Secrets are
+ * encrypted in the database; a Connection holds them in clear text.
  */
 final class Repository {
 
 	public const OPTION          = 'anh_nd_connections';
 	public const MIGRATED_OPTION = 'anh_nd_connections_migrated';
+
+	/**
+	 * Entry of MIGRATED_OPTION once clear-text secrets have been encrypted.
+	 */
+	private const SEALED = '_sealed';
 
 	/**
 	 * Daily call limit given to adopted paid connections. Filterable, 0 = none.
@@ -26,7 +34,10 @@ final class Repository {
 	 * Hooks the one-time takeover of old settings (after all drivers registered).
 	 */
 	public static function register(): void {
+		add_action( 'init', array( Services::class, 'adopt' ), 98 );
 		add_action( 'init', array( self::class, 'migrate_legacy' ), 99 );
+		add_action( 'init', array( self::class, 'seal_stored' ), 101 );
+		Rest::register();
 	}
 
 	/**
@@ -40,7 +51,7 @@ final class Repository {
 		 *
 		 * @param array<string,string> $list Driver id => class implementing Driver.
 		 */
-		return (array) apply_filters( 'anh_nd_connection_drivers', array() );
+		return (array) apply_filters( 'anh_nd_connection_drivers', Services::drivers() );
 	}
 
 	/**
@@ -64,7 +75,8 @@ final class Repository {
 		$list = array();
 		foreach ( (array) get_option( self::OPTION, array() ) as $row ) {
 			if ( is_array( $row ) && ! empty( $row['id'] ) ) {
-				$list[] = Connection::from_array( $row );
+				$row['settings'] = array_map( static fn( $value ): string => Vault::reveal( (string) $value ), (array) ( $row['settings'] ?? array() ) );
+				$list[]          = Connection::from_array( $row );
 			}
 		}
 		usort( $list, static fn( Connection $a, Connection $b ): int => $a->order <=> $b->order );
@@ -157,6 +169,22 @@ final class Repository {
 	}
 
 	/**
+	 * Encrypts secrets that were stored in clear text, once.
+	 */
+	public static function seal_stored(): void {
+		$done = (array) get_option( self::MIGRATED_OPTION, array() );
+		if ( in_array( self::SEALED, $done, true ) || ! function_exists( 'openssl_encrypt' ) ) {
+			return;
+		}
+		$all = self::all();
+		if ( $all ) {
+			self::write( $all );
+		}
+		$done[] = self::SEALED;
+		update_option( self::MIGRATED_OPTION, $done, false );
+	}
+
+	/**
 	 * Next free id like "anthropic-2".
 	 *
 	 * @param string       $driver Driver id.
@@ -172,11 +200,27 @@ final class Repository {
 	}
 
 	/**
-	 * Writes the list.
+	 * Writes the list with encrypted secrets.
 	 *
 	 * @param Connection[] $all Connections.
 	 */
 	private static function write( array $all ): void {
-		update_option( self::OPTION, array_map( static fn( Connection $c ): array => $c->to_array(), $all ), false );
+		$stored = array();
+		foreach ( (array) get_option( self::OPTION, array() ) as $row ) {
+			if ( is_array( $row ) && ! empty( $row['id'] ) ) {
+				$stored[ (string) $row['id'] ] = (array) ( $row['settings'] ?? array() );
+			}
+		}
+		$rows = array();
+		foreach ( $all as $c ) {
+			$row = $c->to_array();
+			foreach ( $c->settings as $field => $value ) {
+				if ( Secrets::is_secret( $c->driver, (string) $field ) ) {
+					$row['settings'][ $field ] = Secrets::seal( $value, (string) ( $stored[ $c->id ][ $field ] ?? '' ) );
+				}
+			}
+			$rows[] = $row;
+		}
+		update_option( self::OPTION, $rows, false );
 	}
 }

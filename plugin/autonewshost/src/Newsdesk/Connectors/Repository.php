@@ -9,11 +9,13 @@ namespace Autonewshost\Newsdesk\Connectors;
 
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Mirror\Vault;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Option anh_nd_connectors holds the list (not autoloaded). An AI connection names its connectors
+ * Option anh_nd_connectors holds the list (not autoloaded), tokens encrypted. An AI connection names its connectors
  * in the setting "connectors" (ids, comma separated, at most MAX_PER_CONNECTION).
  */
 final class Repository {
@@ -23,10 +25,17 @@ final class Repository {
 	public const MAX_PER_CONNECTION = 3;
 
 	/**
+	 * Entry of MIGRATED_OPTION once clear-text tokens have been encrypted.
+	 */
+	private const SEALED = '_sealed';
+
+	/**
 	 * Hooks the one-time migration (after the connections were adopted).
 	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'migrate' ), 100 );
+		add_action( 'init', array( self::class, 'seal_stored' ), 101 );
+		Rest::register();
 	}
 
 	/**
@@ -38,7 +47,8 @@ final class Repository {
 		$list = array();
 		foreach ( (array) get_option( self::OPTION, array() ) as $row ) {
 			if ( is_array( $row ) && ! empty( $row['id'] ) ) {
-				$list[] = Connector::from_array( $row );
+				$row['token'] = Vault::reveal( (string) ( $row['token'] ?? '' ) );
+				$list[]       = Connector::from_array( $row );
 			}
 		}
 		return $list;
@@ -193,6 +203,22 @@ final class Repository {
 	}
 
 	/**
+	 * Encrypts tokens that were stored in clear text, once.
+	 */
+	public static function seal_stored(): void {
+		$done = (array) get_option( self::MIGRATED_OPTION, array() );
+		if ( in_array( self::SEALED, $done, true ) || ! function_exists( 'openssl_encrypt' ) ) {
+			return;
+		}
+		$all = self::all();
+		if ( $all ) {
+			self::write( $all );
+		}
+		$done[] = self::SEALED;
+		update_option( self::MIGRATED_OPTION, $done, false );
+	}
+
+	/**
 	 * Next free id like "apify-2".
 	 *
 	 * @param string      $service Service key.
@@ -209,11 +235,23 @@ final class Repository {
 	}
 
 	/**
-	 * Writes the list.
+	 * Writes the list with encrypted tokens.
 	 *
 	 * @param Connector[] $all Connectors.
 	 */
 	private static function write( array $all ): void {
-		update_option( self::OPTION, array_map( static fn( Connector $c ): array => $c->to_array(), $all ), false );
+		$stored = array();
+		foreach ( (array) get_option( self::OPTION, array() ) as $row ) {
+			if ( is_array( $row ) && ! empty( $row['id'] ) ) {
+				$stored[ (string) $row['id'] ] = (string) ( $row['token'] ?? '' );
+			}
+		}
+		$rows = array();
+		foreach ( $all as $c ) {
+			$row          = $c->to_array();
+			$row['token'] = Secrets::seal( $c->token, $stored[ $c->id ] ?? '' );
+			$rows[]       = $row;
+		}
+		update_option( self::OPTION, $rows, false );
 	}
 }

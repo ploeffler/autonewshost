@@ -125,3 +125,17 @@ $job = \Autonewshost\Newsdesk\Api::job_create( array(
 **Ergebnis:** Entweder lädt die Sandbox die Datei einmalig hoch (`POST /jobs/{id}/result`, Kopfzeile `X-Autonewshost-Token`; das Token gilt nur für diesen Auftrag, bis zu seiner Zeitgrenze, und nur einmal), oder Autonewshost holt sie aus der Sandbox ab. Abgeholt wird auch, wenn der Upload scheitert. Die Datei landet in der Mediathek mit `_anh_nd_job_id` und `_anh_nd_job_caller`.
 
 **Sicherheit:** Aufträge enthalten keine Schlüssel der Verbindungen. Der Sitzungsschlüssel der Sandbox bleibt in WordPress. Ergebnisse, Meldungen und Fortschritt sind ungeprüfte Daten: vor dem Veröffentlichen prüfen, beim Ausgeben maskieren. Geprüft werden nur Größe und Dateityp. Die Sandbox gehört zum OpenHands-Konto und kann dort hinterlegte Geheimnisse und Dienste sehen; der Auftrag untersagt ihre Nutzung, technisch erzwingen kann Autonewshost das nicht. Gespeichert werden Aufgabe und Eingaben nur bis zum Start.
+
+## Verbindungen verwalten (REST, nur Administratoren)
+
+Alle Routen verlangen `manage_options`; der Filter `anh_nd_api_capability` gilt hier nicht. Schlüssel lassen sich setzen, aber nie lesen: Antworten nennen unter `secrets` bzw. `token_set` nur, ob einer gespeichert ist.
+
+| Route | Zweck |
+|---|---|
+| `GET /connections` | Verbindungen und Arten samt Feldern |
+| `POST /connections` | anlegen: `driver`, dazu die Felder wie bei `PATCH` |
+| `GET`, `PATCH`, `DELETE /connections/<id>` | lesen, ändern (`label`, `enabled`, `order`, `settings`, `limit`, `connectors`), löschen |
+| `POST /connections/<id>/check` | kostenlose Prüfung |
+| `GET`, `POST /connectors`, `GET`, `PATCH`, `DELETE /connectors/<id>` | dasselbe für Connectoren (MCP) |
+
+Was in `PATCH` fehlt, bleibt unverändert; `null` in `settings` entfernt einen Wert. `messages` nennt, was nicht wie gesendet gespeichert wurde, etwa ein Token in falscher Form.
