@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Normalized filter, shared by all implementations.
  *
- * Keys: until (Unix time, latest report), ressort (name of a section at any level), language
+ * Keys: until (Unix time, latest report), newsroom (id; events without information about their
+ * newsrooms pass), ressort (name of a section at any level), language
  * (two-letter code), min_rating (single, multiple or official), ratings (list of allowed
  * ratings), breaking (bool), with_post (bool, only events with a published post), limit
  * (1 to 500, default 100) and offset.
@@ -38,6 +39,7 @@ final class Filter {
 	 * @param bool          $with_post Only events with a published post.
 	 * @param int           $limit     Most events.
 	 * @param int           $offset    Events to skip.
+	 * @param int           $newsroom  Newsroom id, 0 for all.
 	 */
 	private function __construct(
 		public readonly int $until,
@@ -47,7 +49,8 @@ final class Filter {
 		public readonly ?bool $breaking,
 		public readonly bool $with_post,
 		public readonly int $limit,
-		public readonly int $offset
+		public readonly int $offset,
+		public readonly int $newsroom
 	) {}
 
 	/**
@@ -72,7 +75,8 @@ final class Filter {
 			isset( $filter['breaking'] ) ? (bool) $filter['breaking'] : null,
 			! empty( $filter['with_post'] ),
 			min( self::MAX_LIMIT, $limit > 0 ? $limit : self::DEFAULT_LIMIT ),
-			max( 0, (int) ( $filter['offset'] ?? 0 ) )
+			max( 0, (int) ( $filter['offset'] ?? 0 ) ),
+			max( 0, (int) ( $filter['newsroom'] ?? 0 ) )
 		);
 	}
 
@@ -83,6 +87,7 @@ final class Filter {
 	 */
 	public function matches( Event $event ): bool {
 		return ( 0 === $this->until || $event->last_at <= $this->until )
+			&& ( 0 === $this->newsroom || $event->belongs_to( $this->newsroom ) )
 			&& ( '' === $this->ressort || in_array( $this->ressort, $event->section_path, true ) )
 			&& ( '' === $this->language || $event->language === $this->language )
 			&& ( null === $this->ratings || in_array( $event->rating, $this->ratings, true ) )

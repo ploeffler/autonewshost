@@ -432,35 +432,18 @@ final class Exporter {
 	}
 
 	/**
-	 * Existing sources by feed address.
-	 *
-	 * @return array<string,int>
-	 */
-	public static function existing(): array {
-		$known = array();
-		foreach ( get_posts(
-			array(
-				'post_type'      => SourcePostType::NAME,
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			)
-		) as $id ) {
-			$known[ (string) get_post_meta( $id, 'anh_nd_feed_url', true ) ] = (int) $id;
-		}
-		return $known;
-	}
-
-	/**
-	 * Creates a source from an entry, or updates the existing one.
+	 * Creates a source from an entry, or updates the existing one with this address. A source of
+	 * another newsroom is never changed.
 	 *
 	 * @param array<string,mixed> $entry     Normalized entry.
-	 * @param int                 $existing  Id of the source with this feed address, 0 if none.
+	 * @param int                 $newsroom  Newsroom of the whole import.
 	 * @param bool                $overwrite Update an existing source.
 	 * @return string created, updated or skipped.
 	 */
-	public static function apply( array $entry, int $existing, bool $overwrite ): string {
-		if ( $existing && ! $overwrite ) {
+	public static function apply( array $entry, int $newsroom, bool $overwrite ): string {
+		$owner    = Feeds::owner( $entry['feed_url'] );
+		$existing = $owner['source_id'] ?? 0;
+		if ( $newsroom < 1 || ( $owner && ( ! $overwrite || $owner['newsroom_id'] !== $newsroom ) ) ) {
 			return 'skipped';
 		}
 		$id = $existing;
@@ -475,7 +458,11 @@ final class Exporter {
 			if ( ! $id || is_wp_error( $id ) ) {
 				return 'skipped';
 			}
-			update_post_meta( $id, 'anh_nd_feed_url', esc_url_raw( $entry['feed_url'] ) );
+			if ( true !== Feeds::save( $id, $newsroom, $entry['feed_url'] ) ) {
+				// Another request was faster.
+				wp_delete_post( $id, true );
+				return 'skipped';
+			}
 			update_post_meta( $id, 'anh_nd_active', true );
 			update_post_meta( $id, 'anh_nd_fetch_interval', 15 );
 		} elseif ( '' !== $entry['title'] ) {

@@ -213,7 +213,8 @@ final class FactcheckerApi implements EventSource {
 			array_values( array_map( 'strval', (array) ( $post['section_path'] ?? array() ) ) ),
 			'' !== $language ? $language : self::target_language(),
 			(int) ( $post['modified_at'] ?? 0 ),
-			(string) ( $post['url'] ?? '' )
+			(string) ( $post['url'] ?? '' ),
+			isset( $item['newsrooms'] ) ? array_map( 'intval', (array) $item['newsrooms'] ) : null // Cross-Source Fact Check knows no newsrooms.
 		);
 	}
 

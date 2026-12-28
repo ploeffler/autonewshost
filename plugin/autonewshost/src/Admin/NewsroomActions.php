@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Admin;
 
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\PostTypes;
@@ -103,6 +104,49 @@ final class NewsroomActions {
 			)
 		);
 		NewsroomGuard::log( $actor, 'newsroom', $id, $active ? 'activated' : 'deactivated' );
+		return $id;
+	}
+
+	/**
+	 * Deletes a newsroom with its virtual staff. Sources go to the default newsroom.
+	 *
+	 * @param Actor $actor     Who acts.
+	 * @param int   $id        Newsroom id.
+	 * @param bool  $confirmed Whether the actor has confirmed what happens to the sources.
+	 * @return int|\WP_Error Id of the deleted newsroom.
+	 */
+	public static function delete_newsroom( Actor $actor, int $id, bool $confirmed ) {
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $id );
+		if ( $denied ) {
+			return $denied;
+		}
+		if ( get_post_type( $id ) !== PostTypes::NEWSROOM ) {
+			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
+		}
+		if ( Seeder::DEFAULT_KEY === get_post_meta( $id, Repository::META_KEY, true ) ) {
+			return NewsroomGuard::invalid( array( __( 'The default newsroom cannot be deleted.', 'autonewshost' ) ) );
+		}
+		if ( Repository::shows( $id ) ) {
+			return NewsroomGuard::invalid( array( __( 'This newsroom still has shows. Move them to another newsroom first, or deactivate the newsroom.', 'autonewshost' ) ) );
+		}
+		if ( ! $confirmed ) {
+			return NewsroomGuard::invalid( array( __( 'Please confirm that the newsroom is to be deleted.', 'autonewshost' ) ) );
+		}
+		$name    = get_post_field( 'post_title', $id, 'raw' );
+		$sources = Feeds::ready() ? count( Feeds::sources_of( $id ) ) : 0;
+		if ( ! Repository::delete_newsroom( $id ) ) {
+			return NewsroomGuard::invalid( array( __( 'The newsroom could not be deleted.', 'autonewshost' ) ) );
+		}
+		NewsroomGuard::log(
+			$actor,
+			'newsroom',
+			$id,
+			'deleted',
+			array(
+				'name'          => $name,
+				'sources_moved' => $sources,
+			)
+		);
 		return $id;
 	}
 

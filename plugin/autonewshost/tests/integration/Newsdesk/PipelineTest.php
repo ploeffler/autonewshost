@@ -13,6 +13,12 @@ use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Newsdesk\Run\Runner;
+use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsroom\Repository as Newsrooms;
+use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Selection\Selection;
+use Autonewshost\Selection\Selector;
+use Autonewshost\Source\FactcheckerApi;
 
 /**
  * Feeds and AI answers are fixed; every other request fails.
@@ -34,6 +40,13 @@ class PipelineTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		Schema::install();
+		// The test suite removes all posts after the installation, the default newsroom included.
+		Newsrooms::save_newsroom(
+			array(
+				'key'  => Seeder::DEFAULT_KEY,
+				'name' => 'General',
+			)
+		);
 		add_filter( 'pre_http_request', array( $this, 'answer' ), 10, 3 );
 	}
 
@@ -254,6 +267,72 @@ class PipelineTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'one.example.org/bridge', $post->post_content . wp_json_encode( get_post_meta( $post->ID ), JSON_UNESCAPED_SLASHES ) );
 		$this->assertNotEmpty( wp_get_object_terms( $post->ID, 'anh_rating' ) );
 		$this->assertSame( array(), preg_grep( '/^_?(fc|factchecker)_/', array_keys( get_post_meta( $post->ID ) ) ) );
+	}
+
+	/**
+	 * Selection for a show of a newsroom, from the real events.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	private static function select( int $newsroom ): Selection {
+		$api      = 'Autonewshost\Newsdesk\Api';
+		$selector = new Selector( new FactcheckerApi( array( $api, 'events' ), array( $api, 'event' ) ) );
+		return $selector->select(
+			array(
+				'newsroom_id'      => $newsroom,
+				'format'           => 'main',
+				'min_rating'       => 'single',
+				'allowed_statuses' => array(),
+			),
+			new DateTimeImmutable( '+1 minute' )
+		);
+	}
+
+	public function test_newsrooms_share_an_event_with_one_post_and_one_check(): void {
+		global $wpdb;
+		$first  = Feeds::default_newsroom();
+		$second = Newsrooms::save_newsroom( array( 'name' => 'Local' ) );
+		$third  = Newsrooms::save_newsroom( array( 'name' => 'Sport' ) );
+		$ids    = array();
+		foreach ( array_combine( array_keys( self::FEEDS ), array( $first, $second ) ) as $feed => $newsroom ) {
+			$id = Admin\SourcesAdmin::create(
+				array(
+					'feed_url' => $feed,
+					'title'    => $feed,
+					'site_url' => '',
+				),
+				false,
+				$newsroom
+			);
+			$this->assertIsInt( $id );
+			update_post_meta( $id, 'anh_nd_language', 'en' );
+			$ids[] = $id;
+		}
+		$this->connect_ai( 50 );
+		$this->assertTrue( Runner::run( 'manual' ) );
+
+		$events = self::events();
+		$this->assertCount( 1, $events );
+		$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', Schema::table( 'checks' ) ) ) );
+		$this->assertCount( 1, get_posts( array( 'numberposts' => -1 ) ) );
+		$this->assertSame( array( $first, $second ), Autonewshost\Newsdesk\Api::event( (int) $events[0]->id )['newsrooms'] );
+
+		$api = new FactcheckerApi( array( 'Autonewshost\Newsdesk\Api', 'events' ), array( 'Autonewshost\Newsdesk\Api', 'event' ) );
+		foreach ( array( $first, $second ) as $newsroom ) {
+			$items = self::select( $newsroom )->items;
+			$this->assertCount( 1, $items );
+			$this->assertSame( (int) $events[0]->post_id, $items[0]->event->post_id );
+			// The report of the other newsroom still counts as evidence.
+			$this->assertSame( 2, $items[0]->event->publisher_count );
+			$this->assertCount( 2, $api->sources( (int) $events[0]->id ) );
+		}
+		$this->assertSame( array(), self::select( $third )->items );
+		$this->assertSame( array(), self::select( $third )->skipped );
+
+		$this->assertTrue( Feeds::move( $ids[1], $third ) );
+		$this->assertCount( 1, self::select( $first )->items );
+		$this->assertSame( array(), self::select( $second )->items );
+		$this->assertCount( 1, self::select( $third )->items );
 	}
 
 	public function test_paid_ai_without_a_limit_is_never_asked(): void {

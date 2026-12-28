@@ -10,11 +10,13 @@ namespace Autonewshost\Newsdesk\Admin;
 
 use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Fetch\WebSource;
+use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Discovery;
 use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\Listing;
 use Autonewshost\Newsdesk\Sources\Sitemap;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
+use Autonewshost\Newsroom\Actor;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -88,9 +90,17 @@ final class WebSourcesAdmin {
 		update_post_meta( $post_id, 'anh_nd_page_rules', isset( $post['anh_nd_page_rules'] ) ? sanitize_textarea_field( wp_unslash( (string) $post['anh_nd_page_rules'] ) ) : '' );
 		$query = isset( $post['anh_nd_search_query'] ) ? sanitize_text_field( wp_unslash( (string) $post['anh_nd_search_query'] ) ) : '';
 		update_post_meta( $post_id, 'anh_nd_search_query', $query );
-		if ( 'search' === $type && '' !== $query ) {
-			update_post_meta( $post_id, 'anh_nd_feed_url', self::search_address( $query ) );
-		}
+	}
+
+	/**
+	 * Address of a source from the edit box: search terms stand for the address of a search.
+	 *
+	 * @param string $type    Source type.
+	 * @param string $query   Search terms.
+	 * @param string $address Entered address.
+	 */
+	public static function address( string $type, string $query, string $address ): string {
+		return 'search' === WebSource::type( $type ) && '' !== $query ? self::search_address( $query ) : $address;
 	}
 
 	/**
@@ -179,6 +189,7 @@ final class WebSourcesAdmin {
 			foreach ( array( 'type', 'address', 'rules', 'query' ) as $key ) {
 				echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( (string) $config[ $key ] ) . '">';
 			}
+			SourceNewsrooms::field( 'anh_nd_web_newsroom' );
 			submit_button( __( 'Create source', 'autonewshost' ) );
 			echo '</form>';
 		}
@@ -203,6 +214,10 @@ final class WebSourcesAdmin {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . SourcesAdmin::IMPORT_SLUG ) );
 			exit;
 		}
+		$newsroom = Assignment::for_new( Actor::current(), isset( $_POST[ SourceNewsrooms::FIELD ] ) ? absint( $_POST[ SourceNewsrooms::FIELD ] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+		if ( is_wp_error( $newsroom ) ) {
+			wp_die( esc_html( $newsroom->get_error_message() ), '', array( 'back_link' => true ) );
+		}
 		$id = SourcesAdmin::create(
 			array(
 				'feed_url' => $address,
@@ -210,16 +225,16 @@ final class WebSourcesAdmin {
 				'site_url' => 'search' === $type ? '' : $address,
 				'type'     => $type,
 			),
-			false
+			false,
+			$newsroom
 		);
-		if ( $id ) {
-			update_post_meta( $id, 'anh_nd_page_rules', $rules );
-			update_post_meta( $id, 'anh_nd_search_query', $query );
-			update_post_meta( $id, 'anh_nd_fetch_interval', WebSource::MIN_INTERVAL );
-			wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $id ) );
-			exit;
+		if ( is_wp_error( $id ) ) {
+			wp_die( esc_html( $id->get_error_message() ), '', array( 'back_link' => true ) );
 		}
-		wp_safe_redirect( admin_url( 'admin.php?page=' . SourcesAdmin::IMPORT_SLUG ) );
+		update_post_meta( $id, 'anh_nd_page_rules', $rules );
+		update_post_meta( $id, 'anh_nd_search_query', $query );
+		update_post_meta( $id, 'anh_nd_fetch_interval', WebSource::MIN_INTERVAL );
+		wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $id ) );
 		exit;
 	}
 

@@ -87,7 +87,7 @@ final class UninstallTest extends TestCase {
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_jobs', $GLOBALS['wpdb']->queries );
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_nd_articles', $GLOBALS['wpdb']->queries );
 		$this->assertCount( 5, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_(?!nd_)/', $GLOBALS['wpdb']->queries ) );
-		$this->assertCount( 13, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_nd_/', $GLOBALS['wpdb']->queries ) );
+		$this->assertCount( 14, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_nd_/', $GLOBALS['wpdb']->queries ) );
 		// Data of Cross-Source Fact Check is never touched.
 		$this->assertSame( array(), preg_grep( '/(?<!anh_nd)_fc_|\bfc_|factchecker/', $GLOBALS['wpdb']->queries ) );
 		unset( $GLOBALS['wpdb'] );

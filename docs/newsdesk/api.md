@@ -51,6 +51,7 @@ Antwort: `{items, total, page, per_page, pages}`. Ein Eintrag:
 - `post_id`, `post`: `url`, `language`, `section`, `section_path`, `modified_at`
 - `claims`: `text`, `kind`, `rating`, `flags`, `editorial_verdict` (`richtig`, `falsch`, `nicht_pruefbar` oder leer; ausgeblendete Aussagen fehlen), `evidence` mit `article_id`, `publisher`, `url`, `stance`, `quote` (wörtlicher Beleg)
 - `sources`: `article_id`, `publisher`, `title`, `url`, `published_at`, `tier` (Textstufe `full`, `teaser`, `meta`), `secured`, `country`, `genre`
+- `newsrooms`: Kennungen der Redaktionen, deren Quellen über das Ereignis berichten. Bei jeder Abfrage aus der Zuordnung der Quellen abgeleitet, nicht gespeichert; leer, wenn keine Quelle mehr zugeordnet ist
 
 Volltexte der Quellen gibt die Schnittstelle nicht heraus.
 
