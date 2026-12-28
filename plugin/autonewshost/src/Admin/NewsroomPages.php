@@ -208,13 +208,13 @@ final class NewsroomPages {
 		NewsroomForm::textarea( 'ressorts', __( 'Sections', 'autonewshost' ), $values['ressorts'], __( 'Sections of Cross-Source Fact Check, one per line. Empty means all.', 'autonewshost' ) );
 		NewsroomForm::input( 'language', __( 'Language', 'autonewshost' ), $values['language'], __( 'Code such as de or en.', 'autonewshost' ) );
 		$labels = array(
-			'station_name' => __( 'Station name', 'autonewshost' ),
-			'tone'         => __( 'Tone', 'autonewshost' ),
-			'greeting'     => __( 'Greeting', 'autonewshost' ),
-			'sign_off'     => __( 'Sign-off', 'autonewshost' ),
+			'tone'     => __( 'Tone', 'autonewshost' ),
+			'greeting' => __( 'Greeting', 'autonewshost' ),
+			'sign_off' => __( 'Sign-off', 'autonewshost' ),
 		);
-		foreach ( Repository::STYLE_FIELDS as $field ) {
-			NewsroomForm::input( 'style[' . $field . ']', $labels[ $field ], $values['style'][ $field ] ?? '' );
+		// The station name is set in the studio, see Studio\Station.
+		foreach ( $labels as $field => $label ) {
+			NewsroomForm::input( 'style[' . $field . ']', $label, $values['style'][ $field ] ?? '' );
 		}
 	}
 

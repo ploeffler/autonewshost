@@ -20,6 +20,7 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
+use Autonewshost\Studio\Station;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -157,8 +158,9 @@ final class Producer {
 		// The disclosure follows the level that really counts.
 		$level  = Policy::level( $show, $breaking );
 		$extra  = array(
-			'approval'   => $level,
-			'episode_id' => $episode_id,
+			'approval'     => $level,
+			'episode_id'   => $episode_id,
+			'station_name' => Station::name( $show ),
 		);
 		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, $extra + $show );
 		if ( Script::WAITING === $script->status ) {
