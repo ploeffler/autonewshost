@@ -73,7 +73,7 @@ Verstanden als: Der Stil der alten HTML-Seiten (dunkles Blau, helle Karten-Ränd
 - Für die Kopfzeile gibt es eigene Elemente: Eilmeldungen, Ampel, Suche, Schwerpunkte, Sprachen.
 - Prüfbericht und Listen übernehmen Schrift und Textfarbe vom Theme, haben aber eigene feste Farben für Bewertungen und reagieren auf die Hell/Dunkel-Einstellung des Geräts. Die Farbpalette von Blocksy nutzen sie nicht.
 - Für Folgenseite und Folgenliste gibt es keine Auswahl; sie sehen aus wie normaler Theme-Text.
-- Das Redaktionssystem (`/redaktion/`) ist bewusst eine eigene Seite ohne Theme.
+- Das Redaktionssystem (`/redaktion/`) ist eine eigene Seite, die weder das Theme noch dessen Farben lädt. Es hat eigene Farben und nur eine helle Fassung.
 
 **Vorschlag**
 
@@ -81,6 +81,7 @@ Verstanden als: Der Stil der alten HTML-Seiten (dunkles Blau, helle Karten-Ränd
 - **Weitere Auswahlen nach demselben Muster:** „Folgenseite“ und „Seite Sendungen“, jeweils mit Vorschaubild.
 - **Gleiche Bausteine überall:** Karten, Kennzeichen, Playlist und Player verwenden gemeinsame Farbvariablen. Bei „Wie Blocksy“ kommen sie aus der Palette des Themes, sonst aus dem Autonewshost-Stil. Andere Themes bekommen feste Ersatzwerte.
 - **Kopf- und Fußzeile** gehören Blocksy. Damit auch sie passen, bietet ANH an, die Farben in die Blocksy-Palette zu übernehmen, nur auf Klick, mit Sicherung der alten Farben und Rückweg.
+- **Auch das Redaktionssystem** (Peter, 29.12.2026: „das mit dem heranrücken gilt auch für die redaktion“): `/redaktion/` übernimmt den gewählten Stil mit Farben, Schrift, Karten, Kennzeichen und Schaltflächen, in „Wie Blocksy“ die Palette des Themes. Es bleibt eine eigene Seite ohne Kopf- und Fußzeile des Themes, damit Bedienung und Platz gleich bleiben und fremde Theme-Regeln nichts verschieben. Die Navigation ändert sich nicht.
 - **Senderstil:** Hat ein Sender eigene Farben (N-A), ersetzen sie die Akzentfarbe. Bewertungsfarben bleiben fest, damit ihre Bedeutung gleich bleibt.
 
 **Grenzen:** Ein Umschalter hell/dunkel für Besucher gehört in Blocksy zur kostenpflichtigen Pro-Version und wird nicht vorausgesetzt. Ob sich die Blocksy-Palette über eine stabile Schnittstelle setzen lässt, ist nicht geprüft; geht es nicht, bleibt eine Anleitung mit den Farbwerten.
@@ -92,8 +93,9 @@ Verstanden als: Der Stil der alten HTML-Seiten (dunkles Blau, helle Karten-Ränd
 | **M-A** Seite „Sendungen“ | Player mit Playlist, Sendungsinhalte, Nachrichten mit Kennzeichen, Block und fertige Seite | L | S-B (nennt die Sprecher auf der Folgenseite) |
 | **M-B** Übersicht im Redaktionssystem | Ereignisse mit Sendungsstatus und Grund, Filter, Suche | M | M-A |
 | **M-C** Autonewshost-Stil in Blocksy | „Farben und Stil“, Auswahlen für Folgenseite und Seite „Sendungen“, gemeinsame Farbvariablen, Übernahme in die Palette | L | M-A, N-A |
+| **M-D** Stil im Redaktionssystem | `/redaktion/` auf dieselben Farbvariablen umstellen, helle und dunkle Fassung, alle fünf Bereiche samt Anmeldung | M | M-B, M-C |
 
-**Abnahme:** Ein Klick in der Playlist wechselt Video, Titel, Inhalte, Untertitel und Transkript ohne neues Laden der Seite. Eine neue Folge erscheint, ohne die laufende Wiedergabe zu unterbrechen (Test). Nicht freigegebene oder zurückgezogene Folgen und Kurzvideos erscheinen nie (Test). Die KI-Kennzeichnung steht bei jedem Eintrag und am Player (Test). Jede nicht gesendete Meldung nennt im Redaktionssystem einen Grund. Nach dem Update sieht eine bestehende Seite unverändert aus, bis jemand den Stil wählt (Test). Startseite, Beitrag, Folge und „Sendungen“ zeigen im gewählten Stil dieselben Karten und Kennzeichen; Schrift und Hintergrund haben überall ausreichend Kontrast. Die Seite ist mit Tastatur bedienbar und am Handy nutzbar.
+**Abnahme:** Ein Klick in der Playlist wechselt Video, Titel, Inhalte, Untertitel und Transkript ohne neues Laden der Seite. Eine neue Folge erscheint, ohne die laufende Wiedergabe zu unterbrechen (Test). Nicht freigegebene oder zurückgezogene Folgen und Kurzvideos erscheinen nie (Test). Die KI-Kennzeichnung steht bei jedem Eintrag und am Player (Test). Jede nicht gesendete Meldung nennt im Redaktionssystem einen Grund. Nach dem Update sieht eine bestehende Seite unverändert aus, bis jemand den Stil wählt (Test). Startseite, Beitrag, Folge und „Sendungen“ zeigen im gewählten Stil dieselben Karten und Kennzeichen, ebenso `/redaktion/`, auch mit einem anderen Theme als Blocksy; Schrift und Hintergrund haben überall ausreichend Kontrast. Die Seite ist mit Tastatur bedienbar und am Handy nutzbar.
 
 ## Quellen
 

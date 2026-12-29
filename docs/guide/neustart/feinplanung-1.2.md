@@ -15,7 +15,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
 | Videos mit News-Anchor und Studio | N-A bis N-F | Issue #288, Zuschnitt in Abschnitt 4 |
-| Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-C | [`sendungsseiten.md`](sendungsseiten.md) |
+| Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
 
@@ -29,7 +29,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
-| 16 | N-E, I-B, Z-C | L, L, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
+| 16 | N-E, I-B, M-D, Z-C | L, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
 | 17 | N-F, V-D, dann X-A | M, M, M | Welle 16 gemergt; X-A zuletzt |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab und kann vorgezogen werden, falls vor 1.2 ein neues Docker-Image erscheint (Entscheidung 1).
@@ -55,6 +55,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B, Z-C |
 | Studio (`src/Studio/`) | I-A, N-D, N-E |
 | Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C |
+| Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
   Berühren zwei Zeilen einer Welle doch dieselbe Datei, legt die Planung vor dem Start einen Eigner fest.
@@ -162,7 +163,7 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Eine Figur und Studiobilder aus fal und eine LoRA-Datei sind übernommen und benutzt.
 - Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
-- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten.
+- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten; das Redaktionssystem folgt ihm.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
 - Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
 
