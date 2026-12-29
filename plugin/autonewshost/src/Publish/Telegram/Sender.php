@@ -326,10 +326,11 @@ final class Sender {
 					$names[] = '' !== $report->publisher ? $report->publisher : (string) wp_parse_url( $report->url, PHP_URL_HOST );
 				}
 			}
-			$names   = array_slice( array_unique( array_filter( $names ) ), 0, 3 );
-			$lines[] = $event->heading() . ( $names ? ' (' . implode( ', ', $names ) . ')' : '' );
+			$names = array_slice( array_unique( array_filter( $names ) ), 0, 3 );
+			// A story may have several blocks.
+			$lines[ $event->id ] = $event->heading() . ( $names ? ' (' . implode( ', ', $names ) . ')' : '' );
 		}
-		return $lines;
+		return array_values( $lines );
 	}
 
 	/**

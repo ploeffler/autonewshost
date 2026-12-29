@@ -19,13 +19,14 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Material {
 
-	private const DISPUTED = array( 'contradictory', 'unverifiable', 'held' );
+	public const DISPUTED = array( 'contradictory', 'unverifiable', 'held' );
 
 	/**
 	 * Constructor.
 	 *
 	 * @param Event   $event    Event.
 	 * @param Claim[] $claims   Usable claims.
+	 * @param Claim[] $disputed Disputed claims of an event that is not disputed as a whole: only to be named as such.
 	 * @param bool    $rejected Whether the editors judged a claim of the event false.
 	 * @param string  $summary  Summary, empty if a claim was judged false: it may repeat that.
 	 * @param int[]   $blocked  Ids of blocked reports.
@@ -33,6 +34,7 @@ final class Material {
 	private function __construct(
 		public readonly Event $event,
 		public readonly array $claims,
+		public readonly array $disputed,
 		public readonly bool $rejected,
 		public readonly string $summary,
 		private readonly array $blocked
@@ -51,23 +53,30 @@ final class Material {
 		$disputed = in_array( $event->rating, self::DISPUTED, true );
 		// None the editors judged false, none that rest on blocked reports only, and
 		// disputed ones only if the whole event is disputed.
-		$claims = array_values(
-			array_filter(
-				$all,
-				static fn( Claim $c ): bool => ! self::is_false( $c )
-					&& ( $disputed || ! in_array( $c->rating, self::DISPUTED, true ) )
-					&& ( ! $c->evidence || array_diff( array_column( $c->evidence, 'source_id' ), $blocked ) )
-			)
+		$claims = array_filter(
+			$all,
+			static fn( Claim $c ): bool => ! self::is_false( $c )
+				&& ( ! $c->evidence || array_diff( array_column( $c->evidence, 'source_id' ), $blocked ) )
 		);
-		return new self( $event, $claims, $rejected, $rejected ? '' : $event->summary, $blocked );
+		$usable = array_filter( $claims, static fn( Claim $c ): bool => $disputed || ! in_array( $c->rating, self::DISPUTED, true ) );
+		return new self( $event, array_values( $usable ), array_values( array_diff_key( $claims, $usable ) ), $rejected, $rejected ? '' : $event->summary, $blocked );
 	}
 
 	/**
 	 * Everything in one text, for Guard::check().
 	 */
 	public function text(): string {
-		$parts = array( $this->event->heading(), $this->event->headline, $this->summary );
-		foreach ( $this->claims as $claim ) {
+		return implode( "\n", array( $this->event->heading(), $this->event->headline, $this->summary, $this->text_of( $this->claims ) ) );
+	}
+
+	/**
+	 * Some claims with their quotes, without blocked reports.
+	 *
+	 * @param Claim[] $claims Claims of the event.
+	 */
+	public function text_of( array $claims ): string {
+		$parts = array();
+		foreach ( $claims as $claim ) {
 			$parts[] = $claim->text;
 			foreach ( $claim->evidence as $evidence ) {
 				if ( ! in_array( $evidence['source_id'], $this->blocked, true ) ) {

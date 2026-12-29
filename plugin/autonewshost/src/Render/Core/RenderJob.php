@@ -27,7 +27,7 @@ final class RenderJob {
 	 * @param string                                                       $language       de or en.
 	 * @param string                                                       $format         Wanted: Availability::VIDEO or AUDIO.
 	 * @param string                                                       $title          Title of the show.
-	 * @param array<int,array{type:string,text:string,event_id:int}>       $segments       Script in order; with several speakers also "presenter": 0 for $presenter, 1 for the first of $co_presenters.
+	 * @param array<int,array{type:string,text:string,event_id:int,scene:string}> $segments  Script in order, each block with its scene of the studio (Show\Scenes); with several speakers also "presenter": 0 for $presenter, 1 for the first of $co_presenters.
 	 * @param array<string,mixed>                                          $presenter      Who speaks: name, voice, optionally figure, mouth, image_attachment.
 	 * @param array<string,mixed>                                          $studio         Studio data, empty for the default.
 	 * @param array<int,array{event_id:int,title:string,publisher:string,url:string}> $sources Reports of the stories.

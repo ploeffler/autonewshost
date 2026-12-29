@@ -418,7 +418,8 @@ final class SendungenFolgen extends Controller {
 		$list   = array();
 		$source = Provider::get();
 		foreach ( $episode->script ? $episode->script->segments : array() as $segment ) {
-			if ( ! $segment->event_id || isset( $list[ $segment->event_id ] ) ) {
+			// The reel of a talk has the answer.
+			if ( ! $segment->event_id || 'question' === $segment->role || isset( $list[ $segment->event_id ] ) ) {
 				continue;
 			}
 			$state                      = Reels::state( $episode->id, $segment->event_id );

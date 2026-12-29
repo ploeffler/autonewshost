@@ -244,7 +244,14 @@ final class Publisher {
 	 *                                             of sources has to be complete.
 	 */
 	private function stories( Episode $episode, array $show, int $subtitles_id ): ?array {
-		$segments = array_values( array_filter( $episode->script->segments, static fn( Segment $s ): bool => 'story' === $s->type ) );
+		$segments = array();
+		foreach ( $episode->script->segments as $segment ) {
+			// A story with several blocks begins with the first one.
+			if ( 'story' === $segment->type ) {
+				$segments[ $segment->event_id ] ??= $segment;
+			}
+		}
+		$segments = array_values( $segments );
 		$starts   = Chapters::starts(
 			Chapters::cues( View::subtitles( $subtitles_id ) ),
 			array_map( static fn( Segment $s ): string => $s->text, $segments )

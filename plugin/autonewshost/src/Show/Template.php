@@ -35,7 +35,7 @@ final class Template {
 	 * Value of every field of a new template.
 	 *
 	 * 0 or an empty string means "take it from the format or the newsroom", empty `sections`
-	 * means all sections of the newsroom.
+	 * means all sections of the newsroom. `focus` is the slug of a focus topic, for formats about one.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -47,6 +47,7 @@ final class Template {
 			'length'                => 0,
 			'max_items'             => 0,
 			'sections'              => array(),
+			'focus'                 => '',
 			'blocked_sources'       => array(),
 			'blocked_terms'         => array(),
 			'min_rating'            => 'multiple',
@@ -157,6 +158,7 @@ final class Template {
 		foreach ( array( 'include_contradictory', 'include_unverifiable' ) as $key ) {
 			$data[ $key ] = filter_var( $in[ $key ], FILTER_VALIDATE_BOOLEAN );
 		}
+		$data['focus']           = sanitize_title( self::text( $in['focus'] ) );
 		$data['language']        = sanitize_text_field( self::text( $in['language'] ) );
 		$data['sections']        = self::sections( $in['sections'] );
 		$data['blocked_sources'] = self::unique( array_map( array( self::class, 'domain' ), (array) $in['blocked_sources'] ) );

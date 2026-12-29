@@ -361,11 +361,11 @@
 							{ name: 'title', label: __( 'Name of the show', 'autonewshost' ), required: true },
 							{
 								name: 'format',
-								label: __( 'Format', 'autonewshost' ),
+								label: __( 'Show type', 'autonewshost' ),
 								type: 'select',
 								options: formats.map( ( format ) => ( {
 									value: format.id,
-									/* translators: 1: format, 2: length in minutes. */
+									/* translators: 1: show type, 2: length in minutes. */
 									label: sprintf( __( '%1$s, about %2$s min', 'autonewshost' ), format.title, ( Math.round( format.seconds / 30 ) / 2 ).toLocaleString() ),
 								} ) ),
 							},

@@ -9,11 +9,13 @@ namespace Autonewshost\Selection;
 
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Source\SourceRef;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -39,6 +41,7 @@ final class Selector {
 	public const LOOKBACK = array(
 		'weekly'   => 7 * 86400,
 		'breaking' => 6 * 3600,
+		'theme'    => 7 * 86400,
 	);
 
 	public const DEFAULT_LOOKBACK = 86400;
@@ -66,14 +69,23 @@ final class Selector {
 	private $newsrooms;
 
 	/**
+	 * Whether a post belongs to a focus topic: callable(int $post_id, string $slug): bool.
+	 *
+	 * @var callable
+	 */
+	private $focus;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param EventSource   $source    Events, usually Source\Provider::get().
 	 * @param callable|null $history   Replaces Data\Episodes::used_events() (tests).
 	 * @param callable|null $newsrooms Replaces Newsroom\Repository::find() (tests).
+	 * @param callable|null $focus     Replaces Show\Focus::has() (tests).
 	 */
-	public function __construct( private EventSource $source, ?callable $history = null, ?callable $newsrooms = null ) {
+	public function __construct( private EventSource $source, ?callable $history = null, ?callable $newsrooms = null, ?callable $focus = null ) {
 		$this->history   = $history ?? array( Episodes::class, 'used_events' );
+		$this->focus     = $focus ?? array( Focus::class, 'has' );
 		$this->newsrooms = $newsrooms ?? array( Repository::class, 'find' );
 	}
 
@@ -144,6 +156,8 @@ final class Selector {
 				$skipped[] = new Reason( $id, Reason::SECTION, implode( ' > ', $event->section_path ) );
 			} elseif ( ! $this->rating_allowed( $show, $event->rating ) ) {
 				$skipped[] = new Reason( $id, Reason::RATING, $event->rating );
+			} elseif ( ! empty( $format['focus'] ) && ! ( $show['focus'] && ( $this->focus )( $event->post_id, (string) $show['focus'] ) ) ) {
+				$skipped[] = new Reason( $id, Reason::FOCUS );
 			} elseif ( isset( $used[ $id ] ) && $version <= $used[ $id ] ) {
 				$skipped[] = new Reason( $id, Reason::ALREADY_SENT );
 			} else {
@@ -157,10 +171,15 @@ final class Selector {
 					$skipped[] = new Reason( $id, Reason::BLOCKED_TERM, $term );
 					continue;
 				}
-				$sources = $show['blocked_sources'] ? $this->source->sources( $id ) : array();
+				$media   = (int) ( $format['min_media'] ?? 1 );
+				$sources = $show['blocked_sources'] || $media > 1 ? $this->source->sources( $id ) : array();
 				$blocked = Blocklist::blocked( $show['blocked_sources'], $sources );
 				if ( ! Blocklist::still_supported( $event->rating, $sources, $blocked ) ) {
 					$skipped[] = new Reason( $id, Reason::BLOCKED_SOURCE, $blocked[0]->publisher );
+					continue;
+				}
+				if ( $media > 1 && self::media( $sources, $blocked ) < $media ) {
+					$skipped[] = new Reason( $id, Reason::FEW_MEDIA );
 					continue;
 				}
 				// The heaviest matching section; without weights the top level.
@@ -181,6 +200,20 @@ final class Selector {
 			}
 		}
 		return $pool;
+	}
+
+	/**
+	 * Number of media among the reports, without blocked ones.
+	 *
+	 * @param SourceRef[] $sources Reports.
+	 * @param SourceRef[] $blocked Blocked ones of them.
+	 */
+	private static function media( array $sources, array $blocked ): int {
+		$names = array_map(
+			static fn( SourceRef $source ): string => in_array( $source, $blocked, true ) ? '' : mb_strtolower( trim( $source->publisher ) ),
+			$sources
+		);
+		return count( array_unique( array_filter( $names ) ) );
 	}
 
 	/**

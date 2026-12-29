@@ -111,6 +111,31 @@ audio.anh-s-media { background: none; }
 		recap: __( 'Recap', 'autonewshost' ),
 		outro: __( 'Sign-off', 'autonewshost' ),
 	};
+	// What a block of a story does, in shows that tell it in several blocks.
+	const roles = {
+		known: __( 'What is established', 'autonewshost' ),
+		open: __( 'What is open', 'autonewshost' ),
+		outlook: __( 'Outlook', 'autonewshost' ),
+		agreement: __( 'What the media agree on', 'autonewshost' ),
+		difference: __( 'Where the reports differ', 'autonewshost' ),
+		question: __( 'Question', 'autonewshost' ),
+		answer: __( 'Answer', 'autonewshost' ),
+	};
+	// Why an episode waits, and why there was none.
+	const missing = {
+		presenters: __( 'This show needs two active presenters. The work goes on as soon as the newsroom has them.', 'autonewshost' ),
+		voices: __( 'This show needs two different voices. The work goes on as soon as each of the two presenters has their own.', 'autonewshost' ),
+	};
+	const reasons = {
+		no_focus: __( 'no focus topic is chosen', 'autonewshost' ),
+		no_story_focus: __( 'no usable story on the focus topic', 'autonewshost' ),
+		no_story_media: __( 'no usable story that several media report on', 'autonewshost' ),
+		no_story: __( 'no usable story', 'autonewshost' ),
+		no_text: __( 'too little checked material for a text', 'autonewshost' ),
+		type_language: __( 'this show type does not know the language of the show yet', 'autonewshost' ),
+		'missing: presenters': __( 'two active presenters were missing', 'autonewshost' ),
+		'missing: voices': __( 'two different voices were missing', 'autonewshost' ),
+	};
 	const actions = {
 		requested: __( 'Requested', 'autonewshost' ),
 		written: __( 'Written', 'autonewshost' ),
@@ -120,6 +145,7 @@ audio.anh-s-media { background: none; }
 		pending: __( 'Waiting for approval', 'autonewshost' ),
 		edited: __( 'Text changed by hand', 'autonewshost' ),
 		recast: __( 'Deactivated presenter replaced', 'autonewshost' ),
+		render_one_voice: __( 'One voice speaks everything: this renderer has no second one', 'autonewshost' ),
 		approved: __( 'Approved', 'autonewshost' ),
 		rejected: __( 'Rejected', 'autonewshost' ),
 		withdrawn: __( 'Approval withdrawn', 'autonewshost' ),
@@ -286,7 +312,7 @@ audio.anh-s-media { background: none; }
 				onPage: setPage,
 				columns: [
 					{ key: 'title', label: __( 'Title', 'autonewshost' ) },
-					{ key: 'format', label: __( 'Format', 'autonewshost' ), render: ( show ) => label( show.format ) },
+					{ key: 'format', label: __( 'Show type', 'autonewshost' ), render: ( show ) => label( show.format ) },
 					{ key: 'next', label: __( 'Next episode', 'autonewshost' ), render: ( show ) => when( show.next ) },
 					{ key: 'level', label: __( 'Approval', 'autonewshost' ), render: ( show ) => levels[ show.level ] },
 					{ key: 'active', label: __( 'State', 'autonewshost' ), render: ( show ) => ( show.active ? __( 'Active', 'autonewshost' ) : __( 'Deactivated', 'autonewshost' ) ) },
@@ -321,13 +347,13 @@ audio.anh-s-media { background: none; }
 			null,
 			el( Header, {
 				title: __( 'Add show', 'autonewshost' ),
-				intro: __( 'Name and format are enough. Everything else has a working default and can be changed afterwards.', 'autonewshost' ),
+				intro: __( 'Name and show type are enough. Everything else has a working default and can be changed afterwards.', 'autonewshost' ),
 				back: { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) },
 			} ),
 			el( Form, {
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
-					{ name: 'format', label: __( 'Format', 'autonewshost' ), type: 'select', options: formats.data.map( ( format ) => ( { value: format.id, label: format.label } ) ) },
+					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.data.map( ( format ) => ( { value: format.id, label: format.label } ) ) },
 				],
 				values: { title: '', format: ( formats.data.find( ( format ) => format.id === 'main' ) || formats.data[ 0 ] ).id },
 				submit: __( 'Create show', 'autonewshost' ),
@@ -341,21 +367,42 @@ audio.anh-s-media { background: none; }
 	function Content( { show, formats, newsroom, newsrooms, onShow } ) {
 		const format = formats.find( ( entry ) => entry.id === show.format );
 		const sections = show.sections.map( ( row ) => row.section );
-		const state = [ format ? format.label : show.format, sections.length ? sections.join( ', ' ) : __( 'All sections of the newsroom', 'autonewshost' ) ].join( ' · ' );
+		const state = [ format ? format.label : show.format, ...( chosen ? [ chosen.name ] : [] ), sections.length ? sections.join( ', ' ) : __( 'All sections of the newsroom', 'autonewshost' ) ].join( ' · ' );
 		const save = async ( values ) => onShow( await post( '/' + show.id, values ) );
 		const known = ( newsroom && newsroom.ressorts ) || [];
+		const themed = Boolean( format && format.focus );
+		const topics = useData( themed ? REST + '/schwerpunkte' : '' );
+		const chosen = themed && ( topics.data || [] ).find( ( topic ) => topic.slug === show.focus );
+		const told = ( format && format.roles ) || [];
 		const lengths = formats
-			/* translators: 1: format of a show, 2: shortest, 3: longest length in seconds. */
+			/* translators: 1: type of a show, 2: shortest, 3: longest length in seconds. */
 			.map( ( entry ) => sprintf( __( '%1$s: %2$d to %3$d', 'autonewshost' ), entry.label, entry.duration.min, entry.duration.max ) )
 			.join( ', ' );
 		return el(
 			Part,
 			{ title: __( 'Content', 'autonewshost' ), state },
+			topics.error && el( Failure, { error: topics.error, retry: topics.reload } ),
+			themed && topics.data && ! chosen && el(
+				'p',
+				{ className: 'anh-r-note' },
+				topics.data.length
+					? __( 'Choose the focus topic of this show. Without one its episodes are skipped.', 'autonewshost' )
+					: __( 'There is no focus topic yet. Without one the episodes of this show are skipped.', 'autonewshost' )
+			),
+			told.includes( 'open' ) && ! show.include_unverifiable && el( 'p', { className: 'anh-s-soft' }, __( 'What is still open is told more fully if the release rules also allow events that cannot be verified.', 'autonewshost' ) ),
+			told.includes( 'difference' ) && ! show.include_contradictory && el( 'p', { className: 'anh-s-soft' }, __( 'Media that contradict each other only appear if the release rules also allow events with contradictory sources.', 'autonewshost' ) ),
 			show.can.edit && el( Edit, {
-				values: { title: show.title, format: show.format, sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
+				values: { title: show.title, format: show.format, ...( topics.data ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
-					{ name: 'format', label: __( 'Format', 'autonewshost' ), type: 'select', options: formats.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ) },
+					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ) },
+					...( topics.data ? [ {
+						name: 'focus',
+						label: __( 'Focus topic', 'autonewshost' ),
+						type: 'select',
+						options: options( Object.fromEntries( topics.data.map( ( topic ) => [ topic.slug, topic.name ] ) ), __( 'None chosen', 'autonewshost' ) ),
+						help: __( 'The show only tells stories of this topic.', 'autonewshost' ),
+					} ] : [] ),
 					{
 						name: 'sections',
 						label: __( 'Sections and weights', 'autonewshost' ),
@@ -380,9 +427,9 @@ audio.anh-s-media { background: none; }
 						newsroom_id: show.newsroom_id,
 					},
 					fields: [
-						/* translators: %s: list of formats with their shortest and longest length. */
-						{ name: 'length', label: __( 'Length in seconds', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the length of the format.', 'autonewshost' ) + ' ' + sprintf( __( 'Possible: %s.', 'autonewshost' ), lengths ) },
-						{ name: 'max_items', label: __( 'Maximum number of stories', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the number of the format.', 'autonewshost' ) },
+						/* translators: %s: list of show types with their shortest and longest length. */
+						{ name: 'length', label: __( 'Length in seconds', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the length of the show type.', 'autonewshost' ) + ' ' + sprintf( __( 'Possible: %s.', 'autonewshost' ), lengths ) },
+						{ name: 'max_items', label: __( 'Maximum number of stories', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the number of the show type.', 'autonewshost' ) },
 						{ name: 'language', label: __( 'Language', 'autonewshost' ), help: __( 'Code such as de or en_US. Empty takes the language of the newsroom.', 'autonewshost' ) },
 						{ name: 'blocked_sources', label: __( 'Blocked sources', 'autonewshost' ), type: 'textarea', help: __( 'One domain per line.', 'autonewshost' ) },
 						{ name: 'blocked_terms', label: __( 'Blocked terms', 'autonewshost' ), type: 'textarea', help: __( 'One per line.', 'autonewshost' ) },
@@ -503,8 +550,10 @@ audio.anh-s-media { background: none; }
 		if ( ! staff.data.length ) {
 			return el( Part, { title, state: __( 'This newsroom has no presenter.', 'autonewshost' ) }, el( 'a', { href: link( 'redaktion' ) }, __( 'Open the newsroom', 'autonewshost' ) ) );
 		}
-		const { max } = ( formats.find( ( format ) => format.id === show.format ) || { presenters: { max: 1 } } ).presenters;
-		const count = Math.min( show.presenters.count, max );
+		const type = formats.find( ( format ) => format.id === show.format ) || { presenters: { min: 1, max: 1 } };
+		const { min, max } = type.presenters;
+		const talk = ( type.roles || [] ).includes( 'question' );
+		const count = Math.min( Math.max( show.presenters.count, min ), max );
 		const ids = staff.data.map( ( member ) => member.id );
 		const chosen = staff.data.filter( ( member ) => show.presenters.ids.includes( member.id ) );
 		const names = ( chosen.length ? chosen : staff.data ).map( ( member ) => member.name ).join( ', ' );
@@ -521,18 +570,19 @@ audio.anh-s-media { background: none; }
 				'p',
 				{ className: count > staff.data.length ? 'anh-r-note' : 'anh-s-soft' },
 				/* translators: %d: number of presenters. */
-				sprintf( _n( 'This newsroom has only %d active presenter. With more of them, several can speak in one episode.', 'This newsroom has only %d active presenters. With more of them, more can speak in one episode.', staff.data.length, 'autonewshost' ), staff.data.length ),
+				min > staff.data.length ? missing.presenters : sprintf( _n( 'This newsroom has only %d active presenter. With more of them, several can speak in one episode.', 'This newsroom has only %d active presenters. With more of them, more can speak in one episode.', staff.data.length, 'autonewshost' ), staff.data.length ),
 				' ',
 				el( 'a', { href: link( 'redaktion', 'team' ) }, __( 'Open the team', 'autonewshost' ) )
 			),
+			talk && el( 'p', { className: 'anh-s-soft' }, __( 'Two presenters talk: the first one asks, the second one answers. Each needs their own voice.', 'autonewshost' ) ),
 			show.can.edit && el( Edit, {
 				values: { ...ticks( 'p', ids, show.presenters.ids ), mode: show.presenters.mode, count },
 				fields: [
-					...( max > 1 ? [ {
+					...( max > min ? [ {
 						name: 'count',
 						label: __( 'Presenters per episode', 'autonewshost' ),
 						type: 'select',
-						options: Array.from( { length: max }, ( _, index ) => ( { value: index + 1, label: String( index + 1 ) } ) ),
+						options: Array.from( { length: max - min + 1 }, ( _, index ) => ( { value: min + index, label: String( min + index ) } ) ),
 						help: __( 'Several presenters take turns story by story. The first one also speaks the greeting and the sign-off.', 'autonewshost' ),
 					} ] : [] ),
 					...staff.data.map( ( member ) => ( { name: 'p' + member.id, label: member.name, type: 'checkbox' } ) ),
@@ -657,7 +707,9 @@ audio.anh-s-media { background: none; }
 						name: 'chat',
 						label: __( 'Telegram chat of this show', 'autonewshost' ),
 						help: show.telegram.default
-							? __( 'Channel name such as @name or a numeric chat id. Empty: the default chat.', 'autonewshost' )
+							? ( show.telegram.default === 'newsroom'
+								? __( 'Channel name such as @name or a numeric chat id. Empty: the chat of the newsroom.', 'autonewshost' )
+								: __( 'Channel name such as @name or a numeric chat id. Empty: the default chat.', 'autonewshost' ) )
 							: __( 'Channel name such as @name or a numeric chat id. There is no default chat, so nothing is sent without one.', 'autonewshost' ),
 					},
 				],
@@ -796,11 +848,17 @@ audio.anh-s-media { background: none; }
 
 	/* One episode. */
 
+	// Readable text of "missing: voices" and the like, empty for any other message.
+	const waits = ( error ) => ( error.startsWith( 'missing: ' ) && missing[ error.slice( 9 ) ] ) || '';
+
 	function workText( episode ) {
 		const { status, error } = episode.work || { status: '', error: '' };
 		if ( episode.status === 'planned' ) {
 			if ( error.startsWith( 'limit: ' ) ) {
 				return __( 'A limit of the show is reached. The work goes on when the limit allows it.', 'autonewshost' );
+			}
+			if ( waits( error ) ) {
+				return waits( error );
 			}
 			if ( error.endsWith( ' not available' ) ) {
 				return __( 'The AI connection is not available or its limit is reached. The work goes on as soon as it answers.', 'autonewshost' );
@@ -814,7 +872,14 @@ audio.anh-s-media { background: none; }
 			/* translators: %s: error message. */
 			return sprintf( __( 'The video could not be made: %s', 'autonewshost' ), error );
 		}
-		return __( 'The video is being made. This page updates itself.', 'autonewshost' ) + ( error ? ' ' + error : '' );
+		return __( 'The video is being made. This page updates itself.', 'autonewshost' ) + ( error ? ' ' + ( waits( error ) || error ) : '' );
+	}
+
+	/* An entry of the log. Skipped episodes tell why. */
+	function logText( { action, details } ) {
+		const reason = action === 'skipped' && reasons[ ( details || {} ).reason ];
+		/* translators: %s: reason why an episode was skipped. */
+		return reason ? sprintf( __( 'Skipped: %s', 'autonewshost' ), reason ) : actions[ action ] || action;
 	}
 
 	function RuleList( { rules } ) {
@@ -1054,7 +1119,7 @@ audio.anh-s-media { background: none; }
 							return el(
 								'li',
 								{ key: index },
-								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
+								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( roles[ segment.role ] ? ' · ' + roles[ segment.role ] : '' ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
 								/* translators: %s: name of the presenter. */
 								several && el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Speaks: %s', 'autonewshost' ), segment.speaker_name || '–' ) ),
 								data.can.edit && writing && writing.index === index
@@ -1077,7 +1142,7 @@ audio.anh-s-media { background: none; }
 						el(
 							'ul',
 							{ className: 'anh-s-list' },
-							data.log.map( ( entry, index ) => el( 'li', { key: index }, [ when( entry.at ), actions[ entry.action ] || entry.action, entry.actor_type === 'virtual' ? __( 'virtual', 'autonewshost' ) : __( 'person', 'autonewshost' ) ].join( ' · ' ) ) )
+							data.log.map( ( entry, index ) => el( 'li', { key: index }, [ when( entry.at ), logText( entry ), entry.actor_type === 'virtual' ? __( 'virtual', 'autonewshost' ) : __( 'person', 'autonewshost' ) ].join( ' · ' ) ) )
 						)
 				)
 		);
@@ -1145,6 +1210,8 @@ audio.anh-s-media { background: none; }
 				)
 		);
 	}
+
+	const HAS_SCENES = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'szenen' );
 
 	function StudioPage( { id, from } ) {
 		const isNew = id === 'neu';
@@ -1215,6 +1282,7 @@ audio.anh-s-media { background: none; }
 					intro: used.length ? sprintf( __( 'Used by: %s. A change applies to all of them.', 'autonewshost' ), used.join( ', ' ) ) : '',
 					back,
 				},
+				! isNew && HAS_SCENES && el( Button, { variant: 'secondary', href: link( 'szenen', id ) }, __( 'Scenes', 'autonewshost' ) ),
 				! isNew && studio.can.edit && el( Careful, {
 					name: 'delete',
 					busy,

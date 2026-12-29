@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Show;
 
+use Autonewshost\Script\Segment;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -14,7 +16,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * A format is `array( 'id', 'title', 'kind', 'duration' => array( 'target', 'min', 'max' ),
  * 'max_items', 'presenters' => array( 'min', 'max' ), 'segments' => array( array( 'type' ), ... ) )`.
- * Durations are seconds; without `presenters` there is one.
+ * Durations are seconds; without `presenters` there is one. A segment "stories" with `roles`
+ * (Script\Segment::ROLES) has only these blocks of each story; several such segments go through
+ * the stories one after the other. `focus` means that the show is about one focus topic,
+ * `min_media` is how many media have to report on a story.
  */
 final class Formats {
 
@@ -114,6 +119,9 @@ final class Formats {
 		if ( ! is_int( $least ) || ! is_int( $most ) || $least < 1 || $least > $most ) {
 			$errors[] = __( 'The number of presenters needs whole numbers with 1 <= min <= max.', 'autonewshost' );
 		}
+		if ( ! is_bool( $format['focus'] ?? false ) || ! is_int( $format['min_media'] ?? 1 ) ) {
+			$errors[] = __( 'focus must be true or false and min_media a whole number.', 'autonewshost' );
+		}
 		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ) );
 	}
 
@@ -137,6 +145,12 @@ final class Formats {
 				$errors[] = sprintf( __( 'Unknown segment type "%s".', 'autonewshost' ), $type );
 			}
 		}
+		foreach ( $segments as $segment ) {
+			$roles = is_array( $segment ) ? $segment['roles'] ?? array() : array();
+			if ( ! is_array( $roles ) || array_diff( $roles, Segment::ROLES ) || ( $roles && 'stories' !== ( $segment['type'] ?? '' ) ) ) {
+				$errors[] = __( 'A segment has unknown roles.', 'autonewshost' );
+			}
+		}
 		if ( ! in_array( 'stories', $types, true ) ) {
 			$errors[] = __( 'The format has no segment for stories.', 'autonewshost' );
 		}
@@ -157,6 +171,16 @@ final class Formats {
 	}
 
 	/**
+	 * The roles of the blocks a story is told in, empty if it is told in one block.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @return string[]
+	 */
+	public static function roles( array $format ): array {
+		return array_merge( ...array_map( static fn( array $segment ): array => $segment['roles'] ?? array(), array_values( $format['segments'] ) ) );
+	}
+
+	/**
 	 * Translated name of a format.
 	 *
 	 * @param array<string,mixed> $format Format from load().
@@ -167,6 +191,9 @@ final class Formats {
 			'short'    => __( 'Short update', 'autonewshost' ),
 			'weekly'   => __( 'Weekly review', 'autonewshost' ),
 			'breaking' => __( 'Breaking news edition', 'autonewshost' ),
+			'theme'    => __( 'Topic show', 'autonewshost' ),
+			'press'    => __( 'Press review', 'autonewshost' ),
+			'talk'     => __( 'Expert talk', 'autonewshost' ),
 		);
 		return $labels[ $format['id'] ?? '' ] ?? (string) ( $format['title'] ?? '' );
 	}

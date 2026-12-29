@@ -1,0 +1,30 @@
+{
+	"id": "talk",
+	"title": "Expert talk",
+	"kind": "regular",
+	"duration": {
+		"target": 360,
+		"min": 30,
+		"max": 900
+	},
+	"max_items": 2,
+	"presenters": {
+		"min": 2,
+		"max": 2
+	},
+	"segments": [
+		{
+			"type": "intro"
+		},
+		{
+			"type": "stories",
+			"roles": [
+				"question",
+				"answer"
+			]
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

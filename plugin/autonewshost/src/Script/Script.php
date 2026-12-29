@@ -64,6 +64,13 @@ final class Script {
 	}
 
 	/**
+	 * Whether two people talk to each other. Such a script cannot do with one person or one voice.
+	 */
+	public function is_talk(): bool {
+		return array() !== array_intersect( array( 'question', 'answer' ), array_column( $this->segments, 'role' ) );
+	}
+
+	/**
 	 * The same script with other blocks.
 	 *
 	 * @param Segment[] $segments Blocks in order.
@@ -74,7 +81,7 @@ final class Script {
 
 	/**
 	 * Version of the script (SHA-256), for Data\Episodes::set_script(). Empty unless ready.
-	 * Speakers count only where they are set, so older scripts keep their version.
+	 * Speakers and roles count only where they are set, so older scripts keep their version.
 	 */
 	public function hash(): string {
 		if ( self::READY !== $this->status ) {
@@ -82,7 +89,7 @@ final class Script {
 		}
 		$lines = array( $this->language );
 		foreach ( $this->segments as $s ) {
-			$lines[] = $s->type . '|' . $s->event_id . ( $s->speaker ? '@' . $s->speaker : '' ) . '|' . $s->text;
+			$lines[] = $s->type . '|' . $s->event_id . ( $s->speaker ? '@' . $s->speaker : '' ) . ( '' === $s->role ? '' : '#' . $s->role ) . '|' . $s->text;
 		}
 		return hash( 'sha256', implode( "\n", $lines ) );
 	}
@@ -131,7 +138,7 @@ final class Script {
 	public static function from_array( array $data ): self {
 		$segments = array();
 		foreach ( (array) ( $data['segments'] ?? array() ) as $s ) {
-			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'], (int) ( $s['speaker'] ?? 0 ) );
+			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'], (int) ( $s['speaker'] ?? 0 ), (string) ( $s['role'] ?? '' ) );
 		}
 		return new self(
 			(string) ( $data['status'] ?? self::EMPTY ),

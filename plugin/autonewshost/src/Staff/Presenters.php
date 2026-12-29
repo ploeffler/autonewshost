@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Staff;
 
+use Autonewshost\I18n\Language;
+use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\StaffMember;
@@ -140,8 +142,39 @@ final class Presenters {
 	 * @return StaffMember[]
 	 */
 	public static function cast( int $show_id, array $show, int $time ): array {
-		$format = Formats::load()[ $show['format'] ?? '' ] ?? array();
-		return self::pick( $show_id, $show, $time, min( self::of_show( $show_id )['count'], Formats::presenters( $format )['max'] ) );
+		$range = self::range( $show );
+		return self::pick( $show_id, $show, $time, min( max( self::of_show( $show_id )['count'], $range['min'] ), $range['max'] ), $range['min'] );
+	}
+
+	/**
+	 * What an episode lacks before it can be made: enough presenters, or a voice of their own
+	 * for each of them. Only formats that need several presenters wait for that.
+	 *
+	 * @param array<string,mixed> $show Result of Show\Template::get().
+	 * @param StaffMember[]       $cast Result of cast().
+	 * @return string presenters, voices or empty.
+	 */
+	public static function missing( array $show, array $cast ): string {
+		$least = self::range( $show )['min'];
+		if ( $least < 2 ) {
+			return '';
+		}
+		if ( count( $cast ) < $least ) {
+			return 'presenters';
+		}
+		$language = Language::of( (string) ( $show['language'] ?? '' ) ?: (string) Repository::find( (int) $show['newsroom_id'] )?->language );
+		$voices   = Voices::cast( $language, array_map( static fn( StaffMember $member ): string => $member->voice, $cast ) );
+		return count( array_unique( $voices ) ) < count( $cast ) ? 'voices' : '';
+	}
+
+	/**
+	 * How many presenters the format of a show can have.
+	 *
+	 * @param array<string,mixed> $show Result of Show\Template::get().
+	 * @return array{min:int,max:int}
+	 */
+	private static function range( array $show ): array {
+		return Formats::presenters( Formats::load()[ $show['format'] ?? '' ] ?? array() );
 	}
 
 	/**
@@ -151,9 +184,10 @@ final class Presenters {
 	 * @param array<string,mixed> $show    Result of Show\Template::get().
 	 * @param int                 $time    Time of the broadcast.
 	 * @param int                 $count   How many are wanted.
+	 * @param int                 $least   How many the episode cannot do without.
 	 * @return StaffMember[]
 	 */
-	private static function pick( int $show_id, array $show, int $time, int $count ): array {
+	private static function pick( int $show_id, array $show, int $time, int $count, int $least = 1 ): array {
 		$members = array();
 		$days    = array();
 		foreach ( Repository::staff( (int) ( $show['newsroom_id'] ?? 0 ), Roles::PRESENTER ) as $member ) {
@@ -167,7 +201,8 @@ final class Presenters {
 			$choice['mode'],
 			(int) wp_date( 'N', $time ),
 			(int) get_post_meta( $show_id, self::META_LAST, true ),
-			$count
+			$count,
+			$least
 		);
 		return array_map( static fn( int $id ): StaffMember => $members[ $id ], $ids );
 	}

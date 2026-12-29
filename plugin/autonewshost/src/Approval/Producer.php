@@ -16,6 +16,7 @@ use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
+use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
@@ -122,7 +123,7 @@ final class Producer {
 		}
 		foreach ( Rules::limits( (int) $show['id'] ) as $limit ) {
 			if ( ! $limit->ok ) {
-				if ( time() - (int) $job['created_at'] > self::EXPIRED ) {
+				if ( self::expired( $job ) ) {
 					$job['episode_id'] ? $this->skip( (int) $job['episode_id'], $id, $token, 'limit: ' . $limit->rule ) : Jobs::cancel( $id );
 					return;
 				}
@@ -145,6 +146,22 @@ final class Producer {
 			return;
 		}
 
+		$format = Formats::load()[ $show['format'] ] ?? array();
+		$cast   = Presenters::cast( (int) $show['id'], $show, $row['planned_at'] ?? time() );
+		$needs  = Presenters::missing( $show, $cast );
+		if ( '' !== $needs ) {
+			// Somebody may still be added or activated.
+			self::expired( $job )
+				? $this->skip( $episode_id, $id, $token, 'missing: ' . $needs )
+				: Jobs::defer( $id, $token, time() + self::WAIT, 'missing: ' . $needs );
+			return;
+		}
+		$focus = empty( $format['focus'] ) ? '' : Focus::name( (string) $show['focus'] );
+		if ( '' === $focus && ! empty( $format['focus'] ) ) {
+			$this->skip( $episode_id, $id, $token, 'no_focus' );
+			return;
+		}
+
 		// A repeated attempt may choose the same events again.
 		Episodes::set_items( $episode_id, array() );
 		$until     = null === $row['planned_at'] ? (int) $job['created_at'] : $row['planned_at'];
@@ -152,18 +169,20 @@ final class Producer {
 		$source    = $wanted ? new OneEvent( $this->source, $wanted ) : $this->source;
 		$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ) );
 		if ( ! $selection->items ) {
-			$this->skip( $episode_id, $id, $token, 'no_story' );
+			$this->skip( $episode_id, $id, $token, self::without_story( $format ) );
 			return;
 		}
 
 		// The disclosure follows the level that really counts.
 		$level  = Policy::level( $show, $breaking );
-		$cast   = array_column( Presenters::cast( (int) $show['id'], $show, $row['planned_at'] ?? time() ), 'id' );
+		$cast   = array_column( $cast, 'id' );
 		$extra  = array(
 			'approval'     => $level,
 			'episode_id'   => $episode_id,
 			'station_name' => Station::name( $show ),
 			'speakers'     => $cast,
+			'focus_name'   => $focus,
+			'at'           => (int) ( $row['planned_at'] ?? time() ),
 		);
 		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, $extra + $show );
 		if ( Script::WAITING === $script->status ) {
@@ -171,7 +190,7 @@ final class Producer {
 			return;
 		}
 		if ( Script::READY !== $script->status ) {
-			$this->skip( $episode_id, $id, $token, 'no_text' );
+			$this->skip( $episode_id, $id, $token, in_array( 'type_language', array_column( $script->notes, 'note' ), true ) ? 'type_language' : 'no_text' );
 			return;
 		}
 
@@ -211,6 +230,27 @@ final class Producer {
 		} else {
 			Jobs::complete( $id, $token );
 		}
+	}
+
+	/**
+	 * Whether a job has been held back for too long.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 */
+	private static function expired( array $job ): bool {
+		return time() - (int) $job['created_at'] > self::EXPIRED;
+	}
+
+	/**
+	 * Why there was no story, as the log names it.
+	 *
+	 * @param array<string,mixed> $format Format.
+	 */
+	private static function without_story( array $format ): string {
+		if ( ! empty( $format['focus'] ) ) {
+			return 'no_story_focus';
+		}
+		return ( $format['min_media'] ?? 1 ) > 1 ? 'no_story_media' : 'no_story';
 	}
 
 	/**

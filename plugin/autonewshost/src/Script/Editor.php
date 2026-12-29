@@ -11,6 +11,7 @@ use Autonewshost\Disclosure\Label;
 use Autonewshost\I18n\Profile;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Selection\Blocklist;
+use Autonewshost\Show\Focus;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\SourceRef;
 use Autonewshost\Studio\Station;
@@ -44,6 +45,11 @@ final class Editor {
 				'auto_approved' => $script->auto_approved,
 			)
 		)['spoken'];
+		// In a talk the sentence about the two virtual people follows the disclosure.
+		$virtual = Phrases::texts( $script->language )['virtual'] ?? '';
+		if ( '' !== $virtual && str_contains( $segment->text, $label . ' ' . $virtual ) ) {
+			$label .= ' ' . $virtual;
+		}
 		return array(
 			'disclosure' => str_contains( $segment->text, $label ) ? $label : '',
 			'ending'     => 'story' === $segment->type ? self::ending( $segment->text, $script->language ) : '',
@@ -126,6 +132,7 @@ final class Editor {
 			)
 		);
 		$material = array();
+		$disputed = array();
 		array_walk_recursive(
 			$texts,
 			static function ( string $phrase ) use ( &$phrases ): void {
@@ -133,6 +140,9 @@ final class Editor {
 			}
 		);
 		$phrases[] = $label['spoken'];
+		if ( array_filter( array_column( $script->segments, 'role' ) ) ) {
+			array_push( $phrases, Focus::name( (string) ( $show['focus'] ?? '' ) ), ...array_values( Phrases::texts( $script->language ) ) );
+		}
 		foreach ( $script->segments as $segment ) {
 			if ( ! $segment->event_id || isset( $material[ $segment->event_id ] ) ) {
 				continue;
@@ -146,13 +156,18 @@ final class Editor {
 					array_push( $names, $report->publisher, Normalizer::publisher( $report->publisher, $script->language ) );
 				}
 			}
-			$material[ $segment->event_id ] = $event ? Material::of( $source, $event, $blocked )->text() . "\n" . implode( "\n", $names ) : '';
+			$found                          = $event ? Material::of( $source, $event, $blocked ) : null;
+			$material[ $segment->event_id ] = $found ? $found->text() . "\n" . implode( "\n", $names ) : '';
+			$disputed[ $segment->event_id ] = $found ? $found->text_of( $found->disputed ) : '';
 		}
 
 		$found = array();
 		foreach ( $changed as $segment ) {
 			// Headlines and the like speak about all stories.
 			$basis = $segment->event_id ? array( $material[ $segment->event_id ] ) : $material;
+			if ( in_array( $segment->role, array( 'open', 'difference' ), true ) ) {
+				$basis[] = $disputed[ $segment->event_id ];
+			}
 			array_push( $found, ...Guard::check( $segment->text, implode( "\n", array_merge( $phrases, $basis ) ), $script->language ) );
 		}
 		return array_values( array_unique( $found ) );

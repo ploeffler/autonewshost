@@ -452,7 +452,7 @@ class RenderTest extends WP_UnitTestCase {
 		$this->runner()->run();
 		$job = $mock->jobs[0]->to_array();
 		$this->assertArrayNotHasKey( 'co_presenters', $job );
-		$this->assertSame( array( 'type', 'text', 'event_id' ), array_keys( $job['segments'][0] ) );
+		$this->assertSame( array( 'type', 'text', 'event_id', 'scene' ), array_keys( $job['segments'][0] ) );
 	}
 
 	public function test_time_limit_cancels_the_attempt(): void {

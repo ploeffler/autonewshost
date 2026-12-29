@@ -20,6 +20,11 @@ final class Segment {
 	public const ORIGIN_PERSON   = 'person';
 
 	/**
+	 * What a block of type story is for in shows that tell a story in several blocks.
+	 */
+	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer' );
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $type     intro, alert, headlines, story, recap or outro.
@@ -27,13 +32,15 @@ final class Segment {
 	 * @param int    $event_id Event of a story, 0 otherwise.
 	 * @param string $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
 	 * @param int    $speaker  Staff id of who speaks it, 0 if the episode has one presenter.
+	 * @param string $role     One of ROLES, empty for a story in one block and for all other types.
 	 */
 	public function __construct(
 		public readonly string $type,
 		public readonly string $text,
 		public readonly int $event_id = 0,
 		public readonly string $origin = self::ORIGIN_TEMPLATE,
-		public readonly int $speaker = 0
+		public readonly int $speaker = 0,
+		public readonly string $role = ''
 	) {}
 
 	/**
@@ -43,7 +50,7 @@ final class Segment {
 	 * @param string $origin Who worded it.
 	 */
 	public function reworded( string $text, string $origin ): self {
-		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker );
+		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role );
 	}
 
 	/**
@@ -52,11 +59,11 @@ final class Segment {
 	 * @param int $speaker Staff id.
 	 */
 	public function spoken_by( int $speaker ): self {
-		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker );
+		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role );
 	}
 
 	/**
-	 * Plain data for storing; the speaker only if there is one.
+	 * Plain data for storing; speaker and role only if there are any.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -64,6 +71,9 @@ final class Segment {
 		$data = get_object_vars( $this );
 		if ( ! $this->speaker ) {
 			unset( $data['speaker'] );
+		}
+		if ( '' === $this->role ) {
+			unset( $data['role'] );
 		}
 		return $data;
 	}

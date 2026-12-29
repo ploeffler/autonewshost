@@ -24,6 +24,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
@@ -47,6 +48,7 @@ final class Sendungen extends Controller {
 		return array(
 			array( 'GET', '/sendungen', Capabilities::VIEW, 'index' ),
 			array( 'GET', '/sendungen/formate', Capabilities::VIEW, 'formats' ),
+			array( 'GET', '/sendungen/schwerpunkte', Capabilities::VIEW, 'topics' ),
 			array( 'GET', $show, Capabilities::VIEW, 'show' ),
 			array( 'POST', '/sendungen', Capabilities::MANAGE_SHOWS, 'create' ),
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
@@ -85,7 +87,8 @@ final class Sendungen extends Controller {
 	}
 
 	/**
-	 * Formats a show can have, with the lengths and numbers of presenters they allow.
+	 * Formats a show can have, with the lengths and numbers of presenters they allow. `focus`:
+	 * the show needs a focus topic; `roles`: the blocks a story is told in.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -97,9 +100,42 @@ final class Sendungen extends Controller {
 				'duration'   => $format['duration'],
 				'max_items'  => $format['max_items'],
 				'presenters' => Formats::presenters( $format ),
+				'focus'      => ! empty( $format['focus'] ),
+				'roles'      => Formats::roles( $format ),
 			),
 			array_values( Formats::load() )
 		);
+	}
+
+	/**
+	 * Where messages go if the show has no chat of its own.
+	 *
+	 * @param int $newsroom Newsroom of the show.
+	 * @return string newsroom, general (the chat for all) or empty if there is none.
+	 */
+	private static function default_chat( int $newsroom ): string {
+		if ( '' !== (string) ( Telegram::all()['newsroom_chats'][ $newsroom ] ?? '' ) ) {
+			return 'newsroom';
+		}
+		// The chat for all only belongs to the bot for all.
+		$shared = null === Telegram::connection( $newsroom )?->newsrooms;
+		return '' === Telegram::chat( 0, $newsroom, $shared ) ? '' : 'general';
+	}
+
+	/**
+	 * Focus topics a show can be about.
+	 *
+	 * @return array<int,array{slug:string,name:string}>
+	 */
+	public static function topics(): array {
+		$list = array();
+		foreach ( Focus::all() as $slug => $name ) {
+			$list[] = array(
+				'slug' => (string) $slug,
+				'name' => $name,
+			);
+		}
+		return $list;
 	}
 
 	/**
@@ -141,7 +177,7 @@ final class Sendungen extends Controller {
 			) : null,
 			'telegram'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
 				'chat'    => (string) ( Telegram::all()['show_chats'][ $id ] ?? '' ),
-				'default' => '' !== (string) Telegram::all()['chat'],
+				'default' => self::default_chat( $newsroom ),
 			) : null,
 			'feeds'        => Rss::show( $id ) ? array(
 				'podcast' => Rss::url( $id, Rss::PODCAST ),
