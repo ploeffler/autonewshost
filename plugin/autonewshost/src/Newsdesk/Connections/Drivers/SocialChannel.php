@@ -87,11 +87,9 @@ abstract class SocialChannel implements Driver {
 	/** {@inheritDoc} */
 	public function status( Connection $c ): Status {
 		$channel     = static::channel();
-		$credentials = Config::open( $channel, $c->settings );
-		foreach ( $channel->fields() as $key => $field ) {
-			if ( ! empty( $field['required'] ) && '' === $credentials->get( $key ) ) {
-				return new Status( Status::NOT_CONFIGURED, checked_at: time() );
-			}
+		$credentials = Config::open( $channel, $c->settings, $c->id );
+		if ( ! Config::filled( $channel, $credentials ) ) {
+			return new Status( Status::NOT_CONFIGURED, checked_at: time() );
 		}
 		$start = microtime( true );
 		try {

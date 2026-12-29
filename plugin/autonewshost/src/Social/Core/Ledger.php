@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Social\Core;
 
+use Autonewshost\Newsdesk\Connections\Services;
+
 defined( 'ABSPATH' ) || exit;
 
 // The options table is used directly: its unique key and compare-and-swap make every
@@ -19,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Fields: episode_id, channel, part, kind, text, title, link, attachment_id, language,
  * auto_approved, key (approval), not_before, state, due, released_by, attempts, next_try,
- * remote_id, url, error, sent_at, at.
+ * connection (id it was last sent with), repeat (id a repeated post has to use), remote_id, url,
+ * error, sent_at, at.
  */
 final class Ledger {
 
@@ -45,6 +48,51 @@ final class Ledger {
 	 */
 	public static function name( int $episode_id, string $channel, string $part = '' ): string {
 		return self::PREFIX . $episode_id . '_' . $channel . ( '' === $part ? '' : '_' . $part );
+	}
+
+	/**
+	 * Id of the connection a record was sent with. Until version 1.1 there was only one per
+	 * channel and its id was not stored; its posts still belong to it, whatever it is for now.
+	 *
+	 * @param array<string,mixed> $record Record.
+	 */
+	public static function connection( array $record ): string {
+		return empty( $record['connection'] ) ? self::first( (string) $record['channel'] ) : (string) $record['connection'];
+	}
+
+	/**
+	 * Id of the first connection of a channel.
+	 *
+	 * @param string $channel Channel id.
+	 */
+	public static function first( string $channel ): string {
+		return Services::channel( $channel ) . '-1';
+	}
+
+	/**
+	 * Number of posts that are online and can only be deleted with one connection.
+	 *
+	 * @param string $channel    Channel id.
+	 * @param string $connection Connection id.
+	 */
+	public static function deletable( string $channel, string $connection ): int {
+		global $wpdb;
+		// Quotes inside a text are escaped in JSON, so these patterns only match fields.
+		$like = static fn( string $field, string $value ): string => '%' . $wpdb->esc_like( '"' . $field . '":"' . $value ) . '%';
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value LIKE %s
+				AND ( option_value LIKE %s OR option_value LIKE %s )
+				AND ( option_value LIKE %s OR ( %d = 1 AND option_value NOT LIKE %s ) )",
+				$wpdb->esc_like( self::PREFIX ) . '%',
+				$like( 'channel', $channel . '"' ),
+				$like( 'state', self::PUBLISHED . '"' ),
+				$like( 'state', self::KEPT . '"' ),
+				$like( 'connection', $connection . '"' ),
+				self::first( $channel ) === $connection ? 1 : 0,
+				$like( 'connection', Services::channel( '' ) )
+			)
+		);
 	}
 
 	/**

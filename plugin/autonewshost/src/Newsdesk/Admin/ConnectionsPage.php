@@ -1268,7 +1268,9 @@ final class ConnectionsPage {
 	private static function scope_text( Connection $c ): string {
 		$names = array_column( array_intersect_key( NewsroomGuard::newsrooms(), array_flip( $c->newsrooms ?? array() ) ), 'name' );
 		if ( null === $c->newsrooms ) {
-			$text = __( 'all newsrooms', 'autonewshost' );
+			$own = array_filter( NewsroomGuard::newsrooms(), static fn( int $id ): bool => Services::for_newsroom( $c->driver, $id )?->id !== $c->id, ARRAY_FILTER_USE_KEY );
+			/* translators: %s: names of newsrooms. */
+			$text = $own ? sprintf( __( 'all newsrooms except %s', 'autonewshost' ), implode( ', ', array_column( $own, 'name' ) ) ) : __( 'all newsrooms', 'autonewshost' );
 		} else {
 			$text = $names ? implode( ', ', $names ) : __( 'no newsroom, not in use', 'autonewshost' );
 		}

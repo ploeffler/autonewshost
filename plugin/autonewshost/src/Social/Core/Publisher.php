@@ -17,6 +17,9 @@ use Autonewshost\Data\Log;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
@@ -28,6 +31,10 @@ defined( 'ABSPATH' ) || exit;
  * A post is published only with a decision: the approval of its episode, which still holds
  * when it is sent, and, depending on the channel's level, the release by a person. It is
  * sent once; an attempt whose outcome is unknown is never repeated by itself.
+ *
+ * Switch, level and connection are those of the newsroom of the show. A connection that cannot
+ * be used is an error to show, never a reason to publish through another account. A post is
+ * deleted with the connection it was sent with.
  *
  * Rights are not checked here; Actions does that for people.
  */
@@ -93,6 +100,9 @@ final class Publisher {
 		$episode = Episode::load( $post->episode_id );
 		if ( ! $row || ! $episode || ! $episode->script || Status::APPROVED !== $row['status'] ) {
 			return self::error( 'anh_social_not_approved', __( 'The episode is not approved.', 'autonewshost' ) );
+		}
+		if ( ! Config::of( $post->channel, self::newsroom( $post->episode_id ) )['enabled'] ) {
+			return self::error( 'anh_social_off', __( 'This channel is switched off for the newsroom.', 'autonewshost' ) );
 		}
 		$record = array(
 			'episode_id'    => $post->episode_id,
@@ -202,10 +212,13 @@ final class Publisher {
 		if ( ! $old || ! $this->stands( $old ) ) {
 			return false;
 		}
+		$from   = $unclear ? array( Ledger::FAILED, Ledger::UNKNOWN ) : array( Ledger::FAILED );
 		$record = Ledger::change(
 			$name,
-			$unclear ? array( Ledger::FAILED, Ledger::UNKNOWN ) : array( Ledger::FAILED ),
+			array_intersect( $from, array( $old['state'] ) ),
 			array(
+				// What may be online is repeated on the same account, where a double can be seen.
+				'repeat'      => Ledger::UNKNOWN === $old['state'] ? Ledger::connection( $old ) : ( $old['repeat'] ?? '' ),
 				'state'       => Ledger::QUEUED,
 				'attempts'    => 0,
 				'next_try'    => 0,
@@ -236,9 +249,11 @@ final class Publisher {
 		if ( ! $record || ! $channel || ! in_array( $record['state'], $states, true ) ) {
 			return false;
 		}
-		$credentials = Config::credentials( $channel );
+		$connection  = Repository::get( Ledger::connection( $record ) );
+		$problem     = $connection ? Config::problem( $channel, $connection ) : __( 'The connection it was sent with has been removed.', 'autonewshost' );
+		$credentials = Config::open( $channel, $connection ? $connection->settings : array(), $connection ? $connection->id : '' );
 		try {
-			$result = $channel->delete( (string) $record['remote_id'], $credentials );
+			$result = null === $problem ? $channel->delete( (string) $record['remote_id'], $credentials ) : Result::failed( $problem );
 		} catch ( \Throwable $error ) {
 			$result = Result::unknown( $error->getMessage() );
 		}
@@ -260,7 +275,7 @@ final class Publisher {
 			? __( 'This channel cannot delete posts. Delete it by hand.', 'autonewshost' )
 			: $credentials->scrub( $result->error );
 		$fails = (int) ( $record['delete_attempts'] ?? 0 ) + 1;
-		$keep  = Result::UNSUPPORTED === $result->status || $fails >= self::MAX_ATTEMPTS;
+		$keep  = Result::UNSUPPORTED === $result->status || ! $connection || $fails >= self::MAX_ATTEMPTS;
 		$new   = Ledger::change(
 			$name,
 			$states,
@@ -326,15 +341,24 @@ final class Publisher {
 	 * @return bool Whether an attempt was made.
 	 */
 	public function publish( string $name ): bool {
-		$record  = Ledger::get( $name );
-		$channel = $record ? Channels::get( (string) $record['channel'] ) : null;
-		if ( ! $record || ! $channel || ! $this->is_due( $record ) || ! Config::of( $channel->id() )['enabled']
-			|| ! Config::complete( $channel ) || ! $this->stands( $record ) || ! self::page_ready( $record ) || ! self::disclosed( $record ) ) {
+		$record   = Ledger::get( $name );
+		$channel  = $record ? Channels::get( (string) $record['channel'] ) : null;
+		$newsroom = $record ? self::newsroom( (int) $record['episode_id'] ) : 0;
+		if ( ! $record || ! $channel || ! $this->is_due( $record ) || ! Config::of( $channel->id(), $newsroom )['enabled']
+			|| ! $this->stands( $record ) || ! self::page_ready( $record ) || ! self::disclosed( $record ) ) {
 			return false;
 		}
 		// The level may have been made stricter since the post was queued.
 		if ( empty( $record['released_by'] ) && ! self::goes_by_itself( $record ) ) {
 			Ledger::change( $name, array( Ledger::QUEUED, Ledger::FAILED ), array( 'state' => Ledger::WAITING ) );
+			return false;
+		}
+		$connection = self::connection( $record, $newsroom );
+		$problem    = Config::problem( $channel, $connection );
+		if ( null !== $problem ) {
+			if ( ( $record['error'] ?? '' ) !== $problem ) {
+				Ledger::change( $name, array( Ledger::QUEUED, Ledger::FAILED ), array( 'error' => $problem ) );
+			}
 			return false;
 		}
 		$file = '';
@@ -351,15 +375,16 @@ final class Publisher {
 			$name,
 			array( Ledger::QUEUED, Ledger::FAILED ),
 			array(
-				'state'    => Ledger::SENDING,
-				'attempts' => (int) ( $record['attempts'] ?? 0 ) + 1,
+				'state'      => Ledger::SENDING,
+				'attempts'   => (int) ( $record['attempts'] ?? 0 ) + 1,
+				'connection' => $connection->id,
 			)
 		);
 		if ( ! $record || ! self::disclosed( $record ) ) {
 			return false;
 		}
 
-		$credentials = Config::credentials( $channel );
+		$credentials = Config::open( $channel, $connection->settings, $connection->id );
 		try {
 			$result = $channel->publish(
 				new Message(
@@ -425,6 +450,8 @@ final class Publisher {
 			'attempts'        => 0,
 			'next_try'        => 0,
 			'delete_attempts' => 0,
+			'connection'      => '',
+			'repeat'          => '',
 			'remote_id'       => '',
 			'url'             => '',
 			'error'           => '',
@@ -434,12 +461,36 @@ final class Publisher {
 	}
 
 	/**
+	 * Newsroom of the show of an episode, 0 without a show.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	private static function newsroom( int $episode_id ): int {
+		$row  = Episodes::get( $episode_id );
+		$show = $row ? Template::get( $row['show_id'] ) : array();
+		return (int) ( $show['newsroom_id'] ?? 0 );
+	}
+
+	/**
+	 * The connection for the next attempt: the one that applies to the newsroom. A repeated post
+	 * that may be online already goes through the one of the first attempt, as long as that still
+	 * exists and may be used for the newsroom.
+	 *
+	 * @param array<string,mixed> $record   Record.
+	 * @param int                 $newsroom Newsroom.
+	 */
+	private static function connection( array $record, int $newsroom ): ?Connection {
+		$first = empty( $record['repeat'] ) ? null : Repository::get( (string) $record['repeat'] );
+		return $first && Services::allows( $first, $newsroom ) ? $first : Config::connection( (string) $record['channel'], $newsroom );
+	}
+
+	/**
 	 * Whether the level of the channel needs no release for this content.
 	 *
 	 * @param array<string,mixed> $record Record.
 	 */
 	private static function goes_by_itself( array $record ): bool {
-		$level = Config::of( (string) $record['channel'] )['level'];
+		$level = Config::of( (string) $record['channel'], self::newsroom( (int) $record['episode_id'] ) )['level'];
 		return Config::AUTO === $level || ( Config::PERSON_APPROVED === $level && empty( $record['auto_approved'] ) );
 	}
 
@@ -585,11 +636,12 @@ final class Publisher {
 			$actor_type,
 			$actor_id,
 			$details + array(
-				'channel'   => $record['channel'],
-				'part'      => $record['part'],
-				'remote_id' => $record['remote_id'] ?? '',
-				'url'       => $record['url'] ?? '',
-				'error'     => $record['error'] ?? '',
+				'channel'    => $record['channel'],
+				'part'       => $record['part'],
+				'connection' => $record['connection'] ?? '',
+				'remote_id'  => $record['remote_id'] ?? '',
+				'url'        => $record['url'] ?? '',
+				'error'      => $record['error'] ?? '',
 			)
 		);
 	}

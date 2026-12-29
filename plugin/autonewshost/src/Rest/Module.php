@@ -28,6 +28,7 @@ final class Module {
 		RedaktionQuellen::class,
 		Auswertung::class,
 		Fal::class,
+		Kanaele::class,
 	);
 
 	/**

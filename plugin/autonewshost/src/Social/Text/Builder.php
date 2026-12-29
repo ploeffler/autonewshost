@@ -16,6 +16,7 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Selection\Item;
 use Autonewshost\Show\Template;
+use Autonewshost\Social\Core\Config;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
 
@@ -105,7 +106,8 @@ final class Builder {
 			return self::later( 'not released' );
 		}
 
-		$fresh = History::fresh( $network_id, $events, $episode_id );
+		$account = (string) Config::connection( $network_id, (int) $show['newsroom_id'] )?->id;
+		$fresh   = History::fresh( $network_id, $events, $episode_id, $account );
 		if ( $events && ! $fresh ) {
 			return self::never( 'all stories were posted before' );
 		}

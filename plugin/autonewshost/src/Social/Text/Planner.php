@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
  * Writes the texts and hands them to the channel module with their planned time. Release,
  * sending, withdrawal and the log are the module's job (Social\Core\Publisher).
  *
- * Only enabled channels with known limits (Networks) get a post. A text once submitted is
+ * Only channels with known limits (Networks) that are enabled for the newsroom get a post. A text once submitted is
  * not written again for the same approval.
  */
 final class Planner {
@@ -56,6 +56,20 @@ final class Planner {
 	}
 
 	/**
+	 * Channels with known limits that at least one newsroom uses.
+	 *
+	 * @return string[]
+	 */
+	public static function channels(): array {
+		return array_values(
+			array_filter(
+				array_intersect( array_keys( Channels::all() ), array_keys( Networks::all() ) ),
+				static fn( string $id ): bool => Config::enabled_anywhere( $id )
+			)
+		);
+	}
+
+	/**
 	 * Submits the missing posts of approved episodes.
 	 *
 	 * @param int|null $now Unix time.
@@ -63,10 +77,7 @@ final class Planner {
 	 */
 	public function run( ?int $now = null ): array {
 		$now      = $now ?? time();
-		$channels = array_filter(
-			array_intersect( array_keys( Channels::all() ), array_keys( Networks::all() ) ),
-			static fn( string $id ): bool => Config::of( $id )['enabled']
-		);
+		$channels = self::channels();
 		if ( ! $channels || (int) get_option( Schema::OPTION, 0 ) < 1 ) {
 			return array();
 		}
@@ -101,7 +112,8 @@ final class Planner {
 		$row     = Episodes::get( $episode_id );
 		$episode = Episode::load( $episode_id );
 		$show    = $episode ? Template::get( $episode->show_id ) : array();
-		if ( ! $row || ! $show || ! in_array( 'social', (array) $show['channels'], true ) ) {
+		if ( ! $row || ! $show || ! in_array( 'social', (array) $show['channels'], true )
+			|| ! Config::of( $channel, (int) $show['newsroom_id'] )['enabled'] ) {
 			return '';
 		}
 		$old = Ledger::get( Ledger::name( $episode_id, $channel ) );
@@ -132,7 +144,8 @@ final class Planner {
 		$settings = (array) apply_filters( 'anh_social_timing', Timing::defaults(), $channel, $show );
 		// Not before the time in the show's schedule.
 		$release = max( (int) $row['planned_at'], (int) $row['approved_at'] );
-		$slot    = Timing::slot( max( $release, $now ), $settings, History::times( $channel, $episode_id ), wp_timezone(), $episode->breaking );
+		$account = (string) Config::connection( $channel, (int) $show['newsroom_id'] )?->id;
+		$slot    = Timing::slot( max( $release, $now ), $settings, History::times( $channel, $episode_id, $account ), wp_timezone(), $episode->breaking );
 		if ( $slot > $release + self::WINDOW ) {
 			return '';
 		}
@@ -152,7 +165,7 @@ final class Planner {
 		if ( is_wp_error( $name ) ) {
 			return '';
 		}
-		History::record( $draft, $slot );
+		History::record( $draft, $slot, null, $account );
 		return $name;
 	}
 }
