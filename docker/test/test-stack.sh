@@ -67,12 +67,18 @@ fresh() {
 	same 'fremder Host wird nicht übernommen' "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["home"])' "$tmp/rest")" https://news.test:8543
 	same 'Seite erreicht sich selbst' "$(wp eval 'echo wp_remote_retrieve_response_code( wp_remote_get( rest_url(), array( "sslverify" => false ) ) );')" 200
 
-	# Ein fälliges Ereignis, das seine Aufrufe zählt, läuft genau einmal.
+	until_ok 'Nachrichtenlauf über den Dienst cron' 80 logged cron 'wp autonewshost newsdesk run'
+	until_ok 'Nachrichtenlauf beendet' 60 logged cron '^Success:'
+
+	# Ein fälliges Ereignis, das seine Aufrufe zählt, läuft genau einmal. WordPress hält alle
+	# Ereignisse in einer Option: Schreibt gleichzeitig ein anderer Prozess, geht eines verloren.
+	# Deshalb erst nach dem Nachrichtenlauf und mit Abstand zum Takt zur vollen Minute anlegen.
+	while [[ $(date +%S) =~ ^(0|5) ]]; do sleep 1; done
 	"${new[@]}" exec -T wordpress sh -c 'echo "<?php add_action( \"anh_test\", function () { file_put_contents( WP_CONTENT_DIR . \"/anh-test\", \"x\", FILE_APPEND ); sleep( 5 ); } );" > /var/www/html/wp-content/mu-plugins/anh-test.php'
 	wp cron event schedule anh_test now >/dev/null
+	same 'Testereignis angelegt' "$(wp cron event list --hook=anh_test --format=count)" 1
 	until_ok 'anh-cron startet fällige Ereignisse' 80 "${new[@]}" exec -T wordpress test -s /var/www/html/wp-content/anh-test
 	until_ok 'Takt läuft' 10 logged anh-cron 'Success: 0 due job'
-	until_ok 'Nachrichtenlauf über den Dienst cron' 80 logged cron 'wp autonewshost newsdesk run'
 	sleep 6
 	same 'Ereignis lief genau einmal' "$("${new[@]}" exec -T wordpress cat /var/www/html/wp-content/anh-test)" x
 }
