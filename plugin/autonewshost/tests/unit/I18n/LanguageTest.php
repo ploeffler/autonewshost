@@ -10,6 +10,7 @@ namespace Autonewshost\Tests\I18n;
 use Autonewshost\I18n\Language;
 use Autonewshost\I18n\Module;
 use Autonewshost\I18n\Profile;
+use Autonewshost\I18n\Voices;
 use Autonewshost\Script\Guard;
 use Autonewshost\Script\Normalizer;
 use PHPUnit\Framework\TestCase;
@@ -65,5 +66,25 @@ final class LanguageTest extends TestCase {
 		$this->assertSame( 'de', Module::slug_for( 'de', $languages ) );
 		$this->assertSame( 'pt-br', Module::slug_for( 'pt', $languages ) );
 		$this->assertSame( '', Module::slug_for( 'fr', $languages ) );
+	}
+
+	public function test_approved_voices_start_with_the_default_and_fit_the_language(): void {
+		$this->assertSame( Voices::DEFAULTS, array_map( static fn( array $voices ): string => $voices[0], Voices::all() ) );
+		foreach ( Voices::all() as $language => $voices ) {
+			$this->assertSame( array_unique( $voices ), $voices );
+			foreach ( $voices as $voice ) {
+				$this->assertStringStartsWith( $language . '_', $voice );
+				$this->assertTrue( Voices::allowed( $language, $voice ) );
+			}
+		}
+		$this->assertGreaterThan( 1, count( Voices::all()['de'] ) );
+		$this->assertGreaterThan( 1, count( Voices::all()['en'] ) );
+	}
+
+	public function test_other_voices_are_not_approved(): void {
+		$this->assertFalse( Voices::allowed( 'en', 'de_DE-kerstin-medium' ) );
+		$this->assertFalse( Voices::allowed( 'de', 'de_DE-thorsten-high' ) );
+		$this->assertFalse( Voices::allowed( 'de', '' ) );
+		$this->assertFalse( Voices::allowed( 'eo', 'eo_XX-any-medium' ) );
 	}
 }

@@ -23,6 +23,11 @@ EXTRA_VOICES = {
     "pt": "pt_BR-faber-medium",
     "sv": "sv_SE-nst-medium",
 }
+# Further approved voices, fetched by "install.py <voice>"; presenter.voice selects one.
+MORE_VOICES = {
+    "de": ("de_DE-kerstin-medium",),
+    "en": ("en_US-kathleen-medium",),
+}
 
 MAX_JOB_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 20 * 1024 * 1024

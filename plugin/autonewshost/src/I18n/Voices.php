@@ -1,6 +1,6 @@
 <?php
 /**
- * Default voice per language.
+ * Approved voices per language.
  *
  * @package Autonewshost
  */
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Piper voices whose model card names a free licence and no research-only base model
- * (docs/lizenzen.md). The same list as in worker/anh_render/job.py.
+ * (docs/lizenzen.md). The same lists as in worker/anh_render/job.py and worker/install.py.
  */
 final class Voices {
 
@@ -26,4 +26,35 @@ final class Voices {
 		'pt' => 'pt_BR-faber-medium',
 		'sv' => 'sv_SE-nst-medium',
 	);
+
+	/**
+	 * More voices of a language, besides its default.
+	 */
+	private const MORE = array(
+		'de' => array( 'de_DE-kerstin-medium' ),
+		'en' => array( 'en_US-kathleen-medium' ),
+	);
+
+	/**
+	 * All approved voices, the default of each language first.
+	 *
+	 * @return array<string,string[]>
+	 */
+	public static function all(): array {
+		$all = array();
+		foreach ( self::DEFAULTS as $language => $voice ) {
+			$all[ $language ] = array_merge( array( $voice ), self::MORE[ $language ] ?? array() );
+		}
+		return $all;
+	}
+
+	/**
+	 * Whether a voice is approved and speaks this language.
+	 *
+	 * @param string $language Language code.
+	 * @param string $voice    Name of the voice.
+	 */
+	public static function allowed( string $language, string $voice ): bool {
+		return in_array( $voice, self::all()[ $language ] ?? array(), true );
+	}
 }

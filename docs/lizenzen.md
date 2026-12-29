@@ -114,3 +114,44 @@ Das Repository `piper-voices` nennt MIT; je Stimme zählen zusätzlich Datensatz
 **Befund:** Die Lizenz der Lessac-Aufnahmen ([Blizzard 2013](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html)) erlaubt nur Forschungszwecke und schließt kommerzielle Nutzung aus, ausdrücklich auch für Sprachsynthese. Ob das auf Stimmen durchschlägt, die auf der Lessac-Stimme nur weitertrainiert wurden, ist rechtlich offen. Der Worker verwendet deshalb nur Stimmen ohne Lessac in der Herkunft. Wer in `presenter.voice` eine andere Stimme einträgt, muss sie selbst installieren und ihre Modellkarte prüfen.
 
 Weitere Standardstimmen seit W5-E (Datensatz laut Modellkarte, keine auf Lessac trainiert; Liste und Lizenzen: [`sprachen.md`](sprachen.md)): `es_ES-davefx-medium`, `fr_FR-siwis-medium`, `it_IT-paola-medium`, `nl_BE-rdh-medium`, `pl_PL-darkman-medium`, `pt_BR-faber-medium`, `sv_SE-nst-medium`. Ausgangsmodelle: `nl_BE` rdh (CC0), `en_US` hifi_tts_92 (Hi-Fi TTS) oder von Grund auf trainiert. `install.py` lädt sie nur auf Anforderung.
+
+### Weitere Stimmen für Deutsch und Englisch (S-A, 29.12.2026)
+
+Geprüft: Modellkarten in `piper-voices` (Stand `b35e8d7`), dazu die Seiten der Datensätze und des Ausgangsmodells, soweit verlinkt. Eine Stimme wird nur aufgenommen, wenn Datensatz **und** Ausgangsmodell eine Nutzung ohne Einschränkung auf Forschung oder nicht kommerzielle Zwecke erlauben und das an der Quelle bestätigt ist.
+
+**Aufgenommen:**
+
+| Stimme | Datensatz | trainiert auf | Belege |
+|---|---|---|---|
+| `de_DE-kerstin-medium` | CC0 (Open Home Foundation, „Kerstin 1.0“, rund 2 Stunden, eine Sprecherin) | `en_US` hifi_tts_92 (CC BY 4.0) | [Modellkarte](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/kerstin/medium/MODEL_CARD), [Datensatz](https://mozilladatacollective.com/datasets/cmi7mgbam000bnx074097g2yg) |
+| `en_US-kathleen-medium` | CC0 (Open Home Foundation, „Kathleen 1.0“, rund 1 Stunde, eine Sprecherin) | `en_US` hifi_tts_92 (CC BY 4.0) | [Modellkarte](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/kathleen/medium/MODEL_CARD), [Datensatz](https://mozilladatacollective.com/datasets/cmid4ekjn00b8nu07xonhj0x8) |
+
+Ausgangsmodell `en_US-hifi_tts_92-medium`: von Grund auf trainiert auf [Hi-Fi TTS](https://www.openslr.org/109/) (CC BY 4.0, NVIDIA; gemeinfreie LibriVox-Aufnahmen von Cori Samuel). Die Namensnennung steht in [`sprachen.md`](sprachen.md). Die Datensatzseiten verlangen außerdem, nicht nach der Identität der Sprecherinnen zu forschen.
+
+**Deutsch, nicht aufgenommen:**
+
+| Stimme | Datensatz | trainiert auf | Grund |
+|---|---|---|---|
+| `de_DE-kerstin-low` | CC0 | `en_US` ryan | Ryan-Aufnahmen sind CC BY-NC-SA 4.0 (nicht kommerziell) |
+| `de_DE-thorsten-low` | CC0 | `en_US` ryan | wie oben |
+| `de_DE-karlsson-low` | M-AILABS („See URL“) | `en_US` ryan | wie oben; Lizenztext des Datensatzes nicht bestätigt |
+| `de_DE-pavoque-low` | CC BY-NC-SA 4.0 | `en_US` ryan | nicht kommerziell |
+| `de_DE-eva_k-x_low`, `de_DE-ramona-low` | M-AILABS („See URL“) | von Grund auf | Lizenztext des Datensatzes nicht bestätigt; geringe Qualität |
+| `de_DE-thorsten-high` | CC0 | `en_US` lessac | Lessac, siehe oben |
+| `de_DE-thorsten_emotional-medium` (8 Stimmungen) | CC0 | `de_DE` thorsten medium | Lizenz geklärt, aber derselbe Sprecher wie die Standardstimme, keine unterscheidbare zweite Stimme |
+| `de_DE-mls-medium` (236 Sprecher) | CC BY 4.0 ([MLS](https://www.openslr.org/94), LibriVox) | von Grund auf | Lizenz geklärt. Vorgemerkt, falls mehr als zwei deutsche Stimmen gebraucht werden: Das Plugin kann noch keinen Sprecher innerhalb eines Modells wählen, und die Sprecher sind nicht angehört |
+
+**Englisch, nicht aufgenommen:**
+
+| Stimme | Grund |
+|---|---|
+| `en_US-lessac-*`; `en_US-libritts_r-medium` (auf lessac trainiert) | Lessac, nur Forschung |
+| `en_US-ryan-*`; auf ryan trainiert: `en_US-amy-low`, `en_US-kathleen-low`, `en_GB-alan-low`, `en_GB-southern_english_female-low` | Ryan-Aufnahmen CC BY-NC-SA 4.0 |
+| `en_US-hfc_female-medium`, `en_US-hfc_male-medium`, `en_GB-semaine-medium`, `en_US-l2arctic-medium` | Datensatz nur nicht kommerziell (CC BY-NC-SA bzw. CC BY-NC) |
+| `en_GB-alan-medium` | Datensatz „All rights reserved“ |
+| `en_US-arctic-medium` | elf von 18 Sprechern ohne Lizenzangabe |
+| `en_US-amy-medium`, `en_US-danny-medium`, `en_US-kusal-medium`, `en_GB-jenny_dioco-medium` | Lizenz nur als „See URL“ angegeben, nicht bestätigt |
+| `en_US-mike-medium` | laut Modellkarte CC0 (OHF-Voice) auf rdh; Datensatz nicht an der Quelle bestätigt. Naheliegender Kandidat für eine dritte Stimme |
+| `en_US-bryce-medium`, `en_US-john-medium`, `en_US-kristin-medium`, `en_US-norman-medium`, `en_US-ljspeech-*`, `en_GB-cori-high` | laut Modellkarte gemeinfrei, Training extern beschrieben; Herkunft nicht weiter geprüft |
+| `en_GB-northern_english_male-medium`, `en_GB-southern_english_female-medium` | Datensatz CC BY-SA 4.0; Folgen der Weitergabe unter gleichen Bedingungen nicht geklärt |
+| `en_US-sam-medium`, `en_US-reza_ibrahim-medium`, `en_GB-cori-medium`, `en_GB-alba-medium`, `en_GB-aru-medium`, `en_GB-vctk-medium`, `en_US-hifi_tts_92-medium`, `en_US-libritts-high` | laut Modellkarte frei (Apache-2.0, CC0 bzw. CC BY 4.0); nicht gebraucht und nicht weiter geprüft |

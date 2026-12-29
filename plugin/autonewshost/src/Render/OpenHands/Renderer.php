@@ -101,8 +101,8 @@ final class Renderer implements Contract {
 				'max_bytes' => min( self::MAX_RESULT, Media::max_bytes() ),
 			),
 			'setup'   => array(
-				'check'   => self::CHECK . self::voice_option( $job->language ),
-				'install' => self::INSTALL . self::language_argument( $job->language ),
+				'check'   => self::CHECK . self::voice_option( $job ),
+				'install' => self::INSTALL . self::voice_argument( $job ),
 				'files'   => $this->package()->files(),
 			),
 			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
@@ -179,19 +179,39 @@ final class Renderer implements Contract {
 	/**
 	 * What the check of the sandbox needs beyond the two voices that are always there.
 	 *
-	 * @param string $language Language of the script.
+	 * @param RenderJob $job Job.
 	 */
-	private static function voice_option( string $language ): string {
-		return '' === self::language_argument( $language ) ? '' : ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . Voices::DEFAULTS[ $language ];
+	private static function voice_option( RenderJob $job ): string {
+		if ( '' === self::voice_argument( $job ) ) {
+			return '';
+		}
+		$voice = self::voice( $job );
+		return ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . ( '' === $voice ? Voices::DEFAULTS[ $job->language ] : $voice );
 	}
 
 	/**
-	 * Tells install.py to fetch one more voice; only codes from the fixed list are used.
+	 * Tells install.py to fetch one more voice, by the code of the language for its default
+	 * voice, else by name; only codes and names from the fixed lists are used.
 	 *
-	 * @param string $language Language of the script.
+	 * @param RenderJob $job Job.
 	 */
-	private static function language_argument( string $language ): string {
-		return in_array( $language, array( 'de', 'en' ), true ) || ! isset( Voices::DEFAULTS[ $language ] ) ? '' : ' ' . $language;
+	private static function voice_argument( RenderJob $job ): string {
+		$default = Voices::DEFAULTS[ $job->language ] ?? '';
+		$voice   = self::voice( $job );
+		if ( '' !== $voice && $voice !== $default ) {
+			return ' ' . $voice;
+		}
+		return '' === $default || in_array( $job->language, array( 'de', 'en' ), true ) ? '' : ' ' . $job->language;
+	}
+
+	/**
+	 * The voice of the presenter if it is approved for the language, else empty: the default.
+	 *
+	 * @param RenderJob $job Job.
+	 */
+	private static function voice( RenderJob $job ): string {
+		$voice = (string) ( $job->to_array()['presenter']['voice'] ?? '' );
+		return Voices::allowed( $job->language, $voice ) ? $voice : '';
 	}
 
 	/**
@@ -203,8 +223,8 @@ final class Renderer implements Contract {
 	private static function job_data( RenderJob $job ): array {
 		$data          = $job->to_array();
 		$data['title'] = mb_substr( $job->title, 0, 200 );
-		// The sandbox has the default voice of the language only; empty means that one.
-		$data['presenter']['voice'] = '';
+		// The sandbox has approved voices only; empty means the default of the language.
+		$data['presenter']['voice'] = self::voice( $job );
 		$data['sources']            = array_map(
 			static fn( array $source ): array => array(
 				'title'     => mb_substr( (string) $source['title'], 0, 300 ),
