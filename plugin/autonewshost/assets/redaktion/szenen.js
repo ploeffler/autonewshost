@@ -1,0 +1,518 @@
+/*
+ * Area "Studio scenes" of the newsroom workspace.
+ *
+ *   #/szenen            studios
+ *   #/szenen/5          texts and scenes of studio 5
+ *   #/szenen/5/desk     one scene: upload, make or remove its picture
+ */
+( function ( wp, api ) {
+	const { createElement: el, Fragment, useEffect, useState } = wp.element;
+	const { Button, SelectControl, TextareaControl } = wp.components;
+	const { __, sprintf } = wp.i18n;
+	const { Failure, Form, Header, List, Loading, link, notify, useData } = api;
+
+	const AREA = 'szenen';
+	const REST = '/autonewshost/v1/sendungen/studios';
+	const POLL = 4000;
+
+	const CSS = `
+.anh-z { display: flex; flex-direction: column; gap: 24px; }
+.anh-z-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.anh-z-grid > li { display: flex; min-width: 0; }
+.anh-z-tile { flex: 1; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; color: var(--ink); }
+.anh-r a.anh-z-tile { color: var(--ink); text-decoration: none; }
+a.anh-z-tile:hover { border-color: var(--field); }
+.anh-z-tile img, .anh-z-none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #edf1f5; }
+.anh-z-none { display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+.anh-z-text { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; overflow-wrap: anywhere; }
+.anh-z-text strong { font-weight: 700; }
+.anh-z-soft { color: var(--ink-soft); }
+.anh-z-part { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.anh-z-part > * { max-width: 760px; }
+.anh-z-part > .anh-z-grid { max-width: none; }
+.anh-z-picture { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: #edf1f5; }
+.anh-z input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
+.anh-z .components-base-control__label, .anh-z .components-select-control label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
+.anh-z .components-select-control select { min-height: 44px !important; font-size: 16px !important; }
+.anh-z textarea { font-size: 16px; line-height: 1.5; }
+.anh-z-price { font-size: 20px; font-weight: 700; }
+.anh-z-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.anh-z details > summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
+.anh-z details > summary::before { content: "+"; width: 20px; }
+.anh-z details[open] > summary::before { content: "–"; }
+.anh-z .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
+@media (max-width: 782px) {
+	.anh-z-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+	.anh-z-text { padding: 10px; }
+}
+`;
+
+	/* Each scene with its name and what it is for. */
+	const scenes = {
+		total: [ __( 'Wide view', 'autonewshost' ), __( 'The whole studio, for the opening.', 'autonewshost' ) ],
+		desk: [ __( 'Desk', 'autonewshost' ), __( 'One person presents. Also stands in for every scene without a picture.', 'autonewshost' ) ],
+		screen: [ __( 'Desk with screen', 'autonewshost' ), __( 'Stories with a picture.', 'autonewshost' ) ],
+		pair: [ __( 'Desk for two', 'autonewshost' ), __( 'Two people present together.', 'autonewshost' ) ],
+		talk: [ __( 'Conversation', 'autonewshost' ), __( 'Two people talk to each other.', 'autonewshost' ) ],
+		round: [ __( 'Discussion round', 'autonewshost' ), __( 'All participants of a discussion.', 'autonewshost' ) ],
+		close: [ __( 'Close view', 'autonewshost' ), __( 'Behind the person who speaks in a conversation.', 'autonewshost' ) ],
+		breaking: [ __( 'Breaking news', 'autonewshost' ), __( 'Special editions.', 'autonewshost' ) ],
+	};
+
+	const states = {
+		queued: __( 'The order waits for the next background run.', 'autonewshost' ),
+		sending: __( 'The order is being sent to fal.', 'autonewshost' ),
+		running: __( 'fal is working on the picture.', 'autonewshost' ),
+		ready: __( 'The picture is ready and will be stored.', 'autonewshost' ),
+		storing: __( 'The picture is being stored.', 'autonewshost' ),
+		done: __( 'The picture is ready. Choose it below to use it.', 'autonewshost' ),
+		failed: __( 'There is no picture.', 'autonewshost' ),
+		unclear: __( 'It is unclear whether fal took the order. It counts as paid and is not sent again. Look at your fal account before you order once more.', 'autonewshost' ),
+	};
+
+	/* Helpers. */
+
+	const post = ( path, data = {} ) => wp.apiFetch( { path: REST + path, method: 'POST', data } );
+	const errorText = ( error ) => ( error && error.message ) || __( 'Something went wrong.', 'autonewshost' );
+	/* translators: %s: amount of money. */
+	const dollars = ( amount ) => sprintf( __( '%s US dollars', 'autonewshost' ), amount.toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 } ) );
+	const select = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
+
+	/* Number of an order. crypto.randomUUID() is missing on sites without https. */
+	function uuid() {
+		const bytes = window.crypto.getRandomValues( new Uint8Array( 16 ) );
+		bytes[ 6 ] = ( bytes[ 6 ] % 16 ) + 64;
+		bytes[ 8 ] = ( bytes[ 8 ] % 64 ) + 128;
+		return Array.from( bytes, ( byte, index ) => ( [ 4, 6, 8, 10 ].includes( index ) ? '-' : '' ) + byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	}
+
+	/* What an episode shows in a scene, by the same rule as the renderer. */
+	function shown( studio, scene ) {
+		if ( studio.scenes[ scene ].file.url ) {
+			return { url: studio.scenes[ scene ].file.preview, text: __( 'Own picture', 'autonewshost' ) };
+		}
+		if ( studio.scenes.desk.file.url ) {
+			/* translators: %s: name of a scene. */
+			return { url: studio.scenes.desk.file.preview, text: sprintf( __( 'No picture, “%s” is shown', 'autonewshost' ), scenes.desk[ 0 ] ) };
+		}
+		if ( studio.background.url ) {
+			return { url: studio.background.preview, text: __( 'No picture, the background is shown', 'autonewshost' ) };
+		}
+		return { url: '', text: __( 'No picture, the background colour is shown', 'autonewshost' ) };
+	}
+
+	function Part( { title, children } ) {
+		return el( 'section', { className: 'anh-z-part' }, el( 'h2', null, title ), children );
+	}
+
+	function Studios() {
+		const [ page, setPage ] = useState( 1 );
+		const list = useData( REST + '?page=' + page );
+		let content = el( Loading );
+		if ( list.error ) {
+			content = el( Failure, { error: list.error, retry: list.reload } );
+		} else if ( list.data ) {
+			content = el( List, {
+				label: __( 'Studios', 'autonewshost' ),
+				columns: [
+					{ key: 'title', label: __( 'Studio', 'autonewshost' ) },
+					{
+						key: 'scenes',
+						label: __( 'Scenes with a picture', 'autonewshost' ),
+						render: ( studio ) => {
+							const count = Object.values( studio.scenes ).filter( ( scene ) => scene.id ).length;
+							/* translators: 1: number of scenes with a picture, 2: number of scenes. */
+							return sprintf( __( '%1$d of %2$d', 'autonewshost' ), count, Object.keys( scenes ).length );
+						},
+					},
+				],
+				rows: list.data,
+				href: ( studio ) => link( AREA, studio.id ),
+				empty: __( 'There is no studio of your own yet. Create one in a show first.', 'autonewshost' ),
+				page,
+				pages: list.pages,
+				onPage: setPage,
+			} );
+		}
+		return el( Fragment, null, el( Header, { title: __( 'Studio scenes', 'autonewshost' ), intro: __( 'A scene shows the empty studio from one viewpoint. People are placed in front of it in the episode.', 'autonewshost' ) } ), content );
+	}
+
+	/* All scenes of one studio. */
+	function StudioPage( { studio, reload } ) {
+		return el(
+			Fragment,
+			null,
+			el( Header, {
+				title: studio.title,
+				intro: __( 'A scene shows the empty studio from one viewpoint. People are placed in front of it in the episode.', 'autonewshost' ),
+				back: { href: link( 'sendungen', 'studios', studio.id ), label: __( 'Back to the studio', 'autonewshost' ) },
+			} ),
+			! studio.can.edit && el( 'p', { className: 'anh-r-note' }, __( 'You cannot change this studio, because you lack the right or another newsroom uses it.', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ className: 'anh-z-grid' },
+				Object.entries( scenes ).map( ( [ scene, [ label, use ] ] ) => {
+					const { url, text } = shown( studio, scene );
+					return el(
+						'li',
+						{ key: scene },
+						el(
+							'a',
+							{ className: 'anh-z-tile', href: link( AREA, studio.id, scene ) },
+							url ? el( 'img', { src: url, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-z-none', 'aria-hidden': true }, '–' ),
+							el( 'span', { className: 'anh-z-text' }, el( 'strong', null, label ), el( 'span', null, use ), el( 'span', { className: 'anh-z-soft' }, text ) )
+						)
+					);
+				} )
+			),
+			el(
+				Part,
+				{ title: __( 'Look of the studio', 'autonewshost' ) },
+				el( 'p', { className: 'anh-z-soft' }, __( 'Both texts go into every new picture for this studio, together with the style of the station. They change no picture that exists.', 'autonewshost' ) ),
+				studio.can.edit
+					? el( Form, {
+						key: JSON.stringify( [ studio.environment, studio.style_text ] ),
+						fields: [
+							{ name: 'environment', label: __( 'Environment', 'autonewshost' ), type: 'textarea', help: __( 'Room, furniture and materials, for example: bright studio with a curved oak desk and a glass wall. At most 1000 characters.', 'autonewshost' ) },
+							{ name: 'style_text', label: __( 'Style', 'autonewshost' ), type: 'textarea', help: __( 'Light, mood and manner of the pictures, for example: calm, soft light, cool colours. At most 1000 characters.', 'autonewshost' ) },
+						],
+						values: { environment: studio.environment, style_text: studio.style_text },
+						onSave: async ( values ) => {
+							await post( '/' + studio.id, values );
+							reload();
+						},
+					} )
+					: el( 'p', { className: 'anh-z-prompt' }, [ studio.environment, studio.style_text ].filter( Boolean ).join( '\n' ) || '–' )
+			)
+		);
+	}
+
+	/* One scene. */
+
+	/* The picture in use: source and rights, another file, or none. */
+	function SceneFile( { studio, scene, reload } ) {
+		const stored = studio.scenes[ scene ];
+		const [ chosen, setChosen ] = useState( null );
+		const [ asked, setAsked ] = useState( false );
+		const [ busy, setBusy ] = useState( false );
+		const store = ( entry ) => post( '/' + studio.id, { scenes: { [ scene ]: entry } } );
+
+		async function save( { source, rights } ) {
+			// Before the upload, so that no file is stored in vain.
+			if ( ! source.trim() || ! rights.trim() ) {
+				throw new Error( __( 'Source and rights are required for every file.', 'autonewshost' ) );
+			}
+			let { id } = stored;
+			if ( chosen ) {
+				const body = new window.FormData();
+				body.append( 'slot', 'scene' );
+				body.append( 'file', chosen );
+				id = ( await wp.apiFetch( { path: REST + '/dateien', method: 'POST', body } ) ).id;
+			}
+			await store( { id, source, rights } );
+			reload();
+		}
+
+		async function remove() {
+			setBusy( true );
+			try {
+				await store( { id: 0 } );
+				notify( __( 'Removed.', 'autonewshost' ) );
+				reload();
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+				setBusy( false );
+			}
+		}
+
+		return el(
+			Part,
+			{ title: stored.id ? __( 'Picture in use', 'autonewshost' ) : __( 'Upload a picture', 'autonewshost' ) },
+			el( 'p', { className: 'anh-z-soft' }, __( 'Landscape, at least 1280 × 720, as JPEG, PNG or WebP. Upright videos show its middle.', 'autonewshost' ) ),
+			el( 'input', {
+				type: 'file',
+				accept: 'image/png,image/jpeg,image/webp',
+				/* translators: %s: name of the media. */
+				'aria-label': sprintf( __( 'Choose: %s', 'autonewshost' ), scenes[ scene ][ 0 ] ),
+				onChange: ( event ) => setChosen( event.target.files[ 0 ] || null ),
+			} ),
+			( chosen || stored.id > 0 ) && el( Form, {
+				key: chosen ? 'new' : 'stored',
+				fields: [
+					{ name: 'source', label: __( 'Source', 'autonewshost' ), required: true },
+					{ name: 'rights', label: __( 'Rights of use', 'autonewshost' ), required: true },
+				],
+				values: chosen ? { source: '', rights: '' } : { source: stored.source, rights: stored.rights },
+				submit: chosen ? __( 'Upload and use', 'autonewshost' ) : __( 'Save', 'autonewshost' ),
+				onSave: save,
+			} ),
+			stored.id > 0 && ! chosen && el(
+				'div',
+				{ className: 'anh-r-actions' },
+				asked
+					? el(
+						Fragment,
+						null,
+						el( Button, { variant: 'primary', isDestructive: true, isBusy: busy, 'aria-disabled': busy, onClick: () => busy || remove() }, __( 'Really remove, the file stays in the media library', 'autonewshost' ) ),
+						el( Button, { variant: 'tertiary', onClick: () => setAsked( false ) }, __( 'Cancel', 'autonewshost' ) )
+					)
+					: el( Button, { variant: 'secondary', onClick: () => setAsked( true ) }, __( 'Remove from the scene', 'autonewshost' ) )
+			),
+			stored.origin && el(
+				'details',
+				null,
+				/* translators: %s: name of a model. */
+				el( 'summary', null, sprintf( __( 'Made with AI: %s', 'autonewshost' ), stored.origin.model ) ),
+				el( 'p', { className: 'anh-z-prompt anh-z-soft' }, stored.origin.prompt )
+			)
+		);
+	}
+
+	/* One order from the click to the result. */
+	function Order( { studio, job: initial, onDone, onNew } ) {
+		const [ job, setJob ] = useState( initial );
+		const [ busy, setBusy ] = useState( false );
+		const path = '/' + studio.id + '/szenen/bilder/' + job.id;
+		useEffect( () => {
+			if ( ! job.open ) {
+				return undefined;
+			}
+			let timer;
+			let stopped = false;
+			const look = async () => {
+				let next = null;
+				try {
+					next = await wp.apiFetch( { path: REST + path } );
+				} catch ( error ) {
+					// The next look may succeed.
+				}
+				if ( stopped ) {
+					return;
+				}
+				if ( next ) {
+					setJob( next );
+					if ( next.state === 'done' ) {
+						onDone();
+					}
+				}
+				if ( ! next || next.open ) {
+					timer = setTimeout( look, POLL );
+				}
+			};
+			timer = setTimeout( look, POLL );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ job.id, job.open ] );
+
+		async function again() {
+			setBusy( true );
+			try {
+				setJob( await post( path ) );
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+			}
+			setBusy( false );
+		}
+
+		const bad = job.state === 'failed' || job.state === 'unclear';
+		return el(
+			Fragment,
+			null,
+			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, states[ job.state ], job.error && ' ' + job.error ),
+			el( 'p', { className: 'anh-z-soft' }, job.model + ', ' + dollars( job.usd ) ),
+			! job.open && el(
+				'div',
+				{ className: 'anh-r-actions' },
+				job.again && el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => busy || again() }, __( 'Fetch again, free of charge', 'autonewshost' ) ),
+				el( Button, { variant: 'secondary', onClick: onNew }, __( 'Another picture', 'autonewshost' ) )
+			)
+		);
+	}
+
+	function Make( { studio, scene, reload } ) {
+		const { models, jobs } = studio.make;
+		const stored = studio.scenes[ scene ];
+		const mine = jobs.filter( ( item ) => item.context.scene === scene );
+		const [ job, setJob ] = useState( mine[ 0 ] && ( mine[ 0 ].open || mine[ 0 ].again ) ? mine[ 0 ] : null );
+		const [ id, setId ] = useState( uuid );
+		const [ prompt, setPrompt ] = useState( stored.prompt || stored.viewpoint );
+		const [ model, setModel ] = useState( models[ 0 ].id );
+		const [ template, setTemplate ] = useState( '' );
+		const [ price, setPrice ] = useState( null );
+		const [ busy, setBusy ] = useState( false );
+		const templates = [
+			...( studio.background.url ? [ { value: 'background', label: __( 'Background', 'autonewshost' ) } ] : [] ),
+			...Object.keys( scenes ).filter( ( key ) => studio.scenes[ key ].file.url ).map( ( key ) => ( { value: key, label: scenes[ key ][ 0 ] } ) ),
+		];
+		const takes = models.find( ( item ) => item.id === model ).template && templates.length > 0;
+		const wanted = JSON.stringify( { scene, model, template: takes ? template : '' } );
+
+		useEffect( () => {
+			if ( job ) {
+				return undefined;
+			}
+			let stopped = false;
+			setPrice( null );
+			post( '/' + studio.id + '/szenen/preis', JSON.parse( wanted ) ).then(
+				( answer ) => ! stopped && setPrice( answer ),
+				( error ) => ! stopped && setPrice( { usd: null, refusal: errorText( error ) } )
+			);
+			return () => {
+				stopped = true;
+			};
+		}, [ wanted, job ] );
+
+		const ready = price && price.usd !== null && ! price.refusal;
+		async function order() {
+			if ( busy || ! ready ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				if ( prompt !== ( stored.prompt || stored.viewpoint ) ) {
+					await post( '/' + studio.id, { scenes: { [ scene ]: { prompt } } } );
+				}
+				// After a lost answer the same number finds the same order.
+				setJob( await post( '/' + studio.id + '/szenen/bilder', { ...JSON.parse( wanted ), id, prompt, usd: price.usd } ) );
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+			}
+			setBusy( false );
+		}
+
+		const made = mine.filter( ( item ) => item.state === 'done' && item.image && item.image.url );
+		return el(
+			Fragment,
+			null,
+			el(
+				Part,
+				{ title: __( 'Make a picture with fal', 'autonewshost' ) },
+				job
+					? el( Order, {
+						key: job.id,
+						studio,
+						job,
+						onDone: reload,
+						onNew: () => {
+							setId( uuid() );
+							setJob( null );
+						},
+					} )
+					: el(
+						Fragment,
+						null,
+						el( TextareaControl, { label: __( 'Viewpoint', 'autonewshost' ), help: __( 'What the camera shows. English works best. Style of the station, environment and style of the studio are added. Do not describe people.', 'autonewshost' ), rows: 4, maxLength: 1000, value: prompt, onChange: setPrompt, __nextHasNoMarginBottom: true } ),
+						el( SelectControl, { ...select, label: __( 'Model', 'autonewshost' ), value: model, onChange: setModel, options: models.map( ( item ) => ( { value: item.id, label: item.label } ) ) } ),
+						takes && el( SelectControl, {
+							...select,
+							label: __( 'Template', 'autonewshost' ),
+							help: __( 'With a template the room stays the same and only the viewpoint changes. The picture is sent to fal.', 'autonewshost' ),
+							value: template,
+							onChange: setTemplate,
+							options: [ { value: '', label: __( 'None', 'autonewshost' ) }, ...templates ],
+						} ),
+						el(
+							'div',
+							{ role: 'status' },
+							! price && el( 'p', { className: 'anh-z-soft' }, __( 'Asking for the price …', 'autonewshost' ) ),
+							/* translators: %s: price. */
+							price && price.usd !== null && el( 'p', { className: 'anh-z-price' }, sprintf( __( 'This picture costs %s.', 'autonewshost' ), dollars( price.usd ) ) ),
+							price && price.refusal && el( 'p', { className: 'anh-r-note is-error' }, price.refusal )
+						),
+						el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', disabled: ! ready || ! prompt.trim(), isBusy: busy, 'aria-disabled': busy, onClick: order }, __( 'Make the picture', 'autonewshost' ) ) )
+					)
+			),
+			made.length > 0 && el( Made, { studio, scene, made, reload } )
+		);
+	}
+
+	/* Pictures made for this scene; one is only used after the person has said so. */
+	function Made( { studio, scene, made, reload } ) {
+		const stored = studio.scenes[ scene ];
+		const [ chosen, setChosen ] = useState( null );
+		return el(
+			Part,
+			{ title: __( 'Made for this scene', 'autonewshost' ) },
+			el(
+				'ul',
+				{ className: 'anh-z-grid' },
+				made.map( ( { id, image, model } ) =>
+					el(
+						'li',
+						{ key: id },
+						el(
+							'div',
+							{ className: 'anh-z-tile' },
+							el( 'img', { src: image.url, alt: '', loading: 'lazy' } ),
+							el(
+								'span',
+								{ className: 'anh-z-text' },
+								el( 'span', { className: 'anh-z-soft' }, model ),
+								image.id === stored.id
+									? el( 'strong', null, __( 'In use', 'autonewshost' ) )
+									: el( Button, { variant: 'secondary', 'aria-pressed': Boolean( chosen && chosen.image.id === image.id ), onClick: () => setChosen( { image, model } ) }, __( 'Use this picture', 'autonewshost' ) )
+							)
+						)
+					)
+				)
+			),
+			chosen && el( Form, {
+				key: chosen.image.id,
+				fields: [
+					{ name: 'source', label: __( 'Source', 'autonewshost' ), required: true },
+					{ name: 'rights', label: __( 'Rights of use', 'autonewshost' ), required: true, help: __( 'For example: made with AI in our own account.', 'autonewshost' ) },
+					...( stored.id ? [ { name: 'replace', type: 'checkbox', label: __( 'Replace the picture this scene has now', 'autonewshost' ), help: __( 'It stays in the media library.', 'autonewshost' ) } ] : [] ),
+				],
+				values: { source: 'fal.ai, ' + chosen.model, rights: '', replace: false },
+				submit: __( 'Use in this scene', 'autonewshost' ),
+				onSave: async ( { source, rights, replace } ) => {
+					if ( stored.id && ! replace ) {
+						throw new Error( __( 'Tick that the present picture may be replaced.', 'autonewshost' ) );
+					}
+					await post( '/' + studio.id, { scenes: { [ scene ]: { id: chosen.image.id, source, rights } } } );
+					reload();
+				},
+			} )
+		);
+	}
+
+	function ScenePage( { studio, scene, reload } ) {
+		const { url, text } = shown( studio, scene );
+		const [ label, use ] = scenes[ scene ];
+		const stored = studio.scenes[ scene ];
+		return el(
+			Fragment,
+			null,
+			/* translators: %s: name of a studio. */
+			el( Header, { title: label, intro: use, back: { href: link( AREA, studio.id ), label: sprintf( __( 'All scenes of “%s”', 'autonewshost' ), studio.title ) } } ),
+			el( 'div', null, url && el( 'img', { className: 'anh-z-picture', src: url, alt: label } ), el( 'p', { className: 'anh-z-soft' }, text ) ),
+			studio.can.edit && el( SceneFile, { key: stored.id + stored.source + stored.rights, studio, scene, reload } ),
+			studio.can.edit && ! studio.make && el( Part, { title: __( 'Make a picture with fal', 'autonewshost' ) }, el( 'p', null, __( 'There is no connection to fal. An administrator can set one up; uploading works without it.', 'autonewshost' ) ) ),
+			studio.make && el( Make, { key: scene, studio, scene, reload } )
+		);
+	}
+
+	function Studio( { id, scene } ) {
+		const loaded = useData( REST + '/' + encodeURIComponent( id ) + '/szenen' );
+		const [ studio, setStudio ] = useState( null );
+		// The page stays while it loads again.
+		useEffect( () => {
+			if ( loaded.data ) {
+				setStudio( loaded.data );
+			}
+		}, [ loaded.data ] );
+		if ( loaded.error ) {
+			return el( Failure, { error: loaded.error, retry: loaded.reload } );
+		}
+		if ( ! studio || String( studio.id ) !== String( id ) ) {
+			return el( Loading );
+		}
+		return scenes[ scene ] ? el( ScenePage, { key: scene, studio, scene, reload: loaded.reload } ) : el( StudioPage, { studio, reload: loaded.reload } );
+	}
+
+	api.register( AREA, function ( { path } ) {
+		return el( 'div', { className: 'anh-z' }, el( 'style', null, CSS ), path[ 0 ] ? el( Studio, { key: path[ 0 ], id: path[ 0 ], scene: path[ 1 ] } ) : el( Studios ) );
+	} );
+}( window.wp, window.anhRedaktion ) );

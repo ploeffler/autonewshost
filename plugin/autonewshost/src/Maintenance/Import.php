@@ -20,13 +20,16 @@ use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Studio\PostType as StudioType;
+use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Style\Store;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Adds and updates, never removes. Existing entries are recognised by key or name
- * (newsrooms), role and name (staff), and title (schedules, shows). The whole file is
+ * (newsrooms), role and name (staff), and title (schedules, studios, shows). The whole file is
  * checked before anything is written. Callers check the rights.
  */
 final class Import {
@@ -37,7 +40,7 @@ final class Import {
 	 * Imports the content of an export file.
 	 *
 	 * @param string $json File content.
-	 * @return array{newsrooms:int,staff:int,schedules:int,shows:int,newsdesk:array{sources:int,topics:int,settings:int}|null}|\WP_Error Newsdesk is null if it is off or not in the file.
+	 * @return array{newsrooms:int,staff:int,schedules:int,studios:int,shows:int,style:bool,newsdesk:array{sources:int,topics:int,settings:int}|null}|\WP_Error Newsdesk is null if it is off or not in the file.
 	 */
 	public static function from_json( string $json ) {
 		$data = strlen( $json ) <= self::MAX_BYTES ? json_decode( $json, true ) : null;
@@ -56,11 +59,14 @@ final class Import {
 			'newsrooms' => 0,
 			'staff'     => 0,
 			'schedules' => 0,
+			'studios'   => 0,
 			'shows'     => 0,
+			'style'     => false,
 		);
 		$rooms     = array();
 		$inactive  = array();
 		$schedules = array();
+		$studios   = array( 0 => 0 );
 		foreach ( self::entries( $data, 'newsrooms' ) as $entry ) {
 			$id = self::newsroom( $entry );
 			if ( ! $id ) {
@@ -85,8 +91,29 @@ final class Import {
 			$schedules[ (int) $entry['ref'] ] = (int) $saved;
 			++$count['schedules'];
 		}
+		if ( is_array( $data['station_style'] ?? null ) ) {
+			$draft = Store::draft();
+			if ( is_wp_error( Store::publish( self::style( $data['station_style'] ) ) ) ) {
+				return self::failed();
+			}
+			if ( $draft ) {
+				Store::save_draft( $draft ); // Publishing drops it.
+			}
+			$count['style'] = true;
+		}
+		foreach ( self::entries( $data, 'studios' ) as $entry ) {
+			$studio = self::studio( $entry );
+			$saved  = Studios::save( $studio, (int) ( $studio['id'] ?? 0 ) );
+			if ( is_wp_error( $saved ) ) {
+				return self::failed();
+			}
+			$studios[ (int) $entry['ref'] ] = $saved;
+			++$count['studios'];
+		}
 		foreach ( self::entries( $data, 'shows' ) as $entry ) {
-			if ( ! self::show( $entry, $rooms[ (int) $entry['newsroom'] ], $schedules[ (int) ( $entry['schedule'] ?? 0 ) ] ?? 0 ) ) {
+			// Files of older versions do not have it.
+			$studio = isset( $entry['studio'] ) ? $studios[ (int) self::text( $entry['studio'] ) ] ?? null : null;
+			if ( ! self::show( $entry, $rooms[ (int) $entry['newsroom'] ], $schedules[ (int) ( $entry['schedule'] ?? 0 ) ] ?? 0, $studio ) ) {
 				return self::failed();
 			}
 			++$count['shows'];
@@ -138,6 +165,16 @@ final class Import {
 				$errors[] = __( 'A schedule has no reference.', 'autonewshost' );
 			}
 			$errors = array_merge( $errors, Plan::validate( $plan ) );
+		}
+		if ( is_array( $data['station_style'] ?? null ) ) {
+			$wrong  = Store::check( Store::sanitize( self::style( $data['station_style'] ) ) );
+			$errors = $wrong ? array_merge( $errors, $wrong->get_error_data() ) : $errors;
+		}
+		foreach ( self::entries( $data, 'studios' ) as $entry ) {
+			if ( ! is_int( $entry['ref'] ?? null ) || $entry['ref'] < 1 ) {
+				$errors[] = __( 'A studio has no reference.', 'autonewshost' );
+			}
+			$errors = array_merge( $errors, Studios::validate( Studios::sanitize( self::studio( $entry ) ) ) );
 		}
 		foreach ( self::entries( $data, 'shows' ) as $entry ) {
 			if ( ! isset( $rooms[ (int) ( $entry['newsroom'] ?? 0 ) ] ) ) {
@@ -216,13 +253,45 @@ final class Import {
 	}
 
 	/**
+	 * The station style of the file with the logo that is here, because the file has no media.
+	 *
+	 * @param array<string,mixed> $entry Entry of the file.
+	 * @return array<string,mixed> For Store::publish().
+	 */
+	private static function style( array $entry ): array {
+		return array( 'logo' => Store::active()['logo'] ) + $entry;
+	}
+
+	/**
+	 * A studio of the file, laid over the one with the same name. Its files stay.
+	 *
+	 * @param array<string,mixed> $entry Entry of the file.
+	 * @return array<string,mixed> For Studios::save(); `id` if it exists.
+	 */
+	private static function studio( array $entry ): array {
+		$stored = Studios::get( self::by_title( StudioType::NAME, sanitize_text_field( self::text( $entry['title'] ?? '' ) ) ) );
+		$studio = array_intersect_key( $entry, array_flip( Export::STUDIO_FIELDS ) ) + ( $stored ? $stored : Studios::defaults() );
+
+		if ( 'own' === $studio['logo_mode'] && ! $studio['media']['logo']['id'] ) {
+			$studio['logo_mode'] = 'plugin'; // The file has no logo.
+		}
+		foreach ( Studios::SCENES as $scene ) {
+			if ( isset( $entry['scenes'][ $scene ]['prompt'] ) ) {
+				$studio['scenes'][ $scene ]['prompt'] = $entry['scenes'][ $scene ]['prompt'];
+			}
+		}
+		return $studio;
+	}
+
+	/**
 	 * Creates or updates a show.
 	 *
 	 * @param array<string,mixed> $entry    Entry of the file.
 	 * @param int                 $newsroom Newsroom.
 	 * @param int                 $schedule Schedule, 0 for none.
+	 * @param int|null            $studio   Studio, 0 for the standard studio, null to leave it as it is.
 	 */
-	private static function show( array $entry, int $newsroom, int $schedule ): bool {
+	private static function show( array $entry, int $newsroom, int $schedule, ?int $studio ): bool {
 		$title = sanitize_text_field( self::text( $entry['title'] ?? '' ) );
 		$id    = 0;
 		foreach ( ScheduleActions::shows() as $existing => $show ) {
@@ -234,8 +303,7 @@ final class Import {
 		$fields = array_intersect_key( $entry, array_flip( Export::SHOW_FIELDS ) ) + array(
 			'newsroom_id' => $newsroom,
 			'schedule_id' => $schedule,
-			// Studios are not part of the file.
-			'studio_id'   => $id ? (int) Template::get( $id )['studio_id'] : 0,
+			'studio_id'   => $studio ?? ( $id ? (int) Template::get( $id )['studio_id'] : 0 ),
 		);
 		$saved  = Template::save( $fields, $id );
 		if ( is_wp_error( $saved ) ) {

@@ -35,6 +35,7 @@ final class Files {
 	private const TYPES  = array(
 		'background' => self::IMAGES,
 		'logo'       => self::IMAGES,
+		'scene'      => self::IMAGES,
 		'intro'      => self::CLIPS,
 		'outro'      => self::CLIPS,
 		'jingle'     => array(
@@ -49,7 +50,7 @@ final class Files {
 	 * Stores an uploaded file in the media library.
 	 *
 	 * @param Actor               $actor Who acts.
-	 * @param string              $slot  Key of Repository::SLOTS.
+	 * @param string              $slot  Key of Repository::SLOTS, or "scene".
 	 * @param array<string,mixed> $file  Entry of $_FILES.
 	 * @return array{id:int,name:string,url:string}|\WP_Error
 	 */

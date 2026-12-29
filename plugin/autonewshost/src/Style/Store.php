@@ -217,7 +217,7 @@ final class Store {
 	 *
 	 * @param array<string,mixed> $style Result of sanitize().
 	 */
-	private static function check( array $style ): ?\WP_Error {
+	public static function check( array $style ): ?\WP_Error {
 		$errors = array();
 		if ( preg_grep( '/^#[0-9a-f]{6}$/D', $style['colors'], PREG_GREP_INVERT ) ) {
 			$errors[] = __( 'Colours must look like #13243a.', 'autonewshost' );
