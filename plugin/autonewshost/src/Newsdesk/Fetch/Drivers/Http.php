@@ -48,12 +48,43 @@ final class Http {
 		$text = (string) wp_remote_retrieve_body( $response );
 		$data = json_decode( $text, true );
 		if ( $code < 200 || $code >= 300 ) {
-			$detail = is_array( $data ) ? (string) ( $data['error']['message'] ?? $data['error'] ?? $data['detail'] ?? $data['message'] ?? '' ) : '';
+			$detail = is_array( $data ) ? self::detail( $data['error']['message'] ?? $data['error'] ?? $data['detail'] ?? $data['message'] ?? '' ) : '';
 			throw new \RuntimeException( 'HTTP ' . $code . ( '' === $detail ? '' : ': ' . mb_substr( $detail, 0, 200 ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		if ( ! is_array( $data ) ) {
 			throw new \RuntimeException( 'Invalid answer' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		return $data;
+	}
+
+	/**
+	 * Readable text of an error message. A list of mistakes, as fal sends it with HTTP 422, gives
+	 * the field and the message of each. Everything else in it is left out, because it can repeat
+	 * parts of the request such as pictures or texts.
+	 *
+	 * @param mixed $detail Message of the answer.
+	 * @return string Empty for an unknown shape.
+	 */
+	private static function detail( $detail ): string {
+		if ( ! is_array( $detail ) ) {
+			return (string) $detail;
+		}
+		if ( ! array_is_list( $detail ) ) {
+			foreach ( array( 'message', 'msg', 'error' ) as $key ) {
+				if ( is_string( $detail[ $key ] ?? null ) ) {
+					return $detail[ $key ];
+				}
+			}
+			return '';
+		}
+		$texts = array();
+		foreach ( $detail as $entry ) {
+			if ( ! is_array( $entry ) || ! is_string( $entry['msg'] ?? null ) || '' === $entry['msg'] ) {
+				continue;
+			}
+			$place   = is_array( $entry['loc'] ?? null ) ? array_filter( $entry['loc'], static fn( $part ): bool => is_int( $part ) || ( is_string( $part ) && 'body' !== $part ) ) : array();
+			$texts[] = ( $place ? implode( '.', $place ) . ': ' : '' ) . $entry['msg'];
+		}
+		return implode( '; ', $texts );
 	}
 }

@@ -44,12 +44,43 @@ final class Layers {
 		$layers[ Prompt::NEWSROOM ] = array( 'description' => $newsroom->description );
 		if ( $show && (int) $show['newsroom_id'] === $newsroom->id ) {
 			$layers[ Prompt::SHOW ]   = array( 'title' => $show['title'] );
-			$layers[ Prompt::STUDIO ] = array( 'colors' => self::studio_colors( (int) $show['studio_id'] ) );
+			$layers[ Prompt::STUDIO ] = self::studio_layer( (int) $show['studio_id'] );
 		}
 		if ( $person && $person->newsroom_id === $newsroom->id && Roles::PRESENTER === $person->role ) {
 			$layers[ Prompt::PERSON ] = array( 'appearance' => Presenters::appearance( $person->id ) );
 		}
 		return array_filter( $layers );
+	}
+
+	/**
+	 * Levels of a studio alone, without a newsroom or show, because shows of several newsrooms
+	 * can use it.
+	 *
+	 * @param int $id Studio, 0 for the standard studio.
+	 * @return array<string,array<string,mixed>> For Prompt::compose() and Prompt::snapshot().
+	 */
+	public static function studio( int $id ): array {
+		return array_filter(
+			array(
+				Prompt::STATION => Store::layer(),
+				Prompt::STUDIO  => self::studio_layer( $id ),
+			)
+		);
+	}
+
+	/**
+	 * Texts and colours of a studio.
+	 *
+	 * @param int $id Studio, 0 for the standard studio.
+	 * @return array<string,string>
+	 */
+	private static function studio_layer( int $id ): array {
+		$studio = Studios::get( $id );
+		return array(
+			'style_text'  => $studio['style_text'] ?? '',
+			'environment' => $studio['environment'] ?? '',
+			'colors'      => self::studio_colors( $id ),
+		);
 	}
 
 	/**

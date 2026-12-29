@@ -203,6 +203,7 @@ class RouteRightsTest extends RestCase {
 				'body' => array( 'accent_color' => '#ff0000' ),
 			),
 			"DELETE /sendungen/studios/$id"              => array( 'url' => '/sendungen/studios/{studio}' ),
+			"GET /sendungen/studios/$id/szenen"          => $list( '/sendungen/studios/{studio}/szenen' ),
 
 			'GET /sendungen/folgen'                      => $list( '/sendungen/folgen' ),
 			"GET $folge"                                 => array( 'url' => '/sendungen/folgen/{episode}' ),
@@ -425,6 +426,15 @@ class RouteRightsTest extends RestCase {
 			'format' => 'square',
 			'usd'    => 0.04,
 		);
+		$scene = '/sendungen/studios/(?P<id>\d+)/szenen';
+		$one   = '/sendungen/studios/{studio}/szenen';
+		$view  = array(
+			'id'     => '99999999-2222-4333-8444-555555555555',
+			'scene'  => 'desk',
+			'prompt' => 'Desk',
+			'model'  => 'fal-ai/nano-banana',
+			'usd'    => 0.04,
+		);
 		$cases = array(
 			'GET /fal'                          => array( '/fal' ),
 			'GET /fal/figuren'                  => array( '/fal/figuren' ),
@@ -468,6 +478,18 @@ class RouteRightsTest extends RestCase {
 				'role' => 'administrator',
 			) + ( isset( $spec[1] ) ? array( 'body' => $spec[1] ) : array() ),
 			$cases
+		) + array(
+			// Scenes: for those who manage the studio, without the fal library.
+			"POST $scene/preis"                         => array(
+				'url'  => "$one/preis",
+				'body' => $view,
+			),
+			"POST $scene/bilder"                        => array(
+				'url'  => "$one/bilder",
+				'body' => $view,
+			),
+			"GET $scene/bilder/(?P<job>[0-9a-f-]{36})"  => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
+			"POST $scene/bilder/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
 		);
 	}
 
@@ -477,22 +499,27 @@ class RouteRightsTest extends RestCase {
 	private function fal(): void {
 		$this->connect_fal();
 		ImageMaker::save_limits( '1', '2' );
-		$id            = '11111111-2222-4333-8444-555555555555';
 		$this->answers = array( 'new.png' => array( 500, '' ) );
-		$this->assertIsArray(
-			ImageMaker::submit(
-				$id,
-				array(
-					'prompt' => 'Ein Studio',
-					'model'  => 'fal-ai/nano-banana',
-					'format' => 'square',
-				),
-				1.0,
-				0
-			)
-		);
-		for ( $i = 0; $i < 4; $i++ ) {
-			ImageMaker::run( $id );
+		foreach ( array(
+			'11111111-2222-4333-8444-555555555555' => array(),
+			'22222222-2222-4333-8444-555555555555' => array( 'studio' => $this->ids['studio'] ),
+		) as $id => $context ) {
+			$this->assertIsArray(
+				ImageMaker::submit(
+					$id,
+					array(
+						'prompt' => 'Ein Studio',
+						'model'  => 'fal-ai/nano-banana',
+						'format' => 'square',
+					),
+					1.0,
+					0,
+					$context
+				)
+			);
+			for ( $i = 0; $i < 4; $i++ ) {
+				ImageMaker::run( $id );
+			}
 		}
 	}
 
@@ -577,7 +604,7 @@ class RouteRightsTest extends RestCase {
 		if ( str_starts_with( $path, '/meldungen/schwerpunkte/' ) ) {
 			$this->focus( ! empty( $case['run'] ) );
 		}
-		if ( str_starts_with( $path, '/fal' ) ) {
+		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
 		}
 		if ( ! empty( $case['ai'] ) ) {
@@ -678,7 +705,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_unknown_objects_are_not_found(): void {
 		self::login( 'administrator' );
-		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
+		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}

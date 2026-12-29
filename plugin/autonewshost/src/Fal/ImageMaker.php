@@ -16,6 +16,7 @@ use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Style\Store;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,6 +35,11 @@ final class ImageMaker {
 	public const HOOK    = 'anh_fal_image';
 	public const LIMITS  = 'anh_fal_limits';
 	public const PURPOSE = 'fal_image';
+
+	/**
+	 * Meta entry of a picture: the prompt it was made with, as from Style\Prompt::snapshot().
+	 */
+	public const STYLE = '_anh_style_prompt';
 
 	public const QUEUED  = 'queued';  // Waits for the background run.
 	public const SENDING = 'sending'; // The paid request is on its way.
@@ -225,15 +231,19 @@ final class ImageMaker {
 	 * @param array<string,mixed> $request prompt, model, format, templates (attachments).
 	 * @param float               $price   Price the person has seen; a higher one is refused.
 	 * @param int                 $user    Who orders.
+	 * @param array<string,mixed> $context What the picture is for, such as a studio and a scene. The caller finds the
+	 *                                     job by it with of_context(); current() leaves it out. `title` names the picture.
+	 * @param array<string,mixed> $style   Snapshot of the prompt, kept with the picture.
 	 * @return array<string,mixed>|\WP_Error Job as from poll().
 	 */
-	public static function submit( string $id, array $request, float $price, int $user ) {
+	public static function submit( string $id, array $request, float $price, int $user, array $context = array(), array $style = array() ) {
 		$id = strtolower( $id );
 		if ( ! wp_is_uuid( $id ) ) {
 			return self::error( __( 'This order has no valid number.', 'autonewshost' ) );
 		}
-		if ( self::job( $id ) ) {
-			return self::poll( $id );
+		$known = self::job( $id );
+		if ( $known ) {
+			return ( $known['context'] ?? array() ) === $context ? self::poll( $id ) : self::error( __( 'This order has no valid number.', 'autonewshost' ) );
 		}
 		$request = self::request( $request );
 		if ( is_wp_error( $request ) ) {
@@ -264,6 +274,8 @@ final class ImageMaker {
 				'round'        => 0,
 				'user'         => $user,
 				'request'      => $request,
+				'context'      => $context,
+				'style'        => $style,
 				'connection'   => $c->id,
 				'usd'          => $usd,
 				'created'      => time(),
@@ -289,7 +301,7 @@ final class ImageMaker {
 	 * State of a job for the workspace; starts the background work again if it got lost.
 	 *
 	 * @param string $id Job id.
-	 * @return array{id:string,state:string,open:bool,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null}|null
+	 * @return array{id:string,state:string,open:bool,context:array<string,mixed>,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null}|null
 	 */
 	public static function poll( string $id ): ?array {
 		$job = self::job( $id );
@@ -301,25 +313,48 @@ final class ImageMaker {
 			self::schedule( $id, 0 );
 		}
 		return array(
-			'id'     => $job['id'],
-			'state'  => $job['state'],
-			'open'   => $open,
-			'prompt' => $job['request']['prompt'],
-			'model'  => self::MODELS[ $job['request']['model'] ]['label'] ?? $job['request']['model'],
-			'usd'    => $job['usd'],
-			'error'  => $job['error'],
-			'again'  => self::FAILED === $job['state'] && '' !== $job['response_url'],
-			'image'  => $job['attachment'] ? Importer::describe( $job['attachment'] ) : null,
+			'id'      => $job['id'],
+			'state'   => $job['state'],
+			'open'    => $open,
+			'context' => $job['context'] ?? array(),
+			'prompt'  => $job['request']['prompt'],
+			'model'   => self::MODELS[ $job['request']['model'] ]['label'] ?? $job['request']['model'],
+			'usd'     => $job['usd'],
+			'error'   => $job['error'],
+			'again'   => self::FAILED === $job['state'] && '' !== $job['response_url'],
+			'image'   => $job['attachment'] ? Importer::describe( $job['attachment'] ) : null,
 		);
 	}
 
 	/**
-	 * Jobs that are not finished, and those that failed today, newest first.
+	 * Jobs that are not finished, and those that failed today, newest first. Jobs with a
+	 * context belong to the area that ordered them.
 	 *
 	 * @return array<int,array<string,mixed>> As from poll().
 	 */
 	public static function current(): array {
-		$jobs = array_filter( self::jobs(), static fn( array $job ): bool => self::is_open( $job ) || ( self::DONE !== $job['state'] && $job['created'] > time() - DAY_IN_SECONDS ) );
+		return self::listed( static fn( array $job ): bool => empty( $job['context'] ) && ( self::is_open( $job ) || ( self::DONE !== $job['state'] && $job['created'] > time() - DAY_IN_SECONDS ) ) );
+	}
+
+	/**
+	 * Jobs with a certain entry in their context, finished ones included, newest first.
+	 *
+	 * @param string $key   Key of the context.
+	 * @param mixed  $value Its value.
+	 * @return array<int,array<string,mixed>> As from poll().
+	 */
+	public static function of_context( string $key, $value ): array {
+		return self::listed( static fn( array $job ): bool => isset( $job['context'][ $key ] ) && $job['context'][ $key ] === $value );
+	}
+
+	/**
+	 * Chosen jobs, newest first.
+	 *
+	 * @param callable $wanted Gets a job.
+	 * @return array<int,array<string,mixed>> As from poll().
+	 */
+	private static function listed( callable $wanted ): array {
+		$jobs = array_filter( self::jobs(), $wanted );
 		usort( $jobs, static fn( array $a, array $b ): int => $b['created'] <=> $a['created'] );
 		return array_values( array_filter( array_map( static fn( array $job ): ?array => self::poll( $job['id'] ), $jobs ) ) );
 	}
@@ -528,7 +563,7 @@ final class ImageMaker {
 				'model'  => self::endpoint( $request ),
 				'usd'    => $job['usd'],
 			),
-			wp_html_excerpt( $request['prompt'], 80, '…' ),
+			'' === ( $job['context']['title'] ?? '' ) ? wp_html_excerpt( $request['prompt'], 80, '…' ) : $job['context']['title'],
 			$job['user']
 		);
 		if ( is_wp_error( $attachment ) ) {
@@ -543,6 +578,10 @@ final class ImageMaker {
 				);
 		}
 		update_post_meta( $attachment, self::PREFIX . 'id', $job['id'] );
+		if ( ! empty( $job['style'] ) ) {
+			update_post_meta( $attachment, self::STYLE, wp_slash( $job['style'] ) );
+			Store::keep( $attachment, (int) ( $job['style']['style_version'] ?? 0 ) );
+		}
 		return self::change(
 			$job,
 			array(

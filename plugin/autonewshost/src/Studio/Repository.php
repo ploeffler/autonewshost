@@ -8,6 +8,7 @@
 namespace Autonewshost\Studio;
 
 use Autonewshost\Show\Template;
+use Autonewshost\Style\Prompt;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +33,17 @@ final class Repository {
 		'outro'      => array( 'video/mp4', 'video/webm' ),
 		'jingle'     => array( 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/ogg' ),
 	);
+
+	/**
+	 * Scenes: the empty studio from several viewpoints. A block of a render job names one
+	 * of them as `scene`.
+	 */
+	public const SCENES = array( 'total', 'desk', 'screen', 'pair', 'talk', 'round', 'close', 'breaking' );
+
+	/**
+	 * Stands in for a scene without a picture, before the background does.
+	 */
+	public const FALLBACK_SCENE = 'desk';
 
 	/**
 	 * Largest picture the render scripts take.
@@ -79,7 +91,18 @@ final class Repository {
 			'presenter_position' => 'right',
 			'source_position'    => 'bottom_left',
 			'subtitle_position'  => 'bottom',
+			'environment'        => '',
+			'style_text'         => '',
 			'media'              => $media,
+			'scenes'             => array_fill_keys(
+				self::SCENES,
+				array(
+					'id'     => 0,
+					'source' => '',
+					'rights' => '',
+					'prompt' => '',
+				)
+			),
 		);
 	}
 
@@ -184,16 +207,45 @@ final class Repository {
 		}
 		$media = is_array( $input['media'] ?? null ) ? $input['media'] : array();
 		foreach ( array_keys( self::SLOTS ) as $slot ) {
-			$entry   = is_array( $media[ $slot ] ?? null ) ? $media[ $slot ] : array();
-			$chosen  = max( 0, (int) self::text( $entry['id'] ?? 0 ) );
-			$details = array( 'id' => $chosen );
-			foreach ( array( 'source', 'rights' ) as $key ) {
-				// Without a file there is nothing to describe.
-				$details[ $key ] = $chosen ? mb_substr( sanitize_text_field( self::text( $entry[ $key ] ?? '' ) ), 0, 300 ) : '';
-			}
-			$data['media'][ $slot ] = $details;
+			$data['media'][ $slot ] = self::file( $media[ $slot ] ?? null );
+		}
+		foreach ( array( 'environment', 'style_text' ) as $key ) {
+			$data[ $key ] = self::long_text( $input[ $key ] ?? '' );
+		}
+		$scenes = is_array( $input['scenes'] ?? null ) ? $input['scenes'] : array();
+		foreach ( self::SCENES as $scene ) {
+			// The description of the viewpoint also stands without a picture.
+			$data['scenes'][ $scene ] = self::file( $scenes[ $scene ] ?? null ) + array(
+				'prompt' => self::long_text( is_array( $scenes[ $scene ] ?? null ) ? $scenes[ $scene ]['prompt'] ?? '' : '' ),
+			);
 		}
 		return $data;
+	}
+
+	/**
+	 * A chosen file with its source and rights.
+	 *
+	 * @param mixed $entry Raw entry.
+	 * @return array{id:int,source:string,rights:string}
+	 */
+	private static function file( $entry ): array {
+		$entry   = is_array( $entry ) ? $entry : array();
+		$chosen  = max( 0, (int) self::text( $entry['id'] ?? 0 ) );
+		$details = array( 'id' => $chosen );
+		foreach ( array( 'source', 'rights' ) as $key ) {
+			// Without a file there is nothing to describe.
+			$details[ $key ] = $chosen ? mb_substr( sanitize_text_field( self::text( $entry[ $key ] ?? '' ) ), 0, 300 ) : '';
+		}
+		return $details;
+	}
+
+	/**
+	 * A description for prompts, of several lines at most.
+	 *
+	 * @param mixed $value Raw text.
+	 */
+	private static function long_text( $value ): string {
+		return mb_substr( sanitize_textarea_field( self::text( $value ) ), 0, Prompt::MAX_LENGTH );
 	}
 
 	/**
@@ -230,24 +282,41 @@ final class Repository {
 		}
 		$labels = self::slot_labels();
 		foreach ( self::SLOTS as $slot => $types ) {
-			$entry = $data['media'][ $slot ];
-			if ( ! $entry['id'] ) {
-				continue;
-			}
-			if ( 'attachment' !== get_post_type( $entry['id'] ) || ! in_array( (string) get_post_mime_type( $entry['id'] ), $types, true ) ) {
-				/* translators: 1: name of the media, 2: allowed file types. */
-				$errors[] = sprintf( __( '%1$s: choose a file from the media library of one of these types: %2$s.', 'autonewshost' ), $labels[ $slot ], implode( ', ', $types ) );
-				continue;
-			}
-			$file = (string) get_attached_file( $entry['id'] );
-			if ( is_file( $file ) && filesize( $file ) > self::max_bytes( $slot ) ) {
-				/* translators: 1: name of the media, 2: size in megabytes. */
-				$errors[] = sprintf( __( '%1$s: the file must not be larger than %2$d MB.', 'autonewshost' ), $labels[ $slot ], self::max_bytes( $slot ) >> 20 );
-			}
-			if ( '' === $entry['source'] || '' === $entry['rights'] ) {
-				/* translators: %s: name of the media. */
-				$errors[] = sprintf( __( '%s: enter the source and the rights of use.', 'autonewshost' ), $labels[ $slot ] );
-			}
+			$errors = array_merge( $errors, self::file_errors( $data['media'][ $slot ], $labels[ $slot ], $types, self::max_bytes( $slot ) ) );
+		}
+		$labels = self::scene_labels();
+		foreach ( self::SCENES as $scene ) {
+			$errors = array_merge( $errors, self::file_errors( $data['scenes'][ $scene ], $labels[ $scene ], self::SLOTS['background'], self::MAX_IMAGE_BYTES ) );
+		}
+		return $errors;
+	}
+
+	/**
+	 * Errors of a chosen file.
+	 *
+	 * @param array{id:int,source:string,rights:string} $entry Sanitised entry.
+	 * @param string                                    $label Name for messages.
+	 * @param string[]                                  $types Accepted types.
+	 * @param int                                       $limit Largest size in bytes.
+	 * @return string[]
+	 */
+	private static function file_errors( array $entry, string $label, array $types, int $limit ): array {
+		if ( ! $entry['id'] ) {
+			return array();
+		}
+		if ( 'attachment' !== get_post_type( $entry['id'] ) || ! in_array( (string) get_post_mime_type( $entry['id'] ), $types, true ) ) {
+			/* translators: 1: name of the media, 2: allowed file types. */
+			return array( sprintf( __( '%1$s: choose a file from the media library of one of these types: %2$s.', 'autonewshost' ), $label, implode( ', ', $types ) ) );
+		}
+		$errors = array();
+		$file   = (string) get_attached_file( $entry['id'] );
+		if ( is_file( $file ) && filesize( $file ) > $limit ) {
+			/* translators: 1: name of the media, 2: size in megabytes. */
+			$errors[] = sprintf( __( '%1$s: the file must not be larger than %2$d MB.', 'autonewshost' ), $label, $limit >> 20 );
+		}
+		if ( '' === $entry['source'] || '' === $entry['rights'] ) {
+			/* translators: %s: name of the media. */
+			$errors[] = sprintf( __( '%s: enter the source and the rights of use.', 'autonewshost' ), $label );
 		}
 		return $errors;
 	}
@@ -276,6 +345,24 @@ final class Repository {
 			'intro'      => __( 'Intro', 'autonewshost' ),
 			'outro'      => __( 'Outro', 'autonewshost' ),
 			'jingle'     => __( 'Jingle', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * Translated names of the scenes.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function scene_labels(): array {
+		return array(
+			'total'    => __( 'Wide view', 'autonewshost' ),
+			'desk'     => __( 'Desk', 'autonewshost' ),
+			'screen'   => __( 'Desk with screen', 'autonewshost' ),
+			'pair'     => __( 'Desk for two', 'autonewshost' ),
+			'talk'     => __( 'Conversation', 'autonewshost' ),
+			'round'    => __( 'Discussion round', 'autonewshost' ),
+			'close'    => __( 'Close view', 'autonewshost' ),
+			'breaking' => __( 'Breaking news', 'autonewshost' ),
 		);
 	}
 

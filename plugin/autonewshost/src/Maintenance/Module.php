@@ -90,6 +90,13 @@ final class Module {
 		}
 		/* translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows. */
 		$text = sprintf( __( 'Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows.', 'autonewshost' ), $done['newsrooms'], $done['staff'], $done['schedules'], $done['shows'] );
+		if ( $done['studios'] ) {
+			/* translators: %d: number of studios. */
+			$text .= ' ' . sprintf( _n( '%d studio, without its pictures and clips.', '%d studios, without their pictures and clips.', $done['studios'], 'autonewshost' ), $done['studios'] );
+		}
+		if ( $done['style'] ) {
+			$text .= ' ' . __( 'The style of the station was taken over, without its logo.', 'autonewshost' );
+		}
 		if ( $done['newsdesk'] ) {
 			/* translators: 1: sources, 2: focus topics, 3: settings. */
 			$text .= ' ' . sprintf( __( 'Newsdesk: %1$d sources, %2$d focus topics, %3$d settings.', 'autonewshost' ), $done['newsdesk']['sources'], $done['newsdesk']['topics'], $done['newsdesk']['settings'] );
