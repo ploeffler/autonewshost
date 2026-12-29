@@ -74,7 +74,7 @@ class BackendTest extends WP_UnitTestCase {
 		do_action( 'admin_menu' );
 		$this->assertSame( array( Backend::SLUG ), array_column( $menu, 2 ) );
 		$this->assertSame( array(), $submenu );
-		foreach ( array( SourcePostType::NAME, 'anh_newsroom', 'anh_staff', 'anh_show', 'anh_schedule' ) as $type ) {
+		foreach ( array( SourcePostType::NAME, 'anh_newsroom', 'anh_staff', 'anh_show', 'anh_schedule', Autonewshost\Episode\PostType::NAME ) as $type ) {
 			$this->assertFalse( (bool) ( get_post_type_object( $type )->show_in_menu ?? false ), $type );
 		}
 	}

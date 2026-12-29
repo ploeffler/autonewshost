@@ -34,7 +34,8 @@ final class Branding {
 	 */
 	public static function styles(): void {
 		echo '<style>#toplevel_page_' . esc_attr( Backend::SLUG ) . ' .wp-menu-image img{width:20px;height:20px;padding:7px 0 0;opacity:1}'
-			. '.anh-brand{margin:16px 20px 0 2px}.anh-brand img{display:block;height:48px;width:auto}</style>';
+			. '.anh-brand{margin:16px 20px 0 2px}.anh-brand img{display:block;height:48px;width:auto}'
+			. '@media (max-width:782px){.anh-brand{position:relative;top:46px;margin-left:12px}}</style>';
 	}
 
 	/**

@@ -61,7 +61,8 @@ final class PostType {
 					'slug'       => 'episodes',
 					'with_front' => false,
 				),
-				'menu_icon'    => 'dashicons-video-alt3',
+				// Not in the menu: episodes are managed in the workspace. Their edit screen stays reachable.
+				'show_in_menu' => false,
 				'show_in_rest' => false,
 				'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail' ),
 				'capabilities' => $caps,

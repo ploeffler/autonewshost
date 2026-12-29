@@ -1,0 +1,81 @@
+# Backend: die Seite „AutoNewsHost“
+
+Im WordPress-Backend gibt es einen Menüpunkt, **AutoNewsHost**, mit vier Reitern: **Verbindungen**, **Lauf**, **Website** und **Wartung**. Dort steht nur, was die ganze Website betrifft. Alles, was eine Redaktion täglich braucht, steht im [Redaktionssystem](rest.md) unter `/redaktion/`.
+
+Jeder Reiter zeigt nur die Abschnitte, für die man das Recht hat; ohne ein passendes Recht erscheint der Menüpunkt nicht. Ist Cross-Source Fact Check noch aktiv, fehlen die Abschnitte des Nachrichtenteils.
+
+Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Code baut sie nur `Autonewshost\Admin\Backend::url()`, Adressen ins Redaktionssystem nur `Autonewshost\Redaktion\Address::url()`.
+
+## Abschnitte
+
+| Reiter (`tab`) | Abschnitte (`section`) | Recht |
+|---|---|---|
+| Verbindungen (`connections`) | Übersicht, KI-Anbieter mit Schlüssel, Modellen, Grenzen und OpenHands („Initialisieren“) (`ai`), Bilddienste, Bildersuche, Nachrichtensuche, Seitentext, Anzeige-Instanzen, Telegram und Social Media, Avatar-Dienst, Konnektoren, Währung | `manage_options` |
+| | Verbrauch und Kosten je Verbindung (`costs`), Kosten je Modell (`models`), Laufzeiten und Fehler (`runs`), Qualität der KI-Prüfung (`quality`) | `manage_options` |
+| | Avatar-Dienst: Nutzung und Grenze (`avatar-service`) | `anh_manage_settings` |
+| Lauf (`run`) | Ablauf (`run`), Läufe mit „Jetzt abrufen“ (`runs`), Gruppierung und Prüfung (`check`) | `manage_options` |
+| | Takt für Sendungen mit Prüfung und Cron-Adresse (`trigger`) | `anh_manage_schedule` |
+| Website (`website`) | Beiträge, Ressorts, Rechte und Seiten, Bilder, Schwerpunkte, Filter, Eilmeldung, So funktioniert es | `manage_options` |
+| | Feeds und Archiv (`feeds`), Social-Kanäle (`social`) | `anh_manage_distribution` |
+| | Telegram (`telegram`) | `anh_manage_settings` |
+| Wartung (`maintenance`) | Daten und Sicherung (`data`) | `anh_manage_settings` |
+| | Reparatur (`repair`), Testmodus (`reset`), Deinstallation (`uninstall`) | `manage_options` |
+| | Migration (`migration`) | `manage_options` |
+
+## Alte Einstellung, neuer Ort
+
+Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert ändert sich; es ziehen nur die Felder um.
+
+### Ins Backend
+
+| Alte Seite | Einstellung | Neuer Ort |
+|---|---|---|
+| Einstellungen › Ablauf | Abstand der Läufe, Lauf durch Seitenaufrufe, Feeds und Artikelseiten je Lauf, Vorrang für Ereignisse mit mehreren Medien, Löschen alter Meldungen, externer Cron | Lauf › Ablauf |
+| Einstellungen › Läufe | Länge der Historie, letzte Läufe | Lauf › Läufe |
+| Ereignisse | „Jetzt abrufen“, Hinweis auf erreichte Prüfgrenze | Lauf › Läufe |
+| Einstellungen › Gruppierung & Prüfung | Mindestzahl Medien, KI bei Grenzfällen, Sprachen zusammenführen, Zeitfenster, Grenzen je Lauf und Tag, gleiche Herkunft, Ähnlichkeitswerte | Lauf › Gruppierung & Prüfung |
+| Zeitpläne (*Schedule*) | letzter Takt, Cron-Adresse, neuer Schlüssel | Lauf › Takt für Sendungen |
+| Einstellungen › Beiträge | Veröffentlichung, Titellänge, Grenzen der Startseite, verwandte Meldungen, Stichwort-Aliase, Sprache, Länge, Darstellungsform, Autor, ClaimReview, Karten der Startseite | Website › Beiträge |
+| Einstellungen › Ressorts | Ressorts, Mutterkategorie, Kategorie für Eilmeldungen, Ebenen, Unterrubriken, Standardnamen | Website › Ressorts |
+| Einstellungen › Rechte & Seiten | Gruppen, Rechte und Standardseiten je Ressort | Website › Rechte & Seiten |
+| Einstellungen › Bilder | Beitragsbild, Reihenfolge, Wikimedia, Personenregel, Standardbild | Website › Bilder |
+| Einstellungen › Schwerpunkte | Zahl der Menüeinträge, kleine Bilder | Website › Schwerpunkte |
+| Einstellungen › Filter | Regeln für alle Quellen | Website › Filter |
+| Ordner | Regeln und gemeinsame Werte je Ordner | unverändert, Link unter Website › Filter |
+| Einstellungen › Eilmeldung | Erkennung, Region, Ticker, Grenzen, Wortlisten | Website › Eilmeldung |
+| So funktioniert es | Abschnitte und Text der öffentlichen Seite | Website › So funktioniert es |
+| Feeds und Archiv | Feed-Adressen, Aufbewahrungstage, „Archivseite anlegen“ | Website › Feeds und Archiv |
+| Telegram | Standard-Chat, Löschfrist | Website › Telegram |
+| Social-Kanäle | Kanal ein/aus, Freigabestufe, Verbindung testen | Website › Social-Kanäle |
+| Verbindungen | alle Abschnitte | Verbindungen |
+| Kosten (Verbindungen) | Abrufe und Kosten je Verbindung | Verbindungen › Verbrauch und Kosten |
+| Quellenauswertung | KI-Kosten je Modell, Laufzeiten und Fehler, Qualität der KI-Prüfung | Verbindungen › gleichnamige Abschnitte |
+| Avatare | Grenze, Preis, Bestätigung | Verbindungen › Avatar-Dienst: Nutzung und Grenze |
+| Wartung | Aufbewahrung, Export, Import | Wartung › Daten und Sicherung |
+| Einstellungen › Reparatur | alle Reparaturen mit Vorschau | Wartung › Reparatur |
+| Migration | Übernahme von Factchecker, Import der Python-Konfiguration | Wartung › Migration |
+| Zurücksetzen und Schalter „Testmodus“ | Zurücksetzen eines Testsystems | Wartung › Testmodus |
+| Einstellungen (Plugin) | Daten beim Deinstallieren entfernen | Wartung › Deinstallation |
+
+### Ins Redaktionssystem
+
+| Alte Seite | Funktion | Neuer Ort |
+|---|---|---|
+| Ereignisse | Liste, Prüfdetails, Freigabe, neu prüfen, Bild, Zusammenlegen | Meldungen |
+| Einstellungen › Schwerpunkte | „KI schlägt neue Schwerpunkte vor“ (jetzt je Redaktion), „automatische Beschreibungen“ (für alle Redaktionen gemeinsam) | Meldungen › Schwerpunkte › KI |
+| Schwerpunkte | anlegen, Regeln, Bild, Zuordnung mit KI, Vorschläge | Meldungen › Schwerpunkte |
+| Quellen, Import und Export | anlegen, Listen, Web-Quellen, Redaktion wechseln | Redaktion › Quellen |
+| Redaktionen, Sprecher und Personen | Profil, virtuelle Mitarbeiter, Personen und Rollen, Freigaberegeln | Redaktion › Profil und Team |
+| Sendungen, Zeitpläne, Studios, Reels, Folgen | Vorlage, Zeiten, Studio, Freigabe, Kurzvideos, Telegram-Chat und „Erneut senden“, Verteilprotokoll | Sendungen |
+| Kosten und Betrieb, Statistik | Kosten, Grenzen je Sendung, Betrieb, Folgen, CSV | Auswertung › Übersicht |
+| Quellenauswertung | Quellen, Eilmeldungen, Bestätigung, Abdeckung, Verteilung, Bewertungen, Bilder, Zuverlässigkeit | Auswertung |
+
+### Entfallen
+
+- Die Quellenauswertung fasst mehrere Feeds nicht mehr nach Domain zusammen und filtert nicht mehr nach Ordner.
+- Der Fehlertext gescheiterter Werkzeuge der KI steht nicht mehr am Ereignis. Dort steht, dass sie gescheitert sind; den Fehler zeigt die Prüfung der Verbindung.
+- Der Filter `anh_admin_pages`. Eigene Erweiterungen melden ihre Seiten mit `add_submenu_page()` an.
+
+## Alte Adressen
+
+Lesezeichen und Links in alten E-Mails führen weiter ans Ziel (`Autonewshost\Admin\OldAddresses`): alle früheren `page=`-Adressen samt Reiter, Quelle, Folge oder Sendung sowie die WordPress-Listen der Quellen und Schwerpunkte. Der Menüpunkt *Episodes* entfällt; die WordPress-Liste der Folgen (`edit.php?post_type=anh_episode`) bleibt über ihre Adresse erreichbar.

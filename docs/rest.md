@@ -1,6 +1,6 @@
 # REST-Schnittstelle des Redaktionssystems
 
-Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Frontend lesen und speichern. Prüfung und Speicherung stecken in denselben Fachklassen, die auch die Seiten im WordPress-Adminbereich benutzen. Die Wege des Nachrichtenteils unter `newsdesk/` stehen in [newsdesk/api.md](newsdesk/api.md).
+Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Frontend lesen und speichern. Prüfung und Speicherung stecken in Fachklassen; im WordPress-Backend steht nur noch, was die ganze Website betrifft ([backend.md](backend.md)). Die Wege des Nachrichtenteils unter `newsdesk/` stehen in [newsdesk/api.md](newsdesk/api.md).
 
 ## Grundregeln
 

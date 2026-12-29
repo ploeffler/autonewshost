@@ -885,3 +885,9 @@ table.fc-rights.striped tbody tr:nth-child(odd),
                 overflow-x: auto;
         }
 }
+
+/* The table of rights is wider than its panel: it scrolls there, not the page. */
+.fc-admin .fc-settings .fc-rights {
+        display: block;
+        overflow-x: auto;
+}
