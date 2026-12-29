@@ -17,13 +17,22 @@ Die Sprache einer Folge ist die Sprache der Sendung, sonst die der Redaktion, so
 | Schwedisch | neutral | liest die Stimme | `sv_SE-nst-medium` | CC0 |
 | alle anderen | neutral | liest die Stimme | keine: Stimme selbst installieren und beim Moderator eintragen | selbst prüfen |
 
+**Weitere freigegebene Stimmen:** Sie werden benutzt, wenn sie beim Moderator eingetragen sind, und nur für Folgen in ihrer Sprache. Ohne Eintrag spricht die Standardstimme.
+
+| Sprache | Stimme (Piper) | Klang | Lizenz des Datensatzes |
+|---|---|---|---|
+| Deutsch | `de_DE-kerstin-medium` | Frauenstimme (Standard: Männerstimme) | CC0 |
+| Englisch | `en_US-kathleen-medium` | Frauenstimme (Standard: Männerstimme) | CC0 |
+
+Beim Erzeugen über OpenHands lädt die Sandbox sie selbst; jede andere eingetragene Stimme wird dort zur Standardstimme. Beim Erzeugen direkt in WordPress muss die Stimme auf dem Server installiert sein. Beide sind auf `en_US` hifi_tts_92 weitertrainiert (CC BY 4.0, Namensnennung: Hi-Fi Multi-Speaker English TTS Dataset, NVIDIA; Sprecherin Cori Samuel, LibriVox).
+
 **Neutrales Profil:** nur die Meldungen mit ihren Quellen („Source: …“), ohne Begrüßung, Übergänge und gesprochene Bewertung. Meldungen, bei denen eine Warnung nötig wäre (nur eine Quelle, widersprüchlich, nicht prüfbar), bleiben weg (`no_warning_in_language` in der Vorschau).
 
 **KI-Kennzeichnung:** Sie ist immer dabei, auf Deutsch in deutschen Folgen, sonst auf Englisch.
 
 **Faktenprüfung des Sprechtexts:** Für Deutsch und Englisch wie bisher. In anderen Sprachen vergleicht sie Ziffern und großgeschriebene Wörter mit dem Material (ohne das erste Wort eines Satzes); als Wort geschriebene Zahlen erkennt sie nicht, deshalb verlangt der Auftrag an die KI Ziffern.
 
-Die Stimmen (außer Deutsch und Englisch) sind nach den Modellkarten auf freien Ausgangsstimmen trainiert, nicht auf der nur für Forschung freigegebenen Lessac-Stimme ([`lizenzen.md`](lizenzen.md), Abschnitt 6). Keine Rechtsberatung.
+Die Stimmen sind nach den Modellkarten auf freien Ausgangsstimmen trainiert, nicht auf der nur für Forschung freigegebenen Lessac-Stimme ([`lizenzen.md`](lizenzen.md), Abschnitt 6). Keine Rechtsberatung.
 
 ## Polylang und WPML
 

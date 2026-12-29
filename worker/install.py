@@ -2,8 +2,10 @@
 """Prepares a Linux environment (the OpenHands sandbox) for anh-render.
 
 This is the only step that needs the network; rendering works offline
-afterwards. German and English voices are always fetched;
-"python3 install.py fr es" adds others. Voices: see docs/lizenzen.md. Their
+afterwards. One German and one English voice are always fetched;
+"python3 install.py fr es" adds the default voices of other languages,
+"python3 install.py de_DE-kerstin-medium" one voice by name. Voices: see
+docs/lizenzen.md. Their
 checksums are pinned. Standard library only, as it runs before anything is
 installed.
 """
@@ -83,6 +85,21 @@ VOICES = {
         "d45dd74cbb4eca58694bf04a97e243044092476f28a55ae26424f0653086980a",
     ),
 }
+# Only fetched by name.
+MORE_VOICES = [
+    (
+        "de/de_DE/kerstin/medium",
+        "de_DE-kerstin-medium",
+        "c56d70475fb99248a20e60dafbcd107475e60d7e01deec18ba65201d288d015d",
+        "cf620f4fa16400f7e49d16b08fda3979d50f12d245870c0657e3b2e7ebf05081",
+    ),
+    (
+        "en/en_US/kathleen/medium",
+        "en_US-kathleen-medium",
+        "173115e17ff8efb7aa895a4957fb0bccf7c6d9048d82f8c5821902a68f959cc3",
+        "9cb87b28715abfe6d73a70df52283fe29849950ecce74d2c36556db91d93c124",
+    ),
+]
 
 
 def missing_packages():
@@ -140,10 +157,23 @@ def fetch(url, target, sha256):
     part.replace(target)
 
 
-def main(languages):
-    unknown = [language for language in languages if language not in VOICES and language not in ("de", "en")]
-    if unknown:
-        raise SystemExit(f"No voice for the language: {unknown[0]}")
+def wanted_voices(names):
+    """The two default voices plus those asked for by language code or voice name."""
+    known = {entry[1]: entry for entry in [*DEFAULT_VOICES, *VOICES.values(), *MORE_VOICES]}
+    known.update(VOICES)
+    wanted = list(DEFAULT_VOICES)
+    for name in names:
+        if name in ("de", "en"):
+            continue
+        if name not in known:
+            raise SystemExit(f"No voice for the language: {name}" if len(name) < 4 else f"Unknown voice: {name}")
+        if known[name] not in wanted:
+            wanted.append(known[name])
+    return wanted
+
+
+def main(names):
+    wanted = wanted_voices(names)
     home = Path(os.environ.get("ANH_HOME") or Path.home() / ".local/share/anh-render")
 
     packages = missing_packages()
@@ -158,7 +188,6 @@ def main(languages):
 
     voices = home / "voices"
     voices.mkdir(parents=True, exist_ok=True)
-    wanted = DEFAULT_VOICES + [VOICES[language] for language in languages if language in VOICES]
     for path, voice, model, config in wanted:
         fetch(f"{BASE}/{path}/{voice}.onnx", voices / f"{voice}.onnx", model)
         fetch(f"{BASE}/{path}/{voice}.onnx.json", voices / f"{voice}.onnx.json", config)

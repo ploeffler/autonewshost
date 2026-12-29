@@ -10,7 +10,7 @@ python3 anh-render.py doctor       # meldet fehlende Werkzeuge, Exit-Code 1
 python3 anh-render.py job.json --out work --zip episode.zip --progress progress.json
 ```
 
-`install.py` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Stimme; `python3 install.py fr es` holt weitere (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
+`install.py` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Standardstimme; `python3 install.py fr es` holt die Standardstimmen weiterer Sprachen, `python3 install.py de_DE-kerstin-medium` eine freigegebene Stimme nach Namen (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
 
 Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
 
@@ -91,7 +91,7 @@ Nicht abschaltbar:
 ) );
 ```
 
-Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen.
+Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen. Spricht der Moderator mit einer anderen freigegebenen Stimme, hängt der Renderer deren Namen an `install.py` und `--voice …` an den Prüfbefehl; sie wird dann einmalig nachgeladen (rund 63 MB). Nicht freigegebene oder fremdsprachige Stimmen ersetzt er durch die Standardstimme.
 
 Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen und gibt alle drei Dateien als `text` mit: Der Nachrichtenteil hält die Dateien eines wartenden Auftrags in einer Option, Binärinhalt geht dort verloren. Das Archiv reist deshalb als `anh-render-pyz.b64` und wird im Prüfbefehl ausgepackt. Gesucht wird `worker/` im Plugin-Ordner, in einem Klon des Repositorys auch daneben (Filter `anh_worker_dir`). Das Plugin-Zip bringt `worker/` im Plugin-Ordner mit; fehlt der Ordner, meldet sich der Renderer als nicht verfügbar.
 
