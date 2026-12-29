@@ -2,8 +2,6 @@
 
 [`docker/portainer/docker-compose.yml`](../docker/portainer/docker-compose.yml) startet WordPress mit autonewshost und dem Theme Blocksy hinter Caddy. Factchecker ist nicht mehr nötig. Es wird nichts gebaut, die Images kommen aus der Registry `ghcr.io/ploeffler`.
 
-> **Bis zur ersten Veröffentlichung der Images** findet Portainer sie nicht. Bis dahin [selbst bauen](#images-selbst-bauen).
-
 ## Anlegen
 
 1. In Portainer **Stacks → Add stack → Web editor**, Inhalt der Datei einfügen.
@@ -86,7 +84,7 @@ Prüfen, wie in der CI: `docker/test/test-stack.sh fresh` und `docker/test/test-
 
 ## Images veröffentlichen
 
-**Nur mit ausdrücklicher Freigabe von Peter.** Auf GitHub **Actions → Docker-Images → Run workflow** mit einem Tag, etwa `test` oder `v1.1.0`; `latest` nur für Releases ankreuzen. Nach der ersten Veröffentlichung müssen beide Pakete in den Paket-Einstellungen auf *Public* stehen, sonst verlangt Portainer eine Anmeldung.
+**Nur mit ausdrücklicher Freigabe von Peter.** Auf GitHub **Actions → Docker-Images → Run workflow** mit einem Tag, etwa `test` oder `v1.1.0`; `latest` nur für Releases ankreuzen. Veröffentlicht sind `v1.1.0` (zugleich `latest`) und `test`; beide Pakete sind öffentlich.
 
 ## Grenzen
 
