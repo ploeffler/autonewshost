@@ -17,7 +17,7 @@ COPY LICENSE /out/plugins/autonewshost/LICENSE
 FROM wordpress:php8.3-apache
 COPY --from=files /usr/local/bin/wp /usr/local/lib/wp-cli.phar
 COPY --from=files /out /usr/src/autonewshost
-COPY docker/image/stack.php docker/image/loopback.php docker/image/newsdesk-due.php /usr/local/share/autonewshost/
+COPY docker/image/stack.php docker/image/loopback.php docker/image/newsdesk-due.php docker/image/permalinks.php /usr/local/share/autonewshost/
 COPY docker/image/php.ini /usr/local/etc/php/conf.d/zz-autonewshost.ini
 COPY --chmod=755 docker/image/wp docker/image/anh-stack /usr/local/bin/
 
