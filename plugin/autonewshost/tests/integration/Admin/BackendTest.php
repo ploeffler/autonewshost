@@ -8,6 +8,7 @@
 use Autonewshost\Admin\Backend;
 use Autonewshost\Admin\Menu;
 use Autonewshost\Admin\OldAddresses;
+use Autonewshost\Newsdesk\Admin\AiFigures;
 use Autonewshost\Newsdesk\Admin\SettingsPage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
@@ -53,16 +54,74 @@ class BackendTest extends WP_UnitTestCase {
 		}
 	}
 
-	private static function open( string $tab, string $section ): string {
+	private static function open( string $tab, string $section, array $args = array() ): string {
 		set_current_screen( 'toplevel_page_' . Backend::SLUG );
 		$_GET = array(
 			'page'    => Backend::SLUG,
 			'tab'     => $tab,
 			'section' => $section,
-		);
+		) + $args;
 		ob_start();
 		Backend::render();
 		return (string) ob_get_clean();
+	}
+
+	public function test_messages_of_failed_tools_are_listed_and_masked(): void {
+		global $wpdb;
+		$this->connect();
+		$ids = array();
+		foreach ( array(
+			'Whole'  => array( 'tools' => array( 'error' => 'anthropic-1: limit reached, key sk-ant-api03-ZZZZZZZZZZZZ' ) ),
+			'Single' => array(
+				'tools' => array(
+					'error' => '',
+					'calls' => array(
+						array(
+							'tool'    => 'fetch',
+							'server'  => 'apify-1',
+							'ok'      => false,
+							'excerpt' => 'daily <b>limit</b>',
+						),
+						array(
+							'tool'    => 'search',
+							'ok'      => true,
+							'excerpt' => 'worked',
+						),
+					),
+				),
+			),
+			'Fine'   => array(
+				'tools'       => array(
+					'error' => '',
+					'calls' => array(),
+				),
+				'second_pass' => array( 'error' => 'other error' ),
+			),
+		) as $headline => $details ) {
+			$wpdb->insert( Schema::table( 'events' ), array( 'headline' => $headline ) );
+			$ids[ $headline ] = (int) $wpdb->insert_id;
+			$wpdb->insert(
+				Schema::table( 'checks' ),
+				array(
+					'event_id'   => $ids[ $headline ],
+					'started_at' => 'Whole' === $headline ? time() - 100 * DAY_IN_SECONDS : time(),
+					'details'    => wp_json_encode( $details ),
+				)
+			);
+		}
+		$html = self::open( Backend::CONNECTIONS, 'runs' );
+		$this->assertStringContainsString( '<strong>fetch · apify-1:</strong> daily &lt;b&gt;limit&lt;/b&gt;', $html );
+		$this->assertStringContainsString( esc_url( Address::url( 'meldungen/' . $ids['Single'] ) ), $html );
+		foreach ( array( 'worked', 'other error', '>Fine<', '>Whole<' ) as $other ) {
+			$this->assertStringNotContainsString( $other, $html );
+		}
+
+		// The link of a story shows its errors whatever their age.
+		wp_parse_str( (string) wp_parse_url( AiFigures::tools_url( $ids['Whole'] ), PHP_URL_QUERY ), $query );
+		$html = self::open( $query['tab'], $query['section'], array( 'event' => $query['event'] ) );
+		$this->assertStringContainsString( 'anthropic-1: limit reached', $html );
+		$this->assertStringNotContainsString( 'ZZZZ', $html );
+		$this->assertStringNotContainsString( '>Single<', $html );
 	}
 
 	public function test_there_is_one_menu_entry(): void {

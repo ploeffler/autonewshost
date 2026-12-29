@@ -210,6 +210,11 @@ final class MeldungenPruefungTest extends RestCase {
 		$this->assertSame( array( array( 'search', true, 'Found ***' ), array( 'fetch', false, '' ) ), array_map( static fn( array $call ): array => array( $call['tool'], $call['ok'], $call['result'] ), $details['tools']['calls'] ) );
 		$this->assertSame( array( 'no approved source image', 'was not possible' ), array( $details['image']['stages'][0]['status'], array_column( $details['image']['stages'], 'status', 'name' )['AI image'] ) );
 		$this->assertSame( 'A bridge', $details['image']['prompt'] );
+		$this->assertSame( '', $details['errors_url'] );
+		self::login( 'administrator' );
+		$details = $this->expect( 200, 'GET', self::CHECK );
+		$this->assertStringContainsString( 'section=runs&event=' . $this->ids['story'], $details['errors_url'] );
+		$this->assertStringNotContainsString( 'imit', (string) wp_json_encode( $details ) );
 	}
 
 	public function test_similarity_is_shown_only_when_switched_on(): void {

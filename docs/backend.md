@@ -11,7 +11,7 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 | Reiter (`tab`) | Abschnitte (`section`) | Recht |
 |---|---|---|
 | Verbindungen (`connections`) | Übersicht, KI-Anbieter mit Schlüssel, Modellen, Grenzen und OpenHands („Initialisieren“) (`ai`), Bilddienste, Bildersuche, Nachrichtensuche, Seitentext, Anzeige-Instanzen, Telegram und Social Media, Avatar-Dienst, Konnektoren, Währung | `manage_options` |
-| | Verbrauch und Kosten je Verbindung (`costs`), Kosten je Modell (`models`), Laufzeiten und Fehler (`runs`), Qualität der KI-Prüfung (`quality`) | `manage_options` |
+| | Verbrauch und Kosten je Verbindung (`costs`), Kosten je Modell (`models`), Laufzeiten und Fehler samt Fehlertexten der KI-Werkzeuge (`runs`), Qualität der KI-Prüfung (`quality`) | `manage_options` |
 | | Avatar-Dienst: Nutzung und Grenze (`avatar-service`) | `anh_manage_settings` |
 | Lauf (`run`) | Ablauf (`run`), Läufe mit „Jetzt abrufen“ (`runs`), Gruppierung und Prüfung (`check`) | `manage_options` |
 | | Takt für Sendungen mit Prüfung und Cron-Adresse (`trigger`) | `anh_manage_schedule` |
@@ -55,6 +55,7 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 | Einstellungen › Reparatur | alle Reparaturen mit Vorschau | Wartung › Reparatur |
 | Migration | Übernahme von Factchecker, Import der Python-Konfiguration | Wartung › Migration |
 | Zurücksetzen und Schalter „Testmodus“ | Zurücksetzen eines Testsystems | Wartung › Testmodus |
+| Ereignisse | Fehlertext gescheiterter Werkzeuge der KI | Verbindungen › Laufzeiten und Fehler; Administratoren führt ein Link an der Meldung (Prüfdetails) dorthin |
 | Einstellungen (Plugin) | Daten beim Deinstallieren entfernen | Wartung › Deinstallation |
 
 ### Ins Redaktionssystem
@@ -68,12 +69,10 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 | Redaktionen, Sprecher und Personen | Profil, virtuelle Mitarbeiter, Personen und Rollen, Freigaberegeln | Redaktion › Profil und Team |
 | Sendungen, Zeitpläne, Studios, Reels, Folgen | Vorlage, Zeiten, Studio, Freigabe, Kurzvideos, Telegram-Chat und „Erneut senden“, Verteilprotokoll | Sendungen |
 | Kosten und Betrieb, Statistik | Kosten, Grenzen je Sendung, Betrieb, Folgen, CSV | Auswertung › Übersicht |
-| Quellenauswertung | Quellen, Eilmeldungen, Bestätigung, Abdeckung, Verteilung, Bewertungen, Bilder, Zuverlässigkeit | Auswertung |
+| Quellenauswertung | Quellen (einzeln oder je Domain; Filter nach Ressort, Ordner, Land, Sprache und Art), Eilmeldungen, Bestätigung, Abdeckung, Verteilung, Bewertungen, Bilder, Zuverlässigkeit | Auswertung |
 
 ### Entfallen
 
-- Die Quellenauswertung fasst mehrere Feeds nicht mehr nach Domain zusammen und filtert nicht mehr nach Ordner.
-- Der Fehlertext gescheiterter Werkzeuge der KI steht nicht mehr am Ereignis. Dort steht, dass sie gescheitert sind; den Fehler zeigt die Prüfung der Verbindung.
 - Der Filter `anh_admin_pages`. Eigene Erweiterungen melden ihre Seiten mit `add_submenu_page()` an.
 
 ## Alte Adressen

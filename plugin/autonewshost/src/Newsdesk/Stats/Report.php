@@ -102,13 +102,45 @@ final class Report {
 	}
 
 	/**
+	 * One row per domain: the counters of its sources summed, shares and medians from the sums. A
+	 * source without a domain stays a row of its own.
+	 *
+	 * @param array<int,array<string,mixed>> $rows    Counters (see Table::rows()).
+	 * @param array<int,string>              $domains Domain by source id.
+	 * @return array<int,array<string,mixed>> Rows of by_source() with the domain as name, the id of one of the sources and `sources`: their own rows.
+	 */
+	public static function by_domain( array $rows, array $domains ): array {
+		$groups  = array();
+		$leaders = array(); // First source of a domain, its id stands for the row.
+		$row_of  = array();
+		foreach ( self::by_source( $rows ) as $id => $source ) {
+			$domain                    = (string) ( $domains[ $id ] ?? '' );
+			$leader                    = '' === $domain ? $id : ( $leaders[ $domain ] ??= $id );
+			$row_of[ $id ]             = $leader;
+			$groups[ $leader ]['name'] = '' === $domain ? $source['name'] : $domain;
+
+			$groups[ $leader ]['sources'][] = $source;
+		}
+		foreach ( $rows as &$row ) {
+			$row['source_id'] = $row_of[ (int) $row['source_id'] ];
+			$row['publisher'] = $groups[ $row['source_id'] ]['name'];
+		}
+		unset( $row );
+		$out = array();
+		foreach ( self::by_source( $rows ) as $id => $sum ) {
+			$out[ $id ] = $sum + array( 'sources' => $groups[ $id ]['sources'] );
+		}
+		return $out;
+	}
+
+	/**
 	 * Rows of one period narrowed by section, folder, language, country and type. Empty filters keep everything.
 	 * A row whose source has no attribute for a set filter is dropped, so the page never shows a source that
 	 * does not belong to the chosen group.
 	 *
 	 * @param array<int,array<string,mixed>> $rows       Counters (see Table::rows()).
 	 * @param array<string,string>           $filters    ressort, folder, language, country, genre; empty = all.
-	 * @param array<int,array<string,mixed>> $attributes By source id: folders (slugs), language, country, genre.
+	 * @param array<int,array<string,mixed>> $attributes By source id: folders (term ids as text), language, country, genre.
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function filter( array $rows, array $filters, array $attributes ): array {

@@ -184,6 +184,67 @@ final class Quality {
 	}
 
 	/**
+	 * Checks in which tools of the AI failed, newest first.
+	 *
+	 * @param int $from  Unix time; 0 = no limit.
+	 * @param int $event Only this event, 0 = all.
+	 * @param int $limit Most checks.
+	 * @return array<int,array{event_id:int,headline:string,at:int,provider:string,model:string,errors:array<int,array{tool:string,server:string,text:string}>}> The text is as stored, not masked for display. A failure without a tool is one of the whole attempt.
+	 */
+	public static function tool_failures( int $from, int $event = 0, int $limit = 50 ): array {
+		global $wpdb;
+		// The pattern also finds errors of the second pass, so more rows are read than returned.
+		$rows = (array) $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT c.event_id, c.started_at, c.provider, c.model, c.details, e.headline FROM %i c LEFT JOIN %i e ON e.id = c.event_id
+				WHERE c.started_at >= %d AND ( 0 = %d OR c.event_id = %d ) AND c.details LIKE %s AND ( c.details LIKE %s OR c.details REGEXP %s )
+				ORDER BY c.id DESC LIMIT %d',
+				Schema::table( 'checks' ),
+				Schema::table( 'events' ),
+				$from,
+				$event,
+				$event,
+				'%' . $wpdb->esc_like( '"tools":{' ) . '%',
+				'%' . $wpdb->esc_like( '"ok":false' ) . '%',
+				'"error":"[^"]',
+				4 * $limit
+			)
+		);
+		$out  = array();
+		foreach ( $rows as $row ) {
+			$tools  = (array) ( ( (array) json_decode( (string) $row->details, true ) )['tools'] ?? array() );
+			$errors = array();
+			if ( '' !== trim( (string) ( $tools['error'] ?? '' ) ) ) {
+				$errors[] = array(
+					'tool'   => '',
+					'server' => '',
+					'text'   => (string) $tools['error'],
+				);
+			}
+			foreach ( (array) ( $tools['calls'] ?? array() ) as $call ) {
+				if ( empty( $call['ok'] ) ) {
+					$errors[] = array(
+						'tool'   => (string) ( $call['tool'] ?? '' ),
+						'server' => (string) ( $call['server'] ?? '' ),
+						'text'   => (string) ( $call['excerpt'] ?? '' ),
+					);
+				}
+			}
+			if ( $errors && count( $out ) < $limit ) {
+				$out[] = array(
+					'event_id' => (int) $row->event_id,
+					'headline' => (string) $row->headline,
+					'at'       => (int) $row->started_at,
+					'provider' => (string) $row->provider,
+					'model'    => (string) $row->model,
+					'errors'   => $errors,
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Events of a period whose check ended with a single source or rested only on teasers.
 	 *
 	 * @param int        $from      Unix time.

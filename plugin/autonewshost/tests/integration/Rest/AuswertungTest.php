@@ -8,6 +8,7 @@
 
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Publish\Rights;
+use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsdesk\Stats\Coverage;
 use Autonewshost\Newsdesk\Stats\Distribution;
@@ -119,6 +120,8 @@ final class AuswertungTest extends RestCase {
 	}
 
 	public function test_a_newsroom_gets_its_own_figures_only(): void {
+		$this->folder( 'Geheim papers', 'source' );
+		$this->folder( 'Fremd & Co', 'foreign' );
 		foreach ( array(
 			'home'    => array( 'Geheim', 'Fremd', 'ours', 35 ),
 			'general' => array( 'Fremd', 'Geheim', 'theirs', 43 ),
@@ -177,6 +180,9 @@ final class AuswertungTest extends RestCase {
 
 	public function test_filters_and_file_have_the_same_rows(): void {
 		$this->administrator();
+		$papers   = $this->folder( 'Geheim papers', 'source' );
+		$agencies = $this->folder( 'Fremd & Co', 'foreign' );
+		Folders::ensure( 'Empty' );
 		$all = $this->get( 'quellen' );
 		$this->assertSame(
 			array(
@@ -184,8 +190,16 @@ final class AuswertungTest extends RestCase {
 				'language' => array( 'de' ),
 				'country'  => array( 'AT', 'DE' ),
 				'genre'    => array( 'agency', 'blog' ),
+				'folder'   => array( (string) $agencies, (string) $papers ),
 			),
 			$all['options']
+		);
+		$this->assertSame(
+			array(
+				$agencies => 'Fremd & Co',
+				$papers   => 'Geheim papers',
+			),
+			$all['folders']
 		);
 		foreach ( array(
 			'section=Politik'                   => array( 'Fremd Paper', 'Geheim Paper' ),
@@ -193,12 +207,47 @@ final class AuswertungTest extends RestCase {
 			'country=DE'                        => array( 'Fremd Paper' ),
 			'genre=agency'                      => array( 'Geheim Paper' ),
 			'language=fr'                       => array(),
+			"folder=$papers"                    => array( 'Geheim Paper' ),
+			"folder=$agencies&section=Sport"    => array(),
+			'folder=999999'                     => array(),
 			'newsroom=' . $this->ids['general'] => array( 'Fremd Paper' ),
 		) as $filter => $names ) {
 			$this->assertSame( $names, array_column( $this->get( 'quellen?' . $filter )['sources'], 'name' ), $filter );
 			$lines = array_slice( explode( "\n", trim( $this->get( 'quellen/csv?' . $filter )['csv'] ) ), 1 );
 			$this->assertSame( $names, array_map( static fn( string $line ): string => str_getcsv( $line, ',', '"', '' )[0], $lines ), $filter );
 		}
+	}
+
+	public function test_sources_of_a_domain_are_one_row(): void {
+		$second = (int) Importer::create(
+			array(
+				'feed_url' => 'https://geheim.example.org/sport',
+				'title'    => 'Geheim Sport',
+				'site_url' => 'https://geheim.example.org/',
+			),
+			false,
+			$this->ids['home']
+		);
+		// The same domain in another newsroom counts there only.
+		update_post_meta( $this->ids['foreign'], 'anh_nd_feed_url', 'https://geheim.example.org/fremd' );
+		$this->ids['second'] = $second;
+		Table::replace_day(
+			gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ),
+			array( $this->counters( 'second', 'Sport', 'Geheim Sport', 10 ) ),
+			array()
+		);
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$data = $this->get( 'quellen?group=domain&sort=articles&order=asc' );
+		$this->assertCount( 1, $data['sources'] );
+		$row = $data['sources'][0];
+		$this->assertSame( array( 'geheim.example.org', 45, 90 ), array( $row['name'], $row['articles'], $row['supports'] ) );
+		$this->assertEqualsWithDelta( 75 / 90, $row['hit_rate'], 0.0001 );
+		$this->assertSame( array( 'Geheim Sport', 'Geheim Paper' ), array_column( $row['sources'], 'name' ), 'Sorted like the table.' );
+		$this->assertStringNotContainsStringIgnoringCase( 'Fremd', (string) wp_json_encode( $data ) );
+		$this->assertCount( 3, explode( "\n", trim( $this->get( 'quellen/csv?group=domain' )['csv'] ) ), 'The file keeps one row per source.' );
+
+		$this->administrator();
+		$this->assertCount( 3, $this->get( 'quellen?group=domain' )['sources'][0]['sources'] );
 	}
 
 	public function test_files_do_not_run_formulas(): void {
@@ -354,6 +403,15 @@ final class AuswertungTest extends RestCase {
 				'event_id'  => $event,
 			)
 		);
+	}
+
+	/**
+	 * Puts a source into a new folder.
+	 */
+	private function folder( string $name, string $source ): int {
+		$id = Folders::ensure( $name );
+		wp_set_object_terms( $this->ids[ $source ], array( $id ), Folders::TAXONOMY );
+		return $id;
 	}
 
 	private function administrator(): void {

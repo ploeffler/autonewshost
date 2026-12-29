@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Newsdesk\Stats;
 
+use Autonewshost\Newsdesk\Sources\Folders;
+use Autonewshost\Newsdesk\Sources\SourceList;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -67,28 +70,61 @@ final class SourceFigures {
 	}
 
 	/**
-	 * One sorted row per source, with what the filters can be set to.
+	 * Folders of sources.
+	 *
+	 * @param int[] $source_ids Source ids.
+	 * @return array{0:array<int,string[]>,1:array<int,string>} Folder ids as text by source id, and names by folder id, sorted.
+	 */
+	private static function folders( array $source_ids ): array {
+		$terms = $source_ids ? wp_get_object_terms( $source_ids, Folders::TAXONOMY, array( 'fields' => 'all_with_object_id' ) ) : array();
+		$of    = array();
+		$names = array();
+		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+			$of[ (int) $term->object_id ][] = (string) $term->term_id;
+			$names[ (int) $term->term_id ]  = html_entity_decode( $term->name, ENT_QUOTES );
+		}
+		natcasesort( $names );
+		return array( $of, $names );
+	}
+
+	/**
+	 * One sorted row per source or domain, with what the filters can be set to.
 	 *
 	 * @param int                  $days    Period in days.
-	 * @param array<string,string> $filters ressort, language, country, genre; empty = all.
+	 * @param array<string,string> $filters ressort, folder (id), language, country, genre; empty = all.
 	 * @param string               $sort    Column.
 	 * @param bool                 $desc    Descending.
 	 * @param int[]|null           $sources Source ids.
-	 * @return array{rows:array<int,array<string,mixed>>,volume:array<string,int>,options:array<string,string[]>}
+	 * @param bool                 $domains One row per domain, see Report::by_domain().
+	 * @return array{rows:array<int,array<string,mixed>>,volume:array<string,int>,options:array<string,string[]>,folders:array<int,string>} `folders` holds the names by id.
 	 */
-	public static function table( int $days, array $filters, string $sort, bool $desc, ?array $sources = null ): array {
-		$counters   = self::counters( $days, $sources );
-		$attributes = self::attributes( self::ids( $counters ) );
-		$filtered   = Report::filter( $counters, $filters, $attributes );
+	public static function table( int $days, array $filters, string $sort, bool $desc, ?array $sources = null, bool $domains = false ): array {
+		$counters             = self::counters( $days, $sources );
+		$ids                  = self::ids( $counters );
+		$attributes           = self::attributes( $ids );
+		list( $of, $folders ) = self::folders( $ids );
+		foreach ( $of as $id => $list ) {
+			$attributes[ $id ]['folders'] = $list;
+		}
+		$filtered = Report::filter( $counters, $filters, $attributes );
+		$rows     = $domains ? Report::by_domain( $filtered, array_combine( $ids, array_map( array( SourceList::class, 'domain' ), $ids ) ) ) : Report::by_source( $filtered );
+		if ( $domains ) {
+			foreach ( $rows as &$row ) {
+				$row['sources'] = Report::sort( $row['sources'], $sort, $desc );
+			}
+			unset( $row );
+		}
 		return array(
-			'rows'    => Report::sort( Report::by_source( $filtered ), $sort, $desc ),
+			'rows'    => Report::sort( $rows, $sort, $desc ),
 			'volume'  => Report::volume( $filtered ),
 			'options' => array(
 				'section'  => self::values( array_column( $counters, 'ressort' ) ),
 				'language' => self::values( array_column( $attributes, 'language' ) ),
 				'country'  => self::values( array_column( $attributes, 'country' ) ),
 				'genre'    => self::values( array_column( $attributes, 'genre' ) ),
+				'folder'   => array_map( 'strval', array_keys( $folders ) ),
 			),
+			'folders' => $folders,
 		);
 	}
 
