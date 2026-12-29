@@ -9,9 +9,11 @@
 	align-items: flex-end;
 }
 
-.anh-style-colors label {
-	display: block;
-	margin-bottom: 4px;
+.anh-style-colors > div {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: flex-start;
 }
 
 .anh-style-choice {
