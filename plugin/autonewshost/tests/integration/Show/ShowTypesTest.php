@@ -326,6 +326,17 @@ class ShowTypesTest extends WP_UnitTestCase {
 			$found = array_search( $role, array_column( $e->script->segments, 'role' ), true );
 			$this->assertNotSame( array(), $failed( $this->reworded( $e, $found, 'Es waren 4711 Menschen in Bregenz. ' . $e->script->segments[ $found ]->text ) ), $role );
 		}
+		foreach ( array(
+			'press' => array( 'agreement', 'difference' ),
+			'theme' => array( 'known' ),
+		) as $format => $roles ) {
+			list( $other ) = $this->produce( $this->show( $format, array( 'focus' => 'verkehr' ) ) );
+			$this->assertSame( array(), $failed( $other ) );
+			foreach ( $roles as $role ) {
+				$found = array_search( $role, array_column( $other->script->segments, 'role' ), true );
+				$this->assertNotSame( array(), $failed( $this->reworded( $other, $found, 'Es waren 4711 Menschen in Bregenz. ' . $other->script->segments[ $found ]->text ) ), $role );
+			}
+		}
 		// Both ends must say that the two are virtual.
 		$last = array_key_last( $e->script->segments );
 		foreach ( array( 0, $last ) as $index ) {
