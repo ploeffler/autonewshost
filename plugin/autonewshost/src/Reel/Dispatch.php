@@ -103,7 +103,7 @@ final class Dispatch {
 			array_values(
 				array_filter(
 					array_intersect( array_keys( Channels::all() ), array_keys( Networks::all() ) ),
-					static fn( string $id ): bool => Config::of( $id )['enabled']
+					static fn( string $id ): bool => Config::enabled_anywhere( $id )
 				)
 			)
 		);
@@ -138,6 +138,10 @@ final class Dispatch {
 		$episode = Episode::load( $episode_id );
 		$show    = $episode ? Template::get( $episode->show_id ) : array();
 		if ( ! $network || ! $media || ! $row || ! $show || ! $episode->script || ! in_array( 'social', (array) $show['channels'], true ) ) {
+			return '';
+		}
+		$newsroom = (int) $show['newsroom_id'];
+		if ( ! Config::of( $channel, $newsroom )['enabled'] ) {
 			return '';
 		}
 		$part = 'r' . $event_id;
@@ -180,7 +184,8 @@ final class Dispatch {
 
 		/** This filter is documented in src/Social/Text/Planner.php */
 		$settings = (array) apply_filters( 'anh_social_timing', Timing::defaults(), $channel, $show );
-		$slot     = Timing::slot( $now, $settings, self::taken( $channel, $now ), wp_timezone(), $episode->breaking );
+		$account  = (string) Config::connection( $channel, $newsroom )?->id;
+		$slot     = Timing::slot( $now, $settings, self::taken( $channel, $account, $now ), wp_timezone(), $episode->breaking );
 		$name     = $this->publisher->submit(
 			new Post(
 				$episode_id,
@@ -198,20 +203,36 @@ final class Dispatch {
 	}
 
 	/**
-	 * Planned times of the other posts of a channel.
+	 * Planned times of the other posts of an account.
 	 *
 	 * @param string $channel Channel id.
+	 * @param string $account Connection id, empty if there is none.
 	 * @param int    $now     Unix time.
 	 * @return int[]
 	 */
-	private static function taken( string $channel, int $now ): array {
-		$times = History::times( $channel );
+	private static function taken( string $channel, string $account, int $now ): array {
+		$times = History::times( $channel, 0, $account );
 		foreach ( Ledger::recent( 100 ) as $record ) {
 			if ( $record['channel'] === $channel && '' !== $record['part'] && (int) $record['not_before'] > $now - DAY_IN_SECONDS
-				&& ! in_array( $record['state'], array( Ledger::REJECTED, Ledger::CANCELLED, Ledger::WITHDRAWN ), true ) ) {
+				&& ! in_array( $record['state'], array( Ledger::REJECTED, Ledger::CANCELLED, Ledger::WITHDRAWN ), true )
+				&& self::account( $record ) === $account ) {
 				$times[] = (int) $record['not_before'];
 			}
 		}
 		return $times;
+	}
+
+	/**
+	 * Id of the connection a record was sent with, or will be: that of its newsroom.
+	 *
+	 * @param array<string,mixed> $record Record.
+	 */
+	private static function account( array $record ): string {
+		// Without an attempt no connection is stored yet.
+		if ( empty( $record['connection'] ) && in_array( $record['state'], array( Ledger::WAITING, Ledger::QUEUED, Ledger::FAILED ), true ) ) {
+			$show = Template::get( (int) ( Episodes::get( (int) $record['episode_id'] )['show_id'] ?? 0 ) );
+			return (string) Config::connection( (string) $record['channel'], (int) ( $show['newsroom_id'] ?? 0 ) )?->id;
+		}
+		return Ledger::connection( $record );
 	}
 }
