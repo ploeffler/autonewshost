@@ -1,0 +1,458 @@
+<?php
+/**
+ * One piece of speech and the video made from it.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Render\Avatar;
+
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Render\Core\Status;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\PiperSpeech;
+use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Local\Speech;
+use Autonewshost\Render\Local\Wav;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.WP.AlternativeFunctions -- local temporary files.
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; AvatarRenderer masks and stores the text.
+
+/**
+ * Sound first, then the price of the video from its length, then the video. An episode is one
+ * piece today; nothing here knows about episodes, so there can be several.
+ *
+ * A piece is an array that the caller stores whenever $save is called. Its step is set to
+ * "sending" before a paid request leaves. A piece found in such a step was interrupted: nobody
+ * knows whether the service took the order, so it counts as paid and is never sent again.
+ * Everything else can be repeated for free.
+ */
+final class Clip {
+
+	public const NEW      = 'new';
+	public const ASKING   = 'asking';   // The paid order of the sound is on its way.
+	public const SPEAKING = 'speaking'; // The service makes the sound.
+	public const SPOKEN   = 'spoken';   // The sound is here and its length known.
+	public const SENDING  = 'sending';  // The paid order of the video is on its way.
+	public const FILMING  = 'filming';  // The service makes the video.
+
+	public const SOUND = 'speech';
+	public const VIDEO = 'episode';
+
+	/**
+	 * Shortest sound all models take, in seconds.
+	 */
+	private const MIN_SECONDS = 2.0;
+
+	/**
+	 * Nobody speaks faster, in characters per minute: a longer text is refused before the
+	 * sound is paid.
+	 */
+	private const FASTEST = 1500;
+
+	/**
+	 * Unanswered questions in a row until the service counts as gone.
+	 */
+	private const MISSES = 10;
+
+	private const FILES = 'anh-avatar-sound-';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SoundDriver                 $driver  Service.
+	 * @param string                      $key     Key of the account.
+	 * @param array<string,mixed>         $prices  usd_per_minute and usd_per_1000.
+	 * @param \Closure(int):void          $check   Gets a price in millionths of a US dollar; throws if it does not fit.
+	 * @param \Closure(string,int):void   $count   Records a cost: SOUND or VIDEO, millionths of a US dollar.
+	 * @param \Closure(array):void        $save    Stores the piece.
+	 * @param Host                        $host    Programs.
+	 * @param Process                     $process Starts programs.
+	 */
+	public function __construct(
+		private readonly SoundDriver $driver,
+		private readonly string $key,
+		private readonly array $prices,
+		private readonly \Closure $check,
+		private readonly \Closure $count,
+		private readonly \Closure $save,
+		private readonly Host $host,
+		private readonly Process $process
+	) {}
+
+	/**
+	 * A new piece.
+	 *
+	 * @param array<string,mixed> $order sentences: spoken text; language: code; model: one of the
+	 *                                   service; picture: file the video starts with; presenter:
+	 *                                   name; voice: voice on this server, may be empty;
+	 *                                   paid_voice: voice of the service, may be empty; title: of
+	 *                                   the show; overlay: disclosure.
+	 * @return array<string,mixed>
+	 */
+	public static function create( array $order ): array {
+		return $order + array(
+			'step'    => self::NEW,
+			'order'   => '',
+			'file'    => '',
+			'seconds' => 0.0,
+			'times'   => array(),
+			'misses'  => 0,
+		);
+	}
+
+	/**
+	 * Takes a piece as far as it gets now.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed> Changed piece.
+	 * @throws RenderLimit     If it has to wait; calling again goes on.
+	 * @throws RenderException If this service cannot make it; it must not be called again.
+	 */
+	public function advance( array $clip ): array {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 900 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
+		}
+		if ( self::ASKING === $clip['step'] || self::SENDING === $clip['step'] ) {
+			$sound = self::ASKING === $clip['step'];
+			( $this->count )( $sound ? self::SOUND : self::VIDEO, $sound ? $this->sound_price( $clip ) : $this->video_price( $clip, $clip['seconds'] ) );
+			throw new RenderException( 'The order was interrupted. It counts as paid and is not repeated.' );
+		}
+		if ( self::NEW === $clip['step'] ) {
+			$clip = $this->speak( $clip );
+		}
+		if ( self::SPEAKING === $clip['step'] ) {
+			$clip = $this->listen( $clip );
+		}
+		if ( self::SPOKEN === $clip['step'] ) {
+			$clip = $this->film( $clip );
+		}
+		return $clip;
+	}
+
+	/**
+	 * State of a piece at the service. Calls advance() first.
+	 *
+	 * @param array<string,mixed> $clip Piece; changed.
+	 * @throws RenderLimit|RenderException As advance().
+	 */
+	public function poll( array &$clip ): Status {
+		$clip = $this->advance( $clip );
+		if ( self::FILMING !== $clip['step'] ) {
+			return new Status( Status::RUNNING, 5, 'speaking' );
+		}
+		$status = $this->ask( $clip );
+		return $status ?? new Status( Status::RUNNING, 10, 'The service does not answer at the moment.' );
+	}
+
+	/**
+	 * Stops what the service is working on, and removes the sound.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 */
+	public function cancel( array $clip ): void {
+		self::clean( $clip );
+		if ( in_array( $clip['step'], array( self::SPEAKING, self::FILMING ), true ) ) {
+			$this->driver->cancel( $clip['order'], $this->key );
+		}
+	}
+
+	/**
+	 * Removes the sound file of a piece.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 */
+	public static function clean( array $clip ): void {
+		$file = (string) ( $clip['file'] ?? '' );
+		if ( str_starts_with( basename( $file ), self::FILES ) && is_file( $file ) ) {
+			wp_delete_file( $file );
+		}
+	}
+
+	/**
+	 * Makes or orders the sound.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed>
+	 * @throws RenderException|RenderLimit As advance().
+	 */
+	private function speak( array $clip ): array {
+		$text  = implode( ' ', $clip['sentences'] );
+		$rough = mb_strlen( $text ) * 60 / self::FASTEST;
+		$this->fits( $clip, $rough );
+		$local = self::local_speech( $this->host, $this->process );
+		if ( '' === $local->unavailable_reason() ) {
+			try {
+				return $this->keep( $this->speak_here( $clip, $local ) );
+			} catch ( RenderLimit $limit ) {
+				throw $limit;
+			} catch ( RenderException $error ) {
+				if ( '' === $clip['paid_voice'] ) {
+					throw $error;
+				}
+			}
+		}
+		if ( ! isset( $this->driver->speech()['voices'][ $clip['paid_voice'] ] ) ) {
+			throw new RenderException( 'No voice of the avatar service is chosen for ' . $clip['presenter'] . '.' );
+		}
+		if ( (float) $this->prices['usd_per_1000'] <= 0 ) {
+			throw new RenderException( 'The price of the speech is missing.' );
+		}
+		$cost = $this->sound_price( $clip );
+		// The sound is worth nothing if the video does not fit any more.
+		( $this->check )( $cost + $this->video_price( $clip, $rough ) );
+		return $this->pay( $clip, self::ASKING, self::SPEAKING, self::SOUND, $cost, fn(): string => $this->driver->speak( $text, $clip['language'], $clip['paid_voice'], $this->key ) );
+	}
+
+	/**
+	 * Speaks on this server.
+	 *
+	 * @param array<string,mixed> $clip   Piece.
+	 * @param Speech              $speech Speech.
+	 * @return array<string,mixed>
+	 */
+	private function speak_here( array $clip, Speech $speech ): array {
+		$parts = array();
+		$file  = self::file();
+		$done  = false;
+		try {
+			foreach ( $clip['sentences'] as $sentence ) {
+				$part    = self::file();
+				$parts[] = $part;
+				$speech->synthesize( $sentence, $clip['language'], $clip['voice'], $part, 120 );
+			}
+			$clip['times'] = Wav::join( $parts, $file );
+			$done          = true;
+		} finally {
+			array_map( 'wp_delete_file', array_filter( $done ? $parts : array( ...$parts, $file ), 'is_file' ) );
+		}
+		return self::heard( $clip, $file );
+	}
+
+	/**
+	 * Fetches the sound the service has made.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed>
+	 * @throws RenderException If the service could not make it.
+	 */
+	private function listen( array $clip ): array {
+		$status = $this->ask( $clip );
+		if ( ! $status || Status::RUNNING === $status->state || Status::WAITING === $status->state ) {
+			return $clip;
+		}
+		if ( Status::DONE !== $status->state ) {
+			throw new RenderException( 'The speech has failed. ' . $status->message );
+		}
+		$dir = get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false );
+		if ( ! wp_mkdir_p( $dir ) ) {
+			throw new RenderException( 'The temporary folder cannot be created.' );
+		}
+		try {
+			$this->driver->download( $clip['order'], $this->key, $dir . '/in.mp3' );
+			$this->process->run(
+				array( $this->host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mp3', '-i', 'in.mp3', '-vn', '-ac', '1', '-ar', '24000', '-c:a', 'pcm_s16le', 'out.wav' ),
+				300,
+				$dir
+			);
+			$file = self::file();
+			if ( ! copy( $dir . '/out.wav', $file ) ) {
+				throw new RenderException( 'The sound cannot be stored.' );
+			}
+			$clip = self::heard( $clip, $file );
+		} catch ( \Throwable $error ) {
+			// It is paid, so fetching it is tried again.
+			return $this->missed( $clip, $error );
+		} finally {
+			array_map( 'wp_delete_file', (array) glob( $dir . '/*' ) );
+			rmdir( $dir );
+		}
+		return $this->keep( $clip );
+	}
+
+	/**
+	 * Orders the video for a finished sound.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed>
+	 * @throws RenderException|RenderLimit As advance().
+	 */
+	private function film( array $clip ): array {
+		if ( ! is_file( $clip['file'] ) ) {
+			throw new RenderException( 'The sound is gone.' );
+		}
+		$this->fits( $clip, $clip['seconds'] );
+		if ( $clip['seconds'] < self::MIN_SECONDS ) {
+			throw new RenderException( 'The sound is too short for a video.' );
+		}
+		$cost = $this->video_price( $clip, $clip['seconds'] );
+		( $this->check )( $cost );
+		$request = new Request(
+			implode( ' ', $clip['sentences'] ),
+			$clip['language'],
+			$clip['title'],
+			$clip['presenter'],
+			$clip['voice'],
+			$clip['picture'],
+			$clip['overlay'],
+			$clip['file'],
+			$clip['seconds'],
+			$clip['picture'],
+			Motion::prompt( $clip['language'] ),
+			$clip['model']
+		);
+		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
+		self::clean( $clip );
+		return $clip;
+	}
+
+	/**
+	 * Sends one paid order, once.
+	 *
+	 * @param array<string,mixed> $clip   Piece.
+	 * @param string              $during Step while the order is on its way.
+	 * @param string              $after  Step when the service has it.
+	 * @param string              $kind   SOUND or VIDEO.
+	 * @param int                 $cost   Price.
+	 * @param \Closure():string   $send   Sends it.
+	 * @return array<string,mixed>
+	 * @throws RenderException If it was refused, or if nobody knows.
+	 */
+	private function pay( array $clip, string $during, string $after, string $kind, int $cost, \Closure $send ): array {
+		$clip['step'] = $during;
+		$this->keep( $clip );
+		try {
+			$order = $send();
+		} catch ( Rejected $error ) {
+			throw $error;
+		} catch ( \Throwable $error ) {
+			( $this->count )( $kind, $cost );
+			throw new RenderException( 'It is not clear whether the service took the order. It counts as paid and is not repeated. ' . $error->getMessage() );
+		}
+		( $this->count )( $kind, $cost );
+		if ( '' === $order ) {
+			throw new RenderException( 'The avatar service returned no id.' );
+		}
+		$clip['step']   = $after;
+		$clip['order']  = $order;
+		$clip['misses'] = 0;
+		return $this->keep( $clip );
+	}
+
+	/**
+	 * Asks the service for the state of the current order.
+	 *
+	 * @param array<string,mixed> $clip Piece; changed.
+	 * @return Status|null Null if it gave no answer.
+	 */
+	private function ask( array &$clip ): ?Status {
+		try {
+			$status = $this->driver->poll( $clip['order'], $this->key );
+		} catch ( \Throwable $error ) {
+			$clip = $this->missed( $clip, $error );
+			return null;
+		}
+		return $status;
+	}
+
+	/**
+	 * Notes that the service gave no usable answer.
+	 *
+	 * @param array<string,mixed> $clip  Piece.
+	 * @param \Throwable          $error What happened.
+	 * @return array<string,mixed>
+	 * @throws RenderException If that has happened too often.
+	 */
+	private function missed( array $clip, \Throwable $error ): array {
+		++$clip['misses'];
+		if ( $clip['misses'] >= self::MISSES ) {
+			throw new RenderException( $error->getMessage() );
+		}
+		return $this->keep( $clip );
+	}
+
+	/**
+	 * Refuses a sound that is too long for the model.
+	 *
+	 * @param array<string,mixed> $clip    Piece.
+	 * @param float               $seconds Length.
+	 * @throws RenderException If it is.
+	 */
+	private function fits( array $clip, float $seconds ): void {
+		$model = $this->driver->models()[ $clip['model'] ] ?? null;
+		if ( ! $model ) {
+			throw new RenderException( 'The model of the avatar service does not exist any more.' );
+		}
+		if ( $seconds > $model['max_seconds'] ) {
+			throw new RenderException( sprintf( 'The text takes %d seconds or more, %s gets at most %d.', (int) ceil( $seconds ), $model['label'], $model['max_seconds'] ) );
+		}
+	}
+
+	/**
+	 * Price of the sound.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 */
+	private function sound_price( array $clip ): int {
+		return (int) ceil( mb_strlen( implode( ' ', $clip['sentences'] ) ) * (float) $this->prices['usd_per_1000'] * 1000 - 1e-6 );
+	}
+
+	/**
+	 * Price of the video; services count whole seconds.
+	 *
+	 * @param array<string,mixed> $clip    Piece.
+	 * @param float               $seconds Length.
+	 */
+	private function video_price( array $clip, float $seconds ): int {
+		return (int) ceil( ceil( $seconds ) * (float) $this->prices['usd_per_minute'] / 60 * 1000000 - 1e-6 );
+	}
+
+	/**
+	 * Speech on this server, as the way "local" uses it.
+	 *
+	 * @param Host    $host    Programs.
+	 * @param Process $process Starts programs.
+	 */
+	public static function local_speech( Host $host, Process $process ): Speech {
+		$own    = new PiperSpeech( $host, $process );
+		$speech = apply_filters( 'anh_local_speech', $own );
+		return $speech instanceof Speech ? $speech : $own;
+	}
+
+	/**
+	 * Notes a finished sound.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @param string              $file WAV file.
+	 * @return array<string,mixed>
+	 */
+	private static function heard( array $clip, string $file ): array {
+		$info            = Wav::info( $file );
+		$clip['file']    = $file;
+		$clip['seconds'] = $info['bytes'] / ( $info['rate'] * $info['channels'] * 2 );
+		$clip['step']    = self::SPOKEN;
+		$clip['misses']  = 0;
+		return $clip;
+	}
+
+	/**
+	 * Stores the piece.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed> The same.
+	 */
+	private function keep( array $clip ): array {
+		( $this->save )( $clip );
+		return $clip;
+	}
+
+	/**
+	 * Name of a new sound file.
+	 */
+	private static function file(): string {
+		return get_temp_dir() . self::FILES . wp_generate_password( 20, false ) . '.wav';
+	}
+}

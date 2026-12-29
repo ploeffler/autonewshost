@@ -7,19 +7,26 @@
 
 namespace Autonewshost\Render\Avatar;
 
+use Autonewshost\Approval\Policy;
 use Autonewshost\Data\Schema;
 use Autonewshost\Data\Usage;
+use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\Renderer as Contract;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
+use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
+use Autonewshost\Staff\Speaker;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -32,6 +39,10 @@ defined( 'ABSPATH' ) || exit;
  * whatever the service did. So it needs ffmpeg with drawtext, and nothing is ordered
  * without it. The price is counted when the video is ordered, estimated from the length of
  * the text, so that the daily limit holds even if an order is lost.
+ *
+ * A SoundDriver goes another way (class Clip): the sound is made first and its length gives the
+ * price. Such an episode is ordered once per approval. Whatever goes wrong after that, submit()
+ * finds the order again or refuses, and the next renderer takes the job.
  */
 final class AvatarRenderer implements Contract {
 
@@ -50,6 +61,13 @@ final class AvatarRenderer implements Contract {
 	private const CHARS_PER_MINUTE = 800;
 
 	/**
+	 * Why the job just refused by submit() is for another renderer, see give_way().
+	 *
+	 * @var string
+	 */
+	private string $gives_way = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Host    $host    Programs.
@@ -62,7 +80,7 @@ final class AvatarRenderer implements Contract {
 	}
 
 	public function available(): Availability {
-		$reason = Config::missing();
+		$reason = '' === $this->gives_way ? Config::missing() : $this->gives_way;
 		if ( '' === $reason && ! $this->host->features()['video'] ) {
 			$reason = 'ffmpeg with drawtext is needed to put the AI disclosure into the video.';
 		}
@@ -90,6 +108,9 @@ final class AvatarRenderer implements Contract {
 		$text = implode( ' ', $sentences );
 		if ( '' === $text ) {
 			throw new RenderException( 'There is nothing to speak.' );
+		}
+		if ( Config::driver() instanceof SoundDriver ) {
+			return $this->submit_clip( $job, $sentences );
 		}
 		$cost = self::estimate( $text );
 		if ( self::spent() + $cost > self::limit() ) {
@@ -143,6 +164,9 @@ final class AvatarRenderer implements Contract {
 		if ( ! $state ) {
 			return new Status( Status::FAILED, 0, 'The order is not known any more.' );
 		}
+		if ( isset( $state['clip'] ) ) {
+			return $this->poll_clip( $state );
+		}
 		list( $driver, $key ) = self::connection( $state );
 		$status               = self::guarded( $key, static fn() => $driver->poll( $state['order'], $key ) );
 		return new Status( $status->state, $status->progress, self::mask( $status->message, $key ) );
@@ -160,7 +184,8 @@ final class AvatarRenderer implements Contract {
 		}
 		try {
 			$source = $dir . '/in.mp4';
-			self::guarded( $key, static fn() => $driver->download( $state['order'], $key, $source ) );
+			$order  = isset( $state['clip'] ) ? $state['clip']['order'] : $state['order'];
+			self::guarded( $key, static fn() => $driver->download( $order, $key, $source ) );
 			clearstatcache( true, $source );
 			if ( ! is_file( $source ) || filesize( $source ) < 1 || filesize( $source ) > Media::max_bytes() ) {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
@@ -172,7 +197,7 @@ final class AvatarRenderer implements Contract {
 				wp_delete_file( $result );
 				throw new RenderException( 'The result cannot be copied.' );
 			}
-			return Result::file( $result, 'episode.mp4', self::subtitles( (array) $state['sentences'], $seconds ), (array) $state['disclosure'] );
+			return Result::file( $result, 'episode.mp4', self::subtitles_of( $state, $seconds ), (array) $state['disclosure'] );
 		} finally {
 			foreach ( (array) glob( $dir . '/*' ) as $file ) {
 				wp_delete_file( $file );
@@ -187,10 +212,245 @@ final class AvatarRenderer implements Contract {
 			return;
 		}
 		$driver = Config::drivers()[ (string) $state['driver'] ] ?? null;
+		if ( isset( $state['clip'] ) ) {
+			// Kept, so that the same job never orders again; Module::forget() removes it.
+			$this->refuse( $state, 'The order was cancelled.' );
+			if ( $driver instanceof SoundDriver ) {
+				$this->clip( $state, $driver, Config::key() )->cancel( $state['clip'] );
+			}
+			return;
+		}
 		if ( $driver ) {
 			$driver->cancel( (string) $state['order'], Config::key() );
 		}
 		delete_option( self::PREFIX . (int) $remote );
+	}
+
+	/**
+	 * Orders an episode at a service that needs a finished sound. Asking again for the same
+	 * approval goes on with what is there, or refuses if it cannot be made.
+	 *
+	 * @param RenderJob $job       Job.
+	 * @param string[]  $sentences Spoken text.
+	 * @return string Id.
+	 * @throws RenderException|RenderLimit If it cannot be made here, or has to wait.
+	 */
+	private function submit_clip( RenderJob $job, array $sentences ): string {
+		$driver = Config::driver();
+		$key    = Config::key();
+		$once   = $job->job_id . ':' . $job->script_hash;
+		$state  = get_option( self::PREFIX . $job->episode_id, array() );
+		$state  = is_array( $state ) ? $state : array();
+		if ( ( $state['once'] ?? '' ) !== $once ) {
+			self::forget( $job->episode_id );
+			$picture = Looks::picture( (int) ( $job->presenter['image_attachment'] ?? 0 ) );
+			$speaker = (int) ( Speaker::stored( $job->episode_id )['id'] ?? 0 );
+			$state   = array(
+				'once'       => $once,
+				'remote'     => $job->episode_id . ':' . wp_generate_password( 20, false ),
+				'driver'     => $driver->id(),
+				'show_id'    => $job->show_id,
+				'job_id'     => $job->job_id,
+				'refused'    => '' === $picture ? 'The presenter has no picture of their own.' : '',
+				'disclosure' => $job->disclosure,
+				'title'      => $job->title,
+				'clip'       => Clip::create(
+					array(
+						'sentences'  => $sentences,
+						'language'   => $job->language,
+						'model'      => Config::model(),
+						'picture'    => $picture,
+						'presenter'  => (string) ( $job->presenter['name'] ?? '' ),
+						'voice'      => (string) ( $job->presenter['voice'] ?? '' ),
+						'paid_voice' => (string) ( Config::all()['voices'][ $speaker ] ?? '' ),
+						'title'      => $job->title,
+						'overlay'    => (string) ( $job->disclosure['overlay'] ?? '' ),
+					)
+				),
+			);
+			self::store( $state );
+		}
+		if ( '' !== $state['refused'] ) {
+			$this->give_way( $job->episode_id, $state['refused'] );
+		}
+		if ( $driver->id() !== $state['driver'] ) {
+			$this->give_way( $job->episode_id, 'The avatar service was changed after the order.' );
+		}
+		try {
+			self::guarded( $key, fn() => $this->clip( $state, $driver, $key )->advance( $state['clip'] ) );
+		} catch ( RenderLimit $limit ) {
+			throw $limit;
+		} catch ( RenderException $error ) {
+			$this->refuse( $state, $error->getMessage() );
+			$this->give_way( $job->episode_id, $error->getMessage() );
+		}
+		return $state['remote'];
+	}
+
+	/**
+	 * Goes on with an episode and tells how far it is.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	private function poll_clip( array $state ): Status {
+		if ( '' !== $state['refused'] ) {
+			return new Status( Status::FAILED, 0, $state['refused'] );
+		}
+		list( $driver, $key ) = self::connection( $state );
+		try {
+			$status = self::guarded(
+				$key,
+				function () use ( $state, $driver, $key ) {
+					$clip = $state['clip'];
+					return $this->clip( $state, $driver, $key )->poll( $clip );
+				}
+			);
+		} catch ( RenderLimit $limit ) {
+			return new Status( Status::WAITING, 0, $limit->getMessage() );
+		} catch ( RenderException $error ) {
+			$status = new Status( Status::FAILED, 0, $error->getMessage() );
+		}
+		$message = self::mask( $status->message, $key );
+		if ( Status::FAILED === $status->state ) {
+			$this->refuse( $state, $message );
+		}
+		return new Status( $status->state, $status->progress, $message );
+	}
+
+	/**
+	 * The one piece an episode consists of, with the limits that apply to it.
+	 *
+	 * @param array<string,mixed> $state  State.
+	 * @param SoundDriver         $driver Service.
+	 * @param string              $key    Key.
+	 */
+	private function clip( array $state, SoundDriver $driver, string $key ): Clip {
+		$show = (int) $state['show_id'];
+		return new Clip(
+			$driver,
+			$key,
+			array(
+				'usd_per_minute' => Config::price( (string) $state['clip']['model'] ),
+				'usd_per_1000'   => (float) Config::all()['usd_per_1000'],
+			),
+			static function ( int $cost ) use ( $show ): void {
+				self::check( $cost, $show );
+			},
+			static function ( string $kind, int $cost ) use ( $state, $show ): void {
+				Usage::add(
+					self::CALL,
+					array(
+						'purpose'    => $kind,
+						'connection' => self::ID . ':' . $state['driver'],
+						'cost_micro' => $cost,
+						'currency'   => 'USD',
+						'show_id'    => $show,
+						'episode_id' => (int) $state['remote'],
+						'job_id'     => (int) $state['job_id'],
+					)
+				);
+				$borrowed = Config::borrowed();
+				if ( $borrowed ) {
+					ConnectionUsage::record( $borrowed, $cost / 1000000 );
+				}
+			},
+			static function ( array $clip ) use ( $state ): void {
+				self::store( array( 'clip' => $clip ) + $state );
+			},
+			$this->host,
+			$this->process
+		);
+	}
+
+	/**
+	 * Whether a cost fits into all limits: of the service, of the show, and of the fal connection
+	 * if its key is used.
+	 *
+	 * @param int $cost Millionths of a US dollar.
+	 * @param int $show Show.
+	 * @throws RenderLimit     If it fits later.
+	 * @throws RenderException If it never fits.
+	 */
+	private static function check( int $cost, int $show ): void {
+		$micro   = static fn( float $usd ): int => (int) round( $usd * 1000000 );
+		$monthly = Budget::monthly( $show );
+		$limits  = array(
+			array( 'daily limit of the avatar service', self::limit(), self::spent() ),
+			array( 'daily limit of the show', $micro( (float) Policy::show( $show )['max_cost_usd'] ), Budget::spent( $show, Budget::day_start() ) ),
+		);
+		if ( null !== $monthly ) {
+			$limits[] = array( 'monthly limit of the show', $micro( $monthly ), Budget::spent( $show, Budget::month_start() ) );
+		}
+		foreach ( $limits as list( $name, $limit, $spent ) ) {
+			if ( $cost > $limit ) {
+				throw new RenderException( esc_html( sprintf( 'This episode costs %.2f US dollars, more than the %s.', $cost / 1000000, $name ) ) );
+			}
+		}
+		foreach ( $limits as list( $name, $limit, $spent ) ) {
+			if ( $spent + $cost > $limit ) {
+				throw new RenderLimit( esc_html( sprintf( 'The %s would be exceeded.', $name ) ) );
+			}
+		}
+		$borrowed = Config::borrowed();
+		$code     = $borrowed ? Gate::check( $borrowed, $cost / 1000000 ) : null;
+		if ( null !== $code ) {
+			throw new RenderException( esc_html( 'fal connection: ' . Gate::reason_text( $code, $borrowed ) ) );
+		}
+	}
+
+	/**
+	 * Refuses a job this renderer will not make. The runner hands it to the next renderer at
+	 * once if available() says no after that; without another one the attempt has to fail, or
+	 * the job would wait for days.
+	 *
+	 * @param int    $episode_id Episode.
+	 * @param string $reason     Why.
+	 * @throws RenderException Always.
+	 */
+	private function give_way( int $episode_id, string $reason ): never {
+		$tries = (array) ( State::read( $episode_id )['tries'] ?? array() );
+		foreach ( Renderers::all() as $id => $other ) {
+			if ( self::ID !== $id && ( $tries[ $id ] ?? 0 ) < Runner::ATTEMPTS_PER_RENDERER && $other->available()->ok ) {
+				$this->gives_way = $reason;
+				break;
+			}
+		}
+		throw new RenderException( esc_html( $reason ) );
+	}
+
+	/**
+	 * Notes that this job is not made here any more.
+	 *
+	 * @param array<string,mixed> $state  State; the piece in it may be older than the stored one.
+	 * @param string              $reason Why.
+	 */
+	private function refuse( array $state, string $reason ): void {
+		$stored = self::state( $state['remote'] );
+		$state  = $stored ? $stored : $state;
+		Clip::clean( $state['clip'] );
+		self::store( array( 'refused' => $reason ) + $state );
+	}
+
+	/**
+	 * Stores the state of an episode.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	private static function store( array $state ): void {
+		update_option( self::PREFIX . (int) $state['remote'], $state, false );
+	}
+
+	/**
+	 * Removes the state of an episode and its sound.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	public static function forget( int $episode_id ): void {
+		$state = get_option( self::PREFIX . $episode_id, array() );
+		if ( is_array( $state ) && isset( $state['clip'] ) ) {
+			Clip::clean( $state['clip'] );
+		}
+		delete_option( self::PREFIX . $episode_id );
 	}
 
 	/**
@@ -259,6 +519,23 @@ final class AvatarRenderer implements Contract {
 		);
 		preg_match_all( '/^out_time_us=(\d+)/m', $output, $times );
 		return $times[1] ? (int) end( $times[1] ) / 1000000 : 0.0;
+	}
+
+	/**
+	 * WebVTT of an episode: with the times of the sound where they are known.
+	 *
+	 * @param array<string,mixed> $state   State.
+	 * @param float               $seconds Length of the video.
+	 */
+	private static function subtitles_of( array $state, float $seconds ): string {
+		$clip = $state['clip'] ?? null;
+		if ( ! $clip ) {
+			return self::subtitles( (array) $state['sentences'], $seconds );
+		}
+		if ( ! $clip['times'] ) {
+			return self::subtitles( $clip['sentences'], min( $seconds, $clip['seconds'] ) );
+		}
+		return Text::vtt( array_map( static fn( array $time, string $text ): array => $time + array( 'text' => $text ), $clip['times'], $clip['sentences'] ) );
 	}
 
 	/**

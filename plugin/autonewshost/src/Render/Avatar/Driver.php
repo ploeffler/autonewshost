@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * One external service that turns a script into a video of a speaking presenter. Drivers
- * are added with the filter `anh_avatar_drivers`; the plugin brings none of its own.
+ * are added with the filter `anh_avatar_drivers`; the plugin brings one for fal.ai. A service
+ * that needs a finished sound file implements SoundDriver instead.
  *
  * The key is handed to every call and is never stored by a driver. submit(), poll() and
  * download() throw Render\Core\RenderLimit to wait and Render\Core\RenderException (or

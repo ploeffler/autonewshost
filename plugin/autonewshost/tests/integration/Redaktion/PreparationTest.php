@@ -212,6 +212,16 @@ class PreparationTest extends RestCase {
 		$this->assertSame( 'done', $this->states()['unknown'] );
 	}
 
+	public function test_the_avatar_service_is_done_with_the_key_of_the_fal_connection(): void {
+		$entry = array_column( array_column( $this->list(), null, 'id' )['extras']['entries'], null, 'id' )['avatar'];
+		$this->assertSame( array( 'optional', 'https://fal.ai/dashboard/keys' ), array( $entry['state'], $entry['link'] ) );
+		$this->assertNotSame( '', $entry['needs'] . $entry['cost'] );
+		self::connect( 'avatar', array( 'provider' => 'fal' ) );
+		$this->assertSame( 'optional', $this->states()['avatar'], 'No key anywhere.' );
+		self::connect( 'fal', array( 'key' => self::SECRET ), true, 5 );
+		$this->assertSame( 'done', $this->states()['avatar'] );
+	}
+
 	public function test_no_part_of_a_key_is_in_the_answer(): void {
 		$drivers = Connections::drivers();
 		foreach ( $drivers as $driver => $driver_class ) {

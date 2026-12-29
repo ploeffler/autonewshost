@@ -76,7 +76,7 @@ final class Module {
 			__( 'Services used to create the news', 'autonewshost' ) => array(
 				__( 'We collect news from public feeds and websites and store titles, texts and links of the reports. Reports that do not become a post are deleted after [number] days.', 'autonewshost' ),
 				__( '[If used] Search terms taken from the reports are sent to [search service and country], and picture descriptions made from them to [picture service and country].', 'autonewshost' ),
-				__( 'To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]', 'autonewshost' ),
+				__( 'To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script or a sound file made from it, the presenter picture and a description of the movements are sent to the avatar service (name, country), for example fal.ai, and the provider of the video model used there (name, country).]', 'autonewshost' ),
 			),
 			__( 'Distribution', 'autonewshost' )       => array(
 				__( '[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy', 'autonewshost' ),

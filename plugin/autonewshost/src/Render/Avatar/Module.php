@@ -67,6 +67,6 @@ final class Module {
 	 * @param int $episode_id Episode.
 	 */
 	public static function forget( $episode_id ): void {
-		delete_option( AvatarRenderer::PREFIX . (int) $episode_id );
+		AvatarRenderer::forget( (int) $episode_id );
 	}
 }

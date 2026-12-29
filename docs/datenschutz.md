@@ -16,7 +16,8 @@ Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern i
 | **Wikimedia Commons und Wikidata** | Bildsuche, soweit unter *Lauf* eingeschaltet | Suchbegriffe (nur Ort und Einrichtung); in der Kennung die Adresse der Website und die Kontaktadresse für Bilder, **ohne Angabe die E-Mail-Adresse der Administration** |
 | **Anzeige-Instanzen** (andere eigene WordPress-Seiten), nur wenn eingerichtet | Übertragen der Beiträge | Beiträge mit Bild, Quellen und Bewertung; Anmeldung der Verbindung |
 | **OpenHands** (app.all-hands.dev oder eigener Server) | Erzeugung mit dem Weg *openhands* | Auftragstext, die Render-Skripte und `job.json`: Sprechtext, Titel der Sendung, Sprache, Name (und Stimmkennung-Feld, leer) der Moderation, gewählte Figur bzw. Bild der Moderation mit Mundposition, Quellenliste (Titel, Herausgeber, Adresse), Kennzeichnung, interne Nummern. Keine Schlüssel. OpenHands nutzt dafür sein eingestelltes Sprachmodell. |
-| **Externer Avatar-Dienst** (ab Werk aus; nur mit installiertem Treiber, Schlüssel, Grenze und Bestätigung), siehe [avatare.md](avatare.md) | Erzeugung von Video | Schlüssel des Kontos, gesamter Sprechtext, Sprache, Sendungstitel, Name und Stimmkennung der virtuellen Moderation, ggf. deren Bild, Kennzeichnung |
+| **Externer Avatar-Dienst** (ab Werk aus; nur mit Schlüssel, Grenze, Preis und Bestätigung), Treiber einer Erweiterung, siehe [avatare.md](avatare.md) | Erzeugung von Video | Schlüssel des Kontos, gesamter Sprechtext, Sprache, Sendungstitel, Name und Stimmkennung der virtuellen Moderation, ggf. deren Bild, Kennzeichnung |
+| **Avatar-Dienst fal.ai** (queue.fal.run, rest.fal.ai, fal.media), unter denselben Voraussetzungen | Erzeugung von Video; ohne Piper auf dem eigenen Server auch der Sprache | Schlüssel; Tondatei mit dem gesamten Sprechtext, Bild der Moderation, Beschreibung der Bewegung mit der Sprache; für die Sprachausgabe und beim Modell MiniMax H3 Max auch der Sprechtext selbst; gewählte Stimme. fal gibt die Daten an den Anbieter des Modells weiter (HeyGen, Kling oder MiniMax). **Hochgeladene und erzeugte Dateien kann jeder öffnen, der ihre Adresse kennt;** für Bild und Ton verlangt das Plugin die Löschung nach einem Tag, für die erzeugten Dateien gilt die Einstellung des fal-Kontos |
 | **Telegram** (api.telegram.org, Bot API), nur für Sendungen mit dem Kanal *Telegram* und mit hinterlegtem Token und Chat | Versand einer freigegebenen Folge; Löschen einer Nachricht | Bot-Token, Chat-Kennung, Mediendatei (ist sie zu groß zum Hochladen: ein Link), Sendungstitel mit Uhrzeit, Schlagzeilen, Namen der Medien, Link zur Folge, KI-Kennzeichnung |
 | **Mastodon** (oder kompatibler Server, Adresse vom Betreiber), nur für Sendungen mit *Social Media* und mit eingeschaltetem Kanal | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Zugriffstoken, Beitragstext (Sendungstitel mit Uhrzeit, Schlagzeilen, Hashtags, KI-Kennzeichnung), Link zur Folge, Sichtbarkeit, Sprache |
 | **Bluesky** (Server vom Betreiber, meist bsky.social; Videos über video.bsky.app), unter denselben Voraussetzungen | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Handle und App-Passwort (nur an den eigenen Server), Beitragstext, Link, Sprache, bei Kurzvideos die Videodatei |
@@ -26,7 +27,7 @@ Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern i
 
 Der Weg *local* (Piper und FFmpeg auf dem eigenen Server) überträgt nichts nach außen.
 
-Die Sprachausgabe (Piper) läuft im Plugin-eigenen Skriptpaket, also in der OpenHands-Sandbox oder auf dem eigenen Server; ein eigener TTS-Dienst wird nicht angesprochen (außer ein Avatar-Dienst, der selbst spricht).
+Die Sprachausgabe (Piper) läuft im Plugin-eigenen Skriptpaket, also in der OpenHands-Sandbox oder auf dem eigenen Server; ein eigener TTS-Dienst wird nicht angesprochen (außer beim Avatar-Dienst: fal.ai spricht, wenn Piper auf dem eigenen Server fehlt oder scheitert und eine Stimme gewählt ist).
 
 Social-Beiträge gehen ab Werk erst hinaus, nachdem ein Mensch sie freigegeben hat (siehe [social-kanaele.md](social-kanaele.md)). Reels veröffentlicht das Plugin nirgends.
 
@@ -36,7 +37,7 @@ Die Einordnung hängt vom Vertrag und von der Nutzung ab und ist vom Betreiber z
 
 | Empfänger | Vermutliche Rolle | Zu klären |
 |---|---|---|
-| KI-Dienst, OpenHands, Websuche, Bilderzeugung, Avatar-Dienst, Hoster, externer Cron-Dienst | Auftragsverarbeiter (arbeiten im Auftrag) | Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), Unterauftragnehmer (OpenHands nutzt ein Sprachmodell eines Anbieters), Speicherdauer, Nutzung zum Training |
+| KI-Dienst, OpenHands, Websuche, Bilderzeugung, Avatar-Dienst, Hoster, externer Cron-Dienst | Auftragsverarbeiter (arbeiten im Auftrag) | Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), Unterauftragnehmer (OpenHands nutzt ein Sprachmodell eines Anbieters, fal.ai die Anbieter der Videomodelle), Speicherdauer, Nutzung zum Training |
 | Telegram, Mastodon-Server, Bluesky, YouTube/Google | meist eigene Verantwortliche, teils gemeinsame Verantwortung für den eigenen Kanal | Nutzungsbedingungen, Hinweis in der Datenschutzerklärung |
 | eigener Server mit Ollama, Piper, OpenHands | kein Empfänger | Zugriffe und Protokolle des eigenen Servers |
 

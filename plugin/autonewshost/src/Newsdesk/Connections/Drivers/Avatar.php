@@ -7,11 +7,13 @@
 
 namespace Autonewshost\Newsdesk\Connections\Drivers;
 
+use Autonewshost\Fal\Library;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Driver;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\FalDriver;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,10 +68,10 @@ final class Avatar implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => self::label(),
-			'purpose'     => __( 'Turns the script of an episode into a video of a speaking presenter (off by default; an extension adds the provider).', 'autonewshost' ),
-			'data'        => __( 'Spoken text, title of the show, name, voice and picture of the virtual presenter.', 'autonewshost' ),
-			'terms_url'   => '',
-			'privacy_url' => '',
+			'purpose'     => __( 'Turns the script of an episode into a video of a speaking presenter (off by default). fal.ai is built in; extensions can add providers.', 'autonewshost' ),
+			'data'        => __( 'Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements.', 'autonewshost' ),
+			'terms_url'   => 'https://fal.ai/legal/terms-of-service',
+			'privacy_url' => 'https://fal.ai/privacy',
 		);
 	}
 
@@ -79,12 +81,14 @@ final class Avatar implements Driver {
 	}
 
 	/**
-	 * No free check exists: the state only says whether provider and key are there.
+	 * No free check exists: the state only says whether provider and key are there. For fal.ai
+	 * the key of the fal connection is enough.
 	 *
 	 * @param Connection $c Connection.
 	 */
 	public function status( Connection $c ): Status {
-		$ready = '' !== $c->get( 'key' ) && isset( Config::drivers()[ $c->get( 'provider' ) ] );
+		$key   = '' !== $c->get( 'key' ) || ( FalDriver::ID === $c->get( 'provider' ) && Library::connection() );
+		$ready = $key && isset( Config::drivers()[ $c->get( 'provider' ) ] );
 		return new Status( $ready ? Status::UNCHECKED : Status::NOT_CONFIGURED, checked_at: time() );
 	}
 }
