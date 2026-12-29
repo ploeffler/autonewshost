@@ -1,0 +1,648 @@
+<?php
+/**
+ * Avatar videos from fal inside a real WordPress. No request leaves the test.
+ *
+ * @package Autonewshost
+ */
+
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- local test files.
+
+use Autonewshost\Data\Installer as DataInstaller;
+use Autonewshost\Data\Schema;
+use Autonewshost\Disclosure\Label;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Connections\Services;
+use Autonewshost\Newsdesk\Connections\Status as ConnectionStatus;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\PostTypes;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
+use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\FalDriver;
+use Autonewshost\Render\Avatar\Page;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Render\Core\Status;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\Process;
+use Autonewshost\Roles\Installer;
+use Autonewshost\Staff\Speaker;
+
+require_once __DIR__ . '/MockRenderer.php';
+
+/**
+ * Requests per model, sound first, costs and limits, and never paying twice.
+ */
+class FalAvatarTest extends WP_UnitTestCase {
+
+	private const KEY    = 'fal-avatar-secret:1234567';
+	private const FAL    = 'fal-connection-secret:7654321';
+	private const VOICE  = 'Calm_Woman';
+	private const SPEAKS = 77;
+	private const QUEUE  = 'https://queue.fal.run/';
+
+	private string $dir;
+
+	/** @var array<int,array{url:string,method:string,args:array<string,mixed>}> */
+	private array $requests = array();
+
+	/** @var array<string,mixed> Part of the address => array( code, body, headers ), WP_Error or callable. */
+	private array $answers = array();
+
+	private MockRenderer $other;
+
+	private ?int $image = null;
+
+	public function set_up(): void {
+		parent::set_up();
+		PostTypes::register();
+		DataInstaller::maybe_upgrade();
+		if ( ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'ffmpeg with drawtext is not installed.' );
+		}
+		$this->dir = get_temp_dir() . 'anh-test-' . wp_generate_password( 8, false );
+		wp_mkdir_p( $this->dir . '/voices' );
+		foreach ( array( '.onnx', '.onnx.json' ) as $end ) {
+			touch( $this->dir . '/voices/de_DE-thorsten-medium' . $end );
+		}
+		copy( __DIR__ . '/fake-piper.php', $this->dir . '/piper' );
+		chmod( $this->dir . '/piper', 0755 );
+		add_filter( 'anh_piper_path', fn(): string => $this->dir . '/piper' );
+		add_filter( 'anh_piper_voices_dir', fn(): string => $this->dir . '/voices' );
+		$this->requests = array();
+		$this->answers  = array();
+		add_filter( 'pre_http_request', array( $this, 'answer' ), 10, 3 );
+		// Another way to make videos that can take over.
+		$this->other = new MockRenderer();
+		add_filter( 'anh_renderers', fn(): array => array( $this->other ), 99 );
+		update_option( Speaker::PREFIX . 7, array( 'id' => self::SPEAKS ) );
+	}
+
+	public function tear_down(): void {
+		Actor::reset();
+		if ( isset( $this->dir ) ) {
+			$this->assertSame( array(), $this->sounds(), 'A sound file was left behind.' );
+			array_map( 'unlink', array( ...glob( $this->dir . '/voices/*' ), ...array_filter( glob( $this->dir . '/*' ), 'is_file' ) ) );
+			rmdir( $this->dir . '/voices' );
+			rmdir( $this->dir );
+		}
+		parent::tear_down();
+	}
+
+	/** @return string[] */
+	private function sounds(): array {
+		return (array) glob( get_temp_dir() . 'anh-avatar-*' );
+	}
+
+	/** Filter `pre_http_request`: fal as its documentation describes it. */
+	public function answer( $response, $args, $url ) {
+		$this->requests[] = array(
+			'url'    => $url,
+			'method' => $args['method'],
+			'args'   => $args,
+		);
+		foreach ( $this->answers as $part => $answer ) {
+			if ( str_contains( $args['method'] . ' ' . $url, $part ) ) {
+				$answer = is_callable( $answer ) ? $answer() : $answer;
+				if ( null !== $answer ) {
+					return self::http( $answer, $args );
+				}
+			}
+		}
+		if ( str_starts_with( $url, 'https://rest.fal.ai/' ) ) {
+			$name = json_decode( $args['body'], true )['file_name'];
+			return self::http(
+				array(
+					200,
+					array(
+						'upload_url' => 'https://v3b.fal.media/files/up/' . $name . '?sig=1',
+						'file_url'   => 'https://v3b.fal.media/files/' . $name,
+					),
+				),
+				$args
+			);
+		}
+		if ( 'PUT' === $args['method'] ) {
+			return self::http( array( 200, '' ), $args );
+		}
+		if ( 'POST' === $args['method'] ) {
+			$kind = str_contains( $url, 'speech' ) ? 'speech' : 'video';
+			$base = self::QUEUE . 'x/requests/' . $kind;
+			return self::http(
+				array(
+					200,
+					array(
+						'status'       => 'IN_QUEUE',
+						'status_url'   => $base . '/status',
+						'response_url' => $base,
+						'cancel_url'   => $base . '/cancel',
+					),
+				),
+				$args
+			);
+		}
+		if ( str_ends_with( $url, '/status' ) ) {
+			return self::http( array( 200, array( 'status' => 'COMPLETED' ) ), $args );
+		}
+		return self::http(
+			match ( $url ) {
+				self::QUEUE . 'x/requests/speech'       => array( 200, array( 'audio' => array( 'url' => 'https://v3b.fal.media/files/s.mp3' ) ) ),
+				self::QUEUE . 'x/requests/video'        => array( 200, array( 'video' => array( 'url' => 'https://v3b.fal.media/files/v.mp4' ) ) ),
+				'https://v3b.fal.media/files/s.mp3'     => array( 200, $this->media( 'mp3', 3 ) ),
+				'https://v3b.fal.media/files/v.mp4'     => array( 200, $this->media( 'mp4', 3 ) ),
+				default                                 => array( 404, '' ),
+			},
+			$args
+		);
+	}
+
+	private static function http( $answer, array $args ) {
+		if ( $answer instanceof WP_Error ) {
+			return $answer;
+		}
+		$body = is_string( $answer[1] ) ? $answer[1] : (string) wp_json_encode( $answer[1] );
+		if ( ! empty( $args['stream'] ) ) {
+			file_put_contents( $args['filename'], $body );
+			$body = '';
+		}
+		return array(
+			'headers'  => new WpOrg\Requests\Utility\CaseInsensitiveDictionary( $answer[2] ?? array() ),
+			'body'     => $body,
+			'response' => array(
+				'code'    => $answer[0],
+				'message' => '',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	private function media( string $kind, int $seconds ): string {
+		$file  = $this->dir . '/made.' . $kind;
+		$video = 'mp4' === $kind ? array( '-f', 'lavfi', '-i', 'color=s=320x240:r=5' ) : array();
+		( new Process() )->run(
+			array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', ...$video, '-f', 'lavfi', '-i', 'sine', '-t', (string) $seconds, $file ),
+			60
+		);
+		return (string) file_get_contents( $file );
+	}
+
+	/** Switches the service on. */
+	private function on( string $model = FalDriver::HEYGEN, float $limit = 5.0, array $change = array(), string $key = self::KEY ): void {
+		$this->assertTrue(
+			Config::save(
+				true,
+				'fal',
+				$key,
+				$limit,
+				0.0,
+				false,
+				$change + array(
+					'model'        => $model,
+					'prices'       => array(
+						FalDriver::HEYGEN => 3.0,
+						FalDriver::KLING  => 3.372,
+						FalDriver::H3     => 4.8,
+					),
+					'usd_per_1000' => 0.1,
+					'voices'       => array( self::SPEAKS => self::VOICE ),
+				)
+			)
+		);
+	}
+
+	private function without_piper(): void {
+		add_filter( 'anh_piper_path', '__return_empty_string', 20 );
+	}
+
+	private function job( string $story = 'Die Brücke ist offen. Das teilte die Stadt mit.', int $job = 3, bool $picture = true ): RenderJob {
+		$presenter = array(
+			'name'  => 'Alex',
+			'voice' => '',
+		);
+		if ( $picture ) {
+			$this->image                 ??= (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+			$presenter['image_attachment'] = $this->image;
+		}
+		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
+		return new RenderJob(
+			$job,
+			7,
+			2,
+			'hash',
+			1,
+			'de',
+			Availability::VIDEO,
+			'Kurz',
+			array_map(
+				static fn( string $text ): array => array(
+					'type'     => 'story',
+					'text'     => $text,
+					'event_id' => 1,
+				),
+				array( $label['spoken'], $story )
+			),
+			$presenter,
+			array(),
+			array(),
+			true,
+			$label
+		);
+	}
+
+	/** The sound is not ready when it is asked for the first time. */
+	private function slow_speech( ?array $then = null ): void {
+		$asked = 0;
+
+		$this->answers['requests/speech/status'] = static function () use ( &$asked, $then ): ?array {
+			return ++$asked > 1 ? $then : array( 200, array( 'status' => 'IN_QUEUE' ) );
+		};
+	}
+
+	/** Paid requests: address after the queue => body. */
+	private function orders(): array {
+		$orders = array();
+		foreach ( $this->requests as $request ) {
+			if ( 'POST' === $request['method'] && str_starts_with( $request['url'], self::QUEUE ) ) {
+				$orders[] = array( substr( $request['url'], strlen( self::QUEUE ) ), json_decode( $request['args']['body'], true ) );
+			}
+		}
+		return $orders;
+	}
+
+	/** Costs in the usage table: list of purpose and millionths of a US dollar. */
+	private static function costs(): array {
+		global $wpdb;
+		$table = Schema::table( 'usage' );
+		return array_map(
+			static fn( array $row ): array => array( $row['purpose'], (int) $row['cost_micro'] ),
+			$wpdb->get_results( "SELECT purpose, cost_micro FROM {$table} WHERE call_type = 'avatar' ORDER BY id", ARRAY_A ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+	}
+
+	/** Submits and expects a refusal that hands the job to the next renderer. */
+	private function refused( RenderJob $job, ?AvatarRenderer $renderer = null ): string {
+		$renderer ??= new AvatarRenderer();
+		$this->assertTrue( $renderer->available()->ok );
+		try {
+			$renderer->submit( $job );
+		} catch ( RenderLimit $limit ) {
+			$this->fail( 'It waits: ' . $limit->getMessage() );
+		} catch ( RenderException $error ) {
+			$this->assertFalse( $renderer->available()->ok, 'The next renderer does not take over.' );
+			$this->assertStringNotContainsString( self::KEY, $error->getMessage() );
+			return $error->getMessage();
+		}
+		$this->fail( 'Not refused.' );
+	}
+
+	public static function models(): array {
+		return array(
+			'HeyGen' => array( FalDriver::HEYGEN, array( 'image_url', 'audio_url', 'motion_prompt', 'resolution' ), 3.0 ),
+			'Kling'  => array( FalDriver::KLING, array( 'image_url', 'audio_url', 'prompt' ), 3.372 ),
+			'H3'     => array( FalDriver::H3, array( 'prompt', 'image_url', 'reference_image_urls', 'target_audio_url', 'duration', 'resolution', 'aspect_ratio', 'prompt_expansion_mode' ), 4.8 ),
+		);
+	}
+
+	/**
+	 * @dataProvider models
+	 */
+	public function test_an_episode_with_speech_of_this_server( string $model, array $fields, float $price ): void {
+		$this->on( $model );
+		$renderer = new AvatarRenderer();
+		$job      = $this->job();
+		$polls    = 0;
+
+		$this->answers['requests/video/status'] = static function () use ( &$polls ): ?array {
+			return ++$polls > 1 ? null : array( 200, array( 'status' => 'IN_PROGRESS' ) );
+		};
+		$remote                                 = $renderer->submit( $job );
+		$orders                                 = $this->orders();
+		$this->assertCount( 1, $orders );
+		$this->assertSame( $model, $orders[0][0] );
+		$this->assertSame( $fields, array_keys( $orders[0][1] ) );
+		$this->assertStringContainsString( 'in German', $orders[0][1]['prompt'] ?? $orders[0][1]['motion_prompt'] );
+		$this->assertSame( 'https://v3b.fal.media/files/picture.jpg', $orders[0][1]['image_url'] );
+
+		// Both files went to the storage, without the key.
+		$files = array_filter( $this->requests, static fn( array $r ): bool => 'PUT' === $r['method'] );
+		$this->assertCount( 2, $files );
+		foreach ( $files as $file ) {
+			$this->assertArrayNotHasKey( 'Authorization', $file['args']['headers'] );
+		}
+		$sound   = end( $files )['args']['body'];
+		$seconds = ( strlen( $sound ) - 44 ) / 16000;
+		$this->assertSame( array( array( 'episode', (int) ceil( ceil( $seconds ) * $price / 60 * 1000000 - 1e-6 ) ) ), self::costs() );
+		if ( FalDriver::H3 === $model ) {
+			$this->assertSame( (int) ceil( $seconds ), $orders[0][1]['duration'] );
+		}
+
+		$this->assertSame( Status::RUNNING, $renderer->poll( $remote )->state );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$this->assertSame( $job->disclosure, $result->disclosure );
+		$this->assertStringContainsString( 'Die Brücke ist offen.', $result->subtitles );
+		$this->assertNotSame( md5( $this->media( 'mp4', 3 ) ), md5_file( $result->path ), 'The label is not in the picture.' );
+		$probe = shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
+		$this->assertStringContainsString( $job->disclosure['description'], (string) $probe );
+		unlink( $result->path );
+	}
+
+	public function test_the_service_speaks_if_this_server_cannot(): void {
+		$this->without_piper();
+		$this->on();
+		$this->slow_speech();
+		$job      = $this->job();
+		$text     = implode( ' ', array_column( $job->segments, 'text' ) );
+		$renderer = new AvatarRenderer();
+		$remote   = $renderer->submit( $job );
+		$orders   = $this->orders();
+		$this->assertSame( FalDriver::SPEECH, $orders[0][0] );
+		$this->assertSame( array( $text, 'German', self::VOICE ), array( $orders[0][1]['prompt'], $orders[0][1]['language_boost'], $orders[0][1]['voice_setting']['voice_id'] ) );
+
+		$this->assertCount( 1, $orders );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$orders = $this->orders();
+		$this->assertCount( 2, $orders );
+		$this->assertSame( FalDriver::HEYGEN, $orders[1][0] );
+		$costs = self::costs();
+		$this->assertSame( array( 'speech', 'episode' ), array_column( $costs, 0 ) );
+		$this->assertSame( mb_strlen( $text ) * 100, $costs[0][1] );
+		$this->assertContains( $costs[1][1], array( 150000, 200000 ), 'Three seconds, or a little more because MP3 has whole frames.' );
+		$this->assertSame( array_sum( array_column( $costs, 1 ) ), AvatarRenderer::spent() );
+		$result = $renderer->fetch( $remote );
+		$this->assertStringContainsString( 'Die Brücke ist offen.', $result->subtitles );
+		unlink( $result->path );
+	}
+
+	public function test_without_a_voice_picture_or_price_nothing_is_ordered(): void {
+		$this->without_piper();
+		$this->on( FalDriver::HEYGEN, 5.0, array( 'voices' => array() ) );
+		$this->assertStringContainsString( 'No voice', $this->refused( $this->job() ) );
+		$this->on();
+		$this->assertStringContainsString( 'no picture', $this->refused( $this->job( job: 4, picture: false ) ) );
+		$this->on( FalDriver::HEYGEN, 5.0, array( 'usd_per_1000' => 0.0 ) );
+		$this->assertStringContainsString( 'price of the speech', $this->refused( $this->job( job: 5 ) ) );
+		foreach ( array( array( 0.0, 3.0 ), array( 5.0, 0.0 ) ) as list( $limit, $price ) ) {
+			$this->on( FalDriver::HEYGEN, $limit, array( 'prices' => array( FalDriver::HEYGEN => $price ) ) );
+			$this->assertStringContainsString( 'daily limit and a price', Config::missing() );
+			$this->assertFalse( ( new AvatarRenderer() )->available()->ok );
+		}
+		$this->assertSame( array(), $this->requests );
+	}
+
+	public function test_limits(): void {
+		$this->on( FalDriver::HEYGEN, 0.01 );
+		$this->assertStringContainsString( 'daily limit of the avatar service', $this->refused( $this->job() ) );
+		$this->assertSame( array(), $this->orders() );
+
+		// It fits, but not today any more: the job waits and goes on tomorrow with the same sound.
+		$this->on( FalDriver::HEYGEN, 0.3 );
+		$renderer = new AvatarRenderer();
+		$renderer->submit( $this->job( job: 4 ) );
+		$spent = AvatarRenderer::spent();
+		foreach ( array( 1, 2 ) as $ignored ) {
+			try {
+				$renderer->submit( $this->job( job: 5 ) );
+				$this->fail( 'Limit ignored.' );
+			} catch ( RenderLimit $limit ) {
+				$this->assertCount( 1, $this->sounds() );
+			}
+		}
+		$this->assertCount( 1, $this->orders() );
+		$this->assertSame( $spent, AvatarRenderer::spent() );
+		$this->on();
+		$renderer->submit( $this->job( job: 5 ) );
+		$this->assertCount( 2, $this->orders() );
+	}
+
+	public function test_a_sound_that_is_too_long_is_not_paid(): void {
+		// Refused by the length of the text, before any sound.
+		$this->on( FalDriver::H3 );
+		$this->assertStringContainsString( 'at most 15', $this->refused( $this->job( str_repeat( 'Die Stadt teilte das heute mit. ', 40 ) ) ) );
+		$this->assertFileDoesNotExist( $this->dir . '/calls.log' );
+		// Refused by the length of the sound: the voice of the service is slower than thought.
+		$this->without_piper();
+		$this->slow_speech();
+		$this->answers['s.mp3'] = fn(): array => array( 200, $this->media( 'mp3', 16 ) );
+		$renderer               = new AvatarRenderer();
+		$remote                 = $renderer->submit( $this->job( job: 4 ) );
+		$status                 = $renderer->poll( $remote );
+		$this->assertSame( Status::FAILED, $status->state );
+		$this->assertStringContainsString( 'at most 15', $status->message );
+		$this->assertCount( 1, $this->orders() );
+		$this->assertStringContainsString( 'at most 15', $this->refused( $this->job( job: 4 ), $renderer ) );
+		$this->assertCount( 1, $this->orders(), 'The sound was ordered again.' );
+	}
+
+	public function test_a_failed_sound_is_not_ordered_again(): void {
+		$this->without_piper();
+		$this->on();
+		$this->slow_speech(
+			array(
+				200,
+				array(
+					'status' => 'COMPLETED',
+					'error'  => 'broken ' . self::KEY,
+				),
+			)
+		);
+		$renderer = new AvatarRenderer();
+		$status   = $renderer->poll( $renderer->submit( $this->job() ) );
+		$this->assertSame( Status::FAILED, $status->state );
+		$this->assertStringContainsString( 'broken', $status->message );
+		$this->assertStringNotContainsString( self::KEY, $status->message );
+		$this->refused( $this->job(), $renderer );
+		$this->assertSame( array( FalDriver::SPEECH ), array_column( $this->orders(), 0 ) );
+		$this->assertSame( array( 'speech' ), array_column( self::costs(), 0 ) );
+		$this->assertStringNotContainsString( self::KEY, (string) wp_json_encode( get_option( AvatarRenderer::PREFIX . 7 ) ) );
+	}
+
+	public function test_a_broken_connection_while_ordering_counts_as_paid(): void {
+		$this->on();
+		$this->answers[ 'POST ' . self::QUEUE ] = new WP_Error( 'http_request_failed', 'cURL error 28 ' . self::KEY );
+		$this->assertStringContainsString( 'counts as paid', $this->refused( $this->job() ) );
+		$this->answers = array();
+		$this->refused( $this->job() );
+		$this->assertCount( 1, $this->orders() );
+		$this->assertCount( 1, self::costs() );
+	}
+
+	public function test_an_order_interrupted_by_a_crash_counts_as_paid(): void {
+		$this->on();
+		$this->answers[ 'POST ' . self::QUEUE ] = static function (): never {
+			throw new Error( 'The process ends here.' );
+		};
+		$renderer                               = new AvatarRenderer();
+		$seen                                   = null;
+		add_action(
+			'update_option_' . AvatarRenderer::PREFIX . 7,
+			static function ( $old, $value ) use ( &$seen ): void {
+				$seen = 'sending' === $value['clip']['step'] && '' === $value['refused'] ? $value : $seen;
+			},
+			10,
+			2
+		);
+		$this->refused( $this->job(), $renderer );
+		$this->assertIsArray( $seen, 'The order was not noted before it left.' );
+
+		// As if nothing had run after the note.
+		update_option( AvatarRenderer::PREFIX . 7, $seen, false );
+		$this->answers = array();
+		$this->assertStringContainsString( 'interrupted', $this->refused( $this->job() ) );
+		$this->assertCount( 1, $this->orders() );
+		$this->assertCount( 2, self::costs(), 'Once by the error, once by the note.' );
+	}
+
+	public function test_a_refused_order_costs_nothing(): void {
+		$this->on();
+		$this->answers[ 'POST ' . self::QUEUE ] = array( 422, array( 'detail' => 'bad picture' ) );
+		$this->assertStringContainsString( 'HTTP 422', $this->refused( $this->job() ) );
+		$this->answers = array( 'POST https://rest.fal.ai' => array( 503, '' ) );
+		$this->assertStringContainsString( 'HTTP 503', $this->refused( $this->job( job: 4 ) ) );
+		$this->assertCount( 1, $this->orders() );
+		$this->assertSame( array(), self::costs() );
+	}
+
+	public function test_a_service_that_does_not_answer_is_asked_again(): void {
+		$this->on();
+		$renderer = new AvatarRenderer();
+		$remote   = $renderer->submit( $this->job() );
+
+		$this->answers['/status'] = array( 502, '' );
+		for ( $i = 1; $i < 10; $i++ ) {
+			$this->assertSame( Status::RUNNING, $renderer->poll( $remote )->state );
+		}
+		$this->assertSame( Status::FAILED, $renderer->poll( $remote )->state );
+		$this->assertCount( 1, $this->orders() );
+	}
+
+	public function test_results_come_from_fal_only(): void {
+		$this->on();
+		$renderer = new AvatarRenderer();
+		$remote   = $renderer->submit( $this->job() );
+		$foreign  = 'https://evil.example.org/v.mp4';
+		$cases    = array(
+			array( 'x/requests/video' => array( 200, array( 'video' => array( 'url' => $foreign ) ) ) ),
+			array( 'v.mp4' => array( 302, '', array( 'location' => $foreign ) ) ),
+		);
+		foreach ( $cases as $answers ) {
+			$this->answers = $answers;
+			try {
+				$renderer->fetch( $remote );
+				$this->fail( 'Fetched from elsewhere.' );
+			} catch ( RenderException $error ) {
+				$this->assertStringContainsString( 'not on fal.media', $error->getMessage() );
+			}
+		}
+		$this->assertNotContains( $foreign, array_column( $this->requests, 'url' ) );
+	}
+
+	public function test_a_cancelled_order_is_not_repeated(): void {
+		$this->on();
+		$renderer = new AvatarRenderer();
+		$renderer->cancel( $renderer->submit( $this->job() ) );
+		$last = end( $this->requests );
+		$this->assertSame( array( 'PUT', self::QUEUE . 'x/requests/video/cancel' ), array( $last['method'], $last['url'] ) );
+		$this->refused( $this->job(), $renderer );
+		$this->assertCount( 1, $this->orders() );
+		// A new approval is a new job.
+		$renderer = new AvatarRenderer();
+		$renderer->submit( $this->job( job: 9 ) );
+		$this->assertCount( 2, $this->orders() );
+	}
+
+	public function test_without_another_way_the_attempt_fails(): void {
+		$this->other->ok = false;
+		$this->on( FalDriver::H3 );
+		$renderer = new AvatarRenderer();
+		try {
+			$renderer->submit( $this->job( str_repeat( 'Die Stadt teilte das heute mit. ', 40 ) ) );
+			$this->fail( 'Not refused.' );
+		} catch ( RenderException $error ) {
+			$this->assertTrue( $renderer->available()->ok, 'Nobody would ever take the job.' );
+		}
+	}
+
+	public function test_the_key_of_the_fal_connection_is_used_with_its_limit(): void {
+		$this->on( key: '' );
+		$this->assertSame( '', Config::key() );
+		$this->assertStringContainsString( 'key', Config::missing() );
+		$avatar = Services::find( Services::AVATAR );
+		$driver = new Autonewshost\Newsdesk\Connections\Drivers\Avatar();
+		$this->assertSame( ConnectionStatus::NOT_CONFIGURED, $driver->status( $avatar )->state );
+
+		$fal = Connections::save( new Connection( '', 'fal', 'Mein fal', true, array( 'image' ), array( 'key' => self::FAL ), 1 ) );
+		$this->assertSame( self::FAL, Config::key() );
+		$this->assertSame( '', Config::missing() );
+		$this->assertSame( ConnectionStatus::UNCHECKED, $driver->status( $avatar )->state );
+		( new AvatarRenderer() )->submit( $this->job() );
+		$this->assertStringContainsString( 'fal connection', $this->refused( $this->job( job: 4 ) ), 'Its limit of one call is used up.' );
+		$this->assertCount( 1, $this->orders() );
+
+		$this->on();
+		$this->assertSame( self::KEY, Config::key(), 'Its own key comes first.' );
+		$this->assertNull( Config::borrowed() );
+		Connections::delete( $fal->id );
+	}
+
+	public function test_page_and_its_form(): void {
+		delete_option( Seeder::DONE_OPTION );
+		Seeder::maybe_seed();
+		delete_option( Installer::OPTION );
+		Installer::maybe_sync();
+		$member = Repository::staff( Repository::find( 'allgemein' )->id, Roles::PRESENTER )[0];
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Actor::reset();
+		$input = array(
+			'enabled'     => '1',
+			'privacy'     => '1',
+			'driver'      => 'fal',
+			'key'         => self::KEY,
+			'max_day_usd' => '5',
+		);
+		$this->assertWPError( Page::save_service( Actor::current(), $input ), 'Without a model.' );
+		$this->assertTrue( Page::save_service( Actor::current(), array( 'enabled' => '' ) + $input ) );
+		$html = $this->page();
+		$this->assertStringContainsString( 'value="3.372"', $html );
+		$this->assertStringContainsString( 'a careful value', $html );
+		$this->assertStringContainsString( esc_html( $member->name ), $html );
+		$this->assertStringContainsString( 'The key of the avatar service is used.', $html );
+		$this->assertStringNotContainsString( self::KEY, $html );
+
+		$sound = array(
+			'model'        => FalDriver::KLING,
+			'prices'       => array(
+				FalDriver::HEYGEN => '3',
+				FalDriver::KLING  => '3,5',
+				'unknown'         => '1',
+			),
+			'usd_per_1000' => '0.1',
+			'voices'       => array(
+				$member->id => self::VOICE,
+				99999       => 'unknown',
+			),
+		);
+		unset( $input['driver'], $input['key'] );
+		$this->assertWPError( Page::save_service( Actor::current(), array( 'privacy' => '' ) + $input + $sound ) );
+		$this->assertWPError( Page::save_service( Actor::current(), array( 'prices' => array( FalDriver::KLING => 'x' ) ) + $input + $sound ) );
+		$this->assertWPError( Page::save_service( Actor::current(), array( 'prices' => array( FalDriver::HEYGEN => '3' ) ) + $input + $sound ), 'No price for the chosen model.' );
+		$this->assertFalse( Config::all()['enabled'] );
+		$this->assertTrue( Page::save_service( Actor::current(), $input + $sound ) );
+		$this->assertSame( '', Config::missing() );
+		$this->assertSame( array( FalDriver::KLING, 3.5 ), array( Config::model(), Config::price( FalDriver::KLING ) ) );
+		$this->assertSame( array( $member->id => self::VOICE ), Config::all()['voices'] );
+		$this->assertArrayNotHasKey( 'unknown', Config::all()['prices'] );
+	}
+
+	private function page(): string {
+		ob_start();
+		Page::render();
+		return (string) ob_get_clean();
+	}
+}

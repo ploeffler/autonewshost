@@ -201,8 +201,8 @@ class ConnectionsTest extends WP_UnitTestCase {
 		LegacyCredentials::store();
 		Services::adopt();
 		$html = $this->page( 'section', 'channel' );
-		$this->assertStringNotContainsString( 'value="social-mastodon"', $html );
-		$this->assertStringContainsString( 'value="social-bluesky"', $html );
+		$this->assertStringContainsString( 'value="social-mastodon"', $html, 'Another newsroom can have an account of its own' );
+		$this->assertStringNotContainsString( 'value="avatar"', $this->page( 'section', 'avatar' ) );
 		$this->assertStringNotContainsString( 'name="limit_calls"', $html );
 		$this->assertStringContainsString( 'name="f[token]"', $html );
 	}
@@ -415,7 +415,7 @@ class ConnectionsTest extends WP_UnitTestCase {
 		$this->assertSame( 409, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => null ) )->get_status() );
 		$this->assertSame( 400, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => array( 999999 ) ) )->get_status() );
 		$this->assertSame( 400, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => 'all' ) )->get_status() );
-		$this->assertSame( 400, $this->rest( 'POST', '/connections', array( 'driver' => 'social-mastodon', 'newsrooms' => array( $sport ) ) )->get_status() ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( 400, $this->rest( 'POST', '/connections', array( 'driver' => 'avatar', 'newsrooms' => array( $sport ) ) )->get_status() ); // phpcs:ignore WordPress.Arrays
 		$this->assertCount( 2, Repository::all() );
 
 		$this->rest( 'PATCH', '/connections/' . $own['id'], array( 'label' => 'Neu' ) );
@@ -428,6 +428,26 @@ class ConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'has &quot;Neu&quot;', $html );
 		$this->assertStringContainsString( 'has &quot;Allgemein&quot;', $html );
 		$this->assertStringContainsString( 'Applies to: Sport &amp; Spiel', $this->page() );
+	}
+
+	public function test_social_channels_can_have_an_account_per_newsroom(): void {
+		$sport  = Newsrooms::save_newsroom( array( 'name' => 'Sport' ) );
+		$home   = Newsrooms::save_newsroom( array( 'name' => 'Heimat' ) );
+		$add    = fn( string $driver, ?array $newsrooms ): WP_REST_Response => $this->rest( 'POST', '/connections', array( 'driver' => $driver, 'newsrooms' => $newsrooms ) ); // phpcs:ignore WordPress.Arrays
+		$shared = $add( 'social-mastodon', null )->get_data()['id'];
+		$own    = $add( 'social-mastodon', array( $sport ) );
+		$this->assertSame( 201, $own->get_status() );
+		$this->assertSame( 409, $add( 'social-mastodon', array( $sport ) )->get_status() );
+		$this->assertSame( 201, $add( 'social-bluesky', array( $sport ) )->get_status() );
+		$this->assertSame( $own->get_data()['id'], Services::for_newsroom( 'social-mastodon', $sport )->id );
+		$this->assertSame( $shared, Services::for_newsroom( 'social-mastodon', $home )->id );
+		$this->assertNull( Services::for_newsroom( 'social-bluesky', $home ) );
+		$this->assertStringContainsString( 'all newsrooms except Sport', $this->page() );
+		$this->assertTrue( Services::per_newsroom( 'social-extension' ) );
+		$this->assertFalse( Services::per_newsroom( 'avatar' ) );
+
+		wp_delete_post( $sport, true );
+		$this->assertSame( array(), Repository::get( $own->get_data()['id'] )->newsrooms, 'For none, not for all' );
 	}
 
 	public function test_old_data_applies_to_all_newsrooms(): void {

@@ -117,7 +117,7 @@ final class Mastodon implements Channel {
 		if ( ! in_array( $visibility, self::VISIBILITY, true ) ) {
 			return Result::failed( __( 'Unknown visibility; use public, unlisted or private.', 'autonewshost' ) );
 		}
-		$blocked = Quota::blocked( self::ID );
+		$blocked = Quota::blocked( self::ID, $credentials->account );
 		if ( $blocked ) {
 			return $blocked;
 		}
@@ -159,7 +159,7 @@ final class Mastodon implements Channel {
 			return Result::ok( (string) $data['id'], (string) ( $data['url'] ?? '' ) );
 		}
 		if ( 429 === $code ) {
-			return self::limited( $response );
+			return self::limited( $response, $credentials->account );
 		}
 		// Only a clear refusal means that nothing happened.
 		return $code >= 400 && $code < 500 && 408 !== $code ? Result::failed( self::error( $response ) ) : Result::unknown( self::error( $response ) );
@@ -185,7 +185,7 @@ final class Mastodon implements Channel {
 			return Result::ok();
 		}
 		if ( 429 === $code ) {
-			return self::limited( $response );
+			return self::limited( $response, $credentials->account );
 		}
 		return Result::failed( self::error( $response ) );
 	}
@@ -230,7 +230,7 @@ final class Mastodon implements Channel {
 		}
 		$code = self::status( $response );
 		if ( 429 === $code ) {
-			return self::limited( $response );
+			return self::limited( $response, $credentials->account );
 		}
 		$id = (string) ( self::json( $response )['id'] ?? '' );
 		if ( ! in_array( $code, array( 200, 202 ), true ) || ! preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $id ) ) {
@@ -287,11 +287,12 @@ final class Mastodon implements Channel {
 	 * Refusal because of the rate limit.
 	 *
 	 * @param array<string,mixed> $response Response.
+	 * @param string              $account  Connection id.
 	 */
-	private static function limited( array $response ): Result {
+	private static function limited( array $response, string $account ): Result {
 		$reset = strtotime( (string) wp_remote_retrieve_header( $response, 'x-ratelimit-reset' ) );
 		$wait  = $reset ? $reset - time() : (int) wp_remote_retrieve_header( $response, 'retry-after' );
-		return Quota::block( self::ID, $wait > 0 ? $wait : 5 * MINUTE_IN_SECONDS, self::error( $response ) );
+		return Quota::block( self::ID, $account, $wait > 0 ? $wait : 5 * MINUTE_IN_SECONDS, self::error( $response ) );
 	}
 
 	/**

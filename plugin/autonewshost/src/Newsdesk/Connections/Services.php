@@ -14,23 +14,19 @@ use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Publish\Telegram\Ledger;
 use Autonewshost\Render\Avatar\Config as Avatar;
 use Autonewshost\Social\Core\Config as Social;
+use Autonewshost\Social\Core\Ledger as SocialLedger;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * A service has one connection for the whole site. Those in PER_NEWSROOM can have more, each for
- * some newsrooms; at most one applies to a newsroom. The classes that use a service read it from here,
+ * A service has one connection for the whole site. Telegram and the social channels can have more,
+ * each for some newsrooms; at most one applies to a newsroom. The classes that use a service read it from here,
  * also while Cross-Source Fact Check is active and the newsdesk does not run.
  */
 final class Services {
 
 	public const TELEGRAM = 'telegram';
 	public const AVATAR   = 'avatar';
-
-	/**
-	 * Services whose connections can be given to newsrooms.
-	 */
-	private const PER_NEWSROOM = array( self::TELEGRAM );
 
 	/**
 	 * Kinds of connections (Driver::type()).
@@ -80,12 +76,13 @@ final class Services {
 	}
 
 	/**
-	 * Whether connections of this driver can be given to newsrooms.
+	 * Whether connections of this driver can be given to newsrooms: Telegram and every social
+	 * channel, also one of an extension.
 	 *
 	 * @param string $driver Driver id.
 	 */
 	public static function per_newsroom( string $driver ): bool {
-		return in_array( $driver, self::PER_NEWSROOM, true );
+		return self::TELEGRAM === $driver || str_starts_with( $driver, self::channel( '' ) );
 	}
 
 	/**
@@ -140,6 +137,16 @@ final class Services {
 	}
 
 	/**
+	 * Whether a connection may be used for a newsroom: it is for all, or for this one.
+	 *
+	 * @param Connection $c           Connection.
+	 * @param int        $newsroom_id Newsroom.
+	 */
+	public static function allows( Connection $c, int $newsroom_id ): bool {
+		return null === $c->newsrooms || in_array( $newsroom_id, $c->newsrooms, true );
+	}
+
+	/**
 	 * Why a connection cannot apply to its newsrooms: another one already does. Null if it can.
 	 *
 	 * @param Connection $c Connection as it is to be stored.
@@ -186,7 +193,12 @@ final class Services {
 	 * @param Connection $c Connection.
 	 */
 	public static function deletable_posts( Connection $c ): int {
-		return self::TELEGRAM === $c->driver ? Ledger::deletable( $c->id ) : 0;
+		if ( self::TELEGRAM === $c->driver ) {
+			return Ledger::deletable( $c->id );
+		}
+		// The plugin cannot delete videos on YouTube, with or without the connection.
+		$social = str_starts_with( $c->driver, self::channel( '' ) ) && self::channel( 'youtube' ) !== $c->driver;
+		return $social ? SocialLedger::deletable( substr( $c->driver, strlen( self::channel( '' ) ) ), $c->id ) : 0;
 	}
 
 	/**

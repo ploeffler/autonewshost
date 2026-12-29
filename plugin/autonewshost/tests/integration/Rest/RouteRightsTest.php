@@ -12,11 +12,13 @@ use Autonewshost\Newsdesk\Focus\Reassign;
 use Autonewshost\Newsdesk\Focus\Suggest;
 use Autonewshost\Newsdesk\Keywords\Tags;
 use Autonewshost\Newsroom\Membership;
+use Autonewshost\Newsroom\Repository;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
 
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
+require_once __DIR__ . '/WritingHelp.php';
 require_once dirname( __DIR__ ) . '/Fal/FalAnswers.php';
 
 /**
@@ -26,6 +28,7 @@ class RouteRightsTest extends RestCase {
 
 	use CheckAi;
 	use FalAnswers;
+	use WritingHelp;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -120,6 +123,12 @@ class RouteRightsTest extends RestCase {
 			"POST $topic/schalter"                       => array(
 				'url'  => "$topic/schalter",
 				'body' => $room_only + array( 'proposals' => true ),
+			),
+
+			"GET /kanaele/$id"                           => array( 'url' => '/kanaele/{home}' ),
+			"POST /kanaele/$id/(?P<channel>[a-z0-9]{1,20})" => array(
+				'url'  => '/kanaele/{home}/mastodon',
+				'body' => array( 'enabled' => true ),
 			),
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
@@ -358,7 +367,48 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::fal_cases();
+		) + self::fal_cases() + self::writing_cases();
+	}
+
+	/**
+	 * Routes of the writing help, for a newsroom and for a presenter.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function writing_cases(): array {
+		$cases = array();
+		foreach ( array(
+			'/redaktion'             => array( '{home}', 'tone' ),
+			'/redaktion/mitarbeiter' => array( '{member}', 'speaking' ),
+		) as $base => list( $id, $area ) ) {
+			$path  = "$base/(?P<id>\d+)/schreibhilfe";
+			$url   = "$base/$id/schreibhilfe";
+			$cases = $cases + array(
+				"GET $path"            => array( 'url' => $url ),
+				"POST $path/entwurf"   => array(
+					'url'     => "$url/entwurf",
+					'body'    => array(
+						'area'    => $area,
+						'answers' => array(
+							'sentences' => 'short',
+							'habit'     => 'pauses',
+						),
+					),
+					'writing' => true,
+				),
+				"POST $path/vorschau"  => array(
+					'url'     => "$url/vorschau",
+					'body'    => array(),
+					'writing' => true,
+				),
+				"POST $path/hoerprobe" => array(
+					'url'     => "$url/hoerprobe",
+					'body'    => array( 'text' => 'Die Brücke ist offen.' ),
+					'writing' => true,
+				),
+			);
+		}
+		return $cases;
 	}
 
 	/**
@@ -559,6 +609,16 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();
+		}
+		if ( ! empty( $case['writing'] ) ) {
+			Repository::save_staff(
+				array(
+					'id'    => $this->ids['member'],
+					'voice' => '',
+				)
+			);
+			$this->writing_ai();
+			$this->install_piper( 'de_DE-thorsten-medium' );
 		}
 		if ( ! empty( $case['approved'] ) ) {
 			$GLOBALS['wpdb']->update(

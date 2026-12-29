@@ -7,6 +7,8 @@ Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das P
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
 
+Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (Ton zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort; bezahlte Bestellungen wiederholt er nicht. Einzelheiten: [avatare.md](avatare.md).
+
 ## Mehrere Sprecher
 
 Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine eigene Stimme geben: heute **openhands**. **local** und der Avatar-Dienst bekommen sie nicht. Ist kein passender Weg verfügbar, wartet die Folge, und der Auftrag nennt den Grund (`local: only makes episodes with one speaker`).

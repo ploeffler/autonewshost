@@ -213,7 +213,7 @@ final class Preparation {
 	 */
 	private static function service( string $driver, string $driver_class, array $all, string $need, bool $manage ): array {
 		$known = self::known()[ $driver ] ?? array();
-		$there = array_filter( $all, static fn( Connection $c ): bool => $c->driver === $driver && $c->enabled && ( ! empty( $known['keyless'] ) || self::has_key( $c, $driver_class ) ) );
+		$there = array_filter( $all, static fn( Connection $c ): bool => $c->driver === $driver && $c->enabled && ( ! empty( $known['keyless'] ) || self::has_key( $c, $driver_class ) || ( Services::AVATAR === $driver && Avatar::borrowed() ) ) );
 		$types = ConnectionsPage::type_labels();
 		$type  = $driver_class::type();
 		return self::entry(
@@ -317,6 +317,11 @@ final class Preparation {
 			'fal'                           => array(
 				'needs' => $key,
 				'link'  => 'https://fal.ai/dashboard/keys',
+			),
+			Services::AVATAR                => array(
+				'needs' => __( 'An API key of fal.ai; a fal connection that is there already is enough. Also a picture of the presenter, and FFmpeg on this server.', 'autonewshost' ),
+				'link'  => 'https://fal.ai/dashboard/keys',
+				'cost'  => __( 'Costs money for every minute of video. Nothing is ordered without a daily limit and a price.', 'autonewshost' ),
 			),
 			'commons'                       => array(
 				'needs' => __( 'Nothing: no account and no key.', 'autonewshost' ),
