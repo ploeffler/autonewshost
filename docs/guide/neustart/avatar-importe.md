@@ -6,7 +6,7 @@ Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Doku
 
 **Peter (29.12.2026):** „es braucht noch importe für moderator-avatare (LoRA)“ und „den zugriff auf in FAL gespeicherte avatare/szenen...“.
 
-Umfang, Reihenfolge und Version unten sind ein Vorschlag.
+Verbindlich für Version 1.2 eingeplant (Peter, 29.12.2026), noch nicht zum Bauen freigegeben. Umfang und Einzelheiten unten sind Planung, Reihenfolge: [Feinplanung 1.2](feinplanung-1.2.md).
 
 ## 2. Stand heute
 
@@ -68,13 +68,13 @@ Eine LoRA ist eine kleine Zusatzdatei, die einem **bestimmten** Bild- oder Video
 - **Rechte:** Vor dem Speichern bestätigt man, dass man die Datei nutzen darf und dass sie keine reale Person ohne deren Einwilligung nachbildet. Lizenz der LoRA und des Grundmodells werden notiert. Die Kennzeichnung als virtuell bleibt.
 - Passt das Grundmodell zu keinem eingerichteten Dienst, wird gespeichert, aber deutlich gesagt, dass die LoRA noch nicht nutzbar ist.
 
-## 6. Aufträge (Vorschlag: Version 1.2)
+## 6. Aufträge (Version 1.2)
 
 | Zeile | Inhalt | Größe | Abhängig |
 |---|---|---|---|
-| **I-A** fal-Verbindung und Import | Verbindung, Figuren ins Team, Sammlungen ins Studio | M | – |
-| **I-B** LoRA-Import | Datei oder Adresse an der Person, Porträts erzeugen und auswählen, Limit je Tag | L | I-A |
-| **I-C** fal als Avatar-Dienst | Treiber über die vorhandene Schnittstelle; Modell einstellbar, siehe unten | L | I-A; Kostentest nur nach Freigabe von Peter |
+| **I-A** fal-Verbindung und Import | Verbindung, Figuren ins Team, Sammlungen ins Studio; gemeinsamer Baustein „Bild erzeugen“ mit Preis und Grenze | L | Z-A |
+| **I-B** LoRA-Import | Datei oder Adresse an der Person, Porträts erzeugen und auswählen, Limit je Tag | L | I-A, N-C |
+| **I-C** fal als Avatar-Dienst | Treiber über die vorhandene Schnittstelle; Modell einstellbar, siehe unten | L | I-A, S-C; Kostentest nur nach Freigabe von Peter |
 
 I-C ist nicht ausdrücklich gewünscht, gehört aber dazu: Ohne den Treiber nutzt ANH importierte Figuren nur als Standbild oder mit der einfachen Mundbewegung.
 

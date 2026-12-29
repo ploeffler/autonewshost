@@ -6,10 +6,12 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 - [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
 - [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Wellen 8 bis 11 als Umsetzungsvorlage
+- [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 17 und offene Entscheidungen; noch nicht zum Bauen freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
-- [`avatar-importe.md`](avatar-importe.md): Vorschlag für 1.2, LoRA für Moderatoren und Übernahme gespeicherter Figuren und Szenen aus fal
+- [`avatar-importe.md`](avatar-importe.md): Version 1.2, LoRA für Moderatoren und Übernahme gespeicherter Figuren und Szenen aus fal
+- [`sendungsseiten.md`](sendungsseiten.md): Version 1.2, Seiten für Videos, Nachrichten und Sendungsinhalte nach dem Vorbild der Python-Fassung
 - [`plan-autonewshost-wp-plugin.md`](plan-autonewshost-wp-plugin.md): Gesamtplan
 - [`feinplanung-wp-plugin-bis-1.0.md`](feinplanung-wp-plugin-bis-1.0.md): Feinplanung bis 1.0
 - [`startauftraege-welle-0.md`](startauftraege-welle-0.md): Startaufträge der Welle 0
@@ -37,9 +39,15 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 16. Begriffsmodell und Navigation gelten wie im Klickmuster gezeigt: fünf Bereiche im Frontend, eine Seite mit vier Reitern im Backend.
 17. Alles, was es nur in den alten Admin-Seiten gibt, kommt vor deren Entfernen ins Frontend, je Redaktion. Ausnahme: Die ganze KI-Verbindungs-Thematik bleibt im Backend.
 
-Einzelheiten, Vorschläge und offene Punkte: [`planaenderung-1.1.md`](planaenderung-1.1.md).
+## Entscheidungen (Peter, 29.12.2026)
+
+18. Version 1.2 umfasst Sendungstypen, Start-Assistent, Zugänge je Redaktion, Avatar-Importe, Videos mit News-Anchor und Studio (#288), Seiten für Videos, Nachrichten und Sendungsinhalte und Permalinks im Docker-Image (#289). Eingeplant, noch nicht bauen.
+19. In der virtuellen Diskussion gibt es nur belegte Positionen.
+
+Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
 ## Status
 
 - Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
-- Begriffsmodell und Navigation der Planänderung sind freigegeben. Die Wellen 8 bis 11 sind feingeplant. W8-A ist als PR #235 offen.
+- Die Planänderung 1.1 ist umgesetzt, Version 1.1.0 ist seit dem 29.12.2026 veröffentlicht.
+- Version 1.2 ist eingeplant, der Bau ist nicht gestartet.
