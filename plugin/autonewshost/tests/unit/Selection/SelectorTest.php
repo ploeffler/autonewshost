@@ -159,10 +159,10 @@ final class SelectorTest extends TestCase {
 	/**
 	 * A newsroom with an orientation.
 	 *
-	 * @param string $first Topics first.
-	 * @param string $never Topics never.
+	 * @param string $first    Topics first.
+	 * @param string $excluded Topics never.
 	 */
-	private static function newsroom( string $first = '', string $never = '' ): Newsroom {
+	private static function newsroom( string $first = '', string $excluded = '' ): Newsroom {
 		return new Newsroom(
 			3,
 			'',
@@ -172,7 +172,7 @@ final class SelectorTest extends TestCase {
 			'de',
 			array(
 				'topics_first' => $first,
-				'topics_never' => $never,
+				'topics_never' => $excluded,
 			)
 		);
 	}
