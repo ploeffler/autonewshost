@@ -6,6 +6,7 @@
  */
 
 use Autonewshost\Admin;
+use Autonewshost\Design;
 use Autonewshost\Maintenance\Withdrawal;
 use Autonewshost\Newsdesk;
 use Autonewshost\Redaktion;
@@ -95,6 +96,7 @@ class SecurityTest extends WP_UnitTestCase {
 		Newsdesk\Admin\ConnectionsPage::register();
 		Newsdesk\Admin\ResetPage::register();
 		Newsdesk\Publish\Repair::register();
+		Design\Customizer::register();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$source   = self::factory()->post->create( array( 'post_type' => 'anh_source' ) );
 		$request  = array( 'id' => (string) $source );
@@ -104,7 +106,7 @@ class SecurityTest extends WP_UnitTestCase {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', fn(): array => array( $this, 'wp_die_handler' ) );
 		$hooks = preg_grep( '/^wp_ajax_anh_/', array_keys( $wp_filter ) );
-		$this->assertCount( 4, $hooks );
+		$this->assertCount( 5, $hooks );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			ob_start();

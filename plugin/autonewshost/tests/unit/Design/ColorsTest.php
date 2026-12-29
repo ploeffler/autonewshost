@@ -81,7 +81,7 @@ final class ColorsTest extends TestCase {
 	}
 
 	public function test_the_scheme_autonewshost_has_the_colours_of_the_workspace(): void {
-		$css = (string) file_get_contents( ANH_DIR . 'assets/redaktion/redaktion.css' );
+		$css = (string) file_get_contents( ANH_DIR . 'assets/redaktion/redaktion.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local source file.
 		foreach ( Schemes::colors( array( 'scheme' => 'autonewshost' ) + Settings::DEFAULTS ) as $name => $color ) {
 			if ( ! in_array( $name, array( 'background', 'on-base', 'on-accent' ), true ) ) {
 				$this->assertStringContainsString( $color, $css, $name );
@@ -128,13 +128,13 @@ final class ColorsTest extends TestCase {
 		foreach ( array_keys( Schemes::derive( '#000000', '#ffffff' ) ) as $name ) {
 			$names[] = $name;
 		}
-		$doc = (string) file_get_contents( dirname( ANH_DIR, 2 ) . '/docs/website-stil.md' );
+		$doc = (string) file_get_contents( dirname( ANH_DIR, 2 ) . '/docs/website-stil.md' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local source file.
 		foreach ( $names as $name ) {
 			$this->assertStringContainsString( "`--anh-$name`", $doc );
 		}
 		$used = 0;
 		foreach ( array( 'assets/broadcasts.css', 'assets/player.css', 'assets/newsdesk/frontend.css', 'assets/newsdesk/how.css', 'src/Newsdesk/Breaking/Ticker.php', 'src/Newsdesk/Breaking/Banner.php' ) as $file ) {
-			preg_match_all( '/var\(\s*--anh-(?!c-)([a-z-]+)\s*(,|\))/', (string) file_get_contents( ANH_DIR . $file ), $found );
+			preg_match_all( '/var\(\s*--anh-(?!c-)([a-z-]+)\s*(,|\))/', (string) file_get_contents( ANH_DIR . $file ), $found ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local source file.
 			$used += count( $found[1] );
 			$this->assertSame( array(), array_values( array_diff( $found[1], $names ) ), $file );
 			$this->assertNotContains( ')', $found[2], "$file: no fallback" );
