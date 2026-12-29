@@ -18,6 +18,10 @@
 .anh-r .anh-a-tabs a[aria-current] { border-color: var(--link); color: var(--ink); }
 .anh-a-filters { display: grid; grid-template-columns: repeat( auto-fit, minmax( 150px, 1fr ) ); gap: 12px; max-width: none; }
 .anh-r-list th, .anh-r-list td { overflow-wrap: break-word; }
+.anh-r .anh-a-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-weight: inherit; text-align: start; cursor: pointer; }
+.anh-a-open::before { content: '+'; width: 1ch; }
+.anh-a-open[aria-expanded="true"]::before { content: '−'; }
+.anh-a-part { display: block; padding-inline-start: 20px; }
 .anh-a-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 `;
 
@@ -33,10 +37,10 @@
 	/* The evaluations of the sources are prepared every night for these periods. */
 	const DAYS = [ 7, 30, 90 ];
 
-	const NO_FILTERS = { section: '', country: '', language: '', genre: '' };
+	const NO_FILTERS = { section: '', folder: '', country: '', language: '', genre: '' };
 
 	/* Kept while the workspace is open: another newsroom or tab starts the area again. */
-	const chosen = { period: 'month', days: 30, all: false, sort: 'articles', by: 'country', section: '', filters: NO_FILTERS };
+	const chosen = { period: 'month', days: 30, all: false, sort: 'articles', group: 'source', by: 'country', section: '', filters: NO_FILTERS };
 
 	const locale = document.documentElement.lang || undefined;
 	const number = ( value, digits = 0 ) => new Intl.NumberFormat( locale, { minimumFractionDigits: digits, maximumFractionDigits: digits } ).format( value );
@@ -359,13 +363,16 @@
 	function Sources( { count, query } ) {
 		const [ page, setPage ] = useState( 1 );
 		const [ sort, setSort ] = useState( chosen.sort );
+		const [ group, setGroup ] = useState( chosen.group );
+		const [ open, setOpen ] = useState( [] );
 		const [ filters, setFilters ] = useState( chosen.filters );
 		const order = sort === 'name' || sort === 'median_lag' ? 'asc' : 'desc';
 		const wanted = Object.entries( filters ).filter( ( [ , value ] ) => value ).map( ( [ name, value ] ) => '&' + name + '=' + encodeURIComponent( value ) ).join( '' );
 		const path = '?days=' + count + query + wanted + '&sort=' + sort + '&order=' + order;
-		const result = api.useData( BASE + 'quellen' + path + '&per_page=' + PER_PAGE + '&page=' + page );
+		const result = api.useData( BASE + 'quellen' + path + '&group=' + group + '&per_page=' + PER_PAGE + '&page=' + page );
 		const labels = {
 			section: [ __( 'Section', 'autonewshost' ), __( 'All sections', 'autonewshost' ) ],
+			folder: [ __( 'Folder', 'autonewshost' ), __( 'All folders', 'autonewshost' ) ],
 			country: [ __( 'Country', 'autonewshost' ), __( 'All countries', 'autonewshost' ) ],
 			language: [ __( 'Language', 'autonewshost' ), __( 'All languages', 'autonewshost' ) ],
 			genre: [ __( 'Type', 'autonewshost' ), __( 'All types', 'autonewshost' ) ],
@@ -383,14 +390,45 @@
 		function options( name ) {
 			// A choice from another newsroom stays visible, so that it can be taken back.
 			const values = [ ...new Set( [ ...known.options[ name ], filters[ name ] ] ) ].filter( Boolean );
-			return [ { value: '', label: labels[ name ][ 1 ] }, ...values.map( ( value ) => ( { value, label: ( name === 'genre' && known.genres[ value ] ) || value } ) ) ];
+			return [ { value: '', label: labels[ name ][ 1 ] }, ...values.map( ( value ) => ( { value, label: ( ( { genre: known.genres, folder: known.folders } )[ name ] || {} )[ value ] || value } ) ) ];
 		}
+		const link = ( row ) => el( 'a', { href: api.link( 'auswertung', 'quellen', row.source_id ) }, row.name );
+		/* A domain with several sources opens them below itself, with the same figures. */
+		function domainName( row ) {
+			if ( row.part ) {
+				return el( 'span', { className: 'anh-a-part' }, link( row ) );
+			}
+			if ( row.sources.length === 1 ) {
+				return el( Fragment, null, link( row ), row.sources[ 0 ].name !== row.name && el( 'span', { className: 'anh-r-sub' }, ' ' + row.sources[ 0 ].name ) );
+			}
+			const isOpen = open.includes( row.source_id );
+			return el(
+				'button',
+				{ type: 'button', className: 'anh-a-open', 'aria-expanded': isOpen, onClick: () => setOpen( isOpen ? open.filter( ( id ) => id !== row.source_id ) : [ ...open, row.source_id ] ) },
+				/* translators: 1: domain, 2: number of sources. */
+				sprintf( __( '%1$s (%2$d sources)', 'autonewshost' ), row.name, row.sources.length )
+			);
+		}
+		const parts = ( row ) => ( group === 'domain' && row.sources.length > 1 && open.includes( row.source_id ) ? row.sources.map( ( source ) => ( { ...source, id: 's' + source.source_id, part: true } ) ) : [] );
 		return el(
 			Section,
 			{
 				title: __( 'Source quality', 'autonewshost' ),
 				intro: __( 'Key figures, not a judgement of the newsroom. A share is only shown from at least 20 cases.', 'autonewshost' ),
 			},
+			el( Choice, {
+				label: __( 'One row per', 'autonewshost' ),
+				options: [
+					{ value: 'source', label: __( 'Source', 'autonewshost' ) },
+					{ value: 'domain', label: __( 'Domain', 'autonewshost' ) },
+				],
+				value: group,
+				onChange: ( value ) => {
+					chosen.group = value;
+					setGroup( value );
+					setPage( 1 );
+				},
+			} ),
 			known &&
 				el(
 					'div',
@@ -434,9 +472,8 @@
 					),
 					el( List, {
 						label: __( 'Source quality', 'autonewshost' ),
-						columns,
-						rows: data.sources.map( ( row ) => ( { ...row, id: row.source_id } ) ),
-						href: ( row ) => api.link( 'auswertung', 'quellen', row.id ),
+						columns: [ group === 'domain' ? { key: 'name', label: __( 'Domain', 'autonewshost' ), render: domainName } : { ...columns[ 0 ], render: link }, ...columns.slice( 1 ) ],
+						rows: data.sources.flatMap( ( row ) => [ { ...row, id: row.source_id }, ...parts( row ) ] ),
 						empty: wanted ? __( 'No source matches the filters.', 'autonewshost' ) : __( 'No sources were counted in this period yet.', 'autonewshost' ),
 						page,
 						pages: result.pages,

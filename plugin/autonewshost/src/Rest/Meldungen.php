@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Newsdesk\Admin\AiFigures;
 use Autonewshost\Newsdesk\Check\CheckStage;
 use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Check\Review;
@@ -292,7 +293,8 @@ final class Meldungen extends Controller {
 	}
 
 	/**
-	 * How the last check came to its result; without connections, models and limits.
+	 * How the last check came to its result; without connections, models and limits. For
+	 * administrators `errors_url` leads to the messages of failed tools in wp-admin.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -301,7 +303,12 @@ final class Meldungen extends Controller {
 	public static function check_details( Actor $actor, \WP_REST_Request $request ) {
 		$error = self::newsdesk_error();
 		$event = $error ? $error : Desk::event( $actor, Capabilities::VIEW, self::id( $request ) );
-		return is_wp_error( $event ) ? $event : Details::of( $event );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		return Details::of( $event ) + array(
+			'errors_url' => user_can( $actor->user_id, 'manage_options' ) ? AiFigures::tools_url( (int) $event->id ) : '',
+		);
 	}
 
 	/**

@@ -8,9 +8,11 @@
 namespace Autonewshost\Newsdesk\Admin;
 
 use Autonewshost\Admin\Backend;
+use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Stats\Evaluation;
 use Autonewshost\Newsdesk\Stats\Extra;
 use Autonewshost\Newsdesk\Stats\Quality;
+use Autonewshost\Redaktion\Address;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,10 +25,56 @@ final class AiFigures {
 	private const PERIODS      = Evaluation::PERIODS;
 
 	/**
-	 * Run times and errors.
+	 * Id of the list of failed tools on the page.
+	 */
+	private const TOOLS = 'anh-failed-tools';
+
+	/**
+	 * Run times and errors, and why tools of the AI failed.
 	 */
 	public static function render_runs(): void {
 		self::checks( 'runs' );
+		self::tools();
+	}
+
+	/**
+	 * Address of the tool errors of one event.
+	 *
+	 * @param int $event Event id.
+	 */
+	public static function tools_url( int $event ): string {
+		return Backend::url( Backend::CONNECTIONS, 'runs', array( 'event' => $event ), self::TOOLS );
+	}
+
+	/**
+	 * Failed tools with their messages, which can name connections and limits: of the chosen
+	 * period including today, or all of the event in the request.
+	 */
+	private static function tools(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only selects what is shown.
+		$event        = isset( $_GET['event'] ) ? absint( $_GET['event'] ) : 0;
+		list( $from ) = Evaluation::period( isset( $_GET['days'] ) ? absint( $_GET['days'] ) : self::DAYS_DEFAULT, time() );
+		// phpcs:enable
+		$rows = Quality::tool_failures( $event ? 0 : (int) strtotime( $from . ' 00:00:00 UTC' ), $event );
+		echo '<h3 id="' . esc_attr( self::TOOLS ) . '">' . esc_html__( 'Failed tools', 'autonewshost' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'Why tools failed that the AI used in a check. The check then went on without them. The newest 50 checks, including today.', 'autonewshost' ) . '</p>';
+		if ( $event ) {
+			/* translators: %d: number of the story. */
+			echo '<p>' . esc_html( sprintf( __( 'Only story %d.', 'autonewshost' ), $event ) ) . ' <a href="' . esc_url( Backend::url( Backend::CONNECTIONS, 'runs', array(), self::TOOLS ) ) . '">' . esc_html__( 'Show all', 'autonewshost' ) . '</a></p>';
+		}
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Story', 'autonewshost' ) . '</th><th>' . esc_html__( 'Time', 'autonewshost' ) . '</th><th>' . esc_html__( 'Provider', 'autonewshost' ) . '</th><th>' . esc_html__( 'Model', 'autonewshost' ) . '</th><th>' . esc_html__( 'Error', 'autonewshost' ) . '</th></tr></thead><tbody>';
+		if ( ! $rows ) {
+			echo '<tr><td colspan="5">' . esc_html__( 'No tool failed.', 'autonewshost' ) . '</td></tr>';
+		}
+		foreach ( $rows as $row ) {
+			$errors = array();
+			foreach ( $row['errors'] as $error ) {
+				$name     = implode( ' · ', array_filter( array( $error['tool'], $error['server'] ) ) );
+				$errors[] = ( '' === $name ? '' : '<strong>' . esc_html( Details::mask( $name ) ) . ':</strong> ' ) . esc_html( '' === $error['text'] ? __( 'no message', 'autonewshost' ) : Details::mask( $error['text'] ) );
+			}
+			echo '<tr><td><a href="' . esc_url( Address::url( 'meldungen/' . $row['event_id'] ) ) . '">' . esc_html( '' === $row['headline'] ? '#' . $row['event_id'] : $row['headline'] ) . '</a></td><td>' . esc_html( (string) wp_date( 'Y-m-d H:i', $row['at'] ) ) . '</td><td>' . esc_html( $row['provider'] ) . '</td><td>' . esc_html( $row['model'] ) . '</td><td>' . wp_kses_post( implode( '<br>', $errors ) ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
 	}
 
 	/**

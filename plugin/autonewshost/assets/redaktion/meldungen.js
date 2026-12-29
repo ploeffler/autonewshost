@@ -469,6 +469,7 @@
 							el( 'li', { key: index }, el( 'strong', null, call.tool ), ! call.ok && ' – ' + __( 'did not work', 'autonewshost' ), el( 'pre', { className: 'anh-m-code' }, [ call.input, call.result ].filter( Boolean ).join( '\n\n' ) ) )
 						)
 					),
+				tools && data.errors_url && ( tools.failed || tools.calls.some( ( call ) => ! call.ok ) ) && el( 'p', null, el( 'a', { href: data.errors_url }, __( 'Show the error messages', 'autonewshost' ) ) ),
 				tools &&
 					tools.hints.length > 0 &&
 					el(

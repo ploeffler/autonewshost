@@ -385,45 +385,51 @@ final class Auswertung extends Controller {
 	}
 
 	/**
-	 * Table of the sources with the filters of a request: section, language, country, genre;
-	 * `sort` (column) and `order` (asc or desc).
+	 * Table of the sources with the filters of a request: section, folder (id), language, country,
+	 * genre; `sort` (column) and `order` (asc or desc).
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @param int[]|null       $rooms   Newsroom ids.
+	 * @param bool             $domains One row per domain.
 	 * @return array<string,mixed> See SourceFigures::table().
 	 */
-	private static function table( \WP_REST_Request $request, ?array $rooms ): array {
+	private static function table( \WP_REST_Request $request, ?array $rooms, bool $domains = false ): array {
 		$sort = self::filter( $request, 'sort' );
 		$desc = 'desc' === self::filter( $request, 'order' );
 		return SourceFigures::table(
 			self::days( $request ),
 			array(
 				'ressort'  => self::filter( $request, 'section' ),
+				'folder'   => self::filter( $request, 'folder' ),
 				'language' => self::filter( $request, 'language' ),
 				'country'  => self::filter( $request, 'country' ),
 				'genre'    => self::filter( $request, 'genre' ),
 			),
 			'' === $sort ? 'name' : $sort,
 			$desc,
-			Scope::sources( $rooms )
+			Scope::sources( $rooms ),
+			$domains
 		);
 	}
 
 	/**
-	 * Quality of the sources, filtered and sorted as in table(). `options` holds the values of the
-	 * filters, `genres` the names of the types.
+	 * Quality of the sources, filtered and sorted as in table(). With `group=domain` the sources of
+	 * a domain are one row, their own rows are in its `sources`. `options` holds the values of the
+	 * filters, `genres` the names of the types and `folders` those of the folders.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
 	 * @return \WP_REST_Response|\WP_Error Page of sources.
 	 */
 	public static function sources( Actor $actor, \WP_REST_Request $request ) {
-		$data = self::view( $actor, $request, static fn( int $days, ?array $rooms ): array => self::table( $request, $rooms ) );
+		$domains = 'domain' === self::filter( $request, 'group' );
+		$data    = self::view( $actor, $request, static fn( int $days, ?array $rooms ): array => self::table( $request, $rooms, $domains ) );
 		if ( is_wp_error( $data ) ) {
 			return $data;
 		}
 		$response = self::slice( $request, $data['rows'] );
 		unset( $data['rows'] );
+		$data['folders'] = (object) $data['folders'];
 		$response->set_data(
 			$data + array(
 				'genres'    => SourcePostType::genre_options(),
@@ -437,7 +443,7 @@ final class Auswertung extends Controller {
 	}
 
 	/**
-	 * The file with all rows of sources().
+	 * The file with all rows of sources(), always one per source.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
