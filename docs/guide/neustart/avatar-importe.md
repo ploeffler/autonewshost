@@ -1,6 +1,6 @@
 # Avatare importieren: LoRA und fal
 
-Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Dokumentation (Abschnitt 6); dazu ein lesender Blick in das fal-Konto von Peter über den fal-Connector (Abschnitt 3). Es wurde nichts erzeugt.
+Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Dokumentation (Abschnitt 6); dazu ein lesender Blick in ein bestehendes Konto über den fal-Connector (Abschnitt 3). Es wurde nichts erzeugt.
 
 ## 1. Wunsch
 
@@ -32,12 +32,11 @@ Umfang, Reihenfolge und Version unten sind ein Vorschlag.
 
 Das berichtigt die Recherche vom 01.12.2026, die gespeicherte Figuren bei fal nicht gefunden hatte.
 
-### Was in Peters Konto liegt (gelesen am 29.12.2026)
+### Blick auf ein echtes Konto (lesend, 29.12.2026)
 
-- Eine gespeicherte Moderationsfigur mit Beschreibung und zwei Referenzbildern, dazu elf Figuren eines anderen Vorhabens.
-- Eine Sammlung für die Redaktion mit vier Bildern (ein Freisteller, drei Outfits derselben Person am Nachrichtentisch) und zwei fertigen Sprechvideos.
-- **Keine** gespeicherten Szenen oder Umgebungen. Das Studio steckt bisher nur in den Bildern der Person.
-- Die Bilder sind hochkant (1817 × 2272) und je 5 bis 7 MB groß, die Videos 768 × 960.
+- Gespeicherte Figuren und Sammlungen sind lesbar, samt Bildadressen, Maßen und Beschreibung.
+- Typisch sind mehrere Outfits derselben Person als einzelne Bilder; das Studio steckt oft nur im Bild der Person und nicht als eigene Szene.
+- Die Bilder waren hochkant (1817 × 2272) und 5 bis 7 MB groß.
 
 Der Connector liest auf einem anderen Weg als ANH. Dass ANH mit einem API-Schlüssel dasselbe sieht, folgt aus der Dokumentation, ist aber nicht ausprobiert.
 
@@ -79,7 +78,7 @@ Eine LoRA ist eine kleine Zusatzdatei, die einem **bestimmten** Bild- oder Video
 
 I-C ist nicht ausdrücklich gewünscht, gehört aber dazu: Ohne den Treiber nutzt ANH importierte Figuren nur als Standbild oder mit der einfachen Mundbewegung.
 
-**Modell für I-C:** Die beiden vorhandenen Sprechvideos stammen von MiniMax H3 Max. Es kommt damit zu den zwei Kandidaten vom 03.12.2026 hinzu:
+**Modell für I-C:** MiniMax H3 Max kommt zu den zwei Kandidaten vom 03.12.2026 hinzu:
 
 | Modell | Grundpreis je Sekunde (fal, 29.12.2026) | Eigener Ton |
 |---|---|---|
