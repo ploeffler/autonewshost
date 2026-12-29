@@ -279,8 +279,9 @@ abstract class RestCase extends WP_UnitTestCase {
 	protected function episode( int $show_id, int $later = 0 ): int {
 		$source = self::events();
 		$show   = Template::get( $show_id );
+		$now    = time();
 		// Never a full minute: "make an episode now" plans for one and would find this episode instead of adding its own.
-		$id     = Episodes::create( $show_id, time() - time() % MINUTE_IN_SECONDS - 30 + $later );
+		$id     = Episodes::create( $show_id, $now - ( 0 === $now % MINUTE_IN_SECONDS ? 1 : 0 ) + $later );
 		$chosen = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
 		$script = ( new Writer( $source, new FakeAi( static fn(): array => array( 'text' => '' ) ) ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
 		$prints = array();
