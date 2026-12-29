@@ -67,7 +67,7 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 ## 5. Ablauf des Assistenten
 
 1. **Vorbereitung** (Abschnitt 3)
-2. **Deine Redaktion:** Name, Sprache, Land, Ausrichtung, Ton mit Hilfe
+2. **Deine Redaktion:** Name, Sprache, Land, Ausrichtung, Ton mit Hilfe; auf Wunsch „Vom Webauftritt übernehmen“ (Abschnitt 6)
 3. **KI-Verbindung:** Stand und Link ins Backend
 4. **Quellen:** nach Land und Ausrichtung vorausgewählt
 5. **Moderation:** Personen mit Hilfe, Figur oder Bild, Stimme
@@ -80,13 +80,36 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 - **Wieder auffindbar:** solange etwas fehlt, eine Zeile „Einrichtung fortsetzen“ unter „Heute“; kein neuer Menüpunkt.
 - Jeder Schritt lässt sich überspringen und später fortsetzen.
 
-## 6. Aufträge (Version 1.2)
+## 6. „Vom Webauftritt übernehmen“
+
+**Peter (29.12.2026):** ein Knopf, „der den webauftritt der angegebenne url "stilistisch" auswertet und entsprechende infos ins setup übernimmt“. Für 1.2 eingeplant (Peter, 29.12.2026), Grundlage ist Issue #125. Alles Übrige ist ein Vorschlag.
+
+**Ablauf:** Adresse eingeben, auswerten, Vorschläge mit Vorschau ansehen, ändern und einzeln oder zusammen übernehmen. Vorher ändert sich nichts. Jeder Vorschlag nennt Fundstelle und Abrufdatum; was fehlt oder unsicher ist, steht als „unbekannt“ da. Den Knopf gibt es im Assistenten und später beim Senderstil. Ohne Adresse geht alles wie sonst.
+
+| Von der Website | Vorschlag für | KI nötig |
+|---|---|---|
+| Titel, Beschreibung, Sprache | Name, Beschreibung und Sprache der Redaktion | nein |
+| Farben, Namen der Schriften | Senderstil und Farbschema | nein |
+| Logo, Vorschaubild | Logo, einzeln zu bestätigen | nein |
+| Texte der Startseite und „Über uns“ | Ton, Ausrichtung, Zielgruppe, Region | ja |
+| Wirkung der Bilder | Bildsprache für Studio und Moderation | ja, mit Bildeingabe |
+
+**Grenzen:**
+
+- **Rechte:** Logo und Bilder werden erst nach der Bestätigung kopiert, dass man sie nutzen darf, mit Quelle und Nutzungsrecht wie bei Studiodateien. Schriftdateien werden nie übernommen, nur ihr Name als Hinweis. Von fremden Seiten sollen nur Farben und Stilbeschreibung als Anregung dienen.
+- **Abruf:** wenige öffentliche Seiten derselben Website, ohne Anmeldung und ohne Skripte auszuführen, mit Grenzen für Zeit, Größe und Weiterleitungen. Interne Adressen sind gesperrt, auch nach einer Weiterleitung. Seiten, die sich erst per JavaScript aufbauen oder Abrufe sperren, liefern wenig; das wird gesagt.
+- **Inhalte sind Daten:** Anweisungen im Text der Website werden nicht befolgt.
+- **KI:** Vor dem Klick stehen Dienst und geschätzte Kosten da, die Aufrufe zählen zum Limit. Ohne KI-Verbindung bleiben die Vorschläge ohne KI.
+- **Keine Personen:** Von Menschen auf der Website werden weder Namen noch Aussehen für Moderatoren übernommen.
+
+## 7. Aufträge (Version 1.2)
 
 | Zeile | Inhalt | Größe | Abhängig |
 |---|---|---|---|
 | **V-A** Ton, Ausrichtung und Personen wirken lassen | Sprechtext berücksichtigt Ton und Sprechweise, Auswahl berücksichtigt die Ausrichtung; ohne Eintrag bleibt alles wie heute | L | nach S-B (gleiche Dateien) |
 | **V-B** Schreibhilfe | Vorlagen, Fragen, Entwurf und Vorschau als ein Baustein für Profil und Team | L | V-A |
 | **V-C** Vorbereitungsliste | Liste aus den Verbindungstreibern, Status, Druckansicht | M | sofort nach 1.1 |
-| **V-D** Assistent zusammensetzen | Ablauf aus Abschnitt 5, Selbstöffnen, „Einrichtung fortsetzen“, Factchecker-Übernahme | M | V-B, V-C, S-D |
+| **V-D** Assistent zusammensetzen | Ablauf aus Abschnitt 5, Selbstöffnen, „Einrichtung fortsetzen“, Factchecker-Übernahme | M | V-B, V-C, V-E, S-D |
+| **V-E** Vom Webauftritt übernehmen | Abruf, Auswertung und Vorschläge aus Abschnitt 6 als ein Baustein für Assistent und Senderstil | M | N-A, V-A, V-B |
 
-**Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Dieselbe Meldung ergibt mit zwei verschiedenen Tönen unterschiedliche Texte mit denselben Tatsachen (Test). Eine Redaktion ohne Ton und Ausrichtung ergibt dieselben Anweisungen an die KI wie vorher (Test). Kein Schlüssel erscheint im Assistenten oder in seinen Antworten (Test). Eine bestehende Seite wird nie umgeleitet (Test).
+**Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Dieselbe Meldung ergibt mit zwei verschiedenen Tönen unterschiedliche Texte mit denselben Tatsachen (Test). Eine Redaktion ohne Ton und Ausrichtung ergibt dieselben Anweisungen an die KI wie vorher (Test). Kein Schlüssel erscheint im Assistenten oder in seinen Antworten (Test). Eine bestehende Seite wird nie umgeleitet (Test). Eine Testwebsite liefert Vorschläge mit Fundstelle, und ohne Bestätigung ändert sich keine Einstellung (Test). Interne Ziele, zu große Seiten, Zeitüberschreitung und eingeschleuste Anweisungen ändern nichts (Test).

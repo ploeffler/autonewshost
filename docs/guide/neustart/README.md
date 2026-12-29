@@ -43,7 +43,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 18. Version 1.2 umfasst Sendungstypen, Start-Assistent, Zugänge je Redaktion, Avatar-Importe, Videos mit News-Anchor und Studio (#288), Seiten für Videos, Nachrichten und Sendungsinhalte und Permalinks im Docker-Image (#289). Eingeplant, noch nicht bauen.
 19. In der virtuellen Diskussion gibt es nur belegte Positionen.
-20. Zu 1.2 kommen die Qualitätskontrolle für Avatar und Lippenbewegung (#49) und das eigene Video als Baustein einer Sendung (#112). Eingeplant, noch nicht bauen.
+20. Zu 1.2 kommen die Qualitätskontrolle für Avatar und Lippenbewegung (#49), das eigene Video als Baustein einer Sendung (#112) und im Start-Assistenten „Vom Webauftritt übernehmen“ (#125). Eingeplant, noch nicht bauen.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 

@@ -11,7 +11,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Teil | Zeilen | Einzelheiten |
 |---|---|---|
 | Sendungstypen, mehrere Moderatoren, virtuelle Diskussion, eigenes Video als Baustein (#112) | S-A bis S-F | [`sendungstypen.md`](sendungstypen.md); S-F in Abschnitt 4 |
-| Start-Assistent | V-A bis V-D | [`start-assistent.md`](start-assistent.md) |
+| Start-Assistent, „Vom Webauftritt übernehmen“ (#125) | V-A bis V-E | [`start-assistent.md`](start-assistent.md) |
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
 | Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-G | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
@@ -19,9 +19,9 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
 
-**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G und #112 als Zeile S-F. Auch sie sind nur eingeplant, nicht zum Bauen freigegeben.
+**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind nur eingeplant, nicht zum Bauen freigegeben.
 
-**Nicht in 1.2:** Senderstil aus einer Webadresse ableiten (#125), Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
+**Nicht in 1.2:** Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
 
 ## 2. Wellen
 
@@ -32,7 +32,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
-| 17 | N-F, V-D | M, M | Welle 16 gemergt |
+| 17 | N-F, V-E, dann V-D | M, M, M | Welle 16 gemergt; V-D nach V-E |
 | 18 | S-F, dann X-A | L, M | Welle 17 gemergt; X-A zuletzt |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab und kann vorgezogen werden, falls vor 1.2 ein neues Docker-Image erscheint (Entscheidung 1).
@@ -46,6 +46,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
 - N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
 - S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
+- V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das den Knopf in den Ablauf einbaut.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
 
 ## 3. Gemeinsame Regeln für 1.2
@@ -192,6 +193,7 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
 - Ein fehlerhafter Avatar-Clip wird erkannt und ersetzt.
 - Eine Folge enthält ein eigenes hochgeladenes Video mit Herkunft und Kennzeichnung.
+- Aus der Adresse einer Testwebsite entstehen Vorschläge für die Einrichtung; übernommen wird nur, was bestätigt ist.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
 - Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
