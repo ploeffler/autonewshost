@@ -977,6 +977,21 @@
 		);
 	}
 
+	/* Switch of one kind of help; it is saved at once. */
+	function Switch( { name, label, help, checked, send } ) {
+		const [ busy, setBusy ] = useState( false );
+		async function change( on ) {
+			setBusy( true );
+			try {
+				await send( '/schalter', { [ name ]: on }, __( 'Saved.', 'autonewshost' ) );
+			} catch ( failure ) {
+				notify( failure.message, 'error' );
+			}
+			setBusy( false );
+		}
+		return el( CheckboxControl, { label, help, checked, disabled: busy, onChange: change, __nextHasNoMarginBottom: true } );
+	}
+
 	/* New focus topics the AI proposes from the stories of the newsroom. */
 	function Proposals( { data, ready, send } ) {
 		const decide = ( item, action ) => () =>
@@ -984,9 +999,9 @@
 		return el(
 			Section,
 			{ title: __( 'New focus topics', 'autonewshost' ) },
-			! data.enabled
-				? el( 'p', { className: 'anh-m-soft' }, __( 'Proposals for new focus topics are switched off on this website. An administrator can switch them on.', 'autonewshost' ) )
-				: el(
+			el( Switch, { name: 'proposals', label: __( 'The AI proposes new focus topics', 'autonewshost' ), help: __( 'Applies to this newsroom. Nothing runs by itself, only on click.', 'autonewshost' ), checked: data.enabled, send } ),
+			data.enabled &&
+				el(
 						Fragment,
 						null,
 						el( 'p', { className: 'anh-m-soft' }, __( 'The AI looks at the stories of this newsroom from the last 14 days and proposes at most five focus topics. Each run is one AI call.', 'autonewshost' ) ),
@@ -1159,7 +1174,7 @@
 			{ title: __( 'Descriptions', 'autonewshost' ) },
 			el( 'p', { className: 'anh-m-soft' }, __( 'The AI describes each focus topic with posts of this newsroom, at most once a day. A description kept as written stays.', 'autonewshost' ) ),
 			texts[ status ] && el( 'p', { role: 'status' }, texts[ status ]() ),
-			! enabled && el( 'p', null, __( 'Automatic descriptions are switched off on this website. An administrator can switch them on.', 'autonewshost' ) ),
+			el( Switch, { name: 'descriptions', label: __( 'Update focus topic descriptions automatically', 'autonewshost' ), help: __( 'Applies to the whole website and every newsroom.', 'autonewshost' ), checked: enabled, send } ),
 			enabled &&
 				status !== 'running' &&
 				status !== 'elsewhere' &&

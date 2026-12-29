@@ -244,6 +244,28 @@ final class MeldungenSchwerpunkteTest extends RestCase {
 		$this->expect( 409, 'POST', '/vorschlaege', array( 'newsroom' => '{home}' ) );
 	}
 
+	public function test_newsrooms_switch_proposals_for_themselves(): void {
+		update_option( Proposals::OPTION, false );
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$body = array( 'newsroom' => '{home}' );
+		$this->assertFalse( $this->expect( 200, 'GET', '/ki?newsroom={home}' )['proposals']['enabled'] );
+		$state = $this->expect( 200, 'POST', '/schalter', $body + array( 'proposals' => true ) );
+		$this->assertTrue( $state['proposals']['enabled'] );
+		$this->assertTrue( $state['descriptions']['enabled'], 'A missing field stays.' );
+		$this->assertFalse( Proposals::enabled( $this->ids['general'] ), 'Another newsroom keeps the setting of the website.' );
+		$this->assertFalse( (bool) get_option( Proposals::OPTION ) );
+		$this->expect( 403, 'POST', '/schalter', array( 'newsroom' => '{general}' ) + array( 'proposals' => true ) );
+
+		update_option( Proposals::OPTION, true );
+		$this->assertFalse( $this->expect( 200, 'POST', '/schalter', $body + array( 'proposals' => false ) )['proposals']['enabled'] );
+		$this->assertTrue( Proposals::enabled( $this->ids['general'] ) );
+
+		$this->assertFalse( $this->expect( 200, 'POST', '/schalter', $body + array( 'descriptions' => false ) )['descriptions']['enabled'] );
+		$this->assertFalse( Description::enabled() );
+		$this->expect( 400, 'POST', '/schalter', $body );
+		$this->expect( 400, 'POST', '/schalter', $body + array( 'proposals' => 'yes' ) );
+	}
+
 	public function test_suggested_posts_are_those_of_the_newsroom(): void {
 		$slug   = get_term( $this->ids['topic'] )->slug;
 		$own    = $this->post( 'Bridge at home', $this->ids['source'] );

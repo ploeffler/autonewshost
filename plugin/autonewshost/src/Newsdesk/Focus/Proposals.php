@@ -37,6 +37,7 @@ final class Proposals {
 	private const CACHE          = 'anh_nd_focus_proposals_cache_';
 	private const STATE          = 'anh_nd_focus_proposals_state_';
 	private const ROOM_STATE     = '_anh_focus_proposals';
+	private const ROOM_SWITCH    = '_anh_focus_proposals_on';
 	private const ROOM_REJECTED  = '_anh_focus_proposals_rejected';
 	private const MAX_POSTS      = 400;
 	private const MAX_REJECTED   = 200;
@@ -49,10 +50,24 @@ final class Proposals {
 	}
 
 	/**
-	 * Whether the feature is switched on (default: off).
+	 * Whether the feature is switched on. A newsroom that never chose follows the option of the
+	 * website (default: off), which was the only switch before.
+	 *
+	 * @param int $newsroom Newsroom id, 0 for the option of the website.
 	 */
-	public static function enabled(): bool {
-		return (bool) get_option( self::OPTION, false );
+	public static function enabled( int $newsroom = 0 ): bool {
+		$own = $newsroom ? (string) get_post_meta( $newsroom, self::ROOM_SWITCH, true ) : '';
+		return '' === $own ? (bool) get_option( self::OPTION, false ) : '1' === $own;
+	}
+
+	/**
+	 * Switches the feature on or off for one newsroom.
+	 *
+	 * @param int  $newsroom Newsroom id.
+	 * @param bool $on       New state.
+	 */
+	public static function switch_on( int $newsroom, bool $on ): void {
+		update_post_meta( $newsroom, self::ROOM_SWITCH, $on ? '1' : '0' );
 	}
 
 	/**
