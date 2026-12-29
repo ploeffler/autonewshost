@@ -15,6 +15,7 @@ use Autonewshost\Data\Log;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Writer;
+use Autonewshost\Selection\Length;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
@@ -156,8 +157,9 @@ final class Producer {
 				: Jobs::defer( $id, $token, time() + self::WAIT, 'missing: ' . $needs );
 			return;
 		}
-		$focus = empty( $format['focus'] ) ? '' : Focus::name( (string) $show['focus'] );
-		if ( '' === $focus && ! empty( $format['focus'] ) ) {
+		$themed = Formats::has_focus( $format, (string) $show['focus'] );
+		$focus  = $themed ? Focus::name( (string) $show['focus'] ) : '';
+		if ( '' === $focus && $themed ) {
 			$this->skip( $episode_id, $id, $token, 'no_focus' );
 			return;
 		}
@@ -168,6 +170,14 @@ final class Producer {
 		$wanted    = (int) ( $payload['event_id'] ?? 0 );
 		$source    = $wanted ? new OneEvent( $this->source, $wanted ) : $this->source;
 		$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ) );
+		/**
+		 * Fires when the stories of an episode have been chosen, also if there are none.
+		 *
+		 * @param int                              $episode_id Episode.
+		 * @param \Autonewshost\Selection\Selection $selection  Stories, and why others were left out.
+		 * @param array<string,mixed>              $show       Show.
+		 */
+		do_action( 'anh_selection_made', $episode_id, $selection, $show );
 		if ( ! $selection->items ) {
 			$this->skip( $episode_id, $id, $token, self::without_story( $format ) );
 			return;
@@ -210,7 +220,8 @@ final class Producer {
 			array(
 				'script'   => $script->to_array(),
 				'breaking' => $breaking,
-				'seconds'  => $selection->seconds,
+				// The rounds of a discussion are much longer than its story.
+				'seconds'  => $script->is_discussion() ? Length::of_text( $script->text() ) : $selection->seconds,
 				'material' => $material,
 			)
 		);
@@ -247,6 +258,9 @@ final class Producer {
 	 * @param array<string,mixed> $format Format.
 	 */
 	private static function without_story( array $format ): string {
+		if ( ! empty( $format['positions'] ) ) {
+			return 'no_story_positions';
+		}
 		if ( ! empty( $format['focus'] ) ) {
 			return 'no_story_focus';
 		}

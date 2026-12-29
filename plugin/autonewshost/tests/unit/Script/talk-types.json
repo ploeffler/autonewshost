@@ -1,0 +1,294 @@
+{
+    "theme ai": {
+        "hash": "2cd7658f1a71c9dfdf9438c70d3baf11a9c95ec0ffe64bafd139a4479d15f39b",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "2cd7658f1a71c9dfdf9438c70d3baf11a9c95ec0ffe64bafd139a4479d15f39b",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Unser Schwerpunkt: Verkehr.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "Was belegt ist. Der Gemeinderat in Linz hat die neue Stadtbahn beschlossen. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "role": "known"
+                },
+                {
+                    "type": "story",
+                    "text": "Was offen ist. Zu dieser Meldung: Linz beschließt die neue Stadtbahn. Umstritten ist diese Aussage: Die Stadtbahn wird teurer als geplant.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "open"
+                },
+                {
+                    "type": "story",
+                    "text": "Der Ausblick. Der Bau der Stadtbahn beginnt am zwölften April zweitausendsiebenundzwanzig.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "role": "outlook"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "theme source": {
+        "hash": "75c16dcf7b3a9f9bb9b767442c19896799c8c0f61c745c5e7478c092790d7c9c",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "75c16dcf7b3a9f9bb9b767442c19896799c8c0f61c745c5e7478c092790d7c9c",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Unser Schwerpunkt: Verkehr.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "Was belegt ist. Der Gemeinderat in Linz hat die neue Stadtbahn beschlossen. Der Bau der Stadtbahn beginnt am zwölften April zweitausendsiebenundzwanzig. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "known"
+                },
+                {
+                    "type": "story",
+                    "text": "Was offen ist. Zu dieser Meldung: Linz beschließt die neue Stadtbahn. Umstritten ist diese Aussage: Die Stadtbahn wird teurer als geplant.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "open"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "press ai": {
+        "hash": "9f06476b222bfded8191ee58312e13920b951500c5cfcdc59207b314b3a53d0a",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "9f06476b222bfded8191ee58312e13920b951500c5cfcdc59207b314b3a53d0a",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "Zu dieser Meldung: Linz beschließt die neue Stadtbahn. Darin stimmen die Quellen überein. Der Gemeinderat in Linz hat die neue Stadtbahn beschlossen. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "role": "agreement"
+                },
+                {
+                    "type": "story",
+                    "text": "Darin unterscheiden sich die Quellen. Umstritten ist diese Aussage: Die Stadtbahn wird teurer als geplant. Bestätigt wird sie von kurier. Widersprochen wird ihr von APA.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "difference"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "press source": {
+        "hash": "3f4397b3293fa71ad06a3c255ba7bfdd0f14f70d48460c5c257f7da5a901d202",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "3f4397b3293fa71ad06a3c255ba7bfdd0f14f70d48460c5c257f7da5a901d202",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "Zu dieser Meldung: Linz beschließt die neue Stadtbahn. Darin stimmen die Quellen überein. Der Gemeinderat in Linz hat die neue Stadtbahn beschlossen. Der Bau der Stadtbahn beginnt am zwölften April zweitausendsiebenundzwanzig. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "agreement"
+                },
+                {
+                    "type": "story",
+                    "text": "Darin unterscheiden sich die Quellen. Umstritten ist diese Aussage: Die Stadtbahn wird teurer als geplant. Bestätigt wird sie von kurier. Widersprochen wird ihr von APA.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "role": "difference"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "talk ai": {
+        "hash": "0dae9049bb9ecd187c04f4ceefedf04b1078a1d13bb197e0824563b885f46f31",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "0dae9049bb9ecd187c04f4ceefedf04b1078a1d13bb197e0824563b885f46f31",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Die beiden Personen in diesem Gespräch sind virtuell.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Was hat der Gemeinderat in Linz beschlossen?",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5,
+                    "role": "question"
+                },
+                {
+                    "type": "story",
+                    "text": "Er hat die neue Stadtbahn beschlossen. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 6,
+                    "role": "answer"
+                },
+                {
+                    "type": "story",
+                    "text": "Wann beginnt der Bau?",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5,
+                    "role": "question"
+                },
+                {
+                    "type": "story",
+                    "text": "Der Bau beginnt am zwölften April zweitausendsiebenundzwanzig.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 6,
+                    "role": "answer"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das war unser Gespräch. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Die beiden Personen in diesem Gespräch sind virtuell. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "talk source": {
+        "hash": "0e57c6d001c7ea9bf0041143f3aa3a4714f64983d16845dab8f3ef18d1411dd2",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "0e57c6d001c7ea9bf0041143f3aa3a4714f64983d16845dab8f3ef18d1411dd2",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Guten Tag. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Die beiden Personen in diesem Gespräch sind virtuell.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Es geht um diese Meldung: Linz beschließt die neue Stadtbahn. Was ist dazu bekannt?",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 5,
+                    "role": "question"
+                },
+                {
+                    "type": "story",
+                    "text": "Der Gemeinderat in Linz hat die neue Stadtbahn beschlossen. Der Bau der Stadtbahn beginnt am zwölften April zweitausendsiebenundzwanzig. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 6,
+                    "role": "answer"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das war unser Gespräch. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Die beiden Personen in diesem Gespräch sind virtuell. Auf Wiederhören.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: wrong number of questions"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: wrong number of questions"
+                }
+            ]
+        }
+    }
+}

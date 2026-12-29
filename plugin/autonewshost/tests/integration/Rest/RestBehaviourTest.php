@@ -776,6 +776,32 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( 'verkehr', $this->ok( 'POST', '/sendungen/{show}', array( 'max_items' => 2 ) )['focus'] );
 	}
 
+	public function test_a_new_discussion_starts_with_the_defaults_of_its_type(): void {
+		// An editor may not change release rules, but takes over what the type has.
+		self::login( 'anh_editor', $this->ids['home'] );
+		$new  = array(
+			'title'       => 'Streitfrage',
+			'format'      => 'discussion',
+			'newsroom_id' => '{home}',
+		);
+		$show = $this->ok( 'POST', '/sendungen', $new );
+		$this->assertSame( array( 'human_required', true ), array( $show['approval'], $show['include_contradictory'] ) );
+		$this->refused( 403, 'POST', '/sendungen', array( 'approval' => 'auto' ) + $new );
+		$this->refused( 403, 'POST', '/sendungen', array( 'include_contradictory' => false ) + $new );
+		$show = $this->ok( 'POST', '/sendungen', array( 'format' => 'main' ) + $new );
+		$this->assertSame( array( 'auto_rules', false ), array( $show['approval'], $show['include_contradictory'] ) );
+
+		// The other levels can be chosen.
+		$this->chief();
+		$this->assertSame( 'auto_rules', $this->ok( 'POST', '/sendungen', array( 'approval' => 'auto_rules' ) + $new )['approval'] );
+
+		$type = array_column( $this->ok( 'GET', '/sendungen/formate' ), null, 'id' )['discussion'];
+		$this->assertSame(
+			array( false, true, 2, array( 'facts', 'round', 'position', 'summary' ), array( 'min' => 3, 'max' => 4 ) ), // phpcs:ignore WordPress.Arrays
+			array( $type['focus'], $type['focus_optional'], $type['positions'], $type['roles'], $type['presenters'] )
+		);
+	}
+
 	public function test_a_show_names_the_chat_it_falls_back_to(): void {
 		self::login( 'administrator' );
 		$default = fn(): string => $this->ok( 'GET', '/sendungen/{show}' )['telegram']['default'];

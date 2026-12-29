@@ -41,7 +41,7 @@ final class JobFactory {
 	 * @param bool                $auto    Whether no person approved it.
 	 * @param string              $url     Upload address.
 	 * @param string              $token   Upload token.
-	 * @throws RenderLimit If a talk has to wait for a second person or voice.
+	 * @throws RenderLimit If a talk or discussion has to wait for people or voices.
 	 */
 	public function build( int $job_id, Episode $episode, array $show, bool $auto, string $url = '', string $token = '' ): RenderJob {
 		$script  = $episode->script;
@@ -50,15 +50,17 @@ final class JobFactory {
 			throw new RenderLimit( 'missing: ' . $missing ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- fixed words.
 		}
 		$cast     = Speaker::cast( $episode );
-		$breaking = 'breaking' === ( Formats::load()[ $show['format'] ?? '' ]['kind'] ?? '' );
+		$type     = Formats::load()[ $show['format'] ?? '' ] ?? array();
+		$breaking = 'breaking' === ( $type['kind'] ?? '' );
 		$segments = array_map(
-			fn( Segment $s ): array => array(
+			fn( Segment $s, string $insert ): array => array(
 				'type'     => $s->type,
 				'text'     => $s->text,
 				'event_id' => $s->event_id,
-				'scene'    => Scenes::of( $s, $breaking, $script->is_talk(), count( $cast ) > 1, $this->has_picture( $s->event_id ) ),
-			),
-			$script->segments
+				'scene'    => Scenes::of( $s, $breaking, $script->is_talk(), count( $cast ) > 1, $this->has_picture( $s->event_id ), $script->is_discussion() ),
+			) + ( '' === $insert ? array() : array( 'insert' => $insert ) ),
+			$script->segments,
+			Scenes::inserts( $script->segments, $type )
 		);
 		if ( $cast ) {
 			$places   = array_flip( array_column( $cast, 'id' ) );

@@ -11,6 +11,7 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Script\Discussion;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 
@@ -132,7 +133,7 @@ final class Speaker {
 	}
 
 	/**
-	 * What a talk lacks right now: two active people, or a voice for each.
+	 * What a talk or discussion lacks right now: enough active people, or a voice for each.
 	 *
 	 * @param Episode $episode Episode with script.
 	 * @return string presenters, voices or empty; always empty for other scripts.
@@ -141,10 +142,23 @@ final class Speaker {
 		if ( ! $episode->script?->is_talk() ) {
 			return '';
 		}
-		if ( count( self::active( $episode->script->speakers() ) ) < 2 ) {
+		$needed = self::needed( $episode->script );
+		if ( count( self::active( $episode->script->speakers() ) ) < $needed ) {
 			return 'presenters';
 		}
-		return count( array_unique( array_column( self::cast( $episode ), 'voice' ) ) ) < 2 ? 'voices' : '';
+		return count( array_unique( array_column( self::cast( $episode ), 'voice' ) ) ) < $needed ? 'voices' : '';
+	}
+
+	/**
+	 * How many people a script cannot do without: everybody who talks to another one.
+	 *
+	 * @param Script $script Script.
+	 */
+	public static function needed( Script $script ): int {
+		if ( ! $script->is_talk() ) {
+			return 1;
+		}
+		return max( $script->is_discussion() ? Discussion::LEAST : 2, count( $script->speakers() ) );
 	}
 
 	/**
@@ -165,8 +179,8 @@ final class Speaker {
 
 	/**
 	 * The script with the blocks of deactivated speakers given to the others. If none is
-	 * left, the show chooses anew; without any presenter the script names nobody. A talk always
-	 * needs somebody else instead and stays as it is, and waits, until there is one.
+	 * left, the show chooses anew; without any presenter the script names nobody. A talk or
+	 * discussion always needs somebody else instead and stays as it is, and waits, until there is one.
 	 *
 	 * @param Episode             $episode Episode with script.
 	 * @param array<string,mixed> $show    Result of Show\Template::get().

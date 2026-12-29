@@ -30,6 +30,7 @@ final class Reason {
 	public const TOO_LONG       = 'too_long';
 	public const FOCUS          = 'focus';
 	public const FEW_MEDIA      = 'few_media';
+	public const NO_POSITIONS   = 'no_positions';
 
 	/**
 	 * Constructor.

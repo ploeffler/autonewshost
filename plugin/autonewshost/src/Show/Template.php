@@ -62,6 +62,16 @@ final class Template {
 	}
 
 	/**
+	 * Value of every field of a new template of a format.
+	 *
+	 * @param string $format Format id.
+	 * @return array<string,mixed>
+	 */
+	public static function defaults_for( string $format ): array {
+		return array_merge( self::defaults(), Formats::load()[ $format ]['defaults'] ?? array() );
+	}
+
+	/**
 	 * One template, `id` included.
 	 *
 	 * @param int $id Post id.
