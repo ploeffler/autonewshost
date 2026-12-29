@@ -565,6 +565,23 @@ class RestBehaviourTest extends RestCase {
 		$this->refused( 403, 'GET', $url . 'json' );
 	}
 
+	public function test_only_editors_of_sources_see_credentials_in_an_address(): void {
+		$url = 'https://me:klartext@paid.example.org/feed?token=klartext&page=2';
+		update_post_meta( $this->ids['source'], 'anh_nd_feed_url', $url );
+		update_post_meta( $this->ids['source'], 'anh_nd_site_url', 'https://me:klartext@paid.example.org/' );
+		update_post_meta( $this->ids['source'], 'anh_nd_last_error', 'A feed could not be found at `' . $url . '`; status 403' );
+		$this->chief();
+		$this->assertSame( $url, $this->ok( 'GET', '/redaktion/quellen/{source}' )['feed_url'] );
+
+		self::login( 'anh_observer', $this->ids['home'] );
+		foreach ( array( '/redaktion/quellen/{source}', '/redaktion/quellen?newsroom={home}' ) as $path ) {
+			$answer = (string) wp_json_encode( $this->ok( 'GET', $path ), JSON_UNESCAPED_SLASHES );
+			$this->assertStringContainsString( 'https://paid.example.org/feed?page=2', $answer );
+			$this->assertStringContainsString( 'status 403', $answer );
+			$this->assertStringNotContainsString( 'klartext', $answer );
+		}
+	}
+
 	public function test_sources_of_others_are_not_moved(): void {
 		$move = array(
 			'newsroom_id' => '{general}',

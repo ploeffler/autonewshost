@@ -14,16 +14,18 @@ final class TranslationTest extends TestCase {
 	/**
 	 * Msgids of a PO/POT file (context and plural joined), with their translations.
 	 *
+	 * @param string $file File.
+	 * @param bool   $all  Also the strings of Autonewshost itself.
 	 * @return array<string,string[]>
 	 */
-	private static function entries( string $file ): array {
+	private static function entries( string $file, bool $all = false ): array {
 		$entries = array();
 		foreach ( preg_split( '/\n\s*\n/', (string) file_get_contents( $file ) ) as $block ) {
 			if ( ! preg_match( '/^msgid ((?:".*"\n?)+)/m', $block, $id ) ) {
 				continue;
 			}
 			// Only the strings of the newsdesk; those of Autonewshost itself exist in German only.
-			if ( ! preg_match( '/^#: .*[Nn]ewsdesk\//m', $block ) ) {
+			if ( ! $all && ! preg_match( '/^#: .*[Nn]ewsdesk\//m', $block ) ) {
 				continue;
 			}
 			$msgid = self::join( $id[1] );
@@ -132,9 +134,53 @@ final class TranslationTest extends TestCase {
 		$this->assertNull( $first, "$locale changes the order at: $first" );
 		$this->assertCount( count( $pot ), $po, "$locale has strings the template does not" );
 		$this->assertFileExists( self::DIR . "autonewshost-$locale.mo" );
-		$this->assertCount( 7, preg_grep( '/newsdesk/', array_map( 'file_get_contents', glob( self::DIR . "autonewshost-$locale-*.json" ) ) ), "$locale needs a JSON file per block script" );
+		$this->assertCount( 7, preg_grep( '#"source":"assets\\\\/newsdesk#', array_map( 'file_get_contents', glob( self::DIR . "autonewshost-$locale-*.json" ) ) ), "$locale needs a JSON file per block script" );
 		$header = (string) file_get_contents( self::DIR . "autonewshost-$locale.po" );
 		$this->assertStringContainsString( 'nplurals=' . $forms, $header );
+	}
+
+	/**
+	 * German covers the whole plugin, also what the scripts of the workspace show.
+	 *
+	 * @dataProvider german
+	 */
+	public function test_german_is_complete( string $locale ): void {
+		$pot   = self::entries( self::DIR . 'autonewshost.pot', true );
+		$po    = self::entries( self::DIR . "autonewshost-$locale.po", true );
+		$empty = array_filter( array_keys( $pot ), static fn( string $id ): bool => ! isset( $po[ $id ] ) || in_array( '', $po[ $id ], true ) );
+		$this->assertGreaterThan( 2500, count( $pot ) );
+		$this->assertSame( array(), array_values( $empty ), $locale );
+
+		foreach ( glob( self::DIR . '../assets/redaktion/*.js' ) as $script ) {
+			$name = 'assets/redaktion/' . basename( $script );
+			$file = self::DIR . "autonewshost-$locale-" . md5( $name ) . '.json';
+			$this->assertFileExists( $file, $name );
+			$texts = json_decode( (string) file_get_contents( $file ), true )['locale_data']['messages'];
+			preg_match_all( "/\\b__\\( '((?:[^'\\\\]|\\\\.)+)', 'autonewshost' \\)/", (string) file_get_contents( $script ), $used );
+			$missing = array_diff( array_map( 'stripslashes', $used[1] ), array_keys( $texts ) );
+			$this->assertSame( array(), array_values( $missing ), $name );
+		}
+	}
+
+	/**
+	 * German locales.
+	 *
+	 * @return array<string,string[]>
+	 */
+	public static function german(): array {
+		return array(
+			'de_DE'        => array( 'de_DE' ),
+			'de_AT'        => array( 'de_AT' ),
+			'de_DE_formal' => array( 'de_DE_formal' ),
+		);
+	}
+
+	public function test_scripts_fall_back_to_the_base_language_like_the_rest(): void {
+		$end  = '-' . md5( 'assets/redaktion/app.js' ) . '.json';
+		$file = \Autonewshost\Newsdesk\Lang\LocaleFallback::script_file( self::DIR . 'autonewshost-de_CH' . $end, 'anh-redaktion-app', 'autonewshost' );
+		$this->assertSame( self::DIR . 'autonewshost-de_DE' . $end, $file );
+		$english = self::DIR . 'autonewshost-en_GB' . $end;
+		$this->assertSame( $english, \Autonewshost\Newsdesk\Lang\LocaleFallback::script_file( $english, 'anh-redaktion-app', 'autonewshost' ) );
 	}
 
 	public function test_machine_translations_carry_a_notice(): void {

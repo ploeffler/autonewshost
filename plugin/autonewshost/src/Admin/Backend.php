@@ -52,7 +52,7 @@ final class Backend {
 	public static function tabs(): array {
 		return array(
 			self::CONNECTIONS => __( 'Connections', 'autonewshost' ),
-			self::RUN         => __( 'Run', 'autonewshost' ),
+			self::RUN         => _x( 'Run', 'tab: collecting and checking news', 'autonewshost' ),
 			self::WEBSITE     => __( 'Website', 'autonewshost' ),
 			self::MAINTENANCE => __( 'Maintenance', 'autonewshost' ),
 		);

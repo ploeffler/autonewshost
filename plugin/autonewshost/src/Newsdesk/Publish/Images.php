@@ -1390,10 +1390,25 @@ final class Images {
 			return '';
 		}
 		require_once ABSPATH . 'wp-admin/includes/file.php';
-		$tmp = download_url( $url, 15 );
-		if ( is_wp_error( $tmp ) ) {
+		$tmp = wp_tempnam( 'anh-image' );
+		if ( ! $tmp ) {
 			return '';
 		}
+		// A server may send any amount: one byte more than allowed is enough to refuse it.
+		$response = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => 15,
+				'stream'              => true,
+				'filename'            => $tmp,
+				'limit_response_size' => self::MAX_BYTES + 1,
+			)
+		);
+		if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			wp_delete_file( $tmp );
+			return '';
+		}
+		clearstatcache( true, $tmp );
 		$info = @getimagesize( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid files are rejected below.
 		if ( ! $info || ! in_array( $info[2], array( IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF ), true ) || filesize( $tmp ) > self::MAX_BYTES || $info[0] < self::MIN_WIDTH ) {
 			wp_delete_file( $tmp );

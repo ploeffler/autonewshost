@@ -49,6 +49,15 @@ final class CapAdapterTest extends TestCase {
 		$this->assertSame( 'https://meteoalarm.example/warnings/at/wind-1', $item['url'] );
 	}
 
+	public function test_an_alert_without_page_does_not_show_the_token_of_the_feed(): void {
+		$alert = Cap::parse( $this->fixture( 'meteoalarm-at-severe.xml' ) );
+		foreach ( array_keys( $alert['infos'] ) as $i ) {
+			$alert['infos'][ $i ]['web'] = '';
+		}
+		$item = Cap::item( $alert, 7, 'https://me:klartext@warn.example/feed.xml?token=klartext&page=2', 1000000 );
+		$this->assertSame( 'https://warn.example/feed.xml?page=2', $item['url'] );
+	}
+
 	public function test_feed_links_find_cap_documents(): void {
 		$links = Cap::feed_links( $this->fixture( 'meteoalarm-at-atom.xml' ) );
 		$this->assertNotEmpty( $links );

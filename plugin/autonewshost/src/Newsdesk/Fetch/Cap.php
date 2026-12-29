@@ -10,6 +10,7 @@
 namespace Autonewshost\Newsdesk\Fetch;
 
 use Autonewshost\Newsdesk\Grouping\Text;
+use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\FailCount;
 
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM API property names.
@@ -220,7 +221,7 @@ final class Cap {
 			$text = __( 'Cancelled by the issuer.', 'autonewshost' );
 		}
 		$sent = (int) strtotime( (string) $alert['sent'] );
-		$url  = '' !== (string) $info['web'] && preg_match( '#^https?://#', (string) $info['web'] ) ? (string) $info['web'] : $feed_url;
+		$url  = '' !== (string) $info['web'] && preg_match( '#^https?://#', (string) $info['web'] ) ? (string) $info['web'] : Exporter::clean_url( $feed_url );
 		return array(
 			'uid'            => self::uid( $alert ),
 			'source_id'      => $source,

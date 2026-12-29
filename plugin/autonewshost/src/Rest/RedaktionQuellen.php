@@ -284,6 +284,22 @@ final class RedaktionQuellen extends Controller {
 	}
 
 	/**
+	 * Error message with nothing but the server of the addresses in it.
+	 *
+	 * @param string $message Message of the last fetch.
+	 */
+	private static function without_credentials( string $message ): string {
+		return (string) preg_replace_callback(
+			'#https?://[^\s"\'<>]+#i',
+			static function ( array $m ): string {
+				$host = (string) wp_parse_url( $m[0], PHP_URL_HOST );
+				return '' !== $host ? $host : '…';
+			},
+			$message
+		);
+	}
+
+	/**
 	 * Data of one source.
 	 *
 	 * @param Actor    $actor Who asks.
@@ -308,6 +324,12 @@ final class RedaktionQuellen extends Controller {
 			'folder'      => is_array( $folders ) ? (int) ( $folders[0] ?? 0 ) : 0,
 			'can'         => array( 'edit' => null === Editor::deny( $actor, $post->ID ) ),
 		);
+		if ( ! $data['can']['edit'] ) {
+			// Addresses may contain a token or a password.
+			$fields['feed_url']   = Exporter::clean_url( (string) $fields['feed_url'] );
+			$fields['site_url']   = Exporter::clean_url( (string) $fields['site_url'] );
+			$fields['last_error'] = self::without_credentials( (string) $fields['last_error'] );
+		}
 		if ( ! $all ) {
 			return $data + array_intersect_key( $fields, array_flip( array( 'feed_url', 'site_url', 'source_type', 'language', 'country', 'genre', 'section', 'active', 'reliability', 'last_fetch', 'last_error', 'last_new' ) ) );
 		}
