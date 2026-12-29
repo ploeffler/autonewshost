@@ -2,13 +2,13 @@
 
 Stand 29.12.2026. Nur Planung, kein Code. Gelesen am Stand von `main` (`25ea93b`), nicht gestartet.
 
-## 1. Entschieden und offen
+## 1. Entschieden
 
 **Wunsch von Peter (29.12.2026):** neue Sendungstypen, wählbare Anzahl der Moderatoren, „virtuelle Diskussion“.
 
 **Entschieden (Peter, 29.12.2026):** gebaut wird in Version 1.2, zusammen mit dem [Start-Assistenten](start-assistent.md).
 
-**Offen, Entscheidung bei Peter:** Was die Teilnehmer einer virtuellen Diskussion sagen dürfen (Abschnitt 4).
+**Entschieden (Peter, 29.12.2026):** In der virtuellen Diskussion gibt es „nur belegte positionen“ (Abschnitt 4), und „die neu geplanten typen kommen in den nächsten rel.“, also in 1.2.
 
 Alles Übrige ist ein Vorschlag.
 
@@ -45,18 +45,38 @@ Nicht vorgesehen: eine Wettersendung, weil ANH nur amtliche Warnungen und keine 
 - Fällt ein Moderator aus (deaktiviert), sprechen die übrigen. Bleiben weniger als der Typ braucht, wartet die Folge mit Hinweis unter „Heute“.
 - Verschiedene Sprecher brauchen verschiedene Stimmen. Fehlt eine, wartet eine Diskussion; eine Nachrichtensendung läuft mit einem Moderator.
 
+### Szene je Abschnitt
+
+Vorgabe je Sendungstyp, wie in Issue #288 beschrieben; in der einzelnen Folge ändert man nur Ausnahmen. Die Zuordnung ist ein Vorschlag und nicht erprobt.
+
+Szenen: **T** Totale des leeren Studios · **P** Moderation am Pult · **B** Pult mit Bildschirm · **Z** zwei Personen am Pult · **I** Gespräch zu zweit · **R** Runde mit allen Teilnehmern · **N** Teilnehmer nah · **E** Eilmeldung
+
+| Sendungstyp | Beginn | Hauptteil | Schluss |
+|---|---|---|---|
+| Hauptausgabe | Begrüßung T, dann P; Schlagzeilen B | Meldung mit Bild B, ohne Bild P | P |
+| Kurzupdate | P | Meldung mit Bild B, ohne Bild P | P |
+| Wochenrückblick | Begrüßung T, dann P; Schlagzeilen B | Meldung mit Bild B, ohne Bild P; Rückblick B | P |
+| Eilausgabe | Ankündigung E | E | E |
+| Themensendung | Einführung T, dann P | was belegt ist B; was offen ist P; Ausblick B | P |
+| Presseschau | P | je Meldung: Übereinstimmung B, Unterschiede P | P |
+| Fachgespräch | T, dann I | Frage und Antwort: N des Sprechenden, dazwischen I | I |
+| Virtuelle Diskussion | T, dann R; Stand der Fakten: N der Gesprächsleitung | Beiträge: N des Sprechenden, zu Beginn jeder Runde R | Zusammenfassung N der Gesprächsleitung, dann R |
+
+- **Zwei Moderatoren in Nachrichtensendungen:** Begrüßung und Schluss in Z, die Meldungen einzeln in P oder B mit dem jeweils Sprechenden.
+- **Warum Nahaufnahmen im Gespräch:** Die Avatar-Modelle bewegen aus einem Bild nur eine Person zuverlässig; das ist eine Annahme und vor S-C zu prüfen. In I und R spricht deshalb niemand, diese Bilder sind kurze Zwischenbilder.
+- **T, I und R** sind Standbilder mit leichter Kamerafahrt, von ANH beim Schneiden erzeugt, ohne Videokosten.
+- **Hochformat:** gleiche Zuordnung. Statt R werden zwei Teilnehmer gezeigt, wenn nicht alle ins Bild passen.
+- **Kennzeichnung:** Name und „virtuell“ blendet ANH in jeder Szene mit Personen ein.
+- **Ersatz, wenn eine Szene fehlt:** T, B und Z werden P; E wird P mit der Einblendung „Eilmeldung“; I wird N. Für N und R gibt es in der Diskussion keinen Ersatz, dort wartet die Folge mit Hinweis.
+- **Startbilder:** Jede Szene mit Personen braucht je Person und Format eines, Z, I und R je Besetzung. Sie entstehen beim Anlegen der Sendung, nicht beim Produzieren.
+
 ## 4. Virtuelle Diskussion
 
 **Aufbau:** Eine Gesprächsleitung und zwei bis drei Teilnehmer. Einstieg mit dem Stand der Fakten, zwei bis drei Fragerunden, Schluss mit einer Zusammenfassung: Was ist belegt, was ist umstritten, was ist offen.
 
-**Offene Entscheidung: Was dürfen die Teilnehmer sagen?**
+**Nur belegte Positionen (Entscheidung Peter, 29.12.2026):** Jeder Teilnehmer vertritt eine Sicht, die in den Quellen vorkommt, und nennt, von wem sie stammt. Eigene Argumente der KI gibt es nicht, auch nicht als Einstellung. Themen ohne belegte Gegenposition eignen sich nicht für eine Diskussion.
 
-| Möglichkeit | Bedeutung | Folge |
-|---|---|---|
-| **A. Nur belegte Positionen (Vorschlag)** | Jeder Teilnehmer vertritt eine Sicht, die in den Quellen vorkommt, und nennt, von wem sie stammt | passt zur Faktenprüfung; Themen ohne belegte Gegenposition eignen sich nicht |
-| B. Auch eigene Argumente der KI | Teilnehmer argumentieren frei, erkennbar als KI-Meinung | lebhafter; die Argumente sind nicht belegbar, und der Abgleich mit den Quellen greift dafür nicht |
-
-Regeln, die in beiden Fällen gelten:
+Weitere Regeln (Vorschlag):
 
 - **Keine realen Personen.** Teilnehmer sind virtuelle Mitglieder des Teams mit eigenem Namen. Aussehen, Stimme und Rolle ahmen niemanden nach. Aussagen realer Personen werden nur als Zitat aus der Quelle wiedergegeben, nie von einem Teilnehmer in Ich-Form.
 - **Kennzeichnung:** Zu Beginn und am Ende wird gesagt, dass die Teilnehmer virtuell sind und das Gespräch von KI erstellt wurde. Name und „virtuell“ stehen bei jedem Sprecher im Bild. Beides ist nicht abschaltbar.
@@ -72,7 +92,7 @@ Regeln, die in beiden Fällen gelten:
 | **S-A** Stimmen | weitere deutsche und englische Stimmen mit geklärter Lizenz finden, Eintrag in `docs/lizenzen.md`; Installation im Skriptpaket. **Zuerst**, weil ohne zweite Stimme alles Weitere nutzlos ist | M |
 | **S-B** Sprecher im Sprechtext | `Segment` nennt den Sprecher; `Speaker` vergibt mehrere je Folge; Anzahl und Auswahl in der Sendung; Prüfsumme, Untertitel und Folgenseite nennen die Sprecher | L |
 | **S-C** Rendern | Stimme je Abschnitt, mehrere Personen gleichzeitig im Bild, der Sprechende bewegt den Mund, Namenseinblendung; Grenze von 60 Abschnitten anheben | L |
-| **S-D** Neue Typen | Themensendung, Presseschau, Fachgespräch: Abläufe, Auswahl des Stoffs, Sprechtext; Umbenennung in „Sendungstyp“ | L |
+| **S-D** Neue Typen | Themensendung, Presseschau, Fachgespräch: Abläufe, Auswahl des Stoffs, Sprechtext; Szene je Abschnitt für alle Typen (mit #288); Umbenennung in „Sendungstyp“ | L |
 | **S-E** Virtuelle Diskussion | Eignung des Themas, Positionen aus den Belegen, Gespräch, Prüfung, Kennzeichnung | L |
 
 Reihenfolge: A und B parallel, dann C und D parallel, dann E.
