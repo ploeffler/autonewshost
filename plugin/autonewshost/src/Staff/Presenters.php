@@ -10,6 +10,7 @@ namespace Autonewshost\Staff;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Show\Formats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -58,17 +59,18 @@ final class Presenters {
 	}
 
 	/**
-	 * Presenters of a show and how they alternate.
+	 * Presenters of a show, how they alternate and how many speak in one episode.
 	 *
 	 * @param int $show_id Show.
-	 * @return array{ids:int[],mode:string}
+	 * @return array{ids:int[],mode:string,count:int}
 	 */
 	public static function of_show( int $show_id ): array {
 		$meta = get_post_meta( $show_id, self::META_SHOW, true );
 		$meta = is_array( $meta ) ? $meta : array();
 		return array(
-			'ids'  => array_values( array_map( 'intval', (array) ( $meta['ids'] ?? array() ) ) ),
-			'mode' => Rotation::ROTATE === ( $meta['mode'] ?? '' ) ? Rotation::ROTATE : Rotation::FIXED,
+			'ids'   => array_values( array_map( 'intval', (array) ( $meta['ids'] ?? array() ) ) ),
+			'mode'  => Rotation::ROTATE === ( $meta['mode'] ?? '' ) ? Rotation::ROTATE : Rotation::FIXED,
+			'count' => max( 1, (int) ( $meta['count'] ?? 1 ) ),
 		);
 	}
 
@@ -78,14 +80,16 @@ final class Presenters {
 	 * @param int    $show_id Show.
 	 * @param int[]  $ids     Staff ids; empty means all presenters of the newsroom.
 	 * @param string $mode    Rotation::FIXED or Rotation::ROTATE.
+	 * @param int    $count   Presenters in one episode.
 	 */
-	public static function save_show( int $show_id, array $ids, string $mode ): void {
+	public static function save_show( int $show_id, array $ids, string $mode, int $count = 1 ): void {
 		update_post_meta(
 			$show_id,
 			self::META_SHOW,
 			array(
-				'ids'  => array_values( array_unique( array_map( 'intval', $ids ) ) ),
-				'mode' => Rotation::ROTATE === $mode ? Rotation::ROTATE : Rotation::FIXED,
+				'ids'   => array_values( array_unique( array_map( 'intval', $ids ) ) ),
+				'mode'  => Rotation::ROTATE === $mode ? Rotation::ROTATE : Rotation::FIXED,
+				'count' => max( 1, $count ),
 			)
 		);
 	}
@@ -98,6 +102,33 @@ final class Presenters {
 	 * @param int                 $time    Time of the broadcast.
 	 */
 	public static function choose( int $show_id, array $show, int $time ): ?StaffMember {
+		return self::pick( $show_id, $show, $time, 1 )[0] ?? null;
+	}
+
+	/**
+	 * Everybody who speaks in the next episode of a show: as many as the show asks for and
+	 * its format allows, fewer if the newsroom does not have enough.
+	 *
+	 * @param int                 $show_id Show.
+	 * @param array<string,mixed> $show    Result of Show\Template::get().
+	 * @param int                 $time    Time of the broadcast.
+	 * @return StaffMember[]
+	 */
+	public static function cast( int $show_id, array $show, int $time ): array {
+		$format = Formats::load()[ $show['format'] ?? '' ] ?? array();
+		return self::pick( $show_id, $show, $time, min( self::of_show( $show_id )['count'], Formats::presenters( $format )['max'] ) );
+	}
+
+	/**
+	 * Presenters of the next episode.
+	 *
+	 * @param int                 $show_id Show.
+	 * @param array<string,mixed> $show    Result of Show\Template::get().
+	 * @param int                 $time    Time of the broadcast.
+	 * @param int                 $count   How many are wanted.
+	 * @return StaffMember[]
+	 */
+	private static function pick( int $show_id, array $show, int $time, int $count ): array {
 		$members = array();
 		$days    = array();
 		foreach ( Repository::staff( (int) ( $show['newsroom_id'] ?? 0 ), Roles::PRESENTER ) as $member ) {
@@ -105,14 +136,15 @@ final class Presenters {
 			$days[ $member->id ]    = self::weekdays( $member->id );
 		}
 		$choice = self::of_show( $show_id );
-		$id     = Rotation::pick(
+		$ids    = Rotation::pick_several(
 			$days,
 			$choice['ids'],
 			$choice['mode'],
 			(int) wp_date( 'N', $time ),
-			(int) get_post_meta( $show_id, self::META_LAST, true )
+			(int) get_post_meta( $show_id, self::META_LAST, true ),
+			$count
 		);
-		return $members[ $id ] ?? null;
+		return array_map( static fn( int $id ): StaffMember => $members[ $id ], $ids );
 	}
 
 	/**

@@ -20,6 +20,7 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Studio\Station;
 
 defined( 'ABSPATH' ) || exit;
@@ -157,10 +158,12 @@ final class Producer {
 
 		// The disclosure follows the level that really counts.
 		$level  = Policy::level( $show, $breaking );
+		$cast   = array_column( Presenters::cast( (int) $show['id'], $show, $row['planned_at'] ?? time() ), 'id' );
 		$extra  = array(
 			'approval'     => $level,
 			'episode_id'   => $episode_id,
 			'station_name' => Station::name( $show ),
+			'speakers'     => $cast,
 		);
 		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, $extra + $show );
 		if ( Script::WAITING === $script->status ) {
@@ -193,6 +196,10 @@ final class Producer {
 			)
 		);
 		Episodes::set_script( $episode_id, $script->hash() );
+		if ( $script->speakers() ) {
+			// A single presenter is chosen, and remembered, when the episode is produced.
+			update_post_meta( (int) $show['id'], Presenters::META_LAST, $cast[0] );
+		}
 		Log::add( 'episode', $episode_id, 'written', Log::VIRTUAL, 0, array( 'stories' => count( $material ) ) );
 
 		$engine   = new Engine( $this->source, $this->gateway );

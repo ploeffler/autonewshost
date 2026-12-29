@@ -12,6 +12,7 @@ use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
@@ -53,11 +54,11 @@ final class StaffActions {
 	}
 
 	/**
-	 * Which presenters a show has and how they alternate.
+	 * Which presenters a show has, how they alternate and how many speak in one episode.
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param int                 $id    Show id.
-	 * @param array<string,mixed> $input presenters (ids), mode.
+	 * @param array<string,mixed> $input presenters (ids), mode, count (per episode; stays if left out).
 	 * @return int|\WP_Error Show id.
 	 */
 	public static function save_show( Actor $actor, int $id, array $input ) {
@@ -76,7 +77,17 @@ final class StaffActions {
 				return NewsroomGuard::invalid( array( __( 'Choose presenters of the newsroom of this show.', 'autonewshost' ) ) );
 			}
 		}
-		Presenters::save_show( $id, $ids, sanitize_key( NewsroomGuard::text( $input['mode'] ?? '' ) ) );
+		$range = Formats::presenters( Formats::load()[ $show['format'] ] ?? array() );
+		// The format may have changed since the number was stored.
+		$count = min( Presenters::of_show( $id )['count'], $range['max'] );
+		if ( isset( $input['count'] ) ) {
+			$count = NewsroomGuard::text( $input['count'] );
+			if ( ! ctype_digit( $count ) || (int) $count < $range['min'] || (int) $count > $range['max'] ) {
+				/* translators: %d: highest number of presenters. */
+				return NewsroomGuard::invalid( array( sprintf( __( 'Presenters per episode: this format allows %d at most.', 'autonewshost' ), $range['max'] ) ) );
+			}
+		}
+		Presenters::save_show( $id, $ids, sanitize_key( NewsroomGuard::text( $input['mode'] ?? '' ) ), (int) $count );
 		NewsroomGuard::log( $actor, 'show', $id, 'presenters_updated' );
 		return $id;
 	}

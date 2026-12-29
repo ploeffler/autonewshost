@@ -30,6 +30,7 @@ use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Staff\Speaker;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -159,6 +160,9 @@ final class Engine {
 			return $found;
 		}
 		list( $e, $show ) = $found;
+		if ( in_array( $e->status, Status::EDITABLE, true ) && $this->recast( $e, $show ) ) {
+			return new \WP_Error( 'anh_approval_stale', __( 'A presenter of this episode has been deactivated, so another one takes over. Please check the new version.', 'autonewshost' ) );
+		}
 		foreach ( $this->rules->check( $e, $show ) as $check ) {
 			if ( ! $check->ok && in_array( $check->rule, Rules::BINDING, true ) ) {
 				return new \WP_Error( 'anh_approval_blocked', Rules::labels()[ $check->rule ] . ': ' . __( 'this rule cannot be overruled.', 'autonewshost' ) );
@@ -263,6 +267,52 @@ final class Engine {
 	}
 
 	/**
+	 * Gives the blocks of deactivated presenters to others in approved episodes that no
+	 * renderer has yet.
+	 */
+	public function recast_waiting(): void {
+		foreach ( Store::waiting_for_renderer() as $id ) {
+			$e    = Episode::load( $id );
+			$show = $e ? Template::get( $e->show_id ) : array();
+			if ( $show && Status::APPROVED === $e->status && Rules::is_active( $show ) ) {
+				$this->recast( $e, $show );
+			}
+		}
+	}
+
+	/**
+	 * Replaces deactivated presenters. The result is a new version; an approved episode is
+	 * decided again at the level of its show, any other one goes on waiting for a person.
+	 *
+	 * @param Episode             $e    Episode that is not "planned".
+	 * @param array<string,mixed> $show Its show.
+	 * @return bool Whether there is a new version.
+	 */
+	private function recast( Episode $e, array $show ): bool {
+		$script = $e->script ? Speaker::recast( $e, $show ) : null;
+		// The row first: only who changes it may store the text.
+		if ( ! $script || ! Store::revise( $e->id, $e->script_hash, $script->hash(), array( $e->status ) ) ) {
+			return false;
+		}
+		Store::write( $e->id, array( 'script' => $script->to_array() ) + Store::read( $e->id ) );
+		Log::add( 'episode', $e->id, 'recast', Log::VIRTUAL, 0, array( 'version' => $e->version + 1 ) );
+		if ( Status::APPROVED !== $e->status || ! Store::transition( $e->id, $script->hash(), array( Status::DRAFT ), Status::PLANNED ) ) {
+			return true;
+		}
+		$level = Policy::level( $show, $e->breaking );
+		$new   = Episode::load( $e->id );
+		// What a person has approved or changed goes back to a person.
+		if ( Policy::is_automatic( $level ) && $script->auto_approved ) {
+			if ( Decision::WAITING !== $this->decide( $new )->status ) {
+				return true;
+			}
+			// No job would ask again for the second review.
+		}
+		$this->hand_over( $new, 'human_required' === $level ? Status::PENDING : Status::DRAFT, array(), (int) $show['newsroom_id'] );
+		return true;
+	}
+
+	/**
 	 * Discards an episode and removes its script. The row and the log stay.
 	 *
 	 * @param Actor  $actor      Who acts.
@@ -360,7 +410,7 @@ final class Engine {
 		$old      = Label::for( Label::KIND_EPISODE, $facts + array( 'auto_approved' => true ) )['spoken'];
 		$new      = Label::for( Label::KIND_EPISODE, $facts + array( 'auto_approved' => false ) )['spoken'];
 		$segments = array_map(
-			static fn( Segment $s ): Segment => new Segment( $s->type, str_replace( $old, $new, $s->text ), $s->event_id, $s->origin ),
+			static fn( Segment $s ): Segment => $s->reworded( str_replace( $old, $new, $s->text ), $s->origin ),
 			$e->script->segments
 		);
 		$script   = new Script( $e->script->status, $e->script->language, false, $segments, $e->script->skipped, $e->script->notes );

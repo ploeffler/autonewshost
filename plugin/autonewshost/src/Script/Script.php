@@ -54,7 +54,27 @@ final class Script {
 	}
 
 	/**
+	 * Staff ids of the speakers in the order of their first block; empty if the episode has
+	 * one presenter, who is chosen when it is produced.
+	 *
+	 * @return int[]
+	 */
+	public function speakers(): array {
+		return array_values( array_unique( array_filter( array_column( $this->segments, 'speaker' ) ) ) );
+	}
+
+	/**
+	 * The same script with other blocks.
+	 *
+	 * @param Segment[] $segments Blocks in order.
+	 */
+	public function with_segments( array $segments ): self {
+		return new self( $this->status, $this->language, $this->auto_approved, $segments, $this->skipped, $this->notes );
+	}
+
+	/**
 	 * Version of the script (SHA-256), for Data\Episodes::set_script(). Empty unless ready.
+	 * Speakers count only where they are set, so older scripts keep their version.
 	 */
 	public function hash(): string {
 		if ( self::READY !== $this->status ) {
@@ -62,7 +82,7 @@ final class Script {
 		}
 		$lines = array( $this->language );
 		foreach ( $this->segments as $s ) {
-			$lines[] = $s->type . '|' . $s->event_id . '|' . $s->text;
+			$lines[] = $s->type . '|' . $s->event_id . ( $s->speaker ? '@' . $s->speaker : '' ) . '|' . $s->text;
 		}
 		return hash( 'sha256', implode( "\n", $lines ) );
 	}
@@ -97,7 +117,7 @@ final class Script {
 			'language'      => $this->language,
 			'auto_approved' => $this->auto_approved,
 			'hash'          => $this->hash(),
-			'segments'      => array_map( 'get_object_vars', $this->segments ),
+			'segments'      => array_map( static fn( Segment $s ): array => $s->to_array(), $this->segments ),
 			'skipped'       => $this->skipped,
 			'notes'         => $this->notes,
 		);
@@ -111,7 +131,7 @@ final class Script {
 	public static function from_array( array $data ): self {
 		$segments = array();
 		foreach ( (array) ( $data['segments'] ?? array() ) as $s ) {
-			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'] );
+			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'], (int) ( $s['speaker'] ?? 0 ) );
 		}
 		return new self(
 			(string) ( $data['status'] ?? self::EMPTY ),

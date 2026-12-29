@@ -25,8 +25,10 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Roles\Installer;
+use Autonewshost\Render\Core\Queue;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
@@ -36,6 +38,8 @@ use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Rotation;
 
 /**
  * Levels, rules, versions, people and the queue.
@@ -424,6 +428,124 @@ class ApprovalTest extends WP_UnitTestCase {
 		$this->assertTrue( Episode::load( $ids[0] )->breaking );
 		// Its own event, although the newer ones rank higher.
 		$this->assertSame( array( 2 ), array_keys( Episodes::used_events( $show, array( 1, 2, 3 ) ) ) );
+	}
+
+	/**
+	 * An episode of a show with two presenters, written by the producer.
+	 *
+	 * @param array<string,mixed> $change Fields of the show.
+	 * @return array{0:Episode,1:int[]} Episode and presenters.
+	 */
+	private function shared( array $change = array() ): array {
+		$ids   = array_column( Repository::staff( $this->newsroom, Roles::PRESENTER ), 'id' );
+		$ids[] = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => Roles::PRESENTER,
+				'name'        => 'Zweite Stimme',
+			)
+		);
+		// The three stories are too short for this format, which is not the point here.
+		$show = $this->show(
+			$change + array(
+				'format'   => 'main',
+				'approval' => 'auto',
+			)
+		);
+		Presenters::save_show( $show, $ids, Rotation::ROTATE, 2 );
+		$id = Episodes::create( $show, time() );
+		Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id ) );
+		( new Producer( $this->source(), $this->ai() ) )->run();
+		return array( Episode::load( $id ), $ids );
+	}
+
+	private static function speakers( int $episode_id ): array {
+		return array_column( Episode::load( $episode_id )->script->segments, 'speaker' );
+	}
+
+	public function test_two_presenters_share_an_episode(): void {
+		list( $e, $ids ) = $this->shared();
+		list( $a, $b )   = $ids;
+		$this->assertSame( 'approved', $e->status );
+		$this->assertSame( array( $a, $a, $a, $b, $a, $a ), self::speakers( $e->id ) );
+		// The next episode is opened by the other one.
+		$this->assertSame( array( $b, $a ), array_column( Presenters::cast( $e->show_id, Template::get( $e->show_id ), time() ), 'id' ) );
+
+		// Rewording for people keeps the speakers.
+		$this->engine()->reject( $this->person( 'editor_in_chief' ), $e->id, $e->script_hash );
+		$after = Episode::load( $e->id );
+		$this->assertNotSame( $e->script_hash, $after->script_hash );
+		$this->assertSame( array( $a, $a, $a, $b, $a, $a ), self::speakers( $e->id ) );
+	}
+
+	public function test_a_presenter_deactivated_before_the_handover_is_replaced_and_approved_again(): void {
+		list( $e, $ids ) = $this->shared();
+		Queue::add( $e->id );
+		$this->engine()->recast_waiting();
+		$this->assertSame( $e->script_hash, Episode::load( $e->id )->script_hash );
+
+		Repository::set_active( $ids[1], false );
+		$this->engine()->recast_waiting();
+		$after = Episode::load( $e->id );
+		$this->assertSame( 'approved', $after->status );
+		$this->assertSame( $e->version + 1, $after->version );
+		$this->assertSame( $after->script->hash(), $after->script_hash );
+		$this->assertSame( array_fill( 0, 6, $ids[0] ), self::speakers( $e->id ) );
+		$this->assertSame( $e->script->text(), $after->script->text() );
+		$this->assertSame( array( 'approved', 'recast', 'approved' ), array_values( array_intersect( array_column( Log::of( 'episode', $e->id ), 'action' ), array( 'approved', 'recast' ) ) ) );
+	}
+
+	public function test_work_at_a_renderer_is_left_alone(): void {
+		list( $e, $ids ) = $this->shared();
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . 'anh_jobs', array( 'remote_id' => 'x' ), array( 'id' => Queue::add( $e->id ) ) );
+		Repository::set_active( $ids[1], false );
+		$this->engine()->recast_waiting();
+		$this->assertSame( $e->script_hash, Episode::load( $e->id )->script_hash );
+	}
+
+	public function test_the_second_review_that_cannot_answer_leaves_a_recast_episode_to_people(): void {
+		list( $e, $ids ) = $this->shared();
+		Policy::save_show( $e->show_id, array( 'second_review' => '1' ) );
+		Queue::add( $e->id );
+		Repository::set_active( $ids[1], false );
+		$this->engine( 'ok', new LimitReached( 'limit' ) )->recast_waiting();
+		$after = Episode::load( $e->id );
+		$this->assertSame( 'draft', $after->status );
+		$this->assertFalse( $after->script->auto_approved );
+	}
+
+	public function test_a_person_decides_again_after_a_presenter_was_replaced(): void {
+		list( $e, $ids ) = $this->shared( array( 'approval' => 'human_required' ) );
+		$chief           = $this->person( 'editor_in_chief' );
+		$this->assertSame( 'pending', $e->status );
+
+		// Deactivated while the episode waits: nobody approves what they have not seen.
+		Repository::set_active( $ids[0], false );
+		$this->assertSame( 'anh_approval_stale', $this->engine()->approve( $chief, $e->id, $e->script_hash )->get_error_code() );
+		$second = Episode::load( $e->id );
+		$this->assertSame( 'pending', $second->status );
+		$this->assertSame( array_fill( 0, 6, $ids[1] ), self::speakers( $e->id ) );
+		$this->assertSame( 'approved', $this->engine()->approve( $chief, $e->id, $second->script_hash )->status );
+
+		// Deactivated after the approval, and nobody of the script is left: the show chooses anew.
+		Queue::add( $e->id );
+		Repository::set_active( $ids[1], false );
+		Repository::set_active( $ids[0], true );
+		$this->engine()->recast_waiting();
+		$third = Episode::load( $e->id );
+		$this->assertSame( 'pending', $third->status );
+		$this->assertSame( array_fill( 0, 6, $ids[0] ), self::speakers( $e->id ) );
+		$this->assertSame( 'approved', $this->engine()->approve( $chief, $e->id, $third->script_hash )->status );
+	}
+
+	public function test_without_a_second_active_presenter_the_script_is_the_usual_one(): void {
+		$show = $this->show( array( 'format' => 'main' ) );
+		Presenters::save_show( $show, array(), Rotation::FIXED, 2 );
+		$id = Episodes::create( $show, time() );
+		Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id ) );
+		( new Producer( $this->source(), $this->ai() ) )->run();
+		$this->assertSame( array( 0, 0, 0, 0, 0, 0 ), self::speakers( $id ) );
+		$this->assertArrayNotHasKey( 'speaker', Store::read( $id )['script']['segments'][0] );
 	}
 
 	public function test_actions_and_release_rules_are_protected(): void {

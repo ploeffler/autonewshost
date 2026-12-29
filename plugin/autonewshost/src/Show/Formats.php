@@ -13,7 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * Reads and checks the formats in assets/show-formats/*.json.
  *
  * A format is `array( 'id', 'title', 'kind', 'duration' => array( 'target', 'min', 'max' ),
- * 'max_items', 'segments' => array( array( 'type' ), ... ) )`. Durations are seconds.
+ * 'max_items', 'presenters' => array( 'min', 'max' ), 'segments' => array( array( 'type' ), ... ) )`.
+ * Durations are seconds; without `presenters` there is one.
  */
 final class Formats {
 
@@ -107,6 +108,12 @@ final class Formats {
 		if ( ! is_int( $format['max_items'] ?? null ) || $format['max_items'] < 1 ) {
 			$errors[] = __( 'max_items must be a positive number.', 'autonewshost' );
 		}
+		$presenters = is_array( $format['presenters'] ?? array() ) ? self::presenters( $format ) : array();
+		$least      = $presenters['min'] ?? null;
+		$most       = $presenters['max'] ?? null;
+		if ( ! is_int( $least ) || ! is_int( $most ) || $least < 1 || $least > $most ) {
+			$errors[] = __( 'The number of presenters needs whole numbers with 1 <= min <= max.', 'autonewshost' );
+		}
 		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ) );
 	}
 
@@ -134,6 +141,19 @@ final class Formats {
 			$errors[] = __( 'The format has no segment for stories.', 'autonewshost' );
 		}
 		return $errors;
+	}
+
+	/**
+	 * How many presenters an episode can have.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @return array{min:int,max:int}
+	 */
+	public static function presenters( array $format ): array {
+		return $format['presenters'] ?? array(
+			'min' => 1,
+			'max' => 1,
+		);
 	}
 
 	/**

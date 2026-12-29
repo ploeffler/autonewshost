@@ -35,6 +35,26 @@ final class FormatsTest extends TestCase {
 		$this->assertSame( 'breaking', Formats::load()['breaking']['kind'] );
 	}
 
+	public function test_number_of_presenters(): void {
+		$formats = Formats::load();
+		$this->assertSame(
+			array(
+				'breaking' => 1,
+				'main'     => 2,
+				'short'    => 1,
+				'weekly'   => 2,
+			),
+			array_map( static fn( array $format ): int => Formats::presenters( $format )['max'], $formats )
+		);
+		$main = $formats['main'];
+		unset( $main['presenters'] );
+		$this->assertSame( array(), Formats::validate_format( $main ) );
+		$this->assertSame( 1, Formats::presenters( $main )['max'] );
+		foreach ( array( 2, array( 'max' => 2 ), array( 'min' => 3, 'max' => 2 ) ) as $wrong ) { // phpcs:ignore WordPress.Arrays
+			$this->assertCount( 1, Formats::validate_format( array( 'presenters' => $wrong ) + $main ) );
+		}
+	}
+
 	public function test_duplicate_id_is_reported(): void {
 		$main   = Formats::load()['main'];
 		$errors = Formats::validate(

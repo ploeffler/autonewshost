@@ -292,6 +292,54 @@ final class WriterTest extends TestCase {
 		$this->assertSame( $first->to_array(), Script::from_array( $first->to_array() )->to_array() );
 	}
 
+	public function test_two_presenters_take_turns_story_by_story(): void {
+		$events = array_map(
+			fn( int $id ): Event => $this->event(
+				array(
+					'id'    => $id,
+					'title' => "Brand in Graz $id",
+				)
+			),
+			array( 1, 2, 3 )
+		);
+		$write  = fn( array $extra ): Script => $this->writer( $events, new FakeAi( array( 'text' => 'In Graz brannte eine Lagerhalle.' ) ) )
+			->write( $this->selection( $events ), $this->show( $extra + array( 'format' => 'main' ) ) );
+		$one    = $write( array() );
+		$two    = $write( array( 'speakers' => array( 8, 5 ) ) );
+
+		$this->assertSame( array( 'intro', 'headlines', 'story', 'story', 'story', 'outro' ), array_column( $two->segments, 'type' ) );
+		$this->assertSame( array( 8, 8, 8, 5, 8, 8 ), array_column( $two->segments, 'speaker' ) );
+		$this->assertSame( array( 8, 5 ), $two->speakers() );
+		// No words are added for the change of the speaker.
+		$this->assertSame( $one->text(), $two->text() );
+		$this->assertNotSame( $one->hash(), $two->hash() );
+		$this->assertNotSame( $two->hash(), $write( array( 'speakers' => array( 5, 8 ) ) )->hash() );
+		$this->assertSame( $two->to_array(), Script::from_array( $two->to_array() )->to_array() );
+		$this->assertSame( $one->to_array(), $write( array( 'speakers' => array( 8 ) ) )->to_array() );
+		$this->assertSame( array(), $one->speakers() );
+	}
+
+	/**
+	 * Hash and stored form as version 1.1 wrote them.
+	 */
+	public function test_a_script_with_one_presenter_is_the_same_as_in_1_1(): void {
+		$events = array(
+			$this->event(),
+			$this->event(
+				array(
+					'id'      => 2,
+					'title'   => 'Neue Brücke in Linz',
+					'summary' => 'In Linz wurde eine neue Brücke eröffnet.',
+				)
+			),
+		);
+		$ai     = new FakeAi( static fn( Request $r ): array => array( 'text' => str_contains( $r->prompt, 'Brücke' ) ? 'In Linz wurde eine neue Brücke eröffnet.' : 'In Graz brannte eine Lagerhalle.' ) );
+		$script = $this->writer( $events, $ai )->write( $this->selection( $events ), $this->show( array( 'format' => 'main' ) ) );
+
+		$this->assertSame( '50402e3a011989446eb4c1b0d17bdaadfee00edc8471989ae747a8b5ae831bf3', $script->hash() );
+		$this->assertSame( 'eee78c88a0dc0dba24ebd71e9c5fe9bd72df2e33bca67759217a60eef69d452e', hash( 'sha256', serialize( $script->to_array() ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+	}
+
 	public function test_a_french_show_uses_french_phrases_and_an_english_disclosure(): void {
 		$event  = new Event( 1, 'Un pont ouvre', 'Un pont ouvre', 'La ville ouvre un pont.', 'checked', 'single', language: 'fr', post_id: 5 );
 		$ai     = new FakeAi( array( 'text' => 'La ville ouvre un pont.' ) );

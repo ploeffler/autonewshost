@@ -21,6 +21,29 @@ class ChaptersTest extends TestCase {
 		$this->assertSame( 4.25, $srt[0]['start'] );
 	}
 
+	public function test_names_the_speaker_where_somebody_else_begins(): void {
+		$vtt   = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000 line:0\nGuten Abend.\n\n00:00:02.000 --> 00:00:04.300\nDer Zug\nfährt.\n";
+		$turns = array(
+			array(
+				'name'  => 'A & B',
+				'start' => 0.0,
+			),
+			array(
+				'name'  => 'C',
+				'start' => null,
+			),
+			array(
+				'name'  => 'D',
+				'start' => 2.0,
+			),
+		);
+		$this->assertSame(
+			"WEBVTT\n\n00:00:00.000 --> 00:00:02.000 line:0\nA &amp; B: Guten Abend.\n\n00:00:02.000 --> 00:00:04.300\nD: Der Zug\nfährt.\n",
+			Chapters::name( $vtt, $turns )
+		);
+		$this->assertSame( $vtt, Chapters::name( $vtt, array() ) );
+	}
+
 	public function test_finds_stories_in_order(): void {
 		$cues = array(
 			array(

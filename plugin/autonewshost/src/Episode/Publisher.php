@@ -21,6 +21,7 @@ use Autonewshost\Selection\Blocklist;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
+use Autonewshost\Staff\Speaker;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -92,6 +93,7 @@ final class Publisher {
 			'media'         => $media,
 			'stories'       => $stories,
 			'transcript'    => $episode->script->text(),
+			'speakers'      => self::speakers( $episode, $media['subtitles_id'] ),
 		);
 		$label  = Record::disclosure( $record );
 
@@ -205,6 +207,31 @@ final class Publisher {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Who speaks each block of the script and when the block begins.
+	 *
+	 * @param Episode $episode      Episode with script.
+	 * @param int     $subtitles_id Subtitle attachment, 0 if none.
+	 * @return array<int,array{name:string,start:float|null}> One entry for each block; empty
+	 *                                                         unless there are several speakers.
+	 */
+	private static function speakers( Episode $episode, int $subtitles_id ): array {
+		$names = Speaker::names( $episode );
+		if ( count( $names ) < 2 ) {
+			return array();
+		}
+		$segments = $episode->script->segments;
+		$starts   = Chapters::starts( Chapters::cues( View::subtitles( $subtitles_id ) ), array_column( $segments, 'text' ) );
+		return array_map(
+			static fn( Segment $s, ?float $start ): array => array(
+				'name'  => $names[ $s->speaker ] ?? '',
+				'start' => $start,
+			),
+			$segments,
+			$starts
+		);
 	}
 
 	/**

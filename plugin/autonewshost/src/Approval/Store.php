@@ -7,7 +7,9 @@
 
 namespace Autonewshost\Approval;
 
+use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
+use Autonewshost\Render\Core\Queue;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -111,6 +113,18 @@ final class Store {
 		);
 		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
 		return 1 === $changed;
+	}
+
+	/**
+	 * Episodes with a render job that no renderer has at the moment.
+	 *
+	 * @return int[] Episode ids.
+	 */
+	public static function waiting_for_renderer(): array {
+		global $wpdb;
+		$table = Schema::table( 'jobs' );
+		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT episode_id FROM {$table} WHERE type = %s AND status = %s AND remote_id = ''", Queue::JOB, Jobs::QUEUED ) );
+		return array_map( 'intval', $ids );
 	}
 
 	/**

@@ -85,17 +85,18 @@ final class Sendungen extends Controller {
 	}
 
 	/**
-	 * Formats a show can have, with the lengths they allow.
+	 * Formats a show can have, with the lengths and numbers of presenters they allow.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function formats(): array {
 		return array_map(
 			static fn( array $format ): array => array(
-				'id'        => $format['id'],
-				'label'     => Formats::label( $format ),
-				'duration'  => $format['duration'],
-				'max_items' => $format['max_items'],
+				'id'         => $format['id'],
+				'label'      => Formats::label( $format ),
+				'duration'   => $format['duration'],
+				'max_items'  => $format['max_items'],
+				'presenters' => Formats::presenters( $format ),
 			),
 			array_values( Formats::load() )
 		);
@@ -229,7 +230,8 @@ final class Sendungen extends Controller {
 	}
 
 	/**
-	 * Presenters of a show: `presenters` (staff ids, empty for all) and `mode`.
+	 * Presenters of a show: `presenters` (staff ids, empty for all), `mode` and `count`
+	 * (how many speak in one episode).
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.

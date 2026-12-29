@@ -21,6 +21,11 @@ final class Chapters {
 	private const NEEDLE = 40;
 
 	/**
+	 * Time line of a cue.
+	 */
+	private const TIME = '/^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->/';
+
+	/**
 	 * Cues of a VTT or SRT file.
 	 *
 	 * @param string $content File content.
@@ -31,9 +36,9 @@ final class Chapters {
 		foreach ( preg_split( '/\n{2,}/', str_replace( "\r", '', $content ) ) as $block ) {
 			$lines = explode( "\n", trim( $block ) );
 			foreach ( $lines as $i => $line ) {
-				if ( preg_match( '/^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->/', $line, $time ) ) {
+				if ( preg_match( self::TIME, $line, $time ) ) {
 					$cues[] = array(
-						'start' => (int) $time[1] * 3600 + (int) $time[2] * 60 + (int) $time[3] + (float) ( '0.' . $time[4] ),
+						'start' => self::seconds( $time ),
 						'text'  => html_entity_decode( implode( ' ', array_slice( $lines, $i + 1 ) ), ENT_QUOTES, 'UTF-8' ),
 					);
 					break;
@@ -79,6 +84,39 @@ final class Chapters {
 			$from           = $at + strlen( $needle );
 		}
 		return $starts;
+	}
+
+	/**
+	 * A VTT file that names the speaker in the cue where somebody else begins.
+	 *
+	 * @param string                                          $content File content.
+	 * @param array<int,array{name:string,start:float|null}> $turns   Speakers in order, null if their begin is not known.
+	 */
+	public static function name( string $content, array $turns ): string {
+		$lines = explode( "\n", str_replace( "\r", '', $content ) );
+		foreach ( $lines as $i => $line ) {
+			if ( ! isset( $lines[ $i + 1 ] ) || ! preg_match( self::TIME, $line, $time ) ) {
+				continue;
+			}
+			foreach ( $turns as $turn ) {
+				if ( null !== $turn['start'] && abs( $turn['start'] - self::seconds( $time ) ) < 0.0005 ) {
+					// "<" and "&" start markup in cue text; WordPress may have stored the name with entities.
+					$name            = html_entity_decode( $turn['name'], ENT_QUOTES, 'UTF-8' );
+					$lines[ $i + 1 ] = str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $name ) . ': ' . $lines[ $i + 1 ];
+					break;
+				}
+			}
+		}
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Start of a cue in seconds.
+	 *
+	 * @param string[] $time Match of self::TIME.
+	 */
+	private static function seconds( array $time ): float {
+		return (int) $time[1] * 3600 + (int) $time[2] * 60 + (int) $time[3] + (float) ( '0.' . $time[4] );
 	}
 
 	/**

@@ -66,7 +66,8 @@ final class Writer {
 	 * Writes the script.
 	 *
 	 * @param Selection           $selection Stories in broadcast order.
-	 * @param array<string,mixed> $show      Result of Show\Template::get().
+	 * @param array<string,mixed> $show      Result of Show\Template::get(), optionally with "speakers":
+	 *                                       staff ids, only used if there is more than one.
 	 */
 	public function write( Selection $selection, array $show ): Script {
 		$style    = ( $this->newsroom )( (int) ( $show['newsroom_id'] ?? 0 ) );
@@ -164,9 +165,35 @@ final class Writer {
 			array_unshift( $segments, new Segment( 'intro', $label['spoken'] ) );
 		}
 
+		$segments = self::distribute( $segments, array_values( (array) ( $show['speakers'] ?? array() ) ) );
+
 		$script = new Script( Script::READY, $language, $auto, $segments, $skipped, $notes );
 		Gate::assert( $script->payload() );
 		return $script;
+	}
+
+	/**
+	 * Several speakers take turns story by story; the first one speaks everything else. No
+	 * words are added for the change.
+	 *
+	 * @param Segment[] $segments Blocks in order.
+	 * @param int[]     $speakers Staff ids.
+	 * @return Segment[]
+	 */
+	private static function distribute( array $segments, array $speakers ): array {
+		if ( count( $speakers ) < 2 ) {
+			return $segments;
+		}
+		$story = 0;
+		foreach ( $segments as $i => $segment ) {
+			$turn = 0;
+			if ( 'story' === $segment->type ) {
+				$turn = $story % count( $speakers );
+				++$story;
+			}
+			$segments[ $i ] = $segment->spoken_by( $speakers[ $turn ] );
+		}
+		return $segments;
 	}
 
 	/**

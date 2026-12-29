@@ -119,6 +119,7 @@ audio.anh-s-media { background: none; }
 		draft: __( 'Kept as draft', 'autonewshost' ),
 		pending: __( 'Waiting for approval', 'autonewshost' ),
 		edited: __( 'Text changed by hand', 'autonewshost' ),
+		recast: __( 'Deactivated presenter replaced', 'autonewshost' ),
 		approved: __( 'Approved', 'autonewshost' ),
 		rejected: __( 'Rejected', 'autonewshost' ),
 		withdrawn: __( 'Approval withdrawn', 'autonewshost' ),
@@ -493,7 +494,7 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
-	function Presenters( { show, onShow } ) {
+	function Presenters( { show, formats, onShow } ) {
 		const staff = useData( '/autonewshost/v1/redaktion/mitarbeiter?role=presenter&active=1&per_page=100&newsroom=' + show.newsroom_id );
 		const title = __( 'Presenters', 'autonewshost' );
 		if ( ! staff.data ) {
@@ -502,16 +503,38 @@ audio.anh-s-media { background: none; }
 		if ( ! staff.data.length ) {
 			return el( Part, { title, state: __( 'This newsroom has no presenter.', 'autonewshost' ) }, el( 'a', { href: link( 'redaktion' ) }, __( 'Open the newsroom', 'autonewshost' ) ) );
 		}
+		const { max } = ( formats.find( ( format ) => format.id === show.format ) || { presenters: { max: 1 } } ).presenters;
+		const count = Math.min( show.presenters.count, max );
 		const ids = staff.data.map( ( member ) => member.id );
 		const chosen = staff.data.filter( ( member ) => show.presenters.ids.includes( member.id ) );
 		const names = ( chosen.length ? chosen : staff.data ).map( ( member ) => member.name ).join( ', ' );
+		const state = [
+			/* translators: %s: names of presenters. */
+			chosen.length ? names : sprintf( __( 'Everybody: %s', 'autonewshost' ), names ),
+			/* translators: %d: number of presenters. */
+			...( count > 1 ? [ sprintf( __( '%d per episode', 'autonewshost' ), count ) ] : [] ),
+		].join( ' · ' );
 		return el(
 			Part,
-			/* translators: %s: names of presenters. */
-			{ title, state: chosen.length ? names : sprintf( __( 'Everybody: %s', 'autonewshost' ), names ) },
+			{ title, state },
+			max > staff.data.length && el(
+				'p',
+				{ className: count > staff.data.length ? 'anh-r-note' : 'anh-s-soft' },
+				/* translators: %d: number of presenters. */
+				sprintf( _n( 'This newsroom has only %d active presenter. With more of them, several can speak in one episode.', 'This newsroom has only %d active presenters. With more of them, more can speak in one episode.', staff.data.length, 'autonewshost' ), staff.data.length ),
+				' ',
+				el( 'a', { href: link( 'redaktion', 'team' ) }, __( 'Open the team', 'autonewshost' ) )
+			),
 			show.can.edit && el( Edit, {
-				values: { ...ticks( 'p', ids, show.presenters.ids ), mode: show.presenters.mode },
+				values: { ...ticks( 'p', ids, show.presenters.ids ), mode: show.presenters.mode, count },
 				fields: [
+					...( max > 1 ? [ {
+						name: 'count',
+						label: __( 'Presenters per episode', 'autonewshost' ),
+						type: 'select',
+						options: Array.from( { length: max }, ( _, index ) => ( { value: index + 1, label: String( index + 1 ) } ) ),
+						help: __( 'Several presenters take turns story by story. The first one also speaks the greeting and the sign-off.', 'autonewshost' ),
+					} ] : [] ),
 					...staff.data.map( ( member ) => ( { name: 'p' + member.id, label: member.name, type: 'checkbox' } ) ),
 					{
 						name: 'mode',
@@ -523,7 +546,7 @@ audio.anh-s-media { background: none; }
 				],
 				// Deactivated presenters are not listed, but stay chosen.
 				onSave: async ( values ) =>
-					onShow( await post( '/' + show.id + '/moderation', { mode: values.mode, presenters: [ ...ticked( 'p', ids, values ), ...show.presenters.ids.filter( ( id ) => ! ids.includes( id ) ) ] } ) ),
+					onShow( await post( '/' + show.id + '/moderation', { mode: values.mode, count: Number( values.count ), presenters: [ ...ticked( 'p', ids, values ), ...show.presenters.ids.filter( ( id ) => ! ids.includes( id ) ) ] } ) ),
 			} )
 		);
 	}
@@ -763,7 +786,7 @@ audio.anh-s-media { background: none; }
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
 			el( Times, props ),
-			el( Presenters, props ),
+			el( Presenters, { ...props, formats: formats.data } ),
 			el( Studio, props ),
 			el( Release, props ),
 			el( Channels, props ),
@@ -987,6 +1010,7 @@ audio.anh-s-media { background: none; }
 			...( data.seconds ? [ sprintf( __( 'about %d seconds', 'autonewshost' ), data.seconds ) ] : [] ),
 		].join( ' · ' );
 		const shown = {};
+		const several = data.script && new Set( data.script.segments.map( ( segment ) => segment.speaker ) ).size > 1;
 
 		return el(
 			Page,
@@ -1031,6 +1055,8 @@ audio.anh-s-media { background: none; }
 								'li',
 								{ key: index },
 								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
+								/* translators: %s: name of the presenter. */
+								several && el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Speaks: %s', 'autonewshost' ), segment.speaker_name || '–' ) ),
 								data.can.edit && writing && writing.index === index
 									? el( Write, { segment, busy, onSave: saveText, onCancel: () => setWriting( null ) } )
 									: el( 'p', null, segment.text ),

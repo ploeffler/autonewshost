@@ -131,6 +131,94 @@ class StaffTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Speaker::stored( $episode->id ) );
 	}
 
+	public function test_number_of_presenters_follows_the_format(): void {
+		$chief = Actor::real( $this->user( 'anh_editor_in_chief' ) );
+		update_post_meta( $this->show, Presenters::META_SHOW, array( 'ids' => $this->presenters, 'mode' => 'fixed' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( 1, Presenters::of_show( $this->show )['count'] );
+
+		foreach ( array( '0', '3', '-1', 'zwei', array( 2 ) ) as $wrong ) {
+			$this->assertWPError( StaffActions::save_show( $chief, $this->show, array( 'count' => $wrong ) ) );
+		}
+		$this->assertSame( $this->show, StaffActions::save_show( $chief, $this->show, array( 'count' => 2 ) ) );
+		$this->assertSame( 2, Presenters::of_show( $this->show )['count'] );
+		$cast = fn(): array => array_column( Presenters::cast( $this->show, Template::get( $this->show ), time() ), 'id' );
+		$this->assertSame( $this->presenters, $cast() );
+
+		Repository::set_active( $this->presenters[1], false );
+		$this->assertSame( array( $this->presenters[0] ), $cast() );
+		Repository::set_active( $this->presenters[1], true );
+
+		// Another format allows one only; the number no longer fits and does not get in the way.
+		Template::save( array( 'format' => 'short' ) + Template::get( $this->show ), $this->show );
+		$this->assertCount( 1, $cast() );
+		$this->assertSame( $this->show, StaffActions::save_show( $chief, $this->show, array() ) );
+		$this->assertSame( 1, Presenters::of_show( $this->show )['count'] );
+	}
+
+	public function test_only_presenters_of_the_own_newsroom_can_be_chosen(): void {
+		$other  = Repository::save_newsroom( array( 'name' => 'Andere' ) );
+		$member = Repository::save_staff(
+			array(
+				'newsroom_id' => $other,
+				'role'        => Roles::PRESENTER,
+				'name'        => 'Fremd',
+			)
+		);
+		$input  = array(
+			'presenters' => array( $this->presenters[0], $member ),
+			'count'      => 2,
+		);
+		$this->assertWPError( StaffActions::save_show( Actor::real( $this->user( 'anh_editor_in_chief' ) ), $this->show, $input ) );
+		$this->assertSame( 1, Presenters::of_show( $this->show )['count'] );
+	}
+
+	/**
+	 * An episode in which both presenters speak.
+	 */
+	private function shared_episode(): Episode {
+		$script = new Script(
+			Script::READY,
+			'de',
+			true,
+			array(
+				new Segment( 'intro', 'eins', speaker: $this->presenters[1] ),
+				new Segment( 'story', 'zwei', 1, speaker: $this->presenters[0] ),
+			)
+		);
+		return new Episode( Episodes::create( $this->show ), $this->show, null, 'approved', 1, $script->hash(), $script );
+	}
+
+	public function test_all_speakers_are_kept_and_named(): void {
+		$episode = $this->shared_episode();
+		$show    = Template::get( $this->show );
+		$first   = Repository::member( $this->presenters[0] )->name;
+		$this->assertSame( array( 'name' => 'Zweite Stimme', 'voice' => 'voice-b' ), Speaker::assign( $episode, $show ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( $this->presenters[1], Speaker::stored( $episode->id )['id'] );
+
+		$record = array(
+			'episode_id'  => $episode->id,
+			'script_hash' => $episode->script_hash,
+		);
+		$this->assertStringContainsString( esc_html( "Presenters: Zweite Stimme (virtual), $first (virtual). Newsroom: " ), Speaker::line( $record ) );
+
+		// Once handed over, a later change does not matter any more.
+		Repository::set_active( $this->presenters[1], false );
+		$this->assertSame( 'Zweite Stimme', Speaker::assign( $episode, $show )['name'] );
+
+		// An entry of version 1.1.
+		$stored = Speaker::stored( $episode->id );
+		unset( $stored['speakers'] );
+		update_option( Speaker::PREFIX . $episode->id, $stored );
+		$this->assertStringContainsString( 'Presenter: Zweite Stimme (virtual). Newsroom: ', Speaker::line( $record ) );
+	}
+
+	public function test_a_script_with_a_deactivated_speaker_is_not_handed_over(): void {
+		$episode = $this->shared_episode();
+		Repository::set_active( $this->presenters[0], false );
+		$this->expectException( RuntimeException::class );
+		Speaker::assign( $episode, Template::get( $this->show ) );
+	}
+
 	public function test_presenter_changes_follow_the_matrix(): void {
 		$input = array(
 			'voice'      => 'neu',
