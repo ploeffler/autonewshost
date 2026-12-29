@@ -4,11 +4,12 @@ All text is drawn here, so no job text ever reaches an ffmpeg filter. Every
 card carries the disclosure label at the bottom right.
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from anh_render import RenderError, avatar
+from anh_render import RenderError, avatar, disclosure
 
 SIZES = {"landscape": (1280, 720), "portrait": (720, 1280)}
 FONT_DIRS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF")
@@ -111,6 +112,45 @@ def place(size, presenter_size, position="right"):
     return x, height - presenter_size[1]
 
 
+def together(job):
+    """Whether several presenters stand in the picture."""
+    return len(job.presenters) > 1
+
+
+def _slots(job, size):
+    """``{presenter: (left, top, width, height)}`` of those with a picture when there are several.
+
+    They stand at the bottom edge: side by side, in portrait in rows of two.
+    """
+    seen = [number for number, look in enumerate(job.presenters) if look.image or look.figure]
+    width, height = size
+    columns = 2 if height > width else 4
+    rows = [seen[start:start + columns] for start in range(0, len(seen), columns)]
+    found = {}
+    space = round(height * (0.45 if height > width else 0.46))
+    for number, row in enumerate(rows):
+        row_height = space // len(rows)
+        cell = min((width - 2 * MARGIN) // len(row), round(row_height * 1.1))
+        left = (width - cell * len(row)) // 2
+        for place_in_row, presenter in enumerate(row):
+            found[presenter] = (left + place_in_row * cell, height - row_height * (len(rows) - number), cell, row_height)
+    return found
+
+
+def _box(job, segment, size):
+    if together(job):
+        return _slots(job, size)[segment.presenter][2:]
+    return presenter_box(size, job.presenter_position)
+
+
+def position(job, segment, size, presenter_size):
+    """Top left corner of the presenter of a segment."""
+    if not together(job):
+        return place(size, presenter_size, job.presenter_position)
+    left, top, width, height = _slots(job, size)[segment.presenter]
+    return left + (width - presenter_size[0]) // 2, top + height - presenter_size[1]
+
+
 def puppet(job, segment, size):
     """The animated presenter of a segment, or None for a still (or no) picture.
 
@@ -120,18 +160,18 @@ def puppet(job, segment, size):
     if look.image:
         if not look.mouth:
             return None
-        picture = ImageOps.contain(_open(look.image), presenter_box(size, job.presenter_position))
+        picture = ImageOps.contain(_open(look.image), _box(job, segment, size))
         return avatar.Portrait(picture, look.mouth, look.eyes)
-    return avatar.Figure(look.figure, presenter_box(size, job.presenter_position)) if look.figure else None
+    return avatar.Figure(look.figure, _box(job, segment, size)) if look.figure else None
 
 
 def _still(job, segment, size):
     look = job.presenters[segment.presenter]
     if look.image:
-        return ImageOps.contain(_open(look.image), presenter_box(size, job.presenter_position))
+        return ImageOps.contain(_open(look.image), _box(job, segment, size))
     if look.figure:
         try:
-            return avatar.Figure(look.figure, presenter_box(size, job.presenter_position)).pose()
+            return avatar.Figure(look.figure, _box(job, segment, size)).pose()
         except Exception:  # a failing avatar must not fail the episode
             return None
     return None
@@ -139,17 +179,45 @@ def _still(job, segment, size):
 
 def card(job, segment, size):
     """The still picture of a segment."""
-    image = _background(job, size)
+    image = backdrop(job, segment, size)
     presenter = _still(job, segment, size)
     if presenter:
-        image.alpha_composite(presenter, place(size, presenter.size, job.presenter_position))
+        image.alpha_composite(presenter, position(job, segment, size, presenter.size))
     image.alpha_composite(text_layer(job, segment, size))
     return image.convert("RGB")
 
 
-def backdrop(job, size):
-    """What lies behind an animated presenter."""
-    return _background(job, size)
+def backdrop(job, segment, size):
+    """What lies behind the presenter of a segment: the studio and the others, who stand still."""
+    image = _background(job, size)
+    if together(job):
+        for number in _slots(job, size):
+            if number != segment.presenter:
+                silent = replace(segment, presenter=number)
+                other = _still(job, silent, size)
+                if other:
+                    image.alpha_composite(other, position(job, silent, size, other.size))
+    return image
+
+
+def _name_tag(draw, job, segment, size):
+    """Name of who speaks, marked as virtual, above the disclosure label."""
+    name = job.presenters[segment.presenter].name
+    if not name:
+        return
+    label = disclosure.virtual(name, job.disclosure["language"])
+    width = size[0]
+    slot = _slots(job, size).get(segment.presenter)
+    bottom = badge_box(size, job.disclosure["overlay"])[0][1] - 12
+    if slot:
+        bottom = min(bottom, slot[1] + slot[3] - 12)
+    font, lines, _ = fit(draw, label, width - 2 * MARGIN - 32, 34, 24, 16)
+    half = round(draw.textlength(lines[0], font=font)) // 2 + 16
+    middle = slot[0] + slot[2] // 2 if slot else width // 2
+    middle = max(MARGIN + half, min(width - MARGIN - half, middle))
+    box = (middle - half, bottom - 40, middle + half, bottom)
+    draw.rounded_rectangle(box, radius=8, fill=PANEL, outline=job.accent_color, width=2)
+    draw.text((middle, bottom - 20), lines[0], font=font, fill=INK, anchor="mm")
 
 
 def text_layer(job, segment, size):
@@ -157,7 +225,8 @@ def text_layer(job, segment, size):
     width, height = size
     portrait = height > width
     look = job.presenters[segment.presenter]
-    presenter = bool(look.image or look.figure)
+    several = together(job)
+    presenter = bool(_slots(job, size)) if several else bool(look.image or look.figure)
 
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
@@ -174,16 +243,17 @@ def text_layer(job, segment, size):
 
     left, right = MARGIN, width - MARGIN
     top, bottom = (170, round(height * 0.5)) if portrait else (170, 540)
-    beside = job.presenter_position if presenter and not portrait else ""
+    beside = ("center" if several else job.presenter_position) if presenter and not portrait else ""
     if beside == "right":
         right = round(width * 0.62)
     elif beside == "left":
         left = round(width * 0.38)
     elif beside == "center":
         top, bottom = 130, 330
-    sources_on_top = bool(segment.sources) and job.source_position == "top_left"
+    # Several presenters fill the lower part.
+    sources_on_top = bool(segment.sources) and (several or job.source_position == "top_left")
     if sources_on_top:
-        top = max(top, 210)
+        top = max(top, 180 if beside == "center" and several else 210)
     if job.reel and job.subtitle_position == "top":
         top = max(top, 340)
     title = segment.headline or job.title
@@ -218,6 +288,8 @@ def text_layer(job, segment, size):
             y = 104 + row * 30 if sources_on_top else box[1] - 16 - (len(lines) - row) * 30
             draw.text((left, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
 
+    if several:
+        _name_tag(draw, job, segment, size)
     _badge(draw, size, job.disclosure["overlay"])
     return layer
 

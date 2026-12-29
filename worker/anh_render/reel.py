@@ -78,14 +78,14 @@ def pictures(job, work, parts, times, cues, animate):
     """
     size = cards.SIZES[job.orientation]
     motion = avatar.Motion(f"{job.id}/{job.episode_id}")
-    backdrop = cards.backdrop(job, size)
     files, durations, previous = [], [], None
     for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
         first, last = round(start * media.FPS), round(end * media.FPS)
         puppet = cards.puppet(job, segment, size) if animate else None
         if puppet:
             front = cards.text_layer(job, segment, size)
-            position = cards.place(size, puppet.size, job.presenter_position)
+            position = cards.position(job, segment, size, puppet.size)
+            backdrop = cards.backdrop(job, segment, size)
             states = list(motion.states(avatar.mouth_levels(part, last - first), first))
         else:
             base = cards.card(job, segment, size).convert("RGBA")

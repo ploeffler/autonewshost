@@ -337,6 +337,51 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$this->assertSame( $check, $setup['check'] );
 	}
 
+	public function test_several_speakers_get_their_voices_and_names(): void {
+		$label  = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
+		$person = static fn( string $name, string $voice ): array => array(
+			'name'  => $name,
+			'voice' => $voice,
+		);
+		$job    = new RenderJob(
+			3,
+			7,
+			2,
+			'hash',
+			1,
+			'de',
+			'video',
+			'Kurz',
+			array(
+				array(
+					'type'      => 'intro',
+					'text'      => $label['spoken'],
+					'event_id'  => 0,
+					'presenter' => 2,
+				),
+			),
+			$person( 'Alex &amp; Co', 'de_DE-thorsten-medium' ),
+			array(),
+			array(),
+			true,
+			$label,
+			co_presenters: array(
+				$person( 'Kim', 'de_DE-mls-medium#148' ),
+				$person( 'Toni', 'de_DE-mls-medium#106' ),
+				$person( 'Mika', 'de_DE-mls-medium#106; id' ),
+			)
+		);
+		( new Renderer( $this->server ) )->submit( $job );
+		$setup = $this->server->requests[0]['setup'];
+		$this->assertSame( 'python3 setup/install.py de_DE-mls-medium', $setup['install'] );
+		$this->assertStringEndsWith( ' doctor --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice de_DE-mls-medium#148 --voice de_DE-mls-medium#106', $setup['check'] );
+		$sent = $this->server->input();
+		$this->assertSame( 'Alex & Co', $sent['presenter']['name'] );
+		$this->assertSame( array( 'Kim', 'Toni', 'Mika' ), array_column( $sent['co_presenters'], 'name' ) );
+		$this->assertSame( array( 'de_DE-mls-medium#148', 'de_DE-mls-medium#106', '' ), array_column( $sent['co_presenters'], 'voice' ) );
+		$this->assertSame( 2, $sent['segments'][0]['presenter'] );
+	}
+
 	public function test_limit_waits_without_an_attempt(): void {
 		$this->server->refuses = new WP_Error( 'factchecker_limit', 'Daily limit reached.' );
 		$e                     = $this->approved();

@@ -139,7 +139,9 @@ Ausgangsmodell `en_US-hifi_tts_92-medium`: von Grund auf trainiert auf [Hi-Fi TT
 | `de_DE-eva_k-x_low`, `de_DE-ramona-low` | M-AILABS („See URL“) | von Grund auf | Lizenztext des Datensatzes nicht bestätigt; geringe Qualität |
 | `de_DE-thorsten-high` | CC0 | `en_US` lessac | Lessac, siehe oben |
 | `de_DE-thorsten_emotional-medium` (8 Stimmungen) | CC0 | `de_DE` thorsten medium | Lizenz geklärt, aber derselbe Sprecher wie die Standardstimme, keine unterscheidbare zweite Stimme |
-| `de_DE-mls-medium` (236 Sprecher) | CC BY 4.0 ([MLS](https://www.openslr.org/94), LibriVox) | von Grund auf | Lizenz geklärt. Vorgemerkt, falls mehr als zwei deutsche Stimmen gebraucht werden: Das Plugin kann noch keinen Sprecher innerhalb eines Modells wählen, und die Sprecher sind nicht angehört |
+| `de_DE-mls-medium` (236 Sprecher) | CC BY 4.0 ([MLS](https://www.openslr.org/94), LibriVox) | von Grund auf | Lizenz geklärt; seit S-C mit sechs Sprechern aufgenommen, siehe unten |
+
+**Nachtrag S-C (29.12.2026), `de_DE-mls-medium`:** aufgenommen mit den Sprechern 148, 106, 156, 173, 34 und 192. Belege: [Modellkarte](https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/mls/medium/MODEL_CARD) („Trained from scratch“, Datensatz CC BY 4.0) und [MLS](https://www.openslr.org/94). CC BY verlangt die Namensnennung; sie steht in [`sprachen.md`](sprachen.md). `install.py` lädt das Modell nur auf Anforderung, mit fester Prüfsumme. Auswahl: alle 236 Sprecher erzeugt, 48 davon mit zwei Texten von einer Spracherkennung (Whisper small) abschreiben lassen, daraus je drei tiefe und hohe mit deutlichem Abstand in der Tonhöhe. Angehört hat sie noch niemand.
 
 **Englisch, nicht aufgenommen:**
 

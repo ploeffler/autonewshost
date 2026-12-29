@@ -181,13 +181,23 @@ def _stamp(milliseconds, separator):
     return f'{hours:02d}:{minutes:02d}:{seconds:02d}{separator}{ms:03d}'
 
 
-def to_srt(cues):
-    return ''.join(f"{n}\n{_stamp(a, ',')} --> {_stamp(b, ',')}\n{text}\n\n" for n, (a, b, text) in enumerate(cues, 1))
+def _escaped(text):
+    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
-def to_vtt(cues, top=False):
+def named(cues, names):
+    """The cues with the name in front where somebody else begins; ``names`` is ``{cue number: name}``."""
+    return [(a, b, f'{names[n]}: {text}' if n in names else text) for n, (a, b, text) in enumerate(cues)]
+
+
+def to_srt(cues, names=None):
+    return ''.join(f"{n}\n{_stamp(a, ',')} --> {_stamp(b, ',')}\n{text}\n\n"
+                   for n, (a, b, text) in enumerate(named(cues, names or {}), 1))
+
+
+def to_vtt(cues, top=False, names=None):
     # '<' and '&' start markup in WebVTT cue text. "line:0" shows a cue at the top.
     place = ' line:0' if top else ''
     return 'WEBVTT\n\n' + ''.join(
-        f"{_stamp(a, '.')} --> {_stamp(b, '.')}{place}\n{text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}\n\n"
-        for a, b, text in cues)
+        f"{_stamp(a, '.')} --> {_stamp(b, '.')}{place}\n{_escaped(text)}\n\n"
+        for a, b, text in named(cues, names or {}))

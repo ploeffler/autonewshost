@@ -23,6 +23,7 @@ final class Module {
 	public static function register(): void {
 		// After Staff\Module has chosen the speaker.
 		add_filter( 'anh_render_presenter', array( Looks::class, 'presenter' ), 20, 3 );
+		add_filter( 'anh_render_co_presenters', array( Looks::class, 'co_presenters' ) );
 		add_filter( 'anh_openhands_request', array( Looks::class, 'openhands' ) );
 		add_filter( 'anh_renderers', array( self::class, 'renderers' ) );
 		add_filter( 'anh_renderer_order', array( self::class, 'order' ), 10, 2 );

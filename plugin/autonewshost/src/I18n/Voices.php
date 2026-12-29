@@ -28,10 +28,19 @@ final class Voices {
 	);
 
 	/**
-	 * More voices of a language, besides its default.
+	 * More voices of a language, besides its default. "#" and a number is a speaker in a
+	 * model with several; female and male ones take turns.
 	 */
 	private const MORE = array(
-		'de' => array( 'de_DE-kerstin-medium' ),
+		'de' => array(
+			'de_DE-kerstin-medium',
+			'de_DE-mls-medium#148',
+			'de_DE-mls-medium#106',
+			'de_DE-mls-medium#156',
+			'de_DE-mls-medium#173',
+			'de_DE-mls-medium#34',
+			'de_DE-mls-medium#192',
+		),
 		'en' => array( 'en_US-kathleen-medium' ),
 	);
 
@@ -56,5 +65,38 @@ final class Voices {
 	 */
 	public static function allowed( string $language, string $voice ): bool {
 		return in_array( $voice, self::all()[ $language ] ?? array(), true );
+	}
+
+	/**
+	 * The model of a voice, which is what has to be installed.
+	 *
+	 * @param string $voice Name of the voice.
+	 */
+	public static function model( string $voice ): string {
+		return explode( '#', $voice )[0];
+	}
+
+	/**
+	 * A voice of their own for everybody who speaks in an episode. Who has none, one that
+	 * is not approved or that of somebody before gets another approved voice of the language.
+	 *
+	 * @param string   $language Language code.
+	 * @param string[] $wanted   Voices of the speakers in order.
+	 * @return string[] In the same order; if there are not enough, the same one for all.
+	 */
+	public static function cast( string $language, array $wanted ): array {
+		$cast = array();
+		foreach ( $wanted as $key => $voice ) {
+			$cast[ $key ] = self::allowed( $language, $voice ) && ! in_array( $voice, $cast, true ) ? $voice : '';
+		}
+		$free = array_diff( self::all()[ $language ] ?? array(), $cast );
+		if ( count( $free ) < count( array_keys( $cast, '', true ) ) ) {
+			$known = array_values( array_filter( $cast ) );
+			return array_fill_keys( array_keys( $cast ), $known[0] ?? self::DEFAULTS[ $language ] ?? '' );
+		}
+		foreach ( $cast as $key => $voice ) {
+			$cast[ $key ] = '' === $voice ? array_shift( $free ) : $voice;
+		}
+		return $cast;
 	}
 }

@@ -29,5 +29,5 @@ def checks(voices=None, names=None):
     found += [("python package Pillow", importlib.util.find_spec("PIL") is not None),
               ("python package piper-tts", importlib.util.find_spec("piper_tts") is not None),
               ("DejaVu fonts", _passes(lambda: (cards.font_path(), cards.font_path(True))))]
-    found += [("voice " + n, _passes(lambda n=n: speech.model_path(n, voices))) for n in names or job.VOICES.values()]
+    found += [("voice " + n, _passes(lambda n=n: speech.check(n, voices))) for n in names or job.VOICES.values()]
     return found

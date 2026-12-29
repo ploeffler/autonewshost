@@ -7,7 +7,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from anh_render import RenderError, __version__, avatar, cards, media, reel, speech, studio, subtitles
+from anh_render import RenderError, __version__, avatar, cards, disclosure, media, reel, speech, studio, subtitles
 
 
 def write_json(path, data):
@@ -39,11 +39,11 @@ def _animated(job, work, parts, times):
     """``(pictures, durations)`` with a moving presenter; one picture per distinct pose."""
     size = cards.SIZES[job.orientation]
     motion = avatar.Motion(f"{job.id}/{job.episode_id}")
-    backdrop = cards.backdrop(job, size)
-    puppets, pictures, durations = {}, [], []
+    backdrops, puppets, pictures, durations = {}, {}, [], []
     for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
         if segment.presenter not in puppets:
             puppets[segment.presenter] = cards.puppet(job, segment, size)
+            backdrops[segment.presenter] = cards.backdrop(job, segment, size)
         puppet = puppets[segment.presenter]
         frames = round((end - start) * media.FPS)
         if not puppet:
@@ -52,7 +52,7 @@ def _animated(job, work, parts, times):
             durations.append(frames / media.FPS)
             continue
         front = cards.text_layer(job, segment, size)
-        position = cards.place(size, puppet.size, job.presenter_position)
+        position = cards.position(job, segment, size, puppet.size)
         poses, previous = {}, None
         for state in motion.states(avatar.mouth_levels(part, frames), round(start * media.FPS)):
             if state == previous:
@@ -61,7 +61,7 @@ def _animated(job, work, parts, times):
             previous = state
             if state not in poses:
                 poses[state] = work / f"pose-{index:03d}-{len(poses):03d}.png"
-                image = backdrop.copy()
+                image = backdrops[segment.presenter].copy()
                 image.alpha_composite(puppet.pose(*state), position)
                 image.alpha_composite(front)
                 image.convert("RGB").save(poses[state], compress_level=1)
@@ -131,10 +131,29 @@ def _video(job, work, parts, times, cues, audio, target, metadata, lead=0.0):
     return {"status": state, "reason": reason} if reason else {"status": state}
 
 
+def _names(job, firsts):
+    """``{cue number: name}`` where somebody else begins to speak; ``firsts`` is the first cue per segment."""
+    names, last = {}, None
+    for segment, first in zip(job.segments, firsts):
+        name = job.presenters[segment.presenter].name
+        if len(job.presenters) > 1 and first is not None and segment.presenter != last:
+            last = segment.presenter
+            if name:
+                names[first] = disclosure.virtual(name, job.disclosure["language"])
+    return names
+
+
+def _match_voices(job, parts):
+    spoken = {}
+    for segment, part in zip(job.segments, parts):
+        spoken.setdefault(job.voices[segment.presenter].id, []).append(part)
+    speech.match(list(spoken.values()))
+
+
 def render(job, out, synthesize=None, progress=None, voices=None):
     """Writes media, subtitles and result.json to ``out`` and returns the result.
 
-    ``synthesize(text, wav_path)`` defaults to Piper with the job's voice.
+    ``synthesize(text, wav_path)`` defaults to Piper with the voice of each presenter.
     """
     def report(percent, message):
         if progress:
@@ -143,7 +162,9 @@ def render(job, out, synthesize=None, progress=None, voices=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").unlink(missing_ok=True)
-    synthesize = synthesize or speech.Piper(job.voice, job.speaker, job.length_scale, voices)
+    # Only the voices that are heard have to be there.
+    heard = sorted({segment.presenter for segment in job.segments})
+    engines = {} if synthesize else dict(zip(heard, speech.engines([job.voices[n] for n in heard], voices)))
     label = job.disclosure
     metadata = {**label["metadata"], "title": job.title, "comment": label["description"]}
     files = {}
@@ -155,7 +176,8 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         for number, segment in enumerate(job.segments):
             report(5 + 55 * number // len(job.segments), f"Speech {number + 1}/{len(job.segments)}")
             parts.append(work / f"speech-{number:03d}.wav")
-            synthesize(segment.text, parts[-1])
+            (synthesize or engines[segment.presenter])(segment.text, parts[-1])
+        _match_voices(job, parts)
         audio = work / "audio.wav"
         skipped = []
         jingle = _studio_sound(job, work, parts, skipped)
@@ -166,9 +188,12 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             times = reel.fit_length(audio, times)
             width = reel.CUE_WIDTH
 
-        cues = []
+        cues, firsts = [], []
         for segment, part, (start, spoken_end, _) in zip(job.segments, parts, times):
-            cues += subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end, width=width)
+            found = subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end, width=width)
+            firsts.append(len(cues) if found else None)
+            cues += found
+        names = _names(job, firsts)
         clips = _studio_clips(job, work, skipped)
         # Times in the finished file; the pictures of the episode count from its own start.
         intro = clips["intro"][1] if "intro" in clips else 0.0
@@ -176,7 +201,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         shift = round(intro * 1000)
         shown = [(a + shift, b + shift, text) for a, b, text in cues]
         top = job.subtitle_position == "top" and not job.reel
-        for kind, text in (("srt", subtitles.to_srt(shown)), ("vtt", subtitles.to_vtt(shown, top))):
+        for kind, text in (("srt", subtitles.to_srt(shown, names)), ("vtt", subtitles.to_vtt(shown, top, names))):
             name = "subtitles." + kind
             (out / name).write_text(text, encoding="utf-8")
             files[name] = "subtitles_" + kind
@@ -187,7 +212,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             files["media.mp3"] = "audio"
         else:
             target = work / "main.mp4" if clips else out / "media.mp4"
-            animation = _video(job, work, parts, times, cues, audio, target, metadata, lead)
+            animation = _video(job, work, parts, times, subtitles.named(cues, names), audio, target, metadata, lead)
             if clips:
                 videos = [clips[name][0] for name in ("intro",) if name in clips] + [target]
                 videos += [clips[name][0] for name in ("outro",) if name in clips]
@@ -209,7 +234,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         "description": label["description"],
         "spoken": "\n\n".join(s.text for s in job.segments),
         "metadata": label["metadata"],
-        "voice": job.voice,
+        "voice": job.voices[0].id,
         "avatar": animation,
         "duration": round(intro + times[-1][2] + outro, 3),
         "segments": [
@@ -222,6 +247,8 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             for name, kind in files.items()
         ],
     }
+    if len(job.voices) > 1:
+        result["voices"] = [voice.id for voice in job.voices]
     if not job.reel and (job.intro or job.outro or job.jingle):
         result["studio"] = {"intro": round(intro, 3), "jingle": round(lead, 3), "outro": round(outro, 3), "skipped": skipped}
     write_json(out / "result.json", result)

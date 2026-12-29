@@ -96,9 +96,29 @@ final class Looks {
 	public static function presenter( $presenter, array $show, Episode $episode ) {
 		$stored = get_option( Speaker::PREFIX . $episode->id );
 		$id     = is_array( $stored ) ? (int) ( $stored['id'] ?? 0 ) : 0;
-		if ( ! is_array( $presenter ) || ! $id ) {
-			return $presenter;
-		}
+		return is_array( $presenter ) && $id ? self::add( $presenter, $id ) : $presenter;
+	}
+
+	/**
+	 * Filter `anh_render_co_presenters`: the same for everybody else who speaks.
+	 *
+	 * @param mixed $others List of id, name and voice.
+	 * @return mixed
+	 */
+	public static function co_presenters( $others ) {
+		return is_array( $others )
+			? array_map( static fn( $person ) => is_array( $person ) ? self::add( $person, (int) ( $person['id'] ?? 0 ) ) : $person, $others )
+			: $others;
+	}
+
+	/**
+	 * Adds the avatar fields of a member.
+	 *
+	 * @param array<string,mixed> $presenter name and voice.
+	 * @param int                 $id        Staff id.
+	 * @return array<string,mixed>
+	 */
+	private static function add( array $presenter, int $id ): array {
 		$choice = self::get( $id );
 		if ( in_array( $choice['look'], self::FIGURES, true ) ) {
 			$presenter['figure'] = $choice['look'];
@@ -113,8 +133,8 @@ final class Looks {
 	}
 
 	/**
-	 * Filter `anh_openhands_request`: puts the presenter picture next to job.json and names
-	 * it there.
+	 * Filter `anh_openhands_request`: puts the pictures of the presenters next to job.json
+	 * and names them there.
 	 *
 	 * @param mixed $request Request of Factchecker\Api::job_create().
 	 * @return mixed
@@ -125,23 +145,29 @@ final class Looks {
 				continue;
 			}
 			// Objects stay objects, empty ones included.
-			$job = json_decode( (string) ( $input['text'] ?? '' ) );
-			if ( ! isset( $job->presenter->image_attachment ) ) {
-				continue;
-			}
-			$path = self::picture( (int) $job->presenter->image_attachment );
-			unset( $job->presenter->image_attachment );
-			if ( '' === $path ) {
-				unset( $job->presenter->mouth );
-			} else {
-				$name                  = 'presenter.' . strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
-				$job->presenter->image = $name;
-				$request['inputs'][]   = array(
-					'name' => $name,
+			$job     = json_decode( (string) ( $input['text'] ?? '' ) );
+			$people  = array_merge( array( $job->presenter ?? null ), (array) ( $job->co_presenters ?? array() ) );
+			$changed = false;
+			foreach ( $people as $number => $person ) {
+				if ( ! isset( $person->image_attachment ) ) {
+					continue;
+				}
+				$changed = true;
+				$path    = self::picture( (int) $person->image_attachment );
+				unset( $person->image_attachment );
+				if ( '' === $path ) {
+					unset( $person->mouth );
+					continue;
+				}
+				$person->image       = 'presenter' . ( $number ? '-' . ( $number + 1 ) : '' ) . '.' . strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
+				$request['inputs'][] = array(
+					'name' => $person->image,
 					'path' => $path,
 				);
 			}
-			$request['inputs'][ $index ]['text'] = (string) wp_json_encode( $job );
+			if ( $changed ) {
+				$request['inputs'][ $index ]['text'] = (string) wp_json_encode( $job );
+			}
 		}
 		return $request;
 	}

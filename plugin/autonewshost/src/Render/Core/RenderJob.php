@@ -27,7 +27,7 @@ final class RenderJob {
 	 * @param string                                                       $language       de or en.
 	 * @param string                                                       $format         Wanted: Availability::VIDEO or AUDIO.
 	 * @param string                                                       $title          Title of the show.
-	 * @param array<int,array{type:string,text:string,event_id:int}>       $segments       Script in order.
+	 * @param array<int,array{type:string,text:string,event_id:int}>       $segments       Script in order; with several speakers also "presenter": 0 for $presenter, 1 for the first of $co_presenters.
 	 * @param array<string,mixed>                                          $presenter      Who speaks: name, voice, optionally figure, mouth, image_attachment.
 	 * @param array<string,mixed>                                          $studio         Studio data, empty for the default.
 	 * @param array<int,array{event_id:int,title:string,publisher:string,url:string}> $sources Reports of the stories.
@@ -35,6 +35,7 @@ final class RenderJob {
 	 * @param array<string,mixed>                                          $disclosure     Result of Disclosure\Label::for().
 	 * @param string                                                       $upload_url     Only for an UploadRenderer.
 	 * @param string                                                       $upload_token   Secret, header X-Anh-Token. Never log or store it.
+	 * @param array<int,array<string,mixed>>                               $co_presenters  Who else speaks, fields as in $presenter; empty with one speaker.
 	 */
 	public function __construct(
 		public readonly int $job_id,
@@ -52,7 +53,8 @@ final class RenderJob {
 		public readonly bool $subtitles,
 		public readonly array $disclosure,
 		public readonly string $upload_url = '',
-		public readonly string $upload_token = ''
+		public readonly string $upload_token = '',
+		public readonly array $co_presenters = array()
 	) {}
 
 	/**
@@ -61,7 +63,7 @@ final class RenderJob {
 	 * @return array<string,mixed>
 	 */
 	public function to_array(): array {
-		return array(
+		$data = array(
 			'version'        => self::VERSION,
 			'job_id'         => (string) $this->job_id,
 			'episode_id'     => $this->episode_id,
@@ -77,5 +79,18 @@ final class RenderJob {
 			'subtitles'      => $this->subtitles,
 			'disclosure'     => $this->disclosure,
 		);
+		if ( $this->co_presenters ) {
+			$data['co_presenters'] = $this->co_presenters;
+		}
+		return $data;
+	}
+
+	/**
+	 * Everybody who speaks, in the order the blocks count them.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function people(): array {
+		return array_merge( array( $this->presenter ), $this->co_presenters );
 	}
 }
