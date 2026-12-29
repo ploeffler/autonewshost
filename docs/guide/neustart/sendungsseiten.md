@@ -81,7 +81,7 @@ Verstanden als: Der Stil des heutigen Redaktionssystems wird zum Autonewshost-St
 **Vorschlag**
 
 - **Stil als Auswahl:** Im Bereich „Autonewshost“ kommt „Stil“ dazu: „Wie Blocksy“ (Voreinstellung) und „Autonewshost“. Vorlage ist das heutige Redaktionssystem. Der Stil bestimmt Formen, Abstände und Schrift.
-- **Farbschema als eigene Auswahl** (Peter, 29.12.2026: „plus farb-schema-wahl in den blocksy einstellungen“), mit Farbfeldern als Vorschau und sofort sichtbar im Customizer:
+- **Farbschema als eigene Auswahl** (Peter, 29.12.2026: „plus farb-schema-wahl in den blocksy einstellungen“), mit Farbfeldern als Vorschau und sofort sichtbar im Customizer. Auswahl und Wirkung wie unten beschrieben sind **bestätigt (Peter, 29.12.2026)**:
 
 | Farbschema | Farben |
 |---|---|
