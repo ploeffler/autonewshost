@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Newsroom\Newsroom;
 use Autonewshost\Selection\Item;
 use Autonewshost\Selection\Selection;
 use Autonewshost\Selection\Selector;
@@ -119,11 +120,11 @@ final class SelectorTest extends TestCase {
 		);
 	}
 
-	private static function select( array $show, array $events, array $used = array(), array $claims = array(), array $sources = array() ): Selection {
+	private static function select( array $show, array $events, array $used = array(), array $claims = array(), array $sources = array(), ?Newsroom $newsroom = null ): Selection {
 		$selector = new Selector(
 			new ArrayEventSource( $events, $claims, $sources ),
 			static fn(): array => $used,
-			static fn() => null
+			static fn() => $newsroom
 		);
 		return $selector->select( $show, new DateTimeImmutable( '@' . self::NOW ) );
 	}
@@ -153,6 +154,56 @@ final class SelectorTest extends TestCase {
 		$events = self::thirty();
 		shuffle( $events );
 		$this->assertSame( self::ids( $selection ), self::ids( self::select( self::show(), $events ) ) );
+	}
+
+	/**
+	 * A newsroom with an orientation.
+	 *
+	 * @param string $first    Topics first.
+	 * @param string $excluded Topics never.
+	 */
+	private static function newsroom( string $first = '', string $excluded = '' ): Newsroom {
+		return new Newsroom(
+			3,
+			'',
+			'Lokal',
+			'',
+			array(),
+			'de',
+			array(
+				'topics_first' => $first,
+				'topics_never' => $excluded,
+			)
+		);
+	}
+
+	public function test_topics_first_come_right_after_breaking_news(): void {
+		$show   = self::show( array( 'newsroom_id' => 3 ) );
+		$events = self::thirty();
+		$plain  = self::ids( self::select( $show, $events ) );
+		$this->assertSame( $plain, self::ids( self::select( $show, $events, newsroom: self::newsroom() ) ) );
+
+		$events[] = self::event( 31, array( 'title' => 'Neue Donaubrücke', 'last_at' => self::NOW - 5000 ) ); // phpcs:ignore WordPress.Arrays
+		$events[] = self::event( 32, array( 'title' => 'Donau über die Ufer', 'rating' => 'single' ) ); // phpcs:ignore WordPress.Arrays
+		$result   = self::select( $show, $events, newsroom: self::newsroom( "Kultur\ndonau" ) );
+		$this->assertSame( array( 11, 31, 12 ), array_slice( self::ids( $result ), 0, 3 ) );
+		$this->assertSame( 'rating', self::reasons( $result )[32], 'The minimum rating counts for them too.' );
+		$this->assertNotContains( 31, self::ids( self::select( $show, $events ) ) );
+	}
+
+	public function test_topics_never_are_left_out_with_the_reason(): void {
+		$show   = self::show( array( 'newsroom_id' => 3 ) );
+		$events = array(
+			self::event( 1, array( 'title' => 'Fußballspiel in Linz' ) ),
+			self::event( 2, array( 'title' => 'Lotto am Abend' ) ),
+			self::event( 3 ),
+			self::event( 4 ),
+		);
+		$claims = array( 4 => array( new Claim( 1, 4, text: 'Der Fußball rollt.' ) ) );
+		$result = self::select( $show, $events, array(), $claims, newsroom: self::newsroom( 'Fußball', "Oper\nFußball" ) );
+		$this->assertSame( array( 3 ), self::ids( $result ) );
+		$this->assertSame( array_fill_keys( array( 1, 2, 4 ), 'blocked_term' ), array_replace( array_flip( array( 1, 2, 4 ) ), self::reasons( $result ) ) );
+		$this->assertContains( 'Fußball', array_column( $result->skipped, 'detail' ) );
 	}
 
 	public function test_every_omission_has_a_reason(): void {

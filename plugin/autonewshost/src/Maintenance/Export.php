@@ -13,6 +13,7 @@ use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -96,12 +97,13 @@ final class Export {
 		$staff = array();
 		foreach ( Repository::staff( $id, null, false ) as $member ) {
 			$staff[] = array(
-				'name'      => $member->name,
-				'role'      => $member->role,
-				'biography' => (string) get_post_field( 'post_content', $member->id ),
-				'voice'     => (string) get_post_meta( $member->id, Repository::META_VOICE, true ),
-				'duties'    => (array) ( get_post_meta( $member->id, Repository::META_DUTIES, true ) ?: array() ),
-				'active'    => $member->active,
+				'name'           => $member->name,
+				'role'           => $member->role,
+				'biography'      => (string) get_post_field( 'post_content', $member->id ),
+				'voice'          => (string) get_post_meta( $member->id, Repository::META_VOICE, true ),
+				'speaking_style' => Presenters::speaking_style( $member->id ),
+				'duties'         => (array) ( get_post_meta( $member->id, Repository::META_DUTIES, true ) ?: array() ),
+				'active'         => $member->active,
 			);
 		}
 		return array(
@@ -111,7 +113,7 @@ final class Export {
 			'description' => (string) get_post_field( 'post_content', $id ),
 			'ressorts'    => $list( Repository::META_RESSORTS ),
 			'language'    => (string) get_post_meta( $id, Repository::META_LANGUAGE, true ),
-			'style'       => array_intersect_key( $list( Repository::META_STYLE ), array_flip( Repository::STYLE_FIELDS ) ),
+			'style'       => array_intersect_key( $list( Repository::META_STYLE ), Repository::STYLE_FIELDS ),
 			'active'      => $active,
 			'policy'      => Policy::newsroom( $id ),
 			'staff'       => $staff,

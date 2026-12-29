@@ -16,6 +16,7 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Staff\Presenters;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,14 +42,24 @@ final class NewsroomActions {
 		if ( $denied ) {
 			return $denied;
 		}
-		$data   = array(
+		$data = array(
 			'name'        => sanitize_text_field( NewsroomGuard::text( $input['name'] ?? '' ) ),
 			'description' => NewsroomGuard::text( $input['description'] ?? '' ),
 			'ressorts'    => NewsroomGuard::lines( $input['ressorts'] ?? '' ),
 			'language'    => strtolower( trim( NewsroomGuard::text( $input['language'] ?? '' ) ) ),
 			'style'       => is_array( $input['style'] ?? null ) ? array_map( array( NewsroomGuard::class, 'text' ), $input['style'] ) : array(),
 		);
-		$errors = array();
+		foreach ( array( 'topics_first', 'topics_never' ) as $field ) {
+			if ( isset( $input['style'][ $field ] ) ) {
+				$data['style'][ $field ] = implode( "\n", NewsroomGuard::lines( $input['style'][ $field ] ) );
+			}
+		}
+		// Whoever saves the tone has seen it; from then on it counts.
+		unset( $data['style']['tone_confirmed'] );
+		if ( isset( $data['style']['tone'] ) ) {
+			$data['style']['tone_confirmed'] = '1';
+		}
+		$errors = self::style_errors( $data['style'] );
 		if ( '' === $data['name'] ) {
 			$errors[] = __( 'The newsroom needs a name.', 'autonewshost' );
 		}
@@ -75,6 +86,49 @@ final class NewsroomActions {
 			}
 		}
 		return $saved;
+	}
+
+	/**
+	 * What is wrong with the style and the orientation.
+	 *
+	 * @param array<string,string> $style Fields sent.
+	 * @return string[]
+	 */
+	private static function style_errors( array $style ): array {
+		$labels = array(
+			'station_name' => __( 'Station name', 'autonewshost' ),
+			'tone'         => __( 'Tone', 'autonewshost' ),
+			'greeting'     => __( 'Greeting', 'autonewshost' ),
+			'sign_off'     => __( 'Sign-off', 'autonewshost' ),
+			'audience'     => __( 'Audience', 'autonewshost' ),
+			'region'       => __( 'Region', 'autonewshost' ),
+			'topics_first' => __( 'Topics first', 'autonewshost' ),
+			'topics_never' => __( 'Topics never', 'autonewshost' ),
+		);
+		$errors = array();
+		foreach ( $labels as $field => $label ) {
+			$errors = array_merge( $errors, self::too_long( $label, $style[ $field ] ?? '', Repository::STYLE_FIELDS[ $field ] ) );
+		}
+		if ( ! in_array( $style['knowledge'] ?? '', array( '', ...Repository::KNOWLEDGE ), true ) ) {
+			$errors[] = __( 'Choose one of the levels for the prior knowledge.', 'autonewshost' );
+		}
+		return $errors;
+	}
+
+	/**
+	 * The error if a text is too long.
+	 *
+	 * @param string $label Name of the field.
+	 * @param string $text  Text.
+	 * @param int    $limit Highest number of characters.
+	 * @return string[] Empty if it fits.
+	 */
+	public static function too_long( string $label, string $text, int $limit ): array {
+		if ( mb_strlen( str_replace( "\r\n", "\n", trim( $text ) ) ) <= $limit ) {
+			return array();
+		}
+		/* translators: 1: name of a field, 2: number of characters. */
+		return array( sprintf( __( '%1$s: %2$d characters at most.', 'autonewshost' ), $label, $limit ) );
 	}
 
 	/**
@@ -155,7 +209,8 @@ final class NewsroomActions {
 	 * existing member never changes.
 	 *
 	 * @param Actor               $actor Who acts.
-	 * @param array<string,mixed> $input newsroom_id (new only), name, role, biography, voice, images, duties.
+	 * @param array<string,mixed> $input newsroom_id (new only), name, role, biography, voice, images, duties;
+	 *                                   speaking_style is only checked here, StaffActions stores it.
 	 * @param int                 $id    Staff id, 0 for a new one.
 	 * @return int|\WP_Error Staff id.
 	 */
@@ -176,7 +231,7 @@ final class NewsroomActions {
 			'voice'     => NewsroomGuard::text( $input['voice'] ?? '' ),
 			'duties'    => NewsroomGuard::lines( $input['duties'] ?? '' ),
 		);
-		$errors = array();
+		$errors = self::too_long( __( 'Way of speaking', 'autonewshost' ), NewsroomGuard::text( $input['speaking_style'] ?? '' ), Presenters::MAX_SPEAKING );
 		if ( '' === $data['name'] ) {
 			$errors[] = __( 'The staff member needs a name.', 'autonewshost' );
 		}

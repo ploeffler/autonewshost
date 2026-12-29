@@ -99,9 +99,10 @@ final class SetupRest {
 			'sources'     => self::active_sources( $newsroom->id ),
 			'presenter'   => self::has_presenter( $newsroom->id ),
 			'choices'     => array(
-				'voices'  => array_values( Voices::DEFAULTS ),
-				'formats' => self::formats(),
-				'terms'   => Catalog::license_notice(),
+				'voices'   => Voices::all(),
+				'language' => $newsroom->language,
+				'formats'  => self::formats(),
+				'terms'    => Catalog::license_notice(),
 			),
 			'show'        => $show ? array(
 				'id'    => (int) $show['id'],

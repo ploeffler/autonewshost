@@ -44,6 +44,7 @@ final class Plugin {
 		Render\Core\Module::register();
 		Studio\Module::register();
 		Staff\Module::register();
+		Style\Module::register();
 		Render\Avatar\Module::register();
 		// Components that come later register themselves with a class of this name.
 		foreach ( array( Render\Local\Module::class, Render\OpenHands\Module::class, Episode\Module::class, Publish\Feed\Module::class, Publish\Telegram\Module::class, Maintenance\Module::class, I18n\Module::class, Social\Text\Module::class, Reel\Module::class, Migration\Module::class, Rest\Module::class, Redaktion\Module::class ) as $module ) {

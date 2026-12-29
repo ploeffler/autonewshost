@@ -26,7 +26,8 @@ defined( 'ABSPATH' ) || exit;
  * A show gets the events its newsroom's sources report on. Those of other newsrooms are not
  * even listed as omissions, but their reports still count as evidence.
  *
- * Order: breaking news first, then by section (heaviest first). Inside a section by rating,
+ * Order: breaking news first, then stories about the topics the newsroom puts first, then by
+ * section (heaviest first). Inside a section by rating,
  * number of media, latest activity and id. The places of an episode are shared between the
  * sections in proportion to their weights.
  */
@@ -116,6 +117,10 @@ final class Selector {
 		$weights = array_column( $show['sections'], 'weight', 'section' );
 		$allowed = $weights ? array_map( 'strval', array_keys( $weights ) ) : array_map( 'sanitize_title', $newsroom->ressorts ?? array() );
 
+		// The orientation of the newsroom, by the words of the story only.
+		$never = array_merge( $show['blocked_terms'], $newsroom?->topics( 'topics_never' ) ?? array() );
+		$first = $newsroom?->topics( 'topics_first' ) ?? array();
+
 		$pool = array();
 		foreach ( $events as $id => $event ) {
 			$path    = array_map( 'sanitize_title', $event->section_path );
@@ -147,7 +152,7 @@ final class Selector {
 					$skipped[] = new Reason( $id, Reason::EDITORIAL );
 					continue;
 				}
-				$term = $show['blocked_terms'] ? Blocklist::term( $show['blocked_terms'], $event, $claims ) : '';
+				$term = $never ? Blocklist::term( $never, $event, $claims ) : '';
 				if ( '' !== $term ) {
 					$skipped[] = new Reason( $id, Reason::BLOCKED_TERM, $term );
 					continue;
@@ -170,7 +175,8 @@ final class Selector {
 					Length::of_story( $event ),
 					$event->breaking,
 					isset( $used[ $id ] ),
-					array_map( static fn( $source ): int => $source->id, $blocked )
+					array_map( static fn( $source ): int => $source->id, $blocked ),
+					$first && '' !== Blocklist::term( $first, $event, $claims )
 				);
 			}
 		}
@@ -245,11 +251,14 @@ final class Selector {
 		$weights   = array_column( $show['sections'], 'weight', 'section' );
 
 		usort( $pool, array( self::class, 'compare' ) );
-		$breaking = array();
-		$queues   = array();
+		$breaking  = array();
+		$preferred = array();
+		$queues    = array();
 		foreach ( $pool as $item ) {
 			if ( $item->breaking ) {
 				$breaking[] = $item;
+			} elseif ( $item->preferred ) {
+				$preferred[] = $item;
 			} else {
 				$queues[ $item->section ][] = $item;
 			}
@@ -275,7 +284,7 @@ final class Selector {
 			return false;
 		};
 
-		$items = array_values( array_filter( $breaking, $take ) );
+		$items = array_values( array_filter( array_merge( $breaking, $preferred ), $take ) );
 
 		// Highest weight per place already taken gets the next place (D'Hondt).
 		$taken = array_fill_keys( array_keys( $queues ), array() );

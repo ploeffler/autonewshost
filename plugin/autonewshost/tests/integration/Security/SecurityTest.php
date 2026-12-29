@@ -125,6 +125,9 @@ class SecurityTest extends WP_UnitTestCase {
 		add_action( 'rest_api_init', array( Schedule\Triggers::class, 'register_route' ) );
 		add_action( 'rest_api_init', array( Render\Core\Upload::class, 'register_route' ) );
 		$found = 0;
+		$open  = 0;
+		// What the public page "Shows" displays anyway, read-only; see BroadcastsTest for what stays hidden.
+		$public = array( '/autonewshost/v1/public/sendungen', '/autonewshost/v1/public/sendungen/(?P<key>[er][0-9-]+)' );
 		foreach ( rest_get_server()->get_routes( 'autonewshost/v1' ) as $route => $handlers ) {
 			// The index of the namespace is WordPress' own.
 			if ( '/autonewshost/v1' === $route ) {
@@ -133,10 +136,17 @@ class SecurityTest extends WP_UnitTestCase {
 			foreach ( $handlers as $handler ) {
 				++$found;
 				$this->assertNotEmpty( $handler['permission_callback'], $route );
+				if ( in_array( $route, $public, true ) ) {
+					$this->assertSame( '__return_true', $handler['permission_callback'], $route );
+					$this->assertSame( array( 'GET' => true ), $handler['methods'], $route );
+					++$open;
+					continue;
+				}
 				$this->assertNotSame( '__return_true', $handler['permission_callback'], $route );
 			}
 		}
-		$this->assertSame( 2 + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
+		$this->assertSame( count( $public ), $open );
+		$this->assertSame( 2 + $open + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
 	}
 
 	/**

@@ -22,6 +22,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Schedule\Health;
 use Autonewshost\Settings;
 use Autonewshost\Social;
+use Autonewshost\Style;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -109,6 +110,7 @@ final class Backend {
 			$website['how'] = self::section( __( 'How it works', 'autonewshost' ), $admin, array( HelpPage::class, 'render' ) );
 		}
 		$website += array(
+			'style'    => self::section( __( 'Station style', 'autonewshost' ), $admin, array( Style\Page::class, 'render' ) ),
 			'feeds'    => self::section( __( 'Feeds and archive', 'autonewshost' ), Capabilities::MANAGE_DISTRIBUTION, array( Feeds::class, 'render' ) ),
 			'telegram' => self::section( __( 'Telegram', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( Telegram\Page::class, 'render' ) ),
 			'social'   => self::section( __( 'Social channels', 'autonewshost' ), Capabilities::MANAGE_DISTRIBUTION, array( Social\Core\Page::class, 'render' ) ),
@@ -260,10 +262,13 @@ final class Backend {
 			return;
 		}
 		wp_enqueue_style( 'anh-nd-admin', plugins_url( 'assets/newsdesk/admin.css', ANH_FILE ), array(), ANH_VERSION );
+		list( $tab, $section ) = self::current();
+		if ( self::WEBSITE === $tab && 'style' === $section ) {
+			Style\Page::assets();
+		}
 		if ( ! Newsdesk::running() || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		list( $tab, $section ) = self::current();
 		if ( self::CONNECTIONS === $tab ) {
 			ConnectionsPage::enqueue();
 			if ( in_array( $section, self::FIGURES, true ) ) {

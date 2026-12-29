@@ -34,4 +34,14 @@ final class Newsroom {
 		public readonly string $language,
 		public readonly array $style
 	) {}
+
+	/**
+	 * Topics of the orientation.
+	 *
+	 * @param string $field "topics_first" or "topics_never".
+	 * @return string[]
+	 */
+	public function topics( string $field ): array {
+		return array_values( array_filter( array_map( 'trim', explode( "\n", (string) ( $this->style[ $field ] ?? '' ) ) ), static fn( string $topic ): bool => '' !== $topic ) );
+	}
 }
