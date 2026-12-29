@@ -17,6 +17,20 @@
 	// A run that has not shown up after this many seconds could not be started.
 	const NO_RUN = 90;
 
+	/* All voices, those of the newsroom's language first. A stored one that is not in the list stays. */
+	function voiceOptions( { voices, language }, stored ) {
+		const page = document.documentElement.lang || 'en';
+		const names = new Intl.DisplayNames( [ page ], { type: 'language' } );
+		const own = language || page.slice( 0, 2 ).toLowerCase();
+		const codes = Object.keys( voices ).sort( ( a, b ) => ( b === own ) - ( a === own ) || names.of( a ).localeCompare( names.of( b ), page ) );
+		const list = codes.flatMap( ( code ) => voices[ code ].map( ( voice ) => ( { value: voice, label: names.of( code ) + ': ' + voice } ) ) );
+		if ( stored && ! list.some( ( option ) => option.value === stored ) ) {
+			/* translators: %s: name of a voice. */
+			list.unshift( { value: stored, label: sprintf( __( '%s (not in the list)', 'autonewshost' ), stored ) } );
+		}
+		return list;
+	}
+
 	const STYLE = `
 .anh-r-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .anh-r-steps a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink); font-weight: 600; text-decoration: none; }
@@ -270,7 +284,6 @@
 			return el( Loading );
 		}
 		const member = staff.data.find( ( entry ) => entry.id === choice ) || staff.data[ 0 ];
-		const voices = [ ...new Set( [ ...state.choices.voices, ...( member && member.voice ? [ member.voice ] : [] ) ] ) ];
 
 		async function save( values ) {
 			await ( member ? post( '/redaktion/mitarbeiter/' + member.id, values ) : post( '/redaktion/mitarbeiter', { ...values, newsroom_id: newsroom, role: 'presenter' } ) );
@@ -303,7 +316,7 @@
 						name: 'voice',
 						label: __( 'Voice', 'autonewshost' ),
 						type: 'select',
-						options: [ { value: '', label: __( 'Automatic, by the language of the show', 'autonewshost' ) }, ...voices.map( ( voice ) => ( { value: voice, label: voice } ) ) ],
+						options: [ { value: '', label: __( 'Automatic, by the language of the show', 'autonewshost' ) }, ...voiceOptions( state.choices, member && member.voice ) ],
 					},
 					{ name: 'appearance', label: __( 'Appearance', 'autonewshost' ), type: 'textarea', help: __( 'Optional: a short description of hair, clothes and manner.', 'autonewshost' ) },
 				],

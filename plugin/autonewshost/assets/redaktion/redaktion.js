@@ -3,7 +3,7 @@
  *
  *   #/redaktion/quellen   sources of the chosen newsroom; /neu adds some, /<id> is one source
  *   #/redaktion/team      virtual staff and people; /neu adds a member, /<id> is one member
- *   #/redaktion/profil    name, sections, language and tone; #/redaktion/neu creates a newsroom
+ *   #/redaktion/profil    name, sections, language, tone and orientation; #/redaktion/neu creates a newsroom
  *
  * Its styles are in bereich-redaktion.css, because redaktion.css belongs to all areas.
  */
@@ -821,6 +821,9 @@
 		);
 	}
 
+	/* The import of voices and pictures from fal is an area of its own; without it there is no link. */
+	const HAS_FAL = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' );
+
 	function Team( { newsroom, room } ) {
 		const staff = useData( query( STAFF, { newsroom, per_page: 100 } ) );
 		const choices = useData( BASE + '/auswahl' );
@@ -830,6 +833,7 @@
 			el(
 				Header,
 				{ title: __( 'Team', 'autonewshost' ), intro: __( 'Virtual staff fill every role, so the newsroom also runs without people.', 'autonewshost' ) },
+				room.can.staff && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Import from fal', 'autonewshost' ) ),
 				room.can.staff && el( Button, { variant: 'primary', href: link( 'redaktion', 'team', 'neu' ) }, __( 'Add member', 'autonewshost' ) )
 			),
 			el( Loaded, { from: [ staff, choices ] }, () => {
@@ -921,14 +925,21 @@
 
 	const roleField = ( choices ) => ( { name: 'role', label: __( 'Role', 'autonewshost' ), type: 'select', options: options( choices.role ) } );
 
-	function voiceField( choices, room ) {
-		const voice = choices.voices[ room.language ];
+	/* All voices, those of the newsroom's language first. A stored one that is not in the list stays. */
+	function voiceField( { voices }, room, stored ) {
+		const own = room.language || LANGUAGE.slice( 0, 2 ).toLowerCase();
+		const codes = Object.keys( voices ).sort( ( a, b ) => ( b === own ) - ( a === own ) || language( a ).localeCompare( language( b ), LANGUAGE ) );
+		const list = codes.flatMap( ( code ) => voices[ code ].map( ( voice ) => ( { value: voice, label: language( code ) + ': ' + voice } ) ) );
+		if ( stored && ! list.some( ( option ) => option.value === stored ) ) {
+			/* translators: %s: name of a voice. */
+			list.unshift( { value: stored, label: sprintf( __( '%s (not in the list)', 'autonewshost' ), stored ) } );
+		}
 		return {
 			name: 'voice',
 			label: __( 'Voice', 'autonewshost' ),
-			help: voice
-				? /* translators: %s: name of a voice. */ sprintf( __( 'Name of a voice. Empty uses the default of the language: %s.', 'autonewshost' ), voice )
-				: __( 'Name of a voice. Empty uses the default of the language.', 'autonewshost' ),
+			type: 'select',
+			options: [ { value: '', label: __( 'Default voice of the language', 'autonewshost' ) }, ...list ],
+			help: __( 'Reads the shows in its language. In any other language the default voice reads.', 'autonewshost' ),
 		};
 	}
 
@@ -1106,12 +1117,19 @@
 				fields: [
 					{ name: 'name', label: __( 'Name', 'autonewshost' ), required: true },
 					roleField( choices ),
-					voiceField( choices, room ),
-					{ name: 'biography', label: __( 'Biography', 'autonewshost' ), type: 'textarea' },
+					voiceField( choices, room, member.voice ),
+					presenter && {
+						name: 'speaking_style',
+						label: __( 'Way of speaking', 'autonewshost' ),
+						type: 'textarea',
+						rows: 2,
+						help: __( 'Affects the wording of the stories this person reads, never the facts. For example: short sentences, lively. Do not describe a real person.', 'autonewshost' ),
+					},
+					{ name: 'biography', label: __( 'Biography', 'autonewshost' ), type: 'textarea', help: __( 'For your team only. It has no effect on the texts.', 'autonewshost' ) },
 					presenter && { name: 'appearance', label: __( 'Description of the looks', 'autonewshost' ), type: 'textarea', rows: 3 },
 					{ name: 'duties', label: __( 'Responsibilities', 'autonewshost' ), type: 'textarea', rows: 3, help: __( 'One per line.', 'autonewshost' ) },
 				].filter( Boolean ),
-				values: { name: member.name, role: member.role, voice: member.voice, biography: member.biography, appearance: member.appearance, duties: member.duties.join( '\n' ) },
+				values: { name: member.name, role: member.role, voice: member.voice, biography: member.biography, appearance: member.appearance, speaking_style: member.speaking_style, duties: member.duties.join( '\n' ) },
 				onSave: async ( values ) => onSaved( await post( STAFF + '/' + member.id, presenter ? { ...values, weekdays } : values ) ),
 			} )
 		);
@@ -1145,6 +1163,7 @@
 						rows: [
 							[ __( 'Voice', 'autonewshost' ), member.voice ],
 							[ __( 'Days on air', 'autonewshost' ), presenter && onAir( member ) ],
+							[ __( 'Way of speaking', 'autonewshost' ), presenter && member.speaking_style ],
 							[ __( 'Biography', 'autonewshost' ), member.biography ],
 							[ __( 'Description of the looks', 'autonewshost' ), presenter && member.appearance ],
 							[ __( 'Responsibilities', 'autonewshost' ), member.duties.join( ', ' ) ],
@@ -1224,9 +1243,40 @@
 		return { value, choices: [ ...new Set( [ ...names, ...value ] ) ].map( ( name ) => ( { value: name, label: name } ) ) };
 	}
 
+	const KNOWLEDGE = {
+		'': __( 'Not specified', 'autonewshost' ),
+		little: __( 'Little', 'autonewshost' ),
+		medium: __( 'Medium', 'autonewshost' ),
+		much: __( 'Much', 'autonewshost' ),
+	};
+
+	/* Tone and orientation. Every field says what it affects. */
+	function styleFields( style ) {
+		const tone = __( 'Affects the wording of the stories, never facts, sources or rating. For example: calm and factual.', 'autonewshost' );
+		const topics = __( 'One per line. A topic counts if a word in the story begins with it.', 'autonewshost' );
+		return [
+			{
+				name: 'tone',
+				label: __( 'Tone', 'autonewshost' ),
+				help:
+					style.tone && ! style.tone_confirmed
+						? el( Fragment, null, el( 'strong', { className: 'anh-red-pending' }, __( 'This tone has no effect yet, because it is from an earlier version. Check it and save the profile.', 'autonewshost' ) ), ' ', tone )
+						: tone,
+			},
+			{ name: 'knowledge', label: __( 'Prior knowledge of the audience', 'autonewshost' ), type: 'select', options: options( KNOWLEDGE ), help: __( 'Affects how simply the stories are worded.', 'autonewshost' ) },
+			{ name: 'topics_first', label: __( 'Topics first', 'autonewshost' ), type: 'textarea', rows: 3, help: topics + ' ' + __( 'These stories come right after breaking news. The minimum rating still applies.', 'autonewshost' ) },
+			{ name: 'topics_never', label: __( 'Topics never', 'autonewshost' ), type: 'textarea', rows: 3, help: topics + ' ' + __( 'These stories are left out completely, breaking news too.', 'autonewshost' ) },
+			{ name: 'audience', label: __( 'Audience', 'autonewshost' ), help: __( 'A note for your team. It has no effect on texts or selection.', 'autonewshost' ) },
+			{ name: 'region', label: __( 'Region', 'autonewshost' ), help: __( 'A note for your team. To prefer a region, enter its places under “Topics first”.', 'autonewshost' ) },
+			{ name: 'greeting', label: __( 'Greeting', 'autonewshost' ), help: __( 'Opens every episode, word for word.', 'autonewshost' ) },
+			{ name: 'sign_off', label: __( 'Sign-off', 'autonewshost' ), help: __( 'Ends every episode, word for word.', 'autonewshost' ) },
+		];
+	}
+
 	function ProfileForm( { room, choices, paths, onSaved } ) {
 		const known = sectionChoices( paths, room.ressorts );
 		const [ sections, setSections ] = useState( known.value );
+		const fields = styleFields( room.style );
 		return el(
 			Fragment,
 			null,
@@ -1243,15 +1293,13 @@
 					{ name: 'name', label: __( 'Name', 'autonewshost' ), required: true },
 					{ name: 'description', label: __( 'Description', 'autonewshost' ), type: 'textarea' },
 					languageField( choices, room.language ),
-					{ name: 'tone', label: __( 'Tone', 'autonewshost' ), help: __( 'For example: calm and factual.', 'autonewshost' ) },
-					{ name: 'greeting', label: __( 'Greeting', 'autonewshost' ) },
-					{ name: 'sign_off', label: __( 'Sign-off', 'autonewshost' ) },
+					...fields,
 				],
-				values: { name: room.name, description: room.description, language: room.language, tone: room.style.tone, greeting: room.style.greeting, sign_off: room.style.sign_off },
-				onSave: async ( { tone, greeting, sign_off: signOff, ...values } ) => {
+				values: { ...room.style, name: room.name, description: room.description, language: room.language },
+				onSave: async ( { name, description, language: code, ...values } ) => {
 					// The name of the station belongs to the studio; a stored one stays as it is.
-					const texts = { tone: tone || '', greeting: greeting || '', sign_off: signOff || '' };
-					const saved = await post( BASE + '/' + room.id, { ...values, ressorts: sections, style: texts } );
+					const texts = Object.fromEntries( fields.map( ( field ) => [ field.name, values[ field.name ] || '' ] ) );
+					const saved = await post( BASE + '/' + room.id, { name, description, language: code, ressorts: sections, style: texts } );
 					if ( saved.name !== room.name ) {
 						openNewsroom( room.id, 'redaktion', 'profil' );
 					}
@@ -1326,9 +1374,10 @@
 						[ __( 'Description', 'autonewshost' ), room.description ],
 						[ __( 'Sections', 'autonewshost' ), room.ressorts.join( ', ' ) || __( 'All', 'autonewshost' ) ],
 						[ __( 'Language', 'autonewshost' ), room.language && language( room.language ) ],
-						[ __( 'Tone', 'autonewshost' ), room.style.tone ],
-						[ __( 'Greeting', 'autonewshost' ), room.style.greeting ],
-						[ __( 'Sign-off', 'autonewshost' ), room.style.sign_off ],
+						...styleFields( room.style ).map( ( { name, label } ) => {
+							const value = room.style[ name ];
+							return [ label, name === 'knowledge' && value ? KNOWLEDGE[ value ] : value.replaceAll( '\n', ', ' ) ];
+						} ),
 					],
 				} ),
 			room.can.edit &&

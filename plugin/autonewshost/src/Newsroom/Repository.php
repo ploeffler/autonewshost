@@ -29,9 +29,29 @@ final class Repository {
 	public const META_ACTIVE   = 'anh_active';
 
 	/**
-	 * Fields of the station style.
+	 * Fields of the station style and the orientation, with their highest number of characters.
+	 *
+	 * Topics are one per line. `knowledge` is empty or one of KNOWLEDGE. `tone_confirmed` is "1"
+	 * once the profile has been saved with its tone: one stored before version 1.2 had no
+	 * effect and must not change running shows by itself.
 	 */
-	public const STYLE_FIELDS = array( 'station_name', 'tone', 'greeting', 'sign_off' );
+	public const STYLE_FIELDS = array(
+		'station_name'   => 200,
+		'tone'           => 300,
+		'greeting'       => 300,
+		'sign_off'       => 300,
+		'audience'       => 300,
+		'region'         => 200,
+		'topics_first'   => 1000,
+		'topics_never'   => 1000,
+		'knowledge'      => 10,
+		'tone_confirmed' => 1,
+	);
+
+	/**
+	 * How much the audience knows about the topics.
+	 */
+	public const KNOWLEDGE = array( 'little', 'medium', 'much' );
 
 	/**
 	 * All newsrooms, ordered by name.
@@ -148,12 +168,41 @@ final class Repository {
 			// A field that is left out stays.
 			$stored = (array) get_post_meta( $id, self::META_STYLE, true );
 			$style  = array();
-			foreach ( self::STYLE_FIELDS as $field ) {
-				$style[ $field ] = sanitize_text_field( (string) ( $data['style'][ $field ] ?? $stored[ $field ] ?? '' ) );
+			foreach ( self::STYLE_FIELDS as $field => $limit ) {
+				$style[ $field ] = isset( $data['style'][ $field ] )
+					? self::style_value( $field, $data['style'][ $field ], $limit )
+					: (string) ( $stored[ $field ] ?? '' );
+			}
+			if ( ! isset( $data['style']['tone_confirmed'] ) && ( $stored['tone'] ?? '' ) !== $style['tone'] ) {
+				$style['tone_confirmed'] = ''; // From a file of an older version.
 			}
 			self::set_meta( $id, self::META_STYLE, $style );
 		}
 		return $id;
+	}
+
+	/**
+	 * One field of the style as it is stored.
+	 *
+	 * @param string $field Field.
+	 * @param mixed  $value Raw value.
+	 * @param int    $limit Highest number of characters.
+	 */
+	private static function style_value( string $field, mixed $value, int $limit ): string {
+		$value = is_scalar( $value ) ? (string) $value : '';
+		switch ( $field ) {
+			case 'knowledge':
+				return in_array( $value, self::KNOWLEDGE, true ) ? $value : '';
+			case 'tone_confirmed':
+				return $value ? '1' : '';
+			case 'topics_first':
+			case 'topics_never':
+				$value = implode( "\n", self::text_list( preg_split( '/\R/', $value ) ) );
+				break;
+			default:
+				$value = sanitize_text_field( $value );
+		}
+		return trim( mb_substr( $value, 0, $limit ) );
 	}
 
 	/**
@@ -333,7 +382,7 @@ final class Repository {
 			(string) $post->post_content,
 			is_array( $list ) ? $list : array(),
 			(string) get_post_meta( $id, self::META_LANGUAGE, true ),
-			array_merge( array_fill_keys( self::STYLE_FIELDS, '' ), is_array( $style ) ? $style : array() )
+			array_merge( array_fill_keys( array_keys( self::STYLE_FIELDS ), '' ), is_array( $style ) ? $style : array() )
 		);
 	}
 

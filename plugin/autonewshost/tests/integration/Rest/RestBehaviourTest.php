@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Status;
@@ -319,6 +320,53 @@ class RestBehaviourTest extends RestCase {
 		$this->refused( 400, 'DELETE', '/redaktion/{empty}' );
 		$this->ok( 'DELETE', '/redaktion/{empty}?confirmed=true' );
 		$this->refused( 404, 'GET', '/redaktion/{empty}' );
+	}
+
+	public function test_a_tone_from_an_older_version_counts_once_it_is_saved(): void {
+		Repository::save_newsroom(
+			array(
+				'id'    => $this->ids['home'],
+				'style' => array( 'tone' => 'calm' ),
+			)
+		);
+		$this->chief();
+		$style = fn( array $body ): array => $this->ok( 'POST', '/redaktion/{home}', $body )['style'];
+		$this->assertSame( '', $style( array( 'description' => 'Changed' ) )['tone_confirmed'] );
+		$this->assertSame( '', $style( array( 'style' => array( 'greeting' => 'Hi', 'tone_confirmed' => '1' ) ) )['tone_confirmed'], 'Nobody has seen the tone.' ); // phpcs:ignore WordPress.Arrays
+		$saved = $style( array( 'style' => array( 'tone' => 'calm' ) ) );
+		$this->assertSame( array( 'calm', '1', 'Hi' ), array( $saved['tone'], $saved['tone_confirmed'], $saved['greeting'] ) );
+	}
+
+	public function test_orientation_and_way_of_speaking_are_checked_and_need_the_newsroom(): void {
+		$this->chief();
+		$sent  = array(
+			'audience'     => 'Families',
+			'region'       => 'Graz',
+			'topics_first' => " Kultur \r\n\nOper",
+			'topics_never' => array( 'Lotto', 'Quiz' ),
+			'knowledge'    => 'little',
+		);
+		$style = $this->ok( 'POST', '/redaktion/{home}', array( 'style' => $sent ) )['style'];
+		$this->assertSame( array_replace( $sent, array( 'topics_first' => "Kultur\nOper", 'topics_never' => "Lotto\nQuiz" ) ), array_intersect_key( $style, $sent ) ); // phpcs:ignore WordPress.Arrays
+		$this->refused( 400, 'POST', '/redaktion/{home}', array( 'style' => array( 'tone' => str_repeat( 'ä', 301 ) ) ) );
+		$this->refused( 400, 'POST', '/redaktion/{home}', array( 'style' => array( 'knowledge' => 'all' ) ) );
+
+		$member = '/redaktion/mitarbeiter/{member}';
+		$this->assertSame( 'lively', $this->ok( 'POST', $member, array( 'speaking_style' => " lively\n" ) )['speaking_style'] );
+		$this->assertSame( 'lively', $this->ok( 'POST', $member, array( 'appearance' => 'Blue' ) )['speaking_style'] );
+		$this->refused( 400, 'POST', $member, array( 'name' => 'Other', 'speaking_style' => str_repeat( 'ä', 301 ) ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( 'Geheim Presenter', $this->ok( 'GET', $member )['name'] );
+
+		self::login( 'anh_chief', $this->ids['general'] );
+		$this->refused( 403, 'POST', '/redaktion/{home}', array( 'style' => $sent ) );
+		$this->refused( 403, 'POST', $member, array( 'speaking_style' => 'calm' ) );
+	}
+
+	public function test_the_forms_get_all_voices_by_language(): void {
+		self::login( 'administrator' );
+		$this->assertSame( Voices::all(), $this->ok( 'GET', '/redaktion/auswahl' )['voices'] );
+		$choices = $this->ok( 'GET', '/einrichtung?newsroom={home}' )['choices'];
+		$this->assertSame( array( Voices::all(), 'de' ), array( $choices['voices'], $choices['language'] ) );
 	}
 
 	public function test_a_presenter_keeps_what_was_left_out(): void {

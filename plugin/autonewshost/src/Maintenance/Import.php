@@ -19,6 +19,7 @@ use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Template;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -201,12 +202,17 @@ final class Import {
 				break;
 			}
 		}
-		return (bool) Repository::save_staff(
+		$saved = Repository::save_staff(
 			$fields + array(
 				'newsroom_id' => $newsroom,
 				'active'      => ! empty( $entry['active'] ),
 			)
 		);
+		// Files of older versions do not have it.
+		if ( $saved && isset( $entry['speaking_style'] ) ) {
+			Presenters::save_speaking_style( $saved, self::text( $entry['speaking_style'] ) );
+		}
+		return (bool) $saved;
 	}
 
 	/**
