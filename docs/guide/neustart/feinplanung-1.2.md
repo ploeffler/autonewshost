@@ -1,0 +1,170 @@
+# Feinplanung 1.2
+
+Stand 29.12.2026. Nur Planung, kein Code. Version 1.1.0 ist veröffentlicht.
+
+**Entschieden (Peter, 29.12.2026):** Alle hier genannten Teile gehören verbindlich zu Version 1.2, aber es wird **noch nicht gebaut**. Verbindlich ist der Umfang. Zuschnitt, Reihenfolge und Einzelheiten sind Planung; was noch entschieden werden muss, steht in Abschnitt 5.
+
+Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [Feinplanung 1.1](feinplanung-1.1.md) sie nicht geändert hat. Namen und Dateien sind Vorschläge; der Code-Thread gleicht sie mit dem Ist-Stand ab.
+
+## 1. Umfang
+
+| Teil | Zeilen | Einzelheiten |
+|---|---|---|
+| Sendungstypen, mehrere Moderatoren, virtuelle Diskussion | S-A bis S-E | [`sendungstypen.md`](sendungstypen.md) |
+| Start-Assistent | V-A bis V-D | [`start-assistent.md`](start-assistent.md) |
+| Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
+| Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
+| Videos mit News-Anchor und Studio | N-A bis N-F | Issue #288, Zuschnitt in Abschnitt 4 |
+| Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
+| Permalinks im Docker-Image | P-A | Issue #289 |
+| Abschluss | X-A | Abschnitt 4 |
+
+**Nicht in 1.2:** Senderstil aus einer Webadresse ableiten (#125), Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
+
+## 2. Wellen
+
+| Welle | Zeilen | Größen | Start, wenn |
+|---|---|---|---|
+| 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | Peter gibt den Bau frei |
+| 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
+| 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
+| 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
+| 16 | N-E, I-B, M-D, Z-C | L, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
+| 17 | N-F, V-D, dann X-A | M, M, M | Welle 16 gemergt; X-A zuletzt |
+
+Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab und kann vorgezogen werden, falls vor 1.2 ein neues Docker-Image erscheint (Entscheidung 1).
+
+**Warum diese Reihenfolge**
+
+- S-A und S-B kommen zuerst: Ohne zweite Stimme und ohne Sprecher im Sprechtext nützen neue Typen wenig.
+- Z-A kommt vor I-A, weil beide die Verbindungen ändern.
+- S-C kommt vor I-C und I-C vor N-B, weil alle drei am Rendern arbeiten.
+- N-A kommt vor N-C und N-D: Ohne Senderstil fehlt den Prompts die oberste Ebene.
+- N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
+- V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
+
+## 3. Gemeinsame Regeln für 1.2
+
+- **Dateieigner:** Je Welle ändert nur eine Zeile dieselben Dateien.
+
+| Bereich | Reihenfolge der Eigner |
+|---|---|
+| Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E |
+| Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F |
+| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B |
+| Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B, Z-C |
+| Studio (`src/Studio/`) | I-A, N-D, N-E |
+| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C |
+| Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
+| Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
+
+  Berühren zwei Zeilen einer Welle doch dieselbe Datei, legt die Planung vor dem Start einen Eigner fest.
+- **Übersetzungen:** Nur X-A ändert `languages/`.
+- **Kein Bezahlaufruf ohne Klick**, ohne vorherige Kostenanzeige und ohne gesetzte Grenze. Tests laufen mit nachgestellten Antworten.
+- **Fakten:** Senderstil, Ton und Prompts ändern Aussehen und Vortrag, nie den geprüften Inhalt. Die KI-Kennzeichnung ist nicht abschaltbar.
+- **Bestand:** Nach dem Update verhält sich jede Seite wie in 1.1, bis jemand etwas Neues einstellt.
+- **Ohne fal nutzbar:** Alle Teile außer I-A bis I-C und dem Erzeugen in N-B bis N-F funktionieren ohne fal. Eigene Bilder sind überall möglich.
+
+## 4. Neue Zeilen
+
+Die Zeilen S, V, Z, I und M stehen in ihren Dokumenten. Zwei davon ändern sich durch #288:
+
+- **I-A** wird von M zu L. Dazu kommt ein gemeinsamer Baustein „Bild erzeugen“: Preis vorab, eigene Tages- und Monatsgrenze ohne Sendung, Warteschlange, Ergebnis in die Mediathek, Prompt dazu speichern. N-C, N-D, N-E und I-B benutzen ihn.
+- **I-C** erweitert die Anfrage an Avatar-Dienste um Tondatei, Startbild und Sprech-Prompt. Die Aufteilung in Clips macht N-B.
+
+### N-A Senderstil und zusammengesetzte Prompts
+L · Abhängig: S-B, Z-A gemergt · Grundlage: #124
+
+- **Ziel:** Der Sender hat einen eigenen Stil (Farben, Schrift, Logo, Bildsprache, Verbote) mit Versionen. Aus den Beschreibungen von Sender, Redaktion, Sendung, Studio, Person und Folge entsteht ein Prompt.
+- Die Vorschau zeigt zu jedem Teil, aus welcher Ebene er stammt. Die speziellere Ebene gewinnt; Verbote des Senders bleiben.
+- **Abnahme:** Eine Änderung beim Sender erscheint in allen neuen Prompts darunter. Eine neue Version ändert keine vorhandene Folge (Test). An den Anbieter gehen nur freigegebene Felder (Test).
+
+### N-B Folge als Clips
+L · Abhängig: S-C, S-D, I-C
+
+- **Ziel:** Je Abschnitt entsteht ein Clip mit eigenem Auftrag, Status und Preis. Ein misslungener Clip wird einzeln wiederholt.
+- Teilen nur an Satzgrenzen, wenn ein Abschnitt länger ist als die Grenze des Modells. Zusammenschnitt mit angeglichener Bildrate und Lautstärke; Artikelbild oder Einblendung kann über dem Schnitt liegen.
+- Je Clip gilt die Stimme des Sprechers. Damit können auch Folgen mit mehreren Moderatoren über einen Avatar-Dienst laufen, solange je Clip nur eine Person spricht. Das ist nicht erprobt.
+- **Abnahme:** Mit nachgestellten Antworten entsteht aus mehreren Clips ein Video. Ein fehlgeschlagener Clip wird wiederholt, ohne dass fertige neu bezahlt werden (Test).
+
+### N-C Assistent „Anchor erstellen“
+L · Abhängig: N-A, I-A, V-B
+
+- **Ziel:** Von der Beschreibung bis zum Probevideo: Übersichtsbild mit mehreren Vorschlägen, Auswahl, Outfit, Stimme, Probevideo. Erstell-Prompt und Sprech-Prompt sind getrennt, sichtbar und änderbar.
+- **Abnahme:** wie in #288 für Person, Übersichtsbild und Probevideo.
+
+### N-D Studio und Szenen
+L · Abhängig: N-A, I-A
+
+- **Ziel:** Ein Studio hat Umgebung, Stil-Text und mehrere Szenen statt nur eines Hintergrundbilds. Jede Szene lässt sich einzeln erzeugen, ersetzen oder hochladen.
+- Die Szenen heißen überall wie in der Tabelle „Szene je Abschnitt“ in `sendungstypen.md`. S-D ordnet sie zu, N-D liefert die Bilder. Fehlt eine Szene, gilt die Standardszene.
+- ANH verwaltet Szenen selbst und legt bei fal auf Wunsch eine Sammlung je Sendung ab.
+- **Abnahme:** Vorhandene Studios funktionieren unverändert mit ihrem einen Bild (Test). Das Erzeugen einer Szene ändert keine andere.
+
+### N-E Einrichtung beim Anlegen
+L · Abhängig: N-B, N-C, N-D, S-D
+
+- **Ziel:** Beim Anlegen von Person und Sendung entstehen alle Startbilder je Person, Szene und Format (16:9 vorausgewählt, 9:16 angeboten). Eine Prüfliste zeigt Fehlendes mit Kosten, „Fehlendes erzeugen“ holt es nach.
+- Prompt-Feld mit `@` für Person, Studio und Szene. ANH ersetzt die Bausteine selbst.
+- Geänderte Beschreibungen markieren Bilder als veraltet; neu erzeugt wird nur auf Klick.
+- **Abnahme:** Fehlt ein Startbild, beginnt keine Videoproduktion, und ANH sagt, was fehlt (Test). Text- und Tonausgabe gehen trotzdem.
+
+### N-F Eilmeldung vorbereiten
+M · Abhängig: N-E
+
+- **Ziel:** Eigene Szene, festgelegte Person mit Vertretung, Startbilder in beiden Formaten und eigene Kostengrenze liegen vor dem Ernstfall bereit.
+- **Abnahme:** Das Auslösen erzeugt kein neues Bild (Test). Fällt der Videodienst aus, erscheint die freigegebene Eilmeldung als Text oder Ton (Test). Faktenprüfung und Freigabe bleiben gleich.
+
+### P-A Permalinks im Docker-Image
+S · Abhängig: nichts · Inhalt und Abnahme: #289
+
+- **Ziel:** `/redaktion/` geht auf einem neuen Stack ohne Handgriff. Vorhandene Installationen auf „Einfach“ werden einmal umgestellt, eigene Einstellungen bleiben.
+
+### X-A Abschluss
+M · Abhängig: alle übrigen Zeilen
+
+- **Ziel:** Übersetzungen, Anleitungen, Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6. Tag und Veröffentlichung gehören nicht dazu.
+
+## 5. Offene Entscheidungen
+
+**Von Peter zu entscheiden**
+
+| Nr. | Frage | Vorschlag | Spätestens vor |
+|---|---|---|---|
+| 1 | Erscheint P-A vorab, mit dem nächsten Docker-Image? | ja, falls vor 1.2 ein Image kommt | Welle 12 |
+| 2 | Eigene KI-Verbindung zum Schreiben je Redaktion (Z-C)? | erst bauen, wenn eine Redaktion getrennt abrechnen muss | Welle 16 |
+| 3 | Kostenpflichtiger Vergleich der Videomodelle: ob und bis zu welchem Betrag? | ja, mit fester Obergrenze; davor nennt die Planung den geschätzten Betrag | Welle 14 |
+| 4 | Einzelheiten zu Einrichtung und Eilmeldung aus #288: Prüfliste, Formate, feste Person mit Vertretung, eigene Kostengrenze, Ausweichen auf Text oder Ton | wie in #288 beschrieben | Welle 16 |
+| 5 | Sollen Szenen bei fal auch als echte fal-Szenen erscheinen, nicht nur als Bilder in einer Sammlung? | nein; der Weg dorthin ist noch eine Alpha-Version oder nicht belegt | Welle 14 |
+| 6 | Gilt für 1.2 wieder eine Dauerfreigabe zum Mergen grüner PRs? Die bisherige endete mit 1.1. | keine Empfehlung; ohne sie braucht jeder PR eine Freigabe | Welle 12 |
+| 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
+| 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
+
+**Durch Versuch oder Nachsehen zu klären**
+
+| Frage | Wie | Betrifft |
+|---|---|---|
+| Welches Videomodell wird Standard? | Vergleich mit gleichem Bild und Ton, nach Entscheidung 3 | I-C, N-B |
+| Bleiben Gesicht und Stimme über mehrere Clips gleich, und welcher Übergang fällt am wenigsten auf? | zwei bis drei Clips im selben Versuch | N-B |
+| Bleiben Gesicht und Studio beim Wechsel von 16:9 auf 9:16 gleich? | ein Startbild in beiden Formaten | N-E |
+| Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
+| Liefert die öffentliche Schnittstelle von fal gespeicherte Figuren mit einem normalen Schlüssel, und sind die Bilder abrufbar? | nur lesend, ohne Kosten | I-A |
+| Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
+| Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
+| Gibt es genug freie deutsche Stimmen? | Lizenzen prüfen | S-A, davon abhängig S-C bis S-E |
+
+Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Beiträge beschränkt. Lange Folgen entstehen dann wie bisher; S, V und Z sind davon nicht betroffen.
+
+## 6. Abnahme von 1.2
+
+- Eine frische Seite kommt mit dem Assistenten bis zur ersten Folge.
+- Je neuem Sendungstyp entsteht eine Folge, auch eine virtuelle Diskussion mit nur belegten Positionen.
+- Zwei Redaktionen veröffentlichen über getrennte Telegram-Bots.
+- Eine Figur und Studiobilder aus fal und eine LoRA-Datei sind übernommen und benutzt.
+- Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
+- Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
+- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
+- `/redaktion/` geht auf einem frischen Docker-Stack sofort.
+- Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
+
+Tag, Release und Veröffentlichung des Docker-Images brauchen je eine eigene Freigabe von Peter.

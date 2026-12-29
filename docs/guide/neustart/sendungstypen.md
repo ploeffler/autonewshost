@@ -10,7 +10,7 @@ Stand 29.12.2026. Nur Planung, kein Code. Gelesen am Stand von `main` (`25ea93b`
 
 **Entschieden (Peter, 29.12.2026):** In der virtuellen Diskussion gibt es „nur belegte positionen“ (Abschnitt 4), und „die neu geplanten typen kommen in den nächsten rel.“, also in 1.2.
 
-Alles Übrige ist ein Vorschlag.
+Der Umfang ist damit verbindlich, die Einzelheiten sind Planung. Reihenfolge mit den übrigen Teilen: [Feinplanung 1.2](feinplanung-1.2.md).
 
 ## 2. Stand heute
 
@@ -95,7 +95,7 @@ Weitere Regeln (Vorschlag):
 | **S-D** Neue Typen | Themensendung, Presseschau, Fachgespräch: Abläufe, Auswahl des Stoffs, Sprechtext; Szene je Abschnitt für alle Typen (mit #288); Umbenennung in „Sendungstyp“ | L |
 | **S-E** Virtuelle Diskussion | Eignung des Themas, Positionen aus den Belegen, Gespräch, Prüfung, Kennzeichnung | L |
 
-Reihenfolge: A und B parallel, dann C und D parallel, dann E.
+Reihenfolge: A und B parallel, dann C, dann D, dann E ([Feinplanung 1.2](feinplanung-1.2.md): D wartet auf C, weil V-A dazwischen denselben Sprechtext ändert).
 
 **Grenzen:** Mehrere Stimmen gibt es zunächst nur beim Erzeugen über OpenHands. Der Direktweg in WordPress und externe Avatar-Dienste kennen eine Stimme und bekommen diese Folgen nicht zugeteilt. Kurzvideos entstehen weiter aus einer Meldung mit einem Sprecher.
 

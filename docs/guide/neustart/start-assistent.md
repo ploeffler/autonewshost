@@ -7,7 +7,7 @@ Stand 29.12.2026. Nur Planung, kein Code. Gelesen am Stand von `main` (`25ea93b`
 - **Wunsch von Peter (29.12.2026):** ein Start-Assistent, „inkl. Liste der Dinge zur Vorbereitung (keys), erweiterte Hilfe beim Erstellen von "ton", Ausrichtung, ..auch bei Personen/Avataren“.
 - **Zeitpunkt (Peter, 29.12.2026):** Version 1.2, zusammen mit den [Sendungstypen](sendungstypen.md). In 1.1 bleibt der einfache Durchgang aus W10-E mit der Änderung aus W10-J.
 
-Alles Übrige ist ein Vorschlag. „Ausrichtung“ ist hier als redaktionelle Ausrichtung verstanden: für wen berichtet wird und welche Themen Vorrang haben.
+Der Umfang ist verbindlich (Peter, 29.12.2026), die Einzelheiten sind Planung. Reihenfolge: [Feinplanung 1.2](feinplanung-1.2.md). „Ausrichtung“ ist hier als redaktionelle Ausrichtung verstanden: für wen berichtet wird und welche Themen Vorrang haben.
 
 ## 2. Stand heute
 
