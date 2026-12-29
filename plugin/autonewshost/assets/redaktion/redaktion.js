@@ -30,7 +30,8 @@
 	const post = ( path, data, method = 'POST' ) => wp.apiFetch( { path, method, data } );
 	const query = ( path, values ) => path + '?' + new URLSearchParams( Object.entries( values ).filter( ( [ , value ] ) => value !== '' && value !== 0 ) );
 	const options = ( labels ) => Object.entries( labels ).map( ( [ value, label ] ) => ( { value, label } ) );
-	const time = ( seconds ) => new Intl.DateTimeFormat( LANGUAGE, { dateStyle: 'medium', timeStyle: 'short' } ).format( seconds * 1000 );
+	/* In the time zone of the website, as everywhere else in the workspace. */
+	const time = ( seconds ) => wp.date.dateI18n( wp.date.getSettings().formats.datetime, seconds * 1000 );
 
 	/* 'AT' is "Austria", 'de' is "German"; a code nobody knows stays as it is. */
 	function named( type, code ) {

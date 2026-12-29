@@ -123,6 +123,18 @@ class TakeoverTest extends WP_UnitTestCase {
 		$this->assertFalse( get_option( Schema::OPTION ) );
 	}
 
+	public function test_a_post_with_one_field_missing_counts_as_missing(): void {
+		global $wpdb;
+		$this->take_over();
+		$this->assertSame( 0, Takeover::survey()['fields']['missing'] );
+		$row = $wpdb->get_row( "SELECT m.meta_id, m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE p.post_type = 'post' AND m.meta_key LIKE '\\_anh\\_nd\\_%' LIMIT 1" );
+		$wpdb->delete( $wpdb->postmeta, array( 'meta_id' => $row->meta_id ) );
+		add_post_meta( (int) $row->post_id, '_anh_nd_only_here', '1' );
+		$survey = Takeover::survey();
+		$this->assertSame( 1, $survey['fields']['missing'] );
+		$this->assertSame( 1, $survey['fields']['total'] );
+	}
+
 	public function test_same_numbers_after_the_takeover_and_the_originals_are_unchanged(): void {
 		global $wp_filter;
 		$before = Takeover::survey();

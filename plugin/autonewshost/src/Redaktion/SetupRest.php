@@ -171,7 +171,7 @@ final class SetupRest {
 			if ( 'regular' === $format['kind'] && 'weekly' !== $id ) {
 				$formats[] = array(
 					'id'      => (string) $id,
-					'title'   => (string) $format['title'],
+					'title'   => Formats::label( $format ),
 					'seconds' => (int) $format['duration']['target'],
 				);
 			}

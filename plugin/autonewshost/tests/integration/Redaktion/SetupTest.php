@@ -109,6 +109,10 @@ class SetupTest extends RestCase {
 		$this->assertNotContains( 'weekly', array_column( $state['choices']['formats'], 'id' ) );
 		$this->assertNotContains( 'breaking', array_column( $state['choices']['formats'], 'id' ) );
 
+		add_filter( 'gettext_autonewshost', static fn( string $now, string $text ): string => 'Main edition' === $text ? 'Hauptausgabe' : $now, 10, 2 );
+		$formats = $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['choices']['formats'];
+		$this->assertSame( 'Hauptausgabe', array_column( $formats, 'title', 'id' )['main'] );
+
 		$empty = $this->call( 'GET', '/einrichtung?newsroom={empty}' )->get_data();
 		$this->assertSame( array( 0, false, null, null ), array( $empty['sources'], $empty['presenter'], $empty['show'], $empty['episode'] ) );
 	}
