@@ -262,10 +262,10 @@ final class Discussion {
 	 * @return array<string,string> "question" and sides.
 	 */
 	private function worded( Claim $claim, array $sides ): array {
-		$good   = array();
-		$words  = Phrases::texts( $this->language );
-		$bases  = array( 'question' => $this->material->text_of( array( $claim ) ) . "\n" . ( $words['asking'] ?? '' ) );
-		$data   = array();
+		$good  = array();
+		$words = Phrases::texts( $this->language );
+		$bases = array( 'question' => $this->material->text_of( array( $claim ) ) . "\n" . ( $words['asking'] ?? '' ) );
+		$data  = array();
 		foreach ( $sides as $side => $position ) {
 			$quotes         = array_column( $position['quotes'], 'text' );
 			$bases[ $side ] = $claim->text . "\n" . ( $words['reporting'] ?? '' ) . "\n" . implode( "\n", array_merge( $quotes, $position['media'], $this->names( $position['media'] ) ) );
