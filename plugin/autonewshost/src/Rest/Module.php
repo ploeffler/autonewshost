@@ -27,6 +27,7 @@ final class Module {
 		Redaktion::class,
 		RedaktionQuellen::class,
 		Auswertung::class,
+		Fal::class,
 	);
 
 	/**

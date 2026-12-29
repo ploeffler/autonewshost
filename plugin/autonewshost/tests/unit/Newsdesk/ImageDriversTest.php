@@ -2,6 +2,7 @@
 
 namespace Autonewshost\Newsdesk\Tests;
 
+use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\StatusStore;
@@ -198,5 +199,19 @@ final class ImageDriversTest extends TestCase {
 		$this->assertSame( 'ok', $s->state );
 		$this->assertSame( 'fal-ai/flux/schnell', $s->model );
 		$this->assertEqualsWithDelta( 0.003, StatusStore::meta( $c->id )['price'], 1e-12 );
+	}
+
+	public function test_fal_status_tells_whether_characters_can_be_read(): void {
+		foreach ( array( 200 => true, 403 => false, 500 => null ) as $code => $readable ) {
+			$c = $this->add( 'fal', array( 'key' => 'k' . $code ) );
+			$this->reply( 200, self::PRICING );
+			$this->reply( $code, array( 'characters' => array() ) );
+			$s = ( new Fal() )->status( $c );
+			$this->assertSame( 'ok', $s->state, 'pictures for stories need no more than the price' );
+			$this->assertSame( $readable, StatusStore::meta( $c->id )['library'] ?? null );
+			$detail = ConnectionsPage::row_data( $c, $s )['detail'];
+			$this->assertSame( true === $readable, str_contains( $detail, 'collections can be read' ) );
+			$this->assertSame( false === $readable, str_contains( $detail, 'collections cannot be read' ) );
+		}
 	}
 }

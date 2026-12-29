@@ -1,0 +1,840 @@
+<?php
+/**
+ * Building block "make a picture": price first, own limits, work in the background.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Fal;
+
+use Autonewshost\Data\Schema;
+use Autonewshost\Data\Usage;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Connections\LimitException;
+use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
+use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Usage\Budget;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Callers check rights, then: estimate(), submit() with an id of their own, poll() until the
+ * state is done, failed or unclear.
+ *
+ * A job is one option. Its state only changes with a compare-and-set, and it is set to
+ * "sending" before the paid request leaves. A job that is found in this state later was
+ * interrupted: nobody knows whether fal took it, so it becomes "unclear", counts as paid and is
+ * never sent again. Everything after the request can be repeated for free.
+ */
+final class ImageMaker {
+
+	public const HOOK    = 'anh_fal_image';
+	public const LIMITS  = 'anh_fal_limits';
+	public const PURPOSE = 'fal_image';
+
+	public const QUEUED  = 'queued';  // Waits for the background run.
+	public const SENDING = 'sending'; // The paid request is on its way.
+	public const RUNNING = 'running'; // Fal works on it.
+	public const READY   = 'ready';   // The address of the picture is known.
+	public const STORING = 'storing'; // The picture is being stored.
+	public const DONE    = 'done';
+	public const FAILED  = 'failed';
+	public const UNCLEAR = 'unclear';
+
+	/**
+	 * Models that can be chosen. `edit` is the endpoint for template pictures; models whose price
+	 * with templates fal does not tell in advance have none. `size` is the field for the format.
+	 */
+	public const MODELS = array(
+		'fal-ai/nano-banana'  => array(
+			'label' => 'Nano Banana',
+			'edit'  => 'fal-ai/nano-banana/edit',
+			'size'  => 'aspect_ratio',
+		),
+		'fal-ai/flux-2'       => array(
+			'label' => 'FLUX.2',
+			'edit'  => '',
+			'size'  => 'image_size',
+		),
+		'fal-ai/flux/schnell' => array(
+			'label' => 'FLUX schnell',
+			'edit'  => '',
+			'size'  => 'image_size',
+		),
+	);
+
+	/**
+	 * Formats with their value for each `size` field.
+	 */
+	public const FORMATS = array(
+		'landscape' => array(
+			'aspect_ratio' => '16:9',
+			'image_size'   => 'landscape_16_9',
+		),
+		'portrait'  => array(
+			'aspect_ratio' => '9:16',
+			'image_size'   => 'portrait_16_9',
+		),
+		'upright'   => array(
+			'aspect_ratio' => '3:4',
+			'image_size'   => 'portrait_4_3',
+		),
+		'square'    => array(
+			'aspect_ratio' => '1:1',
+			'image_size'   => 'square_hd',
+		),
+	);
+
+	public const MAX_PROMPT    = 4000;
+	public const MAX_TEMPLATES = 4;
+
+	private const PREFIX      = 'anh_fal_job_';
+	private const LOCK        = 'anh_fal_image';
+	private const STALE       = 120;     // Seconds after which a step counts as interrupted.
+	private const PATIENCE    = 1800;    // Seconds fal may take.
+	private const TRIES       = 4;       // Attempts to read or store a result.
+	private const KEEP        = 1209600; // Seconds a finished job is kept (14 days).
+	private const TEMPLATE_PX = 1536;    // Longest side of a template sent to fal.
+
+	/** Stands for a template when asking for the price; fal does not open it. */
+	private const EXAMPLE = 'https://v3.fal.media/files/example/template.png';
+
+	// Limits.
+
+	/**
+	 * Own limits in US dollars, null where none is set.
+	 *
+	 * @return array{day:float|null,month:float|null}
+	 */
+	public static function limits(): array {
+		$stored = get_option( self::LIMITS, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$limit  = static fn( string $key ): ?float => is_numeric( $stored[ $key ] ?? null ) && $stored[ $key ] > 0 ? (float) $stored[ $key ] : null;
+		return array(
+			'day'   => $limit( 'day' ),
+			'month' => $limit( 'month' ),
+		);
+	}
+
+	/**
+	 * Stores both limits. Empty or 0 means that nothing is made.
+	 *
+	 * @param string $day   Amount in US dollars.
+	 * @param string $month Amount in US dollars.
+	 * @return bool False, and nothing is stored, if an amount is not a number of 0 or more.
+	 */
+	public static function save_limits( string $day, string $month ): bool {
+		$limits = array();
+		foreach ( array(
+			'day'   => $day,
+			'month' => $month,
+		) as $key => $text ) {
+			$text = str_replace( ',', '.', trim( $text ) );
+			if ( '' !== $text && ( ! is_numeric( $text ) || $text < 0 || ! is_finite( (float) $text ) ) ) {
+				return false;
+			}
+			$limits[ $key ] = (float) $text;
+		}
+		update_option( self::LIMITS, $limits, false );
+		return true;
+	}
+
+	/**
+	 * Spent today and this month in US dollars, open jobs included.
+	 *
+	 * @return array{day:float,month:float}
+	 */
+	public static function spent(): array {
+		global $wpdb;
+		$table = Schema::table( 'usage' );
+		$open  = 0.0;
+		foreach ( self::jobs() as $job ) {
+			// Once fal has taken the request, the cost is in the usage table.
+			$open += in_array( $job['state'], array( self::QUEUED, self::SENDING ), true ) ? $job['usd'] : 0.0;
+		}
+		$since = static fn( int $time ): float => (float) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT SUM(cost_micro) FROM {$table} WHERE purpose = %s AND created_at >= %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Name of an own table.
+				self::PURPOSE,
+				$time
+			)
+		) / 1000000;
+		return array(
+			'day'   => $since( Budget::day_start() ) + $open,
+			'month' => $since( Budget::month_start() ) + $open,
+		);
+	}
+
+	/**
+	 * Why nothing may be made at this price, or an empty string.
+	 *
+	 * @param Connection|null $c   Connection.
+	 * @param float|null      $usd Price; null if it is unknown.
+	 */
+	private static function refusal( ?Connection $c, ?float $usd ): string {
+		if ( ! $c ) {
+			return __( 'There is no fal connection with a key that is switched on.', 'autonewshost' );
+		}
+		if ( null === $usd ) {
+			return __( 'fal does not tell the price of this picture in advance, so it is not made.', 'autonewshost' );
+		}
+		$limits = self::limits();
+		if ( null === $limits['day'] || null === $limits['month'] ) {
+			return __( 'Set a daily and a monthly limit first. Without them no picture is made.', 'autonewshost' );
+		}
+		$spent = self::spent();
+		if ( $spent['day'] + $usd > $limits['day'] + 1e-9 ) {
+			return __( 'The daily limit for pictures would be exceeded.', 'autonewshost' );
+		}
+		if ( $spent['month'] + $usd > $limits['month'] + 1e-9 ) {
+			return __( 'The monthly limit for pictures would be exceeded.', 'autonewshost' );
+		}
+		$code = Gate::check( $c, $usd );
+		return null === $code ? '' : Gate::reason_text( $code, $c );
+	}
+
+	// Price and order.
+
+	/**
+	 * Price of a picture, asked from fal for free. The prompt is not sent.
+	 *
+	 * @param array<string,mixed> $request model, format, templates (attachments), and for submit() prompt.
+	 * @return array{usd:float|null,refusal:string}|\WP_Error `refusal` says why it cannot be made.
+	 */
+	public static function estimate( array $request ) {
+		$request = self::request( $request );
+		if ( is_wp_error( $request ) ) {
+			return $request;
+		}
+		$c   = Library::connection();
+		$usd = $c ? self::price( $c, $request ) : null;
+		return array(
+			'usd'     => $usd,
+			'refusal' => self::refusal( $c, $usd ),
+		);
+	}
+
+	/**
+	 * Orders a picture. Asking again with the same id returns the job that is there, so a
+	 * repeated click or an interrupted request never pays twice.
+	 *
+	 * @param string              $id      UUID chosen by the caller.
+	 * @param array<string,mixed> $request prompt, model, format, templates (attachments).
+	 * @param float               $price   Price the person has seen; a higher one is refused.
+	 * @param int                 $user    Who orders.
+	 * @return array<string,mixed>|\WP_Error Job as from poll().
+	 */
+	public static function submit( string $id, array $request, float $price, int $user ) {
+		$id = strtolower( $id );
+		if ( ! wp_is_uuid( $id ) ) {
+			return self::error( __( 'This order has no valid number.', 'autonewshost' ) );
+		}
+		if ( self::job( $id ) ) {
+			return self::poll( $id );
+		}
+		$request = self::request( $request );
+		if ( is_wp_error( $request ) ) {
+			return $request;
+		}
+		if ( '' === $request['prompt'] ) {
+			return self::error( __( 'Describe the picture.', 'autonewshost' ) );
+		}
+		$c   = Library::connection();
+		$usd = $c ? self::price( $c, $request ) : null;
+		if ( null !== $usd && $usd > $price + 1e-9 ) {
+			return self::error( __( 'The price has changed. Look at it again before you order.', 'autonewshost' ) );
+		}
+
+		// Two orders at once must not both fit into the same rest of the limit.
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		if ( ! \WP_Upgrader::create_lock( self::LOCK, 30 ) ) {
+			return self::error( __( 'Another picture is being ordered right now. Try again.', 'autonewshost' ) );
+		}
+		try {
+			$refusal = self::refusal( $c, $usd );
+			if ( '' !== $refusal ) {
+				return self::error( $refusal );
+			}
+			$job = array(
+				'id'           => $id,
+				'state'        => self::QUEUED,
+				'round'        => 0,
+				'user'         => $user,
+				'request'      => $request,
+				'connection'   => $c->id,
+				'usd'          => $usd,
+				'created'      => time(),
+				'since'        => time(),
+				'changed'      => time(),
+				'tries'        => 0,
+				'status_url'   => '',
+				'response_url' => '',
+				'image_url'    => '',
+				'attachment'   => 0,
+				'error'        => '',
+			);
+			add_option( self::PREFIX . $id, $job, '', false );
+		} finally {
+			\WP_Upgrader::release_lock( self::LOCK );
+		}
+		self::clean_up();
+		self::schedule( $id, 0 );
+		return self::poll( $id );
+	}
+
+	/**
+	 * State of a job for the workspace; starts the background work again if it got lost.
+	 *
+	 * @param string $id Job id.
+	 * @return array{id:string,state:string,open:bool,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null}|null
+	 */
+	public static function poll( string $id ): ?array {
+		$job = self::job( $id );
+		if ( ! $job ) {
+			return null;
+		}
+		$open = self::is_open( $job );
+		if ( $open && $job['changed'] < time() - self::STALE ) {
+			self::schedule( $id, 0 );
+		}
+		return array(
+			'id'     => $job['id'],
+			'state'  => $job['state'],
+			'open'   => $open,
+			'prompt' => $job['request']['prompt'],
+			'model'  => self::MODELS[ $job['request']['model'] ]['label'] ?? $job['request']['model'],
+			'usd'    => $job['usd'],
+			'error'  => $job['error'],
+			'again'  => self::FAILED === $job['state'] && '' !== $job['response_url'],
+			'image'  => $job['attachment'] ? Importer::describe( $job['attachment'] ) : null,
+		);
+	}
+
+	/**
+	 * Jobs that are not finished, and those that failed today, newest first.
+	 *
+	 * @return array<int,array<string,mixed>> As from poll().
+	 */
+	public static function current(): array {
+		$jobs = array_filter( self::jobs(), static fn( array $job ): bool => self::is_open( $job ) || ( self::DONE !== $job['state'] && $job['created'] > time() - DAY_IN_SECONDS ) );
+		usort( $jobs, static fn( array $a, array $b ): int => $b['created'] <=> $a['created'] );
+		return array_values( array_filter( array_map( static fn( array $job ): ?array => self::poll( $job['id'] ), $jobs ) ) );
+	}
+
+	/**
+	 * Fetches the result of a failed job again. Nothing is ordered and nothing is paid.
+	 *
+	 * @param string $id Job id.
+	 * @return array<string,mixed>|\WP_Error|null Job as from poll(), null if there is none.
+	 */
+	public static function store( string $id ) {
+		$job = self::job( $id );
+		if ( ! $job ) {
+			return null;
+		}
+		if ( self::FAILED !== $job['state'] || '' === $job['response_url'] ) {
+			return self::error( __( 'There is no picture to fetch for this order.', 'autonewshost' ) );
+		}
+		$again = self::change(
+			$job,
+			array(
+				'state' => '' === $job['image_url'] ? self::RUNNING : self::READY,
+				'since' => time(),
+				'tries' => 0,
+				'error' => '',
+			)
+		);
+		if ( $again ) {
+			self::schedule( $id, 0 );
+		}
+		return self::poll( $id );
+	}
+
+	// Background work.
+
+	/**
+	 * Cron callback: takes one job as far as it gets now.
+	 *
+	 * @param mixed $id Job id.
+	 */
+	public static function run( $id ): void {
+		$job = is_string( $id ) ? self::job( $id ) : null;
+		if ( ! $job || ! self::is_open( $job ) ) {
+			return;
+		}
+		$interrupted = $job['changed'] < time() - self::STALE;
+		if ( self::QUEUED === $job['state'] ) {
+			$job = self::send( $job );
+		} elseif ( self::SENDING === $job['state'] && $interrupted ) {
+			$job = self::unclear( $job, __( 'The request was interrupted.', 'autonewshost' ) );
+			$c   = $job ? Repository::get( $job['connection'] ) : null;
+			if ( $c ) {
+				ConnectionUsage::record( $c, $job['usd'] ); // The interrupted run could not count it.
+			}
+		} elseif ( self::STORING === $job['state'] && $interrupted ) {
+			$job = self::change( $job, array( 'state' => self::READY ) );
+		}
+		if ( $job && self::RUNNING === $job['state'] ) {
+			$job = self::look( $job );
+		}
+		if ( $job && self::READY === $job['state'] ) {
+			$job = self::take( $job );
+		}
+		if ( $job && self::is_open( $job ) ) {
+			self::schedule( $job['id'], 10 );
+		}
+	}
+
+	/**
+	 * Sends the paid request, once.
+	 *
+	 * @param array<string,mixed> $job Job in the state queued.
+	 * @return array<string,mixed>|null Changed job, null if another run has it.
+	 */
+	private static function send( array $job ): ?array {
+		$c        = Repository::get( $job['connection'] );
+		$limits   = self::limits();
+		$spent    = self::spent(); // Has this job in it.
+		$request  = $job['request'];
+		$model    = self::MODELS[ $request['model'] ] ?? null;
+		$pictures = array_map( array( self::class, 'template' ), $request['templates'] );
+		$reason   = '';
+		if ( ! $c || ! $model ) {
+			$reason = __( 'There is no fal connection with a key that is switched on.', 'autonewshost' );
+		} elseif ( null === $limits['day'] || null === $limits['month'] || $spent['day'] > $limits['day'] + 1e-9 || $spent['month'] > $limits['month'] + 1e-9 ) {
+			$reason = __( 'The limits for pictures were lowered in the meantime.', 'autonewshost' );
+		} elseif ( in_array( '', $pictures, true ) ) {
+			$reason = __( 'A template picture could not be read.', 'autonewshost' );
+		}
+		$job = self::change(
+			$job,
+			array(
+				'state' => '' === $reason ? self::SENDING : self::FAILED,
+				'error' => $reason,
+			)
+		);
+		if ( ! $job || '' !== $reason ) {
+			return $job;
+		}
+		$body = array(
+			'prompt'     => $request['prompt'],
+			'num_images' => 1,
+		) + self::options( $request, $pictures );
+		try {
+			$answer = Gate::call(
+				$c,
+				static function ( Connection $c ) use ( $request, $body ): array {
+					try {
+						return Fal::call( 'POST', Fal::QUEUE . self::endpoint( $request ), $c, $body );
+					} catch ( \RuntimeException $e ) {
+						// A refused request costs nothing. After any other error fal may have taken it.
+						if ( preg_match( '/^HTTP 4(?!08)\d\d\b/', $e->getMessage() ) ) {
+							throw $e;
+						}
+						return array( 'unclear' => Secrets::mask( $e->getMessage(), $c ) );
+					}
+				},
+				$job['usd']
+			);
+		} catch ( LimitException $e ) {
+			return self::fail( $job, $e->getMessage() );
+		} catch ( \Throwable $e ) {
+			return self::fail( $job, Secrets::mask( $e->getMessage(), $c ) );
+		}
+		if ( isset( $answer['unclear'] ) ) {
+			return self::unclear( $job, $answer['unclear'] );
+		}
+		try {
+			$status_url   = Fal::own_url( (string) ( $answer['status_url'] ?? '' ) );
+			$response_url = Fal::own_url( (string) ( $answer['response_url'] ?? '' ) );
+		} catch ( \RuntimeException $e ) {
+			return self::unclear( $job, $e->getMessage() );
+		}
+		self::count( $job );
+		return self::change(
+			$job,
+			array(
+				'state'        => self::RUNNING,
+				'since'        => time(),
+				'status_url'   => $status_url,
+				'response_url' => $response_url,
+			)
+		);
+	}
+
+	/**
+	 * Asks how far fal is, and for the address of the picture.
+	 *
+	 * @param array<string,mixed> $job Job in the state running.
+	 * @return array<string,mixed>|null
+	 */
+	private static function look( array $job ): ?array {
+		$c = Repository::get( $job['connection'] );
+		if ( ! $c ) {
+			return self::fail( $job, __( 'There is no fal connection with a key that is switched on.', 'autonewshost' ) );
+		}
+		$tries = $job['tries'];
+		try {
+			$status = Fal::call( 'GET', $job['status_url'], $c );
+			if ( 'COMPLETED' === ( $status['status'] ?? '' ) ) {
+				++$tries; // From here on an error is one of the result.
+				$url = Fal::parse_image_url( Fal::call( 'GET', $job['response_url'], $c ) );
+				if ( ! Importer::allowed( $url ) ) {
+					return self::fail( $job, __( 'fal finished without a picture.', 'autonewshost' ) );
+				}
+				return self::change(
+					$job,
+					array(
+						'state'     => self::READY,
+						'image_url' => $url,
+						'tries'     => 0,
+					)
+				);
+			}
+		} catch ( \RuntimeException $e ) {
+			$error = Secrets::mask( $e->getMessage(), $c );
+			if ( $tries >= self::TRIES || preg_match( '/^HTTP 4(?!08|29)\d\d\b/', $error ) ) {
+				return self::fail( $job, $error );
+			}
+		}
+		if ( $job['since'] < time() - self::PATIENCE ) {
+			return self::fail( $job, __( 'fal has not finished in time. The picture can be fetched later.', 'autonewshost' ) );
+		}
+		return self::change( $job, array( 'tries' => $tries ) );
+	}
+
+	/**
+	 * Puts the picture into the media library.
+	 *
+	 * @param array<string,mixed> $job Job in the state ready.
+	 * @return array<string,mixed>|null
+	 */
+	private static function take( array $job ): ?array {
+		$job = self::change( $job, array( 'state' => self::STORING ) );
+		if ( ! $job ) {
+			return null;
+		}
+		$request    = $job['request'];
+		$attachment = self::stored( $job['id'] );
+		$attachment = $attachment ? $attachment : Importer::add(
+			$job['image_url'],
+			array(
+				'kind'   => 'generated',
+				'id'     => $job['id'],
+				'prompt' => $request['prompt'],
+				'model'  => self::endpoint( $request ),
+				'usd'    => $job['usd'],
+			),
+			wp_html_excerpt( $request['prompt'], 80, '…' ),
+			$job['user']
+		);
+		if ( is_wp_error( $attachment ) ) {
+			return $job['tries'] + 1 >= self::TRIES
+				? self::fail( $job, $attachment->get_error_message() )
+				: self::change(
+					$job,
+					array(
+						'state' => self::READY,
+						'tries' => $job['tries'] + 1,
+					)
+				);
+		}
+		update_post_meta( $attachment, self::PREFIX . 'id', $job['id'] );
+		return self::change(
+			$job,
+			array(
+				'state'      => self::DONE,
+				'attachment' => $attachment,
+			)
+		);
+	}
+
+	/**
+	 * The picture of a job that was interrupted right after storing it, else 0.
+	 *
+	 * @param string $id Job id.
+	 */
+	private static function stored( string $id ): int {
+		$found = get_posts(
+			array(
+				'post_type'   => 'attachment',
+				'post_status' => 'inherit',
+				'numberposts' => 1,
+				'fields'      => 'ids',
+				'meta_key'    => self::PREFIX . 'id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Once per picture, in the background.
+				'meta_value'  => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+		return (int) ( $found[0] ?? 0 );
+	}
+
+	/**
+	 * Ends a job with an error.
+	 *
+	 * @param array<string,mixed> $job   Job.
+	 * @param string              $error Masked text.
+	 * @return array<string,mixed>|null
+	 */
+	private static function fail( array $job, string $error ): ?array {
+		return self::change(
+			$job,
+			array(
+				'state' => self::FAILED,
+				'error' => $error,
+			)
+		);
+	}
+
+	/**
+	 * Ends a job of which nobody knows whether fal took it. It counts as paid.
+	 *
+	 * @param array<string,mixed> $job   Job in the state sending.
+	 * @param string              $error Masked text.
+	 * @return array<string,mixed>|null
+	 */
+	private static function unclear( array $job, string $error ): ?array {
+		$job = self::change(
+			$job,
+			array(
+				'state' => self::UNCLEAR,
+				'error' => $error,
+			)
+		);
+		if ( $job ) {
+			self::count( $job );
+		}
+		return $job;
+	}
+
+	/**
+	 * Records the cost of a job.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 */
+	private static function count( array $job ): void {
+		Usage::add(
+			'image',
+			array(
+				'purpose'    => self::PURPOSE,
+				'connection' => $job['connection'],
+				'cost_micro' => (int) ceil( $job['usd'] * 1000000 - 1e-6 ),
+				'currency'   => 'USD',
+			)
+		);
+	}
+
+	// Talking to fal.
+
+	/**
+	 * Checked request.
+	 *
+	 * @param array<string,mixed> $input Input.
+	 * @return array{prompt:string,model:string,format:string,templates:int[]}|\WP_Error
+	 */
+	private static function request( array $input ) {
+		$text      = static fn( string $key ): string => is_scalar( $input[ $key ] ?? null ) ? (string) $input[ $key ] : '';
+		$prompt    = trim( sanitize_textarea_field( $text( 'prompt' ) ) );
+		$model     = $text( 'model' );
+		$format    = $text( 'format' );
+		$templates = array_values( array_unique( array_filter( array_map( 'absint', array_filter( (array) ( $input['templates'] ?? array() ), 'is_scalar' ) ) ) ) );
+		if ( ! isset( self::MODELS[ $model ], self::FORMATS[ $format ] ) ) {
+			return self::error( __( 'Choose a model and a format.', 'autonewshost' ) );
+		}
+		if ( mb_strlen( $prompt ) > self::MAX_PROMPT ) {
+			/* translators: %d: number of characters. */
+			return self::error( sprintf( __( 'The description must not be longer than %d characters.', 'autonewshost' ), self::MAX_PROMPT ) );
+		}
+		if ( $templates && '' === self::MODELS[ $model ]['edit'] ) {
+			return self::error( __( 'This model does not take template pictures.', 'autonewshost' ) );
+		}
+		if ( count( $templates ) > self::MAX_TEMPLATES || array_filter( $templates, static fn( int $id ): bool => ! wp_attachment_is_image( $id ) ) ) {
+			/* translators: %d: highest number of pictures. */
+			return self::error( sprintf( __( 'Choose at most %d template pictures from the media library.', 'autonewshost' ), self::MAX_TEMPLATES ) );
+		}
+		return compact( 'prompt', 'model', 'format', 'templates' );
+	}
+
+	/**
+	 * Endpoint of a request.
+	 *
+	 * @param array<string,mixed> $request Checked request.
+	 */
+	private static function endpoint( array $request ): string {
+		return $request['templates'] ? self::MODELS[ $request['model'] ]['edit'] : $request['model'];
+	}
+
+	/**
+	 * Format and templates in the words of the model.
+	 *
+	 * @param array<string,mixed> $request  Checked request.
+	 * @param string[]            $pictures Addresses of the templates.
+	 * @return array<string,mixed>
+	 */
+	private static function options( array $request, array $pictures ): array {
+		$size = self::MODELS[ $request['model'] ]['size'];
+		return array( $size => self::FORMATS[ $request['format'] ][ $size ] ) + ( $pictures ? array( 'image_urls' => $pictures ) : array() );
+	}
+
+	/**
+	 * Price in US dollars as fal works it out for this account. Free.
+	 *
+	 * @param Connection          $c       Connection.
+	 * @param array<string,mixed> $request Checked request.
+	 * @return float|null Null if fal does not tell it exactly.
+	 */
+	private static function price( Connection $c, array $request ): ?float {
+		$input = array(
+			'prompt'     => 'picture',
+			'num_images' => 1,
+		) + self::options( $request, array_fill( 0, count( $request['templates'] ), self::EXAMPLE ) );
+		try {
+			$data = Fal::call(
+				'POST',
+				Fal::API . 'models/pricing/estimate?expand=account_pricing',
+				$c,
+				array(
+					'items' => array(
+						array(
+							'endpoint_id' => self::endpoint( $request ),
+							'input'       => $input,
+						),
+					),
+				)
+			);
+		} catch ( \RuntimeException $e ) {
+			return null;
+		}
+		$total = $data['cost_total'] ?? null;
+		return 'complete' === ( $data['status'] ?? '' ) && 'USD' === ( $data['currency'] ?? '' ) && is_numeric( $total ) && $total >= 0 ? (float) $total : null;
+	}
+
+	/**
+	 * A template as data address, so that fal needs no access to this site.
+	 *
+	 * @param int $id Attachment.
+	 * @return string Empty if the picture cannot be read.
+	 */
+	private static function template( int $id ): string {
+		$file = (string) get_attached_file( $id );
+		$type = (string) get_post_mime_type( $id );
+		if ( ! is_file( $file ) || ! in_array( $type, array( 'image/jpeg', 'image/png', 'image/webp' ), true ) ) {
+			return '';
+		}
+		$size  = wp_getimagesize( $file );
+		$small = '';
+		if ( ! $size || max( $size[0], $size[1] ) > self::TEMPLATE_PX ) {
+			$editor = wp_get_image_editor( $file );
+			$scaled = is_wp_error( $editor ) ? $editor : $editor->resize( self::TEMPLATE_PX, self::TEMPLATE_PX );
+			$scaled = is_wp_error( $scaled ) ? $scaled : $editor->save( get_temp_dir() . wp_unique_id( 'anh-fal-' ) . '-' . wp_generate_password( 8, false ) . '.jpg', 'image/jpeg' );
+			if ( is_wp_error( $scaled ) ) {
+				return '';
+			}
+			$file  = $scaled['path'];
+			$small = $file;
+			$type  = 'image/jpeg';
+		}
+		$bytes = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		if ( '' !== $small ) {
+			wp_delete_file( $small );
+		}
+		return $bytes ? 'data:' . $type . ';base64,' . base64_encode( $bytes ) : ''; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Data address of a picture.
+	}
+
+	// Jobs.
+
+	/**
+	 * Whether work is left.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 */
+	private static function is_open( array $job ): bool {
+		return ! in_array( $job['state'], array( self::DONE, self::FAILED, self::UNCLEAR ), true );
+	}
+
+	/**
+	 * A stored job.
+	 *
+	 * @param string $id Job id.
+	 * @return array<string,mixed>|null
+	 */
+	private static function job( string $id ): ?array {
+		$job = wp_is_uuid( $id ) ? get_option( self::PREFIX . $id ) : null;
+		return is_array( $job ) ? $job : null;
+	}
+
+	/**
+	 * All stored jobs, read from the database, because other requests change them.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function jobs(): array {
+		global $wpdb;
+		$rows = $wpdb->get_col( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( self::PREFIX ) . '%' ) );
+		return array_values( array_filter( array_map( 'maybe_unserialize', $rows ), 'is_array' ) );
+	}
+
+	/**
+	 * Changes a job, unless another request has changed it since it was read.
+	 *
+	 * @param array<string,mixed> $job     Job as read.
+	 * @param array<string,mixed> $changes New values.
+	 * @return array<string,mixed>|null Changed job, null if another request was first.
+	 */
+	private static function change( array $job, array $changes ): ?array {
+		global $wpdb;
+		$name = self::PREFIX . $job['id'];
+		$next = array_merge(
+			$job,
+			$changes,
+			array(
+				'round'   => $job['round'] + 1,
+				'changed' => time(),
+			)
+		);
+		$done = $wpdb->update(
+			$wpdb->options,
+			array( 'option_value' => maybe_serialize( $next ) ),
+			array(
+				'option_name'  => $name,
+				'option_value' => maybe_serialize( $job ),
+			)
+		);
+		wp_cache_delete( $name, 'options' );
+		return $done ? $next : null;
+	}
+
+	/**
+	 * Plans the next background step.
+	 *
+	 * @param string $id    Job id.
+	 * @param int    $delay Seconds.
+	 */
+	private static function schedule( string $id, int $delay ): void {
+		if ( ! wp_next_scheduled( self::HOOK, array( $id ) ) ) {
+			wp_schedule_single_event( time() + $delay, self::HOOK, array( $id ) );
+		}
+	}
+
+	/**
+	 * Forgets jobs that ended long ago; their pictures and costs stay.
+	 */
+	private static function clean_up(): void {
+		foreach ( self::jobs() as $job ) {
+			if ( ! self::is_open( $job ) && $job['changed'] < time() - self::KEEP ) {
+				delete_option( self::PREFIX . $job['id'] );
+			}
+		}
+	}
+
+	/**
+	 * Error for people.
+	 *
+	 * @param string $text Message.
+	 */
+	private static function error( string $text ): \WP_Error {
+		return new \WP_Error( 'anh_fal_image', $text );
+	}
+}

@@ -1127,6 +1127,9 @@ audio.anh-s-media { background: none; }
 			file.url && accept.startsWith( 'image' ) && el( 'img', { src: file.url, alt: '' } ),
 			file.url && ! accept.startsWith( 'image' ) && el( 'a', { href: file.url }, file.name ),
 			studio.can.edit && el( 'input', { key: round, type: 'file', accept, 'aria-label': sprintf( /* translators: %s: name of the media. */ __( 'Choose: %s', 'autonewshost' ), label ), onChange: ( event ) => setChosen( event.target.files[ 0 ] || null ) } ),
+			// Pictures of the fal account, for administrators.
+			studio.can.edit && [ 'background', 'logo' ].includes( slot ) && window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' ) &&
+				el( 'a', { href: link( 'fal', 'studio', studio.id, slot ) }, sprintf( /* translators: %s: name of the media. */ __( 'Get from fal: %s', 'autonewshost' ), label ) ),
 			studio.can.edit && ( chosen || stored.id > 0 ) &&
 				el(
 					Fragment,
