@@ -9,14 +9,14 @@
 
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderJob;
-use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Result;
+use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\Status;
 
 /**
  * Says what the test wants to hear and records the calls.
  */
-class MockRenderer implements Renderer {
+class MockRenderer implements SeveralSpeakers {
 
 	/** @var RenderJob[] */
 	public array $jobs = array();

@@ -24,13 +24,14 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
-use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Core\Upload;
@@ -354,15 +355,41 @@ class RenderTest extends WP_UnitTestCase {
 		);
 	}
 
-	/** A renderer that can make episodes with several speakers. */
-	private function several( string $name = 'several' ): MockRenderer {
-		return new class( $name ) extends MockRenderer implements SeveralSpeakers {};
+	/** A renderer that knows nothing of several speakers. */
+	private function for_one( MockRenderer $mock ): Renderer {
+		return new class( $mock ) implements Renderer {
+			public function __construct( private readonly MockRenderer $mock ) {}
+
+			public function id(): string {
+				return $this->mock->id();
+			}
+
+			public function available(): Availability {
+				return $this->mock->available();
+			}
+
+			public function submit( RenderJob $job ): string {
+				return $this->mock->submit( $job );
+			}
+
+			public function poll( string $remote ): Status {
+				return $this->mock->poll( $remote );
+			}
+
+			public function fetch( string $remote ): Result {
+				return $this->mock->fetch( $remote );
+			}
+
+			public function cancel( string $remote ): void {
+				$this->mock->cancel( $remote );
+			}
+		};
 	}
 
 	public function test_several_speakers_only_go_to_a_renderer_that_can_do_it(): void {
 		$one             = new MockRenderer( 'one' );
-		$several         = $this->several();
-		$this->renderers = array( $one, $several );
+		$several         = new MockRenderer( 'several' );
+		$this->renderers = array( $this->for_one( $one ), $several );
 		$speakers        = $this->two_speakers( 'de_DE-mls-medium#148' );
 		$e               = $this->approved( $speakers );
 		$this->runner()->run();
@@ -389,7 +416,7 @@ class RenderTest extends WP_UnitTestCase {
 
 	public function test_several_speakers_wait_without_a_renderer_for_them(): void {
 		$one             = new MockRenderer( 'one' );
-		$this->renderers = array( $one );
+		$this->renderers = array( $this->for_one( $one ) );
 		$e               = $this->approved( $this->two_speakers() );
 		$this->runner()->run();
 		$this->assertSame( array(), $one->jobs );
@@ -397,9 +424,9 @@ class RenderTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_renderer_for_one_speaker_is_no_way_out_after_failures(): void {
-		$several          = $this->several();
+		$several          = new MockRenderer( 'several' );
 		$several->refuses = new RuntimeException( 'broken' );
-		$this->renderers  = array( $several, new MockRenderer( 'one' ) );
+		$this->renderers  = array( $several, $this->for_one( new MockRenderer( 'one' ) ) );
 		$e                = $this->approved( $this->two_speakers() );
 		for ( $i = 0; $i < Runner::ATTEMPTS_PER_RENDERER; $i++ ) {
 			$this->later();
@@ -410,7 +437,7 @@ class RenderTest extends WP_UnitTestCase {
 
 	public function test_one_voice_for_all_is_logged(): void {
 		$this->language  = 'fr';
-		$several         = $this->several();
+		$several         = new MockRenderer( 'several' );
 		$this->renderers = array( $several );
 		$e               = $this->approved( $this->two_speakers() );
 		$this->runner()->run();
