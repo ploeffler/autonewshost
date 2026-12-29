@@ -33,7 +33,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
-| 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | freigegeben, Issues in Abschnitt 7 |
+| 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | gemergt am 29.12.2026 |
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
@@ -71,7 +71,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
   Berühren zwei Zeilen einer Welle doch dieselbe Datei, legt die Planung vor dem Start einen Eigner fest.
-- **Übersetzungen:** Nur X-A ändert `languages/`.
+- **Übersetzungen:** `TranslationTest` verlangt neue Texte in Skripten sofort auf Deutsch. Jede Zeile ergänzt deshalb die drei deutschen JSON-Dateien ihres eigenen Skripts. `.pot`, `.po` und `.mo` ändert nur X-A und übernimmt die Texte aus den JSON-Dateien **vor** dem Neuerzeugen in die `.po`-Dateien, sonst gehen sie verloren. Das falsch übersetzte Auswahlfeld „Ändern“ (gemeint ist „Wechsel“, `mode` der Moderation) berichtigt X-A.
 - **Kein Bezahlaufruf ohne Klick**, ohne vorherige Kostenanzeige und ohne gesetzte Grenze. Tests laufen mit nachgestellten Antworten.
 - **Fakten:** Senderstil, Ton und Prompts ändern Aussehen und Vortrag, nie den geprüften Inhalt. Die KI-Kennzeichnung ist nicht abschaltbar.
 - **Bestand:** Nach dem Update verhält sich jede Seite wie in 1.1, bis jemand etwas Neues einstellt.
@@ -191,10 +191,9 @@ Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
 | Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | freie Werkzeuge an guten und schlechten Testclips vergleichen | N-G |
 | Wie groß und wie lang darf ein eigenes Video sein, damit es über OpenHands und auf dem eigenen Server verarbeitet wird? | mit Testdateien messen | S-F |
-| Liefert die öffentliche Schnittstelle von fal gespeicherte Figuren mit einem normalen Schlüssel, und sind die Bilder abrufbar? | nur lesend, ohne Kosten | I-A |
 | Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
 | Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
-| Gibt es genug freie deutsche Stimmen? | Lizenzen prüfen | S-A, davon abhängig S-C bis S-E |
+| Klingen genug Sprecher aus `de_DE-mls-medium` gut? | Hörproben aus S-C, Peter hört sie an | S-E |
 
 Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Beiträge beschränkt. Lange Folgen entstehen dann wie bisher; S, V und Z sind davon nicht betroffen.
 
@@ -231,25 +230,32 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 
 Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
 
-### Welle 12: startklar
+### Welle 12: gemergt
+
+S-B (#293, PR #304), Z-A (#294, PR #301), S-A (#292, PR #299), V-C (#295, PR #300), P-A (#289, PR #298). Offen sind nur Handprüfungen von Peter, spätestens bei X-A: Bedienung mit zwei Moderatoren, Versand mit zwei echten Bots, Vorbereitungsliste, Start in Portainer mit dem Image von v1.2.
+
+### Welle 13: startklar
+
+Abgeglichen mit `main` (`bc5b744`).
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
-| S-B | #293 | `src/Script/`, `src/Staff/`, `src/Show/`, `src/Approval/Engine.php`, `src/Episode/`, `src/Admin/StaffActions.php`, `src/Rest/Sendungen.php`, `assets/redaktion/sendungen.js`, `assets/show-formats/` | 1 |
-| Z-A | #294 | `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/`, `src/Publish/`, `src/Rest/Redaktion.php`, `assets/redaktion/redaktion.js`, `assets/redaktion/bereich-redaktion.css`, `docs/backend.md` | 2 |
-| V-C | #295 | `src/Redaktion/`, `assets/redaktion/einrichtung.js`, `assets/redaktion/redaktion.css` | 3 |
-| S-A | #292 | `src/I18n/Voices.php`, `src/Render/OpenHands/Renderer.php`, `worker/`, `docs/lizenzen.md`, `docs/sprachen.md`, `docs/worker.md` | beliebig |
-| P-A | #289 | `docker/`, `docs/portainer.md` | beliebig |
+| S-C | #306 | `src/Render/`, `src/Reel/Factory.php`, `src/I18n/Voices.php`, `src/Staff/Speaker.php`, `worker/`, `docs/worker.md`, `docs/renderer.md`, `docs/sprachen.md`, `docs/lizenzen.md` | 1 |
+| V-A | #307 | `src/Script/`, `src/Selection/`, `src/Newsroom/`, `src/Staff/Presenters.php`, `src/Maintenance/`, `src/Admin/NewsroomActions.php`, `src/Admin/StaffActions.php`, `src/Rest/Redaktion.php`, `src/Redaktion/`, `redaktion.js`, `einrichtung.js`, `bereich-redaktion.css` | 2 |
+| I-A | #308 | `src/Fal/` (neu), `src/Newsdesk/Publish/Image/Fal.php`, `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/`, `src/Studio/`, `src/Admin/StudioActions.php`, `src/Rest/Module.php`, `fal.js` (neu), `sendungen.js`, `docs/fal.md` (neu), `docs/datenschutz.md` | 3 |
+| N-A | #309 | `src/Style/` (neu), `src/Admin/Backend.php`, `src/Plugin.php`, `docs/backend.md` | beliebig |
+| M-A | #310 | `src/Episode/`, `blocks/`, `assets/player*` | beliebig |
 
-Die Reihenfolge beim Mergen gilt nur, wenn mehrere PRs zugleich fertig sind. Kein PR wartet auf einen anderen.
+Skripte und Stile ohne Pfad liegen in `assets/redaktion/`. Die Reihenfolge beim Mergen gilt nur, wenn mehrere PRs zugleich fertig sind.
 
-**Folgen aus der Aufteilung**
+**Ergebnis des Abgleichs**
 
-- Die Auswahlliste der neuen Stimmen (Team und Einrichtung) baut V-A in Welle 13, nicht S-A.
-- Der Hinweis auf den Standard-Chat in der Sendung berücksichtigt den Chat der Redaktion erst mit Z-B in Welle 14.
-- Nach Welle 12 lassen sich zwei Moderatoren einstellen, im Video ist bis S-C aber nur eine Stimme zu hören.
-- Findet S-A keine zweite deutsche Stimme mit geklärter Lizenz, stellt die Planung S-C bis S-E neu auf, bevor Welle 13 beginnt.
+- **Stimmen:** Deutsch hat zwei Stimmen mit geklärter Lizenz. Für Diskussionen mit drei bis vier Personen nimmt S-C ausgewählte Sprecher aus `de_DE-mls-medium` hinzu. Peter hört sie an, bevor S-E in Welle 15 beginnt.
+- **fal:** Einen Treiber für Bilder zu Meldungen gibt es schon; I-A benutzt dessen Verbindung mit. Figuren und Sammlungen sind mit einem API-Schlüssel lesbar, eine Bildadresse war ohne Anmeldung abrufbar (geprüft am 29.12.2026, nur lesend). Die fal-Bibliothek durchsucht vorerst nur die Administration.
+- **Ton:** Ein in 1.1 gespeicherter Ton wirkte nie. Er wirkt erst, wenn das Profil in 1.2 einmal gespeichert ist.
+- **Senderstil** steht im Backend, Reiter „Website“. In Export und Import kommt er erst mit N-D, weil `src/Maintenance/` in Welle 13 V-A gehört.
+- **Outfits** je Sendung kommen mit N-C, nicht mit I-A.
 
 ### Vor jeder weiteren Welle
 
-Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern. Schon absehbar gemeinsam sind in Welle 13 `redaktion.js` (V-A Eigner, N-A mit eigener Datei) und in Welle 14 `sendungen.js` (S-D Eigner; Z-B liefert nur den Telegram-Block zu).
+Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern. Schon absehbar gemeinsam ist in Welle 14 `sendungen.js` (S-D Eigner). Z-B trägt dort den Hinweis auf den Standard-Chat der Redaktion nach; das wird beim Abgleich zugeteilt.
