@@ -1776,6 +1776,14 @@ msgstr "Evenimentele cu mai puține publicații așteaptă până când raportea
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Fără un cron de sistem, aceasta menține plugin-ul în funcțiune. Cu un cron extern îl puteți dezactiva."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Stabilit de server, nu poate fi modificat aici."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "În stiva Docker, serviciul cron pornește fiecare rulare scadentă, deci vizualizările de pagini nu sunt necesare."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Candidații sunt găsiți după nume și numere comune; AI-ul decide, deci funcționează doar cât timp AI-ul decide cazurile-limită. Fiecare pereche costă două apeluri AI."

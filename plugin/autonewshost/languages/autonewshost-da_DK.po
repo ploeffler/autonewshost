@@ -1773,6 +1773,14 @@ msgstr "Begivenheder med færre medier venter, til flere rapporterer; officielt 
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Uden en system-cron holder dette pluginnet i gang. Med en ekstern cron kan du slå det fra."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Fastsat af serveren og kan ikke ændres her."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "I Docker-stakken starter cron-tjenesten hver kørsel, der er forfalden, så sidevisninger er ikke nødvendige."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Kandidater findes via fælles navne og tal; AI'en afgør, så dette virker kun, mens AI'en afgør grænsetilfælde. Hvert par koster to AI-kald."

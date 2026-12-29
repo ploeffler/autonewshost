@@ -1773,6 +1773,14 @@ msgstr "Τα γεγονότα με λιγότερα μέσα περιμένου�
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Χωρίς cron συστήματος, αυτό κρατά το πρόσθετο σε λειτουργία. Με εξωτερικό cron μπορείτε να το απενεργοποιήσετε."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Ορίζεται από τον διακομιστή και δεν αλλάζει εδώ."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Στη στοίβα Docker η υπηρεσία cron ξεκινά κάθε εκτέλεση που εκκρεμεί, οπότε οι προβολές σελίδων δεν χρειάζονται."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Οι υποψήφιοι βρίσκονται από κοινά ονόματα και αριθμούς· αποφασίζει η τεχνητή νοημοσύνη, οπότε λειτουργεί μόνο όσο αυτή κρίνει τις οριακές περιπτώσεις. Κάθε ζεύγος κοστίζει δύο κλήσεις τεχνητής νοημοσύνης."

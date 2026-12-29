@@ -205,6 +205,21 @@ class BackendTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Saving the page must not touch an option that the server fixes: the form sends no value for it.
+	 */
+	public function test_a_switch_fixed_by_the_server_is_not_saved(): void {
+		$option = 'anh_nd_trigger_on_visit';
+		add_filter( 'pre_option_' . $option, '__return_zero' );
+		unregister_setting( 'anh_nd_settings_' . Backend::RUN, $option );
+		SettingsPage::settings();
+		$this->assertArrayNotHasKey( $option, get_registered_settings() );
+
+		remove_filter( 'pre_option_' . $option, '__return_zero' );
+		SettingsPage::settings();
+		$this->assertArrayHasKey( $option, get_registered_settings() );
+	}
+
+	/**
 	 * Old addresses and where they lead.
 	 *
 	 * @return array<string,array{0:string,1:string,2:string}>

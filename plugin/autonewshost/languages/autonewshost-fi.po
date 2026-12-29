@@ -1773,6 +1773,14 @@ msgstr "Tapahtumat, joissa on vähemmän medioita, odottavat, kunnes useampi uut
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Ilman järjestelmän cronia tämä pitää lisäosan toiminnassa. Ulkoisen cronin kanssa voit poistaa sen käytöstä."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Palvelimen määräämä, ei muutettavissa täällä."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Docker-pinossa cron-palvelu käynnistää jokaisen erääntyneen ajon, joten sivulatauksia ei tarvita."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Ehdokkaat löydetään yhteisten nimien ja lukujen perusteella; tekoäly päättää, joten tämä toimii vain, kun tekoäly ratkaisee rajatapaukset. Jokainen pari maksaa kaksi tekoälykutsua."

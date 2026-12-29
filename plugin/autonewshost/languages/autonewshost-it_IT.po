@@ -1773,6 +1773,14 @@ msgstr "Gli eventi con meno testate attendono che ne riferiscano altre; gli even
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Senza un cron di sistema mantiene in funzione il plugin. Con un cron esterno è possibile disattivarlo."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Impostato dal server, non modificabile qui."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Nello stack Docker il servizio cron avvia ogni esecuzione in scadenza, quindi le visite alle pagine non sono necessarie."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "I candidati vengono individuati tramite nomi e numeri condivisi; decide l'IA, quindi questa opzione funziona solo se l'IA decide i casi dubbi. Ogni coppia costa due chiamate all'IA."

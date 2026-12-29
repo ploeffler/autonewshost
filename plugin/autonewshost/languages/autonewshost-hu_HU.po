@@ -1773,6 +1773,14 @@ msgstr "A kevesebb médiummal rendelkező események megvárják, amíg többen 
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Rendszer-cron nélkül ez tartja működésben a bővítményt. Külső cron mellett kikapcsolható."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "A kiszolgáló rögzíti, itt nem módosítható."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "A Docker-környezetben a cron szolgáltatás indít minden esedékes futást, ezért oldalmegtekintésekre nincs szükség."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "A jelölteket a közös nevek és számok alapján találja meg, az MI dönt; ez csak addig működik, amíg az MI dönt a határesetekben. Minden pár két MI-hívásba kerül."

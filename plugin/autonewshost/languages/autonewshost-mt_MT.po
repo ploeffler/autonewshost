@@ -1779,6 +1779,14 @@ msgstr "Avvenimenti b'inqas ħwienet jistennew sa aktar rapport; avvenimenti uff
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Mingħajr sistema cron dan iżomm il-plugin jaħdem. B'cron estern tista' titfiha."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Issettjat mis-server u ma jistax jinbidel hawn."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Fl-istack Docker is-servizz cron jibda kull eżekuzzjoni dovuta, għalhekk iż-żjarat tal-paġni mhumiex meħtieġa."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Il-kandidati jinstabu b'ismijiet u numri kondiviżi; l-AI tiddeċiedi, għalhekk dan jaħdem biss filwaqt li l-AI tiddeċiedi każijiet borderline. Kull par jiswa żewġ sejħiet AI."

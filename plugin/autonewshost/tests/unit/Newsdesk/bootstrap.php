@@ -103,6 +103,11 @@ if ( ! function_exists( 'add_filter' ) ) {
 		return true;
 	}
 }
+if ( ! function_exists( 'has_filter' ) ) {
+	function has_filter( $hook, $callback = false ) {
+		return ! empty( $GLOBALS['anh_nd_test_filters'][ $hook ] );
+	}
+}
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $hook, $callback, $priority = 10, $args = 1 ) {
 		return add_filter( $hook, $callback, $priority, $args );

@@ -57,7 +57,7 @@ Vorher die Datenbank sichern. Dann im Web editor den Text ersetzen und **Update 
 | `caddy` | HTTPS, einziger Dienst mit offenen Ports |
 | `db` | MariaDB |
 | `wordpress` | die Seite; richtet sie beim ersten Start ein |
-| `cron` | Nachrichtenläufe im Abstand aus den Einstellungen des Nachrichtenteils, oder fest alle `ANH_INTERVAL_MINUTES` Minuten |
+| `cron` | Nachrichtenläufe im Abstand aus den Einstellungen des Nachrichtenteils, oder fest alle `ANH_INTERVAL_MINUTES` Minuten. „Lauf durch Seitenaufrufe“ ist deshalb unter **Lauf → Ablauf** ausgeschaltet und gesperrt |
 | `anh-cron` | jede Minute `wp autonewshost tick` und `wp cron event run --due-now` |
 
 Ein eigener System-Cron ist nicht nötig. Nur `anh-cron` darf fällige Ereignisse starten, und zwar in genau einem Container: Laufen zwei nebeneinander, kann dasselbe Ereignis doppelt ausgeführt werden. Im Log von `anh-cron` steht jede Minute die Uhrzeit mit dem Ergebnis.

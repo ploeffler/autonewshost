@@ -347,6 +347,9 @@ final class SettingsPage {
 			)
 		);
 		foreach ( self::switches() as $option => [ $default ] ) {
+			if ( self::is_fixed( $option ) ) {
+				continue; // Not registered, so saving the page keeps the stored value.
+			}
 			register_setting(
 				self::group( $option ),
 				$option,
@@ -583,7 +586,17 @@ final class SettingsPage {
 	}
 
 	/**
-	 * One on/off switch.
+	 * Whether the server fixes an option, as the Docker stack does with runs by
+	 * page views. A saved value would have no effect then.
+	 *
+	 * @param string $option Option name.
+	 */
+	private static function is_fixed( string $option ): bool {
+		return (bool) has_filter( 'pre_option_' . $option );
+	}
+
+	/**
+	 * One on/off switch; only shown, not editable, when the server fixes it.
 	 *
 	 * @param string $option  Option name.
 	 * @param bool   $on_by_default Default.
@@ -591,6 +604,15 @@ final class SettingsPage {
 	 */
 	private static function switch_row( string $option, bool $on_by_default, string $label ): void {
 		self::row_start( $label );
+		if ( self::is_fixed( $option ) ) {
+			echo '<label><input type="checkbox" disabled' . checked( (bool) get_option( $option, $on_by_default ), true, false ) . '> ' . esc_html__( 'on', 'autonewshost' ) . '</label>';
+			$help = __( 'Set by the server and cannot be changed here.', 'autonewshost' );
+			if ( 'anh_nd_trigger_on_visit' === $option ) {
+				$help .= ' ' . __( 'In the Docker stack the cron service starts every due run, so page views are not needed.', 'autonewshost' );
+			}
+			self::row_end( $help );
+			return;
+		}
 		echo '<input type="hidden" name="' . esc_attr( $option ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $option ) . '" value="1" data-default="' . (int) $on_by_default . '"' . checked( (bool) get_option( $option, $on_by_default ), true, false ) . '> ' . esc_html__( 'on', 'autonewshost' ) . '</label>';
 		self::row_end( self::info()[ $option ][0] ?? '' );
 	}
