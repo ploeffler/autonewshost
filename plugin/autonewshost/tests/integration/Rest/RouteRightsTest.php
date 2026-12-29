@@ -80,6 +80,8 @@ class RouteRightsTest extends RestCase {
 			"POST $story/bild"                           => array( 'url' => '/meldungen/{story}/bild' ),
 			"POST $story/freigabe"                       => array( 'url' => '/meldungen/{story}/freigabe' ),
 			"POST $story/eilmeldung"                     => array( 'url' => '/meldungen/{story}/eilmeldung' ),
+			"GET /meldungen/folgen/$id"                  => array( 'url' => '/meldungen/folgen/{episode}' ),
+			"GET /meldungen/folgen/$id/meldungen"        => array( 'url' => '/meldungen/folgen/{episode}/meldungen' ),
 			// Focus topics belong to the whole site.
 			"GET $topic"                                 => $list( $topic ),
 			"GET $topic/$id"                             => $list( "$topic/{topic}" ),
@@ -706,7 +708,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_unknown_objects_are_not_found(): void {
 		self::login( 'administrator' );
-		foreach ( array( '/meldungen/999999', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
+		foreach ( array( '/meldungen/999999', '/meldungen/folgen/999999', '/meldungen/folgen/999999/meldungen', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}
