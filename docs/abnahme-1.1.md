@@ -1,6 +1,6 @@
 # Gesamtabnahme für Version 1.1 (Zeile W11-D)
 
-Stand 29.12.2026, `main` mit allen Zeilen bis W11-C (Merge f29d150) samt den Korrekturen unter „Dabei behoben“. Die CI auf diesem Stand war grün. Die Handprüfungen mit echten Diensten und die Freigabe von Tag und Release 1.1.0 stehen noch aus.
+Stand 29.12.2026, `main` mit allen Zeilen bis W11-C (Merge f29d150) samt den Korrekturen unter „Dabei behoben“. Die CI auf diesem Stand war grün. Peter hat Tag und Release 1.1.0 am 29.12.2026 freigegeben; die Handprüfungen mit echten Diensten stehen noch aus.
 
 ## So wurde geprüft
 
@@ -69,7 +69,6 @@ Vorher die Datenbank sichern und möglichst mit einer Testseite beginnen.
 
 ## Offen
 
-- **Tag und Release 1.1.0:** nur nach Freigabe von Peter. Die Versionsnummer im Plugin ist noch 1.0.0, die Änderungen stehen in der `readme.txt` unter „Unreleased“.
 - **Bildersuche bei Wikimedia:** ab Werk eingeschaltet. Ohne eigene Kontaktadresse geht die E-Mail-Adresse der Verwaltung mit. Ob das so bleibt, entscheidet Peter.
 - **Einrichtung, letzter Schritt:** Gibt es nur Meldungen aus einer Quelle, sagt der Hinweis nicht, dass eine Sendung mindestens zwei unabhängige Quellen verlangt.
 - **Heute:** Ein abgelehnter Versand an Telegram steht nur bei der Folge, nicht unter „Fehler und wartende Aufträge“.

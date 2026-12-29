@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-3.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Autonewshost 1.0.0\n"
+"Project-Id-Version: Autonewshost 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "POT-Creation-Date: 2026-12-28T01:03:33+00:00\n"
 "PO-Revision-Date: 2026-12-29T00:00:00+00:00\n"
