@@ -1,6 +1,6 @@
 # Feinplanung 1.2
 
-Stand 29.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben und beginnt mit Welle 12 (Abschnitt 7).
+Stand 29.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 und 13 sind gemergt, Welle 14 ist startklar (Abschnitt 7).
 
 **Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
 
@@ -20,7 +20,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Start-Assistent, „Vom Webauftritt übernehmen“ (#125) | V-A bis V-E | [`start-assistent.md`](start-assistent.md) |
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
-| Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-G | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
+| Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-H | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
@@ -34,11 +34,11 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
 | 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | gemergt am 29.12.2026 |
-| 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
+| 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | gemergt am 29.12.2026 |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
-| 17 | N-F, V-E, dann V-D | M, M, M | Welle 16 gemergt; V-D nach V-E |
+| 17 | N-F, N-H, V-E, dann V-D | M, M, M, M | Welle 16 gemergt; V-D nach V-E |
 | 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
@@ -51,6 +51,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - N-A kommt vor N-C und N-D: Ohne Senderstil fehlt den Prompts die oberste Ebene.
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
 - N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
+- N-H kommt nach N-D und N-E, weil sie dieselben Studio-Dateien ändert und deren Szenenbilder überträgt.
 - S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
 - V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das vom Assistenten ins Backend zu V-E verlinkt.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
@@ -64,8 +65,9 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 | Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E, S-F |
 | Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-F |
 | Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, S-F |
-| Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B, Z-C |
-| Studio (`src/Studio/`) | I-A, N-D, N-E |
+| Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B (ohne `Drivers/Avatar.php`, das gehört I-C), Z-C |
+| Studio (`src/Studio/`) | I-A, N-D, N-E, N-H |
+| Worker (`worker/`) in Welle 14 | nur N-D |
 | Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, S-F |
 | Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
@@ -110,7 +112,7 @@ L · Abhängig: N-A, I-A
 
 - **Ziel:** Ein Studio hat Umgebung, Stil-Text und mehrere Szenen statt nur eines Hintergrundbilds. Jede Szene lässt sich einzeln erzeugen, ersetzen oder hochladen.
 - Die Szenen heißen überall wie in der Tabelle „Szene je Abschnitt“ in `sendungstypen.md`. S-D ordnet sie zu, N-D liefert die Bilder. Fehlt eine Szene, gilt die Standardszene.
-- ANH verwaltet Szenen selbst und legt bei fal auf Wunsch eine Sammlung je Sendung ab.
+- ANH verwaltet Szenen selbst. Das Ablegen bei fal kommt mit N-H.
 - **Abnahme:** Vorhandene Studios funktionieren unverändert mit ihrem einen Bild (Test). Das Erzeugen einer Szene ändert keine andere.
 
 ### N-E Einrichtung beim Anlegen
@@ -135,6 +137,15 @@ M · Abhängig: N-B · Grundlage: #49
 - Das Redaktionssystem zeigt je Clip Ergebnis, Grund und Einzelbilder. Schwellen sind einstellbar.
 - Kann ein Merkmal nicht gemessen werden, steht dort „nicht geprüft“, nie „bestanden“. Die Kontrolle ersetzt keine Freigabe und keine Faktenprüfung.
 - **Abnahme:** Ein absichtlich fehlerhafter Clip wird erkannt und ersetzt (Test). Ein guter Clip wird nicht neu bezahlt (Test). Ist die Kostengrenze erreicht, entsteht die Folge mit dem Ersatz (Test).
+
+### N-H Szenen auch bei fal anlegen
+M · Abhängig: N-D, N-E · Entscheidung Peter, 29.12.2026: „Ja, auch bei fal“
+
+- **Ziel:** Umgebung und Szenen eines Studios lassen sich auf Klick als echte Einträge in der fal-Bibliothek anlegen und aktualisieren.
+- **Zuerst klären:** Die öffentliche API von fal kennt nur Figuren. Geprüft wird erst der Weg über den MCP-Server von fal mit einem API-Schlüssel, dann das Agent SDK (Alpha, nur JavaScript und TypeScript, bräuchte einen Node-Dienst). Führt keiner der Wege ohne zusätzlichen Dienst zum Ziel, entscheidet Peter vor dem Bau neu.
+- ANH bleibt die Quelle. Fällt fal aus oder ändert sich der Weg, laufen Studios und Folgen unverändert weiter.
+- ANH löscht bei fal nichts und ändert nur Einträge, die es selbst angelegt hat.
+- **Abnahme:** Ein zweiter Klick legt keinen doppelten Eintrag an (Test). Ein Fehler bei fal lässt das Studio unverändert (Test). Peter sieht eine Szene in seiner fal-Bibliothek.
 
 ### S-F Eigenes Video als Baustein einer Sendung
 L · Abhängig: S-D, S-E, N-B, N-G, N-F · Grundlage: #112
@@ -172,21 +183,18 @@ S · Abhängig: X-A, Gesamtabnahme bestanden
 | Nr. | Frage | Vorschlag | Spätestens vor |
 |---|---|---|---|
 | 2 | Eigene KI-Verbindung zum Schreiben je Redaktion (Z-C)? | erst bauen, wenn eine Redaktion getrennt abrechnen muss | Welle 16 |
-| 3 | Kostenpflichtiger Vergleich der Videomodelle: ob und bis zu welchem Betrag? | ja, mit fester Obergrenze; davor nennt die Planung den geschätzten Betrag | Welle 14 |
 | 4 | Einzelheiten zu Einrichtung und Eilmeldung aus #288: Prüfliste, Formate, feste Person mit Vertretung, eigene Kostengrenze, Ausweichen auf Text oder Ton | wie in #288 beschrieben | Welle 16 |
-| 5 | Sollen Szenen bei fal auch als echte fal-Szenen erscheinen, nicht nur als Bilder in einer Sammlung? | nein; der Weg dorthin ist noch eine Alpha-Version oder nicht belegt | Welle 14 |
 | 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
 | 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
 | 9 | Darf ANH einen durchgefallenen Clip von selbst einmal neu erzeugen, also noch einmal bezahlen? | ja, einmal je Clip und nur innerhalb der Kostengrenze der Sendung | Welle 16 |
 
-Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2).
+Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2). Nr. 3: Peter gab einen Vergleich bis 5 USD frei; er kostete nach Listenpreis rund 2,30 USD. Danach wählte er **HeyGen Avatar 6 Turbo** als Standardmodell. Weitere bezahlte Aufrufe sind damit nicht freigegeben. Nr. 5: **ja**, Szenen erscheinen auch bei fal als echte Szenen (Zeile N-H, nach Welle 14). Ergebnis des Vergleichs: [`avatar-importe.md`](avatar-importe.md), Abschnitt 6.
 
 **Durch Versuch oder Nachsehen zu klären**
 
 | Frage | Wie | Betrifft |
 |---|---|---|
-| Welches Videomodell wird Standard? | Vergleich mit gleichem Bild und Ton, nach Entscheidung 3 | I-C, N-B |
-| Bleiben Gesicht und Stimme über mehrere Clips gleich, und welcher Übergang fällt am wenigsten auf? | zwei bis drei Clips im selben Versuch | N-B |
+| Bleiben Gesicht und Stimme über mehrere Clips gleich, und welcher Übergang fällt am wenigsten auf? | zwei bis drei Clips; im Vergleich vom 29.12.2026 nicht geprüft, braucht eine eigene Kostenfreigabe | N-B |
 | Bleiben Gesicht und Studio beim Wechsel von 16:9 auf 9:16 gleich? | ein Startbild in beiden Formaten | N-E |
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
 | Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | freie Werkzeuge an guten und schlechten Testclips vergleichen | N-G |
@@ -225,7 +233,7 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 | 14 | S-D | Z-B | V-B | N-D | I-C |
 | 15 | S-E | N-B | N-C | M-C | M-B |
 | 16 | N-E | N-G | I-B | M-D | Z-C, nur nach Entscheidung 2 |
-| 17 | N-F | V-E, dann V-D | – | – | – |
+| 17 | N-F | V-E, dann V-D | N-H | – | – |
 | 18 | S-F, dann X-A, dann R-A | – | – | – | – |
 
 Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
@@ -234,28 +242,40 @@ Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vori
 
 S-B (#293, PR #304), Z-A (#294, PR #301), S-A (#292, PR #299), V-C (#295, PR #300), P-A (#289, PR #298). Offen sind nur Handprüfungen von Peter, spätestens bei X-A: Bedienung mit zwei Moderatoren, Versand mit zwei echten Bots, Vorbereitungsliste, Start in Portainer mit dem Image von v1.2.
 
-### Welle 13: startklar
+### Welle 13: gemergt
 
-Abgeglichen mit `main` (`bc5b744`).
+S-C (#306, PR #316), V-A (#307, PR #314), I-A (#308, PR #315), N-A (#309, PR #312), M-A (#310, PR #313). Offen sind Handprüfungen von Peter: die neuen Stimmen anhören (vor S-E in Welle 15), sonst spätestens bei X-A eine eigene Figur und ein Studiobild aus fal, zwei Töne mit echter KI, Senderstil mit Vorschau und die Seite „Sendungen“.
+
+Für spätere Zeilen:
+
+- **Stimmen:** Aus `de_DE-mls-medium` sind sechs Sprecher nur nach Messwerten ausgewählt. Das Modell verschluckt Blöcke aus einem einzigen kurzen Satz (wichtig für S-E).
+- **Ton:** Ein in 1.1 gespeicherter Ton wirkt erst, wenn das Profil in 1.2 einmal gespeichert ist. Zielgruppe und Region sind nur Notizen.
+- **Outfits** je Sendung kommen mit N-C.
+- **Übergaben** stehen als Kommentare an den Issues #306 bis #310.
+
+### Welle 14: startklar
+
+Abgeglichen mit `main` (`581c1af`).
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
-| S-C | #306 | `src/Render/`, `src/Reel/Factory.php`, `src/I18n/Voices.php`, `src/Staff/Speaker.php`, `worker/`, `docs/worker.md`, `docs/renderer.md`, `docs/sprachen.md`, `docs/lizenzen.md` | 1 |
-| V-A | #307 | `src/Script/`, `src/Selection/`, `src/Newsroom/`, `src/Staff/Presenters.php`, `src/Maintenance/`, `src/Admin/NewsroomActions.php`, `src/Admin/StaffActions.php`, `src/Rest/Redaktion.php`, `src/Redaktion/`, `redaktion.js`, `einrichtung.js`, `bereich-redaktion.css` | 2 |
-| I-A | #308 | `src/Fal/` (neu), `src/Newsdesk/Publish/Image/Fal.php`, `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/`, `src/Studio/`, `src/Admin/StudioActions.php`, `src/Rest/Module.php`, `fal.js` (neu), `sendungen.js`, `docs/fal.md` (neu), `docs/datenschutz.md` | 3 |
-| N-A | #309 | `src/Style/` (neu), `src/Admin/Backend.php`, `src/Plugin.php`, `docs/backend.md` | beliebig |
-| M-A | #310 | `src/Episode/`, `blocks/`, `assets/player*` | beliebig |
+| N-D | #320 | `src/Studio/`, `src/Style/`, `src/Fal/`, `src/Maintenance/`, `src/Rest/SendungenPlanung.php`, `src/Rest/Fal.php`, `src/Admin/StudioActions.php`, `szenen.js` (neu), `fal.js`, `worker/`, `docs/studio.md`, `docs/worker.md`, `docs/fal.md` | vor S-D |
+| S-D | #317 | `assets/show-formats/`, `src/Show/`, `src/Script/`, `src/Selection/`, `src/Staff/`, `src/Approval/`, `src/Episode/`, `src/Usage/Forecast.php`, `src/Render/Core/JobFactory.php`, `src/Render/Core/RenderJob.php`, `src/Admin/ShowActions.php`, `src/Rest/Sendungen.php`, `src/Rest/SendungenFolgen.php`, `src/Rest/Heute.php`, `src/Redaktion/SetupRest.php`, `sendungen.js`, `einrichtung.js`, `heute.js` | nach N-D |
+| Z-B | #318 | `src/Social/`, `src/Newsdesk/Connections/` ohne `Drivers/Avatar.php`, `src/Newsdesk/Admin/ConnectionsPage.php`, `src/Rest/Kanaele.php` (neu), `src/Rest/Module.php`, `kanaele.js` (neu), `docs/social-kanaele.md`, `docs/backend.md` | beliebig |
+| V-B | #319 | `src/Writing/` (neu), `src/Newsroom/`, `src/Rest/Redaktion.php`, `src/Admin/NewsroomActions.php`, `src/Admin/StaffActions.php`, `schreibhilfe.js` (neu), `redaktion.js`, `bereich-redaktion.css` | beliebig |
+| I-C | #321 | `src/Render/Avatar/`, `src/Newsdesk/Connections/Drivers/Avatar.php`, `src/Redaktion/Preparation.php`, `src/Privacy/`, `docs/avatare.md`, `docs/renderer.md`, `docs/datenschutz.md` | beliebig |
 
-Skripte und Stile ohne Pfad liegen in `assets/redaktion/`. Die Reihenfolge beim Mergen gilt nur, wenn mehrere PRs zugleich fertig sind.
+Skripte und Stile ohne Pfad liegen in `assets/redaktion/`. `src/Plugin.php` ändert in dieser Welle niemand.
 
 **Ergebnis des Abgleichs**
 
-- **Stimmen:** Deutsch hat zwei Stimmen mit geklärter Lizenz. Für Diskussionen mit drei bis vier Personen nimmt S-C ausgewählte Sprecher aus `de_DE-mls-medium` hinzu. Peter hört sie an, bevor S-E in Welle 15 beginnt.
-- **fal:** Einen Treiber für Bilder zu Meldungen gibt es schon; I-A benutzt dessen Verbindung mit. Figuren und Sammlungen sind mit einem API-Schlüssel lesbar, eine Bildadresse war ohne Anmeldung abrufbar (geprüft am 29.12.2026, nur lesend). Die fal-Bibliothek durchsucht vorerst nur die Administration.
-- **Ton:** Ein in 1.1 gespeicherter Ton wirkte nie. Er wirkt erst, wenn das Profil in 1.2 einmal gespeichert ist.
-- **Senderstil** steht im Backend, Reiter „Website“. In Export und Import kommt er erst mit N-D, weil `src/Maintenance/` in Welle 13 V-A gehört.
-- **Outfits** je Sendung kommen mit N-C, nicht mit I-A.
+- **Schnittstelle zwischen S-D und N-D:** S-D setzt je Block `scene`, N-D liefert die Bilder dazu und wertet das Feld im Worker aus. Die Namen stehen in [`sendungstypen.md`](sendungstypen.md), Abschnitt „Szene je Abschnitt“.
+- **Szenen** zeigen in Welle 14 das leere Studio; die Person setzt weiter der Renderer davor. Kurze Zwischenbilder kommen mit N-B, Startbilder mit Personen mit N-E.
+- **Blöcke mit Meldung** behalten den Typ `story` und bekommen eine Rolle dazu, damit Freigabe, Regeln und Kurzvideo sie weiter erfassen.
+- **Eigene Bereiche:** `szenen` und `kanaele` sind eigene Seiten. Den Link setzen S-D (Studioseite) und V-B (Profil), damit keine zwei Zeilen dasselbe Skript ändern.
+- **Nachträge bei S-D:** lesbarer Text für den Protokolleintrag `render_one_voice` aus S-C und der Hinweis auf den Standard-Chat der Redaktion aus Z-A.
+- **Ton für I-C:** Das Docker-Image enthält kein Piper. Ohne Piper auf dem Server nutzt I-C die Sprachausgabe bei fal; ihre Kosten zählen zur Grenze.
 
 ### Vor jeder weiteren Welle
 
-Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern. Schon absehbar gemeinsam ist in Welle 14 `sendungen.js` (S-D Eigner). Z-B trägt dort den Hinweis auf den Standard-Chat der Redaktion nach; das wird beim Abgleich zugeteilt.
+Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern.
