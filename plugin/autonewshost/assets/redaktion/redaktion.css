@@ -367,6 +367,94 @@
 	font-weight: 600;
 }
 
+/* Preparation list of the setup */
+
+.anh-r h3,
+.anh-r h4 {
+	margin: 0;
+	font-size: 18px;
+	line-height: 1.3;
+}
+
+.anh-r h4 {
+	font-size: 16px;
+}
+
+.anh-r-group,
+.anh-r-extras[open] {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.anh-r-extras summary {
+	min-height: 44px;
+	padding: 10px 0;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.anh-r-needs {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.anh-r-need {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 14px 0;
+	border-top: 1px solid var(--line);
+	overflow-wrap: anywhere;
+}
+
+.anh-r-need-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+
+.anh-r-state {
+	padding: 1px 10px;
+	border: 1px solid transparent;
+	border-radius: 99px;
+	background: #edf1f5;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.is-done > .anh-r-need-title .anh-r-state {
+	background: #cfeff5;
+	color: #064a5a;
+}
+
+.is-open > .anh-r-need-title .anh-r-state {
+	background: #ffe0dd;
+	color: #6f110b;
+}
+
+.anh-r-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 24px;
+}
+
+.anh-r-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-weight: 600;
+}
+
+/* The address of the provider is for paper only. */
+.anh-r-links span {
+	display: none;
+}
+
 /* Login */
 
 .anh-r-login {
@@ -565,5 +653,52 @@
 	.anh-r-list td::before {
 		content: attr(data-label) ": ";
 		color: var(--ink-soft);
+	}
+}
+
+/* Paper: the content without menu and buttons, also at the width of a phone. */
+@media print {
+	.anh-r,
+	.anh-r-app {
+		display: block;
+		min-height: 0;
+		padding: 0;
+	}
+
+	.anh-r-side,
+	.anh-r-messages,
+	.anh-r-newsroom,
+	.anh-r-main .anh-r-steps,
+	.anh-r-main .anh-r-actions,
+	.anh-r-extras:not([open]),
+	.anh-r-links a {
+		display: none;
+	}
+
+	.anh-r-main {
+		display: block;
+		max-width: none;
+		padding: 0;
+	}
+
+	.anh-r-step {
+		max-width: none;
+	}
+
+	.anh-r-links span {
+		display: inline;
+	}
+
+	.anh-r-need {
+		break-inside: avoid;
+	}
+
+	.anh-r-group > h3,
+	.anh-r-group > p {
+		break-after: avoid;
+	}
+
+	.anh-r-state {
+		border-color: currentcolor;
 	}
 }

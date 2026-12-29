@@ -1,5 +1,5 @@
 /*
- * Setup of the newsroom workspace: AI connection, sources, presenter, first show, first episode.
+ * Setup of the newsroom workspace: preparation list, AI connection, sources, presenter, first show, first episode.
  *
  * '#/einrichtung' opens the first step that is not done, '#/einrichtung/<step>' a certain one and
  * '#/einrichtung/folge/12' the episode of show 12. What is done comes from the server, so the
@@ -52,7 +52,106 @@
 		return el( 'div', { className: 'anh-r-note' }, el( 'p', null, text ), el( Button, { variant: 'secondary', href: link( AREA, ...next ) }, __( 'Next step', 'autonewshost' ) ) );
 	}
 
-	/* Step 1: connections are set up in wp-admin; a notice there leads back. */
+	/* What somebody plans besides texts. Kept in this browser, because the list leads to wp-admin and back. */
+	const PLANS = {
+		video: __( 'With video', 'autonewshost' ),
+		telegram: __( 'With Telegram', 'autonewshost' ),
+		channels: __( 'With other channels', 'autonewshost' ),
+	};
+	const STORAGE = 'anh-einrichtung-plan';
+
+	function storedPlans() {
+		try {
+			return ( window.localStorage.getItem( STORAGE ) || '' ).split( ',' ).filter( ( plan ) => PLANS[ plan ] );
+		} catch ( error ) {
+			return [];
+		}
+	}
+
+	const STATES = {
+		done: __( 'Done', 'autonewshost' ),
+		open: __( 'Still open', 'autonewshost' ),
+		optional: __( 'Not necessary', 'autonewshost' ),
+	};
+	const NEEDS = {
+		required: __( 'Necessary', 'autonewshost' ),
+		one_of: __( 'One of several ways', 'autonewshost' ),
+		paid: __( 'Necessary for paid services', 'autonewshost' ),
+		recommended: __( 'Recommended', 'autonewshost' ),
+		voluntary: __( 'Voluntary', 'autonewshost' ),
+	};
+
+	function Entry( { entry, extra } ) {
+		const action = entry.state === 'done' ? __( 'Change', 'autonewshost' ) : __( 'Set up', 'autonewshost' );
+		return el(
+			'li',
+			{ className: 'anh-r-need is-' + entry.state },
+			el(
+				'div',
+				{ className: 'anh-r-need-title' },
+				el( 'h4', null, entry.title ),
+				el( 'span', { className: 'anh-r-state' }, STATES[ entry.state ] ),
+				el( 'span', { className: 'anh-r-small' }, [ NEEDS[ entry.need ], extra && entry.type ].filter( Boolean ).join( ' · ' ) )
+			),
+			entry.purpose && el( 'p', null, entry.purpose ),
+			entry.needs && el( 'p', null, el( 'strong', null, __( 'Have ready:', 'autonewshost' ) ), ' ', entry.needs ),
+			entry.cost && el( 'p', { className: 'anh-r-small' }, entry.cost ),
+			entry.managed && el( 'p', { className: 'anh-r-small' }, __( 'The administration sets this up.', 'autonewshost' ) ),
+			el(
+				'p',
+				{ className: 'anh-r-links' },
+				entry.url && el( 'a', { href: entry.url, 'aria-label': action + ': ' + entry.title }, action ),
+				entry.link && el( 'a', { href: entry.link, target: '_blank', rel: 'noreferrer' }, __( 'To the provider (new tab)', 'autonewshost' ) ),
+				entry.link && el( 'span', null, entry.link )
+			)
+		);
+	}
+
+	/* Step 1: what to have ready. Only shows what is there; nothing is entered here. */
+	function Preparation( { state, next } ) {
+		const [ plans, setPlans ] = useState( storedPlans );
+		function choose( list ) {
+			setPlans( list );
+			try {
+				window.localStorage.setItem( STORAGE, list.join( ',' ) );
+			} catch ( error ) {
+				// Without storage the choice lasts until the page is left.
+			}
+		}
+		const groups = state.preparation.filter( ( group ) => ! group.plan || plans.includes( group.plan ) );
+		const entries = ( group ) => el( 'ul', { className: 'anh-r-needs' }, group.entries.map( ( entry ) => el( Entry, { key: entry.id, entry, extra: group.extra } ) ) );
+		return el(
+			Fragment,
+			null,
+			el( 'p', null, __( 'Have these things ready, then the setup goes quickly. The list shows what is there already. It never shows keys, and you do not enter any here.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-r-newsroom', role: 'group', 'aria-label': __( 'What are you planning?', 'autonewshost' ) },
+				el( 'span', { 'aria-hidden': true }, __( 'What are you planning?', 'autonewshost' ) ),
+				el(
+					'div',
+					{ className: 'anh-r-choice' },
+					el( 'button', { type: 'button', 'aria-pressed': ! plans.length, onClick: () => choose( [] ) }, __( 'Text only', 'autonewshost' ) ),
+					Object.entries( PLANS ).map( ( [ plan, label ] ) =>
+						el( 'button', { key: plan, type: 'button', 'aria-pressed': plans.includes( plan ), onClick: () => choose( plans.includes( plan ) ? plans.filter( ( entry ) => entry !== plan ) : [ ...plans, plan ] ) }, label )
+					)
+				)
+			),
+			groups.map( ( group ) =>
+				group.extra
+					? el( 'details', { key: group.id, className: 'anh-r-extras' }, el( 'summary', null, group.title ), el( 'p', { className: 'anh-r-small' }, group.text ), entries( group ) )
+					: el( 'section', { key: group.id, className: 'anh-r-group', 'aria-label': group.title }, el( 'h3', null, group.title ), group.text && el( 'p', { className: 'anh-r-small' }, group.text ), entries( group ) )
+			),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'primary', href: link( AREA, ...next ) }, __( 'Next step', 'autonewshost' ) ),
+				el( Button, { variant: 'secondary', onClick: () => window.print() }, __( 'Print the list', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* Step 2: connections are set up in wp-admin; a notice there leads back. */
 	function Connection( { state, next } ) {
 		const { ready, problem, url } = state.connection;
 		return el(
@@ -67,7 +166,7 @@
 		);
 	}
 
-	/* Step 2 */
+	/* Step 3 */
 	function Sources( { newsroom, state, next } ) {
 		const packages = useData( BASE + '/redaktion/quellen/pakete' );
 		const [ lists, setLists ] = useState( [] );
@@ -177,7 +276,7 @@
 		);
 	}
 
-	/* Step 3 */
+	/* Step 4 */
 	function Presenter( { newsroom, state, next } ) {
 		const staff = useData( BASE + '/redaktion/mitarbeiter?role=presenter&active=1&per_page=100&newsroom=' + newsroom );
 		const [ choice, setChoice ] = useState( 0 );
@@ -233,7 +332,7 @@
 		);
 	}
 
-	/* Step 4 */
+	/* Step 5 */
 	function Show( { newsroom, state } ) {
 		const [ another, setAnother ] = useState( false );
 		// What a first attempt created, so that a second one changes it.
@@ -292,7 +391,7 @@
 		);
 	}
 
-	/* Step 5: waits for a run of the newsdesk, asks for the episode as soon as there is a story, waits for it. */
+	/* Step 6: waits for a run of the newsdesk, asks for the episode as soon as there is a story, waits for it. */
 	function Episode( { newsroom, show } ) {
 		const { data, error, reload } = useData( BASE + '/einrichtung?newsroom=' + newsroom + '&show=' + show );
 		const [ since, setSince ] = useState( 0 );
@@ -416,6 +515,8 @@
 	}
 
 	const STEPS = [
+		// Ticked with the AI connection, the one thing nobody can do without: then the setup opens further on.
+		{ key: 'vorbereitung', title: __( 'Preparation', 'autonewshost' ), component: Preparation, done: ( state ) => state.connection.ready },
 		{ key: 'ki', title: __( 'AI connection', 'autonewshost' ), component: Connection, done: ( state ) => state.connection.ready },
 		{ key: 'quellen', title: __( 'Sources', 'autonewshost' ), component: Sources, done: ( state ) => state.sources > 0 },
 		{ key: 'moderator', title: __( 'Presenter', 'autonewshost' ), component: Presenter, done: ( state ) => state.presenter },
@@ -447,7 +548,7 @@
 			Fragment,
 			null,
 			el( 'style', null, STYLE ),
-			top( __( 'Five steps to your first episode. You can stop at any time; what you have saved stays.', 'autonewshost' ) ),
+			top( __( 'Six steps to your first episode. You can stop at any time; what you have saved stays.', 'autonewshost' ) ),
 			el(
 				'ol',
 				{ className: 'anh-r-steps', 'aria-label': __( 'Steps', 'autonewshost' ) },

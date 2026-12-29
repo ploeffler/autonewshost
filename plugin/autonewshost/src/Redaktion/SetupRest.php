@@ -91,20 +91,21 @@ final class SetupRest {
 		}
 		$show = $shows ? Template::get( $chosen ? $chosen : max( $shows ) ) : array();
 		return array(
-			'connection' => self::connection() + array( 'url' => Setup::connections_url() ),
-			'sources'    => self::active_sources( $newsroom->id ),
-			'presenter'  => self::has_presenter( $newsroom->id ),
-			'choices'    => array(
+			'connection'  => self::connection() + array( 'url' => Setup::connections_url() ),
+			'preparation' => Preparation::groups( $newsroom, Setup::manages_connections() ),
+			'sources'     => self::active_sources( $newsroom->id ),
+			'presenter'   => self::has_presenter( $newsroom->id ),
+			'choices'     => array(
 				'voices'  => array_values( Voices::DEFAULTS ),
 				'formats' => self::formats(),
 				'terms'   => Catalog::license_notice(),
 			),
-			'show'       => $show ? array(
+			'show'        => $show ? array(
 				'id'    => (int) $show['id'],
 				'title' => (string) $show['title'],
 			) : null,
-			'episode'    => $show ? SendungenFolgen::summaries( Store::recent( array( (int) $show['id'] ), 1 ), array( (int) $show['id'] => $show ) )[0] ?? null : null,
-			'progress'   => $chosen ? self::progress( $show ) : null,
+			'episode'     => $show ? SendungenFolgen::summaries( Store::recent( array( (int) $show['id'] ), 1 ), array( (int) $show['id'] => $show ) )[0] ?? null : null,
+			'progress'    => $chosen ? self::progress( $show ) : null,
 		);
 	}
 
