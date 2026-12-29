@@ -10,16 +10,18 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Teil | Zeilen | Einzelheiten |
 |---|---|---|
-| Sendungstypen, mehrere Moderatoren, virtuelle Diskussion | S-A bis S-E | [`sendungstypen.md`](sendungstypen.md) |
-| Start-Assistent | V-A bis V-D | [`start-assistent.md`](start-assistent.md) |
+| Sendungstypen, mehrere Moderatoren, virtuelle Diskussion, eigenes Video als Baustein (#112) | S-A bis S-F | [`sendungstypen.md`](sendungstypen.md); S-F in Abschnitt 4 |
+| Start-Assistent, „Vom Webauftritt übernehmen“ (#125) | V-A bis V-E | [`start-assistent.md`](start-assistent.md) |
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
-| Videos mit News-Anchor und Studio | N-A bis N-F | Issue #288, Zuschnitt in Abschnitt 4 |
+| Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-G | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
 
-**Nicht in 1.2:** Senderstil aus einer Webadresse ableiten (#125), Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
+**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind nur eingeplant, nicht zum Bauen freigegeben.
+
+**Nicht in 1.2:** Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
 
 ## 2. Wellen
 
@@ -29,8 +31,9 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
-| 16 | N-E, I-B, M-D, Z-C | L, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
-| 17 | N-F, V-D, dann X-A | M, M, M | Welle 16 gemergt; X-A zuletzt |
+| 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
+| 17 | N-F, V-E, dann V-D | M, M, M | Welle 16 gemergt; V-D nach V-E |
+| 18 | S-F, dann X-A | L, M | Welle 17 gemergt; X-A zuletzt |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab und kann vorgezogen werden, falls vor 1.2 ein neues Docker-Image erscheint (Entscheidung 1).
 
@@ -41,6 +44,9 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - S-C kommt vor I-C und I-C vor N-B, weil alle drei am Rendern arbeiten.
 - N-A kommt vor N-C und N-D: Ohne Senderstil fehlt den Prompts die oberste Ebene.
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
+- N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
+- S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
+- V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das vom Assistenten ins Backend zu V-E verlinkt.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
 
 ## 3. Gemeinsame Regeln für 1.2
@@ -49,12 +55,12 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 
 | Bereich | Reihenfolge der Eigner |
 |---|---|
-| Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E |
-| Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F |
-| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B |
+| Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E, S-F |
+| Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-F |
+| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, S-F |
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B, Z-C |
 | Studio (`src/Studio/`) | I-A, N-D, N-E |
-| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C |
+| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, S-F |
 | Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
@@ -67,7 +73,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 
 ## 4. Neue Zeilen
 
-Die Zeilen S, V, Z, I und M stehen in ihren Dokumenten. Zwei davon ändern sich durch #288:
+Die Zeilen S-A bis S-E, V, Z, I und M stehen in ihren Dokumenten. Zwei davon ändern sich durch #288:
 
 - **I-A** wird von M zu L. Dazu kommt ein gemeinsamer Baustein „Bild erzeugen“: Preis vorab, eigene Tages- und Monatsgrenze ohne Sendung, Warteschlange, Ergebnis in die Mediathek, Prompt dazu speichern. N-C, N-D, N-E und I-B benutzen ihn.
 - **I-C** erweitert die Anfrage an Avatar-Dienste um Tondatei, Startbild und Sprech-Prompt. Die Aufteilung in Clips macht N-B.
@@ -115,6 +121,26 @@ M · Abhängig: N-E
 - **Ziel:** Eigene Szene, festgelegte Person mit Vertretung, Startbilder in beiden Formaten und eigene Kostengrenze liegen vor dem Ernstfall bereit.
 - **Abnahme:** Das Auslösen erzeugt kein neues Bild (Test). Fällt der Videodienst aus, erscheint die freigegebene Eilmeldung als Text oder Ton (Test). Faktenprüfung und Freigabe bleiben gleich.
 
+### N-G Qualitätskontrolle für Avatar-Clips
+M · Abhängig: N-B · Grundlage: #49
+
+- **Ziel:** Jeder fertige Clip wird vor dem Zusammenschnitt automatisch geprüft: Gesicht stabil, kein Flackern, keine Fehler am Mund, Lippen und Ton passen zusammen. Dazu dienen Stichproben aus Einzelbildern und der Versatz zwischen Bild und Ton.
+- Fällt ein Clip durch, wird nur er neu erzeugt, höchstens einmal und nur innerhalb der Kostengrenze (Entscheidung 9). Danach gilt der Ersatz: derselbe Abschnitt mit Standbild oder einfacher Mundbewegung.
+- Das Redaktionssystem zeigt je Clip Ergebnis, Grund und Einzelbilder. Schwellen sind einstellbar.
+- Kann ein Merkmal nicht gemessen werden, steht dort „nicht geprüft“, nie „bestanden“. Die Kontrolle ersetzt keine Freigabe und keine Faktenprüfung.
+- **Abnahme:** Ein absichtlich fehlerhafter Clip wird erkannt und ersetzt (Test). Ein guter Clip wird nicht neu bezahlt (Test). Ist die Kostengrenze erreicht, entsteht die Folge mit dem Ersatz (Test).
+
+### S-F Eigenes Video als Baustein einer Sendung
+L · Abhängig: S-D, S-E, N-B, N-G, N-F · Grundlage: #112
+
+- **Ziel:** Ein hochgeladenes Video läuft als eigener Abschnitt in einer Sendung, an beliebiger Stelle und auch mehrmals. Einsetzbar fest in der Sendung oder nur in einer Folge. Ein Avatar ist dafür nicht nötig.
+- **Angaben:** Titel, Beschreibung, Quelle und Nutzungsrecht (Pflicht, wie bei Studiodateien), auf Wunsch Untertitel. Einstellbar sind Anfang und Ende, Ton an oder aus, Lautstärke und Einpassung mit Rand oder Zuschnitt.
+- **Prüfung vor der Produktion:** echtes Format, Größe, Dauer, Auflösung und Tonspur, mit Grenzen für Zeit und Speicher. Das Original bleibt unverändert und ist nicht frei abrufbar. Die tatsächliche Dauer zählt zur Länge der Folge.
+- **Redaktion:** Das Video braucht eine Freigabe und gilt nicht als Beleg für eine Meldung. ANH schreibt seinen Inhalt nicht um. Die Herkunft wird eingeblendet; die KI-Kennzeichnung der Sendung bleibt sichtbar und verdeckt keine vorhandene Kennzeichnung.
+- **Fehlt das Video** oder ist es nicht freigegeben, sagt ANH das vor der Produktion. Je Baustein ist festgelegt, ob er entfällt oder die Folge wartet; still weggelassen wird nichts.
+- Anders als Intro und Outro im Studio (höchstens 30 Sekunden, ohne Zuschnitt) gehört der Baustein zum Ablauf und steht in Kapiteln und Transkript.
+- **Abnahme:** Eine Testfolge enthält den gewählten Ausschnitt mit richtiger Dauer, Ton und Kennzeichnung (Test). Defekte und nicht freigegebene Videos gelangen in keine Folge (Test). Sendungen ohne eigenes Video ergeben dasselbe wie vorher (Test).
+
 ### P-A Permalinks im Docker-Image
 S · Abhängig: nichts · Inhalt und Abnahme: #289
 
@@ -139,6 +165,7 @@ M · Abhängig: alle übrigen Zeilen
 | 6 | Gilt für 1.2 wieder eine Dauerfreigabe zum Mergen grüner PRs? Die bisherige endete mit 1.1. | keine Empfehlung; ohne sie braucht jeder PR eine Freigabe | Welle 12 |
 | 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
 | 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
+| 9 | Darf ANH einen durchgefallenen Clip von selbst einmal neu erzeugen, also noch einmal bezahlen? | ja, einmal je Clip und nur innerhalb der Kostengrenze der Sendung | Welle 16 |
 
 **Durch Versuch oder Nachsehen zu klären**
 
@@ -148,6 +175,8 @@ M · Abhängig: alle übrigen Zeilen
 | Bleiben Gesicht und Stimme über mehrere Clips gleich, und welcher Übergang fällt am wenigsten auf? | zwei bis drei Clips im selben Versuch | N-B |
 | Bleiben Gesicht und Studio beim Wechsel von 16:9 auf 9:16 gleich? | ein Startbild in beiden Formaten | N-E |
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
+| Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | freie Werkzeuge an guten und schlechten Testclips vergleichen | N-G |
+| Wie groß und wie lang darf ein eigenes Video sein, damit es über OpenHands und auf dem eigenen Server verarbeitet wird? | mit Testdateien messen | S-F |
 | Liefert die öffentliche Schnittstelle von fal gespeicherte Figuren mit einem normalen Schlüssel, und sind die Bilder abrufbar? | nur lesend, ohne Kosten | I-A |
 | Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
 | Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
@@ -162,6 +191,9 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Zwei Redaktionen veröffentlichen über getrennte Telegram-Bots.
 - Eine Figur und Studiobilder aus fal und eine LoRA-Datei sind übernommen und benutzt.
 - Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
+- Ein fehlerhafter Avatar-Clip wird erkannt und ersetzt.
+- Eine Folge enthält ein eigenes hochgeladenes Video mit Herkunft und Kennzeichnung.
+- Aus der Adresse einer Testwebsite entstehen Vorschläge für die Einrichtung; übernommen wird nur, was bestätigt ist.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
 - Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.

@@ -94,8 +94,9 @@ Weitere Regeln (Vorschlag):
 | **S-C** Rendern | Stimme je Abschnitt, mehrere Personen gleichzeitig im Bild, der Sprechende bewegt den Mund, Namenseinblendung; Grenze von 60 Abschnitten anheben | L |
 | **S-D** Neue Typen | Themensendung, Presseschau, Fachgespräch: Abläufe, Auswahl des Stoffs, Sprechtext; Szene je Abschnitt für alle Typen (mit #288); Umbenennung in „Sendungstyp“ | L |
 | **S-E** Virtuelle Diskussion | Eignung des Themas, Positionen aus den Belegen, Gespräch, Prüfung, Kennzeichnung | L |
+| **S-F** Eigenes Video als Baustein | hochgeladenes Video als Abschnitt einer Sendung (#112); Einzelheiten in der [Feinplanung 1.2](feinplanung-1.2.md), Abschnitt 4 | L |
 
-Reihenfolge: A und B parallel, dann C, dann D, dann E ([Feinplanung 1.2](feinplanung-1.2.md): D wartet auf C, weil V-A dazwischen denselben Sprechtext ändert).
+Reihenfolge: A und B parallel, dann C, dann D, dann E; F ganz am Ende von 1.2 ([Feinplanung 1.2](feinplanung-1.2.md): D wartet auf C, weil V-A dazwischen denselben Sprechtext ändert).
 
 **Grenzen:** Mehrere Stimmen gibt es zunächst nur beim Erzeugen über OpenHands. Der Direktweg in WordPress und externe Avatar-Dienste kennen eine Stimme und bekommen diese Folgen nicht zugeteilt. Kurzvideos entstehen weiter aus einer Meldung mit einem Sprecher.
 
