@@ -15,7 +15,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
 | Videos mit News-Anchor und Studio | N-A bis N-F | Issue #288, Zuschnitt in Abschnitt 4 |
-| Seiten für Videos, Nachrichten und Sendungsinhalte | M-A, M-B | [`sendungsseiten.md`](sendungsseiten.md) |
+| Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-C | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
 
@@ -28,7 +28,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | Peter gibt den Bau frei |
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
-| 15 | S-E, N-B, N-C, M-B | L, L, L, M | Welle 14 gemergt |
+| 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
 | 16 | N-E, I-B, Z-C | L, L, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
 | 17 | N-F, V-D, dann X-A | M, M, M | Welle 16 gemergt; X-A zuletzt |
 
@@ -54,7 +54,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 | Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B |
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B, Z-C |
 | Studio (`src/Studio/`) | I-A, N-D, N-E |
-| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A |
+| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
   Berühren zwei Zeilen einer Welle doch dieselbe Datei, legt die Planung vor dem Start einen Eigner fest.
@@ -137,6 +137,7 @@ M · Abhängig: alle übrigen Zeilen
 | 5 | Sollen Szenen bei fal auch als echte fal-Szenen erscheinen, nicht nur als Bilder in einer Sammlung? | nein; der Weg dorthin ist noch eine Alpha-Version oder nicht belegt | Welle 14 |
 | 6 | Gilt für 1.2 wieder eine Dauerfreigabe zum Mergen grüner PRs? Die bisherige endete mit 1.1. | keine Empfehlung; ohne sie braucht jeder PR eine Freigabe | Welle 12 |
 | 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
+| 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
 
 **Durch Versuch oder Nachsehen zu klären**
 
@@ -148,6 +149,7 @@ M · Abhängig: alle übrigen Zeilen
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
 | Liefert die öffentliche Schnittstelle von fal gespeicherte Figuren mit einem normalen Schlüssel, und sind die Bilder abrufbar? | nur lesend, ohne Kosten | I-A |
 | Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
+| Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
 | Gibt es genug freie deutsche Stimmen? | Lizenzen prüfen | S-A, davon abhängig S-C bis S-E |
 
 Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Beiträge beschränkt. Lange Folgen entstehen dann wie bisher; S, V und Z sind davon nicht betroffen.
@@ -160,6 +162,7 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Eine Figur und Studiobilder aus fal und eine LoRA-Datei sind übernommen und benutzt.
 - Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
+- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
 - Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
 

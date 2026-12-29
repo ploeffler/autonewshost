@@ -11,7 +11,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
 - [`avatar-importe.md`](avatar-importe.md): Version 1.2, LoRA für Moderatoren und Übernahme gespeicherter Figuren und Szenen aus fal
-- [`sendungsseiten.md`](sendungsseiten.md): Version 1.2, Seiten für Videos, Nachrichten und Sendungsinhalte nach dem Vorbild der Python-Fassung
+- [`sendungsseiten.md`](sendungsseiten.md): Version 1.2, Seiten für Videos, Nachrichten und Sendungsinhalte nach dem Vorbild der Python-Fassung, wählbarer Stil in Blocksy
 - [`plan-autonewshost-wp-plugin.md`](plan-autonewshost-wp-plugin.md): Gesamtplan
 - [`feinplanung-wp-plugin-bis-1.0.md`](feinplanung-wp-plugin-bis-1.0.md): Feinplanung bis 1.0
 - [`startauftraege-welle-0.md`](startauftraege-welle-0.md): Startaufträge der Welle 0
