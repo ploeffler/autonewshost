@@ -41,6 +41,7 @@ final class Plugin {
 		Roles\Module::register();
 		Schedule\Module::register();
 		Approval\Module::register();
+		Coverage\Module::register();
 		Render\Core\Module::register();
 		Studio\Module::register();
 		Staff\Module::register();

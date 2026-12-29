@@ -19,6 +19,8 @@ use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
@@ -368,6 +370,85 @@ class ReelTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $this->channel->published );
 		$this->assertSame( 'video/mp4', $this->channel->published[0]->mime );
 		$this->assertFileExists( $this->channel->published[0]->file );
+	}
+
+	/**
+	 * A second newsroom, with or without an account of its own on the test channel.
+	 */
+	private function second_newsroom( bool $own_account ): int {
+		$sport = (int) Repository::save_newsroom( array( 'name' => 'Sport' ) );
+		foreach ( Repository::staff( $this->newsroom ) as $member ) {
+			Repository::save_staff(
+				array(
+					'newsroom_id' => $sport,
+					'role'        => $member->role,
+					'name'        => $member->name,
+				)
+			);
+		}
+		if ( $own_account ) {
+			Connections::save(
+				new Connection(
+					'',
+					'social-mastodon',
+					'Sport account',
+					true,
+					settings: array(
+						'server' => 'https://sport.example',
+						'token'  => 'TOKEN-SPORT',
+					),
+					newsrooms: array( $sport )
+				)
+			);
+		}
+		return $sport;
+	}
+
+	/**
+	 * @dataProvider accounts
+	 *
+	 * @param bool $own_account Whether the second newsroom has an account of its own.
+	 * @param bool $sent        Whether the first reel is online before the second is planned.
+	 */
+	public function test_the_gap_counts_for_each_account( bool $own_account, bool $sent ): void {
+		$first = $this->reel_on_channel( Config::AUTO );
+		$sport = $this->second_newsroom( $own_account );
+		$now   = time();
+		$this->dispatch()->run( $now );
+		if ( $sent ) {
+			$this->publish();
+		}
+		$second = $this->approved(
+			array(
+				'channels'    => array( 'social' ),
+				'newsroom_id' => $sport,
+			)
+		);
+		$this->runner()->request( $second->id, 1 );
+		$this->runner()->run();
+		$this->dispatch()->run( $now );
+
+		$planned = static fn( Episode $e ): int => Ledger::get( Ledger::name( $e->id, 'mastodon', 'r1' ) )['not_before'];
+		$this->assertSame( $now, $planned( $first ) );
+		$this->assertSame( $own_account ? $now : $now + 15 * MINUTE_IN_SECONDS, $planned( $second ) );
+	}
+
+	public static function accounts(): array {
+		return array(
+			'two accounts'           => array( true, false ),
+			'two accounts, one sent' => array( true, true ),
+			'the same account'       => array( false, false ),
+			'the same account, sent' => array( false, true ),
+		);
+	}
+
+	public function test_a_channel_only_one_newsroom_uses_gets_only_its_reels(): void {
+		$first = $this->reel_on_channel( Config::MANUAL );
+		remove_all_filters( 'anh_social_reel_channels' );
+		Config::set( 'mastodon', false, Config::MANUAL );
+		$this->assertSame( array(), $this->dispatch()->run() );
+		Config::set_own( 'mastodon', $this->newsroom, true, null );
+		$this->assertSame( array( Ledger::name( $first->id, 'mastodon', 'r1' ) ), $this->dispatch()->run() );
 	}
 
 	public function test_no_post_for_old_reels_other_shows_or_switched_off_channels(): void {

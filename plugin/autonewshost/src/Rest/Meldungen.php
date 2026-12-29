@@ -7,6 +7,12 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Approval\Episode;
+use Autonewshost\Coverage\Archive;
+use Autonewshost\Coverage\Overview;
+use Autonewshost\Data\Episodes;
+use Autonewshost\Episode\Mentions;
+use Autonewshost\Episode\Record;
 use Autonewshost\Newsdesk\Admin\AiFigures;
 use Autonewshost\Newsdesk\Check\CheckStage;
 use Autonewshost\Newsdesk\Check\Details;
@@ -40,6 +46,7 @@ final class Meldungen extends Controller {
 	public static function routes(): array {
 		$topic = '/meldungen/schwerpunkte';
 		$story = '/meldungen/(?P<id>\d+)';
+		$folge = '/meldungen/folgen/(?P<id>\d+)';
 		return array(
 			array( 'GET', '/meldungen', Capabilities::VIEW, 'index' ),
 			array( 'GET', $story, Capabilities::VIEW, 'show' ),
@@ -50,6 +57,8 @@ final class Meldungen extends Controller {
 			array( 'POST', $story . '/bild', Capabilities::MANAGE_MEDIA, 'create_image' ),
 			array( 'POST', $story . '/freigabe', Capabilities::APPROVE_EPISODES, 'release' ),
 			array( 'POST', $story . '/eilmeldung', Capabilities::TRIGGER_BREAKING, 'breaking' ),
+			array( 'GET', $folge, Capabilities::VIEW, 'episode' ),
+			array( 'GET', $folge . '/meldungen', Capabilities::VIEW, 'episode_stories' ),
 			array( 'GET', $topic, Capabilities::VIEW, 'topics' ),
 			array( 'GET', $topic . '/(?P<id>\d+)', Capabilities::VIEW, 'topic' ),
 			array( 'POST', $topic, Capabilities::MANAGE_NEWSROOMS, 'save_topic' ),
@@ -217,6 +226,7 @@ final class Meldungen extends Controller {
 				'independent' => 0,
 			),
 			'history'   => self::history( $id ),
+			'episodes'  => $summary['post'] ? self::episodes( $actor, (int) $summary['post']['id'] ) : array(),
 			// Whether a check could start now: "running", "waiting" or empty.
 			'checking'  => CheckStage::running( $id ) ? 'running' : $checking,
 			'can'       => array(
@@ -277,6 +287,117 @@ final class Meldungen extends Controller {
 			},
 			Review::recent_log( array( $id ), 50 )
 		);
+	}
+
+	/**
+	 * Published episodes a post was in, newest first; only those of shows the actor sees.
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $post  Post id.
+	 * @return array<int,array{id:int,show:string,time:int,start:float|null,url:string}>
+	 */
+	private static function episodes( Actor $actor, int $post ): array {
+		$list = array();
+		foreach ( Mentions::of( $post ) as $mention ) {
+			$id   = (int) Record::get( $mention['post_id'] )['episode_id'];
+			$show = self::show_for( $actor, (int) ( Episodes::get( $id )['show_id'] ?? 0 ) );
+			if ( ! is_wp_error( $show ) ) {
+				$list[] = array(
+					'id'    => $id,
+					'show'  => (string) $show['title'],
+					'time'  => $mention['time'],
+					'start' => $mention['start'],
+					'url'   => (string) get_permalink( $mention['post_id'] ),
+				);
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * The stories of an episode, in the show or not.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @param string           $search  Only stories with these words.
+	 * @return array<string,mixed>|\WP_Error Result of Overview::of() plus `episode` and `show_data`.
+	 */
+	private static function coverage( Actor $actor, \WP_REST_Request $request, string $search = '' ) {
+		$error = self::newsdesk_error();
+		if ( $error ) {
+			return $error;
+		}
+		$episode = Episode::load( self::id( $request ) );
+		$show    = $episode ? self::show_for( $actor, $episode->show_id ) : self::missing();
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		return Overview::of( $actor, self::scope( $actor ), $episode, $show, $search ) + array(
+			'episode'   => $episode,
+			'show_data' => $show,
+		);
+	}
+
+	/**
+	 * An episode and how many stories were in it, held or not in it. `recorded`: whether the
+	 * reasons were stored; `cut`: omissions beyond the most that are stored; `gone`: stories
+	 * that have been removed since; `days`: how long reasons are kept.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function episode( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::coverage( $actor, $request );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$episode = $found['episode'];
+		$counts  = array_count_values( array_column( $found['rows'], 'state' ) );
+		return array(
+			'episode'  => SendungenFolgen::summaries( array( $episode->id ), array( $episode->show_id => $found['show_data'] ) )[0],
+			'counts'   => array(
+				'in'   => $counts[ Overview::IN ] ?? 0,
+				'held' => $counts[ Overview::HELD ] ?? 0,
+				'out'  => $counts[ Overview::OUT ] ?? 0,
+			),
+			'recorded' => $found['recorded'],
+			'cut'      => $found['cut'],
+			'gone'     => $found['gone'],
+			'days'     => Archive::DAYS,
+		);
+	}
+
+	/**
+	 * List of the stories of an episode with `state` (in, held or out), `reason` and `detail`.
+	 * Filters: state, media (several or single), search.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function episode_stories( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::coverage( $actor, $request, self::filter( $request, 'search' ) );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$state = self::filter( $request, 'state' );
+		$media = self::filter( $request, 'media' );
+		$rows  = array_values(
+			array_filter(
+				$found['rows'],
+				static fn( array $row ): bool => ( '' === $state || $row['state'] === $state )
+					&& ( '' === $media || ( 'single' === $media ) === ( (int) $row['event']->publisher_count < 2 ) )
+			)
+		);
+
+		list( $limit, $offset ) = self::paging( $request );
+		$shown                  = array_slice( $rows, $offset, $limit );
+		$list                   = array();
+		foreach ( self::summaries( array_column( $shown, 'event' ) ) as $index => $story ) {
+			$list[] = $story + array_diff_key( $shown[ $index ], array( 'event' => true ) );
+		}
+		return self::page( $request, $list, count( $rows ) );
 	}
 
 	/**
