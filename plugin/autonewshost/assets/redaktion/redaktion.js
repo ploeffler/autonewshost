@@ -71,6 +71,38 @@
 		return { busy, error, run };
 	}
 
+	/*
+	 * Like api.Form, but the values belong to the caller, because the writing help changes them too.
+	 * `after` of a field is shown below it.
+	 */
+	function OpenForm( { fields, values, onChange, onSave } ) {
+		const action = useAction();
+		const save = async ( event ) => {
+			event.preventDefault();
+			if ( await action.run( onSave ) ) {
+				notify( __( 'Saved.', 'autonewshost' ) );
+			}
+		};
+		return el(
+			'form',
+			{ className: 'anh-r-form', onSubmit: save },
+			action.error && el( Failure, { error: action.error } ),
+			fields.map( ( { name, label, help, type, rows, required, options: choices, after } ) => {
+				const props = { label, help, required, className: 'anh-r-field', value: values[ name ] ?? '', onChange: ( value ) => onChange( { [ name ]: value } ), __nextHasNoMarginBottom: true };
+				let input;
+				if ( type === 'textarea' ) {
+					input = el( wp.components.TextareaControl, { ...props, rows: rows || 4 } );
+				} else if ( type === 'select' ) {
+					input = el( SelectControl, { ...props, options: choices, __next40pxDefaultSize: true } );
+				} else {
+					input = el( TextControl, { ...props, __next40pxDefaultSize: true } );
+				}
+				return el( Fragment, { key: name }, input, after );
+			} ),
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: action.busy, 'aria-disabled': action.busy }, __( 'Save', 'autonewshost' ) ) )
+		);
+	}
+
 	/* What is loaded, or how far that is. */
 	function Loaded( { from, children } ) {
 		const missing = [].concat( from ).find( ( data ) => ! data.data );
@@ -821,8 +853,10 @@
 		);
 	}
 
-	/* The import of voices and pictures from fal is an area of its own; without it there is no link. */
-	const HAS_FAL = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' );
+	/* Imports from fal and the channels are areas of their own; without them there is no link. */
+	const hasArea = ( key ) => window.anhRedaktionSettings.areas.some( ( area ) => area.key === key );
+	const HAS_FAL = hasArea( 'fal' );
+	const HAS_CHANNELS = hasArea( 'kanaele' );
 
 	function Team( { newsroom, room } ) {
 		const staff = useData( query( STAFF, { newsroom, per_page: 100 } ) );
@@ -1102,6 +1136,18 @@
 	function Details( { member, choices, room, onSaved } ) {
 		const presenter = member.role === PRESENTER;
 		const [ weekdays, setWeekdays ] = useState( member.weekdays );
+		const [ values, setValues ] = useState( {
+			name: member.name,
+			role: member.role,
+			voice: member.voice,
+			biography: member.biography,
+			duties: member.duties.join( '\n' ),
+			...( presenter ? { appearance: member.appearance, speaking_style: member.speaking_style } : {} ),
+		} );
+		const onChange = ( change ) => setValues( ( before ) => ( { ...before, ...change } ) );
+		const address = STAFF + '/' + member.id + '/schreibhilfe';
+		const state = useData( presenter ? address : '' );
+		const { Help, Preview } = api.writing;
 		return el(
 			Fragment,
 			null,
@@ -1113,7 +1159,7 @@
 					value: weekdays,
 					onChange: setWeekdays,
 				} ),
-			el( Form, {
+			el( OpenForm, {
 				fields: [
 					{ name: 'name', label: __( 'Name', 'autonewshost' ), required: true },
 					roleField( choices ),
@@ -1124,13 +1170,27 @@
 						type: 'textarea',
 						rows: 2,
 						help: __( 'Affects the wording of the stories this person reads, never the facts. For example: short sentences, lively. Do not describe a real person.', 'autonewshost' ),
+						after: el(
+							Fragment,
+							null,
+							el( Help, { area: 'speaking', address, state, values, onChange } ),
+							el( Preview, { address, state, stored: { speaking_style: member.speaking_style }, current: { speaking_style: values.speaking_style.trim() } } )
+						),
 					},
 					{ name: 'biography', label: __( 'Biography', 'autonewshost' ), type: 'textarea', help: __( 'For your team only. It has no effect on the texts.', 'autonewshost' ) },
-					presenter && { name: 'appearance', label: __( 'Description of the looks', 'autonewshost' ), type: 'textarea', rows: 3 },
+					presenter && {
+						name: 'appearance',
+						label: __( 'Description of the looks', 'autonewshost' ),
+						type: 'textarea',
+						rows: 3,
+						help: __( 'Used for new pictures, not for texts. Do not describe a real person.', 'autonewshost' ),
+						after: el( Help, { area: 'looks', address, state, values, onChange } ),
+					},
 					{ name: 'duties', label: __( 'Responsibilities', 'autonewshost' ), type: 'textarea', rows: 3, help: __( 'One per line.', 'autonewshost' ) },
 				].filter( Boolean ),
-				values: { name: member.name, role: member.role, voice: member.voice, biography: member.biography, appearance: member.appearance, speaking_style: member.speaking_style, duties: member.duties.join( '\n' ) },
-				onSave: async ( values ) => onSaved( await post( STAFF + '/' + member.id, presenter ? { ...values, weekdays } : values ) ),
+				values,
+				onChange,
+				onSave: async () => onSaved( await post( STAFF + '/' + member.id, presenter ? { ...values, weekdays } : values ) ),
 			} )
 		);
 	}
@@ -1252,12 +1312,14 @@
 
 	/* Tone and orientation. Every field says what it affects. */
 	function styleFields( style ) {
-		const tone = __( 'Affects the wording of the stories, never facts, sources or rating. For example: calm and factual.', 'autonewshost' );
+		const tone = __( 'Affects the wording of the stories, never facts, sources or rating. For example: calm and factual. Do not name a real person.', 'autonewshost' );
 		const topics = __( 'One per line. A topic counts if a word in the story begins with it.', 'autonewshost' );
 		return [
 			{
 				name: 'tone',
 				label: __( 'Tone', 'autonewshost' ),
+				type: 'textarea',
+				rows: 2,
 				help:
 					style.tone && ! style.tone_confirmed
 						? el( Fragment, null, el( 'strong', { className: 'anh-red-pending' }, __( 'This tone has no effect yet, because it is from an earlier version. Check it and save the profile.', 'autonewshost' ) ), ' ', tone )
@@ -1277,6 +1339,33 @@
 		const known = sectionChoices( paths, room.ressorts );
 		const [ sections, setSections ] = useState( known.value );
 		const fields = styleFields( room.style );
+		const names = fields.map( ( field ) => field.name );
+		// The name of the station belongs to the studio; a stored one stays as it is.
+		const [ values, setValues ] = useState( {
+			name: room.name,
+			description: room.description,
+			language: room.language,
+			...Object.fromEntries( names.map( ( name ) => [ name, room.style[ name ] || '' ] ) ),
+		} );
+		const onChange = ( change ) => setValues( ( before ) => ( { ...before, ...change } ) );
+		const address = BASE + '/' + room.id + '/schreibhilfe';
+		const state = useData( address );
+		const { Help, Preview } = api.writing;
+		const after = {
+			tone: el( Help, { area: 'tone', address, state, values, onChange } ),
+			knowledge: el(
+				Fragment,
+				null,
+				el( Preview, {
+					address,
+					state,
+					// A tone without effect yet is not part of the saved version.
+					stored: { tone: room.style.tone_confirmed ? room.style.tone : '', knowledge: room.style.knowledge },
+					current: { tone: values.tone.trim(), knowledge: values.knowledge },
+				} ),
+				el( Help, { area: 'orientation', address, state, values, onChange, sections: known.choices.length ? { value: sections, onChange: setSections } : null } )
+			),
+		};
 		return el(
 			Fragment,
 			null,
@@ -1288,17 +1377,18 @@
 					value: sections,
 					onChange: setSections,
 				} ),
-			el( Form, {
+			el( OpenForm, {
 				fields: [
 					{ name: 'name', label: __( 'Name', 'autonewshost' ), required: true },
 					{ name: 'description', label: __( 'Description', 'autonewshost' ), type: 'textarea' },
 					languageField( choices, room.language ),
-					...fields,
+					...fields.map( ( field ) => ( { ...field, after: after[ field.name ] } ) ),
 				],
-				values: { ...room.style, name: room.name, description: room.description, language: room.language },
-				onSave: async ( { name, description, language: code, ...values } ) => {
-					// The name of the station belongs to the studio; a stored one stays as it is.
-					const texts = Object.fromEntries( fields.map( ( field ) => [ field.name, values[ field.name ] || '' ] ) );
+				values,
+				onChange,
+				onSave: async () => {
+					const { name, description, language: code } = values;
+					const texts = Object.fromEntries( names.map( ( field ) => [ field, values[ field ] ] ) );
 					const saved = await post( BASE + '/' + room.id, { name, description, language: code, ressorts: sections, style: texts } );
 					if ( saved.name !== room.name ) {
 						openNewsroom( room.id, 'redaktion', 'profil' );
@@ -1364,6 +1454,7 @@
 			el(
 				Header,
 				{ title: __( 'Profile', 'autonewshost' ) },
+				HAS_CHANNELS && el( Button, { variant: 'secondary', href: link( 'kanaele' ) }, __( 'Channels', 'autonewshost' ) ),
 				can( 'anh_manage_newsrooms' ) && el( Button, { variant: 'secondary', href: link( 'redaktion', 'neu' ) }, __( 'New newsroom', 'autonewshost' ) )
 			),
 			action.error && el( Failure, { error: action.error } ),

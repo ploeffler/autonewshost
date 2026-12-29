@@ -16,6 +16,7 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Writing\Persons;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,7 +44,12 @@ final class StaffActions {
 			return $denied;
 		}
 		$speaking = isset( $input['speaking_style'] ) ? NewsroomGuard::text( $input['speaking_style'] ) : null;
-		$errors   = NewsroomActions::too_long( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::MAX_SPEAKING );
+		$looks    = NewsroomGuard::text( $input['appearance'] ?? '' );
+		$errors   = array_merge(
+			NewsroomActions::too_long( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::MAX_SPEAKING ),
+			Persons::errors( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::speaking_style( $id ) ),
+			Persons::errors( __( 'Description of the looks', 'autonewshost' ), $looks, Presenters::appearance( $id ) )
+		);
 		if ( $errors ) {
 			return NewsroomGuard::invalid( $errors );
 		}
@@ -53,7 +59,7 @@ final class StaffActions {
 				'voice' => NewsroomGuard::text( $input['voice'] ?? '' ),
 			)
 		);
-		Presenters::save( $id, NewsroomGuard::text( $input['appearance'] ?? '' ), (array) ( $input['weekdays'] ?? array() ) );
+		Presenters::save( $id, $looks, (array) ( $input['weekdays'] ?? array() ) );
 		if ( null !== $speaking ) {
 			Presenters::save_speaking_style( $id, $speaking );
 		}

@@ -17,6 +17,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Writing\Persons;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -59,14 +60,18 @@ final class NewsroomActions {
 		if ( isset( $data['style']['tone'] ) ) {
 			$data['style']['tone_confirmed'] = '1';
 		}
-		$errors = self::style_errors( $data['style'] );
+		$stored = $id ? Repository::find( $id ) : null;
+		$errors = array_merge(
+			self::style_errors( $data['style'] ),
+			Persons::errors( __( 'Tone', 'autonewshost' ), $data['style']['tone'] ?? '', $stored->style['tone'] ?? '' )
+		);
 		if ( '' === $data['name'] ) {
 			$errors[] = __( 'The newsroom needs a name.', 'autonewshost' );
 		}
 		if ( ! preg_match( '/^([a-z]{2,3})?$/', $data['language'] ) ) {
 			$errors[] = __( 'The language of a newsroom must be a code such as de or en.', 'autonewshost' );
 		}
-		if ( $id && ! Repository::find( $id ) ) {
+		if ( $id && ! $stored ) {
 			$errors[] = __( 'This newsroom does not exist or is deactivated.', 'autonewshost' );
 		}
 		if ( $errors ) {
