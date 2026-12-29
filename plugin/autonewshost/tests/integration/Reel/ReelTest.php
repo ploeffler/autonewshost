@@ -22,6 +22,7 @@ use Autonewshost\Disclosure\Label;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Reel\Dispatch;
 use Autonewshost\Reel\Order;
@@ -33,6 +34,7 @@ use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\OpenHands\Renderer as OpenHands;
 use Autonewshost\Roles\Installer;
+use Autonewshost\Script\Segment;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\PostType;
@@ -143,9 +145,10 @@ class ReelTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @param array<string,mixed> $fields More fields of the show.
+	 * @param array<string,mixed> $fields   More fields of the show.
+	 * @param int[]               $speakers Who speaks the frame and who the stories; empty for one presenter.
 	 */
-	private function approved( array $fields = array() ): Episode {
+	private function approved( array $fields = array(), array $speakers = array() ): Episode {
 		$show_id = (int) Template::save(
 			$fields + array(
 				'title'       => 'Kurz',
@@ -159,7 +162,12 @@ class ReelTest extends WP_UnitTestCase {
 		$id      = Episodes::create( $show_id );
 		$chosen  = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
 		$script  = ( new Writer( $source, $this->ai() ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
-		$prints  = array();
+		if ( $speakers ) {
+			$script = $script->with_segments(
+				array_map( static fn( Segment $s ): Segment => $s->spoken_by( $speakers[ 'story' === $s->type ? 1 : 0 ] ), $script->segments )
+			);
+		}
+		$prints = array();
 		foreach ( $chosen->items as $item ) {
 			$prints[ $item->event->id ] = Rules::fingerprint( $item->event, $source->claims( $item->event->id ) );
 		}
@@ -217,6 +225,31 @@ class ReelTest extends WP_UnitTestCase {
 		$this->assertSame( $sent->disclosure['description'], get_post_field( 'post_content', $id ) );
 		$this->assertNotSame( 0, $media['subtitles_id'] );
 		$this->assertSame( Jobs::DONE, Jobs::get( $job )['status'] );
+	}
+
+	public function test_the_reel_is_spoken_by_whoever_speaks_the_story(): void {
+		$second = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => Roles::PRESENTER,
+				'name'        => 'Zweite Stimme',
+				'voice'       => '',
+			)
+		);
+		$e      = $this->approved( array(), array( Repository::staff( $this->newsroom, Roles::PRESENTER )[0]->id, $second ) );
+		$this->runner()->request( $e->id, 1 );
+		$this->runner()->run();
+		$job = $this->renderer->jobs[0]->to_array();
+		// The voice this person has in the whole episode, where the first one took the default.
+		$this->assertSame(
+			array(
+				'name'  => 'Zweite Stimme',
+				'voice' => 'de_DE-kerstin-medium',
+			),
+			$job['presenter']
+		);
+		$this->assertArrayNotHasKey( 'co_presenters', $job );
+		$this->assertArrayNotHasKey( 'presenter', $job['segments'][0] );
 	}
 
 	/**

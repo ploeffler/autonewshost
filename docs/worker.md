@@ -10,7 +10,7 @@ python3 anh-render.py doctor       # meldet fehlende Werkzeuge, Exit-Code 1
 python3 anh-render.py job.json --out work --zip episode.zip --progress progress.json
 ```
 
-`install.py` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Standardstimme; `python3 install.py fr es` holt die Standardstimmen weiterer Sprachen, `python3 install.py de_DE-kerstin-medium` eine freigegebene Stimme nach Namen (Liste: [`sprachen.md`](sprachen.md)). Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
+`install.py` legt alles unter `~/.local/share/anh-render/` ab (änderbar mit `ANH_HOME`) und prüft die Stimmen gegen feste SHA-256-Summen. Ohne Angabe holt es die deutsche und die englische Standardstimme; `python3 install.py fr es` holt die Standardstimmen weiterer Sprachen, `python3 install.py de_DE-kerstin-medium` eine freigegebene Stimme nach Namen (Liste: [`sprachen.md`](sprachen.md)). Eine Sprechernummer wie `#148` hinter dem Namen ist erlaubt; das Modell wird nur einmal geladen. Liegen die Stimmen woanders: `--voices <Ordner>` oder `ANH_VOICES_DIR`.
 
 Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
 
@@ -27,10 +27,10 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `format` | nein | `video` (Standard) oder `audio` |
 | `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
 | `title` | nein | Überschrift für Blöcke ohne eigene |
-| `segments[]` | ja | 1 bis 60 Blöcke: `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image` |
+| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
-| `presenter` | nein | `voice` (Piper-Stimme, leer oder andere Sprache = Standard der Sprache), `speaker`, `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
-| `co_presenters[]` | nein | bis zu 4 weitere Moderationsbilder mit `image`, `figure`, `mouth`, `eyes`; `segments[].presenter` wählt sie (`0` = `presenter`, `1` = erster weiterer). Die Stimme bleibt die von `presenter` |
+| `presenter` | nein | `name`, `voice` (Piper-Stimme, bei Modellen mit mehreren Sprechern mit Nummer wie `de_DE-mls-medium#148`; leer oder andere Sprache = Standard der Sprache), `speaker` (Nummer, falls nicht in `voice`), `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
+| `co_presenters[]` | nein | bis zu 4 weitere Personen mit denselben Feldern wie `presenter`, siehe „Mehrere Personen“ |
 | `station` | nein | `name`, `logo` |
 | `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
 
@@ -42,7 +42,7 @@ Im Ordner `--out` und gleich benannt im ZIP (`--zip`, unkomprimiert, ohne Untero
 
 - `media.mp4` (H.264, AAC) oder `media.mp3`
 - `subtitles.vtt` und `subtitles.srt`, aus den Pausen der Sprachausgabe getaktet
-- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), `files[]` mit `kind`, `bytes`, `sha256`
+- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, bei mehreren Personen `voices[]`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), `files[]` mit `kind`, `bytes`, `sha256`
 
 `result.json` entsteht zuletzt. Fehlt es, ist der Lauf gescheitert.
 
@@ -57,7 +57,15 @@ Ohne Modelle und ohne Netz, nur mit Pillow (`worker/anh_render/avatar.py`). Der 
 
 **Rechenzeit** (gemessen am 27.12.2026 auf 4 Kernen, Testton statt Piper): Eine Videofolge mit Figur braucht je Sendeminute rund 17 CPU-Sekunden im Querformat und 21 im Hochformat, mit Standbild 15 und 18. Die Sprachausgabe kommt in beiden Fällen dazu.
 
-Das Plugin setzt diese Felder noch nicht; Folgen aus WordPress bleiben bis dahin unverändert.
+## Mehrere Personen
+
+Mit `co_presenters` spricht jede Person die Blöcke, die ihre Nummer tragen, mit ihrer eigenen Stimme und ihrem Tempo. Ohne `co_presenters` ist alles wie bei einer Person.
+
+- **Bild:** Alle mit Bild oder Figur stehen gemeinsam im Bild, im Querformat nebeneinander, im Hochformat zu zweit je Reihe; ausgelegt für bis zu vier. Nur wer spricht, bewegt sich und trägt ein Schild mit Namen und „virtuell“. Das Schild steht über der KI-Kennzeichnung und verdeckt sie nie. `presenter_position` und `source_position` wirken hier nicht: Die Quellen stehen oben.
+- **Untertitel:** Beim Wechsel steht der Name in `subtitles.srt` vor dem Text. In `subtitles.vtt` steht er als `<v Name>`, das Player nicht anzeigen; den sichtbaren Namen setzt die Folgenseite des Plugins davor, so erscheint er nur einmal.
+- **Ton:** Jedes Modell wird einmal geladen. Alle Stimmen werden auf die Lautstärke der leisesten gesenkt, nie angehoben, damit nichts übersteuert.
+- **`de_DE-mls-medium`** spricht mehrere Sätze am Stück. Das Modell kennt nur lange Aufnahmen; einzelne kurze Sätze spricht es undeutlich. Das betrifft auch Blöcke, die nur aus einem kurzen Satz bestehen.
+- **Prüfen:** `anh-render.py doctor --voice 'de_DE-mls-medium#148'` prüft Modell und Sprechernummer.
 
 ## Kurzvideos (Reels)
 
@@ -91,7 +99,7 @@ Nicht abschaltbar:
 ) );
 ```
 
-Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen. Spricht der Moderator mit einer anderen freigegebenen Stimme, hängt der Renderer deren Namen an `install.py` und `--voice …` an den Prüfbefehl; sie wird dann einmalig nachgeladen (rund 63 MB). Nicht freigegebene oder fremdsprachige Stimmen ersetzt er durch die Standardstimme.
+Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen. Braucht eine Folge andere freigegebene Stimmen, hängt der Renderer die Namen der Modelle an `install.py` und je Stimme `--voice …` an den Prüfbefehl; sie werden dann einmalig nachgeladen (je rund 63 MB, `de_DE-mls-medium` 77 MB). Nicht freigegebene oder fremdsprachige Stimmen ersetzt er durch die Standardstimme.
 
 Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen und gibt alle drei Dateien als `text` mit: Der Nachrichtenteil hält die Dateien eines wartenden Auftrags in einer Option, Binärinhalt geht dort verloren. Das Archiv reist deshalb als `anh-render-pyz.b64` und wird im Prüfbefehl ausgepackt. Gesucht wird `worker/` im Plugin-Ordner, in einem Klon des Repositorys auch daneben (Filter `anh_worker_dir`). Das Plugin-Zip bringt `worker/` im Plugin-Ordner mit; fehlt der Ordner, meldet sich der Renderer als nicht verfügbar.
 

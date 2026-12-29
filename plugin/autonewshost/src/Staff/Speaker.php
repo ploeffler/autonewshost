@@ -8,6 +8,7 @@
 namespace Autonewshost\Staff;
 
 use Autonewshost\Approval\Episode;
+use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
@@ -17,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The presenter is fixed when an episode is handed to a renderer and kept for
  * that version of the script, so that a repeated attempt and the episode page
- * name the same one. An episode with several speakers names them in its script; the first
- * one is handed to the renderer.
+ * name the same one. An episode with several speakers names them in its script; cast()
+ * hands all of them to the renderer.
  */
 final class Speaker {
 
@@ -100,6 +101,32 @@ final class Speaker {
 		return array(
 			'name'  => $names[ $ids[0] ],
 			'voice' => (string) ( Repository::member( $ids[0] )?->voice ),
+		);
+	}
+
+	/**
+	 * Everybody who speaks in an episode with several speakers, each with a voice of their
+	 * own as far as there are enough approved ones (I18n\\Voices::cast()).
+	 *
+	 * @param Episode $episode Episode with script.
+	 * @return array<int,array{id:int,name:string,voice:string}> In the order of
+	 *                                                          Script::speakers(); empty for one speaker.
+	 */
+	public static function cast( Episode $episode ): array {
+		$names = self::names( $episode );
+		if ( count( $names ) < 2 ) {
+			return array();
+		}
+		$ids    = array_keys( $names );
+		$voices = Voices::cast( $episode->script->language, array_map( static fn( int $id ): string => (string) Repository::member( $id )?->voice, $ids ) );
+		return array_map(
+			static fn( int $id, string $voice ): array => array(
+				'id'    => $id,
+				'name'  => $names[ $id ],
+				'voice' => $voice,
+			),
+			$ids,
+			$voices
 		);
 	}
 

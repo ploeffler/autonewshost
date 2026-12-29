@@ -22,9 +22,17 @@ Die Sprache einer Folge ist die Sprache der Sendung, sonst die der Redaktion, so
 | Sprache | Stimme (Piper) | Klang | Lizenz des Datensatzes |
 |---|---|---|---|
 | Deutsch | `de_DE-kerstin-medium` | Frauenstimme (Standard: Männerstimme) | CC0 |
+| Deutsch | `de_DE-mls-medium#148` | tief (Grundton rund 110 Hz) | CC BY 4.0 |
+| Deutsch | `de_DE-mls-medium#106` | hoch (Grundton rund 217 Hz) | CC BY 4.0 |
+| Deutsch | `de_DE-mls-medium#156` | sehr tief (Grundton rund 90 Hz) | CC BY 4.0 |
+| Deutsch | `de_DE-mls-medium#173` | eher hoch (Grundton rund 182 Hz) | CC BY 4.0 |
+| Deutsch | `de_DE-mls-medium#34` | mittel bis tief (Grundton rund 130 Hz) | CC BY 4.0 |
+| Deutsch | `de_DE-mls-medium#192` | hoch (Grundton rund 197 Hz) | CC BY 4.0 |
 | Englisch | `en_US-kathleen-medium` | Frauenstimme (Standard: Männerstimme) | CC0 |
 
-Beim Erzeugen über OpenHands lädt die Sandbox sie selbst; jede andere eingetragene Stimme wird dort zur Standardstimme. Beim Erzeugen direkt in WordPress muss die Stimme auf dem Server installiert sein. Beide sind auf `en_US` hifi_tts_92 weitertrainiert (CC BY 4.0, Namensnennung: Hi-Fi Multi-Speaker English TTS Dataset, NVIDIA; Sprecherin Cori Samuel, LibriVox).
+Die Zahl nach `#` wählt einen Sprecher im Modell `de_DE-mls-medium` (236 Sprecher). Diese sechs sind eine Vorauswahl nach Messung (Verständlichkeit für eine Spracherkennung, Tonhöhe, Rauschen), nicht nach Gehör; sie klingen weniger klar als Thorsten und Kerstin. Namensnennung: Multilingual LibriSpeech (MLS), Pratap u. a., 2020, [openslr.org/94](https://www.openslr.org/94), CC BY 4.0, aus Aufnahmen von LibriVox. Beim Erzeugen direkt in WordPress stehen sie nicht zur Verfügung, dort spricht die Standardstimme.
+
+Beim Erzeugen über OpenHands lädt die Sandbox sie selbst; jede andere eingetragene Stimme wird dort zur Standardstimme. Beim Erzeugen direkt in WordPress muss die Stimme auf dem Server installiert sein. Kerstin und Kathleen sind auf `en_US` hifi_tts_92 weitertrainiert (CC BY 4.0, Namensnennung: Hi-Fi Multi-Speaker English TTS Dataset, NVIDIA; Sprecherin Cori Samuel, LibriVox).
 
 **Neutrales Profil:** nur die Meldungen mit ihren Quellen („Source: …“), ohne Begrüßung, Übergänge und gesprochene Bewertung. Meldungen, bei denen eine Warnung nötig wäre (nur eine Quelle, widersprüchlich, nicht prüfbar), bleiben weg (`no_warning_in_language` in der Vorschau).
 

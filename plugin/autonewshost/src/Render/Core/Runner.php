@@ -174,9 +174,15 @@ final class Runner {
 		$tries    = (array) ( State::read( $episode->id )['tries'] ?? array() );
 		$renderer = null;
 		$usable   = 0;
+		$failed   = 0;
 		$reasons  = array();
 		foreach ( $renderers as $id => $candidate ) {
 			if ( ( $tries[ $id ] ?? 0 ) >= self::ATTEMPTS_PER_RENDERER ) {
+				++$failed;
+				continue;
+			}
+			if ( ! self::suits( $candidate, $episode ) ) {
+				$reasons[] = $id . ': only makes episodes with one speaker';
 				continue;
 			}
 			++$usable;
@@ -188,7 +194,7 @@ final class Runner {
 			$reasons[] = $id . ': ' . $available->reason;
 		}
 		if ( ! $renderer ) {
-			if ( $renderers && ! $usable ) {
+			if ( $failed && ! $usable ) {
 				$this->give_up( $job, 'All renderers have failed.' );
 			} else {
 				$this->wait( $job, $reasons ? implode( '; ', $reasons ) : 'No renderer is set up.' );
@@ -201,6 +207,9 @@ final class Runner {
 		$secret  = $upload ? wp_generate_password( 48, false ) : '';
 		$url     = $upload ? rest_url( Upload::NAMESPACE . '/job/' . $job['id'] . '/result' ) : '';
 		$prepare = ( new JobFactory( $this->source ) )->build( $job['id'], $episode, $show, $auto, $url, $secret );
+		if ( $prepare->co_presenters && count( array_unique( array_column( $prepare->people(), 'voice' ) ) ) < 2 ) {
+			Log::add( 'episode', $episode->id, 'render_one_voice', Log::VIRTUAL, 0, array( 'speakers' => count( $prepare->people() ) ) );
+		}
 		// Stored before the work starts, so that a fast upload finds its token.
 		State::update(
 			$episode->id,
@@ -236,6 +245,16 @@ final class Runner {
 			return null;
 		}
 		return array( $renderer, $remote );
+	}
+
+	/**
+	 * Whether a renderer can make this episode: several speakers need SeveralSpeakers.
+	 *
+	 * @param Renderer     $renderer Renderer.
+	 * @param Episode|null $episode  Episode.
+	 */
+	private static function suits( Renderer $renderer, ?Episode $episode ): bool {
+		return $renderer instanceof SeveralSpeakers || count( $episode?->script?->speakers() ?? array() ) < 2;
 	}
 
 	/**
@@ -337,10 +356,11 @@ final class Runner {
 		if ( '' !== $renderer ) {
 			$tries[ $renderer ] = ( $tries[ $renderer ] ?? 0 ) + 1;
 		}
-		$show = Template::get( (int) ( Episodes::get( $episode_id )['show_id'] ?? 0 ) );
-		$left = array_filter(
-			array_keys( Renderers::all( $show ) ),
-			static fn( string $id ): bool => ( $tries[ $id ] ?? 0 ) < self::ATTEMPTS_PER_RENDERER
+		$show    = Template::get( (int) ( Episodes::get( $episode_id )['show_id'] ?? 0 ) );
+		$episode = Episode::load( $episode_id );
+		$left    = array_filter(
+			Renderers::all( $show ),
+			static fn( Renderer $r ): bool => ( $tries[ $r->id() ] ?? 0 ) < self::ATTEMPTS_PER_RENDERER && self::suits( $r, $episode )
 		);
 		State::update(
 			$episode_id,

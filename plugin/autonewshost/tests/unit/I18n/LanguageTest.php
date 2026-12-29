@@ -86,5 +86,32 @@ final class LanguageTest extends TestCase {
 		$this->assertFalse( Voices::allowed( 'de', 'de_DE-thorsten-high' ) );
 		$this->assertFalse( Voices::allowed( 'de', '' ) );
 		$this->assertFalse( Voices::allowed( 'eo', 'eo_XX-any-medium' ) );
+		$this->assertTrue( Voices::allowed( 'de', 'de_DE-mls-medium#148' ) );
+		$this->assertFalse( Voices::allowed( 'de', 'de_DE-mls-medium#999' ) );
+		$this->assertFalse( Voices::allowed( 'de', 'de_DE-mls-medium' ) );
+		$this->assertSame( 'de_DE-mls-medium', Voices::model( 'de_DE-mls-medium#148' ) );
+	}
+
+	public static function casts(): array {
+		$own  = 'de_DE-thorsten-medium';
+		$next = 'de_DE-kerstin-medium';
+		$mls  = 'de_DE-mls-medium#148';
+		return array(
+			'all different'          => array( 'de', array( $mls, $own ), array( $mls, $own ) ),
+			'none'                   => array( 'de', array( '', '' ), array( $own, $next ) ),
+			'twice the same'         => array( 'de', array( $next, $next, '' ), array( $next, $own, $mls ) ),
+			'later one keeps theirs' => array( 'de', array( '', $own ), array( $next, $own ) ),
+			'not approved'           => array( 'de', array( 'de_DE-mls-medium#999', $own ), array( $next, $own ) ),
+			'only one there'         => array( 'fr', array( '', '' ), array( 'fr_FR-siwis-medium', 'fr_FR-siwis-medium' ) ),
+			'not enough'             => array( 'en', array( '', 'en_US-kathleen-medium', '' ), array_fill( 0, 3, 'en_US-kathleen-medium' ) ),
+			'language without any'   => array( 'eo', array( 'x', '' ), array( '', '' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider casts
+	 */
+	public function test_everybody_gets_a_voice_of_their_own( string $language, array $wanted, array $cast ): void {
+		$this->assertSame( $cast, Voices::cast( $language, $wanted ) );
 	}
 }

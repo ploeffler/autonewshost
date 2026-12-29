@@ -25,13 +25,22 @@ EXTRA_VOICES = {
 }
 # Further approved voices, fetched by "install.py <voice>"; presenter.voice selects one.
 MORE_VOICES = {
-    "de": ("de_DE-kerstin-medium",),
+    "de": (
+        "de_DE-kerstin-medium",
+        "de_DE-mls-medium#148",
+        "de_DE-mls-medium#106",
+        "de_DE-mls-medium#156",
+        "de_DE-mls-medium#173",
+        "de_DE-mls-medium#34",
+        "de_DE-mls-medium#192",
+    ),
     "en": ("en_US-kathleen-medium",),
 }
 
 MAX_JOB_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 20 * 1024 * 1024
-MAX_SEGMENTS = 60
+# A dialogue has many short turns; the length of the text has its own limit.
+MAX_SEGMENTS = 200
 MAX_TEXT = 5000
 MAX_TOTAL_TEXT = 60000
 MAX_CO_PRESENTERS = 4
@@ -46,7 +55,8 @@ MAX_CLIP_BYTES = 50 * 1024 * 1024
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _CLIP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp4|webm)", re.I)
 _JINGLE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp3|m4a|wav|ogg)", re.I)
-_VOICE = re.compile(r"[a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(x_low|low|medium|high)")
+# "#17" is a speaker of a model with several.
+_VOICE = re.compile(r"([a-z]{2,3}_[A-Z]{2}-[a-z0-9_]+-(?:x_low|low|medium|high))(?:#(\d{1,4}))?")
 _LANGUAGE = re.compile(r"[a-z]{2,3}")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
@@ -60,6 +70,20 @@ class Look:
     figure: str = ""
     mouth: dict | None = None
     eyes: tuple = ()
+    name: str = ""
+
+
+@dataclass(frozen=True)
+class Voice:
+    """A Piper model, a speaker in it and the tempo."""
+
+    model: str
+    speaker: int | None = None
+    length_scale: float = 1.0
+
+    @property
+    def id(self):
+        return self.model if self.speaker is None else f"{self.model}#{self.speaker}"
 
 
 @dataclass(frozen=True)
@@ -88,9 +112,7 @@ class Job:
     presenters: tuple
     background_color: str
     accent_color: str
-    voice: str
-    speaker: int | None
-    length_scale: float
+    voices: tuple
     format: str
     orientation: str
     segments: tuple
@@ -203,7 +225,32 @@ def _look(value, name, base):
         figure=figure,
         mouth=None if mouth is None else _rectangle(mouth, f"{name}.mouth"),
         eyes=tuple(_rectangle(eye, f"{name}.eyes") for eye in eyes),
+        name=_text(value.get("name"), f"{name}.name", 200),
     )
+
+
+def _voice(value, name, language):
+    voice = value.get("voice") or ""
+    match = _VOICE.fullmatch(voice) if isinstance(voice, str) else None
+    if voice and not match:
+        raise RenderError(f"{name}.voice is not a Piper voice name.")
+    model, number = match.groups() if match else ("", None)
+    speaker = value.get("speaker")
+    if speaker is not None:
+        speaker = _number(speaker, f"{name}.speaker")
+    if number is not None:
+        speaker = int(number)
+    # A voice of another language would garble the text.
+    if not model.startswith(language + "_"):
+        model = VOICES.get(language) or EXTRA_VOICES.get(language)
+        if number is not None:
+            speaker = None
+    if not model:
+        raise RenderError(f"There is no voice for the language {language}; set {name}.voice.")
+    scale = value.get("length_scale", 1.0)
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0.5 <= scale <= 2:
+        raise RenderError(f"{name}.length_scale must be between 0.5 and 2.")
+    return Voice(model, speaker, float(scale))
 
 
 def parse(data, base):
@@ -237,8 +284,8 @@ def parse(data, base):
     others = data.get("co_presenters") or []
     if not isinstance(others, list) or len(others) > MAX_CO_PRESENTERS:
         raise RenderError(f"co_presenters must be a list of at most {MAX_CO_PRESENTERS} entries.")
-    presenters = (_look(presenter, "presenter", base),) + tuple(
-        _look(_object(other, "co_presenter"), "co_presenter", base) for other in others)
+    people = [(presenter, "presenter")] + [(_object(other, "co_presenter"), "co_presenter") for other in others]
+    presenters = tuple(_look(person, name, base) for person, name in people)
 
     entries = data.get("segments")
     if not isinstance(entries, list) or not 0 < len(entries) <= MAX_SEGMENTS:
@@ -265,21 +312,6 @@ def parse(data, base):
         raise RenderError("The spoken text is too long for one job.")
     disclosure.check_spoken(" ".join(s.text for s in segments), label)
 
-    model = presenter.get("voice") or ""
-    if not isinstance(model, str) or (model and not _VOICE.fullmatch(model)):
-        raise RenderError("presenter.voice is not a Piper voice name.")
-    # A voice of another language would garble the text.
-    if not model.startswith(language + "_"):
-        model = VOICES.get(language) or EXTRA_VOICES.get(language)
-    if not model:
-        raise RenderError(f"There is no voice for the language {language}; set presenter.voice.")
-    speaker = presenter.get("speaker")
-    if speaker is not None:
-        speaker = _number(speaker, "presenter.speaker")
-    scale = presenter.get("length_scale", 1.0)
-    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0.5 <= scale <= 2:
-        raise RenderError("presenter.length_scale must be between 0.5 and 2.")
-
     studio = _object(data.get("studio"), "studio")
     station = _object(data.get("station"), "station")
     return Job(
@@ -296,9 +328,7 @@ def parse(data, base):
         presenters=presenters,
         background_color=_color(studio.get("background_color"), "studio.background_color", "#13243a"),
         accent_color=_color(studio.get("accent_color"), "studio.accent_color", "#19b9b0"),
-        voice=model,
-        speaker=speaker,
-        length_scale=float(scale),
+        voices=tuple(_voice(person, name, language) for person, name in people),
         format=media_format,
         orientation=orientation,
         segments=tuple(segments),

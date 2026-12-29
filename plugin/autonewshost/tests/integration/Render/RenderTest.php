@@ -17,10 +17,12 @@ use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
@@ -28,11 +30,13 @@ use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Core\Upload;
 use Autonewshost\Render\Core\UploadRenderer;
 use Autonewshost\Roles\Installer;
+use Autonewshost\Script\Segment;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\PostType;
@@ -54,6 +58,8 @@ class RenderTest extends WP_UnitTestCase {
 
 	/** @var array<int,MockRenderer> */
 	private array $renderers = array();
+
+	private string $language = 'de';
 
 	public function set_up(): void {
 		parent::set_up();
@@ -92,7 +98,7 @@ class RenderTest extends WP_UnitTestCase {
 					last_at: time() - 600,
 					publisher_count: 2,
 					post_id: 101,
-					language: 'de'
+					language: $this->language
 				),
 			),
 			array(
@@ -126,14 +132,16 @@ class RenderTest extends WP_UnitTestCase {
 
 	/**
 	 * A written and automatically approved episode; its approval has added the job.
+	 *
+	 * @param int[] $speakers Who speaks the frame and who the stories; empty for one presenter.
 	 */
-	private function approved(): Episode {
+	private function approved( array $speakers = array() ): Episode {
 		$show_id = (int) Template::save(
 			array(
 				'title'       => 'Kurz',
 				'newsroom_id' => $this->newsroom,
 				'format'      => 'short',
-				'language'    => 'de',
+				'language'    => $this->language,
 			)
 		);
 		$source  = $this->source();
@@ -141,7 +149,12 @@ class RenderTest extends WP_UnitTestCase {
 		$id      = Episodes::create( $show_id );
 		$chosen  = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
 		$script  = ( new Writer( $source, $this->ai() ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
-		$prints  = array();
+		if ( $speakers ) {
+			$script = $script->with_segments(
+				array_map( static fn( Segment $s ): Segment => $s->spoken_by( $speakers[ 'story' === $s->type ? 1 : 0 ] ), $script->segments )
+			);
+		}
+		$prints = array();
 		foreach ( $chosen->items as $item ) {
 			$prints[ $item->event->id ] = Rules::fingerprint( $item->event, $source->claims( $item->event->id ) );
 		}
@@ -320,6 +333,99 @@ class RenderTest extends WP_UnitTestCase {
 		$e               = $this->approved();
 		$this->runner()->run();
 		$this->assertSame( array( Jobs::QUEUED, 'mock: not set up' ), array( $this->job( $e )['status'], $this->job( $e )['error'] ) );
+	}
+
+	/**
+	 * Two presenters of the newsroom.
+	 *
+	 * @return int[]
+	 */
+	private function two_speakers( string $voice = '' ): array {
+		return array(
+			Repository::staff( $this->newsroom, Roles::PRESENTER )[0]->id,
+			Repository::save_staff(
+				array(
+					'newsroom_id' => $this->newsroom,
+					'role'        => Roles::PRESENTER,
+					'name'        => 'Zweite Stimme',
+					'voice'       => $voice,
+				)
+			),
+		);
+	}
+
+	/** A renderer that can make episodes with several speakers. */
+	private function several( string $name = 'several' ): MockRenderer {
+		return new class( $name ) extends MockRenderer implements SeveralSpeakers {};
+	}
+
+	public function test_several_speakers_only_go_to_a_renderer_that_can_do_it(): void {
+		$one             = new MockRenderer( 'one' );
+		$several         = $this->several();
+		$this->renderers = array( $one, $several );
+		$speakers        = $this->two_speakers( 'de_DE-mls-medium#148' );
+		$e               = $this->approved( $speakers );
+		$this->runner()->run();
+
+		$this->assertSame( array(), $one->jobs );
+		$job = $several->jobs[0]->to_array();
+		$this->assertSame( Repository::member( $speakers[0] )->name, $job['presenter']['name'] );
+		$this->assertSame( 'de_DE-thorsten-medium', $job['presenter']['voice'] );
+		$this->assertSame(
+			array(
+				array(
+					'name'  => 'Zweite Stimme',
+					'voice' => 'de_DE-mls-medium#148',
+				),
+			),
+			$job['co_presenters']
+		);
+		foreach ( $job['segments'] as $segment ) {
+			$this->assertSame( 'story' === $segment['type'] ? 1 : 0, $segment['presenter'] );
+		}
+		$this->assertSame( Jobs::DONE, $this->job( $e )['status'] );
+		$this->assertNotContains( 'render_one_voice', array_column( Log::of( 'episode', $e->id ), 'action' ) );
+	}
+
+	public function test_several_speakers_wait_without_a_renderer_for_them(): void {
+		$one             = new MockRenderer( 'one' );
+		$this->renderers = array( $one );
+		$e               = $this->approved( $this->two_speakers() );
+		$this->runner()->run();
+		$this->assertSame( array(), $one->jobs );
+		$this->assertSame( array( Jobs::QUEUED, 'one: only makes episodes with one speaker' ), array( $this->job( $e )['status'], $this->job( $e )['error'] ) );
+	}
+
+	public function test_a_renderer_for_one_speaker_is_no_way_out_after_failures(): void {
+		$several          = $this->several();
+		$several->refuses = new RuntimeException( 'broken' );
+		$this->renderers  = array( $several, new MockRenderer( 'one' ) );
+		$e                = $this->approved( $this->two_speakers() );
+		for ( $i = 0; $i < Runner::ATTEMPTS_PER_RENDERER; $i++ ) {
+			$this->later();
+			$this->runner()->run();
+		}
+		$this->assertSame( array( State::FAILED, 'broken' ), array( State::read( $e->id )['status'], State::read( $e->id )['error'] ) );
+	}
+
+	public function test_one_voice_for_all_is_logged(): void {
+		$this->language  = 'fr';
+		$several         = $this->several();
+		$this->renderers = array( $several );
+		$e               = $this->approved( $this->two_speakers() );
+		$this->runner()->run();
+		$this->assertSame( array( 'fr_FR-siwis-medium', 'fr_FR-siwis-medium' ), array_column( $several->jobs[0]->people(), 'voice' ) );
+		$this->assertContains( 'render_one_voice', array_column( Log::of( 'episode', $e->id ), 'action' ) );
+	}
+
+	public function test_one_speaker_adds_nothing_to_the_job(): void {
+		$mock            = new MockRenderer();
+		$this->renderers = array( $mock );
+		$this->approved();
+		$this->runner()->run();
+		$job = $mock->jobs[0]->to_array();
+		$this->assertArrayNotHasKey( 'co_presenters', $job );
+		$this->assertSame( array( 'type', 'text', 'event_id' ), array_keys( $job['segments'][0] ) );
 	}
 
 	public function test_time_limit_cancels_the_attempt(): void {

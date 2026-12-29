@@ -12,11 +12,11 @@ use Autonewshost\I18n\Voices;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderException;
-use Autonewshost\Render\Core\Renderer as Contract;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Studio\RenderData;
 
@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * the sandbox or by fetching it, so the job gets no upload token of this plugin. The
  * core unpacks the ZIP, checks the disclosure and removes it.
  */
-final class Renderer implements Contract {
+final class Renderer implements SeveralSpeakers {
 
 	public const ID = 'openhands';
 
@@ -182,36 +182,49 @@ final class Renderer implements Contract {
 	 * @param RenderJob $job Job.
 	 */
 	private static function voice_option( RenderJob $job ): string {
-		if ( '' === self::voice_argument( $job ) ) {
-			return '';
-		}
-		$voice = self::voice( $job );
-		return ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . ( '' === $voice ? Voices::DEFAULTS[ $job->language ] : $voice );
+		$voices = self::more_voices( $job );
+		return $voices ? ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . implode( ' --voice ', $voices ) : '';
 	}
 
 	/**
-	 * Tells install.py to fetch one more voice, by the code of the language for its default
-	 * voice, else by name; only codes and names from the fixed lists are used.
+	 * Tells install.py to fetch more voices, by the code of the language for its default
+	 * voice, else by the name of the model; only codes and names from the fixed lists are used.
 	 *
 	 * @param RenderJob $job Job.
 	 */
 	private static function voice_argument( RenderJob $job ): string {
-		$default = Voices::DEFAULTS[ $job->language ] ?? '';
-		$voice   = self::voice( $job );
-		if ( '' !== $voice && $voice !== $default ) {
-			return ' ' . $voice;
-		}
-		return '' === $default || in_array( $job->language, array( 'de', 'en' ), true ) ? '' : ' ' . $job->language;
+		$names = array_map(
+			static fn( string $voice ): string => Voices::DEFAULTS[ $job->language ] === $voice ? $job->language : Voices::model( $voice ),
+			self::more_voices( $job )
+		);
+		return $names ? ' ' . implode( ' ', array_unique( $names ) ) : '';
 	}
 
 	/**
-	 * The voice of the presenter if it is approved for the language, else empty: the default.
+	 * The voices of the job that the sandbox does not always have.
 	 *
 	 * @param RenderJob $job Job.
+	 * @return string[]
 	 */
-	private static function voice( RenderJob $job ): string {
-		$voice = (string) ( $job->to_array()['presenter']['voice'] ?? '' );
-		return Voices::allowed( $job->language, $voice ) ? $voice : '';
+	private static function more_voices( RenderJob $job ): array {
+		$default = Voices::DEFAULTS[ $job->language ] ?? '';
+		$voices  = array();
+		foreach ( $job->people() as $person ) {
+			$voice    = self::voice( $job->language, $person );
+			$voices[] = '' === $voice ? $default : $voice;
+		}
+		return array_values( array_diff( array_unique( $voices ), array( '', Voices::DEFAULTS['de'], Voices::DEFAULTS['en'] ) ) );
+	}
+
+	/**
+	 * The voice of a presenter if it is approved for the language, else empty: the default.
+	 *
+	 * @param string              $language Language of the job.
+	 * @param array<string,mixed> $person   Presenter.
+	 */
+	private static function voice( string $language, array $person ): string {
+		$voice = (string) ( $person['voice'] ?? '' );
+		return Voices::allowed( $language, $voice ) ? $voice : '';
 	}
 
 	/**
@@ -224,8 +237,20 @@ final class Renderer implements Contract {
 		$data          = $job->to_array();
 		$data['title'] = mb_substr( $job->title, 0, 200 );
 		// The sandbox has approved voices only; empty means the default of the language.
-		$data['presenter']['voice'] = self::voice( $job );
-		$data['sources']            = array_map(
+		$data['presenter']['voice'] = self::voice( $job->language, $job->presenter );
+		if ( $job->co_presenters ) {
+			// The names are shown, so they go as people read them.
+			$people                = array_map(
+				static fn( array $person ): array => array(
+					'name'  => mb_substr( html_entity_decode( (string) $person['name'], ENT_QUOTES, 'UTF-8' ), 0, 200 ),
+					'voice' => self::voice( $job->language, $person ),
+				) + $person,
+				$job->people()
+			);
+			$data['presenter']     = array_shift( $people );
+			$data['co_presenters'] = $people;
+		}
+		$data['sources'] = array_map(
 			static fn( array $source ): array => array(
 				'title'     => mb_substr( (string) $source['title'], 0, 300 ),
 				'publisher' => mb_substr( (string) $source['publisher'], 0, 200 ),

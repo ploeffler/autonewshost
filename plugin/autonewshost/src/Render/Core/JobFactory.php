@@ -14,6 +14,7 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Staff\Speaker;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -49,7 +50,16 @@ final class JobFactory {
 			),
 			$script->segments
 		);
-		$staff    = Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER );
+		$cast     = Speaker::cast( $episode );
+		if ( $cast ) {
+			$places   = array_flip( array_column( $cast, 'id' ) );
+			$segments = array_map(
+				static fn( array $segment, Segment $s ): array => $segment + array( 'presenter' => $places[ $s->speaker ] ?? 0 ),
+				$segments,
+				$script->segments
+			);
+		}
+		$staff = Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER );
 		/**
 		 * Filters the wanted format of an episode.
 		 *
@@ -81,6 +91,22 @@ final class JobFactory {
 			$show,
 			$episode
 		);
+		if ( $cast && is_array( $presenter ) ) {
+			$presenter['voice'] = $cast[0]['voice'];
+		}
+		/**
+		 * Filters who else speaks in an episode with several speakers.
+		 *
+		 * @param array<int,array{id:int,name:string,voice:string}> $changed All but the first one, "id" is the staff member.
+		 * @param array<string,mixed>                               $show    Show.
+		 * @param Episode                                           $episode Episode.
+		 */
+		$changed = apply_filters( 'anh_render_co_presenters', array_slice( $cast, 1 ), $show, $episode );
+		$others  = array();
+		foreach ( array_slice( $cast, 1 ) as $i => $person ) {
+			// The blocks name their speaker by position, so nobody may be added or left out.
+			$others[] = self::person( (array) ( $changed[ $i ] ?? array() ) + $person );
+		}
 
 		return new RenderJob(
 			$job_id,
@@ -92,10 +118,7 @@ final class JobFactory {
 			Availability::AUDIO === $format ? Availability::AUDIO : Availability::VIDEO,
 			(string) $show['title'],
 			array_values( $segments ),
-			array(
-				'name'  => (string) ( $presenter['name'] ?? '' ),
-				'voice' => (string) ( $presenter['voice'] ?? '' ),
-			) + array_intersect_key( (array) $presenter, array_flip( array( 'figure', 'mouth', 'image_attachment' ) ) ),
+			self::person( (array) $presenter ),
 			is_array( $studio ) ? $studio : array(),
 			$this->sources( $segments, $show ),
 			true,
@@ -107,8 +130,22 @@ final class JobFactory {
 				)
 			),
 			$url,
-			$token
+			$token,
+			$others
 		);
+	}
+
+	/**
+	 * What a renderer gets to know about somebody who speaks.
+	 *
+	 * @param array<string,mixed> $person Result of the filters.
+	 * @return array<string,mixed>
+	 */
+	private static function person( array $person ): array {
+		return array(
+			'name'  => (string) ( $person['name'] ?? '' ),
+			'voice' => (string) ( $person['voice'] ?? '' ),
+		) + array_intersect_key( $person, array_flip( array( 'figure', 'mouth', 'image_attachment' ) ) );
 	}
 
 	/**

@@ -18,9 +18,9 @@ use Autonewshost\Source\EventSource;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The job of the whole episode, cut down to one story: same presenter, studio and voice.
- * The disclosure of the kind "reel" tells the render scripts to make an upright video
- * with burned-in subtitles.
+ * The job of the whole episode, cut down to one story: same studio, and spoken by whoever
+ * speaks the story there. The disclosure of the kind "reel" tells the render scripts to
+ * make an upright video with burned-in subtitles.
  */
 final class Factory {
 
@@ -42,18 +42,20 @@ final class Factory {
 	 * @throws RenderException If the episode has no such story or it is too long.
 	 */
 	public function build( int $job_id, Episode $episode, array $show, bool $auto, int $event_id ): RenderJob {
-		$whole = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto );
-		$label = Label::for(
+		$whole   = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto );
+		$label   = Label::for(
 			Label::KIND_REEL,
 			array(
 				'language'      => $whole->language,
 				'auto_approved' => $whole->disclosure['auto_approved'],
 			)
 		);
-		$story = null;
+		$story   = null;
+		$speaker = 0;
 		foreach ( $whole->segments as $segment ) {
 			if ( 'story' === $segment['type'] && $segment['event_id'] === $event_id ) {
-				$story = $segment['text'];
+				$story   = $segment['text'];
+				$speaker = $segment['presenter'] ?? 0;
 				break;
 			}
 		}
@@ -68,16 +70,18 @@ final class Factory {
 		}
 
 		$change = array(
-			'format'     => Availability::VIDEO,
-			'segments'   => array(
+			'format'        => Availability::VIDEO,
+			'presenter'     => $whole->people()[ $speaker ],
+			'co_presenters' => array(),
+			'segments'      => array(
 				array(
 					'type'     => 'story',
 					'text'     => $label['spoken'] . ' ' . $short,
 					'event_id' => $event_id,
 				),
 			),
-			'sources'    => array_values( array_filter( $whole->sources, static fn( array $s ): bool => $s['event_id'] === $event_id ) ),
-			'disclosure' => $label,
+			'sources'       => array_values( array_filter( $whole->sources, static fn( array $s ): bool => $s['event_id'] === $event_id ) ),
+			'disclosure'    => $label,
 		);
 		// The property names are the parameter names.
 		return new RenderJob( ...array_merge( get_object_vars( $whole ), $change ) );

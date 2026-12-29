@@ -244,6 +244,30 @@ class AvatarTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'image_attachment', $text );
 		$this->assertStringContainsString( '"studio":{}', $text );
 		$this->assertSame( get_attached_file( $image ), $request['inputs'][1]['path'] );
+
+		// Everybody else who speaks.
+		$others = Looks::co_presenters( array( array( 'id' => $member->id ) + $base, array( 'id' => 0 ) + $base ) );
+		$this->assertSame( $image, $others[0]['image_attachment'] );
+		$this->assertArrayNotHasKey( 'image_attachment', $others[1] );
+		$request = Looks::openhands(
+			array(
+				'inputs' => array(
+					array(
+						'name' => 'job.json',
+						'text' => wp_json_encode(
+							array(
+								'presenter'     => $fields,
+								'co_presenters' => array( $base, $fields ),
+							)
+						),
+					),
+				),
+			)
+		);
+		$job     = json_decode( $request['inputs'][0]['text'] );
+		$this->assertStringNotContainsString( 'image_attachment', $request['inputs'][0]['text'] );
+		$this->assertSame( 'presenter-3.jpg', $job->co_presenters[1]->image );
+		$this->assertSame( array( 'job.json', 'presenter.jpg', 'presenter-3.jpg' ), array_column( $request['inputs'], 'name' ) );
 	}
 
 	public function test_only_people_with_the_right_change_settings(): void {

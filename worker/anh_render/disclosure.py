@@ -27,6 +27,11 @@ TEXTS = {
 }
 
 
+def virtual(name, language):
+    """How a presenter is named, as Staff\\Speaker::label() does; ``language`` is that of the disclosure."""
+    return f"{name} ({'virtuell' if language == 'de' else 'virtual'})"
+
+
 def language_of(language):
     """The language of the disclosure for content in this language, as Label::for() picks it."""
     return "de" if language.startswith("de") else "en"

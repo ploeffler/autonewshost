@@ -4,7 +4,8 @@
 This is the only step that needs the network; rendering works offline
 afterwards. One German and one English voice are always fetched;
 "python3 install.py fr es" adds the default voices of other languages,
-"python3 install.py de_DE-kerstin-medium" one voice by name. Voices: see
+"python3 install.py de_DE-kerstin-medium" one voice by name; a speaker
+number such as "#17" after the name does not matter. Voices: see
 docs/lizenzen.md. Their
 checksums are pinned. Standard library only, as it runs before anything is
 installed.
@@ -94,6 +95,12 @@ MORE_VOICES = [
         "cf620f4fa16400f7e49d16b08fda3979d50f12d245870c0657e3b2e7ebf05081",
     ),
     (
+        "de/de_DE/mls/medium",
+        "de_DE-mls-medium",
+        "69cd1d2aa5a35839a518966fcc4924b5f93e5f8c948ed0752b1a616ad53f65bf",
+        "b0af1c89ddfdc72d32e015729b0e89b99eec13c2c8caa1db7488d98e9e570b40",
+    ),
+    (
         "en/en_US/kathleen/medium",
         "en_US-kathleen-medium",
         "173115e17ff8efb7aa895a4957fb0bccf7c6d9048d82f8c5821902a68f959cc3",
@@ -163,6 +170,7 @@ def wanted_voices(names):
     known.update(VOICES)
     wanted = list(DEFAULT_VOICES)
     for name in names:
+        name = name.partition("#")[0]
         if name in ("de", "en"):
             continue
         if name not in known:

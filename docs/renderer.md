@@ -7,6 +7,14 @@ Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das P
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
 
+## Mehrere Sprecher
+
+Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine eigene Stimme geben: heute **openhands**. **local** und der Avatar-Dienst bekommen sie nicht. Ist kein passender Weg verfügbar, wartet die Folge, und der Auftrag nennt den Grund (`local: only makes episodes with one speaker`).
+
+- **Stimmen:** Jede Person spricht mit der Stimme, die bei ihr eingetragen ist. Fehlt sie, ist sie für die Sprache nicht freigegeben oder hat sie schon jemand anderer in der Folge, vergibt ANH für diesen Auftrag eine andere freigegebene Stimme der Sprache; gespeichert wird das nicht. Reichen die Stimmen der Sprache nicht für alle, spricht eine Stimme alles, und das Protokoll der Folge hält es fest (`render_one_voice`).
+- **Kurzvideos** spricht die Person, die die Meldung in der Folge spricht, mit derselben Stimme.
+- **Eigene Renderer** (Filter `anh_renderers`) laufen für Folgen mit einem Sprecher unverändert weiter. Wer mehrere Sprecher kann, implementiert `Render\Core\SeveralSpeakers` statt `Renderer`: `RenderJob::people()` nennt alle Personen, `segments[]['presenter']` die Nummer der Person je Block. Der Filter `anh_render_co_presenters` ändert die weiteren Personen.
+
 ## Vor dem ersten echten OpenHands-Lauf
 
 Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
@@ -24,7 +32,7 @@ Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Mod
 
 Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `anh_render_max_bytes`). Ist keine OpenHands-Verbindung eingerichtet, pausiert der Weg 10 Minuten. Ist die Grenze der Verbindung erreicht, wartet die Folge.
 
-Die Stimme steht für OpenHands fest (`de_DE-thorsten-medium` bzw. `en_US-joe-medium`); das Feld *Stimme* der Mitarbeiter wirkt hier nicht.
+Benutzt werden nur freigegebene Stimmen ([sprachen.md](sprachen.md)). Steht im Feld *Stimme* eine andere, spricht die Standardstimme der Sprache.
 
 ## Eigener Server (local)
 
