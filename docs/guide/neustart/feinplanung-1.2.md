@@ -163,7 +163,7 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Eine Figur und Studiobilder aus fal und eine LoRA-Datei sind übernommen und benutzt.
 - Eine Sendung hat Anchor, Studio und Szenen in 16:9 und 9:16; eine Eilmeldung lässt sich ohne neues Bild auslösen.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
-- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, das auf Wunsch Schrift und Akzentfarbe von Blocksy übernimmt.
+- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
 - Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
 

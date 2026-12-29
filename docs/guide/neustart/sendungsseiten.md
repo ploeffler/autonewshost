@@ -80,12 +80,24 @@ Verstanden als: Der Stil des heutigen Redaktionssystems wird zum Autonewshost-St
 
 **Vorschlag**
 
-- **Stil als Auswahl:** Im Bereich „Autonewshost“ kommt „Farben und Stil“ dazu: „Wie Blocksy“ (Voreinstellung) und „Autonewshost“. Vorlage ist das heutige Redaktionssystem.
+- **Stil als Auswahl:** Im Bereich „Autonewshost“ kommt „Stil“ dazu: „Wie Blocksy“ (Voreinstellung) und „Autonewshost“. Vorlage ist das heutige Redaktionssystem. Der Stil bestimmt Formen, Abstände und Schrift.
+- **Farbschema als eigene Auswahl** (Peter, 29.12.2026: „plus farb-schema-wahl in den blocksy einstellungen“), mit Farbfeldern als Vorschau und sofort sichtbar im Customizer:
+
+| Farbschema | Farben |
+|---|---|
+| Autonewshost | Nachtblau und Türkis wie heute in der Redaktion |
+| Aus Blocksy | die Farbpalette des Themes |
+| Rot, Grün, Violett, Neutral | fertige Paare aus dunkler Grundfarbe und Akzent; Farbwerte legt M-C fest |
+| Farben des Senders | aus dem Senderstil (N-A), erscheint nur, wenn einer eingerichtet ist |
+| Eigene Farben | dunkle Grundfarbe und Akzent selbst wählen; Linkfarbe und Flächen leitet ANH ab |
+
+- **Wirkung des Farbschemas:** auf der Website für Startseite, Beiträge, Folgen, „Sendungen“, Player und die Elemente der Kopfzeile. In der Redaktion für Navigation, Akzente, Links und Schaltflächen, wenn „Auch in der Redaktion verwenden“ eingeschaltet ist; sonst behält sie ihre heutigen Farben.
+- **Lesbarkeit:** Reicht der Kontrast eigener Farben nicht, warnt der Customizer und ANH nimmt für Text eine dunklere oder hellere Abstufung.
 - **Weitere Auswahlen nach demselben Muster:** „Folgenseite“ und „Seite Sendungen“, jeweils mit Vorschaubild.
 - **Gleiche Bausteine überall:** Karten, Kennzeichen, Playlist und Player verwenden gemeinsame Farbvariablen. Bei „Wie Blocksy“ kommen sie aus der Palette des Themes, sonst aus dem Autonewshost-Stil. Andere Themes bekommen feste Ersatzwerte.
 - **Kopf- und Fußzeile** gehören Blocksy. Damit auch sie passen, bietet ANH an, die Farben in die Blocksy-Palette zu übernehmen, nur auf Klick, mit Sicherung der alten Farben und Rückweg.
-- **Redaktionssystem:** Aufbau, Navigation und Aussehen bleiben in der Voreinstellung wie heute. Seine Farben, Schrift, Ecken und Schaltflächen kommen künftig aus denselben gemeinsamen Variablen wie die Website. Im Bereich „Autonewshost“ lässt sich wählen, ob es Schrift und Akzentfarbe von Blocksy übernimmt; bei ungenügendem Kontrast bleibt die eigene Farbe. Es bleibt eine eigene Seite ohne Kopf- und Fußzeile des Themes, damit fremde Theme-Regeln nichts verschieben. Ein sichtbarer Link führt zur Website und zurück.
-- **Senderstil:** Hat ein Sender eigene Farben (N-A), ersetzen sie die Akzentfarbe. Bewertungsfarben bleiben fest, damit ihre Bedeutung gleich bleibt.
+- **Redaktionssystem:** Aufbau, Navigation und Aussehen bleiben in der Voreinstellung wie heute. Seine Farben, Schrift, Ecken und Schaltflächen kommen künftig aus denselben gemeinsamen Variablen wie die Website. Im Bereich „Autonewshost“ lässt sich wählen, ob es das Farbschema und die Schrift von Blocksy übernimmt. Es bleibt eine eigene Seite ohne Kopf- und Fußzeile des Themes, damit fremde Theme-Regeln nichts verschieben. Ein sichtbarer Link führt zur Website und zurück.
+- **Bewertungsfarben bleiben fest**, in jedem Farbschema, damit ihre Bedeutung gleich bleibt.
 
 **Grenzen:** Eine dunkle Fassung ist nicht vorgesehen. Ein Umschalter hell/dunkel für Besucher gehört in Blocksy zur kostenpflichtigen Pro-Version und wird nicht vorausgesetzt. Ob sich die Blocksy-Palette über eine stabile Schnittstelle setzen lässt, ist nicht geprüft; geht es nicht, bleibt eine Anleitung mit den Farbwerten.
 
@@ -95,10 +107,10 @@ Verstanden als: Der Stil des heutigen Redaktionssystems wird zum Autonewshost-St
 |---|---|---|---|
 | **M-A** Seite „Sendungen“ | Player mit Playlist, Sendungsinhalte, Nachrichten mit Kennzeichen, Block und fertige Seite | L | S-B (nennt die Sprecher auf der Folgenseite) |
 | **M-B** Übersicht im Redaktionssystem | Ereignisse mit Sendungsstatus und Grund, Filter, Suche | M | M-A |
-| **M-C** Autonewshost-Stil in Blocksy | „Farben und Stil“, Auswahlen für Folgenseite und Seite „Sendungen“, gemeinsame Farbvariablen, Übernahme in die Palette | L | M-A, N-A |
-| **M-D** Stil im Redaktionssystem | `/redaktion/` auf die gemeinsamen Variablen umstellen, Wahl „Schrift und Akzentfarbe von Blocksy“, alle fünf Bereiche samt Anmeldung | M | M-B, M-C |
+| **M-C** Autonewshost-Stil in Blocksy | Stil, Farbschema mit Vorschau, Auswahlen für Folgenseite und Seite „Sendungen“, gemeinsame Farbvariablen, Übernahme in die Palette | L | M-A, N-A |
+| **M-D** Stil im Redaktionssystem | `/redaktion/` auf die gemeinsamen Variablen umstellen, Wahl von Farbschema und Schrift, alle fünf Bereiche samt Anmeldung | M | M-B, M-C |
 
-**Abnahme:** Ein Klick in der Playlist wechselt Video, Titel, Inhalte, Untertitel und Transkript ohne neues Laden der Seite. Eine neue Folge erscheint, ohne die laufende Wiedergabe zu unterbrechen (Test). Nicht freigegebene oder zurückgezogene Folgen und Kurzvideos erscheinen nie (Test). Die KI-Kennzeichnung steht bei jedem Eintrag und am Player (Test). Jede nicht gesendete Meldung nennt im Redaktionssystem einen Grund. Nach dem Update sieht eine bestehende Seite unverändert aus, bis jemand den Stil wählt (Test). Startseite, Beitrag, Folge und „Sendungen“ zeigen im gewählten Stil dieselben Karten und Kennzeichen wie `/redaktion/`. In der Voreinstellung sieht `/redaktion/` aus wie vorher (Bildvergleich), auch mit einem anderen Theme als Blocksy; Schrift und Hintergrund haben überall ausreichend Kontrast. Die Seite ist mit Tastatur bedienbar und am Handy nutzbar.
+**Abnahme:** Ein Klick in der Playlist wechselt Video, Titel, Inhalte, Untertitel und Transkript ohne neues Laden der Seite. Eine neue Folge erscheint, ohne die laufende Wiedergabe zu unterbrechen (Test). Nicht freigegebene oder zurückgezogene Folgen und Kurzvideos erscheinen nie (Test). Die KI-Kennzeichnung steht bei jedem Eintrag und am Player (Test). Jede nicht gesendete Meldung nennt im Redaktionssystem einen Grund. Nach dem Update sieht eine bestehende Seite unverändert aus, bis jemand den Stil wählt (Test). Startseite, Beitrag, Folge und „Sendungen“ zeigen im gewählten Stil dieselben Karten und Kennzeichen wie `/redaktion/`. Ein anderes Farbschema ändert alle diese Seiten auf einmal; jedes fertige Schema hat ausreichend Kontrast (Test). In der Voreinstellung sieht `/redaktion/` aus wie vorher (Bildvergleich), auch mit einem anderen Theme als Blocksy; Schrift und Hintergrund haben überall ausreichend Kontrast. Die Seite ist mit Tastatur bedienbar und am Handy nutzbar.
 
 ## Quellen
 
