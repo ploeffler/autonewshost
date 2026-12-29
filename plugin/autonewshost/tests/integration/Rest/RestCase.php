@@ -274,12 +274,13 @@ abstract class RestCase extends WP_UnitTestCase {
 	 * An episode that waits for its release.
 	 *
 	 * @param int $show_id Show.
-	 * @param int $later   Seconds from now.
+	 * @param int $later   Seconds later, whole minutes.
 	 */
 	protected function episode( int $show_id, int $later = 0 ): int {
 		$source = self::events();
 		$show   = Template::get( $show_id );
-		$id     = Episodes::create( $show_id, time() + $later );
+		// Never a full minute: "make an episode now" plans for one and would find this episode instead of adding its own.
+		$id     = Episodes::create( $show_id, time() - time() % MINUTE_IN_SECONDS - 30 + $later );
 		$chosen = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
 		$script = ( new Writer( $source, new FakeAi( static fn(): array => array( 'text' => '' ) ) ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
 		$prints = array();
