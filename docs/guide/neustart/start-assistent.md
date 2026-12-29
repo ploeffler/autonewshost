@@ -67,7 +67,7 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 ## 5. Ablauf des Assistenten
 
 1. **Vorbereitung** (Abschnitt 3)
-2. **Deine Redaktion:** Name, Sprache, Land, Ausrichtung, Ton mit Hilfe; auf Wunsch „Vom Webauftritt übernehmen“ (Abschnitt 6)
+2. **Deine Redaktion:** Name, Sprache, Land, Ausrichtung, Ton mit Hilfe; für die Administration dazu ein Link ins Backend zu „Vom Webauftritt übernehmen“ und zurück (Abschnitt 6)
 3. **KI-Verbindung:** Stand und Link ins Backend
 4. **Quellen:** nach Land und Ausrichtung vorausgewählt
 5. **Moderation:** Personen mit Hilfe, Figur oder Bild, Stimme
@@ -82,9 +82,13 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 
 ## 6. „Vom Webauftritt übernehmen“
 
-**Peter (29.12.2026):** ein Knopf, „der den webauftritt der angegebenne url "stilistisch" auswertet und entsprechende infos ins setup übernimmt“. Für 1.2 eingeplant (Peter, 29.12.2026), Grundlage ist Issue #125. Alles Übrige ist ein Vorschlag.
+**Peter (29.12.2026):** ein Knopf, „der den webauftritt der angegebenne url "stilistisch" auswertet und entsprechende infos ins setup übernimmt“. Für 1.2 eingeplant (Peter, 29.12.2026), Grundlage ist Issue #125. Der Knopf ist „eine backend sache“ (Peter, 29.12.2026). Alles Übrige ist ein Vorschlag.
 
-**Ablauf:** Adresse eingeben, auswerten, Vorschläge mit Vorschau ansehen, ändern und einzeln oder zusammen übernehmen. Vorher ändert sich nichts. Jeder Vorschlag nennt Fundstelle und Abrufdatum; was fehlt oder unsicher ist, steht als „unbekannt“ da. Den Knopf gibt es im Assistenten und später beim Senderstil. Ohne Adresse geht alles wie sonst.
+**Ort:** im WordPress-Backend auf der Seite „AutoNewsHost“, Reiter „Website“, als eigener Abschnitt nur für die Administration. Abruf, Auswertung und Übernahme laufen dort. Der Assistent im Redaktionssystem verlinkt dorthin und zurück, wie bei der KI-Verbindung, und zeigt danach die übernommenen Werte. Wer dort kein Recht hat, sieht den Link nicht.
+
+**Ziel der Übernahme:** Der Senderstil gilt für die ganze Website. Name, Beschreibung, Sprache, Ton und Ausrichtung gehören zu einer Redaktion; gibt es mehrere, wählt man sie vorher aus.
+
+**Ablauf:** Adresse eingeben, auswerten, Vorschläge mit Vorschau ansehen, ändern und einzeln oder zusammen übernehmen. Vorher ändert sich nichts. Jeder Vorschlag nennt Fundstelle und Abrufdatum; was fehlt oder unsicher ist, steht als „unbekannt“ da. Der Abschnitt bleibt auch nach der Einrichtung nutzbar. Ohne Adresse geht alles wie sonst.
 
 | Von der Website | Vorschlag für | KI nötig |
 |---|---|---|
@@ -110,6 +114,6 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 | **V-B** Schreibhilfe | Vorlagen, Fragen, Entwurf und Vorschau als ein Baustein für Profil und Team | L | V-A |
 | **V-C** Vorbereitungsliste | Liste aus den Verbindungstreibern, Status, Druckansicht | M | sofort nach 1.1 |
 | **V-D** Assistent zusammensetzen | Ablauf aus Abschnitt 5, Selbstöffnen, „Einrichtung fortsetzen“, Factchecker-Übernahme | M | V-B, V-C, V-E, S-D |
-| **V-E** Vom Webauftritt übernehmen | Abruf, Auswertung und Vorschläge aus Abschnitt 6 als ein Baustein für Assistent und Senderstil | M | N-A, V-A, V-B |
+| **V-E** Vom Webauftritt übernehmen | Abruf, Auswertung und Vorschläge aus Abschnitt 6 im Backend, Reiter „Website“; der Assistent verlinkt nur dorthin | M | N-A, V-A, V-B |
 
-**Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Dieselbe Meldung ergibt mit zwei verschiedenen Tönen unterschiedliche Texte mit denselben Tatsachen (Test). Eine Redaktion ohne Ton und Ausrichtung ergibt dieselben Anweisungen an die KI wie vorher (Test). Kein Schlüssel erscheint im Assistenten oder in seinen Antworten (Test). Eine bestehende Seite wird nie umgeleitet (Test). Eine Testwebsite liefert Vorschläge mit Fundstelle, und ohne Bestätigung ändert sich keine Einstellung (Test). Interne Ziele, zu große Seiten, Zeitüberschreitung und eingeschleuste Anweisungen ändern nichts (Test).
+**Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Dieselbe Meldung ergibt mit zwei verschiedenen Tönen unterschiedliche Texte mit denselben Tatsachen (Test). Eine Redaktion ohne Ton und Ausrichtung ergibt dieselben Anweisungen an die KI wie vorher (Test). Kein Schlüssel erscheint im Assistenten oder in seinen Antworten (Test). Eine bestehende Seite wird nie umgeleitet (Test). Abruf und Übernahme verlangen das Recht der Administration (Test). Eine Testwebsite liefert Vorschläge mit Fundstelle, und ohne Bestätigung ändert sich keine Einstellung (Test). Interne Ziele, zu große Seiten, Zeitüberschreitung und eingeschleuste Anweisungen ändern nichts (Test).

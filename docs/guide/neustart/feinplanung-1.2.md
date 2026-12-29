@@ -46,7 +46,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
 - N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
 - S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
-- V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das den Knopf in den Ablauf einbaut.
+- V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das vom Assistenten ins Backend zu V-E verlinkt.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
 
 ## 3. Gemeinsame Regeln für 1.2
