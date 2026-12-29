@@ -48,12 +48,12 @@ final class Record {
 	/**
 	 * The disclosure of the episode.
 	 *
-	 * @param array<string,mixed> $record Result of get().
+	 * @param array<string,mixed> $record Result of get(), or the one of a reel (see Playlist).
 	 * @return array<string,mixed> Result of Label::for().
 	 */
 	public static function disclosure( array $record ): array {
 		return Label::for(
-			Label::KIND_EPISODE,
+			'reel' === ( $record['kind'] ?? '' ) ? Label::KIND_REEL : Label::KIND_EPISODE,
 			array(
 				'language'      => (string) ( $record['language'] ?? '' ),
 				'auto_approved' => ! empty( $record['auto_approved'] ),
