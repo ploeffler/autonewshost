@@ -68,8 +68,8 @@ final class Tavily implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'Tavily (https://api.tavily.com)',
-			'purpose'     => 'Reads article text and finds article links when the own fetching fails or finds nothing.',
-			'data'        => 'Address of an article page or front page. robots.txt is checked first.',
+			'purpose'     => __( 'Reads article text when the own fetching fails (needs your token and a limit).', 'autonewshost' ),
+			'data'        => __( 'Address of an article page or front page. robots.txt is checked first.', 'autonewshost' ),
 			'terms_url'   => 'https://www.tavily.com/terms',
 			'privacy_url' => 'https://www.tavily.com/privacy',
 		);

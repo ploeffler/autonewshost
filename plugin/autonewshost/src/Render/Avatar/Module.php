@@ -28,9 +28,7 @@ final class Module {
 		add_filter( 'anh_renderer_order', array( self::class, 'order' ), 10, 2 );
 		add_action( 'anh_episode_rendered', array( self::class, 'forget' ) );
 		add_action( 'anh_episode_render_failed', array( self::class, 'forget' ) );
-		add_filter( 'anh_admin_pages', array( Page::class, 'pages' ) );
 		add_action( 'admin_post_' . Page::SERVICE, array( Page::class, 'handle' ) );
-		add_action( 'admin_post_' . Page::LOOK, array( Page::class, 'handle' ) );
 	}
 
 	/**

@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Maintenance;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Roles\Capabilities;
 
@@ -31,7 +32,6 @@ final class Module {
 		add_action( 'transition_post_status', array( Withdrawal::class, 'on_transition' ), 100, 3 );
 		add_action( 'before_delete_post', array( Withdrawal::class, 'on_delete' ) );
 		add_action( 'anh_episode_unapproved', array( Withdrawal::class, 'hide_episode' ) );
-		add_filter( 'anh_admin_pages', array( self::class, 'pages' ) );
 		add_action( 'admin_post_anh_retention', array( self::class, 'save_retention' ) );
 		add_action( 'admin_post_anh_export', array( self::class, 'export' ) );
 		add_action( 'admin_post_anh_import', array( self::class, 'import' ) );
@@ -52,21 +52,6 @@ final class Module {
 	 */
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
-	}
-
-	/**
-	 * Adds the menu entry.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages of other components.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function pages( array $pages ): array {
-		$pages[ Page::SLUG ] = array(
-			'title'      => __( 'Maintenance', 'autonewshost' ),
-			'capability' => self::CAPABILITY,
-			'callback'   => array( Page::class, 'render' ),
-		);
-		return $pages;
 	}
 
 	/**
@@ -142,7 +127,7 @@ final class Module {
 			),
 			60
 		);
-		wp_safe_redirect( admin_url( 'admin.php?page=' . Page::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::MAINTENANCE, 'data' ) );
 		exit;
 	}
 }

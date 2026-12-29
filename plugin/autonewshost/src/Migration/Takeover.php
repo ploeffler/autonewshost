@@ -335,11 +335,12 @@ final class Takeover {
 			}
 			$result[ $kind ] = $row( ...$numbers );
 		}
-		$from              = str_replace( '%%', '%', Copy::fields_from() );
-		$result['fields']  = $row(
-			(int) $wpdb->get_var( 'SELECT COUNT( DISTINCT m.post_id ) ' . $from ),
-			(int) $wpdb->get_var( "SELECT COUNT( DISTINCT m.post_id ) {$from} AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} n WHERE n.post_id = m.post_id AND n.meta_key = IF( LEFT( m.meta_key, 1 ) = '_', CONCAT( '_anh_nd_', SUBSTRING( m.meta_key, 5 ) ), CONCAT( 'anh_nd_', SUBSTRING( m.meta_key, 4 ) ) ) )" )
-		);
+		// One pass over all fields: comparing field by field took 14 seconds with 20,000 posts.
+		$theirs            = Copy::keys( 'm.meta_key' );
+		$ours              = Copy::keys( 'm.meta_key', true );
+		$name              = "IF( {$theirs}, IF( LEFT( m.meta_key, 1 ) = '_', CONCAT( '_anh_nd_', SUBSTRING( m.meta_key, 5 ) ), CONCAT( 'anh_nd_', SUBSTRING( m.meta_key, 4 ) ) ), m.meta_key )";
+		$numbers           = $wpdb->get_row( "SELECT COUNT(*), SUM( t.missing ) FROM ( SELECT COUNT( DISTINCT {$name} ) > COUNT( DISTINCT IF( {$theirs}, NULL, m.meta_key ) ) AS missing FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE p.post_type <> '" . Names::SOURCE . "' AND ( {$theirs} OR {$ours} ) GROUP BY m.post_id HAVING SUM( {$theirs} ) > 0 ) t", ARRAY_N );
+		$result['fields']  = $row( (int) ( $numbers[0] ?? 0 ), (int) ( $numbers[1] ?? 0 ) );
 		$matched           = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ( SELECT n.term_taxonomy_id AS here, o.term_taxonomy_id AS there ' . Copy::pairs_from() . " ) t INNER JOIN {$wpdb->term_relationships} r ON r.term_taxonomy_id = t.there INNER JOIN {$wpdb->term_relationships} s ON s.term_taxonomy_id = t.here AND s.object_id = r.object_id" );
 		$result['terms']   = $row( $assigned, $assigned - $matched );
 		$names             = array_column( Copy::option_names(), 'name' );

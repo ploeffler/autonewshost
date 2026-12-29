@@ -9,7 +9,8 @@
 
 namespace Autonewshost\Newsdesk\Publish;
 
-use Autonewshost\Newsdesk\Data\Store;
+use Autonewshost\Admin\Backend;
+
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,11 +20,6 @@ defined( 'ABSPATH' ) || exit;
 final class Rights {
 
 	public const OPTION = 'anh_nd_section_rights';
-
-	/**
-	 * Query string of the settings tab that shows the rights and default pages.
-	 */
-	public const SETTINGS_QUERY = 'page=anh-nd-settings&tab=rights';
 
 	/**
 	 * True while the plugin itself writes posts (cron, a check started by an editor).
@@ -128,6 +124,19 @@ final class Rights {
 		if ( $admin ) {
 			return true;
 		}
+		$chosen = self::roles_for( $config, $action, $path );
+		return $chosen ? (bool) array_intersect( $chosen, $roles ) : 'check' !== $action;
+	}
+
+	/**
+	 * Roles chosen for an action in a section; the nearest section with a choice applies.
+	 *
+	 * @param array<string,array<string,mixed>> $config Stored rights.
+	 * @param string                            $action view, check or publish.
+	 * @param string                            $path   Section path.
+	 * @return string[] Empty if no section on the path has a choice.
+	 */
+	public static function roles_for( array $config, string $action, string $path ): array {
 		$by_key = array();
 		foreach ( $config as $key => $entry ) {
 			$by_key[ Sections::key( (string) $key ) ] = (array) $entry;
@@ -136,11 +145,11 @@ final class Rights {
 		while ( $parts ) {
 			$entry = $by_key[ Sections::key( implode( Categories::SEPARATOR, $parts ) ) ] ?? null;
 			if ( $entry && ! empty( $entry[ $action ] ) ) {
-				return (bool) array_intersect( (array) $entry[ $action ], $roles );
+				return (array) $entry[ $action ];
 			}
 			array_pop( $parts );
 		}
-		return 'check' !== $action;
+		return array();
 	}
 
 	/**
@@ -289,7 +298,7 @@ final class Rights {
 				update_option( self::OPTION, $config );
 			}
 		}
-		wp_safe_redirect( admin_url( 'admin.php?' . self::SETTINGS_QUERY ) );
+		wp_safe_redirect( Backend::url( Backend::WEBSITE, 'rights' ) );
 		exit;
 	}
 }

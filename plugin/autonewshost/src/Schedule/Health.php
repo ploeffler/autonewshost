@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Schedule;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,7 +18,6 @@ defined( 'ABSPATH' ) || exit;
 final class Health {
 
 	public const OPTION = 'anh_tick_health';
-	public const SLUG   = 'autonewshost-schedule';
 	public const ACTION = 'anh_new_tick_key';
 
 	/**
@@ -59,26 +59,10 @@ final class Health {
 	}
 
 	/**
-	 * Hooks the admin page.
+	 * Hooks the button.
 	 */
 	public static function register(): void {
-		add_filter( 'anh_admin_pages', array( self::class, 'add_page' ) );
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'renew_key' ) );
-	}
-
-	/**
-	 * Adds the page to the Autonewshost menu.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function add_page( $pages ): array {
-		$pages[ self::SLUG ] = array(
-			'title'      => __( 'Schedule', 'autonewshost' ),
-			'capability' => Capabilities::MANAGE_SCHEDULE,
-			'callback'   => array( self::class, 'render' ),
-		);
-		return $pages;
 	}
 
 	/**
@@ -91,26 +75,17 @@ final class Health {
 		check_admin_referer( self::ACTION );
 		delete_option( Triggers::KEY_OPTION );
 		Triggers::key();
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::RUN, 'trigger' ) );
 		exit;
 	}
 
 	/**
-	 * Prints the page. The address with the key is shown to those who manage settings only.
+	 * Prints the health check. The address with the key is shown to those who manage settings only.
 	 */
 	public static function render(): void {
 		if ( ! current_user_can( Capabilities::MANAGE_SCHEDULE ) ) {
 			return;
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Schedule', 'autonewshost' ) . '</h1>';
-		self::panel();
-		echo '</div>';
-	}
-
-	/**
-	 * Prints the health check without a page around it. Callers check the capability.
-	 */
-	public static function panel(): void {
 		$status = self::status();
 		$names  = array(
 			'hint' => __( 'Cross-Source Fact Check run', 'autonewshost' ),

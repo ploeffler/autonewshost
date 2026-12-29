@@ -66,10 +66,10 @@ final class Yep implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'Yep (https://platform.yep.com)',
-			'purpose'     => 'News search for sources of type "News search".',
-			'data'        => 'Search terms of the source, its language, country and allowed domains.',
-			'terms_url'   => 'https://yep.com/',
-			'privacy_url' => 'https://yep.com/',
+			'purpose'     => __( 'News search for sources.', 'autonewshost' ),
+			'data'        => __( 'Search terms of the source, its language, country and allowed domains.', 'autonewshost' ),
+			'terms_url'   => 'https://platform.yep.com/terms-of-service',
+			'privacy_url' => 'https://platform.yep.com/privacy-policy',
 		);
 	}
 

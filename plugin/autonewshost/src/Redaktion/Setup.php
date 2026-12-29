@@ -7,7 +7,7 @@
 
 namespace Autonewshost\Redaktion;
 
-use Autonewshost\Newsdesk\Admin\ConnectionsPage;
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Show\PostType;
@@ -51,22 +51,21 @@ final class Setup {
 	 * Address of the setup.
 	 */
 	public static function url(): string {
-		return Address::url() . '#/' . self::AREA;
+		return Address::url( self::AREA );
 	}
 
 	/**
 	 * Address of the AI connections in wp-admin, with the way back to the setup.
 	 */
 	public static function connections_url(): string {
-		return admin_url( 'admin.php?page=' . ConnectionsPage::SLUG . '&section=ai&' . self::AWAY . '=1' );
+		return Backend::url( Backend::CONNECTIONS, 'ai', array( self::AWAY => 1 ) );
 	}
 
 	/**
-	 * On the page of the connections: leads those who came from the setup back to it.
+	 * In the tab of the connections: leads those who came from the setup back to it.
 	 */
 	public static function way_back(): void {
-		$screen = get_current_screen();
-		if ( ! $screen || ! str_ends_with( $screen->id, '_page_' . ConnectionsPage::SLUG ) || ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! Backend::requested() || Backend::CONNECTIONS !== Backend::current()[0] || ! current_user_can( self::CAPABILITY ) ) {
 			return;
 		}
 		$key = self::AWAY . '_' . get_current_user_id();

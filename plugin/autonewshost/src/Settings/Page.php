@@ -37,14 +37,14 @@ final class Page {
 	}
 
 	/**
-	 * Prints the settings page.
+	 * Prints the setting.
 	 */
 	public static function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 		$delete = (bool) Store::get( 'delete_data_on_uninstall' );
-		echo '<div class="wrap"><h1>' . esc_html__( 'Autonewshost settings', 'autonewshost' ) . '</h1>';
+		settings_errors();
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'anh_settings_group' );
 		echo '<table class="form-table" role="presentation"><tr><th scope="row">' . esc_html__( 'Uninstall', 'autonewshost' ) . '</th><td><label>';
@@ -55,6 +55,6 @@ final class Page {
 		);
 		echo esc_html__( 'Remove data when uninstalling the plugin', 'autonewshost' ) . '</label></td></tr></table>';
 		submit_button();
-		echo '</form></div>';
+		echo '</form>';
 	}
 }

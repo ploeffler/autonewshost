@@ -426,28 +426,15 @@ class ApprovalTest extends WP_UnitTestCase {
 		$this->assertSame( array( 2 ), array_keys( Episodes::used_events( $show, array( 1, 2, 3 ) ) ) );
 	}
 
-	public function test_preview_shows_text_and_rules_and_protects_actions(): void {
+	public function test_actions_and_release_rules_are_protected(): void {
 		add_filter( 'anh_event_source', fn() => $this->source() );
-		$observer = $this->person( 'observer' );
-		$chief    = $this->person( 'editor_in_chief' );
-		$editor   = $this->person( 'editor' );
-		$show     = $this->show( array( 'approval' => 'human_required' ) );
-		$episode  = $this->written( $show );
+		$chief   = $this->person( 'editor_in_chief' );
+		$editor  = $this->person( 'editor' );
+		$show    = $this->show( array( 'approval' => 'human_required' ) );
+		$episode = $this->written( $show );
 		$this->engine()->decide( $episode );
+		$this->assertSame( 'anh_forbidden', PreviewActions::run( $this->person( 'observer' ), 'anh_episode_approve', $episode->id, array() )->get_error_code() );
 
-		foreach ( array( array( $observer, false ), array( $chief, true ) ) as list( $actor, $may ) ) {
-			wp_set_current_user( $actor->user_id );
-			$_GET = array( 'episode' => (string) $episode->id );
-			ob_start();
-			PreviewPages::render();
-			$html = (string) ob_get_clean();
-			$this->assertStringContainsString( 'Die Brücke in Salzburg', $html );
-			$this->assertSame( $may, str_contains( $html, 'anh_episode_approve' ) );
-			$_GET = array( 'release' => '1' );
-			ob_start();
-			PreviewPages::render();
-			$this->assertSame( $may, str_contains( (string) ob_get_clean(), 'anh_show_release' ) );
-		}
 		// Managing shows is not enough to loosen the release rules.
 		$this->assertSame( 'anh_forbidden', PreviewActions::run( $editor, 'anh_show_release', $show, array() )->get_error_code() );
 		$this->assertSame( $show, PreviewActions::run( $chief, 'anh_show_release', $show, array( 'max_per_day' => '2' ) ) );

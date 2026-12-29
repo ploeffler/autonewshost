@@ -1,6 +1,6 @@
 # Avatare: Figur, eigenes Bild und externe Dienste
 
-Alles ist ab Werk aus. Die Einstellungen stehen unter **Autonewshost → Avatars**.
+Alles ist ab Werk aus. Die Einstellungen stehen unter **AutoNewsHost → Connections → Avatar service: use and limit**.
 
 ## Figur oder eigenes Bild je Moderation
 
@@ -16,12 +16,12 @@ Die Bewegung entsteht im Render-Skriptpaket ([worker.md](worker.md), „Avatar u
 
 Das Plugin bringt **keinen Treiber für einen bestimmten Anbieter** mit. Eine Erweiterung kann einen ergänzen; ohne Treiber lässt sich nichts einschalten.
 
-Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgrenze in US-Dollar, Preis je Videominute, Bestätigung des Datenschutzhinweises und „Order videos from this service“.
+Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgrenze in US-Dollar, Preis je Videominute, Bestätigung des Datenschutzhinweises und „Videos bei diesem Dienst bestellen“.
 
 - Ohne Schlüssel, Tagesgrenze und Preis über 0 wird nichts bestellt.
-- Anbieter und Schlüssel stehen in **Connections → Avatar service** und werden verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Solange Factchecker aktiv ist, gibt es diese Seite nicht; dann werden sie hier eingetragen. Grenze, Preis und Bestätigung bleiben hier.
+- Anbieter und Schlüssel stehen in **Verbindungen → Avatar-Dienst** und werden verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Solange Factchecker aktiv ist, gibt es diese Seite nicht; dann werden sie hier eingetragen. Grenze, Preis und Bestätigung bleiben hier.
 - Nach einem Wechsel des Anbieters wird der alte Schlüssel entfernt und nichts bestellt, bis der Datenschutzhinweis hier erneut bestätigt ist.
-- Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und unter **Costs and operations** gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
+- Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und unter **Auswertung → Kosten und Folgen** gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
 - Der Dienst kommt vor den anderen Wegen, aber nur für Video. Ist seine Tagesgrenze erreicht, übernimmt der nächste Weg; würde eine einzelne Folge sie überschreiten, wartet diese.
 - Nötig ist **FFmpeg mit `drawtext`** auf dem eigenen Server (wie beim Weg local): Die KI-Kennzeichnung wird nach dem Herunterladen in jedes Bild geschrieben, unabhängig davon, was der Dienst geliefert hat. Ohne FFmpeg wird der Dienst nicht benutzt.
 - Die Untertitel verteilen die Sätze nach ihrer Länge auf die Videodauer; der Dienst liefert keine Zeitmarken.

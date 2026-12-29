@@ -1,6 +1,6 @@
 # Sprachen
 
-Die Sprache einer Folge ist die Sprache der Sendung, sonst die der Redaktion, sonst Deutsch. Es kommen nur Meldungen in die Folge, deren Factchecker-Beitrag diese Sprache hat.
+Die Sprache einer Folge ist die Sprache der Sendung, sonst die der Redaktion, sonst Deutsch. Es kommen nur Meldungen in die Folge, deren Beitrag diese Sprache hat.
 
 ## Was je Sprache gesprochen wird
 
@@ -28,3 +28,7 @@ Die Stimmen (außer Deutsch und Englisch) sind nach den Modellkarten auf freien 
 ## Polylang und WPML
 
 Läuft Polylang oder WPML, bekommt jeder Folgen-Beitrag die Sprache seines Sprechtexts und erscheint in Sprachwechsler, Archiv (`[anh_episodes]`) und Player dieser Sprache. Die Sprache muss dort angelegt sein. Mehrere Sprachfassungen derselben Folge werden verknüpft, wenn der Filter `anh_translation_group` ihnen denselben Schlüssel gibt; ohne Filter wird nichts verknüpft. Beide Anbindungen sind nach der Herstellerdokumentation geschrieben und nicht mit den echten Plugins geprüft.
+
+## Oberfläche
+
+Die Quelltexte sind englisch. Deutsch ist vollständig übersetzt, mit „du“ (`de_DE`, `de_AT`) und mit „Sie“ (`de_DE_formal`); andere deutsche Varianten wie `de_CH` bekommen `de_DE`. In 22 weiteren Sprachen ist nur der Nachrichtenteil (`src/Newsdesk/`) maschinell übersetzt, der Rest erscheint dort englisch. Nach geänderten Texten im Plugin-Ordner `composer i18n` ausführen (braucht WP-CLI) und die neuen Einträge in den PO-Dateien übersetzen; `TranslationTest` meldet Lücken.

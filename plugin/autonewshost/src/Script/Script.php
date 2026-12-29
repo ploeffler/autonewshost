@@ -47,6 +47,13 @@ final class Script {
 	}
 
 	/**
+	 * Whether a person has changed a block by hand.
+	 */
+	public function is_edited(): bool {
+		return in_array( Segment::ORIGIN_PERSON, array_column( $this->segments, 'origin' ), true );
+	}
+
+	/**
 	 * Version of the script (SHA-256), for Data\Episodes::set_script(). Empty unless ready.
 	 */
 	public function hash(): string {

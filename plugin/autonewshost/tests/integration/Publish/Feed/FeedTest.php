@@ -285,8 +285,6 @@ class FeedTest extends WP_UnitTestCase {
 	public function test_sitemap_admin_page_and_headers(): void {
 		$this->assertArrayHasKey( PostType::NAME, ( new WP_Sitemaps_Posts() )->get_object_subtypes() );
 
-		$pages = AdminPage::pages( array() );
-		$this->assertSame( 'anh_manage_distribution', $pages[ AdminPage::SLUG ]['capability'] );
 		$this->assertSame( 0, AdminPage::archive_page() );
 		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_content' => '[anh_archive]' ) );
 		$this->assertSame( $page, AdminPage::archive_page() );

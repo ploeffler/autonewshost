@@ -61,14 +61,13 @@ final class Plugin {
 		Frontend\BlocksyHeader::register();
 		Frontend\HeaderAmpel::register();
 		Focus\Menu::register();
-		Focus\Suggest::register();
 		Focus\Reassign::register();
-		Focus\Proposals::register();
 		Focus\Description::register();
 		Focus\DescribeNow::register();
 		add_filter( 'anh_nd_repair_tasks', array( Keywords\Tags::class, 'add_task' ) );
 		add_filter( 'anh_nd_repair_run_tags', static fn( $count, $apply ) => Keywords\Tags::run( (bool) $apply ), 10, 2 );
 		Publish\Publisher::register();
+		Publish\Brackets::register();
 		Publish\Backfill::register();
 		Publish\Repair::register();
 		Publish\StoryRepair::register();
@@ -83,17 +82,11 @@ final class Plugin {
 		Display\Sidebar::register();
 		Help\View::register();
 		if ( is_admin() ) {
-			Admin\Branding::register();
-			Admin\EventsPage::register();
-			Admin\StatsPage::register();
-			Admin\SourcesAdmin::register();
-			Admin\SourceNewsrooms::register();
-			Admin\SourcesDrawer::register();
-			Admin\WebSourcesAdmin::register();
 			Admin\ConnectionsPage::register();
 			Admin\SettingsPage::register();
 			Admin\ResetPage::register();
 			Admin\HelpPage::register();
+			Admin\FolderScreen::register();
 		}
 		Api\Hooks::register();
 		Api\Rest::register();

@@ -7,7 +7,7 @@
 
 use Autonewshost\Admin\CostsActions;
 use Autonewshost\Admin\CostsModule;
-use Autonewshost\Admin\CostsPages;
+use Autonewshost\Stats\Scope;
 use Autonewshost\Admin\Menu;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Ai\FakeAi;
@@ -280,33 +280,15 @@ class UsageTest extends WP_UnitTestCase {
 		$this->assertSame( NewsroomGuard::INVALID, $invalid->get_error_code() );
 	}
 
-	public function test_page_shows_own_newsroom_only(): void {
+	public function test_numbers_of_the_own_newsroom_only(): void {
 		$mine  = $this->show( 'Meine Sendung' );
 		$other = $this->show( 'Fremde Sendung', $this->other );
 		$this->cost( $mine, 0.5, Episodes::create( $mine ) );
 		$this->cost( $other, 7.0 );
 
-		CostsModule::register();
-		$this->assertArrayHasKey( CostsPages::SLUG, Menu::pages() );
-		wp_set_current_user( $this->person( 'operator' )->user_id );
-		ob_start();
-		CostsPages::render();
-		$html = ob_get_clean();
-		$this->assertStringContainsString( 'Meine Sendung', $html );
-		$this->assertStringNotContainsString( 'Fremde', $html );
-		$this->assertStringNotContainsString( '7.00', $html );
-		$this->assertStringContainsString( 'name="max_month_usd"', $html );
-		$this->assertStringContainsString( '_wpnonce', $html );
-
-		wp_set_current_user( $this->person( 'observer' )->user_id );
-		ob_start();
-		CostsPages::render();
-		$this->assertSame( '', ob_get_clean() );
-
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ob_start();
-		CostsPages::render();
-		$html = ob_get_clean();
-		$this->assertStringContainsString( 'Fremde Sendung', $html );
+		$seen = static fn( Actor $actor ): array => array_column( Report::usage( 'show_id', 0, Scope::ids( $actor ) ), 'show_id' );
+		$this->assertSame( array( $mine ), array_map( 'intval', $seen( $this->person( 'operator' ) ) ) );
+		$this->assertSame( array(), $seen( $this->person( 'observer' ) ) );
+		$this->assertEqualsCanonicalizing( array( $mine, $other ), array_map( 'intval', $seen( Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) ) ) ) );
 	}
 }

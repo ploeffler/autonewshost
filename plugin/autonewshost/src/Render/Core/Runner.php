@@ -223,6 +223,11 @@ final class Runner {
 			State::update( $episode->id, array( 'token_hash' => '' ) );
 			throw $limit;
 		} catch ( \Throwable $error ) {
+			State::update( $episode->id, array( 'token_hash' => '' ) );
+			// It turned out to be missing, which is not a failure: the next renderer takes the job now.
+			if ( ! $renderer->available()->ok ) {
+				return $this->submit( $job, $episode, $show, $auto, $renderers );
+			}
 			$this->failed_attempt( $job, $error->getMessage() ? $error->getMessage() : get_class( $error ) );
 			return null;
 		}

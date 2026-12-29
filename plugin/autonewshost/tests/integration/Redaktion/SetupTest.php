@@ -5,7 +5,7 @@
  * @package Autonewshost
  */
 
-use Autonewshost\Newsdesk\Admin\ConnectionsPage;
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
@@ -109,6 +109,10 @@ class SetupTest extends RestCase {
 		$this->assertNotContains( 'weekly', array_column( $state['choices']['formats'], 'id' ) );
 		$this->assertNotContains( 'breaking', array_column( $state['choices']['formats'], 'id' ) );
 
+		add_filter( 'gettext_autonewshost', static fn( string $now, string $text ): string => 'Main edition' === $text ? 'Hauptausgabe' : $now, 10, 2 );
+		$formats = $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['choices']['formats'];
+		$this->assertSame( 'Hauptausgabe', array_column( $formats, 'title', 'id' )['main'] );
+
 		$empty = $this->call( 'GET', '/einrichtung?newsroom={empty}' )->get_data();
 		$this->assertSame( array( 0, false, null, null ), array( $empty['sources'], $empty['presenter'], $empty['show'], $empty['episode'] ) );
 	}
@@ -141,24 +145,25 @@ class SetupTest extends RestCase {
 	}
 
 	public function test_the_page_of_the_connections_leads_back_to_the_setup(): void {
-		$page = 'autonewshost_page_' . ConnectionsPage::SLUG;
+		$_GET = array( 'page' => Backend::SLUG, 'tab' => Backend::CONNECTIONS ); // phpcs:ignore WordPress.Arrays
 		$this->admin();
-		$this->assertSame( '', self::notice( $page ), 'Not for those who came another way.' );
+		$this->assertSame( '', self::notice(), 'Not for those who came another way.' );
 
 		wp_parse_str( (string) wp_parse_url( Setup::connections_url(), PHP_URL_QUERY ), $query );
-		$this->assertSame( ConnectionsPage::SLUG, $query['page'] );
+		$this->assertSame( array( Backend::SLUG, Backend::CONNECTIONS ), array( $query['page'], $query['tab'] ) );
 		$_GET = $query;
-		$this->assertStringContainsString( 'Back to the setup', self::notice( $page ) );
-		$_GET = array(); // Saving a connection opens the page without the argument.
+		$this->assertStringContainsString( 'Back to the setup', self::notice() );
+		unset( $_GET[ array_key_last( $query ) ] ); // Saving a connection opens the page without the argument.
 		self::connect( 50 );
-		$notice = self::notice( $page );
+		$notice = self::notice();
 		$this->assertStringContainsString( 'Continue the setup', $notice );
 		$this->assertStringContainsString( esc_url( Setup::url() ), $notice );
 
-		$_GET = $query;
+		$_GET = array();
 		$this->assertStringNotContainsString( 'the setup', self::notice( 'edit-post' ) );
+		$_GET = $query;
 		self::login( 'anh_chief', $this->ids['home'] );
-		$this->assertSame( '', self::notice( $page ) );
+		$this->assertSame( '', self::notice() );
 		$_GET = array();
 	}
 

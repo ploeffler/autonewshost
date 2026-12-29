@@ -31,7 +31,6 @@ final class Module {
 		add_filter( 'wp_headers', array( self::class, 'headers' ), 10, 2 );
 		add_filter( 'the_posts', array( self::class, 'filter_feed_posts' ), 10, 2 );
 		add_action( 'wp_head', array( self::class, 'discovery' ) );
-		add_filter( 'anh_admin_pages', array( AdminPage::class, 'pages' ) );
 		add_action( 'admin_post_' . AdminPage::SAVE, array( AdminPage::class, 'save' ) );
 		add_action( 'admin_post_' . AdminPage::CREATE, array( AdminPage::class, 'create_archive' ) );
 	}

@@ -387,6 +387,27 @@ class TelegramTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Ledger::get( $e->id ) );
 	}
 
+	public function test_an_order_to_send_again_sends_exactly_once(): void {
+		$e            = $this->episode();
+		$admin        = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$good         = $this->answer;
+		$this->answer = new WP_Error( 'http', 'timeout' );
+		$this->sender()->run();
+		$this->assertSame( Ledger::UNKNOWN, Ledger::get( $e->id )['state'] );
+		$this->assertSame( Actions::UNCLEAR, Actions::retry( $admin, $e->id, false )->get_error_code() );
+		$this->sender()->run();
+		$this->assertCount( 1, $this->calls, 'Without a confirmation nothing is sent again' );
+
+		$this->answer = $good;
+		$this->assertTrue( Actions::retry( $admin, $e->id ) );
+		$this->assertWPError( Actions::retry( $admin, $e->id ), 'The second click finds nothing to repeat' );
+		$this->sender()->run();
+		$this->sender()->run();
+		$this->assertCount( 2, $this->calls );
+		$this->assertFalse( Ledger::release( $e->id, array( Ledger::FAILED, Ledger::UNKNOWN ) ), 'A late order does not drop the sent message' );
+		$this->assertWPError( Actions::retry( $admin, $e->id ) );
+	}
+
 	public function test_page_never_prints_the_token(): void {
 		$this->episode();
 		$this->sender()->run();
@@ -395,9 +416,8 @@ class TelegramTest extends WP_UnitTestCase {
 		Page::render();
 		$html = ob_get_clean();
 		$this->assertStringContainsString( 'A token is stored.', $html );
-		$this->assertStringContainsString( 'page=anh-nd-connections', $html, 'The token is entered under Connections' );
+		$this->assertStringContainsString( 'tab=connections', $html, 'The token is entered under Connections' );
 		$this->assertStringNotContainsString( 'name="token"', $html );
-		$this->assertStringContainsString( 'Last messages', $html );
 		$this->assertStringNotContainsString( 'AAbbCC', $html );
 	}
 }

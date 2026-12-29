@@ -17,6 +17,7 @@ final class Segment {
 	public const ORIGIN_TEMPLATE = 'template';
 	public const ORIGIN_AI       = 'ai';
 	public const ORIGIN_SOURCE   = 'source';
+	public const ORIGIN_PERSON   = 'person';
 
 	/**
 	 * Constructor.
@@ -24,7 +25,7 @@ final class Segment {
 	 * @param string $type     intro, alert, headlines, story, recap or outro.
 	 * @param string $text     Spoken text.
 	 * @param int    $event_id Event of a story, 0 otherwise.
-	 * @param string $origin   Who worded it: template, ai or source (wording of the material).
+	 * @param string $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
 	 */
 	public function __construct(
 		public readonly string $type,

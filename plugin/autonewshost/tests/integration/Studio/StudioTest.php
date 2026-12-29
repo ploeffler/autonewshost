@@ -295,33 +295,4 @@ class StudioTest extends WP_UnitTestCase {
 		$this->assertSame( 0, Template::get( $show )['studio_id'] );
 		$this->assertSame( 0, RenderData::data( $id )['id'] );
 	}
-
-	public function test_menu_and_screens(): void {
-		$this->assertArrayHasKey( StudioPages::SLUG, Menu::pages() );
-		$this->person( 'producer' );
-		ob_start();
-		StudioPages::render();
-		$this->assertStringContainsString( 'Standard studio', ob_get_clean() );
-
-		$_GET['studio'] = 'new';
-		ob_start();
-		StudioPages::render();
-		$html = ob_get_clean();
-		$this->assertStringContainsString( 'name="media[background][rights]"', $html );
-		$this->assertStringContainsString( 'anh-pv-disclosure', $html );
-		$this->assertStringContainsString( 'value="anh_save_studio"', $html );
-	}
-
-	public function test_observer_sees_read_only(): void {
-		$this->person( 'producer' );
-		$id = StudioActions::save( Actor::current(), array( 'title' => 'Room' ) );
-		Actor::reset();
-		$this->person( 'observer' );
-		$_GET['studio'] = (string) $id;
-		ob_start();
-		StudioPages::render();
-		$html = ob_get_clean();
-		$this->assertStringContainsString( '<fieldset disabled>', $html );
-		$this->assertStringNotContainsString( 'value="anh_save_studio"', $html );
-	}
 }

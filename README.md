@@ -1,13 +1,15 @@
 # autonewshost
 
-WordPress-Plugin, das aus den geprüften Meldungen des Plugins [Factchecker (Cross-Source Fact Check)](https://github.com/ploeffler/factchecker) automatisch erzeugte Nachrichtensendungen macht: Skripte, Sprachausgabe, Untertitel und Quellenangaben, mit sichtbarer KI-Kennzeichnung.
+WordPress-Plugin, das Meldungen aus eigenen Quellen sammelt, quellenübergreifend prüft und als Beiträge veröffentlicht. Aus den geprüften Meldungen macht es automatisch Nachrichtensendungen: Skripte, Sprachausgabe, Untertitel und Quellenangaben, mit sichtbarer KI-Kennzeichnung. Der Nachrichtenteil stammt aus dem Plugin [Factchecker (Cross-Source Fact Check)](https://github.com/ploeffler/factchecker) und ersetzt es.
 
-**Status:** Version 1.0.0, Download als `autonewshost.zip` von der [neuesten Release](https://github.com/ploeffler/autonewshost/releases/latest). Umgesetzt sind Redaktionen, Sendungen, Freigabe, Erzeugung, Folgenseiten, Telegram, weitere Social-Kanäle und Feeds nach der [Feinplanung](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md). Einrichtung und Bedienung: [docs/](docs/README.md). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
+**Status:** Version 1.1.0, Download als `autonewshost.zip` von der [neuesten Release](https://github.com/ploeffler/autonewshost/releases/latest). Umgesetzt sind Sammeln und Prüfen von Meldungen, das Redaktionssystem im Frontend, Redaktionen, Sendungen, Freigabe, Erzeugung, Folgenseiten, Telegram, weitere Social-Kanäle und Feeds nach der [Feinplanung](docs/guide/neustart/feinplanung-1.1.md). Einrichtung und Bedienung: [docs/](docs/README.md). Der frühere Python-Stand ist unter dem Tag `python-0.2` gesichert und liegt im Ordner `legacy/`.
 
 ## Voraussetzungen
 
 - WordPress 6.5 oder neuer, PHP 8.1 oder neuer
-- Für Sendungen und Folgen muss vorerst das Plugin **Factchecker** (`cross-source-fact-check`) installiert und aktiv sein. Ohne es sind sie pausiert; Quellen, Meldungen, Prüfung und Beiträge laufen dann in autonewshost selbst (`src/Newsdesk/`, übernommen aus Factchecker).
+- eine KI-Verbindung (eigener Schlüssel oder eigener Server) mit Tageslimit, für Audio und Video OpenHands oder Piper
+
+Version 1.0.0 brauchte für Sendungen noch Factchecker. Ab Version 1.1.0 ist kein weiteres Plugin nötig; vorhandene Daten [werden übernommen](docs/installation.md#von-factchecker-wechseln).
 
 ## Lizenz
 

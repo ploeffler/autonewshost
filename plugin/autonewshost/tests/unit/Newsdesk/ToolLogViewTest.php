@@ -2,8 +2,8 @@
 
 namespace Autonewshost\Newsdesk\Tests;
 
-use Autonewshost\Newsdesk\Admin\EventsPage;
 use Autonewshost\Newsdesk\AI\Registry;
+use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository;
 use PHPUnit\Framework\TestCase;
@@ -34,11 +34,19 @@ final class ToolLogViewTest extends TestCase {
 		);
 	}
 
+	/**
+	 * What the workspace gets of a stored report.
+	 *
+	 * @param array<string,mixed> $report Report.
+	 */
+	private function tools( array $report ): ?array {
+		return ( new \ReflectionMethod( Details::class, 'tools' ) )->invoke( null, $report );
+	}
+
 	public function test_nothing_to_show_gives_nothing(): void {
-		$this->assertSame( '', EventsPage::tools_html( array() ) );
-		$this->assertSame(
-			'',
-			EventsPage::tools_html(
+		$this->assertNull( $this->tools( array() ) );
+		$this->assertNull(
+			$this->tools(
 				array(
 					'calls' => array(),
 					'hints' => array(),
@@ -48,8 +56,8 @@ final class ToolLogViewTest extends TestCase {
 		);
 	}
 
-	public function test_shows_calls_hints_and_error_escaped_and_masked(): void {
-		$html = EventsPage::tools_html(
+	public function test_calls_and_hints_are_masked_and_errors_stay_inside(): void {
+		$tools = $this->tools(
 			array(
 				'calls' => array(
 					array(
@@ -71,15 +79,13 @@ final class ToolLogViewTest extends TestCase {
 				'error' => 'HTTP 424 with key sk-ant-api03-ZZZZZZZZZZZZ',
 			)
 		);
-		$this->assertStringContainsString( 'search-actors', $html );
-		$this->assertStringNotContainsString( self::TOKEN, $html );
-		$this->assertStringNotContainsString( 'abcdefgh12345678', $html );
-		$this->assertStringNotContainsString( 'sk-ant-api03-ZZZZZZZZZZZZ', $html );
-		$this->assertStringNotContainsString( '<b>x</b>', $html, 'escaped' );
-		$this->assertStringContainsString( 'Error: denied', $html );
-		$this->assertStringContainsString( 'Sources to check', $html );
-		$this->assertStringContainsString( 'rel="nofollow noopener noreferrer"', $html );
-		$this->assertStringNotContainsString( 'href="javascript', $html, 'only http(s) addresses are links' );
-		$this->assertStringContainsString( 'went on without them', $html );
+		$text  = (string) wp_json_encode( $tools );
+		$this->assertSame( 'search-actors', $tools['calls'][0]['tool'] );
+		$this->assertTrue( $tools['failed'] );
+		$this->assertFalse( $tools['calls'][1]['ok'] );
+		$this->assertStringNotContainsString( self::TOKEN, $text );
+		$this->assertStringNotContainsString( 'abcdefgh12345678', $text );
+		$this->assertStringNotContainsString( 'sk-ant-api03-ZZZZZZZZZZZZ', $text );
+		$this->assertStringNotContainsString( 'denied', $text );
 	}
 }

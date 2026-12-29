@@ -36,11 +36,6 @@ class SecurityTest extends WP_UnitTestCase {
 
 	private function register_all(): void {
 		foreach ( array(
-			Admin\NewsroomModule::class,
-			Admin\PreviewModule::class,
-			Admin\CostsModule::class,
-			Admin\StatsModule::class,
-			Admin\StaffModule::class,
 			Autonewshost\Studio\Module::class,
 			Render\Avatar\Module::class,
 			Publish\Feed\Module::class,
@@ -52,6 +47,21 @@ class SecurityTest extends WP_UnitTestCase {
 			$module::register();
 		}
 		Schedule\Health::register();
+		foreach ( array(
+			Newsdesk\Run\Triggers::class,
+			Newsdesk\Admin\ConnectionsPage::class,
+			Newsdesk\Admin\ResetPage::class,
+			Newsdesk\Admin\HelpPage::class,
+			Newsdesk\Connectors\Admin::class,
+			Newsdesk\OAuth\Admin::class,
+			Newsdesk\Publish\ImageButton::class,
+			Newsdesk\Publish\Rights::class,
+			Newsdesk\Publish\Repair::class,
+			Autonewshost\Migration\Module::class,
+			Autonewshost\Migration\TakeoverPage::class,
+		) as $page ) {
+			$page::register();
+		}
 	}
 
 	public function test_every_form_handler_stops_without_a_nonce(): void {
@@ -61,7 +71,9 @@ class SecurityTest extends WP_UnitTestCase {
 		$_POST    = array();
 		$_REQUEST = array();
 		$hooks    = preg_grep( '/^admin_post_anh_/', array_keys( $wp_filter ) );
-		$this->assertGreaterThan( 25, count( $hooks ) );
+		$this->assertGreaterThan( 30, count( $hooks ) );
+		// The provider sends the browser back; its proof is the stored state of the sign-in, see OAuthLinkTest.
+		$hooks = array_diff( $hooks, array( 'admin_post_anh_nd_oauth_return' ) );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			try {
@@ -76,11 +88,10 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The background requests of the newsdesk's admin pages, the only ones of the plugin.
+	 * The background requests of the backend, the only ones of the plugin.
 	 */
 	public function test_every_ajax_handler_stops_without_a_nonce(): void {
 		global $wp_filter;
-		Newsdesk\Admin\SourcesDrawer::register();
 		Newsdesk\Admin\ConnectionsPage::register();
 		Newsdesk\Admin\ResetPage::register();
 		Newsdesk\Publish\Repair::register();
@@ -93,7 +104,7 @@ class SecurityTest extends WP_UnitTestCase {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', fn(): array => array( $this, 'wp_die_handler' ) );
 		$hooks = preg_grep( '/^wp_ajax_anh_/', array_keys( $wp_filter ) );
-		$this->assertCount( 8, $hooks );
+		$this->assertCount( 4, $hooks );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			ob_start();
@@ -126,6 +137,92 @@ class SecurityTest extends WP_UnitTestCase {
 			}
 		}
 		$this->assertSame( 2 + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
+	}
+
+	/**
+	 * The result of a job comes from the worker, with the one-time token of the job.
+	 */
+	public function test_only_the_upload_of_a_job_has_its_own_proof(): void {
+		global $wp_rest_server;
+		$wp_rest_server = null;
+		wp_set_current_user( 0 );
+		$open  = array();
+		$found = 0;
+		foreach ( rest_get_server()->get_routes( 'autonewshost/v1/newsdesk' ) as $route => $handlers ) {
+			if ( '/autonewshost/v1/newsdesk' === $route ) {
+				continue;
+			}
+			foreach ( $handlers as $handler ) {
+				++$found;
+				$this->assertNotEmpty( $handler['permission_callback'], $route );
+				if ( '__return_true' === $handler['permission_callback'] ) {
+					$open[] = $route;
+					continue;
+				}
+				$request = new WP_REST_Request( (string) array_key_first( $handler['methods'] ), $route );
+				$this->assertNotTrue( call_user_func( $handler['permission_callback'], $request ), $route );
+			}
+		}
+		$this->assertGreaterThan( 10, $found );
+		$this->assertSame( array( '/autonewshost/v1/newsdesk/jobs/(?P<id>[a-z0-9]+)/result' ), $open );
+		$this->assertWPError( Newsdesk\Api\Jobs::receive( 'unknown', '', array() ) );
+	}
+
+	public function test_a_headline_never_starts_a_shortcode(): void {
+		$ran = 0;
+		add_shortcode(
+			'anh_probe',
+			static function () use ( &$ran ): string {
+				++$ran;
+				return 'RAN';
+			}
+		);
+		register_block_type( 'autonewshost/probe', array( 'render_callback' => static fn(): string => '<a title="[anh_probe]">[anh_probe]</a>' ) );
+		Newsdesk\Publish\Brackets::register();
+		$evil = 'Storm [anh_probe] [anh_probe]x[/anh_probe] [Q1]';
+		$html = Newsdesk\Publish\Renderer::render(
+			array(
+				'headline_long' => $evil,
+				'body'          => "## $evil\n\n$evil",
+			)
+		);
+		$show = static function ( string $content, array $meta = array() ): string {
+			$id = self::factory()->post->create( array( 'post_content' => $content ) );
+			foreach ( $meta as $key => $value ) {
+				update_post_meta( $id, $key, $value );
+			}
+			$GLOBALS['post'] = get_post( $id );
+			setup_postdata( $GLOBALS['post'] );
+			return (string) apply_filters( 'the_content', $GLOBALS['post']->post_content );
+		};
+
+		$this->assertStringContainsString( 'Storm [anh_probe]', html_entity_decode( $show( $html ) ) );
+		$show( '<!-- wp:autonewshost/probe /-->' );
+		// A post from before this version, as the plugin saved it.
+		$old = '<p>Storm [anh_probe]</p>';
+		$show(
+			$old,
+			array(
+				'_anh_nd_content_hash' => 'x',
+				'_anh_nd_saved_hash'   => md5( $old ),
+			)
+		);
+		$this->assertSame( 0, $ran );
+
+		// What an editor writes still works.
+		$show( $old );
+		$show(
+			$old,
+			array(
+				'_anh_nd_content_hash' => 'x',
+				'_anh_nd_saved_hash'   => 'before the edit',
+			)
+		);
+		$this->assertSame( 2, $ran );
+
+		unregister_block_type( 'autonewshost/probe' );
+		remove_shortcode( 'anh_probe' );
+		wp_reset_postdata();
 	}
 
 	public function test_rest_tick_is_rate_limited(): void {

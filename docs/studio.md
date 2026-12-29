@@ -1,6 +1,6 @@
 # Studios
 
-Unter **Autonewshost → Studios** legt man fest, wie eine Folge aussieht. Ohne Einstellungen gilt das eingebaute **Standardstudio** (Farben des Render-Skriptpakets, Autonewshost-Logo mit heller Schrift (`assets/studio/logo-on-dark.png`), kein Hintergrundbild).
+Im Redaktionssystem in der Sendung unter **Studio** legt man fest, wie eine Folge aussieht. Ohne Einstellungen gilt das eingebaute **Standardstudio** (Farben des Render-Skriptpakets, Autonewshost-Logo mit heller Schrift (`assets/studio/logo-on-dark.png`), kein Hintergrundbild).
 
 Der Assistent hat vier Schritte mit einer Vorschau-Skizze: Name und Farben, Bilder/Intro/Jingle, Anordnung, Sendungen. Zu jeder gewählten Datei sind **Quelle und Nutzungsrecht Pflicht**. Ein Studio gilt für alle Redaktionen; ändern darf es nur, wer in jeder Redaktion, deren Sendungen es nutzen, Studios verwalten darf (`anh_manage_studio`). Im Papierkorb liegende Studios fallen auf das Standardstudio zurück.
 

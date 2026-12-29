@@ -1,0 +1,16 @@
+# Zusatz zu docker-compose.yml: baut beide Images aus diesem Repository, statt sie zu laden.
+#   docker compose -f docker/portainer/docker-compose.yml -f docker/portainer/compose.build.yml up -d --build
+# In Portainer: Add stack > Repository, diese Datei unter "Additional paths" eintragen.
+services:
+  caddy:
+    image: autonewshost-caddy:local
+    build:
+      context: ../..
+      dockerfile: docker/caddy/Dockerfile
+  wordpress: &local
+    image: autonewshost:local
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+  cron: *local
+  anh-cron: *local

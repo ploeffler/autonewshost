@@ -1,0 +1,137 @@
+#!/bin/bash
+# Start der Container aus dem Image autonewshost. Rolle als erstes Argument:
+#   web       (Standard) WordPress mit Apache; richtet im Hintergrund die Seite ein
+#   cron      Nachrichtenläufe, sobald einer fällig ist
+#   anh-cron  jede Minute der Takt und alle fälligen WP-Cron-Ereignisse
+# Alles andere wird als Befehl ausgeführt.
+set -euo pipefail
+
+root=/var/www/html
+content=$root/wp-content
+image=/usr/src/autonewshost
+# Steht da, solange die Ersteinrichtung einer neuen Seite noch nicht fertig ist.
+fresh=$content/.anh-stack-setup
+
+log() { echo "[anh-stack] $*"; }
+as_www() { setpriv --reuid=www-data --regid=www-data --init-groups "$@"; }
+version() { sed -nE 's/^ \* Version:[[:space:]]+([^[:space:]]+).*/\1/p' "$1/autonewshost.php" 2>/dev/null | grep . || echo 0; }
+
+db_ready() {
+	php -r 'mysqli_report(MYSQLI_REPORT_OFF); exit(@mysqli_connect(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME")) ? 0 : 1);'
+}
+
+wait_for_database() {
+	until [ -f "$root/wp-config.php" ] && [ -d "$content" ] && db_ready; do sleep 2; done
+}
+
+# Kopiert einen Ordner aus dem Image nach wp-content. Erst daneben, dann tauschen, damit laufende
+# Aufrufe nie ein halbes Plugin laden.
+place() {
+	local target=$content/$1
+	mkdir -p "$content/upgrade" "$(dirname "$target")"
+	rm -rf "$content/upgrade/anh-new" "$content/upgrade/anh-old"
+	cp -r "$image/$1" "$content/upgrade/anh-new"
+	chown -R www-data:www-data "$content/upgrade" "$(dirname "$target")"
+	if [ -e "$target" ]; then mv "$target" "$content/upgrade/anh-old"; fi
+	mv "$content/upgrade/anh-new" "$target"
+	rm -rf "$content/upgrade/anh-old"
+}
+
+# Das Plugin aus dem Image ersetzt ein älteres oder ein gleich altes mit anderem Inhalt. Ein
+# neueres bleibt: WordPress hat es inzwischen aktualisiert.
+place_plugin() {
+	local name=plugins/autonewshost have want
+	have=$(version "$content/$name")
+	want=$(version "$image/$name")
+	if [ "$have" != "$want" ] && [ "$(printf '%s\n%s\n' "$have" "$want" | sort -V | tail -n 1)" = "$have" ]; then
+		log "autonewshost $have ist neuer als das Image ($want) und bleibt."
+	elif ! diff -rq "$image/$name" "$content/$name" >/dev/null 2>&1; then
+		place "$name"
+		log "autonewshost $want eingespielt (vorher: $have)."
+	fi
+}
+
+setup() {
+	local new=0
+	wait_for_database
+	# Der frühere Stack hat WP-CLI als root ausgeführt.
+	find "$root" ! -user www-data -exec chown -h www-data:www-data {} +
+	[ -d "$content/plugins/autonewshost" ] || new=1
+	if ! wp core is-installed 2>/dev/null; then
+		as_www touch "$fresh"
+	fi
+	place_plugin
+	as_www mkdir -p "$content/mu-plugins"
+	as_www cp /usr/local/share/autonewshost/loopback.php "$content/mu-plugins/autonewshost-stack.php"
+
+	if ! wp core is-installed 2>/dev/null; then
+		log "Richte WordPress ein ..."
+		# Ohne Passwort vergibt WP-CLI ein zufälliges und gibt es aus, deshalb die Umleitung. Das
+		# gewünschte setzt der nächste Schritt; so steht es in keiner Prozessliste.
+		wp core install --url="$(wp_url)" --title="${WP_TITLE:-Autonewshost}" \
+			--admin_user="${WP_ADMIN_USER:-admin}" --admin_email="${WP_ADMIN_EMAIL:-admin@example.com}" \
+			--skip-email >/dev/null
+	fi
+	if [ -e "$fresh" ]; then
+		: "${WP_ADMIN_PASSWORD:?WP_ADMIN_PASSWORD fehlt}"
+		wp eval 'wp_set_password( getenv( "WP_ADMIN_PASSWORD" ), 1 );'
+		wp language core install de_DE --activate || log "Deutsche Sprachdateien nicht geladen, WordPress bleibt englisch."
+		[ -d "$content/themes/blocksy" ] || place themes/blocksy
+		wp theme activate blocksy
+		wp plugin activate autonewshost
+		wp plugin auto-updates enable autonewshost || true
+		wp theme auto-updates enable blocksy || true
+		rm -f "$fresh"
+	elif [ "$new" = 1 ]; then
+		wp plugin activate autonewshost
+	fi
+	log "Fertig: $(wp_url)"
+}
+
+wp_url() { php -r 'require "/usr/local/share/autonewshost/stack.php"; echo WP_HOME;'; }
+
+wait_for_site() {
+	wait_for_database
+	until [ ! -e "$fresh" ] && wp core is-installed 2>/dev/null && wp plugin is-installed autonewshost 2>/dev/null; do sleep 5; done
+}
+
+case "${1:-web}" in
+	web)
+		( until "$0" setup; do log "Einrichtung unterbrochen, neuer Versuch in 15 Sekunden."; sleep 15; done ) &
+		exec docker-entrypoint.sh apache2-foreground
+		;;
+	setup)
+		setup
+		;;
+	cron)
+		wait_for_site
+		last=0
+		while true; do
+			run=$(wp eval-file /usr/local/share/autonewshost/newsdesk-due.php "$last") || run=
+			case "$run" in
+				'factchecker run' | 'autonewshost newsdesk run')
+					last=$(date +%s)
+					date "+%F %T %Z wp $run"
+					# Ohne Anführungszeichen: Unterbefehle sind eigene Argumente.
+					wp $run || true
+					;;
+			esac
+			sleep 60
+		done
+		;;
+	anh-cron)
+		# Einziger Dienst, der fällige Ereignisse startet: Zwei Durchgänge nebeneinander könnten
+		# dasselbe Ereignis doppelt ausführen, davor schützt innerhalb des Dienstes flock. Lange
+		# Aufträge laufen im Hintergrund und halten den Takt nicht auf.
+		wait_for_site
+		while true; do
+			sleep $(( 60 - $(date +%s) % 60 ))
+			date '+%F %T %Z'
+			wp autonewshost tick || true
+			( flock -n 9 || exit 0; wp cron event run --due-now --quiet ) 9>/tmp/anh-cron.lock &
+		done
+		;;
+	*)
+		exec "$@"
+		;;
+esac

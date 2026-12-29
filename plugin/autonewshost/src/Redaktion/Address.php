@@ -20,9 +20,12 @@ final class Address {
 
 	/**
 	 * Where the workspace is.
+	 *
+	 * @param string $path Place in the workspace, such as "meldungen/12".
 	 */
-	public static function url(): string {
-		return self::pretty() ? home_url( '/' . self::SLUG . '/' ) : add_query_arg( self::QUERY, '1', home_url( '/' ) );
+	public static function url( string $path = '' ): string {
+		$url = self::pretty() ? home_url( '/' . self::SLUG . '/' ) : add_query_arg( self::QUERY, '1', home_url( '/' ) );
+		return $url . ( '' === $path ? '' : '#/' . $path );
 	}
 
 	/**

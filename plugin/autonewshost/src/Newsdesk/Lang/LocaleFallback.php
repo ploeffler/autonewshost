@@ -40,6 +40,7 @@ final class LocaleFallback {
 	 */
 	public static function register(): void {
 		add_filter( 'load_textdomain_mofile', array( self::class, 'mofile' ), 10, 2 );
+		add_filter( 'load_script_translation_file', array( self::class, 'script_file' ), 10, 3 );
 	}
 
 	/**
@@ -87,5 +88,22 @@ final class LocaleFallback {
 		}
 		$locale = self::resolve( $m[2], $available );
 		return '' === $locale ? $mofile : $m[1] . $locale . '.mo';
+	}
+
+	/**
+	 * Filter for load_script_translation_file: the same for the texts of the scripts.
+	 *
+	 * @param string|false $file   Path of the JSON file.
+	 * @param string       $handle Script handle.
+	 * @param string       $domain Text domain.
+	 * @return string|false
+	 */
+	public static function script_file( $file, $handle, $domain ) {
+		if ( self::DOMAIN !== $domain || ! is_string( $file ) || is_readable( $file ) || ! preg_match( '/^(.*\/' . self::DOMAIN . '-)([a-z]{2,3}(?:_[A-Za-z0-9]+)*)(-[a-f0-9]{32}\.json)$/', $file, $m ) ) {
+			return $file;
+		}
+		$other = self::mofile( $m[1] . $m[2] . '.mo', $domain );
+		$swap  = substr( $other, 0, -3 ) . $m[3];
+		return is_readable( $swap ) ? $swap : $file;
 	}
 }
