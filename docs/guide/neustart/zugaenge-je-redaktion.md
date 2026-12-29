@@ -4,7 +4,7 @@ Stand 29.12.2026. Nur Planung, kein Code.
 
 ## 1. Anlass
 
-**Peter (29.12.2026), im Anschluss an die Frage nach Telegram:** „Ich glaube da brauchen wir ggf auch Redaktions-eigene (zuteilen im backend)“. Verstanden als: eigener Telegram-Bot je Redaktion, vergeben von der Administration unter „Verbindungen“. Verbindlich für Version 1.2 eingeplant (Peter, 29.12.2026), noch nicht zum Bauen freigegeben. Umfang bei anderen Diensten und Regeln unten sind Planung; ob Z-C gebaut wird, ist offen ([Feinplanung 1.2](feinplanung-1.2.md), Abschnitt 5).
+**Peter (29.12.2026), im Anschluss an die Frage nach Telegram:** „Ich glaube da brauchen wir ggf auch Redaktions-eigene (zuteilen im backend)“. Verstanden als: eigener Telegram-Bot je Redaktion, vergeben von der Administration unter „Verbindungen“. Verbindlich für Version 1.2 (Peter, 29.12.2026), zum Bauen freigegeben. Umfang bei anderen Diensten und Regeln unten sind Planung; ob Z-C gebaut wird, ist offen ([Feinplanung 1.2](feinplanung-1.2.md), Abschnitt 5).
 
 ## 2. Stand heute
 

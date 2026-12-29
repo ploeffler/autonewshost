@@ -1,8 +1,14 @@
 # Feinplanung 1.2
 
-Stand 29.12.2026. Nur Planung, kein Code. Version 1.1.0 ist veröffentlicht.
+Stand 29.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben und beginnt mit Welle 12 (Abschnitt 7).
 
-**Entschieden (Peter, 29.12.2026):** Alle hier genannten Teile gehören verbindlich zu Version 1.2, aber es wird **noch nicht gebaut**. Verbindlich ist der Umfang. Zuschnitt, Reihenfolge und Einzelheiten sind Planung; was noch entschieden werden muss, steht in Abschnitt 5.
+**Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
+
+- Gebaut wird mit höchstens fünf Code-Threads gleichzeitig, nur in Claude.
+- ANH-MERGE mergt grüne PRs ohne Einzelfreigabe, bis v1.2 veröffentlicht ist oder Peter widerruft.
+- Am Ende stehen das Release v1.2 und die Docker-Images dazu (Zeile R-A). Bei dreistelligen Versionen wie 1.2.1 entstehen keine Images.
+
+Alle hier genannten Teile gehören verbindlich zu Version 1.2. Verbindlich ist der Umfang. Zuschnitt, Reihenfolge und Einzelheiten sind Planung; was noch entschieden werden muss, steht in Abschnitt 5.
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [Feinplanung 1.1](feinplanung-1.1.md) sie nicht geändert hat. Namen und Dateien sind Vorschläge; der Code-Thread gleicht sie mit dem Ist-Stand ab.
 
@@ -19,7 +25,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
 
-**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind nur eingeplant, nicht zum Bauen freigegeben.
+**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind mit 1.2 zum Bauen freigegeben.
 
 **Nicht in 1.2:** Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
 
@@ -27,15 +33,15 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
-| 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | Peter gibt den Bau frei |
+| 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | freigegeben, Issues in Abschnitt 7 |
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | Welle 12 gemergt |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
 | 17 | N-F, V-E, dann V-D | M, M, M | Welle 16 gemergt; V-D nach V-E |
-| 18 | S-F, dann X-A | L, M | Welle 17 gemergt; X-A zuletzt |
+| 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme |
 
-Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab und kann vorgezogen werden, falls vor 1.2 ein neues Docker-Image erscheint (Entscheidung 1).
+Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
 
 **Warum diese Reihenfolge**
 
@@ -149,7 +155,15 @@ S · Abhängig: nichts · Inhalt und Abnahme: #289
 ### X-A Abschluss
 M · Abhängig: alle übrigen Zeilen
 
-- **Ziel:** Übersetzungen, Anleitungen, Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6. Tag und Veröffentlichung gehören nicht dazu.
+- **Ziel:** Übersetzungen, Anleitungen, Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6. Dazu gehört `docs/rest.md`, das die übrigen Zeilen nicht ändern. Tag und Veröffentlichung macht R-A.
+
+### R-A Release v1.2
+S · Abhängig: X-A, Gesamtabnahme bestanden
+
+- **Ziel:** v1.2 ist auf GitHub veröffentlicht, die Docker-Images dazu ebenso.
+- Die Version heißt überall `1.2`, damit der Tag `v1.2` heißt. Ablauf in [`docs/release.md`](../../release.md): Der Merge des Versions-PR ist die Veröffentlichung. Danach die Images mit Tag `v1.2` und `latest`.
+- Freigegeben von Peter am 29.12.2026 (Kopf dieses Plans). Nicht umfasst ist WordPress.org.
+- **Abnahme:** Eine Seite mit 1.1.0 bekommt 1.2 als Update angeboten. Ein frischer Stack und ein Umstieg laufen mit den veröffentlichten Images.
 
 ## 5. Offene Entscheidungen
 
@@ -157,15 +171,15 @@ M · Abhängig: alle übrigen Zeilen
 
 | Nr. | Frage | Vorschlag | Spätestens vor |
 |---|---|---|---|
-| 1 | Erscheint P-A vorab, mit dem nächsten Docker-Image? | ja, falls vor 1.2 ein Image kommt | Welle 12 |
 | 2 | Eigene KI-Verbindung zum Schreiben je Redaktion (Z-C)? | erst bauen, wenn eine Redaktion getrennt abrechnen muss | Welle 16 |
 | 3 | Kostenpflichtiger Vergleich der Videomodelle: ob und bis zu welchem Betrag? | ja, mit fester Obergrenze; davor nennt die Planung den geschätzten Betrag | Welle 14 |
 | 4 | Einzelheiten zu Einrichtung und Eilmeldung aus #288: Prüfliste, Formate, feste Person mit Vertretung, eigene Kostengrenze, Ausweichen auf Text oder Ton | wie in #288 beschrieben | Welle 16 |
 | 5 | Sollen Szenen bei fal auch als echte fal-Szenen erscheinen, nicht nur als Bilder in einer Sammlung? | nein; der Weg dorthin ist noch eine Alpha-Version oder nicht belegt | Welle 14 |
-| 6 | Gilt für 1.2 wieder eine Dauerfreigabe zum Mergen grüner PRs? Die bisherige endete mit 1.1. | keine Empfehlung; ohne sie braucht jeder PR eine Freigabe | Welle 12 |
 | 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
 | 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
 | 9 | Darf ANH einen durchgefallenen Clip von selbst einmal neu erzeugen, also noch einmal bezahlen? | ja, einmal je Clip und nur innerhalb der Kostengrenze der Sendung | Welle 16 |
+
+Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2).
 
 **Durch Versuch oder Nachsehen zu klären**
 
@@ -195,8 +209,47 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - Eine Folge enthält ein eigenes hochgeladenes Video mit Herkunft und Kennzeichnung.
 - Aus der Adresse einer Testwebsite entstehen Vorschläge für die Einrichtung; übernommen wird nur, was bestätigt ist.
 - Auf der Seite „Sendungen“ laufen Folgen und Kurzvideos aus einer Playlist; Nachrichten zeigen, in welcher Sendung sie waren.
-- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem, Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
+- Der Autonewshost-Stil lässt sich in Blocksy auswählen und wieder abschalten. Vorbild ist das heutige Redaktionssystem. Die Farbschema-Auswahl in Blocksy wirkt auf die Website und auf Wunsch auch auf die Redaktion.
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
 - Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
 
-Tag, Release und Veröffentlichung des Docker-Images brauchen je eine eigene Freigabe von Peter.
+Release v1.2 und die zugehörigen Docker-Images hat Peter am 29.12.2026 freigegeben. Sie folgen erst, wenn diese Abnahme bestanden ist. WordPress.org, Löschen, Secrets, Variablen, Schutzregeln und Hosting brauchen weiter je eine eigene Freigabe.
+
+## 7. Verteilung auf fünf Code-Threads
+
+Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur das Rollen-Label; ein Thread übernimmt nie eine zweite Zeile.
+
+| Welle | ANH-CODE | ANH-CODE-2 | ANH-CODE-3 | ANH-CODE-4 | ANH-CODE-5 |
+|---|---|---|---|---|---|
+| 12 | S-B | Z-A | S-A | V-C | P-A |
+| 13 | S-C | I-A | V-A | N-A | M-A |
+| 14 | S-D | Z-B | V-B | N-D | I-C |
+| 15 | S-E | N-B | N-C | M-C | M-B |
+| 16 | N-E | N-G | I-B | M-D | Z-C, nur nach Entscheidung 2 |
+| 17 | N-F | V-E, dann V-D | – | – | – |
+| 18 | S-F, dann X-A, dann R-A | – | – | – | – |
+
+Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
+
+### Welle 12: startklar
+
+| Zeile | Issue | Ändert | Merge |
+|---|---|---|---|
+| S-B | #293 | `src/Script/`, `src/Staff/`, `src/Show/`, `src/Approval/Engine.php`, `src/Episode/`, `src/Admin/StaffActions.php`, `src/Rest/Sendungen.php`, `assets/redaktion/sendungen.js`, `assets/show-formats/` | 1 |
+| Z-A | #294 | `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/`, `src/Publish/`, `src/Rest/Redaktion.php`, `assets/redaktion/redaktion.js`, `assets/redaktion/bereich-redaktion.css`, `docs/backend.md` | 2 |
+| V-C | #295 | `src/Redaktion/`, `assets/redaktion/einrichtung.js`, `assets/redaktion/redaktion.css` | 3 |
+| S-A | #292 | `src/I18n/Voices.php`, `src/Render/OpenHands/Renderer.php`, `worker/`, `docs/lizenzen.md`, `docs/sprachen.md`, `docs/worker.md` | beliebig |
+| P-A | #289 | `docker/`, `docs/portainer.md` | beliebig |
+
+Die Reihenfolge beim Mergen gilt nur, wenn mehrere PRs zugleich fertig sind. Kein PR wartet auf einen anderen.
+
+**Folgen aus der Aufteilung**
+
+- Die Auswahlliste der neuen Stimmen (Team und Einrichtung) baut V-A in Welle 13, nicht S-A.
+- Der Hinweis auf den Standard-Chat in der Sendung berücksichtigt den Chat der Redaktion erst mit Z-B in Welle 14.
+- Nach Welle 12 lassen sich zwei Moderatoren einstellen, im Video ist bis S-C aber nur eine Stimme zu hören.
+- Findet S-A keine zweite deutsche Stimme mit geklärter Lizenz, stellt die Planung S-C bis S-E neu auf, bevor Welle 13 beginnt.
+
+### Vor jeder weiteren Welle
+
+Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern. Schon absehbar gemeinsam sind in Welle 13 `redaktion.js` (V-A Eigner, N-A mit eigener Datei) und in Welle 14 `sendungen.js` (S-D Eigner; Z-B liefert nur den Telegram-Block zu).
