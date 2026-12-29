@@ -20,7 +20,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Start-Assistent, „Vom Webauftritt übernehmen“ (#125) | V-A bis V-E | [`start-assistent.md`](start-assistent.md) |
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
-| Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-G | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
+| Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-H | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Abschluss | X-A | Abschnitt 4 |
@@ -38,7 +38,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | Welle 13 gemergt |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
-| 17 | N-F, V-E, dann V-D | M, M, M | Welle 16 gemergt; V-D nach V-E |
+| 17 | N-F, N-H, V-E, dann V-D | M, M, M, M | Welle 16 gemergt; V-D nach V-E |
 | 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
@@ -51,6 +51,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - N-A kommt vor N-C und N-D: Ohne Senderstil fehlt den Prompts die oberste Ebene.
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
 - N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
+- N-H kommt nach N-D und N-E, weil sie dieselben Studio-Dateien ändert und deren Szenenbilder überträgt.
 - S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
 - V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das vom Assistenten ins Backend zu V-E verlinkt.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
@@ -65,7 +66,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 | Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-F |
 | Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, S-F |
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B (ohne `Drivers/Avatar.php`, das gehört I-C), Z-C |
-| Studio (`src/Studio/`) | I-A, N-D, N-E |
+| Studio (`src/Studio/`) | I-A, N-D, N-E, N-H |
 | Worker (`worker/`) in Welle 14 | nur N-D |
 | Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, S-F |
 | Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
@@ -111,7 +112,7 @@ L · Abhängig: N-A, I-A
 
 - **Ziel:** Ein Studio hat Umgebung, Stil-Text und mehrere Szenen statt nur eines Hintergrundbilds. Jede Szene lässt sich einzeln erzeugen, ersetzen oder hochladen.
 - Die Szenen heißen überall wie in der Tabelle „Szene je Abschnitt“ in `sendungstypen.md`. S-D ordnet sie zu, N-D liefert die Bilder. Fehlt eine Szene, gilt die Standardszene.
-- ANH verwaltet Szenen selbst und legt bei fal auf Wunsch eine Sammlung je Sendung ab.
+- ANH verwaltet Szenen selbst. Das Ablegen bei fal kommt mit N-H.
 - **Abnahme:** Vorhandene Studios funktionieren unverändert mit ihrem einen Bild (Test). Das Erzeugen einer Szene ändert keine andere.
 
 ### N-E Einrichtung beim Anlegen
@@ -136,6 +137,15 @@ M · Abhängig: N-B · Grundlage: #49
 - Das Redaktionssystem zeigt je Clip Ergebnis, Grund und Einzelbilder. Schwellen sind einstellbar.
 - Kann ein Merkmal nicht gemessen werden, steht dort „nicht geprüft“, nie „bestanden“. Die Kontrolle ersetzt keine Freigabe und keine Faktenprüfung.
 - **Abnahme:** Ein absichtlich fehlerhafter Clip wird erkannt und ersetzt (Test). Ein guter Clip wird nicht neu bezahlt (Test). Ist die Kostengrenze erreicht, entsteht die Folge mit dem Ersatz (Test).
+
+### N-H Szenen auch bei fal anlegen
+M · Abhängig: N-D, N-E · Entscheidung Peter, 29.12.2026: „Ja, auch bei fal“
+
+- **Ziel:** Umgebung und Szenen eines Studios lassen sich auf Klick als echte Einträge in der fal-Bibliothek anlegen und aktualisieren.
+- **Zuerst klären:** Die öffentliche API von fal kennt nur Figuren. Geprüft wird erst der Weg über den MCP-Server von fal mit einem API-Schlüssel, dann das Agent SDK (Alpha, nur JavaScript und TypeScript, bräuchte einen Node-Dienst). Führt keiner der Wege ohne zusätzlichen Dienst zum Ziel, entscheidet Peter vor dem Bau neu.
+- ANH bleibt die Quelle. Fällt fal aus oder ändert sich der Weg, laufen Studios und Folgen unverändert weiter.
+- ANH löscht bei fal nichts und ändert nur Einträge, die es selbst angelegt hat.
+- **Abnahme:** Ein zweiter Klick legt keinen doppelten Eintrag an (Test). Ein Fehler bei fal lässt das Studio unverändert (Test). Peter sieht eine Szene in seiner fal-Bibliothek.
 
 ### S-F Eigenes Video als Baustein einer Sendung
 L · Abhängig: S-D, S-E, N-B, N-G, N-F · Grundlage: #112
@@ -174,12 +184,11 @@ S · Abhängig: X-A, Gesamtabnahme bestanden
 |---|---|---|---|
 | 2 | Eigene KI-Verbindung zum Schreiben je Redaktion (Z-C)? | erst bauen, wenn eine Redaktion getrennt abrechnen muss | Welle 16 |
 | 4 | Einzelheiten zu Einrichtung und Eilmeldung aus #288: Prüfliste, Formate, feste Person mit Vertretung, eigene Kostengrenze, Ausweichen auf Text oder Ton | wie in #288 beschrieben | Welle 16 |
-| 5 | Sollen Szenen bei fal auch als echte fal-Szenen erscheinen, nicht nur als Bilder in einer Sammlung? | nein; der Weg dorthin ist noch eine Alpha-Version oder nicht belegt. N-D wird so gebaut, bis Peter etwas anderes sagt | Welle 14 |
 | 7 | Dürfen Besucher sehen, was **nicht** in der Sendung war, wie in der alten Redaktionsübersicht? | nein, nur im Redaktionssystem; Besucher sehen, was gesendet wurde | Welle 15 |
 | 8 | Sollen neue Installationen gleich im Autonewshost-Stil starten statt im Aussehen von Blocksy? | ja, der Start-Assistent schlägt ihn vor; bestehende Seiten bleiben unverändert | Welle 15 |
 | 9 | Darf ANH einen durchgefallenen Clip von selbst einmal neu erzeugen, also noch einmal bezahlen? | ja, einmal je Clip und nur innerhalb der Kostengrenze der Sendung | Welle 16 |
 
-Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2). Nr. 3: Peter gab einen Vergleich bis 5 USD frei; er kostete nach Listenpreis rund 2,30 USD. Danach wählte er **HeyGen Avatar 6 Turbo** als Standardmodell. Weitere bezahlte Aufrufe sind damit nicht freigegeben. Ergebnis: [`avatar-importe.md`](avatar-importe.md), Abschnitt 6.
+Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2). Nr. 3: Peter gab einen Vergleich bis 5 USD frei; er kostete nach Listenpreis rund 2,30 USD. Danach wählte er **HeyGen Avatar 6 Turbo** als Standardmodell. Weitere bezahlte Aufrufe sind damit nicht freigegeben. Nr. 5: **ja**, Szenen erscheinen auch bei fal als echte Szenen (Zeile N-H, nach Welle 14). Ergebnis des Vergleichs: [`avatar-importe.md`](avatar-importe.md), Abschnitt 6.
 
 **Durch Versuch oder Nachsehen zu klären**
 
@@ -224,7 +233,7 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 | 14 | S-D | Z-B | V-B | N-D | I-C |
 | 15 | S-E | N-B | N-C | M-C | M-B |
 | 16 | N-E | N-G | I-B | M-D | Z-C, nur nach Entscheidung 2 |
-| 17 | N-F | V-E, dann V-D | – | – | – |
+| 17 | N-F | V-E, dann V-D | N-H | – | – |
 | 18 | S-F, dann X-A, dann R-A | – | – | – | – |
 
 Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
