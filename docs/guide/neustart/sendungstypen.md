@@ -51,6 +51,8 @@ Vorgabe je Sendungstyp, wie in Issue #288 beschrieben; in der einzelnen Folge ä
 
 Szenen: **T** Totale des leeren Studios · **P** Moderation am Pult · **B** Pult mit Bildschirm · **Z** zwei Personen am Pult · **I** Gespräch zu zweit · **R** Runde mit allen Teilnehmern · **N** Teilnehmer nah · **E** Eilmeldung
 
+Namen im Render-Auftrag (Feld `scene`, seit Welle 14): T `total`, P `desk`, B `screen`, Z `pair`, I `talk`, R `round`, N `close`, E `breaking`.
+
 | Sendungstyp | Beginn | Hauptteil | Schluss |
 |---|---|---|---|
 | Hauptausgabe | Begrüßung T, dann P; Schlagzeilen B | Meldung mit Bild B, ohne Bild P | P |
