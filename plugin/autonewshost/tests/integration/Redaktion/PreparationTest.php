@@ -36,7 +36,7 @@ class PreparationTest extends RestCase {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function list(): array {
-		return $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['preparation'];
+		return $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['preparation']['groups'];
 	}
 
 	/**

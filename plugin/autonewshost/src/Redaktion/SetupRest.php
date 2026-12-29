@@ -92,7 +92,10 @@ final class SetupRest {
 		$show = $shows ? Template::get( $chosen ? $chosen : max( $shows ) ) : array();
 		return array(
 			'connection'  => self::connection() + array( 'url' => Setup::connections_url() ),
-			'preparation' => Preparation::groups( $newsroom, Setup::manages_connections() ),
+			'preparation' => array(
+				'texts'  => Preparation::texts(),
+				'groups' => Preparation::groups( $newsroom, Setup::manages_connections() ),
+			),
 			'sources'     => self::active_sources( $newsroom->id ),
 			'presenter'   => self::has_presenter( $newsroom->id ),
 			'choices'     => array(

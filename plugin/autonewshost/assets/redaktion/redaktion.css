@@ -693,8 +693,17 @@
 		break-inside: avoid;
 	}
 
+	/* Page breaks are only controlled between blocks. */
+	.anh-r-group,
+	.anh-r-extras[open],
+	.anh-r-needs {
+		display: block;
+	}
+
 	.anh-r-group > h3,
 	.anh-r-group > p {
+		margin: 6px 0;
+		break-inside: avoid;
 		break-after: avoid;
 	}
 

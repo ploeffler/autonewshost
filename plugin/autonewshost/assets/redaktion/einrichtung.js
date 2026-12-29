@@ -53,36 +53,17 @@
 	}
 
 	/* What somebody plans besides texts. Kept in this browser, because the list leads to wp-admin and back. */
-	const PLANS = {
-		video: __( 'With video', 'autonewshost' ),
-		telegram: __( 'With Telegram', 'autonewshost' ),
-		channels: __( 'With other channels', 'autonewshost' ),
-	};
 	const STORAGE = 'anh-einrichtung-plan';
 
 	function storedPlans() {
 		try {
-			return ( window.localStorage.getItem( STORAGE ) || '' ).split( ',' ).filter( ( plan ) => PLANS[ plan ] );
+			return ( window.localStorage.getItem( STORAGE ) || '' ).split( ',' ).filter( Boolean );
 		} catch ( error ) {
 			return [];
 		}
 	}
 
-	const STATES = {
-		done: __( 'Done', 'autonewshost' ),
-		open: __( 'Still open', 'autonewshost' ),
-		optional: __( 'Not necessary', 'autonewshost' ),
-	};
-	const NEEDS = {
-		required: __( 'Necessary', 'autonewshost' ),
-		one_of: __( 'One of several ways', 'autonewshost' ),
-		paid: __( 'Necessary for paid services', 'autonewshost' ),
-		recommended: __( 'Recommended', 'autonewshost' ),
-		voluntary: __( 'Voluntary', 'autonewshost' ),
-	};
-
-	function Entry( { entry, extra } ) {
-		const action = entry.state === 'done' ? __( 'Change', 'autonewshost' ) : __( 'Set up', 'autonewshost' );
+	function Entry( { entry, texts, extra } ) {
 		return el(
 			'li',
 			{ className: 'anh-r-need is-' + entry.state },
@@ -90,26 +71,28 @@
 				'div',
 				{ className: 'anh-r-need-title' },
 				el( 'h4', null, entry.title ),
-				el( 'span', { className: 'anh-r-state' }, STATES[ entry.state ] ),
-				el( 'span', { className: 'anh-r-small' }, [ NEEDS[ entry.need ], extra && entry.type ].filter( Boolean ).join( ' · ' ) )
+				el( 'span', { className: 'anh-r-state' }, entry.state_label ),
+				el( 'span', { className: 'anh-r-small' }, [ entry.need_label, extra && entry.type ].filter( Boolean ).join( ' · ' ) )
 			),
 			entry.purpose && el( 'p', null, entry.purpose ),
-			entry.needs && el( 'p', null, el( 'strong', null, __( 'Have ready:', 'autonewshost' ) ), ' ', entry.needs ),
+			entry.needs && el( 'p', null, el( 'strong', null, texts.needs ), ' ', entry.needs ),
 			entry.cost && el( 'p', { className: 'anh-r-small' }, entry.cost ),
-			entry.managed && el( 'p', { className: 'anh-r-small' }, __( 'The administration sets this up.', 'autonewshost' ) ),
+			entry.managed && el( 'p', { className: 'anh-r-small' }, texts.managed ),
 			el(
 				'p',
 				{ className: 'anh-r-links' },
-				entry.url && el( 'a', { href: entry.url, 'aria-label': action + ': ' + entry.title }, action ),
-				entry.link && el( 'a', { href: entry.link, target: '_blank', rel: 'noreferrer' }, __( 'To the provider (new tab)', 'autonewshost' ) ),
+				entry.url && el( 'a', { href: entry.url, 'aria-label': entry.action + ': ' + entry.title }, entry.action ),
+				entry.link && el( 'a', { href: entry.link, target: '_blank', rel: 'noreferrer' }, texts.provider ),
 				entry.link && el( 'span', null, entry.link )
 			)
 		);
 	}
 
-	/* Step 1: what to have ready. Only shows what is there; nothing is entered here. */
+	/* Step 1: what to have ready. Only shows what is there; nothing is entered here. Its texts come with the list. */
 	function Preparation( { state, next } ) {
-		const [ plans, setPlans ] = useState( storedPlans );
+		const { texts, groups } = state.preparation;
+		const [ stored, setPlans ] = useState( storedPlans );
+		const plans = stored.filter( ( plan ) => texts.plans[ plan ] );
 		function choose( list ) {
 			setPlans( list );
 			try {
@@ -118,26 +101,26 @@
 				// Without storage the choice lasts until the page is left.
 			}
 		}
-		const groups = state.preparation.filter( ( group ) => ! group.plan || plans.includes( group.plan ) );
-		const entries = ( group ) => el( 'ul', { className: 'anh-r-needs' }, group.entries.map( ( entry ) => el( Entry, { key: entry.id, entry, extra: group.extra } ) ) );
+		const shown = groups.filter( ( group ) => ! group.plan || plans.includes( group.plan ) );
+		const entries = ( group ) => el( 'ul', { className: 'anh-r-needs' }, group.entries.map( ( entry ) => el( Entry, { key: entry.id, entry, texts, extra: group.extra } ) ) );
 		return el(
 			Fragment,
 			null,
-			el( 'p', null, __( 'Have these things ready, then the setup goes quickly. The list shows what is there already. It never shows keys, and you do not enter any here.', 'autonewshost' ) ),
+			el( 'p', null, texts.text ),
 			el(
 				'div',
-				{ className: 'anh-r-newsroom', role: 'group', 'aria-label': __( 'What are you planning?', 'autonewshost' ) },
-				el( 'span', { 'aria-hidden': true }, __( 'What are you planning?', 'autonewshost' ) ),
+				{ className: 'anh-r-newsroom', role: 'group', 'aria-label': texts.question },
+				el( 'span', { 'aria-hidden': true }, texts.question ),
 				el(
 					'div',
 					{ className: 'anh-r-choice' },
-					el( 'button', { type: 'button', 'aria-pressed': ! plans.length, onClick: () => choose( [] ) }, __( 'Text only', 'autonewshost' ) ),
-					Object.entries( PLANS ).map( ( [ plan, label ] ) =>
+					el( 'button', { type: 'button', 'aria-pressed': ! plans.length, onClick: () => choose( [] ) }, texts.only ),
+					Object.entries( texts.plans ).map( ( [ plan, label ] ) =>
 						el( 'button', { key: plan, type: 'button', 'aria-pressed': plans.includes( plan ), onClick: () => choose( plans.includes( plan ) ? plans.filter( ( entry ) => entry !== plan ) : [ ...plans, plan ] ) }, label )
 					)
 				)
 			),
-			groups.map( ( group ) =>
+			shown.map( ( group ) =>
 				group.extra
 					? el( 'details', { key: group.id, className: 'anh-r-extras' }, el( 'summary', null, group.title ), el( 'p', { className: 'anh-r-small' }, group.text ), entries( group ) )
 					: el( 'section', { key: group.id, className: 'anh-r-group', 'aria-label': group.title }, el( 'h3', null, group.title ), group.text && el( 'p', { className: 'anh-r-small' }, group.text ), entries( group ) )
@@ -146,7 +129,7 @@
 				'div',
 				{ className: 'anh-r-actions' },
 				el( Button, { variant: 'primary', href: link( AREA, ...next ) }, __( 'Next step', 'autonewshost' ) ),
-				el( Button, { variant: 'secondary', onClick: () => window.print() }, __( 'Print the list', 'autonewshost' ) )
+				el( Button, { variant: 'secondary', onClick: () => window.print() }, texts.print )
 			)
 		);
 	}
@@ -516,7 +499,7 @@
 
 	const STEPS = [
 		// Ticked with the AI connection, the one thing nobody can do without: then the setup opens further on.
-		{ key: 'vorbereitung', title: __( 'Preparation', 'autonewshost' ), component: Preparation, done: ( state ) => state.connection.ready },
+		{ key: 'vorbereitung', component: Preparation, done: ( state ) => state.connection.ready },
 		{ key: 'ki', title: __( 'AI connection', 'autonewshost' ), component: Connection, done: ( state ) => state.connection.ready },
 		{ key: 'quellen', title: __( 'Sources', 'autonewshost' ), component: Sources, done: ( state ) => state.sources > 0 },
 		{ key: 'moderator', title: __( 'Presenter', 'autonewshost' ), component: Presenter, done: ( state ) => state.presenter },
@@ -543,12 +526,14 @@
 			index--;
 		}
 		const step = STEPS[ index ];
+		const { texts } = state.preparation;
+		const title = ( entry ) => entry.title || texts.title;
 
 		return el(
 			Fragment,
 			null,
 			el( 'style', null, STYLE ),
-			top( __( 'Six steps to your first episode. You can stop at any time; what you have saved stays.', 'autonewshost' ) ),
+			top( texts.intro ),
 			el(
 				'ol',
 				{ className: 'anh-r-steps', 'aria-label': __( 'Steps', 'autonewshost' ) },
@@ -562,15 +547,15 @@
 							{ href: link( AREA, entry.key ), className: done ? 'is-done' : undefined, 'aria-current': position === index ? 'step' : undefined },
 							el( 'span', { 'aria-hidden': true }, done ? '✓' : position + 1 ),
 							/* translators: %s: name of a step. */
-							el( 'span', { 'aria-label': done ? sprintf( __( '%s, done', 'autonewshost' ), entry.title ) : undefined }, entry.title )
+							el( 'span', { 'aria-label': done ? sprintf( __( '%s, done', 'autonewshost' ), title( entry ) ) : undefined }, title( entry ) )
 						)
 					);
 				} )
 			),
 			el(
 				'section',
-				{ className: 'anh-r-step', 'aria-label': step.title },
-				el( 'h2', null, index + 1 + '. ' + step.title ),
+				{ className: 'anh-r-step', 'aria-label': title( step ) },
+				el( 'h2', null, index + 1 + '. ' + title( step ) ),
 				el( step.component, { newsroom, state, show, next: index + 1 < STEPS.length ? [ STEPS[ index + 1 ].key ] : [] } )
 			)
 		);

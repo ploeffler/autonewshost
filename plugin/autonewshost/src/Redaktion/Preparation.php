@@ -49,6 +49,58 @@ final class Preparation {
 	public const VOLUNTARY   = 'voluntary';
 
 	/**
+	 * Texts around the entries.
+	 *
+	 * @return array<string,string|array<string,string>>
+	 */
+	public static function texts(): array {
+		return array(
+			'title'    => __( 'Preparation', 'autonewshost' ),
+			'intro'    => __( 'Six steps to your first episode. You can stop at any time; what you have saved stays.', 'autonewshost' ),
+			'text'     => __( 'Have these things ready, then the setup goes quickly. The list shows what is there already. It never shows keys, and you do not enter any here.', 'autonewshost' ),
+			'question' => __( 'What are you planning?', 'autonewshost' ),
+			'only'     => __( 'Text only', 'autonewshost' ),
+			'plans'    => array(
+				self::VIDEO    => __( 'With video', 'autonewshost' ),
+				self::TELEGRAM => __( 'With Telegram', 'autonewshost' ),
+				self::CHANNELS => __( 'With other channels', 'autonewshost' ),
+			),
+			'needs'    => __( 'Have ready:', 'autonewshost' ),
+			'provider' => __( 'To the provider (new tab)', 'autonewshost' ),
+			'managed'  => __( 'The administration sets this up.', 'autonewshost' ),
+			'print'    => __( 'Print the list', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * Names of the states.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function states(): array {
+		return array(
+			self::DONE     => __( 'Done', 'autonewshost' ),
+			self::OPEN     => __( 'Still open', 'autonewshost' ),
+			self::OPTIONAL => __( 'Not necessary', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * Names of the levels.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function levels(): array {
+		return array(
+			self::REQUIRED    => __( 'Necessary', 'autonewshost' ),
+			self::ONE_OF      => __( 'One of several ways', 'autonewshost' ),
+			self::PAID        => __( 'Necessary for paid services', 'autonewshost' ),
+			self::RECOMMENDED => __( 'Recommended', 'autonewshost' ),
+			self::VOLUNTARY   => __( 'Voluntary', 'autonewshost' ),
+		);
+	}
+
+	/**
 	 * Groups in the order of the list. `plan` names the plan a group belongs to, empty for
 	 * every plan; `extra` marks what nobody needs for a start.
 	 *
@@ -94,6 +146,12 @@ final class Preparation {
 	 * @return array{id:string,title:string,text:string,plan:string,extra:bool,entries:array<int,array<string,mixed>>}
 	 */
 	private static function group( string $id, string $title, string $text, array $entries, string $plan = '', bool $extra = false ): array {
+		foreach ( $entries as &$entry ) {
+			$entry['state_label'] = self::states()[ $entry['state'] ];
+			$entry['need_label']  = self::levels()[ $entry['need'] ];
+			$entry['action']      = self::DONE === $entry['state'] ? __( 'Change', 'autonewshost' ) : __( 'Set up', 'autonewshost' );
+		}
+		unset( $entry );
 		return array(
 			'id'      => $id,
 			'title'   => $title,
