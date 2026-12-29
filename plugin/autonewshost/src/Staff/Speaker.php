@@ -10,6 +10,7 @@ namespace Autonewshost\Staff;
 use Autonewshost\Approval\Episode;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 
@@ -131,6 +132,22 @@ final class Speaker {
 	}
 
 	/**
+	 * What a talk lacks right now: two active people, or a voice for each.
+	 *
+	 * @param Episode $episode Episode with script.
+	 * @return string presenters, voices or empty; always empty for other scripts.
+	 */
+	public static function missing( Episode $episode ): string {
+		if ( ! $episode->script?->is_talk() ) {
+			return '';
+		}
+		if ( count( self::active( $episode->script->speakers() ) ) < 2 ) {
+			return 'presenters';
+		}
+		return count( array_unique( array_column( self::cast( $episode ), 'voice' ) ) ) < 2 ? 'voices' : '';
+	}
+
+	/**
 	 * Names of the speakers of a script, as they were when it was handed over.
 	 *
 	 * @param Episode $episode Episode with script.
@@ -148,11 +165,12 @@ final class Speaker {
 
 	/**
 	 * The script with the blocks of deactivated speakers given to the others. If none is
-	 * left, the show chooses anew; without any presenter the script names nobody.
+	 * left, the show chooses anew; without any presenter the script names nobody. A talk always
+	 * needs somebody else instead and stays as it is, and waits, until there is one.
 	 *
 	 * @param Episode             $episode Episode with script.
 	 * @param array<string,mixed> $show    Result of Show\Template::get().
-	 * @return Script|null Null if everybody is still active.
+	 * @return Script|null Null if everybody is still active or a talk has nobody to take over.
 	 */
 	public static function recast( Episode $episode, array $show ): ?Script {
 		$ids  = $episode->script->speakers();
@@ -160,6 +178,15 @@ final class Speaker {
 		$gone = array_values( array_diff( $ids, $left ) );
 		if ( ! $gone ) {
 			return null;
+		}
+		if ( $episode->script->is_talk() ) {
+			$others = array_column( Presenters::cast( $episode->show_id, $show, $episode->planned_at ?? time() ), 'id' );
+			// The one who stays may be among those the show would choose now, so look at the whole team too.
+			$others = array_merge( $others, array_column( Repository::staff( (int) ( $show['newsroom_id'] ?? 0 ), Roles::PRESENTER ), 'id' ) );
+			$left   = array_values( array_unique( array_diff( $others, $left ) ) );
+			if ( count( $left ) < count( $gone ) ) {
+				return null;
+			}
 		}
 		if ( ! $left ) {
 			$left = array_column( Presenters::cast( $episode->show_id, $show, $episode->planned_at ?? time() ), 'id' );

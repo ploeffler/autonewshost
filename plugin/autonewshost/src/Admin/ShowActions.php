@@ -11,6 +11,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Focus;
 use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
@@ -74,6 +75,9 @@ final class ShowActions {
 			}
 		}
 		$data = Template::sanitize( $data );
+		if ( '' !== $data['focus'] && $data['focus'] !== $before['focus'] && '' === Focus::name( $data['focus'] ) ) {
+			$errors[] = __( 'This focus topic does not exist.', 'autonewshost' );
+		}
 
 		if ( ! Matrix::allowed( $actor, Capabilities::APPROVE_EPISODES, $newsroom ) ) {
 			foreach ( self::RELEASE_FIELDS as $field ) {

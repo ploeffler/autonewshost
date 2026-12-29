@@ -166,14 +166,14 @@ final class SetupRest {
 	}
 
 	/**
-	 * Formats for a daily show.
+	 * Formats for a daily show that work with what the setup asks for: one presenter, no focus topic.
 	 *
 	 * @return array<int,array{id:string,title:string,seconds:int}>
 	 */
 	private static function formats(): array {
 		$formats = array();
 		foreach ( Formats::load() as $id => $format ) {
-			if ( 'regular' === $format['kind'] && 'weekly' !== $id ) {
+			if ( 'regular' === $format['kind'] && 'weekly' !== $id && empty( $format['focus'] ) && Formats::presenters( $format )['min'] < 2 ) {
 				$formats[] = array(
 					'id'      => (string) $id,
 					'title'   => Formats::label( $format ),

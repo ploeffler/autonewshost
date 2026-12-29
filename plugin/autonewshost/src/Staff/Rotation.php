@@ -83,9 +83,10 @@ final class Rotation {
 	 * @param int              $weekday See pick().
 	 * @param int              $last    First presenter of the previous episode, 0 if none.
 	 * @param int              $count   How many are wanted.
+	 * @param int              $least   How many the episode cannot do without: these also come on their days off.
 	 * @return int[] Ids, at most $count, fewer if there are not enough.
 	 */
-	public static function pick_several( array $active, array $chosen, string $mode, int $weekday, int $last, int $count ): array {
+	public static function pick_several( array $active, array $chosen, string $mode, int $weekday, int $last, int $count, int $least = 1 ): array {
 		$picked = array();
 		$order  = $chosen ? $chosen : array_keys( $active );
 		$next   = self::pick( $active, $chosen, $mode, $weekday, $last );
@@ -95,8 +96,8 @@ final class Rotation {
 				break;
 			}
 			unset( $active[ $next ] );
-			$active = array_filter( $active, static fn( array $days ): bool => ! $days || in_array( $weekday, $days, true ) );
-			$next   = self::pick( $active, $order, $mode, $weekday, $next );
+			$today = array_filter( $active, static fn( array $days ): bool => ! $days || in_array( $weekday, $days, true ) );
+			$next  = self::pick( $today || count( $picked ) >= $least ? $today : $active, $order, $mode, $weekday, $next );
 		}
 		return $picked;
 	}

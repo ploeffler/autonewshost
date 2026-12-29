@@ -12,6 +12,7 @@ use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Script\Editor;
+use Autonewshost\Script\Phrases;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
@@ -137,8 +138,8 @@ final class Rules {
 			'blocked'   => array(),
 		);
 		$minimum = Template::MIN_RATINGS[ $show['min_rating'] ?? '' ] ?? PHP_INT_MAX;
-		foreach ( $stories as $story ) {
-			$id    = $story->event_id;
+		// A story may have several blocks.
+		foreach ( array_unique( array_column( $stories, 'event_id' ) ) as $id ) {
 			$event = $this->source->event( $id );
 			if ( ! $event ) {
 				$failed['material'][] = $id;
@@ -219,7 +220,8 @@ final class Rules {
 	}
 
 	/**
-	 * Whether the script passes the disclosure gate and says it where it starts.
+	 * Whether the script passes the disclosure gate and says it where it starts, a talk also
+	 * that nobody in it is real.
 	 *
 	 * @param Script $script Script.
 	 */
@@ -236,6 +238,16 @@ final class Rules {
 				'auto_approved' => $script->auto_approved,
 			)
 		);
-		return isset( $script->segments[0] ) && str_contains( $script->segments[0]->text, $label['spoken'] );
+		if ( ! isset( $script->segments[0] ) || ! str_contains( $script->segments[0]->text, $label['spoken'] ) ) {
+			return false;
+		}
+		if ( ! $script->is_talk() ) {
+			return true;
+		}
+		// A talk also says at both ends that the two people are virtual.
+		$virtual = Phrases::texts( $script->language )['virtual'] ?? '';
+		return '' !== $virtual
+			&& str_contains( $script->segments[0]->text, $virtual )
+			&& str_contains( $script->segments[ array_key_last( $script->segments ) ]->text, $virtual );
 	}
 }

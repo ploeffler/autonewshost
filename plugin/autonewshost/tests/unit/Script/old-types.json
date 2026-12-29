@@ -1,0 +1,1050 @@
+{
+    "main 1 ai": {
+        "hash": "f2d32a747d80310a7e6e31a5a3133cd8580123cbcb16e7f6229ce381e6decc44",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "f2d32a747d80310a7e6e31a5a3133cd8580123cbcb16e7f6229ce381e6decc44",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "main 1 source": {
+        "hash": "4e7570c8e6f81caaefbf0979790ed264c87da8f15da308030a5dc73123097a1b",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "4e7570c8e6f81caaefbf0979790ed264c87da8f15da308030a5dc73123097a1b",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "main 2 ai": {
+        "hash": "833067ccad3b95c26ec39daca14c73c90efeb932d043c8b7357cc7fdb6511e6e",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "833067ccad3b95c26ec39daca14c73c90efeb932d043c8b7357cc7fdb6511e6e",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "main 2 source": {
+        "hash": "93360614d5c71b6b8f3b5082a93a31c3479d11c2b25d6e74402622be233398d4",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "93360614d5c71b6b8f3b5082a93a31c3479d11c2b25d6e74402622be233398d4",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "short 1 ai": {
+        "hash": "1cd02e5009f202b81cf1c52f9ded2887b24247c7010ae8d1e45b5e70c189b4e5",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "1cd02e5009f202b81cf1c52f9ded2887b24247c7010ae8d1e45b5e70c189b4e5",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "short 1 source": {
+        "hash": "1b6269b26ff1bf726cff1a153e150e321bc79d4bc414a29d7db8ed1c84cd6d3d",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "1b6269b26ff1bf726cff1a153e150e321bc79d4bc414a29d7db8ed1c84cd6d3d",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "short 2 ai": {
+        "hash": "ddb17608c53271e33f734352c393da8e5596bc1cd77d6a43728c18d2720a629b",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "ddb17608c53271e33f734352c393da8e5596bc1cd77d6a43728c18d2720a629b",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "short 2 source": {
+        "hash": "9754b47da8c9495948feebac8916c32c21a32143da473bec78f380825f201664",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "9754b47da8c9495948feebac8916c32c21a32143da473bec78f380825f201664",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "weekly 1 ai": {
+        "hash": "dd220795296301e8f098aa1cb801142afe169f323ad2a7846ba14afc63fc6b6f",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "dd220795296301e8f098aa1cb801142afe169f323ad2a7846ba14afc63fc6b6f",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai"
+                },
+                {
+                    "type": "recap",
+                    "text": "Die Themen noch einmal. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "weekly 1 source": {
+        "hash": "889edab33c42eb16ab619459199d549dd6591b378738e07a6b2dc50f80d050c1",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "889edab33c42eb16ab619459199d549dd6591b378738e07a6b2dc50f80d050c1",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source"
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source"
+                },
+                {
+                    "type": "recap",
+                    "text": "Die Themen noch einmal. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "weekly 2 ai": {
+        "hash": "32bc702a47dab2fb90e5ac3d20efd076f5bb12782e2f7c1d7c938fb3b3b18242",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "32bc702a47dab2fb90e5ac3d20efd076f5bb12782e2f7c1d7c938fb3b3b18242",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "ai",
+                    "speaker": 6
+                },
+                {
+                    "type": "recap",
+                    "text": "Die Themen noch einmal. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "weekly 2 source": {
+        "hash": "872ae093524cfaaad4210a5a748ebd0feeb0b38c90422b168b82dcbef4cd0cd4",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "872ae093524cfaaad4210a5a748ebd0feeb0b38c90422b168b82dcbef4cd0cd4",
+            "segments": [
+                {
+                    "type": "intro",
+                    "text": "Servus. Hier ist Radio Beispiel. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "headlines",
+                    "text": "Die Themen. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Zur nächsten Meldung. Neues zu einer früheren Meldung. Die Inflation lag im Februar bei drei Komma zwei Prozent, teilte Statistik Austria mit. Berichtet wird das laut kurier und APA. Die Angaben sind amtlich bestätigt.",
+                    "event_id": 2,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "story",
+                    "text": "Außerdem. Der Nationalrat beschloss ein Paket über eins Komma fünf Milliarden Euro. Berichtet wird das laut kurier und APA. Diese Angaben stammen bisher nur aus einer Quelle.",
+                    "event_id": 3,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "Weiter im Überblick. Am dritten März um vierzehn Uhr dreißig stießen auf der A zwei bei Wien vier Fahrzeuge zusammen. Der Bürgermeister widerspricht. Berichtet wird das laut kurier und APA. Die Quellen widersprechen einander.",
+                    "event_id": 4,
+                    "origin": "source",
+                    "speaker": 6
+                },
+                {
+                    "type": "recap",
+                    "text": "Die Themen noch einmal. Brand in Graz. Inflation sinkt. Budget beschlossen. Unfall auf der A zwei.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 2,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 3,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 4,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "breaking 1 ai": {
+        "hash": "45cf682c35e5ef0886b977d179503d05974fc51017f2cf3c83c726f0d7573d80",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "45cf682c35e5ef0886b977d179503d05974fc51017f2cf3c83c726f0d7573d80",
+            "segments": [
+                {
+                    "type": "alert",
+                    "text": "Eilmeldung. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "breaking 1 source": {
+        "hash": "45cf682c35e5ef0886b977d179503d05974fc51017f2cf3c83c726f0d7573d80",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "45cf682c35e5ef0886b977d179503d05974fc51017f2cf3c83c726f0d7573d80",
+            "segments": [
+                {
+                    "type": "alert",
+                    "text": "Eilmeldung. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template"
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source"
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template"
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    },
+    "breaking 2 ai": {
+        "hash": "70e92b4e6ef8ec119e7f61d0fa6b9d11a850308b263ce9e6928e173d58b1c74f",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "70e92b4e6ef8ec119e7f61d0fa6b9d11a850308b263ce9e6928e173d58b1c74f",
+            "segments": [
+                {
+                    "type": "alert",
+                    "text": "Eilmeldung. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "ai",
+                    "speaker": 5
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": []
+        }
+    },
+    "breaking 2 source": {
+        "hash": "70e92b4e6ef8ec119e7f61d0fa6b9d11a850308b263ce9e6928e173d58b1c74f",
+        "script": {
+            "status": "ready",
+            "language": "de",
+            "auto_approved": true,
+            "hash": "70e92b4e6ef8ec119e7f61d0fa6b9d11a850308b263ce9e6928e173d58b1c74f",
+            "segments": [
+                {
+                    "type": "alert",
+                    "text": "Eilmeldung. Automatisch erstellt und freigegeben, mit KI-Unterstützung.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                },
+                {
+                    "type": "story",
+                    "text": "In Graz brannte am zwölften März eine Lagerhalle. Berichtet wird das laut kurier und APA. Mehrere voneinander unabhängige Quellen berichten das.",
+                    "event_id": 1,
+                    "origin": "source",
+                    "speaker": 5
+                },
+                {
+                    "type": "outro",
+                    "text": "Das waren die Meldungen. Automatisch erstellt und freigegeben, mit KI-Unterstützung. Bis morgen.",
+                    "event_id": 0,
+                    "origin": "template",
+                    "speaker": 5
+                }
+            ],
+            "skipped": [],
+            "notes": [
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                },
+                {
+                    "event_id": 1,
+                    "note": "rejected: empty answer"
+                }
+            ]
+        }
+    }
+}

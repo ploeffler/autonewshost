@@ -1,0 +1,31 @@
+{
+	"id": "press",
+	"title": "Press review",
+	"kind": "regular",
+	"duration": {
+		"target": 300,
+		"min": 30,
+		"max": 900
+	},
+	"max_items": 4,
+	"presenters": {
+		"min": 1,
+		"max": 2
+	},
+	"min_media": 2,
+	"segments": [
+		{
+			"type": "intro"
+		},
+		{
+			"type": "stories",
+			"roles": [
+				"agreement",
+				"difference"
+			]
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

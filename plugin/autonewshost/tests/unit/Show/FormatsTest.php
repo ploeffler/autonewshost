@@ -41,7 +41,10 @@ final class FormatsTest extends TestCase {
 			array(
 				'breaking' => 1,
 				'main'     => 2,
+				'press'    => 2,
 				'short'    => 1,
+				'talk'     => 2,
+				'theme'    => 2,
 				'weekly'   => 2,
 			),
 			array_map( static fn( array $format ): int => Formats::presenters( $format )['max'], $formats )

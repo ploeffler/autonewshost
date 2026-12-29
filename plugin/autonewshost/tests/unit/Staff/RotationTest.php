@@ -71,6 +71,17 @@ class RotationTest extends TestCase {
 		$this->assertSame( array( 1 ), Rotation::pick_several( $active, array( 1, 2 ), Rotation::FIXED, 1, 0, 2 ) );
 	}
 
+	public function test_a_show_for_two_gets_two_even_on_a_day_off(): void {
+		$active = array(
+			1 => array(),
+			2 => array( 6 ),
+			3 => array( 6 ),
+		);
+		$this->assertSame( array( 1, 2 ), Rotation::pick_several( $active, array(), Rotation::FIXED, 1, 0, 2, 2 ) );
+		$this->assertSame( array( 1, 3 ), Rotation::pick_several( $active, array( 1, 3 ), Rotation::FIXED, 1, 0, 2, 2 ) );
+		$this->assertSame( array( 1, 2 ), Rotation::pick_several( $active, array(), Rotation::FIXED, 1, 0, 3, 2 ), 'Only as many as the show needs.' );
+	}
+
 	public function test_the_rules_are_relaxed_rather_than_leaving_nobody(): void {
 		$active = array(
 			1 => array( 1 ),

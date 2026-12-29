@@ -108,6 +108,8 @@ class SetupTest extends RestCase {
 		$this->assertNull( $state['progress'] );
 		$this->assertNotContains( 'weekly', array_column( $state['choices']['formats'], 'id' ) );
 		$this->assertNotContains( 'breaking', array_column( $state['choices']['formats'], 'id' ) );
+		$this->assertNotContains( 'theme', array_column( $state['choices']['formats'], 'id' ), 'Needs a focus topic.' );
+		$this->assertNotContains( 'talk', array_column( $state['choices']['formats'], 'id' ), 'Needs two presenters.' );
 
 		add_filter( 'gettext_autonewshost', static fn( string $now, string $text ): string => 'Main edition' === $text ? 'Hauptausgabe' : $now, 10, 2 );
 		$formats = $this->call( 'GET', '/einrichtung?newsroom={home}' )->get_data()['choices']['formats'];

@@ -158,6 +158,11 @@
 			render: __( 'Rendering', 'autonewshost' ),
 			reel: __( 'Reel', 'autonewshost' ),
 		};
+		// Shows for two presenters wait for them.
+		const missing = {
+			'missing: presenters': __( 'This show needs two active presenters. The work goes on as soon as the newsroom has them.', 'autonewshost' ),
+			'missing: voices': __( 'This show needs two different voices. The work goes on as soon as each of the two presenters has their own.', 'autonewshost' ),
+		};
 		const failed = ( job ) => job.status === 'failed';
 		return el(
 			Section,
@@ -172,7 +177,7 @@
 					},
 					{ key: 'type', label: __( 'Job', 'autonewshost' ), render: ( job ) => word( kinds[ job.type ] || job.type ) },
 					{ key: 'status', label: __( 'State', 'autonewshost' ), render: ( job ) => word( failed( job ) ? __( 'Failed', 'autonewshost' ) : __( 'Waiting', 'autonewshost' ) ) },
-					{ key: 'error', label: __( 'Reason', 'autonewshost' ), render: ( job ) => job.error || '–' },
+					{ key: 'error', label: __( 'Reason', 'autonewshost' ), render: ( job ) => missing[ job.error ] || job.error || '–' },
 					{ key: 'time', label: __( 'Time', 'autonewshost' ), render: ( job ) => time( failed( job ) ? job.finished_at : job.available_at ) },
 				],
 				rows: jobs,

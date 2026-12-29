@@ -28,6 +28,8 @@ final class Reason {
 	public const BLOCKED_SOURCE = 'blocked_source';
 	public const MAX_ITEMS      = 'max_items';
 	public const TOO_LONG       = 'too_long';
+	public const FOCUS          = 'focus';
+	public const FEW_MEDIA      = 'few_media';
 
 	/**
 	 * Constructor.

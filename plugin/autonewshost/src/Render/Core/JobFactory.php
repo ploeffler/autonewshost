@@ -13,6 +13,8 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
+use Autonewshost\Show\Formats;
+use Autonewshost\Show\Scenes;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Staff\Speaker;
 
@@ -39,18 +41,25 @@ final class JobFactory {
 	 * @param bool                $auto    Whether no person approved it.
 	 * @param string              $url     Upload address.
 	 * @param string              $token   Upload token.
+	 * @throws RenderLimit If a talk has to wait for a second person or voice.
 	 */
 	public function build( int $job_id, Episode $episode, array $show, bool $auto, string $url = '', string $token = '' ): RenderJob {
-		$script   = $episode->script;
+		$script  = $episode->script;
+		$missing = Speaker::missing( $episode );
+		if ( '' !== $missing ) {
+			throw new RenderLimit( 'missing: ' . $missing ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- fixed words.
+		}
+		$cast     = Speaker::cast( $episode );
+		$breaking = 'breaking' === ( Formats::load()[ $show['format'] ?? '' ]['kind'] ?? '' );
 		$segments = array_map(
-			static fn( Segment $s ): array => array(
+			fn( Segment $s ): array => array(
 				'type'     => $s->type,
 				'text'     => $s->text,
 				'event_id' => $s->event_id,
+				'scene'    => Scenes::of( $s, $breaking, $script->is_talk(), count( $cast ) > 1, $this->has_picture( $s->event_id ) ),
 			),
 			$script->segments
 		);
-		$cast     = Speaker::cast( $episode );
 		if ( $cast ) {
 			$places   = array_flip( array_column( $cast, 'id' ) );
 			$segments = array_map(
@@ -133,6 +142,16 @@ final class JobFactory {
 			$token,
 			$others
 		);
+	}
+
+	/**
+	 * Whether the post of an event has a picture.
+	 *
+	 * @param int $event_id Event, 0 for none.
+	 */
+	private function has_picture( int $event_id ): bool {
+		$post = $event_id ? $this->source->post_for( $event_id ) : null;
+		return $post && has_post_thumbnail( $post );
 	}
 
 	/**

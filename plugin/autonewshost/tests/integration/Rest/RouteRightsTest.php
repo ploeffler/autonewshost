@@ -133,6 +133,7 @@ class RouteRightsTest extends RestCase {
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
 			'GET /sendungen/formate'                     => $list( '/sendungen/formate' ),
+			'GET /sendungen/schwerpunkte'                => $list( '/sendungen/schwerpunkte' ),
 			"GET $show"                                  => array( 'url' => '/sendungen/{show}' ),
 			'POST /sendungen'                            => array(
 				'url'  => '/sendungen',

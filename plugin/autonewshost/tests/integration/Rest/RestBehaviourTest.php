@@ -755,6 +755,37 @@ class RestBehaviourTest extends RestCase {
 		$this->refused( 400, 'POST', '/sendungen/studios/dateien', array( 'slot' => 'logo' ) );
 	}
 
+	public function test_a_topic_show_takes_a_topic_that_exists(): void {
+		wp_insert_term( 'Verkehr & Bahn', 'anh_focus', array( 'slug' => 'verkehr' ) );
+		$this->chief();
+		$this->assertContains(
+			array(
+				'slug' => 'verkehr',
+				'name' => 'Verkehr & Bahn',
+			),
+			$this->ok( 'GET', '/sendungen/schwerpunkte' )
+		);
+		$types = array_column( $this->ok( 'GET', '/sendungen/formate' ), null, 'id' );
+		$this->assertSame( array( true, array( 'known', 'open', 'outlook' ) ), array( $types['theme']['focus'], $types['theme']['roles'] ) );
+		$this->assertSame( array( false, array() ), array( $types['main']['focus'], $types['main']['roles'] ) );
+		$this->assertSame( '', $this->ok( 'POST', '/sendungen/{show}', array( 'format' => 'theme' ) )['focus'] );
+		$this->refused( 400, 'POST', '/sendungen/{show}', array( 'focus' => 'gibt-es-nicht' ) );
+		$this->assertSame( 'verkehr', $this->ok( 'POST', '/sendungen/{show}', array( 'focus' => 'verkehr' ) )['focus'] );
+		// A topic that was deleted later does not block other changes.
+		wp_delete_term( get_term_by( 'slug', 'verkehr', 'anh_focus' )->term_id, 'anh_focus' );
+		$this->assertSame( 'verkehr', $this->ok( 'POST', '/sendungen/{show}', array( 'max_items' => 2 ) )['focus'] );
+	}
+
+	public function test_a_show_names_the_chat_it_falls_back_to(): void {
+		self::login( 'administrator' );
+		$default = fn(): string => $this->ok( 'GET', '/sendungen/{show}' )['telegram']['default'];
+		$this->assertSame( '', $default() );
+		Telegram::set_chat( '@alle' );
+		$this->assertSame( 'general', $default() );
+		$this->ok( 'POST', '/redaktion/{home}/telegram', array( 'chat' => '@redaktion' ) );
+		$this->assertSame( 'newsroom', $default() );
+	}
+
 	public function test_only_distribution_sees_the_chat_of_a_show(): void {
 		self::login( 'anh_operator', $this->ids['home'] );
 		$this->assertSame( '@evening', $this->ok( 'POST', '/sendungen/{show}/telegram', array( 'chat' => '@evening' ) )['telegram']['chat'] );

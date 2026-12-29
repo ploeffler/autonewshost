@@ -51,10 +51,13 @@ final class Factory {
 			)
 		);
 		$story   = null;
+		$scene   = '';
 		$speaker = 0;
-		foreach ( $whole->segments as $segment ) {
-			if ( 'story' === $segment['type'] && $segment['event_id'] === $event_id ) {
+		foreach ( $whole->segments as $i => $segment ) {
+			// In a talk the answer tells the story, not the question.
+			if ( 'story' === $segment['type'] && $segment['event_id'] === $event_id && 'question' !== $episode->script->segments[ $i ]->role ) {
 				$story   = $segment['text'];
+				$scene   = $segment['scene'];
 				$speaker = $segment['presenter'] ?? 0;
 				break;
 			}
@@ -78,6 +81,7 @@ final class Factory {
 					'type'     => 'story',
 					'text'     => $label['spoken'] . ' ' . $short,
 					'event_id' => $event_id,
+					'scene'    => $scene,
 				),
 			),
 			'sources'       => array_values( array_filter( $whole->sources, static fn( array $s ): bool => $s['event_id'] === $event_id ) ),
