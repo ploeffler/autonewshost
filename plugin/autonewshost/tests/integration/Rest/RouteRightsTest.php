@@ -122,6 +122,12 @@ class RouteRightsTest extends RestCase {
 				'body' => $room_only + array( 'proposals' => true ),
 			),
 
+			"GET /kanaele/$id"                           => array( 'url' => '/kanaele/{home}' ),
+			"POST /kanaele/$id/(?P<channel>[a-z0-9]{1,20})" => array(
+				'url'  => '/kanaele/{home}/mastodon',
+				'body' => array( 'enabled' => true ),
+			),
+
 			'GET /sendungen'                             => $list( '/sendungen' ),
 			'GET /sendungen/formate'                     => $list( '/sendungen/formate' ),
 			"GET $show"                                  => array( 'url' => '/sendungen/{show}' ),

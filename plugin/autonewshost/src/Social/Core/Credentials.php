@@ -19,8 +19,10 @@ final class Credentials {
 	 *
 	 * @param array<string,string> $values  Field => value.
 	 * @param string[]             $secrets Fields that are secret.
+	 * @param string               $account Id of the connection. Drivers keep what belongs to one account
+	 *                                      only, such as a used up quota, under this name.
 	 */
-	public function __construct( private readonly array $values, private readonly array $secrets = array() ) {}
+	public function __construct( private readonly array $values, private readonly array $secrets = array(), public readonly string $account = '' ) {}
 
 	/**
 	 * One value, empty if not set.
