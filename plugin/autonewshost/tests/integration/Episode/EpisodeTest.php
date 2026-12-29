@@ -28,8 +28,11 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Core\Module as RenderModule;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Script\Writer;
@@ -40,6 +43,7 @@ use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
+use Autonewshost\Staff\Module as StaffModule;
 
 require_once dirname( __DIR__ ) . '/Render/MockRenderer.php';
 
@@ -137,8 +141,9 @@ class EpisodeTest extends WP_UnitTestCase {
 	 * A written, approved and rendered episode.
 	 *
 	 * @param array<string,mixed> $show_fields Fields of the show.
+	 * @param int[]               $speakers    Presenters who share the episode.
 	 */
-	private function rendered( array $show_fields = array() ): Episode {
+	private function rendered( array $show_fields = array(), array $speakers = array() ): Episode {
 		$show_id = (int) Template::save(
 			$show_fields + array(
 				'title'           => 'Kurz',
@@ -152,7 +157,7 @@ class EpisodeTest extends WP_UnitTestCase {
 		$show    = Template::get( $show_id );
 		$id      = Episodes::create( $show_id );
 		$chosen  = ( new Selector( $source ) )->select( $show, new DateTimeImmutable() );
-		$script  = ( new Writer( $source, $this->ai() ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ) ) + $show );
+		$script  = ( new Writer( $source, $this->ai() ) )->write( $chosen, array( 'approval' => Policy::level( $show, false ), 'speakers' => $speakers ) + $show ); // phpcs:ignore WordPress.Arrays
 		$prints  = array();
 		foreach ( $chosen->items as $item ) {
 			$prints[ $item->event->id ] = Rules::fingerprint( $item->event, $source->claims( $item->event->id ) );
@@ -213,6 +218,48 @@ class EpisodeTest extends WP_UnitTestCase {
 		$this->publisher()->sync();
 		$this->assertCount( 1, get_posts( array( 'post_type' => EpisodePostType::NAME, 'post_status' => 'any' ) ) ); // phpcs:ignore WordPress.Arrays
 		$this->assertSame( 0, $this->publisher()->publish( $e->id ) );
+	}
+
+	public function test_two_presenters_are_named_where_they_change(): void {
+		StaffModule::register();
+		$first  = Repository::staff( $this->newsroom, Roles::PRESENTER )[0];
+		$second = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => Roles::PRESENTER,
+				'name'        => 'Zweite & Stimme',
+			)
+		);
+		// One cue for each block, like the render scripts: none spans two speakers.
+		$this->renderer->result = static function ( RenderJob $job ): Result {
+			$vtt = "WEBVTT\n";
+			foreach ( $job->segments as $i => $segment ) {
+				$vtt .= sprintf( "\n00:00:%02d.000 --> 00:00:%02d.900\n%s\n", $i, $i, $segment['text'] );
+			}
+			return Result::file( MockRenderer::wav(), 'episode.wav', $vtt, $job->disclosure );
+		};
+		// The story comes from the second one, greeting and sign-off from the first.
+		$e = $this->rendered( array(), array( $first->id, $second ) );
+		$this->assertSame( array( $first->id ), $e->script->speakers() );
+		$data        = Store::read( $e->id );
+		$segments    = $e->script->segments;
+		$segments[1] = $segments[1]->spoken_by( $second );
+		$script      = $e->script->with_segments( $segments );
+		Store::write( $e->id, array( 'script' => $script->to_array() ) + $data );
+		Episodes::set_script( $e->id, $script->hash() );
+		( new Engine( $this->source(), $this->ai() ) )->decide( Episode::load( $e->id ) );
+		( new Runner( $this->source(), $this->ai() ) )->run();
+		$this->publisher()->publish( $e->id );
+
+		$html = View::episode( $this->post_of( $e ) );
+		$name = esc_html( $first->name );
+		$this->assertStringContainsString( "Presenters: $name (virtual), Zweite &amp; Stimme (virtual). Newsroom: ", $html );
+		$this->assertSame( 2, substr_count( $html, "<p><strong>$name (virtual):</strong> " ) );
+		$this->assertSame( 1, substr_count( $html, '<p><strong>Zweite &amp; Stimme (virtual):</strong> ' ) );
+		$this->assertSame( 1, preg_match( '/src="data:text\/vtt;charset=utf-8;base64,([^"]+)"/', $html, $track ) );
+		$vtt = base64_decode( html_entity_decode( $track[1] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+		$this->assertStringContainsString( "00:00:01.000 --> 00:00:01.900\nZweite &amp; Stimme (virtual): Die Brücke", $vtt );
+		$this->assertSame( 3, substr_count( $vtt, '(virtual): ' ) );
 	}
 
 	public function test_episode_without_featured_image_shows_the_default(): void {

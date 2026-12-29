@@ -48,6 +48,29 @@ class RotationTest extends TestCase {
 		$this->assertSame( 2, Rotation::pick( array( 2 => array() ), array( 1 ), Rotation::FIXED, 1, 0 ) );
 	}
 
+	public function test_several_presenters_for_one_episode(): void {
+		$this->assertSame( array( 1, 2 ), Rotation::pick_several( self::EVERY_DAY, array(), Rotation::FIXED, 1, 0, 2 ) );
+		$this->assertSame( array( 3, 1 ), Rotation::pick_several( self::EVERY_DAY, array( 3, 1 ), Rotation::FIXED, 1, 3, 2 ) );
+		// Taking turns moves on by one, so everybody opens an episode now and then.
+		$this->assertSame( array( 2, 3 ), Rotation::pick_several( self::EVERY_DAY, array(), Rotation::ROTATE, 1, 1, 2 ) );
+		$this->assertSame( array( 3, 1 ), Rotation::pick_several( self::EVERY_DAY, array(), Rotation::ROTATE, 1, 2, 2 ) );
+		$this->assertSame( array( 2 ), Rotation::pick_several( self::EVERY_DAY, array(), Rotation::ROTATE, 1, 1, 1 ) );
+	}
+
+	public function test_too_few_presenters_give_a_smaller_cast(): void {
+		$this->assertSame( array( 1 ), Rotation::pick_several( array( 1 => array() ), array(), Rotation::ROTATE, 1, 1, 2 ) );
+		$this->assertSame( array(), Rotation::pick_several( array(), array(), Rotation::FIXED, 1, 0, 2 ) );
+		$active = array(
+			1 => array(),
+			2 => array( 6 ),
+			3 => array(),
+		);
+		// The second chosen one has a day off: another one joins, but nobody on a day off.
+		$this->assertSame( array( 1, 3 ), Rotation::pick_several( $active, array( 1, 2 ), Rotation::FIXED, 1, 0, 2 ) );
+		unset( $active[3] );
+		$this->assertSame( array( 1 ), Rotation::pick_several( $active, array( 1, 2 ), Rotation::FIXED, 1, 0, 2 ) );
+	}
+
 	public function test_the_rules_are_relaxed_rather_than_leaving_nobody(): void {
 		$active = array(
 			1 => array( 1 ),

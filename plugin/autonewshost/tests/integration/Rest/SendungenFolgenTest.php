@@ -8,9 +8,11 @@
 use Autonewshost\Ai\FakeAi;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
+use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema as Tables;
+use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Telegram\Ledger as Telegram;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Script;
@@ -110,6 +112,55 @@ class SendungenFolgenTest extends RestCase {
 		$this->answers( 409, 'POST', '/freigeben', array( 'hash' => $old['hash'] ) );
 		$this->answers( 409, 'POST', '/sprechtext', self::body( $old, $story, "Etwas anderes. $ending" ) );
 		$this->assertSame( 'approved', $this->answers( 200, 'POST', '/freigeben', array( 'hash' => $new['hash'] ) )['status'] );
+	}
+
+	public function test_two_presenters_from_the_setting_to_the_changed_text(): void {
+		self::login( 'administrator' );
+		$second = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->ids['home'],
+				'role'        => 'presenter',
+				'name'        => 'Zweite Stimme',
+			)
+		);
+		$show   = '/sendungen/{show}';
+		$cast   = array(
+			'presenters' => array( $this->ids['member'], $second ),
+			'count'      => 2,
+		);
+		$this->assertSame( 400, $this->call( 'POST', "$show/moderation", $cast )->get_status(), 'A short update has one presenter.' );
+		$this->call( 'POST', $show, array( 'format' => 'main' ) );
+		$saved = $this->call( 'POST', "$show/moderation", $cast );
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertSame( 2, $saved->get_data()['presenters']['count'] );
+		// A field that is left out stays.
+		$this->assertSame( 2, $this->call( 'POST', "$show/moderation", array( 'mode' => 'rotate' ) )->get_data()['presenters']['count'] );
+		$formats = array_column( $this->call( 'GET', '/sendungen/formate' )->get_data(), 'presenters', 'id' );
+		$this->assertSame( array( 2, 1 ), array( $formats['main']['max'], $formats['short']['max'] ) );
+
+		$usual = $this->answers( 200, 'GET', '' );
+		$this->assertSame( array( '' ), array_values( array_unique( array_column( $usual['script']['segments'], 'speaker_name' ) ) ) );
+		$stored   = Store::read( $this->ids['episode'] );
+		$script   = Script::from_array( $stored['script'] );
+		$story    = self::position( $usual, 'story' );
+		$segments = array_map( fn( Segment $s ): Segment => $s->spoken_by( 'story' === $s->type ? $second : $this->ids['member'] ), $script->segments );
+		$script   = $script->with_segments( $segments );
+		Store::write( $this->ids['episode'], array( 'script' => $script->to_array() ) + $stored );
+		$GLOBALS['wpdb']->update( Tables::table( 'episodes' ), array( 'script_hash' => $script->hash() ), array( 'id' => $this->ids['episode'] ) );
+
+		$old = $this->answers( 200, 'GET', '' );
+		$this->assertSame( array( 'Geheim Presenter', 'Zweite Stimme' ), array( $old['script']['segments'][0]['speaker_name'], $old['script']['segments'][ $story ]['speaker_name'] ) );
+		$text = 'Geheim: Die Brücke in Salzburg ist offen. ' . $old['script']['segments'][ $story ]['fixed'][0];
+		$new  = $this->answers( 200, 'POST', '/sprechtext', self::body( $old, $story, $text ) );
+		$this->assertSame( $text, $new['script']['segments'][ $story ]['text'] );
+		$this->assertSame( $second, $new['script']['segments'][ $story ]['speaker'] );
+
+		$this->answers( 409, 'POST', '/freigeben', array( 'hash' => $old['hash'] ) );
+		Repository::set_active( $second, false );
+		$this->answers( 409, 'POST', '/freigeben', array( 'hash' => $new['hash'] ) );
+		$last = $this->answers( 200, 'GET', '' );
+		$this->assertSame( array( 'Geheim Presenter' ), array_values( array_unique( array_column( $last['script']['segments'], 'speaker_name' ) ) ) );
+		$this->assertSame( 'approved', $this->answers( 200, 'POST', '/freigeben', array( 'hash' => $last['hash'] ) )['status'] );
 	}
 
 	public function test_an_approved_text_cannot_be_changed(): void {

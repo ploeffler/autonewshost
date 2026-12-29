@@ -24,7 +24,7 @@ final class Record {
 	 *
 	 * @param int $post_id Post.
 	 * @return array<string,mixed> Keys episode_id, script_hash, auto_approved, language, media,
-	 *                             stories, transcript.
+	 *                             stories, transcript, speakers (see Publisher::speakers()).
 	 */
 	public static function get( int $post_id ): array {
 		$data = get_post_meta( $post_id, PostType::RECORD, true );

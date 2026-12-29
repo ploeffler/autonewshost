@@ -9,13 +9,16 @@ namespace Autonewshost\Staff;
 
 use Autonewshost\Approval\Episode;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Script\Script;
+use Autonewshost\Script\Segment;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The presenter is fixed when an episode is handed to a renderer and kept for
  * that version of the script, so that a repeated attempt and the episode page
- * name the same one.
+ * name the same one. An episode with several speakers names them in its script; the first
+ * one is handed to the renderer.
  */
 final class Speaker {
 
@@ -31,8 +34,12 @@ final class Speaker {
 	 * @param Episode             $episode Episode.
 	 * @param array<string,mixed> $show    Result of Show\Template::get().
 	 * @return array{name:string,voice:string} Empty strings if the newsroom has no active presenter.
+	 * @throws \RuntimeException If a speaker of the script is not active any more.
 	 */
 	public static function assign( Episode $episode, array $show ): array {
+		if ( $episode->script?->speakers() ) {
+			return self::assign_all( $episode, $show );
+		}
 		$stored = self::stored( $episode->id );
 		$member = ( $stored['hash'] ?? '' ) === $episode->script_hash ? Repository::member( (int) $stored['id'] ) : null;
 		if ( ! $member || ! $member->active ) {
@@ -65,14 +72,111 @@ final class Speaker {
 	}
 
 	/**
+	 * Stores everybody who speaks in the script of an episode.
+	 *
+	 * @param Episode             $episode Episode whose script has speakers.
+	 * @param array<string,mixed> $show    Result of Show\Template::get().
+	 * @return array{name:string,voice:string} The first speaker.
+	 * @throws \RuntimeException If one is not active any more and this version was never handed over.
+	 */
+	private static function assign_all( Episode $episode, array $show ): array {
+		$ids = $episode->script->speakers();
+		if ( ( self::stored( $episode->id )['hash'] ?? '' ) !== $episode->script_hash && self::active( $ids ) !== $ids ) {
+			// Approval\Engine::recast_waiting() makes a new version before the next attempt.
+			throw new \RuntimeException( 'A presenter of this episode has been deactivated.' );
+		}
+		$names = self::names( $episode );
+		update_option(
+			self::PREFIX . $episode->id,
+			array(
+				'hash'     => $episode->script_hash,
+				'id'       => $ids[0],
+				'name'     => $names[ $ids[0] ],
+				'newsroom' => (string) ( Repository::find( (int) ( $show['newsroom_id'] ?? 0 ) )?->name ),
+				'speakers' => $names,
+			),
+			false
+		);
+		return array(
+			'name'  => $names[ $ids[0] ],
+			'voice' => (string) ( Repository::member( $ids[0] )?->voice ),
+		);
+	}
+
+	/**
+	 * Names of the speakers of a script, as they were when it was handed over.
+	 *
+	 * @param Episode $episode Episode with script.
+	 * @return array<int,string> By staff id; empty if the script names no speakers.
+	 */
+	public static function names( Episode $episode ): array {
+		$stored = self::stored( $episode->id );
+		$known  = ( $stored['hash'] ?? '' ) === $episode->script_hash ? (array) ( $stored['speakers'] ?? array() ) : array();
+		$names  = array();
+		foreach ( $episode->script?->speakers() ?? array() as $id ) {
+			$names[ $id ] = (string) ( $known[ $id ] ?? Repository::member( $id )?->name );
+		}
+		return $names;
+	}
+
+	/**
+	 * The script with the blocks of deactivated speakers given to the others. If none is
+	 * left, the show chooses anew; without any presenter the script names nobody.
+	 *
+	 * @param Episode             $episode Episode with script.
+	 * @param array<string,mixed> $show    Result of Show\Template::get().
+	 * @return Script|null Null if everybody is still active.
+	 */
+	public static function recast( Episode $episode, array $show ): ?Script {
+		$ids  = $episode->script->speakers();
+		$left = self::active( $ids );
+		$gone = array_values( array_diff( $ids, $left ) );
+		if ( ! $gone ) {
+			return null;
+		}
+		if ( ! $left ) {
+			$left = array_column( Presenters::cast( $episode->show_id, $show, $episode->planned_at ?? time() ), 'id' );
+			$left = $left ? $left : array( 0 );
+		}
+		$new = array();
+		foreach ( $gone as $i => $id ) {
+			$new[ $id ] = $left[ $i % count( $left ) ];
+		}
+		return $episode->script->with_segments(
+			array_map( static fn( Segment $s ): Segment => isset( $new[ $s->speaker ] ) ? $s->spoken_by( $new[ $s->speaker ] ) : $s, $episode->script->segments )
+		);
+	}
+
+	/**
+	 * Those who can still be on air.
+	 *
+	 * @param int[] $ids Staff ids.
+	 * @return int[]
+	 */
+	private static function active( array $ids ): array {
+		return array_values( array_filter( $ids, static fn( int $id ): bool => (bool) Repository::member( $id )?->active ) );
+	}
+
+	/**
 	 * The stored assignment of an episode.
 	 *
 	 * @param int $episode_id Episode.
-	 * @return array<string,mixed> Keys hash, id, name, newsroom; empty if none.
+	 * @return array<string,mixed> Keys hash, id, name, newsroom, with several speakers also
+	 *                             speakers (id => name); empty if none.
 	 */
 	public static function stored( int $episode_id ): array {
 		$data = get_option( self::PREFIX . $episode_id, array() );
 		return is_array( $data ) ? $data : array();
+	}
+
+	/**
+	 * How a speaker is named to the audience.
+	 *
+	 * @param string $name Name of the staff member.
+	 */
+	public static function label( string $name ): string {
+		/* translators: %s: name of a virtual presenter. */
+		return sprintf( __( '%s (virtual)', 'autonewshost' ), $name );
 	}
 
 	/**
@@ -86,8 +190,14 @@ final class Speaker {
 		if ( ! $stored || ( $record['script_hash'] ?? null ) !== $stored['hash'] ) {
 			return '';
 		}
-		/* translators: 1: presenter, 2: newsroom. */
-		$text = sprintf( __( 'Presenter: %1$s (virtual). Newsroom: %2$s.', 'autonewshost' ), $stored['name'], $stored['newsroom'] );
+		$speakers = (array) ( $stored['speakers'] ?? array() );
+		if ( count( $speakers ) > 1 ) {
+			/* translators: 1: several presenters, each marked as virtual, 2: newsroom. */
+			$text = sprintf( __( 'Presenters: %1$s. Newsroom: %2$s.', 'autonewshost' ), implode( ', ', array_map( array( self::class, 'label' ), $speakers ) ), $stored['newsroom'] );
+		} else {
+			/* translators: 1: presenter, 2: newsroom. */
+			$text = sprintf( __( 'Presenter: %1$s (virtual). Newsroom: %2$s.', 'autonewshost' ), $stored['name'], $stored['newsroom'] );
+		}
 		return '<p class="anh-speaker">' . esc_html( $text ) . '</p>';
 	}
 }

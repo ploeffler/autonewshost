@@ -98,8 +98,8 @@ final class Editor {
 		}
 
 		$segments           = $script->segments;
-		$segments[ $index ] = new Segment( $old->type, $new, $old->event_id, Segment::ORIGIN_PERSON );
-		return new Script( $script->status, $script->language, $script->auto_approved, $segments, $script->skipped, $script->notes );
+		$segments[ $index ] = $old->reworded( $new, Segment::ORIGIN_PERSON );
+		return $script->with_segments( $segments );
 	}
 
 	/**

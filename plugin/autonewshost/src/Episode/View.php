@@ -8,6 +8,7 @@
 namespace Autonewshost\Episode;
 
 use Autonewshost\I18n\Language;
+use Autonewshost\Staff\Speaker;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,7 +41,8 @@ final class View {
 		$html .= '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline poster="' . esc_url( PreviewImage::url( $post_id ) ) . '"' : '' )
 			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
 		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
-		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ) );
+		$turns = self::turns( $record );
+		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ), $turns );
 		if ( '' !== $track ) {
 			$html .= '<track kind="captions" default srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
 		}
@@ -64,8 +66,9 @@ final class View {
 		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
 		if ( '' !== $transcript ) {
 			$html .= '<details class="anh-transcript"><summary>' . esc_html__( 'Transcript', 'autonewshost' ) . '</summary>';
-			foreach ( preg_split( '/\n{2,}/', $transcript ) as $paragraph ) {
-				$html .= '<p>' . esc_html( $paragraph ) . '</p>';
+			foreach ( preg_split( '/\n{2,}/', $transcript ) as $i => $paragraph ) {
+				$name  = isset( $turns[ $i ] ) ? '<strong>' . esc_html( $turns[ $i ]['name'] ) . ':</strong> ' : '';
+				$html .= '<p>' . $name . esc_html( $paragraph ) . '</p>';
 			}
 			$html .= '</details>';
 		}
@@ -176,23 +179,54 @@ final class View {
 	}
 
 	/**
-	 * Escaped address of the captions. Browsers read VTT only; SRT is converted on the way.
+	 * The blocks where another speaker begins.
 	 *
-	 * @param int $attachment_id Subtitle attachment.
+	 * @param array<string,mixed> $record Result of Record::get().
+	 * @return array<int,array{name:string,start:float|null}> By position of the block; empty with one speaker.
 	 */
-	private static function track_url( int $attachment_id ): string {
+	private static function turns( array $record ): array {
+		$turns = array();
+		$last  = '';
+		foreach ( (array) ( $record['speakers'] ?? array() ) as $i => $speaker ) {
+			if ( '' !== $speaker['name'] && $speaker['name'] !== $last ) {
+				$last        = $speaker['name'];
+				$turns[ $i ] = array(
+					'name'  => Speaker::label( $last ),
+					'start' => $speaker['start'],
+				);
+			}
+		}
+		return $turns;
+	}
+
+	/**
+	 * Escaped address of the captions. Browsers read VTT only; SRT is converted on the way,
+	 * and speakers are named where they change.
+	 *
+	 * @param int                                             $attachment_id Subtitle attachment.
+	 * @param array<int,array{name:string,start:float|null}> $turns         Result of turns().
+	 */
+	private static function track_url( int $attachment_id, array $turns ): string {
 		$content = self::subtitles( $attachment_id );
 		if ( '' === $content ) {
 			return '';
 		}
 		if ( str_ends_with( strtolower( (string) get_attached_file( $attachment_id ) ), '.vtt' ) ) {
-			return esc_url( (string) wp_get_attachment_url( $attachment_id ) );
+			return $turns ? self::data_url( Chapters::name( $content, $turns ) ) : esc_url( (string) wp_get_attachment_url( $attachment_id ) );
 		}
 		$content = str_replace( array( "\xEF\xBB\xBF", "\r" ), '', $content );
 		$content = str_replace( array( '&', '<' ), array( '&amp;', '&lt;' ), $content );
 		$content = (string) preg_replace( '/^(\d\d:\d\d:\d\d),(\d{3}) --> (\d\d:\d\d:\d\d),(\d{3})/m', '$1.$2 --> $3.$4', $content );
-		// A data address of our own making; esc_url() would drop it.
-		return esc_attr( 'data:text/vtt;charset=utf-8;base64,' . base64_encode( "WEBVTT\n\n" . $content ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+		return self::data_url( "WEBVTT\n\n" . Chapters::name( $content, $turns ) );
+	}
+
+	/**
+	 * A VTT file as an escaped data address of our own making; esc_url() would drop it.
+	 *
+	 * @param string $vtt Content.
+	 */
+	private static function data_url( string $vtt ): string {
+		return esc_attr( 'data:text/vtt;charset=utf-8;base64,' . base64_encode( $vtt ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 	}
 
 	/**

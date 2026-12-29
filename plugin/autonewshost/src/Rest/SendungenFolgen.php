@@ -29,8 +29,8 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Editor;
-use Autonewshost\Script\Script;
 use Autonewshost\Source\Provider;
+use Autonewshost\Staff\Speaker;
 use Autonewshost\Usage\Report;
 
 defined( 'ABSPATH' ) || exit;
@@ -162,7 +162,7 @@ final class SendungenFolgen extends Controller {
 			'level'    => Policy::level( $show, $episode->breaking ),
 			'script'   => $episode->script ? array(
 				'language' => $episode->script->language,
-				'segments' => self::segments( $episode->script ),
+				'segments' => self::segments( $episode ),
 				'skipped'  => $episode->script->skipped,
 				'notes'    => $episode->script->notes,
 			) : null,
@@ -198,15 +198,20 @@ final class SendungenFolgen extends Controller {
 	}
 
 	/**
-	 * Blocks of a script, each with the sentences that must stay when it is changed.
+	 * Blocks of a script, each with its speaker (empty if the episode has one presenter) and
+	 * the sentences that must stay when it is changed.
 	 *
-	 * @param Script $script Script.
+	 * @param Episode $episode Episode with script.
 	 * @return array<int,array<string,mixed>>
 	 */
-	private static function segments( Script $script ): array {
-		$list = array();
-		foreach ( $script->segments as $index => $segment ) {
-			$list[] = get_object_vars( $segment ) + array( 'fixed' => array_values( array_filter( Editor::fixed( $script, $index ) ) ) );
+	private static function segments( Episode $episode ): array {
+		$list  = array();
+		$names = Speaker::names( $episode );
+		foreach ( $episode->script->segments as $index => $segment ) {
+			$list[] = get_object_vars( $segment ) + array(
+				'speaker_name' => $names[ $segment->speaker ] ?? '',
+				'fixed'        => array_values( array_filter( Editor::fixed( $episode->script, $index ) ) ),
+			);
 		}
 		return $list;
 	}

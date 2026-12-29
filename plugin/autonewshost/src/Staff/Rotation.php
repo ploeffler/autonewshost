@@ -72,4 +72,32 @@ final class Rotation {
 		}
 		return $pool[0];
 	}
+
+	/**
+	 * Picks several presenters for one episode, the first one like pick(). The others only
+	 * join on their days: an episode can do without them.
+	 *
+	 * @param array<int,int[]> $active  See pick().
+	 * @param int[]            $chosen  See pick().
+	 * @param string           $mode    See pick().
+	 * @param int              $weekday See pick().
+	 * @param int              $last    First presenter of the previous episode, 0 if none.
+	 * @param int              $count   How many are wanted.
+	 * @return int[] Ids, at most $count, fewer if there are not enough.
+	 */
+	public static function pick_several( array $active, array $chosen, string $mode, int $weekday, int $last, int $count ): array {
+		$picked = array();
+		$order  = $chosen ? $chosen : array_keys( $active );
+		$next   = self::pick( $active, $chosen, $mode, $weekday, $last );
+		while ( $next ) {
+			$picked[] = $next;
+			if ( count( $picked ) >= $count ) {
+				break;
+			}
+			unset( $active[ $next ] );
+			$active = array_filter( $active, static fn( array $days ): bool => ! $days || in_array( $weekday, $days, true ) );
+			$next   = self::pick( $active, $order, $mode, $weekday, $next );
+		}
+		return $picked;
+	}
 }
