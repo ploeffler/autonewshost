@@ -109,8 +109,9 @@
 
 	const choices = ( labels, all ) => [ { value: '', label: all }, ...Object.keys( labels ).map( ( value ) => ( { value, label: labels[ value ].label || labels[ value ] } ) ) ];
 
+	/* In the time zone of the website, as everywhere else in the workspace. */
 	function when( seconds ) {
-		return seconds ? new Date( seconds * 1000 ).toLocaleString( document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' } ) : '–';
+		return seconds ? wp.date.dateI18n( wp.date.getSettings().formats.datetime, seconds * 1000 ) : '–';
 	}
 
 	/* Y-m-d as a date, without a shift by the time zone. */

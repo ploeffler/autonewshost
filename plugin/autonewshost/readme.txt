@@ -111,6 +111,7 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 * One page with four tabs in the WordPress admin area.
 * German translation.
 * Security: texts from sources no longer trigger shortcodes; access data in feed addresses is only shown to people who may edit the source; downloads of pictures are limited in size.
+* Without an OpenHands connection the renderer on the own server makes an episode at once instead of after five minutes.
 
 = 1.0.0 =
 * First release.

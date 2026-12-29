@@ -201,7 +201,7 @@ final class Page {
 	private static function register_assets(): void {
 		$url = plugins_url( 'assets/redaktion/', ANH_FILE );
 		wp_register_style( self::HANDLE, $url . 'redaktion.css', array( 'wp-components' ), ANH_VERSION );
-		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), ANH_VERSION, true );
+		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n' ), ANH_VERSION, true );
 		$scripts = array( self::HANDLE );
 		foreach ( array_keys( Areas::all() ) as $key ) {
 			$scripts[] = self::HANDLE . '-' . $key;

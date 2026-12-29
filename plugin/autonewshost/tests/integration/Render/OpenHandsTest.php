@@ -42,6 +42,7 @@ use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
 
 require_once __DIR__ . '/FakeOpenHands.php';
+require_once __DIR__ . '/MockRenderer.php';
 
 /**
  * Job, progress, result, failure, time limit, limits, missing tools and missing keys.
@@ -382,6 +383,28 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$available = ( new Renderer( $this->server ) )->available();
 		$this->assertFalse( $available->ok );
 		$this->assertStringContainsString( 'OpenHands is not set up.', $available->reason );
+	}
+
+	public function test_missing_connection_leaves_the_job_to_the_next_renderer(): void {
+		$this->server->refuses = new WP_Error( 'anh_nd_no_openhands', 'OpenHands is not set up.' );
+		$next                  = new MockRenderer();
+		add_filter( 'anh_renderers', static fn( array $all ): array => array_merge( $all, array( $next ) ) );
+		$e = $this->approved();
+		$this->runner()->run();
+
+		$this->assertCount( 1, $next->jobs );
+		$this->assertSame( State::DONE, State::read( $e->id )['status'] );
+		$this->assertSame( array(), State::read( $e->id )['tries'] ?? array() );
+	}
+
+	public function test_missing_connection_alone_waits_without_an_attempt(): void {
+		$this->server->refuses = new WP_Error( 'anh_nd_no_openhands', 'OpenHands is not set up.' );
+		$e                     = $this->approved();
+		$this->runner()->run();
+
+		$this->assertSame( Jobs::QUEUED, $this->job( $e )['status'] );
+		$this->assertSame( 0, $this->job( $e )['attempts'] );
+		$this->assertStringContainsString( 'OpenHands is not set up.', $this->job( $e )['error'] );
 	}
 
 	public function test_without_the_scripts_it_is_not_available(): void {
