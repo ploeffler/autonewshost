@@ -14,6 +14,10 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Quellen exportieren:** immer eine Redaktion (`newsroom`), `format` ist `json` oder `opml`, dazu die Filter der Liste. Die Antwort enthält Dateiname (`name`), Inhalt (`content`), die Zahl der Quellen (`sources`) und die Zahl der Quellen, aus deren Adressen Zugangsdaten entfernt wurden (`cleaned`). `/redaktion/quellen/import` liest beide Formate.
 - **Meldung erneut prüfen:** Es gelten die Grenzen des Laufs. Ist eine erreicht oder läuft schon eine Prüfung, kommt 409, und die Meldung bleibt unverändert. Verbindung, Modell und Limit nennt keine Antwort.
 - **Bild erzeugen:** `GET` nennt die Gründe, warum es noch kein eigenes Bild gibt. `POST` mit `overrule` übergeht die Gründe, die `overridable` sind.
+- **Schwerpunkte mit KI:** Jeder dieser Wege nennt genau eine Redaktion (`newsroom`), und das Recht muss in dieser Redaktion bestehen. Grundlage sind nur ihre Beiträge; der Schwerpunkt selbst gilt für die ganze Website. `ki` liefert den Stand von Vorschlägen, Zuordnung und Beschreibungen, und jede Änderung antwortet mit diesem Stand.
+  - `vorschlaege/{key}`: `action` ist `accept` oder `reject`. `beitraege/{id}` (Nummer des Beitrags): `topic` und `action` (`confirm`, `reject`).
+  - `{id}/zuordnung`: `from`, `to` (JJJJ-MM-TT oder leer) und `limit` (1 bis 1000). `GET` ist die Vorschau; `cost_usd` ist `null`, wenn der Preis nicht bekannt ist. `zuordnung` steuert den eigenen Lauf mit `action` (`cancel`, `resume`).
+  - Je Website läuft höchstens eine Zuordnung und ein Lauf für Beschreibungen, sonst kommt 409. Andere Redaktionen sehen nur den Stand `elsewhere`. Ist die KI nicht bereit, kommt 503.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
 - **Auswertung:** Ohne Filter `newsroom` bekommen Administratoren die ganze Website, auch was keiner Redaktion gehört (`site` ist dann `true`), alle anderen die Summe ihrer Redaktionen. Eine Meldung aus Quellen mehrerer Redaktionen zählt in jeder. Zahlen je Verbindung, Anbieter oder Modell gibt es nur im WordPress-Adminbereich. Die Wege auf `/csv` antworten mit `name` und `csv` (Inhalt der Datei) und nehmen dieselben Filter wie die Liste.
 - **Sprechtext ändern:** `hash`, `segment` (Stelle ab 0) und `text`. Nur vor der Freigabe; jede Änderung ist eine neue Fassung, die ein Mensch freigibt. Die Sätze in `fixed` (KI-Kennzeichnung, Quellen und Bewertung) müssen bleiben, sonst kommt 400. Namen und Zahlen ohne Beleg nennt danach die Regel `guard`.
@@ -27,7 +31,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | 403 | Recht fehlt oder fremde Redaktion |
 | 404 | gibt es nicht |
 | 409 | Stand hat sich geändert, Adresse vergeben oder schon erledigt |
-| 503 | Nachrichtenteil ruht, oder die KI hat bei einer erneuten Prüfung nicht geantwortet |
+| 503 | Nachrichtenteil ruht, oder die KI ist nicht bereit bzw. hat nicht geantwortet |
 
 ## Alle Wege
 
@@ -48,6 +52,15 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/meldungen/schwerpunkte` | `anh_manage_newsrooms` |
 | `POST` | `/meldungen/schwerpunkte/{id}` | `anh_manage_newsrooms` |
 | `DELETE` | `/meldungen/schwerpunkte/{id}` | `anh_manage_newsrooms` |
+| `GET` | `/meldungen/schwerpunkte/ki` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/vorschlaege` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/vorschlaege/{key}` | `anh_manage_newsrooms` |
+| `GET` | `/meldungen/schwerpunkte/beitraege` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/beitraege/{id}` | `anh_manage_newsrooms` |
+| `GET` | `/meldungen/schwerpunkte/{id}/zuordnung` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/{id}/zuordnung` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/zuordnung` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/beschreibungen` | `anh_manage_newsrooms` |
 | `GET` | `/sendungen` | `anh_view` |
 | `GET` | `/sendungen/{id}` | `anh_view` |
 | `POST` | `/sendungen` | `anh_manage_shows` |

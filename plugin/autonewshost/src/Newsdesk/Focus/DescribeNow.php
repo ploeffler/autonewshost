@@ -41,10 +41,12 @@ final class DescribeNow {
 	 * Focus topics a click would generate now. Only term data, no query per topic:
 	 * the settings page asks for this on every load.
 	 *
-	 * @param int $now Now.
+	 * @param int $now      Now.
+	 * @param int $newsroom Only focus topics with posts of this newsroom, 0 for all.
 	 * @return int[] Term ids.
 	 */
-	public static function eligible( int $now ): array {
+	public static function eligible( int $now, int $newsroom = 0 ): array {
+		$own   = $newsroom ? NewsroomPosts::topics( $newsroom ) : null;
 		$terms = get_terms(
 			array(
 				'taxonomy'   => Focus::TAXONOMY,
@@ -54,7 +56,7 @@ final class DescribeNow {
 		$out   = array();
 		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
 			$id = (int) $term->term_id;
-			if ( self::wanted( $id, $now ) ) {
+			if ( ( null === $own || in_array( $id, $own, true ) ) && self::wanted( $id, $now ) ) {
 				$out[] = $id;
 			}
 		}
@@ -96,26 +98,28 @@ final class DescribeNow {
 	/**
 	 * Starts a run in the background.
 	 *
-	 * @param int $now Now.
+	 * @param int $now      Now.
+	 * @param int $newsroom Only focus topics with posts of this newsroom, 0 for all.
 	 * @return bool False when switched off, already running or nothing to do.
 	 */
-	public static function start( int $now ): bool {
+	public static function start( int $now, int $newsroom = 0 ): bool {
 		if ( ! Description::enabled() || self::running( self::state(), $now ) ) {
 			return false;
 		}
-		$queue = self::eligible( $now );
+		$queue = self::eligible( $now, $newsroom );
 		if ( ! $queue ) {
 			return false;
 		}
 		update_option(
 			self::STATE,
 			array(
-				'status'  => 'running',
-				'queue'   => $queue,
-				'total'   => count( $queue ),
-				'written' => 0,
-				'error'   => '',
-				'at'      => $now,
+				'status'   => 'running',
+				'newsroom' => $newsroom,
+				'queue'    => $queue,
+				'total'    => count( $queue ),
+				'written'  => 0,
+				'error'    => '',
+				'at'       => $now,
 			),
 			false
 		);

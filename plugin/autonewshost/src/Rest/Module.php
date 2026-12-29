@@ -20,6 +20,7 @@ final class Module {
 	public const CONTROLLERS = array(
 		Heute::class,
 		Meldungen::class,
+		MeldungenSchwerpunkte::class,
 		Sendungen::class,
 		SendungenPlanung::class,
 		SendungenFolgen::class,

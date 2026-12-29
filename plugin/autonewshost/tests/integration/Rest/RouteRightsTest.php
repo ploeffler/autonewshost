@@ -5,6 +5,11 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Newsdesk\Focus\Focus;
+use Autonewshost\Newsdesk\Focus\Proposals;
+use Autonewshost\Newsdesk\Focus\Reassign;
+use Autonewshost\Newsdesk\Focus\Suggest;
+use Autonewshost\Newsdesk\Keywords\Tags;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
@@ -32,24 +37,25 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function cases(): array {
-		$id     = '(?P<id>\d+)';
-		$source = array(
+		$id        = '(?P<id>\d+)';
+		$source    = array(
 			'newsroom_id' => '{home}',
 			'title'       => 'New source',
 			'feed_url'    => 'https://new.example.org/feed',
 		);
-		$hash   = array( 'hash' => '{hash}' );
-		$list   = static fn( string $url ): array => array(
+		$hash      = array( 'hash' => '{hash}' );
+		$room_only = array( 'newsroom' => '{home}' );
+		$list      = static fn( string $url ): array => array(
 			'url'     => $url,
 			'foreign' => 200,
 		);
-		$story  = "/meldungen/$id";
-		$topic  = '/meldungen/schwerpunkte';
-		$show   = "/sendungen/$id";
-		$folge  = "/sendungen/folgen/$id";
-		$room   = "/redaktion/$id";
-		$quelle = '/redaktion/quellen';
-		$staff  = '/redaktion/mitarbeiter';
+		$story     = "/meldungen/$id";
+		$topic     = '/meldungen/schwerpunkte';
+		$show      = "/sendungen/$id";
+		$folge     = "/sendungen/folgen/$id";
+		$room      = "/redaktion/$id";
+		$quelle    = '/redaktion/quellen';
+		$staff     = '/redaktion/mitarbeiter';
 		return array(
 			'GET /heute'                                 => $list( '/heute' ),
 
@@ -74,6 +80,40 @@ class RouteRightsTest extends RestCase {
 			"POST $topic"                                => $list( $topic ) + array( 'body' => array( 'name' => 'Floods' ) ),
 			"POST $topic/$id"                            => $list( "$topic/{topic}" ) + array( 'body' => array( 'status' => 'closed' ) ),
 			"DELETE $topic/$id"                          => $list( "$topic/{topic}" ),
+			"GET $topic/ki"                              => array( 'url' => "$topic/ki?newsroom={home}" ),
+			"POST $topic/vorschlaege"                    => array(
+				'url'  => "$topic/vorschlaege",
+				'body' => $room_only,
+				'ai'   => true,
+			),
+			"POST $topic/vorschlaege/(?P<key>[0-9a-f]{32})" => array(
+				'url'  => "$topic/vorschlaege/{proposal}",
+				'body' => $room_only + array( 'action' => 'reject' ),
+			),
+			"GET $topic/beitraege"                       => array( 'url' => "$topic/beitraege?newsroom={home}" ),
+			"POST $topic/beitraege/$id"                  => array(
+				'url'  => "$topic/beitraege/{post}",
+				'body' => $room_only + array(
+					'topic'  => '{topic}',
+					'action' => 'confirm',
+				),
+			),
+			"GET $topic/$id/zuordnung"                   => array( 'url' => "$topic/{topic}/zuordnung?newsroom={home}" ),
+			"POST $topic/$id/zuordnung"                  => array(
+				'url'  => "$topic/{topic}/zuordnung",
+				'body' => $room_only,
+				'ai'   => true,
+			),
+			"POST $topic/zuordnung"                      => array(
+				'url'  => "$topic/zuordnung",
+				'body' => $room_only + array( 'action' => 'cancel' ),
+				'run'  => true,
+			),
+			"POST $topic/beschreibungen"                 => array(
+				'url'  => "$topic/beschreibungen",
+				'body' => $room_only,
+				'ai'   => true,
+			),
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
 			'GET /sendungen/formate'                     => $list( '/sendungen/formate' ),
@@ -344,6 +384,42 @@ class RouteRightsTest extends RestCase {
 	}
 
 	/**
+	 * A published post of the story in a focus topic, one that waits for a second topic, and a
+	 * proposal; on request a check that runs.
+	 */
+	private function focus( bool $run ): void {
+		update_option( Proposals::OPTION, true );
+		$post = $this->ids['post'];
+		update_post_meta( $post, '_anh_nd_event_id', $this->ids['story'] );
+		update_post_meta( $post, Suggest::META, array( get_term( $this->ids['topic'] )->slug ) );
+		wp_publish_post( $post );
+		$older = self::factory()->post->create();
+		update_post_meta( $older, '_anh_nd_event_id', $this->ids['story'] );
+		$other = self::factory()->term->create( array( 'taxonomy' => Focus::TAXONOMY ) );
+		wp_set_object_terms( $older, array( $other ), Focus::TAXONOMY );
+		update_post_meta(
+			$this->ids['home'],
+			'_anh_focus_proposals',
+			array(
+				'at'        => time(),
+				'proposals' => array(
+					array(
+						'name'     => 'Geheim Topic',
+						'country'  => 'Austria',
+						'reason'   => 'Geheim',
+						'rules'    => array(),
+						'examples' => array(),
+					),
+				),
+			)
+		);
+		$this->ids['proposal'] = md5( Tags::key( 'Geheim Topic' ) );
+		if ( $run ) {
+			Reassign::start( get_term( $this->ids['topic'] ), 0, 0, 10, $this->ids['home'] );
+		}
+	}
+
+	/**
 	 * The case of a route, with an approved episode where it needs one.
 	 *
 	 * @return array<string,mixed>
@@ -351,6 +427,9 @@ class RouteRightsTest extends RestCase {
 	private function prepare( string $method, string $path ): array {
 		$case = self::cases()[ "$method $path" ] ?? null;
 		$this->assertNotNull( $case, "No case for $method $path." );
+		if ( str_starts_with( $path, '/meldungen/schwerpunkte/' ) ) {
+			$this->focus( ! empty( $case['run'] ) );
+		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();
 		}

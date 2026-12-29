@@ -32,6 +32,7 @@ final class Reassign {
 	public const CHECKED_META  = '_anh_nd_focus_checked';
 	public const BATCH         = 10;
 	public const TIME_BUDGET_S = 40;
+	public const STALE_S       = 900;
 	public const DEFAULT_LIMIT = 100;
 	public const MAX_LIMIT     = 1000;
 	public const POOL          = 3000;
@@ -183,11 +184,12 @@ final class Reassign {
 	/**
 	 * Data of the event posts in the period as input of pick().
 	 *
-	 * @param int $from Start.
-	 * @param int $to   End.
+	 * @param int $from     Start.
+	 * @param int $to       End.
+	 * @param int $newsroom Only posts of this newsroom, 0 for the whole site.
 	 * @return array<int,array{id:int,time:int,terms:string[],queued:string[],rejected:string[],checked:string[]}>
 	 */
-	private static function rows( int $from, int $to ): array {
+	private static function rows( int $from, int $to, int $newsroom ): array {
 		$args = array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
@@ -209,13 +211,14 @@ final class Reassign {
 			$args['date_query'] = array( $range );
 		}
 		$rows = array();
-		foreach ( get_posts( $args ) as $id ) {
-			$id     = (int) $id;
-			$terms  = wp_get_object_terms( $id, Focus::TAXONOMY, array( 'fields' => 'slugs' ) );
+		$ids  = $newsroom ? NewsroomPosts::find( $newsroom, self::POOL, compact( 'from', 'to' ) ) : array_map( 'intval', get_posts( $args ) );
+		_prime_post_caches( $ids );
+		foreach ( $ids as $id ) {
+			$terms  = get_the_terms( $id, Focus::TAXONOMY );
 			$rows[] = array(
 				'id'       => $id,
 				'time'     => (int) get_post_time( 'U', true, $id ),
-				'terms'    => is_array( $terms ) ? array_map( 'strval', $terms ) : array(),
+				'terms'    => is_array( $terms ) ? wp_list_pluck( $terms, 'slug' ) : array(),
 				'queued'   => array_map( 'strval', (array) get_post_meta( $id, Suggest::META, true ) ),
 				'rejected' => array_map( 'strval', (array) get_post_meta( $id, self::REJECTED_META, true ) ),
 				'checked'  => array_map( 'strval', (array) get_post_meta( $id, self::CHECKED_META, true ) ),
@@ -256,14 +259,15 @@ final class Reassign {
 	/**
 	 * Preview: candidates and estimated cost. Nothing is asked.
 	 *
-	 * @param \WP_Term $term  Focus topic.
-	 * @param int      $from  Start.
-	 * @param int      $to    End.
-	 * @param int      $limit Upper limit.
+	 * @param \WP_Term $term     Focus topic.
+	 * @param int      $from     Start.
+	 * @param int      $to       End.
+	 * @param int      $limit    Upper limit.
+	 * @param int      $newsroom Only posts of this newsroom, 0 for the whole site.
 	 * @return array<string,mixed>
 	 */
-	public static function preview( \WP_Term $term, int $from, int $to, int $limit ): array {
-		$picked  = self::pick( self::rows( $from, $to ), $term->slug, $from, $to, $limit );
+	public static function preview( \WP_Term $term, int $from, int $to, int $limit, int $newsroom = 0 ): array {
+		$picked  = self::pick( self::rows( $from, $to, $newsroom ), $term->slug, $from, $to, $limit );
 		$lengths = array();
 		foreach ( $picked['ids'] as $id ) {
 			$lengths[] = strlen( self::prompt( $term->name, $term->description, self::post_data( $id ) ) );
@@ -296,74 +300,164 @@ final class Reassign {
 	}
 
 	/**
-	 * Starts a run with the candidates found now.
+	 * Whether a run keeps a newsroom from starting one: there is one run for the whole site,
+	 * and a newsroom first ends its own paused one.
 	 *
-	 * @param \WP_Term $term  Focus topic.
-	 * @param int      $from  Start.
-	 * @param int      $to    End.
-	 * @param int      $limit Upper limit.
-	 * @return bool False when a run is active or nothing is left to check.
+	 * @param array<string,mixed> $state    From state().
+	 * @param int                 $newsroom Newsroom id, 0 for the whole site.
 	 */
-	public static function start( \WP_Term $term, int $from, int $to, int $limit ): bool {
-		$state = self::state();
-		if ( in_array( $state['status'] ?? '', array( 'running', 'paused' ), true ) ) {
-			return false;
-		}
-		$picked = self::pick( self::rows( $from, $to ), $term->slug, $from, $to, $limit );
-		if ( ! $picked['ids'] ) {
-			return false;
-		}
-		update_option(
-			self::STATE,
-			array(
-				'status'  => 'running',
-				'slug'    => $term->slug,
-				'queue'   => $picked['ids'],
-				'total'   => count( $picked['ids'] ),
-				'done'    => 0,
-				'hits'    => 0,
-				'error'   => '',
-				'started' => time(),
-			),
-			false
-		);
-		self::schedule( 5 );
-		return true;
+	public static function busy( array $state, int $newsroom ): bool {
+		$status = $state['status'] ?? '';
+		return 'running' === $status || ( 'paused' === $status && (int) ( $state['newsroom'] ?? 0 ) === $newsroom );
 	}
 
 	/**
-	 * Plans the next batch.
+	 * Starts a run with the candidates found now.
+	 *
+	 * @param \WP_Term $term     Focus topic.
+	 * @param int      $from     Start.
+	 * @param int      $to       End.
+	 * @param int      $limit    Upper limit.
+	 * @param int      $newsroom Only posts of this newsroom, 0 for the whole site.
+	 * @return bool False when a run is active or nothing is left to check.
+	 */
+	public static function start( \WP_Term $term, int $from, int $to, int $limit, int $newsroom = 0 ): bool {
+		if ( self::busy( self::state(), $newsroom ) ) {
+			return false;
+		}
+		$picked = self::pick( self::rows( $from, $to, $newsroom ), $term->slug, $from, $to, $limit );
+		if ( ! $picked['ids'] ) {
+			return false;
+		}
+		$run     = array(
+			'run'      => wp_generate_uuid4(),
+			'newsroom' => $newsroom,
+			'status'   => 'running',
+			'slug'     => $term->slug,
+			'queue'    => $picked['ids'],
+			'total'    => count( $picked['ids'] ),
+			'done'     => 0,
+			'hits'     => 0,
+			'error'    => '',
+			'started'  => time(),
+		);
+		$started = RunState::change( self::STATE, static fn( array $state ): ?array => self::busy( $state, $newsroom ) ? null : $run );
+		if ( $started ) {
+			self::schedule( 5 );
+		}
+		return $started;
+	}
+
+	/**
+	 * Plans the next batch in place of the one planned before.
 	 *
 	 * @param int $delay Seconds.
 	 */
 	private static function schedule( int $delay ): void {
-		if ( ! wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_single_event( time() + $delay, self::HOOK );
-		}
+		wp_clear_scheduled_hook( self::HOOK );
+		wp_schedule_single_event( time() + $delay, self::HOOK );
+	}
+
+	/**
+	 * Changes the status of the run if it has one of the given ones.
+	 *
+	 * @param string[] $from     Status now.
+	 * @param string   $to       New status.
+	 * @param int|null $newsroom Only a run of this newsroom; null for any.
+	 */
+	private static function turn( array $from, string $to, ?int $newsroom ): bool {
+		return RunState::change(
+			self::STATE,
+			static function ( array $state ) use ( $from, $to, $newsroom ): ?array {
+				if ( ! in_array( $state['status'] ?? '', $from, true ) || empty( $state['queue'] ) || ( null !== $newsroom && (int) ( $state['newsroom'] ?? 0 ) !== $newsroom ) ) {
+					return null;
+				}
+				return array_merge(
+					$state,
+					array(
+						'status' => $to,
+						'error'  => '',
+					)
+				);
+			}
+		);
 	}
 
 	/**
 	 * Cancels a run; the rest of the queue stays and can be resumed.
+	 *
+	 * @param int|null $newsroom Only a run of this newsroom; null for any.
+	 * @return bool False without such a run.
 	 */
-	public static function cancel(): void {
-		$state = self::state();
-		if ( in_array( $state['status'] ?? '', array( 'running', 'paused' ), true ) ) {
-			$state['status'] = 'cancelled';
-			update_option( self::STATE, $state, false );
-		}
+	public static function cancel( ?int $newsroom = null ): bool {
+		return self::turn( array( 'running', 'paused' ), 'cancelled', $newsroom );
 	}
 
 	/**
 	 * Resumes a cancelled or paused run.
+	 *
+	 * @param int|null $newsroom Only a run of this newsroom; null for any.
+	 * @return bool False without such a run.
 	 */
-	public static function resume(): void {
-		$state = self::state();
-		if ( in_array( $state['status'] ?? '', array( 'cancelled', 'paused' ), true ) && ! empty( $state['queue'] ) ) {
-			$state['status'] = 'running';
-			$state['error']  = '';
-			update_option( self::STATE, $state, false );
+	public static function resume( ?int $newsroom = null ): bool {
+		$resumed = self::turn( array( 'cancelled', 'paused' ), 'running', $newsroom );
+		if ( $resumed ) {
 			self::schedule( 5 );
 		}
+		return $resumed;
+	}
+
+	/**
+	 * Changes the state if it still is that of the given run.
+	 *
+	 * @param string   $run    Key of the run.
+	 * @param callable $change Takes and returns the state.
+	 */
+	private static function update( string $run, callable $change ): void {
+		RunState::change( self::STATE, static fn( array $state ): ?array => ( $state['run'] ?? '' ) === $run ? $change( $state ) : null );
+	}
+
+	/**
+	 * Pauses a run that cannot go on. One cancelled in the meantime stays cancelled.
+	 *
+	 * @param string $run   Key of the run.
+	 * @param string $error Why.
+	 */
+	private static function pause( string $run, string $error ): void {
+		self::update(
+			$run,
+			static fn( array $state ): ?array => 'running' !== $state['status'] ? null : array_merge(
+				$state,
+				array(
+					'status' => 'paused',
+					'error'  => $error,
+				)
+			)
+		);
+		wp_clear_scheduled_hook( self::HOOK );
+	}
+
+	/**
+	 * Takes a treated post out of the queue. Also right for a run cancelled meanwhile: the
+	 * answer was paid for.
+	 *
+	 * @param string $run Key of the run.
+	 * @param int    $id  Post id.
+	 * @param bool   $hit Whether it belongs to the focus topic.
+	 */
+	private static function finish( string $run, int $id, bool $hit ): void {
+		self::update(
+			$run,
+			static function ( array $state ) use ( $id, $hit ): array {
+				$state['queue'] = array_values( array_diff( array_map( 'intval', (array) $state['queue'] ), array( $id ) ) );
+				$state['done']  = (int) $state['total'] - count( $state['queue'] );
+				$state['hits']  = (int) $state['hits'] + ( $hit ? 1 : 0 );
+				if ( ! $state['queue'] ) {
+					$state['status'] = 'done';
+				}
+				return $state;
+			}
+		);
 	}
 
 	/**
@@ -374,60 +468,51 @@ final class Reassign {
 	 * @return int Posts checked.
 	 */
 	public static function step( ?Provider $provider = null, ?callable $clock = null ): int {
-		$state = self::state();
+		$state = RunState::read( self::STATE );
 		if ( 'running' !== ( $state['status'] ?? '' ) ) {
 			return 0;
 		}
+		$run  = (string) ( $state['run'] ?? '' );
+		$room = (int) ( $state['newsroom'] ?? 0 );
+		// Picks the run up again should this request die on the way.
+		self::schedule( self::STALE_S );
 		$term = get_term_by( 'slug', (string) $state['slug'], Focus::TAXONOMY );
 		if ( ! $term instanceof \WP_Term ) {
-			$state['status'] = 'paused';
-			$state['error']  = __( 'The focus topic no longer exists.', 'autonewshost' );
-			update_option( self::STATE, $state, false );
-			return 0;
-		}
-		try {
-			$provider = $provider ?? self::provider();
-		} catch ( AiException $e ) {
-			$state['status'] = 'paused';
-			$state['error']  = $e->getMessage();
-			update_option( self::STATE, $state, false );
+			self::pause( $run, __( 'The focus topic no longer exists.', 'autonewshost' ) );
 			return 0;
 		}
 		$clock   = $clock ?? static fn(): float => microtime( true );
 		$start   = $clock();
 		$checked = 0;
-		$queue   = array_map( 'intval', (array) $state['queue'] );
-		while ( $queue && $checked < self::BATCH && $clock() - $start <= self::TIME_BUDGET_S ) {
-			$id = $queue[0];
-			if ( has_term( $term->term_id, Focus::TAXONOMY, $id ) ) {
-				array_shift( $queue ); // Assigned by hand in the meantime.
+		while ( $checked < self::BATCH && $clock() - $start <= self::TIME_BUDGET_S ) {
+			$state = RunState::read( self::STATE );
+			if ( 'running' !== ( $state['status'] ?? '' ) || ( $state['run'] ?? '' ) !== $run ) {
+				return $checked; // Cancelled or finished; the next run plans its own batches.
+			}
+			$id = (int) ( array_values( (array) $state['queue'] )[0] ?? 0 );
+			// Assigned by hand, or its source moved to another newsroom in the meantime.
+			if ( ! $id || has_term( $term->term_id, Focus::TAXONOMY, $id ) || ( $room && ! NewsroomPosts::owns( $id, $room ) ) ) {
+				self::finish( $run, $id, false );
 				continue;
 			}
 			try {
-				$verdict = self::ask( $provider, $term->name, (string) $term->description, self::post_data( $id ) );
+				$provider = $provider ?? self::provider();
+				$verdict  = self::ask( $provider, $term->name, (string) $term->description, self::post_data( $id ) );
 			} catch ( AiException $e ) {
-				$state['status'] = 'paused';
-				$state['error']  = $e->getMessage();
-				break;
+				self::pause( $run, $e->getMessage() );
+				return $checked;
 			}
-			array_shift( $queue );
 			++$checked;
-			if ( null === $verdict ) {
-				continue; // No usable answer: asked again by a later run.
+			if ( null !== $verdict ) { // Without a usable answer a later run asks again.
+				self::remember( $id, self::CHECKED_META, $term->slug );
 			}
-			self::remember( $id, self::CHECKED_META, $term->slug );
 			if ( $verdict ) {
 				Suggest::handle( $id, array( $term->slug ) );
-				++$state['hits'];
 			}
+			self::finish( $run, $id, (bool) $verdict );
 		}
-		$state['queue'] = $queue;
-		$state['done']  = (int) $state['total'] - count( $queue );
-		if ( ! $queue && 'running' === $state['status'] ) {
-			$state['status'] = 'done';
-		}
-		update_option( self::STATE, $state, false );
-		if ( 'running' === $state['status'] ) {
+		$state = RunState::read( self::STATE );
+		if ( 'running' === ( $state['status'] ?? '' ) && ( $state['run'] ?? '' ) === $run ) {
 			self::schedule( 20 );
 		}
 		return $checked;

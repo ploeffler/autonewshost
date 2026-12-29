@@ -100,6 +100,8 @@ final class Suggest {
 			Description::touch( $auto );
 		}
 		if ( $queue ) {
+			// Suggestions for other focus topics keep waiting.
+			$queue = array_merge( array_filter( array_map( 'strval', (array) get_post_meta( $post_id, self::META, true ) ) ), $queue );
 			update_post_meta( $post_id, self::META, array_values( array_unique( $queue ) ) );
 		}
 	}
@@ -148,6 +150,26 @@ final class Suggest {
 	}
 
 	/**
+	 * Assigns a post to the suggested focus topic or remembers that it does not belong there.
+	 *
+	 * @param int    $post_id Post.
+	 * @param string $slug    Slug.
+	 * @param bool   $confirm Whether the suggestion is right.
+	 */
+	public static function decide( int $post_id, string $slug, bool $confirm ): void {
+		$term = get_term_by( 'slug', $slug, Focus::TAXONOMY );
+		if ( $confirm && $term instanceof \WP_Term ) {
+			wp_set_object_terms( $post_id, array( (int) $term->term_id ), Focus::TAXONOMY, true );
+			Description::touch( array( (int) $term->term_id ) );
+			delete_transient( 'anh_nd_focus_stats_' . $term->term_id );
+		}
+		if ( ! $confirm ) {
+			Reassign::remember( $post_id, Reassign::REJECTED_META, $slug ); // A later AI run does not ask again.
+		}
+		self::dismiss( $post_id, $slug );
+	}
+
+	/**
 	 * Confirm or reject a suggestion.
 	 */
 	public static function action(): void {
@@ -159,15 +181,7 @@ final class Suggest {
 		$slug    = isset( $_GET['slug'] ) ? sanitize_title( wp_unslash( (string) $_GET['slug'] ) ) : '';
 		$confirm = isset( $_GET['do'] ) && 'confirm' === $_GET['do'];
 		if ( $post_id && '' !== $slug && current_user_can( 'edit_post', $post_id ) ) {
-			$term = get_term_by( 'slug', $slug, Focus::TAXONOMY );
-			if ( $confirm && $term instanceof \WP_Term ) {
-				wp_set_object_terms( $post_id, array( (int) $term->term_id ), Focus::TAXONOMY, true );
-				Description::touch( array( (int) $term->term_id ) );
-			}
-			if ( ! $confirm ) {
-				Reassign::remember( $post_id, Reassign::REJECTED_META, $slug ); // A later AI run does not ask again.
-			}
-			self::dismiss( $post_id, $slug );
+			self::decide( $post_id, $slug, $confirm );
 		}
 		wp_safe_redirect( self::screen_url() );
 		exit;
