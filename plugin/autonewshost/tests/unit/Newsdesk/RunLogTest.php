@@ -164,7 +164,7 @@ final class RunLogTest extends TestCase {
         }
 
         public function test_the_settings_offer_the_runs_tab_with_the_limit(): void {
-                $this->assertArrayHasKey( 'runs', SettingsPage::tabs() );
+                $this->assertArrayHasKey( 'runs', SettingsPage::tabs( 'run' ) );
                 $this->assertSame( RunLog::DEFAULT_LIMIT, SettingsPage::numbers()[ RunLog::LIMIT_OPTION ][0] );
                 $src = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Newsdesk/Admin/SettingsPage.php' );
                 $this->assertStringContainsString( 'function tab_runs(', $src );

@@ -9,7 +9,8 @@
 
 namespace Autonewshost\Newsdesk\Publish;
 
-use Autonewshost\Newsdesk\Data\Store;
+use Autonewshost\Admin\Backend;
+
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,11 +20,6 @@ defined( 'ABSPATH' ) || exit;
 final class Rights {
 
 	public const OPTION = 'anh_nd_section_rights';
-
-	/**
-	 * Query string of the settings tab that shows the rights and default pages.
-	 */
-	public const SETTINGS_QUERY = 'page=anh-nd-settings&tab=rights';
 
 	/**
 	 * True while the plugin itself writes posts (cron, a check started by an editor).
@@ -302,7 +298,7 @@ final class Rights {
 				update_option( self::OPTION, $config );
 			}
 		}
-		wp_safe_redirect( admin_url( 'admin.php?' . self::SETTINGS_QUERY ) );
+		wp_safe_redirect( Backend::url( Backend::WEBSITE, 'rights' ) );
 		exit;
 	}
 }

@@ -87,59 +87,6 @@ final class SettingsTabsTest extends TestCase {
 		return (string) ob_get_clean();
 	}
 
-	/**
-	 * Regression 1.11.1: the focus tab printed the forms of "Check existing posts with AI" inside the settings form. Their
-	 * hidden "action" field then replaced the settings action, and the save landed on options.php.
-	 */
-	public function test_focus_reassign_controls_are_bound_to_their_own_forms(): void {
-		$GLOBALS['anh_nd_test_terms'] = array(
-			(object) array(
-				'term_id' => 7,
-				'name'    => 'Krieg',
-				'slug'    => 'krieg',
-				'count'   => 0,
-			),
-		);
-		$html                     = Reassign::render();
-		$this->assertStringNotContainsString( '<form', $html, 'a form here would sit inside the settings form' );
-		$this->assertStringNotContainsString( '</form', $html );
-		$this->assertSame( 1, preg_match( '/<input form="fc-reassign-t7" type="hidden" name="action" value="anh_nd_focus_ai"/', $html ) );
-		$this->assertStringContainsString( '<button form="fc-reassign-t7" type="submit"', $html );
-		$forms = Reassign::forms();
-		$this->assertSame( 1, substr_count( $forms, '<form' ) );
-		$this->assertStringContainsString( 'id="fc-reassign-t7"', $forms );
-		$this->assertStringContainsString( 'method="post"', $forms );
-		unset( $GLOBALS['anh_nd_test_terms'] );
-	}
-
-	/**
-	 * Name, status, posts and the controls of the AI check share one table, one row per focus topic.
-	 */
-	public function test_focus_topics_and_ai_controls_share_one_table(): void {
-		$GLOBALS['anh_nd_test_terms'] = array(
-			(object) array(
-				'term_id' => 7,
-				'name'    => 'Krieg',
-				'slug'    => 'krieg',
-				'count'   => 12,
-			),
-			(object) array(
-				'term_id' => 8,
-				'name'    => 'Wahl',
-				'slug'    => 'wahl',
-				'count'   => 3,
-			),
-		);
-		$html                     = Reassign::render();
-		$this->assertSame( 1, substr_count( $html, '<table' ) );
-		$this->assertSame( 2, substr_count( $html, '<tr>' ) - 1, 'one body row per focus topic besides the header' );
-		$this->assertStringContainsString( '<th style="width:22%">', $html );
-		$this->assertStringContainsString( '<td>12</td>', $html );
-		$this->assertStringContainsString( 'href="https://example.test/edit-term/8"', $html );
-		$this->assertSame( 1, preg_match( '/<input form="fc-reassign-t8" type="date" id="fc-ai-8-from"/', $html ) );
-		unset( $GLOBALS['anh_nd_test_terms'] );
-	}
-
 	public function test_repair_tool_prints_no_form_inside_the_settings_form(): void {
 		add_filter( 'anh_nd_repair_tasks', static fn( array $t ): array => $t + array( 'withopts' => array( 'label' => 'L', 'text' => 'T' ) ) );
 		add_filter( 'anh_nd_repair_form_withopts', static fn( string $h ): string => $h . '<select name="days"><option value="7">7</option></select><input type="checkbox" name="replace" value="1">' );
@@ -165,11 +112,11 @@ final class SettingsTabsTest extends TestCase {
 
 	public function test_every_tab_has_a_renderer_and_no_tab_prints_its_own_form(): void {
 		$src = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Newsdesk/Admin/SettingsPage.php' );
-		foreach ( array_keys( SettingsPage::tabs() ) as $key ) {
+		foreach ( array_keys( SettingsPage::tabs( 'run' ) + SettingsPage::tabs( 'website' ) ) as $key ) {
 			$this->assertStringContainsString( 'function tab_' . $key . '(', $src, $key );
 		}
-		$this->assertSame( 1, substr_count( $src, '<form' ), 'the settings page has exactly one form' );
-		$this->assertSame( 1, substr_count( $src, '</form>\'' ) );
+		$form = substr( $src, (int) strpos( $src, 'id="fc-settings-form"' ) );
+		$this->assertLessThan( (int) strpos( $form, '<form' ), (int) strpos( $form, "echo '</form>'" ), 'the form of a tab ends before another one starts' );
 	}
 
 	public function test_tab_script_finds_panels_outside_the_form_too(): void {
@@ -188,12 +135,6 @@ final class SettingsTabsTest extends TestCase {
 	 * The redirect target and the link on the Focus tab must both point to the tab that holds the repair tools.
 	 */
 	public function test_repair_redirect_and_links_point_to_the_repair_tab(): void {
-		$this->assertSame( 'page=anh-nd-settings&tab=repair#fc-repair', Repair::SETTINGS_QUERY );
-		$this->assertArrayHasKey( 'repair', SettingsPage::tabs() );
-		$src = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Newsdesk/Publish/Repair.php' );
-		$this->assertStringContainsString( "admin_url( 'admin.php?' . self::SETTINGS_QUERY )", $src );
-		$this->assertStringNotContainsString( 'tab=sections', $src );
-		$focus = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Newsdesk/Admin/SettingsPage.php' );
-		$this->assertStringNotContainsString( 'tab=sections#fc-repair', $focus );
+		$this->assertStringContainsString( 'tab=maintenance&section=repair', Repair::tools_url() );
 	}
 }

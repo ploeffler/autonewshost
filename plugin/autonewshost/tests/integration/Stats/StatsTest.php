@@ -7,8 +7,8 @@
 
 use Autonewshost\Admin\Menu;
 use Autonewshost\Admin\NewsroomGuard;
-use Autonewshost\Admin\StatsModule;
-use Autonewshost\Admin\StatsPages;
+use Autonewshost\Rest\Auswertung;
+use Autonewshost\Stats\Scope;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
@@ -127,6 +127,13 @@ class StatsTest extends WP_UnitTestCase {
 		$this->assertSame( 12, Report::episodes( 0 )[0]['views'] );
 	}
 
+	/**
+	 * The file of the current user.
+	 */
+	private static function export(): string {
+		return Auswertung::episodes_csv( Actor::current(), new WP_REST_Request() )['csv'];
+	}
+
 	public function test_only_own_shows_and_no_personal_data(): void {
 		$own     = $this->show( 'Own show' );
 		$foreign = $this->show( 'Foreign show', $this->other );
@@ -145,33 +152,21 @@ class StatsTest extends WP_UnitTestCase {
 		wp_set_current_user( $user );
 		Episodes::approve( $episode, 'abc', 'real', $user, false );
 
-		$csv = StatsModule::export( Actor::current(), '30d' );
+		$csv = self::export();
 		$this->assertStringContainsString( 'Own show', $csv );
 		$this->assertStringNotContainsString( 'Foreign show', $csv );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Actor::reset();
-		$csv = StatsModule::export( Actor::current(), '30d' );
+		$csv = self::export();
 		$this->assertStringContainsString( 'Foreign show', $csv );
 		$this->assertStringNotContainsString( 'Chief Person', $csv );
 		$this->assertStringNotContainsString( 'chief_person', $csv );
-
-		ob_start();
-		StatsPages::render();
-		$html = ob_get_clean();
-		$this->assertStringContainsString( 'Foreign show', $html );
-		$this->assertStringContainsString( 'not available', $html );
-		$this->assertStringContainsString( '_wpnonce', $html );
 	}
 
 	public function test_without_the_right_nothing_is_given_out(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
-		$result = StatsModule::export( Actor::current(), '30d' );
-		$this->assertSame( NewsroomGuard::FORBIDDEN, $result->get_error_code() );
-		ob_start();
-		StatsPages::render();
-		$this->assertSame( '', ob_get_clean() );
-		StatsModule::register();
-		$this->assertArrayHasKey( StatsPages::SLUG, Menu::pages() );
+		$this->assertSame( array(), Scope::ids( Actor::current() ) );
+		$this->assertCount( 1, explode( "\n", trim( self::export() ) ), 'Only the heading.' );
 	}
 }

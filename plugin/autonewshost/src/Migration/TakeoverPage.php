@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Migration;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,7 +38,7 @@ final class TakeoverPage {
 	 * @param array<string,string> $args Further arguments.
 	 */
 	private static function url( array $args = array() ): string {
-		return add_query_arg( array( 'page' => Module::SLUG ) + $args, admin_url( 'admin.php' ) );
+		return Backend::url( Backend::MAINTENANCE, 'migration', $args );
 	}
 
 	/**
@@ -110,7 +111,7 @@ final class TakeoverPage {
 	public static function notice(): void {
 		$screen = get_current_screen();
 		$id     = $screen ? $screen->id : '';
-		if ( ! current_user_can( Module::CAPABILITY ) || str_ends_with( $id, Module::SLUG ) || ! ( 'plugins' === $id || 'dashboard' === $id || str_contains( $id, 'autonewshost' ) ) ) {
+		if ( ! current_user_can( Module::CAPABILITY ) || ! ( 'plugins' === $id || 'dashboard' === $id || Backend::requested() ) || ( Backend::requested() && array( Backend::MAINTENANCE, 'migration' ) === Backend::current() ) ) {
 			return;
 		}
 		if ( Newsdesk::blocked() ) {
@@ -137,7 +138,7 @@ final class TakeoverPage {
 		if ( 'nothing' === $obstacle && '' === $state['status'] ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'Take over data from Cross-Source Fact Check', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Take over data from Cross-Source Fact Check', 'autonewshost' ) . '</h3>';
 		if ( in_array( $obstacle, array( 'live', 'nothing' ), true ) && Takeover::copied() && ! Newsdesk::blocked() ) {
 			echo '<div class="notice notice-success inline"><p>' . esc_html( 'live' === $obstacle ? __( 'Everything has been taken over, and the newsdesk of Autonewshost is running. You can delete Cross-Source Fact Check.', 'autonewshost' ) : __( 'Everything has been taken over, and Cross-Source Fact Check has been deleted.', 'autonewshost' ) ) . '</p></div>';
 			self::result( $state );

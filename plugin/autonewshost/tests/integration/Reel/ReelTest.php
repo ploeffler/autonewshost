@@ -24,7 +24,7 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Reel\Dispatch;
-use Autonewshost\Reel\Page;
+use Autonewshost\Reel\Order;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
 use Autonewshost\Render\Core\RenderJob;
@@ -356,7 +356,7 @@ class ReelTest extends WP_UnitTestCase {
 		$this->assertWPError( $this->runner()->request( $e->id, 99 ) );
 		$subscriber = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		wp_set_current_user( $subscriber );
-		$denied = Page::request( Actor::real( $subscriber ), $this->runner(), $e->id, 1 );
+		$denied = Order::request( Actor::real( $subscriber ), $this->runner(), $e->id, 1 );
 		$this->assertWPError( $denied );
 		$this->assertSame( array(), Reels::state( $e->id, 1 ) );
 	}

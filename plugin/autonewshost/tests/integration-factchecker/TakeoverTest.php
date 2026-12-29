@@ -437,7 +437,7 @@ class TakeoverTest extends WP_UnitTestCase {
 			$this->assertSame( '', Takeover::state()['status'] );
 		}
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$this->assertStringContainsString( 'page=autonewshost-migration', $notice() );
+		$this->assertStringContainsString( 'tab=maintenance&#038;section=migration', $notice() );
 		$_REQUEST['_wpnonce'] = 'wrong';
 		$this->expectException( WPDieException::class );
 		TakeoverPage::submit();

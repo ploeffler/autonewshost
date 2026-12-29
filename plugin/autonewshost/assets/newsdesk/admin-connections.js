@@ -10,7 +10,7 @@
 		Array.prototype.forEach.call( list, fn );
 	}
 
-	/* Tabs: ARIA roles, keyboard (arrows, Home, End), address keeps &tab=. */
+	/* Tabs: ARIA roles, keyboard (arrows, Home, End), address keeps &connection=. */
 	each( document.querySelectorAll( '.fc-tabs-group' ), function ( group ) {
 		var tabs = group.querySelectorAll( '[role=tab]' );
 		if ( ! tabs.length ) {
@@ -32,7 +32,7 @@
 			} );
 			if ( window.history && history.replaceState ) {
 				var url = new URL( window.location.href );
-				url.searchParams.set( 'tab', id );
+				url.searchParams.set( 'connection', id );
 				url.hash = '';
 				history.replaceState( null, '', url.toString() );
 			}

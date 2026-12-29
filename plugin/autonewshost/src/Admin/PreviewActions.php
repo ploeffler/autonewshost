@@ -28,7 +28,7 @@ final class PreviewActions {
 	 * Calls the action that belongs to a form.
 	 *
 	 * @param Actor               $actor  Who acts.
-	 * @param string              $action One of PreviewModule::ACTIONS.
+	 * @param string              $action Name of the action, as in the cases below.
 	 * @param int                 $id     Episode, show or newsroom id.
 	 * @param array<string,mixed> $input  Unslashed form fields.
 	 * @return mixed A WP_Error if it was refused.

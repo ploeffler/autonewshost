@@ -17,17 +17,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Suggest {
 
-	public const META     = '_anh_nd_focus_suggest';
-	public const ACTION   = 'anh_nd_focus_suggestion';
-	public const SHOW_ARG = 'anh_nd_focus_suggestions';
-	private const MAX     = 20;
-
-	/**
-	 * Hooks.
-	 */
-	public static function register(): void {
-		add_action( 'admin_post_' . self::ACTION, array( self::class, 'action' ) );
-	}
+	public const META = '_anh_nd_focus_suggest';
+	private const MAX = 20;
 
 	/**
 	 * Running focus topics the AI may choose from: slug => "Name: description".
@@ -167,87 +158,5 @@ final class Suggest {
 			Reassign::remember( $post_id, Reassign::REJECTED_META, $slug ); // A later AI run does not ask again.
 		}
 		self::dismiss( $post_id, $slug );
-	}
-
-	/**
-	 * Confirm or reject a suggestion.
-	 */
-	public static function action(): void {
-		if ( ! current_user_can( 'manage_categories' ) ) {
-			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
-		}
-		check_admin_referer( self::ACTION );
-		$post_id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0;
-		$slug    = isset( $_GET['slug'] ) ? sanitize_title( wp_unslash( (string) $_GET['slug'] ) ) : '';
-		$confirm = isset( $_GET['do'] ) && 'confirm' === $_GET['do'];
-		if ( $post_id && '' !== $slug && current_user_can( 'edit_post', $post_id ) ) {
-			self::decide( $post_id, $slug, $confirm );
-		}
-		wp_safe_redirect( self::screen_url() );
-		exit;
-	}
-
-	/**
-	 * Link of a button.
-	 *
-	 * @param int    $post_id Post.
-	 * @param string $slug    Slug.
-	 * @param string $decision confirm or reject.
-	 */
-	public static function url( int $post_id, string $slug, string $decision ): string {
-		return wp_nonce_url(
-			add_query_arg(
-				array(
-					'action' => self::ACTION,
-					'post'   => $post_id,
-					'slug'   => $slug,
-					'do'     => $decision,
-				),
-				admin_url( 'admin-post.php' )
-			),
-			self::ACTION
-		);
-	}
-
-	/**
-	 * Confirmation queue on the settings tab. The queue is read on every load,
-	 * but the table appears only after a click: a plain page load shows the
-	 * number of waiting suggestions, not the suggestions themselves.
-	 */
-	public static function render(): string {
-		$pending = self::pending();
-		if ( ! $pending ) {
-			return '';
-		}
-		$out = '<div id="fc-focus-suggestions"><h3>' . esc_html__( 'Suggestions of the AI', 'autonewshost' ) . '</h3>';
-		if ( ! self::requested() ) {
-			return $out . '<p><a class="button" href="' . esc_url( self::screen_url() ) . '">' . esc_html_x( 'Show', 'newsdesk', 'autonewshost' ) . ' (' . count( $pending ) . ')</a></p></div>';
-		}
-		$out .= '<table class="widefat striped" style="max-width:50em"><thead><tr><th>' . esc_html__( 'Post', 'autonewshost' ) . '</th><th>' . esc_html__( 'Focus topic', 'autonewshost' ) . '</th><th></th></tr></thead><tbody>';
-		foreach ( $pending as $post_id => $slugs ) {
-			foreach ( $slugs as $slug ) {
-				$term = get_term_by( 'slug', $slug, Focus::TAXONOMY );
-				$out .= '<tr><td><a href="' . esc_url( (string) get_permalink( $post_id ) ) . '">' . esc_html( get_the_title( $post_id ) ) . '</a></td><td>' . esc_html( $term instanceof \WP_Term ? $term->name : $slug ) . '</td><td><a class="button button-primary" href="' . esc_url( self::url( $post_id, $slug, 'confirm' ) ) . '">' . esc_html__( 'Confirm', 'autonewshost' ) . '</a> <a class="button" href="' . esc_url( self::url( $post_id, $slug, 'reject' ) ) . '">' . esc_html__( 'Reject', 'autonewshost' ) . '</a></td></tr>';
-			}
-		}
-		return $out . '</tbody></table></div>';
-	}
-
-	/**
-	 * Whether the queue may be shown in this request. The settings page carries
-	 * the marker only in the redirect after a click.
-	 *
-	 * @param array<string,mixed>|null $query Query to read; the current request by default.
-	 */
-	public static function requested( ?array $query = null ): bool {
-		$query = null === $query ? $_GET : $query; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display marker.
-		return isset( $query[ self::SHOW_ARG ] ) && '1' === (string) $query[ self::SHOW_ARG ];
-	}
-
-	/**
-	 * Address of the tab with the marker for showing the queue.
-	 */
-	public static function screen_url(): string {
-		return add_query_arg( array( self::SHOW_ARG => '1' ), admin_url( 'admin.php?page=anh-nd-settings&tab=focus#fc-focus-suggestions' ) );
 	}
 }

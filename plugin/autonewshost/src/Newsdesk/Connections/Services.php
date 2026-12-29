@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsdesk\Connections;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Render\Avatar\Config as Avatar;
@@ -71,8 +72,8 @@ final class Services {
 	}
 
 	/**
-	 * Whether the credentials of a service are entered on the page "Connections". While
-	 * the newsdesk rests that page does not exist.
+	 * Whether the credentials of a service are entered in the tab "Connections". While
+	 * the newsdesk rests its sections do not exist.
 	 *
 	 * @param string $driver Driver id.
 	 */
@@ -85,7 +86,7 @@ final class Services {
 	 */
 	public static function hint(): void {
 		if ( current_user_can( 'manage_options' ) ) {
-			echo '<a href="' . esc_url( admin_url( 'admin.php?page=anh-nd-connections' ) ) . '">' . esc_html__( 'Enter the credentials under Connections', 'autonewshost' ) . '</a>';
+			echo '<a href="' . esc_url( Backend::url( Backend::CONNECTIONS ) ) . '">' . esc_html__( 'Enter the credentials under Connections', 'autonewshost' ) . '</a>';
 			return;
 		}
 		echo esc_html__( 'An administrator enters the credentials under Connections.', 'autonewshost' );

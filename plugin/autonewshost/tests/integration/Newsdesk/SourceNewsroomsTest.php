@@ -11,8 +11,7 @@
 use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomPages;
 use Autonewshost\Data\Log;
-use Autonewshost\Newsdesk\Admin\SourceNewsrooms;
-use Autonewshost\Newsdesk\Admin\SourcesAdmin;
+use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Sources\Assignment;
 use Autonewshost\Newsdesk\Sources\Exporter;
@@ -63,7 +62,7 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 	 * @return int|WP_Error
 	 */
 	private static function create( string $url, int $newsroom, string $folder = '' ) {
-		return SourcesAdmin::create(
+		return Importer::create(
 			array(
 				'feed_url' => $url,
 				'title'    => 'Source ' . $url,
@@ -253,9 +252,6 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( $this->general, Assignment::for_new( self::chief( $this->general ), 0 ) );
 		$this->assertSame( Feeds::HOMELESS, Assignment::for_new( $chief, $this->local )->get_error_code() );
-		ob_start();
-		SourceNewsrooms::field( 'x' );
-		$this->assertSame( '', ob_get_clean() );
 	}
 
 	public function test_import_skips_taken_addresses_and_names_the_newsroom(): void {
@@ -274,14 +270,10 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 				'filename' => null,
 			)
 		);
-		$post   = array( 'urls' => "http://www.a.example/feed/\nhttps://new.example/feed" );
-		$notice = self::submit( array( SourcesAdmin::class, 'action_import' ), 'anh_nd_import', $post );
-		$this->assertStringContainsString( 'Choose the newsroom', $notice['message'] );
-		$this->assertSame( 1, self::count_sources() );
-
-		$notice = self::submit( array( SourcesAdmin::class, 'action_import' ), 'anh_nd_import', $post + array( SourceNewsrooms::FIELD => (string) $this->local ) );
-		$this->assertStringContainsString( '1 sources created, 1 already existed', $notice['message'] );
-		$this->assertSame( array( 'http://www.a.example/feed/ (General)' ), $notice['taken'] );
+		$this->assertWPError( Importer::newsroom( Actor::current(), 0 ), 'The newsroom has to be chosen.' );
+		$result = Importer::import( $this->local, array( 'urls' => "http://www.a.example/feed/\nhttps://new.example/feed" ) );
+		$this->assertSame( 1, $result['created'] );
+		$this->assertSame( array( 'http://www.a.example/feed/' ), $result['taken'] );
 		$this->assertSame( $this->local, Feeds::owner( 'https://new.example/feed' )['newsroom_id'] );
 	}
 
@@ -321,70 +313,6 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 		$this->assertSame( $sport, Feeds::owner( 'https://a.example/feed' )['newsroom_id'] );
 		$this->assertSame( 'sources_moved', Log::of( 'newsroom', $sport )[0]['action'] );
 		$this->assertWPError( Assignment::move( self::admin(), array( $one ), 999999 ) );
-	}
-
-	public function test_moving_in_bulk_by_folder_country_and_section(): void {
-		self::admin();
-		$ids = array();
-		foreach ( array( 'a', 'b', 'c' ) as $name ) {
-			$ids[ $name ] = self::create( "https://{$name}.example/feed", $this->general, 'a' === $name ? 'Papers' : '' );
-		}
-		update_post_meta( $ids['b'], 'anh_nd_country', 'AT' );
-		update_post_meta( $ids['c'], 'anh_nd_country', 'AT' );
-		update_post_meta( $ids['c'], 'anh_nd_section', 'Sport > Ski' );
-		$folder = get_term_by( 'name', 'Papers', 'anh_folder' )->term_id;
-
-		$this->assertSame( array(), Assignment::find( array() ) );
-		$this->assertSame( array( $ids['a'] ), Assignment::find( array( 'folder' => $folder ) ) );
-		$this->assertEqualSets( array( $ids['b'], $ids['c'] ), Assignment::find( array( 'country' => 'at' ) ) );
-		$this->assertSame( array( $ids['c'] ), Assignment::find( array( 'section' => 'Sport' ) ) );
-		$this->assertSame(
-			array(),
-			Assignment::find(
-				array(
-					'folder'  => $folder,
-					'country' => 'AT',
-				)
-			)
-		);
-
-		$move   = array( SourceNewsrooms::class, 'action_move' );
-		$target = array( SourceNewsrooms::FIELD => (string) $this->local );
-		$this->assertStringContainsString( 'criterion', self::submit( $move, 'anh_nd_move_sources', $target )['message'] );
-		$this->assertStringContainsString( '2 sources moved', self::submit( $move, 'anh_nd_move_sources', array( 'country' => 'AT' ) + $target )['message'] );
-		$this->assertSame( array( $ids['b'], $ids['c'] ), Feeds::sources_of( $this->local ) );
-
-		SourceNewsrooms::handle_bulk( '', 'anh_nd_move_' . $this->local, array( $ids['a'] ) );
-		$this->assertSame( array(), Feeds::sources_of( $this->general ) );
-	}
-
-	public function test_the_edit_box_keeps_a_new_source_without_newsroom_a_draft(): void {
-		self::admin();
-		self::create( 'https://a.example/feed', $this->general );
-		add_action( 'save_post_anh_source', array( SourcesAdmin::class, 'save' ), 10, 2 );
-		$save = static function ( array $fields ): int {
-			$id    = self::factory()->post->create(
-				array(
-					'post_type'   => 'anh_source',
-					'post_status' => 'draft',
-				)
-			);
-			$_POST = $fields + array( 'anh_nd_source_nonce' => wp_create_nonce( 'anh_nd_source_' . $id ) );
-			wp_publish_post( $id );
-			$_POST = array();
-			return $id;
-		};
-		$this->assertSame( 'draft', get_post_status( $save( array( 'anh_nd_feed_url' => 'https://b.example/feed' ) ) ) );
-		$taken = array(
-			'anh_nd_feed_url'      => 'http://a.example/feed/',
-			SourceNewsrooms::FIELD => (string) $this->local,
-		);
-		$this->assertSame( 'draft', get_post_status( $save( $taken ) ) );
-		$this->assertStringContainsString( '"General"', get_transient( 'anh_nd_source_notice_' . get_current_user_id() ) );
-		$id = $save( array( 'anh_nd_feed_url' => 'https://b.example/feed' ) + $taken );
-		$this->assertSame( 'publish', get_post_status( $id ) );
-		$this->assertSame( $this->local, Feeds::newsroom_of( $id ) );
-		$this->assertSame( 'https://b.example/feed', get_post_meta( $id, Feeds::URL_META, true ) );
 	}
 
 	public function test_rest_needs_a_newsroom_and_refuses_taken_addresses(): void {
@@ -447,12 +375,6 @@ class SourceNewsroomsTest extends WP_UnitTestCase {
 	public function test_deleting_a_newsroom_hands_its_sources_to_the_default_newsroom(): void {
 		$chief  = self::chief( $this->general, $this->local );
 		$source = self::create( 'https://a.example/feed', $this->local );
-		$_GET   = array( 'newsroom' => (string) $this->local );
-		ob_start();
-		NewsroomPages::render();
-		$html = ob_get_clean();
-		$_GET = array();
-		$this->assertStringContainsString( 'its 1 source goes to &quot;General&quot;', $html );
 
 		$this->assertWPError( NewsroomActions::delete_newsroom( $chief, $this->local, false ) );
 		$this->assertSame( 'anh_forbidden', NewsroomActions::delete_newsroom( self::chief( $this->general ), $this->local, true )->get_error_code() );

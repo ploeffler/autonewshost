@@ -272,7 +272,6 @@ final class ConnectionsPageTest extends TestCase {
 	}
 
 	public function test_costs_page_shows_the_sums_of_the_own_counter(): void {
-		$this->assertSame( 'anh-nd-costs', ConnectionsPage::COSTS_SLUG );
 		Repository::save( $this->claude( array( 'limit_amount' => array( 'amount' => 100000.0, 'unit' => 'tokens' ) ) ) );
 		Usage::record( $this->claude(), 0.02, 120 );
 
@@ -280,7 +279,6 @@ final class ConnectionsPageTest extends TestCase {
 		ConnectionsPage::render_costs();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Costs', $html );
 		$this->assertStringContainsString( 'AI providers', $html );
 		$this->assertStringContainsString( 'fc-costs', $html );
 		$this->assertStringContainsString( 'Tokens', $html );
@@ -317,12 +315,11 @@ final class ConnectionsPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'fc-currency-code', $html );
 	}
 
-	public function test_section_navigation_has_one_tab_per_service_group_and_works_as_plain_links(): void {
-		$html = $this->page( array() );
+	public function test_there_is_one_section_per_service_group(): void {
+		$sections = ConnectionsPage::sections();
 		foreach ( array( 'Overview', 'AI providers', 'Image services', 'News search', 'Page text', 'Currency' ) as $title ) {
-			$this->assertMatchesRegularExpression( '#<a class="nav-tab[^"]*" href="[^"]*section=[a-z]+"[^>]*>' . preg_quote( $title, '#' ) . '</a>#', $html, $title );
+			$this->assertContains( $title, $sections );
 		}
-		$this->assertSame( 1, substr_count( $html, 'nav-tab nav-tab-active' ) );
 	}
 
 	public function test_direct_search_and_fetch_connections_are_named_as_replacement(): void {
@@ -348,14 +345,9 @@ final class ConnectionsPageTest extends TestCase {
 		Repository::save( $this->claude() );
 		$this->assertSame( 'ai', ConnectionsPage::section_of_tab( 'anthropic-1', Repository::all() ) );
 		$this->assertSame( 'overview', ConnectionsPage::section_of_tab( 'gone', Repository::all() ) );
-		$html = $this->page( array( 'tab' => 'anthropic-1' ) );
+		$html = $this->page( array( 'section' => 'ai', 'connection' => 'anthropic-1' ) );
 		$this->assertStringContainsString( 'role="tabpanel"', $html );
 		$this->assertStringNotContainsString( 'fc-conn-table', $html );
 		$this->assertStringNotContainsString( 'fc-currency-code', $this->page( array( 'section' => 'bogus' ) ), 'unknown section falls back to the overview' );
-	}
-
-	public function test_old_page_slug_is_known(): void {
-		$this->assertSame( 'anh-nd-ai', ConnectionsPage::OLD_SLUG );
-		$this->assertSame( 'anh-nd-connections', ConnectionsPage::SLUG );
 	}
 }

@@ -8,26 +8,19 @@
 
 namespace Autonewshost\Newsdesk\Admin;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\AI\AiException;
-use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\AI\Anthropic;
 use Autonewshost\Newsdesk\AI\Checks;
 use Autonewshost\Newsdesk\AI\Connectors;
 use Autonewshost\Newsdesk\AI\OpenAI;
 use Autonewshost\Newsdesk\AI\OpenAICompatible;
 use Autonewshost\Newsdesk\AI\OpenHands;
-use Autonewshost\Newsdesk\Api\Jobs;
-use Autonewshost\Newsdesk\Connections\CallerUsage;
-use Autonewshost\Newsdesk\Mirror\Display;
-use Autonewshost\Newsdesk\Mirror\Pickup;
-use Autonewshost\Newsdesk\Mirror\Puller;
-use Autonewshost\Newsdesk\Mirror\Queue;
-use Autonewshost\Newsdesk\Mirror\Reconcile;
-use Autonewshost\Newsdesk\Mirror\Vault;
-use Autonewshost\Newsdesk\Mirror\WpStore;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\AI\TokenLog;
 use Autonewshost\Newsdesk\AI\Warmup;
+use Autonewshost\Newsdesk\Api\Jobs;
+use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connections\Editor;
@@ -40,6 +33,13 @@ use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
+use Autonewshost\Newsdesk\Mirror\Display;
+use Autonewshost\Newsdesk\Mirror\Pickup;
+use Autonewshost\Newsdesk\Mirror\Puller;
+use Autonewshost\Newsdesk\Mirror\Queue;
+use Autonewshost\Newsdesk\Mirror\Reconcile;
+use Autonewshost\Newsdesk\Mirror\Vault;
+use Autonewshost\Newsdesk\Mirror\WpStore;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,18 +48,12 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ConnectionsPage {
 
-	public const SLUG       = 'anh-nd-connections';
-	public const OLD_SLUG   = 'anh-nd-ai';
-	public const COSTS_SLUG = 'anh-nd-costs';
-	private const NOTICE    = 'anh_nd_connections_notice';
+	private const NOTICE = 'anh_nd_connections_notice';
 
 	/**
 	 * Registers menu, actions, the status request and the assets.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 20 );
-		add_action( 'admin_init', array( self::class, 'redirect_old_slug' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'mirror' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
@@ -68,34 +62,9 @@ final class ConnectionsPage {
 	}
 
 	/**
-	 * Adds this page below the Autonewshost menu.
+	 * Script and style of the sections.
 	 */
-	public static function menu(): void {
-		add_submenu_page( EventsPage::PARENT, __( 'Connections', 'autonewshost' ), __( 'Connections', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
-		add_submenu_page( EventsPage::PARENT, __( 'Costs', 'autonewshost' ), __( 'Costs', 'autonewshost' ), 'manage_options', self::COSTS_SLUG, array( self::class, 'render_costs' ) );
-	}
-
-	/**
-	 * Bookmarks of the old "AI provider" page keep working.
-	 */
-	public static function redirect_old_slug(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only compares a page name.
-		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		if ( self::OLD_SLUG === $page && current_user_can( 'manage_options' ) ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
-			exit;
-		}
-	}
-
-	/**
-	 * Loads script and style on this page only.
-	 *
-	 * @param string $hook Admin page hook.
-	 */
-	public static function enqueue( $hook ): void {
-		if ( false === strpos( (string) $hook, self::SLUG ) ) {
-			return;
-		}
+	public static function enqueue(): void {
 		wp_enqueue_style( 'anh-nd-connections', plugins_url( 'assets/newsdesk/admin-connections.css', ANH_ND_FILE ), array( 'anh-nd-admin' ), ANH_ND_VERSION );
 		wp_enqueue_script( 'anh-nd-connections', plugins_url( 'assets/newsdesk/admin-connections.js', ANH_ND_FILE ), array(), ANH_ND_VERSION, true );
 		wp_localize_script(
@@ -426,7 +395,7 @@ final class ConnectionsPage {
 			),
 			60
 		);
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . ( '' !== $tab ? '&tab=' . rawurlencode( $tab ) : '' ) ) );
+		wp_safe_redirect( self::url( $tab ) );
 		exit;
 	}
 
@@ -802,34 +771,19 @@ final class ConnectionsPage {
 		}
 		$notice = get_transient( self::NOTICE );
 		delete_transient( self::NOTICE );
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- selects a tab only.
-		$tab      = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-		$types    = self::type_labels();
-		$all      = Repository::all();
-		$sections = array( 'overview' => __( 'Overview', 'autonewshost' ) ) + $types + array(
-			'connectors' => __( 'Connectors', 'autonewshost' ),
-			'currency'   => __( 'Currency', 'autonewshost' ),
-		);
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- selects a section only.
-		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
-		if ( ! isset( $sections[ $section ] ) ) {
-			$section = self::section_of_tab( $tab, $all );
-		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- selects a connection only.
+		$id      = isset( $_GET['connection'] ) ? sanitize_key( wp_unslash( $_GET['connection'] ) ) : '';
+		$types   = self::type_labels();
+		$all     = Repository::all();
+		$section = Backend::current()[1];
 		?>
-		<div class="wrap fc-connections">
-			<?php
-			Branding::heading( __( 'Connections', 'autonewshost' ) );
-			Branding::nav( self::SLUG );
-			?>
+		<div class="fc-connections">
 			<?php if ( is_array( $notice ) ) : ?>
 				<div class="notice notice-<?php echo esc_attr( $notice['ok'] ? 'success' : 'error' ); ?>"><p><?php echo esc_html( $notice['text'] ); ?></p></div>
 			<?php endif; ?>
 			<p class="description"><?php esc_html_e( 'Services that cost money only run once a limit is set. Checks here are free of charge. Keys are never shown again after saving.', 'autonewshost' ); ?></p>
 
-			<?php self::render_sections_nav( $section, $sections ); ?>
-
 			<?php if ( 'overview' === $section ) : ?>
-				<h2 class="screen-reader-text"><?php esc_html_e( 'Overview', 'autonewshost' ); ?></h2>
 				<?php self::render_overview( $all, $types ); ?>
 				<?php self::render_services(); ?>
 			<?php elseif ( 'connectors' === $section ) : ?>
@@ -837,7 +791,7 @@ final class ConnectionsPage {
 			<?php elseif ( 'currency' === $section ) : ?>
 				<?php self::render_currency(); ?>
 			<?php else : ?>
-				<?php self::render_group( $section, $types[ $section ], $all, $tab ); ?>
+				<?php self::render_group( $section, $types[ $section ], $all, $id ); ?>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -846,7 +800,7 @@ final class ConnectionsPage {
 	// ---------------------------------------------------------------- costs.
 
 	/**
-	 * Renders the page "Costs": own counters per connection in the unit of the
+	 * Section "Usage and costs": own counters per connection in the unit of the
 	 * provider, with the sums of 1, 7 and 30 days and the cost in USD.
 	 */
 	public static function render_costs(): void {
@@ -863,11 +817,7 @@ final class ConnectionsPage {
 			Repository::drivers()
 		);
 		?>
-		<div class="wrap fc-connections">
-			<?php
-			Branding::heading( __( 'Costs', 'autonewshost' ) );
-			Branding::nav( self::COSTS_SLUG );
-			?>
+		<div class="fc-connections">
 			<p class="description"><?php esc_html_e( 'Own counter of the plugin per connection, in the unit of the provider, with the sum for the last 1, 7 and 30 days. Usage is shown in the unit of the provider; costs are shown in USD, with the site currency as an approximate extra.', 'autonewshost' ); ?></p>
 			<?php if ( ! $groups['ai'] && ! $groups['other'] ) : ?>
 				<p><?php esc_html_e( 'No connections yet.', 'autonewshost' ); ?></p>
@@ -1113,7 +1063,31 @@ final class ConnectionsPage {
 	}
 
 	/**
-	 * Section a connection belongs to; the overview when the tab names none.
+	 * Sections: overview, one per kind of service, connectors, currency.
+	 *
+	 * @return array<string,string> Key => title.
+	 */
+	public static function sections(): array {
+		return array( 'overview' => __( 'Overview', 'autonewshost' ) ) + self::type_labels() + array(
+			'connectors' => __( 'Connectors', 'autonewshost' ),
+			'currency'   => __( 'Currency', 'autonewshost' ),
+		);
+	}
+
+	/**
+	 * Address of a connection, or of the overview.
+	 *
+	 * @param string $id Connection id.
+	 */
+	public static function url( string $id = '' ): string {
+		$section = self::section_of_tab( $id, Repository::all() );
+		return 'overview' === $section
+			? Backend::url( Backend::CONNECTIONS )
+			: Backend::url( Backend::CONNECTIONS, $section, array( 'connection' => $id ), 'fc-panel-' . $id );
+	}
+
+	/**
+	 * Section a connection belongs to; the overview when the id names none.
 	 *
 	 * @param string       $tab Connection id from the address.
 	 * @param Connection[] $all Connections.
@@ -1126,23 +1100,6 @@ final class ConnectionsPage {
 			}
 		}
 		return 'overview';
-	}
-
-	/**
-	 * Navigation between the sections: overview, one per kind of service, currency.
-	 * Plain links, so every section is reachable without JavaScript.
-	 *
-	 * @param string               $current  Selected section.
-	 * @param array<string,string> $sections Section => title.
-	 */
-	private static function render_sections_nav( string $current, array $sections ): void {
-		?>
-		<nav class="nav-tab-wrapper fc-sections" aria-label="<?php esc_attr_e( 'Connections', 'autonewshost' ); ?>">
-			<?php foreach ( $sections as $key => $title ) : ?>
-				<a class="nav-tab<?php echo $key === $current ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&section=' . rawurlencode( $key ) ) ); ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $title ); ?></a>
-			<?php endforeach; ?>
-		</nav>
-		<?php
 	}
 
 	/**
@@ -1177,7 +1134,7 @@ final class ConnectionsPage {
 				?>
 				<tr data-fc-conn="<?php echo esc_attr( $c->id ); ?>" data-fc-checked="<?php echo esc_attr( (string) ( StatusStore::get( $c->id )->checked_at ?? 0 ) ); ?>">
 					<th scope="row">
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&tab=' . rawurlencode( $c->id ) . '#fc-panel-' . $c->id ) ); ?>"><?php echo esc_html( $c->label ); ?></a>
+						<a href="<?php echo esc_url( self::url( $c->id ) ); ?>"><?php echo esc_html( $c->label ); ?></a>
 						<br><span class="description"><?php echo esc_html( ( $class ? $types[ $class::type() ] ?? $class::type() : $c->driver ) . ( $c->id === $active ? ' · ' . __( 'in use', 'autonewshost' ) : '' ) ); ?></span>
 						<?php $linked = Connectors::summary( Checks::get( $c->id, Connectors::KIND ) ); ?>
 						<?php if ( '' !== $linked ) : ?>
@@ -1237,7 +1194,6 @@ final class ConnectionsPage {
 			$sel = in_array( $tab, $ids, true ) ? $tab : Registry::active_connection_id();
 		}
 		?>
-		<h2 id="fc-group-<?php echo esc_attr( $type ); ?>" class="screen-reader-text"><?php echo esc_html( $title ); ?></h2>
 		<?php if ( in_array( $type, array( 'search', 'fetch' ), true ) ) : ?>
 			<div class="notice notice-info inline"><p><?php esc_html_e( 'These direct connections are the replacement. The plugin first tries the connectors (see Connectors) and uses these only when no connector can answer. Direct connections will be removed in a later release.', 'autonewshost' ); ?></p></div>
 		<?php endif; ?>
@@ -1249,7 +1205,7 @@ final class ConnectionsPage {
 						$row = self::row_data( $c, StatusStore::get( $c->id ) );
 						?>
 						<li role="presentation">
-							<a role="tab" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&tab=' . rawurlencode( $c->id ) . '#fc-panel-' . $c->id ) ); ?>" id="fc-tab-<?php echo esc_attr( $c->id ); ?>" aria-controls="fc-panel-<?php echo esc_attr( $c->id ); ?>" data-id="<?php echo esc_attr( $c->id ); ?>" aria-selected="<?php echo esc_attr( $c->id === $sel ? 'true' : 'false' ); ?>">
+							<a role="tab" href="<?php echo esc_url( self::url( $c->id ) ); ?>" id="fc-tab-<?php echo esc_attr( $c->id ); ?>" aria-controls="fc-panel-<?php echo esc_attr( $c->id ); ?>" data-id="<?php echo esc_attr( $c->id ); ?>" aria-selected="<?php echo esc_attr( $c->id === $sel ? 'true' : 'false' ); ?>">
 								<?php if ( 'ai' === $type && Registry::active_connection_id() === $c->id ) : ?>
 									<span class="fc-tab-active">✓ <?php esc_html_e( 'in use', 'autonewshost' ); ?></span>
 								<?php endif; ?>
@@ -2065,7 +2021,6 @@ final class ConnectionsPage {
 	private static function render_currency(): void {
 		$code = Currency::code();
 		?>
-		<h2 id="fc-currency" class="screen-reader-text"><?php esc_html_e( 'Currency', 'autonewshost' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="anh_nd_connection_currency">
 			<?php wp_nonce_field( 'anh_nd_connection_currency' ); ?>

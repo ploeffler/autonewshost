@@ -166,7 +166,7 @@ final class Description {
 	}
 
 	/**
-	 * Keeps a description written by hand and reads the two switches of the term form.
+	 * Keeps a description written by hand.
 	 *
 	 * @param int $term_id Term.
 	 */
@@ -185,13 +185,6 @@ final class Description {
 		if ( null !== $old && $new !== $old ) {
 			$manual = '' === trim( $new ) ? '0' : '1';
 			update_term_meta( $term_id, self::META_MANUAL, $manual );
-		} elseif ( isset( $_POST[ self::META_MANUAL ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the term form of WordPress checks its nonce.
-			$manual = '1' === (string) wp_unslash( $_POST[ self::META_MANUAL ] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- flag only.
-			update_term_meta( $term_id, self::META_MANUAL, $manual );
-		}
-		if ( isset( $_POST[ self::META_AUTO ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the term form of WordPress checks its nonce.
-			$auto = '1' === (string) wp_unslash( $_POST[ self::META_AUTO ] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- flag only.
-			update_term_meta( $term_id, self::META_AUTO, $auto );
 		}
 	}
 

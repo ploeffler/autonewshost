@@ -9,7 +9,7 @@
 
 use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomGuard;
-use Autonewshost\Admin\NewsroomModule;
+use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Admin\NewsroomPages;
 use Autonewshost\Admin\ShowActions;
@@ -82,13 +82,6 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 	private function assert_code( string $code, $result ): void {
 		$this->assertWPError( $result );
 		$this->assertSame( $code, $result->get_error_code(), $result->get_error_message() );
-	}
-
-	private function render( callable $page, array $query = array() ): string {
-		$_GET = $query;
-		ob_start();
-		$page();
-		return (string) ob_get_clean();
 	}
 
 	public function test_editor_in_chief_manages_newsroom_staff_users_and_shows(): void {
@@ -198,53 +191,34 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 		$this->assert_code( NewsroomGuard::FORBIDDEN, ShowActions::save( $editor, $this->show_input( array( 'newsroom_id' => $this->other ) ) ) );
 	}
 
-	public function test_observer_sees_but_changes_nothing(): void {
+	public function test_observer_changes_nothing(): void {
 		$show     = ShowActions::save( $this->person( 'editor_in_chief' ), $this->show_input() );
 		$observer = $this->person( 'observer' );
 		$member   = Repository::staff( $this->newsroom, 'editor' )[0];
-		$forms    = array(
-			'anh_save_newsroom'   => $this->newsroom,
-			'anh_newsroom_state'  => $this->newsroom,
-			'anh_delete_newsroom' => $this->newsroom,
-			'anh_add_user'        => $this->newsroom,
-			'anh_remove_user'     => $this->newsroom,
-			'anh_save_staff'      => $member->id,
-			'anh_staff_state'     => $member->id,
-			'anh_save_show'       => $show,
-			'anh_show_state'      => $show,
-			'anh_save_schedule'   => 0,
-		);
-		$this->assertSame( NewsroomModule::ACTIONS, array_keys( $forms ) );
-		foreach ( $forms as $action => $id ) {
-			$input = $this->show_input(
+		$login    = get_userdata( self::factory()->user->create() )->user_login;
+		$denied   = array(
+			NewsroomActions::save_newsroom( $observer, array( 'name' => 'Changed' ), $this->newsroom ),
+			NewsroomActions::set_newsroom_active( $observer, $this->newsroom, false ),
+			NewsroomActions::delete_newsroom( $observer, $this->newsroom, true ),
+			NewsroomActions::add_user( $observer, $this->newsroom, $login ),
+			NewsroomActions::remove_user( $observer, $this->newsroom, 1 ),
+			NewsroomActions::save_staff(
+				$observer,
 				array(
-					'name'  => 'Changed',
-					'role'  => 'editor',
-					'login' => 'admin',
-					'title' => 'Changed',
-				)
-			);
-			$this->assert_code( NewsroomGuard::FORBIDDEN, NewsroomModule::run( $observer, $action, $id, $input ) );
+					'name' => 'Changed',
+					'role' => 'editor',
+				),
+				$member->id
+			),
+			NewsroomActions::set_staff_active( $observer, $member->id, false ),
+			ShowActions::save( $observer, $this->show_input( array( 'title' => 'Changed' ) ), $show ),
+			ShowActions::set_active( $observer, $show, false ),
+			ScheduleActions::save( $observer, array( 'title' => 'Changed' ) ),
+		);
+		foreach ( $denied as $result ) {
+			$this->assert_code( NewsroomGuard::FORBIDDEN, $result );
 		}
 		$this->assertSame( 'Evening', Template::get( $show )['title'] );
-
-		$screens = array(
-			$this->render( array( NewsroomPages::class, 'render' ) ),
-			$this->render( array( NewsroomPages::class, 'render' ), array( 'newsroom' => (string) $this->newsroom ) ),
-			$this->render( array( NewsroomPages::class, 'render' ), array( 'staff' => (string) $member->id ) ),
-			$this->render( array( ShowPages::class, 'render' ) ),
-			$this->render( array( ShowPages::class, 'render' ), array( 'show' => (string) $show ) ),
-		);
-		foreach ( $screens as $html ) {
-			$this->assertStringNotContainsString( 'method="post"', $html );
-			$this->assertStringNotContainsString( 'type="submit"', $html );
-			$this->assertStringNotContainsString( 'Not found', $html );
-		}
-		$this->assertStringContainsString( 'Evening', $screens[3] );
-		$this->assertStringContainsString( '<fieldset disabled>', $screens[4] );
-		$this->assertStringNotContainsString( 'Other', $screens[0] );
-		$this->assertStringContainsString( 'Not found', $this->render( array( NewsroomPages::class, 'render' ), array( 'newsroom' => (string) $this->other ) ) );
-		$this->assertStringContainsString( 'Not found', $this->render( array( ShowPages::class, 'render' ), array( 'show' => 'new' ) ) );
 	}
 
 	public function test_virtual_staff_act_in_their_own_newsroom_only(): void {
@@ -335,52 +309,5 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 		$this->assertSame( 'Night', Template::get( $show )['title'] );
 		ShowActions::set_active( $chief, $show, true );
 		$this->assertSame( 'publish', get_post_status( $show ) );
-	}
-
-	public function test_form_needs_a_valid_nonce(): void {
-		$this->person( 'editor_in_chief' );
-		$_POST    = array(
-			'action' => 'anh_save_newsroom',
-			'id'     => (string) $this->newsroom,
-			'name'   => 'Changed',
-		);
-		$_REQUEST = $_POST + array( '_wpnonce' => 'wrong' );
-		try {
-			NewsroomModule::handle();
-			$this->fail( 'Accepted a wrong nonce.' );
-		} catch ( WPDieException $e ) {
-			$this->assertNotSame( 'Changed', Repository::find( $this->newsroom )->name );
-		}
-	}
-
-	public function test_form_saves_redirects_and_keeps_rejected_input(): void {
-		$this->person( 'editor_in_chief' );
-		$stop = static function ( string $location ): void {
-			throw new RuntimeException( $location ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-		};
-		add_filter( 'wp_redirect', $stop );
-		$send = function ( string $name ): string {
-			$_POST    = array(
-				'action' => 'anh_save_newsroom',
-				'id'     => (string) $this->newsroom,
-				'name'   => $name,
-			);
-			$_REQUEST = $_POST + array( '_wpnonce' => wp_create_nonce( 'anh_save_newsroom_' . $this->newsroom ) );
-			try {
-				NewsroomModule::handle();
-			} catch ( RuntimeException $e ) {
-				return $e->getMessage();
-			}
-			return '';
-		};
-
-		$this->assertNotSame( '', $send( addslashes( "Peter's desk" ) ) );
-		$this->assertSame( "Peter's desk", Repository::find( $this->newsroom )->name );
-		$this->assertSame( array(), NewsroomNotice::take()['errors'] );
-
-		$send( '' );
-		$html = $this->render( array( NewsroomPages::class, 'render' ), array( 'newsroom' => (string) $this->newsroom ) );
-		$this->assertStringContainsString( 'notice-error', $html );
-		remove_filter( 'wp_redirect', $stop );
 	}
 }

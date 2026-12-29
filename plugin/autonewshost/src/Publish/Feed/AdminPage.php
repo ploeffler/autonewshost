@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Publish\Feed;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\PostType as ShowPostType;
 
@@ -17,25 +18,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class AdminPage {
 
-	public const SLUG = 'autonewshost-feeds';
-
 	public const SAVE   = 'anh_save_feeds';
 	public const CREATE = 'anh_create_archive';
-
-	/**
-	 * Filter `anh_admin_pages`.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function pages( array $pages ): array {
-		$pages[ self::SLUG ] = array(
-			'title'      => __( 'Feeds and archive', 'autonewshost' ),
-			'capability' => Capabilities::MANAGE_DISTRIBUTION,
-			'callback'   => array( self::class, 'render' ),
-		);
-		return $pages;
-	}
 
 	/**
 	 * Stores the retention setting.
@@ -91,9 +75,7 @@ final class AdminPage {
 		if ( ! current_user_can( Capabilities::MANAGE_DISTRIBUTION ) ) {
 			return;
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Feeds and archive', 'autonewshost' ) . '</h1>';
-
-		echo '<h2>' . esc_html__( 'Feeds', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Feeds', 'autonewshost' ) . '</h3>';
 		$rows = '';
 		$ids  = get_posts(
 			array(
@@ -123,14 +105,14 @@ final class AdminPage {
 			echo '<p>' . esc_html__( 'Feeds list episodes that are published on the site, so the show also needs the channel "website".', 'autonewshost' ) . '</p>';
 		}
 
-		echo '<h2>' . esc_html__( 'Retention', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Retention', 'autonewshost' ) . '</h3>';
 		self::form( self::SAVE );
 		echo '<p><label>' . esc_html__( 'Days an episode stays in archive and feeds (0 = permanently)', 'autonewshost' )
 			. ' <input type="number" min="0" name="keep_days" value="' . esc_attr( (string) Retention::days() ) . '"></label></p>';
 		submit_button();
 		echo '</form>';
 
-		echo '<h2>' . esc_html__( 'Archive page', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Archive page', 'autonewshost' ) . '</h3>';
 		$page = self::archive_page();
 		if ( $page ) {
 			echo '<p><a href="' . esc_url( (string) get_permalink( $page ) ) . '">' . esc_html( get_the_title( $page ) ) . '</a></p>';
@@ -139,7 +121,6 @@ final class AdminPage {
 			submit_button( __( 'Create archive page', 'autonewshost' ), 'secondary' );
 			echo '</form>';
 		}
-		echo '</div>';
 	}
 
 	/**
@@ -169,7 +150,7 @@ final class AdminPage {
 	 * Back to the page.
 	 */
 	private static function back(): void {
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::WEBSITE, 'feeds' ) );
 		exit;
 	}
 }

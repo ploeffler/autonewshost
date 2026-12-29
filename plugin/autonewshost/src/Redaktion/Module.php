@@ -7,7 +7,6 @@
 
 namespace Autonewshost\Redaktion;
 
-use Autonewshost\Newsdesk;
 use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
@@ -24,16 +23,13 @@ final class Module {
 	private const ENDPOINTS = array( 'admin-ajax.php', 'admin-post.php', 'async-upload.php' );
 
 	/**
-	 * Hooks everything. While the newsdesk rests, people go on working in
-	 * wp-admin as in version 1.0; the workspace is only an addition then.
+	 * Hooks everything. Also while the newsdesk rests: wp-admin has no pages for newsroom
+	 * roles, everything they do is in the workspace.
 	 */
 	public static function register(): void {
 		add_filter( 'do_parse_request', array( self::class, 'serve' ), 1 );
 		if ( class_exists( Setup::class ) ) {
 			Setup::register();
-		}
-		if ( ! Newsdesk\Module::running() ) {
-			return;
 		}
 		add_filter( 'login_redirect', array( self::class, 'after_login' ), 20, 3 );
 		add_filter( 'show_admin_bar', array( self::class, 'admin_bar' ), 20 );

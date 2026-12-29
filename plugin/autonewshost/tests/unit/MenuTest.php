@@ -26,26 +26,6 @@ final class MenuTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function test_settings_page_comes_first_and_filter_adds_pages(): void {
-		Monkey\Filters\expectApplied( 'anh_admin_pages' )->once()->andReturn(
-			array(
-				'anh-sources'  => array(
-					'title'    => 'Sources',
-					'callback' => '__return_null',
-				),
-				'autonewshost' => array(
-					'title'    => 'Hijack',
-					'callback' => '__return_null',
-				),
-				'broken'       => array( 'title' => 'No callback' ),
-			)
-		);
-		$pages = Menu::pages();
-		$this->assertSame( array( 'autonewshost', 'anh-sources' ), array_keys( $pages ) );
-		$this->assertSame( 'Settings', $pages['autonewshost']['title'] );
-		$this->assertSame( 'manage_options', $pages['anh-sources']['capability'] );
-	}
-
 	public function test_store_returns_defaults_and_saved_values(): void {
 		Functions\when( 'get_option' )->justReturn( false );
 		$this->assertFalse( Store::get( 'delete_data_on_uninstall' ) );

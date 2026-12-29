@@ -40,7 +40,7 @@ final class PluginTest extends TestCase {
 		Functions\when( 'is_admin' )->justReturn( true );
 		Plugin::boot();
 		$this->assertNotFalse( has_action( 'init', array( Autonewshost\Newsdesk\Sources\SourcePostType::class, 'register' ) ) );
-		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Newsdesk\Admin\EventsPage::class, 'menu' ) ) );
+		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\OldAddresses::class, 'redirect' ) ) );
 		$this->assertNotFalse( has_action( 'init', array( Plugin::class, 'load_textdomain' ) ) );
 		$this->assertNotFalse( has_action( 'admin_menu', array( Autonewshost\Admin\Menu::class, 'add_menu' ) ) );
 		$this->assertNotFalse( has_action( 'admin_init', array( Autonewshost\Settings\Page::class, 'register_setting' ) ) );

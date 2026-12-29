@@ -20,7 +20,7 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Distribution;
-use Autonewshost\Reel\Page as ReelPage;
+use Autonewshost\Reel\Order as ReelOrder;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
 use Autonewshost\Render\Core\Queue;
@@ -399,7 +399,7 @@ final class SendungenFolgen extends Controller {
 			return new \WP_Error( self::UNAVAILABLE, __( 'There is no source of stories on this site.', 'autonewshost' ) );
 		}
 		$event = self::input( $request )['event_id'] ?? 0;
-		$job   = ReelPage::request( $actor, $runner, $found[0]->id, is_scalar( $event ) ? absint( $event ) : 0 );
+		$job   = ReelOrder::request( $actor, $runner, $found[0]->id, is_scalar( $event ) ? absint( $event ) : 0 );
 		return is_wp_error( $job ) ? $job : self::reel_list( $found[0] );
 	}
 

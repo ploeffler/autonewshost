@@ -81,22 +81,13 @@ class ScheduleAdminTest extends WP_UnitTestCase {
 		);
 	}
 
-	private function render( array $query = array() ): string {
-		$_GET = $query;
-		ob_start();
-		SchedulePages::render();
-		return (string) ob_get_clean();
-	}
-
 	public function test_editor_creates_assigns_and_removes(): void {
 		$editor = $this->person( 'editor' );
 		$show   = $this->show();
 		$date   = get_post( $show )->post_date_gmt;
 
-		$id = NewsroomModule::run(
+		$id = ScheduleActions::save(
 			$editor,
-			'anh_save_schedule',
-			0,
 			$this->input(
 				array(
 					'weekdays'   => array( '1', '5' ),
@@ -150,7 +141,6 @@ class ScheduleAdminTest extends WP_UnitTestCase {
 		$this->assertSame( $id, ScheduleActions::save( $editor, $this->input(), $id ) );
 		$this->assertSame( $id, Template::get( $show )['schedule_id'] );
 		$this->assertSame( 'draft', get_post_status( $show ) );
-		$this->assertStringContainsString( 'Deactivated and therefore not produced: Evening', $this->render( array( 'schedule' => (string) $id ) ) );
 	}
 
 	public function test_rights_are_checked_per_newsroom(): void {
@@ -166,13 +156,9 @@ class ScheduleAdminTest extends WP_UnitTestCase {
 		$result = ScheduleActions::save( $editor, $this->input( array( 'times' => '09:00' ) ), $id );
 		$this->assertSame( NewsroomGuard::FORBIDDEN, $result->get_error_code() );
 		$this->assertSame( array( '07:00', '18:00' ), Schedules::get( $id )['times'] );
-		$html = $this->render( array( 'schedule' => (string) $id ) );
-		$this->assertStringNotContainsString( 'Foreign', $html );
-		$this->assertStringContainsString( '<fieldset disabled>', $html );
 
 		$observer = $this->person( 'observer' );
 		$this->assertSame( NewsroomGuard::FORBIDDEN, ScheduleActions::save( $observer, $this->input() )->get_error_code() );
-		$this->assertSame( '', $this->render() );
 	}
 
 	public function test_invalid_input_is_reported(): void {
@@ -192,21 +178,10 @@ class ScheduleAdminTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_page_lists_schedules_form_and_health_check(): void {
-		$editor = $this->person( 'editor' );
-		$show   = $this->show();
-		NewsroomModule::register();
-		Health::register();
-		$this->assertSame( array( SchedulePages::class, 'render' ), Menu::pages()[ Health::SLUG ]['callback'] );
-
-		$id   = ScheduleActions::save( $editor, $this->input( array( 'shows' => array( $show ) ) ) );
-		$list = $this->render();
-		$this->assertStringContainsString( 'Daily', $list );
-		$this->assertStringContainsString( 'Evening', $list );
-		$this->assertStringContainsString( 'Health check', $list );
-		$form = $this->render( array( 'schedule' => (string) $id ) );
-		$this->assertStringContainsString( 'value="07:00 18:00"', $form );
-		$this->assertMatchesRegularExpression( '/name="shows\[\]" value="' . $show . '" checked/', $form );
-		$this->assertStringContainsString( 'anh_save_schedule', $form );
+	public function test_the_section_of_the_backend_shows_the_health_check(): void {
+		$this->person( 'editor' );
+		ob_start();
+		Health::render();
+		$this->assertStringContainsString( 'No tick has run yet.', (string) ob_get_clean() );
 	}
 }

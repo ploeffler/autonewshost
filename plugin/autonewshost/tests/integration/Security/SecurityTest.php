@@ -36,11 +36,6 @@ class SecurityTest extends WP_UnitTestCase {
 
 	private function register_all(): void {
 		foreach ( array(
-			Admin\NewsroomModule::class,
-			Admin\PreviewModule::class,
-			Admin\CostsModule::class,
-			Admin\StatsModule::class,
-			Admin\StaffModule::class,
 			Autonewshost\Studio\Module::class,
 			Render\Avatar\Module::class,
 			Publish\Feed\Module::class,
@@ -61,7 +56,7 @@ class SecurityTest extends WP_UnitTestCase {
 		$_POST    = array();
 		$_REQUEST = array();
 		$hooks    = preg_grep( '/^admin_post_anh_/', array_keys( $wp_filter ) );
-		$this->assertGreaterThan( 25, count( $hooks ) );
+		$this->assertGreaterThan( 15, count( $hooks ) );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			try {
@@ -76,11 +71,10 @@ class SecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The background requests of the newsdesk's admin pages, the only ones of the plugin.
+	 * The background requests of the backend, the only ones of the plugin.
 	 */
 	public function test_every_ajax_handler_stops_without_a_nonce(): void {
 		global $wp_filter;
-		Newsdesk\Admin\SourcesDrawer::register();
 		Newsdesk\Admin\ConnectionsPage::register();
 		Newsdesk\Admin\ResetPage::register();
 		Newsdesk\Publish\Repair::register();
@@ -93,7 +87,7 @@ class SecurityTest extends WP_UnitTestCase {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', fn(): array => array( $this, 'wp_die_handler' ) );
 		$hooks = preg_grep( '/^wp_ajax_anh_/', array_keys( $wp_filter ) );
-		$this->assertCount( 8, $hooks );
+		$this->assertCount( 4, $hooks );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			ob_start();
