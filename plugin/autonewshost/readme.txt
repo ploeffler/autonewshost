@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -33,7 +33,7 @@ Requirements:
 
 The collecting and checking came from the plugin Cross-Source Fact Check. That plugin is not required. If it is still active, this part of Autonewshost rests; its data can be taken over under AutoNewsHost > Maintenance > Migration.
 
-This is a development version. The interface is in English and German. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
+The interface is in English and German. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
 
 == External services ==
 
@@ -105,7 +105,7 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 
 == Changelog ==
 
-= Unreleased =
+= 1.1.0 =
 * Collecting, checking and publishing of reports is part of the plugin; Cross-Source Fact Check is no longer required and its data can be taken over.
 * Editorial system in the frontend with stories, shows, newsrooms, sources and statistics; setup in five steps.
 * One page with four tabs in the WordPress admin area.
