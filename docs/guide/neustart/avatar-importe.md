@@ -1,6 +1,6 @@
 # Avatare importieren: LoRA und fal
 
-Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Dokumentation (Abschnitt 6); es wurde kein fal-Konto benutzt und nichts aufgerufen.
+Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Dokumentation (Abschnitt 6); dazu ein lesender Blick in das fal-Konto von Peter über den fal-Connector (Abschnitt 3). Es wurde nichts erzeugt.
 
 ## 1. Wunsch
 
@@ -32,6 +32,23 @@ Umfang, Reihenfolge und Version unten sind ein Vorschlag.
 
 Das berichtigt die Recherche vom 01.12.2026, die gespeicherte Figuren bei fal nicht gefunden hatte.
 
+### Was in Peters Konto liegt (gelesen am 29.12.2026)
+
+- Eine gespeicherte Moderationsfigur mit Beschreibung und zwei Referenzbildern, dazu elf Figuren eines anderen Vorhabens.
+- Eine Sammlung für die Redaktion mit vier Bildern (ein Freisteller, drei Outfits derselben Person am Nachrichtentisch) und zwei fertigen Sprechvideos.
+- **Keine** gespeicherten Szenen oder Umgebungen. Das Studio steckt bisher nur in den Bildern der Person.
+- Die Bilder sind hochkant (1817 × 2272) und je 5 bis 7 MB groß, die Videos 768 × 960.
+
+Der Connector liest auf einem anderen Weg als ANH. Dass ANH mit einem API-Schlüssel dasselbe sieht, folgt aus der Dokumentation, ist aber nicht ausprobiert.
+
+Folgen für den Import:
+
+- **Nie alles übernehmen.** In einem Konto liegen Figuren verschiedener Vorhaben; ausgewählt wird einzeln. Eine Verbindung lässt sich auf bestimmte Sammlungen eingrenzen. Figuren gehören bei fal zu keiner Sammlung und werden deshalb einzeln freigegeben.
+- **Outfits:** Eine Person bekommt mehrere benannte Bilder. Die Sendung wählt eines fest oder wechselt je Folge.
+- **Hochkant:** Für 16:9 wird die Person freigestellt vor das Studio gesetzt oder das Bild mit Rand gezeigt, nie verzerrt. Für Kurzvideos passt das Format fast unverändert.
+- **Größe:** Beim Kopieren wird verkleinert; das Original wird nicht gebraucht.
+- Fertige Videos aus einer Sammlung werden nicht als Folge übernommen, höchstens später als Vorspann.
+
 ## 4. Import aus fal
 
 - **Backend, „Verbindungen“:** neue Verbindung „fal“ mit API-Schlüssel und Prüfung. Zuteilung an Redaktionen wie in [zugaenge-je-redaktion.md](zugaenge-je-redaktion.md).
@@ -58,11 +75,21 @@ Eine LoRA ist eine kleine Zusatzdatei, die einem **bestimmten** Bild- oder Video
 |---|---|---|---|
 | **I-A** fal-Verbindung und Import | Verbindung, Figuren ins Team, Sammlungen ins Studio | M | – |
 | **I-B** LoRA-Import | Datei oder Adresse an der Person, Porträts erzeugen und auswählen, Limit je Tag | L | I-A |
-| **I-C** fal als Avatar-Dienst | Treiber für OmniHuman 1.5 und/oder Fabric 1.0 über die vorhandene Schnittstelle | L | I-A; Kostentest nur nach Freigabe von Peter |
+| **I-C** fal als Avatar-Dienst | Treiber über die vorhandene Schnittstelle; Modell einstellbar, siehe unten | L | I-A; Kostentest nur nach Freigabe von Peter |
 
 I-C ist nicht ausdrücklich gewünscht, gehört aber dazu: Ohne den Treiber nutzt ANH importierte Figuren nur als Standbild oder mit der einfachen Mundbewegung.
 
-**Vor dem Bau mit einem echten fal-Konto prüfen** (nur lesend, kostenlos erwartet, nicht belegt): ob die Figuren von Peter in „fal Assets“ liegen und nicht in einem älteren Werkzeug, und ob die Bildadressen abrufbar sind.
+**Modell für I-C:** Die beiden vorhandenen Sprechvideos stammen von MiniMax H3 Max. Es kommt damit zu den zwei Kandidaten vom 03.12.2026 hinzu:
+
+| Modell | Grundpreis je Sekunde (fal, 29.12.2026) | Eigener Ton |
+|---|---|---|
+| MiniMax H3 Max (`minimax/h3-max/reference-to-video`) | 0,05 USD | ja, Feld `target_audio_url`; höchstens 15 Sekunden je Clip |
+| VEED Fabric 1.0 | 0,08 USD | ja |
+| OmniHuman 1.5 | 0,16 USD | ja |
+
+Auflösung und Referenzen können den Preis erhöhen. Bei H3 Max muss eine Folge in Stücke bis 15 Sekunden geteilt und zusammengesetzt werden; ob die Person über die Schnitte gleich aussieht, ist nicht geprüft. Der Kostentest vergleicht deshalb alle drei mit demselben Bild und demselben Ton.
+
+**Vor dem Bau prüfen** (nur lesend, mit einem API-Schlüssel statt des Connectors): ob `GET /v1/assets/characters` die Figur liefert und ob die Bildadressen vom Server der Website abrufbar sind.
 
 **Abnahme:** Mit nachgestellten fal-Antworten wird eine Figur mit Bildern ins Team und ein Sammlungsbild ins Studio übernommen; beide bleiben nutzbar, wenn die Quelle verschwindet. Eine `.ckpt`-Datei und eine als `.safetensors` getarnte andere Datei werden abgelehnt. Der Schlüssel erscheint nirgends im Frontend. Ohne Limit wird kein Bild erzeugt.
 
@@ -76,3 +103,4 @@ Gelesen am 29.12.2026 über einen Abrufdienst, teils gespeicherte Fassungen von 
 - https://fal.ai/docs/documentation/model-apis/media-expiration
 - https://fal.ai/models/fal-ai/flux-2/lora/api, https://fal.ai/models/fal-ai/flux-2-trainer/api, https://fal.ai/models/minimax/h3/reference-to-video/lora/api
 - https://fal.ai/learn/serverless/how-to-deploy-a-lora-as-an-api
+- fal-Connector: Eingabefelder und Grundpreise der drei Modelle in Abschnitt 6
