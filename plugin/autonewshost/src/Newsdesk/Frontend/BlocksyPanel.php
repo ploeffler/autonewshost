@@ -1,6 +1,6 @@
 <?php
 /**
- * One Customizer panel "Autonewshost" for the Blocksy start page and single post.
+ * One Customizer panel "Autonewshost" for the look and the layouts of the website.
  *
  * @package Autonewshost
  */
@@ -10,7 +10,7 @@ namespace Autonewshost\Newsdesk\Frontend;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Groups the start page and single post sections under a single panel.
+ * Groups the sections of Autonewshost under a single panel.
  *
  * The section and setting ids stay unchanged, so saved choices keep working;
  * only the place of both sections in the Customizer moves.
@@ -32,7 +32,7 @@ final class BlocksyPanel {
 			self::PANEL,
 			array(
 				'title'       => __( 'Autonewshost', 'autonewshost' ),
-				'description' => __( 'Start page and single post layouts for the Blocksy theme.', 'autonewshost' ),
+				'description' => __( 'Look, colours and layouts of the website.', 'autonewshost' ),
 				'priority'    => 2,
 			)
 		);

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80" role="img" aria-label="Player with chapters beside it">
+<rect width="120" height="80" fill="#f6f7f7"/>
+<rect x="10" y="7" width="60" height="7" rx="2" fill="#0b1b2c"/>
+<rect x="10" y="20" width="62" height="36" rx="4" fill="#0b1b2c"/>
+<path d="M37 32l10 6-10 6z" fill="#fff"/>
+<rect x="78" y="20" width="32" height="50" rx="4" fill="#fff" stroke="#c3c4c7"/>
+<rect x="82" y="26" width="24" height="3" rx="2" fill="#07647a"/>
+<rect x="82" y="35" width="24" height="3" rx="2" fill="#07647a"/>
+<rect x="82" y="44" width="24" height="3" rx="2" fill="#07647a"/>
+<rect x="82" y="53" width="18" height="3" rx="2" fill="#07647a"/>
+<rect x="10" y="62" width="62" height="3" rx="2" fill="#dcdcde"/>
+<rect x="10" y="69" width="50" height="3" rx="2" fill="#dcdcde"/>
+</svg>

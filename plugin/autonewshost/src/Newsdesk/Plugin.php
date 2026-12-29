@@ -60,6 +60,7 @@ final class Plugin {
 		Frontend\BlocksyPost::register();
 		Frontend\BlocksyHeader::register();
 		Frontend\HeaderAmpel::register();
+		\Autonewshost\Design\Module::register();
 		Focus\Menu::register();
 		Focus\Reassign::register();
 		Focus\Description::register();

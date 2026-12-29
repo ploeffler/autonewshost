@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80" role="img" aria-label="Full width without sidebar">
+<rect width="120" height="80" fill="#f6f7f7"/>
+<rect x="10" y="7" width="44" height="7" rx="2" fill="#0b1b2c"/>
+<rect x="10" y="20" width="62" height="36" rx="4" fill="#0b1b2c"/>
+<path d="M37 32l10 6-10 6z" fill="#fff"/>
+<rect x="78" y="20" width="32" height="10" rx="3" fill="#cfeff5"/>
+<rect x="78" y="33" width="32" height="10" rx="3" fill="#e3e8ed"/>
+<rect x="78" y="46" width="32" height="10" rx="3" fill="#e3e8ed"/>
+<rect x="10" y="62" width="46" height="3" rx="2" fill="#dcdcde"/>
+<rect x="62" y="62" width="48" height="3" rx="2" fill="#dcdcde"/>
+<rect x="10" y="69" width="40" height="3" rx="2" fill="#dcdcde"/>
+<rect x="62" y="69" width="42" height="3" rx="2" fill="#dcdcde"/>
+</svg>

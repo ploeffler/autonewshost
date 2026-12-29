@@ -39,3 +39,45 @@
 	font-weight: 600;
 	text-align: center;
 }
+
+/* Colour schemes. */
+.anh-schemes {
+	display: grid;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.anh-scheme {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding: 4px 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	cursor: pointer;
+}
+
+.anh-scheme:focus-within,
+.anh-scheme:has(input:checked) {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.anh-scheme input[type="radio"] {
+	margin: 0;
+}
+
+.anh-scheme-colors {
+	display: flex;
+	flex: none;
+	overflow: hidden;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+}
+
+.anh-scheme-colors span {
+	width: 18px;
+	height: 20px;
+}
