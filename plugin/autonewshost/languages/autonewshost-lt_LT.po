@@ -1776,6 +1776,14 @@ msgstr "Mažiau leidinių turintys įvykiai laukia, kol praneš daugiau leidini�
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Be sisteminio cron tai palaiko įskiepio veikimą. Turėdami išorinį cron, galite išjungti."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Nustatyta serverio, čia pakeisti negalima."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "„Docker“ aplinkoje kiekvieną laukiantį vykdymą paleidžia cron tarnyba, todėl puslapių peržiūrų nereikia."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Kandidatai randami pagal bendrus vardus ir skaičius; sprendžia DI, todėl tai veikia tik tol, kol DI sprendžia ribinius atvejus. Kiekvienai porai reikia dviejų DI iškvietimų."

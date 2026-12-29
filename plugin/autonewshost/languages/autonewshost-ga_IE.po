@@ -1782,6 +1782,14 @@ msgstr "Fanann imeachtaí le níos lú asraonta go dtí go dtuairisceoidh níos 
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Gan córas cron coinníonn sé seo an breiseán ag rith. Le cron seachtrach is féidir leat é a mhúchadh."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Socraithe ag an bhfreastalaí, ní féidir é a athrú anseo."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Sa chruach Docker cuireann an tseirbhís cron tús le gach rith atá dlite, mar sin níl gá le hamhairc leathanaigh."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Faightear iarrthóirí trí ainmneacha agus uimhreacha roinnte; déanann an AI cinneadh, mar sin ní oibríonn sé seo ach fad a chinneann an AI cásanna teorann. Cosnaíonn gach péire dhá ghlao AI."

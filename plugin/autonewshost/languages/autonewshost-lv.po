@@ -1776,6 +1776,14 @@ msgstr "Notikumi ar mazāk medijiem gaida, līdz par tiem ziņo vairāk; oficiā
 msgid "Without a system cron this keeps the plugin running. With an external cron you can switch it off."
 msgstr "Bez sistēmas cron tas uztur spraudņa darbību. Ja ir ārējs cron, to var izslēgt."
 
+#: src/Newsdesk/Admin/SettingsPage.php:609
+msgid "Set by the server and cannot be changed here."
+msgstr "Noteicis serveris, šeit nevar mainīt."
+
+#: src/Newsdesk/Admin/SettingsPage.php:611
+msgid "In the Docker stack the cron service starts every due run, so page views are not needed."
+msgstr "Docker vidē katru izpildāmo palaišanu sāk cron pakalpojums, tāpēc lapu skatījumi nav vajadzīgi."
+
 #: src/Newsdesk/Admin/SettingsPage.php:442
 msgid "Candidates are found by shared names and numbers; the AI decides, so this only works while the AI decides borderline cases. Each pair costs two AI calls."
 msgstr "Kandidātus atrod pēc kopīgiem vārdiem un skaitļiem; izlemj MI, tāpēc tas darbojas tikai tad, ja MI izlemj robežgadījumus. Katrs pāris maksā divus MI izsaukumus."

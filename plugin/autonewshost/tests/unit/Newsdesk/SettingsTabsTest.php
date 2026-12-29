@@ -79,6 +79,34 @@ final class SettingsTabsTest extends TestCase {
 		$this->assertStringContainsString( 'fc-image-preview', $js, 'the preview follows the list' );
 	}
 
+	private function switch_html( string $option ): string {
+		$method = new \ReflectionMethod( SettingsPage::class, 'switch_row' );
+		$method->setAccessible( true );
+		ob_start();
+		$method->invoke( null, $option, ...SettingsPage::switches()[ $option ] );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The Docker stack switches runs by page views off with a filter. The checkbox looked editable there,
+	 * reported "saved" and came back empty.
+	 */
+	public function test_a_switch_fixed_by_the_server_is_not_offered_for_editing(): void {
+		$option = 'anh_nd_trigger_on_visit';
+		unset( $GLOBALS['anh_nd_test_filters'][ 'pre_option_' . $option ] );
+		$free = $this->switch_html( $option );
+		$this->assertStringContainsString( 'name="' . $option . '"', $free );
+		$this->assertStringNotContainsString( 'disabled', $free );
+
+		add_filter( 'pre_option_' . $option, static fn(): int => 0 );
+		$fixed = $this->switch_html( $option );
+		unset( $GLOBALS['anh_nd_test_filters'][ 'pre_option_' . $option ] );
+		$this->assertStringContainsString( 'disabled', $fixed );
+		$this->assertStringNotContainsString( 'name=', $fixed, 'nothing is submitted for a fixed switch' );
+		$this->assertStringContainsString( 'cannot be changed here', $fixed );
+		$this->assertStringContainsString( 'cron service', $fixed );
+	}
+
 	private function stages_html(): string {
 		$method = new \ReflectionMethod( SettingsPage::class, 'stages_row' );
 		$method->setAccessible( true );
