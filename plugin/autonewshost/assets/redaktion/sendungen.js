@@ -367,12 +367,13 @@ audio.anh-s-media { background: none; }
 	function Content( { show, formats, newsroom, newsrooms, onShow } ) {
 		const format = formats.find( ( entry ) => entry.id === show.format );
 		const sections = show.sections.map( ( row ) => row.section );
-		const state = [ format ? format.label : show.format, ...( chosen ? [ chosen.name ] : [] ), sections.length ? sections.join( ', ' ) : __( 'All sections of the newsroom', 'autonewshost' ) ].join( ' · ' );
 		const save = async ( values ) => onShow( await post( '/' + show.id, values ) );
 		const known = ( newsroom && newsroom.ressorts ) || [];
 		const themed = Boolean( format && format.focus );
 		const topics = useData( themed ? REST + '/schwerpunkte' : '' );
-		const chosen = themed && ( topics.data || [] ).find( ( topic ) => topic.slug === show.focus );
+		const list = themed && topics.data;
+		const chosen = ( list || [] ).find( ( topic ) => topic.slug === show.focus );
+		const state = [ format ? format.label : show.format, ...( chosen ? [ chosen.name ] : [] ), sections.length ? sections.join( ', ' ) : __( 'All sections of the newsroom', 'autonewshost' ) ].join( ' · ' );
 		const told = ( format && format.roles ) || [];
 		const lengths = formats
 			/* translators: 1: type of a show, 2: shortest, 3: longest length in seconds. */
@@ -382,25 +383,25 @@ audio.anh-s-media { background: none; }
 			Part,
 			{ title: __( 'Content', 'autonewshost' ), state },
 			topics.error && el( Failure, { error: topics.error, retry: topics.reload } ),
-			themed && topics.data && ! chosen && el(
+			list && ! chosen && el(
 				'p',
 				{ className: 'anh-r-note' },
-				topics.data.length
+				list.length
 					? __( 'Choose the focus topic of this show. Without one its episodes are skipped.', 'autonewshost' )
 					: __( 'There is no focus topic yet. Without one the episodes of this show are skipped.', 'autonewshost' )
 			),
 			told.includes( 'open' ) && ! show.include_unverifiable && el( 'p', { className: 'anh-s-soft' }, __( 'What is still open is told more fully if the release rules also allow events that cannot be verified.', 'autonewshost' ) ),
 			told.includes( 'difference' ) && ! show.include_contradictory && el( 'p', { className: 'anh-s-soft' }, __( 'Media that contradict each other only appear if the release rules also allow events with contradictory sources.', 'autonewshost' ) ),
 			show.can.edit && el( Edit, {
-				values: { title: show.title, format: show.format, ...( topics.data ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
+				values: { title: show.title, format: show.format, ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
 					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ) },
-					...( topics.data ? [ {
+					...( list ? [ {
 						name: 'focus',
 						label: __( 'Focus topic', 'autonewshost' ),
 						type: 'select',
-						options: options( Object.fromEntries( topics.data.map( ( topic ) => [ topic.slug, topic.name ] ) ), __( 'None chosen', 'autonewshost' ) ),
+						options: options( Object.fromEntries( list.map( ( topic ) => [ topic.slug, topic.name ] ) ), __( 'None chosen', 'autonewshost' ) ),
 						help: __( 'The show only tells stories of this topic.', 'autonewshost' ),
 					} ] : [] ),
 					{
