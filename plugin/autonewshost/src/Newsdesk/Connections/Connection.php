@@ -25,6 +25,7 @@ final class Connection {
 	 * @param array<string,mixed>|null $limit_amount {amount, currency, rate} per day; rate = units of currency per 1 USD when saved.
 	 * @param int                  $order         Position (lowest first = main provider).
 	 * @param bool                 $limit_adopted Limit was set by the 1.7 takeover, shown as "please review".
+	 * @param int[]|null           $newsrooms     Newsrooms it applies to, null = all, empty = none. Only for Services::PER_NEWSROOM.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -36,7 +37,8 @@ final class Connection {
 		public readonly ?int $limit_calls = null,
 		public readonly ?array $limit_amount = null,
 		public readonly int $order = 0,
-		public readonly bool $limit_adopted = false
+		public readonly bool $limit_adopted = false,
+		public readonly ?array $newsrooms = null
 	) {}
 
 	/**
@@ -134,7 +136,7 @@ final class Connection {
 	 */
 	public function with( array $changes ): self {
 		$a = array_merge( get_object_vars( $this ), $changes );
-		return new self( $a['id'], $a['driver'], $a['label'], $a['enabled'], $a['purposes'], $a['settings'], $a['limit_calls'], $a['limit_amount'], $a['order'], $a['limit_adopted'] );
+		return new self( $a['id'], $a['driver'], $a['label'], $a['enabled'], $a['purposes'], $a['settings'], $a['limit_calls'], $a['limit_amount'], $a['order'], $a['limit_adopted'], $a['newsrooms'] );
 	}
 
 	/**
@@ -202,6 +204,15 @@ final class Connection {
 	}
 
 	/**
+	 * Copy for some newsrooms.
+	 *
+	 * @param int[]|null $newsrooms Newsroom ids, null for all.
+	 */
+	public function with_newsrooms( ?array $newsrooms ): self {
+		return $this->with( array( 'newsrooms' => $newsrooms ) );
+	}
+
+	/**
 	 * Array form for storage.
 	 *
 	 * @return array<string,mixed>
@@ -227,7 +238,8 @@ final class Connection {
 			null === $calls || '' === $calls ? null : (int) $calls,
 			is_array( $a['limit_amount'] ?? null ) ? $a['limit_amount'] : null,
 			(int) ( $a['order'] ?? 0 ),
-			(bool) ( $a['limit_adopted'] ?? false )
+			(bool) ( $a['limit_adopted'] ?? false ),
+			is_array( $a['newsrooms'] ?? null ) ? array_values( array_unique( array_map( 'intval', $a['newsrooms'] ) ) ) : null
 		);
 	}
 }

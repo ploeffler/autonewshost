@@ -19,6 +19,7 @@ use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
 use Autonewshost\Data\Usage;
+use Autonewshost\Disclosure\Label;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
@@ -26,6 +27,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Render\OpenHands\Module as OpenHands;
@@ -270,6 +272,69 @@ class OpenHandsTest extends WP_UnitTestCase {
 		rmdir( $dir );
 		$this->assertStringContainsString( 'anh-render', (string) $version );
 		$this->assertSame( (string) count( $data['segments'] ), trim( (string) $parsed ) );
+	}
+
+	/**
+	 * Language, voice of the presenter, voice in the job, argument of install.py.
+	 *
+	 * @return array<string,array{string,string,string,string}>
+	 */
+	public static function voices(): array {
+		return array(
+			'none'             => array( 'de', '', '', '' ),
+			'default'          => array( 'de', 'de_DE-thorsten-medium', 'de_DE-thorsten-medium', '' ),
+			'second German'    => array( 'de', 'de_DE-kerstin-medium', 'de_DE-kerstin-medium', 'de_DE-kerstin-medium' ),
+			'second English'   => array( 'en', 'en_US-kathleen-medium', 'en_US-kathleen-medium', 'en_US-kathleen-medium' ),
+			'other language'   => array( 'en', 'de_DE-kerstin-medium', '', '' ),
+			'not approved'     => array( 'de', 'de_DE-thorsten-high', '', '' ),
+			'shell characters' => array( 'de', 'de_DE-kerstin-medium; id', '', '' ),
+			'French, none'     => array( 'fr', '', '', 'fr' ),
+			'French, German'   => array( 'fr', 'de_DE-kerstin-medium', '', 'fr' ),
+			'French, default'  => array( 'fr', 'fr_FR-siwis-medium', 'fr_FR-siwis-medium', 'fr' ),
+			'unknown language' => array( 'cs', 'cs_CZ-jirka-medium', '', '' ),
+		);
+	}
+
+	/**
+	 * @dataProvider voices
+	 */
+	public function test_only_approved_voices_of_the_language_are_requested( string $language, string $voice, string $sent, string $argument ): void {
+		$label = Label::for( Label::KIND_EPISODE, array( 'language' => $language ) );
+		( new Renderer( $this->server ) )->submit(
+			new RenderJob(
+				3,
+				7,
+				2,
+				'hash',
+				1,
+				$language,
+				'audio',
+				'Kurz',
+				array(
+					array(
+						'type'     => 'intro',
+						'text'     => $label['spoken'],
+						'event_id' => 0,
+					),
+				),
+				array(
+					'name'  => 'Alex',
+					'voice' => $voice,
+				),
+				array(),
+				array(),
+				true,
+				$label
+			)
+		);
+		$setup = $this->server->requests[0]['setup'];
+		$check = Package::UNPACK . ' && python3 setup/anh-render.py doctor';
+		if ( '' !== $argument ) {
+			$check .= ' --voice de_DE-thorsten-medium --voice en_US-joe-medium --voice ' . ( 'fr' === $argument ? 'fr_FR-siwis-medium' : $argument );
+		}
+		$this->assertSame( $sent, $this->server->input()['presenter']['voice'] );
+		$this->assertSame( rtrim( 'python3 setup/install.py ' . $argument ), $setup['install'] );
+		$this->assertSame( $check, $setup['check'] );
 	}
 
 	public function test_limit_waits_without_an_attempt(): void {

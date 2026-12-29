@@ -16,6 +16,7 @@ use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\Repository as Connectors;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
+use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Publish\Telegram;
 use Autonewshost\Render\Avatar;
 use Autonewshost\Roles\Installer;
@@ -200,7 +201,7 @@ class ConnectionsTest extends WP_UnitTestCase {
 		LegacyCredentials::store();
 		Services::adopt();
 		$html = $this->page( 'section', 'channel' );
-		$this->assertStringNotContainsString( 'value="telegram"', $html );
+		$this->assertStringNotContainsString( 'value="social-mastodon"', $html );
 		$this->assertStringContainsString( 'value="social-bluesky"', $html );
 		$this->assertStringNotContainsString( 'name="limit_calls"', $html );
 		$this->assertStringContainsString( 'name="f[token]"', $html );
@@ -389,5 +390,78 @@ class ConnectionsTest extends WP_UnitTestCase {
 		$this->rest( 'PATCH', '/connectors/' . $id, array( 'token' => null ) );
 		$this->assertSame( '', Connectors::get( $id )->token );
 		$this->assertSame( 200, $this->rest( 'DELETE', '/connectors/' . $id )->get_status() );
+	}
+
+	public function test_a_newsroom_has_at_most_one_telegram_connection(): void {
+		$sport = Newsrooms::save_newsroom( array( 'name' => 'Sport & Spiel' ) );
+		$home  = Newsrooms::save_newsroom( array( 'name' => 'Heimat' ) );
+		$add   = fn( array $body ): WP_REST_Response => $this->rest( 'POST', '/connections', $body + array( 'driver' => 'telegram' ) );
+		$first = $add( array( 'label' => 'Allgemein' ) )->get_data();
+		$this->assertNull( $first['newsrooms'], 'For all by default' );
+
+		$this->assertSame( 409, $add( array() )->get_status() );
+		$own = $add(
+			array(
+				'label'     => 'Sportbot',
+				'newsrooms' => array( $sport ),
+			)
+		);
+		$this->assertSame( 201, $own->get_status() );
+		$own = $own->get_data();
+		$this->assertSame( array( $sport ), $own['newsrooms'] );
+		$refused = $add( array( 'newsrooms' => array( $home, $sport ) ) );
+		$this->assertSame( 409, $refused->get_status() );
+		$this->assertStringContainsString( '"Sportbot" already applies to: Sport & Spiel', $refused->get_data()['message'] );
+		$this->assertSame( 409, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => null ) )->get_status() );
+		$this->assertSame( 400, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => array( 999999 ) ) )->get_status() );
+		$this->assertSame( 400, $this->rest( 'PATCH', '/connections/' . $own['id'], array( 'newsrooms' => 'all' ) )->get_status() );
+		$this->assertSame( 400, $this->rest( 'POST', '/connections', array( 'driver' => 'social-mastodon', 'newsrooms' => array( $sport ) ) )->get_status() ); // phpcs:ignore WordPress.Arrays
+		$this->assertCount( 2, Repository::all() );
+
+		$this->rest( 'PATCH', '/connections/' . $own['id'], array( 'label' => 'Neu' ) );
+		$this->assertSame( array( $sport ), Repository::get( $own['id'] )->newsrooms, 'What is missing stays' );
+		$this->assertSame( $own['id'], Services::for_newsroom( 'telegram', $sport )->id );
+		$this->assertSame( $first['id'], Services::for_newsroom( 'telegram', $home )->id );
+		$this->assertSame( $first['id'], Services::find( 'telegram' )->id );
+
+		$html = $this->page( 'section', 'channel' );
+		$this->assertStringContainsString( 'has &quot;Neu&quot;', $html );
+		$this->assertStringContainsString( 'has &quot;Allgemein&quot;', $html );
+		$this->assertStringContainsString( 'Applies to: Sport &amp; Spiel', $this->page() );
+	}
+
+	public function test_old_data_applies_to_all_newsrooms(): void {
+		$row = ( new Connection( 'telegram-1', 'telegram', 'Bot' ) )->to_array();
+		unset( $row['newsrooms'] );
+		$this->assertNull( Connection::from_array( $row )->newsrooms );
+		$this->assertSame( array(), Connection::from_array( array( 'newsrooms' => array() ) + $row )->newsrooms );
+	}
+
+	public function test_the_form_chooses_newsrooms(): void {
+		$sport = Newsrooms::save_newsroom( array( 'name' => 'Sport' ) );
+		$c     = Repository::save( new Connection( '', 'telegram', 'Bot' ) );
+		$some  = Editor::apply( $c, array( 'scope' => 'some', 'newsrooms' => array( (string) $sport, '999999', array( 'x' ) ) ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( array( $sport ), $some->newsrooms );
+		$this->assertSame( array(), Editor::apply( $some, array( 'scope' => 'some' ) )->newsrooms );
+		$this->assertNull( Editor::apply( $some, array( 'scope' => 'all' ) )->newsrooms );
+		$this->assertSame( array( $sport ), Editor::apply( $some, array() )->newsrooms );
+		$ai = new Connection( '', 'anthropic' );
+		$this->assertNull( Editor::apply( $ai, array( 'scope' => 'some', 'newsrooms' => array( $sport ) ) )->newsrooms ); // phpcs:ignore WordPress.Arrays
+	}
+
+	public function test_the_page_says_how_many_posts_cannot_be_deleted_afterwards(): void {
+		LegacyCredentials::store();
+		Services::adopt();
+		$this->assertStringNotContainsString( 'can no longer be deleted', $this->page( 'section', 'channel' ) );
+		foreach ( array( 5, 6, 7 ) as $episode ) {
+			Telegram\Ledger::save(
+				$episode,
+				array(
+					'state'   => Telegram\Ledger::SENT,
+					'sent_at' => 7 === $episode ? time() - 3 * DAY_IN_SECONDS : time(),
+				)
+			);
+		}
+		$this->assertStringContainsString( '2 posts it has sent can no longer be deleted', $this->page( 'section', 'channel' ) );
 	}
 }

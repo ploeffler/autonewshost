@@ -9,6 +9,7 @@
 namespace Autonewshost\Newsdesk\Admin;
 
 use Autonewshost\Admin\Backend;
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\AI\Anthropic;
 use Autonewshost\Newsdesk\AI\Checks;
@@ -420,6 +421,11 @@ final class ConnectionsPage {
 		$post     = wp_unslash( $_POST );
 		$saved    = self::apply_post( $c, $post );
 		$problems = Editor::problems( $c, $saved, $post );
+		$conflict = Services::conflict( $saved );
+		if ( null !== $conflict ) { // Everything else is saved, so that no key has to be entered again.
+			$saved      = $saved->with_newsrooms( $c->newsrooms );
+			$problems[] = $conflict;
+		}
 		Repository::save( $saved );
 		StatusStore::forget( $saved->id );
 		if ( $problems ) {
@@ -443,6 +449,11 @@ final class ConnectionsPage {
 		}
 		if ( Services::taken( $driver ) ) {
 			self::back( false, __( 'There is already a connection of this kind.', 'autonewshost' ) );
+		}
+		if ( null !== Services::conflict( $c ) ) { // There is already one for all newsrooms.
+			$same  = array_filter( Repository::all(), static fn( Connection $other ): bool => $other->driver === $driver );
+			$saved = Repository::save( $c->with( array( 'label' => '' !== $label ? $label : $c->label . ' ' . ( count( $same ) + 1 ) ) )->with_newsrooms( array() ) );
+			self::back( true, __( 'Connection added. Enter the key and choose the newsrooms it applies to.', 'autonewshost' ), $saved->id );
 		}
 		$saved = Repository::save( $c );
 		self::back( true, __( 'Connection added. Enter the key and set a limit.', 'autonewshost' ), $saved->id );
@@ -1136,6 +1147,9 @@ final class ConnectionsPage {
 					<th scope="row">
 						<a href="<?php echo esc_url( self::url( $c->id ) ); ?>"><?php echo esc_html( $c->label ); ?></a>
 						<br><span class="description"><?php echo esc_html( ( $class ? $types[ $class::type() ] ?? $class::type() : $c->driver ) . ( $c->id === $active ? ' · ' . __( 'in use', 'autonewshost' ) : '' ) ); ?></span>
+						<?php if ( Services::per_newsroom( $c->driver ) ) : ?>
+							<br><span class="description"><?php echo esc_html( self::scope_text( $c ) ); ?></span>
+						<?php endif; ?>
 						<?php $linked = Connectors::summary( Checks::get( $c->id, Connectors::KIND ) ); ?>
 						<?php if ( '' !== $linked ) : ?>
 							<br><span class="description"><?php echo esc_html( sprintf( /* translators: %s: names of services */ __( 'Linked: %s', 'autonewshost' ), $linked ) ); ?></span>
@@ -1238,6 +1252,60 @@ final class ConnectionsPage {
 			</form>
 			<?php endif; ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Which newsrooms a connection applies to, as text.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	private static function scope_text( Connection $c ): string {
+		$names = array_column( array_intersect_key( NewsroomGuard::newsrooms(), array_flip( $c->newsrooms ?? array() ) ), 'name' );
+		if ( null === $c->newsrooms ) {
+			$text = __( 'all newsrooms', 'autonewshost' );
+		} else {
+			$text = $names ? implode( ', ', $names ) : __( 'no newsroom, not in use', 'autonewshost' );
+		}
+		/* translators: %s: names of newsrooms, or "all newsrooms". */
+		return sprintf( __( 'Applies to: %s', 'autonewshost' ), $text );
+	}
+
+	/**
+	 * Row "Applies to" of the form. A newsroom that has another connection cannot be chosen.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	private static function render_scope( Connection $c ): void {
+		$shared = Services::find( $c->driver );
+		$shared = $shared && $shared->id !== $c->id ? $shared->label : '';
+		$others = array();
+		foreach ( Repository::all() as $other ) {
+			if ( $other->driver === $c->driver && $other->id !== $c->id ) {
+				$others += array_fill_keys( $other->newsrooms ?? array(), $other->label );
+			}
+		}
+		/* translators: %s: name of a connection. */
+		$taken = __( 'has "%s"', 'autonewshost' );
+		?>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Applies to', 'autonewshost' ); ?></th>
+			<td>
+				<fieldset>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Applies to', 'autonewshost' ); ?></legend>
+					<label><input type="radio" name="scope" value="all" <?php checked( null === $c->newsrooms ); ?> <?php disabled( '' !== $shared ); ?>> <?php esc_html_e( 'All newsrooms without a connection of their own', 'autonewshost' ); ?>
+						<?php echo '' !== $shared ? '<span class="description">(' . esc_html( sprintf( $taken, $shared ) ) . ')</span>' : ''; ?></label><br>
+					<label><input type="radio" name="scope" value="some" <?php checked( null !== $c->newsrooms ); ?>> <?php esc_html_e( 'Only these newsrooms:', 'autonewshost' ); ?></label>
+					<ul style="margin:.5em 0 0 1.8em">
+						<?php foreach ( NewsroomGuard::newsrooms() as $id => $room ) : ?>
+							<li><label><input type="checkbox" name="newsrooms[]" value="<?php echo esc_attr( (string) $id ); ?>" <?php checked( in_array( $id, $c->newsrooms ?? array(), true ) ); ?> <?php disabled( isset( $others[ $id ] ) ); ?>> <?php echo esc_html( $room['name'] ); ?>
+								<?php echo isset( $others[ $id ] ) ? '<span class="description">(' . esc_html( sprintf( $taken, $others[ $id ] ) ) . ')</span>' : ''; ?></label></li>
+						<?php endforeach; ?>
+					</ul>
+				</fieldset>
+				<p class="description"><?php esc_html_e( 'If the connection of a newsroom is switched off or fails, nothing is sent through another one.', 'autonewshost' ); ?></p>
+			</td>
+		</tr>
 		<?php
 	}
 
@@ -1355,6 +1423,11 @@ final class ConnectionsPage {
 							</td>
 						</tr>
 					<?php endforeach; ?>
+					<?php
+					if ( Services::per_newsroom( $c->driver ) ) {
+						self::render_scope( $c );
+					}
+					?>
 					<?php if ( ! Services::is_service( $c->driver ) ) : ?>
 					<tr>
 						<th scope="row"><label for="fc-calls-<?php echo esc_attr( $c->id ); ?>"><?php esc_html_e( 'Limit: calls per day', 'autonewshost' ); ?></label></th>
@@ -1447,6 +1520,15 @@ final class ConnectionsPage {
 				<input type="hidden" name="action" value="anh_nd_connection_delete">
 				<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">
 				<?php wp_nonce_field( 'anh_nd_connection_delete' ); ?>
+				<?php $posts = Services::deletable_posts( $c ); ?>
+				<?php if ( $posts ) : ?>
+					<p class="description">
+						<?php
+						/* translators: %d: number of posts. */
+						echo esc_html( sprintf( _n( 'After removing this connection, %d post it has sent can no longer be deleted.', 'After removing this connection, %d posts it has sent can no longer be deleted.', $posts, 'autonewshost' ), $posts ) );
+						?>
+					</p>
+				<?php endif; ?>
 				<?php submit_button( __( 'Remove this connection', 'autonewshost' ), 'delete', 'submit', false ); ?>
 			</form>
 		</section>

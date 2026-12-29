@@ -11,6 +11,8 @@ content=$root/wp-content
 image=/usr/src/autonewshost
 # Steht da, solange die Ersteinrichtung einer neuen Seite noch nicht fertig ist.
 fresh=$content/.anh-stack-setup
+# Steht da, sobald die Permalinks einmal geprüft sind. Danach gilt, was in WordPress eingestellt ist.
+permalinks=$content/.anh-stack-permalinks
 
 log() { echo "[anh-stack] $*"; }
 as_www() { setpriv --reuid=www-data --regid=www-data --init-groups "$@"; }
@@ -51,6 +53,18 @@ place_plugin() {
 	fi
 }
 
+# /redaktion/ braucht sprechende Permalinks. Eine neue Seite (Argument "new") bekommt sie immer, eine
+# vorhandene nur einmal und nur, wenn sie auf "Einfach" steht.
+set_permalinks() {
+	local result
+	if ! result=$(wp eval-file /usr/local/share/autonewshost/permalinks.php "$@"); then
+		log "Permalinks nicht eingestellt, neuer Versuch beim nächsten Start. Die Redaktion ist unter $(wp_url)/?anh_redaktion=1 erreichbar."
+		return
+	fi
+	if [ "$result" = changed ]; then log "Permalinks auf /%postname%/ eingestellt."; fi
+	as_www touch "$permalinks"
+}
+
 setup() {
 	local new=0
 	wait_for_database
@@ -81,10 +95,12 @@ setup() {
 		wp plugin activate autonewshost
 		wp plugin auto-updates enable autonewshost || true
 		wp theme auto-updates enable blocksy || true
+		set_permalinks new
 		rm -f "$fresh"
 	elif [ "$new" = 1 ]; then
 		wp plugin activate autonewshost
 	fi
+	[ -e "$permalinks" ] || set_permalinks
 	log "Fertig: $(wp_url)"
 }
 

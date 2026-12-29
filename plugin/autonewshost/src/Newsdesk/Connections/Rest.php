@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsdesk\Connections;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\AI\Checks;
 use Autonewshost\Newsdesk\Api\Rest as Api;
 use Autonewshost\Newsdesk\Connectors\Repository as Connectors;
@@ -18,7 +19,8 @@ defined( 'ABSPATH' ) || exit;
  * written, never read: an answer only says whether one is stored.
  *
  * Body of POST and PATCH: label, enabled, order, settings (field => value, null removes it),
- * limit (calls, amount, unit, currency), connectors (ids). What is missing stays as it is.
+ * limit (calls, amount, unit, currency), connectors (ids), newsrooms (ids, null for all; only
+ * for drivers with per_newsroom). What is missing stays as it is.
  */
 final class Rest {
 
@@ -88,13 +90,14 @@ final class Rest {
 				);
 			}
 			$drivers[] = array(
-				'id'        => (string) $id,
-				'type'      => $class::type(),
-				'label'     => $class::label(),
-				'paid'      => $class::paid(),
-				'has_limit' => ! Services::is_service( (string) $id ),
-				'can_add'   => ! Services::taken( (string) $id ),
-				'fields'    => $fields,
+				'id'           => (string) $id,
+				'type'         => $class::type(),
+				'label'        => $class::label(),
+				'paid'         => $class::paid(),
+				'has_limit'    => ! Services::is_service( (string) $id ),
+				'can_add'      => ! Services::taken( (string) $id ),
+				'per_newsroom' => Services::per_newsroom( (string) $id ),
+				'fields'       => $fields,
 			);
 		}
 		return array(
@@ -214,6 +217,14 @@ final class Rest {
 			$post['f'][ $key ]     = self::text( $value );
 			$post['clear'][ $key ] = null === $value;
 		}
+		if ( array_key_exists( 'newsrooms', $body ) ) {
+			$rooms = $body['newsrooms'];
+			if ( ! Services::per_newsroom( $c->driver ) ? null !== $rooms : ! self::known_newsrooms( $rooms ) ) {
+				return self::invalid( __( 'Unknown newsroom, or this kind of connection always applies to all.', 'autonewshost' ) );
+			}
+			$post['scope']     = null === $rooms ? 'all' : 'some';
+			$post['newsrooms'] = $rooms;
+		}
 		$limit = is_array( $body['limit'] ?? null ) ? $body['limit'] : array();
 		foreach ( array( 'calls', 'amount', 'unit', 'currency' ) as $key ) {
 			if ( array_key_exists( $key, $limit ) ) {
@@ -224,10 +235,26 @@ final class Rest {
 		if ( ! $limit ) { // Only a limit in the request confirms one taken over.
 			$after = $after->with( array( 'limit_adopted' => $c->limit_adopted ) );
 		}
+		$conflict = Services::conflict( $after );
+		if ( null !== $conflict ) {
+			return new \WP_Error( 'anh_nd_exists', $conflict, array( 'status' => 409 ) );
+		}
 		$messages = Editor::problems( $c, $after, $post );
 		$saved    = Repository::save( $after );
 		StatusStore::forget( $saved->id );
 		return self::item( Repository::get( $saved->id ) ?? $saved ) + array( 'messages' => $messages );
+	}
+
+	/**
+	 * Whether a value is null (all newsrooms) or a list of ids of newsrooms.
+	 *
+	 * @param mixed $rooms Value of a request.
+	 */
+	private static function known_newsrooms( $rooms ): bool {
+		if ( null === $rooms ) {
+			return true;
+		}
+		return is_array( $rooms ) && array_filter( $rooms, 'is_int' ) === $rooms && ! array_diff( $rooms, array_keys( NewsroomGuard::newsrooms() ) );
 	}
 
 	/**
@@ -258,6 +285,7 @@ final class Rest {
 			'settings'   => (object) $settings,
 			'secrets'    => (object) $secrets,
 			'connectors' => Connectors::assigned_ids( $c ),
+			'newsrooms'  => $c->newsrooms,
 			'limit'      => array(
 				'calls'    => $c->limit_calls,
 				'amount'   => isset( $c->limit_amount['amount'] ) ? (float) $c->limit_amount['amount'] : null,

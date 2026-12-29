@@ -26,6 +26,11 @@ final class Setup {
 	public const CAPABILITY = 'manage_options';
 
 	/**
+	 * Step with the preparation list, in the address of the workspace.
+	 */
+	private const PREPARATION = 'vorbereitung';
+
+	/**
 	 * Set when somebody finished or closed the setup.
 	 */
 	public const CLOSED = 'anh_setup_closed';
@@ -55,10 +60,26 @@ final class Setup {
 	}
 
 	/**
-	 * Address of the AI connections in wp-admin, with the way back to the setup.
+	 * Address of the connections in wp-admin, with the way back to the setup.
+	 *
+	 * @param string $section Section of the tab, by default the AI connections.
 	 */
-	public static function connections_url(): string {
-		return Backend::url( Backend::CONNECTIONS, 'ai', array( self::AWAY => 1 ) );
+	public static function connections_url( string $section = 'ai' ): string {
+		return Backend::url( Backend::CONNECTIONS, $section, array( self::AWAY => 1 ) );
+	}
+
+	/**
+	 * Address of the settings for the regular call by the server.
+	 */
+	public static function trigger_url(): string {
+		return Backend::url( Backend::RUN, 'trigger' );
+	}
+
+	/**
+	 * Whether the current user may open the connections.
+	 */
+	public static function manages_connections(): bool {
+		return isset( Backend::allowed()[ Backend::CONNECTIONS ]['overview'] );
 	}
 
 	/**
@@ -73,6 +94,15 @@ final class Setup {
 		if ( isset( $_GET[ self::AWAY ] ) ) {
 			set_transient( $key, 1, HOUR_IN_SECONDS );
 		} elseif ( ! get_transient( $key ) ) {
+			return;
+		}
+		if ( 'ai' !== Backend::current()[1] ) {
+			printf(
+				'<div class="notice notice-info"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+				esc_html__( 'You came here from the preparation list of the setup.', 'autonewshost' ),
+				esc_url( Address::url( self::AREA . '/' . self::PREPARATION ) ),
+				esc_html__( 'Back to the list', 'autonewshost' )
+			);
 			return;
 		}
 		$ready = SetupRest::connection()['ready'];

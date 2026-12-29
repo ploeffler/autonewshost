@@ -308,6 +308,7 @@ abstract class RestCase extends WP_UnitTestCase {
 	 */
 	protected function failed_message( string $state = Ledger::FAILED ): void {
 		Template::save( array( 'channels' => array( 'telegram', 'feed' ) ) + Template::get( $this->ids['show'] ), $this->ids['show'] );
+		TelegramConfig::set_token( '123456789:' . str_repeat( 'A', 30 ) );
 		TelegramConfig::set_chat( '@geheim_kanal', $this->ids['show'] );
 		Ledger::save(
 			$this->ids['episode'],

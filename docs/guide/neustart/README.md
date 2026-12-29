@@ -6,7 +6,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 - [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
 - [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Wellen 8 bis 11 als Umsetzungsvorlage
-- [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18 und offene Entscheidungen; noch nicht zum Bauen freigegeben
+- [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18, Verteilung auf fünf Code-Threads und offene Entscheidungen
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -44,6 +44,8 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 18. Version 1.2 umfasst Sendungstypen, Start-Assistent, Zugänge je Redaktion, Avatar-Importe, Videos mit News-Anchor und Studio (#288), Seiten für Videos, Nachrichten und Sendungsinhalte und Permalinks im Docker-Image (#289). Eingeplant, noch nicht bauen.
 19. In der virtuellen Diskussion gibt es nur belegte Positionen.
 20. Zu 1.2 kommen die Qualitätskontrolle für Avatar und Lippenbewegung (#49), das eigene Video als Baustein einer Sendung (#112) und im WordPress-Backend „Vom Webauftritt übernehmen“ (#125). Eingeplant, noch nicht bauen.
+21. Version 1.2 wird gebaut: höchstens fünf Code-Threads, nur Claude, kein Mischbetrieb; Dauerfreigabe für grüne PRs bis v1.2; v1.2 wird veröffentlicht. Das hebt „noch nicht bauen“ in 18 und 20 auf.
+22. Zu Releases mit zweistelliger Version wie 1.2 erscheinen immer auch Docker-Images, zu dreistelligen wie 1.2.1 nicht.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
@@ -51,4 +53,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
 - Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
 - Die Planänderung 1.1 ist umgesetzt, Version 1.1.0 ist seit dem 29.12.2026 veröffentlicht.
-- Version 1.2 ist eingeplant, der Bau ist nicht gestartet.
+- Version 1.2 ist zum Bauen freigegeben, Welle 12 ist startklar (#289, #292 bis #295).

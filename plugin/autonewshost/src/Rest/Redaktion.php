@@ -13,15 +13,23 @@ use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\I18n\Voices;
+use Autonewshost\Newsdesk\Admin\ConnectionsPage;
+use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connections\Status;
+use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Publish\Telegram\Actions as TelegramActions;
+use Autonewshost\Publish\Telegram\Config as Telegram;
+use Autonewshost\Publish\Telegram\Route;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Page as Avatars;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Matrix;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
 
@@ -59,6 +67,7 @@ final class Redaktion extends Controller {
 			array( 'DELETE', $newsroom, Capabilities::MANAGE_NEWSROOMS, 'delete' ),
 			array( 'POST', $newsroom . '/status', Capabilities::MANAGE_NEWSROOMS, 'status' ),
 			array( 'POST', $newsroom . '/freigaberegeln', Capabilities::MANAGE_NEWSROOMS, 'release_rules' ),
+			array( 'POST', $newsroom . '/telegram', Capabilities::MANAGE_DISTRIBUTION, 'telegram' ),
 			array( 'GET', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'people' ),
 			array( 'POST', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'save_person' ),
 			array( 'DELETE', $newsroom . '/personen/(?P<user>\d+)', Capabilities::MANAGE_NEWSROOMS, 'remove_person' ),
@@ -161,9 +170,10 @@ final class Redaktion extends Controller {
 			'style'       => $newsroom->style,
 		) : array() ) + array(
 			// The default newsroom takes over the sources of deleted ones and always stays.
-			'default' => Seeder::DEFAULT_KEY === get_post_meta( $id, Repository::META_KEY, true ),
-			'release' => Policy::newsroom( $id ),
-			'can'     => array(
+			'default'  => Seeder::DEFAULT_KEY === get_post_meta( $id, Repository::META_KEY, true ),
+			'release'  => Policy::newsroom( $id ),
+			'telegram' => self::telegram_data( $actor, $id ),
+			'can'      => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_NEWSROOMS, $id ),
 			) + self::can(
 				$actor,
@@ -174,6 +184,58 @@ final class Redaktion extends Controller {
 				)
 			),
 		);
+	}
+
+	/**
+	 * The Telegram connection that applies to a newsroom: name and state, never credentials.
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $id    Newsroom id.
+	 * @return array<string,mixed>|null Null for those who manage neither newsroom nor distribution.
+	 */
+	private static function telegram_data( Actor $actor, int $id ): ?array {
+		$edit = Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $id );
+		if ( ! $edit && ! Matrix::allowed( $actor, Capabilities::MANAGE_NEWSROOMS, $id ) ) {
+			return null;
+		}
+		$c      = Telegram::connection( $id );
+		$status = $c ? StatusStore::get( $c->id ) : null;
+		$state  = $status ? $status->state : Status::UNCHECKED;
+		$state  = $c && ! $c->enabled ? 'off' : $state;
+		return array(
+			'connection' => $c ? array(
+				'name'        => $c->label,
+				'own'         => null !== $c->newsrooms,
+				'state'       => $state,
+				'state_label' => ConnectionsPage::state_text( $state ),
+			) : null,
+			'problem'    => (string) ( Route::connection_problem( $c ) ?? ( Status::ERROR === $state ? Secrets::mask( (string) $status->error, $c ) : '' ) ),
+			'chat'       => (string) ( Telegram::all()['newsroom_chats'][ $id ] ?? '' ),
+			// The chat for all newsrooms counts only together with the connection for all.
+			'default'    => null === $c?->newsrooms && '' !== (string) Telegram::all()['chat'],
+			'can_edit'   => $edit,
+		);
+	}
+
+	/**
+	 * Telegram chat of a newsroom: `chat`, empty for the general one.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function telegram( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_DISTRIBUTION );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		$chat = self::input( $request )['chat'] ?? null;
+		if ( ! is_string( $chat ) ) {
+			/* translators: %s: name of a field. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" is missing.', 'autonewshost' ), 'chat' ) ) );
+		}
+		$saved = TelegramActions::save( $actor, array( 'newsroom_chats' => array( $room['id'] => $chat ) ) );
+		return self::done( $actor, is_wp_error( $saved ) ? $saved : $room['id'] );
 	}
 
 	/**

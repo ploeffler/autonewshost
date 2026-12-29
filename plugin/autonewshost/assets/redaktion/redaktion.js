@@ -1261,6 +1261,44 @@
 		);
 	}
 
+	const TELEGRAM_BADGES = { ok: 'ok', error: 'error', off: 'warning', not_configured: 'warning' };
+
+	/* The bot that sends for this newsroom, and its chat. Credentials are only in the backend. */
+	function Telegram( { room, onSaved } ) {
+		const { connection, problem, chat, default: fallback, can_edit: edit } = room.telegram;
+		let help = __( 'A channel name such as @name or a numeric chat id. It counts for all shows without a chat of their own.', 'autonewshost' );
+		if ( ! chat && connection ) {
+			help +=
+				' ' +
+				( fallback
+					? __( 'Empty uses the chat for all newsrooms.', 'autonewshost' )
+					: __( 'While it is empty, only shows with a chat of their own are sent.', 'autonewshost' ) );
+		}
+		return el(
+			Section,
+			{ title: __( 'Telegram', 'autonewshost' ), intro: __( 'Administrators choose the bot of a newsroom in the backend under Connections.', 'autonewshost' ) },
+			connection &&
+				el(
+					'p',
+					{ className: 'anh-red-state anh-red-connection' },
+					el( 'strong', null, connection.name ),
+					el( Badge, { kind: TELEGRAM_BADGES[ connection.state ] || 'new' }, connection.state_label ),
+					el( 'span', null, connection.own ? __( 'Only for chosen newsrooms', 'autonewshost' ) : __( 'For all newsrooms', 'autonewshost' ) )
+				),
+			problem && el( 'p', { className: 'anh-r-note' + ( connection ? ' is-error' : '' ) }, problem ),
+			edit
+				? el( Form, {
+						fields: [ { name: 'chat', label: __( 'Default chat of this newsroom', 'autonewshost' ), help } ],
+						values: { chat },
+						onSave: async ( values ) => {
+							await post( BASE + '/' + room.id + '/telegram', { chat: values.chat.trim() } );
+							onSaved();
+						},
+				  } )
+				: el( Facts, { rows: [ [ __( 'Default chat of this newsroom', 'autonewshost' ), chat ] ] } )
+		);
+	}
+
 	function Profile( { room, rooms, reloadRooms } ) {
 		const choices = useData( BASE + '/auswahl' );
 		const labels = useData( SOURCES + '/auswahl' );
@@ -1311,6 +1349,7 @@
 						},
 					} )
 				),
+			room.telegram && el( Telegram, { key: 'telegram' + room.id, room, onSaved: reloadRooms } ),
 			room.can.edit &&
 				! room.default &&
 				el(
