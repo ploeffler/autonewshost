@@ -4,7 +4,7 @@ Diese Seite ist die eine Stelle für die Arbeitsregeln in `ploeffler/autonewshos
 
 - **Einstieg** bleibt [`START.md`](../../START.md) (Wiedereinstieg, Zugang, Grenzen). `AGENTS.md` und `CLAUDE.md` verweisen hierher und pflegen die Regeln nicht doppelt.
 - **Rangfolge:** Eine neuere Entscheidung von Peter geht vor; sonst gelten `START.md` und diese Seite gemeinsam.
-- **Grundlage des Neustarts:** Entscheidung Peter, 27.12.2026: autonewshost wird ein WordPress-Plugin auf Factchecker-Basis; „Wellen und fünf Coder gelten weiter, alles als Threads, kein Mischbetrieb“. Pläne: [Gesamtplan](neustart/plan-autonewshost-wp-plugin.md), [Feinplanung bis 1.0](neustart/feinplanung-wp-plugin-bis-1.0.md) (dort „Gemeinsame Regeln für jede Zeile“ und die Zeilen je Welle), [Startaufträge Welle 0](neustart/startauftraege-welle-0.md), [Stand und Entscheidungen](neustart/README.md). Widerspricht diese Seite der Feinplanung, gilt die Feinplanung für den Inhalt einer Zeile und diese Seite für den Ablauf.
+- **Grundlage des Neustarts:** Entscheidung Peter, 27.12.2026: autonewshost wird ein WordPress-Plugin auf Factchecker-Basis (seit der Planänderung vom 28.12.2026 ohne Factchecker als Voraussetzung); „Wellen und fünf Coder gelten weiter, alles als Threads, kein Mischbetrieb“. Pläne: [Gesamtplan](neustart/plan-autonewshost-wp-plugin.md), [Feinplanung bis 1.0](neustart/feinplanung-wp-plugin-bis-1.0.md) (dort „Gemeinsame Regeln für jede Zeile“ und die Zeilen je Welle), [Startaufträge Welle 0](neustart/startauftraege-welle-0.md), [Stand und Entscheidungen](neustart/README.md). Widerspricht diese Seite der Feinplanung, gilt die Feinplanung für den Inhalt einer Zeile und diese Seite für den Ablauf.
 - **Beibehalten aus dem früheren Arbeitssystem** (Entscheidung Peter, 01.12.2026): Merge-Commit statt Squash, kein Selbst-Merge durch Code-Threads, Rollenpräfix `ANH-`, Übergabe, Prüfbericht, Verabschiedung. **Entfallen** mit dem Neustart: Mischbetrieb mit OpenHands samt Wecker, Merge-Wächter, Variable `AUTO_MERGE_BIS` und die frühere, an sie gebundene Dauerfreigabe (die neue steht in Abschnitt 6), Agent-Queue, Rolle ANH-KALK, die Python-Prüfskripte (`verify.py`, `select_tests.py`, `run_tests.py`) und der Sendungsbetrieb der Python-Zeit. Das alte Regelwerk steht im Git-Verlauf (vor W0-F).
 
 ## Wo steht welche Regel
@@ -81,7 +81,7 @@ Grundregeln für alle:
 - Actions in Workflows auf Commit-SHA pinnen. Workflow-Dateien zu ändern ist sensibel und im PR ausdrücklich zu nennen.
 - Den Diff von Hand durchsehen: unerwünschte Änderungen, Fehlerbehandlung, Randfälle, keine Secret-Werte.
 - Die CI auf GitHub muss für den aktuellen Kopf grün sein. Der Code-Thread wartet nicht darauf, sondern bessert bei Rot nach.
-- **Sicherheit** in jeder Zeile nach der Feinplanung: Eingaben bereinigen, Ausgaben escapen, Nonce plus Capability bei jeder Aktion und REST-Route, `$wpdb->prepare`, keine Schlüssel im Plugin (KI und Verbindungen nur über Factchecker), KI-Kennzeichnung nie abschaltbar. Nicht live oder am Gerät Prüfbares steht im PR als „nicht live geprüft“ und wird nie als bestanden gemeldet.
+- **Sicherheit** in jeder Zeile nach der Feinplanung: Eingaben bereinigen, Ausgaben escapen, Nonce plus Capability bei jeder Aktion und REST-Route, `$wpdb->prepare`, keine Schlüssel im Quelltext, gespeicherte nur verschlüsselt (KI und andere Dienste nur über die Verbindungen des Plugins), KI-Kennzeichnung nie abschaltbar. Nicht live oder am Gerät Prüfbares steht im PR als „nicht live geprüft“ und wird nie als bestanden gemeldet.
 
 ### 4.4 Pull Request
 

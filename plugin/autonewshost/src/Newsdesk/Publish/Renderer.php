@@ -69,7 +69,7 @@ final class Renderer {
 		$html .= self::check_state( $data, $sources );
 		$html .= self::disclaimer();
 		$out[] = "<!-- wp:html -->\n<div class=\"fc-report\">" . $html . "</div>\n<!-- /wp:html -->";
-		return implode( "\n\n", $out ) . "\n";
+		return Brackets::escape( implode( "\n\n", $out ) . "\n" );
 	}
 
 	/**

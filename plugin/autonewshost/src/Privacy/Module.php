@@ -50,7 +50,7 @@ final class Module {
 			__( 'These are technical notes and a draft, not legal advice. Have your privacy policy and legal notice checked. Keep only what applies to your setup and fill in everything in square brackets.', 'autonewshost' ),
 			__( 'Legal notice: publish who runs the site (name, address, e-mail), who is responsible for the content and where corrections can be reported. Which details are required depends on your country and on whether you act commercially, for example under section 5 ECG and sections 24 and 25 MedienG in Austria, or section 5 DDG and section 18 MStV in Germany.', 'autonewshost' ),
 			__( 'AI labelling: the plugin labels every episode and post as AI-generated and this cannot be switched off. Do not remove or hide the label with your theme or by editing files. Transparency duties of your own, for example under Article 50 of the EU AI Act, stay with you.', 'autonewshost' ),
-			__( 'Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA.', 'autonewshost' ),
+			__( 'Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, search, picture, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA.', 'autonewshost' ),
 			__( 'Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data.', 'autonewshost' ),
 		);
 		$html  = '';
@@ -74,7 +74,9 @@ final class Module {
 				__( 'The player, the media files and the feeds are served by this website. The news plugin sets no cookies for visitors, counts no visits and loads nothing from other servers for them. A link to a source opens that website only when you click it.', 'autonewshost' ),
 			),
 			__( 'Services used to create the news', 'autonewshost' ) => array(
-				__( 'To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]', 'autonewshost' ),
+				__( 'We collect news from public feeds and websites and store titles, texts and links of the reports. Reports that do not become a post are deleted after [number] days.', 'autonewshost' ),
+				__( '[If used] Search terms taken from the reports are sent to [search service and country], and picture descriptions made from them to [picture service and country].', 'autonewshost' ),
+				__( 'To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]', 'autonewshost' ),
 			),
 			__( 'Distribution', 'autonewshost' )       => array(
 				__( '[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy', 'autonewshost' ),

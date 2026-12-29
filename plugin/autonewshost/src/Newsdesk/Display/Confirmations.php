@@ -8,6 +8,7 @@
 namespace Autonewshost\Newsdesk\Display;
 
 use Autonewshost\Newsdesk\Data\Store;
+use Autonewshost\Newsdesk\Publish\Brackets;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -39,7 +40,7 @@ final class Confirmations {
 			return $content;
 		}
 		$rows = Store::confirmations_of( array( $event_id ) );
-		return self::inject( (string) $content, self::html( $rows[ $event_id ] ?? array() ) );
+		return self::inject( (string) $content, Brackets::escape( self::html( $rows[ $event_id ] ?? array() ) ) );
 	}
 
 	/**

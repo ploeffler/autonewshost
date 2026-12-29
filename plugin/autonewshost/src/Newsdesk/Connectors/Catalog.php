@@ -31,8 +31,8 @@ final class Catalog {
 				'run_cap'      => 0.5,
 				'run_cap_rule' => 'apify_max_total_charge',
 				'external'     => array(
-					'purpose'     => 'Lets an AI provider search the web and read pages through an Apify connector (off by default, needs your token and limits).',
-					'data'        => 'Search terms and page addresses the AI provider sends to the connector.',
+					'purpose'     => __( 'Lets an AI provider search the web and read pages through this connector (needs your token and limits).', 'autonewshost' ),
+					'data'        => __( 'Search terms and page addresses the AI provider sends to the connector.', 'autonewshost' ),
 					'terms_url'   => 'https://docs.apify.com/legal/terms-and-conditions',
 					'privacy_url' => 'https://docs.apify.com/legal/privacy-policy',
 				),
@@ -45,8 +45,8 @@ final class Catalog {
 				'run_cap'      => 0.0,
 				'run_cap_rule' => '',
 				'external'     => array(
-					'purpose'     => 'Lets an AI provider search the web and read pages through a Tavily connector (off by default, needs your token and limits).',
-					'data'        => 'Search terms and page addresses the AI provider sends to the connector.',
+					'purpose'     => __( 'Lets an AI provider search the web and read pages through this connector (needs your token and limits).', 'autonewshost' ),
+					'data'        => __( 'Search terms and page addresses the AI provider sends to the connector.', 'autonewshost' ),
 					'terms_url'   => 'https://www.tavily.com/terms',
 					'privacy_url' => 'https://www.tavily.com/privacy',
 				),
@@ -60,8 +60,8 @@ final class Catalog {
 				'run_cap_rule'    => 'price_before_run',
 				'require_run_cap' => true,
 				'external'        => array(
-					'purpose'     => 'Lets an AI provider look up fal.ai models and prices through the fal.ai connector (needs a sign-in, off by default; tools that start paid model runs are not allowed by default).',
-					'data'        => 'Search terms and model names the AI provider sends to the connector.',
+					'purpose'     => __( 'Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default.', 'autonewshost' ),
+					'data'        => __( 'Search terms and model names the AI provider sends to the connector.', 'autonewshost' ),
 					'terms_url'   => 'https://fal.ai/terms',
 					'privacy_url' => 'https://fal.ai/privacy',
 				),
@@ -74,10 +74,10 @@ final class Catalog {
 				'run_cap'      => 0.0,
 				'run_cap_rule' => '',
 				'external'     => array(
-					'purpose'     => 'Lets an AI provider search the web through a Yep connector (off by default, needs your address, token and limits).',
-					'data'        => 'Search terms the AI provider sends to the connector.',
-					'terms_url'   => 'https://yep.com/',
-					'privacy_url' => 'https://yep.com/',
+					'purpose'     => __( 'Lets an AI provider search the web and read pages through this connector (needs your token and limits).', 'autonewshost' ),
+					'data'        => __( 'Search terms and page addresses the AI provider sends to the connector.', 'autonewshost' ),
+					'terms_url'   => 'https://platform.yep.com/terms-of-service',
+					'privacy_url' => 'https://platform.yep.com/privacy-policy',
 				),
 			),
 		);

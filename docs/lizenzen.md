@@ -65,7 +65,7 @@ CI-Werkzeuge (nicht Teil der Auslieferung): Playwright (Apache-2.0), axe-core (M
 
 | Bestandteil | Lizenz | Hinweis |
 |---|---|---|
-| Factchecker (`cross-source-fact-check`) | GPL-3.0-or-later (Plugin-Kopf, `LICENSE` im Repository) | Voraussetzung; vereinbar |
+| Factchecker (`cross-source-fact-check`) | GPL-3.0-or-later (Plugin-Kopf, `LICENSE` im Repository) | Herkunft des Nachrichtenteils (`src/Newsdesk/`), keine Voraussetzung mehr; vereinbar |
 | WordPress | GPL-2.0-or-later | GPL-3.0-or-later-Plugins sind vereinbar |
 | Blocksy (nur Entwicklungsstack) | GPL-2.0-or-later | nicht ausgeliefert |
 

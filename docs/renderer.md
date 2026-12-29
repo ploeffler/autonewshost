@@ -2,7 +2,7 @@
 
 Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das Plugin kennt zwei Wege und versucht sie in dieser Reihenfolge:
 
-1. **openhands**: in der OpenHands-Umgebung von Factchecker,
+1. **openhands**: über die OpenHands-Verbindung unter **AutoNewsHost → Verbindungen**,
 2. **local**: auf dem eigenen Server mit Piper.
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
@@ -11,20 +11,20 @@ Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuche
 
 Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
 
-1. **`worker/` in den Plugin-Ordner kopieren** (`wp-content/plugins/autonewshost/worker`). Ohne ihn meldet der Weg „The render scripts (folder worker/) are not installed.“ (In einem Klon des Repositorys wird auch `worker/` neben `plugin/` gefunden.)
-2. **OpenHands-Verbindung in Factchecker** unter **Factchecker → Connections** anlegen (Server-Adresse, API-Schlüssel), **Initialize** ausführen und mit **Check** prüfen.
-3. **Tagesgrenze an dieser Verbindung setzen:** *Limit: calls per day*. Jeder Erzeugungsauftrag zählt als ein Aufruf, ebenso jeder KI-Aufruf über diese Verbindung. Factchecker verlangt für OpenHands keine Grenze; ohne sie begrenzt nichts die Zahl der Läufe außer der Zahl freigegebener Folgen. Beispiel zur Orientierung: erwartete Folgen pro Tag plus Reserve für Wiederholungen.
+1. **Render-Skripte:** Das ZIP der Release bringt `worker/` mit. Wer aus einem Klon kopiert, legt den Ordner nach `wp-content/plugins/autonewshost/worker`; in einem Klon des Repositorys wird auch `worker/` neben `plugin/` gefunden.
+2. **OpenHands-Verbindung** unter **AutoNewsHost → Verbindungen** anlegen (Server-Adresse, API-Schlüssel), **Initialisieren** ausführen und mit **Prüfen** testen. Solange Factchecker aktiv ist, gilt dessen Verbindung.
+3. **Tagesgrenze an dieser Verbindung setzen:** *Limit: Aufrufe pro Tag*. Jeder Erzeugungsauftrag zählt als ein Aufruf, ebenso jeder KI-Aufruf über diese Verbindung. Für OpenHands ist die Grenze nicht Pflicht; ohne sie begrenzt nichts die Zahl der Läufe außer der Zahl freigegebener Folgen. Beispiel zur Orientierung: erwartete Folgen pro Tag plus Reserve für Wiederholungen.
 4. **Werkzeuge der Verbindung:** Die Einstellung *Tools: let the agent use the connectors set up in OpenHands* wird für die Erzeugung nicht gebraucht; ausgeschaltet lassen, wenn sonst nichts sie braucht.
 5. **Geheimnisse im OpenHands-Konto prüfen:** Die Sandbox gehört zum Konto und kann dort hinterlegte Geheimnisse und Dienste sehen. Der Auftrag untersagt ihre Nutzung, technisch erzwingen lässt sich das nicht. Am besten ein Konto ohne fremde Geheimnisse verwenden.
-6. **Probelauf:** eine Sendung auf *Approval required by a person* oder *Draft for people* stellen, eine Folge freigeben und ihren Zustand unter **Episodes** und in Factchecker verfolgen.
+6. **Probelauf:** eine Sendung auf *Freigabe durch eine Person erforderlich* oder *Entwurf für Menschen* stellen, eine Folge freigeben und ihren Zustand an der Folge verfolgen.
 
 ### Was in der Sandbox passiert
 
-Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung) und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.py`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über den einmaligen Upload von Factchecker zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
+Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung) und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.py`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über einen einmaligen Upload zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
 
-Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `anh_render_max_bytes`). Meldet Factchecker, dass keine OpenHands-Verbindung eingerichtet ist, pausiert der Weg 10 Minuten. Ist die Grenze der Verbindung erreicht, wartet die Folge.
+Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `anh_render_max_bytes`). Ist keine OpenHands-Verbindung eingerichtet, pausiert der Weg 10 Minuten. Ist die Grenze der Verbindung erreicht, wartet die Folge.
 
-Die Stimme steht für OpenHands fest (`de_DE-thorsten-medium` bzw. `en_US-joe-medium`); das Feld *Voice identifier* der Mitarbeiter wirkt hier nicht.
+Die Stimme steht für OpenHands fest (`de_DE-thorsten-medium` bzw. `en_US-joe-medium`); das Feld *Stimme* der Mitarbeiter wirkt hier nicht.
 
 ## Eigener Server (local)
 

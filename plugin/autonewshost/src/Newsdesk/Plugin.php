@@ -67,6 +67,7 @@ final class Plugin {
 		add_filter( 'anh_nd_repair_tasks', array( Keywords\Tags::class, 'add_task' ) );
 		add_filter( 'anh_nd_repair_run_tags', static fn( $count, $apply ) => Keywords\Tags::run( (bool) $apply ), 10, 2 );
 		Publish\Publisher::register();
+		Publish\Brackets::register();
 		Publish\Backfill::register();
 		Publish\Repair::register();
 		Publish\StoryRepair::register();

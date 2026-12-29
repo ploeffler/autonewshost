@@ -70,8 +70,8 @@ final class Apify implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'Apify (https://api.apify.com)',
-			'purpose'     => 'Reads article text with the Website Content Crawler when the own fetching fails (off by default, needs your token and a limit).',
-			'data'        => 'Address of one article page per call. robots.txt is checked first.',
+			'purpose'     => __( 'Reads article text when the own fetching fails (needs your token and a limit).', 'autonewshost' ),
+			'data'        => __( 'Address of an article page or front page. robots.txt is checked first.', 'autonewshost' ),
 			'terms_url'   => 'https://docs.apify.com/legal/terms-and-conditions',
 			'privacy_url' => 'https://docs.apify.com/legal/privacy-policy',
 		);

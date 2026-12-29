@@ -5,6 +5,8 @@
  * @package Autonewshost
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $options = array( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Blocksy reads this variable from the included file.
 	blocksy_rand_md5() => array(
 		'title'   => __( 'General', 'autonewshost' ),

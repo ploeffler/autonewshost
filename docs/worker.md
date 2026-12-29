@@ -1,6 +1,6 @@
 # Render-Skriptpaket (`worker/`)
 
-`anh-render` macht aus einem Auftrag (`job.json`) eine Folge: Video oder Audio, Untertitel und `result.json`. Es läuft in der OpenHands-Sandbox von Factchecker oder auf jedem Linux mit Python ab 3.10, FFmpeg und den DejaVu-Schriften. Beim Rendern gibt es keinen Netzzugriff; das Paket kennt keine Schlüssel und lädt nichts hoch. Lizenzen: [`lizenzen.md`](lizenzen.md), Abschnitt 6.
+`anh-render` macht aus einem Auftrag (`job.json`) eine Folge: Video oder Audio, Untertitel und `result.json`. Es läuft in der OpenHands-Sandbox oder auf jedem Linux mit Python ab 3.10, FFmpeg und den DejaVu-Schriften. Beim Rendern gibt es keinen Netzzugriff; das Paket kennt keine Schlüssel und lädt nichts hoch. Lizenzen: [`lizenzen.md`](lizenzen.md), Abschnitt 6.
 
 ## Aufruf
 
@@ -72,12 +72,12 @@ Nicht abschaltbar:
 - Im Video steht er auf jedem Bild rechts unten.
 - Mediendatei (Metadaten) und `result.json` tragen ihn ebenfalls.
 
-## Über Factchecker-Dateiaufträge (für W3-B)
+## Über Dateiaufträge des Nachrichtenteils
 
-`python3 worker/build.py` legt nach `worker/dist/` die drei Dateien, die ein Auftrag als `setup.files` mitgibt. Eingaben liegen bei Factchecker flach in `in/`, genau eine Ergebnisdatei kommt zurück, deshalb das ZIP. Das Hochladen übernimmt Factchecker.
+`python3 worker/build.py` legt nach `worker/dist/` die drei Dateien, die ein Auftrag als `setup.files` mitgibt. Eingaben liegen flach in `in/`, genau eine Ergebnisdatei kommt zurück, deshalb das ZIP. Das Hochladen übernimmt der Nachrichtenteil ([newsdesk/api.md](newsdesk/api.md)).
 
 ```php
-\Factchecker\Api::job_create( array(
+\Autonewshost\Newsdesk\Api::job_create( array(
 	'caller'  => 'autonewshost',
 	'task'    => 'Run exactly: python3 setup/anh-render.py in/job.json --out work --zip out/episode.zip --progress out/progress.json',
 	'inputs'  => array( array( 'name' => 'job.json', 'text' => wp_json_encode( $job ) ) ),
@@ -93,7 +93,7 @@ Nicht abschaltbar:
 
 Der erste Lauf einer Sandbox lädt Pakete und rund 130 MB Stimmen.
 
-Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen und gibt alle drei Dateien als `text` mit: Factchecker hält die Dateien eines wartenden Auftrags in einer Option, Binärinhalt geht dort verloren. Das Archiv reist deshalb als `anh-render-pyz.b64` und wird im Prüfbefehl ausgepackt. Gesucht wird `worker/` im Plugin-Ordner, in einem Klon des Repositorys auch daneben (Filter `anh_worker_dir`). Ein Plugin-Zip muss `worker/` also im Plugin-Ordner mitbringen (W7-D); bis dahin den Ordner dorthin kopieren, sonst meldet sich der Renderer als nicht verfügbar.
+Das Plugin (`Render\OpenHands\Package`) baut das Archiv selbst aus den Quellen und gibt alle drei Dateien als `text` mit: Der Nachrichtenteil hält die Dateien eines wartenden Auftrags in einer Option, Binärinhalt geht dort verloren. Das Archiv reist deshalb als `anh-render-pyz.b64` und wird im Prüfbefehl ausgepackt. Gesucht wird `worker/` im Plugin-Ordner, in einem Klon des Repositorys auch daneben (Filter `anh_worker_dir`). Das Plugin-Zip bringt `worker/` im Plugin-Ordner mit; fehlt der Ordner, meldet sich der Renderer als nicht verfügbar.
 
 ## Entwicklung
 

@@ -70,7 +70,7 @@ WP-CLI von Hand: im Container `wordpress` den Befehl `wp …` aufrufen; er läuf
 
 `WP_TITLE`, `WP_ADMIN_USER`, `WP_ADMIN_EMAIL` und `WP_ADMIN_PASSWORD` wirken nur bei der ersten Einrichtung. `ANH_IMAGE_TAG` (Standard `latest`) wählt die Version der Images.
 
-KI-Verbindungen werden nicht über Variablen gesetzt, sondern im Durchgang **Setup** oder unter **Connections**.
+KI-Verbindungen werden nicht über Variablen gesetzt, sondern in der **Einrichtung** oder unter **AutoNewsHost → Verbindungen**.
 
 ## Images selbst bauen
 
