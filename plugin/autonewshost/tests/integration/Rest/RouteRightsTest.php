@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Proposals;
 use Autonewshost\Newsdesk\Focus\Reassign;
@@ -16,6 +17,7 @@ use Autonewshost\Roles\Definitions;
 
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
+require_once dirname( __DIR__ ) . '/Fal/FalAnswers.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
@@ -23,6 +25,7 @@ require_once __DIR__ . '/CheckAi.php';
 class RouteRightsTest extends RestCase {
 
 	use CheckAi;
+	use FalAnswers;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -354,7 +357,93 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
+		) + self::fal_cases();
+	}
+
+	/**
+	 * Routes of the area "fal": for administrators only, whatever the newsroom role.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function fal_cases(): array {
+		$id    = '(?P<id>[A-Za-z0-9_-]{1,80})';
+		$job   = '/fal/bilder/(?P<job>[0-9a-f-]{36})';
+		$order = array(
+			'id'     => '99999999-2222-4333-8444-555555555555',
+			'prompt' => 'Ein Studio',
+			'model'  => 'fal-ai/nano-banana',
+			'format' => 'square',
+			'usd'    => 0.04,
 		);
+		$cases = array(
+			'GET /fal'                          => array( '/fal' ),
+			'GET /fal/figuren'                  => array( '/fal/figuren' ),
+			"GET /fal/figuren/$id"              => array( '/fal/figuren/char-1' ),
+			"POST /fal/figuren/$id"             => array(
+				'/fal/figuren/char-1',
+				array(
+					'newsroom_id' => '{home}',
+					'name'        => 'Mira',
+					'confirmed'   => true,
+				),
+			),
+			'GET /fal/sammlungen'               => array( '/fal/sammlungen' ),
+			"GET /fal/sammlungen/$id"           => array( '/fal/sammlungen/col-1' ),
+			'POST /fal/studios/(?P<studio>\d+)' => array(
+				'/fal/studios/{studio}',
+				array(
+					'slot'       => 'background',
+					'source'     => 'fal.ai',
+					'rights'     => 'Eigenes Konto',
+					'collection' => 'col-1',
+					'picture'    => 'as-1',
+					'confirmed'  => true,
+				),
+			),
+			'POST /fal/grenzen'                 => array(
+				'/fal/grenzen',
+				array(
+					'day'   => 1,
+					'month' => 2,
+				),
+			),
+			'POST /fal/preis'                   => array( '/fal/preis', $order ),
+			'POST /fal/bilder'                  => array( '/fal/bilder', $order ),
+			"GET $job"                          => array( '/fal/bilder/11111111-2222-4333-8444-555555555555' ),
+			"POST $job"                         => array( '/fal/bilder/11111111-2222-4333-8444-555555555555' ),
+		);
+		return array_map(
+			static fn( array $spec ): array => array(
+				'url'  => $spec[0],
+				'role' => 'administrator',
+			) + ( isset( $spec[1] ) ? array( 'body' => $spec[1] ) : array() ),
+			$cases
+		);
+	}
+
+	/**
+	 * A fal account and an order whose picture could not be stored.
+	 */
+	private function fal(): void {
+		$this->connect_fal();
+		ImageMaker::save_limits( '1', '2' );
+		$id            = '11111111-2222-4333-8444-555555555555';
+		$this->answers = array( 'new.png' => array( 500, '' ) );
+		$this->assertIsArray(
+			ImageMaker::submit(
+				$id,
+				array(
+					'prompt' => 'Ein Studio',
+					'model'  => 'fal-ai/nano-banana',
+					'format' => 'square',
+				),
+				1.0,
+				0
+			)
+		);
+		for ( $i = 0; $i < 4; $i++ ) {
+			ImageMaker::run( $id );
+		}
 	}
 
 	/**
@@ -437,6 +526,9 @@ class RouteRightsTest extends RestCase {
 		$this->assertNotNull( $case, "No case for $method $path." );
 		if ( str_starts_with( $path, '/meldungen/schwerpunkte/' ) ) {
 			$this->focus( ! empty( $case['run'] ) );
+		}
+		if ( str_starts_with( $path, '/fal' ) ) {
+			$this->fal();
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();

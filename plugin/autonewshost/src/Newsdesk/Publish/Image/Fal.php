@@ -94,8 +94,8 @@ final class Fal implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'fal.ai (https://queue.fal.run, https://api.fal.ai)',
-			'purpose'     => __( 'Makes the AI image for posts without a usable source image.', 'autonewshost' ),
-			'data'        => __( 'An image description made from the headline and section.', 'autonewshost' ),
+			'purpose'     => __( 'Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom.', 'autonewshost' ),
+			'data'        => __( 'An image description made from the headline and section, or the one an administrator enters, with the pictures chosen as a template.', 'autonewshost' ),
 			'terms_url'   => 'https://fal.ai/terms',
 			'privacy_url' => 'https://fal.ai/privacy',
 		);
@@ -187,7 +187,26 @@ final class Fal implements Driver {
 				)
 			);
 		}
+		$readable = self::library_readable( $c );
+		if ( null !== $readable ) {
+			StatusStore::record_meta( $c->id, array( 'library' => $readable ) );
+		}
 		return new Status( Status::OK, true, true, null, self::model( $c ), new Quota( Quota::UNKNOWN, null, null, 'usd', 'own' ), null, null, (int) round( ( microtime( true ) - $start ) * 1000 ), time() );
+	}
+
+	/**
+	 * Whether the key may read the characters of the account. Free, changes nothing.
+	 *
+	 * @param Connection $c Connection.
+	 * @return bool|null Null when fal.ai gave no clear answer.
+	 */
+	private static function library_readable( Connection $c ): ?bool {
+		try {
+			Http::json( 'GET', self::API . 'assets/characters?limit=1&offset=0', $c->get( 'key' ), array(), 8, 'Key' );
+			return true;
+		} catch ( \Throwable $e ) {
+			return preg_match( '/^HTTP 40[13]\b/', $e->getMessage() ) ? false : null;
+		}
 	}
 
 	/**
@@ -240,8 +259,9 @@ final class Fal implements Driver {
 	 * @param Connection          $c      Connection.
 	 * @param array<string,mixed> $body   JSON body.
 	 * @return array<string,mixed>
+	 * @throws \RuntimeException "HTTP <code>: …" or the error of the connection.
 	 */
-	private static function call( string $method, string $url, Connection $c, array $body = array() ): array {
+	public static function call( string $method, string $url, Connection $c, array $body = array() ): array {
 		return Http::json( $method, $url, $c->get( 'key' ), $body, 25, 'Key' );
 	}
 

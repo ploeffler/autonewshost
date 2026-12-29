@@ -41,6 +41,7 @@ use Autonewshost\Newsdesk\Mirror\Queue;
 use Autonewshost\Newsdesk\Mirror\Reconcile;
 use Autonewshost\Newsdesk\Mirror\Vault;
 use Autonewshost\Newsdesk\Mirror\WpStore;
+use Autonewshost\Newsdesk\Publish\Image\Fal;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -300,6 +301,10 @@ final class ConnectionsPage {
 			if ( null !== $s->latency_ms ) {
 				/* translators: %d: milliseconds */
 				$bits[] = sprintf( __( '%d ms', 'autonewshost' ), $s->latency_ms );
+			}
+			$library = Fal::id() === $c->driver ? ( StatusStore::meta( $c->id )['library'] ?? null ) : null;
+			if ( null !== $library ) {
+				$bits[] = $library ? __( 'characters and collections can be read', 'autonewshost' ) : __( 'characters and collections cannot be read: the key lacks the right "Assets"', 'autonewshost' );
 			}
 		}
 		$is_openhands = OpenHands::id() === $c->driver;
