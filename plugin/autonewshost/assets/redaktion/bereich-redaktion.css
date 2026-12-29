@@ -176,6 +176,11 @@
 	color: var(--ink-soft);
 }
 
+.anh-red-connection strong {
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
+
 .anh-red-result {
 	padding: 12px 16px;
 	border-radius: 12px;

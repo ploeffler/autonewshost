@@ -254,6 +254,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/redaktion/{home}/freigaberegeln',
 				'body' => array( 'level' => 'human_required' ),
 			),
+			"POST $room/telegram"                        => array(
+				'url'  => '/redaktion/{home}/telegram',
+				'body' => array( 'chat' => '@newsroom' ),
+			),
 			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
 			"POST $room/personen"                        => array(
 				'url'  => '/redaktion/{home}/personen',

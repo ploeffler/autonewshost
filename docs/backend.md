@@ -22,6 +22,16 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 | | Reparatur (`repair`), Testmodus (`reset`), Deinstallation (`uninstall`) | `manage_options` |
 | | Migration (`migration`) | `manage_options` |
 
+## Verbindungen je Redaktion
+
+Für Telegram sind mehrere Verbindungen möglich, also mehrere Bots. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Alle anderen Dienste haben weiter eine Verbindung für die ganze Website.
+
+- **Welcher Bot sendet:** der einer Redaktion zugeteilte, sonst der für alle, sonst keiner. Je Redaktion gilt höchstens ein Bot; eine zweite Zuteilung wird abgelehnt.
+- **Kein Ausweichen:** Ist der eigene Bot ausgeschaltet oder ohne Token, wird nicht über den gemeinsamen gesendet. Die Folge zeigt den Grund unter „Verteilung“ und geht hinaus, sobald der Bot wieder läuft, spätestens 24 Stunden nach der Freigabe.
+- **Welcher Chat:** der Chat der Sendung, sonst der Standard-Chat der Redaktion (Redaktionssystem, *Redaktion › Profil*), sonst der Standard-Chat für alle (*Website › Telegram*). Der letzte gilt nur zusammen mit dem Bot für alle.
+- **Löschen und Zurücknehmen** übernimmt immer der Bot, der gesendet hat, auch nach einer geänderten Zuteilung. „Erneut senden“ nimmt ebenfalls den Bot des ersten Versuchs, solange er für die Redaktion gelten darf. Vor dem Entfernen einer Verbindung steht dort, wie viele Beiträge sich danach nicht mehr löschen lassen.
+- **Gelöschte Redaktion:** Ihre Zuteilung und ihr Chat verschwinden. Eine Verbindung ohne Redaktion gilt für keine, nicht für alle.
+
 ## Alte Einstellung, neuer Ort
 
 Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert ändert sich; es ziehen nur die Felder um.
@@ -45,7 +55,7 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 | Einstellungen › Eilmeldung | Erkennung, Region, Ticker, Grenzen, Wortlisten | Website › Eilmeldung |
 | So funktioniert es | Abschnitte und Text der öffentlichen Seite | Website › So funktioniert es |
 | Feeds und Archiv | Feed-Adressen, Aufbewahrungstage, „Archivseite anlegen“ | Website › Feeds und Archiv |
-| Telegram | Standard-Chat, Löschfrist | Website › Telegram |
+| Telegram | Standard-Chat für alle Redaktionen, Löschfrist | Website › Telegram |
 | Social-Kanäle | Kanal ein/aus, Freigabestufe, Verbindung testen | Website › Social-Kanäle |
 | Verbindungen | alle Abschnitte | Verbindungen |
 | Kosten (Verbindungen) | Abrufe und Kosten je Verbindung | Verbindungen › Verbrauch und Kosten |

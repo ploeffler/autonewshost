@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsdesk\Connections;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
 use Autonewshost\Newsdesk\Mirror\Vault;
@@ -88,8 +89,28 @@ final class Editor {
 				'limit_amount'  => $amount,
 				'order'         => isset( $post['order'] ) ? (int) $post['order'] : $c->order,
 				'limit_adopted' => false, // Saving the form confirms a taken-over limit.
+				'newsrooms'     => self::newsrooms( $c, $post ),
 			)
 		);
+	}
+
+	/**
+	 * Newsrooms chosen in a form: `scope` "all", or "some" with the list `newsrooms`. A form
+	 * without `scope` changes nothing.
+	 *
+	 * @param Connection          $c    Connection before the change.
+	 * @param array<string,mixed> $post Unslashed form data.
+	 * @return int[]|null Null for all.
+	 */
+	private static function newsrooms( Connection $c, array $post ): ?array {
+		if ( ! isset( $post['scope'] ) || ! Services::per_newsroom( $c->driver ) ) {
+			return $c->newsrooms;
+		}
+		if ( 'all' === $post['scope'] ) {
+			return null;
+		}
+		$chosen = is_array( $post['newsrooms'] ?? null ) ? array_filter( $post['newsrooms'], 'is_scalar' ) : array();
+		return array_values( array_intersect( array_keys( NewsroomGuard::newsrooms() ), array_map( 'absint', $chosen ) ) );
 	}
 
 	/**

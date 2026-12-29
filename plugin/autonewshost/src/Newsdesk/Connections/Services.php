@@ -8,21 +8,29 @@
 namespace Autonewshost\Newsdesk\Connections;
 
 use Autonewshost\Admin\Backend;
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Publish\Telegram\Config as Telegram;
+use Autonewshost\Publish\Telegram\Ledger;
 use Autonewshost\Render\Avatar\Config as Avatar;
 use Autonewshost\Social\Core\Config as Social;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Each service has at most one connection. The classes that use a service read it from here,
+ * A service has one connection for the whole site. Those in PER_NEWSROOM can have more, each for
+ * some newsrooms; at most one applies to a newsroom. The classes that use a service read it from here,
  * also while Cross-Source Fact Check is active and the newsdesk does not run.
  */
 final class Services {
 
 	public const TELEGRAM = 'telegram';
 	public const AVATAR   = 'avatar';
+
+	/**
+	 * Services whose connections can be given to newsrooms.
+	 */
+	private const PER_NEWSROOM = array( self::TELEGRAM );
 
 	/**
 	 * Kinds of connections (Driver::type()).
@@ -54,7 +62,7 @@ final class Services {
 	}
 
 	/**
-	 * Whether a driver belongs to these services: one connection only, limits elsewhere.
+	 * Whether a driver belongs to these services: limits are set elsewhere.
 	 *
 	 * @param string $driver Driver id.
 	 */
@@ -68,7 +76,16 @@ final class Services {
 	 * @param string $driver Driver id.
 	 */
 	public static function taken( string $driver ): bool {
-		return self::is_service( $driver ) && null !== self::find( $driver );
+		return self::is_service( $driver ) && ! self::per_newsroom( $driver ) && null !== self::find( $driver );
+	}
+
+	/**
+	 * Whether connections of this driver can be given to newsrooms.
+	 *
+	 * @param string $driver Driver id.
+	 */
+	public static function per_newsroom( string $driver ): bool {
+		return in_array( $driver, self::PER_NEWSROOM, true );
 	}
 
 	/**
@@ -93,17 +110,83 @@ final class Services {
 	}
 
 	/**
-	 * The connection of a service.
+	 * The connection of a service for all newsrooms.
 	 *
 	 * @param string $driver Driver id.
 	 */
 	public static function find( string $driver ): ?Connection {
 		foreach ( Repository::all() as $c ) {
-			if ( $c->driver === $driver ) {
+			if ( $c->driver === $driver && null === $c->newsrooms ) {
 				return $c;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The connection that applies to a newsroom: its own, else the one for all. Its own one is
+	 * the answer even if it is switched off, so that nothing goes out through another account.
+	 *
+	 * @param string $driver      Driver id.
+	 * @param int    $newsroom_id Newsroom.
+	 */
+	public static function for_newsroom( string $driver, int $newsroom_id ): ?Connection {
+		foreach ( Repository::all() as $c ) {
+			if ( $c->driver === $driver && in_array( $newsroom_id, $c->newsrooms ?? array(), true ) ) {
+				return $c;
+			}
+		}
+		return self::find( $driver );
+	}
+
+	/**
+	 * Why a connection cannot apply to its newsrooms: another one already does. Null if it can.
+	 *
+	 * @param Connection $c Connection as it is to be stored.
+	 */
+	public static function conflict( Connection $c ): ?string {
+		if ( ! self::per_newsroom( $c->driver ) ) {
+			return null;
+		}
+		foreach ( Repository::all() as $other ) {
+			if ( $other->id === $c->id || $other->driver !== $c->driver ) {
+				continue;
+			}
+			if ( null === $c->newsrooms && null === $other->newsrooms ) {
+				/* translators: %s: name of a connection. */
+				return sprintf( __( '"%s" already applies to all newsrooms. Choose newsrooms for this connection.', 'autonewshost' ), $other->label );
+			}
+			$both = array_intersect( $c->newsrooms ?? array(), $other->newsrooms ?? array() );
+			if ( $both ) {
+				$names = array_column( array_intersect_key( NewsroomGuard::newsrooms(), array_flip( $both ) ), 'name' );
+				/* translators: 1: names of newsrooms, 2: name of a connection. */
+				return sprintf( __( 'A newsroom has only one connection of this kind. "%2$s" already applies to: %1$s.', 'autonewshost' ), implode( ', ', $names ), $other->label );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Takes a deleted newsroom out of all connections. One that is left without a newsroom
+	 * applies to none, not to all.
+	 *
+	 * @param int $newsroom_id Newsroom.
+	 */
+	public static function forget_newsroom( int $newsroom_id ): void {
+		foreach ( Repository::all() as $c ) {
+			if ( in_array( $newsroom_id, $c->newsrooms ?? array(), true ) ) {
+				Repository::save( $c->with_newsrooms( array_values( array_diff( $c->newsrooms, array( $newsroom_id ) ) ) ) );
+			}
+		}
+	}
+
+	/**
+	 * Number of sent messages that can no longer be deleted once a connection is removed.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function deletable_posts( Connection $c ): int {
+		return self::TELEGRAM === $c->driver ? Ledger::deletable( $c->id ) : 0;
 	}
 
 	/**

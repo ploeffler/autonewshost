@@ -12,7 +12,6 @@ use Autonewshost\Approval\Status;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
-use Autonewshost\Publish\Telegram\Config as TelegramConfig;
 use Autonewshost\Publish\Telegram\Ledger as TelegramLedger;
 use Autonewshost\Show\Template;
 use Autonewshost\Social\Core\Actions as SocialActions;
@@ -95,18 +94,24 @@ final class Distribution {
 		if ( ! $record && ( ! $show || Status::APPROVED !== $row['status'] || ! in_array( 'telegram', (array) $show['channels'], true ) ) ) {
 			return null;
 		}
-		$state = (string) ( $record['state'] ?? '' );
-		if ( $record ) {
-			$label = TelegramLedger::labels()[ $state ] ?? $state;
-		} else {
-			$label = '' === TelegramConfig::chat( $row['show_id'] ) ? __( 'No chat is set for this show', 'autonewshost' ) : __( 'Not sent yet', 'autonewshost' );
+		$state   = (string) ( $record['state'] ?? '' );
+		$error   = (string) ( $record['error'] ?? '' );
+		$label   = TelegramLedger::labels()[ $state ] ?? $state;
+		$problem = null;
+		if ( $show && in_array( $state, array( '', TelegramLedger::QUEUED, TelegramLedger::FAILED, TelegramLedger::UNKNOWN ), true ) ) {
+			$problem = TelegramActions::route( $row, $show, $record )->problem();
+		}
+		if ( in_array( $state, array( '', TelegramLedger::QUEUED ), true ) ) {
+			$label = $problem ?? TelegramLedger::labels()[ TelegramLedger::QUEUED ];
+		} elseif ( null !== $problem ) {
+			$error = trim( $error . ' ' . $problem ); // Why it cannot be sent again.
 		}
 		return array(
 			'id'          => self::TELEGRAM,
 			'channel'     => __( 'Telegram', 'autonewshost' ),
-			'state'       => $state,
+			'state'       => TelegramLedger::QUEUED === $state ? '' : $state,
 			'state_label' => $label,
-			'error'       => (string) ( $record['error'] ?? '' ),
+			'error'       => $error,
 			'url'         => in_array( $state, array( TelegramLedger::SENT, TelegramLedger::KEPT ), true )
 				? self::message_url( (string) $record['chat'], (int) ( $record['message_id'] ?? 0 ) ) : '',
 			'at'          => (int) ( $record['at'] ?? 0 ),

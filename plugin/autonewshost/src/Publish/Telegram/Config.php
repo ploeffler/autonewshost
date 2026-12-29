@@ -7,14 +7,17 @@
 
 namespace Autonewshost\Publish\Telegram;
 
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Services;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Option `anh_telegram`: the default chat, chats of single shows and the retention. The bot
- * token is in the connection "Telegram". A show sends only if it also has the distribution
- * channel "telegram".
+ * Option `anh_telegram`: the default chat, chats of newsrooms and of single shows, and the
+ * retention. The bot tokens are in the connections "Telegram", one for all newsrooms and any
+ * number for single ones. A show sends only if it also has the distribution channel "telegram".
+ * Route finds the bot and the chat for a show.
  */
 final class Config {
 
@@ -28,13 +31,14 @@ final class Config {
 	/**
 	 * Stored values over defaults.
 	 *
-	 * @return array{chat:string,show_chats:array<int,string>,delete_after_hours:int}
+	 * @return array{chat:string,newsroom_chats:array<int,string>,show_chats:array<int,string>,delete_after_hours:int}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
 		return array_merge(
 			array(
 				'chat'               => '',
+				'newsroom_chats'     => array(),
 				'show_chats'         => array(),
 				'delete_after_hours' => 0,
 			),
@@ -43,11 +47,34 @@ final class Config {
 	}
 
 	/**
-	 * The bot token in clear text, empty if none is usable.
+	 * Token of the bot for all newsrooms in clear text, empty if none is usable.
 	 */
 	public static function token(): string {
 		self::adopt();
 		return Services::settings( Services::TELEGRAM )['token'] ?? '';
+	}
+
+	/**
+	 * The connection that applies to a newsroom, also if it is switched off.
+	 *
+	 * @param int $newsroom_id Newsroom.
+	 */
+	public static function connection( int $newsroom_id ): ?Connection {
+		self::adopt();
+		return Services::for_newsroom( Services::TELEGRAM, $newsroom_id );
+	}
+
+	/**
+	 * Whether any bot can be used now.
+	 */
+	public static function usable(): bool {
+		self::adopt();
+		foreach ( Repository::all() as $c ) {
+			if ( Services::TELEGRAM === $c->driver && $c->enabled && '' !== $c->get( 'token' ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -73,13 +100,15 @@ final class Config {
 	}
 
 	/**
-	 * Chat of a show, empty if there is none.
+	 * Chat of a show, else of its newsroom, else the one for all; empty if there is none.
 	 *
-	 * @param int $show_id Show.
+	 * @param int  $show_id     Show, 0 for none.
+	 * @param int  $newsroom_id Newsroom of the show, 0 for none.
+	 * @param bool $shared      Whether the bot for all newsrooms sends. The chat for all is only for it.
 	 */
-	public static function chat( int $show_id ): string {
+	public static function chat( int $show_id, int $newsroom_id = 0, bool $shared = true ): string {
 		$config = self::all();
-		return (string) ( $config['show_chats'][ $show_id ] ?? $config['chat'] );
+		return (string) ( $config['show_chats'][ $show_id ] ?? $config['newsroom_chats'][ $newsroom_id ] ?? ( $shared ? $config['chat'] : '' ) );
 	}
 
 	/**
@@ -90,7 +119,7 @@ final class Config {
 	}
 
 	/**
-	 * Stores the token encrypted; an empty one removes it.
+	 * Stores the token of the bot for all newsrooms encrypted; an empty one removes it.
 	 *
 	 * @param string $token Token in clear text.
 	 * @return bool False if it is not a bot token or cannot be encrypted.
@@ -117,20 +146,53 @@ final class Config {
 	 * @param int    $show_id Show, 0 for the default.
 	 */
 	public static function set_chat( string $chat, int $show_id = 0 ): bool {
+		return $show_id ? self::store_chat( $chat, 'show_chats', $show_id ) : self::store_chat( $chat );
+	}
+
+	/**
+	 * Sets the chat of a newsroom; an empty one removes it.
+	 *
+	 * @param string $chat        "@channelname" or numeric chat id.
+	 * @param int    $newsroom_id Newsroom.
+	 */
+	public static function set_newsroom_chat( string $chat, int $newsroom_id ): bool {
+		return self::store_chat( $chat, 'newsroom_chats', $newsroom_id );
+	}
+
+	/**
+	 * Forgets a deleted newsroom.
+	 *
+	 * @param int $newsroom_id Newsroom.
+	 */
+	public static function forget_newsroom( int $newsroom_id ): void {
+		if ( isset( self::all()['newsroom_chats'][ $newsroom_id ] ) ) {
+			self::set_newsroom_chat( '', $newsroom_id );
+		}
+	}
+
+	/**
+	 * Stores or removes a chat.
+	 *
+	 * @param string $chat  "@channelname" or numeric chat id, or empty.
+	 * @param string $field Field with chats by id; empty for the default chat.
+	 * @param int    $id    Id in the list.
+	 * @return bool False if this is not a chat.
+	 */
+	private static function store_chat( string $chat, string $field = '', int $id = 0 ): bool {
 		if ( '' !== $chat && ! preg_match( '/^(@[A-Za-z0-9_]{4,32}|-?\d{1,20})$/', $chat ) ) {
 			return false;
 		}
-		if ( ! $show_id ) {
+		if ( '' === $field ) {
 			self::write( array( 'chat' => $chat ) );
 			return true;
 		}
-		$chats = (array) self::all()['show_chats'];
+		$chats = (array) self::all()[ $field ];
 		if ( '' === $chat ) {
-			unset( $chats[ $show_id ] );
+			unset( $chats[ $id ] );
 		} else {
-			$chats[ $show_id ] = $chat;
+			$chats[ $id ] = $chat;
 		}
-		self::write( array( 'show_chats' => $chats ) );
+		self::write( array( $field => $chats ) );
 		return true;
 	}
 
