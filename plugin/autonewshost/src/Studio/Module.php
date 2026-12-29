@@ -7,10 +7,12 @@
 
 namespace Autonewshost\Studio;
 
+use Autonewshost\Fal\Module as Fal;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Post type and the studio data of render jobs.
+ * Post type, the studio data of render jobs, and the pictures from fal.
  */
 final class Module {
 
@@ -20,6 +22,7 @@ final class Module {
 	public static function register(): void {
 		add_action( 'init', array( PostType::class, 'register_post_type' ) );
 		add_filter( 'anh_render_studio', array( self::class, 'render_studio' ), 10, 2 );
+		Fal::register();
 	}
 
 	/**
