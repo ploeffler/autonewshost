@@ -62,7 +62,7 @@ Ohne Modelle und ohne Netz, nur mit Pillow (`worker/anh_render/avatar.py`). Der 
 Mit `co_presenters` spricht jede Person die Blöcke, die ihre Nummer tragen, mit ihrer eigenen Stimme und ihrem Tempo. Ohne `co_presenters` ist alles wie bei einer Person.
 
 - **Bild:** Alle mit Bild oder Figur stehen gemeinsam im Bild, im Querformat nebeneinander, im Hochformat zu zweit je Reihe; ausgelegt für bis zu vier. Nur wer spricht, bewegt sich und trägt ein Schild mit Namen und „virtuell“. Das Schild steht über der KI-Kennzeichnung und verdeckt sie nie. `presenter_position` und `source_position` wirken hier nicht: Die Quellen stehen oben.
-- **Untertitel:** Beim Wechsel steht der Name in `subtitles.srt` vor dem Text. In `subtitles.vtt` steht er als `<v Name>`, das Player nicht anzeigen; den sichtbaren Namen setzt die Folgenseite des Plugins davor, so erscheint er nur einmal.
+- **Untertitel:** Beim Wechsel steht der Name in `subtitles.srt` und `subtitles.vtt` vor dem Text. Die Folgenseite des Plugins erkennt ihn und setzt ihn nicht noch einmal davor.
 - **Ton:** Jedes Modell wird einmal geladen. Alle Stimmen werden auf die Lautstärke der leisesten gesenkt, nie angehoben, damit nichts übersteuert.
 - **`de_DE-mls-medium`** spricht mehrere Sätze am Stück. Das Modell kennt nur lange Aufnahmen; einzelne kurze Sätze spricht es undeutlich. Das betrifft auch Blöcke, die nur aus einem kurzen Satz bestehen.
 - **Prüfen:** `anh-render.py doctor --voice 'de_DE-mls-medium#148'` prüft Modell und Sprechernummer.

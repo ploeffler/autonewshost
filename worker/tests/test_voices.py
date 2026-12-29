@@ -181,9 +181,9 @@ def test_video_with_four(data, tmp_path, orientation):
     result = pipeline.render(job.parse(several(data, 4), tmp_path), tmp_path / "out", synthesize=fake_speech)
     assert result["avatar"] == {"status": "animated"}
     vtt, srt = ((tmp_path / "out" / f"subtitles.{kind}").read_text() for kind in ("vtt", "srt"))
-    assert "<v Kim Muster (virtuell)>In Beispielstadt" in vtt
-    assert "<v Toni &lt;b&gt; (virtuell)>" in vtt
-    assert vtt.count("<v ") == 5  # Alex, three others, Alex again
+    assert "\nKim Muster (virtuell): In Beispielstadt" in vtt
+    assert "\nToni &lt;b&gt; (virtuell): " in vtt
+    assert vtt.count("(virtuell)") == 5  # Alex, three others, Alex again
     assert "\nKim Muster (virtuell): In Beispielstadt" in srt and srt.count("(virtuell)") == 5
 
 

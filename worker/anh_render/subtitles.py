@@ -196,10 +196,8 @@ def to_srt(cues, names=None):
 
 
 def to_vtt(cues, top=False, names=None):
-    """``names`` become voice tags: players do not show them, and the plugin adds the visible name itself."""
-    names = names or {}
     # '<' and '&' start markup in WebVTT cue text. "line:0" shows a cue at the top.
     place = ' line:0' if top else ''
     return 'WEBVTT\n\n' + ''.join(
-        f"{_stamp(a, '.')} --> {_stamp(b, '.')}{place}\n{f'<v {_escaped(names[n])}>' if n in names else ''}{_escaped(text)}\n\n"
-        for n, (a, b, text) in enumerate(cues))
+        f"{_stamp(a, '.')} --> {_stamp(b, '.')}{place}\n{_escaped(text)}\n\n"
+        for a, b, text in named(cues, names or {}))

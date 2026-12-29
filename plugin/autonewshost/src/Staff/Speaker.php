@@ -106,7 +106,7 @@ final class Speaker {
 
 	/**
 	 * Everybody who speaks in an episode with several speakers, each with a voice of their
-	 * own as far as there are enough approved ones (I18n\\Voices::cast()).
+	 * own as far as there are enough approved ones (I18n\Voices::cast()).
 	 *
 	 * @param Episode $episode Episode with script.
 	 * @return array<int,array{id:int,name:string,voice:string}> In the order of
