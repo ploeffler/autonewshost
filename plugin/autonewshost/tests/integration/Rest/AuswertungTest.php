@@ -51,6 +51,8 @@ final class AuswertungTest extends RestCase {
 			update_post_meta( $this->ids[ $key ], 'anh_nd_genre', $genre );
 			update_post_meta( $this->ids[ $key ], 'anh_nd_owner', $owner );
 		}
+		// The story of the fixtures is of today, also right after midnight; the figures end yesterday.
+		$GLOBALS['wpdb']->update( Schema::table( 'events' ), array_fill_keys( array( 'first_at', 'last_at', 'checked_at' ), time() ), array( 'id' => $this->ids['story'] ) );
 		$day = gmdate( 'Y-m-d', time() - DAY_IN_SECONDS );
 		Table::replace_day(
 			$day,
