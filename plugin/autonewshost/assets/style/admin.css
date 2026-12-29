@@ -1,0 +1,114 @@
+/* Section "Station style". Colours come from assets/newsdesk/admin.css. */
+
+.anh-style-colors,
+.anh-style-choice,
+.anh-style-look {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 16px;
+	align-items: flex-end;
+}
+
+.anh-style-colors > div {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: flex-start;
+}
+
+.anh-style-choice {
+	margin-bottom: 16px;
+}
+
+.anh-style-choice select {
+	display: block;
+	min-width: 180px;
+	margin-top: 4px;
+}
+
+.anh-style-active {
+	padding-bottom: 6px;
+}
+
+.anh-style-look {
+	align-items: center;
+	margin: 12px 0;
+}
+
+.anh-style-look:empty {
+	display: none;
+}
+
+.anh-style-look img,
+.anh-style-logo-preview img {
+	width: auto;
+	max-width: 180px;
+	height: auto;
+	max-height: 90px;
+}
+
+.anh-style-logo-preview:not(:empty) {
+	margin-bottom: 8px;
+}
+
+.anh-style-swatch {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.anh-style-swatch > span {
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--fc-border-strong);
+	border-radius: 4px;
+}
+
+.anh-style-parts th[scope="row"] {
+	width: 180px;
+	font-weight: 600;
+}
+
+.anh-style-parts th .description {
+	display: block;
+	font-weight: 400;
+}
+
+.anh-style-parts td {
+	overflow-wrap: anywhere;
+}
+
+.anh-style-version {
+	padding: 10px 0;
+	border-top: 1px solid var(--fc-border);
+}
+
+.anh-style-version summary {
+	cursor: pointer;
+}
+
+.anh-style-version dt {
+	margin-top: 8px;
+	font-weight: 600;
+}
+
+.anh-style-version dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.anh-style-version form {
+	margin-top: 12px;
+}
+
+@media (max-width: 782px) {
+	.anh-style-choice label,
+	.anh-style-choice select {
+		width: 100%;
+		max-width: none;
+	}
+
+	.anh-style-parts th[scope="row"] {
+		width: 96px;
+	}
+}
