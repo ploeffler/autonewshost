@@ -7,41 +7,23 @@
 
 namespace Autonewshost\Social\Core;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
-use Autonewshost\Data\Episodes;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
-use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Settings and connection test per channel, and the posts with their decisions.
+ * Settings and connection test per channel. The posts and their decisions are in the workspace.
  */
 final class Page {
 
-	public const SLUG   = 'autonewshost-social';
-	public const SAVE   = 'anh_social_save';
-	public const TEST   = 'anh_social_test';
-	public const DECIDE = 'anh_social_decide';
-
-	/**
-	 * Adds the page to the menu.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages of other components.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function pages( array $pages ): array {
-		$pages[ self::SLUG ] = array(
-			'title'      => __( 'Social channels', 'autonewshost' ),
-			'capability' => Capabilities::MANAGE_DISTRIBUTION,
-			'callback'   => array( self::class, 'render' ),
-		);
-		return $pages;
-	}
+	public const SAVE = 'anh_social_save';
+	public const TEST = 'anh_social_test';
 
 	/**
 	 * Takes a form, checks nonce and rights, and redirects back with the result.
@@ -54,19 +36,13 @@ final class Page {
 		if ( ! $actor ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'autonewshost' ), '', array( 'response' => 403 ) );
 		}
-		$input = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked by the actions.
-		if ( self::SAVE === $action ) {
-			$result = Actions::save( $actor, $target, $input );
-		} elseif ( self::TEST === $action ) {
-			$result = Actions::test( $actor, $target );
-		} else {
-			$result = Actions::decide( $actor, sanitize_key( NewsroomGuard::text( $input['what'] ?? '' ) ), $target, sanitize_key( NewsroomGuard::text( $input['digest'] ?? '' ) ) );
-		}
+		$input  = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked by the actions.
+		$result = self::TEST === $action ? Actions::test( $actor, $target ) : Actions::save( $actor, $target, $input );
 		if ( is_wp_error( $result ) && NewsroomGuard::FORBIDDEN === $result->get_error_code() ) {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 403 ) );
 		}
 		NewsroomNotice::keep( is_wp_error( $result ) ? array( $result->get_error_message() ) : array(), $action );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::WEBSITE, 'social' ) );
 		exit;
 	}
 
@@ -78,7 +54,6 @@ final class Page {
 		if ( ! $actor || ! current_user_can( Capabilities::MANAGE_DISTRIBUTION ) ) {
 			return;
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Social channels', 'autonewshost' ) . '</h1>';
 		$notice = NewsroomNotice::take();
 		if ( $notice ) {
 			foreach ( $notice['errors'] as $error ) {
@@ -99,8 +74,6 @@ final class Page {
 				self::channel( $channel );
 			}
 		}
-		self::posts( $actor );
-		echo '</div>';
 	}
 
 	/**
@@ -112,7 +85,7 @@ final class Page {
 		$id          = $channel->id();
 		$config      = Config::of( $id );
 		$credentials = Config::credentials( $channel );
-		echo '<h2>' . esc_html( $channel->label() ) . '</h2>';
+		echo '<h3>' . esc_html( $channel->label() ) . '</h3>';
 		self::form_start( self::SAVE, $id );
 		echo '<table class="form-table" role="presentation">';
 		echo '<tr><th scope="row">' . esc_html__( 'Publishing', 'autonewshost' ) . '</th><td><label><input type="checkbox" name="enabled" value="1"' . checked( $config['enabled'], true, false ) . '> '
@@ -155,54 +128,6 @@ final class Page {
 		self::form_start( self::TEST, $id );
 		submit_button( __( 'Test connection', 'autonewshost' ), 'secondary', 'submit', false );
 		echo '</form>';
-	}
-
-	/**
-	 * Table of the newest posts with what can be done with them.
-	 *
-	 * @param Actor $actor Who looks.
-	 */
-	private static function posts( Actor $actor ): void {
-		$states = Ledger::labels();
-		$names  = array(
-			'release'  => __( 'Release', 'autonewshost' ),
-			'reject'   => __( 'Reject', 'autonewshost' ),
-			'retry'    => __( 'Send again', 'autonewshost' ),
-			'withdraw' => __( 'Delete at the channel', 'autonewshost' ),
-		);
-		$rows   = '';
-		foreach ( Ledger::recent( 50 ) as $name => $record ) {
-			$row  = Episodes::get( (int) $record['episode_id'] );
-			$show = $row ? Template::get( $row['show_id'] ) : array();
-			if ( ! Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $show ? (int) $show['newsroom_id'] : null ) ) {
-				continue;
-			}
-			$channel = Channels::get( (string) $record['channel'] );
-			$title   = ( $show['title'] ?? '' ) . ' #' . $record['episode_id'] . ' · ' . ( $channel ? $channel->label() : $record['channel'] );
-			$rows   .= '<tr><td>' . esc_html( $title ) . '</td><td style="white-space:pre-wrap">' . esc_html( $record['text'] . ( $record['link'] ? "\n" . $record['link'] : '' ) ) . '</td><td>'
-				. esc_html( (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $record['at'] ) ) . '</td><td>'
-				. esc_html( ( $states[ $record['state'] ] ?? '' ) . ( empty( $record['error'] ) ? '' : ' – ' . $record['error'] ) );
-			if ( ! empty( $record['url'] ) ) {
-				$rows .= '<br><a href="' . esc_url( $record['url'] ) . '" rel="noopener noreferrer">' . esc_html__( 'Open post', 'autonewshost' ) . '</a>';
-			}
-			$rows .= '</td><td>';
-			foreach ( Ledger::actions( (string) $record['state'] ) as $what ) {
-				$label = $names[ $what ];
-				ob_start();
-				self::form_start( self::DECIDE, $name );
-				echo '<input type="hidden" name="what" value="' . esc_attr( $what ) . '"><input type="hidden" name="digest" value="' . esc_attr( Publisher::digest( $record ) ) . '">';
-				submit_button( $label, 'secondary small', 'submit', false );
-				echo '</form>';
-				$rows .= ob_get_clean();
-			}
-			$rows .= '</td></tr>';
-		}
-		if ( '' === $rows ) {
-			return;
-		}
-		echo '<h2>' . esc_html__( 'Posts', 'autonewshost' ) . '</h2><table class="widefat striped"><tbody>';
-		echo $rows; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
-		echo '</tbody></table>';
 	}
 
 	/**

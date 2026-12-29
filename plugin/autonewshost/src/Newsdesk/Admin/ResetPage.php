@@ -1,6 +1,6 @@
 <?php
 /**
- * Backend page "Autonewshost › Reset" (test mode only): preview with numbers, confirmation by typing a word,
+ * Reset of a test system (test mode only): preview with numbers, confirmation by typing a word,
  * run in batches with progress and cancel, report and log.
  *
  * @package Autonewshost
@@ -8,6 +8,7 @@
 
 namespace Autonewshost\Newsdesk\Admin;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Maintenance\Reset;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,40 +18,24 @@ defined( 'ABSPATH' ) || exit;
  */
 final class ResetPage {
 
-	public const SLUG = 'anh-nd-reset';
-
 	/**
-	 * Hooks; the menu entry exists in test mode only.
+	 * Hooks the actions.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 40 );
 		add_action( 'admin_post_anh_nd_reset_start', array( self::class, 'action_start' ) );
 		add_action( 'admin_post_anh_nd_reset_step', array( self::class, 'action_step' ) );
 		add_action( 'admin_post_anh_nd_reset_cancel', array( self::class, 'action_cancel' ) );
 		add_action( 'wp_ajax_anh_nd_reset_step', array( self::class, 'ajax_step' ) );
 		add_action( 'wp_ajax_anh_nd_reset_cancel', array( self::class, 'ajax_cancel' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 	}
 
 	/**
-	 * Adds the page below the Autonewshost menu when the test mode is on.
+	 * Script of the progress display, in test mode only.
 	 */
-	public static function menu(): void {
-		if ( Reset::enabled() ) {
-			add_submenu_page( EventsPage::PARENT, __( 'Reset test system', 'autonewshost' ), __( 'Reset', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
-		}
-	}
-
-	/**
-	 * Script of the progress display, on this page only.
-	 *
-	 * @param string $hook Admin page hook.
-	 */
-	public static function assets( string $hook ): void {
-		if ( false === strpos( $hook, self::SLUG ) || ! Reset::allowed() ) {
+	public static function assets(): void {
+		if ( ! Reset::allowed() ) {
 			return;
 		}
-		wp_enqueue_style( 'anh-nd-admin', plugins_url( 'assets/newsdesk/admin.css', ANH_ND_FILE ), array(), ANH_ND_VERSION );
 		wp_enqueue_script( 'anh-nd-admin-reset', plugins_url( 'assets/newsdesk/admin-reset.js', ANH_ND_FILE ), array(), ANH_ND_VERSION, true );
 		wp_localize_script(
 			'anh-nd-admin-reset',
@@ -103,7 +88,7 @@ final class ResetPage {
 		if ( $job ) {
 			error_log( sprintf( 'Autonewshost reset started by user %d: %s (%s)', get_current_user_id(), implode( ',', $job['groups'] ), $perm ? 'permanent' : 'trash' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
-		wp_safe_redirect( add_query_arg( 'started', $job ? '1' : '0', admin_url( 'admin.php?page=' . self::SLUG ) ) );
+		wp_safe_redirect( self::url( array( 'started' => $job ? '1' : '0' ) ) );
 		exit;
 	}
 
@@ -113,7 +98,7 @@ final class ResetPage {
 	public static function action_step(): void {
 		self::guard( false );
 		Reset::step( time() );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( self::url() );
 		exit;
 	}
 
@@ -123,7 +108,7 @@ final class ResetPage {
 	public static function action_cancel(): void {
 		self::guard( false );
 		Reset::cancel( time() );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( self::url() );
 		exit;
 	}
 
@@ -165,16 +150,23 @@ final class ResetPage {
 	}
 
 	/**
-	 * Renders the page.
+	 * Address of the section.
+	 *
+	 * @param array<string,string> $args Further query arguments.
+	 */
+	private static function url( array $args = array() ): string {
+		return Backend::url( Backend::MAINTENANCE, 'reset', $args );
+	}
+
+	/**
+	 * Prints the switch of the test mode and, while it is on, the reset.
 	 */
 	public static function render(): void {
-		echo '<div class="wrap fc-reset">';
-		Branding::heading( __( 'Reset test system', 'autonewshost' ) );
-		Branding::nav( self::SLUG );
+		SettingsPage::render_test_mode();
 		if ( ! Reset::allowed() ) {
-			echo '<div class="notice notice-error"><p>' . esc_html__( 'The reset is only available in test mode and to administrators.', 'autonewshost' ) . '</p></div></div>';
 			return;
 		}
+		echo '<div class="fc-reset"><h2>' . esc_html__( 'Reset test system', 'autonewshost' ) . '</h2>';
 		$job = Reset::job();
 		if ( isset( $_GET['started'] ) && '0' === $_GET['started'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 			echo '<div class="notice notice-error"><p>' . esc_html__( 'Not started: type the word exactly, choose at least one group, and make sure no reset is running.', 'autonewshost' ) . '</p></div>';

@@ -207,15 +207,15 @@ final class ConnectorAdminTest extends TestCase {
 		$this->assertSame( '', Admin::selected_id( array(), 'x' ) );
 
 		$_GET = array(
-			'section' => 'connectors',
-			'tab'     => $b->id,
+			'section'    => 'connectors',
+			'connection' => $b->id,
 		);
 		ob_start();
 		ConnectionsPage::render();
 		$html = (string) ob_get_clean();
 		$_GET = array();
 		$this->assertStringContainsString( 'role="tablist"', $html );
-		$this->assertMatchesRegularExpression( '/section=connectors(&#038;|&amp;|&)tab=' . preg_quote( $a->id, '/' ) . '/', $html, 'tabs are plain links, usable without JavaScript' );
+		$this->assertMatchesRegularExpression( '/section=connectors(&#038;|&amp;|&)connection=' . preg_quote( $a->id, '/' ) . '/', $html, 'tabs are plain links, usable without JavaScript' );
 		$this->assertSame( 2, substr_count( $html, 'role="tabpanel"' ) );
 		$this->assertSame( 1, substr_count( $html, 'aria-selected="true"' ) );
 		$this->assertMatchesRegularExpression( '/id="fc-conn-' . preg_quote( $a->id, '/' ) . '"[^>]* hidden>/', $html );

@@ -114,6 +114,10 @@ class RouteRightsTest extends RestCase {
 				'body' => $room_only,
 				'ai'   => true,
 			),
+			"POST $topic/schalter"                       => array(
+				'url'  => "$topic/schalter",
+				'body' => $room_only + array( 'proposals' => true ),
+			),
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
 			'GET /sendungen/formate'                     => $list( '/sendungen/formate' ),

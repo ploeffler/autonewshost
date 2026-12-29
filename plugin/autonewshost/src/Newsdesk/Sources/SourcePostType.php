@@ -39,7 +39,7 @@ final class SourcePostType {
 				'show_ui'      => true,
 				'show_in_rest' => true,
 				'menu_icon'    => 'dashicons-rss',
-				'show_in_menu' => \Autonewshost\Admin\Menu::SLUG,
+				'show_in_menu' => false,
 				// The REST controller of WordPress exposes registered meta fields only when the post type supports custom fields.
 				'supports'     => array( 'title', 'custom-fields' ),
 			)

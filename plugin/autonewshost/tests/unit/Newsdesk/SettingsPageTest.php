@@ -186,7 +186,6 @@ final class SettingsPageTest extends TestCase {
 		$method = new \ReflectionMethod( SettingsPage::class, 'tab_of' );
 		$method->setAccessible( true );
 		$this->assertSame( 'focus', $method->invoke( null, EventList::IMAGES_OPTION ) );
-		$this->assertStringContainsString( 'switch_row( EventList::IMAGES_OPTION', $this->settings_source(), 'the switch is drawn on the focus tab' );
 	}
 
 	private function stages_html(): string {

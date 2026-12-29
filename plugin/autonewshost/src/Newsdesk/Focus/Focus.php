@@ -30,10 +30,6 @@ final class Focus {
 	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'init' ) );
-		add_action( self::TAXONOMY . '_add_form_fields', array( self::class, 'add_fields' ) );
-		add_action( self::TAXONOMY . '_edit_form_fields', array( self::class, 'edit_fields' ) );
-		add_action( 'created_' . self::TAXONOMY, array( self::class, 'save' ) );
-		add_action( 'edited_' . self::TAXONOMY, array( self::class, 'save' ) );
 		add_filter( 'anh_nd_repair_tasks', array( self::class, 'add_task' ) );
 		add_filter( 'anh_nd_repair_run_focus', static fn( $count, $apply ) => self::apply_to_existing( (bool) $apply ), 10, 2 );
 	}
@@ -67,7 +63,7 @@ final class Focus {
 				'show_ui'           => true,
 				'show_in_rest'      => true,
 				'show_admin_column' => true,
-				'show_in_menu'      => true,
+				'show_in_menu'      => false,
 				'rewrite'           => array(
 					'slug'       => self::base(),
 					'with_front' => false,
@@ -99,98 +95,6 @@ final class Focus {
 			flush_rewrite_rules( false );
 			update_option( self::BASE_OPTION, self::base() );
 		}
-	}
-
-	/**
-	 * Term fields: key => label, in form order.
-	 *
-	 * @return array<string,string>
-	 */
-	private static function fields(): array {
-		return array(
-			'anh_nd_image_url'          => __( 'Image (address)', 'autonewshost' ),
-			'anh_nd_from'               => __( 'From', 'autonewshost' ),
-			'anh_nd_to'                 => __( 'To', 'autonewshost' ),
-			'anh_nd_status'             => __( 'Status', 'autonewshost' ),
-			'anh_nd_rules'              => __( 'Keyword rules', 'autonewshost' ),
-			'anh_nd_auto'               => __( 'AI assignment', 'autonewshost' ),
-			'anh_nd_focus_text_auto_on' => __( 'Automatic description', 'autonewshost' ),
-			'anh_nd_focus_text_manual'  => __( 'Description by hand', 'autonewshost' ),
-		);
-	}
-
-	/**
-	 * Input for one field.
-	 *
-	 * @param string $key   Field.
-	 * @param string $value Current value.
-	 */
-	private static function input( string $key, string $value ): string {
-		switch ( $key ) {
-			case 'anh_nd_from':
-			case 'anh_nd_to':
-				return '<input type="date" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
-			case 'anh_nd_status':
-				return '<select name="anh_nd_status"><option value="running"' . selected( $value, 'running', false ) . '>' . esc_html__( 'running', 'autonewshost' ) . '</option><option value="closed"' . selected( $value, 'closed', false ) . '>' . esc_html__( 'closed', 'autonewshost' ) . '</option></select>';
-			case 'anh_nd_rules':
-				return '<textarea name="anh_nd_rules" rows="5" class="large-text">' . esc_textarea( $value ) . '</textarea><p class="description">' . esc_html__( 'One keyword per line. Posts with one of these keywords (or an alias from the keyword aliases) join this focus topic when they are published, within the period. Existing posts: see the tab Focus topics in the settings.', 'autonewshost' ) . '</p>';
-			case 'anh_nd_auto':
-				return '<label><input type="checkbox" name="anh_nd_auto" value="1"' . checked( '1', $value, false ) . '> ' . esc_html__( 'assign automatically', 'autonewshost' ) . '</label><p class="description">' . esc_html__( 'The AI suggests posts for a running focus topic while it checks them (no extra AI call). By default suggestions wait for your confirmation in the settings tab Focus topics; with this option they are assigned at once.', 'autonewshost' ) . '</p>';
-			case 'anh_nd_focus_text_auto_on':
-				return '<input type="hidden" name="anh_nd_focus_text_auto_on" value="0"><label><input type="checkbox" name="anh_nd_focus_text_auto_on" value="1"' . checked( '1', '' === $value ? '1' : $value, false ) . '> ' . esc_html__( 'update automatically when new posts arrive', 'autonewshost' ) . '</label><p class="description">' . esc_html__( 'At most one new description per day, and only when new posts were assigned since the last one. The description is written from the titles and short summaries of the latest posts.', 'autonewshost' ) . '</p>';
-			case 'anh_nd_focus_text_manual':
-				return '<input type="hidden" name="anh_nd_focus_text_manual" value="0"><label><input type="checkbox" name="anh_nd_focus_text_manual" value="1"' . checked( '1', $value, false ) . '> ' . esc_html__( 'keep the description as written', 'autonewshost' ) . '</label><p class="description">' . esc_html__( 'A description changed by hand is protected automatically. Clear this option to let the automatic description take over again.', 'autonewshost' ) . '</p>';
-			default:
-				return '<input type="url" class="large-text" name="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '">';
-		}
-	}
-
-	/**
-	 * Fields on the add form.
-	 */
-	public static function add_fields(): void {
-		foreach ( self::fields() as $key => $label ) {
-			echo '<div class="form-field"><label for="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label>' . self::input( $key, 'anh_nd_status' === $key ? 'running' : '' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in input().
-		}
-	}
-
-	/**
-	 * Fields on the edit form.
-	 *
-	 * @param \WP_Term $term Term.
-	 */
-	public static function edit_fields( $term ): void {
-		foreach ( self::fields() as $key => $label ) {
-			$value = (string) get_term_meta( $term->term_id, $key, true );
-			echo '<tr class="form-field"><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>' . self::input( $key, '' === $value && 'anh_nd_status' === $key ? 'running' : $value ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in input().
-		}
-	}
-
-	/**
-	 * Saves the term fields of the term form. Other updates (REST, WP-CLI, quick
-	 * edit) do not send them and must leave the stored values alone.
-	 *
-	 * @param int $term_id Term.
-	 */
-	public static function save( int $term_id ): void {
-		if ( Description::is_writing( $term_id ) ) {
-			return;
-		}
-		if ( ! current_user_can( 'manage_categories' ) ) {
-			return;
-		}
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the term form of WordPress checks its nonce before these actions.
-		// The status list is always part of the term form; the check boxes are not when unticked.
-		if ( ! isset( $_POST['anh_nd_status'] ) ) {
-			return;
-		}
-		// The two switches of the description are read by Description::on_saved().
-		$input = array();
-		foreach ( array( 'image_url', 'from', 'to', 'status', 'rules', 'auto' ) as $field ) {
-			$input[ $field ] = isset( $_POST[ 'anh_nd_' . $field ] ) ? wp_unslash( (string) $_POST[ 'anh_nd_' . $field ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by Topics.
-		}
-		// phpcs:enable
-		Topics::store( $term_id, $input );
 	}
 
 	/**

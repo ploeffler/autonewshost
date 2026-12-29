@@ -5,6 +5,7 @@ Stand: Version 1.0.0.
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
+- [Backend: die Seite „AutoNewsHost“ und wohin jede alte Einstellung gezogen ist](backend.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
 - [REST-Schnittstelle des Redaktionssystems](rest.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)

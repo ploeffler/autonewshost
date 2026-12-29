@@ -15,8 +15,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Page {
 
-	public const SLUG = 'autonewshost-maintenance';
-
 	/**
 	 * Prints the page.
 	 */
@@ -27,7 +25,6 @@ final class Page {
 		$notice = get_transient( Module::NOTICE . get_current_user_id() );
 		delete_transient( Module::NOTICE . get_current_user_id() );
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Maintenance', 'autonewshost' ) . '</h1>';
 		if ( is_array( $notice ) ) {
 			printf(
 				'<div class="notice notice-%1$s"><p>%2$s</p></div>',
@@ -36,7 +33,7 @@ final class Page {
 			);
 		}
 
-		echo '<h2>' . esc_html__( 'Retention', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Retention', 'autonewshost' ) . '</h3>';
 		echo '<p>' . esc_html__( 'Expired entries and files are deleted once a day and cannot be restored. 0 keeps them for ever.', 'autonewshost' ) . '</p>';
 		self::open( 'anh_retention' );
 		echo '<table class="form-table" role="presentation">';
@@ -66,7 +63,7 @@ final class Page {
 		echo '</form>';
 
 		if ( current_user_can( 'manage_options' ) ) {
-			echo '<h2>' . esc_html__( 'Export and import', 'autonewshost' ) . '</h2>';
+			echo '<h3>' . esc_html__( 'Export and import', 'autonewshost' ) . '</h3>';
 			echo '<p>' . esc_html__( 'The file holds the retention settings, newsrooms with their virtual staff, schedules and shows. It holds no keys or passwords, no users, media or episodes.', 'autonewshost' ) . '</p>';
 			echo '<p>' . esc_html__( 'While the newsdesk runs, the file also holds sources with their newsroom, focus topics and the settings of the newsdesk. Connections, access data in feed addresses and choices that point to this website (categories, author, standard image) are left out. A source whose address had access data is imported switched off.', 'autonewshost' ) . '</p>';
 			self::open( 'anh_export' );
@@ -79,9 +76,8 @@ final class Page {
 			echo '</form>';
 		}
 
-		echo '<h2>' . esc_html__( 'Backup', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Backup', 'autonewshost' ) . '</h3>';
 		echo '<p>' . esc_html__( 'The export file is not a backup. Back up the whole database, including the tables whose names contain "anh_", and the uploads folder (wp-content/uploads), and try restoring the backup now and then.', 'autonewshost' ) . '</p>';
-		echo '</div>';
 	}
 
 	/**

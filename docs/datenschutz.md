@@ -83,7 +83,7 @@ Meldungen können Namen und Angaben zu Personen enthalten. Sie erscheinen in Spr
 
 ## Aufbewahrung und Löschen
 
-Unter **Autonewshost → Maintenance** (Recht `anh_manage_settings`) läuft einmal täglich das Aufräumen. Gelöschtes lässt sich nicht wiederherstellen; `0` bewahrt dauerhaft auf.
+Unter **AutoNewsHost → Maintenance → Data and backup** (Recht `anh_manage_settings`) läuft einmal täglich das Aufräumen. Gelöschtes lässt sich nicht wiederherstellen; `0` bewahrt dauerhaft auf.
 
 | Feld | Standard | kleinster Wert außer 0 |
 |---|---|---|

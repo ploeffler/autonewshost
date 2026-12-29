@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Migration;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Data\Log;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,7 +18,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Module {
 
-	public const SLUG       = 'autonewshost-migration';
 	public const CAPABILITY = 'manage_options';
 	public const ACTION     = 'anh_migrate';
 	public const REPORT     = 'anh_migration_report_';
@@ -26,26 +26,10 @@ final class Module {
 	 * Hooks everything.
 	 */
 	public static function register(): void {
-		add_filter( 'anh_admin_pages', array( self::class, 'pages' ) );
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'submit' ) );
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'autonewshost migrate', array( self::class, 'cli' ) );
 		}
-	}
-
-	/**
-	 * Adds the menu entry.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages of other components.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function pages( array $pages ): array {
-		$pages[ self::SLUG ] = array(
-			'title'      => __( 'Migration', 'autonewshost' ),
-			'capability' => self::CAPABILITY,
-			'callback'   => array( self::class, 'render' ),
-		);
-		return $pages;
 	}
 
 	/**
@@ -62,7 +46,7 @@ final class Module {
 			: '';
 		$report = self::import( $json, ! empty( $_POST['apply'] ) );
 		set_transient( self::REPORT . get_current_user_id(), is_wp_error( $report ) ? $report->get_error_message() : $report, 300 );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::MAINTENANCE, 'migration' ) );
 		exit;
 	}
 
@@ -111,9 +95,8 @@ final class Module {
 		$report = get_transient( self::REPORT . get_current_user_id() );
 		delete_transient( self::REPORT . get_current_user_id() );
 
-		echo '<div class="wrap"><h1>' . esc_html__( 'Migration', 'autonewshost' ) . '</h1>';
 		TakeoverPage::render();
-		echo '<h2>' . esc_html__( 'Import the configuration of the Python version', 'autonewshost' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Import the configuration of the Python version', 'autonewshost' ) . '</h3>';
 		echo '<p>' . esc_html__( 'Takes over newsroom, presenters, shows and schedules from the config.json of the former Python version. Nothing that exists is changed. Imported schedules are switched off. Keys and passwords are not taken over, and the file is not stored.', 'autonewshost' ) . '</p>';
 		if ( is_string( $report ) ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $report ) );
@@ -126,7 +109,7 @@ final class Module {
 		echo '<p><label for="anh-config">config.json</label> <input type="file" id="anh-config" name="file" accept=".json,application/json" required></p>';
 		echo '<p><label><input type="checkbox" name="apply" value="1"> ' . esc_html__( 'Import now (otherwise this is a dry run that writes nothing)', 'autonewshost' ) . '</label></p>';
 		submit_button( __( 'Check file', 'autonewshost' ) );
-		echo '</form></div>';
+		echo '</form>';
 	}
 
 	/**

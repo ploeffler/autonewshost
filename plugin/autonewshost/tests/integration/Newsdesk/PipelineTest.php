@@ -22,6 +22,7 @@ use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Newsdesk\Run\Runner;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Core\Queue;
@@ -241,24 +242,6 @@ class PipelineTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_the_pages_hang_under_the_menu_of_autonewshost(): void {
-		global $menu, $submenu;
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- built anew for this test.
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- built anew for this test.
-		foreach ( array( Admin\EventsPage::class, Admin\StatsPage::class, Admin\ConnectionsPage::class, Admin\SettingsPage::class, Admin\HelpPage::class, Menu::class ) as $page ) {
-			$page::register();
-		}
-		do_action( 'admin_menu' );
-		$this->assertCount( 1, array_keys( array_column( $menu, 2 ), Menu::SLUG, true ) );
-		$slugs = array_column( $submenu[ Menu::SLUG ], 2 );
-		$this->assertContains( 'anh-nd-events', $slugs );
-		$this->assertContains( 'edit.php?post_type=anh_source', $slugs );
-		$this->assertContains( 'anh-costs', $slugs );
-		$this->assertGreaterThan( 5, count( $slugs ), implode( ' ', $slugs ) );
-		$this->assertSame( array( Menu::SLUG ), array_values( array_intersect( array_keys( $submenu ), preg_grep( '/^(anh|autonewshost|factchecker)/', array_keys( $submenu ) ) ) ) );
-	}
-
 	public function test_a_new_installation_has_no_ai_and_no_limit(): void {
 		$this->assertSame( array(), Repository::all() );
 		$this->assertSame( '', (string) get_option( Registry::ACTIVE_OPTION, '' ) );
@@ -319,7 +302,7 @@ class PipelineTest extends WP_UnitTestCase {
 		$third  = Newsrooms::save_newsroom( array( 'name' => 'Sport' ) );
 		$ids    = array();
 		foreach ( array_combine( array_keys( self::FEEDS ), array( $first, $second ) ) as $feed => $newsroom ) {
-			$id = Admin\SourcesAdmin::create(
+			$id = Importer::create(
 				array(
 					'feed_url' => $feed,
 					'title'    => $feed,

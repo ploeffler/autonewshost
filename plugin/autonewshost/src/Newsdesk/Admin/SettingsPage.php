@@ -1,14 +1,14 @@
 <?php
 /**
- * Backend page "Autonewshost › Einstellungen": tabs for run, grouping and
- * check, posts, sections, images, filters and breaking news; basic fields
- * first, advanced ones folded away, searchable, with help texts.
+ * Settings of the newsdesk in the tabs "Run" and "Website" of the page AutoNewsHost: basic
+ * fields first, advanced ones folded away, searchable, with help texts.
  *
  * @package Autonewshost
  */
 
 namespace Autonewshost\Newsdesk\Admin;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Breaking\Banner;
 use Autonewshost\Newsdesk\Breaking\BreakingStage;
 use Autonewshost\Newsdesk\Breaking\Detector;
@@ -17,25 +17,26 @@ use Autonewshost\Newsdesk\Check\Independence;
 use Autonewshost\Newsdesk\Check\Length;
 use Autonewshost\Newsdesk\Display\EventList;
 use Autonewshost\Newsdesk\Display\Frontend;
-use Autonewshost\Newsdesk\Grouping\Grouper;
 use Autonewshost\Newsdesk\Display\Style;
-use Autonewshost\Newsdesk\Publish\Categories;
-use Autonewshost\Newsdesk\Publish\Image\Commons;
-use Autonewshost\Newsdesk\Publish\Images;
-use Autonewshost\Newsdesk\Publish\ClaimReview;
-use Autonewshost\Newsdesk\Publish\Publisher;
-use Autonewshost\Newsdesk\Publish\Rights;
-use Autonewshost\Newsdesk\Sources\FailCount;
-use Autonewshost\Newsdesk\Publish\SectionNames;
-use Autonewshost\Newsdesk\Publish\Sections;
-use Autonewshost\Newsdesk\Publish\Backfill;
 use Autonewshost\Newsdesk\Focus\Description;
 use Autonewshost\Newsdesk\Focus\Menu;
 use Autonewshost\Newsdesk\Focus\Proposals;
+use Autonewshost\Newsdesk\Grouping\Grouper;
 use Autonewshost\Newsdesk\Lang\Target;
 use Autonewshost\Newsdesk\Maintenance\Reset;
+use Autonewshost\Newsdesk\Publish\Backfill;
+use Autonewshost\Newsdesk\Publish\Categories;
+use Autonewshost\Newsdesk\Publish\ClaimReview;
+use Autonewshost\Newsdesk\Publish\Image\Commons;
+use Autonewshost\Newsdesk\Publish\Images;
+use Autonewshost\Newsdesk\Publish\Publisher;
+use Autonewshost\Newsdesk\Publish\Repair;
+use Autonewshost\Newsdesk\Publish\Rights;
+use Autonewshost\Newsdesk\Publish\SectionNames;
+use Autonewshost\Newsdesk\Publish\Sections;
 use Autonewshost\Newsdesk\Run\RunLog;
 use Autonewshost\Newsdesk\Run\Triggers;
+use Autonewshost\Redaktion\Address;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,16 +45,23 @@ defined( 'ABSPATH' ) || exit;
  */
 final class SettingsPage {
 
-	public const SLUG   = 'anh-nd-settings';
-	private const GROUP = 'anh_nd_settings';
+	/**
+	 * Prefix of the settings groups, one per form. WordPress empties every option of the submitted
+	 * group that the form did not send, so an option must be in the group of the form that shows it.
+	 */
+	private const GROUP = 'anh_nd_settings_';
 
 	/**
-	 * Registers menu and settings.
+	 * Group of the switches that the workspace changes. No form uses it; the registration only
+	 * cleans the values of an import.
+	 */
+	private const WORKSPACE = 'workspace';
+
+	/**
+	 * Registers the settings.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 25 );
 		add_action( 'admin_init', array( self::class, 'settings' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 	}
 
 	/**
@@ -107,19 +115,13 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Adds the page.
-	 */
-	public static function menu(): void {
-		add_submenu_page( EventsPage::PARENT, __( 'Settings', 'autonewshost' ), __( 'Settings', 'autonewshost' ), 'manage_options', self::SLUG, array( self::class, 'render' ) );
-	}
-
-	/**
 	 * Registers the options.
 	 */
 	public static function settings(): void {
+		$website = self::GROUP . Backend::WEBSITE;
 		foreach ( self::numbers() as $option => [ $default, $min, $max ] ) {
 			register_setting(
-				self::GROUP,
+				self::group( $option ),
 				$option,
 				array(
 					'type'              => 'integer',
@@ -129,7 +131,7 @@ final class SettingsPage {
 			);
 		}
 		register_setting(
-			self::GROUP,
+			$website,
 			Publisher::MODE_OPTION,
 			array(
 				'type'              => 'string',
@@ -138,7 +140,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Style::OPTION,
 			array(
 				'type'              => 'string',
@@ -147,7 +149,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Publisher::BASIS_OPTION,
 			array(
 				'type'              => 'string',
@@ -156,7 +158,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Images::BUILTIN_OPTION,
 			array(
 				'type'              => 'string',
@@ -165,7 +167,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Images::MODE_OPTION,
 			array(
 				'type'              => 'string',
@@ -174,7 +176,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Images::STAGES_OPTION,
 			array(
 				'type'              => 'array',
@@ -183,7 +185,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Commons::EMAIL_OPTION,
 			array(
 				'type'              => 'string',
@@ -192,7 +194,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Target::OPTION,
 			array(
 				'type'              => 'string',
@@ -201,7 +203,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Length::OPTION,
 			array(
 				'type'              => 'string',
@@ -210,7 +212,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Length::LANGUAGES_OPTION,
 			array(
 				'type'              => 'array',
@@ -218,7 +220,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Categories::PARENT_OPTION,
 			array(
 				'type'              => 'integer',
@@ -226,7 +228,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Categories::BREAKING_OPTION,
 			array(
 				'type'              => 'integer',
@@ -234,7 +236,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Categories::RESSORTS_OPTION,
 			array(
 				'type'              => 'string',
@@ -242,7 +244,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			\Autonewshost\Newsdesk\Keywords\Tags::ALIAS_OPTION,
 			array(
 				'type'              => 'string',
@@ -251,7 +253,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			\Autonewshost\Newsdesk\Display\Limits::OPTION,
 			array(
 				'type'              => 'array',
@@ -259,7 +261,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			\Autonewshost\Newsdesk\Display\Dedupe::OPTION,
 			array(
 				'type'              => 'boolean',
@@ -268,7 +270,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			\Autonewshost\Newsdesk\Related\Related::OPTION,
 			array(
 				'type'              => 'array',
@@ -276,7 +278,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Sections::BLOCKLIST_OPTION,
 			array(
 				'type'              => 'string',
@@ -285,7 +287,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Rights::OPTION,
 			array(
 				'type'              => 'array',
@@ -293,7 +295,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Categories::DEPTH_OPTION,
 			array(
 				'type'              => 'integer',
@@ -302,7 +304,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Publisher::AUTHOR_OPTION,
 			array(
 				'type'              => 'integer',
@@ -310,7 +312,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			BreakingStage::OPTION,
 			array(
 				'type'              => 'array',
@@ -318,7 +320,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Banner::AUTO_OPTION,
 			array(
 				'type'              => 'string',
@@ -327,7 +329,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			'anh_nd_filter_rules',
 			array(
 				'type'              => 'string',
@@ -336,7 +338,7 @@ final class SettingsPage {
 			)
 		);
 		register_setting(
-			self::GROUP,
+			$website,
 			Images::PERSON_REVIEW_OPTION,
 			array(
 				'type'              => 'string',
@@ -346,7 +348,7 @@ final class SettingsPage {
 		);
 		foreach ( self::switches() as $option => [ $default ] ) {
 			register_setting(
-				self::GROUP,
+				self::group( $option ),
 				$option,
 				array(
 					'type'              => 'boolean',
@@ -368,32 +370,43 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Tabs: key => label.
+	 * Sections with settings by tab of the page: key => label.
 	 *
+	 * @param string $tab Tab, see Backend.
 	 * @return array<string,string>
 	 */
-	public static function tabs(): array {
+	public static function tabs( string $tab ): array {
 		return array(
-			'run'      => __( 'Run', 'autonewshost' ),
-			'runs'     => __( 'Runs', 'autonewshost' ),
-			'check'    => __( 'Grouping & check', 'autonewshost' ),
-			'posts'    => __( 'Posts', 'autonewshost' ),
-			'sections' => __( 'Sections', 'autonewshost' ),
-			'rights'   => __( 'Rights & pages', 'autonewshost' ),
-			'images'   => __( 'Images', 'autonewshost' ),
-			'focus'    => __( 'Focus topics', 'autonewshost' ),
-			'filters'  => __( 'Filters', 'autonewshost' ),
-			'breaking' => __( 'Breaking news', 'autonewshost' ),
-			'repair'   => __( 'Repair', 'autonewshost' ),
-		);
+			Backend::RUN     => array(
+				'run'   => __( 'Run', 'autonewshost' ),
+				'runs'  => __( 'Runs', 'autonewshost' ),
+				'check' => __( 'Grouping & check', 'autonewshost' ),
+			),
+			Backend::WEBSITE => array(
+				'posts'    => __( 'Posts', 'autonewshost' ),
+				'sections' => __( 'Sections', 'autonewshost' ),
+				'rights'   => __( 'Rights & pages', 'autonewshost' ),
+				'images'   => __( 'Images', 'autonewshost' ),
+				'focus'    => __( 'Focus topics', 'autonewshost' ),
+				'filters'  => __( 'Filters', 'autonewshost' ),
+				'breaking' => __( 'Breaking news', 'autonewshost' ),
+			),
+		)[ $tab ] ?? array();
 	}
 
 	/**
-	 * Currently selected tab (URL parameter "tab"), the first one by default.
+	 * Settings group of a number or switch.
+	 *
+	 * @param string $option Option name.
 	 */
-	public static function current_tab(): string {
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-		return isset( self::tabs()[ $tab ] ) ? $tab : (string) array_key_first( self::tabs() );
+	private static function group( string $option ): string {
+		$section = self::tab_of( $option );
+		foreach ( array( Backend::RUN, Backend::WEBSITE ) as $tab ) {
+			if ( isset( self::tabs( $tab )[ $section ] ) ) {
+				return self::GROUP . $tab;
+			}
+		}
+		return self::GROUP . $section;
 	}
 
 	/**
@@ -430,65 +443,63 @@ final class SettingsPage {
 			'anh_nd_pair_judge'           => array( __( 'Reports that are neither clearly the same nor clearly different are decided by the AI. Without it they stay apart.', 'autonewshost' ), '', false ),
 			ClaimReview::OPTION           => array( __( 'Helps search engines show the rating. Does not change what visitors see.', 'autonewshost' ), '', true ),
 			Reset::MODE_OPTION            => array( __( 'Only for test and development sites. Never switch it on for a live site. Alternatively set ANH_ND_ALLOW_RESET to true in wp-config.php.', 'autonewshost' ), '', true ),
-			Proposals::OPTION             => array( __( 'Shows the button "Create proposal" in the tab Focus topics. One AI call per click, at most five proposals from the events of the last 14 days, each under one country. Nothing is created without your confirmation; rejected and existing focus topics are not offered again.', 'autonewshost' ), '', false ),
-			Description::OPTION           => array( __( 'Once a day, and only when new posts were assigned since the last description, the AI writes two or three sentences from the titles and short summaries of the latest posts. One short call per focus topic and day against the AI limit. A description changed by hand stays untouched until you clear its option. Each focus topic has its own switches in its edit form.', 'autonewshost' ), '', false ),
 			EventList::IMAGES_OPTION      => array( __( 'Applies to the event table, for example in a focus topic: the featured image of the post stands small before the title. Posts without a featured image stay text only.', 'autonewshost' ), '', false ),
 		);
 	}
 
 	/**
-	 * Tab of an option.
+	 * Section of an option.
 	 *
 	 * @param string $option Option name.
 	 */
 	private static function tab_of( string $option ): string {
 		$map = array(
-			'anh_nd_interval_minutes'     => 'run',
-			RunLog::LIMIT_OPTION          => 'runs',
-			'anh_nd_fetch_batch'          => 'run',
-			'anh_nd_fulltext_per_run'     => 'run',
-			'anh_nd_retention_days'       => 'run',
-			'anh_nd_trigger_on_visit'     => 'run',
-			'anh_nd_group_window_hours'   => 'check',
-			'anh_nd_pair_max'             => 'check',
-			'anh_nd_pair_judge'           => 'check',
-			Grouper::CROSS_OPTION         => 'check',
-			'anh_nd_check_min_publishers' => 'check',
-			'anh_nd_check_per_run'        => 'check',
-			'anh_nd_check_daily_limit'    => 'check',
-			Images::DEFAULT_OPTION        => 'images',
-			Images::STAGES_OPTION         => 'images',
-			Commons::EMAIL_OPTION         => 'images',
-			Commons::CC_BY_SA_OPTION      => 'images',
-			Images::PERSON_RULE_OPTION    => 'images',
-			Images::PERSON_REVIEW_OPTION  => 'images',
-			Sections::PER_DAY_OPTION      => 'sections',
-			Sections::BACKFILL_OPTION     => 'sections',
-			Categories::DEPTH_OPTION      => 'sections',
-			Menu::MAX_OPTION              => 'focus',
-			Proposals::OPTION             => 'focus',
-			Description::OPTION           => 'focus',
-			EventList::IMAGES_OPTION      => 'focus',
-			Publisher::THRESHOLD_OPTION   => 'posts',
-			Publisher::TITLE_MAX_OPTION   => 'posts',
-			ClaimReview::OPTION           => 'posts',
-			Reset::MODE_OPTION            => 'run',
+			'anh_nd_interval_minutes'          => 'run',
+			RunLog::LIMIT_OPTION               => 'runs',
+			'anh_nd_fetch_batch'               => 'run',
+			'anh_nd_fulltext_per_run'          => 'run',
+			'anh_nd_fulltext_priority_per_run' => 'run',
+			'anh_nd_retention_days'            => 'run',
+			'anh_nd_trigger_on_visit'          => 'run',
+			'anh_nd_group_window_hours'        => 'check',
+			'anh_nd_pair_max'                  => 'check',
+			'anh_nd_pair_judge'                => 'check',
+			Grouper::CROSS_OPTION              => 'check',
+			'anh_nd_check_min_publishers'      => 'check',
+			'anh_nd_check_per_run'             => 'check',
+			'anh_nd_check_daily_limit'         => 'check',
+			Independence::OPTION_SHINGLE       => 'check',
+			Independence::OPTION_LEAD          => 'check',
+			Independence::OPTION_FACTS         => 'check',
+			Independence::OPTION_AGENCY        => 'check',
+			Independence::OPTION_DEBUG         => 'check',
+			Images::DEFAULT_OPTION             => 'images',
+			Images::STAGES_OPTION              => 'images',
+			Commons::EMAIL_OPTION              => 'images',
+			Commons::CC_BY_SA_OPTION           => 'images',
+			Images::PERSON_RULE_OPTION         => 'images',
+			Images::PERSON_REVIEW_OPTION       => 'images',
+			Sections::PER_DAY_OPTION           => 'sections',
+			Sections::BACKFILL_OPTION          => 'sections',
+			Categories::DEPTH_OPTION           => 'sections',
+			Menu::MAX_OPTION                   => 'focus',
+			Proposals::OPTION                  => self::WORKSPACE,
+			Description::OPTION                => self::WORKSPACE,
+			EventList::IMAGES_OPTION           => 'focus',
+			Publisher::THRESHOLD_OPTION        => 'posts',
+			Publisher::TITLE_MAX_OPTION        => 'posts',
+			ClaimReview::OPTION                => 'posts',
+			Reset::MODE_OPTION                 => 'reset',
 		);
 		return $map[ $option ] ?? 'posts';
 	}
 
 	/**
-	 * Loads script and style on this page only.
-	 *
-	 * @param string $hook Admin page hook.
+	 * Scripts and styles of the settings and the repair tools.
 	 */
-	public static function assets( string $hook ): void {
-		if ( false === strpos( $hook, self::SLUG ) ) {
-			return;
-		}
+	public static function assets(): void {
 		wp_enqueue_media();
 		wp_enqueue_style( Frontend::STYLE, plugins_url( 'assets/newsdesk/frontend.css', ANH_ND_FILE ), array(), ANH_ND_VERSION );
-		wp_enqueue_style( 'anh-nd-admin', plugins_url( 'assets/newsdesk/admin.css', ANH_ND_FILE ), array(), ANH_ND_VERSION );
 		wp_enqueue_script( 'anh-nd-admin-settings', plugins_url( 'assets/newsdesk/admin-settings.js', ANH_ND_FILE ), array(), ANH_ND_VERSION, true );
 		wp_enqueue_script( 'anh-nd-admin-repair', plugins_url( 'assets/newsdesk/admin-repair.js', ANH_ND_FILE ), array(), ANH_ND_VERSION, true );
 		wp_localize_script(
@@ -651,6 +662,11 @@ final class SettingsPage {
 	 */
 	private static function tab_runs(): void {
 		self::simple_fields( 'runs' );
+		echo '<p><button type="submit" class="button" form="fc-run-now">' . esc_html__( 'Fetch now (runs in the background)', 'autonewshost' ) . '</button></p>';
+		$check = (array) get_option( 'anh_nd_last_check_summary', array() );
+		if ( ! empty( $check['limited'] ) ) {
+			echo '<p><strong>' . self::limit_html( $check ) . '</strong></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+		}
 		echo '<h2>' . esc_html__( 'Last runs', 'autonewshost' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'One row per run of a pipeline stage, newest first. The result column shows what that run did; errors appear in the last column.', 'autonewshost' ) . '</p>';
 		$rows = RunLog::all();
@@ -669,6 +685,25 @@ final class SettingsPage {
 			echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i', $row['at'] ) ) . '</td><td>' . esc_html( RunLog::types()[ $row['type'] ] ?? $row['type'] ) . '</td><td>' . esc_html( implode( ', ', $parts ) ) . '</td><td>' . esc_html( $row['error'] ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Names the limit that stopped the last check run, with a link to its setting.
+	 *
+	 * @param array<string,mixed> $check Summary of the run.
+	 */
+	public static function limit_html( array $check ): string {
+		$used  = (int) ( $check['used'] ?? 0 );
+		$daily = (int) ( $check['daily'] ?? 0 );
+		if ( $used < $daily ) {
+			$text  = __( 'Stopped by the limit of checks per run.', 'autonewshost' );
+			$field = 'anh_nd_anh_nd_check_per_run';
+		} else {
+			/* translators: 1: checks in the last 24 hours, 2: limit */
+			$text  = sprintf( __( 'Daily limit for checks reached: %1$d of %2$d in the last 24 hours.', 'autonewshost' ), $used, $daily );
+			$field = 'anh_nd_anh_nd_check_daily_limit';
+		}
+		return esc_html( $text ) . ' <a href="' . esc_url( Backend::url( Backend::RUN, 'check', array(), $field ) ) . '">' . esc_html__( 'Change in Settings, Grouping & check', 'autonewshost' ) . '</a>';
 	}
 
 	/**
@@ -744,6 +779,7 @@ final class SettingsPage {
 		self::length_table();
 		self::row_end( __( 'Overrides the length above for posts in that language.', 'autonewshost' ) );
 		self::switch_row( ClaimReview::OPTION, true, self::switches()[ ClaimReview::OPTION ][1] );
+		self::switch_row( Frontend::CARDS_OPTION, true, self::switches()[ Frontend::CARDS_OPTION ][1] );
 		self::part_end( true );
 	}
 
@@ -866,13 +902,6 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Tab "Repair": the tools for existing posts.
-	 */
-	private static function tab_repair(): void {
-		echo \Autonewshost\Newsdesk\Publish\Repair::render(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-	}
-
-	/**
 	 * Standard section names and the categories of the site that stand for them.
 	 */
 	private static function standard_names_table(): void {
@@ -970,27 +999,12 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Tab "Focus topics": explanation and the focus topics with their numbers.
+	 * Section "Focus topics": how the website shows them. The topics themselves are in the workspace.
 	 */
 	private static function tab_focus(): void {
 		echo '<p class="description">' . esc_html__( 'A focus topic gathers the events of a large subject (a conflict, an election) on its own page. Keyword rules assign new posts automatically; a post may belong to several focus topics. Show one with the block or shortcode [factchecker_focus slug="…"], the running ones with [factchecker_focus_running]. The attribute visible="0" (the default) shows all events in one table, a positive number puts the rest into an accordion.', 'autonewshost' ) . '</p>';
-		echo '<p><a class="button" href="' . esc_url( admin_url( 'edit-tags.php?taxonomy=' . \Autonewshost\Newsdesk\Focus\Focus::TAXONOMY ) ) . '">' . esc_html__( 'Manage focus topics', 'autonewshost' ) . '</a> <a href="' . esc_url( admin_url( 'admin.php?' . \Autonewshost\Newsdesk\Publish\Repair::SETTINGS_QUERY ) ) . '">' . esc_html__( 'Assign existing posts by the rules (preview first)', 'autonewshost' ) . '</a></p>';
-		self::part_start( false );
-		self::number_row( Menu::MAX_OPTION, self::numbers()[ Menu::MAX_OPTION ], self::numbers()[ Menu::MAX_OPTION ][3] );
-		self::switch_row( EventList::IMAGES_OPTION, false, self::switches()[ EventList::IMAGES_OPTION ][1] );
-		self::switch_row( Proposals::OPTION, false, __( 'AI proposes new focus topics on click', 'autonewshost' ) );
-		self::switch_row( Description::OPTION, true, __( 'Update focus topic descriptions automatically', 'autonewshost' ) );
-		self::part_end( false );
-		echo \Autonewshost\Newsdesk\Focus\DescribeNow::render(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-		echo Proposals::render(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-		echo \Autonewshost\Newsdesk\Focus\Suggest::render(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-		// One table with a row per focus topic: name, status, posts and the controls of the AI check.
-		$focus_table = \Autonewshost\Newsdesk\Focus\Reassign::render();
-		if ( '' === $focus_table ) {
-			echo '<p>' . esc_html__( 'No focus topics yet.', 'autonewshost' ) . '</p>';
-			return;
-		}
-		echo $focus_table; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+		echo '<p><a class="button" href="' . esc_url( Address::url( 'meldungen/schwerpunkte' ) ) . '">' . esc_html__( 'Manage focus topics', 'autonewshost' ) . '</a> <a href="' . esc_url( Repair::tools_url() ) . '">' . esc_html__( 'Assign existing posts by the rules (preview first)', 'autonewshost' ) . '</a></p>';
+		self::simple_fields( 'focus' );
 	}
 
 	/**
@@ -1072,13 +1086,16 @@ final class SettingsPage {
 		self::part_start( false );
 		self::row_start( __( 'Rules for all sources', 'autonewshost' ), 'anh_nd_filter_rules' );
 		echo '<textarea id="anh_nd_filter_rules" name="anh_nd_filter_rules" class="large-text code" rows="8">' . esc_textarea( (string) get_option( 'anh_nd_filter_rules', '' ) ) . '</textarea>';
-		SourcesAdmin::rules_help();
+		FolderScreen::rules_help();
+		self::row_end();
+		self::row_start( __( 'Rules for single folders', 'autonewshost' ) );
+		echo '<a href="' . esc_url( FolderScreen::url() ) . '">' . esc_html__( 'Manage folders', 'autonewshost' ) . '</a>';
 		self::row_end();
 		self::part_end( false );
 		self::part_start( true );
 		self::row_start( __( 'External services (optional)', 'autonewshost' ) );
-		WebSourcesAdmin::render_providers();
-		self::row_end( __( 'Enter - to remove a saved key.', 'autonewshost' ) );
+		echo '<p class="description">' . esc_html__( 'Optional paid services next to the built-in fetching (Yep, Tavily, Apify) are set up under Connections. They are off without your own key, and without a limit nothing runs.', 'autonewshost' ) . ' <a href="' . esc_url( Backend::url( Backend::CONNECTIONS ) ) . '">' . esc_html__( 'Open Connections', 'autonewshost' ) . '</a></p>';
+		self::row_end();
 		self::part_end( true );
 	}
 
@@ -1222,35 +1239,52 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Renders the page.
+	 * Prints the settings of the open tab: one form, all its sections, only the chosen one visible.
 	 */
 	public static function render(): void {
-		$active = self::current_tab();
-		echo '<div class="wrap fc-settings">';
-		Branding::heading( __( 'Settings', 'autonewshost' ) );
-		Branding::nav( self::SLUG );
+		list( $tab, $active ) = Backend::current();
+		echo '<div class="fc-settings">';
 		settings_errors();
 		echo '<p class="fc-search"><label class="screen-reader-text" for="fc-settings-search">' . esc_html__( 'Search settings', 'autonewshost' ) . '</label><input type="search" id="fc-settings-search" class="regular-text" placeholder="' . esc_attr__( 'Search settings …', 'autonewshost' ) . '"></p>';
 		echo '<form method="post" action="options.php" id="fc-settings-form">';
-		settings_fields( self::GROUP );
-		echo '<h2 class="nav-tab-wrapper fc-tabs" role="tablist">';
-		foreach ( self::tabs() as $key => $label ) {
-			echo '<a href="' . esc_url( add_query_arg( 'tab', $key, admin_url( 'admin.php?page=' . self::SLUG ) ) ) . '" class="nav-tab' . ( $key === $active ? ' nav-tab-active' : '' ) . '" role="tab" id="fc-tab-' . esc_attr( $key ) . '" data-tab="' . esc_attr( $key ) . '" aria-controls="fc-panel-' . esc_attr( $key ) . '" aria-selected="' . ( $key === $active ? 'true' : 'false' ) . '">' . esc_html( $label ) . '</a>';
-		}
-		echo '</h2>';
-		foreach ( array_keys( self::tabs() ) as $key ) {
-			echo '<div class="fc-panel" role="tabpanel" id="fc-panel-' . esc_attr( $key ) . '" data-tab="' . esc_attr( $key ) . '" aria-labelledby="fc-tab-' . esc_attr( $key ) . '"' . ( $key === $active ? '' : ' hidden' ) . '>';
+		settings_fields( self::GROUP . $tab );
+		foreach ( self::tabs( $tab ) as $key => $label ) {
+			echo '<section class="fc-panel" id="fc-panel-' . esc_attr( $key ) . '" data-tab="' . esc_attr( $key ) . '"' . ( $key === $active ? '' : ' hidden' ) . '><h2>' . esc_html( $label ) . '</h2>';
 			self::{'tab_' . $key}();
-			echo '</div>';
+			echo '</section>';
 		}
 		echo '<p class="fc-nomatch" hidden></p>';
 		echo '<div class="fc-savebar">';
 		submit_button( '', 'primary', 'submit', false );
 		echo ' <span class="fc-dirty" hidden>' . esc_html__( 'You have unsaved changes.', 'autonewshost' ) . '</span></div>';
 		echo '</form>';
-		echo \Autonewshost\Newsdesk\Publish\Repair::forms(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-		echo \Autonewshost\Newsdesk\Focus\Reassign::forms(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
-		echo \Autonewshost\Newsdesk\Focus\DescribeNow::form(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+		if ( Backend::RUN === $tab ) {
+			// The button is in the section "Runs", inside the form above.
+			echo '<form method="post" id="fc-run-now" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="anh_nd_run">';
+			wp_nonce_field( 'anh_nd_run' );
+			echo '</form>';
+		}
 		echo '</div>';
+	}
+
+	/**
+	 * Prints the repair tools for existing posts.
+	 */
+	public static function render_repair(): void {
+		echo '<div class="fc-settings">' . Repair::render() . Repair::forms() . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
+	}
+
+	/**
+	 * Prints the switch of the test mode, a form of its own.
+	 */
+	public static function render_test_mode(): void {
+		echo '<div class="fc-settings"><form method="post" action="options.php">';
+		settings_errors();
+		settings_fields( self::group( Reset::MODE_OPTION ) );
+		self::part_start( false );
+		self::switch_row( Reset::MODE_OPTION, ...self::switches()[ Reset::MODE_OPTION ] );
+		self::part_end( false );
+		submit_button();
+		echo '</form></div>';
 	}
 }

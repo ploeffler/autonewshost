@@ -24,8 +24,7 @@ final class Module {
 		add_action( 'anh_episode_approved', array( self::class, 'schedule' ), 30, 0 );
 		add_action( 'anh_episode_published', array( self::class, 'schedule' ), 30, 0 );
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 0 );
-		add_filter( 'anh_admin_pages', array( Page::class, 'pages' ) );
-		foreach ( array( Page::SAVE, Page::TEST, Page::DECIDE ) as $action ) {
+		foreach ( array( Page::SAVE, Page::TEST ) as $action ) {
 			add_action( 'admin_post_' . $action, array( Page::class, 'handle' ) );
 		}
 	}

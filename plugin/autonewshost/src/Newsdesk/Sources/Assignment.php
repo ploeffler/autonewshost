@@ -99,46 +99,6 @@ final class Assignment {
 	}
 
 	/**
-	 * Sources that match every given criterion.
-	 *
-	 * @param array{newsroom?:int,folder?:int,country?:string,section?:string} $criteria Newsroom id, folder id
-	 *        (with subfolders), country code, section path (with the sections below it).
-	 * @return int[] Empty without any criterion.
-	 */
-	public static function find( array $criteria ): array {
-		$sets = array();
-		if ( ! empty( $criteria['newsroom'] ) ) {
-			$sets[] = Feeds::sources_of( (int) $criteria['newsroom'] );
-		}
-		if ( ! empty( $criteria['folder'] ) ) {
-			$sets[] = Folders::source_ids( (int) $criteria['folder'] );
-		}
-		if ( ! empty( $criteria['country'] ) ) {
-			$sets[] = self::by_meta( 'anh_nd_country', strtoupper( (string) $criteria['country'] ) );
-		}
-		if ( ! empty( $criteria['section'] ) ) {
-			$path   = (string) $criteria['section'];
-			$sets[] = array_merge( self::by_meta( 'anh_nd_section', $path ), self::by_meta( 'anh_nd_section', $path . ' > ', true ) );
-		}
-		return $sets ? array_values( array_unique( array_intersect( ...$sets ) ) ) : array();
-	}
-
-	/**
-	 * Sources with a meta value.
-	 *
-	 * @param string $key    Meta key.
-	 * @param string $value  Value.
-	 * @param bool   $prefix Whether the value may go on.
-	 * @return int[]
-	 */
-	private static function by_meta( string $key, string $value, bool $prefix = false ): array {
-		global $wpdb;
-		$like = $wpdb->esc_like( $value ) . ( $prefix ? '%' : '' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- admin action.
-		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key = %s AND m.meta_value LIKE %s", SourcePostType::NAME, $key, $like ) ) );
-	}
-
-	/**
 	 * Error for a newsroom the actor does not manage.
 	 */
 	private static function forbidden(): \WP_Error {

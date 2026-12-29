@@ -9,6 +9,8 @@
 
 namespace Autonewshost\Newsdesk\Publish;
 
+use Autonewshost\Admin\Backend;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -22,11 +24,6 @@ final class Repair {
 	 * AJAX action of the preview (admin-ajax.php).
 	 */
 	public const AJAX_ACTION = 'anh_nd_repair_preview';
-
-	/**
-	 * Query string of the settings tab that shows the repair tools (the anchor is the section itself).
-	 */
-	public const SETTINGS_QUERY = 'page=anh-nd-settings&tab=repair#fc-repair';
 
 	/**
 	 * Empty forms of tasks with options, id => action URL, printed after the settings form.
@@ -347,6 +344,13 @@ final class Repair {
 	}
 
 	/**
+	 * Address of the repair tools.
+	 */
+	public static function tools_url(): string {
+		return Backend::url( Backend::MAINTENANCE, 'repair' );
+	}
+
+	/**
 	 * Handles a click on preview or apply.
 	 */
 	public static function action(): void {
@@ -367,7 +371,7 @@ final class Repair {
 				HOUR_IN_SECONDS
 			);
 		}
-		wp_safe_redirect( admin_url( 'admin.php?' . self::SETTINGS_QUERY ) );
+		wp_safe_redirect( self::tools_url() );
 		exit;
 	}
 

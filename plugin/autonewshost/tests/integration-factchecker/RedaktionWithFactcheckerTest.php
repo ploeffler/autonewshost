@@ -8,15 +8,15 @@
 use Autonewshost\Redaktion\Module;
 
 /**
- * People go on working in wp-admin as in version 1.0.
+ * wp-admin has no pages for newsroom roles, also while the newsdesk rests.
  */
 class RedaktionWithFactcheckerTest extends WP_UnitTestCase {
 
-	public function test_nobody_is_sent_away_from_wp_admin(): void {
+	public function test_newsroom_roles_work_in_the_workspace(): void {
 		Module::register();
 		$this->assertNotFalse( has_filter( 'do_parse_request', array( Module::class, 'serve' ) ) );
-		$this->assertFalse( has_filter( 'login_redirect', array( Module::class, 'after_login' ) ) );
-		$this->assertFalse( has_filter( 'show_admin_bar', array( Module::class, 'admin_bar' ) ) );
-		$this->assertFalse( has_action( 'wp_loaded', array( Module::class, 'leave_admin' ) ) );
+		$this->assertNotFalse( has_filter( 'login_redirect', array( Module::class, 'after_login' ) ) );
+		$this->assertNotFalse( has_filter( 'show_admin_bar', array( Module::class, 'admin_bar' ) ) );
+		$this->assertNotFalse( has_action( 'wp_loaded', array( Module::class, 'leave_admin' ) ) );
 	}
 }

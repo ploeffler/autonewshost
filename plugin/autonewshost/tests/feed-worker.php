@@ -17,7 +17,7 @@ tests_add_filter( 'muplugins_loaded', static fn() => require dirname( __DIR__ ) 
 require ABSPATH . 'wp-settings.php';
 
 time_sleep_until( max( (float) $argv[2], microtime( true ) + 0.01 ) );
-$result = \Autonewshost\Newsdesk\Admin\SourcesAdmin::create(
+$result = \Autonewshost\Newsdesk\Sources\Importer::create(
 	array(
 		'feed_url' => $argv[3],
 		'title'    => 'Worker',

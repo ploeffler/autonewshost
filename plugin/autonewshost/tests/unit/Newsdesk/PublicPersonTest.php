@@ -46,7 +46,6 @@ final class PublicPersonTest extends TestCase {
 		$this->assertSame( array( SettingsPage::class, 'sanitize_review' ), $registered[ Images::PERSON_REVIEW_OPTION ]['sanitize_callback'] );
 
 		$src = $this->settings_source();
-		$this->assertStringContainsString( "'manage_options', self::SLUG", $src, 'the page keeps the capability of the other settings' );
 		$this->assertStringContainsString( 'switch_row( Images::PERSON_RULE_OPTION', $src, 'the switch is drawn on the images tab' );
 		$this->assertStringContainsString( 'esc_attr( Images::PERSON_REVIEW_OPTION )', $src, 'the evidence field is drawn on the images tab' );
 	}

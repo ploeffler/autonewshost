@@ -28,7 +28,7 @@ Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yam
 
 ## Erste Sendung
 
-Alle Seiten liegen im Menü **Autonewshost**.
+Redaktionen, Sendungen und Zeitpläne legt man im Redaktionssystem unter `/redaktion/` an. Was die ganze Website betrifft, steht im Backend unter **AutoNewsHost**; [backend.md](backend.md) nennt zu jeder früheren Seite den neuen Ort. Die Feldnamen unten gelten an beiden Stellen.
 
 1. **Newsrooms:** die Redaktion *General* prüfen oder mit **Add newsroom** eine eigene anlegen. Felder: *Name*, *Description*, *Sections* (Ressorts aus Factchecker, eines je Zeile, leer = alle), *Language* (`de` oder `en`), *Station name*, *Tone*, *Greeting*, *Sign-off*. *Station name*, *Greeting* und *Sign-off* werden gesprochen; *Tone* wird gespeichert, aber noch nicht ausgewertet.
 2. **Shows → Add show:** *Title*, *Newsroom*, *Format*, *Length in seconds*, *Maximum number of stories*, *Sections and weights*, *Blocked sources*, *Blocked terms*, *Language*, *Distribution channels*. Unter **Release rules**: *Approval*, *Minimum rating*, *Contradictory*, *Not verifiable*.
@@ -55,15 +55,15 @@ Wirkung der *Distribution channels*:
 
 ## Feeds und Archiv
 
-Die Seite **Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed-Adressen je Sendung, legt mit **Create archive page** eine Archivseite mit dem Shortcode `[anh_archive]` an und bestimmt mit *Days an episode stays in archive and feeds*, wie lange Folgen dort stehen (`0` = dauerhaft).
+Der Abschnitt **AutoNewsHost → Website → Feeds and archive** (Recht `anh_manage_distribution`) zeigt die Feed-Adressen je Sendung, legt mit **Create archive page** eine Archivseite mit dem Shortcode `[anh_archive]` an und bestimmt mit *Days an episode stays in archive and feeds*, wie lange Folgen dort stehen (`0` = dauerhaft).
 
 ## Telegram
 
 1. Bei Telegram mit *@BotFather* einen Bot anlegen und ihm im Zielchat das Schreiben erlauben.
-2. *Bot token* eintragen: unter **Connections → Telegram and social media** (nur Administratoren), solange Factchecker aktiv ist unter **Autonewshost → Telegram**. Unter **Autonewshost → Telegram** *Default chat* (`@name` oder Zahl) eintragen, optional je Sendung *Chat of "…"* und *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
+2. *Bot token* eintragen: unter **Connections → Telegram and social media** (nur Administratoren), solange Factchecker aktiv ist unter **AutoNewsHost → Website → Telegram**. Dort *Default chat* (`@name` oder Zahl) eintragen, den Chat einer Sendung in der Sendung selbst, optional *Delete messages after (hours)*. Token, Standard-Chat und Löschfrist darf nur ändern, wer auch Einstellungen verwalten darf. Der Server braucht die PHP-Erweiterung `openssl`, damit das Token verschlüsselt gespeichert werden kann.
 3. In der Sendung den Kanal *Telegram* anhaken.
 
-Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. Unter *Last messages* steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
+Mit dem Kanal *Website* wird erst gesendet, wenn die Folge veröffentlicht ist. Freigaben, die älter als 24 Stunden sind, werden nicht nachgeholt. An der Folge steht der Stand; bei Fehlern gibt es **Send again**. Vor erneutem Senden bei *Unclear* den Chat prüfen, sonst kann die Nachricht doppelt erscheinen.
 
 ## Cron und Takt
 
@@ -77,9 +77,9 @@ Zusätzlich stoßen den Takt an:
 
 - der Veröffentlichungsschritt von Factchecker,
 - `wp autonewshost tick` (legt nur Aufträge an),
-- ein externer Cron-Dienst über die Adresse auf der Seite **Schedule**. Sie enthält einen geheimen Schlüssel und wird nur Personen gezeigt, die Einstellungen **und** Zeitpläne verwalten dürfen (Standard: Administratoren); **Create a new key** macht die alte Adresse ungültig.
+- ein externer Cron-Dienst über die Adresse unter **AutoNewsHost → Run → Trigger for shows**. Sie enthält einen geheimen Schlüssel und wird nur Personen gezeigt, die Einstellungen **und** Zeitpläne verwalten dürfen (Standard: Administratoren); **Create a new key** macht die alte Adresse ungültig.
 
-Die Seite **Schedule** zeigt den letzten Takt und warnt, wenn seit mehr als 10 Minuten keiner lief. Verpasste Zeiten werden bis 24 Stunden zurück nachgeholt, je Sendung höchstens eine. Zeiten vor der letzten Änderung eines Zeitplans werden nicht nachgeholt.
+Derselbe Abschnitt zeigt den letzten Takt und warnt, wenn seit mehr als 10 Minuten keiner lief. Verpasste Zeiten werden bis 24 Stunden zurück nachgeholt, je Sendung höchstens eine. Zeiten vor der letzten Änderung eines Zeitplans werden nicht nachgeholt.
 
 ## Virtueller Betrieb
 
@@ -108,7 +108,7 @@ Folgen erscheinen als eigener Beitragstyp unter `/episodes/`. Zum Einbetten gibt
 autonewshost übernimmt die Daten eines vorhandenen Factcheckers ab Version 2.2.2. Es kopiert nur; die Daten von Factchecker bleiben unverändert.
 
 1. Datenbank sichern und Factchecker auf 2.2.2 aktualisieren. Factchecker bleibt vorerst **aktiv**.
-2. **Autonewshost → Migration** öffnen (nur Administratoren). Die Tabelle zeigt je Art, was da ist und was noch fehlt; das Öffnen der Seite schreibt nichts.
+2. **AutoNewsHost → Maintenance → Migration** öffnen (nur Administratoren). Die Tabelle zeigt je Art, was da ist und was noch fehlt; das Öffnen der Seite schreibt nichts.
 3. **Take over now** wählen. Die Seite arbeitet in kurzen Schritten und macht von selbst weiter; nach einem Abbruch geht es mit **Continue** an derselben Stelle weiter. Auf der Kommandozeile: `wp autonewshost takeover` (Probelauf), mit `--apply` zum Kopieren.
 4. Meldet die Seite, dass alles übernommen ist, Factchecker gleich deaktivieren und danach löschen. Hat Factchecker inzwischen weitergearbeitet, vorher **Take over again** wählen: Bis zum ersten Start des Nachrichtenteils bringt jeder weitere Lauf die Kopien auf den neuesten Stand; was in autonewshost eingestellt wurde, bleibt.
 5. Die Liste **To be done by hand** abarbeiten: neue Adresse für einen externen Cron, Anzeige-Instanzen, neue Anmeldungen (OAuth) unter **Connections**.
@@ -119,10 +119,10 @@ Wird Factchecker deaktiviert, bevor alles übernommen ist, wartet der Nachrichte
 
 ## Migration aus der Python-Version
 
-Die Seite **Autonewshost → Migration** (nur Administratoren) liest die `config.json` der früheren Python-Version. Ohne Häkchen ist der Lauf ein Trockenlauf, der nichts schreibt und berichtet, was entstehen würde und welche Einstellungen nicht übernommen werden. Zum Importieren die Datei erneut wählen und das Häkchen setzen. Auf der Kommandozeile: `wp autonewshost migrate config.json` (Trockenlauf), mit `--apply` zum Schreiben.
+Die Seite **AutoNewsHost → Maintenance → Migration** (nur Administratoren) liest die `config.json` der früheren Python-Version. Ohne Häkchen ist der Lauf ein Trockenlauf, der nichts schreibt und berichtet, was entstehen würde und welche Einstellungen nicht übernommen werden. Zum Importieren die Datei erneut wählen und das Häkchen setzen. Auf der Kommandozeile: `wp autonewshost migrate config.json` (Trockenlauf), mit `--apply` zum Schreiben.
 
 Übernommen werden Redaktion (Name, Sprache, Begrüßung, Abschied), Moderatoren, Sendungen (Titel, Länge, Anzahl der Meldungen, Ressorts, Sperrlisten, Kanäle) und Zeitpläne. Vorhandenes mit gleichem Namen bleibt unverändert. Importierte Zeitpläne sind **ausgeschaltet** und gelten in der Zeitzone der Website; nach der Prüfung in der Sendung einschalten. Feeds verwaltet Factchecker; Studios, Bilder, Telegram-Ziel, Anbieter, Schlüssel und Passwörter werden nicht übernommen.
 
 ## Deaktivieren und Deinstallieren
 
-Die Aufbewahrungsfristen sowie Export und Import stehen auf der Seite **Maintenance**. Unter **Autonewshost → Settings** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).
+Die Aufbewahrungsfristen sowie Export und Import stehen unter **AutoNewsHost → Maintenance → Data and backup**. Unter **Uninstall** gibt es eine Einstellung: **Remove data when uninstalling the plugin** (Standard: aus). Was sie löscht und was bleibt, steht in [datenschutz.md](datenschutz.md#aufbewahrung-und-löschen).

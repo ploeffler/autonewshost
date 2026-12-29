@@ -7,7 +7,7 @@
 
 namespace Autonewshost\Render\Avatar;
 
-use Autonewshost\Admin\NewsroomForm;
+use Autonewshost\Admin\Backend;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Newsdesk\Connections\Services;
@@ -20,48 +20,28 @@ use Autonewshost\Roles\Matrix;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The external service (who may manage settings) and the appearance of each presenter
- * (who may manage staff of the newsroom).
+ * Use and limit of the external service. The appearance of each presenter is set in the workspace.
  */
 final class Page {
 
-	public const SLUG    = 'autonewshost-avatars';
 	public const SERVICE = 'anh_avatar_service';
-	public const LOOK    = 'anh_avatar_look';
-
-	/**
-	 * Adds the page to the menu.
-	 *
-	 * @param array<string,array<string,mixed>> $pages Pages of other components.
-	 * @return array<string,array<string,mixed>>
-	 */
-	public static function pages( array $pages ): array {
-		$pages[ self::SLUG ] = array(
-			'title'      => __( 'Avatars', 'autonewshost' ),
-			'capability' => Capabilities::VIEW,
-			'callback'   => array( self::class, 'render' ),
-		);
-		return $pages;
-	}
 
 	/**
 	 * Takes a form, checks nonce and rights, and redirects back with the result.
 	 */
 	public static function handle(): void {
-		$action = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked below.
-		$id     = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked below.
-		check_admin_referer( $action . '_' . $id );
+		check_admin_referer( self::SERVICE );
 		$actor = Actor::current();
 		if ( ! $actor ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'autonewshost' ), '', array( 'response' => 403 ) );
 		}
 		$input  = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked by the methods.
-		$result = self::LOOK === $action ? self::save_look( $actor, $id, $input ) : self::save_service( $actor, $input );
+		$result = self::save_service( $actor, $input );
 		if ( is_wp_error( $result ) && NewsroomGuard::FORBIDDEN === $result->get_error_code() ) {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 403 ) );
 		}
 		NewsroomNotice::keep( is_wp_error( $result ) ? array( $result->get_error_message() ) : array() );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( Backend::url( Backend::CONNECTIONS, 'avatar-service' ) );
 		exit;
 	}
 
@@ -131,29 +111,19 @@ final class Page {
 	}
 
 	/**
-	 * Prints the page.
+	 * Prints the section.
 	 */
 	public static function render(): void {
 		$actor = Actor::current();
-		if ( ! $actor || ! Matrix::allowed( $actor, Capabilities::VIEW, null ) ) {
+		if ( ! $actor || ! Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ) {
 			return;
 		}
-		NewsroomForm::start( __( 'Avatars', 'autonewshost' ) );
-		if ( Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ) {
-			self::service();
+		$notice = NewsroomNotice::take();
+		if ( $notice ) {
+			$text = $notice['errors'] ? implode( ' ', $notice['errors'] ) : __( 'Saved.', 'autonewshost' );
+			echo '<div class="notice notice-' . ( $notice['errors'] ? 'error' : 'success' ) . '"><p>' . esc_html( $text ) . '</p></div>';
 		}
-		echo '<h2>' . esc_html__( 'Appearance in videos', 'autonewshost' ) . '</h2>';
-		echo '<p>' . esc_html__( 'A figure or an own picture moves its mouth with the speech. This applies to videos of the render scripts (OpenHands). An own picture is the first picture of the presenter; give the centre and size of the mouth as shares of the picture.', 'autonewshost' ) . '</p>';
-		foreach ( NewsroomGuard::newsrooms() as $id => $newsroom ) {
-			if ( ! $newsroom['active'] || ! Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $id ) ) {
-				continue;
-			}
-			echo '<h3>' . esc_html( $newsroom['name'] ) . '</h3>';
-			foreach ( Repository::staff( $id, Roles::PRESENTER, false ) as $member ) {
-				self::look( $member->id, $member->name );
-			}
-		}
-		NewsroomForm::end();
+		self::service();
 	}
 
 	/**
@@ -162,13 +132,13 @@ final class Page {
 	private static function service(): void {
 		$config  = Config::all();
 		$drivers = Config::drivers();
-		echo '<h2>' . esc_html__( 'External avatar service', 'autonewshost' ) . '</h2>';
 		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video.', 'autonewshost' ) . '</p></div>';
 		if ( ! $drivers ) {
 			echo '<p>' . esc_html__( 'No driver of an avatar service is installed. Autonewshost brings none; an extension can add one.', 'autonewshost' ) . '</p>';
 			return;
 		}
-		self::form( self::SERVICE, 0 );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::SERVICE ) . '">';
+		wp_nonce_field( self::SERVICE );
 		echo '<table class="form-table" role="presentation">';
 		if ( Services::central( Services::AVATAR ) ) {
 			$provider = $drivers[ Config::provider() ] ?? null;
@@ -225,51 +195,5 @@ final class Page {
 		foreach ( $drivers as $driver ) {
 			echo '<p class="description">' . esc_html( $driver->label() ) . ': <a href="' . esc_url( $driver->privacy_url() ) . '" rel="noopener noreferrer" target="_blank">' . esc_html__( 'Privacy policy', 'autonewshost' ) . '</a></p>';
 		}
-	}
-
-	/**
-	 * Form of one presenter.
-	 *
-	 * @param int    $id   Staff id.
-	 * @param string $name Name.
-	 */
-	private static function look( int $id, string $name ): void {
-		$choice  = Looks::get( $id );
-		$options = array( '' => __( 'No avatar (still picture)', 'autonewshost' ) );
-		foreach ( Looks::FIGURES as $figure ) {
-			/* translators: %s: name of a figure. */
-			$options[ $figure ] = sprintf( __( 'Figure "%s"', 'autonewshost' ), ucfirst( $figure ) );
-		}
-		$options[ Looks::PICTURE ] = __( 'Own picture', 'autonewshost' );
-
-		self::form( self::LOOK, $id );
-		echo '<p><label><strong>' . esc_html( $name ) . '</strong> <select name="look">';
-		foreach ( $options as $value => $label ) {
-			echo '<option value="' . esc_attr( (string) $value ) . '"' . selected( $choice['look'], (string) $value, false ) . '>' . esc_html( $label ) . '</option>';
-		}
-		echo '</select></label> ';
-		$fields = array(
-			'x'      => __( 'Mouth from left', 'autonewshost' ),
-			'y'      => __( 'Mouth from top', 'autonewshost' ),
-			'width'  => __( 'Mouth width', 'autonewshost' ),
-			'height' => __( 'Mouth height', 'autonewshost' ),
-		);
-		foreach ( $fields as $key => $label ) {
-			echo '<label>' . esc_html( $label ) . ' <input type="text" inputmode="decimal" size="4" name="mouth[' . esc_attr( $key ) . ']" value="' . esc_attr( (string) $choice['mouth'][ $key ] ) . '"></label> ';
-		}
-		submit_button( __( 'Save', 'autonewshost' ), 'secondary small', 'submit', false );
-		echo '</p></form>';
-	}
-
-	/**
-	 * Opens a form with action, id and nonce.
-	 *
-	 * @param string $action Action.
-	 * @param int    $id     Object id.
-	 */
-	private static function form( string $action, int $id ): void {
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '"><input type="hidden" name="id" value="' . (int) $id . '">';
-		wp_nonce_field( $action . '_' . $id );
 	}
 }

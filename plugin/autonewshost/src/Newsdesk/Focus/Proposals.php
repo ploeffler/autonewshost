@@ -26,8 +26,6 @@ final class Proposals {
 
 	public const OPTION          = 'anh_nd_focus_proposals';
 	public const REJECTED_OPTION = 'anh_nd_focus_proposals_rejected';
-	public const ACTION          = 'anh_nd_focus_proposals';
-	public const SHOW_ARG        = 'anh_nd_focus_proposals';
 	public const DAYS            = 14;
 	public const MIN_REPORTS     = 3;
 	public const MAX_CLUSTERS    = 20;
@@ -37,22 +35,30 @@ final class Proposals {
 	private const CACHE          = 'anh_nd_focus_proposals_cache_';
 	private const STATE          = 'anh_nd_focus_proposals_state_';
 	private const ROOM_STATE     = '_anh_focus_proposals';
+	private const ROOM_SWITCH    = '_anh_focus_proposals_on';
 	private const ROOM_REJECTED  = '_anh_focus_proposals_rejected';
 	private const MAX_POSTS      = 400;
 	private const MAX_REJECTED   = 200;
 
 	/**
-	 * Hooks.
+	 * Whether the feature is switched on. A newsroom that never chose follows the option of the
+	 * website (default: off), which was the only switch before.
+	 *
+	 * @param int $newsroom Newsroom id, 0 for the option of the website.
 	 */
-	public static function register(): void {
-		add_action( 'admin_post_' . self::ACTION, array( self::class, 'action' ) );
+	public static function enabled( int $newsroom = 0 ): bool {
+		$own = $newsroom ? (string) get_post_meta( $newsroom, self::ROOM_SWITCH, true ) : '';
+		return '' === $own ? (bool) get_option( self::OPTION, false ) : '1' === $own;
 	}
 
 	/**
-	 * Whether the feature is switched on (default: off).
+	 * Switches the feature on or off for one newsroom.
+	 *
+	 * @param int  $newsroom Newsroom id.
+	 * @param bool $on       New state.
 	 */
-	public static function enabled(): bool {
-		return (bool) get_option( self::OPTION, false );
+	public static function switch_on( int $newsroom, bool $on ): void {
+		update_post_meta( $newsroom, self::ROOM_SWITCH, $on ? '1' : '0' );
 	}
 
 	/**
@@ -555,77 +561,6 @@ final class Proposals {
 	}
 
 	/**
-	 * Link of a button.
-	 *
-	 * @param string                $task generate|accept|reject.
-	 * @param array<string,int>     $args Extra arguments.
-	 */
-	public static function url( string $task, array $args = array() ): string {
-		return wp_nonce_url(
-			add_query_arg(
-				array_merge(
-					array(
-						'action' => self::ACTION,
-						'do'     => $task,
-					),
-					$args
-				),
-				admin_url( 'admin-post.php' )
-			),
-			self::ACTION
-		);
-	}
-
-	/**
-	 * Whether the last result may be shown in this request. The settings page
-	 * carries the marker only in the redirect after a click, so a plain load
-	 * stays empty.
-	 *
-	 * @param array<string,mixed>|null $query Query to read; the current request by default.
-	 */
-	public static function requested( ?array $query = null ): bool {
-		$query = null === $query ? $_GET : $query; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display marker.
-		return isset( $query[ self::SHOW_ARG ] ) && '1' === (string) $query[ self::SHOW_ARG ];
-	}
-
-	/**
-	 * Address of the tab that shows the last result. It also opens the queue of
-	 * suggestions, because both lists belong to the click.
-	 */
-	public static function result_url(): string {
-		return add_query_arg(
-			array(
-				self::SHOW_ARG    => '1',
-				Suggest::SHOW_ARG => '1',
-			),
-			admin_url( 'admin.php?page=anh-nd-settings&tab=focus#fc-focus-proposals' )
-		);
-	}
-
-	/**
-	 * Handles the buttons. Nothing runs unless the feature is switched on.
-	 */
-	public static function action(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
-		}
-		check_admin_referer( self::ACTION );
-		$task = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( (string) $_GET['do'] ) ) : '';
-		if ( self::enabled() ) {
-			$index = isset( $_GET['proposal'] ) ? (int) $_GET['proposal'] : -1;
-			if ( 'generate' === $task ) {
-				self::run();
-			} elseif ( 'accept' === $task ) {
-				self::accept( $index );
-			} elseif ( 'reject' === $task ) {
-				self::reject( $index );
-			}
-		}
-		wp_safe_redirect( self::result_url() );
-		exit;
-	}
-
-	/**
 	 * One click: builds the clusters locally and asks the model once.
 	 *
 	 * @param int $newsroom Newsroom id, 0 for the whole site.
@@ -741,46 +676,5 @@ final class Proposals {
 		update_term_meta( $term_id, 'anh_nd_auto', '0' );
 		delete_transient( 'anh_nd_focus_stats_' . $term_id );
 		return $term_id;
-	}
-
-	/**
-	 * Section on the settings tab Focus topics. No form of its own: the page
-	 * has exactly one settings form, and these buttons are plain links.
-	 */
-	public static function render(): string {
-		$out = '<div id="fc-focus-proposals"><h3>' . esc_html__( 'Propose new focus topics', 'autonewshost' ) . '</h3>';
-		if ( ! self::enabled() ) {
-			return $out . '<p class="description">' . esc_html__( 'The AI proposal is switched off. Switch it on above to use it.', 'autonewshost' ) . '</p></div>';
-		}
-		$out .= '<p class="description">' . esc_html__( 'One AI call per click. The AI proposes at most five new focus topics from the events of the last 14 days, each under one country, with a reason and keyword rules. Nothing is created, changed or assigned before you confirm it. The result is kept for 24 hours, so a second click does not cost again. Rejected and existing focus topics are not offered again.', 'autonewshost' ) . '</p>';
-		$out .= '<p><a class="button" href="' . esc_url( self::url( 'generate' ) ) . '">' . esc_html__( 'Create proposal', 'autonewshost' ) . '</a></p>';
-		if ( ! self::requested() ) {
-			return $out . '</div>';
-		}
-		$state = self::state();
-		if ( ! empty( $state['error'] ) ) {
-			$out .= '<div class="notice notice-warning inline" role="status"><p>' . esc_html( (string) $state['error'] ) . '</p></div>';
-		}
-		$proposals = (array) ( $state['proposals'] ?? array() );
-		if ( ! $proposals ) {
-			if ( ! empty( $state['at'] ) && empty( $state['error'] ) ) {
-				$out .= '<p>' . esc_html__( 'No new proposals.', 'autonewshost' ) . '</p>';
-			}
-			return $out . '</div>';
-		}
-		$out .= '<table class="widefat striped" style="max-width:60em"><thead><tr><th>' . esc_html__( 'Country', 'autonewshost' ) . '</th><th>' . esc_html__( 'Name and reason', 'autonewshost' ) . '</th><th>' . esc_html__( 'Examples', 'autonewshost' ) . '</th><th></th></tr></thead><tbody>';
-		foreach ( $proposals as $index => $proposal ) {
-			if ( ! is_array( $proposal ) ) {
-				continue;
-			}
-			$out .= '<tr><td>' . esc_html( (string) ( $proposal['country'] ?? '' ) ) . '</td><td><strong>' . esc_html( (string) ( $proposal['name'] ?? '' ) ) . '</strong><p class="description">' . esc_html( (string) ( $proposal['reason'] ?? '' ) ) . '</p><p class="description">' . esc_html__( 'Keyword rules', 'autonewshost' ) . ': ' . esc_html( implode( ', ', array_map( 'strval', (array) ( $proposal['rules'] ?? array() ) ) ) ) . '</p></td><td>';
-			foreach ( (array) ( $proposal['examples'] ?? array() ) as $example ) {
-				$title = (string) ( $example['title'] ?? '' );
-				$id    = (int) ( $example['id'] ?? 0 );
-				$out  .= '<a href="' . esc_url( $id > 0 ? (string) get_permalink( $id ) : '' ) . '">' . esc_html( $title ) . '</a><br>';
-			}
-			$out .= '</td><td><a class="button button-primary" href="' . esc_url( self::url( 'accept', array( 'proposal' => (int) $index ) ) ) . '">' . esc_html__( 'Create', 'autonewshost' ) . '</a> <a class="button" href="' . esc_url( self::url( 'reject', array( 'proposal' => (int) $index ) ) ) . '">' . esc_html__( 'Reject', 'autonewshost' ) . '</a></td></tr>';
-		}
-		return $out . '</tbody></table></div>';
 	}
 }

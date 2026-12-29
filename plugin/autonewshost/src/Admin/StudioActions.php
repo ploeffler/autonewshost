@@ -21,35 +21,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class StudioActions {
 
-	public const SAVE  = 'anh_save_studio';
-	public const TRASH = 'anh_trash_studio';
-
-	/**
-	 * Takes a form, checks nonce and rights, and redirects back with the result.
-	 */
-	public static function handle(): void {
-		$action = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked below.
-		$id     = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked below.
-		check_admin_referer( $action . '_' . $id );
-		$actor = Actor::current();
-		if ( ! $actor ) {
-			wp_die( esc_html__( 'You are not allowed to do this.', 'autonewshost' ), '', array( 'response' => 403 ) );
-		}
-		$input  = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised by the actions.
-		$result = self::TRASH === $action ? self::trash( $actor, $id ) : self::save( $actor, $input, $id );
-		if ( is_wp_error( $result ) && NewsroomGuard::FORBIDDEN === $result->get_error_code() ) {
-			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 403 ) );
-		}
-		if ( is_wp_error( $result ) ) {
-			NewsroomNotice::keep( array( $result->get_error_message() ), $action . '_' . $id, self::SAVE === $action ? $input : array() );
-			$back = StudioPages::url( self::SAVE === $action ? array( 'studio' => $id ? $id : 'new' ) : array() );
-		} else {
-			NewsroomNotice::keep( array() );
-			$back = StudioPages::url( self::SAVE === $action ? array( 'studio' => (int) $result ) : array() );
-		}
-		wp_safe_redirect( $back );
-		exit;
-	}
 
 	/**
 	 * Null when the actor may change this studio (0: a new one), else the error.

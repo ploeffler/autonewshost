@@ -1,7 +1,6 @@
 <?php
 namespace Autonewshost\Newsdesk\Tests;
 
-use Autonewshost\Newsdesk\Admin\Branding;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class AdminThemeTest extends TestCase {
 
-	private const FILES = array( 'admin.css', 'admin-connections.css', 'admin-sources.css' );
+	private const FILES = array( 'admin.css', 'admin-connections.css' );
 
 	private function stylesheet( string $file ): string {
 		return (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/newsdesk/' . $file );
@@ -124,7 +123,7 @@ final class AdminThemeTest extends TestCase {
 	}
 
 	public function test_core_stylesheets_use_the_shared_colour_tokens(): void {
-		foreach ( array( 'admin-connections.css', 'admin-sources.css' ) as $file ) {
+		foreach ( array( 'admin-connections.css' ) as $file ) {
 			$css = $this->stylesheet( $file );
 			$this->assertStringContainsString( 'var(--fc-surface)', $css, $file );
 			$this->assertStringNotContainsString( 'background: #fff', $css, $file . ' has no fixed light surface' );
@@ -158,50 +157,9 @@ final class AdminThemeTest extends TestCase {
 		$this->assertStringContainsString( 'clip-path: inset(50%)', $css, 'the table head is hidden for screen readers only' );
 	}
 
-	public function test_body_classes_mark_the_core_areas(): void {
-		$cases = array(
-			'anh_nd_page_anh-nd-settings'    => 'settings',
-			'autonewshost_page_anh-nd-events'                => 'events',
-			'anh_nd_page_anh-nd-connections' => 'connections',
-			'anh_nd_page_anh-nd-costs'       => 'connections',
-			'anh_nd_page_anh-nd-import'      => 'sources',
-			'anh_nd_page_anh-nd-stats'       => 'stats',
-			'anh_nd_page_anh-nd-reset'       => 'reset',
-			'anh_nd_page_anh-nd-how'         => 'help',
-		);
-		foreach ( $cases as $id => $area ) {
-			$screen = (object) array(
-				'id'        => $id,
-				'post_type' => '',
-			);
-			$this->assertSame( 'wp-admin fc-admin fc-area-' . $area, Branding::body_class_for( $screen, 'wp-admin' ), $id );
-		}
-	}
-
-	public function test_source_screens_are_marked_without_the_page_slug(): void {
-		foreach ( array( 'edit-anh_source', 'edit-tags' ) as $id ) {
-			$screen = (object) array(
-				'id'        => $id,
-				'post_type' => 'anh_source',
-			);
-			$this->assertSame( 'wp-admin fc-admin fc-area-sources', Branding::body_class_for( $screen, 'wp-admin' ), $id );
-		}
-	}
-
-	public function test_other_screens_stay_untouched(): void {
-		$screen = (object) array(
-			'id'        => 'edit-post',
-			'post_type' => 'post',
-		);
-		$this->assertSame( 'wp-admin', Branding::body_class_for( $screen, 'wp-admin' ) );
-		$this->assertSame( 'wp-admin', Branding::body_class_for( null, 'wp-admin' ) );
-		$this->assertSame( '', Branding::body_class_for( null, '' ) );
-	}
-
-	public function test_connections_and_sources_load_the_shared_layer_first(): void {
+	public function test_connections_load_the_shared_layer_first(): void {
 		$dir = dirname( __DIR__, 3 ) . '/src/Newsdesk/Admin/';
 		$this->assertStringContainsString( "array( 'anh-nd-admin' )", (string) file_get_contents( $dir . 'ConnectionsPage.php' ) );
-		$this->assertStringContainsString( "array( 'anh-nd-admin' )", (string) file_get_contents( $dir . 'SourcesDrawer.php' ) );
 	}
 
 	public function test_plain_wordpress_tables_and_buttons_follow_the_dark_variant(): void {
@@ -210,8 +168,7 @@ final class AdminThemeTest extends TestCase {
 		$this->assertStringContainsString( 'body.fc-admin .wrap .button:not(.button-primary):not(:disabled),', $css );
 	}
 
-	public function test_data_tables_stack_on_phones_in_events_and_source_evaluation(): void {
-		$this->assertSame( array( 'events', 'stats' ), Branding::STACKED );
+	public function test_data_tables_stack_on_phones(): void {
 		$this->assertMatchesRegularExpression( '/@media \(max-width: 600px\)\s*\{\s*\.fc-admin table\.widefat\.fc-stack/', $this->stylesheet( 'admin.css' ) );
 		$script = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/newsdesk/admin-tables.js' );
 		$this->assertStringContainsString( "classList.add( 'fc-stack' )", $script );

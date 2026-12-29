@@ -2,7 +2,7 @@
 
 namespace Autonewshost\Newsdesk\Tests;
 
-use Autonewshost\Newsdesk\Admin\StatsPage;
+use Autonewshost\Newsdesk\Stats\Evaluation;
 use Autonewshost\Newsdesk\Stats\Collector;
 use Autonewshost\Newsdesk\Stats\Compute;
 use Autonewshost\Newsdesk\Stats\Nightly;
@@ -321,13 +321,11 @@ final class StatsTest extends TestCase {
 
 	public function test_period_is_seven_thirty_or_ninety_days_ending_yesterday(): void {
 		$now = (int) strtotime( '2026-12-20 12:00:00 UTC' );
-		$this->assertSame( 30, StatsPage::DAYS_DEFAULT );
-		$this->assertSame( 90, StatsPage::DAYS_COMPARE );
-		$this->assertSame( array( '2026-11-20', '2026-12-19', 30 ), StatsPage::period( 5, $now ), 'unknown periods use the default of 30 days' );
-		$this->assertSame( array( '2026-11-20', '2026-12-19', 30 ), StatsPage::period( StatsPage::DAYS_DEFAULT, $now ) );
-		$this->assertSame( array( '2026-09-21', '2026-12-19', 90 ), StatsPage::period( StatsPage::DAYS_COMPARE, $now ), '90 days for the comparison' );
-		$this->assertSame( array( '2026-12-13', '2026-12-19', 7 ), StatsPage::period( 7, $now ) );
-		$this->assertSame( '–', StatsPage::pct( null ) );
+		$this->assertSame( 30, Evaluation::DEFAULT_DAYS );
+		$this->assertSame( array( '2026-11-20', '2026-12-19', 30 ), Evaluation::period( 5, $now ), 'unknown periods use the default of 30 days' );
+		$this->assertSame( array( '2026-11-20', '2026-12-19', 30 ), Evaluation::period( Evaluation::DEFAULT_DAYS, $now ) );
+		$this->assertSame( array( '2026-09-21', '2026-12-19', 90 ), Evaluation::period( 90, $now ), '90 days for the comparison' );
+		$this->assertSame( array( '2026-12-13', '2026-12-19', 7 ), Evaluation::period( 7, $now ) );
 	}
 
 	public function test_a_source_needs_twenty_statements_before_a_rate_is_shown(): void {

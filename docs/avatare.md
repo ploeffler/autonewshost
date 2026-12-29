@@ -1,6 +1,6 @@
 # Avatare: Figur, eigenes Bild und externe Dienste
 
-Alles ist ab Werk aus. Die Einstellungen stehen unter **Autonewshost → Avatars**.
+Alles ist ab Werk aus. Die Einstellungen stehen unter **AutoNewsHost → Connections → Avatar service: use and limit**.
 
 ## Figur oder eigenes Bild je Moderation
 

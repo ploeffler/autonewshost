@@ -1,6 +1,6 @@
 # REST-Schnittstelle des Redaktionssystems
 
-Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Frontend lesen und speichern. Prüfung und Speicherung stecken in denselben Fachklassen, die auch die Seiten im WordPress-Adminbereich benutzen. Die Wege des Nachrichtenteils unter `newsdesk/` stehen in [newsdesk/api.md](newsdesk/api.md).
+Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Frontend lesen und speichern. Prüfung und Speicherung stecken in Fachklassen; im WordPress-Backend steht nur noch, was die ganze Website betrifft ([backend.md](backend.md)). Die Wege des Nachrichtenteils unter `newsdesk/` stehen in [newsdesk/api.md](newsdesk/api.md).
 
 ## Grundregeln
 
@@ -17,6 +17,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Schwerpunkte mit KI:** Jeder dieser Wege nennt genau eine Redaktion (`newsroom`), und das Recht muss in dieser Redaktion bestehen. Grundlage sind nur ihre Beiträge; der Schwerpunkt selbst gilt für die ganze Website. `ki` liefert den Stand von Vorschlägen, Zuordnung und Beschreibungen, und jede Änderung antwortet mit diesem Stand.
   - `vorschlaege/{key}`: `action` ist `accept` oder `reject`. `beitraege/{id}` (Nummer des Beitrags): `topic` und `action` (`confirm`, `reject`).
   - `{id}/zuordnung`: `from`, `to` (JJJJ-MM-TT oder leer) und `limit` (1 bis 1000). `GET` ist die Vorschau; `cost_usd` ist `null`, wenn der Preis nicht bekannt ist. `zuordnung` steuert den eigenen Lauf mit `action` (`cancel`, `resume`).
+  - `schalter`: `proposals` (Vorschläge für neue Schwerpunkte, je Redaktion) und `descriptions` (automatische Beschreibungen, ganze Website), jeweils `true` oder `false`. Ein fehlendes Feld bleibt, wie es ist.
   - Je Website läuft höchstens eine Zuordnung und ein Lauf für Beschreibungen, sonst kommt 409. Andere Redaktionen sehen nur den Stand `elsewhere`. Ist die KI nicht bereit, kommt 503.
 - **Entscheidungen zu Folgen** nennen in `hash` die Fassung des Sprechtexts; ist er inzwischen anders, kommt 409.
 - **Auswertung:** Ohne Filter `newsroom` bekommen Administratoren die ganze Website, auch was keiner Redaktion gehört (`site` ist dann `true`), alle anderen die Summe ihrer Redaktionen. Eine Meldung aus Quellen mehrerer Redaktionen zählt in jeder. Zahlen je Verbindung, Anbieter oder Modell gibt es nur im WordPress-Adminbereich. Die Wege auf `/csv` antworten mit `name` und `csv` (Inhalt der Datei) und nehmen dieselben Filter wie die Liste.
@@ -61,6 +62,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/meldungen/schwerpunkte/{id}/zuordnung` | `anh_manage_newsrooms` |
 | `POST` | `/meldungen/schwerpunkte/zuordnung` | `anh_manage_newsrooms` |
 | `POST` | `/meldungen/schwerpunkte/beschreibungen` | `anh_manage_newsrooms` |
+| `POST` | `/meldungen/schwerpunkte/schalter` | `anh_manage_newsrooms` |
 | `GET` | `/sendungen` | `anh_view` |
 | `GET` | `/sendungen/{id}` | `anh_view` |
 | `POST` | `/sendungen` | `anh_manage_shows` |

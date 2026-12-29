@@ -7,9 +7,6 @@
 
 namespace Autonewshost\Rest;
 
-use Autonewshost\Admin\CostsPages;
-use Autonewshost\Admin\StatsModule;
-use Autonewshost\Admin\StatsPages;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsdesk\Stats\Evaluation;
@@ -22,6 +19,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Stats\Csv;
 use Autonewshost\Stats\Report as Episodes;
+use Autonewshost\Stats\Scope as UsageScope;
 use Autonewshost\Usage\Budget;
 use Autonewshost\Usage\Forecast;
 use Autonewshost\Usage\Report;
@@ -83,10 +81,10 @@ final class Auswertung extends Controller {
 	 * @return array{0:array<int,array<string,mixed>>,1:int[]|null}|\WP_Error Shows by id, and ids or null for everything.
 	 */
 	private static function scope( Actor $actor, \WP_REST_Request $request ) {
-		$shows    = CostsPages::shows( $actor );
+		$shows    = UsageScope::shows( $actor );
 		$newsroom = (int) self::filter( $request, 'newsroom' );
 		if ( ! $newsroom ) {
-			return array( $shows, StatsModule::scope( $actor )[1] );
+			return array( $shows, UsageScope::ids( $actor ) );
 		}
 		if ( ! isset( self::newsrooms( $actor, Capabilities::VIEW_COSTS )[ $newsroom ] ) ) {
 			return self::forbidden();
@@ -100,7 +98,7 @@ final class Auswertung extends Controller {
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @param string           $usual   Period without a choice.
-	 * @return array{0:string,1:int} Key and start; the same starts as on the admin pages.
+	 * @return array{0:string,1:int} Key and start.
 	 */
 	private static function period( \WP_REST_Request $request, string $usual ): array {
 		$period = self::filter( $request, 'period' );
@@ -169,7 +167,7 @@ final class Auswertung extends Controller {
 			return $scope;
 		}
 		list( $shows, $ids )    = $scope;
-		list( $period, $since ) = self::period( $request, StatsPages::DEFAULT_PERIOD );
+		list( $period, $since ) = self::period( $request, '30d' );
 		$rows                   = Episodes::episodes( $since, $ids );
 		$by_show                = array();
 		foreach ( Episodes::by_show( $rows ) as $id => $sums ) {
@@ -203,7 +201,7 @@ final class Auswertung extends Controller {
 			return $scope;
 		}
 		list( $shows, $ids )    = $scope;
-		list( $period, $since ) = self::period( $request, StatsPages::DEFAULT_PERIOD );
+		list( $period, $since ) = self::period( $request, '30d' );
 		$titles                 = array_map( static fn( array $show ): string => (string) $show['title'], $shows );
 		return self::file( 'episodes-' . $period, Csv::build( Episodes::episodes( $since, $ids ), $titles ) );
 	}

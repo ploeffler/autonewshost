@@ -41,7 +41,7 @@ final class Folders {
 				'show_in_rest'      => true,
 				'hierarchical'      => true,
 				'show_admin_column' => true,
-				'show_in_menu'      => true,
+				'show_in_menu'      => false,
 				'rewrite'           => false,
 				'capabilities'      => array(
 					'manage_terms' => 'manage_options',

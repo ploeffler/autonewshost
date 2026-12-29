@@ -175,15 +175,4 @@ class StaffTest extends WP_UnitTestCase {
 		StaffActions::save_access( Actor::real( $admin ), $this->newsroom, $input );
 		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $person )->roles ) );
 	}
-
-	public function test_page_and_menu(): void {
-		$this->assertArrayHasKey( StaffPages::SLUG, StaffModule::pages( array() ) );
-		wp_set_current_user( $this->user( 'anh_observer' ) );
-		ob_start();
-		StaffPages::render();
-		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( 'Hauptausgabe', $html );
-		$this->assertStringContainsString( '<fieldset disabled>', $html );
-		$this->assertStringNotContainsString( 'name="action"', $html );
-	}
 }

@@ -163,7 +163,7 @@ final class Assistant {
 			);
 		}
 		return array(
-			'enabled' => Proposals::enabled(),
+			'enabled' => Proposals::enabled( $newsroom ),
 			'at'      => (int) ( $state['at'] ?? 0 ),
 			'note'    => (string) ( $state['error'] ?? '' ),
 			'items'   => $items,
@@ -227,6 +227,34 @@ final class Assistant {
 	}
 
 	/**
+	 * Switches `proposals` (for this newsroom) and `descriptions` (for the whole website, like the
+	 * focus topics themselves) on or off. A missing field stays as it is.
+	 *
+	 * @param Actor               $actor    Who acts.
+	 * @param int                 $newsroom Newsroom id.
+	 * @param array<string,mixed> $input    Fields.
+	 * @return true|\WP_Error
+	 */
+	public static function save_switches( Actor $actor, int $newsroom, array $input ) {
+		$denied = self::deny( $actor, $newsroom );
+		if ( $denied ) {
+			return $denied;
+		}
+		$input = array_intersect_key( $input, array_flip( array( 'proposals', 'descriptions' ) ) );
+		if ( ! $input || array_filter( $input, static fn( $on ): bool => ! is_bool( $on ) ) ) {
+			return NewsroomGuard::invalid( array( __( 'Choose on or off.', 'autonewshost' ) ) );
+		}
+		if ( isset( $input['proposals'] ) ) {
+			Proposals::switch_on( $newsroom, $input['proposals'] );
+		}
+		if ( isset( $input['descriptions'] ) ) {
+			update_option( Description::OPTION, $input['descriptions'] ? '1' : '0' );
+		}
+		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'focus_switched', $input );
+		return true;
+	}
+
+	/**
 	 * Asks the AI once for new focus topics from the stories of the newsroom.
 	 *
 	 * @param Actor $actor    Who acts.
@@ -238,8 +266,8 @@ final class Assistant {
 		if ( $denied ) {
 			return $denied;
 		}
-		if ( ! Proposals::enabled() ) {
-			return self::conflict( __( 'Proposals for new focus topics are switched off on this website.', 'autonewshost' ) );
+		if ( ! Proposals::enabled( $newsroom ) ) {
+			return self::conflict( __( 'Proposals for new focus topics are switched off for this newsroom.', 'autonewshost' ) );
 		}
 		ignore_user_abort( true ); // An answer that was paid for is stored, even if the browser gave up waiting.
 		if ( ! self::ready() || ! Proposals::run( $newsroom ) ) {

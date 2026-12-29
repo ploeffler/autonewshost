@@ -22,10 +22,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class DescribeNow {
 
-	public const ACTION        = 'anh_nd_focus_describe';
 	public const HOOK          = 'anh_nd_focus_describe_step';
 	public const STATE         = 'anh_nd_focus_describe_run';
-	public const FORM          = 'fc-focus-describe';
 	public const TIME_BUDGET_S = 40;
 	public const STALE_S       = 900;
 
@@ -33,7 +31,6 @@ final class DescribeNow {
 	 * Hooks.
 	 */
 	public static function register(): void {
-		add_action( 'admin_post_' . self::ACTION, array( self::class, 'action' ) );
 		add_action( self::HOOK, array( self::class, 'step' ) );
 	}
 
@@ -193,61 +190,5 @@ final class DescribeNow {
 			wp_clear_scheduled_hook( self::HOOK );
 		}
 		return $done;
-	}
-
-	/**
-	 * Handles the button.
-	 */
-	public static function action(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html_x( 'You are not allowed to do this.', 'newsdesk', 'autonewshost' ), 403 );
-		}
-		check_admin_referer( self::ACTION );
-		self::start( time() );
-		wp_safe_redirect( admin_url( 'admin.php?page=anh-nd-settings&tab=focus#' . self::FORM . '-box' ) );
-		exit;
-	}
-
-	/**
-	 * Button and progress on the tab "Focus topics". The button belongs to the
-	 * form printed by form(), outside the settings form.
-	 */
-	public static function render(): string {
-		$now     = time();
-		$state   = self::state();
-		$running = self::running( $state, $now );
-		$count   = Description::enabled() && ! $running ? count( self::eligible( $now ) ) : 0;
-		$written = (int) ( $state['written'] ?? 0 );
-		$total   = (int) ( $state['total'] ?? 0 );
-		$out     = '<div id="' . self::FORM . '-box">';
-		if ( $running ) {
-			/* translators: 1: descriptions written, 2: focus topics of this run */
-			$out .= '<div class="notice notice-info inline" role="status"><p>' . esc_html( sprintf( __( 'Descriptions are being generated in the background: %1$d of %2$d written. Reload the page to see the progress.', 'autonewshost' ), $written, $total ) ) . '</p></div>';
-		} elseif ( 'stopped' === ( $state['status'] ?? '' ) ) {
-			/* translators: 1: descriptions written, 2: focus topics of this run */
-			$out .= '<div class="notice notice-warning inline" role="status"><p>' . esc_html( trim( sprintf( __( 'The last run stopped early: %1$d of %2$d descriptions written.', 'autonewshost' ), $written, $total ) . ' ' . (string) ( $state['error'] ?? '' ) ) ) . '</p></div>';
-		} elseif ( 'done' === ( $state['status'] ?? '' ) ) {
-			/* translators: 1: descriptions written, 2: focus topics of this run */
-			$out .= '<div class="notice notice-success inline" role="status"><p>' . esc_html( sprintf( __( 'Last run finished: %1$d of %2$d descriptions written.', 'autonewshost' ), $written, $total ) ) . '</p></div>';
-		}
-		$out .= '<p><button type="submit" class="button" form="' . self::FORM . '"' . ( $count ? '' : ' disabled' ) . '>' . esc_html__( 'Generate descriptions now', 'autonewshost' ) . '</button></p>';
-		if ( ! Description::enabled() ) {
-			$hint = __( 'To use this button, switch on the automatic descriptions and save.', 'autonewshost' );
-		} elseif ( $count ) {
-			/* translators: %d: number of focus topics */
-			$hint = sprintf( __( 'Focus topics to describe: %d, one AI call each. Text marked as written by hand stays; other descriptions are replaced.', 'autonewshost' ), $count );
-		} else {
-			$hint = $running ? '' : __( 'No focus topic is waiting: each is switched off, written by hand, without posts or already generated today.', 'autonewshost' );
-		}
-		return $out . ( '' !== $hint ? '<p class="description">' . esc_html( $hint ) . '</p>' : '' ) . '</div>';
-	}
-
-	/**
-	 * The empty form of the button.
-	 */
-	public static function form(): string {
-		return '<form method="post" id="' . self::FORM . '" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
-			. wp_nonce_field( self::ACTION, '_wpnonce', true, false )
-			. '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"></form>';
 	}
 }

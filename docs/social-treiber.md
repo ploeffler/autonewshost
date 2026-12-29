@@ -1,6 +1,6 @@
 # Kanal-Treiber: Mastodon, Bluesky und YouTube
 
-Einstellungen unter **Autonewshost → Social channels** (siehe [social-kanaele.md](social-kanaele.md)). Freigabe durch einen Menschen ist die Voreinstellung.
+Einstellungen unter **AutoNewsHost → Website → Social channels** (siehe [social-kanaele.md](social-kanaele.md)). Freigabe durch einen Menschen ist die Voreinstellung.
 
 ## Mastodon (und kompatible Server)
 

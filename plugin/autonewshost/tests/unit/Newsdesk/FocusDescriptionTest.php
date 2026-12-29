@@ -409,19 +409,12 @@ namespace Autonewshost\Newsdesk\Tests {
 			$this->assertSame( 2, $fake->calls );
 		}
 
-		public function test_a_description_written_by_hand_is_protected_and_the_flag_can_be_cleared(): void {
+		public function test_a_description_written_by_hand_is_protected(): void {
 			$term = $this->term( 14, 'Ukraine', 'Alt.' );
 			Description::remember( 14, 'anh_focus' );
 			$term->description = 'Neu von Hand.';
 			Description::on_saved( 14 );
 			$this->assertTrue( Description::manual( 14 ), 'a hand edit protects the text' );
-
-			$_POST[ Description::META_MANUAL ] = '0';
-			$_POST[ Description::META_AUTO ]   = '1';
-			Description::remember( 14, 'anh_focus' );
-			Description::on_saved( 14 );
-			$this->assertFalse( Description::manual( 14 ), 'clearing the option allows the automatic text again' );
-			$this->assertTrue( Description::enabled_for( 14 ) );
 		}
 
 		public function test_clearing_the_description_by_hand_allows_the_automatic_text(): void {

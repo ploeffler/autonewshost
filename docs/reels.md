@@ -4,7 +4,7 @@ Ein Reel ist ein Hochformatvideo (9:16, 720×1280) von 15 bis 60 Sekunden zu **e
 
 ## Bedienung
 
-**Autonewshost → Reels** listet die Meldungen der freigegebenen Folgen. „Make reel“ (Recht `anh_manage_media` in der Redaktion) stellt den Auftrag ein; er läuft beim nächsten Takt. Danach steht dort der Link zum Video. Reels entstehen nur auf Anforderung, nie von selbst.
+Im Redaktionssystem listet eine freigegebene Folge unter **Sendungen** ihre Meldungen. „Make reel“ (Recht `anh_manage_media` in der Redaktion) stellt den Auftrag ein; er läuft beim nächsten Takt. Danach steht dort der Link zum Video. Reels entstehen nur auf Anforderung, nie von selbst.
 
 ## Versand
 

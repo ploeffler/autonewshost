@@ -25,9 +25,7 @@ final class Module {
 		add_action( 'anh_episode_published', array( self::class, 'schedule' ), 10, 0 );
 		add_action( 'anh_ticked', array( self::class, 'schedule' ), 10, 0 );
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 0 );
-		add_filter( 'anh_admin_pages', array( Page::class, 'pages' ) );
 		add_action( 'admin_post_' . Page::SAVE, array( Page::class, 'handle' ) );
-		add_action( 'admin_post_' . Page::RETRY, array( Page::class, 'handle' ) );
 	}
 
 	/**

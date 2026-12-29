@@ -12,6 +12,7 @@ use Autonewshost\Newsdesk\AI\Checks;
 use Autonewshost\Newsdesk\AI\Connectors as Inspect;
 use Autonewshost\Newsdesk\AI\ToolCapable;
 use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Secrets;
@@ -23,7 +24,6 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Admin {
 
-	public const SLUG    = 'anh-nd-connections';
 	public const KIND    = 'connector';
 	private const NOTICE = 'anh_nd_connections_notice';
 
@@ -200,6 +200,15 @@ final class Admin {
 	}
 
 	/**
+	 * Address of the section, with one connector open.
+	 *
+	 * @param string $id Connector.
+	 */
+	public static function url( string $id = '' ): string {
+		return Backend::url( Backend::CONNECTIONS, 'connectors', '' === $id ? array() : array( 'connection' => $id ) );
+	}
+
+	/**
 	 * Stores a notice and returns to the section.
 	 *
 	 * @param bool   $ok   Success.
@@ -215,7 +224,7 @@ final class Admin {
 			),
 			60
 		);
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&section=connectors' . ( '' !== $tab ? '&tab=' . rawurlencode( $tab ) : '' ) ) );
+		wp_safe_redirect( self::url( $tab ) );
 		exit;
 	}
 
@@ -346,10 +355,9 @@ final class Admin {
 	public static function render(): void {
 		$all = Repository::all();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- selects a tab only.
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		$tab = isset( $_GET['connection'] ) ? sanitize_key( wp_unslash( $_GET['connection'] ) ) : '';
 		$sel = self::selected_id( $all, $tab );
 		?>
-		<h2><?php esc_html_e( 'Connectors', 'autonewshost' ); ?></h2>
 		<p class="description"><?php esc_html_e( 'A connector is a tool server (MCP) an AI provider may use while it checks an event, for example to search the web. Each connector has its own token, a list of allowed tools and limits, and is assigned to the AI connections that may use it (in the tab of the connection, at most three). Findings of connectors are only hints: evidence counts only from texts the plugin has stored. The token is sent to the AI provider the connector is assigned to. Without all limits a connector does not run.', 'autonewshost' ); ?></p>
 		<?php if ( ! $all ) : ?>
 			<p><?php esc_html_e( 'No connector yet.', 'autonewshost' ); ?></p>
@@ -358,7 +366,7 @@ final class Admin {
 				<ul class="fc-tablist" role="tablist" aria-label="<?php esc_attr_e( 'Connectors', 'autonewshost' ); ?>">
 					<?php foreach ( $all as $k ) : ?>
 						<li role="presentation">
-							<a role="tab" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG . '&section=connectors&tab=' . rawurlencode( $k->id ) ) ); ?>" id="fc-conn-tab-<?php echo esc_attr( $k->id ); ?>" aria-controls="fc-conn-<?php echo esc_attr( $k->id ); ?>" data-id="<?php echo esc_attr( $k->id ); ?>" aria-selected="<?php echo esc_attr( $k->id === $sel ? 'true' : 'false' ); ?>"<?php echo $k->id === $sel ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $k->label ); ?></a>
+							<a role="tab" href="<?php echo esc_url( self::url( $k->id ) ); ?>" id="fc-conn-tab-<?php echo esc_attr( $k->id ); ?>" aria-controls="fc-conn-<?php echo esc_attr( $k->id ); ?>" data-id="<?php echo esc_attr( $k->id ); ?>" aria-selected="<?php echo esc_attr( $k->id === $sel ? 'true' : 'false' ); ?>"<?php echo $k->id === $sel ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $k->label ); ?></a>
 						</li>
 					<?php endforeach; ?>
 				</ul>

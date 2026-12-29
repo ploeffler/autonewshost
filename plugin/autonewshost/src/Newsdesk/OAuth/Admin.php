@@ -75,7 +75,7 @@ final class Admin {
 			),
 			60
 		);
-		wp_safe_redirect( admin_url( 'admin.php?page=anh-nd-connections&section=connectors' ) );
+		wp_safe_redirect( \Autonewshost\Newsdesk\Connectors\Admin::url() );
 		exit;
 	}
 

@@ -37,6 +37,7 @@ final class MeldungenSchwerpunkte extends Controller {
 			array( 'POST', $base . '/(?P<id>\d+)/zuordnung', $cap, 'start' ),
 			array( 'POST', $base . '/zuordnung', $cap, 'control' ),
 			array( 'POST', $base . '/beschreibungen', $cap, 'describe' ),
+			array( 'POST', $base . '/schalter', $cap, 'save_switches' ),
 		);
 	}
 
@@ -171,5 +172,16 @@ final class MeldungenSchwerpunkte extends Controller {
 	 */
 	public static function describe( Actor $actor, \WP_REST_Request $request ) {
 		return self::change( $actor, $request, static fn( int $newsroom ) => Assistant::describe( $actor, $newsroom ) );
+	}
+
+	/**
+	 * Switches `proposals` and `descriptions` on or off: true or false, a missing field stays.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function save_switches( Actor $actor, \WP_REST_Request $request ) {
+		return self::change( $actor, $request, static fn( int $newsroom, array $input ) => Assistant::save_switches( $actor, $newsroom, $input ) );
 	}
 }

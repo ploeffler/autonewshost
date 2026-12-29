@@ -8,8 +8,6 @@
 namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\NewsroomGuard;
-use Autonewshost\Newsdesk\Admin\SourcesAdmin;
-use Autonewshost\Newsdesk\Admin\WebSourcesAdmin;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Fetch\Fetcher;
 use Autonewshost\Newsdesk\Fetch\WebSource;
@@ -23,6 +21,7 @@ use Autonewshost\Newsdesk\Sources\FailCount;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\Importer;
+use Autonewshost\Newsdesk\Sources\SourceList;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -118,7 +117,7 @@ final class RedaktionQuellen extends Controller {
 				'ID'    => 'ASC',
 			),
 			's'           => $filter( 'search' ),
-			'meta_query'  => SourcesAdmin::view_meta_query( $filter( 'state' ), time() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- as in the list of the admin pages.
+			'meta_query'  => SourceList::view_meta_query( $filter( 'state' ), time() ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- as in the list of the admin pages.
 		);
 		// Administrators also see sources that belong to no newsroom yet.
 		if ( $chosen || ! user_can( $actor->user_id, 'manage_options' ) ) {
@@ -190,8 +189,8 @@ final class RedaktionQuellen extends Controller {
 			)
 		);
 		return array(
-			'state'         => SourcesAdmin::view_labels(),
-			'type'          => WebSourcesAdmin::type_labels(),
+			'state'         => SourceList::view_labels(),
+			'type'          => SourceList::type_labels(),
 			'countries'     => self::values( 'anh_nd_country', $chosen ? array( $chosen ) : $rooms ),
 			'languages'     => self::values( 'anh_nd_language', $chosen ? array( $chosen ) : $rooms ),
 			'sections'      => Categories::paths( Categories::tree_with_fallback() ),
@@ -305,7 +304,7 @@ final class RedaktionQuellen extends Controller {
 			'id'          => $post->ID,
 			'title'       => $post->post_title,
 			'newsroom_id' => Feeds::newsroom_of( $post->ID ),
-			'state'       => SourcesAdmin::state( $fields['active'], $fields['last_fetch'], $fields['last_error'], time(), $fails ),
+			'state'       => SourceList::state( $fields['active'], $fields['last_fetch'], $fields['last_error'], time(), $fails ),
 			'folder'      => is_array( $folders ) ? (int) ( $folders[0] ?? 0 ) : 0,
 			'can'         => array( 'edit' => null === Editor::deny( $actor, $post->ID ) ),
 		);
