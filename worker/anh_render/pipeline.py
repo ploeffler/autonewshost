@@ -43,7 +43,6 @@ def _animated(job, work, parts, times):
     for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
         if segment.presenter not in puppets:
             puppets[segment.presenter] = cards.puppet(job, segment, size)
-            backdrops[segment.presenter] = cards.backdrop(job, segment, size)
         puppet = puppets[segment.presenter]
         frames = round((end - start) * media.FPS)
         if not puppet:
@@ -51,6 +50,9 @@ def _animated(job, work, parts, times):
             cards.card(job, segment, size).save(pictures[-1])
             durations.append(frames / media.FPS)
             continue
+        view = (segment.presenter, job.background_of(segment))
+        if view not in backdrops:
+            backdrops[view] = cards.backdrop(job, segment, size)
         front = cards.text_layer(job, segment, size)
         position = cards.position(job, segment, size, puppet.size)
         poses, previous = {}, None
@@ -61,7 +63,7 @@ def _animated(job, work, parts, times):
             previous = state
             if state not in poses:
                 poses[state] = work / f"pose-{index:03d}-{len(poses):03d}.png"
-                image = backdrops[segment.presenter].copy()
+                image = backdrops[view].copy()
                 image.alpha_composite(puppet.pose(*state), position)
                 image.alpha_composite(front)
                 image.convert("RGB").save(poses[state], compress_level=1)

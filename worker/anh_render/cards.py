@@ -77,9 +77,10 @@ def _open(path):
         raise RenderError(f"Picture {path.name} cannot be read.") from error
 
 
-def _background(job, size):
-    if job.background:
-        return ImageOps.fit(_open(job.background), size)
+def _background(job, segment, size):
+    picture = job.background_of(segment)
+    if picture:
+        return ImageOps.fit(_open(picture), size)
     return Image.new("RGBA", size, job.background_color)
 
 
@@ -188,8 +189,8 @@ def card(job, segment, size):
 
 
 def backdrop(job, segment, size):
-    """What lies behind the presenter of a segment: the studio and the others, who stand still."""
-    image = _background(job, size)
+    """What lies behind the presenter of a segment: its scene of the studio and the others, who stand still."""
+    image = _background(job, segment, size)
     if together(job):
         for number in _slots(job, size):
             if number != segment.presenter:

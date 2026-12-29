@@ -34,7 +34,7 @@ final class Prompt {
 		self::STATION  => array( 'name', 'imagery', 'rules', 'fonts' ),
 		self::NEWSROOM => array( 'description' ),
 		self::SHOW     => array( 'title' ),
-		self::STUDIO   => array(),
+		self::STUDIO   => array( 'style_text' ),
 		self::PERSON   => array( 'appearance' ),
 		self::EPISODE  => array(),
 	);
@@ -64,6 +64,7 @@ final class Prompt {
 		'fonts'       => 'Typefaces',
 		'description' => 'Newsroom',
 		'title'       => 'Show',
+		'style_text'  => 'Style of the studio',
 		'appearance'  => 'Appearance of the presenter',
 		'environment' => 'Environment',
 		'clothing'    => 'Clothing',

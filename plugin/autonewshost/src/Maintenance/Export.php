@@ -14,12 +14,15 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Style\Store;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Retention settings (cleanup and archive), newsrooms with their virtual staff, schedules, shows and the
+ * Retention settings (cleanup and archive), the station style, newsrooms with their virtual staff, studios without
+ * their files, schedules, shows and the
  * newsdesk (see NewsdeskData) as one array for a JSON file. Only the fields named here are written: no keys, tokens or other
  * secrets, no users, no media, no episodes.
  */
@@ -28,9 +31,11 @@ final class Export {
 	public const FORMAT  = 'autonewshost-export';
 	public const VERSION = 1;
 
-	public const SHOW_FIELDS = array( 'title', 'format', 'length', 'max_items', 'sections', 'blocked_sources', 'blocked_terms', 'min_rating', 'include_contradictory', 'include_unverifiable', 'language', 'approval', 'channels' );
+	public const SHOW_FIELDS = array( 'title', 'format', 'length', 'max_items', 'sections', 'blocked_sources', 'blocked_terms', 'min_rating', 'include_contradictory', 'include_unverifiable', 'language', 'approval', 'channels', 'focus' );
 
 	public const SCHEDULE_FIELDS = array( 'title', 'enabled', 'times', 'interval', 'from', 'to', 'weekdays', 'exceptions' );
+
+	public const STUDIO_FIELDS = array( 'title', 'background_color', 'accent_color', 'station_name', 'logo_mode', 'presenter_position', 'source_position', 'subtitle_position', 'environment', 'style_text' );
 
 	/**
 	 * The whole configuration. Callers check the rights.
@@ -57,11 +62,19 @@ final class Export {
 			$schedules[] = array( 'ref' => (int) $id ) + array_intersect_key( Schedules::get( (int) $id ), array_flip( self::SCHEDULE_FIELDS ) );
 		}
 
+		$studios = array();
+		foreach ( Studios::all() as $id => $studio ) {
+			$studios[] = array( 'ref' => $id ) + array_intersect_key( $studio, array_flip( self::STUDIO_FIELDS ) ) + array(
+				'scenes' => array_filter( array_map( static fn( array $scene ): array => array_filter( array( 'prompt' => $scene['prompt'] ) ), $studio['scenes'] ) ),
+			);
+		}
+
 		$shows = array();
 		foreach ( ScheduleActions::shows() as $id => $show ) {
 			$shows[] = array_intersect_key( $show, array_flip( self::SHOW_FIELDS ) ) + array(
 				'newsroom'      => (int) $show['newsroom_id'],
 				'schedule'      => (int) $show['schedule_id'],
+				'studio'        => (int) $show['studio_id'],
 				'active'        => 'publish' === get_post_status( $id ),
 				'policy'        => Policy::show( $id ),
 				'max_month_usd' => Budget::monthly( $id ),
@@ -75,7 +88,9 @@ final class Export {
 			'exported_at'    => gmdate( 'c' ),
 			'retention'      => Retention::all(),
 			'archive_days'   => Archive::days(),
+			'station_style'  => Store::active_version() ? array_diff_key( Store::active(), array( 'logo' => 0 ) ) : null,
 			'newsrooms'      => $newsrooms,
+			'studios'        => $studios,
 			'schedules'      => $schedules,
 			'shows'          => $shows,
 			'newsdesk'       => NewsdeskData::data(),

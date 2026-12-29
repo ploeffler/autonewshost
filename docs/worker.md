@@ -27,12 +27,12 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `format` | nein | `video` (Standard) oder `audio` |
 | `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
 | `title` | nein | Überschrift für Blöcke ohne eigene |
-| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
+| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `scene` (Blickwinkel des Studios: `total`, `desk`, `screen`, `pair`, `talk`, `round`, `close`, `breaking`; ein anderer Wert ist ein Fehler), `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
 | `presenter` | nein | `name`, `voice` (Piper-Stimme, bei Modellen mit mehreren Sprechern mit Nummer wie `de_DE-mls-medium#148`; leer oder andere Sprache = Standard der Sprache), `speaker` (Nummer, falls nicht in `voice`), `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Personen mit denselben Feldern wie `presenter`, siehe „Mehrere Personen“ |
 | `station` | nein | `name`, `logo` |
-| `studio` | nein | `background` (Bild), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
+| `studio` | nein | `background` (Bild), `scenes` (Bilder je `scene`, zum Beispiel `{"desk": "pult.png"}`; fehlt eines, gilt `desk`, dann `background`, dann die Farbe), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
 
 Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`, ebenso die Dateien des Studios; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
 

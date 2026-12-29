@@ -17,6 +17,7 @@ use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Studio\Files;
 use Autonewshost\Studio\Repository;
+use Autonewshost\Studio\Scenes;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -35,6 +36,7 @@ final class SendungenPlanung extends Controller {
 		$plan   = '/sendungen/zeitplaene';
 		$studio = '/sendungen/studios';
 		$id     = '/(?P<id>\d+)';
+		$job    = '/(?P<job>[0-9a-f-]{36})';
 		return array(
 			array( 'GET', $plan, Capabilities::VIEW, 'schedules' ),
 			array( 'GET', $plan . $id, Capabilities::VIEW, 'schedule' ),
@@ -46,6 +48,11 @@ final class SendungenPlanung extends Controller {
 			array( 'POST', $studio . '/dateien', Capabilities::MANAGE_STUDIO, 'add_file' ),
 			array( 'POST', $studio . $id, Capabilities::MANAGE_STUDIO, 'save_studio' ),
 			array( 'DELETE', $studio . $id, Capabilities::MANAGE_STUDIO, 'trash_studio' ),
+			array( 'GET', $studio . $id . '/szenen', Capabilities::MANAGE_STUDIO, 'scenes' ),
+			array( 'POST', $studio . $id . '/szenen/preis', Capabilities::MANAGE_STUDIO, 'scene_price' ),
+			array( 'POST', $studio . $id . '/szenen/bilder', Capabilities::MANAGE_STUDIO, 'order_scene' ),
+			array( 'GET', $studio . $id . '/szenen/bilder' . $job, Capabilities::MANAGE_STUDIO, 'scene_job' ),
+			array( 'POST', $studio . $id . '/szenen/bilder' . $job, Capabilities::MANAGE_STUDIO, 'fetch_scene' ),
 		);
 	}
 
@@ -167,7 +174,7 @@ final class SendungenPlanung extends Controller {
 
 	/**
 	 * Creates or changes a studio: fields of Studio\Repository::defaults() and `shows` (ids).
-	 * In `media` a slot that is left out stays.
+	 * In `media` a slot that is left out stays, in `scenes` also a field of a scene.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -186,12 +193,84 @@ final class SendungenPlanung extends Controller {
 		}
 		$input         += $stored;
 		$input['media'] = ( is_array( $input['media'] ) ? $input['media'] : array() ) + $stored['media'];
-		$saved          = StudioActions::save( $actor, $input, $id );
+
+		$scenes          = is_array( $input['scenes'] ) ? $input['scenes'] : array();
+		$input['scenes'] = array();
+		foreach ( $stored['scenes'] as $scene => $entry ) {
+			$sent = is_array( $scenes[ $scene ] ?? null ) ? $scenes[ $scene ] : array();
+			if ( isset( $sent['id'] ) && absint( NewsroomGuard::text( $sent['id'] ) ) !== $entry['id'] ) {
+				// Source and rights belong to the picture that is replaced.
+				unset( $entry['source'], $entry['rights'] );
+			}
+			$input['scenes'][ $scene ] = $sent + $entry;
+		}
+		$saved = StudioActions::save( $actor, $input, $id );
 		return is_wp_error( $saved ) ? $saved : self::studio_data( $actor, Repository::get( $saved ) );
 	}
 
 	/**
-	 * Stores a file for a studio: `slot` (key of Studio\Repository::SLOTS) and `file` as a form with
+	 * Scenes of a studio, as from Studio\Scenes::data().
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function scenes( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::data( $actor, $id ) : self::missing();
+	}
+
+	/**
+	 * Price of a picture for a scene: scene, prompt, model, template.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{usd:float|null,refusal:string}|\WP_Error
+	 */
+	public static function scene_price( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::price( $actor, $id, self::input( $request ) ) : self::missing();
+	}
+
+	/**
+	 * Orders a picture for a scene: id (UUID), scene, prompt, model, template, usd (the price that
+	 * was shown).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function order_scene( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::order( $actor, $id, self::input( $request ) ) : self::missing();
+	}
+
+	/**
+	 * State of an order for a scene.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function scene_job( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::job( $actor, $id, $request->get_url_params()['job'] ) ?? self::missing() : self::missing();
+	}
+
+	/**
+	 * Fetches the picture of a failed order again, without paying again.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function fetch_scene( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::job( $actor, $id, $request->get_url_params()['job'], true ) ?? self::missing() : self::missing();
+	}
+
+	/**
+	 * Stores a file for a studio: `slot` (key of Studio\Repository::SLOTS or "scene") and `file` as a form with
 	 * a file. The studio uses it once its id is saved there.
 	 *
 	 * @param Actor            $actor   Who asks.

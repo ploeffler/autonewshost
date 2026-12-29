@@ -260,6 +260,23 @@ class StyleTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Colours: "background #333333, accent #19b9b0"', $colors( $studio ) );
 	}
 
+	public function test_texts_of_the_studio_get_into_the_prompt(): void {
+		$studio = Studios::save(
+			array(
+				'title'       => 'Own',
+				'environment' => 'Glass wall',
+				'style_text'  => 'Calm light',
+			)
+		);
+		$show   = $this->show_of( $this->newsroom, $studio );
+		foreach ( array( Layers::of( $this->newsroom, $show ), Layers::studio( $studio ) ) as $layers ) {
+			$text = Prompt::compose( $layers )['text'];
+			$this->assertStringContainsString( 'Style of the studio: "Calm light"', $text );
+			$this->assertStringContainsString( 'Environment: "Glass wall"', $text );
+		}
+		$this->assertSame( array( 'studio' ), array_keys( Layers::studio( $studio ) ), 'Neither newsroom nor show.' );
+	}
+
 	public function test_a_show_or_person_of_another_newsroom_is_left_out(): void {
 		$other = Newsrooms::save_newsroom( array( 'name' => 'Other' ) );
 		$this->assertSame( array( 'newsroom' ), array_keys( Layers::of( $other, $this->show, $this->person ) ) );

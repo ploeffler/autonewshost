@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from anh_render import RenderError, disclosure
@@ -50,6 +50,10 @@ FIGURES = ("alex", "kim")
 PRESENTER_POSITIONS = ("right", "left", "center")
 SOURCE_POSITIONS = ("bottom_left", "top_left")
 SUBTITLE_POSITIONS = ("bottom", "top")
+# Viewpoints of the empty studio. The list matches Studio\Repository::SCENES of the plugin.
+SCENES = ("total", "desk", "screen", "pair", "talk", "round", "close", "breaking")
+# Stands in for a scene without a picture, before the background does.
+FALLBACK_SCENE = "desk"
 MAX_CLIP_BYTES = 50 * 1024 * 1024
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
@@ -95,6 +99,7 @@ class Segment:
     sources: tuple
     image: Path | None
     presenter: int = 0
+    scene: str = ""
 
 
 @dataclass(frozen=True)
@@ -124,6 +129,16 @@ class Job:
     intro: Path | None = None
     outro: Path | None = None
     jingle: Path | None = None
+    scenes: dict = field(default_factory=dict)
+
+    def background_of(self, segment):
+        """The picture behind a segment, or None for the background colour.
+
+        A segment without a scene has the background of the studio, as before there were scenes.
+        """
+        if not segment.scene:
+            return self.background
+        return self.scenes.get(segment.scene) or self.scenes.get(FALLBACK_SCENE) or self.background
 
 
 def _object(value, name):
@@ -171,8 +186,20 @@ def _choice(value, name, choices):
     if value is None or value == "":
         return choices[0]
     if value not in choices:
-        raise RenderError(f"{name} must be one of: {', '.join(choices)}.")
+        raise RenderError(f"{name} must be one of: {', '.join(filter(None, choices))}.")
     return value
+
+
+def _scenes(value, base):
+    """``{scene: picture}``; scenes without a picture may be left out."""
+    found = {}
+    for scene, name in _object(value, "studio.scenes").items():
+        if scene not in SCENES:
+            raise RenderError(f"studio.scenes: a scene must be one of: {', '.join(SCENES)}.")
+        picture = _asset(name, f"studio.scenes.{scene}", base)
+        if picture:
+            found[scene] = picture
+    return found
 
 
 def _number(value, name):
@@ -305,6 +332,7 @@ def parse(data, base):
             sources=publishers,
             image=_asset(entry.get("image"), f"segment {number}: image", base),
             presenter=_number(entry.get("presenter", 0), f"segment {number}: presenter"),
+            scene=_choice(entry.get("scene"), f"segment {number}: scene", ("",) + SCENES),
         ))
         if segments[-1].presenter >= len(presenters):
             raise RenderError(f"segment {number}: there is no such presenter.")
@@ -340,6 +368,7 @@ def parse(data, base):
         intro=_asset(studio.get("intro"), "studio.intro", base, _CLIP, "MP4 or WebM", MAX_CLIP_BYTES),
         outro=_asset(studio.get("outro"), "studio.outro", base, _CLIP, "MP4 or WebM", MAX_CLIP_BYTES),
         jingle=_asset(studio.get("jingle"), "studio.jingle", base, _JINGLE, "MP3, M4A, WAV or Ogg"),
+        scenes=_scenes(studio.get("scenes"), base),
     )
 
 

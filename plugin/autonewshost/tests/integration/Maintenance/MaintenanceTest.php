@@ -38,6 +38,9 @@ use Autonewshost\Schedule\Triggers;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Studio\PostType as StudioType;
+use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Style\Store as Style;
 use Autonewshost\Usage\Budget;
 
 /**
@@ -52,6 +55,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 		PostTypes::register();
 		PostType::register_post_type();
 		Schedules::register_post_type();
+		StudioType::register_post_type();
 		DataInstaller::maybe_upgrade();
 		delete_option( Seeder::DONE_OPTION );
 		Seeder::maybe_seed();
@@ -356,6 +360,96 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertIsArray( Import::from_json( wp_json_encode( $file ) ) );
 		$this->assertSame( $style, Repository::find( $room )->style );
 		$this->assertSame( 'short sentences', Presenters::speaking_style( Repository::staff( $room, null, false )[0]->id ) );
+	}
+
+	public function test_station_style_and_studios_travel_without_their_files(): void {
+		$this->configuration();
+		$picture = $this->file( 0, 'scene.png' );
+		wp_update_post(
+			array(
+				'ID'             => $picture,
+				'post_mime_type' => 'image/png',
+			)
+		);
+		$scene  = array(
+			'id'     => $picture,
+			'source' => 'own',
+			'rights' => 'all',
+			'prompt' => 'Desk from the front',
+		);
+		$studio = Studios::save(
+			array(
+				'title'        => 'Blue',
+				'accent_color' => '#ff0000',
+				'environment'  => 'Glass wall',
+				'style_text'   => 'Calm light',
+				'logo_mode'    => 'own',
+				'media'        => array( 'logo' => $scene ),
+				'scenes'       => array( 'desk' => $scene ),
+			)
+		);
+		$show   = (int) array_key_first( Studios::shows() );
+		Studios::assign( $show, $studio );
+		Style::publish(
+			array(
+				'name'   => 'ANH',
+				'colors' => array( '#111111', '#222222' ),
+				'logo'   => $picture,
+			)
+		);
+		$file = Export::data();
+		$this->assertArrayNotHasKey( 'logo', $file['station_style'] );
+		$this->assertSame( array( 'desk' => array( 'prompt' => 'Desk from the front' ) ), $file['studios'][0]['scenes'] );
+		$this->assertStringNotContainsString( 'scene.png', (string) wp_json_encode( $file ) );
+
+		// Here: other values, the same files, and a draft.
+		Studios::save( array( 'environment' => 'Brick wall' ) + Studios::get( $studio ), $studio );
+		Style::publish(
+			array(
+				'name' => 'Other',
+				'logo' => $picture,
+			)
+		);
+		Style::save_draft( array( 'name' => 'Draft' ) );
+		$done = Import::from_json( (string) wp_json_encode( $file ) );
+		$this->assertSame( array( 1, true ), array( $done['studios'], $done['style'] ) );
+		$this->assertSame( array( 'ANH', $picture ), array( Style::active()['name'], Style::active()['logo'] ) );
+		$this->assertSame( 'Draft', Style::draft()['name'] );
+		$this->assertCount( 1, Studios::all() );
+		$stored = Studios::get( $studio );
+		$this->assertSame( array( 'Glass wall', $scene, 'own' ), array( $stored['environment'], $stored['scenes']['desk'], $stored['logo_mode'] ) );
+
+		// A new website has none of them.
+		wp_delete_post( $studio, true );
+		delete_option( Style::OPTION );
+		$this->assertIsArray( Import::from_json( (string) wp_json_encode( $file ) ) );
+		$new = array_values( Studios::all() )[0];
+		$this->assertSame( array( 0, 'Desk from the front', 'plugin', '#ff0000', 'Calm light' ), array( $new['scenes']['desk']['id'], $new['scenes']['desk']['prompt'], $new['logo_mode'], $new['accent_color'], $new['style_text'] ) );
+		$this->assertSame( $new['id'], Template::get( $show )['studio_id'] );
+		$this->assertSame( array( '#111111', '#222222' ), Style::active()['colors'] );
+
+		// A file of version 1.1 has none of these keys.
+		$old = array_diff_key(
+			$file,
+			array(
+				'station_style' => 1,
+				'studios'       => 1,
+			)
+		);
+		foreach ( array_keys( $old['shows'] ) as $i ) {
+			unset( $old['shows'][ $i ]['studio'] );
+		}
+		$done = Import::from_json( (string) wp_json_encode( $old ) );
+		$this->assertSame( array( 0, false ), array( $done['studios'], $done['style'] ) );
+		$this->assertSame( $new['id'], Template::get( $show )['studio_id'] );
+		$this->assertSame( 'ANH', Style::active()['name'] );
+
+		// Mistakes are found before anything is written.
+		$file['station_style']['colors']    = array( 'red' );
+		$file['studios'][0]['accent_color'] = 'blue';
+		$file['studios'][0]['environment']  = 'Never';
+		$this->assertWPError( Import::from_json( (string) wp_json_encode( $file ) ) );
+		$this->assertSame( 'Glass wall', Studios::get( $new['id'] )['environment'] );
 	}
 
 	public function test_export_and_import_cover_the_newsdesk_without_keys(): void {

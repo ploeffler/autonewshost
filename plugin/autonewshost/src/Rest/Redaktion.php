@@ -17,7 +17,9 @@ use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
+use Autonewshost\Newsdesk\Publish\Categories;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\Newsroom;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
@@ -32,6 +34,11 @@ use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Writing\Draft;
+use Autonewshost\Writing\Persons;
+use Autonewshost\Writing\Preview;
+use Autonewshost\Writing\Sample;
+use Autonewshost\Writing\Service;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -71,6 +78,10 @@ final class Redaktion extends Controller {
 			array( 'GET', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'people' ),
 			array( 'POST', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'save_person' ),
 			array( 'DELETE', $newsroom . '/personen/(?P<user>\d+)', Capabilities::MANAGE_NEWSROOMS, 'remove_person' ),
+			array( 'GET', $newsroom . '/schreibhilfe', Capabilities::MANAGE_NEWSROOMS, 'help' ),
+			array( 'POST', $newsroom . '/schreibhilfe/entwurf', Capabilities::MANAGE_NEWSROOMS, 'draft' ),
+			array( 'POST', $newsroom . '/schreibhilfe/vorschau', Capabilities::MANAGE_NEWSROOMS, 'preview' ),
+			array( 'POST', $newsroom . '/schreibhilfe/hoerprobe', Capabilities::MANAGE_NEWSROOMS, 'sample' ),
 			array( 'GET', $staff, Capabilities::VIEW, 'staff' ),
 			array( 'POST', $staff, Capabilities::MANAGE_STAFF, 'create_member' ),
 			array( 'GET', $staff . '/(?P<id>\d+)', Capabilities::VIEW, 'member' ),
@@ -78,6 +89,10 @@ final class Redaktion extends Controller {
 			array( 'POST', $staff . '/(?P<id>\d+)/status', Capabilities::MANAGE_STAFF, 'member_status' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/aussehen', Capabilities::MANAGE_STAFF, 'member_look' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/bild', Capabilities::MANAGE_STAFF, 'add_image' ),
+			array( 'GET', $staff . '/(?P<id>\d+)/schreibhilfe', Capabilities::MANAGE_STAFF, 'member_help' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/entwurf', Capabilities::MANAGE_STAFF, 'member_draft' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/vorschau', Capabilities::MANAGE_STAFF, 'member_preview' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/hoerprobe', Capabilities::MANAGE_STAFF, 'member_sample' ),
 		);
 	}
 
@@ -582,5 +597,217 @@ final class Redaktion extends Controller {
 			wp_delete_attachment( $image, true );
 		}
 		return $saved;
+	}
+
+	/**
+	 * What the writing help can do for a newsroom: which AI service gets the answers, and whether
+	 * this server can read a preview aloud.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function help( Actor $actor, \WP_REST_Request $request ) {
+		$newsroom = self::active_newsroom( $actor, self::id( $request ) );
+		return is_wp_error( $newsroom ) ? $newsroom : self::help_data( $newsroom->language, '' );
+	}
+
+	/**
+	 * Draft of the tone or the orientation: `area` (tone, orientation) and `answers`. Nothing is stored.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function draft( Actor $actor, \WP_REST_Request $request ) {
+		$newsroom = self::active_newsroom( $actor, self::id( $request ) );
+		return is_wp_error( $newsroom ) ? $newsroom : self::write_draft( $request, $newsroom, array( Draft::TONE, Draft::ORIENTATION ) );
+	}
+
+	/**
+	 * The invented story as the shows of a newsroom word it: with `tone` and `knowledge` as sent;
+	 * what is left out is taken as stored. Nothing is stored.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function preview( Actor $actor, \WP_REST_Request $request ) {
+		$newsroom = self::active_newsroom( $actor, self::id( $request ) );
+		if ( is_wp_error( $newsroom ) ) {
+			return $newsroom;
+		}
+		$sent  = array_map( array( NewsroomGuard::class, 'text' ), array_intersect_key( self::input( $request ), array_flip( array( 'tone', 'knowledge' ) ) ) );
+		$style = $newsroom->style;
+		if ( isset( $sent['tone'] ) ) {
+			$sent['tone'] = sanitize_text_field( $sent['tone'] );
+			$label        = __( 'Tone', 'autonewshost' );
+			$errors       = array_merge(
+				NewsroomActions::too_long( $label, $sent['tone'], Repository::STYLE_FIELDS['tone'] ),
+				Persons::errors( $label, $sent['tone'], $style['tone'] )
+			);
+			if ( $errors ) {
+				return NewsroomGuard::invalid( $errors );
+			}
+			// As if the profile had been saved with it.
+			$sent['tone_confirmed'] = '1';
+		}
+		if ( isset( $sent['knowledge'] ) && ! in_array( $sent['knowledge'], Repository::KNOWLEDGE, true ) ) {
+			$sent['knowledge'] = '';
+		}
+		return self::write_preview( $sent + $style, '', $newsroom->language );
+	}
+
+	/**
+	 * Reads a preview aloud in the default voice: `text`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{type:string,data:string}|\WP_Error
+	 */
+	public static function sample( Actor $actor, \WP_REST_Request $request ) {
+		$newsroom = self::active_newsroom( $actor, self::id( $request ) );
+		return is_wp_error( $newsroom ) ? $newsroom : Sample::speak( NewsroomGuard::text( self::input( $request )['text'] ?? '' ), $newsroom->language, '' );
+	}
+
+	/**
+	 * What the writing help can do for a virtual staff member.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_help( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::presenter_for( $actor, self::id( $request ) );
+		return is_wp_error( $found ) ? $found : self::help_data( $found[1]->language, $found[0]->voice );
+	}
+
+	/**
+	 * Draft of the way of speaking or the looks: `area` (speaking, looks) and `answers`. Nothing is stored.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_draft( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::presenter_for( $actor, self::id( $request ) );
+		return is_wp_error( $found ) ? $found : self::write_draft( $request, $found[1], array( Draft::SPEAKING, Draft::LOOKS ) );
+	}
+
+	/**
+	 * The invented story as a presenter reads it: with `speaking_style` as sent, else as stored,
+	 * within the stored tone of the newsroom. Nothing is stored.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_preview( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::presenter_for( $actor, self::id( $request ) );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		list( $member, $newsroom ) = $found;
+		$stored                    = Presenters::speaking_style( $member->id );
+		$speaking                  = sanitize_text_field( NewsroomGuard::text( self::input( $request )['speaking_style'] ?? $stored ) );
+		$label                     = __( 'Way of speaking', 'autonewshost' );
+		$errors                    = array_merge(
+			NewsroomActions::too_long( $label, $speaking, Presenters::MAX_SPEAKING ),
+			Persons::errors( $label, $speaking, $stored )
+		);
+		return $errors ? NewsroomGuard::invalid( $errors ) : self::write_preview( $newsroom->style, $speaking, $newsroom->language );
+	}
+
+	/**
+	 * Reads a preview aloud in the voice of the presenter: `text`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{type:string,data:string}|\WP_Error
+	 */
+	public static function member_sample( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::presenter_for( $actor, self::id( $request ) );
+		return is_wp_error( $found ) ? $found : Sample::speak( NewsroomGuard::text( self::input( $request )['text'] ?? '' ), $found[1]->language, $found[0]->voice );
+	}
+
+	/**
+	 * A newsroom that works and that the actor manages.
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $id    Newsroom id.
+	 * @return Newsroom|\WP_Error
+	 */
+	private static function active_newsroom( Actor $actor, int $id ) {
+		$room = self::newsroom_for( $actor, $id, Capabilities::MANAGE_NEWSROOMS );
+		return is_wp_error( $room ) ? $room : Repository::find( $id ) ?? self::missing();
+	}
+
+	/**
+	 * A presenter whom the actor manages, with the newsroom.
+	 *
+	 * @param Actor $actor Who asks.
+	 * @param int   $id    Staff id.
+	 * @return array{0:StaffMember,1:Newsroom}|\WP_Error
+	 */
+	private static function presenter_for( Actor $actor, int $id ) {
+		$member = self::member_for( $actor, $id, Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		$newsroom = Repository::find( $member->newsroom_id );
+		return $newsroom && Roles::PRESENTER === $member->role ? array( $member, $newsroom ) : self::missing();
+	}
+
+	/**
+	 * State of the writing help.
+	 *
+	 * @param string $language Language of the newsroom.
+	 * @param string $voice    Voice of the presenter.
+	 * @return array{ai:array<string,mixed>,sample:bool}
+	 */
+	private static function help_data( string $language, string $voice ): array {
+		return array(
+			'ai'     => Service::state(),
+			'sample' => Sample::available( $language, $voice ),
+		);
+	}
+
+	/**
+	 * Lets the AI write a draft.
+	 *
+	 * @param \WP_REST_Request $request  Request with `area` and `answers`.
+	 * @param Newsroom         $newsroom Newsroom.
+	 * @param string[]         $areas    Areas this route may write.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function write_draft( \WP_REST_Request $request, Newsroom $newsroom, array $areas ) {
+		$input = self::input( $request );
+		$area  = NewsroomGuard::text( $input['area'] ?? '' );
+		if ( ! in_array( $area, $areas, true ) ) {
+			/* translators: %s: name of a field. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" is missing.', 'autonewshost' ), 'area' ) ) );
+		}
+		$gateway = Service::gateway();
+		if ( is_wp_error( $gateway ) ) {
+			return $gateway;
+		}
+		// While the newsdesk rests there are no sections to choose from.
+		$sections = Draft::ORIENTATION === $area && null === self::newsdesk_error()
+			? array_values( array_filter( Categories::paths( Categories::tree_with_fallback() ), static fn( string $path ): bool => ! str_contains( $path, ' > ' ) ) )
+			: array();
+		return Draft::write( $gateway, $area, (array) ( $input['answers'] ?? array() ), $newsroom->language, $sections );
+	}
+
+	/**
+	 * Lets the AI word the invented story.
+	 *
+	 * @param array<string,string> $style    Style of the newsroom.
+	 * @param string               $speaking Way of speaking.
+	 * @param string               $language Language of the newsroom.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function write_preview( array $style, string $speaking, string $language ) {
+		$gateway = Service::gateway();
+		return is_wp_error( $gateway ) ? $gateway : Preview::write( $gateway, $style, $speaking, $language );
 	}
 }

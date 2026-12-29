@@ -36,7 +36,7 @@ final class RenderData {
 				);
 			}
 		}
-		return array(
+		$data   = array(
 			'id'                 => $id,
 			'background_color'   => $studio['background_color'],
 			'accent_color'       => $studio['accent_color'],
@@ -47,6 +47,20 @@ final class RenderData {
 			'subtitle_position'  => $studio['subtitle_position'],
 			'media'              => $media,
 		);
+		$scenes = array();
+		foreach ( $studio['scenes'] as $scene => $entry ) {
+			if ( $entry['id'] ) {
+				$scenes[ $scene ] = array(
+					'attachment_id' => $entry['id'],
+					'source'        => $entry['source'],
+					'rights'        => $entry['rights'],
+				);
+			}
+		}
+		if ( $scenes ) {
+			$data['scenes'] = $scenes;
+		}
+		return $data;
 	}
 
 	/**
@@ -81,6 +95,11 @@ final class RenderData {
 		if ( '' !== $background ) {
 			$studio['background'] = self::file( $files, 'studio-background', $background );
 		}
+		$scenes = 'audio' === (string) ( $job['format'] ?? '' ) ? array() : self::scenes( $studio, (array) ( $job['segments'] ?? array() ) );
+		unset( $studio['scenes'] );
+		foreach ( $scenes as $scene => $path ) {
+			$studio['scenes'][ $scene ] = self::file( $files, 'studio-scene-' . $scene, $path );
+		}
 		// A reel has none of these, and a file of sound only the jingle.
 		$slots = array();
 		if ( 'reel' !== (string) ( $job['disclosure']['kind'] ?? '' ) ) {
@@ -95,6 +114,35 @@ final class RenderData {
 		$job['studio']  = $studio;
 		$job['station'] = (object) $station;
 		return array( $job, $files );
+	}
+
+	/**
+	 * Pictures of the scenes that the blocks of a job use. A scene without a usable picture
+	 * is replaced by the desk; the render scripts do the same.
+	 *
+	 * @param array<string,mixed> $studio   Result of data().
+	 * @param array<int,mixed>    $segments Blocks of job.json.
+	 * @return array<string,string> Files by scene.
+	 */
+	private static function scenes( array $studio, array $segments ): array {
+		$paths = array();
+		foreach ( (array) ( $studio['scenes'] ?? array() ) as $scene => $entry ) {
+			$path = in_array( $scene, Repository::SCENES, true ) ? self::usable( (int) ( $entry['attachment_id'] ?? 0 ), 'background' ) : '';
+			if ( '' !== $path ) {
+				$paths[ $scene ] = $path;
+			}
+		}
+		$used = array();
+		foreach ( $segments as $segment ) {
+			$scene = is_array( $segment ) ? (string) ( $segment['scene'] ?? '' ) : '';
+			if ( in_array( $scene, Repository::SCENES, true ) ) {
+				$scene = isset( $paths[ $scene ] ) ? $scene : Repository::FALLBACK_SCENE;
+				if ( isset( $paths[ $scene ] ) ) {
+					$used[ $scene ] = $paths[ $scene ];
+				}
+			}
+		}
+		return $used;
 	}
 
 	/**
@@ -121,7 +169,16 @@ final class RenderData {
 	 * @param string              $slot   Key of Repository::SLOTS.
 	 */
 	public static function media_file( array $studio, string $slot ): string {
-		$id = (int) ( $studio['media'][ $slot ]['attachment_id'] ?? 0 );
+		return self::usable( (int) ( $studio['media'][ $slot ]['attachment_id'] ?? 0 ), $slot );
+	}
+
+	/**
+	 * Path of a file if it may stand in a slot, empty otherwise.
+	 *
+	 * @param int    $id   Attachment.
+	 * @param string $slot Key of Repository::SLOTS.
+	 */
+	private static function usable( int $id, string $slot ): string {
 		if ( ! $id || 'attachment' !== get_post_type( $id ) || ! in_array( (string) get_post_mime_type( $id ), Repository::SLOTS[ $slot ], true ) ) {
 			return '';
 		}
