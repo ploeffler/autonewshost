@@ -78,7 +78,7 @@ final class ResetPage {
 	 */
 	public static function action_start(): void {
 		self::guard( false );
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		if ( 'POST' !== sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) {
 			wp_die( esc_html__( 'Invalid request.', 'autonewshost' ), '', array( 'response' => 405 ) );
 		}
 		$groups = isset( $_POST['groups'] ) ? (array) wp_unslash( $_POST['groups'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput -- checked in guard(); keys are filtered against the known list.

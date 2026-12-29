@@ -34,7 +34,7 @@ Gearbeitet wird im Redaktionssystem unter `/redaktion/`. Was die ganze Website b
 
 1. **Redaktion → Profil:** die Redaktion *General* prüfen oder mit **Neue Redaktion** eine eigene anlegen. Felder: *Name*, *Beschreibung*, *Ressorts* (ohne Auswahl alle), *Sprache*, *Sendername*, *Tonfall*, *Begrüßung*, *Verabschiedung*. *Sendername*, *Begrüßung* und *Verabschiedung* werden gesprochen; *Tonfall* wird gespeichert, aber noch nicht ausgewertet.
 2. **Redaktion → Quellen → Quellen hinzufügen:** ein Quellenpaket, eigene Feeds oder eine Datei. Jede Adresse gehört nur zu einer Redaktion.
-3. **Sendungen → Sendung hinzufügen:** *Titel* und *Format* genügen. Alles andere steht danach in den Abschnitten der Sendung: *Inhalt* (Länge, Ressorts und Gewichtung, gesperrte Quellen und Begriffe, Sprache), *Zeiten*, *Moderation*, *Studio*, *Freigeben*, *Kanäle* und *Budget*.
+3. **Sendungen → Sendung hinzufügen:** *Titel* und *Format* genügen. Alles andere steht danach in den Abschnitten der Sendung: *Inhalt* (Länge, Ressorts und Gewichtung, gesperrte Quellen und Begriffe, Sprache), *Zeiten*, *Moderationsfiguren*, *Studio*, *Freigeben*, *Kanäle* und *Budget*.
 4. **Zeiten:** *Feste Uhrzeiten* oder *Abstand in Minuten* mit *Intervall ab* und *bis*, Wochentage und *Tage ohne Folge*. Sie gelten in der Zeitzone der Website und wirken, solange *Folgen zu diesen Zeiten produzieren* an ist.
 5. Die Erzeugung einrichten ([renderer.md](renderer.md)).
 

@@ -35,7 +35,7 @@ Sie haben eine Rolle in ihrer Redaktion (dazu *Moderation* ohne Rechte) und hand
 Moderationsfiguren sind virtuelle Mitarbeiter mit der Rolle *Moderation*.
 
 - **Redaktion → Team:** anlegen, umbenennen, Bilder, *Stimme*, *Erscheinungsbild in Videos*, *Beschreibung des Aussehens*, *Sendetage*, deaktivieren.
-- **Sendungen → Moderation:** je Sendung die Personen und der Wechsel: *Immer die erste* oder *Abwechselnd, Folge für Folge*. Ohne Auswahl gelten alle der Redaktion.
+- **Sendungen → Moderationsfiguren:** je Sendung die Personen und der Wechsel: *Immer die erste* oder *Abwechselnd, Folge für Folge*. Ohne Auswahl gelten alle der Redaktion.
 
 Wer deaktiviert ist oder an dem Tag nicht auftritt, wird ersetzt; kann keine der ausgewählten Personen, springt eine andere der Redaktion ein. Die Folgenseite nennt Moderation und Redaktion. Die Stimme wirkt beim Weg *local*; der Weg *openhands* nutzt eine Stimme je Sprache. Die Beschreibung des Aussehens wird noch nicht an die Erzeugung übergeben, und *Export* enthält diese Angaben noch nicht.
 

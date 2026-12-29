@@ -19,6 +19,7 @@ Geprüft ohne Fund:
 - **Ausgehende Aufrufe:** Adressen von Quellen, Bildern und Konnektoren laufen über `wp_safe_remote_*` oder eine eigene Prüfung auf öffentliche Adressen; MCP und OAuth nur mit `https` und ohne Weiterleitung.
 - **Geheimnisse:** Schlüssel der Verbindungen liegen verschlüsselt, keine Antwort gibt sie aus. XML wird ohne Netzzugriff gelesen, SQL läuft über `$wpdb->prepare`.
 - **Ausgaben:** Die Skripte des Redaktionssystems setzen kein ungeprüftes HTML ein; JSON-LD maskiert spitze Klammern.
+- **Plugin Check** (WordPress.org, 29.12.2026) auf `autonewshost-wporg.zip`: keine Fehler. Die Warnungen betreffen vor allem Datenbankabfragen mit eingesetzten Tabellennamen und Namen von Hooks, die von Hand durchgesehen sind.
 
 Bleibt so (niedrig):
 
