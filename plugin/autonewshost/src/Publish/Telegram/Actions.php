@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Approval\Status;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Show\Template;
@@ -22,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * that takes the HTTP request. Input is unslashed.
  *
  * Token, default chat and retention concern all newsrooms and need the right to manage
- * settings; the chat of a show needs the right to manage distribution in its newsroom.
+ * settings; the chat of a newsroom or show needs the right to manage distribution there.
  */
 final class Actions {
 
@@ -35,7 +36,7 @@ final class Actions {
 	 * Saves the form. Fields a person may not change are refused, not ignored.
 	 *
 	 * @param Actor               $actor Who acts.
-	 * @param array<string,mixed> $input token, remove_token, chat, hours, show_chats[id].
+	 * @param array<string,mixed> $input token, remove_token, chat, hours, newsroom_chats[id], show_chats[id].
 	 * @return true|\WP_Error
 	 */
 	public static function save( Actor $actor, array $input ) {
@@ -56,6 +57,14 @@ final class Actions {
 				return $denied;
 			}
 		}
+		$rooms = is_array( $input['newsroom_chats'] ?? null ) ? $input['newsroom_chats'] : array();
+		foreach ( array_keys( $rooms ) as $room_id ) {
+			$denied = isset( NewsroomGuard::newsrooms()[ $room_id ] ) ? NewsroomGuard::deny( $actor, Capabilities::MANAGE_DISTRIBUTION, (int) $room_id )
+				: NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
+			if ( $denied ) {
+				return $denied;
+			}
+		}
 
 		$token = trim( NewsroomGuard::text( $input['token'] ?? '' ) );
 		if ( ! empty( $input['remove_token'] ) ) {
@@ -71,6 +80,11 @@ final class Actions {
 			$hours = trim( NewsroomGuard::text( $input['hours'] ) );
 			if ( ! ctype_digit( '' === $hours ? '0' : $hours ) || ! Config::set_hours( (int) $hours ) ) {
 				$errors[] = __( 'Messages can be deleted after 1 to 47 hours, or kept with 0.', 'autonewshost' );
+			}
+		}
+		foreach ( $rooms as $room_id => $chat ) {
+			if ( ! Config::set_newsroom_chat( trim( NewsroomGuard::text( $chat ) ), (int) $room_id ) ) {
+				$errors[] = $invalid_chat;
 			}
 		}
 		foreach ( $shows as $show_id => $chat ) {
@@ -112,12 +126,25 @@ final class Actions {
 	}
 
 	/**
+	 * Bot and chat for the next message of an episode.
+	 *
+	 * @param array<string,mixed> $row    Row of the episode.
+	 * @param array<string,mixed> $show   Its show.
+	 * @param array<string,mixed> $record Record of the ledger, empty if there is none.
+	 */
+	public static function route( array $row, array $show, array $record ): Route {
+		$key = State::key( (string) $row['script_hash'], (int) $row['approved_at'] );
+		return Route::of( $show, Ledger::repeats( $record, $key ) ? $record : array() );
+	}
+
+	/**
 	 * Why an episode cannot be sent again, null if it can.
 	 *
 	 * @param int $episode_id Episode.
 	 */
 	public static function refusal( int $episode_id ): ?string {
-		if ( ! in_array( Ledger::get( $episode_id )['state'] ?? '', array( Ledger::FAILED, Ledger::UNKNOWN ), true ) ) {
+		$record = Ledger::get( $episode_id );
+		if ( ! in_array( $record['state'] ?? '', array( Ledger::FAILED, Ledger::UNKNOWN ), true ) ) {
 			return __( 'There is nothing to send again.', 'autonewshost' );
 		}
 		$row  = Episodes::get( $episode_id );
@@ -128,9 +155,9 @@ final class Actions {
 		if ( $row['approved_at'] < time() - Sender::CATCH_UP_WINDOW ) {
 			return __( 'The episode is too old to be sent.', 'autonewshost' );
 		}
-		if ( ! in_array( 'telegram', (array) $show['channels'], true ) || '' === Config::chat( $row['show_id'] ) ) {
+		if ( ! in_array( 'telegram', (array) $show['channels'], true ) ) {
 			return __( 'Telegram is not set up for this show.', 'autonewshost' );
 		}
-		return null;
+		return self::route( $row, $show, $record )->problem();
 	}
 }

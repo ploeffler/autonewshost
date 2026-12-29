@@ -20,14 +20,19 @@ use Autonewshost\Data\Log;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Episode\Module as EpisodeModule;
 use Autonewshost\Episode\Publisher;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Publish\Distribution;
 use Autonewshost\Publish\Telegram\Actions;
-use Autonewshost\Publish\Telegram\BotApi;
 use Autonewshost\Publish\Telegram\Config;
 use Autonewshost\Publish\Telegram\Ledger;
+use Autonewshost\Publish\Telegram\Module;
 use Autonewshost\Publish\Telegram\Page;
 use Autonewshost\Publish\Telegram\Sender;
 use Autonewshost\Render\Core\Module as RenderModule;
@@ -61,7 +66,7 @@ class TelegramTest extends WP_UnitTestCase {
 	/**
 	 * Requests the mock has seen.
 	 *
-	 * @var array<int,array{method:string,body:mixed}>
+	 * @var array<int,array{bot:string,method:string,body:mixed}>
 	 */
 	private array $calls = array();
 
@@ -92,6 +97,7 @@ class TelegramTest extends WP_UnitTestCase {
 			'pre_http_request',
 			function ( $pre, $args, $url ) {
 				$this->calls[] = array(
+					'bot'    => (string) preg_replace( '~^.*/bot(\d+):.*$~', '$1', $url ),
 					'method' => basename( (string) $url ),
 					'body'   => $args['body'],
 				);
@@ -210,7 +216,7 @@ class TelegramTest extends WP_UnitTestCase {
 	}
 
 	private function sender(): Sender {
-		return new Sender( new BotApi( self::TOKEN ), $this->source(), $this->ai() );
+		return new Sender( $this->source(), $this->ai() );
 	}
 
 	/**
@@ -279,8 +285,8 @@ class TelegramTest extends WP_UnitTestCase {
 		$row = Episodes::get( $e->id );
 		$key = State::key( $row['script_hash'], $row['approved_at'] );
 		// The attempt is stored, then the process dies.
-		$this->assertNotNull( Ledger::claim( $e->id, $key, '@testkanal' ) );
-		$this->assertNull( Ledger::claim( $e->id, $key, '@testkanal' ) );
+		$this->assertNotNull( Ledger::claim( $e->id, $key, '@testkanal', 'telegram-1' ) );
+		$this->assertNull( Ledger::claim( $e->id, $key, '@testkanal', 'telegram-1' ) );
 		$this->sender()->run();
 		$record       = Ledger::get( $e->id );
 		$record['at'] = time() - HOUR_IN_SECONDS;
@@ -384,7 +390,7 @@ class TelegramTest extends WP_UnitTestCase {
 		$this->answer = new WP_Error( 'http', 'timeout' );
 		$this->sender()->run();
 		$this->assertTrue( Actions::retry( $admin, $e->id ) );
-		$this->assertSame( array(), Ledger::get( $e->id ) );
+		$this->assertSame( Ledger::QUEUED, Ledger::get( $e->id )['state'] );
 	}
 
 	public function test_an_order_to_send_again_sends_exactly_once(): void {
@@ -419,5 +425,229 @@ class TelegramTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'tab=connections', $html, 'The token is entered under Connections' );
 		$this->assertStringNotContainsString( 'name="token"', $html );
 		$this->assertStringNotContainsString( 'AAbbCC', $html );
+	}
+
+	/**
+	 * A second newsroom.
+	 *
+	 * @param string $name Name.
+	 */
+	private function newsroom( string $name = 'Sport' ): int {
+		$id = Repository::save_newsroom(
+			array(
+				'name'     => $name,
+				'language' => 'de',
+			)
+		);
+		foreach ( array_keys( Roles::all() ) as $role ) {
+			Repository::save_staff(
+				array(
+					'newsroom_id' => $id,
+					'name'        => $role,
+					'role'        => $role,
+				)
+			);
+		}
+		return $id;
+	}
+
+	/**
+	 * A bot for some newsrooms.
+	 *
+	 * @param int        $number    Number in front of the token.
+	 * @param int[]|null $newsrooms Newsrooms, null for all.
+	 */
+	private function bot( int $number, ?array $newsrooms ): Connection {
+		return Connections::save( new Connection( '', Services::TELEGRAM, "Bot $number", true, array( 'channel' ), array( 'token' => $number . substr( self::TOKEN, 9 ) ), newsrooms: $newsrooms ) );
+	}
+
+	/**
+	 * An episode of a newsroom, to be sent to Telegram.
+	 *
+	 * @param int $newsroom Newsroom.
+	 */
+	private function episode_of( int $newsroom ): Episode {
+		return $this->rendered(
+			array(
+				'newsroom_id' => $newsroom,
+				'channels'    => array( 'telegram' ),
+			)
+		);
+	}
+
+	private function withdraw( Episode $e ): void {
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$this->assertNotWPError( ( new Engine( $this->source(), $this->ai() ) )->withdraw( Actor::real( $admin ), $e->id, $e->script_hash ) );
+	}
+
+	/**
+	 * Numbers of the bots that were called with a method, in order.
+	 *
+	 * @param string $method Method.
+	 * @return string[]
+	 */
+	private function bots( string $method ): array {
+		return array_column( array_filter( $this->calls, static fn( array $c ): bool => $c['method'] === $method ), 'bot' );
+	}
+
+	public function test_two_newsrooms_send_through_two_bots_in_one_run(): void {
+		$sport = $this->newsroom();
+		$this->bot( 222, array( $sport ) );
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		$general = $this->episode();
+		$own     = $this->episode_of( $sport );
+		$this->sender()->run();
+		$this->assertCount( 2, $this->calls );
+		$chats = array();
+		foreach ( $this->calls as $call ) {
+			preg_match( '/name="chat_id"\s+(\S+)/', $call['body'], $m );
+			$chats[ $call['bot'] ] = $m[1];
+		}
+		$this->assertEquals(
+			array(
+				'123456789' => '@testkanal',
+				'222'       => '@sportkanal',
+			),
+			$chats
+		);
+		$this->assertSame( array( 'telegram-1', 'telegram-2' ), array( Ledger::get( $general->id )['connection'], Ledger::get( $own->id )['connection'] ) );
+	}
+
+	public function test_order_of_the_chats(): void {
+		$sport = $this->newsroom();
+		$e     = $this->episode_of( $sport );
+		$chat  = static fn(): string => Autonewshost\Publish\Telegram\Route::of( Template::get( $e->show_id ) )->chat;
+		$this->assertSame( '@testkanal', $chat(), 'Common bot, common chat' );
+		$this->bot( 222, array( $sport ) );
+		$this->assertSame( '', $chat(), 'The common chat is not for the own bot' );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$this->assertSame( 'No chat is set for this show', Distribution::of( $e->id )[0]['state_label'] );
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		$this->assertSame( '@sportkanal', $chat() );
+		Config::set_chat( '@sendung', $e->show_id );
+		$this->assertSame( '@sendung', $chat() );
+	}
+
+	public function test_a_message_is_deleted_by_the_bot_that_sent_it(): void {
+		$sport = $this->newsroom();
+		$own   = $this->bot( 222, array( $sport ) );
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		$new = $this->episode_of( $sport );
+		$old = $this->episode();
+		$this->sender()->run();
+		$this->assertSame( array( 1, 1 ), array( Services::deletable_posts( $own ), Services::deletable_posts( Services::find( Services::TELEGRAM ) ) ) );
+
+		// As stored by version 1.1, before connections had newsrooms.
+		$record = Ledger::get( $old->id );
+		unset( $record['connection'] );
+		Ledger::save( $old->id, $record );
+
+		// Both bots change their newsrooms, and a third one is now the common one.
+		$general = Services::find( Services::TELEGRAM );
+		Connections::save( $general->with_newsrooms( array( $sport ) ) );
+		Connections::save( $own->with_newsrooms( array( $this->newsroom ) ) );
+		$this->bot( 333, null );
+		$this->withdraw( $new );
+		$this->withdraw( $old );
+		$this->calls = array();
+		$this->sender()->run();
+		$bots = $this->bots( 'deleteMessage' );
+		sort( $bots, SORT_STRING );
+		$this->assertSame( array( '123456789', '222' ), $bots );
+		foreach ( $this->calls as $call ) {
+			$this->assertSame( '222' === $call['bot'] ? '@sportkanal' : '@testkanal', $call['body']['chat_id'] );
+		}
+		$this->assertSame( array( Ledger::WITHDRAWN, Ledger::WITHDRAWN ), array( Ledger::get( $new->id )['state'], Ledger::get( $old->id )['state'] ) );
+	}
+
+	public function test_an_own_bot_that_is_off_is_not_replaced_by_the_common_one(): void {
+		$sport = $this->newsroom();
+		$own   = $this->bot( 222, array( $sport ) );
+		$e     = $this->episode_of( $sport );
+		Config::set_chat( '@sendung', $e->show_id );
+		Connections::save( $own->with_enabled( false ) );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$this->assertSame( 'The connection "Bot 222" is switched off.', Distribution::of( $e->id )[0]['state_label'] );
+		Connections::save( $own->with_settings( array() ) );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$this->assertStringContainsString( 'no usable bot token', Distribution::of( $e->id )[0]['state_label'] );
+		Connections::save( $own );
+		$this->sender()->run();
+		$this->assertSame( array( '222' ), $this->bots( 'sendDocument' ) );
+
+		// Neither does another bot delete, and the reason is shown.
+		Connections::save( $own->with_enabled( false ) );
+		$this->withdraw( $e );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->bots( 'deleteMessage' ) );
+		$this->assertSame( 'The connection "Bot 222" is switched off.', Distribution::of( $e->id )[0]['error'] );
+		Connections::save( $own );
+		$this->sender()->run();
+		$this->assertSame( array( '222' ), $this->bots( 'deleteMessage' ) );
+		$this->assertArrayNotHasKey( 'error', Ledger::get( $e->id ) );
+	}
+
+	public function test_a_newsroom_never_reaches_the_bot_of_another_one(): void {
+		$sport = $this->newsroom();
+		Connections::save( Services::find( Services::TELEGRAM )->with_newsrooms( array( $sport ) ) );
+		$e = $this->episode();
+		Config::set_chat( '@eigener', $e->show_id );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->calls );
+		$this->assertSame( 'No Telegram connection applies to this newsroom.', Distribution::of( $e->id )[0]['state_label'] );
+		$this->assertNull( Services::for_newsroom( Services::TELEGRAM, $this->newsroom ) );
+		$this->assertSame( array(), Services::settings( Services::TELEGRAM ) );
+	}
+
+	public function test_a_repeated_attempt_uses_the_first_bot_while_it_may(): void {
+		$sport        = $this->newsroom();
+		$e            = $this->episode_of( $sport );
+		$admin        = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$good         = $this->answer;
+		$this->answer = new WP_Error( 'http', 'timeout' );
+		$this->sender()->run();
+		$this->bot( 222, array( $sport ) );
+		$this->assertTrue( Actions::retry( $admin, $e->id ) );
+		$this->assertSame( 'Not sent yet', Distribution::of( $e->id )[0]['state_label'] );
+		$this->sender()->run();
+		$this->assertSame( array( '123456789', '123456789' ), $this->bots( 'sendDocument' ) );
+
+		// The first bot now belongs to another newsroom only.
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		Connections::save( Services::find( Services::TELEGRAM )->with_newsrooms( array( $this->newsroom ) ) );
+		$this->answer = $good;
+		$this->assertTrue( Actions::retry( $admin, $e->id ) );
+		$this->sender()->run();
+		$this->assertSame( '222', $this->bots( 'sendDocument' )[2] );
+		$this->assertSame( array( Ledger::SENT, '@sportkanal', 'telegram-2' ), array_values( array_intersect_key( Ledger::get( $e->id ), array_flip( array( 'state', 'chat', 'connection' ) ) ) ) );
+	}
+
+	public function test_the_number_of_a_removed_connection_is_not_used_again(): void {
+		$sport = $this->newsroom();
+		$own   = $this->bot( 222, array( $sport ) );
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		$e = $this->episode_of( $sport );
+		$this->sender()->run();
+		Connections::delete( $own->id );
+		$this->assertSame( 'telegram-3', $this->bot( 333, array( $sport ) )->id );
+		$this->withdraw( $e );
+		$this->sender()->run();
+		$this->assertSame( array(), $this->bots( 'deleteMessage' ) );
+		$this->assertSame( Ledger::KEPT, Ledger::get( $e->id )['state'] );
+		$this->assertStringContainsString( 'has been removed', Ledger::get( $e->id )['error'] );
+	}
+
+	public function test_a_deleted_newsroom_leaves_a_connection_for_nobody(): void {
+		Module::register();
+		$sport = $this->newsroom();
+		$own   = $this->bot( 222, array( $sport ) );
+		Config::set_newsroom_chat( '@sportkanal', $sport );
+		$this->assertTrue( Repository::delete_newsroom( $sport ) );
+		$this->assertSame( array(), Connections::get( $own->id )->newsrooms );
+		$this->assertSame( array(), Config::all()['newsroom_chats'] );
+		$this->assertSame( 'telegram-1', Services::for_newsroom( Services::TELEGRAM, $sport )->id );
 	}
 }

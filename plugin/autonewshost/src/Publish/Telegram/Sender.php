@@ -18,6 +18,7 @@ use Autonewshost\Data\Schema;
 use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
+use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Selection\Blocklist;
@@ -48,7 +49,7 @@ final class Sender {
 	/**
 	 * Telegram's limit for deleting.
 	 */
-	private const DELETABLE = 48 * HOUR_IN_SECONDS;
+	public const DELETABLE = 48 * HOUR_IN_SECONDS;
 
 	/**
 	 * Most messages in one run.
@@ -58,12 +59,10 @@ final class Sender {
 	/**
 	 * Constructor.
 	 *
-	 * @param BotApi      $api     Telegram.
 	 * @param EventSource $source  Events.
 	 * @param Gateway     $gateway AI access of the approval engine.
 	 */
 	public function __construct(
-		private readonly BotApi $api,
 		private readonly EventSource $source,
 		private readonly Gateway $gateway
 	) {}
@@ -72,10 +71,9 @@ final class Sender {
 	 * For this site; null without a bot token or a usable event source.
 	 */
 	public static function create(): ?self {
-		$token   = Config::token();
 		$source  = Provider::get();
 		$gateway = Ai::get();
-		return '' !== $token && $source && $gateway ? new self( new BotApi( $token ), $source, $gateway ) : null;
+		return Config::usable() && $source && $gateway ? new self( $source, $gateway ) : null;
 	}
 
 	/**
@@ -119,12 +117,14 @@ final class Sender {
 		if ( ! $row || ! $media || ! $show || ! $episode->script || ! in_array( 'telegram', (array) $show['channels'], true ) ) {
 			return false;
 		}
-		$chat = Config::chat( $episode->show_id );
-		$key  = State::key( $row['script_hash'], $row['approved_at'] );
-		$old  = Ledger::get( $episode_id );
-		if ( '' === $chat || ( $old && ! Ledger::may_send( $old, $key ) ) ) {
+		$key   = State::key( $row['script_hash'], $row['approved_at'] );
+		$old   = Ledger::get( $episode_id );
+		$route = Actions::route( $row, $show, $old );
+		if ( null !== $route->problem() || ( $old && ! Ledger::may_send( $old, $key ) ) ) {
 			return false;
 		}
+		$chat = $route->chat;
+		$api  = new BotApi( $route->connection->get( 'token' ) );
 		// A show with a page waits for it, so that the message can link to it.
 		$post   = $row['post_id'] ? (string) get_post_status( $row['post_id'] ) : '';
 		$public = 'publish' === $post;
@@ -167,7 +167,7 @@ final class Sender {
 			return false;
 		}
 
-		$record = Ledger::claim( $episode_id, $key, $chat );
+		$record = Ledger::claim( $episode_id, $key, $chat, $route->connection->id );
 		if ( ! $record ) {
 			return false;
 		}
@@ -181,7 +181,7 @@ final class Sender {
 				'audio/mpeg', 'audio/mp4' => array( 'sendAudio', 'audio' ),
 				default => array( 'sendDocument', 'document' ),
 			};
-			$answer = $this->api->call(
+			$answer = $api->call(
 				$method,
 				$fields,
 				array(
@@ -192,7 +192,7 @@ final class Sender {
 				)
 			);
 		} else {
-			$answer = $this->api->call( 'sendMessage', $fields );
+			$answer = $api->call( 'sendMessage', $fields );
 		}
 
 		$message_id = $answer['ok'] ? (int) ( $answer['result']['message_id'] ?? 0 ) : 0;
@@ -212,7 +212,8 @@ final class Sender {
 	}
 
 	/**
-	 * Deletes a sent message when the episode was taken back or the retention time is over.
+	 * Deletes a sent message when the episode was taken back or the retention time is over. Only
+	 * the bot that has sent it can do that.
 	 *
 	 * @param int                 $episode_id Episode.
 	 * @param array<string,mixed> $record     Record of the ledger.
@@ -228,7 +229,20 @@ final class Sender {
 			}
 			return;
 		}
-		$answer = $this->api->call(
+		unset( $record['error'] );
+		$connection = Repository::get( Ledger::connection( $record ) );
+		$problem    = $connection ? Route::connection_problem( $connection ) : __( 'The connection it was sent with has been removed.', 'autonewshost' );
+		if ( null !== $problem ) {
+			$record['error'] = $problem;
+			if ( ! $connection || $age >= self::DELETABLE ) {
+				$record['state'] = Ledger::KEPT;
+				$this->finish( $episode_id, $record, 'telegram_kept' );
+			} else {
+				Ledger::save( $episode_id, $record ); // The next run tries again.
+			}
+			return;
+		}
+		$answer = ( new BotApi( $connection->get( 'token' ) ) )->call(
 			'deleteMessage',
 			array(
 				'chat_id'    => (string) $record['chat'],

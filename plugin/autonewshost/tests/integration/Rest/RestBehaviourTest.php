@@ -5,6 +5,11 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Connections\Status;
+use Autonewshost\Newsdesk\Connections\StatusStore;
+use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema as Tables;
@@ -710,6 +715,46 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( '@evening', $this->ok( 'GET', '/sendungen/{show}' )['telegram']['chat'] );
 		$this->chief();
 		$this->assertNull( $this->ok( 'GET', '/sendungen/{show}' )['telegram'] );
+	}
+
+	public function test_a_newsroom_shows_its_telegram_connection_without_credentials(): void {
+		$token = '123456789:' . str_repeat( 'Ab', 15 );
+		$own   = Connections::save( new Connection( '', 'telegram', 'Geheimbot', true, array( 'channel' ), array( 'token' => $token ), newsrooms: array( $this->ids['home'] ) ) );
+		Telegram::set_token( '987654321:' . str_repeat( 'Cd', 15 ) );
+		Telegram::set_chat( '@alle' );
+		StatusStore::put( $own->id, new Status( Status::ERROR, error: 'Unauthorized ' . $token ) );
+
+		self::login( 'anh_operator', $this->ids['home'] );
+		$room = $this->ok( 'POST', '/redaktion/{home}/telegram', array( 'chat' => '@geheim_kanal' ) );
+		$this->assertSame(
+			array(
+				'connection' => array(
+					'name'        => 'Geheimbot',
+					'own'         => true,
+					'state'       => 'error',
+					'state_label' => 'Error',
+				),
+				'problem'    => 'Unauthorized ***',
+				'chat'       => '@geheim_kanal',
+				'default'    => false,
+				'can_edit'   => true,
+			),
+			$room['telegram']
+		);
+		$this->refused( 400, 'POST', '/redaktion/{home}/telegram', array( 'chat' => 'not a chat' ) );
+		$this->refused( 400, 'POST', '/redaktion/{home}/telegram', array() );
+		$list = $this->ok( 'GET', '/redaktion' );
+		$this->assertStringNotContainsString( $token, (string) wp_json_encode( $list ) );
+		$this->assertStringNotContainsString( 'fcv1:', (string) wp_json_encode( $list ) );
+
+		$this->chief();
+		$this->assertFalse( $this->ok( 'GET', '/redaktion/{home}' )['telegram']['can_edit'] );
+		self::login( 'anh_observer', $this->ids['home'] );
+		$this->assertNull( $this->ok( 'GET', '/redaktion/{home}' )['telegram'] );
+		Connections::save( $own->with_newsrooms( array() ) );
+		self::login( 'administrator' );
+		$telegram = $this->ok( 'GET', '/redaktion/{home}' )['telegram'];
+		$this->assertSame( array( 'Telegram', false, true, '' ), array( $telegram['connection']['name'], $telegram['connection']['own'], $telegram['default'], $telegram['problem'] ) );
 	}
 
 	public function test_an_episode_tells_what_it_waits_for(): void {

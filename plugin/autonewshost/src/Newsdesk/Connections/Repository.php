@@ -21,6 +21,11 @@ final class Repository {
 	public const MIGRATED_OPTION = 'anh_nd_connections_migrated';
 
 	/**
+	 * Highest number of a removed connection per driver, for drivers whose numbers are kept elsewhere.
+	 */
+	private const NUMBERS_OPTION = 'anh_nd_connection_numbers';
+
+	/**
 	 * Entry of MIGRATED_OPTION once clear-text secrets have been encrypted.
 	 */
 	private const SEALED = '_sealed';
@@ -130,6 +135,12 @@ final class Repository {
 	 * @param string $id Connection id.
 	 */
 	public static function delete( string $id ): void {
+		$c = self::get( $id );
+		if ( $c && Services::per_newsroom( $c->driver ) ) {
+			$numbers               = (array) get_option( self::NUMBERS_OPTION, array() );
+			$numbers[ $c->driver ] = max( (int) ( $numbers[ $c->driver ] ?? 0 ), (int) substr( $id, strlen( $c->driver ) + 1 ) );
+			update_option( self::NUMBERS_OPTION, $numbers, false );
+		}
 		self::write( array_values( array_filter( self::all(), static fn( Connection $c ): bool => $c->id !== $id ) ) );
 		Usage::forget( $id );
 		\Autonewshost\Newsdesk\AI\TokenLog::forget( $id );
@@ -185,14 +196,15 @@ final class Repository {
 	}
 
 	/**
-	 * Next free id like "anthropic-2".
+	 * Next free id like "anthropic-2". What was sent keeps the id of its connection, so
+	 * the id of a removed one is not given to another account.
 	 *
 	 * @param string       $driver Driver id.
 	 * @param Connection[] $all    Existing connections.
 	 */
 	private static function next_id( string $driver, array $all ): string {
 		$taken = array_map( static fn( Connection $c ): string => $c->id, $all );
-		$n     = 1;
+		$n     = 1 + (int) ( ( (array) get_option( self::NUMBERS_OPTION, array() ) )[ $driver ] ?? 0 );
 		while ( in_array( $driver . '-' . $n, $taken, true ) ) {
 			++$n;
 		}

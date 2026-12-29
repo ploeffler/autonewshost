@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Publish\Telegram;
 
+use Autonewshost\Newsdesk\Connections\Services;
+use Autonewshost\Newsroom\PostTypes;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -26,6 +29,20 @@ final class Module {
 		add_action( 'anh_ticked', array( self::class, 'schedule' ), 10, 0 );
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 0 );
 		add_action( 'admin_post_' . Page::SAVE, array( Page::class, 'handle' ) );
+		add_action( 'deleted_post', array( self::class, 'forget_newsroom' ), 10, 2 );
+	}
+
+	/**
+	 * Takes a deleted newsroom out of the connections and forgets its chat.
+	 *
+	 * @param int      $post_id Post.
+	 * @param \WP_Post $post    Post.
+	 */
+	public static function forget_newsroom( $post_id, $post ): void {
+		if ( PostTypes::NEWSROOM === $post->post_type ) {
+			Services::forget_newsroom( (int) $post_id );
+			Config::forget_newsroom( (int) $post_id );
+		}
 	}
 
 	/**
