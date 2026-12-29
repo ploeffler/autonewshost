@@ -37,6 +37,7 @@ use Autonewshost\Schedule\Schedules;
 use Autonewshost\Schedule\Triggers;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Usage\Budget;
 
 /**
@@ -310,6 +311,51 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $staff );
 		$this->assertFalse( $staff[0]->active );
 		$this->assertSame( 'de-1', $staff[0]->voice );
+	}
+
+	public function test_style_and_way_of_speaking_travel_with_new_files_and_old_ones_change_nothing(): void {
+		$this->configuration();
+		$room  = get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Sport', 'post_status' => 'any' ) )[0]->ID; // phpcs:ignore WordPress.Arrays
+		$alex  = Repository::staff( $room, null, false )[0]->id;
+		$style = array(
+			'station_name'   => 'Radio Sport',
+			'tone'           => 'lively',
+			'greeting'       => 'Hi',
+			'sign_off'       => 'Bye',
+			'audience'       => 'Fans',
+			'region'         => 'Graz',
+			'topics_first'   => "Football\nTennis",
+			'topics_never'   => 'Lotto',
+			'knowledge'      => 'much',
+			'tone_confirmed' => '1',
+		);
+		wp_publish_post( $room );
+		Repository::save_newsroom( array( 'id' => $room, 'style' => $style ) ); // phpcs:ignore WordPress.Arrays
+		Presenters::save_speaking_style( $alex, 'short sentences' );
+		$file = Export::data();
+
+		// A file from version 1.1 has neither the marker nor the new fields.
+		$old = $file;
+		foreach ( $old['newsrooms'] as $i => $entry ) {
+			$old['newsrooms'][ $i ]['style'] = array_intersect_key( $entry['style'], array_flip( array( 'station_name', 'tone', 'greeting', 'sign_off' ) ) );
+			foreach ( array_keys( $entry['staff'] ) as $j ) {
+				unset( $old['newsrooms'][ $i ]['staff'][ $j ]['speaking_style'] );
+			}
+		}
+		$this->assertIsArray( Import::from_json( wp_json_encode( $old ) ) );
+		$this->assertSame( $style, Repository::find( $room )->style, 'The same tone stays confirmed.' );
+		$this->assertSame( 'short sentences', Presenters::speaking_style( $alex ) );
+
+		wp_delete_post( $alex, true );
+		wp_delete_post( $room, true );
+		$this->assertIsArray( Import::from_json( wp_json_encode( $old ) ) );
+		$room = get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Sport' ) )[0]->ID; // phpcs:ignore WordPress.Arrays
+		$this->assertSame( array( 'lively', '' ), array( Repository::find( $room )->style['tone'], Repository::find( $room )->style['tone_confirmed'] ) );
+		$this->assertSame( '', Presenters::speaking_style( Repository::staff( $room, null, false )[0]->id ) );
+
+		$this->assertIsArray( Import::from_json( wp_json_encode( $file ) ) );
+		$this->assertSame( $style, Repository::find( $room )->style );
+		$this->assertSame( 'short sentences', Presenters::speaking_style( Repository::staff( $room, null, false )[0]->id ) );
 	}
 
 	public function test_export_and_import_cover_the_newsdesk_without_keys(): void {

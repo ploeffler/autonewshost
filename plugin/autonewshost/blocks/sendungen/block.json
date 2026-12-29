@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "autonewshost/sendungen",
+	"title": "Shows with playlist",
+	"category": "media",
+	"icon": "playlist-video",
+	"description": "Player with a playlist of episodes and short videos, their stories and the news in them.",
+	"textdomain": "autonewshost",
+	"attributes": {
+		"newsroom": { "type": "integer", "default": 0 },
+		"show": { "type": "integer", "default": 0 },
+		"limit": { "type": "integer", "default": 10 },
+		"reels": { "type": "boolean", "default": true }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ] },
+	"editorScript": "anh-episode-blocks",
+	"style": "anh-broadcasts"
+}

@@ -25,6 +25,7 @@ final class Item {
 	 * @param bool   $breaking           Whether it is breaking news.
 	 * @param bool   $update             Whether the show already had it and it changed since.
 	 * @param int[]  $blocked_source_ids Reports of this event that must not be named.
+	 * @param bool   $preferred          Whether it is about a topic the newsroom puts first.
 	 */
 	public function __construct(
 		public readonly Event $event,
@@ -32,7 +33,8 @@ final class Item {
 		public readonly int $seconds,
 		public readonly bool $breaking = false,
 		public readonly bool $update = false,
-		public readonly array $blocked_source_ids = array()
+		public readonly array $blocked_source_ids = array(),
+		public readonly bool $preferred = false
 	) {}
 
 	/**

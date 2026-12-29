@@ -108,7 +108,8 @@ final class Redaktion extends Controller {
 			'role'        => $roles,
 			'access_role' => $access,
 			'figures'     => Looks::FIGURES,
-			'voices'      => Voices::DEFAULTS,
+			// By language, the default of each one first.
+			'voices'      => Voices::all(),
 		);
 	}
 
@@ -265,8 +266,9 @@ final class Redaktion extends Controller {
 		$input  = self::input( $request );
 		$stored = Repository::find( $id );
 		if ( $stored ) {
-			$input         += get_object_vars( $stored );
-			$input['style'] = ( is_array( $input['style'] ) ? $input['style'] : array() ) + $stored->style;
+			// The repository keeps the fields of the style that are left out; a tone that was not
+			// sent must not count as confirmed.
+			$input += array( 'style' => array() ) + get_object_vars( $stored );
 		}
 		return self::done( $actor, NewsroomActions::save_newsroom( $actor, $input, $id ) );
 	}
@@ -450,16 +452,17 @@ final class Redaktion extends Controller {
 				'url' => (string) wp_get_attachment_image_url( $image, 'medium' ),
 			);
 		}
-		$data['appearance']  = Presenters::appearance( $member->id );
-		$data['weekdays']    = Presenters::weekdays( $member->id );
-		$data['avatar']      = Looks::get( $member->id );
-		$data['can']['edit'] = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
+		$data['appearance']     = Presenters::appearance( $member->id );
+		$data['speaking_style'] = Presenters::speaking_style( $member->id );
+		$data['weekdays']       = Presenters::weekdays( $member->id );
+		$data['avatar']         = Looks::get( $member->id );
+		$data['can']['edit']    = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
 		return $data;
 	}
 
 	/**
 	 * Creates a virtual staff member: `newsroom_id`, `name`, `role`, `biography`, `voice`, `images`,
-	 * `duties`; presenters also `appearance` and `weekdays`.
+	 * `duties`; presenters also `appearance`, `speaking_style` and `weekdays`.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -496,7 +499,7 @@ final class Redaktion extends Controller {
 			$input['images'] = implode( ',', array_filter( $input['images'], 'is_scalar' ) );
 		}
 		$saved = NewsroomActions::save_staff( $actor, $input, $id );
-		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && ( isset( $input['appearance'] ) || isset( $input['weekdays'] ) ) ) {
+		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && array_intersect_key( $input, array_flip( array( 'appearance', 'speaking_style', 'weekdays' ) ) ) ) {
 			$input += array(
 				'appearance' => Presenters::appearance( $saved ),
 				'weekdays'   => Presenters::weekdays( $saved ),

@@ -45,6 +45,7 @@ final class Blocks {
 		}
 		add_shortcode( 'anh_episode', array( self::class, 'episode' ) );
 		add_shortcode( 'anh_episodes', array( self::class, 'episodes' ) );
+		Broadcasts::register();
 	}
 
 	/**

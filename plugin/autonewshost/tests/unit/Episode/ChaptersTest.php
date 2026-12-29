@@ -64,4 +64,32 @@ class ChaptersTest extends TestCase {
 			Chapters::starts( $cues, array( 'Die Brücke ist wieder offen.', 'Der Zug fährt.', 'Etwas ganz anderes.' ) )
 		);
 	}
+
+	/**
+	 * @dataProvider cue_texts
+	 *
+	 * @param string $text     Text of the cue in the file.
+	 * @param string $expected Text visitors get.
+	 */
+	public function test_a_name_is_never_written_twice( string $text, string $expected ): void {
+		$turns = array(
+			array(
+				'name'  => 'Anna & Co (virtuell)',
+				'start' => 1.0,
+			),
+		);
+		$this->assertSame( "WEBVTT\n\n00:01.000 --> 00:02.000\n$expected", Chapters::name( "WEBVTT\n\n00:01.000 --> 00:02.000\n$text", $turns ) );
+	}
+
+	public static function cue_texts(): array {
+		$same = static fn( string $text ): array => array( $text, $text );
+		return array(
+			'no name'      => array( 'Guten Abend: hier.', 'Anna &amp; Co (virtuell): Guten Abend: hier.' ),
+			'only similar' => array( 'Anna: Hallo.', 'Anna &amp; Co (virtuell): Anna: Hallo.' ),
+			'same name'    => $same( 'Anna &amp; Co (virtuell): Hallo.' ),
+			'bare name'    => $same( 'Anna &amp; Co: Hallo.' ),
+			'other remark' => $same( 'Anna &amp; Co (virtual): Hallo.' ),
+			'voice tag'    => $same( '<v Anna>Hallo.' ),
+		);
+	}
 }

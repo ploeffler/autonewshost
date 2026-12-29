@@ -40,6 +40,9 @@ final class Module {
 		add_filter( 'get_the_excerpt', array( View::class, 'filter_excerpt' ), 20, 2 );
 		add_action( 'wp_head', array( StructuredData::class, 'output' ) );
 		PreviewImage::register();
+		Mentions::register();
+		Playlist::register();
+		add_action( 'rest_api_init', array( Api::class, 'routes' ) );
 	}
 
 	/**
@@ -78,5 +81,6 @@ final class Module {
 	 */
 	public static function run(): void {
 		Publisher::create()?->sync();
+		Mentions::backfill();
 	}
 }

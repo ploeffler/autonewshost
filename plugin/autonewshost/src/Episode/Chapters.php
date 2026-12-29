@@ -87,7 +87,8 @@ final class Chapters {
 	}
 
 	/**
-	 * A VTT file that names the speaker in the cue where somebody else begins.
+	 * A VTT file that names the speaker in the cue where somebody else begins, unless the
+	 * renderer has written the name there already.
 	 *
 	 * @param string                                          $content File content.
 	 * @param array<int,array{name:string,start:float|null}> $turns   Speakers in order, null if their begin is not known.
@@ -101,13 +102,33 @@ final class Chapters {
 			foreach ( $turns as $turn ) {
 				if ( null !== $turn['start'] && abs( $turn['start'] - self::seconds( $time ) ) < 0.0005 ) {
 					// "<" and "&" start markup in cue text; WordPress may have stored the name with entities.
-					$name            = html_entity_decode( $turn['name'], ENT_QUOTES, 'UTF-8' );
-					$lines[ $i + 1 ] = str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $name ) . ': ' . $lines[ $i + 1 ];
+					$name = html_entity_decode( $turn['name'], ENT_QUOTES, 'UTF-8' );
+					if ( ! self::names( $lines[ $i + 1 ], $name ) ) {
+						$lines[ $i + 1 ] = str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $name ) . ': ' . $lines[ $i + 1 ];
+					}
 					break;
 				}
 			}
 		}
 		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Whether the text of a cue begins with the name of its speaker, with or without the
+	 * remark in brackets, or has it as a voice tag.
+	 *
+	 * @param string $line First line of the cue.
+	 * @param string $name Name as shown to the audience.
+	 */
+	private static function names( string $line, string $name ): bool {
+		if ( preg_match( '/^\s*<v[ .]/', $line ) ) {
+			return true;
+		}
+		$bare = static fn( string $text ): string => trim( (string) preg_replace( '/\s*\([^()]*\)\s*$/u', '', $text ) );
+		$name = $bare( $name );
+		// Not up to the first colon: a name may contain one.
+		$text = trim( html_entity_decode( (string) preg_replace( '/<[^>]*>/', '', $line ), ENT_QUOTES, 'UTF-8' ) );
+		return '' !== $name && 1 === preg_match( '/^' . preg_quote( $name, '/' ) . '\s*(?:\([^()]*\))?\s*:/u', $text );
 	}
 
 	/**

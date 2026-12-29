@@ -26,11 +26,11 @@ defined( 'ABSPATH' ) || exit;
 final class StaffActions {
 
 	/**
-	 * Voice, looks and days on air of a presenter.
+	 * Voice, way of speaking, looks and days on air of a presenter.
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param int                 $id    Staff id.
-	 * @param array<string,mixed> $input voice, appearance, weekdays.
+	 * @param array<string,mixed> $input voice, appearance, weekdays, speaking_style (stays if left out).
 	 * @return int|\WP_Error Staff id.
 	 */
 	public static function save_presenter( Actor $actor, int $id, array $input ) {
@@ -42,6 +42,11 @@ final class StaffActions {
 		if ( $denied ) {
 			return $denied;
 		}
+		$speaking = isset( $input['speaking_style'] ) ? NewsroomGuard::text( $input['speaking_style'] ) : null;
+		$errors   = NewsroomActions::too_long( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::MAX_SPEAKING );
+		if ( $errors ) {
+			return NewsroomGuard::invalid( $errors );
+		}
 		Repository::save_staff(
 			array(
 				'id'    => $id,
@@ -49,6 +54,9 @@ final class StaffActions {
 			)
 		);
 		Presenters::save( $id, NewsroomGuard::text( $input['appearance'] ?? '' ), (array) ( $input['weekdays'] ?? array() ) );
+		if ( null !== $speaking ) {
+			Presenters::save_speaking_style( $id, $speaking );
+		}
 		NewsroomGuard::log( $actor, 'staff', $id, 'presenter_updated' );
 		return $id;
 	}

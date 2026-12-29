@@ -26,6 +26,8 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	global $wpdb;
 	$anh_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'anh_ep_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	array_map( 'delete_option', $anh_names );
+	// Which episodes a news post was in; the posts themselves stay.
+	$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = '_anh_episode_post'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	// Newsdesk: tables, terms and post fields.
 	require_once __DIR__ . '/src/Newsdesk/Uninstall.php';
 	\Autonewshost\Newsdesk\Uninstall::run();

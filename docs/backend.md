@@ -16,11 +16,24 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 | Lauf (`run`) | Ablauf (`run`), Läufe mit „Jetzt abrufen“ (`runs`), Gruppierung und Prüfung (`check`) | `manage_options` |
 | | Takt für Sendungen mit Prüfung und Cron-Adresse (`trigger`) | `anh_manage_schedule` |
 | Website (`website`) | Beiträge, Ressorts, Rechte und Seiten, Bilder, Schwerpunkte, Filter, Eilmeldung, So funktioniert es | `manage_options` |
+| | Senderstil (`style`) | `manage_options` |
 | | Feeds und Archiv (`feeds`), Social-Kanäle (`social`) | `anh_manage_distribution` |
 | | Telegram (`telegram`) | `anh_manage_settings` |
 | Wartung (`maintenance`) | Daten und Sicherung (`data`) | `anh_manage_settings` |
 | | Reparatur (`repair`), Testmodus (`reset`), Deinstallation (`uninstall`) | `manage_options` |
 | | Migration (`migration`) | `manage_options` |
+
+## Senderstil
+
+*Website › Senderstil* (*Station style*) beschreibt, wie Bilder und Videos des Senders aussehen: Name, zwei bis fünf Farben, Schriften (nur Namen), Logo, Bildsprache, Grundregeln und Verbote. Alle Felder sind freiwillig, und nach einem Update ist nichts eingestellt. Der Stil ändert nur das Aussehen; geprüfte Inhalte, Bewertungen und die KI-Kennzeichnung bleiben davon unberührt.
+
+- **Entwurf und Versionen:** „Entwurf speichern“ ändert noch keinen Prompt. „Übernehmen“ prüft die Angaben und legt eine neue Version an, die ab dann gilt. Eine Version ändert sich nie. Wer zu einer früheren zurückgeht, bekommt eine neue Version mit deren Inhalt. Alles leeren und übernehmen schaltet den Stil ab.
+- **Aufbewahrung:** Es bleiben die letzten 20 Versionen und darüber hinaus alle, mit denen eine Folge oder ein Bild entstanden ist.
+- **Prompt:** Er entsteht aus Sender, Redaktion (Beschreibung), Sendung (Titel), Studio (Farben), Person (Aussehen) und Folge. Sagen mehrere Ebenen etwas zu Umgebung, Kleidung, Licht, Farben, Stimmung oder Bildausschnitt, gilt die speziellere. Die Verbote des Senders stehen immer im Prompt. Die Farben eines Studios zählen erst, wenn sie von denen des Standardstudios abweichen.
+- **Was nicht hineinkommt:** alles, was nicht in der festen Liste steht, also etwa Biografien, Namen von Personen, Zugangsdaten und das Logo.
+- **Vorschau:** Redaktion, Sendung und Person wählen; der Prompt erscheint mit der Herkunft jedes Teils. Dabei geht nichts nach außen.
+
+Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()` setzt sie zusammen, `Prompt::snapshot()` liefert Text, Herkunft und Version zum Speichern am Ergebnis. Wer einen Schnappschuss speichert, meldet das mit `Store::keep()`, damit die Version erhalten bleibt. Neue Felder kommen nur über die Liste in `Prompt::FIELDS` in einen Prompt.
 
 ## Verbindungen je Redaktion
 
