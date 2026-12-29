@@ -16,15 +16,21 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Presenters are virtual staff with the role "presenter". Name, images, voice
- * and state belong to the staff member; appearance, days on air and the choice
- * per show are stored here. Callers check capability and nonce before writing.
+ * and state belong to the staff member; appearance, way of speaking, days on air
+ * and the choice per show are stored here. Callers check capability and nonce before writing.
  */
 final class Presenters {
 
 	public const META_APPEARANCE = 'anh_appearance';
 	public const META_WEEKDAYS   = 'anh_weekdays';
+	public const META_SPEAKING   = 'anh_speaking_style';
 	public const META_SHOW       = '_anh_presenters';
 	public const META_LAST       = '_anh_last_presenter';
+
+	/**
+	 * Highest number of characters of the way of speaking.
+	 */
+	public const MAX_SPEAKING = 300;
 
 	/**
 	 * Description of the looks of a presenter.
@@ -44,6 +50,25 @@ final class Presenters {
 	public static function weekdays( int $id ): array {
 		$days = get_post_meta( $id, self::META_WEEKDAYS, true );
 		return is_array( $days ) ? self::days( $days ) : array();
+	}
+
+	/**
+	 * How a presenter speaks, for the wording of the stories this one reads.
+	 *
+	 * @param int $id Staff id.
+	 */
+	public static function speaking_style( int $id ): string {
+		return (string) get_post_meta( $id, self::META_SPEAKING, true );
+	}
+
+	/**
+	 * Stores the way of speaking.
+	 *
+	 * @param int    $id    Staff id.
+	 * @param string $style Description.
+	 */
+	public static function save_speaking_style( int $id, string $style ): void {
+		update_post_meta( $id, self::META_SPEAKING, wp_slash( trim( mb_substr( sanitize_text_field( $style ), 0, self::MAX_SPEAKING ) ) ) );
 	}
 
 	/**
