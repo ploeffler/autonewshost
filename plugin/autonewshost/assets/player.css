@@ -12,3 +12,5 @@
 .anh-episode, .anh-episodes { overflow-wrap: anywhere; }
 .anh-episodes time { margin-left: 0.5em; }
 .anh-episodes .anh-disclosure { display: block; font-size: 0.85em; }
+.anh-in-show { font-size: 0.9em; }
+.anh-in-show .anh-jump { margin-right: 0.8em; }

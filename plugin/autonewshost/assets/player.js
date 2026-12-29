@@ -17,3 +17,21 @@ document.addEventListener( 'click', function ( event ) {
 	}
 	media.focus();
 } );
+
+/* An address such as …/episodes/example/#anh-t=95 opens the episode at that second. */
+( function () {
+	function seek() {
+		var time = /^#anh-t=(\d+)$/.exec( window.location.hash );
+		var media = time && document.querySelector( '.anh-episode .anh-media' );
+		if ( media ) {
+			media.currentTime = parseInt( time[ 1 ], 10 );
+			media.scrollIntoView( { block: 'nearest' } );
+		}
+	}
+	window.addEventListener( 'hashchange', seek );
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', seek );
+	} else {
+		seek();
+	}
+} )();

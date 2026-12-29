@@ -23,15 +23,17 @@ final class View {
 	 *
 	 * @param array<string,mixed> $record  Result of Record::get().
 	 * @param int                 $post_id Episode post, for the poster.
+	 * @param array<string,mixed> $options Keys id (of the element) and contents (the stories with
+	 *                                     links to their posts instead of the chapters).
 	 */
-	public static function player( array $record, int $post_id = 0 ): string {
+	public static function player( array $record, int $post_id = 0, array $options = array() ): string {
 		$url = (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] );
 		if ( '' === $url ) {
 			return '';
 		}
 		$label = Record::disclosure( $record );
 		$video = str_starts_with( (string) $record['media']['mime'], 'video/' );
-		$id    = 'anh-episode-' . (int) $record['episode_id'];
+		$id    = (string) ( $options['id'] ?? 'anh-episode-' . (int) $record['episode_id'] );
 		$tag   = $video ? 'video' : 'audio';
 		wp_enqueue_style( Blocks::STYLE );
 		wp_enqueue_script( Blocks::SCRIPT );
@@ -42,9 +44,11 @@ final class View {
 			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
 		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
 		$turns = self::turns( $record );
+		// The words of a reel are part of its picture.
+		$reel  = 'reel' === ( $record['kind'] ?? '' );
 		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ), $turns );
 		if ( '' !== $track ) {
-			$html .= '<track kind="captions" default srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
+			$html .= '<track kind="captions"' . ( $reel ? '' : ' default' ) . ' srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
 		}
 		$html .= '</' . $tag . '>';
 		$html .= '<p class="anh-media-link"><a href="' . esc_url( $url ) . '">'
@@ -52,16 +56,23 @@ final class View {
 
 		$chapters = '';
 		$sources  = '';
+		$contents = ! empty( $options['contents'] );
 		foreach ( (array) $record['stories'] as $story ) {
-			if ( null !== $story['start'] ) {
-				$chapters .= '<li><a class="anh-chapter" data-anh-player="' . esc_attr( $id ) . '" data-anh-start="' . esc_attr( (string) $story['start'] ) . '" href="'
-					. esc_url( $url . '#t=' . (int) $story['start'] ) . '"><span class="anh-time">' . esc_html( self::time( (float) $story['start'] ) ) . '</span> '
-					. esc_html( $story['title'] ) . '</a></li>';
+			$linked   = $contents ? self::public_post( (int) $story['post_id'] ) : 0;
+			$post_url = $linked ? (string) get_permalink( $linked ) : '';
+			if ( null !== $story['start'] || $contents ) {
+				$chapters .= '<li>' . self::chapter( $story, $id, $url );
+				if ( '' !== $post_url ) {
+					$chapters .= ' <a class="anh-story-link" href="' . esc_url( $post_url ) . '">' . esc_html__( 'Read the post', 'autonewshost' )
+						. '<span class="screen-reader-text">: ' . esc_html( $story['title'] ) . '</span></a>';
+				}
+				$chapters .= '</li>';
 			}
 			$sources .= self::story( $story );
 		}
 		if ( '' !== $chapters ) {
-			$html .= '<nav class="anh-chapters" aria-label="' . esc_attr__( 'Chapters', 'autonewshost' ) . '"><h2>' . esc_html__( 'Chapters', 'autonewshost' ) . '</h2><ol>' . $chapters . '</ol></nav>';
+			$heading = $contents ? __( 'In this show', 'autonewshost' ) : __( 'Chapters', 'autonewshost' );
+			$html   .= '<nav class="anh-chapters" aria-label="' . esc_attr( $heading ) . '"><h2>' . esc_html( $heading ) . '</h2><ol>' . $chapters . '</ol></nav>';
 		}
 		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
 		if ( '' !== $transcript ) {
@@ -73,7 +84,10 @@ final class View {
 			$html .= '</details>';
 		}
 		if ( '' !== $sources ) {
-			$html .= '<section class="anh-sources"><h2>' . esc_html__( 'Sources', 'autonewshost' ) . '</h2><ol>' . $sources . '</ol></section>';
+			// On the page "Shows" the playlist follows, so the long list is folded up.
+			$html .= $contents
+				? '<details class="anh-sources"><summary>' . esc_html__( 'Sources', 'autonewshost' ) . '</summary><ol>' . $sources . '</ol></details>'
+				: '<section class="anh-sources"><h2>' . esc_html__( 'Sources', 'autonewshost' ) . '</h2><ol>' . $sources . '</ol></section>';
 		}
 		/**
 		 * Filters the HTML of the player.
@@ -83,6 +97,33 @@ final class View {
 		 * @param int                 $post_id Episode post, 0 if unknown.
 		 */
 		return (string) apply_filters( 'anh_episode_player', $html . '</div>', $record, $post_id );
+	}
+
+	/**
+	 * The title of a story, as a link to its place if that is known.
+	 *
+	 * @param array<string,mixed> $story Story of a record.
+	 * @param string              $id    Id of the player.
+	 * @param string              $url   Media file.
+	 */
+	private static function chapter( array $story, string $id, string $url ): string {
+		if ( null === $story['start'] ) {
+			return '<span class="anh-story-title">' . esc_html( $story['title'] ) . '</span>';
+		}
+		return '<a class="anh-chapter" data-anh-player="' . esc_attr( $id ) . '" data-anh-start="' . esc_attr( (string) $story['start'] ) . '" href="'
+			. esc_url( $url . '#t=' . (int) $story['start'] ) . '"><span class="anh-time">' . esc_html( self::time( (float) $story['start'] ) ) . '</span> '
+			. esc_html( $story['title'] ) . '</a>';
+	}
+
+	/**
+	 * A post, if everybody may read it.
+	 *
+	 * @param int $post_id Post.
+	 * @return int The post, or 0.
+	 */
+	public static function public_post( int $post_id ): int {
+		$post = $post_id ? get_post( $post_id ) : null;
+		return $post && 'publish' === $post->post_status && '' === $post->post_password ? $post->ID : 0;
 	}
 
 	/**
@@ -274,7 +315,7 @@ final class View {
 	 *
 	 * @param float $seconds Seconds.
 	 */
-	private static function time( float $seconds ): string {
+	public static function time( float $seconds ): string {
 		$s = (int) $seconds;
 		return $s >= 3600 ? sprintf( '%d:%02d:%02d', intdiv( $s, 3600 ), intdiv( $s, 60 ) % 60, $s % 60 ) : sprintf( '%d:%02d', intdiv( $s, 60 ), $s % 60 );
 	}
