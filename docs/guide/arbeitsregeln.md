@@ -172,7 +172,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Dauerfreigabe bis Version 1.1** (Entscheidung Peter, 28.12.2026: „Automerge bis 1.1“; die frühere vom 27.12.2026 galt bis 1.0): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Sie endet mit Version 1.1 oder sobald Peter sie widerruft.
+- **Dauerfreigabe bis v1.2** (Entscheidung Peter, 29.12.2026: „automerge bis ziel / v1.2 veröffentlichen“; die früheren galten bis 1.0 und 1.1): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Sie endet, wenn v1.2 veröffentlicht ist oder Peter sie widerruft. Das Release v1.2 samt Docker-Images hat Peter am selben Tag eigens freigegeben, nach bestandener Gesamtabnahme ([Feinplanung 1.2](neustart/feinplanung-1.2.md), Zeile R-A).
 - **Nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
 - Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
 - Ausgeführt von **ANH-MERGE** im Auftrag von ANH-CODEBOSS, nie vom Thread, der den PR geschrieben hat.

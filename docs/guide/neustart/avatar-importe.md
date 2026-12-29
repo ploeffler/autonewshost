@@ -6,7 +6,7 @@ Stand 29.12.2026. Nur Planung, kein Code. fal-Angaben aus der öffentlichen Doku
 
 **Peter (29.12.2026):** „es braucht noch importe für moderator-avatare (LoRA)“ und „den zugriff auf in FAL gespeicherte avatare/szenen...“.
 
-Verbindlich für Version 1.2 eingeplant (Peter, 29.12.2026), noch nicht zum Bauen freigegeben. Umfang und Einzelheiten unten sind Planung, Reihenfolge: [Feinplanung 1.2](feinplanung-1.2.md).
+Verbindlich für Version 1.2 eingeplant (Peter, 29.12.2026), zum Bauen freigegeben. Umfang und Einzelheiten unten sind Planung, Reihenfolge: [Feinplanung 1.2](feinplanung-1.2.md).
 
 ## 2. Stand heute
 
