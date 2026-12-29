@@ -17,13 +17,20 @@ final class Request {
 	/**
 	 * Constructor.
 	 *
-	 * @param string $text      Spoken text of the whole episode, disclosure included.
-	 * @param string $language  Language code.
-	 * @param string $title     Title of the show.
-	 * @param string $presenter Name of the virtual presenter.
-	 * @param string $voice     Voice of the presenter, may be empty.
-	 * @param string $picture   File of the presenter picture, empty if none.
-	 * @param string $overlay   Disclosure; this plugin burns it into the video itself.
+	 * The fields after $overlay are only filled for a SoundDriver.
+	 *
+	 * @param string $text          Spoken text of the whole episode, disclosure included.
+	 * @param string $language      Language code.
+	 * @param string $title         Title of the show.
+	 * @param string $presenter     Name of the virtual presenter.
+	 * @param string $voice         Voice of the presenter, may be empty.
+	 * @param string $picture       File of the presenter picture, empty if none.
+	 * @param string $overlay       Disclosure; this plugin burns it into the video itself.
+	 * @param string $sound         WAV file with the spoken text.
+	 * @param float  $seconds       Its length.
+	 * @param string $start_picture File of the picture the video starts with.
+	 * @param string $motion        Prompt for movement and expression, see Motion.
+	 * @param string $model         One of SoundDriver::models().
 	 */
 	public function __construct(
 		public readonly string $text,
@@ -32,6 +39,11 @@ final class Request {
 		public readonly string $presenter,
 		public readonly string $voice,
 		public readonly string $picture,
-		public readonly string $overlay
+		public readonly string $overlay,
+		public readonly string $sound = '',
+		public readonly float $seconds = 0.0,
+		public readonly string $start_picture = '',
+		public readonly string $motion = '',
+		public readonly string $model = ''
 	) {}
 }

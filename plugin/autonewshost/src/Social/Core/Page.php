@@ -12,6 +12,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Redaktion\Address;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -90,13 +91,8 @@ final class Page {
 		echo '<table class="form-table" role="presentation">';
 		echo '<tr><th scope="row">' . esc_html__( 'Publishing', 'autonewshost' ) . '</th><td><label><input type="checkbox" name="enabled" value="1"' . checked( $config['enabled'], true, false ) . '> '
 			. esc_html__( 'Publish on this channel', 'autonewshost' ) . '</label></td></tr>';
-		$levels = array(
-			Config::MANUAL          => __( 'A person releases every post', 'autonewshost' ),
-			Config::PERSON_APPROVED => __( 'Automatically if a person approved the episode', 'autonewshost' ),
-			Config::AUTO            => __( 'Automatically for every approved episode', 'autonewshost' ),
-		);
 		echo '<tr><th scope="row"><label for="anh-so-' . esc_attr( $id ) . '-level">' . esc_html__( 'Approval level', 'autonewshost' ) . '</label></th><td><select id="anh-so-' . esc_attr( $id ) . '-level" name="level">';
-		foreach ( $levels as $value => $label ) {
+		foreach ( Config::level_labels() as $value => $label ) {
 			echo '<option value="' . esc_attr( $value ) . '"' . selected( $config['level'], $value, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></td></tr>';
@@ -128,6 +124,40 @@ final class Page {
 		self::form_start( self::TEST, $id );
 		submit_button( __( 'Test connection', 'autonewshost' ), 'secondary', 'submit', false );
 		echo '</form>';
+		self::newsrooms( $channel );
+	}
+
+	/**
+	 * Which newsroom uses which connection, switch and level.
+	 *
+	 * @param Channel $channel Driver.
+	 */
+	private static function newsrooms( Channel $channel ): void {
+		$rooms = NewsroomGuard::newsrooms();
+		if ( ! $rooms ) {
+			return;
+		}
+		$own_note = ' (' . __( 'own setting', 'autonewshost' ) . ')';
+		echo '<h4>' . esc_html__( 'Newsrooms', 'autonewshost' ) . '</h4>';
+		echo '<p>' . esc_html__( 'The settings above count for every newsroom without its own.', 'autonewshost' )
+			. ' <a href="' . esc_url( Address::url( Module::AREA ) ) . '">' . esc_html__( 'Settings of a newsroom', 'autonewshost' ) . '</a></p>';
+		echo '<div style="overflow-x:auto"><table class="widefat striped" style="max-width:60em"><thead><tr>';
+		foreach ( array( __( 'Newsroom', 'autonewshost' ), __( 'Connection', 'autonewshost' ), __( 'Publishing', 'autonewshost' ), __( 'Approval level', 'autonewshost' ) ) as $title ) {
+			echo '<th scope="col">' . esc_html( $title ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $rooms as $id => $room ) {
+			$c       = Config::connection( $channel->id(), $id );
+			$problem = Config::problem( $channel, $c );
+			$config  = Config::of( $channel->id(), $id );
+			$own     = Config::own( $channel->id(), $id );
+			$scope   = $c && null === $c->newsrooms ? ' (' . __( 'for all newsrooms', 'autonewshost' ) . ')' : '';
+			echo '<tr><th scope="row">' . esc_html( $room['name'] ) . '</th>';
+			echo '<td>' . esc_html( $c ? $c->label . $scope : '–' ) . ( null !== $problem ? '<br><span class="description">' . esc_html( $problem ) . '</span>' : '' ) . '</td>';
+			echo '<td>' . esc_html( ( $config['enabled'] ? __( 'On', 'autonewshost' ) : __( 'Off', 'autonewshost' ) ) . ( null !== $own['enabled'] ? $own_note : '' ) ) . '</td>';
+			echo '<td>' . esc_html( Config::level_labels()[ $config['level'] ] . ( null !== $own['level'] ? $own_note : '' ) ) . '</td></tr>';
+		}
+		echo '</tbody></table></div>';
 	}
 
 	/**

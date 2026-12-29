@@ -37,13 +37,17 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 
 ## Verbindungen je Redaktion
 
-Für Telegram sind mehrere Verbindungen möglich, also mehrere Bots. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Alle anderen Dienste haben weiter eine Verbindung für die ganze Website.
+Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Alle anderen Dienste haben weiter eine Verbindung für die ganze Website. Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben.
+
+Für Telegram gilt:
 
 - **Welcher Bot sendet:** der einer Redaktion zugeteilte, sonst der für alle, sonst keiner. Je Redaktion gilt höchstens ein Bot; eine zweite Zuteilung wird abgelehnt.
 - **Kein Ausweichen:** Ist der eigene Bot ausgeschaltet oder ohne Token, wird nicht über den gemeinsamen gesendet. Die Folge zeigt den Grund unter „Verteilung“ und geht hinaus, sobald der Bot wieder läuft, spätestens 24 Stunden nach der Freigabe.
 - **Welcher Chat:** der Chat der Sendung, sonst der Standard-Chat der Redaktion (Redaktionssystem, *Redaktion › Profil*), sonst der Standard-Chat für alle (*Website › Telegram*). Der letzte gilt nur zusammen mit dem Bot für alle.
 - **Löschen und Zurücknehmen** übernimmt immer der Bot, der gesendet hat, auch nach einer geänderten Zuteilung. „Erneut senden“ nimmt ebenfalls den Bot des ersten Versuchs, solange er für die Redaktion gelten darf. Vor dem Entfernen einer Verbindung steht dort, wie viele Beiträge sich danach nicht mehr löschen lassen.
 - **Gelöschte Redaktion:** Ihre Zuteilung und ihr Chat verschwinden. Eine Verbindung ohne Redaktion gilt für keine, nicht für alle.
+
+Für die sozialen Kanäle gelten dieselben Regeln für Zuteilung, Löschen und Erneut senden. Ein/Aus und Freigabestufe je Redaktion stehen im Redaktionssystem unter `#/kanaele`; **Website › Social-Kanäle** zeigt je Kanal, welche Redaktion welches Konto nutzt. Einzelheiten: [social-kanaele.md](social-kanaele.md).
 
 ## Alte Einstellung, neuer Ort
 
@@ -69,7 +73,7 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 | So funktioniert es | Abschnitte und Text der öffentlichen Seite | Website › So funktioniert es |
 | Feeds und Archiv | Feed-Adressen, Aufbewahrungstage, „Archivseite anlegen“ | Website › Feeds und Archiv |
 | Telegram | Standard-Chat für alle Redaktionen, Löschfrist | Website › Telegram |
-| Social-Kanäle | Kanal ein/aus, Freigabestufe, Verbindung testen | Website › Social-Kanäle |
+| Social-Kanäle | Kanal ein/aus und Freigabestufe für alle Redaktionen, Verbindung testen | Website › Social-Kanäle |
 | Verbindungen | alle Abschnitte | Verbindungen |
 | Kosten (Verbindungen) | Abrufe und Kosten je Verbindung | Verbindungen › Verbrauch und Kosten |
 | Quellenauswertung | KI-Kosten je Modell, Laufzeiten und Fehler, Qualität der KI-Prüfung | Verbindungen › gleichnamige Abschnitte |

@@ -24,6 +24,9 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
@@ -312,6 +315,30 @@ class RenderTest extends WP_UnitTestCase {
 		}
 		$this->assertCount( 1, $second->jobs );
 		$this->assertNotNull( Queue::media( $e->id ) );
+	}
+
+	public function test_an_avatar_that_cannot_be_made_goes_to_the_next_renderer_at_once(): void {
+		Config::save( true, 'fal', 'key', 5.0, 0.0, false, array( 'prices' => array( FalDriver::HEYGEN => 3.0 ) ) );
+		$avatar = new AvatarRenderer();
+		if ( ! $avatar->available()->ok ) {
+			$this->markTestSkipped( 'ffmpeg with drawtext is not installed.' );
+		}
+		add_filter( 'anh_renderer_order', static fn( array $order ): array => array_merge( array( AvatarRenderer::ID ), $order ), 99 );
+		$requests = 0;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$requests ): WP_Error {
+				++$requests;
+				return new WP_Error( 'none' );
+			}
+		);
+		$mock            = new MockRenderer( 'local' );
+		$this->renderers = array( $avatar, $mock );
+		$e               = $this->approved(); // The presenter has no picture of their own.
+		$this->runner()->run();
+		$this->assertCount( 1, $mock->jobs );
+		$this->assertNotNull( Queue::media( $e->id ) );
+		$this->assertSame( 0, $requests );
 	}
 
 	public function test_limit_waits_without_fallback(): void {

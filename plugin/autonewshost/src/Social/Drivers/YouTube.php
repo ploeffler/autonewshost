@@ -133,7 +133,7 @@ final class YouTube implements Channel {
 		if ( ! in_array( $privacy, self::PRIVACY, true ) ) {
 			return Result::failed( __( 'Unknown visibility; use private, unlisted or public.', 'autonewshost' ) );
 		}
-		$blocked = Quota::blocked( self::ID );
+		$blocked = Quota::blocked( self::ID, $credentials->account );
 		if ( $blocked ) {
 			return $blocked;
 		}
@@ -176,14 +176,14 @@ final class YouTube implements Channel {
 			return Result::failed( $response->get_error_message() );
 		}
 		if ( 200 !== self::status( $response ) ) {
-			return self::refusal( $response );
+			return self::refusal( $response, $credentials->account );
 		}
 		$session = (string) wp_remote_retrieve_header( $response, 'location' );
 		$host    = (string) wp_parse_url( $session, PHP_URL_HOST );
 		if ( 'https' !== wp_parse_url( $session, PHP_URL_SCHEME ) || ! str_ends_with( $host, '.googleapis.com' ) ) {
 			return Result::failed( __( 'YouTube gave no usable upload address.', 'autonewshost' ) );
 		}
-		return $this->send( $session, $token, $message, $size );
+		return $this->send( $session, $token, $message, $size, $credentials->account );
 	}
 
 	/**
@@ -204,8 +204,9 @@ final class YouTube implements Channel {
 	 * @param string  $token   Access token.
 	 * @param Message $message Message.
 	 * @param int     $size    Bytes of the file.
+	 * @param string  $account Connection id.
 	 */
-	private function send( string $session, string $token, Message $message, int $size ): Result {
+	private function send( string $session, string $token, Message $message, int $size, string $account ): Result {
 		if ( function_exists( 'set_time_limit' ) ) {
 			set_time_limit( 0 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions -- long upload in a background run.
 		}
@@ -265,7 +266,7 @@ final class YouTube implements Channel {
 					continue;
 				}
 				if ( 0 !== $code && $code < 500 ) {
-					return self::refusal( $response );
+					return self::refusal( $response, $account );
 				}
 				$error = 0 === $code ? $response->get_error_message() : 'HTTP ' . $code;
 				++$failures;
@@ -317,8 +318,9 @@ final class YouTube implements Channel {
 	 * A clear refusal; quota errors block the channel until the quota is renewed.
 	 *
 	 * @param array<string,mixed> $response Response.
+	 * @param string              $account  Connection id.
 	 */
-	private static function refusal( array $response ): Result {
+	private static function refusal( array $response, string $account ): Result {
 		$code   = self::status( $response );
 		$data   = self::json( $response );
 		$reason = (string) ( $data['error']['errors'][0]['reason'] ?? '' );
@@ -326,10 +328,10 @@ final class YouTube implements Channel {
 		if ( in_array( $reason, array( 'quotaExceeded', 'dailyLimitExceeded', 'uploadLimitExceeded' ), true ) ) {
 			// Google renews the daily quota at midnight Pacific time.
 			$midnight = new \DateTimeImmutable( 'tomorrow', new \DateTimeZone( 'America/Los_Angeles' ) );
-			return Quota::block( self::ID, $midnight->getTimestamp() - time(), $error );
+			return Quota::block( self::ID, $account, $midnight->getTimestamp() - time(), $error );
 		}
 		if ( 429 === $code || in_array( $reason, array( 'rateLimitExceeded', 'userRateLimitExceeded' ), true ) ) {
-			return Quota::block( self::ID, max( 5 * MINUTE_IN_SECONDS, (int) wp_remote_retrieve_header( $response, 'retry-after' ) ), $error );
+			return Quota::block( self::ID, $account, max( 5 * MINUTE_IN_SECONDS, (int) wp_remote_retrieve_header( $response, 'retry-after' ) ), $error );
 		}
 		return Result::failed( $error );
 	}

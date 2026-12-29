@@ -14,16 +14,46 @@ Die Bewegung entsteht im Render-Skriptpaket ([worker.md](worker.md), „Avatar u
 
 ## Externer Avatar-Dienst
 
-Das Plugin bringt **keinen Treiber für einen bestimmten Anbieter** mit. Eine Erweiterung kann einen ergänzen; ohne Treiber lässt sich nichts einschalten.
+Das Plugin bringt einen Treiber für **fal.ai** mit; eine Erweiterung kann weitere ergänzen. Ab Werk ist der Dienst aus.
 
 Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgrenze in US-Dollar, Preis je Videominute, Bestätigung des Datenschutzhinweises und „Videos bei diesem Dienst bestellen“.
 
 - Ohne Schlüssel, Tagesgrenze und Preis über 0 wird nichts bestellt.
 - Anbieter und Schlüssel stehen in **Verbindungen → Avatar-Dienst** und werden verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Solange Factchecker aktiv ist, gibt es diese Seite nicht; dann werden sie hier eingetragen. Grenze, Preis und Bestätigung bleiben hier.
 - Nach einem Wechsel des Anbieters wird der alte Schlüssel entfernt und nichts bestellt, bis der Datenschutzhinweis hier erneut bestätigt ist.
-- Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und unter **Auswertung → Kosten und Folgen** gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
-- Der Dienst kommt vor den anderen Wegen, aber nur für Video. Ist seine Tagesgrenze erreicht, übernimmt der nächste Weg; würde eine einzelne Folge sie überschreiten, wartet diese.
+- Der Dienst kommt vor den anderen Wegen, aber nur für Video und nur für Folgen mit einer sprechenden Person.
 - Nötig ist **FFmpeg mit `drawtext`** auf dem eigenen Server (wie beim Weg local): Die KI-Kennzeichnung wird nach dem Herunterladen in jedes Bild geschrieben, unabhängig davon, was der Dienst geliefert hat. Ohne FFmpeg wird der Dienst nicht benutzt.
+
+### fal.ai einrichten
+
+1. Unter **Verbindungen → Avatar-Dienst** den Anbieter *fal.ai* wählen. Bleibt der Schlüssel leer, gilt der Schlüssel der eingeschalteten fal-Verbindung; dann zählen die Kosten auch dort, und deren Grenze gilt zusätzlich. Die Seite nennt den benutzten Schlüssel.
+2. Unter **Connections → Avatar service: use and limit** Modell, Preise und Tagesgrenze prüfen und speichern. Die Preise sind mit den Listenpreisen vorbelegt und änderbar. Maßgeblich ist, was gespeichert ist.
+3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt.
+4. Je Moderation unter *Appearance in videos* **Own picture** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt.
+
+| Modell | Listenpreis je Minute | Längster Ton | Gewerbliche Nutzung laut fal |
+|---|---|---|---|
+| **HeyGen Avatar 6 Turbo** (Standard) | 3,00 USD (1080p) | 300 s, vorsichtiger Wert: fal nennt keine Grenze, HeyGen selbst [600 s](https://developers.heygen.com/docs/usage-limits.md) | [„Commercial use“, „Partner“](https://fal.ai/models/heygen/avatar-6/turbo/image-to-video) |
+| **Kling AI Avatar v2 Standard** (erste Alternative) | 3,372 USD | 100 s, vorsichtiger Wert: fal nennt keine Grenze, Kling selbst [300 s und 5 MB](https://kling.ai/document-api/api/video/avatar.md) | [„Commercial use permitted (Partner)“](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/standard) |
+| **MiniMax H3 Max** | 4,80 USD (768P) | 15 s laut fal | [„Commercial use“](https://fal.ai/models/minimax/h3-max/reference-to-video) |
+| Sprache: **MiniMax Speech 2.8 HD** | 0,10 USD je 1000 Zeichen | 10.000 Zeichen | [„Commercial use“, „Partner“](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd) |
+
+Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich jederzeit ändern. Jedes Modell hat eigene Bedingungen; maßgeblich sind die Modellseite und die [Nutzungsbedingungen von fal](https://fal.ai/legal/terms-of-service) (Abschnitt 14 zu Modellen Dritter). Das ist keine Rechtsberatung.
+
+### Ablauf und Kosten bei fal.ai
+
+- **Zuerst der Ton:** Piper auf dem eigenen Server, sonst die Sprachausgabe von fal. Scheitert Piper und ist eine Stimme des Dienstes gewählt, spricht der Dienst.
+- **Dann der Preis:** Aus der Länge des Tons (auf ganze Sekunden aufgerundet) ergeben sich die Kosten, bevor das Video bestellt wird. Geprüft werden die Tagesgrenze des Dienstes sowie Tages- und Monatsgrenze der Sendung. Passt die Folge heute nicht mehr, wartet sie. Ist sie allein teurer als eine Grenze, übernimmt der nächste Weg. Auch der bezahlte Ton zählt.
+- **Zu lang:** Ist der Ton länger als beim Modell erlaubt, wird kein Video bestellt, und der nächste Weg übernimmt. Offensichtlich zu lange Texte werden schon vor dem Ton abgelehnt. Folgen werden nicht aufgeteilt.
+- **Nie doppelt bezahlen:** Je Freigabe wird höchstens ein Ton und ein Video bestellt. Bricht die Verbindung beim Bestellen ab, ist unklar, ob fal den Auftrag hat: Er zählt als bezahlt und wird nicht wiederholt. Eine klare Ablehnung (HTTP 4xx) zählt nicht. Nach einem Fehlschlag, einem Abbruch oder einer Zeitüberschreitung übernimmt der nächste Weg; erst eine neue Freigabe bestellt neu.
+- **Ergebnis abholen:** Das Plugin geht davon aus, dass fal Ergebnisse der Warteschlange eine Stunde vorhält. Steht der regelmäßige Aufruf (Cron) länger still, kann ein bezahltes Video verloren sein.
+- Die Kosten stehen unter **Auswertung → Kosten und Folgen**. Es sind Rechenwerte aus den gespeicherten Preisen; die Rechnung stellt fal.
+- Die Untertitel haben mit Piper genaue Zeiten. Spricht fal, werden die Sätze nach ihrer Länge verteilt.
+
+### Andere Treiber
+
+- Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
+- Ist die Tagesgrenze erreicht, übernimmt der nächste Weg; würde eine einzelne Folge sie überschreiten, wartet diese.
 - Die Untertitel verteilen die Sätze nach ihrer Länge auf die Videodauer; der Dienst liefert keine Zeitmarken.
 
 Welche Daten an den Dienst gehen: [datenschutz.md](datenschutz.md).
@@ -40,3 +70,5 @@ add_filter( 'anh_avatar_drivers', function ( array $drivers ) {
 ```
 
 `submit()` erhält eine `Request` (Sprechtext, Sprache, Titel, Name und Stimme der Moderation, Bilddatei, Kennzeichnung) und den Schlüssel. `download()` schreibt ein MP4 mit Bild und Ton. Netzaufrufe laufen über die HTTP-API von WordPress. Eine erreichte Nutzungsgrenze meldet der Treiber mit `RenderLimit`, jeden anderen Fehler mit `RenderException`.
+
+Braucht ein Dienst eine fertige Tondatei, erfüllt der Treiber zusätzlich `SoundDriver` (`models`, `speech`, `prices_from`, `speak`). Dann macht das Plugin den Ton, rechnet den Preis aus seiner Länge und füllt in der `Request` auch `sound`, `seconds`, `start_picture`, `motion` und `model`. Für ihn gilt der Ablauf wie bei fal.ai. Hat der Dienst eine Bestellung sicher nicht angenommen, wirft der Treiber `Rejected`; jeder andere Fehler beim Bestellen zählt als bezahlt. `FalDriver` ist das Vorbild.

@@ -117,7 +117,7 @@ final class Bluesky implements Channel {
 		if ( $graphemes > self::MAX_GRAPHEMES || strlen( $text ) > self::MAX_BYTES ) {
 			return Result::failed( __( 'The text is too long for Bluesky.', 'autonewshost' ) );
 		}
-		$blocked = Quota::blocked( self::ID );
+		$blocked = Quota::blocked( self::ID, $credentials->account );
 		if ( $blocked ) {
 			return $blocked;
 		}
@@ -166,7 +166,7 @@ final class Bluesky implements Channel {
 				: Result::ok( $uri, 'https://bsky.app/profile/' . $session['did'] . '/post/' . $rkey );
 		}
 		if ( 429 === $code ) {
-			return self::limited( $response );
+			return self::limited( $response, $session['account'] );
 		}
 		// Only a clear refusal means that nothing happened.
 		return $code >= 400 && $code < 500 && 408 !== $code ? Result::failed( self::error( $response ) ) : Result::unknown( self::error( $response ) );
@@ -204,7 +204,7 @@ final class Bluesky implements Channel {
 			return Result::unknown( $response->get_error_message() );
 		}
 		if ( 429 === self::status( $response ) ) {
-			return self::limited( $response );
+			return self::limited( $response, $session['account'] );
 		}
 		return 200 === self::status( $response ) ? Result::ok() : Result::failed( self::error( $response ) );
 	}
@@ -213,7 +213,7 @@ final class Bluesky implements Channel {
 	 * Signs in.
 	 *
 	 * @param Credentials $credentials Settings.
-	 * @return array{base:string,token:string,did:string,pds:string}|Result
+	 * @return array{base:string,token:string,did:string,pds:string,account:string}|Result
 	 */
 	private function session( Credentials $credentials ) {
 		$base  = untrailingslashit( $credentials->get( 'server' ) );
@@ -237,7 +237,7 @@ final class Bluesky implements Channel {
 			return Result::failed( $response->get_error_message() );
 		}
 		if ( 429 === self::status( $response ) ) {
-			return self::limited( $response );
+			return self::limited( $response, $credentials->account );
 		}
 		$data  = self::json( $response );
 		$token = (string) ( $data['accessJwt'] ?? '' );
@@ -254,10 +254,11 @@ final class Bluesky implements Channel {
 			}
 		}
 		return array(
-			'base'  => $base,
-			'token' => $token,
-			'did'   => $did,
-			'pds'   => $pds,
+			'base'    => $base,
+			'token'   => $token,
+			'did'     => $did,
+			'pds'     => $pds,
+			'account' => $credentials->account,
 		);
 	}
 
@@ -266,7 +267,7 @@ final class Bluesky implements Channel {
 	 * here is a clean failure.
 	 *
 	 * @param Message                                               $message Message with a file.
-	 * @param array{base:string,token:string,did:string,pds:string} $session Session.
+	 * @param array{base:string,token:string,did:string,pds:string,account:string} $session Session.
 	 * @return array<string,mixed>|Result Embed of the post, or why there is none.
 	 */
 	private function embed( Message $message, array $session ) {
@@ -310,7 +311,7 @@ final class Bluesky implements Channel {
 	 *
 	 * @param string                                                $content Bytes.
 	 * @param string                                                $mime    Type.
-	 * @param array{base:string,token:string,did:string,pds:string} $session Session.
+	 * @param array{base:string,token:string,did:string,pds:string,account:string} $session Session.
 	 * @return array<string,mixed>|Result
 	 */
 	private function blob( string $content, string $mime, array $session ) {
@@ -319,7 +320,7 @@ final class Bluesky implements Channel {
 			return Result::failed( $response->get_error_message() );
 		}
 		if ( 429 === self::status( $response ) ) {
-			return self::limited( $response );
+			return self::limited( $response, $session['account'] );
 		}
 		$blob = self::json( $response )['blob'] ?? null;
 		return 200 === self::status( $response ) && is_array( $blob ) ? $blob : Result::failed( self::error( $response ) );
@@ -331,7 +332,7 @@ final class Bluesky implements Channel {
 	 *
 	 * @param string                                                $content Bytes.
 	 * @param Message                                               $message Message.
-	 * @param array{base:string,token:string,did:string,pds:string} $session Session.
+	 * @param array{base:string,token:string,did:string,pds:string,account:string} $session Session.
 	 * @return array<string,mixed>|Result
 	 */
 	private function video( string $content, Message $message, array $session ) {
@@ -376,7 +377,7 @@ final class Bluesky implements Channel {
 				}
 			} else {
 				if ( 429 === self::status( $response ) ) {
-					return self::limited( $response );
+					return self::limited( $response, $session['account'] );
 				}
 				$data = self::json( $response );
 				$job  = is_array( $data['jobStatus'] ?? null ) ? $data['jobStatus'] : $data;
@@ -528,11 +529,12 @@ final class Bluesky implements Channel {
 	 * Refusal because of the rate limit.
 	 *
 	 * @param array<string,mixed> $response Response.
+	 * @param string              $account  Connection id.
 	 */
-	private static function limited( array $response ): Result {
+	private static function limited( array $response, string $account ): Result {
 		$reset = (int) wp_remote_retrieve_header( $response, 'ratelimit-reset' );
 		$wait  = $reset ? $reset - time() : (int) wp_remote_retrieve_header( $response, 'retry-after' );
-		return Quota::block( self::ID, $wait > 0 ? $wait : 5 * MINUTE_IN_SECONDS, self::error( $response ) );
+		return Quota::block( self::ID, $account, $wait > 0 ? $wait : 5 * MINUTE_IN_SECONDS, self::error( $response ) );
 	}
 
 	/**

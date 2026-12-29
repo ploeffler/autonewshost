@@ -1,0 +1,378 @@
+<?php
+/**
+ * Videos with a speaking person from fal.ai.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Render\Avatar;
+
+use Autonewshost\Fal\Importer;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Render\Core\Media;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Status;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.WP.AlternativeFunctions -- local temporary files.
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; AvatarRenderer masks and stores the text.
+
+/**
+ * Works through the queue of fal. Picture and sound go into the file storage of fal, where they
+ * expire after a day. An order is kept as its status, result and cancel address.
+ *
+ * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
+ */
+final class FalDriver implements SoundDriver {
+
+	public const ID = 'fal';
+
+	public const HEYGEN = 'heygen/avatar-6/turbo/image-to-video';
+	public const KLING  = 'fal-ai/kling-video/ai-avatar/v2/standard';
+	public const H3     = 'minimax/h3-max/reference-to-video';
+	public const SPEECH = 'fal-ai/minimax/speech-2.8-hd';
+
+	public const PRICES_FROM = '2026-12-29';
+
+	/**
+	 * Fal names a limit only for H3 Max. HeyGen itself allows 600 seconds. Kling itself allows
+	 * 300 seconds and 5 MB, which is 100 seconds of the sound sent here.
+	 */
+	private const MODELS = array(
+		self::HEYGEN => array(
+			'label'          => 'HeyGen Avatar 6 Turbo',
+			'usd_per_minute' => 3.0,
+			'max_seconds'    => 300,
+			'max_known'      => false,
+		),
+		self::KLING  => array(
+			'label'          => 'Kling AI Avatar v2 Standard',
+			'usd_per_minute' => 3.372,
+			'max_seconds'    => 100,
+			'max_known'      => false,
+		),
+		self::H3     => array(
+			'label'          => 'MiniMax H3 Max',
+			'usd_per_minute' => 4.8,
+			'max_seconds'    => 15,
+			'max_known'      => true,
+		),
+	);
+
+	/**
+	 * Voices fal names for the speech model; all of them speak every language.
+	 */
+	private const VOICES = array( 'Wise_Woman', 'Friendly_Person', 'Inspirational_girl', 'Deep_Voice_Man', 'Calm_Woman', 'Casual_Guy', 'Lively_Girl', 'Patient_Man', 'Young_Knight', 'Determined_Man', 'Lovely_Girl', 'Decent_Boy', 'Imposing_Manner', 'Elegant_Man', 'Abbess', 'Sweet_Girl_2', 'Exuberant_Girl' );
+
+	private const STORAGE       = 'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
+	private const KEEP          = DAY_IN_SECONDS;
+	private const MAX_PROMPT    = 1200; // HeyGen; enough for the others.
+	private const MAX_SIDE      = 1920;
+	private const MAX_REDIRECTS = 3;
+
+	public function id(): string {
+		return self::ID;
+	}
+
+	public function label(): string {
+		return 'fal.ai';
+	}
+
+	public function privacy_url(): string {
+		return 'https://fal.ai/privacy';
+	}
+
+	public function models(): array {
+		return self::MODELS;
+	}
+
+	public function speech(): array {
+		$names = array_map( static fn( string $voice ): string => trim( (string) preg_replace( '/[_\d]+/', ' ', $voice ) ), self::VOICES );
+		return array(
+			'voices'       => array_combine( self::VOICES, $names ),
+			'usd_per_1000' => 0.1,
+		);
+	}
+
+	public function prices_from(): string {
+		return self::PRICES_FROM;
+	}
+
+	public function speak( string $text, string $language, string $voice, string $key ): string {
+		return $this->order(
+			self::SPEECH,
+			array(
+				'prompt'         => $text,
+				'language_boost' => Motion::LANGUAGES[ $language ] ?? 'auto',
+				'voice_setting'  => array(
+					'voice_id' => $voice,
+					'speed'    => 1,
+					'emotion'  => 'neutral',
+				),
+				'audio_setting'  => array( 'format' => 'mp3' ),
+				'output_format'  => 'url',
+			),
+			$key
+		);
+	}
+
+	public function submit( Request $request, string $key ): string {
+		if ( ! isset( self::MODELS[ $request->model ] ) ) {
+			throw new Rejected( 'This model is not known.' );
+		}
+		try {
+			$picture = $this->upload_picture( $request->start_picture, $key );
+			$sound   = $this->upload( (string) file_get_contents( $request->sound ), 'audio/wav', 'speech.wav', $key );
+		} catch ( \Throwable $error ) {
+			throw new Rejected( $error->getMessage() ); // Nothing is ordered yet.
+		}
+		return $this->order( $request->model, self::body( $request, $picture, $sound ), $key );
+	}
+
+	/**
+	 * The request in the words of the model.
+	 *
+	 * @param Request $request Request.
+	 * @param string  $picture Address of the picture.
+	 * @param string  $sound   Address of the sound.
+	 * @return array<string,mixed>
+	 */
+	private static function body( Request $request, string $picture, string $sound ): array {
+		$prompt = mb_substr( $request->motion, 0, self::MAX_PROMPT );
+		if ( self::H3 === $request->model ) {
+			// It wants whole seconds, knows the picture as "Image 1" and lip-syncs better with the words.
+			return array(
+				'prompt'                => str_replace( array( Motion::PERSON, 'as in the picture' ), array( Motion::PERSON . ' from Image 1', 'as in Image 1' ), $prompt ) . ' Exact words: "' . str_replace( '"', '', $request->text ) . '"',
+				'image_url'             => $picture,
+				'reference_image_urls'  => array( $picture ),
+				'target_audio_url'      => $sound,
+				'duration'              => (int) ceil( $request->seconds ),
+				'resolution'            => '768P',
+				'aspect_ratio'          => 'adaptive',
+				'prompt_expansion_mode' => 'disabled',
+			);
+		}
+		$body = array(
+			'image_url' => $picture,
+			'audio_url' => $sound,
+		);
+		return self::HEYGEN === $request->model
+			? $body + array(
+				'motion_prompt' => $prompt,
+				'resolution'    => '1080p',
+			)
+			: $body + array( 'prompt' => $prompt );
+	}
+
+	/**
+	 * Sends a paid request.
+	 *
+	 * @param string              $endpoint Endpoint.
+	 * @param array<string,mixed> $body     Input.
+	 * @param string              $key      Key.
+	 * @return string Addresses of the order.
+	 * @throws Rejected|RenderException If it is refused, or if nobody knows.
+	 */
+	private function order( string $endpoint, array $body, string $key ): string {
+		try {
+			$answer = Fal::call( 'POST', Fal::QUEUE . $endpoint, self::account( $key ), $body );
+		} catch ( \RuntimeException $error ) {
+			// A refused request costs nothing. After any other error fal may have taken it.
+			if ( preg_match( '/^HTTP 4(?!08)\d\d\b/', $error->getMessage() ) ) {
+				throw new Rejected( 'fal.ai: ' . $error->getMessage() );
+			}
+			throw new RenderException( 'fal.ai: ' . $error->getMessage() );
+		}
+		$order = array();
+		foreach ( array( 'status_url', 'response_url', 'cancel_url' ) as $name ) {
+			$url            = (string) ( $answer[ $name ] ?? '' );
+			$order[ $name ] = 'cancel_url' === $name && '' === $url ? '' : Fal::own_url( $url );
+		}
+		return (string) wp_json_encode( $order );
+	}
+
+	public function poll( string $remote, string $key ): Status {
+		$answer = Fal::call( 'GET', self::address( $remote, 'status_url' ), self::account( $key ) );
+		$state  = (string) ( $answer['status'] ?? '' );
+		if ( 'COMPLETED' !== $state ) {
+			return new Status( Status::RUNNING, 'IN_PROGRESS' === $state ? 50 : 10, 'fal.ai' );
+		}
+		// A failed order is completed as well.
+		$error = $answer['error'] ?? '';
+		return empty( $error ) ? new Status( Status::DONE, 100 ) : new Status( Status::FAILED, 0, 'fal.ai: ' . ( is_string( $error ) ? $error : (string) wp_json_encode( $error ) ) );
+	}
+
+	public function download( string $remote, string $key, string $path ): void {
+		$result = Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
+		$url    = (string) ( $result['video']['url'] ?? $result['audio']['url'] ?? '' );
+		// Redirects are followed by hand, so that each address is checked.
+		for ( $hop = 0; $hop <= self::MAX_REDIRECTS; $hop++ ) {
+			if ( ! Importer::allowed( $url ) ) {
+				throw new RenderException( 'fal.ai: the result is not on fal.media.' );
+			}
+			$response = wp_safe_remote_get(
+				$url,
+				array(
+					'timeout'             => 300,
+					'redirection'         => 0,
+					'stream'              => true,
+					'filename'            => $path,
+					'limit_response_size' => Media::max_bytes() + 1,
+				)
+			);
+			if ( is_wp_error( $response ) ) {
+				throw new RenderException( 'fal.ai: ' . $response->get_error_message() );
+			}
+			$code     = (int) wp_remote_retrieve_response_code( $response );
+			$location = wp_remote_retrieve_header( $response, 'location' );
+			if ( $code >= 300 && $code < 400 && is_string( $location ) && '' !== $location ) {
+				$url = \WP_Http::make_absolute_url( $location, $url );
+				continue;
+			}
+			if ( 200 !== $code ) {
+				throw new RenderException( 'fal.ai: HTTP ' . $code . ' for the result.' );
+			}
+			return;
+		}
+		throw new RenderException( 'fal.ai: too many redirects.' );
+	}
+
+	public function cancel( string $remote, string $key ): void {
+		$url = self::address( $remote, 'cancel_url' );
+		if ( '' !== $url ) {
+			wp_safe_remote_request(
+				$url,
+				array(
+					'method'  => 'PUT',
+					'timeout' => 15,
+					'headers' => array( 'Authorization' => 'Key ' . $key ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Uploads the start picture, as JPEG if it is large or of a kind not every model takes.
+	 *
+	 * @param string $file File.
+	 * @param string $key  Key.
+	 * @return string Address.
+	 * @throws RenderException If it cannot be read or uploaded.
+	 */
+	private function upload_picture( string $file, string $key ): string {
+		$size = '' !== $file && is_readable( $file ) ? wp_getimagesize( $file ) : false;
+		if ( ! $size ) {
+			throw new RenderException( 'The picture of the presenter cannot be read.' );
+		}
+		$type  = (string) $size['mime'];
+		$small = '';
+		if ( max( $size[0], $size[1] ) > self::MAX_SIDE || ! in_array( $type, array( 'image/jpeg', 'image/png' ), true ) ) {
+			$editor = wp_get_image_editor( $file );
+			$done   = is_wp_error( $editor ) ? $editor : true;
+			if ( true === $done && max( $size[0], $size[1] ) > self::MAX_SIDE ) {
+				$done = $editor->resize( self::MAX_SIDE, self::MAX_SIDE );
+			}
+			$done = is_wp_error( $done ) ? $done : $editor->save( get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false ) . '.jpg', 'image/jpeg' );
+			if ( is_wp_error( $done ) ) {
+				throw new RenderException( 'The picture of the presenter cannot be scaled.' );
+			}
+			$small = $done['path'];
+			$file  = $small;
+			$type  = 'image/jpeg';
+		}
+		$bytes = (string) file_get_contents( $file );
+		if ( '' !== $small ) {
+			wp_delete_file( $small );
+		}
+		return $this->upload( $bytes, $type, 'image/png' === $type ? 'picture.png' : 'picture.jpg', $key );
+	}
+
+	/**
+	 * Puts a file into the storage of fal. Free. The key is not sent to the upload address.
+	 *
+	 * @param string $bytes Content.
+	 * @param string $type  MIME type.
+	 * @param string $name  Name there.
+	 * @param string $key   Key.
+	 * @return string Address of the file.
+	 * @throws RenderException If it fails.
+	 */
+	private function upload( string $bytes, string $type, string $name, string $key ): string {
+		$response = wp_safe_remote_post(
+			self::STORAGE,
+			array(
+				'timeout'     => 25,
+				'redirection' => 0,
+				'headers'     => array(
+					'Authorization'                     => 'Key ' . $key,
+					'Content-Type'                      => 'application/json',
+					'X-Fal-Object-Lifecycle-Preference' => (string) wp_json_encode( array( 'expiration_duration_seconds' => self::KEEP ) ),
+				),
+				'body'        => (string) wp_json_encode(
+					array(
+						'file_name'    => $name,
+						'content_type' => $type,
+					)
+				),
+			)
+		);
+		$answer   = json_decode( self::body_of( $response ), true );
+		$target   = (string) ( $answer['upload_url'] ?? '' );
+		$file     = (string) ( $answer['file_url'] ?? '' );
+		if ( '' === $bytes || ! Importer::allowed( $target ) || ! Importer::allowed( $file ) ) {
+			throw new RenderException( 'fal.ai: unexpected answer to the upload.' );
+		}
+		self::body_of(
+			wp_safe_remote_request(
+				$target,
+				array(
+					'method'      => 'PUT',
+					'timeout'     => 120,
+					'redirection' => 0,
+					'headers'     => array( 'Content-Type' => $type ),
+					'body'        => $bytes,
+				)
+			)
+		);
+		return $file;
+	}
+
+	/**
+	 * Body of a successful answer.
+	 *
+	 * @param array<string,mixed>|\WP_Error $response Answer.
+	 * @throws RenderException If it is none.
+	 */
+	private static function body_of( $response ): string {
+		if ( is_wp_error( $response ) ) {
+			throw new RenderException( 'fal.ai: ' . $response->get_error_message() );
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( $code < 200 || $code > 299 ) {
+			throw new RenderException( 'fal.ai: HTTP ' . $code . ' for the upload.' );
+		}
+		return wp_remote_retrieve_body( $response );
+	}
+
+	/**
+	 * One address of an order.
+	 *
+	 * @param string $remote Result of order().
+	 * @param string $name   Name.
+	 */
+	private static function address( string $remote, string $name ): string {
+		$order = json_decode( $remote, true );
+		return is_array( $order ) ? (string) ( $order[ $name ] ?? '' ) : '';
+	}
+
+	/**
+	 * The key in the form Fal::call() takes.
+	 *
+	 * @param string $key Key.
+	 */
+	private static function account( string $key ): Connection {
+		return new Connection( '', self::ID, 'fal.ai', true, array(), array( 'key' => $key ) );
+	}
+}

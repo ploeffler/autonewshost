@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Render\Avatar;
 
+use Autonewshost\Fal\Library;
+use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Publish\Telegram\Vault;
 
@@ -15,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Option `anh_avatar`: switch, provider the data protection note was confirmed for, limit and
  * price. Off by default. Provider and key are in the connection "Avatar service".
+ *
+ * Only for a SoundDriver: model, a price per minute for each model, the price of the speech, and
+ * a voice of the service for each presenter.
  */
 final class Config {
 
@@ -23,7 +28,7 @@ final class Config {
 	/**
 	 * Stored values over defaults.
 	 *
-	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float}
+	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float,model:string,prices:array<string,float>,usd_per_1000:float,voices:array<int,string>}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -33,6 +38,10 @@ final class Config {
 				'driver'         => '',
 				'max_day_usd'    => 0.0,
 				'usd_per_minute' => 0.0,
+				'model'          => '',
+				'prices'         => array(),
+				'usd_per_1000'   => 0.0,
+				'voices'         => array(),
 			),
 			is_array( $saved ) ? $saved : array()
 		);
@@ -47,9 +56,9 @@ final class Config {
 		/**
 		 * Filters the drivers of external avatar services.
 		 *
-		 * @param Driver[] $drivers Drivers.
+		 * @param Driver[] $drivers Drivers, with the one for fal.ai.
 		 */
-		$added = apply_filters( 'anh_avatar_drivers', array() );
+		$added = apply_filters( 'anh_avatar_drivers', array( new FalDriver() ) );
 		$found = array();
 		foreach ( is_array( $added ) ? $added : array() as $driver ) {
 			if ( $driver instanceof Driver ) {
@@ -67,6 +76,25 @@ final class Config {
 	}
 
 	/**
+	 * Chosen model of a SoundDriver: the stored one, else its default. Empty for other drivers.
+	 */
+	public static function model(): string {
+		$driver = self::driver();
+		$models = $driver instanceof SoundDriver ? $driver->models() : array();
+		$stored = (string) self::all()['model'];
+		return isset( $models[ $stored ] ) ? $stored : (string) array_key_first( $models );
+	}
+
+	/**
+	 * Confirmed price per minute of a model in US dollars, 0 if there is none.
+	 *
+	 * @param string $model Model.
+	 */
+	public static function price( string $model ): float {
+		return (float) ( self::all()['prices'][ $model ] ?? 0 );
+	}
+
+	/**
 	 * The provider the stored key belongs to, empty if there is none.
 	 */
 	public static function provider(): string {
@@ -76,11 +104,24 @@ final class Config {
 
 	/**
 	 * The key in clear text, empty if none is usable. The key of one provider is never handed
-	 * to another one.
+	 * to another one. Without a key of its own, fal.ai uses the one of the fal connection.
 	 */
 	public static function key(): string {
 		$driver = (string) self::all()['driver'];
-		return '' !== $driver && self::provider() === $driver ? ( Services::settings( Services::AVATAR )['key'] ?? '' ) : '';
+		if ( '' === $driver || self::provider() !== $driver ) {
+			return '';
+		}
+		$own = Services::settings( Services::AVATAR )['key'] ?? '';
+		return '' !== $own ? $own : (string) self::borrowed()?->get( 'key' );
+	}
+
+	/**
+	 * The fal connection whose key is used, because the avatar service has none; its limit
+	 * applies as well. Null if none is used.
+	 */
+	public static function borrowed(): ?Connection {
+		$settings = Services::settings( Services::AVATAR );
+		return FalDriver::ID === ( $settings['provider'] ?? '' ) && '' === ( $settings['key'] ?? '' ) ? Library::connection() : null;
 	}
 
 	/**
@@ -124,7 +165,8 @@ final class Config {
 		if ( '' === self::key() ) {
 			return 'The key of the avatar service is missing.';
 		}
-		if ( (float) $config['max_day_usd'] <= 0 || (float) $config['usd_per_minute'] <= 0 ) {
+		$price = self::driver() instanceof SoundDriver ? self::price( self::model() ) : (float) $config['usd_per_minute'];
+		if ( (float) $config['max_day_usd'] <= 0 || $price <= 0 ) {
 			return 'The avatar service needs a daily limit and a price per minute.';
 		}
 		return '';
@@ -140,9 +182,10 @@ final class Config {
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
 	 * @param bool   $remove_key Whether to forget the key.
+	 * @param array<string,mixed> $sound model, prices, usd_per_1000 and voices; what is missing stays.
 	 * @return bool False if the key cannot be encrypted; then nothing is stored.
 	 */
-	public static function save( bool $enabled, string $driver, string $key, float $max_day, float $per_minute, bool $remove_key = false ): bool {
+	public static function save( bool $enabled, string $driver, string $key, float $max_day, float $per_minute, bool $remove_key = false, array $sound = array() ): bool {
 		self::adopt();
 		$changes = array( 'provider' => $driver );
 		$stored  = Services::find( Services::AVATAR );
@@ -152,7 +195,7 @@ final class Config {
 		if ( ! Services::store( Services::AVATAR, $changes ) ) {
 			return false;
 		}
-		self::save_use( $enabled, $driver, $max_day, $per_minute );
+		self::save_use( $enabled, $driver, $max_day, $per_minute, $sound );
 		return true;
 	}
 
@@ -163,9 +206,11 @@ final class Config {
 	 * @param string $driver     Driver id the data protection note was confirmed for.
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
+	 * @param array<string,mixed> $sound model, prices, usd_per_1000 and voices; what is missing stays.
 	 */
-	public static function save_use( bool $enabled, string $driver, float $max_day, float $per_minute ): void {
+	public static function save_use( bool $enabled, string $driver, float $max_day, float $per_minute, array $sound = array() ): void {
 		self::adopt();
+		$fields = array_flip( array( 'model', 'prices', 'usd_per_1000', 'voices' ) );
 		update_option(
 			self::OPTION,
 			array(
@@ -173,7 +218,7 @@ final class Config {
 				'driver'         => $driver,
 				'max_day_usd'    => max( 0.0, $max_day ),
 				'usd_per_minute' => max( 0.0, $per_minute ),
-			),
+			) + array_intersect_key( $sound + self::all(), $fields ),
 			false
 		);
 	}

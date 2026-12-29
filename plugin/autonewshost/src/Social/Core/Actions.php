@@ -17,8 +17,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Every method checks `anh_manage_distribution` and the input; the nonce is checked by the
- * caller that takes the HTTP request. Input is unslashed. Channel settings belong to no
- * newsroom, a post to the newsroom of its show.
+ * caller that takes the HTTP request. Input is unslashed. Credentials and the settings for all
+ * belong to no newsroom, a post to the newsroom of its show.
  */
 final class Actions {
 
@@ -72,6 +72,40 @@ final class Actions {
 		NewsroomGuard::log( $actor, 'social_channel', 0, 'updated', array( 'channel' => $channel ) );
 		Module::schedule();
 		return $errors ? NewsroomGuard::invalid( $errors ) : true;
+	}
+
+	/**
+	 * Saves switch and level of one channel for one newsroom.
+	 *
+	 * @param Actor               $actor       Who acts.
+	 * @param int                 $newsroom_id Newsroom.
+	 * @param string              $channel     Channel id.
+	 * @param array<string,mixed> $input       enabled (true, false) and level, each null for the value for
+	 *                                         all newsrooms. What is missing stays as it is.
+	 * @return true|\WP_Error
+	 */
+	public static function save_newsroom( Actor $actor, int $newsroom_id, string $channel, array $input ) {
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom_id );
+		if ( $denied ) {
+			return $denied;
+		}
+		if ( ! isset( NewsroomGuard::newsrooms()[ $newsroom_id ] ) ) {
+			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
+		}
+		if ( ! Channels::get( $channel ) ) {
+			return NewsroomGuard::invalid( array( __( 'Unknown channel.', 'autonewshost' ) ) );
+		}
+		$new = array_intersect_key( $input, Config::own( $channel, $newsroom_id ) ) + Config::own( $channel, $newsroom_id );
+		if ( null !== $new['enabled'] && ! is_bool( $new['enabled'] ) ) {
+			/* translators: %s: name of a field. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" must be true, false or null.', 'autonewshost' ), 'enabled' ) ) );
+		}
+		if ( ( null !== $new['level'] && ! is_string( $new['level'] ) ) || ! Config::set_own( $channel, $newsroom_id, $new['enabled'], $new['level'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'Unknown approval level.', 'autonewshost' ) ) );
+		}
+		NewsroomGuard::log( $actor, 'newsroom', $newsroom_id, 'social_channel', array( 'channel' => $channel ) + $new );
+		Module::schedule();
+		return true;
 	}
 
 	/**

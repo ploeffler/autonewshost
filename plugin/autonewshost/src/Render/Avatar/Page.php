@@ -14,6 +14,8 @@ use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\Process;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -49,7 +51,8 @@ final class Page {
 	 * Saves the settings of the service.
 	 *
 	 * @param Actor               $actor Who acts.
-	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy.
+	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy;
+	 *                                   for a SoundDriver model, prices, usd_per_1000 and voices.
 	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
 	 */
@@ -58,31 +61,82 @@ final class Page {
 		if ( $denied ) {
 			return $denied;
 		}
-		$amounts = array();
-		foreach ( array( 'max_day_usd', 'usd_per_minute' ) as $field ) {
-			$value = str_replace( ',', '.', trim( NewsroomGuard::text( $input[ $field ] ?? '' ) ) );
-			$value = '' === $value ? '0' : $value;
-			if ( ! is_numeric( $value ) || (float) $value < 0 || ! is_finite( (float) $value ) ) {
-				return NewsroomGuard::invalid( array( __( 'Limit and price are numbers of 0 or more.', 'autonewshost' ) ) );
-			}
-			$amounts[] = (float) $value;
-		}
 		$enabled = ! empty( $input['enabled'] );
 		$own     = isset( $input['driver'] );
 		$driver  = $own ? sanitize_key( NewsroomGuard::text( $input['driver'] ) ) : Config::provider();
+		$chosen  = Config::drivers()[ $driver ] ?? null;
+		$sound   = $chosen instanceof SoundDriver ? self::sound_input( $chosen, $input ) : array();
+		$limit   = self::amount( $input['max_day_usd'] ?? '' );
+		$price   = self::amount( $input['usd_per_minute'] ?? '' );
+		if ( null === $limit || null === $price || null === $sound ) {
+			return NewsroomGuard::invalid( array( __( 'Limit and price are numbers of 0 or more.', 'autonewshost' ) ) );
+		}
 		if ( $enabled && empty( $input['privacy'] ) ) {
 			return NewsroomGuard::invalid( array( __( 'Confirm the data protection note to switch the service on.', 'autonewshost' ) ) );
 		}
-		if ( $enabled && ( ! isset( Config::drivers()[ $driver ] ) || $amounts[0] <= 0 || $amounts[1] <= 0 ) ) {
+		if ( $enabled && $chosen instanceof SoundDriver ) {
+			if ( ! isset( $sound['model'] ) ) {
+				return NewsroomGuard::invalid( array( __( 'Save the provider first. After that this page shows its models, prices and voices.', 'autonewshost' ) ) );
+			}
+			$price = $sound['prices'][ $sound['model'] ] ?? 0.0;
+		}
+		if ( $enabled && ( ! $chosen || $limit <= 0 || $price <= 0 ) ) {
 			return NewsroomGuard::invalid( array( __( 'The service needs a driver, a daily limit and a price per minute.', 'autonewshost' ) ) );
 		}
 		if ( ! $own ) {
-			Config::save_use( $enabled, $driver, $amounts[0], $amounts[1] );
-		} elseif ( ! Config::save( $enabled, $driver, trim( NewsroomGuard::text( $input['key'] ?? '' ) ), $amounts[0], $amounts[1], ! empty( $input['remove_key'] ) ) ) {
+			Config::save_use( $enabled, $driver, $limit, $price, $sound );
+		} elseif ( ! Config::save( $enabled, $driver, trim( NewsroomGuard::text( $input['key'] ?? '' ) ), $limit, $price, ! empty( $input['remove_key'] ), $sound ) ) {
 			return NewsroomGuard::invalid( array( __( 'This server cannot encrypt the key.', 'autonewshost' ) ) );
 		}
 		NewsroomGuard::log( $actor, 'avatar_service', 0, 'updated' );
 		return true;
+	}
+
+	/**
+	 * An amount of money, null if it is none.
+	 *
+	 * @param mixed $value Input.
+	 */
+	private static function amount( mixed $value ): ?float {
+		$value = str_replace( ',', '.', trim( NewsroomGuard::text( $value ) ) );
+		$value = '' === $value ? '0' : $value;
+		return is_numeric( $value ) && (float) $value >= 0 && is_finite( (float) $value ) ? (float) $value : null;
+	}
+
+	/**
+	 * Model, prices and voices for Config::save_use(). Unknown models and voices are dropped.
+	 *
+	 * @param SoundDriver         $driver Service.
+	 * @param array<string,mixed> $input  Input.
+	 * @return array<string,mixed>|null Empty if the form did not have these fields, null if a price is no number.
+	 */
+	private static function sound_input( SoundDriver $driver, array $input ): ?array {
+		$model = NewsroomGuard::text( $input['model'] ?? '' );
+		if ( ! isset( $driver->models()[ $model ] ) ) {
+			return array();
+		}
+		$given  = is_array( $input['prices'] ?? null ) ? $input['prices'] : array();
+		$prices = array();
+		foreach ( array_keys( $driver->models() ) as $id ) {
+			$prices[ $id ] = self::amount( $given[ $id ] ?? '' );
+		}
+		$speech = self::amount( $input['usd_per_1000'] ?? '' );
+		if ( null === $speech || in_array( null, $prices, true ) ) {
+			return null;
+		}
+		$voices = array();
+		foreach ( is_array( $input['voices'] ?? null ) ? $input['voices'] : array() as $id => $voice ) {
+			$voice = NewsroomGuard::text( $voice );
+			if ( (int) $id > 0 && isset( $driver->speech()['voices'][ $voice ] ) ) {
+				$voices[ (int) $id ] = $voice;
+			}
+		}
+		return array(
+			'model'        => $model,
+			'prices'       => $prices,
+			'usd_per_1000' => $speech,
+			'voices'       => $voices,
+		);
 	}
 
 	/**
@@ -132,20 +186,22 @@ final class Page {
 	private static function service(): void {
 		$config  = Config::all();
 		$drivers = Config::drivers();
-		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video.', 'autonewshost' ) . '</p></div>';
+		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. fal.ai gets the spoken text or a sound file made from it, the picture of the presenter and a description of the movements; it passes them to the company behind the chosen model. Anyone who knows the address of an uploaded file can open it until fal deletes it after a day. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video.', 'autonewshost' ) . '</p></div>';
 		if ( ! $drivers ) {
-			echo '<p>' . esc_html__( 'No driver of an avatar service is installed. Autonewshost brings none; an extension can add one.', 'autonewshost' ) . '</p>';
+			echo '<p>' . esc_html__( 'No driver of an avatar service is installed.', 'autonewshost' ) . '</p>';
 			return;
 		}
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::SERVICE ) . '">';
 		wp_nonce_field( self::SERVICE );
 		echo '<table class="form-table" role="presentation">';
-		if ( Services::central( Services::AVATAR ) ) {
-			$provider = $drivers[ Config::provider() ] ?? null;
+		$central  = Services::central( Services::AVATAR );
+		$provider = $drivers[ $central ? Config::provider() : (string) $config['driver'] ] ?? null;
+		if ( $central ) {
 			echo '<tr><th scope="row">' . esc_html__( 'Provider and key', 'autonewshost' ) . '</th><td><p>'
 				. esc_html( $provider ? $provider->label() : __( 'No provider is chosen.', 'autonewshost' ) ) . ' ';
 			Services::hint();
 			echo '</p>';
+			self::key_source( Config::provider() );
 			self::privacy_links( $drivers );
 			if ( $config['enabled'] && Config::provider() !== $config['driver'] ) {
 				echo '<p class="description">' . esc_html__( 'The provider has changed. Nothing is ordered until you confirm the data protection note and save.', 'autonewshost' ) . '</p>';
@@ -157,8 +213,12 @@ final class Page {
 		}
 		echo '<tr><th scope="row"><label for="anh-av-limit">' . esc_html__( 'Daily limit (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-limit" name="max_day_usd" value="' . esc_attr( (string) $config['max_day_usd'] ) . '">';
 		echo '<p class="description">' . esc_html__( 'Without a limit above 0 nothing is ordered. The daily limit of each show applies as well.', 'autonewshost' ) . '</p></td></tr>';
-		echo '<tr><th scope="row"><label for="anh-av-price">' . esc_html__( 'Price per minute of video (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-price" name="usd_per_minute" value="' . esc_attr( (string) $config['usd_per_minute'] ) . '">';
-		echo '<p class="description">' . esc_html__( 'From the price list of the provider. The costs are estimated with it from the length of the text.', 'autonewshost' ) . '</p></td></tr>';
+		if ( $provider instanceof SoundDriver ) {
+			self::sound_fields( $provider, $config );
+		} else {
+			echo '<tr><th scope="row"><label for="anh-av-price">' . esc_html__( 'Price per minute of video (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-price" name="usd_per_minute" value="' . esc_attr( (string) $config['usd_per_minute'] ) . '">';
+			echo '<p class="description">' . esc_html__( 'From the price list of the provider. The costs are estimated with it from the length of the text.', 'autonewshost' ) . '</p></td></tr>';
+		}
 		echo '<tr><th scope="row">' . esc_html__( 'Use the service', 'autonewshost' ) . '</th><td>';
 		echo '<label><input type="checkbox" name="privacy" value="1"' . checked( $config['enabled'], true, false ) . '> ' . esc_html__( 'I have read the data protection note.', 'autonewshost' ) . '</label><br>';
 		echo '<label><input type="checkbox" name="enabled" value="1"' . checked( $config['enabled'], true, false ) . '> ' . esc_html__( 'Order videos from this service', 'autonewshost' ) . '</label></td></tr>';
@@ -182,8 +242,78 @@ final class Page {
 		self::privacy_links( $drivers );
 		echo '</td></tr>';
 		echo '<tr><th scope="row"><label for="anh-av-key">' . esc_html__( 'Key', 'autonewshost' ) . '</label></th><td><input type="password" id="anh-av-key" name="key" class="regular-text" autocomplete="off">';
-		echo '<p class="description">' . esc_html( '' !== Config::key() ? __( 'A key is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No key is stored.', 'autonewshost' ) ) . '</p>';
+		$stored = '' !== ( Services::settings( Services::AVATAR )['key'] ?? '' );
+		echo '<p class="description">' . esc_html( $stored ? __( 'A key is stored. Leave empty to keep it.', 'autonewshost' ) : __( 'No key is stored.', 'autonewshost' ) ) . '</p>';
+		self::key_source( $chosen );
 		echo '<label><input type="checkbox" name="remove_key" value="1"> ' . esc_html__( 'Remove the key', 'autonewshost' ) . '</label></td></tr>';
+	}
+
+	/**
+	 * Says which key is used for fal.ai.
+	 *
+	 * @param string $provider Driver id.
+	 */
+	private static function key_source( string $provider ): void {
+		if ( FalDriver::ID !== $provider ) {
+			return;
+		}
+		$borrowed = Config::borrowed();
+		if ( $borrowed ) {
+			/* translators: %s: name of a connection. */
+			$text = sprintf( __( 'The avatar service has no key of its own. The key of the connection “%s” is used, and its limit applies as well.', 'autonewshost' ), $borrowed->label );
+		} elseif ( '' !== ( Services::settings( Services::AVATAR )['key'] ?? '' ) ) {
+			$text = __( 'The key of the avatar service is used.', 'autonewshost' );
+		} else {
+			$text = __( 'There is no key, neither here nor in a fal connection that is switched on. Nothing is ordered.', 'autonewshost' );
+		}
+		echo '<p class="description">' . esc_html( $text ) . '</p>';
+	}
+
+	/**
+	 * Fields for model, prices and voices.
+	 *
+	 * @param SoundDriver         $driver Service.
+	 * @param array<string,mixed> $config Config::all().
+	 */
+	private static function sound_fields( SoundDriver $driver, array $config ): void {
+		$models = $driver->models();
+		$speech = $driver->speech();
+		$date   = wp_date( (string) get_option( 'date_format' ), (int) strtotime( $driver->prices_from() . ' 12:00 UTC' ) );
+		$chosen = isset( $models[ $config['model'] ] ) ? $config['model'] : array_key_first( $models );
+		echo '<tr><th scope="row"><label for="anh-av-model">' . esc_html__( 'Model', 'autonewshost' ) . '</label></th><td><select id="anh-av-model" name="model">';
+		foreach ( $models as $id => $model ) {
+			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chosen, $id, false ) . '>' . esc_html( $model['label'] ) . '</option>';
+		}
+		echo '</select><p class="description">' . esc_html__( 'If an episode is longer than the model allows, or its presenter does not appear with their own picture, nothing is ordered and the next way of making videos takes over.', 'autonewshost' ) . '</p></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Price per minute of video (US dollars)', 'autonewshost' ) . '</th><td>';
+		$number = 0;
+		foreach ( $models as $id => $model ) {
+			$field = 'anh-av-price-' . ( ++$number );
+			echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $model['label'] ) . '</label><br><input type="text" inputmode="decimal" id="' . esc_attr( $field ) . '" name="prices[' . esc_attr( $id ) . ']" value="' . esc_attr( (string) ( $config['prices'][ $id ] ?? $model['usd_per_minute'] ) ) . '"></p><p class="description">';
+			/* translators: 1: price in US dollars, 2: date. */
+			echo esc_html( sprintf( __( 'List price: %1$s per minute, as of %2$s.', 'autonewshost' ), number_format_i18n( $model['usd_per_minute'], 2 ), $date ) ) . ' ';
+			/* translators: %d: number of seconds. */
+			echo esc_html( sprintf( $model['max_known'] ? __( 'At most %d seconds.', 'autonewshost' ) : __( 'At most %d seconds (a careful value; the provider names no limit).', 'autonewshost' ), $model['max_seconds'] ) ) . '</p>';
+		}
+		echo '<p class="description">' . esc_html__( 'Prices can change at any time. Compare them with the price list of the provider: the costs are calculated from these values and the length of the sound before anything is ordered.', 'autonewshost' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="anh-av-speech">' . esc_html__( 'Price of 1000 spoken characters (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-speech" name="usd_per_1000" value="' . esc_attr( (string) ( $config['prices'] ? $config['usd_per_1000'] : $speech['usd_per_1000'] ) ) . '"><p class="description">';
+		/* translators: 1: price in US dollars, 2: date. */
+		echo esc_html( sprintf( __( 'List price: %1$s, as of %2$s. Only counts when the service speaks.', 'autonewshost' ), number_format_i18n( $speech['usd_per_1000'], 2 ), $date ) ) . '</p></td></tr>';
+		echo '<tr><th scope="row">' . esc_html__( 'Voices of the service', 'autonewshost' ) . '</th><td><p class="description">';
+		$process = new Process();
+		$here    = '' === Clip::local_speech( new Host( $process ), $process )->unavailable_reason();
+		echo esc_html( $here ? __( 'This server can speak by itself (Piper). A voice of the service is only used, and paid, if that fails.', 'autonewshost' ) : __( 'This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice.', 'autonewshost' ) ) . '</p>';
+		foreach ( Repository::all() as $newsroom ) {
+			foreach ( Repository::staff( $newsroom->id, Roles::PRESENTER ) as $member ) {
+				$field = 'anh-av-voice-' . $member->id;
+				echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $member->name . ' (' . $newsroom->name . ')' ) . '</label><br><select id="' . esc_attr( $field ) . '" name="voices[' . esc_attr( (string) $member->id ) . ']"><option value="">' . esc_html__( 'No voice', 'autonewshost' ) . '</option>';
+				foreach ( $speech['voices'] as $voice => $name ) {
+					echo '<option value="' . esc_attr( $voice ) . '"' . selected( $config['voices'][ $member->id ] ?? '', $voice, false ) . '>' . esc_html( $name ) . '</option>';
+				}
+				echo '</select></p>';
+			}
+		}
+		echo '</td></tr>';
 	}
 
 	/**

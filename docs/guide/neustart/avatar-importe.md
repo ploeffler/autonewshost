@@ -74,19 +74,19 @@ Eine LoRA ist eine kleine Zusatzdatei, die einem **bestimmten** Bild- oder Video
 |---|---|---|---|
 | **I-A** fal-Verbindung und Import | Verbindung, Figuren ins Team, Sammlungen ins Studio; gemeinsamer Baustein „Bild erzeugen“ mit Preis und Grenze | L | Z-A |
 | **I-B** LoRA-Import | Datei oder Adresse an der Person, Porträts erzeugen und auswählen, Limit je Tag | L | I-A, N-C |
-| **I-C** fal als Avatar-Dienst | Treiber über die vorhandene Schnittstelle; Modell einstellbar, siehe unten | L | I-A, S-C; Kostentest nur nach Freigabe von Peter |
+| **I-C** fal als Avatar-Dienst | Treiber über die vorhandene Schnittstelle; Modell einstellbar, siehe unten | L | I-A, S-C |
 
 I-C ist nicht ausdrücklich gewünscht, gehört aber dazu: Ohne den Treiber nutzt ANH importierte Figuren nur als Standbild oder mit der einfachen Mundbewegung.
 
-**Modell für I-C:** MiniMax H3 Max kommt zu den zwei Kandidaten vom 03.12.2026 hinzu:
+**Modell für I-C:** Standard ist HeyGen Avatar 6 Turbo (Entscheidung Peter, 29.12.2026), das Modell bleibt einstellbar. Erste Alternative ist Kling Avatar v2 Standard (Peter: „auch nicht schlecht“). Grundlage ist ein Vergleich vom selben Tag mit gleichem Bild und gleichem deutschem Ton (11,8 Sekunden), je ein Clip:
 
-| Modell | Grundpreis je Sekunde (fal, 29.12.2026) | Eigener Ton |
-|---|---|---|
-| MiniMax H3 Max (`minimax/h3-max/reference-to-video`) | 0,05 USD | ja, Feld `target_audio_url`; höchstens 15 Sekunden je Clip |
-| VEED Fabric 1.0 | 0,08 USD | ja |
-| OmniHuman 1.5 | 0,16 USD | ja |
+| Modell | Bild | USD je Minute (Liste) | Dauer der Erzeugung | Beobachtung |
+|---|---|---|---|---|
+| HeyGen Avatar 6 Turbo (`heygen/avatar-6/turbo/image-to-video`) | 1920 × 1080 | 3,00 | gut 1 Minute | schärfstes Bild, Haut natürlich |
+| MiniMax H3 Max (`minimax/h3-max/reference-to-video`) | 1344 × 768 | 4,80 | unter 1 Minute | Mund und Haut überzeichnet; höchstens 15 Sekunden je Clip |
+| Kling Avatar v2 Standard (`fal-ai/kling-video/ai-avatar/v2/standard`) | 1280 × 720 | 3,37 | über 6 Minuten | bewegt auch die Hände |
 
-Auflösung und Referenzen können den Preis erhöhen. Bei H3 Max muss eine Folge in Stücke bis 15 Sekunden geteilt und zusammengesetzt werden; ob die Person über die Schnitte gleich aussieht, ist nicht geprüft. Der Kostentest vergleicht deshalb alle drei mit demselben Bild und demselben Ton.
+HeyGen und Kling ersetzten die früheren Kandidaten VEED Fabric 1.0 (4,80 USD je Minute) und OmniHuman 1.5 (9,60 USD), weil sie weniger kosten. Die Planung beurteilte Einzelbilder, nicht das laufende Bild. Nicht geprüft: ob Gesicht und Stimme über mehrere Clips gleich bleiben (N-B) und welche Nutzungsrechte gelten (I-C).
 
 **Vor dem Bau prüfen** (nur lesend, mit einem API-Schlüssel statt des Connectors): ob `GET /v1/assets/characters` die Figur liefert und ob die Bildadressen vom Server der Website abrufbar sind.
 
