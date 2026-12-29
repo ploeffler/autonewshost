@@ -8,6 +8,7 @@
 2. Unter **Environment variables** mindestens `DB_PASSWORD` und `WP_ADMIN_PASSWORD` eintragen, dazu die Variablen der gewünschten HTTPS-Art.
 3. **Deploy the stack.** Die Seite ist bereit, wenn im Log des Containers `wordpress` die Zeile `[anh-stack] Fertig: …` mit der Adresse steht.
 4. Anmelden unter `<Adresse>/wp-admin`. Der Hinweis auf dem Dashboard öffnet den Durchgang **Setup**, der bis zur ersten Folge führt.
+5. Das Redaktionssystem liegt unter `<Adresse>/redaktion/`, ohne weitere Einstellung. Ohne Anmeldung erscheint dort das Anmeldeformular.
 
 Die Ports 80 und 443 müssen frei sein, sonst `HTTP_PORT` und `HTTPS_PORT` setzen. HTTP leitet auf den gesetzten HTTPS-Port um.
 
@@ -48,6 +49,7 @@ Vorher die Datenbank sichern. Dann im Web editor den Text ersetzen und **Update 
 
 - **autonewshost und Blocksy** aktualisieren sich auf neuen Seiten selbst. Umschalten: **Plugins** bzw. **Design → Themes**, Spalte bzw. Link für automatische Updates.
 - **WordPress** aktualisiert sich selbst.
+- **Permalinks:** `/redaktion/` braucht unter **Einstellungen → Permalinks** eine andere Auswahl als „Einfach“. Neue Seiten bekommen „Beitragsname“. Eine vorhandene Seite mit „Einfach“ stellt der erste Start mit einem Image ab Version 1.2 einmal darauf um; alte Links `/?p=…` führen weiter zum Beitrag. Eine andere Auswahl bleibt, ebenso eine spätere Rückstellung auf „Einfach“. Dann ist die Redaktion unter `<Adresse>/?anh_redaktion=1` erreichbar.
 - **Images:** in Portainer **Update the stack** mit **Re-pull image**. Eine neuere Version von autonewshost, die WordPress schon geladen hat, bleibt dabei erhalten.
 
 ## Dienste

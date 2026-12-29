@@ -37,8 +37,21 @@ until_ok() { # Beschreibung, Sekunden, Befehl
 }
 wp() { "${new[@]}" exec -T wordpress wp "$@"; }
 logged() { "${new[@]}" logs --no-log-prefix "$1" 2>/dev/null | grep -q -- "$2"; }
-site() { # Name, Port, Pfad: Antwort über HTTPS, Zertifikat gegen die CA von Caddy geprüft
-	curl -fsS --noproxy "$1" --cacert "$tmp/ca.crt" --resolve "$1:$2:127.0.0.1" "https://$1:$2$3"
+site() { # Name, Port, Pfad, weitere Optionen von curl: Antwort über HTTPS, Zertifikat gegen die CA von Caddy geprüft
+	curl -fsS --noproxy "$1" --cacert "$tmp/ca.crt" --resolve "$1:$2:127.0.0.1" "${@:4}" "https://$1:$2$3"
+}
+page() { # Beschreibung, Name, Port, Pfad, Text: Seite antwortet, auch nach einer Umleitung, mit dem Text
+	site "$2" "$3" "$4" -L >"$tmp/page" || fail "$1: keine Antwort"
+	grep -qF -- "$5" "$tmp/page" || fail "$1: '$5' fehlt"
+	ok "$1"
+}
+starts() { "${new[@]}" logs --no-log-prefix wordpress 2>/dev/null | grep -c '\[anh-stack\] Fertig:' || true; }
+started_after() { [ "$(starts)" -gt "$1" ]; }
+restart() { # Dienste neu starten und die Einrichtung abwarten
+	local before
+	before=$(starts)
+	"${new[@]}" restart "$@" 2>/dev/null
+	until_ok 'Neustart fertig' 120 started_after "$before"
 }
 
 fresh() {
@@ -56,12 +69,15 @@ fresh() {
 	ok 'Passwort steht nicht im Log'
 	same 'alles gehört www-data' "$("${new[@]}" exec -T wordpress find /var/www/html ! -user www-data)" ''
 
+	same 'Permalinks der neuen Seite' "$(wp option get permalink_structure)" '/%postname%/'
+
 	local name
 	for name in news.test 127.0.0.1; do
 		site "$name" 8543 / >"$tmp/page"
 		grep -q "https://$name:8543/" "$tmp/page" || fail "Links der Seite unter $name"
 		ok "HTTPS unter $name mit passenden Links"
 		same "HTTP unter $name leitet um" "$(curl -sS --noproxy "$name" --resolve "$name:8180:127.0.0.1" -o /dev/null -w '%{http_code} %{redirect_url}' "http://$name:8180/x?y=1")" "308 https://$name:8543/x?y=1"
+		page "/redaktion/ unter $name zeigt die Anmeldung der Redaktion" "$name" 8543 /redaktion/ '<body class="anh-r">'
 	done
 	"${new[@]}" exec -T wordpress curl -sS -H 'Host: fremd.example' -H 'X-Forwarded-Proto: https' 'http://localhost/?rest_route=/' >"$tmp/rest"
 	same 'fremder Host wird nicht übernommen' "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["home"])' "$tmp/rest")" https://news.test:8543
@@ -81,6 +97,10 @@ fresh() {
 	until_ok 'Takt läuft' 10 logged anh-cron 'Success: 0 due job'
 	sleep 6
 	same 'Ereignis lief genau einmal' "$("${new[@]}" exec -T wordpress cat /var/www/html/wp-content/anh-test)" x
+
+	wp option update permalink_structure '' >/dev/null
+	restart wordpress
+	same 'bewusste Rückstellung auf „Einfach“ bleibt' "$(wp option get permalink_structure)" ''
 }
 
 upgrade() {
@@ -94,7 +114,11 @@ upgrade() {
 		"${old[@]}" up -d autonewshost
 	fi
 	until_ok '1.0.0: autonewshost aktiv' 120 owp plugin is-active autonewshost
-	owp post create --post_title='Beitrag vor dem Umstieg' --post_status=publish >/dev/null
+	local post
+	post=$(owp post create --post_title='Beitrag vor dem Umstieg' --post_status=publish --porcelain)
+	# Permalinks auf „Einfach“, dazu eine eigene Zeile neben dem leeren Abschnitt von WordPress.
+	owp option update permalink_structure '' >/dev/null
+	"${old[@]}" exec -T wordpress sh -c 'printf "# Eigene Zeile\n# BEGIN WordPress\n# END WordPress\n" > /var/www/html/.htaccess'
 	owp option update factchecker_interval_minutes 7 >/dev/null
 	local theme user ca
 	theme=$(owp theme list --status=active --field=name)
@@ -110,6 +134,12 @@ upgrade() {
 	same 'Konto unverändert' "$(wp user get admin --field=user_pass)" "$user"
 	same 'Theme unverändert' "$(wp theme list --status=active --field=name)" "$theme"
 	until_ok 'HTTPS über die IP' 30 site 127.0.0.1 8643 /
+	same '„Einfach“ einmal umgestellt' "$(wp option get permalink_structure)" '/%postname%/'
+	same 'eigene Zeile in .htaccess noch da' "$("${new[@]}" exec -T wordpress head -n 1 /var/www/html/.htaccess)" '# Eigene Zeile'
+	page '/redaktion/ geht nach dem Umstieg' 127.0.0.1 8643 /redaktion/ '<body class="anh-r">'
+	page 'neuer Link führt zum Beitrag' 127.0.0.1 8643 /beitrag-vor-dem-umstieg/ 'Beitrag vor dem Umstieg'
+	page 'alter Link führt zum Beitrag' 127.0.0.1 8643 "/?p=$post" 'Beitrag vor dem Umstieg'
+	same 'alter Link leitet auf den neuen um' "$(site 127.0.0.1 8643 "/?p=$post" -o /dev/null -w '%{redirect_url}')" https://127.0.0.1:8643/beitrag-vor-dem-umstieg/
 	"${new[@]}" exec -T wordpress diff -rq /usr/src/autonewshost/plugins/autonewshost /var/www/html/wp-content/plugins/autonewshost || fail 'Plugin aus dem Image'
 	ok 'Plugin aus dem Image eingespielt'
 	same 'beide Plugins aktiv' "$(wp plugin list --status=active --field=name | sort | paste -sd' ')" 'autonewshost cross-source-fact-check'
@@ -123,10 +153,23 @@ upgrade() {
 	wp plugin delete cross-source-fact-check >/dev/null
 	# Der letzte Lauf wurde mit übernommen; ohne ihn ist sofort einer fällig.
 	wp option delete anh_nd_last_run >/dev/null
-	"${new[@]}" restart wordpress cron 2>/dev/null
+	wp option update permalink_structure '' >/dev/null
+	restart wordpress cron
+	same 'bewusste Rückstellung auf „Einfach“ bleibt' "$(wp option get permalink_structure)" ''
 	until_ok 'eigener Nachrichtenlauf' 160 logged cron 'wp autonewshost newsdesk run'
 	same 'Factchecker bleibt gelöscht' "$(wp plugin list --status=active --field=name)" autonewshost
 	same 'Beitrag nach der Übernahme noch da' "$(wp post list --post_type=post --field=post_title | grep -c 'Beitrag vor dem Umstieg')" 1
+
+	# Eigene Struktur beim ersten Start mit diesem Image: Zustand davor, also ohne Merkzeichen.
+	wp option update permalink_structure '/archiv/%post_id%/' >/dev/null
+	"${new[@]}" exec -T wordpress rm /var/www/html/wp-content/.anh-stack-permalinks
+	"${new[@]}" exec -T wordpress cat /var/www/html/.htaccess >"$tmp/htaccess"
+	restart wordpress
+	same 'eigene Permalink-Struktur bleibt' "$(wp option get permalink_structure)" '/archiv/%post_id%/'
+	"${new[@]}" exec -T wordpress cat /var/www/html/.htaccess | cmp - "$tmp/htaccess" || fail '.htaccess bei eigener Struktur unverändert'
+	ok '.htaccess bei eigener Struktur unverändert'
+	"${new[@]}" exec -T wordpress test -e /var/www/html/wp-content/.anh-stack-permalinks || fail 'Merkzeichen gesetzt'
+	ok 'Merkzeichen auch ohne Umstellung gesetzt'
 }
 
 case $mode in
