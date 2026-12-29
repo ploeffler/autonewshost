@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-29T04:36:43+00:00\n"
+"POT-Creation-Date: 2026-12-29T04:47:14+00:00\n"
 "Project-Id-Version: Autonewshost 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -4756,6 +4756,26 @@ msgstr ""
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr ""
 
+#: src/Newsdesk/Connectors/Catalog.php:34
+#: src/Newsdesk/Connectors/Catalog.php:48
+#: src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr ""
+
+#: src/Newsdesk/Connectors/Catalog.php:35
+#: src/Newsdesk/Connectors/Catalog.php:49
+#: src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr ""
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr ""
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr ""
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -5208,6 +5228,24 @@ msgstr ""
 
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
+msgstr ""
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73
+#: src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr ""
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74
+#: src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr ""
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr ""
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
 msgstr ""
 
 #: src/Newsdesk/Fetch/FullText.php:104
@@ -6382,8 +6420,26 @@ msgstr ""
 msgid "This story has no post yet."
 msgstr ""
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr ""
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr ""
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
+msgstr ""
+
+#: src/Newsdesk/Publish/Image/Fal.php:97
+#: src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr ""
+
+#: src/Newsdesk/Publish/Image/Fal.php:98
+#: src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
 msgstr ""
 
 #: src/Newsdesk/Publish/ImageButton.php:38
@@ -7657,7 +7713,7 @@ msgid "AI labelling: the plugin labels every episode and post as AI-generated an
 msgstr ""
 
 #: src/Privacy/Module.php:53
-msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
+msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, search, picture, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
 msgstr ""
 
 #: src/Privacy/Module.php:54
@@ -7697,39 +7753,47 @@ msgid "Services used to create the news"
 msgstr ""
 
 #: src/Privacy/Module.php:77
-msgid "To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgid "We collect news from public feeds and websites and store titles, texts and links of the reports. Reports that do not become a post are deleted after [number] days."
+msgstr ""
+
+#: src/Privacy/Module.php:78
+msgid "[If used] Search terms taken from the reports are sent to [search service and country], and picture descriptions made from them to [picture service and country]."
 msgstr ""
 
 #: src/Privacy/Module.php:79
+msgid "To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgstr ""
+
+#: src/Privacy/Module.php:81
 #: assets/redaktion/sendungen.js:860
 msgid "Distribution"
 msgstr ""
 
-#: src/Privacy/Module.php:80
+#: src/Privacy/Module.php:82
 msgid "[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy"
 msgstr ""
 
-#: src/Privacy/Module.php:81
+#: src/Privacy/Module.php:83
 msgid "[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts."
 msgstr ""
 
-#: src/Privacy/Module.php:82
+#: src/Privacy/Module.php:84
 msgid "[If used] Bluesky: posts with title, headlines and link and short videos are published through the server [server] and Bluesky Social, PBC. Posts are public and copied across the network. https://bsky.social/about/support/privacy-policy"
 msgstr ""
 
-#: src/Privacy/Module.php:83
+#: src/Privacy/Module.php:85
 msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
 msgstr ""
 
-#: src/Privacy/Module.php:84
+#: src/Privacy/Module.php:86
 msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
 msgstr ""
 
-#: src/Privacy/Module.php:86
+#: src/Privacy/Module.php:88
 msgid "Editorial accounts"
 msgstr ""
 
-#: src/Privacy/Module.php:87
+#: src/Privacy/Module.php:89
 msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
 msgstr ""
 

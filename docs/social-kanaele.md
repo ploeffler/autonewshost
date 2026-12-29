@@ -4,11 +4,12 @@ Das Kanalmodul (`src/Social/Core/`) veröffentlicht Beiträge zu freigegebenen S
 
 ## Für den Betrieb
 
-Abschnitt **AutoNewsHost → Website → Social channels** (Recht `anh_manage_distribution`):
+Abschnitt **AutoNewsHost → Website → Social-Media-Kanäle** (Recht `anh_manage_distribution`):
 
-- je Kanal: Ein/Aus, Freigabestufe, Zugangsdaten, **Test connection**. Geheime Felder werden verschlüsselt gespeichert, nie angezeigt und stehen weder im Protokoll noch im Export. Nach einem Wechsel der WordPress-Salts sind sie neu einzugeben. Die Zugangsdaten stehen in **Connections → Telegram and social media**; nur solange Factchecker aktiv ist, und für Kanäle aus Erweiterungen, werden sie auf dieser Seite eingetragen.
-- Freigabestufen: **A person releases every post** (Voreinstellung), **Automatically if a person approved the episode**, **Automatically for every approved episode**.
-- Liste der Beiträge mit Freigeben, Ablehnen, erneut senden und am Kanal löschen.
+- je Kanal: Ein/Aus, Freigabestufe, **Verbindung testen**. Geheime Felder werden verschlüsselt gespeichert, nie angezeigt und stehen weder im Protokoll noch im Export. Nach einem Wechsel der WordPress-Salts sind sie neu einzugeben. Die Zugangsdaten stehen in **Verbindungen → Telegram und Social Media**; nur solange Factchecker aktiv ist, und für Kanäle aus Erweiterungen, werden sie auf dieser Seite eingetragen.
+- Freigabestufen: **Eine Person gibt jeden Beitrag frei** (Voreinstellung), **Automatisch, wenn eine Person die Folge freigegeben hat**, **Automatisch für jede freigegebene Folge**.
+
+Beiträge freigeben, ablehnen, erneut senden und am Kanal löschen: im Redaktionssystem an der Folge.
 
 Gesendet wird nur, wenn die Folge freigegeben ist und die Freigabe noch gilt, die Sendung den Verteilkanal „Social media“ hat, eine etwaige Seite der Folge öffentlich ist und der Text die KI-Kennzeichnung trägt. Wird die Freigabe zurückgenommen, die Seite zurückgezogen oder eine Meldung als falsch bewertet, werden offene Beiträge verworfen und veröffentlichte gelöscht. Kann ein Kanal nicht löschen, steht der Beitrag als „Still online: delete it by hand“ in der Liste.
 
@@ -30,7 +31,7 @@ Die Regeln für Treiber stehen am Interface (`Channel.php`): Text unverändert u
 ## Für Texte, Planung und Reels
 
 ```php
-$publisher = Autonewshost\Social\Core\Publisher::create(); // null ohne Factchecker
+$publisher = Autonewshost\Social\Core\Publisher::create(); // null, solange es keine Quelle für Meldungen gibt
 $publisher->submit( new Autonewshost\Social\Core\Post( $episode_id, 'mastodon', $text, $link, $attachment_id ) );
 ```
 

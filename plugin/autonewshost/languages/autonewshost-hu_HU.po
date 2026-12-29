@@ -3477,6 +3477,22 @@ msgstr "Az engedély az utolsó „Initialize” után megváltozott. Az ügynö
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "„%s” átvétele összekötőként (token nélkül)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Lehetővé teszi, hogy egy MI-szolgáltató ezen a csatlakozón keresztül keressen a weben és oldalakat olvasson (saját token és korlátok kellenek hozzá)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Keresőszavak és oldalcímek, amelyeket az MI-szolgáltató a csatlakozónak küld."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Lehetővé teszi, hogy egy MI-szolgáltató megnézze a fal.ai modelljeit és árait. A fizetős futásokat indító eszközök alapértelmezés szerint ki vannak kapcsolva."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Keresőszavak és modellnevek, amelyeket az MI-szolgáltató a csatlakozónak küld."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3844,6 +3860,22 @@ msgstr "Actor (felhasználónév/név)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Költségplafon futásonként USD-ben"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Beolvassa a cikk szövegét, ha a saját letöltés nem sikerül (saját token és korlát kell hozzá)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Egy cikkoldal vagy kezdőlap címe. Előbb a robots.txt ellenőrzése történik meg."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Hírkeresés a forrásokhoz."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "A forrás keresőszavai, nyelve, országa és engedélyezett domainjei."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -4971,9 +5003,25 @@ msgstr "Az ellenőrzés nem sikerült. A hír változatlan marad. Próbálja új
 msgid "This story has no post yet."
 msgstr "Ennek a hírnek még nincs bejegyzése."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Szabad fotókat keres egy helyről vagy intézményről, és a kiválasztott fájlt a médiatárba menti."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Keresőszavak (csak hely és intézmény), a webhely címe és egy kapcsolati cím, alapértelmezés szerint az adminisztrátor e-mail-címe."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Képméret"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Elkészíti az MI-képet a használható forráskép nélküli bejegyzésekhez."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "A címből és a rovatból készült képleírás."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

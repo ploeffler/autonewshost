@@ -3485,6 +3485,22 @@ msgstr "Il-permess inbidel wara l-aħħar \"Inizjalizza\". L-aġent jitgħallemh
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "Ħu \"%s\" bħala konnettur (l-ebda token)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Iħalli fornitur tal-IA jfittex fuq il-web u jaqra paġni permezz ta’ dan il-konnettur (jeħtieġ it-token tiegħek u limiti)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Termini tat-tiftix u indirizzi ta’ paġni li l-fornitur tal-IA jibgħat lill-konnettur."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Iħalli fornitur tal-IA jfittex il-mudelli u l-prezzijiet ta’ fal.ai. L-għodod li jibdew eżekuzzjonijiet bi ħlas huma mitfija b’mod awtomatiku."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Termini tat-tiftix u ismijiet ta’ mudelli li l-fornitur tal-IA jibgħat lill-konnettur."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3864,6 +3880,22 @@ msgstr "Attur (isem tal-utent/isem)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Limitu tal-ispiża għal kull ġirja f'USD"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Jaqra t-test tal-artiklu meta t-tniżżil proprju jfalli (jeħtieġ it-token tiegħek u limitu)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "L-indirizz ta’ paġna ta’ artiklu jew tal-paġna ewlenija. L-ewwel jiġi ċċekkjat robots.txt."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Tiftix tal-aħbarijiet għas-sorsi."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "It-termini tat-tiftix tas-sors, il-lingwa, il-pajjiż u d-dominji permessi tiegħu."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -4997,9 +5029,25 @@ msgstr "Il-verifika ma ħadmitx. L-aħbar tibqa' kif kienet. Erġa' pprova aktar
 msgid "This story has no post yet."
 msgstr "Din l-aħbar għad m'għandhiex post."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Ifittex ritratti ħielsa ta’ post jew istituzzjoni u jaħżen il-fajl magħżul fil-librerija tal-midja."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Termini tat-tiftix (post u istituzzjoni biss), l-indirizz tas-sit u indirizz ta’ kuntatt, awtomatikament l-email tal-amministratur."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Daqs tal-immaġni"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Joħloq l-immaġni tal-IA għal postijiet mingħajr immaġni tas-sors li tista’ tintuża."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Deskrizzjoni tal-immaġni magħmula mit-titlu u mit-taqsima."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

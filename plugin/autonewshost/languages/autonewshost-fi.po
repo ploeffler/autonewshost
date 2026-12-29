@@ -3477,6 +3477,22 @@ msgstr "Lupa muuttui viimeisimmän ”Alusta”-toiminnon jälkeen. Agentti saa 
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "Ota ”%s” käyttöön liittimenä (ilman tunnistetta)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Antaa tekoälypalvelun hakea verkosta ja lukea sivuja tämän liittimen kautta (vaatii oman tunnuksesi ja rajat)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Hakusanat ja sivujen osoitteet, jotka tekoälypalvelu lähettää liittimelle."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Antaa tekoälypalvelun hakea fal.ai-malleja ja hintoja. Maksullisia ajoja käynnistävät työkalut ovat oletuksena pois päältä."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Hakusanat ja mallien nimet, jotka tekoälypalvelu lähettää liittimelle."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3844,6 +3860,22 @@ msgstr "Actor (käyttäjänimi/nimi)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Ajokohtainen kustannuskatto (USD)"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Lukee artikkelin tekstin, kun oma nouto epäonnistuu (vaatii oman tunnuksesi ja rajan)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Artikkelisivun tai etusivun osoite. robots.txt tarkistetaan ensin."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Uutishaku lähteille."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "Lähteen hakusanat, sen kieli, maa ja sallitut verkkotunnukset."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -4971,9 +5003,25 @@ msgstr "Tarkistus ei onnistunut. Uutinen pysyy ennallaan. Yritä myöhemmin uude
 msgid "This story has no post yet."
 msgstr "Tällä uutisella ei ole vielä artikkelia."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Etsii vapaita kuvia paikasta tai laitoksesta ja tallentaa valitun tiedoston mediakirjastoon."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Hakusanat (vain paikka ja laitos), sivuston osoite ja yhteysosoite, oletuksena ylläpitäjän sähköposti."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Kuvakoko"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Luo tekoälykuvan artikkeleille, joilla ei ole käyttökelpoista lähdekuvaa."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Otsikosta ja osastosta laadittu kuvan kuvaus."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

@@ -1,6 +1,6 @@
 # Datenschutz: welche Daten wohin gehen
 
-Technische Beschreibung und Hinweise für Betreiber, Stand Version 1.0.0. **Keine Rechtsberatung.** Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers; lassen Sie sie prüfen. Was Factchecker selbst abruft und speichert (Feeds, Artikel, Prüfungen), beschreibt dessen Dokumentation.
+Technische Beschreibung und Hinweise für Betreiber, Stand `main` auf dem Weg zu Version 1.1. **Keine Rechtsberatung.** Impressum, Datenschutzerklärung und Verträge zur Auftragsverarbeitung sind Sache des Betreibers; lassen Sie sie prüfen. Solange noch Factchecker aktiv ist, sammelt und prüft dieses Plugin die Meldungen; dann gelten für diesen Teil dessen Verbindungen und Dokumentation.
 
 Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern in eckigen Klammern) zeigt WordPress unter **Einstellungen → Datenschutz → Leitfaden** im Abschnitt *Autonewshost*. Veröffentlicht wird davon nichts von selbst.
 
@@ -8,11 +8,16 @@ Einen Textvorschlag für die Datenschutzerklärung (englisch, mit Platzhaltern i
 
 | Dienst | Wann | Was übertragen wird |
 |---|---|---|
-| **KI-Verbindung aus Factchecker** (je nach Einrichtung z. B. OpenAI, Anthropic, ein OpenAI-kompatibler Dienst, Ollama auf eigenem Server, OpenHands). Gefragt wird die aktive Verbindung, ersatzweise die weiteren Prüf-Verbindungen. | Sprechtext schreiben; zweite virtuelle Prüfung (*Second review*) | Anweisungen; Titel, Zusammenfassung und Aussagen der Meldung samt Bewertung; bei der zweiten Prüfung der Sprechtext, Titel, Zusammenfassung, Aussagen und die Namen der Medien |
-| **OpenHands** (app.all-hands.dev oder eigener Server), über Factchecker | Erzeugung mit dem Weg *openhands* | Auftragstext, die Render-Skripte und `job.json`: Sprechtext, Titel der Sendung, Sprache, Name (und Stimmkennung-Feld, leer) der Moderation, gewählte Figur bzw. Bild der Moderation mit Mundposition, Quellenliste (Titel, Herausgeber, Adresse), Kennzeichnung, interne Nummern. Keine Schlüssel. OpenHands nutzt dafür sein eingestelltes Sprachmodell. |
+| **Websites der Quellen**, die der Betreiber einträgt | Abruf der Feeds, der `robots.txt`, der Artikelseiten für Volltext und Bild; auch der Seiten, die eine Websuche findet | Abrufe mit der IP-Adresse des Servers und der Kennung „Autonewshost“; Zugangsdaten nur, wenn sie in der Feed-Adresse stehen |
+| **KI-Verbindung** unter *AutoNewsHost → Verbindungen* (OpenAI, Anthropic, ein OpenAI-kompatibler Dienst, Ollama auf eigenem Server oder OpenHands) | Meldungen gruppieren, prüfen, einordnen und zusammenfassen; Schwerpunkte; Sprechtext schreiben; zweite virtuelle Prüfung | Schlüssel; Titel und Texte der gesammelten Meldungen, Namen der Medien; Titel, Zusammenfassung und Aussagen samt Bewertung; bei der zweiten Prüfung der Sprechtext |
+| **Websuche und Daten:** Tavily, Yep, Apify, eigene Konnektoren (MCP), nur mit eingerichteter Verbindung | Weitere Berichte und Belege zu einer Meldung oder Quelle suchen | Schlüssel; Adressen von Artikel- und Startseiten; bei Quellen vom Typ Nachrichtensuche deren Suchbegriffe, Sprache, Land und Domains; bei Konnektoren die Suchbegriffe, die der KI-Dienst bildet |
+| **Bilderzeugung** über OpenAI, einen kompatiblen Dienst oder fal.ai, nur mit eingerichteter Verbindung | Beitrag ohne passendes Bild | Schlüssel; Bildbeschreibung, gebildet aus Schlagzeile und Ressort |
+| **Wikimedia Commons und Wikidata** | Bildsuche, soweit unter *Lauf* eingeschaltet | Suchbegriffe (nur Ort und Einrichtung); in der Kennung die Adresse der Website und die Kontaktadresse für Bilder, **ohne Angabe die E-Mail-Adresse der Administration** |
+| **Anzeige-Instanzen** (andere eigene WordPress-Seiten), nur wenn eingerichtet | Übertragen der Beiträge | Beiträge mit Bild, Quellen und Bewertung; Anmeldung der Verbindung |
+| **OpenHands** (app.all-hands.dev oder eigener Server) | Erzeugung mit dem Weg *openhands* | Auftragstext, die Render-Skripte und `job.json`: Sprechtext, Titel der Sendung, Sprache, Name (und Stimmkennung-Feld, leer) der Moderation, gewählte Figur bzw. Bild der Moderation mit Mundposition, Quellenliste (Titel, Herausgeber, Adresse), Kennzeichnung, interne Nummern. Keine Schlüssel. OpenHands nutzt dafür sein eingestelltes Sprachmodell. |
 | **Externer Avatar-Dienst** (ab Werk aus; nur mit installiertem Treiber, Schlüssel, Grenze und Bestätigung), siehe [avatare.md](avatare.md) | Erzeugung von Video | Schlüssel des Kontos, gesamter Sprechtext, Sprache, Sendungstitel, Name und Stimmkennung der virtuellen Moderation, ggf. deren Bild, Kennzeichnung |
 | **Telegram** (api.telegram.org, Bot API), nur für Sendungen mit dem Kanal *Telegram* und mit hinterlegtem Token und Chat | Versand einer freigegebenen Folge; Löschen einer Nachricht | Bot-Token, Chat-Kennung, Mediendatei (ist sie zu groß zum Hochladen: ein Link), Sendungstitel mit Uhrzeit, Schlagzeilen, Namen der Medien, Link zur Folge, KI-Kennzeichnung |
-| **Mastodon** (oder kompatibler Server, Adresse vom Betreiber), nur für Sendungen mit *Social media* und mit eingeschaltetem Kanal | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Zugriffstoken, Beitragstext (Sendungstitel mit Uhrzeit, Schlagzeilen, Hashtags, KI-Kennzeichnung), Link zur Folge, Sichtbarkeit, Sprache |
+| **Mastodon** (oder kompatibler Server, Adresse vom Betreiber), nur für Sendungen mit *Social Media* und mit eingeschaltetem Kanal | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Zugriffstoken, Beitragstext (Sendungstitel mit Uhrzeit, Schlagzeilen, Hashtags, KI-Kennzeichnung), Link zur Folge, Sichtbarkeit, Sprache |
 | **Bluesky** (Server vom Betreiber, meist bsky.social; Videos über video.bsky.app), unter denselben Voraussetzungen | Verbindungstest; Veröffentlichen und Löschen eines Beitrags | Handle und App-Passwort (nur an den eigenen Server), Beitragstext, Link, Sprache, bei Kurzvideos die Videodatei |
 | **YouTube / Google** (oauth2.googleapis.com, www.googleapis.com), unter denselben Voraussetzungen | Verbindungstest; Upload eines Videos | Client-ID, Client-Geheimnis, Aktualisierungstoken; Videodatei, Titel, Beschreibung mit Schlagzeilen, Link und KI-Kennzeichnung, Sichtbarkeit, Angabe *synthetisches Medium*, „nicht speziell für Kinder“ |
 | **Paketquellen der Linux-Distribution, PyPI, Hugging Face** | Einrichtung der Sandbox (erster Lauf) bzw. `worker/install.py` auf dem eigenen Server | nur Abrufe von Paketen und Stimmen (IP-Adresse der Sandbox bzw. des Servers); keine Inhalte |
@@ -30,7 +35,7 @@ Die Einordnung hängt vom Vertrag und von der Nutzung ab und ist vom Betreiber z
 
 | Empfänger | Vermutliche Rolle | Zu klären |
 |---|---|---|
-| KI-Dienst, OpenHands, Avatar-Dienst, Hoster, externer Cron-Dienst | Auftragsverarbeiter (arbeiten im Auftrag) | Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), Unterauftragnehmer (OpenHands nutzt ein Sprachmodell eines Anbieters), Speicherdauer, Nutzung zum Training |
+| KI-Dienst, OpenHands, Websuche, Bilderzeugung, Avatar-Dienst, Hoster, externer Cron-Dienst | Auftragsverarbeiter (arbeiten im Auftrag) | Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO), Unterauftragnehmer (OpenHands nutzt ein Sprachmodell eines Anbieters), Speicherdauer, Nutzung zum Training |
 | Telegram, Mastodon-Server, Bluesky, YouTube/Google | meist eigene Verantwortliche, teils gemeinsame Verantwortung für den eigenen Kanal | Nutzungsbedingungen, Hinweis in der Datenschutzerklärung |
 | eigener Server mit Ollama, Piper, OpenHands | kein Empfänger | Zugriffe und Protokolle des eigenen Servers |
 
@@ -72,6 +77,8 @@ Player, Skripte und Medien kommen vom eigenen Server; das Plugin lädt für Besu
 
 ## Was in WordPress gespeichert wird
 
+- **Quellen und Meldungen:** Adressen der Quellen, Titel und Texte der abgerufenen Artikel, Ereignisse, Aussagen mit Belegen und Bewertungen, Korrekturen der Redaktion, veröffentlichte Beiträge mit Bild und Quellenliste, Kennzahlen je Quelle.
+- **Verbindungen:** Schlüssel verschlüsselt mit den Schlüsseln aus `wp-config.php`; nach deren Wechsel neu eingeben.
 - **Inhalte:** Redaktionen, virtuelle Mitarbeiter (Name, Biografie, Stimme, Bilder), Sendungen, Zeitpläne, Sprechtexte, Folgen als Beiträge, Mediendateien und Untertitel in der Mediathek.
 - **Über Menschen:** Zuordnung von Benutzern zu Redaktionen (Benutzer-Meta), wer eine Folge freigegeben oder geändert hat (Benutzer-ID in Folge und Protokoll).
 - **Social-Kanäle und Avatar-Dienst:** Zugangsdaten und Schlüssel (verschlüsselt aus den Salts der Seite; nach deren Wechsel neu eingeben); je Folge und Kanal Text, Stand, Adresse des Beitrags und wer ihn freigegeben hat (Benutzer-ID); welche Meldungen kürzlich je Netz genannt wurden.
@@ -83,26 +90,27 @@ Meldungen können Namen und Angaben zu Personen enthalten. Sie erscheinen in Spr
 
 ## Aufbewahrung und Löschen
 
-Unter **AutoNewsHost → Maintenance → Data and backup** (Recht `anh_manage_settings`) läuft einmal täglich das Aufräumen. Gelöschtes lässt sich nicht wiederherstellen; `0` bewahrt dauerhaft auf.
+Einmal täglich läuft das Aufräumen. Eingestellt wird es unter **AutoNewsHost → Wartung → Daten und Sicherung** (Recht `anh_manage_settings`). Gelöschtes lässt sich nicht wiederherstellen; `0` bewahrt dauerhaft auf.
 
 | Feld | Standard | kleinster Wert außer 0 |
 |---|---|---|
-| *Finished jobs (days)* | 30 | 8 |
-| *Log entries (days)* | 365 | 8 |
-| *Usage records (days)* | 400 | 62 |
-| *Media that no published episode shows (days)* | 0 (aus) | 8 |
-| *Media of published episodes: Delete them when an episode leaves archive and feeds* | aus | |
+| *Abgeschlossene Aufträge (Tage)* | 30 | 8 |
+| *Protokolleinträge (Tage)* | 365 | 8 |
+| *Verbrauchsdaten (Tage)* | 400 | 62 |
+| *Medien, die keine veröffentlichte Folge zeigt (Tage)* | 0 (aus) | 8 |
+| *Medien veröffentlichter Folgen: Löschen, sobald eine Folge aus Archiv und Feeds herausfällt* | aus | |
 
-- Unter **Feeds and archive** legt *Days an episode stays in archive and feeds (0 = permanently)* fest, wie lange eine Folge in Archiv und Feeds steht (Standard: dauerhaft). Ist zusätzlich *Delete them …* an, wird der Beitrag nach dieser Zeit (mindestens 8 Tage) auf Entwurf gesetzt und seine Mediendateien werden gelöscht.
+- Meldungen, aus denen kein Beitrag wurde, löscht der Nachrichtenteil nach 14 Tagen (einstellbar unter **AutoNewsHost → Lauf → Ablauf**), Prüfprotokolle nach 90 Tagen (Option `anh_nd_log_days`) und eigene Beiträge nach 90 Tagen im Papierkorb samt ihren Bildern (Option `anh_nd_trash_days`). Veröffentlichte Beiträge, ihre Artikeltexte und Prüfungen bleiben.
+- Unter **AutoNewsHost → Website → Feeds und Archiv** legt *Tage, die eine Folge in Archiv und Feeds bleibt (0 = dauerhaft)* fest, wie lange eine Folge in Archiv und Feeds steht (Standard: dauerhaft). Ist zusätzlich *Löschen, sobald …* an, wird der Beitrag nach dieser Zeit (mindestens 8 Tage) auf Entwurf gesetzt und seine Mediendateien werden gelöscht.
 - Wird ein veröffentlichter Beitrag zurückgenommen, werden seine Mediendateien auf privat gesetzt und umbenannt, sodass die alte Adresse nicht mehr funktioniert.
-- Telegram: *Delete messages after (hours)* 1 bis 47, `0` behält die Nachrichten. Wird eine Folge zurückgenommen oder eine Meldung darin als falsch bewertet, versucht das Plugin die Nachricht zu löschen. Bots dürfen das nur 48 Stunden lang; danach bleibt sie im Chat. Was Telegram selbst speichert, richtet sich nach dessen Regeln.
-- Temporäre Arbeitsdateien des Wegs *local* werden nach Erfolg bzw. spätestens nach einem Tag gelöscht. Factchecker speichert Aufgabe und Eingaben eines OpenHands-Auftrags nur bis zum Start; die Unterhaltung selbst bleibt nach den Regeln des OpenHands-Kontos dort.
+- Telegram: *Nachrichten löschen nach (Stunden)* 1 bis 47, `0` behält die Nachrichten. Wird eine Folge zurückgenommen oder eine Meldung darin als falsch bewertet, versucht das Plugin die Nachricht zu löschen. Bots dürfen das nur 48 Stunden lang; danach bleibt sie im Chat. Was Telegram selbst speichert, richtet sich nach dessen Regeln.
+- Temporäre Arbeitsdateien des Wegs *local* werden nach Erfolg bzw. spätestens nach einem Tag gelöscht. Das Plugin speichert Aufgabe und Eingaben eines OpenHands-Auftrags nur bis zum Start; die Unterhaltung selbst bleibt nach den Regeln des OpenHands-Kontos dort.
 - Social-Beiträge: Wird die Freigabe zurückgenommen, die Seite zurückgezogen oder eine Meldung als falsch bewertet, verwirft das Plugin offene Beiträge und löscht veröffentlichte bei Mastodon und Bluesky. Bei YouTube kann es nicht löschen: solche Videos von Hand entfernen. Kopien auf anderen Servern oder bei Lesern bleiben unberührt.
 - Auskunft und Löschung für Benutzer: Das Plugin ist nicht an die WordPress-Werkzeuge *Personenbezogene Daten exportieren/löschen* angeschlossen. Anfragen beantwortet der Betreiber von Hand (Benutzer-Meta `anh_newsrooms`, Protokoll, Freigaben).
-- **Delete** unter *Episodes* verwirft eine Folge und ihren gespeicherten Sprechtext. Einen bereits veröffentlichten Beitrag und seine Mediendateien zusätzlich in WordPress löschen.
+- **Löschen** an einer Folge verwirft eine Folge und ihren gespeicherten Sprechtext. Einen bereits veröffentlichten Beitrag und seine Mediendateien zusätzlich in WordPress löschen.
 - Sprechtexte und Folgen werden nicht automatisch gelöscht.
-- Deinstallation mit **Remove data when uninstalling the plugin** (unter *Settings*) entfernt: die eigenen Tabellen, Rollen und Rechte, alle Optionen (auch Bot-Token und Sprechtexte), Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Folgen-Beiträge, die vom Plugin erzeugten Mediendateien, die Dienstkonten und die Benutzer-Zuordnungen. Selbst hochgeladene Bilder und eine angelegte Archivseite bleiben. Ohne das Häkchen bleibt alles erhalten.
+- Deinstallation mit **Beim Deinstallieren des Plugins die Daten entfernen** (unter *AutoNewsHost → Wartung → Deinstallation*) entfernt: die eigenen Tabellen, Rollen und Rechte, alle Optionen (auch Bot-Token und Sprechtexte), Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Folgen-Beiträge, die vom Plugin erzeugten Mediendateien, die Dienstkonten und die Benutzer-Zuordnungen. Selbst hochgeladene Bilder und eine angelegte Archivseite bleiben. Ohne das Häkchen bleibt alles erhalten.
 
 ## Export und Sicherung
 
-Administratoren können unter **Maintenance** die Einstellungen der Aufbewahrung, Redaktionen mit virtuellen Mitarbeitern, Zeitpläne und Sendungen als JSON-Datei herunterladen und wieder einlesen. Läuft der Nachrichtenteil, stehen auch die Quellen mit ihrer Redaktion, die Schwerpunkte und die Einstellungen des Nachrichtenteils darin; Verbindungen, Zugangsdaten in Feed-Adressen, die Kontaktadresse für Bilder und Verweise auf diese Website (Kategorien, Autor, Standardbild) fehlen. Eine Quelle, deren Adresse Zugangsdaten enthielt, wird abgeschaltet eingelesen. Die Datei enthält keine Schlüssel, Benutzer, Medien oder Folgen und ist **keine Sicherung**.
+Administratoren können unter **AutoNewsHost → Wartung → Daten und Sicherung** die Einstellungen der Aufbewahrung, Redaktionen mit virtuellen Mitarbeitern, Zeitpläne und Sendungen als JSON-Datei herunterladen und wieder einlesen. Läuft der Nachrichtenteil, stehen auch die Quellen mit ihrer Redaktion, die Schwerpunkte und die Einstellungen des Nachrichtenteils darin; Verbindungen, Zugangsdaten in Feed-Adressen, die Kontaktadresse für Bilder und Verweise auf diese Website (Kategorien, Autor, Standardbild) fehlen. Eine Quelle, deren Adresse Zugangsdaten enthielt, wird abgeschaltet eingelesen. Die Datei enthält keine Schlüssel, Benutzer, Medien oder Folgen und ist **keine Sicherung**.

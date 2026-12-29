@@ -3477,6 +3477,22 @@ msgstr "Il permesso è cambiato dopo l'ultimo «Initialize». L'agente lo appren
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "Acquisisci «%s» come connettore (senza token)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Permette a un fornitore di IA di cercare nel web e leggere pagine tramite questo connettore (richiede il tuo token e dei limiti)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Termini di ricerca e indirizzi di pagine che il fornitore di IA invia al connettore."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Permette a un fornitore di IA di consultare modelli e prezzi di fal.ai. Gli strumenti che avviano esecuzioni a pagamento sono disattivati per impostazione predefinita."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Termini di ricerca e nomi di modelli che il fornitore di IA invia al connettore."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3844,6 +3860,22 @@ msgstr "Actor (nome utente/nome)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Limite di costo per esecuzione in USD"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Legge il testo dell’articolo quando il recupero proprio non riesce (richiede il tuo token e un limite)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Indirizzo di una pagina di articolo o della pagina iniziale. Prima viene controllato robots.txt."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Ricerca di notizie per le fonti."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "Termini di ricerca della fonte, la sua lingua, il paese e i domini consentiti."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -4971,9 +5003,25 @@ msgstr "La verifica non ha funzionato. La notizia resta com’era. Riprova più 
 msgid "This story has no post yet."
 msgstr "Questa notizia non ha ancora un articolo."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Cerca foto libere di un luogo o di un’istituzione e salva il file scelto nella libreria dei media."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Termini di ricerca (solo luogo e istituzione), l’indirizzo del sito e un indirizzo di contatto, in mancanza l’e-mail dell’amministratore."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Dimensione dell'immagine"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Crea l’immagine IA per gli articoli senza un’immagine della fonte utilizzabile."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Una descrizione dell’immagine ricavata dal titolo e dalla sezione."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

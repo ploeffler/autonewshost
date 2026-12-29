@@ -4289,6 +4289,22 @@ msgstr "Die Erlaubnis hat sich nach dem letzten „Initialize“ geändert. Der 
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "„%s“ als Konnektor übernehmen (ohne Token)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Lässt einen KI-Anbieter über diesen Konnektor im Web suchen und Seiten lesen (braucht dein Token und Limits)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Suchbegriffe und Seitenadressen, die der KI-Anbieter an den Konnektor schickt."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Lässt einen KI-Anbieter Modelle und Preise von fal.ai nachschlagen. Werkzeuge, die kostenpflichtige Läufe starten, sind ab Werk aus."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Suchbegriffe und Modellnamen, die der KI-Anbieter an den Konnektor schickt."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -4656,6 +4672,22 @@ msgstr "Actor (Benutzername/Name)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Kostendeckel pro Lauf in USD"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Liest den Artikeltext, wenn der eigene Abruf scheitert (braucht dein Token und ein Limit)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Adresse einer Artikelseite oder Startseite. Vorher wird die robots.txt geprüft."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Nachrichtensuche für Quellen."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "Suchbegriffe der Quelle, ihre Sprache, ihr Land und die erlaubten Domains."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5783,9 +5815,25 @@ msgstr "Die Prüfung hat nicht funktioniert. Die Meldung blieb, wie sie war. Bit
 msgid "This story has no post yet."
 msgstr "Diese Meldung hat noch keinen Beitrag."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Sucht freie Fotos eines Ortes oder einer Einrichtung und speichert die gewählte Datei in der Mediathek."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Suchbegriffe (nur Ort und Einrichtung), die Adresse der Website und eine Kontaktadresse, ohne Angabe die E-Mail-Adresse der Administration."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Bildgröße"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Erzeugt das KI-Bild für Beiträge ohne brauchbares Quellenbild."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Eine Bildbeschreibung aus Schlagzeile und Ressort."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"
@@ -7011,8 +7059,8 @@ msgid "AI labelling: the plugin labels every episode and post as AI-generated an
 msgstr "KI-Kennzeichnung: Das Plugin kennzeichnet jede Folge und jeden Beitrag als KI-erzeugt, und das lässt sich nicht abschalten. Die Kennzeichnung darf weder durch das Theme noch durch das Bearbeiten von Dateien entfernt oder verborgen werden. Eigene Transparenzpflichten, zum Beispiel nach Artikel 50 der KI-Verordnung der EU, bleiben bei dir."
 
 #: src/Privacy/Module.php:53
-msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
-msgstr "Empfänger: Prüfe für jeden Dienst, den du einschaltest, die Nutzungsbedingungen, ob ein Auftragsverarbeitungsvertrag nötig ist (meist dort, wo er in deinem Auftrag arbeitet, etwa KI-, OpenHands- oder Avatar-Dienste) oder ob er selbst Verantwortlicher ist (meist soziale Netzwerke und Messenger), und ob Daten die EU oder den EWR verlassen."
+msgid "Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, search, picture, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA."
+msgstr "Empfänger: Prüfe für jeden Dienst, den du einschaltest, die Nutzungsbedingungen, ob ein Auftragsverarbeitungsvertrag nötig ist (meist dort, wo er in deinem Auftrag arbeitet, etwa KI-, Such-, Bild-, OpenHands- oder Avatar-Dienste) oder ob er selbst Verantwortlicher ist (meist soziale Netzwerke und Messenger), und ob Daten die EU oder den EWR verlassen."
 
 #: src/Privacy/Module.php:54
 msgid "Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data."
@@ -7051,38 +7099,46 @@ msgid "Services used to create the news"
 msgstr "Dienste, mit denen die Nachrichten erstellt werden"
 
 #: src/Privacy/Module.php:77
-msgid "To write and check scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
-msgstr "Zum Schreiben und Prüfen der Skripte werden Texte von Nachrichtenmeldungen an [KI-Dienst und Land] gesendet. Zum Erzeugen von Audio und Video werden Skripte, Namen der virtuellen Moderationsfiguren, ihre Bilder und Quellenlisten an [OpenHands-Dienst oder eigener Server] gesendet. [Falls genutzt: Skript und Bild der Moderationsfigur werden an den Avatar-Dienst (Name, Land) gesendet.]"
+msgid "We collect news from public feeds and websites and store titles, texts and links of the reports. Reports that do not become a post are deleted after [number] days."
+msgstr "Wir sammeln Nachrichten aus öffentlichen Feeds und Websites und speichern Titel, Texte und Links der Meldungen. Meldungen, aus denen kein Beitrag wird, werden nach [Anzahl] Tagen gelöscht."
 
-#: src/Privacy/Module.php:79 assets/redaktion/sendungen.js:860
+#: src/Privacy/Module.php:78
+msgid "[If used] Search terms taken from the reports are sent to [search service and country], and picture descriptions made from them to [picture service and country]."
+msgstr "[Falls genutzt] Suchbegriffe aus den Meldungen gehen an [Suchdienst und Land], daraus gebildete Bildbeschreibungen an [Bilddienst und Land]."
+
+#: src/Privacy/Module.php:79
+msgid "To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script and the presenter picture are sent to the avatar service (name, country).]"
+msgstr "Zum Prüfen der Meldungen und zum Schreiben der Skripte werden Texte von Nachrichtenmeldungen an [KI-Dienst und Land] gesendet. Zum Erzeugen von Audio und Video werden Skripte, Namen der virtuellen Moderationsfiguren, ihre Bilder und Quellenlisten an [OpenHands-Dienst oder eigener Server] gesendet. [Falls genutzt: Skript und Bild der Moderationsfigur werden an den Avatar-Dienst (Name, Land) gesendet.]"
+
+#: src/Privacy/Module.php:81 assets/redaktion/sendungen.js:860
 msgid "Distribution"
 msgstr "Verbreitung"
 
-#: src/Privacy/Module.php:80
+#: src/Privacy/Module.php:82
 msgid "[If used] Telegram (Telegram Messenger): approved episodes are sent to our channel with title, headlines, source names, link and media file. Privacy policy: https://telegram.org/privacy"
 msgstr "[Falls genutzt] Telegram (Telegram Messenger): Freigegebene Folgen werden mit Titel, Schlagzeilen, Quellennamen, Link und Mediendatei an unseren Kanal gesendet. Datenschutzerklärung: https://telegram.org/privacy"
 
-#: src/Privacy/Module.php:81
+#: src/Privacy/Module.php:83
 msgid "[If used] Mastodon: posts with title, headlines and link are published on the server [server]. Its privacy policy applies, and other servers of the network receive copies of public posts."
 msgstr "[Falls genutzt] Mastodon: Beiträge mit Titel, Schlagzeilen und Link werden auf dem Server [Server] veröffentlicht. Es gilt dessen Datenschutzerklärung, und andere Server des Netzwerks erhalten Kopien öffentlicher Beiträge."
 
-#: src/Privacy/Module.php:82
+#: src/Privacy/Module.php:84
 msgid "[If used] Bluesky: posts with title, headlines and link and short videos are published through the server [server] and Bluesky Social, PBC. Posts are public and copied across the network. https://bsky.social/about/support/privacy-policy"
 msgstr "[Falls genutzt] Bluesky: Beiträge mit Titel, Schlagzeilen und Link sowie Kurzvideos werden über den Server [Server] und Bluesky Social, PBC veröffentlicht. Beiträge sind öffentlich und werden im Netzwerk weiterverbreitet. https://bsky.social/about/support/privacy-policy"
 
-#: src/Privacy/Module.php:83
+#: src/Privacy/Module.php:85
 msgid "[If used] YouTube (Google): videos of episodes are uploaded to our channel through YouTube API Services. The YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy) apply."
 msgstr "[Falls genutzt] YouTube (Google): Videos der Folgen werden über die YouTube API Services in unseren Kanal hochgeladen. Es gelten die Nutzungsbedingungen von YouTube (https://www.youtube.com/t/terms) und die Datenschutzerklärung von Google (https://policies.google.com/privacy)."
 
-#: src/Privacy/Module.php:84
+#: src/Privacy/Module.php:86
 msgid "When you use one of these services to read our posts, that service processes your data under its own rules."
 msgstr "Wenn du einen dieser Dienste nutzt, um unsere Beiträge zu lesen, verarbeitet dieser Dienst deine Daten nach seinen eigenen Regeln."
 
-#: src/Privacy/Module.php:86
+#: src/Privacy/Module.php:88
 msgid "Editorial accounts"
 msgstr "Redaktionskonten"
 
-#: src/Privacy/Module.php:87
+#: src/Privacy/Module.php:89
 msgid "For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode."
 msgstr "Von Personen, die im Redaktionssystem arbeiten, speichern wir, welchen Redaktionen sie angehören und mit welchen ihrer Aktionen eine Folge oder ein Beitrag freigegeben, geändert oder veröffentlicht wurde (Benutzer-ID und Zeitpunkt). Protokolleinträge werden [Anzahl] Tage aufbewahrt; zu einer Folge gespeicherte Freigaben so lange wie die Folge."
 
@@ -9670,7 +9726,7 @@ msgstr "Zurückgestellt: Die KI hat Belege genannt, die nicht wörtlich in den Q
 
 #. translators: %s: rating
 #: assets/redaktion/meldungen.js:625
-#, js-format, php-format
+#, js-format
 msgid "Checked: %s."
 msgstr "Geprüft: %s."
 
@@ -10049,7 +10105,7 @@ msgstr "Letzter Durchgang: %1$d von %2$d Beschreibungen geschrieben."
 
 #. translators: 1: descriptions written, 2: focus topics of the run.
 #: assets/redaktion/meldungen.js:1171
-#, js-format, php-format
+#, js-format
 msgid "The last run stopped early: %1$d of %2$d descriptions written."
 msgstr "Der letzte Lauf wurde vorzeitig beendet: %1$d von %2$d Beschreibungen geschrieben."
 
@@ -10205,7 +10261,7 @@ msgstr "Diese Redaktion hat noch keine Quellen. Beginne mit einem Quellenpaket."
 
 #. translators: %d: number of sources.
 #: assets/redaktion/redaktion.js:428
-#, js-format, php-format
+#, js-format
 msgid "%d source updated."
 msgid_plural "%d sources updated."
 msgstr[0] "%d Quelle aktualisiert."
@@ -10393,7 +10449,7 @@ msgstr "Grund für die Einstufung"
 
 #. translators: %d: number of reports.
 #: assets/redaktion/redaktion.js:746
-#, js-format, php-format
+#, js-format
 msgid "%d new report."
 msgid_plural "%d new reports."
 msgstr[0] "%d neue Meldung."
@@ -10401,7 +10457,7 @@ msgstr[1] "%d neue Meldungen."
 
 #. translators: 1: time, 2: items in the feed, 3: new items.
 #: assets/redaktion/redaktion.js:763
-#, js-format, php-format
+#, js-format
 msgid "Last fetch %1$s: %2$d items, %3$d of them new."
 msgstr "Letzter Abruf %1$s: %2$d Einträge, davon %3$d neu."
 
@@ -10557,7 +10613,7 @@ msgstr "Kein Avatar (Standbild)"
 
 #. translators: %s: name of a figure.
 #: assets/redaktion/redaktion.js:1036
-#, js-format, php-format
+#, js-format
 msgid "Figure \"%s\""
 msgstr "Figur „%s“"
 
@@ -11511,7 +11567,7 @@ msgstr "Für jede Datei sind Quelle und Rechte erforderlich."
 
 #. translators: %s: name of the media.
 #: assets/redaktion/sendungen.js:1103
-#, js-format, php-format
+#, js-format
 msgid "Choose: %s"
 msgstr "Auswählen: %s"
 

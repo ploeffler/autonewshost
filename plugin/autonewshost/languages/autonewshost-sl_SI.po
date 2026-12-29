@@ -3485,6 +3485,22 @@ msgstr "Dovoljenje se je spremenilo po zadnji inicializaciji. Agent ga izve šel
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "Prevzemi »%s« kot konektor (brez žetona)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Ponudniku UI omogoča iskanje po spletu in branje strani prek tega povezovalnika (potrebuje vaš žeton in omejitve)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Iskalni izrazi in naslovi strani, ki jih ponudnik UI pošlje povezovalniku."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Ponudniku UI omogoča pregled modelov in cen fal.ai. Orodja, ki zaženejo plačljive izvedbe, so privzeto izklopljena."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Iskalni izrazi in imena modelov, ki jih ponudnik UI pošlje povezovalniku."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3864,6 +3880,22 @@ msgstr "Actor (uporabniško_ime/ime)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Zgornja meja stroškov na zagon v USD"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Prebere besedilo članka, kadar lastno pridobivanje ne uspe (potrebuje vaš žeton in omejitev)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Naslov strani članka ali domače strani. Najprej se preveri robots.txt."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Iskanje novic za vire."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "Iskalni izrazi vira, njegov jezik, država in dovoljene domene."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -4997,9 +5029,25 @@ msgstr "Preverjanje ni uspelo. Novica ostaja, kakršna je bila. Poskusite znova 
 msgid "This story has no post yet."
 msgstr "Ta novica še nima prispevka."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Išče proste fotografije kraja ali ustanove in izbrano datoteko shrani v predstavnostno knjižnico."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Iskalni izrazi (samo kraj in ustanova), naslov spletnega mesta in naslov za stik, privzeto e-pošta skrbnika."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Velikost slike"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Ustvari sliko UI za prispevke brez uporabne slike vira."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Opis slike, sestavljen iz naslova in rubrike."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

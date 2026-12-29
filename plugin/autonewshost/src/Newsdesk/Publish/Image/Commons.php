@@ -93,8 +93,8 @@ final class Commons implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'Wikimedia Commons (https://commons.wikimedia.org, https://upload.wikimedia.org)',
-			'purpose'     => 'Searches free photos for a place or institution and downloads the chosen file into the media library.',
-			'data'        => 'The search terms (place and institution only, no headline, no reader data). The user agent carries the contact address set in the image settings, by default the admin email of the site.',
+			'purpose'     => __( 'Searches free photos of a place or institution and saves the chosen file in the media library.', 'autonewshost' ),
+			'data'        => __( 'Search terms (place and institution only), the address of the site and a contact address, by default the admin email.', 'autonewshost' ),
 			'terms_url'   => 'https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use',
 			'privacy_url' => 'https://foundation.wikimedia.org/wiki/Policy:Privacy_policy',
 		);

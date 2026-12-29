@@ -3489,6 +3489,22 @@ msgstr "D'athraigh an cead tar éis an \"Initialize\" deiridh. Ní fhoghlaimíon
 msgid "Take over \"%s\" as a connector (no token)"
 msgstr "Glac \"%s\" mar nascóir (gan comhartha)"
 
+#: src/Newsdesk/Connectors/Catalog.php:34 src/Newsdesk/Connectors/Catalog.php:48 src/Newsdesk/Connectors/Catalog.php:77
+msgid "Lets an AI provider search the web and read pages through this connector (needs your token and limits)."
+msgstr "Ligeann sé do sholáthraí IS cuardach a dhéanamh ar an ngréasán agus leathanaigh a léamh tríd an nascóir seo (teastaíonn do chomhartha agus teorainneacha)."
+
+#: src/Newsdesk/Connectors/Catalog.php:35 src/Newsdesk/Connectors/Catalog.php:49 src/Newsdesk/Connectors/Catalog.php:78
+msgid "Search terms and page addresses the AI provider sends to the connector."
+msgstr "Téarmaí cuardaigh agus seoltaí leathanach a sheolann an soláthraí IS chuig an nascóir."
+
+#: src/Newsdesk/Connectors/Catalog.php:63
+msgid "Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default."
+msgstr "Ligeann sé do sholáthraí IS samhlacha agus praghsanna fal.ai a chuardach. Tá uirlisí a thosaíonn ritheanna íoctha múchta de réir réamhshocraithe."
+
+#: src/Newsdesk/Connectors/Catalog.php:64
+msgid "Search terms and model names the AI provider sends to the connector."
+msgstr "Téarmaí cuardaigh agus ainmneacha samhlacha a sheolann an soláthraí IS chuig an nascóir."
+
 #. translators: %s: official source or list of sources
 #: src/Newsdesk/Display/Confirmations.php:88
 #, php-format
@@ -3874,6 +3890,22 @@ msgstr "Aisteoir (ainm úsáideora/ainm)"
 #: src/Newsdesk/Fetch/Drivers/Apify.php:60
 msgid "Cost cap per run in USD"
 msgstr "Teorainn costais in aghaidh an rith i USD"
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:73 src/Newsdesk/Fetch/Drivers/Tavily.php:71
+msgid "Reads article text when the own fetching fails (needs your token and a limit)."
+msgstr "Léann sé téacs an ailt nuair a theipeann ar an bhfáil féin (teastaíonn do chomhartha agus teorainn)."
+
+#: src/Newsdesk/Fetch/Drivers/Apify.php:74 src/Newsdesk/Fetch/Drivers/Tavily.php:72
+msgid "Address of an article page or front page. robots.txt is checked first."
+msgstr "Seoladh leathanaigh ailt nó leathanaigh tosaigh. Seiceáiltear robots.txt ar dtús."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:69
+msgid "News search for sources."
+msgstr "Cuardach nuachta d’fhoinsí."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:70
+msgid "Search terms of the source, its language, country and allowed domains."
+msgstr "Téarmaí cuardaigh na foinse, a teanga, a tír agus na fearainn cheadaithe."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5010,9 +5042,25 @@ msgstr "Níor oibrigh an tseiceáil. Fanann an scéal mar a bhí. Bain triail ei
 msgid "This story has no post yet."
 msgstr "Níl postáil ag an scéal seo fós."
 
+#: src/Newsdesk/Publish/Image/Commons.php:96
+msgid "Searches free photos of a place or institution and saves the chosen file in the media library."
+msgstr "Cuardaíonn sé grianghraif shaora d’áit nó d’institiúid agus sábhálann sé an comhad roghnaithe sa leabharlann meán."
+
+#: src/Newsdesk/Publish/Image/Commons.php:97
+msgid "Search terms (place and institution only), the address of the site and a contact address, by default the admin email."
+msgstr "Téarmaí cuardaigh (áit agus institiúid amháin), seoladh an tsuímh agus seoladh teagmhála, ríomhphost an riarthóra de réir réamhshocraithe."
+
 #: src/Newsdesk/Publish/Image/Fal.php:71
 msgid "Image size"
 msgstr "Méid íomhá"
+
+#: src/Newsdesk/Publish/Image/Fal.php:97 src/Newsdesk/Publish/Image/OpenAIImage.php:75
+msgid "Makes the AI image for posts without a usable source image."
+msgstr "Déanann sé an íomhá IS do phostálacha gan íomhá foinse inúsáidte."
+
+#: src/Newsdesk/Publish/Image/Fal.php:98 src/Newsdesk/Publish/Image/OpenAIImage.php:76
+msgid "An image description made from the headline and section."
+msgstr "Cur síos ar íomhá déanta as an gceannlíne agus an rannóg."
 
 #: src/Newsdesk/Publish/ImageButton.php:38 src/Newsdesk/Publish/ImageButton.php:78 assets/redaktion/meldungen.js:527 assets/redaktion/meldungen.js:549 assets/redaktion/meldungen.js:565
 msgid "Create image"

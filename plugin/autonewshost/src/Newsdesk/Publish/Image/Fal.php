@@ -94,8 +94,8 @@ final class Fal implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'fal.ai (https://queue.fal.run, https://api.fal.ai)',
-			'purpose'     => 'Makes the AI image for posts without a usable source image.',
-			'data'        => 'A prompt built from the headline and section (no names of readers or site data).',
+			'purpose'     => __( 'Makes the AI image for posts without a usable source image.', 'autonewshost' ),
+			'data'        => __( 'An image description made from the headline and section.', 'autonewshost' ),
 			'terms_url'   => 'https://fal.ai/terms',
 			'privacy_url' => 'https://fal.ai/privacy',
 		);
