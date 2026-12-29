@@ -6,7 +6,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 - [`planaenderung-1.1.md`](planaenderung-1.1.md): Planänderung vom 28.12.2026, geht den übrigen Plänen vor
 - [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Wellen 8 bis 11 als Umsetzungsvorlage
-- [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 17 und offene Entscheidungen; noch nicht zum Bauen freigegeben
+- [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18 und offene Entscheidungen; noch nicht zum Bauen freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -43,6 +43,7 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 
 18. Version 1.2 umfasst Sendungstypen, Start-Assistent, Zugänge je Redaktion, Avatar-Importe, Videos mit News-Anchor und Studio (#288), Seiten für Videos, Nachrichten und Sendungsinhalte und Permalinks im Docker-Image (#289). Eingeplant, noch nicht bauen.
 19. In der virtuellen Diskussion gibt es nur belegte Positionen.
+20. Zu 1.2 kommen die Qualitätskontrolle für Avatar und Lippenbewegung (#49) und das eigene Video als Baustein einer Sendung (#112). Eingeplant, noch nicht bauen.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
