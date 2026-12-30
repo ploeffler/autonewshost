@@ -60,9 +60,9 @@ final class ChatTest {
 		if ( is_wp_error( $newsroom ) ) {
 			return $newsroom;
 		}
-		$entered = trim( NewsroomGuard::text( $entered ) );
+		$entered = ChatLink::to_chat( NewsroomGuard::text( $entered ) );
 		if ( '' !== $entered && ! Config::is_chat( $entered ) ) {
-			return NewsroomGuard::invalid( array( __( 'A chat is a channel name such as @name or a numeric chat id.', 'autonewshost' ) ) );
+			return NewsroomGuard::invalid( array( ChatLink::problem( $entered ) ) );
 		}
 		$connection          = Config::connection( $newsroom );
 		list( $chat, $note ) = '' !== $entered ? array( $entered, '' ) : self::fallback( $place, $newsroom, $connection );
@@ -73,7 +73,7 @@ final class ChatTest {
 		if ( null !== $problem ) {
 			return self::token( $actor, $connection || $newsroom ? $problem : __( 'No token is stored.', 'autonewshost' ) );
 		}
-		if ( ! self::count( $actor ) ) {
+		if ( ! self::count( $actor, self::RECENT ) ) {
 			return new \WP_Error( self::LIMITED, __( 'Too many tests. Wait a minute and try again.', 'autonewshost' ) );
 		}
 
@@ -152,7 +152,7 @@ final class ChatTest {
 	 * @param int    $id    Newsroom or show.
 	 * @return int|\WP_Error 0 for the general chat.
 	 */
-	private static function newsroom( Actor $actor, string $place, int $id ) {
+	public static function newsroom( Actor $actor, string $place, int $id ) {
 		if ( self::GENERAL === $place ) {
 			return NewsroomGuard::deny( $actor, Capabilities::MANAGE_SETTINGS, null ) ?? 0;
 		}
@@ -203,11 +203,7 @@ final class ChatTest {
 		$api = new BotApi( $connection->get( 'token' ) );
 		$me  = $api->call( 'getMe', array() );
 		if ( ! $me['ok'] ) {
-			if ( $me['unknown'] || $me['retry_after'] ) {
-				return self::later();
-			}
-			/* translators: %s: name of a connection. */
-			return self::token( $actor, sprintf( __( 'Telegram does not accept the bot token of the connection "%s".', 'autonewshost' ), $connection->label ) );
+			return self::no_bot( $actor, $connection, $me );
 		}
 		$bot    = '@' . ( $me['result']['username'] ?? '' );
 		$answer = $api->call( 'getChat', array( 'chat_id' => $chat ) );
@@ -296,7 +292,7 @@ final class ChatTest {
 	 * @param string $problem What is wrong.
 	 * @return array<string,mixed>
 	 */
-	private static function token( Actor $actor, string $problem ): array {
+	public static function token( Actor $actor, string $problem ): array {
 		if ( ! Services::central( Services::TELEGRAM ) ) {
 			return self::result( 'token', $problem );
 		}
@@ -306,11 +302,26 @@ final class ChatTest {
 	}
 
 	/**
+	 * Result if Telegram does not say who the bot is.
+	 *
+	 * @param Actor               $actor      Who asks.
+	 * @param Connection          $connection Connection of the bot.
+	 * @param array<string,mixed> $me         Answer to getMe.
+	 * @return array<string,mixed>
+	 */
+	public static function no_bot( Actor $actor, Connection $connection, array $me ): array {
+		return $me['unknown'] || $me['retry_after']
+			? self::later()
+			/* translators: %s: name of a connection. */
+			: self::token( $actor, sprintf( __( 'Telegram does not accept the bot token of the connection "%s".', 'autonewshost' ), $connection->label ) );
+	}
+
+	/**
 	 * Result while Telegram is away or wants fewer requests.
 	 *
 	 * @return array<string,mixed>
 	 */
-	private static function later(): array {
+	public static function later(): array {
 		return self::result( 'later', __( 'Telegram cannot be reached or gets too many requests. Try again later.', 'autonewshost' ) );
 	}
 
@@ -322,7 +333,7 @@ final class ChatTest {
 	 * @param array<string,mixed> $more    What the state needs.
 	 * @return array<string,mixed>
 	 */
-	private static function result( string $state, string $message, array $more = array() ): array {
+	public static function result( string $state, string $message, array $more = array() ): array {
 		return array(
 			'state'   => $state,
 			'message' => $message,
@@ -341,13 +352,14 @@ final class ChatTest {
 	}
 
 	/**
-	 * Counts a test.
+	 * Counts a test or a search.
 	 *
-	 * @param Actor $actor Who asks.
+	 * @param Actor  $actor Who asks.
+	 * @param string $kind  Start of the name under which it is counted.
 	 * @return bool False if there were too many in the last minute.
 	 */
-	private static function count( Actor $actor ): bool {
-		$name   = self::RECENT . $actor->user_id;
+	public static function count( Actor $actor, string $kind ): bool {
+		$name   = $kind . $actor->user_id;
 		$recent = array_filter( (array) get_transient( $name ), static fn( $time ): bool => (int) $time > time() - MINUTE_IN_SECONDS );
 		if ( count( $recent ) >= self::PER_MINUTE ) {
 			return false;

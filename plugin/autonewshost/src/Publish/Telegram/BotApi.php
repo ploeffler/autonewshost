@@ -34,13 +34,14 @@ final class BotApi {
 	 * @param string                                                $method Method.
 	 * @param array<string,string|int>                              $fields Parameters.
 	 * @param array{field:string,path:string,name:string,mime:string}|null $file File to upload.
+	 * @param int                                                   $timeout Seconds without a file.
 	 * @return array{ok:bool,unknown:bool,result:mixed,error:string,retry_after:int,new_chat:string} "unknown":
 	 *         the request may have taken effect although no success was reported. "new_chat": the
 	 *         number a group has got when it became a supergroup, else empty.
 	 */
-	public function call( string $method, array $fields, ?array $file = null ): array {
+	public function call( string $method, array $fields, ?array $file = null, int $timeout = 20 ): array {
 		$args = array(
-			'timeout'     => $file ? 120 : 20,
+			'timeout'     => $file ? 120 : $timeout,
 			'redirection' => 0,
 			'body'        => $fields,
 		);
