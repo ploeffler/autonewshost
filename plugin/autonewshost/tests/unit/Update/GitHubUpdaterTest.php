@@ -88,6 +88,7 @@ final class GitHubUpdaterTest extends TestCase {
 			'1.2 to 1.2.1'           => array( '1.2', 'v1.2.1', true ),
 			'1.2 to 1.2.5'           => array( '1.2', 'v1.2.5', true ),
 			'1.2.5 to 1.3'           => array( '1.2.5', 'v1.3', true ),
+			'1.3 to 1.4'             => array( '1.3', 'v1.4', true ),
 			'no way back from 1.2.1' => array( '1.2.1', 'v1.2', false ),
 		);
 	}
