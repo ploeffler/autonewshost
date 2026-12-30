@@ -95,7 +95,8 @@ final class Importer {
 	 *
 	 * @param int                 $newsroom Newsroom id.
 	 * @param array<string,mixed> $input    `file` (content, OPML or JSON), `urls` (text), `folder` (name),
-	 *                                      `fulltext`, `overwrite`; unslashed.
+	 *                                      `fulltext`, `overwrite`; unslashed. `fulltext` counts for new
+	 *                                      sources whose entry in the file does not say it.
 	 * @return array{created:int,updated:int,taken:string[],failed:string[],sections:string[]} taken: addresses
 	 *         another source has; failed: addresses without a feed; sections: main sections of the new
 	 *         and updated sources that the website does not have.
@@ -115,7 +116,7 @@ final class Importer {
 			if ( '' !== $folder && ! $entry['folders'] ) {
 				$entry['folders'] = array( $folder );
 			}
-			if ( $fulltext && ! isset( $entry['settings']['fulltext'] ) ) {
+			if ( $fulltext && ! isset( $entry['settings']['fulltext'] ) && ! Feeds::owner( $entry['feed_url'] ) ) {
 				$entry['settings']['fulltext'] = true;
 			}
 			if ( ! current_user_can( 'manage_options' ) ) {
@@ -151,7 +152,8 @@ final class Importer {
 	 * Imports ready-made lists.
 	 *
 	 * @param int                 $newsroom Newsroom id.
-	 * @param array<string,mixed> $input    `lists` (ids) and `regions`, empty for all regions; unslashed.
+	 * @param array<string,mixed> $input    `lists` (ids), `regions`, empty for all regions, and
+	 *                                      `fulltext` (bool), left out to keep what the lists say; unslashed.
 	 * @return array{created:int,skipped:int,inactive:int,alerts:int,taken:string[]}|\WP_Error
 	 */
 	public static function catalog( int $newsroom, array $input ) {
@@ -161,7 +163,7 @@ final class Importer {
 			return NewsroomGuard::invalid( array( __( 'Select at least one list.', 'autonewshost' ) ) );
 		}
 		$regions = array_map( 'sanitize_text_field', array_filter( (array) ( $input['regions'] ?? array() ), 'is_scalar' ) );
-		return Catalog::import( $ids, $regions, $newsroom );
+		return Catalog::import( $ids, $regions, $newsroom, isset( $input['fulltext'] ) ? (bool) $input['fulltext'] : null );
 	}
 
 	/**

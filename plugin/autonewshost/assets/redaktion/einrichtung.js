@@ -11,7 +11,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, SelectControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, Loading, Omitted, go, link, notify, useData } = api;
+	const { ARTICLE_TEXT, Failure, Form, Header, Loading, Omitted, go, link, notify, useData } = api;
 	const AREA = 'einrichtung';
 	const BASE = '/autonewshost/v1';
 
@@ -395,6 +395,7 @@
 		const proposal = state.sources ? { lists: [], regions: [] } : state.choices.sources;
 		const [ lists, setLists ] = useState( proposal.lists );
 		const [ regions, setRegions ] = useState( proposal.regions );
+		const [ fulltext, setFulltext ] = useState( true );
 		const [ busy, setBusy ] = useState( false );
 		const [ error, setError ] = useState( null );
 
@@ -420,7 +421,7 @@
 			setBusy( true );
 			setError( null );
 			try {
-				const result = await post( '/redaktion/quellen/pakete', { newsroom_id: newsroom, lists, regions: chosen } );
+				const result = await post( '/redaktion/quellen/pakete', { newsroom_id: newsroom, lists, regions: chosen, fulltext } );
 				/* translators: %d: number of sources. */
 				let text = sprintf( _n( '%d source added.', '%d sources added.', result.created, 'autonewshost' ), result.created );
 				if ( result.skipped ) {
@@ -494,6 +495,13 @@
 								)
 						)
 					),
+				el( CheckboxControl, {
+					label: ARTICLE_TEXT.label,
+					help: ARTICLE_TEXT.help,
+					checked: fulltext,
+					onChange: setFulltext,
+					__nextHasNoMarginBottom: true,
+				} ),
 				el( 'p', { className: 'anh-r-small' }, state.choices.terms ),
 				error && el( Failure, { error } ),
 				el(

@@ -523,14 +523,15 @@ final class RedaktionQuellen extends Controller {
 	}
 
 	/**
-	 * Imports ready-made lists: `newsroom_id`, `lists`, `regions` (empty for all).
+	 * Imports ready-made lists: `newsroom_id`, `lists`, `regions` (empty for all), `fulltext`
+	 * (left out: as the lists say).
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function import_packages( Actor $actor, \WP_REST_Request $request ) {
-		$input    = self::input( $request );
+		$input    = self::switches( self::input( $request ), array( 'fulltext' ) );
 		$newsroom = self::target( $actor, $input );
 		return is_wp_error( $newsroom ) ? $newsroom : Importer::catalog( $newsroom, $input );
 	}

@@ -11,7 +11,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, RangeControl, SelectControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { can, Failure, Form, go, Header, link, List, Loading, notify, useData } = api;
+	const { ARTICLE_TEXT, can, Failure, Form, go, Header, link, List, Loading, notify, useData } = api;
 
 	const BASE = '/autonewshost/v1/redaktion';
 	const SOURCES = BASE + '/quellen';
@@ -482,6 +482,7 @@
 		const lists = useData( SOURCES + '/pakete' );
 		const [ chosen, setChosen ] = useState( [] );
 		const [ regions, setRegions ] = useState( [] );
+		const [ fulltext, setFulltext ] = useState( true );
 		const [ result, setResult ] = useState( null );
 		const action = useAction();
 		return el( Loaded, { from: lists }, () => {
@@ -517,6 +518,13 @@
 						value: wanted,
 						onChange: setRegions,
 					} ),
+				el( CheckboxControl, {
+					label: ARTICLE_TEXT.label,
+					help: ARTICLE_TEXT.help,
+					checked: fulltext,
+					onChange: setFulltext,
+					__nextHasNoMarginBottom: true,
+				} ),
 				notices.map( ( notice ) => el( 'p', { key: notice, className: 'anh-r-note' }, notice ) ),
 				action.error && el( Failure, { error: action.error } ),
 				result && el( Result, { result } ),
@@ -529,7 +537,7 @@
 							variant: 'primary',
 							disabled: ! picked.length,
 							isBusy: action.busy,
-							onClick: () => action.run( async () => setResult( await post( SOURCES + '/pakete', { newsroom_id: newsroom, lists: chosen, regions: wanted } ) ) ),
+							onClick: () => action.run( async () => setResult( await post( SOURCES + '/pakete', { newsroom_id: newsroom, lists: chosen, regions: wanted, fulltext } ) ) ),
 						},
 						/* translators: %d: number of sources. */
 						picked.length ? sprintf( _n( 'Add %d source', 'Add %d sources', count, 'autonewshost' ), count ) : __( 'Add sources', 'autonewshost' )
@@ -553,8 +561,9 @@
 						required: true,
 						help: __( 'Feeds or websites, one per line. For a website its feed is looked for.', 'autonewshost' ),
 					},
-					{ name: 'fulltext', label: __( 'Load the article text from the linked page when the feed only has teasers', 'autonewshost' ), type: 'checkbox' },
+					ARTICLE_TEXT,
 				],
+				values: { fulltext: true },
 				submit: __( 'Add sources', 'autonewshost' ),
 				onSave: async ( values ) => setResult( await post( SOURCES + '/import', { newsroom_id: newsroom, ...values } ) ),
 			} ),
@@ -565,6 +574,7 @@
 	function File( { newsroom } ) {
 		const [ file, setFile ] = useState( null );
 		const [ overwrite, setOverwrite ] = useState( false );
+		const [ fulltext, setFulltext ] = useState( true );
 		const [ result, setResult ] = useState( null );
 		const action = useAction();
 		return el(
@@ -577,6 +587,13 @@
 				el( 'span', null, __( 'OPML or JSON file', 'autonewshost' ) ),
 				el( 'input', { type: 'file', accept: '.opml,.xml,.json', onChange: ( event ) => setFile( event.target.files[ 0 ] || null ) } )
 			),
+			el( CheckboxControl, {
+				label: ARTICLE_TEXT.label,
+				help: ARTICLE_TEXT.help + ' ' + __( 'Only for new sources for which the file does not say it.', 'autonewshost' ),
+				checked: fulltext,
+				onChange: setFulltext,
+				__nextHasNoMarginBottom: true,
+			} ),
 			el( CheckboxControl, {
 				label: __( 'Overwrite the settings of sources this newsroom already has', 'autonewshost' ),
 				checked: overwrite,
@@ -598,7 +615,7 @@
 								if ( file.size > MAX_FILE ) {
 									throw new Error( __( 'The file is too large.', 'autonewshost' ) );
 								}
-								setResult( await post( SOURCES + '/import', { newsroom_id: newsroom, file: await file.text(), overwrite } ) );
+								setResult( await post( SOURCES + '/import', { newsroom_id: newsroom, file: await file.text(), fulltext, overwrite } ) );
 							} ),
 					},
 					__( 'Import file', 'autonewshost' )
@@ -613,6 +630,7 @@
 	function WithoutFeed( { newsroom, choices } ) {
 		const [ config, setConfig ] = useState( { type: 'sitemap', address: '', query: '', rules: '' } );
 		const [ found, setFound ] = useState( null );
+		const [ fulltext, setFulltext ] = useState( true );
 		const action = useAction();
 		const types = options( choices.type ).filter( ( option ) => [ 'sitemap', 'page', 'search' ].includes( option.value ) );
 		const change = ( name ) => ( value ) => {
@@ -634,6 +652,15 @@
 			el( SelectControl, { label: __( 'Source type', 'autonewshost' ), value: config.type, options: types, onChange: change( 'type' ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
 			search ? text( 'query', __( 'Search terms', 'autonewshost' ), 'text' ) : text( 'address', __( 'Address', 'autonewshost' ), 'url' ),
 			el( wp.components.TextareaControl, { label: __( 'Selection rules', 'autonewshost' ), help: RULES_HELP, rows: 3, value: config.rules, onChange: change( 'rules' ), __nextHasNoMarginBottom: true } ),
+			// Sitemaps and pages load every article page anyway, see WebSource::article().
+			search &&
+				el( CheckboxControl, {
+					label: __( 'Load the article text from the linked page when a search result has no text', 'autonewshost' ),
+					help: ARTICLE_TEXT.help,
+					checked: fulltext,
+					onChange: setFulltext,
+					__nextHasNoMarginBottom: true,
+				} ),
 			found && found.error && el( 'p', { className: 'anh-r-note is-error' }, found.error ),
 			found &&
 				found.items.length > 0 &&
@@ -663,6 +690,7 @@
 										feed_url: search ? '' : config.address,
 										search_query: search ? config.query : '',
 										page_rules: config.rules,
+										...( search ? { fulltext } : {} ),
 									} );
 									notify( __( 'Saved.', 'autonewshost' ) );
 									go( 'redaktion', 'quellen', source.id );
@@ -720,7 +748,7 @@
 			web && { name: 'page_rules', label: __( 'Selection rules', 'autonewshost' ), type: 'textarea', help: RULES_HELP },
 			{ name: 'filter_rules', label: __( 'Filter rules', 'autonewshost' ), type: 'textarea', help: FILTER_HELP },
 			{ name: 'fetch_interval', label: __( 'Fetch interval (minutes)', 'autonewshost' ), type: 'number', min: 1, max: 1440 },
-			{ name: 'fulltext', label: __( 'Load the article text from the linked page when the feed only has teasers', 'autonewshost' ), type: 'checkbox' },
+			{ ...ARTICLE_TEXT, help: undefined },
 			{ name: 'breaking_feed', label: __( 'Breaking feed: every new report from it counts as breaking news', 'autonewshost' ), type: 'checkbox' },
 			{ name: 'role', label: __( 'Role', 'autonewshost' ), type: 'select', options: options( choices.role ) },
 			source.source_type === 'cap' && { name: 'cap_severity', label: __( 'CAP alert level for breaking news', 'autonewshost' ), type: 'select', options: options( choices.cap_severity ) },
