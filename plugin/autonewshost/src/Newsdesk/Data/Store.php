@@ -143,7 +143,7 @@ final class Store {
 		global $wpdb;
 		$table = Schema::table( 'articles' );
 		// Alert feeds (warnings, alarms) are stored but never grouped, so they cannot become events, breaking news or posts.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source_id, publisher, url, title, text, published_at, first_seen_at, event_id FROM {$table} WHERE GREATEST(first_seen_at, published_at) > %d AND ( expires_at = 0 OR expires_at > %d ) AND source_id NOT IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = 'anh_nd_role' AND meta_value = 'alert' ) ORDER BY id", $since, time() ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source_id, publisher, url, title, text, published_at, first_seen_at, event_id FROM {$table} WHERE GREATEST(first_seen_at, published_at) > %d AND ( expires_at = 0 OR expires_at > %d ) AND text_origin <> 'external_search' AND source_id NOT IN ( SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = 'anh_nd_role' AND meta_value = 'alert' ) ORDER BY id", $since, time() ), ARRAY_A );
 		return self::with_language(
 			array_map(
 				static function ( array $row ): array {
@@ -615,6 +615,99 @@ final class Store {
 	}
 
 	/**
+	 * Stories with exactly one medium that the counter research may look at.
+	 *
+	 * @param int $since  Only stories with a report after this time.
+	 * @param int $before Only stories first reported before this time.
+	 * @param int $limit  Most rows.
+	 * @return int[]
+	 */
+	public static function events_to_research( int $since, int $before, int $limit = 200 ): array {
+		global $wpdb;
+		$events = Schema::table( 'events' );
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$events} WHERE publisher_count = 1 AND last_at > %d AND first_at <= %d AND rating <> 'official' ORDER BY last_at DESC LIMIT %d", $since, $before, $limit ) ) );
+	}
+
+	/**
+	 * Record of the counter research of a story.
+	 *
+	 * @param int $event_id Event id.
+	 */
+	public static function research( int $event_id ): ?object {
+		global $wpdb;
+		$table = Schema::table( 'research' );
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE event_id = %d", $event_id ) ) ?: null;
+	}
+
+	/**
+	 * Records of one status changed after a time.
+	 *
+	 * @param string $status Status.
+	 * @param int    $since  Unix time.
+	 * @param int    $limit  Most rows.
+	 * @return object[]
+	 */
+	public static function research_with( string $status, int $since, int $limit = 100 ): array {
+		global $wpdb;
+		$table = Schema::table( 'research' );
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s AND updated_at > %d ORDER BY updated_at DESC LIMIT %d", $status, $since, $limit ) );
+	}
+
+	/**
+	 * Writes the record of a story.
+	 *
+	 * @param array<string,mixed> $row Column values with event_id.
+	 */
+	public static function save_research( array $row ): void {
+		global $wpdb;
+		$wpdb->replace( Schema::table( 'research' ), $row );
+	}
+
+	/**
+	 * A stored report by its identity or address.
+	 *
+	 * @param string $uid Identity.
+	 * @param string $url Address.
+	 * @return array<string,mixed>|null
+	 */
+	public static function article_at( string $uid, string $url ): ?array {
+		global $wpdb;
+		$table = Schema::table( 'articles' );
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT id, source_id, publisher, url, title, text, text_origin, event_id, confirm_event FROM {$table} WHERE uid = %s", $uid ), ARRAY_A );
+		if ( ! $row ) {
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, source_id, publisher, url, title, text, text_origin, event_id, confirm_event FROM {$table} WHERE url = %s AND first_seen_at > %d LIMIT 1", $url, time() - 7 * DAY_IN_SECONDS ), ARRAY_A );
+		}
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Name under which the stock already knows a medium of one site.
+	 *
+	 * @param string $site Site, such as "orf.at".
+	 */
+	public static function publisher_of_site( string $site ): string {
+		global $wpdb;
+		$table = Schema::table( 'articles' );
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT publisher FROM {$table} WHERE source_id > 0 AND ( publisher = %s OR publisher LIKE %s ) ORDER BY id DESC LIMIT 1", $site, '%.' . $wpdb->esc_like( $site ) ) );
+	}
+
+	/**
+	 * Takes the finds of the counter research along when all other reports left their story.
+	 *
+	 * @param int $from Story the reports left.
+	 * @param int $to   Story they went to.
+	 */
+	public static function follow_findings( int $from, int $to ): void {
+		global $wpdb;
+		$table = Schema::table( 'articles' );
+		if ( $from < 1 || $from === $to || $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE event_id = %d AND text_origin <> 'external_search' LIMIT 1", $from ) ) ) {
+			return;
+		}
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET event_id = %d WHERE event_id = %d AND text_origin = 'external_search'", $to, $from ) );
+		self::refresh_event_stats( array( $to ) );
+	}
+
+	/**
 	 * Events changed since their last check, active after a time, with
 	 * enough media or an article from one of the given sources.
 	 *
@@ -871,6 +964,8 @@ final class Store {
 		$claims   = Schema::table( 'claims' );
 		$evidence = Schema::table( 'evidence' );
 		$checks   = Schema::table( 'checks' );
+		$research = Schema::table( 'research' );
+		$wpdb->query( "DELETE r FROM {$research} r LEFT JOIN {$events} e ON e.id = r.event_id WHERE e.id IS NULL" );
 		$wpdb->query( "DELETE v FROM {$evidence} v LEFT JOIN {$claims} c ON c.id = v.claim_id WHERE c.id IS NULL" );
 		$wpdb->query( "DELETE c FROM {$claims} c LEFT JOIN {$events} e ON e.id = c.event_id WHERE e.id IS NULL" );
 		$wpdb->query( "DELETE k FROM {$checks} k LEFT JOIN {$events} e ON e.id = k.event_id WHERE e.id IS NULL" );
@@ -970,11 +1065,11 @@ final class Store {
 			$wpdb->query(
 				"UPDATE {$events} e JOIN (
 					SELECT event_id, COUNT(*) AS n, COUNT(DISTINCT publisher) AS p,
-					MIN(IF(published_at > 0, LEAST(first_seen_at, published_at), first_seen_at)) AS f,
-					MAX(IF(published_at > 0, LEAST(first_seen_at, published_at), first_seen_at)) AS l
+					MIN(IF(text_origin = 'external_search', NULL, IF(published_at > 0, LEAST(first_seen_at, published_at), first_seen_at))) AS f,
+					MAX(IF(text_origin = 'external_search', NULL, IF(published_at > 0, LEAST(first_seen_at, published_at), first_seen_at))) AS l
 					FROM {$articles} WHERE event_id IN ({$list}) GROUP BY event_id
 				) s ON s.event_id = e.id
-				SET e.article_count = s.n, e.publisher_count = s.p, e.first_at = s.f, e.last_at = s.l"
+				SET e.article_count = s.n, e.publisher_count = s.p, e.first_at = COALESCE(s.f, e.first_at), e.last_at = COALESCE(s.l, e.last_at)"
 			);
 		}
 	}

@@ -36,6 +36,7 @@ final class Module {
 		Studioablage::class,
 		Einladungen::class,
 		Stimme::class,
+		Gegenrecherche::class,
 	);
 
 	/**

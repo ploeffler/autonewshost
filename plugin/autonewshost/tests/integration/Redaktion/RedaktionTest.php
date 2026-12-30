@@ -13,6 +13,7 @@ use Autonewshost\Redaktion\Module;
 use Autonewshost\Redaktion\Page;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Installer;
+use Autonewshost\Style\Store;
 
 /**
  * Address, login, the way out of wp-admin and what each role gets to see.
@@ -47,6 +48,7 @@ class RedaktionTest extends WP_UnitTestCase {
 		$_SERVER['REQUEST_URI'] = $this->uri;
 		$_GET                   = array();
 		unset( $GLOBALS['current_screen'] );
+		delete_option( Store::OPTION );
 		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		$GLOBALS['wp_styles']  = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		parent::tear_down();
@@ -208,5 +210,53 @@ class RedaktionTest extends WP_UnitTestCase {
 		$this->assertContains( $two, array_column( $admin['newsrooms'], 'id' ) );
 		$this->assertSame( admin_url(), $admin['links']['admin'] );
 		$this->assertSame( '', Page::settings( $user )['links']['admin'] );
+	}
+
+	/**
+	 * Name of the station as the script gets it, the browser title and the login page.
+	 *
+	 * @param string $name Expected name.
+	 */
+	private function assert_station( string $name ): void {
+		$user = $this->user( 'anh_observer' );
+		$this->assertSame( $name, Page::settings( $user )['station'] );
+		$this->assertSame( 'Newsroom of ' . $name, Page::settings( $user )['title'] );
+		$title = '<title>' . esc_html( 'Newsroom of ' . $name ) . '</title>';
+		$this->assertStringContainsString( $title, $this->html( $user ) );
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		$login                 = $this->html();
+		$this->assertStringContainsString( $title, $login );
+		$this->assertStringContainsString( '<h1>' . esc_html( 'Newsroom of ' . $name ) . '</h1>', $login );
+	}
+
+	public function test_name_of_the_station_style_is_shown(): void {
+		update_option( 'blogname', 'Website' );
+		Store::publish( array( 'name' => 'Radio Kostbar' ) );
+		$this->assert_station( 'Radio Kostbar' );
+	}
+
+	public function test_without_a_name_the_title_of_the_website_is_shown(): void {
+		update_option( 'blogname', 'Tom & Jerry' );
+		$this->assert_station( 'Tom & Jerry' );
+		update_option( 'blogname', '' );
+		$this->assert_station( 'autonewshost' );
+	}
+
+	public function test_a_draft_of_the_style_changes_nothing(): void {
+		update_option( 'blogname', 'Website' );
+		Store::save_draft( array( 'name' => 'Entwurf' ) );
+		$this->assert_station( 'Website' );
+		Store::publish( (array) Store::draft() );
+		$this->assert_station( 'Entwurf' );
+	}
+
+	public function test_special_characters_stay_text(): void {
+		$name = 'A & B "C" \'D\' </script><b>fett</b>';
+		Store::publish( array( 'name' => $name ) );
+		$user = $this->user( 'anh_observer' );
+		$this->assertSame( 'A & B "C" \'D\' fett', Page::settings( $user )['station'] );
+		$html = $this->html( $user );
+		$this->assertStringNotContainsString( '<b>fett', $html );
+		$this->assertStringContainsString( 'A &amp; B &quot;C&quot; &#039;D&#039; fett</title>', $html );
 	}
 }

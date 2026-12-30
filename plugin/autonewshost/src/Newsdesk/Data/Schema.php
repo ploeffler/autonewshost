@@ -14,13 +14,13 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	public const VERSION = '14';
+	public const VERSION = '15';
 	public const OPTION  = 'anh_nd_db_version';
 
 	/**
 	 * Table name with prefix.
 	 *
-	 * @param string $name articles, events, pairs, checks, claims, evidence, claim_reviews, claim_log, stats, stat_pairs, stat_claims, stat_clusters, stat_report or feeds.
+	 * @param string $name articles, events, pairs, checks, claims, evidence, claim_reviews, claim_log, stats, stat_pairs, stat_claims, stat_clusters, stat_report, feeds or research.
 	 */
 	public static function table( string $name ): string {
 		global $wpdb;
@@ -57,6 +57,7 @@ final class Schema {
 		$clusters_st = self::table( 'stat_clusters' );
 		$report_st   = self::table( 'stat_report' );
 		$feeds       = self::table( 'feeds' );
+		$research    = self::table( 'research' );
 		dbDelta(
 			"CREATE TABLE {$articles} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -277,6 +278,19 @@ CREATE TABLE {$feeds} (
   PRIMARY KEY  (source_id),
   UNIQUE KEY feed_key (feed_key),
   KEY newsroom_id (newsroom_id)
+) {$charset};
+CREATE TABLE {$research} (
+  event_id bigint(20) unsigned NOT NULL,
+  newsroom_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  status varchar(20) NOT NULL DEFAULT '',
+  reason varchar(30) NOT NULL DEFAULT '',
+  fingerprint char(32) NOT NULL DEFAULT '',
+  attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
+  updated_at int(10) unsigned NOT NULL DEFAULT 0,
+  details mediumtext NOT NULL,
+  PRIMARY KEY  (event_id),
+  KEY status (status),
+  KEY updated_at (updated_at)
 ) {$charset};"
 		);
 		update_option( self::OPTION, self::VERSION );
@@ -287,7 +301,7 @@ CREATE TABLE {$feeds} (
 	 */
 	public static function drop(): void {
 		global $wpdb;
-		foreach ( array( 'articles', 'events', 'pairs', 'checks', 'claims', 'evidence', 'claim_reviews', 'claim_log', 'stats', 'stat_pairs', 'stat_claims', 'stat_clusters', 'stat_report', 'feeds' ) as $name ) {
+		foreach ( array( 'articles', 'events', 'pairs', 'checks', 'claims', 'evidence', 'claim_reviews', 'claim_log', 'stats', 'stat_pairs', 'stat_claims', 'stat_clusters', 'stat_report', 'feeds', 'research' ) as $name ) {
 			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $name ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- fixed table names.
 		}
 		delete_option( self::OPTION );

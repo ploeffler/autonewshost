@@ -219,7 +219,8 @@ final class Detector {
 		$articles = array_values(
 			array_filter(
 				$articles,
-				static fn( array $a ): bool => (int) ( $a['expires_at'] ?? 0 ) === 0 || (int) $a['expires_at'] > $now
+				// A find of the counter research is no new report: a web search must not raise breaking news.
+				static fn( array $a ): bool => 'external_search' !== ( $a['text_origin'] ?? '' ) && ( (int) ( $a['expires_at'] ?? 0 ) === 0 || (int) $a['expires_at'] > $now )
 			)
 		);
 		if ( ! $articles ) {

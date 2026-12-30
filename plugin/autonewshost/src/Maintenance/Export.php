@@ -10,6 +10,7 @@ namespace Autonewshost\Maintenance;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Roles\Assignments;
@@ -137,6 +138,7 @@ final class Export {
 			'style'       => array_intersect_key( $list( Repository::META_STYLE ), Repository::STYLE_FIELDS ),
 			'active'      => $active,
 			'policy'      => Policy::newsroom( $id ),
+			'research'    => ResearchSettings::get( $id ),
 			'staff'       => $staff,
 		) + ( current_user_can( 'manage_options' ) ? array( 'people' => self::people( $id ) ) : array() );
 	}

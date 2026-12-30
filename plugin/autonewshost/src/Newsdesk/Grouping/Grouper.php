@@ -284,12 +284,17 @@ final class Grouper {
 		);
 		$event_id = Store::save_event( $event_id, $row );
 		$move     = array();
+		$left     = array();
 		foreach ( $group as $article ) {
 			if ( (int) $article['event_id'] !== $event_id ) {
-				$move[] = (int) $article['id'];
+				$move[]                             = (int) $article['id'];
+				$left[ (int) $article['event_id'] ] = true;
 			}
 		}
 		Store::assign( $move, $event_id );
+		foreach ( array_keys( $left ) as $from ) {
+			Store::follow_findings( $from, $event_id );
+		}
 		return $event_id;
 	}
 }
