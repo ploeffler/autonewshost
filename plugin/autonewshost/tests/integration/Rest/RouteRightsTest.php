@@ -687,6 +687,8 @@ class RouteRightsTest extends RestCase {
 					'confirmed' => true,
 				),
 			),
+			'GET /fal/redaktionen/(?P<newsroom>\d+)/figuren' => array( '/fal/redaktionen/{home}/figuren' ),
+			'GET /fal/redaktionen/(?P<newsroom>\d+)/sammlung' => array( '/fal/redaktionen/{home}/sammlung' ),
 			'POST /fal/studios/(?P<studio>\d+)' => array(
 				'/fal/studios/{studio}',
 				array(

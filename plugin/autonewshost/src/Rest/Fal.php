@@ -13,8 +13,13 @@ use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\Library;
 use Autonewshost\Fal\Module as Area;
+use Autonewshost\Fal\Shelf\People;
+use Autonewshost\Fal\Shelf\Queue;
+use Autonewshost\Fal\Shelf\Rooms;
+use Autonewshost\Fal\Shelf\Shelf;
 use Autonewshost\Fal\Takeover;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Studio\FalEntries;
 use Autonewshost\Studio\Files;
@@ -45,6 +50,8 @@ final class Fal extends Controller {
 			array( 'GET', '/fal/sammlungen', $cap, 'collections' ),
 			array( 'GET', '/fal/sammlungen' . $id, $cap, 'pictures' ),
 			array( 'POST', '/fal/sammlungen' . $id, $cap, 'import_pictures' ),
+			array( 'GET', '/fal/redaktionen/(?P<newsroom>\d+)/figuren', $cap, 'newsroom_characters' ),
+			array( 'GET', '/fal/redaktionen/(?P<newsroom>\d+)/sammlung', $cap, 'newsroom_collection' ),
 			array( 'POST', '/fal/studios/(?P<studio>\d+)', $cap, 'import_picture' ),
 			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)', Capabilities::MANAGE_STUDIO, 'check_library' ),
 			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})', Capabilities::MANAGE_STUDIO, 'put_entry' ),
@@ -57,7 +64,8 @@ final class Fal extends Controller {
 	}
 
 	/**
-	 * What the area needs at the start: connection, people, studios, limits, choices for new pictures.
+	 * What the area needs at the start: connection, whether people are kept at fal, people (each
+	 * with `entry`, the character it is linked with), studios, limits, choices for new pictures.
 	 *
 	 * @param Actor $actor Who asks.
 	 * @return array<string,mixed>|\WP_Error
@@ -67,10 +75,15 @@ final class Fal extends Controller {
 		if ( $denied ) {
 			return $denied;
 		}
+		$shelf = Shelf::connection();
 		return array(
+			'shelf'     => null !== $shelf,
 			'connected' => null !== Library::connection(),
 			'setup'     => Backend::url( Backend::CONNECTIONS ),
-			'people'    => Takeover::people( $actor ),
+			'people'    => array_map(
+				static fn( array $person ): array => $person + array( 'entry' => $shelf ? People::entry( $person['id'], $shelf ) : '' ),
+				Takeover::people( $actor )
+			),
 			'studios'   => array_values(
 				array_map(
 					static fn( array $studio ): array => array(
@@ -120,7 +133,7 @@ final class Fal extends Controller {
 	}
 
 	/**
-	 * Takes a character over into the team; fields as in Takeover::person().
+	 * Takes a character over into the team and links it; fields as in People::take().
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -128,7 +141,7 @@ final class Fal extends Controller {
 	 */
 	public static function import_character( Actor $actor, \WP_REST_Request $request ) {
 		$character = self::find( $request );
-		$saved     = is_wp_error( $character ) ? $character : Takeover::person( $actor, $character, self::input( $request ) );
+		$saved     = is_wp_error( $character ) ? $character : People::take( $actor, $character, self::input( $request ) );
 		return is_wp_error( $saved ) ? $saved : array( 'member' => $saved );
 	}
 
@@ -141,6 +154,54 @@ final class Fal extends Controller {
 	 */
 	public static function collections( Actor $actor, \WP_REST_Request $request ) {
 		return self::library( $request, static fn( Library $library ): array => $library->collections( (int) self::filter( $request, 'page' ) ) );
+	}
+
+	/**
+	 * The characters linked with people of a newsroom. Only an order, no limit of access: all
+	 * others are in characters(). Query: fresh.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{items:array<int,array<string,mixed>>}|\WP_Error
+	 */
+	public static function newsroom_characters( Actor $actor, \WP_REST_Request $request ) {
+		return self::library(
+			$request,
+			static function ( Library $library ) use ( $request ) {
+				$newsroom = Newsrooms::find( self::id( $request, 'newsroom' ) );
+				$c        = Shelf::connection();
+				return $newsroom ? array( 'items' => $c ? $library->characters_of( People::entries( $newsroom->id, $c ) ) : array() ) : self::missing();
+			}
+		);
+	}
+
+	/**
+	 * The collection of a newsroom, null if there is none; `gone` tells whether it was deleted at fal.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{collection:array<string,mixed>|null,gone:bool}|\WP_Error
+	 */
+	public static function newsroom_collection( Actor $actor, \WP_REST_Request $request ) {
+		return self::library(
+			$request,
+			static function ( Library $library ) use ( $request ) {
+				$newsroom = Newsrooms::find( self::id( $request, 'newsroom' ) );
+				if ( ! $newsroom ) {
+					return self::missing();
+				}
+				$c     = Shelf::connection();
+				$id    = $c ? Rooms::collection( $newsroom->id, $c ) : '';
+				$found = '' === $id ? null : $library->collection( $id );
+				if ( '' !== $id && ! $found ) {
+					Queue::add( $newsroom->id ); // The profile of the newsroom shows it, too.
+				}
+				return array(
+					'collection' => $found,
+					'gone'       => ! $found && $c && ( '' !== $id || Shelf::GONE === Rooms::state( $newsroom->id, $c ) ),
+				);
+			}
+		);
 	}
 
 	/**
@@ -388,7 +449,8 @@ final class Fal extends Controller {
 		if ( $denied ) {
 			return $denied;
 		}
-		$connection = Library::connection();
+		// Characters are linked in the account in which people are kept.
+		$connection = Shelf::connection() ?? Library::connection();
 		if ( ! $connection ) {
 			return new \WP_Error( self::UNAVAILABLE, __( 'There is no fal connection with a key that is switched on.', 'autonewshost' ) );
 		}

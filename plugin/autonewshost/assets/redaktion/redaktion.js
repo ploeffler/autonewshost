@@ -1253,6 +1253,13 @@
 			el( ShelfState, { shelf, linked: shelf.linked } ),
 			shelf.state === 'changed' && shelf.theirs && el( Difference, { key: shelf.theirs.version, theirs: shelf.theirs, busy: action.busy, decide } ),
 			shelf.state === 'gone' && el( 'p', { className: 'anh-r-sub' }, __( 'The character is no longer in this fal account. Autonewshost makes a new one only if you want it.', 'autonewshost' ) ),
+			HAS_FAL && el(
+				'p',
+				{ className: 'anh-r-sub' },
+				shelf.linked && shelf.state !== 'gone' ? __( 'Another character of the account shows this person?', 'autonewshost' ) : __( 'This person is a character at fal already? Link it, then no second one is made.', 'autonewshost' ),
+				' ',
+				el( 'a', { href: link( 'fal', 'person', member.id ) }, __( 'Choose from fal', 'autonewshost' ) )
+			),
 			el(
 				'div',
 				{ className: 'anh-r-actions' },
