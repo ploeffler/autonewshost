@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * A bundle holds at the top level: media.{mp3,m4a,wav,ogg,mp4,webm}, optionally
  * subtitles.vtt or subtitles.srt, and result.json with the key "disclosure" (unchanged
- * from job.json). Only these names are read, so paths in the archive cannot do harm.
+ * from job.json), for an episode with own videos also "videos" (see OwnVideos::shown()). Only these names are read, so paths in the archive cannot do harm.
  */
 final class Bundle {
 
@@ -46,7 +46,7 @@ final class Bundle {
 			foreach ( array_keys( Media::TYPES ) as $ext ) {
 				$name = 'media.' . $ext;
 				if ( false !== $zip->locateName( $name ) ) {
-					return Result::file( self::extract( $zip, $name, $max_bytes ), $name, $subtitles, $info['disclosure'] );
+					return Result::file( self::extract( $zip, $name, $max_bytes ), $name, $subtitles, $info['disclosure'], is_array( $info['videos'] ?? null ) ? $info['videos'] : array() );
 				}
 			}
 			throw new RenderException( 'The bundle has no media file.' );

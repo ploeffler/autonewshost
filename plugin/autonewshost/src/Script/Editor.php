@@ -40,7 +40,14 @@ final class Editor {
 	 */
 	public static function fixed( Script $script, int $index ): array {
 		$segment = $script->segments[ $index ];
-		$label   = Label::for(
+		if ( $segment->is_video() ) {
+			return array(
+				'opening'    => '',
+				'disclosure' => '',
+				'ending'     => '',
+			);
+		}
+		$label = Label::for(
 			Label::KIND_EPISODE,
 			array(
 				'language'      => $script->language,
@@ -68,7 +75,10 @@ final class Editor {
 	 * @throws \InvalidArgumentException If the text cannot be taken; the message is for the person.
 	 */
 	public static function change( Script $script, int $index, string $text ): Script {
-		$old   = $script->segments[ $index ];
+		$old = $script->segments[ $index ];
+		if ( $old->is_video() ) {
+			throw new \InvalidArgumentException( __( 'An own video has no text that could be changed.', 'autonewshost' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+		}
 		$fixed = self::fixed( $script, $index );
 		$text  = trim( (string) preg_replace( '/[\s\p{C}]+/u', ' ', $text ) );
 		if ( $text === $old->text ) {
@@ -129,7 +139,7 @@ final class Editor {
 	 * @return string[]
 	 */
 	public static function unsupported( Script $script, array $show, EventSource $source ): array {
-		$changed = array_filter( $script->segments, static fn( Segment $s ): bool => Segment::ORIGIN_PERSON === $s->origin );
+		$changed = array_filter( $script->spoken(), static fn( Segment $s ): bool => Segment::ORIGIN_PERSON === $s->origin );
 		if ( ! $changed ) {
 			return array();
 		}

@@ -1,6 +1,6 @@
 # Eigene Videos
 
-Eigene Videos hochladen, prüfen und freigeben, damit Sendungen dieser Redaktion sie zeigen können. Der Bereich **Eigene Videos** steht unter `/redaktion/#/videos` und ist auf der Seite eines Studios verlinkt. Den Einbau in Sendung und Folge beschreibt [studio.md](studio.md), sobald es ihn gibt (#367).
+Eigene Videos hochladen, prüfen und freigeben, damit Sendungen dieser Redaktion sie zeigen können. Der Bereich **Eigene Videos** steht unter `/redaktion/#/videos` und ist auf der Seite eines Studios verlinkt. Wie ein Video in eine Sendung oder Folge kommt, steht unter [In Sendungen und Folgen](#in-sendungen-und-folgen).
 
 ## Hochladen
 
@@ -36,6 +36,36 @@ Was sich nicht feststellen lässt, steht als **nicht geprüft** mit dem Grund au
 - Eine alte Fassung bleibt, solange eine offene Folge sie verwendet; die zuletzt freigegebene bleibt, bis eine neuere freigegeben ist. Danach wird ihre Datei gelöscht.
 - Löschen geht nur, wenn keine Sendung und keine offene Folge das Video verwendet; sonst nennt die Meldung die Stellen. Mit einer Redaktion werden auch ihre Videos gelöscht.
 
+## In Sendungen und Folgen
+
+Ein freigegebenes Video läuft als eigener Abschnitt zwischen den gesprochenen Teilen. Höchstens 10 je Folge, auch mehrmals dasselbe.
+
+- **In jeder Folge:** auf der Seite der Sendung unter **Eigene Videos** einfügen, mit einer Stelle im Ablauf (ganz am Anfang, nach der Begrüßung, nach den Schlagzeilen, nach Meldung 1 bis 20, vor dem Schluss, ganz am Ende). Hat eine Folge die Stelle nicht, gilt die nächste davor; das steht dann in der Folge.
+- **Nur in einer Folge:** auf der Seite der Folge unter **Sprechtext**, solange sie sich ändern lässt. Jede Änderung ergibt eine neue Fassung, die ein Mensch freigeben muss.
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| Anfang, Ende | Ausschnitt in Sekunden; leeres Ende heißt bis zum Schluss |
+| Ton, Lautstärke | der Ton wird an die Lautheit der Sprache angeglichen; 100 % ist so laut wie sie, möglich sind 1 bis 150 % |
+| Bild | ganz zeigen, nötigenfalls mit Rand (Vorgabe), oder zuschneiden. Zuschneiden kann eine Kennzeichnung am Rand des Videos abschneiden |
+| Wenn das Video nicht verwendbar ist | die Folge wartet (Vorgabe) oder entsteht ohne das Video. Eilmeldungen warten nie |
+
+Beim Schreiben hält die Folge die freigegebene Fassung fest. Geprüft wird beim Schreiben und noch einmal direkt vor der Produktion, dann auch der Inhalt der Datei. Fehlt etwas, stehen Grund und Link auf der Seite der Folge und unter **Heute**. Entfällt ein Video erst nach der Freigabe, entsteht eine neue Fassung, die nach den Regeln der Sendung neu freigegeben wird; hatte ein Mensch freigegeben, entscheidet wieder ein Mensch. Dasselbe gilt, wenn Quelle oder Untertitel geändert und neu freigegeben wurden.
+
+**Regeln:**
+
+- Ein eigenes Video zählt nie als Beleg. Bewertung, Quellenliste, Faktenprüfung, Beiträge für Telegram und soziale Medien sowie Kurzvideos übergehen es.
+- Seine Dauer zählt zur Länge der Folge; für Meldungen bleibt entsprechend weniger Zeit.
+- Die gesprochene KI-Kennzeichnung steht im ersten gesprochenen Teil. Während des Videos bleibt die eingeblendete KI-Kennzeichnung stehen, dazu „Eigenes Video, Quelle: …“ in der Sprache der Folge.
+- Auf der Folgenseite ist es ein Kapitel mit Titel und Quelle. Untertitel des Videos kommen, auf den Ausschnitt gekürzt, in Untertitel und Transkript; ohne sie steht dort der Titel.
+- In einer reinen Tonfassung läuft der Ton des Videos mit. Ist er aus oder fehlt er, entfällt der Abschnitt dort, und die Folge sagt das.
+
+**Welche Daten das Haus verlassen:** Der eigene Server und der Avatar-Dienst schneiden das Video hier ein; der Avatar-Dienst bekommt es nicht zu sehen und berechnet nichts dafür. Macht OpenHands die Folge, geht das Video in dessen Umgebung: mit FFmpeg auf diesem Server nur der gewählte Ausschnitt (bei ausgeschaltetem Ton ohne Ton), sonst die ganze Datei. Das steht auch vor dem Einfügen da. Die Ausschnitte liegen dafür bis zu 7 Tage unter `uploads/anh-excerpts/`.
+
+**Export und Import** (Wartung) nehmen Titel, Stelle und Einstellungen mit, aber keine Videodateien. Nach dem Import nennt die Sendung die Lücke, bis dort ein Video ausgewählt ist.
+
+Nicht möglich sind eigene Videos in Kurzvideos, andere Bearbeitungen als der Ausschnitt und automatisch erzeugte Untertitel.
+
 ## Ablage und Schutz
 
 Die Dateien liegen unter `uploads/anh-videos/` mit zufälligen Namen, nicht in der Mediathek. Keine Seite und keine Antwort nennt diese Namen. Die Vorschau läuft über eine eigene Adresse, die Anmeldung und Zugang zur Redaktion verlangt.
@@ -44,6 +74,9 @@ Auf Apache sperrt die mitgelieferte `.htaccess` den Ordner. **nginx beachtet sie
 
 ```nginx
 location ^~ /wp-content/uploads/anh-videos/ {
+	deny all;
+}
+location ^~ /wp-content/uploads/anh-excerpts/ {
 	deny all;
 }
 ```

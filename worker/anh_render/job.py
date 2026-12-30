@@ -57,6 +57,13 @@ FALLBACK_SCENE = "desk"
 # Scenes that may lie over the beginning of a block, as Studio\RenderData::INSERTS of the plugin.
 INSERTS = ("total", "talk", "round")
 MAX_CLIP_BYTES = 50 * 1024 * 1024
+# Own videos, as Show\Videos::MOST and the upper limits of Video\Limits of the plugin.
+VIDEO_FITS = ("pad", "crop")
+MAX_VIDEOS = 10
+MAX_VIDEO_BYTES = 1024 * 1024 * 1024
+MAX_VIDEO_SECONDS = 1800
+MAX_VOLUME = 150
+MAX_CUES = 2000
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _CLIP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp4|webm)", re.I)
@@ -106,6 +113,23 @@ class Segment:
 
 
 @dataclass(frozen=True)
+class OwnVideo:
+    """An own video between two spoken segments; times in seconds."""
+
+    segment: int  # number in job.json, counted from 0
+    before: int  # number of the spoken segment that follows
+    file: Path
+    start: float
+    end: float
+    sound: bool
+    volume: int
+    fit: str
+    title: str
+    label: str
+    cues: tuple = ()  # (start, end, text), counted from the start of the excerpt
+
+
+@dataclass(frozen=True)
 class Job:
     id: str
     episode_id: int
@@ -135,6 +159,8 @@ class Job:
     scenes: dict = field(default_factory=dict)
     # Words of the insert and the opener of breaking news; empty for all other shows.
     breaking: str = ""
+    # Not part of segments, which are spoken.
+    videos: tuple = ()
 
     def background_of(self, segment):
         """The picture behind a segment, or None for the background colour.
@@ -248,6 +274,50 @@ def _rectangle(value, name):
     return found
 
 
+def _seconds(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 24 * 3600:
+        raise RenderError(f"{name} must be a number of seconds.")
+    return float(value)
+
+
+def _video(value, name, base, segment, before):
+    value = _object(value, f"{name}: video")
+    start, end = (_seconds(value.get(key), f"{name}: video.{key}") for key in ("start", "end"))
+    if not 0 < end - start <= MAX_VIDEO_SECONDS:
+        raise RenderError(f"{name}: the excerpt must have between 0 and {MAX_VIDEO_SECONDS} seconds.")
+    if not isinstance(value.get("sound"), bool):
+        raise RenderError(f"{name}: video.sound must be true or false.")
+    volume = _number(value.get("volume", 100), f"{name}: video.volume")
+    if not 0 < volume <= MAX_VOLUME:
+        raise RenderError(f"{name}: video.volume must be between 1 and {MAX_VOLUME}.")
+    cues = value.get("cues") or []
+    if not isinstance(cues, list) or len(cues) > MAX_CUES:
+        raise RenderError(f"{name}: video.cues must be a list of at most {MAX_CUES} entries.")
+    found = []
+    for cue in cues:
+        cue = _object(cue, f"{name}: cue")
+        begin, until = (_seconds(cue.get(key), f"{name}: cue.{key}") for key in ("start", "end"))
+        text = _text(cue.get("text"), f"{name}: cue.text", 2000)
+        if text and until > begin:
+            found.append((begin, until, text))
+    path = _asset(value.get("file"), f"{name}: video.file", base, _CLIP, "MP4 or WebM", MAX_VIDEO_BYTES)
+    if not path:
+        raise RenderError(f"{name}: video.file is required.")
+    return OwnVideo(
+        segment=segment,
+        before=before,
+        file=path,
+        start=start,
+        end=end,
+        sound=value["sound"],
+        volume=volume,
+        fit=_choice(value.get("fit"), f"{name}: video.fit", VIDEO_FITS),
+        title=_text(value.get("title"), f"{name}: video.title", 300, required=True),
+        label=_text(value.get("label"), f"{name}: video.label", 500, required=True),
+        cues=tuple(found),
+    )
+
+
 def _look(value, name, base):
     figure = value.get("figure") or ""
     if not isinstance(figure, str) or (figure and figure not in FIGURES):
@@ -326,9 +396,12 @@ def parse(data, base):
     entries = data.get("segments")
     if not isinstance(entries, list) or not 0 < len(entries) <= MAX_SEGMENTS:
         raise RenderError(f"segments must be a list of 1 to {MAX_SEGMENTS} entries.")
-    segments = []
+    segments, videos = [], []
     for number, entry in enumerate(entries, 1):
         entry = _object(entry, f"segment {number}")
+        if entry.get("type") == "video":
+            videos.append(_video(entry.get("video"), f"segment {number}", base, number - 1, len(segments)))
+            continue
         if entry.get("type") not in SEGMENT_TYPES:
             raise RenderError(f"segment {number}: unknown type.")
         event_id = _number(entry.get("event_id", 0), f"segment {number}: event_id")
@@ -347,6 +420,10 @@ def parse(data, base):
         ))
         if segments[-1].presenter >= len(presenters):
             raise RenderError(f"segment {number}: there is no such presenter.")
+    if len(videos) > MAX_VIDEOS or (videos and reel):
+        raise RenderError(f"An episode has at most {MAX_VIDEOS} own videos, a reel none.")
+    if not segments:
+        raise RenderError("There is nothing to speak.")
     if sum(len(s.text) for s in segments) > MAX_TOTAL_TEXT:
         raise RenderError("The spoken text is too long for one job.")
     disclosure.check_spoken(" ".join(s.text for s in segments), label)
@@ -381,6 +458,7 @@ def parse(data, base):
         jingle=_asset(studio.get("jingle"), "studio.jingle", base, _JINGLE, "MP3, M4A, WAV or Ogg"),
         scenes=_scenes(studio.get("scenes"), base),
         breaking=_text(data.get("breaking"), "breaking", 40),
+        videos=tuple(videos),
     )
 
 

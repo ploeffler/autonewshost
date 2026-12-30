@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Avatar;
 
+use Autonewshost\Approval\Episode;
 use Autonewshost\Data\Schema;
 use Autonewshost\Data\Usage;
 use Autonewshost\Render\Core\Availability;
@@ -177,8 +178,8 @@ class AvatarRenderer implements Contract {
 			throw new RenderException( 'The order is not known any more.' );
 		}
 		if ( isset( $state['pieces'] ) ) {
-			list( $video, $subtitles ) = $this->production( $state )->cut();
-			return self::result( $video, $subtitles, (array) $state['disclosure'] );
+			list( $video, $subtitles, $own ) = $this->production( $state )->cut();
+			return self::result( $video, $subtitles, (array) $state['disclosure'], $own );
 		}
 		list( $driver, $key ) = self::connection( $state );
 		$dir                  = get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false );
@@ -275,16 +276,17 @@ class AvatarRenderer implements Contract {
 	 * @param string              $video      File.
 	 * @param string              $subtitles  WebVTT.
 	 * @param array<string,mixed> $disclosure Label of the episode.
+	 * @param array<int,array<string,mixed>> $own Where the own videos are.
 	 * @throws RenderException If that fails.
 	 */
-	public static function result( string $video, string $subtitles, array $disclosure ): Result {
+	public static function result( string $video, string $subtitles, array $disclosure, array $own = array() ): Result {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		$result = wp_tempnam( 'episode.mp4' );
 		if ( ! copy( $video, $result ) ) {
 			wp_delete_file( $result );
 			throw new RenderException( 'The result cannot be copied.' );
 		}
-		return Result::file( $result, 'episode.mp4', $subtitles, $disclosure );
+		return Result::file( $result, 'episode.mp4', $subtitles, $disclosure, $own );
 	}
 
 	/**
@@ -330,10 +332,12 @@ class AvatarRenderer implements Contract {
 	 * @param bool $several    Whether several people speak.
 	 */
 	public static function another( int $episode_id, bool $several ): bool {
-		$tries = (array) ( State::read( $episode_id )['tries'] ?? array() );
+		$episode = Episode::load( $episode_id );
+		$tries   = (array) ( State::read( $episode_id )['tries'] ?? array() );
 		foreach ( Renderers::all() as $id => $other ) {
 			if ( self::ID !== $id && ( $tries[ $id ] ?? 0 ) < Runner::ATTEMPTS_PER_RENDERER
-				&& ( ! $several || $other instanceof SeveralSpeakers ) && $other->available()->ok ) {
+				&& ( ! $several || $other instanceof SeveralSpeakers )
+				&& Runner::suits( $other, $episode ) && '' === Runner::refuses( $other, $episode ) && $other->available()->ok ) {
 				return true;
 			}
 		}

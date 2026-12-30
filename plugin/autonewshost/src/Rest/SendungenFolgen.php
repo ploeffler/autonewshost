@@ -16,8 +16,10 @@ use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Rules;
 use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
+use Autonewshost\Approval\Videos as OwnVideos;
 use Autonewshost\Coverage\Summary;
 use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Episode\Record;
 use Autonewshost\Newsroom\Actor;
@@ -26,6 +28,7 @@ use Autonewshost\Reel\Order as ReelOrder;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
 use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -33,9 +36,11 @@ use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Breaking;
+use Autonewshost\Show\Videos as ShowVideos;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Production as StartPictures;
 use Autonewshost\Usage\Report;
 
 defined( 'ABSPATH' ) || exit;
@@ -60,6 +65,7 @@ final class SendungenFolgen extends Controller {
 			array( 'POST', $episode . '/zuruecknehmen', Capabilities::APPROVE_EPISODES, 'withdraw' ),
 			array( 'DELETE', $episode, Capabilities::DELETE_EPISODES, 'delete' ),
 			array( 'POST', $episode . '/sprechtext', Capabilities::EDIT_SCRIPTS, 'edit' ),
+			array( 'POST', $episode . '/videos', Capabilities::EDIT_SCRIPTS, 'videos' ),
 			array( 'GET', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribution' ),
 			array( 'POST', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribute' ),
 			array( 'GET', $episode . '/reels', Capabilities::VIEW, 'reels' ),
@@ -144,7 +150,8 @@ final class SendungenFolgen extends Controller {
 	/**
 	 * One episode with script, rules and log. `needs`: how many people it cannot do without;
 	 * `why`: why it was skipped, null for any other episode; `eilmeldung`: whether it is out as
-	 * text and how long everything took, null for shows that do not stay ready for breaking news.
+	 * text and how long everything took, null for shows that do not stay ready for breaking news;
+	 * `videos`: see own_videos().
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -161,22 +168,24 @@ final class SendungenFolgen extends Controller {
 		$newsroom               = (int) $show['newsroom_id'];
 		$approve                = Matrix::allowed( $actor, Capabilities::APPROVE_EPISODES, $newsroom );
 		return self::summaries( array( $episode->id ), array( $episode->show_id => $show ) )[0] + array(
-			'hash'       => $episode->script_hash,
-			'breaking'   => $episode->breaking,
-			'seconds'    => $episode->seconds,
-			'media'      => self::media( $episode->id ),
-			'work'       => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
-			'needs'      => Presenters::needed( $show, $episode->script ),
-			'why'        => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
-			'level'      => Policy::level( $show, $episode->breaking ),
-			'eilmeldung' => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
-			'script'     => $episode->script ? array(
+			'newsroom_id' => $newsroom,
+			'hash'        => $episode->script_hash,
+			'breaking'    => $episode->breaking,
+			'seconds'     => $episode->seconds + ( $episode->script ? (int) ceil( $episode->script->video_seconds() ) : 0 ),
+			'media'       => self::media( $episode->id ),
+			'work'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
+			'videos'      => self::own_videos( $episode, $show ),
+			'needs'       => Presenters::needed( $show, $episode->script ),
+			'why'         => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
+			'level'       => Policy::level( $show, $episode->breaking ),
+			'eilmeldung'  => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
+			'script'      => $episode->script ? array(
 				'language' => $episode->script->language,
 				'segments' => self::segments( $episode ),
 				'skipped'  => $episode->script->skipped,
 				'notes'    => $episode->script->notes,
 			) : null,
-			'rules'      => $source && $episode->script ? array_map(
+			'rules'       => $source && $episode->script ? array_map(
 				static fn( object $check ): array => array(
 					'rule'   => $check->rule,
 					'label'  => $labels[ $check->rule ] ?? $check->rule,
@@ -185,7 +194,7 @@ final class SendungenFolgen extends Controller {
 				),
 				( new Rules( $source ) )->check( $episode, $show )
 			) : array(),
-			'log'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
+			'log'         => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
 				static fn( array $row ): array => array(
 					'at'         => (int) $row['created_at'],
 					'action'     => (string) $row['action'],
@@ -195,7 +204,7 @@ final class SendungenFolgen extends Controller {
 				),
 				Log::of( 'episode', $episode->id )
 			) : null,
-			'can'        => array(
+			'can'         => array(
 				'approve'  => $approve && $episode->script && in_array( $episode->status, array( Status::DRAFT, Status::PENDING, Status::REJECTED ), true ),
 				'reject'   => $approve && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true ),
 				'withdraw' => $approve && Status::APPROVED === $episode->status,
@@ -256,7 +265,10 @@ final class SendungenFolgen extends Controller {
 				}
 			}
 			$claims = array_values( array_intersect_key( $texts[ $segment->event_id ] ?? array(), array_flip( $segment->claims ) ) );
-			$list[] = array( 'claims' => $claims ) + get_object_vars( $segment ) + array(
+			$list[] = array(
+				'claims' => $claims,
+				'video'  => $segment->is_video() ? $segment->video : null,
+			) + get_object_vars( $segment ) + array(
 				'speaker_name' => $names[ $segment->speaker ] ?? '',
 				'fixed'        => array_values( array_filter( Editor::fixed( $episode->script, $index ) ) ),
 			);
@@ -282,18 +294,23 @@ final class SendungenFolgen extends Controller {
 	/**
 	 * State of the work on an episode: writing while it is planned, rendering once it is approved.
 	 *
-	 * @param Episode $episode Episode.
-	 * @return array{status:string,error:string}|null Null if there is nothing to tell.
+	 * @param Actor               $actor   Who asks.
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Its show.
+	 * @return array<string,mixed>|null Status and error, for a job that waits also waits_for(). Null if there is nothing to tell.
 	 */
-	private static function work( Episode $episode ): ?array {
+	private static function work( Actor $actor, Episode $episode, array $show ): ?array {
 		$work = array();
-		if ( Status::PLANNED === $episode->status ) {
-			foreach ( Report::problems( array( $episode->show_id ), 100 ) as $problem ) {
-				if ( $episode->id === $problem['episode_id'] && Schedule::JOB === $problem['type'] ) {
-					$work = $problem;
-					break;
-				}
-			}
+		$type = array(
+			Status::PLANNED  => Schedule::JOB,
+			Status::APPROVED => Queue::JOB,
+		)[ $episode->status ] ?? '';
+		$jobs = array_filter(
+			'' === $type ? array() : Report::problems( array( $episode->show_id ), 100 ),
+			static fn( array $job ): bool => $episode->id === $job['episode_id'] && $type === $job['type'] && ( Schedule::JOB === $type || Jobs::QUEUED === $job['status'] )
+		);
+		if ( $jobs ) {
+			$work = current( $jobs );
 		} elseif ( Status::APPROVED === $episode->status ) {
 			$row   = Episodes::get( $episode->id );
 			$state = State::read( $episode->id );
@@ -302,7 +319,68 @@ final class SendungenFolgen extends Controller {
 		return $work ? array(
 			'status' => (string) ( $work['status'] ?? '' ),
 			'error'  => (string) ( $work['error'] ?? '' ),
-		) : null;
+		) + ( $jobs ? self::waits_for( $actor, $work, $show ) : array() ) : null;
+	}
+
+	/**
+	 * What a job waits for, as far as somebody can do something about it: `start` with the
+	 * missing start pictures and `can`, `videos` with the own videos that cannot be used and `refused`
+	 * with the reason of a renderer that cannot take them, or `needs`, the number of people.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $job   Entry of Report::problems().
+	 * @param array<string,mixed> $show  Its show, may be empty.
+	 * @return array<string,mixed>
+	 */
+	public static function waits_for( Actor $actor, array $job, array $show ): array {
+		$queued = $show && Jobs::QUEUED === $job['status'];
+		if ( $queued && str_starts_with( $job['error'], StartPictures::WAITS ) ) {
+			return array(
+				'start' => StartPictures::describe( $job['episode_id'], $job['show_id'] ),
+				'can'   => self::can(
+					$actor,
+					(int) $show['newsroom_id'],
+					array(
+						'pictures' => Capabilities::MANAGE_SHOWS,
+						'portrait' => Capabilities::APPROVE_EPISODES,
+					)
+				),
+			);
+		}
+		if ( str_starts_with( $job['error'], OwnVideos::WAITS ) ) {
+			$episode  = $queued ? Episode::load( $job['episode_id'] ) : null;
+			$problems = $episode ? ( $episode->script ? OwnVideos::problems( $episode, $show ) : OwnVideos::before( $show ) ) : array();
+			$waiting  = array_values( OwnVideos::waiting( $problems ) );
+			$by       = strtok( substr( $job['error'], strlen( OwnVideos::WAITS . ': ' ) ), ':' );
+			return array(
+				'videos'  => $waiting,
+				// Renderers put their name in front of the reason.
+				'refused' => ! $waiting && isset( Renderers::all( $show )[ $by ] ) ? substr( $job['error'], strlen( OwnVideos::WAITS . ': ' ) ) : '',
+			);
+		}
+		return str_starts_with( $job['error'], 'missing: ' ) ? array( 'needs' => Presenters::needed( $show, Episode::load( $job['episode_id'] )?->script ) ) : array();
+	}
+
+	/**
+	 * What the page of an episode says about own videos.
+	 *
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Its show.
+	 * @return array<string,mixed> Show\Videos::options(), `problems` of videos that cannot be used now, with their block
+	 *                             (`segment`), and `left_out`: blocks that are not in the finished media, with the reason.
+	 */
+	private static function own_videos( Episode $episode, array $show ): array {
+		$problems = array();
+		if ( ! in_array( $episode->status, array( Status::DISCARDED, Status::SKIPPED ), true ) && ! Queue::media( $episode->id ) ) {
+			foreach ( $episode->script ? OwnVideos::problems( $episode, $show ) : OwnVideos::before( $show ) as $at => $problem ) {
+				$problems[] = $problem + array( 'segment' => $episode->script ? $at : null );
+			}
+		}
+		$left_out = array_filter( (array) ( Queue::media( $episode->id )['videos'] ?? array() ), static fn( array $entry ): bool => isset( $entry['left_out'] ) );
+		return ShowVideos::options( $show ) + array(
+			'problems' => $problems,
+			'left_out' => array_values( $left_out ),
+		);
 	}
 
 	/**
@@ -395,6 +473,30 @@ final class SendungenFolgen extends Controller {
 			return NewsroomGuard::invalid( array( __( 'The position and the new text are required.', 'autonewshost' ) ) );
 		}
 		$result = ( new Engine( $source, $gateway ) )->edit( $actor, $found[0]->id, sanitize_text_field( NewsroomGuard::text( $input['hash'] ?? '' ) ), $segment, $input['text'] );
+		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * Adds, moves, changes or removes own videos: `hash` and `order`, the whole episode as a list. A number is
+	 * a block at its present position. An object is a video: fields as in Sendungen::videos() without
+	 * `place`, and `segment` if it changes a block that is there.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function videos( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::EDIT_SCRIPTS );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$source  = Provider::get();
+		$gateway = Ai::get();
+		if ( ! $source || ! $gateway ) {
+			return new \WP_Error( self::UNAVAILABLE, __( 'There is no source of stories on this site.', 'autonewshost' ) );
+		}
+		$input  = self::input( $request );
+		$result = ( new Engine( $source, $gateway ) )->arrange( $actor, $found[0]->id, sanitize_text_field( NewsroomGuard::text( $input['hash'] ?? '' ) ), $input['order'] ?? null );
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
 	}
 

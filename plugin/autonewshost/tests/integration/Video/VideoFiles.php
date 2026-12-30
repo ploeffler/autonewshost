@@ -9,6 +9,7 @@
 
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Video\Actions;
+use Autonewshost\Video\Library;
 
 /**
  * For a WP_UnitTestCase.
@@ -67,5 +68,33 @@ trait VideoFiles {
 		);
 		$this->assertIsInt( $id, is_wp_error( $id ) ? $id->get_error_message() : '' );
 		return $id;
+	}
+
+	/**
+	 * Deletes all files of the media library, so that no video stays for the next tests.
+	 */
+	protected static function delete_files(): void {
+		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_attachment( $id, true );
+		}
+	}
+
+	/**
+	 * Decides about the newest version of a video as an administrator.
+	 *
+	 * @param int    $video    Video.
+	 * @param string $decision What Video\Actions::decide() takes.
+	 */
+	protected function decide( int $video, string $decision ): void {
+		$versions = Library::get( $video )['versions'];
+		$done     = Actions::decide(
+			Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) ),
+			$video,
+			array(
+				'decision' => $decision,
+				'seal'     => Library::seal( end( $versions ) ),
+			)
+		);
+		$this->assertFalse( is_wp_error( $done ) );
 	}
 }

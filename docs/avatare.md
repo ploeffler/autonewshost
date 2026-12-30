@@ -61,6 +61,7 @@ Je Block entsteht mindestens ein Clip, immer mit einer Person. Der eigene Server
 - **Neu erzeugen:** Im Redaktionssystem zeigt `#/clips/<Folge>` je Clip Abschnitt, Person, Stand, Länge, Preis, Fehler, Prüfergebnis und einige Bilder. Wer Folgen freigeben darf, kann dort einen fertigen oder misslungenen Clip zum angezeigten Preis neu bestellen, solange die Folge in Arbeit ist. Clips, für die das Standbild läuft, lassen sich auch danach noch 7 Tage lang neu erzeugen.
 - **Schnitt:** Größe, Bildrate und Lautheit (-18 LUFS) werden angeglichen, und jeder Clip wird auf die Länge seines Tons gekürzt. Über einem Schnitt innerhalb einer Meldung liegt kurz das Artikelbild, wenn es eines gibt; sonst wird hart geschnitten. Untertitel und Kapitel gehören zum fertigen Video.
 - **Zwischenbild:** Setzt ein Block `insert`, liegt dieses Studiobild rund 2,5 Sekunden über seinem Anfang. Der Ton läuft weiter ([worker.md](worker.md)).
+- **Eigene Videos** ([eigene-videos.md](eigene-videos.md)) sind keine Clips: Sie werden hier eingeschnitten, kosten nichts, stehen nicht in der Liste der Clips und lassen die Kostenschätzung unverändert. Der Ton der Folge ist auf diesem Weg einkanalig, auch der des Videos.
 - **Kennzeichnung:** In jedem Clip mit einer Person stehen ihr Name und „virtuell“, zusätzlich zur KI-Kennzeichnung.
 - **Dateien:** Ton und Clips liegen bis zum Ende der Folge unter `uploads/anh-clips/` in einem Ordner mit zufälligem Namen (Ort änderbar mit dem Filter `anh_avatar_clips_dir`). Sie werden gelöscht, wenn die Folge fertig oder verworfen ist, spätestens nach 14 Tagen ohne Änderung. Läuft in einer fertigen Folge ein Standbild als Ersatz, bleiben sie 7 Tage; die Frist steht bei den Clips. Auf nginx wirkt die mitgelieferte `.htaccess` nicht; dort schützt nur der Name.
 - **Ausdruck und Bewegung:** Das Feld `anh_motion_prompt` an der Person (Englisch, höchstens 600 Zeichen) ersetzt die üblichen Sätze zu Ausdruck und Bewegung. Die festen Regeln zu Mund, Kamera und Bild bleiben.
@@ -118,6 +119,7 @@ Echte Clips eines Dienstes waren nicht dabei, weil sie Geld kosten. Nach den ers
 
 - Die Kosten werden beim Bestellen aus der Textlänge geschätzt (800 Zeichen je Minute) und gezählt, auch wenn der Dienst die Bestellung danach ablehnt. Zusätzlich gilt die Grenze jeder Sendung.
 - Ist die Tagesgrenze erreicht, übernimmt der nächste Weg; würde eine einzelne Folge sie überschreiten, wartet diese.
+- Folgen mit eigenen Videos übernimmt der nächste Weg.
 - Die Untertitel verteilen die Sätze nach ihrer Länge auf die Videodauer; der Dienst liefert keine Zeitmarken.
 
 Welche Daten an den Dienst gehen: [datenschutz.md](datenschutz.md).

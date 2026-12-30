@@ -34,16 +34,21 @@ use Autonewshost\Script\Script;
 use Autonewshost\Selection\Selection;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Videos;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
 use Autonewshost\Staff\Presenters;
 
+require_once dirname( __DIR__ ) . '/Video/VideoFiles.php';
+
 /**
  * From the queue to the render job.
  */
 class DiscussionTest extends WP_UnitTestCase {
+
+	use VideoFiles;
 
 	private const VIRTUAL = 'Alle Personen in dieser Diskussion sind virtuell. Das Gespräch wurde von einer KI erstellt.';
 
@@ -81,6 +86,7 @@ class DiscussionTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down(): void {
+		self::delete_files();
 		Actor::reset();
 		parent::tear_down();
 	}
@@ -206,6 +212,32 @@ class DiscussionTest extends WP_UnitTestCase {
 		// The first text about the story is the state of the facts.
 		$reel = ( new Factory( $this->source() ) )->build( 2, Episode::load( $e->id ), Template::get( $show ), false, 1 )->to_array();
 		$this->assertStringContainsString( 'Der Stand der Fakten.', $reel['segments'][0]['text'] );
+	}
+
+	public function test_own_videos_leave_the_discussion_as_it_is(): void {
+		$this->people( 3 );
+		$show = $this->show();
+		Presenters::save_show( $show, array(), 'fixed', 4 );
+		$film = $this->own_video( $this->newsroom );
+		$this->decide( $film, 'approved' );
+		$entry = array( 'id' => $film );
+		Videos::save( $show, array( $entry + array( 'place' => 'story_1' ), $entry + array( 'place' => 'end' ) ) );
+		list( $e ) = $this->produce( $show );
+		$types     = array_column( $e->script->segments, 'type' );
+		$this->assertSame( 'video', end( $types ) );
+		$this->assertCount( 2, $e->script->videos() );
+		$this->assertCount( 4, $e->script->speakers() );
+		$failed = array_filter( ( new Rules( $this->source() ) )->check( $e, Template::get( $show ) ), static fn( object $c ): bool => ! $c->ok );
+		$this->assertSame( array(), $failed );
+		$this->assertSame( 'approved', ( new Engine( $this->source(), $this->ai() ) )->approve( $this->chief(), $e->id, $e->script_hash )->status );
+		$segments = $this->job( Episode::load( $e->id ) )['segments'];
+		$this->assertCount( 2, array_filter( array_column( $segments, 'video' ) ) );
+		foreach ( $segments as $segment ) {
+			$this->assertSame( empty( $segment['video'] ), '' !== $segment['text'] );
+		}
+		foreach ( $this->requests as $request ) {
+			$this->assertStringNotContainsString( 'Geheim Video', (string) wp_json_encode( $request ) );
+		}
 	}
 
 	public function test_it_waits_for_three_people_and_says_so(): void {

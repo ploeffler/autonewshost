@@ -76,6 +76,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/{id}/status` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/moderation` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/eilmeldung` | `anh_manage_shows` |
+| `POST` | `/sendungen/{id}/videos` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/freigaberegeln` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/grenzen` | `anh_view_costs` |
 | `POST` | `/sendungen/{id}/zeitplan` | `anh_manage_schedule` |
@@ -104,6 +105,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/folgen/{id}/zuruecknehmen` | `anh_approve_episodes` |
 | `DELETE` | `/sendungen/folgen/{id}` | `anh_delete_episodes` |
 | `POST` | `/sendungen/folgen/{id}/sprechtext` | `anh_edit_scripts` |
+| `POST` | `/sendungen/folgen/{id}/videos` | `anh_edit_scripts` |
 | `GET` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
 | `POST` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
 | `GET` | `/sendungen/folgen/{id}/reels` | `anh_view` |
@@ -237,7 +239,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `newsroom` filtert auf eine Redaktion. `stories` ist `null`, solange der Nachrichtenteil ruht; `problems` und `tick` sind `null` ohne das Recht auf das Protokoll.
 - `episodes`: `waiting`, `running` und `skipped`, das ist je Sendung die zuletzt ausgefallene Folge der letzten zwei Tage mit dem Grund in `why`.
-- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf.
+- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf. `problems[].videos` nennt eigene Videos, auf die eine Folge wartet: `id`, `title`, `reason`, `message`, `missing`; `refused` sagt, warum kein Weg der Produktion sie zeigen kann.
 - `setup`: offene Schritte der Einrichtung (`ki`, `quellen`, `sendung`, `folge`), nur für Administratoren und nur, bis die Einrichtung beendet ist, sonst `null`.
 
 ### Meldungen
@@ -252,11 +254,15 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `/sendungen/{id}/moderation`: `presenters`, `mode` und `count`, die Zahl der Personen je Folge. Passt sie nicht zum Sendungstyp, kommt 400. In der Sendung steht sie in `presenters.count`.
 - `/sendungen/{id}/telegram`: `chat`, leer für den Chat der Redaktion. In der Sendung nennt `telegram.default`, woher der Chat sonst käme (`newsroom`, `general` oder leer); ohne das Recht zum Versand fehlt die Angabe.
 - `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
+- `/sendungen/{id}/videos`: `videos`, die ganze Liste der eigenen Videos in ihrer Reihenfolge, je `id`, `place` (`start`, `intro`, `headlines`, `story_1` bis `story_20`, `close`, `end`), `start` und `end` in Sekunden (`end` 0: bis zum Schluss), `sound`, `volume` (1 bis 150), `fit` (`pad`, `crop`) und `missing` (`wait`, `skip`). In der Sendung steht unter `videos` neben `list` und `problems`, was möglich ist: `most`, `longest` (Sekunden), `loudest`, `places`, `may_wait` und `openhands` (was an OpenHands ginge: `excerpt`, `file` oder leer). Siehe [eigene-videos.md](eigene-videos.md#in-sendungen-und-folgen).
 - Die einzelne Sendung zeigt unter `startbilder` den Stand: `on`, `total`, `ready`, `stale`, `waits`. `POST /sendungen` nimmt `startbilder` beim Anlegen an.
 
 ### Folgen
 
 - Je Abschnitt `speaker` und `speaker_name`, in einer Diskussion auch `claims` (die Aussagen, auf die sich der Beitrag stützt).
+- `/sendungen/folgen/{id}/videos`: `hash` der gezeigten Fassung und `order`, die ganze Folge als Liste. Eine Zahl ist ein vorhandener Abschnitt mit seiner jetzigen Stelle (ab 0), ein Objekt ein Video mit den Feldern wie bei der Sendung ohne `place`; mit `segment` ändert es ein vorhandenes. Gesprochene Abschnitte müssen alle in ihrer Reihenfolge vorkommen, sonst kommt 400. Antwort ist die Folge mit der neuen Fassung.
+- `videos`: was möglich ist wie bei der Sendung, dazu `problems` (jetzt nicht verwendbare Videos mit ihrem `segment`) und `left_out` (Abschnitte, die in der fertigen Tonfassung fehlen, mit dem Grund). In `script.notes` steht, was beim Schreiben entfallen ist (`video_left_out`) oder an anderer Stelle kommt (`video_moved`).
+- `work`: Stand der Arbeit; wartet die Folge, dazu `start` und `can`, `videos` oder `needs` wie unter [Heute](#heute).
 - `needs`: was der Folge fehlt. `why`: warum eine Folge ausgefallen ist.
 - `eilmeldung`: `text` (erschienen als Text) und `times` mit `triggered`, `approved`, `published` und `video`; siehe [eilmeldung.md](eilmeldung.md).
 - `freigeben` antwortet auch dann mit 409, wenn eine Moderation der Folge inzwischen deaktiviert ist.

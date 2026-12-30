@@ -76,9 +76,9 @@ final class Remake {
 		}
 		$row = Episodes::get( $episode_id );
 		try {
-			list( $video, $subtitles ) = $make->cut();
+			list( $video, $subtitles, $own ) = $make->cut();
 
-			$result = AvatarRenderer::result( $video, $subtitles, (array) $state['disclosure'] );
+			$result = AvatarRenderer::result( $video, $subtitles, (array) $state['disclosure'], $own );
 			$done   = Delivery::replace( $result, $episode_id, State::key( $row['script_hash'], $row['approved_at'] ) );
 			$make->delivered( $done ? '' : 'The video could not be exchanged.' );
 		} catch ( \Throwable $error ) {

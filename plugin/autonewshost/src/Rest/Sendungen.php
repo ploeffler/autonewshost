@@ -17,6 +17,7 @@ use Autonewshost\Admin\ShowActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
 use Autonewshost\Approval\Policy;
+use Autonewshost\Approval\Videos as OwnVideos;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Feed\Rss;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
@@ -30,6 +31,7 @@ use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Readiness;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Videos as ShowVideos;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Rotation;
 use Autonewshost\Startbild\Actions as StartActions;
@@ -61,6 +63,7 @@ final class Sendungen extends Controller {
 			array( 'POST', $show . '/status', Capabilities::MANAGE_SHOWS, 'status' ),
 			array( 'POST', $show . '/moderation', Capabilities::MANAGE_SHOWS, 'presenters' ),
 			array( 'POST', $show . '/eilmeldung', Capabilities::MANAGE_SHOWS, 'breaking' ),
+			array( 'POST', $show . '/videos', Capabilities::MANAGE_SHOWS, 'videos' ),
 			array( 'POST', $show . '/freigaberegeln', Capabilities::MANAGE_SHOWS, 'release_rules' ),
 			array( 'POST', $show . '/grenzen', Capabilities::VIEW_COSTS, 'limits' ),
 			array( 'POST', $show . '/zeitplan', Capabilities::MANAGE_SCHEDULE, 'schedule' ),
@@ -356,6 +359,43 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Own videos in every episode: `videos`, the whole list in order, each with `id`, `place`, `start`, `end`
+	 * (0 for the end of the video), `sound`, `volume`, `fit` (pad, crop) and `missing` (wait, skip).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function videos( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$id    = (int) $show['id'];
+		$input = self::input( $request )['videos'] ?? null;
+		if ( ! is_array( $input ) || count( $input ) > ShowVideos::MOST ) {
+			/* translators: %d: number of videos. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'At most %d own videos are possible.', 'autonewshost' ), ShowVideos::MOST ) ) );
+		}
+		$list = array();
+		foreach ( $input as $entry ) {
+			$entry = is_array( $entry ) ? $entry : array();
+			// Imported videos have no id here, only their title.
+			$old     = current( array_filter( ShowVideos::get( $id ), static fn( array $known ): bool => ( $entry['id'] ?? null ) === $known['id'] && ( $known['id'] || ( $entry['title'] ?? '' ) === $known['title'] ) ) );
+			$checked = ShowVideos::check( array( 'title' => $old ? $old['title'] : '' ) + $entry, $show, $old ? $old : null );
+			if ( is_wp_error( $checked ) ) {
+				return $checked;
+			}
+			$list[] = $checked;
+		}
+		ShowVideos::save( $id, $list );
+		NewsroomGuard::log( $actor, 'show', $id, 'videos_updated' );
+		// An episode may have waited for a video that is not in the show any more.
+		OwnVideos::wake();
+		return self::done( $actor, $id );
+	}
+
+	/**
 	 * Whether a breaking news show could go on air now, null for all other shows.
 	 *
 	 * @param Actor               $actor Who asks.
@@ -517,6 +557,10 @@ final class Sendungen extends Controller {
 		return self::data( $actor, $show ) + array(
 			'startbilder' => StartActions::summary( $show ),
 			'eilmeldung'  => self::readiness( $actor, $show ),
+			'videos'      => array(
+				'list'     => ShowVideos::get( (int) $show['id'] ),
+				'problems' => OwnVideos::before( $show ),
+			) + ShowVideos::options( $show ),
 		);
 	}
 }

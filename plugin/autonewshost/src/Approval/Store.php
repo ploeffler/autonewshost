@@ -43,6 +43,7 @@ final class Store {
 	 */
 	public static function write( int $episode_id, array $data ): void {
 		update_option( self::PREFIX . $episode_id, $data, false );
+		Videos::remember( $episode_id, (array) ( $data['script'] ?? array() ) );
 	}
 
 	/**

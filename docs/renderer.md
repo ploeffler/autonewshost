@@ -19,6 +19,12 @@ Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine e
 - **Kurzvideos** spricht die Person, die die Meldung in der Folge spricht, mit derselben Stimme.
 - **Eigene Renderer** (Filter `anh_renderers`) laufen für Folgen mit einem Sprecher unverändert weiter. Wer mehrere Sprecher kann, implementiert `Render\Core\SeveralSpeakers` statt `Renderer`: `RenderJob::people()` nennt alle Personen, `segments[]['presenter']` die Nummer der Person je Block. Der Filter `anh_render_co_presenters` ändert die weiteren Personen.
 
+## Eigene Videos
+
+Alle drei Wege setzen [eigene Videos](eigene-videos.md#in-sendungen-und-folgen) an ihrer Stelle ein, in Größe und Bildrate der Folge, und verschieben Untertitel und Kapitel danach. Der eigene Server und der Avatar-Dienst brauchen dafür FFmpeg; ohne FFmpeg entfällt der Abschnitt in einer reinen Tonfassung, und die Folge sagt das. Ein Avatar-Treiber, der keinen fertigen Ton annimmt, gibt solche Folgen an den nächsten Weg ab.
+
+**Eigene Renderer** (Filter `anh_renderers`) bekommen Folgen mit eigenen Videos nur, wenn sie `Render\Core\ShowsVideos` implementieren. Der Block hat dann `type` `video`, keinen Text und die Angaben in `video`; `Render\Core\OwnVideos` liefert die Datei dazu. Im `Result` steht je Video `segment` mit `start` und `end` oder mit `left_out` (`silent`, `no_ffmpeg`). Fehlt eine Angabe, gilt das Ergebnis als Fehler.
+
 ## Vor dem ersten echten OpenHands-Lauf
 
 Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
@@ -32,7 +38,7 @@ Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
 
 ### Was in der Sandbox passiert
 
-Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung) und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.py`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über einen einmaligen Upload zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
+Das Plugin gibt dem Auftrag `job.json` (Sprechtext, Titel, Sprache, Name der Moderation, Quellenliste, Kennzeichnung), Bilder, eigene Videos und das Render-Skriptpaket mit. Beim ersten Lauf installiert `install.py`, was fehlt (FFmpeg, Schriften, Python-Umgebung über `apt-get`, Piper und Pillow von PyPI) und lädt die beiden Stimmen von Hugging Face (rund 130 MB, mit fester Prüfsumme). Das Rendern selbst braucht kein Netz. Das Ergebnis, ein ZIP, kommt über einen einmaligen Upload zurück oder wird abgeholt; das Plugin entpackt es, prüft die Kennzeichnung und löscht das ZIP.
 
 Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `anh_render_max_bytes`). Ist keine OpenHands-Verbindung eingerichtet, pausiert der Weg 10 Minuten. Ist die Grenze der Verbindung erreicht, wartet die Folge.
 

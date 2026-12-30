@@ -244,6 +244,14 @@ final class Actions {
 			)
 		);
 		Library::prune( $id );
+		if ( Library::APPROVED === $decision ) {
+			/**
+			 * Fires when a video has been approved. Episodes that wait for it can go on.
+			 *
+			 * @param int $id Video.
+			 */
+			do_action( 'anh_video_approved', $id );
+		}
 		return $id;
 	}
 

@@ -19,6 +19,7 @@ use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Videos;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Studio\PostType as StudioType;
 use Autonewshost\Studio\Repository as Studios;
@@ -312,6 +313,9 @@ final class Import {
 		if ( is_wp_error( $saved ) ) {
 			return false;
 		}
+		if ( isset( $entry['videos'] ) ) {
+			Videos::save( $saved, self::videos( self::entries( $entry, 'videos' ), Videos::get( $id ), (array) Template::get( $saved ) ) );
+		}
 		Policy::save_show( $saved, (array) ( $entry['policy'] ?? array() ) );
 		// The daily limit is part of the policy; this adds the monthly one.
 		Budget::save( $saved, (string) Policy::show( $saved )['max_cost_usd'], self::text( $entry['max_month_usd'] ?? '' ) );
@@ -324,6 +328,28 @@ final class Import {
 			);
 		}
 		return true;
+	}
+
+	/**
+	 * Own videos of a show. The files are not in the export: a video the show has already is
+	 * recognized by its title, any other one stays as a gap that the show names until somebody fills it.
+	 *
+	 * @param array<int,array<string,mixed>> $entries Entries of the file.
+	 * @param array<int,array<string,mixed>> $present Videos of the show up to now.
+	 * @param array<string,mixed>            $show    Show.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function videos( array $entries, array $present, array $show ): array {
+		$ids  = array_column( $present, 'id', 'title' );
+		$list = array();
+		foreach ( array_slice( $entries, 0, Videos::MOST ) as $entry ) {
+			$name    = array( 'title' => sanitize_text_field( self::text( $entry['title'] ?? '' ) ) );
+			$name    = array( 'id' => $ids[ $name['title'] ] ?? 0 ) + $name;
+			$checked = Videos::check( $name + $entry, $show, $name + $entry );
+			// With impossible values, at least the gap stays.
+			$list[] = is_wp_error( $checked ) ? $name : $checked;
+		}
+		return $list;
 	}
 
 	/**

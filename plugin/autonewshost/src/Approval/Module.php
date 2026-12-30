@@ -22,6 +22,7 @@ final class Module {
 	 * Hooks everything.
 	 */
 	public static function register(): void {
+		Videos::register();
 		add_action( 'anh_ticked', array( self::class, 'on_tick' ) );
 		add_action( Producer::HOOK, array( self::class, 'produce' ), 10, 0 );
 		// Before the runner hands anything to a renderer.
@@ -45,7 +46,8 @@ final class Module {
 	}
 
 	/**
-	 * Replaces presenters who have been deactivated since the approval.
+	 * Replaces presenters who have been deactivated since the approval, and leaves out videos
+	 * that cannot be used any more.
 	 */
 	public static function recast(): void {
 		$source  = Provider::get();

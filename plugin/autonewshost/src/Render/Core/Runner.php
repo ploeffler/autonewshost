@@ -12,6 +12,7 @@ use Autonewshost\Ai\Provider as Ai;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Rules;
+use Autonewshost\Approval\Videos;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
@@ -144,6 +145,9 @@ final class Runner {
 		$renderers = self::order( $episode, $show );
 		$remote    = (string) $job['remote_id'];
 		if ( '' === $remote ) {
+			if ( ! $this->videos_ready( $job, $episode, $show ) ) {
+				return;
+			}
 			$submitted = $this->submit( $job, $episode, $show, $row['auto_approved'], $renderers );
 			if ( ! $submitted ) {
 				return;
@@ -156,6 +160,31 @@ final class Runner {
 			}
 		}
 		$this->follow( $job, $renderer, $remote, $key );
+	}
+
+	/**
+	 * The last look at the own videos before anything is ordered. An episode without them passes.
+	 *
+	 * @param array<string,mixed> $job     Job.
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Show.
+	 * @return bool False if the job waits, or ended because the episode has a new version.
+	 */
+	private function videos_ready( array $job, Episode $episode, array $show ): bool {
+		if ( ! $episode->script?->videos() ) {
+			return true;
+		}
+		if ( ( new Engine( $this->source, $this->gateway ) )->renew_videos( $episode->id ) ) {
+			// Its approval, by the rules or by a person, adds a job of its own.
+			$this->cancel( $job, false );
+			return false;
+		}
+		$wait = Videos::waiting( Videos::problems( $episode, $show, true ) );
+		if ( $wait ) {
+			$this->wait( $job, Videos::reason( $wait ) );
+			return false;
+		}
+		return true;
 	}
 
 	/**
@@ -207,10 +236,15 @@ final class Runner {
 				continue;
 			}
 			if ( ! self::suits( $candidate, $episode ) ) {
-				$reasons[] = $id . ': only makes episodes with one speaker';
+				$reasons[] = $id . ( self::speaks( $candidate, $episode ) ? ': cannot show own videos' : ': only makes episodes with one speaker' );
 				continue;
 			}
 			++$usable;
+			$refused = self::refuses( $candidate, $episode );
+			if ( '' !== $refused ) {
+				array_unshift( $reasons, Videos::WAITS . ': ' . $id . ': ' . $refused );
+				continue;
+			}
 			if ( isset( $passed[ $id ] ) ) {
 				// First, as Startbild\Production finds waiting episodes by the beginning.
 				array_unshift( $reasons, $passed[ $id ] );
@@ -317,7 +351,7 @@ final class Runner {
 	private static function another( ?Episode $episode, array $show, string $but = '' ): bool {
 		$state = $episode ? State::read( $episode->id ) : array();
 		foreach ( Renderers::all( $show ) as $id => $renderer ) {
-			if ( $id !== $but && empty( $state['tries'][ $id ] ) && ! isset( $state['passed'][ $id ] ) && self::suits( $renderer, $episode ) && $renderer->available()->ok ) {
+			if ( $id !== $but && empty( $state['tries'][ $id ] ) && ! isset( $state['passed'][ $id ] ) && self::suits( $renderer, $episode ) && '' === self::refuses( $renderer, $episode ) && $renderer->available()->ok ) {
 				return true;
 			}
 		}
@@ -380,12 +414,35 @@ final class Runner {
 	}
 
 	/**
-	 * Whether a renderer can make this episode: several speakers need SeveralSpeakers.
+	 * Whether a renderer can make this episode: several speakers need SeveralSpeakers, own
+	 * videos ShowsVideos.
 	 *
 	 * @param Renderer     $renderer Renderer.
 	 * @param Episode|null $episode  Episode.
 	 */
-	private static function suits( Renderer $renderer, ?Episode $episode ): bool {
+	public static function suits( Renderer $renderer, ?Episode $episode ): bool {
+		return self::speaks( $renderer, $episode ) && ( $renderer instanceof ShowsVideos || ! $episode?->script?->videos() );
+	}
+
+	/**
+	 * Why a renderer cannot take the own videos of an episode now.
+	 *
+	 * @param Renderer     $renderer Renderer that suits().
+	 * @param Episode|null $episode  Episode.
+	 * @return string Reason, empty if it can.
+	 */
+	public static function refuses( Renderer $renderer, ?Episode $episode ): string {
+		$videos = $episode?->script?->videos() ?? array();
+		return $videos && $renderer instanceof ShowsVideos ? $renderer->refuses_videos( array_column( $videos, 'video' ) ) : '';
+	}
+
+	/**
+	 * Whether a renderer has voices enough for an episode.
+	 *
+	 * @param Renderer     $renderer Renderer.
+	 * @param Episode|null $episode  Episode.
+	 */
+	private static function speaks( Renderer $renderer, ?Episode $episode ): bool {
 		return $renderer instanceof SeveralSpeakers || count( $episode?->script?->speakers() ?? array() ) < 2;
 	}
 

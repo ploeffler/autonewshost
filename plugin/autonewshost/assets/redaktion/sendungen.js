@@ -12,7 +12,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, Skipped, link, go, notify, skipReason, useData } = api;
+	const { Failure, Form, Header, List, Loading, Skipped, Waits, link, go, notify, skipReason, useData } = api;
 
 	const AREA = 'sendungen';
 	const REST = '/autonewshost/v1/sendungen';
@@ -58,11 +58,11 @@ summary.anh-s-head::after { content: ""; flex: none; align-self: center; width: 
 .anh-s-copy .components-base-control__label, .anh-s-write .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
 .anh-s-list { margin: 0; padding-left: 20px; }
 .anh-s-list li { margin: 6px 0; overflow-wrap: anywhere; }
-.anh-s-media { display: block; width: 100%; max-width: 760px; max-height: 70vh; border-radius: 14px; background: #0b1b2c; }
+.anh-s-media { display: block; width: 100%; max-width: 760px; max-height: 70vh; border-radius: 14px; background: var(--base, #0b1b2c); }
 audio.anh-s-media { background: none; }
 .anh-s-reel { width: auto; max-width: 100%; max-height: 420px; }
 .anh-s-slot { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding-top: 16px; border-top: 1px solid var(--line); }
-.anh-s-slot img { max-width: 220px; max-height: 120px; object-fit: contain; align-self: flex-start; border-radius: 8px; background: #0b1b2c; }
+.anh-s-slot img { max-width: 220px; max-height: 120px; object-fit: contain; align-self: flex-start; border-radius: 8px; background: var(--base, #0b1b2c); }
 .anh-s-slot input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-s-slot .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
 .anh-s-slot input[type="text"] { min-height: 44px; font-size: 16px; }
@@ -116,6 +116,7 @@ audio.anh-s-media { background: none; }
 		story: __( 'Story', 'autonewshost' ),
 		recap: __( 'Recap', 'autonewshost' ),
 		outro: __( 'Sign-off', 'autonewshost' ),
+		video: __( 'Own video', 'autonewshost' ),
 	};
 	// What a block of a story does, in shows that tell it in several blocks.
 	const roles = {
@@ -146,6 +147,7 @@ audio.anh-s-media { background: none; }
 		draft: __( 'Kept as draft', 'autonewshost' ),
 		pending: __( 'Waiting for approval', 'autonewshost' ),
 		edited: __( 'Text changed by hand', 'autonewshost' ),
+		videos_changed: __( 'Own videos changed by hand', 'autonewshost' ),
 		recast: __( 'Deactivated presenter replaced', 'autonewshost' ),
 		render_one_voice: __( 'One voice speaks everything: this renderer has no second one', 'autonewshost' ),
 		approved: __( 'Approved', 'autonewshost' ),
@@ -1002,11 +1004,267 @@ audio.anh-s-media { background: none; }
 			show.eilmeldung && el( Breaking, props ),
 			// A show that stays ready chooses its people there.
 			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
+			show.videos && HAS_VIDEOS && el( OwnVideos, props ),
 			el( Studio, props ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
 			el( Release, props ),
 			el( Channels, props ),
 			el( Budget, props )
+		);
+	}
+
+	/* Own videos as parts of a show or an episode. */
+
+	const HAS_VIDEOS = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'videos' );
+
+	const places = {
+		start: __( 'At the very beginning', 'autonewshost' ),
+		intro: __( 'After the greeting', 'autonewshost' ),
+		headlines: __( 'After the headlines', 'autonewshost' ),
+		close: __( 'Before the sign-off', 'autonewshost' ),
+		end: __( 'At the very end', 'autonewshost' ),
+	};
+	/* translators: %d: position of a story in the show. */
+	const placeText = ( place ) => places[ place ] || sprintf( __( 'After story %d', 'autonewshost' ), Number( place.replace( 'story_', '' ) ) );
+
+	const fits = {
+		pad: __( 'Show everything, with a border if needed', 'autonewshost' ),
+		crop: __( 'Fill the picture, cut off what does not fit', 'autonewshost' ),
+	};
+
+	const clock = ( seconds ) => Math.floor( Math.round( seconds ) / 60 ) + ':' + String( Math.round( seconds ) % 60 ).padStart( 2, '0' );
+
+	/* What is set for a video, in one line. */
+	function videoText( video ) {
+		return [
+			video.end > 0
+				/* translators: 1: start, 2: end of a part of a video, such as 0:05. */
+				? sprintf( __( '%1$s to %2$s', 'autonewshost' ), clock( video.start ), clock( video.end ) )
+				/* translators: %s: start of a part of a video, such as 0:05. */
+				: sprintf( __( 'from %s to the end', 'autonewshost' ), clock( video.start ) ),
+			/* translators: %d: volume in percent. */
+			video.sound ? sprintf( __( 'sound at %d %%', 'autonewshost' ), video.volume ) : __( 'without sound', 'autonewshost' ),
+			video.fit === 'crop' ? __( 'cut to fill the picture', 'autonewshost' ) : __( 'shown completely', 'autonewshost' ),
+			video.missing === 'skip' ? __( 'left out if it cannot be used', 'autonewshost' ) : __( 'the episode waits if it cannot be used', 'autonewshost' ),
+		].join( ' · ' );
+	}
+
+	/* Why a video cannot be used now, and what that means. */
+	function VideoProblem( { problem } ) {
+		return el(
+			'p',
+			{ className: 'anh-r-note is-error' },
+			problem.message + ' ' + ( problem.missing === 'skip' ? __( 'It is left out until it can be used.', 'autonewshost' ) : __( 'The episode waits until it can be used.', 'autonewshost' ) ),
+			HAS_VIDEOS && problem.reason !== 'anh_video_missing' && el( Fragment, null, ' ', el( 'a', { href: link( 'videos', problem.id ) }, __( 'Open the video', 'autonewshost' ) ) )
+		);
+	}
+
+	/*
+	 * Puts in or changes a video. `where` is the field that chooses the place, `limits` what is
+	 * possible (Show\Videos::options()), `start` the video that is changed.
+	 */
+	function VideoFields( { newsroom, start, limits, where, submit, onSave, onCancel } ) {
+		const videos = useData( '/autonewshost/v1/videos?newsroom=' + newsroom );
+		const [ values, setValues ] = useState( () => ( {
+			sound: true,
+			volume: 100,
+			fit: 'pad',
+			...start,
+			id: start ? String( start.id ) : '',
+			start: start ? start.start : 0,
+			end: start && start.end > 0 ? start.end : '',
+			missing: limits.may_wait ? ( start || {} ).missing || 'wait' : 'skip',
+			[ where.name ]: where.value,
+		} ) );
+		const chosen = useData( values.id && videos.data && videos.data.videos.some( ( video ) => String( video.id ) === values.id ) ? '/autonewshost/v1/videos/' + values.id : '' );
+		if ( ! videos.data ) {
+			return videos.error ? el( Failure, { error: videos.error, retry: videos.reload } ) : el( Loading );
+		}
+		const usable = videos.data.videos.filter( ( video ) => video.state === 'approved' || String( video.id ) === values.id );
+		if ( ! usable.length && ! start ) {
+			return el(
+				'div',
+				{ className: 'anh-s-write' },
+				el( 'p', null, __( 'There is no approved video in this newsroom yet.', 'autonewshost' ) ),
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'secondary', href: link( 'videos' ) }, __( 'To the own videos', 'autonewshost' ) ),
+					el( Button, { variant: 'tertiary', onClick: onCancel }, __( 'Cancel', 'autonewshost' ) )
+				)
+			);
+		}
+		const entry = chosen.data && ( chosen.data.versions.find( ( version ) => version.state === 'approved' ) || chosen.data.versions[ 0 ] );
+		const length = entry ? Math.max( 0, ( Number( values.end ) || entry.seconds ) - ( Number( values.start ) || 0 ) ) : 0;
+		const listed = usable.map( ( video ) => ( { value: String( video.id ), label: video.title + ' (' + clock( video.seconds ) + ')' } ) );
+		if ( start && ! usable.some( ( video ) => video.id === start.id ) ) {
+			// It was deleted; another one can take its place.
+			listed.unshift( { value: String( start.id ), label: start.title } );
+		}
+		return el(
+			'div',
+			{ className: 'anh-s-write' },
+			entry && entry.present && el( 'video', { key: entry.url, className: 'anh-s-media anh-s-reel', src: entry.url, controls: true, preload: 'metadata', playsInline: true, 'aria-label': chosen.data.title } ),
+			limits.openhands && el(
+				'p',
+				{ className: 'anh-r-note' },
+				limits.openhands === 'file'
+					? __( 'If OpenHands makes the video of the episode, the whole file is transferred to its environment, because this server cannot cut out the chosen part without FFmpeg.', 'autonewshost' )
+					: __( 'If OpenHands makes the video of the episode, the chosen part is transferred to its environment.', 'autonewshost' )
+			),
+			el( Form, {
+				values,
+				onChange: ( changed ) => setValues( ( before ) => ( { ...before, ...changed, ...( changed.id && changed.id !== before.id ? { start: 0, end: '' } : {} ) } ) ),
+				submit,
+				fields: [
+					{ name: 'id', label: __( 'Video', 'autonewshost' ), type: 'select', required: true, options: [ ...( values.id ? [] : [ { value: '', label: __( 'Choose …', 'autonewshost' ) } ] ), ...listed ], help: __( 'Only approved videos can be chosen.', 'autonewshost' ) },
+					{ name: where.name, label: __( 'Place', 'autonewshost' ), type: 'select', options: where.options, help: where.help },
+					{ name: 'start', label: __( 'Start in seconds', 'autonewshost' ), type: 'number', min: 0, step: 'any' },
+					{
+						name: 'end',
+						label: __( 'End in seconds', 'autonewshost' ),
+						type: 'number',
+						min: 0,
+						step: 'any',
+						/* translators: %d: number of seconds. */
+						help: sprintf( __( 'Empty means until the end of the video. At most %d seconds at once.', 'autonewshost' ), limits.longest ),
+						/* translators: %s: length, such as 0:20. */
+						after: entry && el( 'p', { className: length > limits.longest + 0.1 || length < 1 ? 'anh-s-bad' : 'anh-s-soft' }, sprintf( __( 'Length in the episode: %s', 'autonewshost' ), clock( length ) ) ),
+					},
+					{ name: 'sound', label: __( 'With the sound of the video', 'autonewshost' ), type: 'checkbox' },
+					...( values.sound ? [ { name: 'volume', label: __( 'Volume in percent', 'autonewshost' ), type: 'number', min: 1, max: limits.loudest, help: __( '100 is as loud as the voice.', 'autonewshost' ) } ] : [] ),
+					{
+						name: 'fit',
+						label: __( 'Picture', 'autonewshost' ),
+						type: 'select',
+						options: options( fits ),
+						after: values.fit === 'crop' && el( 'p', { className: 'anh-r-note' }, __( 'What stands at the edge of the video can be cut off, also a label such as “made with AI”. Check that before you use it.', 'autonewshost' ) ),
+					},
+					...( limits.may_wait ? [ {
+						name: 'missing',
+						label: __( 'If the video cannot be used', 'autonewshost' ),
+						type: 'select',
+						options: options( { wait: __( 'The episode waits', 'autonewshost' ), skip: __( 'The episode is made without it', 'autonewshost' ) } ),
+						help: __( 'For example because its approval was withdrawn. You always see the reason.', 'autonewshost' ),
+					} ] : [] ),
+				],
+				onSave: ( all ) => onSave( {
+					id: Number( all.id ),
+					start: Number( all.start ) || 0,
+					end: Number( all.end ) || 0,
+					sound: Boolean( all.sound ),
+					volume: Number( all.volume ) || 100,
+					fit: all.fit,
+					missing: all.missing,
+				}, all[ where.name ] ),
+			} ),
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'tertiary', onClick: onCancel }, __( 'Cancel', 'autonewshost' ) ) )
+		);
+	}
+
+	/* Own videos in every episode of a show. */
+	function OwnVideos( { show, onShow } ) {
+		const { list: stored, problems, ...limits } = show.videos;
+		// Index of the video that is changed, -1 for a new one.
+		const [ open, setOpen ] = useState( null );
+		const [ busy, run ] = useAction();
+		const rank = ( video ) => limits.places.indexOf( video.place );
+		const list = [ ...stored ].sort( ( a, b ) => rank( a ) - rank( b ) );
+		const waiting = problems.filter( ( problem ) => problem.missing === 'wait' ).length;
+		const state = [
+			/* translators: %d: number of videos. */
+			list.length ? sprintf( _n( '%d in every episode', '%d in every episode', list.length, 'autonewshost' ), list.length ) : __( 'None', 'autonewshost' ),
+			...( problems.length ? [ waiting ? __( 'new episodes wait', 'autonewshost' ) : __( 'not all can be used', 'autonewshost' ) ] : [] ),
+		].join( ' · ' );
+		const save = async ( videos ) => {
+			onShow( await post( '/' + show.id + '/videos', { videos } ) );
+			setOpen( null );
+		};
+		const act = ( name, videos, text ) => run( name, () => save( videos ), text );
+		const swap = ( index ) => list.map( ( video, at ) => ( { [ index ]: list[ index + 1 ], [ index + 1 ]: list[ index ] } )[ at ] || video );
+		const form = ( index ) => el( VideoFields, {
+			key: index,
+			newsroom: show.newsroom_id,
+			limits,
+			start: list[ index ],
+			where: {
+				name: 'place',
+				value: list[ index ] ? list[ index ].place : 'intro',
+				options: limits.places.map( ( place ) => ( { value: place, label: placeText( place ) } ) ),
+				help: __( 'If an episode does not have this place, the next one before it counts. The episode tells you so.', 'autonewshost' ),
+			},
+			submit: list[ index ] ? __( 'Save', 'autonewshost' ) : __( 'Add video', 'autonewshost' ),
+			onSave: ( video, place ) => save( list[ index ] ? list.map( ( entry, at ) => ( at === index ? { ...video, place } : entry ) ) : [ ...list, { ...video, place } ] ),
+			onCancel: () => setOpen( null ),
+		} );
+		return el(
+			Part,
+			{ title: __( 'Own videos', 'autonewshost' ), state, open: problems.length > 0 },
+			problems.map( ( problem, index ) => el( VideoProblem, { key: index, problem } ) ),
+			el( 'p', { className: 'anh-s-soft' }, __( 'They run in every new episode. An own video is never evidence for a story, and its source is shown in the picture.', 'autonewshost' ) ),
+			list.length > 0 && el(
+				'ol',
+				{ className: 'anh-s-script' },
+				list.map( ( video, index ) => el(
+					'li',
+					{ key: index },
+					el( 'strong', null, placeText( video.place ) ),
+					el( 'p', null, video.title ),
+					el( 'span', { className: 'anh-s-soft' }, videoText( video ) ),
+					open === index && form( index ),
+					show.can.edit && open === null && el(
+						'div',
+						{ className: 'anh-r-actions' },
+						el( Button, { variant: 'secondary', onClick: () => setOpen( index ) }, __( 'Change', 'autonewshost' ) ),
+						list[ index + 1 ] && list[ index + 1 ].place === video.place && el( Action, { name: 'move' + index, busy, onClick: () => act( 'move' + index, swap( index ), __( 'Saved.', 'autonewshost' ) ) }, __( 'Swap with the next one', 'autonewshost' ) ),
+						el( Action, { name: 'remove' + index, busy, variant: 'tertiary', destructive: true, onClick: () => act( 'remove' + index, list.filter( ( entry, at ) => at !== index ), __( 'Removed.', 'autonewshost' ) ) }, __( 'Remove', 'autonewshost' ) )
+					)
+				) )
+			),
+			open === -1 && form( -1 ),
+			show.can.edit && open === null && ( list.length < limits.most
+				? el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', onClick: () => setOpen( -1 ) }, __( 'Add own video', 'autonewshost' ) ) )
+				/* translators: %d: number of videos. */
+				: el( 'p', { className: 'anh-s-soft' }, sprintf( __( 'At most %d own videos are possible.', 'autonewshost' ), limits.most ) ) )
+		);
+	}
+
+	/* What an episode says about videos that are not where or not in it as planned. */
+	function VideoNotes( { notes } ) {
+		const texts = notes.map( ( note ) => {
+			if ( note.note === 'video_left_out' ) {
+				/* translators: 1: title of a video, 2: reason. */
+				return sprintf( __( 'The video “%1$s” was left out: %2$s', 'autonewshost' ), note.title, gone[ note.reason ] || note.reason );
+			}
+			/* translators: 1: title of a video, 2: wanted place, 3: actual place, such as "After the greeting". */
+			return note.note === 'video_moved' ? sprintf( __( 'This episode does not have the place chosen for the video “%1$s” (%2$s). It comes here instead: %3$s.', 'autonewshost' ), note.title, placeText( note.wanted ), placeText( note.place ) ) : '';
+		} ).filter( Boolean );
+		return texts.length > 0 && el( 'div', { className: 'anh-r-note' }, texts.map( ( text, index ) => el( 'p', { key: index }, text ) ) );
+	}
+
+	// Why a video was left out of a script, or of an episode that is sound only.
+	const gone = {
+		anh_video_missing: __( 'it does not exist any more.', 'autonewshost' ),
+		anh_video_foreign: __( 'it belongs to another newsroom.', 'autonewshost' ),
+		anh_video_unapproved: __( 'it is not approved.', 'autonewshost' ),
+		anh_video_rejected: __( 'its approval was withdrawn or refused.', 'autonewshost' ),
+		anh_video_no_file: __( 'its file is missing on the server.', 'autonewshost' ),
+		anh_video_damaged: __( 'its file is damaged.', 'autonewshost' ),
+		anh_video_excerpt: __( 'it does not have the chosen part.', 'autonewshost' ),
+		silent: __( 'Not in this sound version, because the video runs without sound.', 'autonewshost' ),
+		no_ffmpeg: __( 'Not in this sound version, because this server cannot cut the video without FFmpeg.', 'autonewshost' ),
+	};
+
+	/* A video in the script of an episode. */
+	function VideoBlock( { segment, problem, leftOut } ) {
+		return el(
+			Fragment,
+			null,
+			el( 'p', null, segment.video.title ),
+			/* translators: %s: author or source of a video. */
+			el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Source: %s', 'autonewshost' ), segment.video.source ) + ' · ' + videoText( segment.video ) ),
+			problem && el( VideoProblem, { problem } ),
+			leftOut && el( 'p', { className: 'anh-r-note' }, gone[ leftOut.left_out ] || leftOut.left_out )
 		);
 	}
 
@@ -1071,6 +1329,9 @@ audio.anh-s-media { background: none; }
 
 	/* An entry of the log. Skipped episodes tell why. */
 	function logText( { action, details }, needs ) {
+		if ( action === 'recast' && details && details.videos !== undefined ) {
+			return details.videos ? __( 'Own video left out, because it cannot be used', 'autonewshost' ) : __( 'Own video brought up to date', 'autonewshost' );
+		}
 		const reason = action === 'skipped' && skipReason( ( details || {} ).reason, needs );
 		/* translators: %s: reason why an episode was skipped. */
 		return reason ? sprintf( __( 'Skipped: %s', 'autonewshost' ), reason ) : actions[ action ] || action;
@@ -1212,6 +1473,8 @@ audio.anh-s-media { background: none; }
 		const [ busy, run ] = useAction();
 		// The block being changed: { index, hash } with the version it was opened in.
 		const [ writing, setWriting ] = useState( null );
+		// The own video being put in or changed: { at, hash }.
+		const [ placing, setPlacing ] = useState( null );
 		const data = episode.data;
 		const reelList = reels.data || [];
 		const working = Boolean( data ) && ( data.status === 'planned' || ( data.status === 'approved' && ! data.media && ( data.work || {} ).status !== 'failed' ) );
@@ -1262,9 +1525,42 @@ audio.anh-s-media { background: none; }
 			refresh();
 		}, __( 'Text saved. It waits for approval.', 'autonewshost' ) );
 
+		// Own videos: `at` is the block that is changed, null for a new one.
+		const [ ...order ] = data.script ? data.script.segments.keys() : [];
+		const arrange = async ( next ) => {
+			await post( '/folgen/' + id + '/videos', { hash: placing ? placing.hash : data.hash, order: next } );
+			setPlacing( null );
+			refresh();
+		};
+		const placeForm = () => {
+			const rest = order.filter( ( index ) => index !== placing.at );
+			const name = ( index ) => {
+				const segment = data.script.segments[ index ];
+				const words = segment.video ? segment.video.title : segment.text;
+				return ( segments[ segment.type ] || segment.type ) + ': ' + ( words.length > 50 ? words.slice( 0, 50 ) + ' …' : words );
+			};
+			return el( VideoFields, {
+				key: placing.at,
+				newsroom: data.newsroom_id,
+				limits: data.videos,
+				start: placing.at === null ? undefined : data.script.segments[ placing.at ].video,
+				where: {
+					name: 'position',
+					value: placing.at === null ? 1 : placing.at,
+					/* translators: %s: a part of the episode, such as "Greeting: Good evening …". */
+					options: [ { value: 0, label: places.start }, ...rest.map( ( index, at ) => ( { value: at + 1, label: sprintf( __( 'After “%s”', 'autonewshost' ), name( index ) ) } ) ) ],
+				},
+				submit: placing.at === null ? __( 'Add video', 'autonewshost' ) : __( 'Save', 'autonewshost' ),
+				onSave: ( video, position ) => arrange( [ ...rest.slice( 0, position ), { ...video, ...( placing.at === null ? {} : { segment: placing.at } ) }, ...rest.slice( position ) ] ),
+				onCancel: () => setPlacing( null ),
+			} );
+		};
+
 		const failed = data.rules.filter( ( rule ) => ! rule.ok );
 		const passed = data.rules.filter( ( rule ) => rule.ok );
 		const text = workText( data );
+		const work = data.work || {};
+		const waiting = ( work.start || work.videos ) && { ...work, episode_id: data.id, show_id: data.show_id, type: data.status === 'planned' ? 'episode' : 'render' };
 		const facts = [
 			data.status_label,
 			...( data.breaking ? [ __( 'Breaking news', 'autonewshost' ) ] : [] ),
@@ -1273,7 +1569,7 @@ audio.anh-s-media { background: none; }
 			...( data.seconds ? [ sprintf( __( 'about %d seconds', 'autonewshost' ), data.seconds ) ] : [] ),
 		].join( ' · ' );
 		const shown = {};
-		const several = data.script && new Set( data.script.segments.map( ( segment ) => segment.speaker ) ).size > 1;
+		const several = data.script && new Set( data.script.segments.filter( ( segment ) => ! segment.video ).map( ( segment ) => segment.speaker ) ).size > 1;
 
 		return el(
 			Page,
@@ -1288,7 +1584,8 @@ audio.anh-s-media { background: none; }
 				data.can.reject && ! data.can.withdraw && el( Action, { name: 'reject', busy, onClick: () => decide( 'reject', '/ablehnen', __( 'Episode rejected.', 'autonewshost' ) ) }, __( 'Reject', 'autonewshost' ) ),
 				data.can.delete && el( Careful, { name: 'delete', busy, label: __( 'Delete', 'autonewshost' ), question: __( 'Delete for good', 'autonewshost' ), onClick: () => decide( 'delete', '', __( 'Episode deleted.', 'autonewshost' ), 'DELETE' ) } )
 			),
-			text && el( 'p', { className: 'anh-r-note' + ( ( data.work || {} ).status === 'failed' ? ' is-error' : '' ), role: 'status' }, text ),
+			waiting && el( 'div', { className: 'anh-r-note', role: 'status' }, el( Waits, { job: waiting, reload: episode.reload } ) ),
+			text && ! waiting && el( 'p', { className: 'anh-r-note' + ( ( data.work || {} ).status === 'failed' ? ' is-error' : '' ), role: 'status' }, text ),
 			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
 			data.media &&
 				el( data.media.mime.startsWith( 'audio/' ) ? 'audio' : 'video', { className: 'anh-s-media', src: data.media.url, controls: true, preload: 'metadata', 'aria-label': __( 'Episode', 'autonewshost' ) } ),
@@ -1310,6 +1607,7 @@ audio.anh-s-media { background: none; }
 					Part,
 					{ title: __( 'Spoken text', 'autonewshost' ), state: '', open: true },
 					reels.error && el( Failure, { error: reels.error, retry: reels.reload } ),
+					el( VideoNotes, { notes: data.script.notes } ),
 					el(
 						'ol',
 						{ className: 'anh-s-script' },
@@ -1322,21 +1620,37 @@ audio.anh-s-media { background: none; }
 								{ key: index },
 								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( roles[ segment.role ] ? ' · ' + roles[ segment.role ] : '' ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
 								/* translators: %s: name of the presenter. */
-								several && el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Speaks: %s', 'autonewshost' ), segment.speaker_name || '–' ) ),
-								data.can.edit && writing && writing.index === index
+								several && ! segment.video && el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Speaks: %s', 'autonewshost' ), segment.speaker_name || '–' ) ),
+								segment.video && el( VideoBlock, { segment, problem: data.videos.problems.find( ( entry ) => entry.segment === index ), leftOut: data.videos.left_out.find( ( entry ) => entry.segment === index ) } ),
+								segment.video && placing && placing.at === index && placeForm(),
+								segment.video && segment.origin === 'person' && el( 'span', { className: 'anh-s-soft' }, __( 'Put in by hand', 'autonewshost' ) ),
+								segment.video && data.can.edit && ! writing && ! placing && el(
+									'div',
+									{ className: 'anh-r-actions' },
+									el( Button, { variant: 'secondary', onClick: () => setPlacing( { at: index, hash: data.hash } ) }, __( 'Change or move video', 'autonewshost' ) ),
+									el( Action, { name: 'video' + index, busy, variant: 'tertiary', destructive: true, onClick: () => run( 'video' + index, () => arrange( order.filter( ( at ) => at !== index ) ), __( 'Video removed. The episode waits for approval.', 'autonewshost' ) ) }, __( 'Remove video', 'autonewshost' ) )
+								),
+								! segment.video && ( data.can.edit && writing && writing.index === index
 									? el( Write, { segment, busy, onSave: saveText, onCancel: () => setWriting( null ) } )
-									: el( 'p', null, segment.text ),
+									: el( 'p', null, segment.text ) ),
 								segment.claims.length > 0 && ! ( writing && writing.index === index ) && el(
 									More,
 									{ label: __( 'Claims this rests on', 'autonewshost' ) },
 									el( 'ul', { className: 'anh-s-list' }, segment.claims.map( ( claim, place ) => el( 'li', { key: place }, claim ) ) )
 								),
-								segment.origin === 'person' && ! ( writing && writing.index === index ) && el( 'span', { className: 'anh-s-soft' }, __( 'Changed by hand', 'autonewshost' ) ),
-								data.can.edit && ! writing &&
+								segment.origin === 'person' && ! segment.video && ! ( writing && writing.index === index ) && el( 'span', { className: 'anh-s-soft' }, __( 'Changed by hand', 'autonewshost' ) ),
+								data.can.edit && ! writing && ! placing && ! segment.video &&
 									el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', onClick: () => setWriting( { index, hash: data.hash } ) }, __( 'Change text', 'autonewshost' ) ) ),
 								reel && el( Reel, { reel, may: data.can.reel, busy, onMake: () => makeReel( reel.event_id ) } )
 							);
 						} )
+					),
+					placing && placing.at === null && placeForm(),
+					HAS_VIDEOS && data.can.edit && ! writing && ! placing && data.script.segments.filter( ( segment ) => segment.video ).length < data.videos.most && el(
+						Fragment,
+						null,
+						el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', onClick: () => setPlacing( { at: null, hash: data.hash } ) }, __( 'Add own video', 'autonewshost' ) ) ),
+						el( 'p', { className: 'anh-s-soft' }, __( 'Every change of a video makes a new version that a person has to approve.', 'autonewshost' ) )
 					)
 				),
 			data.can.send && [ 'approved', 'draft', 'rejected', 'discarded' ].includes( data.status ) && el( Distribution, { key: data.status + data.approved_at, id, approved: data.status === 'approved', onChange: episode.reload } ),

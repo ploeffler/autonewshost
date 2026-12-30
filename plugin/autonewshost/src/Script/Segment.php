@@ -12,7 +12,7 @@ use Autonewshost\Source\Claim;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One spoken block.
+ * One spoken block, or an own video that runs between them and has no text.
  */
 final class Segment {
 
@@ -22,6 +22,11 @@ final class Segment {
 	public const ORIGIN_PERSON   = 'person';
 
 	/**
+	 * Type of a block that shows an own video.
+	 */
+	public const VIDEO = 'video';
+
+	/**
 	 * What a block of type story is for in shows that tell a story in several blocks.
 	 */
 	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer', 'facts', 'round', 'position', 'summary' );
@@ -29,13 +34,14 @@ final class Segment {
 	/**
 	 * Constructor.
 	 *
-	 * @param string   $type     intro, alert, headlines, story, recap or outro.
+	 * @param string   $type     intro, alert, headlines, story, recap, outro or VIDEO.
 	 * @param string   $text     Spoken text.
 	 * @param int      $event_id Event of a story, 0 otherwise.
 	 * @param string   $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
 	 * @param int      $speaker  Staff id of who speaks it, 0 if the episode has one presenter.
 	 * @param string   $role     One of ROLES, empty for a story in one block and for all other types.
 	 * @param string[] $claims   Claims a block of a discussion rests on, see claim_key().
+	 * @param array    $video    Only for VIDEO: which one and how it is shown, see OwnVideo::data().
 	 */
 	public function __construct(
 		public readonly string $type,
@@ -44,8 +50,16 @@ final class Segment {
 		public readonly string $origin = self::ORIGIN_TEMPLATE,
 		public readonly int $speaker = 0,
 		public readonly string $role = '',
-		public readonly array $claims = array()
+		public readonly array $claims = array(),
+		public readonly array $video = array()
 	) {}
+
+	/**
+	 * Whether the block shows an own video instead of speaking.
+	 */
+	public function is_video(): bool {
+		return self::VIDEO === $this->type;
+	}
 
 	/**
 	 * How a block refers to a claim. Not every source of events numbers its claims, and a claim
@@ -64,7 +78,7 @@ final class Segment {
 	 * @param string $origin Who worded it.
 	 */
 	public function reworded( string $text, string $origin ): self {
-		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role, $this->claims );
+		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role, $this->claims, $this->video );
 	}
 
 	/**
@@ -73,11 +87,11 @@ final class Segment {
 	 * @param int $speaker Staff id.
 	 */
 	public function spoken_by( int $speaker ): self {
-		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role, $this->claims );
+		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role, $this->claims, $this->video );
 	}
 
 	/**
-	 * Plain data for storing; speaker, role and claims only if there are any.
+	 * Plain data for storing; speaker, role, claims and video only if there are any.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -91,6 +105,9 @@ final class Segment {
 		}
 		if ( ! $this->claims ) {
 			unset( $data['claims'] );
+		}
+		if ( ! $this->video ) {
+			unset( $data['video'] );
 		}
 		return $data;
 	}

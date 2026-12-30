@@ -53,7 +53,7 @@ final class Media {
 	 * @param Result  $result  Result of a renderer or upload.
 	 * @param Episode $episode Approved episode with script.
 	 * @param bool    $auto    Whether no person approved it.
-	 * @return array{attachment_id:int,subtitles_id:int,checksum:string,mime:string,bytes:int}
+	 * @return array{attachment_id:int,subtitles_id:int,checksum:string,mime:string,bytes:int,videos?:array<int,array<string,mixed>>}
 	 * @throws RenderException|MissingDisclosure If the result must not be stored.
 	 */
 	public static function store( Result $result, Episode $episode, bool $auto ): array {
@@ -78,6 +78,7 @@ final class Media {
 			$ext      = strtolower( pathinfo( $inner ? $inner->filename : $filename, PATHINFO_EXTENSION ) );
 			$checked  = self::check( $file, $ext );
 			$label    = self::disclosure( $use, $episode, $auto );
+			$videos   = OwnVideos::checked( $use->videos, $episode->script->segments );
 			$checksum = (string) hash_file( 'sha256', $file );
 			$name     = 'anh-episode-' . $episode->id . '-' . strtolower( wp_generate_password( 12, false ) );
 			$meta     = $label['metadata'] + array(
@@ -125,7 +126,7 @@ final class Media {
 				'checksum'      => $checksum,
 				'mime'          => $checked['mime'],
 				'bytes'         => $checked['bytes'],
-			);
+			) + ( $videos ? array( 'videos' => $videos ) : array() );
 		} finally {
 			if ( $inner && is_file( $inner->path ) ) {
 				wp_delete_file( $inner->path );

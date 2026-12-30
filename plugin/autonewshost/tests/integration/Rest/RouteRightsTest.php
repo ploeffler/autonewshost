@@ -192,6 +192,10 @@ class RouteRightsTest extends RestCase {
 				),
 				'breaking' => true,
 			),
+			"POST $show/videos"                          => array(
+				'url'  => '/sendungen/{show}/videos',
+				'body' => array( 'videos' => array() ),
+			),
 			"POST $show/freigaberegeln"                  => array(
 				'url'  => '/sendungen/{show}/freigaberegeln',
 				'body' => array( 'max_per_day' => 4 ),
@@ -267,6 +271,10 @@ class RouteRightsTest extends RestCase {
 					'segment' => 0,
 					'text'    => 'Guten Abend. Automatisch erstellt mit KI-Unterstützung.',
 				),
+			),
+			"POST $folge/videos"                         => array(
+				'url'  => '/sendungen/folgen/{episode}/videos',
+				'body' => $hash + array( 'order' => array( 0, 1, 2 ) ),
 			),
 			"GET $folge/versand"                         => array( 'url' => '/sendungen/folgen/{episode}/versand' ),
 			"POST $folge/versand"                        => array(

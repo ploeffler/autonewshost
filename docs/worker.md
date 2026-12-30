@@ -27,7 +27,7 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `format` | nein | `video` (Standard) oder `audio` |
 | `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
 | `title` | nein | Überschrift für Blöcke ohne eigene |
-| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `scene` (Blickwinkel des Studios: `total`, `desk`, `screen`, `pair`, `talk`, `round`, `close`, `breaking`; ein anderer Wert ist ein Fehler), `insert` (Zwischenbild: `total`, `talk` oder `round`, siehe „Zwischenbilder“), `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
+| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `scene` (Blickwinkel des Studios: `total`, `desk`, `screen`, `pair`, `talk`, `round`, `close`, `breaking`; ein anderer Wert ist ein Fehler), `insert` (Zwischenbild: `total`, `talk` oder `round`, siehe „Zwischenbilder“), `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`); dazu Blöcke mit `type` `video`, siehe „Eigene Videos“ |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
 | `presenter` | nein | `name`, `voice` (Piper-Stimme, bei Modellen mit mehreren Sprechern mit Nummer wie `de_DE-mls-medium#148`; leer oder andere Sprache = Standard der Sprache), `speaker` (Nummer, falls nicht in `voice`), `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Personen mit denselben Feldern wie `presenter`, siehe „Mehrere Personen“ |
@@ -43,13 +43,19 @@ Im Ordner `--out` und gleich benannt im ZIP (`--zip`, unkomprimiert, ohne Untero
 
 - `media.mp4` (H.264, AAC) oder `media.mp3`
 - `subtitles.vtt` und `subtitles.srt`, aus den Pausen der Sprachausgabe getaktet
-- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, bei mehreren Personen `voices[]`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), `files[]` mit `kind`, `bytes`, `sha256`
+- `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, bei mehreren Personen `voices[]`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), mit eigenen Videos `videos[]`, `files[]` mit `kind`, `bytes`, `sha256`
 
 `result.json` entsteht zuletzt. Fehlt es, ist der Lauf gescheitert.
 
 ## Zwischenbilder
 
 Setzt ein Block `insert`, liegt das Bild dieser Szene aus `studio.scenes` 2,5 Sekunden über seinem Anfang und kommt dabei langsam näher. Der Ton läuft weiter; Untertitel, Kapitel und Länge ändern sich nicht. Die KI-Kennzeichnung steht auch darin. Fehlt das Bild, ist der Wert unbekannt oder der Block zu kurz, entfällt das Zwischenbild ohne Fehler. In Kurzvideos gibt es keines.
+
+## Eigene Videos
+
+Ein Block mit `type` `video` hat keinen Text, sondern `video`: `file` (Dateiname neben `job.json`, MP4 oder WebM), `start` und `end` (Ausschnitt in Sekunden), `sound`, `volume` (1 bis 150, Prozent der Sprache), `fit` (`pad` mit Rand, `crop` zugeschnitten), `title`, `label` (Herkunft, wird eingeblendet) und `cues` (Untertitel mit `start`, `end`, `text`, gezählt ab Anfang des Ausschnitts).
+
+Die Folge entsteht zuerst ohne die Videos; danach werden Bild und Ton an ganzen Bildern geschnitten und die Ausschnitte eingesetzt. `segments[]` und Untertitel sind danach verschoben. Herkunft und KI-Kennzeichnung stehen während des Videos unten im Bild; mit Rand liegt das Video darüber und verdeckt nichts. `result.json` nennt in `videos[]` je Video `segment` (Nummer in `job.json`, ab 0) mit `start` und `end`, oder `left_out: "silent"`, wenn es in einer reinen Tonfassung keinen Ton hat. Lässt sich ein Video nicht lesen, scheitert der Lauf. In Kurzvideos ist es ein Fehler.
 
 ## Szene mit großem Bildschirm
 
