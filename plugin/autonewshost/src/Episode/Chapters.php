@@ -49,6 +49,22 @@ final class Chapters {
 	}
 
 	/**
+	 * Without the cues of own videos: what is said there is no story, even if it has the same words.
+	 *
+	 * @param array<int,array{start:float,text:string}> $cues   Result of cues().
+	 * @param array<int,array<string,mixed>>            $videos Entries with `start` and `end`, see Render\Core\OwnVideos::shown().
+	 * @return array<int,array{start:float,text:string}>
+	 */
+	public static function spoken( array $cues, array $videos ): array {
+		foreach ( $videos as $video ) {
+			if ( isset( $video['start'] ) ) {
+				$cues = array_filter( $cues, static fn( array $cue ): bool => $cue['start'] < $video['start'] - 0.002 || $cue['start'] > $video['end'] - 0.002 );
+			}
+		}
+		return array_values( $cues );
+	}
+
+	/**
 	 * Start of each story in seconds, searched in order.
 	 *
 	 * @param array<int,array{start:float,text:string}> $cues    Result of cues().

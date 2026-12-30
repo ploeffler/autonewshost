@@ -16,6 +16,7 @@ use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema;
 use Autonewshost\Maintenance\Withdrawal;
 use Autonewshost\Render\Core\Fallback;
+use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Script\Segment;
@@ -124,7 +125,9 @@ final class Publisher {
 			return 0;
 		}
 		$subtitles = (int) ( $media['subtitles_id'] ?? 0 );
-		$stories   = $this->stories( $episode, $show, $subtitles );
+		$shown     = (array) ( $media['videos'] ?? array() );
+		$cues      = Chapters::spoken( Chapters::cues( View::subtitles( $subtitles ) ), $shown );
+		$stories   = $this->stories( $episode, $show, $cues );
 		if ( null === $stories ) {
 			return 0;
 		}
@@ -136,8 +139,8 @@ final class Publisher {
 			'media'         => $media ?? array(),
 			'stories'       => $stories,
 			'transcript'    => $episode->script->text(),
-			'speakers'      => self::speakers( $episode, $subtitles ),
-		) + ( $media ? array() : array( 'text' => true ) );
+			'speakers'      => self::speakers( $episode, $cues ),
+		) + ( $media ? array() : array( 'text' => true ) ) + ( $shown ? array( 'videos' => self::videos( $episode, (int) $show['newsroom_id'], $shown ) ) : array() );
 		if ( $add ) {
 			$this->add_media( $post_id, $record, in_array( 'website', (array) $show['channels'], true ) );
 			return $post_id;
@@ -280,18 +283,18 @@ final class Publisher {
 	/**
 	 * Who speaks each block of the script and when the block begins.
 	 *
-	 * @param Episode $episode      Episode with script.
-	 * @param int     $subtitles_id Subtitle attachment, 0 if none.
-	 * @return array<int,array{name:string,start:float|null}> One entry for each block; empty
+	 * @param Episode                                   $episode Episode with script.
+	 * @param array<int,array{start:float,text:string}> $cues    Subtitles of what is spoken.
+	 * @return array<int,array{name:string,start:float|null}> One entry for each spoken block; empty
 	 *                                                         unless there are several speakers.
 	 */
-	private static function speakers( Episode $episode, int $subtitles_id ): array {
+	private static function speakers( Episode $episode, array $cues ): array {
 		$names = Speaker::names( $episode );
 		if ( count( $names ) < 2 ) {
 			return array();
 		}
-		$segments = $episode->script->segments;
-		$starts   = Chapters::starts( Chapters::cues( View::subtitles( $subtitles_id ) ), array_column( $segments, 'text' ) );
+		$segments = array_values( $episode->script->spoken() );
+		$starts   = Chapters::starts( $cues, array_column( $segments, 'text' ) );
 		return array_map(
 			static fn( Segment $s, ?float $start ): array => array(
 				'name'  => $names[ $s->speaker ] ?? '',
@@ -303,15 +306,44 @@ final class Publisher {
 	}
 
 	/**
+	 * The own videos that are in the media: title and source, where they begin, and what is said
+	 * in them if they came with subtitles.
+	 *
+	 * @param Episode                        $episode  Episode with script.
+	 * @param int                            $newsroom Newsroom of the show.
+	 * @param array<int,array<string,mixed>> $shown    What the media say, see Render\Core\OwnVideos.
+	 * @return array<int,array{title:string,label:string,start:float,after:int,text:string}> `after`: number of spoken blocks before it.
+	 */
+	private static function videos( Episode $episode, int $newsroom, array $shown ): array {
+		$videos = array();
+		$spoken = array_keys( $episode->script->spoken() );
+		foreach ( $shown as $entry ) {
+			$segment = $episode->script->segments[ $entry['segment'] ] ?? null;
+			if ( ! isset( $entry['start'] ) || ! $segment || ! $segment->is_video() ) {
+				continue;
+			}
+			$data     = OwnVideos::data( $segment, $newsroom, $episode->script->language );
+			$videos[] = array(
+				'title' => $data['title'],
+				'label' => $data['label'],
+				'start' => $entry['start'],
+				'after' => count( array_filter( $spoken, static fn( int $at ): bool => $at < $entry['segment'] ) ),
+				'text'  => implode( ' ', array_column( $data['cues'], 'text' ) ),
+			);
+		}
+		return $videos;
+	}
+
+	/**
 	 * The stories with their sources, without blocked ones, and their chapter marks.
 	 *
-	 * @param Episode             $episode      Episode with script.
-	 * @param array<string,mixed> $show         Show.
-	 * @param int                 $subtitles_id Subtitle attachment, 0 if none.
+	 * @param Episode                                   $episode Episode with script.
+	 * @param array<string,mixed>                       $show    Show.
+	 * @param array<int,array{start:float,text:string}> $cues    Subtitles of what is spoken.
 	 * @return array<int,array<string,mixed>>|null Null if an event cannot be read: the list
 	 *                                             of sources has to be complete.
 	 */
-	private function stories( Episode $episode, array $show, int $subtitles_id ): ?array {
+	private function stories( Episode $episode, array $show, array $cues ): ?array {
 		$segments = array();
 		foreach ( $episode->script->segments as $segment ) {
 			// A story with several blocks begins with the first one.
@@ -321,7 +353,7 @@ final class Publisher {
 		}
 		$segments = array_values( $segments );
 		$starts   = Chapters::starts(
-			Chapters::cues( View::subtitles( $subtitles_id ) ),
+			$cues,
 			array_map( static fn( Segment $s ): string => $s->text, $segments )
 		);
 		$stories  = array();

@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Avatar;
 
+use Autonewshost\Approval\Episode;
 use Autonewshost\Data\Schema;
 use Autonewshost\Data\Usage;
 use Autonewshost\Render\Core\Availability;

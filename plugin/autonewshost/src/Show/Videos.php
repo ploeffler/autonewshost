@@ -8,6 +8,7 @@
 namespace Autonewshost\Show;
 
 use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Render\OpenHands\Excerpts;
 use Autonewshost\Script\OwnVideo;
 use Autonewshost\Video\Library;
 use Autonewshost\Video\Limits;
@@ -110,6 +111,24 @@ final class Videos {
 		$newest = $video ? $video['versions'][ $video['current'] ] : null;
 		$wrong  = $newest ? self::excerpt( $entry, (float) $newest['seconds'] ) : null;
 		return $wrong && ! $kept ? $wrong : $entry;
+	}
+
+	/**
+	 * What somebody can choose for the videos of a show or an episode.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{most:int,longest:int,loudest:int,places:string[],may_wait:bool,openhands:string} `longest`: seconds of an
+	 *         excerpt; `openhands`: see Excerpts::travel().
+	 */
+	public static function options( array $show ): array {
+		return array(
+			'most'      => self::MOST,
+			'longest'   => Limits::excerpt(),
+			'loudest'   => OwnVideo::LOUDEST,
+			'places'    => OwnVideo::places(),
+			'may_wait'  => ! Breaking::is_kind( $show ),
+			'openhands' => Excerpts::travel(),
+		);
 	}
 
 	/**

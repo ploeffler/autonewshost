@@ -9,6 +9,7 @@ namespace Autonewshost\Render\OpenHands;
 
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Local\Composer;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
@@ -39,6 +40,20 @@ final class Excerpts {
 	 */
 	public function sends_whole_files(): bool {
 		return ! $this->host->features()['video'];
+	}
+
+	/**
+	 * What leaves this server if OpenHands may make an episode with own videos, for whoever puts
+	 * one in.
+	 *
+	 * @return string "excerpt", "file" or, if OpenHands is not in use, empty.
+	 */
+	public static function travel(): string {
+		$renderer = Renderers::all()[ Renderer::ID ] ?? null;
+		if ( ! $renderer || ! $renderer->available()->ok ) {
+			return '';
+		}
+		return ( new self() )->sends_whole_files() ? 'file' : 'excerpt';
 	}
 
 	/**

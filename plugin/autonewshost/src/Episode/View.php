@@ -46,7 +46,11 @@ final class View {
 		$chapters = '';
 		$sources  = '';
 		$contents = ! empty( $options['contents'] );
+		$videos   = (array) ( $record['videos'] ?? array() );
 		foreach ( (array) $record['stories'] as $story ) {
+			while ( $videos && null !== $story['start'] && $videos[0]['start'] < $story['start'] ) {
+				$chapters .= self::video_chapter( array_shift( $videos ), $id, $url );
+			}
 			$linked   = $contents ? self::public_post( (int) $story['post_id'] ) : 0;
 			$post_url = $linked ? (string) get_permalink( $linked ) : '';
 			if ( null !== $story['start'] || $contents ) {
@@ -58,6 +62,9 @@ final class View {
 				$chapters .= '</li>';
 			}
 			$sources .= self::story( $story );
+		}
+		foreach ( $videos as $video ) {
+			$chapters .= self::video_chapter( $video, $id, $url );
 		}
 		if ( '' !== $chapters ) {
 			$heading = $contents ? __( 'In this show', 'autonewshost' ) : __( 'Chapters', 'autonewshost' );
@@ -117,11 +124,35 @@ final class View {
 	private static function transcript( array $record, array $turns ): string {
 		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
 		$html       = '';
+		$videos     = (array) ( $record['videos'] ?? array() );
 		foreach ( '' === $transcript ? array() : preg_split( '/\n{2,}/', $transcript ) as $i => $paragraph ) {
+			while ( $videos && $videos[0]['after'] <= $i ) {
+				$html .= self::video_text( array_shift( $videos ) );
+			}
 			$name  = isset( $turns[ $i ] ) ? '<strong>' . esc_html( $turns[ $i ]['name'] ) . ':</strong> ' : '';
 			$html .= '<p>' . $name . esc_html( $paragraph ) . '</p>';
 		}
-		return $html;
+		return $html . implode( '', array_map( array( self::class, 'video_text' ), $videos ) );
+	}
+
+	/**
+	 * An own video in the transcript: title, source and what is said in it.
+	 *
+	 * @param array<string,mixed> $video Video of a record.
+	 */
+	private static function video_text( array $video ): string {
+		return '<p class="anh-own-video"><strong>' . esc_html( $video['title'] ) . '</strong> (' . esc_html( $video['label'] ) . ')' . ( '' === $video['text'] ? '' : '<br>' . esc_html( $video['text'] ) ) . '</p>';
+	}
+
+	/**
+	 * An own video among the chapters.
+	 *
+	 * @param array<string,mixed> $video Video of a record.
+	 * @param string              $id    Id of the player.
+	 * @param string              $url   Media file.
+	 */
+	private static function video_chapter( array $video, string $id, string $url ): string {
+		return '<li class="anh-own-video">' . self::chapter( $video, $id, $url ) . ' <span class="anh-own-video-source">' . esc_html( $video['label'] ) . '</span></li>';
 	}
 
 	/**
