@@ -629,7 +629,7 @@ audio.anh-s-media { background: none; }
 					...staff.data.map( ( member ) => ( { name: 'p' + member.id, label: member.name, type: 'checkbox' } ) ),
 					{
 						name: 'mode',
-						label: __( 'Change', 'autonewshost' ),
+						label: __( 'Rotation', 'autonewshost' ),
 						type: 'select',
 						options: options( { fixed: __( 'Always the first one', 'autonewshost' ), rotate: __( 'Take turns, episode by episode', 'autonewshost' ) } ),
 						help: __( 'Nobody ticked means all presenters of the newsroom. If none of the ticked ones can appear, another presenter steps in.', 'autonewshost' ),
@@ -1173,7 +1173,7 @@ audio.anh-s-media { background: none; }
 		const waiting = problems.filter( ( problem ) => problem.missing === 'wait' ).length;
 		const state = [
 			/* translators: %d: number of videos. */
-			list.length ? sprintf( _n( '%d in every episode', '%d in every episode', list.length, 'autonewshost' ), list.length ) : __( 'None', 'autonewshost' ),
+			list.length ? sprintf( _n( '%d in every episode', '%d in every episode', list.length, 'autonewshost' ), list.length ) : __( 'No videos', 'autonewshost' ),
 			...( problems.length ? [ waiting ? __( 'new episodes wait', 'autonewshost' ) : __( 'not all can be used', 'autonewshost' ) ] : [] ),
 		].join( ' · ' );
 		const save = async ( videos ) => {
@@ -1835,7 +1835,7 @@ audio.anh-s-media { background: none; }
 				? el( 'p', { className: 'anh-s-soft' }, __( 'Logo, pictures, intro and sounds can be added once the studio exists.', 'autonewshost' ) )
 				: el(
 					Part,
-					{ title: __( 'Files', 'autonewshost' ), state: Object.keys( slots ).filter( ( slot ) => studio.media[ slot ].id ).map( ( slot ) => slots[ slot ][ 0 ] ).join( ', ' ) || __( 'None', 'autonewshost' ) },
+					{ title: __( 'Files', 'autonewshost' ), state: Object.keys( slots ).filter( ( slot ) => studio.media[ slot ].id ).map( ( slot ) => slots[ slot ][ 0 ] ).join( ', ' ) || __( 'No files', 'autonewshost' ) },
 					el( 'p', { className: 'anh-s-soft' }, __( 'With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) ),
 					Object.keys( slots ).map( ( slot ) => el( Slot, { key: slot, studio, slot, onStudio: setSaved } ) )
 				)

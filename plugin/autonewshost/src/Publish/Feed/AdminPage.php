@@ -93,7 +93,7 @@ final class AdminPage {
 			$rows .= '<tr><th scope="row">' . esc_html( $show['title'] ) . '</th>';
 			foreach ( array( Rss::PODCAST, Rss::VIDEO ) as $kind ) {
 				$url   = Rss::url( (int) $id, $kind );
-				$rows .= '<td><a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a></td>';
+				$rows .= '<td style="overflow-wrap:anywhere"><a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a></td>';
 			}
 			$rows .= '</tr>';
 		}

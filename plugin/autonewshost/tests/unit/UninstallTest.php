@@ -85,6 +85,10 @@ final class UninstallTest extends TestCase {
 		Functions\expect( 'delete_option' )->once()->with( 'anh_nd_db_version' );
 		Functions\expect( 'remove_theme_mod' )->times( 3 );
 		Functions\expect( 'delete_metadata' )->once()->with( 'user', 0, 'anh_newsrooms', '', true );
+		Functions\expect( 'delete_site_transient' )->once()->with( 'anh_latest_release' );
+		foreach ( array( '_anh_fal', 'anh_fal_job_id', '_anh_style_prompt', '_anh_webauftritt' ) as $key ) {
+			Functions\expect( 'delete_metadata' )->once()->with( 'post', 0, $key, '', true );
+		}
 		Functions\when( '_get_cron_array' )->justReturn(
 			array(
 				1 => array(

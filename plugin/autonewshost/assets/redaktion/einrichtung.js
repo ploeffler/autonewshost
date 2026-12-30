@@ -857,6 +857,14 @@
 						? __( 'This server can speak the episodes, but not make videos. An OpenHands connection or a complete FFmpeg on the server does that.', 'autonewshost' )
 						: __( 'Needs an OpenHands connection, or Piper and FFmpeg on this server.', 'autonewshost' );
 				}
+				// Only the render scripts move a figure; this server alone shows a still picture.
+				const moves = figure && way !== 'local';
+				let presenter = __( 'So far there is only a still picture. A figure is free of charge.', 'autonewshost' );
+				if ( figure ) {
+					presenter = moves
+						? __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' )
+						: __( 'This server alone shows a still picture. An OpenHands connection or the avatar service makes the presenter move.', 'autonewshost' );
+				}
 				const pictures = state.show && hasArea( 'startbilder' );
 				return el(
 					'ul',
@@ -864,8 +872,8 @@
 					el( Part, { title: __( 'Making videos', 'autonewshost' ), done: Boolean( way ), text: rendering, url: ! way && urls.openhands, action: __( 'Set up OpenHands', 'autonewshost' ) } ),
 					el( Part, {
 						title: __( 'Presenter in the picture', 'autonewshost' ),
-						done: figure,
-						text: figure ? __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' ) : __( 'So far there is only a still picture. A figure is free of charge.', 'autonewshost' ),
+						done: moves,
+						text: presenter,
 						url: link( AREA, 'moderator' ),
 						action: figure ? __( 'Change the presenter', 'autonewshost' ) : __( 'Choose a figure or picture', 'autonewshost' ),
 					} ),

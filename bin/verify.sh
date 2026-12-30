@@ -7,6 +7,9 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/plugin/autonewshost" || exit 1
 
+# Composer bricht Skripte sonst nach 300 Sekunden ab; die WP-Testsuite mit FFmpeg dauert länger.
+export COMPOSER_PROCESS_TIMEOUT=0
+
 failed=0
 summary=()
 

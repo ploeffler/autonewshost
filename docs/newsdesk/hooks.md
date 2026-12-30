@@ -1,6 +1,6 @@
 # Filter-Hooks für Erweiterungen
 
-Die Erweiterungspunkte, an die Zusatzcode andocken kann. Ohne eigenen Filter verhält sich das Plugin unverändert. Die Hintergründe stehen in [entscheidungen-2.0.md](entscheidungen-2.0.md).
+Die Erweiterungspunkte, an die Zusatzcode andocken kann. Ohne eigenen Filter verhält sich das Plugin unverändert.
 
 | Filter | Argumente | Wirkung |
 |---|---|---|

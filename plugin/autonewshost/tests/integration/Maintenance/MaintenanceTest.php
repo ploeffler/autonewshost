@@ -540,6 +540,9 @@ class MaintenanceTest extends WP_UnitTestCase {
 		update_user_meta( $user, 'anh_newsrooms', array( $this->newsroom ) );
 		update_option( Triggers::KEY_OPTION, 'key' );
 		set_transient( 'anh_test', 1, 60 );
+		set_site_transient( 'anh_latest_release', array( 'version' => '9.9' ), 60 );
+		update_post_meta( $image, '_anh_fal', array( 'id' => 'x' ) );
+		update_post_meta( $image, 'other_note', 'stays' );
 		$account = ServiceAccount::find( $this->newsroom );
 
 		Uninstall::run();
@@ -554,5 +557,8 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertSame( array(), get_user_meta( $user, 'anh_newsrooms', false ) );
 		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE (option_name LIKE 'anh\\_%' OR option_name LIKE '\\_transient\\_anh\\_%')" ) );
 		$this->assertFalse( wp_next_scheduled( Module::HOOK ) );
+		$this->assertFalse( get_site_transient( 'anh_latest_release' ) );
+		$this->assertSame( '', get_post_meta( $image, '_anh_fal', true ) );
+		$this->assertSame( 'stays', get_post_meta( $image, 'other_note', true ) );
 	}
 }

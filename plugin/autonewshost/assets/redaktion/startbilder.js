@@ -392,7 +392,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		const bad = cell.state === 'failed';
 		return el(
 			Part,
-			{ title: __( 'Order', 'autonewshost' ) },
+			{ title: __( 'Order at fal', 'autonewshost' ) },
 			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, steps[ order.state ], order.error && ' ' + order.error ),
 			el( 'p', { className: 'anh-b-soft' }, dollars( order.usd ) ),
 			order.again && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, onClick: () => run( async () => onChange( await post( cellPath( show, cell ), { action: 'again' } ) ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) )

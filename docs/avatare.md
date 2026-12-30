@@ -1,14 +1,14 @@
 # Avatare: Figur, eigenes Bild und externe Dienste
 
-Alles ist ab Werk aus. Die Einstellungen stehen unter **AutoNewsHost → Connections → Avatar service: use and limit**.
+Alles ist ab Werk aus. Die Einstellungen stehen unter **AutoNewsHost → Verbindungen → Avatar-Dienst: Nutzung und Grenze**.
 
 ## Figur oder eigenes Bild je Moderation
 
-Wer Mitarbeiter einer Redaktion verwalten darf, wählt je Moderation unter *Appearance in videos*:
+Wer Mitarbeiter einer Redaktion verwalten darf, wählt je Moderation unter *Erscheinungsbild in Videos*:
 
-- **No avatar (still picture)**: Standard, Folgen bleiben wie bisher.
-- **Figure "Alex" / "Kim"**: eine gezeichnete Figur, deren Mund der Sprache folgt.
-- **Own picture**: das erste Bild der Moderation. Mitte und Größe des Mundes werden als Anteile des Bildes angegeben (0 bis 1; Breite unter 0,5, Höhe unter 0,2). Passt das Rechteck nicht ins Bild, entsteht die Folge mit Standbild.
+- **Kein Avatar (Standbild)**: Standard, Folgen bleiben wie bisher.
+- **Figur „Alex“ / „Kim“**: eine gezeichnete Figur, deren Mund der Sprache folgt.
+- **Eigenes Bild**: das erste Bild der Moderation. Mitte und Größe des Mundes werden als Anteile des Bildes angegeben (0 bis 1; Breite unter 0,5, Höhe unter 0,2). Passt das Rechteck nicht ins Bild, entsteht die Folge mit Standbild.
 
 Die Bewegung entsteht im Render-Skriptpaket ([worker.md](worker.md), „Avatar und Lippenbewegung“), also auf dem Weg **openhands**. Der Weg **local** zeigt weiterhin ein Standbild.
 
@@ -27,9 +27,9 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 ### fal.ai einrichten
 
 1. Unter **Verbindungen → Avatar-Dienst** den Anbieter *fal.ai* wählen. Bleibt der Schlüssel leer, gilt der Schlüssel der eingeschalteten fal-Verbindung; dann zählen die Kosten auch dort, und deren Grenze gilt zusätzlich. Die Seite nennt den benutzten Schlüssel.
-2. Unter **Connections → Avatar service: use and limit** Modell, Preise und Tagesgrenze prüfen und speichern. Die Preise sind mit den Listenpreisen vorbelegt und änderbar. Maßgeblich ist, was gespeichert ist.
+2. Unter **Verbindungen → Avatar-Dienst: Nutzung und Grenze** Modell, Preise und Tagesgrenze prüfen und speichern. Die Preise sind mit den Listenpreisen vorbelegt und änderbar. Maßgeblich ist, was gespeichert ist.
 3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt.
-4. Je Moderation unter *Appearance in videos* **Own picture** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt. In Folgen mit mehreren Personen braucht jede, die spricht, ein eigenes Bild und eine eigene Stimme. Fehlt bei einer etwas, wird für die ganze Folge nichts bestellt, und der nächste Weg übernimmt.
+4. Je Moderation unter *Erscheinungsbild in Videos* **Eigenes Bild** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt. In Folgen mit mehreren Personen braucht jede, die spricht, ein eigenes Bild und eine eigene Stimme. Fehlt bei einer etwas, wird für die ganze Folge nichts bestellt, und der nächste Weg übernimmt.
 
 | Modell | Listenpreis je Minute | Längster Ton | Gewerbliche Nutzung laut fal |
 |---|---|---|---|
@@ -81,10 +81,10 @@ Jeder Clip wird nach dem Herunterladen auf dem eigenen Server gemessen, nur mit 
 | Lippen | Mundöffnung gegen Lautstärke | mindestens 35 % | nur anzeigen |
 | Gesicht | Ähnlichkeit mit dem Startbild an neun Stellen | mindestens 50 % | nur anzeigen |
 
-Schwelle und Verhalten je Merkmal stehen auf der Seite des Avatar-Dienstes im Backend unter **Check of each clip** („Replace the clip“ oder „Only show it“). Das Ergebnis je Merkmal ist eines von vier:
+Schwelle und Verhalten je Merkmal stehen auf der Seite des Avatar-Dienstes im Backend unter **Prüfung jedes Clips** („Clip ersetzen“ oder „Nur anzeigen“). Das Ergebnis je Merkmal ist eines von vier:
 
 - **bestanden**
-- **auffällig:** nahe an der Schwelle, oder darüber hinaus bei „Only show it“. Auch eine fehlende Tonspur ist nur auffällig, denn im fertigen Video läuft ohnehin der bestellte Ton.
+- **auffällig:** nahe an der Schwelle, oder darüber hinaus bei „Nur anzeigen“. Auch eine fehlende Tonspur ist nur auffällig, denn im fertigen Video läuft ohnehin der bestellte Ton.
 - **durchgefallen:** Der Clip wird ersetzt.
 - **nicht geprüft:** Es ließ sich nicht messen, zum Beispiel weil ffmpeg den Clip nicht lesen kann oder der Ton keinen Rhythmus hat. Das führt nie zu einem Ersatz. Lippen und Gesicht werden nur gemessen, wenn der Clip mit dem eigenen Bild der Person beginnt, an dem die Lage des Mundes eingetragen ist, und dessen Seitenverhältnis behält.
 
