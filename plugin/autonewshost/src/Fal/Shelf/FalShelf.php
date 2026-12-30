@@ -80,6 +80,19 @@ final class FalShelf implements Provider {
 	}
 
 	/** {@inheritDoc} */
+	public function find_collection( string $mark ): array {
+		$found = $this->collections();
+		$made  = null;
+		foreach ( $found['items'] as $item ) {
+			$made = str_contains( $item['description'], $mark ) ? $item : $made;
+		}
+		return array(
+			'collection' => $made,
+			'complete'   => $found['complete'],
+		);
+	}
+
+	/** {@inheritDoc} */
 	public function create( string $mark, string $name, string $description, array $images ): array {
 		return self::to_entry(
 			$this->request(
@@ -146,7 +159,7 @@ final class FalShelf implements Provider {
 	}
 
 	/** {@inheritDoc} */
-	public function register( string $url, string $collection ): string {
+	public function register( string $url, string $collection, ?callable $saved = null ): string {
 		$answer = $this->request(
 			'POST',
 			'assets/uploads',

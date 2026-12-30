@@ -67,18 +67,36 @@ final class Shelf {
 	}
 
 	/**
+	 * Libraries by connection and key, so that one run greets the server once.
+	 *
+	 * @var array<string,Provider>
+	 */
+	private static array $providers = array();
+
+	/**
 	 * The library behind a connection.
 	 *
 	 * @param Connection $c Connection.
 	 */
 	public static function provider( Connection $c ): Provider {
-		return new FalShelf( $c );
+		$key = md5( $c->id . "\n" . $c->get( 'key' ) );
+
+		self::$providers[ $key ] = self::$providers[ $key ] ?? new McpShelf( $c );
+		return self::$providers[ $key ];
+	}
+
+	/**
+	 * Forgets what was learned about the servers.
+	 */
+	public static function reset(): void {
+		self::$providers = array();
 	}
 
 	/**
 	 * Fills the shelf when it was switched on, or got another connection or key.
 	 */
 	public static function connections_changed(): void {
+		self::reset();
 		$c   = self::connection();
 		$now = $c ? md5( $c->id . wp_hash( $c->get( 'key' ) ) ) : '';
 		if ( get_option( self::SEEN, '' ) === $now ) {

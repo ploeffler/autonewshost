@@ -234,12 +234,8 @@ final class Shows implements Handler {
 			'open' => 0,                                    // When making it was sent, until the outcome is clear.
 		);
 		if ( $room['open'] ) {
-			$found = $provider->collections();
-			foreach ( $found['items'] as $item ) {
-				if ( str_contains( $item['description'], $room['mark'] ) ) {
-					$room['id'] = $item['id'];
-				}
-			}
+			$found      = $provider->find_collection( $room['mark'] );
+			$room['id'] = (string) ( $found['collection']['id'] ?? $room['id'] );
 			if ( '' === $room['id'] && ( ! $found['complete'] || $room['open'] > time() - People::SETTLED ) ) {
 				throw new RelayError( __( 'It is unclear whether fal has made the entry. Autonewshost looks for it before it sends anything again.', 'autonewshost' ) );
 			}

@@ -20,8 +20,9 @@ final class RelayError extends \RuntimeException {
 	 * @param string $message Text for people.
 	 * @param int    $status  HTTP status of fal, 0 if there is none.
 	 * @param bool   $unclear Whether fal may have carried out the request nevertheless.
+	 * @param bool   $unsent  Whether the request never left, so that another way may carry it out.
 	 */
-	public function __construct( string $message, public readonly int $status = 0, public readonly bool $unclear = false ) {
+	public function __construct( string $message, public readonly int $status = 0, public readonly bool $unclear = false, public readonly bool $unsent = false ) {
 		parent::__construct( $message );
 	}
 }

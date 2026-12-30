@@ -317,7 +317,7 @@ class ShelfVideoTest extends StartbilderCase {
 		$this->say( 'invented' );
 		$this->connect_shelf();
 		$lose = function ( $response, $args ) {
-			$inside        = 'POST' === $args['method'] && str_contains( (string) $args['body'], 'parent_collection_id' );
+			$inside        = 'POST' === $args['method'] && 1 === preg_match( '/parent_?collection_?id/i', (string) $args['body'] );
 			$this->trouble = $inside ? array( 'POST /assets/collections' => 'lost' ) : array();
 			return $response;
 		};

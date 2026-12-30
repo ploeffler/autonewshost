@@ -115,6 +115,9 @@ trait FalAnswers {
 				array( 200, str_ends_with( $url, '/status' ) ? array( 'status' => 'COMPLETED' ) : array( 'images' => array( array( 'url' => 'https://v3.fal.media/files/new.png' ) ) ) )
 			);
 		}
+		if ( 'mcp.fal.ai' === $parts['host'] ) {
+			return self::http( array( 404, '' ) ); // No MCP here: the public API must do.
+		}
 		if ( 'api.fal.ai' !== $parts['host'] ) {
 			return $response;
 		}

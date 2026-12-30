@@ -387,20 +387,19 @@ final class Voice {
 	private static function make( StaffMember $member, Connection $c, array $known, array $voice, string $within ): ?array {
 		$provider = Shelf::provider( $c );
 		if ( $known['open'] ) {
-			$found = $provider->collections();
-			foreach ( $found['items'] as $item ) {
-				if ( str_contains( $item['description'], $known['mark'] ) ) {
-					// What was sent then stays noted in `trying`, so a change since then is seen.
-					self::write(
-						$member->id,
-						$c,
-						array(
-							'id'   => $item['id'],
-							'open' => 0,
-						) + $known
-					);
-					return $item;
-				}
+			$found = $provider->find_collection( $known['mark'] );
+			$item  = $found['collection'];
+			if ( $item ) {
+				// What was sent then stays noted in `trying`, so a change since then is seen.
+				self::write(
+					$member->id,
+					$c,
+					array(
+						'id'   => $item['id'],
+						'open' => 0,
+					) + $known
+				);
+				return $item;
 			}
 			if ( ! $found['complete'] || $known['open'] > time() - People::SETTLED ) {
 				throw new RelayError( __( 'It is unclear whether fal has made the entry. Autonewshost looks for it before it sends anything again.', 'autonewshost' ) );

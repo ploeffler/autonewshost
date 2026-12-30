@@ -24,4 +24,15 @@ tests_add_filter(
 	}
 );
 
+// Whatever no test double answers must not reach fal.
+tests_add_filter(
+	'pre_http_request',
+	static function ( $response, $args, $url ) {
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		return false === $response && preg_match( '/(^|\.)fal\.(ai|run|media)$/', $host ) ? new WP_Error( 'anh_test', 'No request to fal leaves the tests.' ) : $response;
+	},
+	PHP_INT_MAX,
+	3
+);
+
 require $anh_tests_dir . '/includes/bootstrap.php';
