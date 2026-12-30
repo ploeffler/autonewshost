@@ -253,6 +253,9 @@ final class Import {
 		if ( $saved && isset( $entry['motion_prompt'] ) ) {
 			Repository::save_motion_prompt( $saved, self::text( $entry['motion_prompt'] ) );
 		}
+		if ( $saved && isset( $entry['style'] ) ) {
+			Presenters::save_style( $saved, self::text( $entry['style'] ), self::text( $entry['style_text'] ?? '' ) );
+		}
 		return (bool) $saved;
 	}
 
@@ -304,12 +307,17 @@ final class Import {
 				break;
 			}
 		}
+		$stored = $id ? Template::get( $id ) : Template::defaults();
 		$fields = array_intersect_key( $entry, array_flip( Export::SHOW_FIELDS ) ) + array(
 			'newsroom_id' => $newsroom,
 			'schedule_id' => $schedule,
-			'studio_id'   => $studio ?? ( $id ? (int) Template::get( $id )['studio_id'] : 0 ),
+			'studio_id'   => $studio ?? (int) $stored['studio_id'],
 		);
-		$saved  = Template::save( $fields, $id );
+		if ( ! isset( $entry['style'] ) ) {
+			// Files of older versions do not have it.
+			$fields = array_intersect_key( $stored, array_flip( array( 'style', 'style_text' ) ) ) + $fields;
+		}
+		$saved = Template::save( $fields, $id );
 		if ( is_wp_error( $saved ) ) {
 			return false;
 		}

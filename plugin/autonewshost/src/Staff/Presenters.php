@@ -16,12 +16,13 @@ use Autonewshost\Script\Script;
 use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Readiness;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Presenters are virtual staff with the role "presenter". Name, images, voice
- * and state belong to the staff member; appearance, way of speaking, days on air
+ * and state belong to the staff member; appearance, visual style, way of speaking, days on air
  * and the choice per show are stored here. Callers check capability and nonce before writing.
  */
 final class Presenters {
@@ -29,6 +30,7 @@ final class Presenters {
 	public const META_APPEARANCE = 'anh_appearance';
 	public const META_WEEKDAYS   = 'anh_weekdays';
 	public const META_SPEAKING   = 'anh_speaking_style';
+	public const META_STYLE      = 'anh_visual_style';
 	public const META_SHOW       = '_anh_presenters';
 	public const META_LAST       = '_anh_last_presenter';
 
@@ -74,6 +76,34 @@ final class Presenters {
 	 */
 	public static function save_speaking_style( int $id, string $style ): void {
 		update_post_meta( $id, self::META_SPEAKING, wp_slash( trim( mb_substr( sanitize_text_field( $style ), 0, self::MAX_SPEAKING ) ) ) );
+	}
+
+	/**
+	 * The own visual style of a presenter. It goes along into every show and counts for the
+	 * person only, not for the scene.
+	 *
+	 * @param int $id Staff id.
+	 * @return array{style:string,style_text:string} As from Styles::sanitize(), empty for none.
+	 */
+	public static function style( int $id ): array {
+		$meta = $id > 0 ? get_post_meta( $id, self::META_STYLE, true ) : array();
+		return Styles::sanitize( $meta['style'] ?? '', $meta['style_text'] ?? '' );
+	}
+
+	/**
+	 * Stores the own visual style.
+	 *
+	 * @param int    $id    Staff id.
+	 * @param string $style Id, Styles::OWN or empty for none; an unknown one counts as none.
+	 * @param string $text  Text of an own style.
+	 */
+	public static function save_style( int $id, string $style, string $text = '' ): void {
+		$look = Styles::sanitize( $style, $text );
+		if ( '' === $look['style'] ) {
+			delete_post_meta( $id, self::META_STYLE );
+			return;
+		}
+		update_post_meta( $id, self::META_STYLE, wp_slash( $look ) );
 	}
 
 	/**

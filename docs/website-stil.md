@@ -102,3 +102,14 @@ Am `body` stehen die Klassen `anh-colors` (Variablen sind gesetzt), `anh-style` 
 - `Design\Settings::apply( array( 'style' => 'autonewshost', 'scheme' => 'autonewshost' ) )` setzt die genannten Werte und gibt den vorigen Stand zurück. Derselbe Aufruf mit diesem Stand macht die Änderung rückgängig. Recht und Nonce prüft der Aufrufer.
 - `Design\Output::variables()` liefert die Variablen mit Werten, leer ohne Auswahl.
 - `newsroom` ist die Wahl „Auch in der Redaktion verwenden“ (Voreinstellung: aus), `font` die Schrift dort: `autonewshost` (Voreinstellung) oder `blocksy` für die Schrift der Website, in jedem Theme.
+
+## Darstellungsstile für Bilder und Videos
+
+Davon getrennt gibt es eine feste Bibliothek von 14 Darstellungsstilen für Sendungen und Moderatoren. Sie bestimmt, wie erzeugte Bilder aussehen, nicht die Website. Die Auswahl in der Redaktion folgt mit den nächsten Zeilen von 1.4; bis dahin lassen sich die Felder nur im Code oder über einen Import setzen.
+
+- **Bibliothek:** `data/stile.json`, gelesen und geprüft von `Style\Styles`. Jeder Stil hat Kennung, Name, Bild (`assets/style-library/`, 480 × 270 Pixel), Alternativtext, Hinweis und zwei Texte für den Prompt: `scene` für die Szene und `figure` für die Person. Namen und Texte beschreiben nur die Machart, ohne Werke, Studios, Marken oder Figuren; `StylesTest` prüft das.
+- **Felder:** `style` (Kennung, `own` für einen eigenen Stil oder leer) und `style_text` (nur bei `own`, höchstens 500 Zeichen). Bei der Sendung stehen sie in `Show\Template`, bei der Person liefert sie `Staff\Presenters::style( $id )`, gesetzt mit `save_style( $id, $style, $text )`. Unbekannte Kennungen gelten als leer.
+- **Prompt:** Der Stil der Sendung gilt für Szene und Person, ein eigener Stil der Person verdrängt ihn nur bei der Person. Verbote des Senders bleiben immer. `Style\Layers::of()` liest beide, `Layers::studio( $id, $show_id )` nur den der Szene.
+- **Statt „photorealistic“:** `Styles::word( $show, $person )` liefert das passende Wort, ohne Stil genau `photorealistic`.
+- **Auswahl:** `Styles::choices()` liefert Kennung, Name, Bildadresse, Alternativtext und Hinweis in der Sprache des Benutzers.
+- **Neuer Stil:** Eintrag in `data/stile.json`, Bild in `assets/style-library/` und dieselben Texte in `Styles::labels()`, damit sie übersetzt werden.

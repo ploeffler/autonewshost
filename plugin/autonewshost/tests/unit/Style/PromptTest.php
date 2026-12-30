@@ -71,6 +71,27 @@ final class PromptTest extends TestCase {
 		$this->assertArrayHasKey( 'station.mood', $parts, 'An empty text displaces nothing.' );
 	}
 
+	public function test_the_style_of_the_person_displaces_that_of_the_show_only_for_the_person(): void {
+		$show   = array(
+			'style_scene'  => 'Comic room',
+			'style_figure' => 'Comic person',
+		);
+		$person = array(
+			'style_scene'  => 'Not allowed',
+			'style_figure' => 'Wooden figure',
+		);
+		$both   = self::parts( compact( 'show', 'person' ) + array( 'station' => array( 'bans' => 'weapons' ) ) );
+		$this->assertSame( array( 'plugin.intro', 'show.style_scene', 'person.style_figure', 'station.bans', 'plugin.limits' ), array_keys( $both ) );
+		$this->assertSame( 'Visual style of the scene: "Comic room"', $both['show.style_scene']['line'] );
+		$this->assertSame( array(), $both['show.style_scene']['replaces'] );
+		$this->assertSame( 'Visual style of the person: "Wooden figure"', $both['person.style_figure']['line'] );
+		$this->assertSame( array( 'show' ), $both['person.style_figure']['replaces'] );
+
+		$this->assertSame( array( 'plugin.intro', 'show.style_scene', 'show.style_figure', 'plugin.limits' ), array_keys( self::parts( compact( 'show' ) ) ) );
+		$this->assertSame( array( 'plugin.intro', 'person.style_figure', 'plugin.limits' ), array_keys( self::parts( compact( 'person' ) ) ) );
+		$this->assertSame( array(), self::parts( array( 'station' => $show, 'newsroom' => $show, 'studio' => $show, 'episode' => $show ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+	}
+
 	public function test_bans_of_the_station_stay_and_nobody_else_sets_any(): void {
 		$prompt = Prompt::compose(
 			array(
