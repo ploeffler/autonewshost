@@ -38,7 +38,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 .anh-z-price { font-size: 20px; font-weight: 700; }
 .anh-z-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .anh-z details > summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
-.anh-z details > summary::before { content: "+"; width: 20px; }
+.anh-z details > summary::before { content: "+"; flex: none; width: 20px; }
 .anh-z details[open] > summary::before { content: "–"; }
 .anh-z .anh-r-actions .components-button, .anh-z-text .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
 @media (max-width: 782px) {
@@ -233,7 +233,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 								entry.name && el(
 									'details',
 									null,
-									el( 'summary', null, __( 'Name and description at fal', 'autonewshost' ) ),
+									el( 'summary', null, __( 'Name and description', 'autonewshost' ) ),
 									el( 'strong', null, entry.name ),
 									el( 'span', { className: 'anh-z-prompt anh-z-soft' }, '\n' + entry.description )
 								),
