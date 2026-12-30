@@ -110,7 +110,7 @@ class FalTakeoverTest extends RestCase {
 			$this->assertStringStartsWith( home_url(), wp_get_attachment_url( $image ) );
 		}
 		$this->assertSame( array(), $this->orders, 'an import starts no model' );
-		$this->assertSame( array(), preg_grep( '/^GET /', $this->requests, PREG_GREP_INVERT ), 'an import only reads' );
+		$this->assertSame( array(), preg_grep( '#^(GET |POST https://mcp\.fal\.ai/)#', $this->requests, PREG_GREP_INVERT ), 'an import only reads' );
 	}
 
 	public function test_getting_a_character_again_shows_changes_and_overwrites_nothing(): void {
@@ -411,17 +411,19 @@ class FalTakeoverTest extends RestCase {
 
 	public function test_lists_have_pages_and_a_short_cache(): void {
 		$this->characters = array_map( static fn( int $n ): array => self::figure( "char-$n", "Figur $n", array( "p$n" ) ), range( 1, 30 ) );
-		$first            = $this->call( 'GET', '/fal/figuren' )->get_data();
+		// Without MCP, which is asked again each time, the public API is asked no more than before.
+		$api   = fn(): array => preg_grep( '#https://api\.fal\.ai/#', $this->requests );
+		$first = $this->call( 'GET', '/fal/figuren' )->get_data();
 		$this->assertCount( 24, $first['items'] );
 		$this->assertTrue( $first['more'] );
 		$second = $this->call( 'GET', '/fal/figuren?page=2' )->get_data();
 		$this->assertCount( 6, $second['items'] );
 		$this->assertFalse( $second['more'] );
-		$this->assertCount( 2, $this->requests );
+		$this->assertCount( 2, $api() );
 		$this->assertSame( 'Figur 30', $this->call( 'GET', '/fal/figuren/char-30' )->get_data()['name'] );
-		$this->assertCount( 2, $this->requests, 'answered from the cache' );
+		$this->assertCount( 2, $api(), 'answered from the cache' );
 		$this->call( 'GET', '/fal/figuren?fresh=1' );
-		$this->assertCount( 3, $this->requests );
+		$this->assertCount( 3, $api() );
 	}
 
 	public function test_errors_of_fal_are_explained_and_the_key_is_never_shown(): void {

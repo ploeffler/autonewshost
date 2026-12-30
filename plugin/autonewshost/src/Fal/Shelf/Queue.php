@@ -112,6 +112,7 @@ final class Queue {
 	 * Transfers what is due.
 	 */
 	public static function run(): void {
+		Shelf::reset(); // Each run greets the server anew.
 		$c = Shelf::connection();
 		if ( ! $c ) {
 			delete_post_meta_by_key( self::DUE );

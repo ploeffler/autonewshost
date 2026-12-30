@@ -285,7 +285,7 @@ class LinkTest extends RestCase {
 	public function test_an_error_of_fal_is_no_missing_collection(): void {
 		$this->connect_shelf();
 		$this->transfer();
-		$this->trouble = array( 'GET assets/collections/' => 500 );
+		$this->trouble = array( 'GET assets/collections' => 500 ); // The list and the single one.
 		$response      = $this->call( 'GET', '/fal/redaktionen/{home}/sammlung' );
 		$this->assertSame( 503, $response->get_status() );
 		$this->assertStringNotContainsString( 'shelf-secret', (string) wp_json_encode( $response->get_data() ) );

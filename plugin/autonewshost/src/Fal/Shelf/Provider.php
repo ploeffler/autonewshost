@@ -57,6 +57,15 @@ interface Provider {
 	public function find( string $mark ): array;
 
 	/**
+	 * The collection whose description carries a mark.
+	 *
+	 * @param string $mark Mark in the description.
+	 * @return array{collection:array{id:string,name:string,description:string,own:bool}|null,complete:bool} `complete` is false if not all could be looked through.
+	 * @throws RelayError If there is no usable answer.
+	 */
+	public function find_collection( string $mark ): array;
+
+	/**
 	 * Makes an entry.
 	 *
 	 * @param string   $mark        Mark by which find() knows it again.
@@ -119,12 +128,14 @@ interface Provider {
 	/**
 	 * Makes an uploaded picture a picture of the library, in a collection. Asked twice, it stays one.
 	 *
-	 * @param string $url        Address at the service.
-	 * @param string $collection Id of the collection.
+	 * @param string        $url        Address at the service.
+	 * @param string        $collection Id of the collection.
+	 * @param callable|null $saved      Called with the reference if the picture is in the library
+	 *                                  before it is in the collection.
 	 * @return string Reference for add().
 	 * @throws RelayError If it fails or the outcome is unclear.
 	 */
-	public function register( string $url, string $collection ): string;
+	public function register( string $url, string $collection, ?callable $saved = null ): string;
 
 	/**
 	 * Puts a picture of the library into a further collection.

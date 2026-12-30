@@ -9,6 +9,8 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Studio\FalEntries;
 use Autonewshost\Studio\Repository;
 
+require_once __DIR__ . '/McpTools.php';
+
 /**
  * Needs FalAnswers. Behaves like the server: event stream, tool results as text, errors with the
  * HTTP status inside.
@@ -103,36 +105,7 @@ trait RelayAnswers {
 	 * @return array<int,array<string,mixed>>
 	 */
 	protected static function relay_tools(): array {
-		$form  = static fn( string $operation, array $fields, array $required ): array => array(
-			'type'       => 'object',
-			'properties' => array_fill_keys( $fields, array( 'type' => 'string' ) ) + array( 'operation' => array( 'const' => $operation ) ),
-			'required'   => array( ...$required, 'operation' ),
-		);
-		$tool  = static fn( string $name, array ...$forms ): array => array(
-			'name'        => $name,
-			'inputSchema' => array(
-				'type'       => 'object',
-				'properties' => array(
-					'request'     => array( 'anyOf' => $forms ),
-					'user_intent' => array( 'type' => 'string' ),
-				),
-				'required'   => array( 'request' ),
-			),
-		);
-		$types = array( 'enum' => array( 'character', 'prop', 'environment', 'style', 'scene' ) );
-		$list  = $form( 'list_entities', array( 'limit', 'offset' ), array() );
-
-		$list['properties']['types'] = array( 'items' => $types );
-
-		$create = $form( 'create_entity', array( 'name', 'description', 'handle', 'referenceImages', 'coverImageUrl', 'metadata' ), array( 'type', 'name', 'referenceImages' ) );
-
-		$create['properties']['type'] = $types;
-		return array(
-			$tool( 'run_model', $form( 'run', array( 'input' ), array( 'input' ) ) ),
-			$tool( 'library_search', $form( 'search_assets', array( 'q' ), array() ), $list, $form( 'get_entity', array( 'id' ), array( 'id' ) ) ),
-			$tool( 'library_create', $form( 'save_asset', array( 'url' ), array( 'url' ) ), $create ),
-			$tool( 'library_update', $form( 'update_entity', array( 'id', 'name', 'description', 'handle', 'referenceImages', 'coverImageUrl', 'metadata' ), array( 'id' ) ), $form( 'delete_entity', array( 'id' ), array( 'id' ) ) ),
-		);
+		return McpTools::all();
 	}
 
 	/**

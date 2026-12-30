@@ -9,6 +9,7 @@ use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\Shelf\Pictures;
 use Autonewshost\Fal\Shelf\Queue;
+use Autonewshost\Fal\Shelf\Shelf;
 use Autonewshost\Fal\Takeover;
 use Autonewshost\Maintenance\Module as Maintenance;
 use Autonewshost\Newsdesk\Connections\Connection;
@@ -125,6 +126,99 @@ class ShelfTest extends RestCase {
 		return reset( $this->people );
 	}
 
+	/**
+	 * Lets the MCP server answer as given; every other request goes to the account.
+	 *
+	 * @param callable $answer Gets the operation or method, returns false to leave the request alone.
+	 */
+	private function mcp( callable $answer ): callable {
+		$filter = static function ( $response, $args, $url ) use ( $answer ) {
+			if ( 'mcp.fal.ai' !== wp_parse_url( $url, PHP_URL_HOST ) ) {
+				return $response;
+			}
+			$message = json_decode( $args['body'], true );
+			$other   = $answer( $message['params']['arguments']['request']['operation'] ?? $message['method'], $message );
+			return false === $other ? $response : $other;
+		};
+		add_filter( 'pre_http_request', $filter, 45, 3 );
+		return $filter;
+	}
+
+	public function test_people_and_collections_are_read_and_written_over_mcp(): void {
+		$this->keep();
+		$this->save( array( 'name' => 'Geheim Renamed' ) );
+		do_action( Maintenance::HOOK ); // The daily look reads the collections.
+		$this->transfer();
+		foreach ( array( 'library_create create_entity', 'library_search get_entity', 'library_update update_entity', 'library_search list_collections', 'library_create create_collection', 'library_create save_asset', 'library_create set_collection_asset' ) as $operation ) {
+			$this->assertContains( $operation, $this->library_asked );
+		}
+		foreach ( $this->sent as $request ) {
+			if ( ! $request['mcp'] && 'rest.fal.ai' !== wp_parse_url( $request['url'], PHP_URL_HOST ) && 'PUT' !== $request['method'] ) {
+				$this->assertSame( 'GET', $request['method'], 'The public API only reads: ' . $request['url'] );
+			}
+		}
+	}
+
+	public function test_what_was_kept_over_the_public_api_stays_the_only_entry(): void {
+		$gone = $this->mcp( static fn(): array => self::shelf_answer( 404, '' ) );
+		$this->keep();
+		$this->assertSame( array(), $this->library_asked );
+		$this->assertSame( 'stored', $this->shelf()['state'] );
+		$character = $this->only_character()['id'];
+		$rooms     = array_keys( $this->rooms );
+
+		remove_filter( 'pre_http_request', $gone, 45 );
+		Shelf::reset();
+		$this->save( array( 'name' => 'Geheim Renamed' ) );
+		do_action( Maintenance::HOOK );
+		$this->transfer();
+		$this->assertSame( 'stored', $this->shelf()['state'] );
+		$this->assertSame( 'Geheim Renamed', $this->only_character()['name'] );
+		$this->assertSame( $character, $this->only_character()['id'] );
+		$this->assertSame( $rooms, array_keys( $this->rooms ) );
+		$this->assertContains( 'library_update update_entity', $this->library_asked );
+		$this->assertNotContains( 'library_create create_entity', $this->library_asked );
+		$this->assertNotContains( 'library_create create_collection', $this->library_asked );
+	}
+
+	public function test_an_answer_in_an_unknown_form_makes_nothing_twice(): void {
+		$this->keep();
+		$this->mcp(
+			static fn( string $operation, array $message ) => in_array( $operation, array( 'get_entity', 'list_collections' ), true )
+				? self::shelf_answer(
+					200,
+					array(
+						'jsonrpc' => '2.0',
+						'id'      => $message['id'],
+						'result'  => self::shelf_said( array( 'something' => 'else' ) ),
+					)
+				)
+				: false
+		);
+		do_action( Maintenance::HOOK );
+		$this->transfer();
+		$this->assertSame( 'stored', $this->shelf()['state'] );
+		$this->assertSame( 'stored', $this->collection()['state'] );
+		$this->assertCount( 1, $this->people );
+		$this->assertCount( 3, $this->rooms );
+	}
+
+	public function test_fal_out_of_reach_is_said_and_saving_still_works(): void {
+		$this->keep();
+		$this->mcp( static fn(): WP_Error => new WP_Error( 'http_request_failed', 'cURL error 28: timed out with shelf-secret-123:abcdef' ) );
+		$this->trouble = array(
+			'GET assets/'  => 'never',
+			'POST assets/' => 'never',
+		);
+		Shelf::reset();
+		$this->assertSame( 'Geheim Renamed', $this->save( array( 'name' => 'Geheim Renamed' ) )['name'] );
+		$this->transfer();
+		$shelf = $this->shelf();
+		$this->assertSame( 'failed', $shelf['state'] );
+		$this->assertNotSame( '', $shelf['reason'] );
+		$this->assertStringNotContainsString( 'shelf-secret', (string) wp_json_encode( $shelf ) );
+	}
+
 	public function test_nothing_leaves_the_site_while_the_switch_is_off(): void {
 		$this->say( 'invented' );
 		$this->connect_shelf( 'off' );
@@ -152,7 +246,7 @@ class ShelfTest extends RestCase {
 		$this->assertSame( 'stored', $this->shelf()['state'] );
 		$this->assertSame( 'https://fal.ai/assets', $this->shelf()['link'] );
 		foreach ( $this->sent as $request ) {
-			if ( 'POST' === $request['method'] && str_contains( $request['url'], 'api.fal.ai' ) ) {
+			if ( ! $request['mcp'] && 'POST' === $request['method'] && str_contains( $request['url'], 'api.fal.ai' ) ) {
 				$this->assertNotEmpty( $request['headers']['Idempotency-Key'] );
 			}
 		}

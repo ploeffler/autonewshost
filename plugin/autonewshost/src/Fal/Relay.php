@@ -15,9 +15,9 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
 
 /**
- * The public interface of fal only knows characters, so this speaks MCP over HTTP with the server
- * fal offers for assistants, signed in with the key of the connection. That server can also start
- * models and delete; only the operations listed here are ever sent.
+ * The way into the library of fal: MCP over HTTP with the server fal offers for assistants, signed
+ * in with the key of the connection. That server can also start models, delete and take entries out
+ * of collections; only the operations listed here are ever sent.
  *
  * Every method throws a RelayError.
  */
@@ -36,18 +36,33 @@ final class Relay {
 	public const TYPES = array( 'environment', 'scene' );
 
 	/**
-	 * Permitted operations by tool, with the fields sent.
+	 * What the entries of studios need. Checked before the first request.
+	 */
+	private const STUDIOS = array(
+		'library_search' => array( 'list_entities', 'get_entity' ),
+		'library_create' => array( 'create_entity' ),
+		'library_update' => array( 'update_entity' ),
+	);
+
+	/**
+	 * Permitted operations by tool, with the fields that may be sent.
 	 */
 	private const OPERATIONS = array(
 		'library_search' => array(
-			'list_entities' => array( 'types', 'limit', 'offset' ),
-			'get_entity'    => array( 'id' ),
+			'list_entities'    => array( 'types', 'limit', 'offset' ),
+			'get_entity'       => array( 'id' ),
+			'list_collections' => array( 'limit', 'offset' ),
+			'search_assets'    => array( 'collectionId', 'mediaTypes', 'limit', 'cursor' ),
 		),
 		'library_create' => array(
-			'create_entity' => array( 'type', 'name', 'description', 'referenceImages', 'metadata' ),
+			'create_entity'        => array( 'type', 'name', 'description', 'handle', 'referenceImages', 'coverImageUrl', 'metadata' ),
+			'create_collection'    => array( 'name', 'description', 'parentCollectionId' ),
+			'save_asset'           => array( 'url', 'type' ),
+			'set_collection_asset' => array( 'collectionId', 'assetRecordId', 'included' ),
 		),
 		'library_update' => array(
-			'update_entity' => array( 'id', 'name', 'description', 'referenceImages', 'coverImageUrl' ),
+			'update_entity'     => array( 'id', 'name', 'description', 'referenceImages', 'coverImageUrl' ),
+			'update_collection' => array( 'id', 'description' ),
 		),
 	);
 
@@ -71,6 +86,20 @@ final class Relay {
 	 * @var bool
 	 */
 	private bool $ready = false;
+
+	/**
+	 * Why the server could not be greeted, so that a server that hangs is waited for only once.
+	 *
+	 * @var RelayError|null
+	 */
+	private ?RelayError $refusal = null;
+
+	/**
+	 * Input schemas of the tools of the server, by name.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $tools = array();
 
 	/**
 	 * Name of the account, once fal has said it.
@@ -100,9 +129,26 @@ final class Relay {
 	 * @throws RelayError If a tool is missing or was changed.
 	 */
 	public function prepare(): void {
+		if ( $this->refusal ) {
+			throw $this->refusal;
+		}
 		if ( $this->ready ) {
 			return;
 		}
+		try {
+			$this->greet();
+		} catch ( RelayError $e ) {
+			$this->refusal = $e;
+			throw $e;
+		}
+	}
+
+	/**
+	 * The first requests of a connection.
+	 *
+	 * @throws RelayError If a tool is missing or was changed.
+	 */
+	private function greet(): void {
 		$this->request(
 			'initialize',
 			array(
@@ -129,14 +175,14 @@ final class Relay {
 				break;
 			}
 		}
-		foreach ( self::OPERATIONS as $tool => $operations ) {
-			foreach ( $operations as $operation => $fields ) {
-				if ( ! self::fits( $tools[ $tool ] ?? null, $operation, $fields ) ) {
-					/* translators: %s: name of a function at fal. */
-					throw new RelayError( sprintf( __( 'fal has changed or removed the access to its library (%s). Nothing is sent until Autonewshost supports the new form.', 'autonewshost' ), $tool . ': ' . $operation ) );
+		foreach ( self::STUDIOS as $tool => $operations ) {
+			foreach ( $operations as $operation ) {
+				if ( ! self::fits( $tools[ $tool ] ?? null, $operation, self::OPERATIONS[ $tool ][ $operation ], self::TYPES ) ) {
+					throw self::changed( $tool, $operation );
 				}
 			}
 		}
+		$this->tools = $tools;
 		$this->ready = true;
 	}
 
@@ -241,8 +287,9 @@ final class Relay {
 	 * @param mixed    $schema    Input schema of the tool.
 	 * @param string   $operation Operation.
 	 * @param string[] $fields    Fields sent.
+	 * @param string[] $types     Kinds of entries that must be known, for operations on entries.
 	 */
-	private static function fits( $schema, string $operation, array $fields ): bool {
+	private static function fits( $schema, string $operation, array $fields, array $types ): bool {
 		$request = is_array( $schema ) ? ( $schema['properties']['request'] ?? null ) : null;
 		if ( ! is_array( $request ) || array_diff( (array) ( $schema['required'] ?? array() ), array( 'request' ) ) ) {
 			return false;
@@ -252,10 +299,10 @@ final class Relay {
 			if ( ! is_array( $known ) || ! in_array( $operation, (array) ( $known['operation']['const'] ?? $known['operation']['enum'] ?? array() ), true ) ) {
 				continue;
 			}
-			$types = $known['type']['enum'] ?? $known['types']['items']['enum'] ?? self::TYPES;
+			$offered = $types ? ( $known['type']['enum'] ?? $known['types']['items']['enum'] ?? $types ) : array();
 			return ! array_diff( $fields, array_keys( $known ) )
 				&& ! array_diff( (array) ( $form['required'] ?? array() ), $fields, array( 'operation' ) )
-				&& ! array_diff( self::TYPES, (array) $types );
+				&& ! array_diff( $types, (array) $offered );
 		}
 		return false;
 	}
@@ -269,11 +316,24 @@ final class Relay {
 	 * @return array<int|string,mixed> Data of the answer.
 	 * @throws RelayError If it fails.
 	 */
-	private function call( string $tool, string $operation, array $fields ): array {
-		if ( array_diff( array_keys( $fields ), self::OPERATIONS[ $tool ][ $operation ] ?? array() ) ) {
+	public function call( string $tool, string $operation, array $fields ): array {
+		// Taking a picture out of a collection is the same operation with another value.
+		if ( array_diff( array_keys( $fields ), self::OPERATIONS[ $tool ][ $operation ] ?? array() ) || true !== ( $fields['included'] ?? true ) ) {
 			throw new RelayError( 'fal.ai: this request is not permitted.' );
 		}
-		$this->prepare();
+		try {
+			$this->prepare();
+		} catch ( RelayError $e ) {
+			throw new RelayError( $e->getMessage(), $e->status, false, true );
+		}
+		$types = match ( $operation ) {
+			'create_entity' => array( (string) ( $fields['type'] ?? '' ) ),
+			'list_entities' => (array) ( $fields['types'] ?? array() ),
+			default         => array(),
+		};
+		if ( ! self::fits( $this->tools[ $tool ] ?? null, $operation, array_keys( $fields ), $types ) ) {
+			throw self::changed( $tool, $operation );
+		}
 		$result = $this->request(
 			'tools/call',
 			array(
@@ -298,6 +358,21 @@ final class Relay {
 			throw self::unexpected( true );
 		}
 		return $data;
+	}
+
+	/**
+	 * The rows of a list, which may be the answer itself or lie in one of its fields.
+	 *
+	 * @param array<int|string,mixed> $data Answer.
+	 * @return array<int,array<string,mixed>>
+	 * @throws RelayError If there is no list.
+	 */
+	public static function rows( array $data ): array {
+		$rows = array_is_list( $data ) ? $data : ( $data['items'] ?? $data['entities'] ?? $data['collections'] ?? $data['result'] ?? null );
+		if ( ! is_array( $rows ) || array_filter( $rows, static fn( $row ): bool => ! is_array( $row ) || ! is_string( $row['id'] ?? $row['assetRecordId'] ?? $row['assetId'] ?? null ) ) ) {
+			throw self::unexpected( false );
+		}
+		return array_values( $rows );
 	}
 
 	/**
@@ -431,7 +506,8 @@ final class Relay {
 	 * @param string $text   Message of fal.
 	 */
 	private function error( int $status, string $text ): RelayError {
-		$text    = mb_substr( sanitize_text_field( Secrets::mask( $text, $this->connection ) ), 0, 200 );
+		$text    = (string) preg_replace( '#https?://\S+#i', '…', sanitize_text_field( Secrets::mask( $text, $this->connection ) ) );
+		$text    = mb_substr( trim( $text ), 0, 200 );
 		$details = trim( ( $status ? 'HTTP ' . $status : '' ) . ( '' === $text ? '' : ' ' . $text ) );
 		if ( 401 === $status || 403 === $status ) {
 			/* translators: %s: error message of the service. */
@@ -446,11 +522,22 @@ final class Relay {
 	}
 
 	/**
+	 * The error for a tool that is no longer as expected.
+	 *
+	 * @param string $tool      Tool.
+	 * @param string $operation Operation.
+	 */
+	private static function changed( string $tool, string $operation ): RelayError {
+		/* translators: %s: name of a function at fal. */
+		return new RelayError( sprintf( __( 'fal has changed or removed the access to its library (%s). Nothing is sent until Autonewshost supports the new form.', 'autonewshost' ), $tool . ': ' . $operation ), 0, false, true );
+	}
+
+	/**
 	 * The error for an answer in an unknown form.
 	 *
 	 * @param bool $unclear Whether something may have been written.
 	 */
-	private static function unexpected( bool $unclear ): RelayError {
+	public static function unexpected( bool $unclear ): RelayError {
 		return new RelayError( __( 'fal has answered in a form Autonewshost does not know.', 'autonewshost' ), 0, $unclear );
 	}
 }

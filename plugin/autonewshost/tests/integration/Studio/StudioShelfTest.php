@@ -64,7 +64,10 @@ class StudioShelfTest extends RestCase {
 	 * @return mixed
 	 */
 	public function answer( $response, $args, $url ) {
-		if ( 'mcp.fal.ai' === wp_parse_url( $url, PHP_URL_HOST ) ) {
+		$operation = json_decode( is_string( $args['body'] ) ? $args['body'] : '', true )['params']['arguments']['request']['operation'] ?? '';
+		// Collections and their pictures belong to the rest of the account.
+		$rest = in_array( $operation, array( 'list_collections', 'create_collection', 'update_collection', 'save_asset', 'set_collection_asset' ), true );
+		if ( 'mcp.fal.ai' === wp_parse_url( $url, PHP_URL_HOST ) && ! $rest ) {
 			return $this->answer_relay( $response, $args, $url );
 		}
 		$trouble       = $this->trouble;

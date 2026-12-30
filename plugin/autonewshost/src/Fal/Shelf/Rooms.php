@@ -201,10 +201,8 @@ final class Rooms implements Handler {
 		$provider = Shelf::provider( $c );
 		$made     = null;
 		if ( $known['open'] ) {
-			$found = $provider->collections();
-			foreach ( $found['items'] as $item ) {
-				$made = str_contains( $item['description'], $known['mark'] ) ? $item : $made;
-			}
+			$found = $provider->find_collection( $known['mark'] );
+			$made  = $found['collection'];
 			if ( ! $made && ( ! $found['complete'] || $known['open'] > time() - People::SETTLED ) ) {
 				throw new RelayError( __( 'It is unclear whether fal has made the entry. Autonewshost looks for it before it sends anything again.', 'autonewshost' ) );
 			}

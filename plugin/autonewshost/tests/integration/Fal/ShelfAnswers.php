@@ -9,8 +9,13 @@ use Autonewshost\Fal\Shelf\Queue;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 
+require_once __DIR__ . '/McpTools.php';
+
 /**
  * No request leaves the test. Behaves as described at https://fal.ai/docs/platform-apis/v1/assets.
+ * The MCP server leads to the same account: each of its operations is carried out, and noted in
+ * `sent`, as the request of the public API it stands for. Answers are shaped as described at
+ * https://fal.ai/docs/documentation/agent/sdk/library.
  */
 trait ShelfAnswers {
 
@@ -50,6 +55,20 @@ trait ShelfAnswers {
 	protected array $sent = array();
 
 	/**
+	 * Operations asked over MCP, as "tool operation".
+	 *
+	 * @var string[]
+	 */
+	protected array $library_asked = array();
+
+	/**
+	 * Pictures saved over MCP and in no collection yet: record id => address.
+	 *
+	 * @var array<string,string>
+	 */
+	private array $saved = array();
+
+	/**
 	 * What happens instead, by "METHOD part of the address": an HTTP status, "lost" (carried out,
 	 * but the answer does not arrive) or "never" (does not arrive).
 	 *
@@ -65,6 +84,7 @@ trait ShelfAnswers {
 	protected $meanwhile = null;
 
 	protected function connect_shelf( string $value = 'on' ): Connection {
+		Autonewshost\Fal\Shelf\Shelf::reset();
 		remove_filter( 'pre_http_request', array( $this, 'answer_shelf' ), 40 );
 		add_filter( 'pre_http_request', array( $this, 'answer_shelf' ), 40, 3 );
 		return Connections::save(
@@ -125,13 +145,31 @@ trait ShelfAnswers {
 		if ( 'fal.ai' !== $host && ! str_ends_with( $host, '.fal.ai' ) && ! str_ends_with( $host, 'fal.media' ) && ! str_ends_with( $host, 'fal.run' ) ) {
 			return $response;
 		}
-		$method       = $args['method'];
-		$body         = is_string( $args['body'] ) ? json_decode( $args['body'], true ) : null;
+		if ( 'mcp.fal.ai' === $host ) {
+			return $this->shelf_mcp( $args );
+		}
+		$body = is_string( $args['body'] ) ? json_decode( $args['body'], true ) : null;
+		return $this->shelf_request( $args['method'], $url, $body, $args['headers'] );
+	}
+
+	/**
+	 * Notes a request and carries it out.
+	 *
+	 * @param string               $method  Method.
+	 * @param string               $url     Address.
+	 * @param mixed                $body    Body.
+	 * @param array<string,string> $headers Headers.
+	 * @param bool                 $mcp     Whether it came over MCP.
+	 * @return mixed
+	 */
+	private function shelf_request( string $method, string $url, $body, array $headers, bool $mcp = false ) {
+		$parts        = wp_parse_url( $url );
 		$this->sent[] = array(
 			'method'  => $method,
 			'url'     => $url,
 			'body'    => $body,
-			'headers' => $args['headers'],
+			'headers' => $headers,
+			'mcp'     => $mcp,
 		);
 		if ( $this->meanwhile ) {
 			$call            = $this->meanwhile;
@@ -154,6 +192,186 @@ trait ShelfAnswers {
 		}
 		$answer = $this->account( $method, $parts, $body );
 		return 'lost' === $trouble ? $timeout : $answer;
+	}
+
+	/**
+	 * The MCP server.
+	 *
+	 * @param array<string,mixed> $args Request.
+	 * @return mixed
+	 */
+	private function shelf_mcp( array $args ) {
+		$message = json_decode( $args['body'], true );
+		if ( ! isset( $message['id'] ) ) {
+			return self::shelf_answer( 202, '' );
+		}
+		$reply = static fn( array $result ): array => self::shelf_answer(
+			200,
+			array(
+				'jsonrpc' => '2.0',
+				'id'      => $message['id'],
+				'result'  => $result,
+			)
+		);
+		if ( 'initialize' === $message['method'] ) {
+			return $reply( array( 'protocolVersion' => '2025-06-18' ) );
+		}
+		if ( 'tools/list' === $message['method'] ) {
+			return $reply( array( 'tools' => McpTools::all() ) );
+		}
+		$ask                   = $message['params']['arguments']['request'];
+		$operation             = $ask['operation'];
+		$this->library_asked[] = $message['params']['name'] . ' ' . $operation;
+		$assets                = 'https://api.fal.ai/v1/assets/';
+		$id                    = rawurlencode( (string) ( $ask['id'] ?? '' ) );
+		$page                  = '?limit=' . ( $ask['limit'] ?? 100 ) . '&offset=' . ( $ask['offset'] ?? 0 );
+		$send                  = fn( string $method, string $path, $body = null ) => $this->shelf_request( $method, $assets . $path, $body, $args['headers'], true );
+		switch ( $operation ) {
+			case 'list_entities':
+				$answer = $send( 'GET', 'characters' . $page );
+				break;
+			case 'get_entity':
+				$answer = $send( 'GET', 'characters/' . $id );
+				break;
+			case 'create_entity':
+				$answer = $send(
+					'POST',
+					'characters',
+					array(
+						'name'             => $ask['name'],
+						'identifier'       => $ask['handle'],
+						'description'      => $ask['description'],
+						'reference_images' => $ask['referenceImages'],
+						'cover_image_url'  => $ask['coverImageUrl'] ?? null,
+					)
+				);
+				break;
+			case 'update_entity':
+				$body = array_intersect_key( $ask, array_flip( array( 'name', 'description' ) ) );
+				if ( isset( $ask['referenceImages'] ) ) {
+					$body['reference_images'] = $ask['referenceImages'];
+				}
+				if ( isset( $ask['coverImageUrl'] ) ) {
+					$body['cover_image_url'] = $ask['coverImageUrl'];
+				}
+				$answer = $send( 'PATCH', 'characters/' . $id, $body );
+				break;
+			case 'list_collections':
+				$answer = $send( 'GET', 'collections' . $page );
+				break;
+			case 'create_collection':
+				$answer = $send(
+					'POST',
+					'collections',
+					array(
+						'name'        => $ask['name'],
+						'description' => $ask['description'],
+					) + ( isset( $ask['parentCollectionId'] ) ? array( 'parent_collection_id' => $ask['parentCollectionId'] ) : array() )
+				);
+				break;
+			case 'update_collection':
+				$answer = $send( 'PATCH', 'collections/' . $id, array( 'description' => $ask['description'] ) );
+				break;
+			case 'save_asset':
+				// Noted with the collection it is put into, like the upload of the public API.
+				$record                 = 'vec-' . md5( $ask['url'] );
+				$this->saved[ $record ] = $ask['url'];
+				return $reply( self::shelf_said( array( 'assetRecordId' => $record ) ) );
+			case 'set_collection_asset':
+				$this->assertTrue( $ask['included'] );
+				$url    = $this->saved[ $ask['assetRecordId'] ] ?? null;
+				$answer = null === $url
+					? $send( 'POST', 'collections/' . rawurlencode( $ask['collectionId'] ) . '/assets', array( 'vector_id' => $ask['assetRecordId'] ) )
+					: $send(
+						'POST',
+						'uploads',
+						array(
+							'url'           => $url,
+							'type'          => 'image',
+							'collection_id' => $ask['collectionId'],
+						)
+					);
+				if ( ! is_wp_error( $answer ) && $answer['response']['code'] < 300 ) {
+					unset( $this->saved[ $ask['assetRecordId'] ] );
+				}
+				break;
+			default:
+				$this->fail( "Operation $operation must not be asked." );
+		}
+		if ( is_wp_error( $answer ) ) {
+			return $answer;
+		}
+		$status = $answer['response']['code'];
+		$data   = json_decode( $answer['body'], true );
+		if ( $status >= 300 ) {
+			return $reply(
+				self::shelf_said(
+					array(
+						'error'       => $data['error']['message'] ?? '',
+						'http_status' => $status,
+					)
+				) + array( 'isError' => true )
+			);
+		}
+		$data = match ( $operation ) {
+			'list_entities'    => array_map( array( self::class, 'shelf_entity' ), $data['characters'] ),
+			'get_entity', 'create_entity', 'update_entity' => self::shelf_entity( $data['character'] ),
+			'list_collections' => array_map( array( self::class, 'shelf_listed' ), $data['collections'] ),
+			'create_collection', 'update_collection' => self::shelf_listed( $data['collection'] ),
+			default            => $data,
+		};
+		return $reply( self::shelf_said( $data ) );
+	}
+
+	/**
+	 * Result of a tool.
+	 *
+	 * @param array<mixed> $data Data.
+	 * @return array<string,mixed>
+	 */
+	private static function shelf_said( array $data ): array {
+		return array(
+			'content' => array(
+				array(
+					'type' => 'text',
+					'text' => (string) wp_json_encode( $data ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * A character as MCP describes it.
+	 *
+	 * @param array<string,mixed> $row Row of the public API.
+	 * @return array<string,mixed>
+	 */
+	private static function shelf_entity( array $row ): array {
+		return array(
+			'id'            => $row['id'],
+			'type'          => 'character',
+			'handle'        => $row['character_identifier'] ?? '',
+			'name'          => $row['name'] ?? '',
+			'description'   => $row['description'] ?? '',
+			'coverImageUrl' => $row['cover_image_url'] ?? null,
+			'references'    => array_map(
+				static fn( string $url ): array => array(
+					'assetRecordId' => 'vec-' . md5( $url ),
+					'url'           => $url,
+				),
+				array_values( $row['reference_images'] ?? array() )
+			),
+		);
+	}
+
+	/**
+	 * A collection as MCP describes it.
+	 *
+	 * @param array<string,mixed> $row Row of the public API.
+	 * @return array<string,mixed>
+	 */
+	private static function shelf_listed( array $row ): array {
+		return $row + array( 'description' => null );
 	}
 
 	/**

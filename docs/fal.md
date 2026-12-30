@@ -74,7 +74,27 @@ Ist in der fal-Verbindung der Schalter **Studios und Personen bei fal ablegen** 
 - **ANH löscht bei fal nichts.** Wer eine Szene oder das Studio entfernt, muss den Eintrag bei fal selbst löschen. Wurde er dort gelöscht, bietet ANH an, ihn neu anzulegen.
 - **Haltbarkeit:** Ein Eintrag hält seine Bilddatei nicht am Leben. ANH lädt das Bild deshalb mit der Angabe „kein Ablauf“ hoch (`expiration_duration_seconds: null`). Nach der Dokumentation von fal bleibt es dann, bis jemand es löscht; eine Zusage auf Dauer ist das nicht. **Wer die Adresse des Bilds kennt, kann es laden**, sofern im fal-Konto nichts anderes eingestellt ist. ANH zeigt sie nicht und speichert sie verschlüsselt.
 
-**Technischer Weg:** Die öffentliche API von fal kann nur Figuren anlegen. ANH spricht deshalb mit dem MCP-Server `https://mcp.fal.ai/mcp-relay`, angemeldet mit dem Schlüssel der Verbindung (`Fal\Relay`). Dieser Server könnte auch Modelle starten und löschen; ANH sendet nur `list_entities`, `get_entity`, `create_entity` und `update_entity`. fal beschreibt dort vor allem die Anmeldung im Browser und nennt den Schlüssel nur an einer Stelle. Geprüft am 30.12.2026 ohne gültigen Schlüssel: Der Server verlangt eine Anmeldung, nimmt die Form `Key …` an und lehnt einen falschen Schlüssel beim Lesen der Bibliothek mit 401 ab.
+**Technischer Weg:** Studios, Szenen und alle anderen Zugriffe auf die Bibliothek laufen über den MCP-Server von fal, siehe [Weg in die Bibliothek](#weg-in-die-bibliothek).
+
+## Weg in die Bibliothek
+
+Personen, Studios, Szenen, Sammlungen und das Lesen der Bibliothek laufen über den MCP-Server `https://mcp.fal.ai/mcp-relay`, angemeldet mit dem Schlüssel der fal-Verbindung (`Fal\Relay`), ohne KI dazwischen. Dieser Server könnte auch Modelle starten und löschen; ANH sendet nur:
+
+| Werkzeug | Operationen |
+|---|---|
+| `library_search` | `list_entities`, `get_entity`, `list_collections`, `search_assets` |
+| `library_create` | `create_entity`, `create_collection`, `save_asset`, `set_collection_asset` (nur hinzufügen) |
+| `library_update` | `update_entity`, `update_collection` |
+
+Vor jedem Aufruf vergleicht ANH das Werkzeug mit dem, was es kennt. Hat fal es geändert, wird darüber nichts gesendet.
+
+**Der bisherige Weg bleibt dahinter,** bis der neue mit einem echten Konto nachgewiesen ist (`https://api.fal.ai/v1/assets`):
+
+- **Lesen:** Gibt MCP keine brauchbare Antwort, liest ANH über die öffentliche API. Eine Figur oder Sammlung gilt erst als fehlend, wenn beide Wege sie nicht finden.
+- **Schreiben:** nur dann über die öffentliche API, wenn die Anfrage über MCP gar nicht abgegangen ist (Anmeldung dort abgelehnt, Server nicht erreichbar, Werkzeug verändert). Eine abgesendete Anfrage wird nie auf dem anderen Weg wiederholt.
+- **Dateien hochladen** geht immer über den Speicher von fal (`rest.fal.ai`), denn das Hochladen über MCP kennt keine Angabe „kein Ablauf“.
+
+Ob ein Konto über MCP oder über die öffentliche API bedient wird, zeigt ANH nicht an. Die Formen der Antworten stammen aus der [Dokumentation von fal](https://fal.ai/docs/documentation/agent/sdk/library) und sind erst zum Teil mit einem echten Konto geprüft: Am 30.12.2026 nahm fal den Schlüssel über MCP an, und Umgebung und Totale eines Studios wurden abgelegt. Figuren, Sammlungen und Bilder über MCP sind bisher nur mit nachgestellten Antworten geprüft.
 
 ## Personen dauerhaft bei fal ablegen
 
@@ -155,11 +175,11 @@ Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adres
 
 ### Technischer Weg
 
-`Fal\Shelf` nutzt die öffentliche API `https://api.fal.ai/v1/assets` (`characters`, `collections`, `uploads`), nie `DELETE`. Jede Figur trägt eine eigene, zufällige Kennung (`identifier`, bei fal auch für @-Erwähnungen), jede Sammlung eine in ihrer Beschreibung. Bleibt offen, ob fal etwas angelegt hat, sucht ANH frühestens nach drei Minuten danach, bevor es noch einmal sendet. Geprüft ist das bisher nur mit nachgestellten Antworten nach der Dokumentation von fal.
+`Fal\Shelf` nutzt den [Weg in die Bibliothek](#weg-in-die-bibliothek), nie zum Löschen. Jede Figur trägt eine eigene, zufällige Kennung (ihr `handle`, bei fal auch für @-Erwähnungen), jede Sammlung eine in ihrer Beschreibung. Bleibt offen, ob fal etwas angelegt hat, sucht ANH frühestens nach drei Minuten danach, bevor es noch einmal sendet.
 
 | Baustein | Zweck |
 |---|---|
-| `Provider` | Was ein Dienst können muss; `FalShelf` ist die Umsetzung für fal |
+| `Provider` | Was ein Dienst können muss; `McpShelf` ist die Umsetzung für fal, `FalShelf` der bisherige Weg dahinter |
 | `Queue::add( $post )` | Merkt einen Beitrag vor. Weitere Arten meldet der Filter `anh_fal_shelf_handlers` an: Beitragstyp => Klasse mit der Schnittstelle `Handler` |
 | `Shelf::connection()` | Verbindung mit eingeschaltetem Schalter, sonst `null` |
 | `Pictures::address( $attachment, $connection )` | Adresse eines Bilds bei fal; lädt es nur hoch, wenn Bild oder Verbindung neu ist |
@@ -194,7 +214,7 @@ ANH löscht bei fal nichts. Wer ein Studio oder das Bild einer Szene entfernt, w
 
 ### Wenn fal den Weg ablehnt
 
-Einträge für Studios gehen nur über den MCP-Server, siehe „Technischer Weg“ oben. **Mit einem gültigen Schlüssel ist das noch nicht geprüft** (Stand 30.12.2026). Lehnt fal ihn ab, steht der Grund am Studio, und ANH versucht es erst nach **Noch einmal versuchen** oder dem nächsten Speichern wieder. Die Bilder in den Sammlungen, die Personen und die Videos gehen einen anderen Weg und sind davon nicht betroffen.
+Einträge für Studios gehen nur über den MCP-Server, siehe [Weg in die Bibliothek](#weg-in-die-bibliothek). Lehnt fal den Schlüssel dort ab, steht der Grund am Studio, und ANH versucht es erst nach **Noch einmal versuchen** oder dem nächsten Speichern wieder. Die Bilder in den Sammlungen, die Personen und die Videos haben einen anderen Weg und sind davon nicht betroffen.
 
 Was ANH sich merkt: `_anh_fal_shelf` und `_anh_studio_fal_<Eintrag>` am Studio, je Verbindung. Zuständig ist `Studio\StudioShelf`, für die Einträge `Studio\FalEntries`.
 

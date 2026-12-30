@@ -119,7 +119,14 @@ final class Pictures {
 		}
 		$provider = Shelf::provider( $c );
 		if ( '' === $known['asset'] ) {
-			$known['asset'] = $provider->register( $url, $collection );
+			$known['asset'] = $provider->register(
+				$url,
+				$collection,
+				static function ( string $asset ) use ( $attachment, $c, &$known ): void {
+					$known['asset'] = $asset;
+					self::write( $attachment, $c, $known );
+				}
+			);
 		} else {
 			$provider->add( $known['asset'], $collection );
 		}
