@@ -339,8 +339,7 @@
 	/* An episode that waits for own videos: why each cannot be used, and where to change that. */
 	function MissingVideos( { job } ) {
 		if ( ! job.videos.length ) {
-			// It is up to the way the video is made.
-			return job.error.replace( /^missing: own video: /, '' );
+			return job.refused || __( 'All own videos can be used now. The work goes on with the next background run.', 'autonewshost' );
 		}
 		const planned = job.type === 'episode';
 		return el(

@@ -28,6 +28,7 @@ use Autonewshost\Reel\Order as ReelOrder;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
 use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -170,7 +171,7 @@ final class SendungenFolgen extends Controller {
 			'newsroom_id' => $newsroom,
 			'hash'        => $episode->script_hash,
 			'breaking'    => $episode->breaking,
-			'seconds'     => $episode->seconds,
+			'seconds'     => $episode->seconds + ( $episode->script ? (int) ceil( $episode->script->video_seconds() ) : 0 ),
 			'media'       => self::media( $episode->id ),
 			'work'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
 			'videos'      => self::own_videos( $episode, $show ),
@@ -264,7 +265,10 @@ final class SendungenFolgen extends Controller {
 				}
 			}
 			$claims = array_values( array_intersect_key( $texts[ $segment->event_id ] ?? array(), array_flip( $segment->claims ) ) );
-			$list[] = array( 'claims' => $claims ) + get_object_vars( $segment ) + array(
+			$list[] = array(
+				'claims' => $claims,
+				'video'  => $segment->is_video() ? $segment->video : null,
+			) + get_object_vars( $segment ) + array(
 				'speaker_name' => $names[ $segment->speaker ] ?? '',
 				'fixed'        => array_values( array_filter( Editor::fixed( $episode->script, $index ) ) ),
 			);
@@ -320,8 +324,8 @@ final class SendungenFolgen extends Controller {
 
 	/**
 	 * What a job waits for, as far as somebody can do something about it: `start` with the
-	 * missing start pictures and `can`, `videos` with the own videos that cannot be used (empty if
-	 * it is up to the renderer), or `needs`, the number of people.
+	 * missing start pictures and `can`, `videos` with the own videos that cannot be used and `refused`
+	 * with the reason of a renderer that cannot take them, or `needs`, the number of people.
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param array<string,mixed> $job   Entry of Report::problems().
@@ -346,7 +350,13 @@ final class SendungenFolgen extends Controller {
 		if ( str_starts_with( $job['error'], OwnVideos::WAITS ) ) {
 			$episode  = $queued ? Episode::load( $job['episode_id'] ) : null;
 			$problems = $episode ? ( $episode->script ? OwnVideos::problems( $episode, $show ) : OwnVideos::before( $show ) ) : array();
-			return array( 'videos' => array_values( OwnVideos::waiting( $problems ) ) );
+			$waiting  = array_values( OwnVideos::waiting( $problems ) );
+			$by       = strtok( substr( $job['error'], strlen( OwnVideos::WAITS . ': ' ) ), ':' );
+			return array(
+				'videos'  => $waiting,
+				// Renderers put their name in front of the reason.
+				'refused' => ! $waiting && isset( Renderers::all( $show )[ $by ] ) ? substr( $job['error'], strlen( OwnVideos::WAITS . ': ' ) ) : '',
+			);
 		}
 		return str_starts_with( $job['error'], 'missing: ' ) ? array( 'needs' => Presenters::needed( $show, Episode::load( $job['episode_id'] )?->script ) ) : array();
 	}

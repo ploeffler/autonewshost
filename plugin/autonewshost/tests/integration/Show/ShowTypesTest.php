@@ -17,6 +17,7 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
+use Autonewshost\Data\Schema;
 use Autonewshost\Episode\Publisher;
 use Autonewshost\Newsdesk\Focus\Focus as Topics;
 use Autonewshost\Newsroom\Actor;
@@ -34,15 +35,20 @@ use Autonewshost\Roles\Installer;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Videos;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\SourceRef;
 
+require_once dirname( __DIR__ ) . '/Video/VideoFiles.php';
+
 /**
  * From the queue to the render job: selection, waiting, approval and scenes.
  */
 class ShowTypesTest extends WP_UnitTestCase {
+
+	use VideoFiles;
 
 	private const TITLES = array(
 		1 => 'Die Brücke in Salzburg ist wieder offen',
@@ -174,8 +180,8 @@ class ShowTypesTest extends WP_UnitTestCase {
 	 *
 	 * @return array{0:Episode,1:array<string,mixed>} Episode and job.
 	 */
-	private function produce( int $show ): array {
-		$id  = Episodes::create( $show, time() );
+	private function produce( int $show, int $later = 0 ): array {
+		$id  = Episodes::create( $show, time() + $later );
 		$job = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id ) );
 		$this->run_producer();
 		return array( Episode::load( $id ), Jobs::get( $job ) );
@@ -215,7 +221,7 @@ class ShowTypesTest extends WP_UnitTestCase {
 		$this->assertSame( array( '', 'agreement', 'difference', 'agreement', 'difference', '' ), array_column( $e->script->segments, 'role' ) );
 
 		// Each story once, although it has two blocks.
-		$stories = ( new ReflectionMethod( Publisher::class, 'stories' ) )->invoke( new Publisher( $this->source(), $this->ai() ), $e, Template::get( $e->show_id ), 0 );
+		$stories = ( new ReflectionMethod( Publisher::class, 'stories' ) )->invoke( new Publisher( $this->source(), $this->ai() ), $e, Template::get( $e->show_id ), array() );
 		$this->assertEqualsCanonicalizing( array( 1, 2 ), array_column( $stories, 'event_id' ) );
 		$lines = ( new ReflectionMethod( Sender::class, 'stories' ) )->invoke( new Sender( $this->source(), $this->ai() ), $e, Template::get( $e->show_id ) );
 		$this->assertCount( 2, $lines );
@@ -252,6 +258,47 @@ class ShowTypesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( self::TITLES[ $story ], $reel['segments'][0]['text'] );
 		$this->assertStringNotContainsString( '?', $reel['segments'][0]['text'] );
 		$this->assertSame( array( 'close', $data['co_presenters'][0]['name'] ), array( $reel['segments'][0]['scene'], $reel['presenter']['name'] ) );
+	}
+
+	public function test_own_videos_leave_the_talk_as_it_is(): void {
+		$this->second();
+		$show = $this->show( 'talk' );
+		$film = $this->own_video( $this->newsroom );
+		$this->decide( $film, 'approved' );
+		list( $plain ) = $this->produce( $show );
+		$GLOBALS['wpdb']->query( 'DELETE FROM ' . Schema::table( 'episode_items' ) ); // phpcs:ignore WordPress.DB
+		Videos::save(
+			$show,
+			array(
+				array(
+					'id'    => $film,
+					'place' => 'start',
+				),
+				array(
+					'id'    => $film,
+					'place' => 'story_1',
+				),
+			)
+		);
+		list( $e ) = $this->produce( $show, 60 );
+		$this->assertSame( 'approved', $e->status );
+		$this->assertSame( $plain->script->speakers(), $e->script->speakers() );
+		$segments = $e->script->segments;
+		$at       = array_keys( $e->script->videos() );
+		$this->assertCount( 2, $at );
+		$this->assertSame( 0, $at[0] );
+		$this->assertSame( 'answer', $segments[ $at[1] - 1 ]->role, 'Questions and answers of a story stay together.' );
+		$this->assertSame( $segments[2]->event_id, $segments[ $at[1] - 1 ]->event_id );
+		$this->assertNotSame( $segments[2]->event_id, $segments[ $at[1] + 1 ]->event_id );
+		$job    = $this->job( $e )['segments'];
+		$others = array_values( array_filter( $job, static fn( array $s ): bool => empty( $s['video'] ) ) );
+		$this->assertCount( count( $job ) - 2, $others );
+		$this->assertEquals( array_column( $this->job( $plain )['segments'], 'text' ), array_column( $others, 'text' ) );
+		$this->assertEquals( array_column( $this->job( $plain )['segments'], 'scene' ), array_column( $others, 'scene' ) );
+
+		// A reel is about one story and never has the video.
+		$reel = fn( Episode $of ): array => ( new Factory( $this->source() ) )->build( 2, $of, Template::get( $show ), true, $of->script->segments[ array_search( 'story', array_column( $of->script->segments, 'type' ), true ) ]->event_id )->to_array()['segments'];
+		$this->assertSame( $reel( $plain ), $reel( $e ) );
 	}
 
 	public function test_the_outfit_of_a_show_reaches_the_job_for_everybody(): void {

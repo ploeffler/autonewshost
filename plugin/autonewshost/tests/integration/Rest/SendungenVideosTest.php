@@ -71,19 +71,6 @@ class SendungenVideosTest extends RestCase {
 		return Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 	}
 
-	private function decide( int $video, string $decision ): void {
-		$versions = Library::get( $video )['versions'];
-		$done     = Actions::decide(
-			self::admin(),
-			$video,
-			array(
-				'decision' => $decision,
-				'seal'     => Library::seal( end( $versions ) ),
-			)
-		);
-		$this->assertFalse( is_wp_error( $done ) );
-	}
-
 	private function film( bool $approved = true, ?int $newsroom = null ): int {
 		$id = $this->own_video( $newsroom ?? $this->ids['home'] );
 		if ( $approved ) {

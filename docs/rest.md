@@ -239,7 +239,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `newsroom` filtert auf eine Redaktion. `stories` ist `null`, solange der Nachrichtenteil ruht; `problems` und `tick` sind `null` ohne das Recht auf das Protokoll.
 - `episodes`: `waiting`, `running` und `skipped`, das ist je Sendung die zuletzt ausgefallene Folge der letzten zwei Tage mit dem Grund in `why`.
-- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf. `problems[].videos` nennt eigene Videos, auf die eine Folge wartet: `id`, `title`, `reason`, `message`, `missing`.
+- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf. `problems[].videos` nennt eigene Videos, auf die eine Folge wartet: `id`, `title`, `reason`, `message`, `missing`; `refused` sagt, warum kein Weg der Produktion sie zeigen kann.
 - `setup`: offene Schritte der Einrichtung (`ki`, `quellen`, `sendung`, `folge`), nur für Administratoren und nur, bis die Einrichtung beendet ist, sonst `null`.
 
 ### Meldungen

@@ -120,13 +120,13 @@ final class SelectorTest extends TestCase {
 		);
 	}
 
-	private static function select( array $show, array $events, array $used = array(), array $claims = array(), array $sources = array(), ?Newsroom $newsroom = null ): Selection {
+	private static function select( array $show, array $events, array $used = array(), array $claims = array(), array $sources = array(), ?Newsroom $newsroom = null, int $videos = 0 ): Selection {
 		$selector = new Selector(
 			new ArrayEventSource( $events, $claims, $sources ),
 			static fn(): array => $used,
 			static fn() => $newsroom
 		);
-		return $selector->select( $show, new DateTimeImmutable( '@' . self::NOW ) );
+		return $selector->select( $show, new DateTimeImmutable( '@' . self::NOW ), $videos );
 	}
 
 	/**
@@ -270,6 +270,18 @@ final class SelectorTest extends TestCase {
 		$this->assertLessThanOrEqual( $selection->max_seconds, $selection->seconds );
 		$this->assertTrue( $selection->is_enough() );
 		$this->assertContains( 'too_long', self::reasons( $selection ) );
+	}
+
+	public function test_own_videos_leave_less_time_for_stories(): void {
+		$events = array_map( static fn( int $id ) => self::event( $id ), range( 1, 40 ) );
+		$select = static fn( int $videos ): Selection => self::select( self::show( array( 'length' => 150 ) ), $events, videos: $videos );
+		$none   = $select( 0 );
+		$some   = $select( 48 );
+		$this->assertCount( count( $none->items ) - 3, $some->items );
+		// However long the videos are, there are stories for the shortest length of the format.
+		$much = $select( 3000 );
+		$this->assertNotEmpty( $much->items );
+		$this->assertSame( $much->min_seconds, $much->max_seconds );
 	}
 
 	public function test_too_little_material_is_reported(): void {
