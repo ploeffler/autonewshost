@@ -1,6 +1,6 @@
 # Start-Assistent
 
-Stand 30.12.2026. V-A, V-B und V-C sind gemergt, V-E (#358) und V-D (#359) folgen in Welle 17. Abschnitt 2 beschreibt den Stand vor 1.2.
+Stand 30.12.2026. V-A bis V-E sind gemergt. Abschnitt 2 beschreibt den Stand vor 1.2.
 
 ## 1. Entschieden
 

@@ -53,4 +53,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
 - Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
 - Die Planänderung 1.1 ist umgesetzt, Version 1.1.0 ist seit dem 29.12.2026 veröffentlicht.
-- Version 1.2 ist zum Bauen freigegeben, die Wellen 12 bis 16 und der Fix #338 sind gemergt, Welle 17 ist startklar (#356 bis #359). Veröffentlicht wird v1.2, wenn #338 behoben ist (Peters Prüfung steht noch aus), alle Wellen gemergt und die Gesamtabnahme bestanden sind.
+- Version 1.2 ist zum Bauen freigegeben, die Wellen 12 bis 17 und der Fix #338 sind gemergt, Welle 18 ist startklar (#365 bis #369) und die letzte. Veröffentlicht wird v1.2, wenn #338 behoben ist (Peters Prüfung steht noch aus), alle Wellen gemergt und die Gesamtabnahme bestanden sind.
