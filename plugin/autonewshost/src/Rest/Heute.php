@@ -11,6 +11,7 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
 use Autonewshost\Coverage\Summary;
+use Autonewshost\Data\Jobs;
 use Autonewshost\Newsdesk\Publish\Stories;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -18,6 +19,7 @@ use Autonewshost\Schedule\Health;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Startbild\Production as StartPictures;
 use Autonewshost\Usage\Report;
 
 defined( 'ABSPATH' ) || exit;
@@ -81,23 +83,38 @@ final class Heute extends Controller {
 			),
 			'jobs'     => Report::job_counts( array_keys( $shows ) ),
 			'next'     => self::upcoming( $shows ),
-			'problems' => $logged ? self::problems( $logged ) : null,
+			'problems' => $logged ? self::problems( $actor, $logged ) : null,
 			'tick'     => $logged ? Health::status() : null,
 		);
 	}
 
 	/**
 	 * Failed jobs and jobs that wait for a reason, with the title of their show. Jobs that wait
-	 * for people or voices say how many (`needs`).
+	 * for people or voices say how many (`needs`), those that wait for start pictures say which
+	 * (`start`) and what this person can do about it.
 	 *
+	 * @param Actor                          $actor Who asks.
 	 * @param array<int,array<string,mixed>> $shows Templates by id.
 	 * @return array<int,array<string,mixed>>
 	 */
-	private static function problems( array $shows ): array {
+	private static function problems( Actor $actor, array $shows ): array {
 		return array_map(
-			static function ( array $job ) use ( $shows ): array {
+			static function ( array $job ) use ( $actor, $shows ): array {
 				$show = $shows[ $job['show_id'] ] ?? array();
 				$job += array( 'show' => (string) ( $show['title'] ?? '' ) );
+				if ( $show && str_starts_with( $job['error'], StartPictures::WAITS ) && Jobs::QUEUED === $job['status'] ) {
+					return $job + array(
+						'start' => StartPictures::describe( $job['episode_id'], $job['show_id'] ),
+						'can'   => self::can(
+							$actor,
+							(int) $show['newsroom_id'],
+							array(
+								'pictures' => Capabilities::MANAGE_SHOWS,
+								'portrait' => Capabilities::APPROVE_EPISODES,
+							)
+						),
+					);
+				}
 				return str_starts_with( $job['error'], 'missing: ' )
 					? $job + array( 'needs' => Presenters::needed( $show, Episode::load( $job['episode_id'] )?->script ) )
 					: $job;

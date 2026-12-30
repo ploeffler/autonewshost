@@ -19,10 +19,10 @@
 .anh-z { display: flex; flex-direction: column; gap: 24px; }
 .anh-z-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .anh-z-grid > li { display: flex; min-width: 0; }
-.anh-z-tile { flex: 1; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; color: var(--ink); }
+.anh-z-tile { flex: 1; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface, #fff); color: var(--ink); }
 .anh-r a.anh-z-tile { color: var(--ink); text-decoration: none; }
 a.anh-z-tile:hover { border-color: var(--field); }
-.anh-z-tile img, .anh-z-none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #edf1f5; }
+.anh-z-tile img, .anh-z-none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--paper, #edf1f5); }
 .anh-z-none { display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
 .anh-z-text { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; overflow-wrap: anywhere; }
 .anh-z-text strong { font-weight: 700; }
@@ -30,7 +30,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 .anh-z-part { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
 .anh-z-part > * { max-width: 760px; }
 .anh-z-part > .anh-z-grid { max-width: none; }
-.anh-z-picture { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: #edf1f5; }
+.anh-z-picture { display: block; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: var(--paper, #edf1f5); }
 .anh-z input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-z .components-base-control__label, .anh-z .components-select-control label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
 .anh-z .components-select-control select { min-height: 44px !important; font-size: 16px !important; }

@@ -15,6 +15,7 @@ use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Production as StartPictures;
 use Autonewshost\Studio\RenderData;
 
 defined( 'ABSPATH' ) || exit;
@@ -59,7 +60,8 @@ final class Pieces {
 	 */
 	public static function of( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
 		$model  = $driver->models()[ Config::model() ] ?? null;
-		$people = self::people( $job, $driver, $host, $process );
+		$starts = StartPictures::files( $job );
+		$people = self::people( $job, $driver, $host, $process, null !== $starts );
 		if ( ! $model ) {
 			throw new RenderException( 'The model of the avatar service does not exist any more.' );
 		}
@@ -67,6 +69,14 @@ final class Pieces {
 		foreach ( $job->segments as $block => $segment ) {
 			$person = $people[ count( $people ) > 1 ? (int) ( $segment['presenter'] ?? 0 ) : 0 ] ?? $people[0];
 			$insert = (string) ( $segment['insert'] ?? '' );
+			if ( $starts && $person['id'] ) {
+				$scene             = (string) ( $segment['scene'] ?? '' );
+				$person['picture'] = $starts( $person['id'], $scene );
+				if ( '' === $person['picture'] ) {
+					// JobFactory has waited for all of them, so this one is gone since a moment ago.
+					throw new RenderException( 'The start picture of ' . $person['presenter'] . ' for the scene ' . $scene . ' is missing.' );
+				}
+			}
 			$insert = in_array( $insert, RenderData::INSERTS, true ) ? RenderData::scene_file( $job->studio, $insert ) : '';
 			foreach ( self::split( Text::sentences( (string) $segment['text'] ), $model, false !== $person['local'] ) as $sentences ) {
 				$pieces[] = self::piece(
@@ -195,10 +205,11 @@ final class Pieces {
 	 * @param SoundDriver $driver  Service.
 	 * @param Host        $host    Programs.
 	 * @param Process     $process Starts programs.
+	 * @param bool        $starts  Whether the clips begin with start pictures, so that nobody needs a portrait.
 	 * @return array<int,array<string,mixed>> id, presenter, picture, motion, voice, paid_voice, local.
 	 * @throws RenderException If somebody lacks one of them.
 	 */
-	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
+	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts ): array {
 		$stored = Speaker::stored( $job->episode_id );
 		$ids    = array_keys( (array) ( $stored['speakers'] ?? array() ) );
 		$people = $job->people();
@@ -213,7 +224,7 @@ final class Pieces {
 			$voice   = (string) ( $person['voice'] ?? '' );
 			$paid    = (string) ( Config::all()['voices'][ $id ] ?? '' );
 			$picture = Looks::picture( (int) ( $person['image_attachment'] ?? 0 ) );
-			if ( '' === $picture ) {
+			if ( '' === $picture && ! ( $starts && $id ) ) {
 				throw new RenderException( ( $single ? 'The presenter' : $name ) . ' has no picture of their own.' );
 			}
 			// Alone, any voice of the language will do. In a talk everybody needs a voice of their

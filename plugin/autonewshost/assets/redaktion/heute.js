@@ -1,6 +1,6 @@
 /* Area "Today" of the newsroom workspace: what waits, what runs, what comes next and what went wrong. */
 ( function ( wp, api ) {
-	const { createElement: el, useEffect } = wp.element;
+	const { createElement: el, useEffect, useState } = wp.element;
 	const { Button } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Header, List, Loading, Failure, Skipped } = api;
@@ -170,7 +170,62 @@
 		);
 	}
 
-	function Problems( { jobs, time } ) {
+	/* An episode that waits for start pictures: which ones, and the two ways on. */
+	function StartPictures( { job, reload } ) {
+		const [ busy, setBusy ] = useState( false );
+		const scenes = {
+			total: __( 'Wide view', 'autonewshost' ),
+			desk: __( 'Desk', 'autonewshost' ),
+			screen: __( 'Desk with screen', 'autonewshost' ),
+			pair: __( 'Desk for two', 'autonewshost' ),
+			talk: __( 'Conversation', 'autonewshost' ),
+			round: __( 'Discussion round', 'autonewshost' ),
+			close: __( 'Close view', 'autonewshost' ),
+			breaking: __( 'Breaking news', 'autonewshost' ),
+		};
+		if ( ! job.start.length ) {
+			return __( 'All start pictures are there now. The work goes on with the next background run.', 'autonewshost' );
+		}
+		async function portrait() {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				await wp.apiFetch( { path: '/autonewshost/v1/startbilder/folgen/' + job.episode_id, method: 'POST' } );
+				api.notify( __( 'This episode is made with the portrait.', 'autonewshost' ) );
+				reload();
+			} catch ( error ) {
+				api.notify( error.message || __( 'Something went wrong.', 'autonewshost' ), 'error' );
+			}
+			setBusy( false );
+		}
+		return el(
+			'div',
+			{ style: STACK },
+			el( 'span', null, __( 'The video waits, because start pictures are missing:', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ style: { margin: 0, paddingLeft: '20px' } },
+				job.start.map( ( { key, name, scene, format } ) => el( 'li', { key }, [ name, scenes[ scene ] || scene, format === 'portrait' ? '9:16' : '16:9' ].join( ', ' ) ) )
+			),
+			( job.can.pictures || job.can.portrait ) && el(
+				'div',
+				{ className: 'anh-r-actions' },
+				job.can.pictures && el( Button, { variant: 'primary', href: api.link( 'startbilder', job.show_id ) }, __( 'Add the pictures', 'autonewshost' ) ),
+				job.can.portrait && el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: portrait }, __( 'Make this episode with the portrait', 'autonewshost' ) )
+			)
+		);
+	}
+
+	function reason( job, missing, reload ) {
+		if ( job.start ) {
+			return el( StartPictures, { job, reload } );
+		}
+		return missing[ job.error ] ? sprintf( missing[ job.error ], job.needs ) : job.error || '–';
+	}
+
+	function Problems( { jobs, time, reload } ) {
 		const title = __( 'Errors and waiting jobs', 'autonewshost' );
 		const kinds = {
 			episode: __( 'Episode', 'autonewshost' ),
@@ -198,7 +253,7 @@
 					},
 					{ key: 'type', label: __( 'Job', 'autonewshost' ), render: ( job ) => word( kinds[ job.type ] || job.type ) },
 					{ key: 'status', label: __( 'State', 'autonewshost' ), render: ( job ) => word( failed( job ) ? __( 'Failed', 'autonewshost' ) : __( 'Waiting', 'autonewshost' ) ) },
-					{ key: 'error', label: __( 'Reason', 'autonewshost' ), render: ( job ) => ( missing[ job.error ] ? sprintf( missing[ job.error ], job.needs ) : job.error || '–' ) },
+					{ key: 'error', label: __( 'Reason', 'autonewshost' ), render: ( job ) => reason( job, missing, reload ) },
 					{ key: 'time', label: __( 'Time', 'autonewshost' ), render: ( job ) => time( failed( job ) ? job.finished_at : job.available_at ) },
 				],
 				rows: jobs,
@@ -259,7 +314,7 @@
 			data && el( Running, { data, time } ),
 			data && data.episodes.skipped.length > 0 && el( Empty, { episodes: data.episodes.skipped, time } ),
 			data && el( Next, { slots: data.next, time } ),
-			data && data.problems && el( Problems, { jobs: data.problems, time } )
+			data && data.problems && el( Problems, { jobs: data.problems, time, reload } )
 		);
 	}
 

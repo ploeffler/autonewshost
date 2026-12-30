@@ -24,7 +24,7 @@
 .anh-s-head h2 { flex: 0 0 150px; }
 .anh-s-head span { flex: 1 1 200px; color: var(--ink-soft); overflow-wrap: anywhere; }
 summary.anh-s-head { cursor: pointer; border-radius: 14px; }
-summary.anh-s-head:hover { background: #f3f6f9; }
+summary.anh-s-head:hover { background: var(--active, #f3f6f9); }
 summary.anh-s-head::after { content: ""; flex: none; align-self: center; width: 8px; height: 8px; border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 [open] > summary.anh-s-head::after { transform: rotate(225deg); }
 .anh-s-body { display: flex; flex-direction: column; gap: 18px; padding: 4px 18px 20px; }
@@ -335,7 +335,8 @@ audio.anh-s-media { background: none; }
 
 	function NewShow( { newsroom } ) {
 		const formats = useData( REST + '/formate' );
-		if ( ! formats.data ) {
+		const start = useData( HAS_START ? '/autonewshost/v1/startbilder' : '' );
+		if ( ! formats.data || start.loading ) {
 			return formats.error ? el( Failure, { error: formats.error, retry: formats.reload } ) : el( Loading );
 		}
 		return el(
@@ -350,8 +351,14 @@ audio.anh-s-media { background: none; }
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
 					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.data.map( ( format ) => ( { value: format.id, label: format.label } ) ) },
+					...( start.data ? [ {
+						name: 'startbilder',
+						label: __( 'Use start pictures', 'autonewshost' ),
+						type: 'checkbox',
+						help: __( 'Each presenter gets a picture in each scene of the studio, and the clips of the avatar service begin with it. You see the price before anything is made. Until all pictures are there, the videos of this show wait.', 'autonewshost' ),
+					} ] : [] ),
 				],
-				values: { title: '', format: ( formats.data.find( ( format ) => format.id === 'main' ) || formats.data[ 0 ] ).id },
+				values: { title: '', ...( start.data ? { startbilder: start.data.suggested } : {} ), format: ( formats.data.find( ( format ) => format.id === 'main' ) || formats.data[ 0 ] ).id },
 				submit: __( 'Create show', 'autonewshost' ),
 				onSave: async ( values ) => go( AREA, ( await post( '', { ...values, newsroom_id: newsroom } ) ).id ),
 			} )
@@ -642,6 +649,25 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* Whether the start pictures are complete. They have their own area. */
+	function StartPictures( { show } ) {
+		const { on, total, ready, stale, waits: held } = show.startbilder;
+		const state = on
+			? [
+				/* translators: 1: number of pictures that are there, 2: number of pictures needed. */
+				sprintf( __( '%1$d of %2$d ready', 'autonewshost' ), ready, total ),
+				/* translators: %d: number of pictures. */
+				...( stale ? [ sprintf( _n( '%d outdated', '%d outdated', stale, 'autonewshost' ), stale ) ] : [] ),
+			].join( ' · ' )
+			: __( 'Switched off', 'autonewshost' );
+		return el(
+			Part,
+			{ title: __( 'Start pictures', 'autonewshost' ), state, open: held },
+			el( 'p', { className: 'anh-s-soft' }, held ? __( 'The videos of this show wait until all pictures are there.', 'autonewshost' ) : __( 'Each presenter in each scene of the studio. The clips of the avatar service begin with these pictures.', 'autonewshost' ) ),
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', href: link( 'startbilder', show.id ) }, __( 'To the start pictures', 'autonewshost' ) ) )
+		);
+	}
+
 	function Release( { show, onShow } ) {
 		const same = __( 'As usual', 'autonewshost' );
 		/* translators: %s: rating such as "Several sources". */
@@ -842,6 +868,7 @@ audio.anh-s-media { background: none; }
 			el( Times, props ),
 			el( Presenters, { ...props, formats: formats.data } ),
 			el( Studio, props ),
+			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
 			el( Release, props ),
 			el( Channels, props ),
 			el( Budget, props )
@@ -852,6 +879,10 @@ audio.anh-s-media { background: none; }
 
 	// Readable text of "missing: voices" and the like, empty for any other message.
 	const waits = ( error, needs ) => {
+		if ( error.startsWith( 'missing: start pictures: ' ) ) {
+			/* translators: %s: list of names, each with scene and format. */
+			return sprintf( __( 'The video waits for start pictures: %s', 'autonewshost' ), error.slice( 25 ) );
+		}
 		const text = error.startsWith( 'missing: ' ) && missing[ error.slice( 9 ) ];
 		return text ? sprintf( text, needs ) : '';
 	};
@@ -1014,6 +1045,7 @@ audio.anh-s-media { background: none; }
 	}
 
 	// The clips of an episode are an area of their own; without it there is no link.
+	const HAS_START = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'startbilder' );
 	const HAS_CLIPS = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'clips' );
 
 	function Episode( { id } ) {

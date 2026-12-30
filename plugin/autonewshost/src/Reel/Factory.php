@@ -14,6 +14,8 @@ use Autonewshost\Render\Core\JobFactory;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Production as StartPictures;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -42,7 +44,7 @@ final class Factory {
 	 * @throws RenderException If the episode has no such story or it is too long.
 	 */
 	public function build( int $job_id, Episode $episode, array $show, bool $auto, int $event_id ): RenderJob {
-		$whole   = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto );
+		$whole   = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto, start: false );
 		$label   = Label::for(
 			Label::KIND_REEL,
 			array(
@@ -53,12 +55,15 @@ final class Factory {
 		$story   = null;
 		$scene   = '';
 		$speaker = 0;
+		$person  = 0;
 		foreach ( $whole->segments as $i => $segment ) {
 			// In a talk the answer tells the story, not the question.
 			if ( 'story' === $segment['type'] && $segment['event_id'] === $event_id && 'question' !== $episode->script->segments[ $i ]->role ) {
 				$story   = $segment['text'];
 				$scene   = $segment['scene'];
 				$speaker = $segment['presenter'] ?? 0;
+				$person  = $episode->script->segments[ $i ]->speaker;
+				$person  = $person ? $person : (int) ( Speaker::stored( $episode->id )['id'] ?? 0 );
 				break;
 			}
 		}
@@ -87,6 +92,13 @@ final class Factory {
 			'sources'       => array_values( array_filter( $whole->sources, static fn( array $s ): bool => $s['event_id'] === $event_id ) ),
 			'disclosure'    => $label,
 		);
+		// A picture in 9:16 has the presenter in it already.
+		$upright = StartPictures::upright( $whole, $person, $scene );
+		if ( $upright ) {
+			$change = $upright + $change;
+			unset( $change['segments'][0]['scene'] );
+			$change['presenter'] = array_intersect_key( $change['presenter'], array_flip( array( 'name', 'voice' ) ) );
+		}
 		// The property names are the parameter names.
 		return new RenderJob( ...array_merge( get_object_vars( $whole ), $change ) );
 	}

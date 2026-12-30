@@ -1,0 +1,176 @@
+<?php
+/**
+ * Texts for start pictures, with building blocks such as @person.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Startbild;
+
+use Autonewshost\Style\Prompt;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The person writes one text; the building blocks are replaced here, because models understand
+ * "image 1" and not "@person". What must hold for every picture and the bans of the station are
+ * added to every text. Names of people are not sent. Written for a model, so not translated.
+ */
+final class Prompts {
+
+	/**
+	 * Text of a picture as long as nobody has written another one.
+	 */
+	public const TEXT = 'Place @person in @studio. Pose and framing: @scene.';
+
+	public const MAX_TEXT = 1000;
+	public const MAX_FIX  = 300;
+
+	/**
+	 * Building blocks with other spellings.
+	 */
+	public const BLOCKS = array( 'person', 'studio', 'scene' );
+	private const ALIAS = array( 'szene' => 'scene' );
+
+	private const BLOCK = '/(?<![\p{L}\p{N}_.])@([\p{L}\p{N}_]+)/u';
+
+	/**
+	 * Pose and framing for each scene.
+	 */
+	private const POSES = array(
+		'total'    => 'seated at the desk, seen from the front with much of the studio around',
+		'desk'     => 'seated at the desk, medium shot from the front, upper body and hands visible',
+		'screen'   => 'seated at the desk, medium shot, a little to the side so that the large screen stays visible',
+		'pair'     => 'seated at one side of the wide desk, medium shot, the other place stays empty',
+		'talk'     => 'seated upright in one of the armchairs, turned slightly, medium shot, the other armchair stays empty',
+		'round'    => 'seated at the round table, medium shot, the other chairs stay empty',
+		'close'    => 'close view of head and shoulders, the studio behind out of focus',
+		'breaking' => 'seated upright at the desk with a serious expression, medium shot from the front',
+	);
+
+	private const TASK     = 'Image 1 shows the person, image 2 shows the studio. Make one photorealistic picture of this person in this studio, looking into the camera, mouth closed, face fully visible. Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+	private const ALWAYS   = 'Exactly one person. No text, no logos, no other people.';
+	private const PORTRAIT = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
+	private const FIX      = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. The face stays that of image 2. Looking into the camera, mouth closed.';
+
+	/**
+	 * Building blocks in a text that do not exist.
+	 *
+	 * @param string $text Text.
+	 * @return string[] With the @.
+	 */
+	public static function unknown( string $text ): array {
+		preg_match_all( self::BLOCK, $text, $found );
+		return array_values( array_unique( array_map( static fn( string $name ): string => '@' . $name, array_filter( $found[1], static fn( string $name ): bool => null === self::block( $name ) ) ) ) );
+	}
+
+	/**
+	 * A text cut into plain parts and building blocks, for the preview.
+	 *
+	 * @param string $text Text.
+	 * @return array<int,array{text:string,block:string}> `block` is empty for plain text and "?" for an unknown one.
+	 */
+	public static function pieces( string $text ): array {
+		$pieces = array();
+		foreach ( (array) preg_split( self::BLOCK, $text, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
+			if ( 1 === $i % 2 ) {
+				$pieces[] = array(
+					'text'  => '@' . $part,
+					'block' => self::block( $part ) ?? '?',
+				);
+			} elseif ( '' !== $part ) {
+				$pieces[] = array(
+					'text'  => $part,
+					'block' => '',
+				);
+			}
+		}
+		return $pieces;
+	}
+
+	/**
+	 * The whole prompt of a picture with its parts.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::layers().
+	 * @param string                            $text   Text of the person, empty for the usual one.
+	 * @param string                            $scene  Scene.
+	 * @param string                            $format One of Settings::FORMATS.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	public static function snapshot( array $layers, string $text, string $scene, string $format ): array {
+		$words = array(
+			'person' => 'the person from image 1',
+			'studio' => 'the studio from image 2',
+			'scene'  => self::POSES[ $scene ] ?? self::POSES['desk'],
+		);
+		$text  = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( '' === $text ? self::TEXT : $text ) ) );
+		$fixed = array(
+			'task' => self::TASK,
+			'text' => $text,
+		);
+		if ( Settings::PORTRAIT === $format ) {
+			$fixed['format'] = self::PORTRAIT;
+		}
+		return self::put_together( $fixed, $layers );
+	}
+
+	/**
+	 * The prompt that corrects a finished picture. Only the rules and bans of the station are
+	 * added; everything else is in the picture already.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::layers().
+	 * @param string                            $change One sentence.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	public static function fix( array $layers, string $change ): array {
+		$change = str_replace( array( '"', '“', '”', '„' ), "'", $change );
+		return self::put_together(
+			array( 'task' => sprintf( self::FIX, $change ) ),
+			array_filter( array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) ) )
+		);
+	}
+
+	/**
+	 * Puts sentences of the plugin and of the person in front of the style.
+	 *
+	 * @param array<string,string>              $fixed  Sentences by name.
+	 * @param array<string,array<string,mixed>> $layers Style.
+	 * @return array<string,mixed>
+	 */
+	private static function put_together( array $fixed, array $layers ): array {
+		$style = Prompt::snapshot( $layers );
+		$parts = array_map( array( self::class, 'part' ), array_keys( $fixed ), $fixed );
+
+		$style['parts'] = array( ...$parts, ...$style['parts'], self::part( 'always', self::ALWAYS ) );
+		$style['text']  = implode( "\n", array_column( $style['parts'], 'line' ) );
+		return $style;
+	}
+
+	/**
+	 * One part of the prompt.
+	 *
+	 * @param string $field Name.
+	 * @param string $text  Text.
+	 * @return array{level:string,field:string,text:string,line:string,replaces:string[]}
+	 */
+	private static function part( string $field, string $text ): array {
+		return array(
+			'level'    => 'text' === $field ? Prompt::EPISODE : Prompt::PLUGIN,
+			'field'    => $field,
+			'text'     => $text,
+			'line'     => $text,
+			'replaces' => array(),
+		);
+	}
+
+	/**
+	 * Name of a building block, null if there is none.
+	 *
+	 * @param string $name What stands behind the @.
+	 */
+	private static function block( string $name ): ?string {
+		$name = mb_strtolower( $name );
+		$name = self::ALIAS[ $name ] ?? $name;
+		return in_array( $name, self::BLOCKS, true ) ? $name : null;
+	}
+}

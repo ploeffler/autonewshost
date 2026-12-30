@@ -28,6 +28,8 @@ use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Startbild\Actions as StartActions;
+use Autonewshost\Startbild\Settings as StartSettings;
 use Autonewshost\Studio\Station;
 use Autonewshost\Usage\Budget;
 
@@ -150,7 +152,7 @@ final class Sendungen extends Controller {
 	 */
 	public static function show( Actor $actor, \WP_REST_Request $request ) {
 		$show = self::show_for( $actor, self::id( $request ) );
-		return is_wp_error( $show ) ? $show : self::data( $actor, $show );
+		return is_wp_error( $show ) ? $show : self::full( $actor, $show );
 	}
 
 	/**
@@ -214,7 +216,7 @@ final class Sendungen extends Controller {
 
 	/**
 	 * Creates a show: fields of Template::defaults() without studio and schedule. What is left
-	 * out is as the format has it.
+	 * out is as the format has it. `startbilder`: switch start pictures on.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -223,7 +225,11 @@ final class Sendungen extends Controller {
 	public static function create( Actor $actor, \WP_REST_Request $request ) {
 		$input    = self::input( $request );
 		$defaults = Template::defaults_for( sanitize_key( NewsroomGuard::text( $input['format'] ?? '' ) ) );
-		return self::done( $actor, ShowActions::save( $actor, self::form( $input, $defaults ) ) );
+		$id       = ShowActions::save( $actor, self::form( $input, $defaults ) );
+		if ( ! is_wp_error( $id ) && ! empty( self::switches( $input, array( 'startbilder' ) )['startbilder'] ) ) {
+			StartSettings::save( (int) $id, array( 'on' => true ) );
+		}
+		return self::done( $actor, $id );
 	}
 
 	/**
@@ -414,6 +420,17 @@ final class Sendungen extends Controller {
 	 */
 	private static function done( Actor $actor, $result ) {
 		$show = is_wp_error( $result ) ? $result : self::show_for( $actor, (int) $result );
-		return is_wp_error( $show ) ? $show : self::data( $actor, $show );
+		return is_wp_error( $show ) ? $show : self::full( $actor, $show );
+	}
+
+	/**
+	 * Data of one show with what the list of shows leaves out.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Template plus `active`.
+	 * @return array<string,mixed>
+	 */
+	private static function full( Actor $actor, array $show ): array {
+		return self::data( $actor, $show ) + array( 'startbilder' => StartActions::summary( $show ) );
 	}
 }
