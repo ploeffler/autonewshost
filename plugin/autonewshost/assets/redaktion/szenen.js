@@ -38,9 +38,9 @@ a.anh-z-tile:hover { border-color: var(--field); }
 .anh-z-price { font-size: 20px; font-weight: 700; }
 .anh-z-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .anh-z details > summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
-.anh-z details > summary::before { content: "+"; width: 20px; }
+.anh-z details > summary::before { content: "+"; flex: none; width: 20px; }
 .anh-z details[open] > summary::before { content: "–"; }
-.anh-z .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
+.anh-z .anh-r-actions .components-button, .anh-z-text .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
 @media (max-width: 782px) {
 	.anh-z-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 	.anh-z-text { padding: 10px; }
@@ -137,6 +137,116 @@ a.anh-z-tile:hover { border-color: var(--field); }
 		return el( Fragment, null, el( Header, { title: __( 'Studio scenes', 'autonewshost' ), intro: __( 'A scene shows the empty studio from one viewpoint. People are placed in front of it in the episode.', 'autonewshost' ) } ), content );
 	}
 
+	/* The studio in the library of the fal account. */
+
+	const entryStates = {
+		none: __( 'Not in the library', 'autonewshost' ),
+		current: __( 'In the library, up to date', 'autonewshost' ),
+		outdated: __( 'Outdated at fal: picture, name or description has changed here', 'autonewshost' ),
+		unclear: __( 'Unclear whether fal has made the entry. Check the library before you go on.', 'autonewshost' ),
+		gone: __( 'No longer in this fal account', 'autonewshost' ),
+		foreign: __( 'The entry at fal no longer carries the mark of Autonewshost and is not changed', 'autonewshost' ),
+		kept: __( 'No picture here any more, the entry stays at fal', 'autonewshost' ),
+	};
+	const entryActions = {
+		none: [ 'create', __( 'Create at fal', 'autonewshost' ) ],
+		outdated: [ 'update', __( 'Update at fal', 'autonewshost' ) ],
+		gone: [ 'create', __( 'Create again at fal', 'autonewshost' ) ],
+		foreign: [ 'create', __( 'Create a new entry at fal', 'autonewshost' ) ],
+	};
+
+	function Library( { studio } ) {
+		const [ library, setLibrary ] = useState( studio.library );
+		const [ busy, setBusy ] = useState( '' );
+		const { check, entries } = library;
+		const missing = entries.filter( ( entry ) => entry.state === 'none' );
+		useEffect( () => setLibrary( studio.library ), [ studio.library ] );
+
+		const send = ( path, data = {} ) => wp.apiFetch( { path: '/autonewshost/v1/fal/bibliothek/' + studio.id + path, method: 'POST', data } );
+
+		async function run( name, work ) {
+			if ( busy ) {
+				return;
+			}
+			setBusy( name );
+			try {
+				await work();
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+				try {
+					// An error can change the state as well.
+					setLibrary( ( await wp.apiFetch( { path: REST + '/' + studio.id + '/szenen' } ) ).library || library );
+				} catch ( again ) {
+					// The page keeps what it shows.
+				}
+			}
+			setBusy( '' );
+		}
+
+		// One after the other; the first error stops the rest.
+		const put = ( name, list ) => run( name, async () => {
+			for ( const entry of list ) {
+				setLibrary( await send( '/' + entry.key, { action: entryActions[ entry.state ][ 0 ] } ) );
+			}
+			notify( __( 'Saved in the fal library.', 'autonewshost' ) );
+		} );
+
+		return el(
+			Part,
+			{ title: __( 'Studio in the fal library', 'autonewshost' ) },
+			el( 'p', { className: 'anh-z-soft' }, __( 'On a click, the studio and its scenes become entries in the library of your fal account, for use there. No model is started. Studios and episodes here do not need the entries, and nothing is read back.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ role: 'status' },
+				! check && el( 'p', { className: 'anh-r-note' }, __( 'Not checked yet whether your fal key may use the library. The check only reads.', 'autonewshost' ) ),
+				check && ! check.ok && el( 'p', { className: 'anh-r-note is-error' }, check.error ),
+				/* translators: %s: name of an account. */
+				check && check.ok && el( 'p', null, check.account ? sprintf( __( 'Connected to the fal account “%s”.', 'autonewshost' ), check.account ) : __( 'Connected to the fal account the key belongs to.', 'autonewshost' ) )
+			),
+			entries.length === 0 && el( 'p', null, __( 'No scene has a picture yet, so there is nothing to create.', 'autonewshost' ) ),
+			check && check.ok && entries.length > 0 && el( 'p', { className: 'anh-z-soft' }, __( 'A click sends the picture, name and description shown below to this account. The picture is stored at fal without an end date, and whoever knows its address there can load it.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: check && check.ok ? 'secondary' : 'primary', isBusy: busy === 'check', 'aria-disabled': Boolean( busy ), onClick: () => run( 'check', async () => setLibrary( await send( '' ) ) ) }, __( 'Check the connection to the library', 'autonewshost' ) ),
+				/* translators: %d: number of entries. */
+				check && check.ok && missing.length > 1 && el( Button, { variant: 'primary', isBusy: busy === 'all', 'aria-disabled': Boolean( busy ), onClick: () => put( 'all', missing ) }, sprintf( __( 'Create all missing entries at fal (%d)', 'autonewshost' ), missing.length ) )
+			),
+			entries.length > 0 && el(
+				'ul',
+				{ className: 'anh-z-grid' },
+				entries.map( ( entry ) => {
+					const [ , label ] = entryActions[ entry.state ] || [];
+					const title = entry.key === 'environment' ? __( 'Environment', 'autonewshost' ) : scenes[ entry.key ][ 0 ];
+					return el(
+						'li',
+						{ key: entry.key },
+						el(
+							'div',
+							{ className: 'anh-z-tile' },
+							entry.preview ? el( 'img', { src: entry.preview, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-z-none', 'aria-hidden': true }, '–' ),
+							el(
+								'div',
+								{ className: 'anh-z-text' },
+								el( 'strong', null, title ),
+								el( 'span', { className: entry.state === 'current' ? 'anh-z-soft' : '' }, entryStates[ entry.state ] ),
+								entry.name && el(
+									'details',
+									null,
+									el( 'summary', null, __( 'Name and description', 'autonewshost' ) ),
+									el( 'strong', null, entry.name ),
+									el( 'span', { className: 'anh-z-prompt anh-z-soft' }, '\n' + entry.description )
+								),
+								check && check.ok && label && el( Button, { variant: 'secondary', isBusy: busy === entry.key, 'aria-disabled': Boolean( busy ), 'aria-label': label + ': ' + title, onClick: () => put( entry.key, [ entry ] ) }, label )
+							)
+						)
+					);
+				} )
+			),
+			el( 'p', { className: 'anh-z-soft' }, __( 'Updating overwrites name, description and picture of the entry at fal; pictures you added there stay. Autonewshost deletes nothing at fal: if you remove a scene or the studio here, its entry stays there.', 'autonewshost' ) )
+		);
+	}
+
 	/* All scenes of one studio. */
 	function StudioPage( { studio, reload } ) {
 		return el(
@@ -183,7 +293,8 @@ a.anh-z-tile:hover { border-color: var(--field); }
 						},
 					} )
 					: el( 'p', { className: 'anh-z-prompt' }, [ studio.environment, studio.style_text ].filter( Boolean ).join( '\n' ) || '–' )
-			)
+			),
+			studio.library && el( Library, { studio } )
 		);
 	}
 

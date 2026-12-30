@@ -12,6 +12,7 @@ use Autonewshost\Admin\StudioActions;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\Library;
+use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Style\Layers;
@@ -52,7 +53,7 @@ final class Scenes {
 	 *
 	 * @param Actor $actor Who asks.
 	 * @param int   $id    Existing studio.
-	 * @return array<string,mixed> `make` is null if this person cannot change the studio or fal is not connected.
+	 * @return array<string,mixed> `make` and `library` are null if this person cannot change the studio or fal is not connected.
 	 */
 	public static function data( Actor $actor, int $id ): array {
 		$studio = Repository::get( $id );
@@ -85,6 +86,7 @@ final class Scenes {
 				),
 				'jobs'   => ImageMaker::of_context( 'studio', $id ),
 			) : null,
+			'library'     => $edit && self::connected() ? FalEntries::data( self::connection(), $id ) : null,
 		);
 	}
 
@@ -238,7 +240,14 @@ final class Scenes {
 	 * Whether pictures can be ordered; the fal connection belongs to the newsdesk.
 	 */
 	private static function connected(): bool {
-		return Newsdesk::running() && null !== Library::connection();
+		return null !== self::connection();
+	}
+
+	/**
+	 * The fal connection, if the newsdesk runs.
+	 */
+	public static function connection(): ?Connection {
+		return Newsdesk::running() ? Library::connection() : null;
 	}
 
 	/**

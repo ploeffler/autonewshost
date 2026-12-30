@@ -1,6 +1,6 @@
 # Start-Assistent
 
-Stand 29.12.2026. Nur Planung, kein Code. Gelesen am Stand von `main` (`25ea93b`), nicht gestartet.
+Stand 30.12.2026. V-A, V-B und V-C sind gemergt, V-E (#358) und V-D (#359) folgen in Welle 17. Abschnitt 2 beschreibt den Stand vor 1.2.
 
 ## 1. Entschieden
 
@@ -113,7 +113,7 @@ Aus den Antworten zur Ausrichtung schlägt der Assistent passende Ressorts, gesp
 | **V-A** Ton, Ausrichtung und Personen wirken lassen | Sprechtext berücksichtigt Ton und Sprechweise, Auswahl berücksichtigt die Ausrichtung; ohne Eintrag bleibt alles wie heute | L | nach S-B (gleiche Dateien) |
 | **V-B** Schreibhilfe | Vorlagen, Fragen, Entwurf und Vorschau als ein Baustein für Profil und Team | L | V-A |
 | **V-C** Vorbereitungsliste | Liste aus den Verbindungstreibern, Status, Druckansicht | M | sofort nach 1.1 |
-| **V-D** Assistent zusammensetzen | Ablauf aus Abschnitt 5, Selbstöffnen, „Einrichtung fortsetzen“, Factchecker-Übernahme | M | V-B, V-C, V-E, S-D |
-| **V-E** Vom Webauftritt übernehmen | Abruf, Auswertung und Vorschläge aus Abschnitt 6 im Backend, Reiter „Website“; der Assistent verlinkt nur dorthin | M | N-A, V-A, V-B |
+| **V-D** Assistent zusammensetzen | Ablauf aus Abschnitt 5, Selbstöffnen, „Einrichtung fortsetzen“, Factchecker-Übernahme | L | V-B, V-C, V-E, S-D |
+| **V-E** Vom Webauftritt übernehmen | Abruf, Auswertung und Vorschläge aus Abschnitt 6 im Backend, Reiter „Website“; der Assistent verlinkt nur dorthin | L | N-A, V-A, V-B |
 
 **Abnahme:** Eine frische Seite kommt vom Aktivieren bis zur ersten Folge, ohne die Anleitung zu lesen, am Desktop und am Handy. Dieselbe Meldung ergibt mit zwei verschiedenen Tönen unterschiedliche Texte mit denselben Tatsachen (Test). Eine Redaktion ohne Ton und Ausrichtung ergibt dieselben Anweisungen an die KI wie vorher (Test). Kein Schlüssel erscheint im Assistenten oder in seinen Antworten (Test). Eine bestehende Seite wird nie umgeleitet (Test). Abruf und Übernahme verlangen das Recht der Administration (Test). Eine Testwebsite liefert Vorschläge mit Fundstelle, und ohne Bestätigung ändert sich keine Einstellung (Test). Interne Ziele, zu große Seiten, Zeitüberschreitung und eingeschleuste Anweisungen ändern nichts (Test).
