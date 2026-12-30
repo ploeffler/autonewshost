@@ -129,7 +129,7 @@ M · Welle 29 · #326 · Abhängig: L-A
 L · Welle 30 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md`, `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.5.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.5
-S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener Gesamtabnahme. Der Versions-PR nimmt die Dauerfreigabe wieder aus den Regeldateien.
+S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener Gesamtabnahme. **Halt (Peter, 30.12.2026):** „vor dder veröffentlichung noch auf ein issue warten bitte“. Der Versions-PR wird erst gemergt, wenn Peter dieses Issue geschrieben hat und klar ist, was daraus vor das Release gehört. Der Versions-PR nimmt die Dauerfreigabe wieder aus den Regeldateien.
 
 ## 5. Entscheidungen (Peter, 30.12.2026, Karten)
 
