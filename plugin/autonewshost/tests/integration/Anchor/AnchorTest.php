@@ -12,6 +12,7 @@ use Autonewshost\Anchor\Module;
 use Autonewshost\Anchor\Outfits;
 use Autonewshost\Anchor\TestVideo;
 use Autonewshost\Data\Schema;
+use Autonewshost\Disclosure\Label;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Newsroom\Repository;
@@ -459,13 +460,10 @@ class AnchorTest extends RestCase {
 		$this->assertEqualsWithDelta( $costs[0][1] / 1000000, Autonewshost\Newsdesk\Connections\Usage::today( Config::borrowed() )['usd'], 0.000001 );
 
 		$video = $this->ask( 'GET', '/video' );
-		$file  = get_temp_dir() . 'probe-' . wp_generate_password( 8, false ) . '.mp4';
-		file_put_contents( $file, base64_decode( $video['data'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		$this->assertStringContainsString( 'anh_ai_generated=true', (string) shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $file ) ) );
-		// The picture is black; only the disclosure in the corner is bright.
-		$frame = (string) shell_exec( escapeshellarg( ( new Host() )->ffmpeg() ) . ' -loglevel error -i ' . escapeshellarg( $file ) . ' -frames:v 1 -vf crop=160:40:160:200 -f rawvideo -pix_fmt gray -' );
-		$this->assertGreaterThan( 200, max( array_map( 'ord', str_split( $frame ) ) ) );
-		unlink( $file );
+		$bytes = base64_decode( $video['data'] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
+		$this->assertStringContainsString( "\n" . $label['overlay'] . "\n", $bytes );
+		$this->assertStringContainsString( 'anh_ai_generated=true', $bytes );
 
 		// Closed to visitors, without a trace in the media library or in public answers.
 		$files = self::video_files();
@@ -477,6 +475,23 @@ class AnchorTest extends RestCase {
 		$this->ask( 'DELETE' );
 		$this->assertSame( array(), self::video_files() );
 		$this->ask( 'GET', '', null, 404 );
+	}
+
+	public function test_the_disclosure_can_be_seen_in_the_test_video(): void {
+		if ( ! self::real_ffmpeg() ) {
+			$this->markTestSkipped( 'ffmpeg with drawtext is not installed.' );
+		}
+		$this->with_picture();
+		$this->film();
+		TestVideo::run( $this->draft );
+		$video = $this->ask( 'GET', '/video' );
+		$file  = get_temp_dir() . 'probe-' . wp_generate_password( 8, false ) . '.mp4';
+		file_put_contents( $file, base64_decode( $video['data'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$this->assertStringContainsString( 'anh_ai_generated=true', (string) shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $file ) ) );
+		// The picture is black; only the disclosure in the corner is bright.
+		$frame = (string) shell_exec( escapeshellarg( ( new Host() )->ffmpeg() ) . ' -loglevel error -i ' . escapeshellarg( $file ) . ' -frames:v 1 -vf crop=160:40:160:200 -f rawvideo -pix_fmt gray -' );
+		$this->assertGreaterThan( 200, max( array_map( 'ord', str_split( $frame ) ) ) );
+		unlink( $file );
 	}
 
 	public function test_limits_and_prices_of_the_test_video(): void {
