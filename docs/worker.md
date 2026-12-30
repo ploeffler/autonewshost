@@ -27,7 +27,7 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `format` | nein | `video` (Standard) oder `audio` |
 | `orientation` | nein | `landscape` (1280×720, Standard) oder `portrait` (720×1280) |
 | `title` | nein | Überschrift für Blöcke ohne eigene |
-| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `scene` (Blickwinkel des Studios: `total`, `desk`, `screen`, `pair`, `talk`, `round`, `close`, `breaking`; ein anderer Wert ist ein Fehler), `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
+| `segments[]` | ja | 1 bis 200 Blöcke (kurze Wortwechsel brauchen viele; die Textmenge begrenzen 5000 Zeichen je Block und 60000 insgesamt): `type` (`intro`, `alert`, `headlines`, `story`, `recap`, `outro`), `text`, `event_id`; optional `headline`, `image`, `scene` (Blickwinkel des Studios: `total`, `desk`, `screen`, `pair`, `talk`, `round`, `close`, `breaking`; ein anderer Wert ist ein Fehler), `insert` (Zwischenbild: `total`, `talk` oder `round`, siehe „Zwischenbilder“), `presenter` (wer spricht: `0` = `presenter`, `1` = erster aus `co_presenters`) |
 | `sources[]` | nein | `event_id`, `title`, `publisher`, `url`: Herausgeber werden beim Block eingeblendet; der erste Titel dient als Überschrift, wenn `headline` fehlt |
 | `presenter` | nein | `name`, `voice` (Piper-Stimme, bei Modellen mit mehreren Sprechern mit Nummer wie `de_DE-mls-medium#148`; leer oder andere Sprache = Standard der Sprache), `speaker` (Nummer, falls nicht in `voice`), `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Personen mit denselben Feldern wie `presenter`, siehe „Mehrere Personen“ |
@@ -45,6 +45,14 @@ Im Ordner `--out` und gleich benannt im ZIP (`--zip`, unkomprimiert, ohne Untero
 - `result.json`: `disclosure`, `auto_approved`, `spoken`, `overlay`, `description`, `metadata` (so, dass `Disclosure\Gate::assert()` sie direkt prüfen kann), `job_id`, `episode_id`, `script_hash`, `script_version`, `voice`, bei mehreren Personen `voices[]`, `duration`, `segments[]` mit `start`/`end` in Sekunden (Kapitelmarken), `avatar` (`status`: `none`, `animated` oder `still` mit `reason`), `files[]` mit `kind`, `bytes`, `sha256`
 
 `result.json` entsteht zuletzt. Fehlt es, ist der Lauf gescheitert.
+
+## Zwischenbilder
+
+Setzt ein Block `insert`, liegt das Bild dieser Szene aus `studio.scenes` 2,5 Sekunden über seinem Anfang und kommt dabei langsam näher. Der Ton läuft weiter; Untertitel, Kapitel und Länge ändern sich nicht. Die KI-Kennzeichnung steht auch darin. Fehlt das Bild, ist der Wert unbekannt oder der Block zu kurz, entfällt das Zwischenbild ohne Fehler. In Kurzvideos gibt es keines.
+
+## Szene mit großem Bildschirm
+
+In der Szene `screen` im Querformat stehen Überschrift und Quellen zusammen in einem schmalen Band weiter unten, damit der Bildschirm frei bleibt: bei mehreren Personen oder einer Person in der Mitte direkt über den Köpfen, sonst auf Höhe des Pults. `source_position` wirkt dort nicht. Andere Szenen und das Hochformat bleiben, wie sie sind.
 
 ## Avatar und Lippenbewegung
 

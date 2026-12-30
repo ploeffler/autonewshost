@@ -27,12 +27,46 @@ def checksum(path):
     return digest.hexdigest()
 
 
-def _stills(job, work):
-    pictures = []
-    for index, segment in enumerate(job.segments):
-        pictures.append(work / f"card-{index:03d}.png")
-        cards.card(job, segment, cards.SIZES[job.orientation]).save(pictures[-1])
-    return pictures
+# Seconds a scene lies over the beginning of a block, and the shortest block that gets one.
+INSERT_SECONDS = 2.5
+INSERT_BLOCK = 2.0
+
+
+def _with_insert(job, work, index, pictures, durations):
+    """The pictures of one segment, its beginning replaced by the scene of ``insert``.
+
+    The length stays the same, so sound, subtitles and chapters are not touched.
+    """
+    path = job.insert_of(job.segments[index])
+    length = sum(durations)
+    if not path or length < INSERT_BLOCK:
+        return pictures, durations
+    frames = min(round(INSERT_SECONDS * media.FPS), int(length * media.FPS))
+    shown = []
+    try:
+        for number, image in enumerate(cards.insert(path, cards.SIZES[job.orientation], job.disclosure["overlay"], frames)):
+            shown.append(work / f"insert-{index:03d}-{number:03d}.png")
+            image.save(shown[-1], compress_level=1)
+    except RenderError:
+        return pictures, durations  # without it rather than not at all
+    rest, clock = [], 0.0
+    for picture, seconds in zip(pictures, durations):
+        clock += seconds
+        left = min(seconds, clock - frames / media.FPS)
+        if left > 0.001:
+            rest.append((picture, left))
+    return shown + [picture for picture, _ in rest], [1 / media.FPS] * frames + [seconds for _, seconds in rest]
+
+
+def _stills(job, work, times):
+    pictures, durations = [], []
+    for index, (segment, (start, _, end)) in enumerate(zip(job.segments, times)):
+        card = work / f"card-{index:03d}.png"
+        cards.card(job, segment, cards.SIZES[job.orientation]).save(card)
+        found = _with_insert(job, work, index, [card], [end - start])
+        pictures += found[0]
+        durations += found[1]
+    return pictures, durations
 
 
 def _animated(job, work, parts, times):
@@ -40,7 +74,9 @@ def _animated(job, work, parts, times):
     size = cards.SIZES[job.orientation]
     motion = avatar.Motion(f"{job.id}/{job.episode_id}")
     backdrops, puppets, pictures, durations = {}, {}, [], []
+    begins = []
     for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
+        begins.append(len(pictures))
         if segment.presenter not in puppets:
             puppets[segment.presenter] = cards.puppet(job, segment, size)
         puppet = puppets[segment.presenter]
@@ -69,7 +105,11 @@ def _animated(job, work, parts, times):
                 image.convert("RGB").save(poses[state], compress_level=1)
             pictures.append(poses[state])
             durations.append(1 / media.FPS)
-    return pictures, durations
+    parted = [
+        _with_insert(job, work, index, pictures[begin:end], durations[begin:end])
+        for index, (begin, end) in enumerate(zip(begins, begins[1:] + [len(pictures)]))
+    ]
+    return [picture for part, _ in parted for picture in part], [seconds for _, part in parted for seconds in part]
 
 
 def _held(durations, lead):
@@ -128,7 +168,7 @@ def _video(job, work, parts, times, cues, audio, target, metadata, lead=0.0):
     if job.reel:
         pictures, durations = reel.pictures(job, work, parts, times, cues, False)
     else:
-        pictures, durations = _stills(job, work), [end - start for start, _, end in times]
+        pictures, durations = _stills(job, work, times)
     media.video(pictures, _held(durations, lead), audio, target, metadata)
     return {"status": state, "reason": reason} if reason else {"status": state}
 

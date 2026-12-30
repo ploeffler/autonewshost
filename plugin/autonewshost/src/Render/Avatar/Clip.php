@@ -22,8 +22,8 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; AvatarRenderer masks and stores the text.
 
 /**
- * Sound first, then the price of the video from its length, then the video. An episode is one
- * piece today; nothing here knows about episodes, so there can be several.
+ * Sound first, then the price of the video from its length, then the video. Nothing here knows
+ * about episodes; class Production makes one out of several pieces.
  *
  * A piece is an array that the caller stores whenever $save is called. Its step is set to
  * "sending" before a paid request leaves. A piece found in such a step was interrupted: nobody
@@ -45,13 +45,13 @@ final class Clip {
 	/**
 	 * Shortest sound all models take, in seconds.
 	 */
-	private const MIN_SECONDS = 2.0;
+	public const MIN_SECONDS = 2.0;
 
 	/**
 	 * Nobody speaks faster, in characters per minute: a longer text is refused before the
 	 * sound is paid.
 	 */
-	private const FASTEST = 1500;
+	public const FASTEST = 1500;
 
 	/**
 	 * Unanswered questions in a row until the service counts as gone.
@@ -90,7 +90,9 @@ final class Clip {
 	 *                                   service; picture: file the video starts with; presenter:
 	 *                                   name; voice: voice on this server, may be empty;
 	 *                                   paid_voice: voice of the service, may be empty; title: of
-	 *                                   the show; overlay: disclosure.
+	 *                                   the show; overlay: disclosure; motion: directions for
+	 *                                   Motion::prompt(), optional; local: false if this server
+	 *                                   must not speak it, optional.
 	 * @return array<string,mixed>
 	 */
 	public static function create( array $order ): array {
@@ -116,10 +118,26 @@ final class Clip {
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 900 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
 		}
-		if ( self::ASKING === $clip['step'] || self::SENDING === $clip['step'] ) {
-			$sound = self::ASKING === $clip['step'];
-			( $this->count )( $sound ? self::SOUND : self::VIDEO, $sound ? $this->sound_price( $clip ) : $this->video_price( $clip, $clip['seconds'] ) );
-			throw new RenderException( 'The order was interrupted. It counts as paid and is not repeated.' );
+		if ( self::SENDING === $clip['step'] ) {
+			$this->interrupted( self::VIDEO, $this->video_price( $clip, $clip['seconds'] ) );
+		}
+		$clip = $this->sound( $clip );
+		if ( self::SPOKEN === $clip['step'] ) {
+			$clip = $this->film( $clip );
+		}
+		return $clip;
+	}
+
+	/**
+	 * Takes the sound of a piece as far as it gets now, and stops before the video.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array<string,mixed> Changed piece; the sound is there if its step is SPOKEN.
+	 * @throws RenderLimit|RenderException As advance().
+	 */
+	public function sound( array $clip ): array {
+		if ( self::ASKING === $clip['step'] ) {
+			$this->interrupted( self::SOUND, $this->sound_price( $clip ) );
 		}
 		if ( self::NEW === $clip['step'] ) {
 			$clip = $this->speak( $clip );
@@ -127,10 +145,33 @@ final class Clip {
 		if ( self::SPEAKING === $clip['step'] ) {
 			$clip = $this->listen( $clip );
 		}
-		if ( self::SPOKEN === $clip['step'] ) {
-			$clip = $this->film( $clip );
-		}
 		return $clip;
+	}
+
+	/**
+	 * What a piece costs, in millionths of a US dollar. Nothing is ordered or checked.
+	 *
+	 * @param array<string,mixed> $clip    Piece.
+	 * @param float               $seconds Length of the sound.
+	 * @return array{sound:int,video:int} The price of the sound is that of the service.
+	 */
+	public function price( array $clip, float $seconds ): array {
+		return array(
+			'sound' => $this->sound_price( $clip ),
+			'video' => $this->video_price( $clip, $seconds ),
+		);
+	}
+
+	/**
+	 * Counts an order nobody knows the end of.
+	 *
+	 * @param string $kind SOUND or VIDEO.
+	 * @param int    $cost Price.
+	 * @throws RenderException Always.
+	 */
+	private function interrupted( string $kind, int $cost ): never {
+		( $this->count )( $kind, $cost );
+		throw new RenderException( 'The order was interrupted. It counts as paid and is not repeated.' );
 	}
 
 	/**
@@ -184,7 +225,7 @@ final class Clip {
 		$rough = mb_strlen( $text ) * 60 / self::FASTEST;
 		$this->fits( $clip, $rough );
 		$local = self::local_speech( $this->host, $this->process );
-		if ( '' === $local->unavailable_reason() ) {
+		if ( false !== ( $clip['local'] ?? true ) && '' === $local->unavailable_reason() ) {
 			try {
 				return $this->keep( $this->speak_here( $clip, $local ) );
 			} catch ( RenderLimit $limit ) {
@@ -301,7 +342,7 @@ final class Clip {
 			$clip['file'],
 			$clip['seconds'],
 			$clip['picture'],
-			Motion::prompt( $clip['language'] ),
+			Motion::prompt( $clip['language'], (string) ( $clip['motion'] ?? '' ) ),
 			$clip['model']
 		);
 		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );

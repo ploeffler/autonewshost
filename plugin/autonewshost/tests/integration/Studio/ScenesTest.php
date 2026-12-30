@@ -181,6 +181,35 @@ class ScenesTest extends RestCase {
 		$this->assertArrayNotHasKey( 'scenes', $this->bundle( array( 'total' ), 'audio' )[0]['studio'] );
 	}
 
+	public function test_the_picture_of_an_insert_travels_along_if_there_is_one(): void {
+		$this->editor();
+		$desk  = $this->upload();
+		$total = $this->upload();
+		$close = $this->upload();
+		$this->save( array( 'scenes' => array_map( array( self::class, 'entry' ), compact( 'desk', 'total', 'close' ) ) ) );
+		$job   = array(
+			'studio'     => (object) RenderData::data( $this->ids['studio'] ),
+			'format'     => 'video',
+			'disclosure' => array( 'kind' => 'episode' ),
+		);
+		$names = static fn( string $insert ): array => array_keys(
+			RenderData::bundle(
+				$job + array(
+					'segments' => array(
+						array(
+							'scene'  => 'desk',
+							'insert' => $insert,
+						),
+					),
+				)
+			)[0]['studio']['scenes']
+		);
+		$this->assertSame( array( 'desk', 'total' ), $names( 'total' ) );
+		foreach ( array( 'talk', 'close', 'moon', '' ) as $insert ) {
+			$this->assertSame( array( 'desk' ), $names( $insert ), 'Nothing stands in for a missing or unknown insert.' );
+		}
+	}
+
 	public function test_a_missing_or_wrong_file_is_replaced(): void {
 		$this->editor();
 		$desk  = $this->upload();

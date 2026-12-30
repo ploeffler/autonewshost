@@ -42,6 +42,21 @@ final class Composer {
 	private const SOUND = 'aresample=48000,aformat=channel_layouts=stereo';
 
 	/**
+	 * Frames per second of an episode joined from the clips of an avatar service.
+	 */
+	public const FPS = 25;
+
+	/**
+	 * How loud everybody speaks there, in LUFS.
+	 */
+	private const LOUDNESS = -18.0;
+
+	/**
+	 * Width of a character of the font in shares of its size, with some reserve.
+	 */
+	private const CHARACTER = 0.72;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Host    $host    Programs.
@@ -221,6 +236,144 @@ final class Composer {
 	}
 
 	/**
+	 * Size of a video as it is shown. Fails if the video cannot be read.
+	 *
+	 * @param string $dir     Folder.
+	 * @param string $name    MP4 in $dir.
+	 * @param int    $timeout Seconds.
+	 * @return array{0:int,1:int} Width and height.
+	 * @throws RenderException If it is not a video.
+	 */
+	public function size( string $dir, string $name, int $timeout ): array {
+		$frame = $this->ffmpeg( $dir, array( '-f', 'mov', '-i', $name, '-map', '0:v:0', '-frames:v', '1', '-f', 'framemd5', '-' ), $timeout );
+		if ( ! preg_match( '/^#dimensions 0: (\d+)x(\d+)/m', $frame, $found ) || ! preg_match( '/^[^#]/m', $frame ) ) {
+			throw new RenderException( 'The clip has no picture.' );
+		}
+		return array( (int) $found[1], (int) $found[2] );
+	}
+
+	/**
+	 * The picture of one clip in the size and frame rate of the episode, without sound: name of
+	 * the person, then pictures shown for a moment, then the disclosure on top of everything.
+	 *
+	 * @param string               $dir      Folder.
+	 * @param string               $name     MP4 in $dir.
+	 * @param string               $target   MP4 to write in $dir.
+	 * @param array{0:int,1:int}   $size     Even width and height.
+	 * @param int                  $frames   Length; the last frame stays if the clip is shorter.
+	 * @param string               $overlay  Disclosure in the picture.
+	 * @param string               $person   Name in the picture, may be empty.
+	 * @param array<int,array{path:string,from:int,frames:int,zoom:array{0:float,1:float}}> $pictures
+	 *                                       Pictures over the whole frame: file, first frame,
+	 *                                       number of frames, size at the start and at the end.
+	 * @param int                  $timeout  Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function part( string $dir, string $name, string $target, array $size, int $frames, string $overlay, string $person, array $pictures, int $timeout ): void {
+		if ( '' === $overlay || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
+			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
+		}
+		file_put_contents( $dir . '/overlay.txt', $overlay );
+		file_put_contents( $dir . '/person.txt', $person );
+		list( $width, $height ) = $size;
+		$margin                 = intdiv( $height, 30 );
+		$largest                = min( $height, $width ) / 28;
+		$text                   = static function ( string $file, string $words, float $room, string $place ) use ( $largest ): string {
+			$size = (int) max( 8, min( $largest, $room / ( self::CHARACTER * max( 1, mb_strlen( $words ) ) ) ) );
+			return 'drawtext=fontfile=font.ttf:expansion=none:fontcolor=white:textfile=' . $file . ':fontsize=' . $size
+				. ':box=1:boxcolor=black@0.7:boxborderw=' . (int) round( $size / 3 ) . ':' . $place;
+		};
+
+		$inputs = array( '-f', 'mov', '-i', $name );
+		$graph  = '[0:v:0]setpts=PTS-STARTPTS,fps=' . self::FPS . ",scale=$width:$height:force_original_aspect_ratio=decrease,"
+			. "pad=$width:$height:(ow-iw)/2:(oh-ih)/2,setsar=1,tpad=stop_mode=clone:stop=-1,trim=end_frame=$frames";
+		if ( '' !== $person ) {
+			// One line above the disclosure, which may take the whole width.
+			$graph .= ',' . $text( 'person.txt', $person, $width * 0.6, "x=$margin:y=h-text_h-" . ( $margin + (int) round( $largest * 2.2 ) ) );
+		}
+		$graph .= '[b0];';
+		foreach ( array_values( $pictures ) as $number => $picture ) {
+			$ending = strtolower( pathinfo( $picture['path'], PATHINFO_EXTENSION ) );
+			$file   = 'picture-' . $number . '.' . $ending;
+			if ( ! preg_match( '/^(png|jpe?g|webp)$/', $ending ) || ! copy( $picture['path'], $dir . '/' . $file ) ) {
+				throw new RenderException( 'A picture cannot be read.' );
+			}
+			array_push( $inputs, '-protocol_whitelist', 'file,pipe', '-f', 'image2', '-i', $file );
+			$next                 = $number + 1;
+			$until                = $picture['from'] + $picture['frames'] - 1;
+			list( $start, $stop ) = $picture['zoom'];
+			// Twice the size, or the slow movement would jump from pixel to pixel.
+			$graph .= "[$next:v]scale=" . 2 * $width . ':' . 2 * $height . ':force_original_aspect_ratio=increase,crop=' . 2 * $width . ':' . 2 * $height . ',setsar=1,'
+				. sprintf( "zoompan=z='%.4F+%.6F*on':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=%d:s=%dx%d:fps=%d,", $start, ( $stop - $start ) / max( 1, $picture['frames'] ), $picture['frames'], $width, $height, self::FPS )
+				. sprintf( 'setpts=PTS+%.4F/TB[p%d];', $picture['from'] / self::FPS, $next )
+				. "[b$number][p$next]overlay=eof_action=pass:enable='between(n," . $picture['from'] . ",$until)'[b$next];";
+		}
+		$graph .= '[b' . count( $pictures ) . ']' . $text( 'overlay.txt', $overlay, $width - 4 * $margin, "x=w-text_w-$margin:y=h-text_h-$margin" ) . ',format=yuv420p[v]';
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				$inputs,
+				array( '-filter_complex', $graph, '-map', '[v]', '-an', '-frames:v', (string) $frames, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21' ),
+				// All clips of an episode are joined without encoding them again.
+				array( '-bf', '0', '-profile:v', 'high', '-video_track_timescale', '12800', $target )
+			),
+			$timeout
+		);
+	}
+
+	/**
+	 * The speech of one clip as WAV: as loud as all others and exactly as long as wanted.
+	 *
+	 * @param string $dir     Folder.
+	 * @param string $name    WAV, or MP4 with sound, in $dir.
+	 * @param string $target  WAV to write in $dir.
+	 * @param float  $seconds Length.
+	 * @param int    $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function voice( string $dir, string $name, string $target, float $seconds, int $timeout ): void {
+		$input = array( '-f', str_ends_with( $name, '.wav' ) ? 'wav' : 'mov', '-i', $name, '-map', '0:a:0' );
+		$this->ffmpeg( $dir, array_merge( $input, array( '-af', 'ebur128=metadata=1,ametadata=mode=print:key=lavfi.r128.I:file=loudness.txt', '-f', 'null', '-' ) ), $timeout );
+		preg_match_all( '/r128\.I=(-?[\d.]+)/', (string) file_get_contents( $dir . '/loudness.txt' ), $found );
+		$loudness = $found[1] ? (float) end( $found[1] ) : -70.0;
+		// Silence stays silent.
+		$gain = $loudness > -60 ? max( -20.0, min( 20.0, self::LOUDNESS - $loudness ) ) : 0.0;
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				$input,
+				array( '-af', sprintf( 'volume=%.2FdB,aresample=48000,aformat=channel_layouts=mono,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, (int) round( $seconds * 48000 ) ) ),
+				array( '-c:a', 'pcm_s16le', $target )
+			),
+			$timeout
+		);
+	}
+
+	/**
+	 * Joins the results of part() with the sound of the whole episode into media.mp4.
+	 *
+	 * @param string               $dir      Folder.
+	 * @param string[]             $parts    Names in $dir, in order.
+	 * @param string               $audio    WAV in $dir.
+	 * @param array<string,string> $metadata Tags of the file.
+	 * @param int                  $timeout  Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function cut( string $dir, array $parts, string $audio, array $metadata, int $timeout ): void {
+		file_put_contents( $dir . '/parts.txt', implode( '', array_map( static fn( string $part ): string => "file '$part'\n", $parts ) ) );
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				array( '-f', 'concat', '-i', 'parts.txt', '-protocol_whitelist', 'file,pipe', '-f', 'wav', '-i', $audio, '-map', '0:v', '-map', '1:a', '-map_metadata', '-1' ),
+				array( '-c:v', 'copy', '-c:a', 'aac', '-ac', '2', '-b:a', '128k', '-movflags', '+faststart+use_metadata_tags' ),
+				$this->tags( $metadata ),
+				array( 'media.mp4' )
+			),
+			$timeout
+		);
+	}
+
+	/**
 	 * Input arguments of a clip or jingle.
 	 *
 	 * @param string $name Name with a known ending.
@@ -265,9 +418,10 @@ final class Composer {
 	 * @param string   $dir       Folder.
 	 * @param string[] $arguments Arguments.
 	 * @param int      $timeout   Seconds.
+	 * @return string Standard output.
 	 */
-	private function ffmpeg( string $dir, array $arguments, int $timeout ): void {
-		$this->process->run( array_merge( array( $this->host->ffmpeg() ), self::BASE, $arguments ), $timeout, $dir );
+	private function ffmpeg( string $dir, array $arguments, int $timeout ): string {
+		return $this->process->run( array_merge( array( $this->host->ffmpeg() ), self::BASE, $arguments ), $timeout, $dir );
 	}
 
 	/**

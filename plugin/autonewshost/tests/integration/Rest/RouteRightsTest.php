@@ -19,6 +19,7 @@ use Autonewshost\Roles\Definitions;
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/WritingHelp.php';
+require_once __DIR__ . '/ClipsState.php';
 require_once dirname( __DIR__ ) . '/Fal/FalAnswers.php';
 
 /**
@@ -29,6 +30,7 @@ class RouteRightsTest extends RestCase {
 	use CheckAi;
 	use FalAnswers;
 	use WritingHelp;
+	use ClipsState;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -129,6 +131,16 @@ class RouteRightsTest extends RestCase {
 			"POST /kanaele/$id/(?P<channel>[a-z0-9]{1,20})" => array(
 				'url'  => '/kanaele/{home}/mastodon',
 				'body' => array( 'enabled' => true ),
+			),
+
+			"GET /clips/$id"                             => array( 'url' => '/clips/{episode}' ),
+			"POST /clips/$id/(?P<clip>\d+)"              => array(
+				'url'   => '/clips/{episode}/2',
+				'body'  => array(
+					'round' => 0,
+					'price' => 0.3514,
+				),
+				'clips' => true,
 			),
 
 			'GET /sendungen'                             => $list( '/sendungen' ),
@@ -620,6 +632,9 @@ class RouteRightsTest extends RestCase {
 			);
 			$this->writing_ai();
 			$this->install_piper( 'de_DE-thorsten-medium' );
+		}
+		if ( ! empty( $case['clips'] ) ) {
+			$this->clips( $this->ids['episode'] );
 		}
 		if ( ! empty( $case['approved'] ) ) {
 			$GLOBALS['wpdb']->update(

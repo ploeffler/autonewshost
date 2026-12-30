@@ -29,6 +29,7 @@ final class Module {
 		Auswertung::class,
 		Fal::class,
 		Kanaele::class,
+		Clips::class,
 	);
 
 	/**

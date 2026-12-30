@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Render\Avatar;
 
+use Autonewshost\Approval\Status;
+use Autonewshost\Data\Episodes;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Local\Host;
 
@@ -27,8 +29,10 @@ final class Module {
 		add_filter( 'anh_openhands_request', array( Looks::class, 'openhands' ) );
 		add_filter( 'anh_renderers', array( self::class, 'renderers' ) );
 		add_filter( 'anh_renderer_order', array( self::class, 'order' ), 10, 2 );
-		add_action( 'anh_episode_rendered', array( self::class, 'forget' ) );
-		add_action( 'anh_episode_render_failed', array( self::class, 'forget' ) );
+		add_action( 'anh_episode_rendered', array( self::class, 'finish' ) );
+		add_action( 'anh_episode_render_failed', array( self::class, 'failed' ) );
+		add_action( 'anh_episode_unapproved', array( self::class, 'discarded' ) );
+		add_filter( 'anh_redaktion_areas', array( Clips::class, 'add_area' ) );
 		add_action( 'admin_post_' . Page::SERVICE, array( Page::class, 'handle' ) );
 	}
 
@@ -42,7 +46,7 @@ final class Module {
 	public static function renderers( $renderers ): array {
 		$renderers = is_array( $renderers ) ? $renderers : array();
 		if ( '' === Config::missing() && ( new Host() )->features()['video'] ) {
-			$renderers[] = new AvatarRenderer();
+			$renderers[] = Config::driver() instanceof SoundDriver ? new TalkRenderer() : new AvatarRenderer();
 		}
 		return $renderers;
 	}
@@ -62,11 +66,37 @@ final class Module {
 	}
 
 	/**
-	 * The order of a finished episode is not needed any more.
+	 * The clips of a finished episode are not needed any more.
 	 *
 	 * @param int $episode_id Episode.
 	 */
-	public static function forget( $episode_id ): void {
-		AvatarRenderer::forget( (int) $episode_id );
+	public static function finish( $episode_id ): void {
+		Production::finish( (int) $episode_id );
+	}
+
+	/**
+	 * Nobody could make the episode.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	public static function failed( $episode_id ): void {
+		Production::failed( (int) $episode_id );
+	}
+
+	/**
+	 * A deleted episode takes its clips with it. One that was only withdrawn may be approved
+	 * again and then uses them.
+	 *
+	 * @param int $episode_id Episode.
+	 */
+	public static function discarded( $episode_id ): void {
+		if ( Status::DISCARDED === ( Episodes::get( (int) $episode_id )['status'] ?? '' ) ) {
+			try {
+				( new AvatarRenderer() )->cancel( (string) ( Production::read( (int) $episode_id )['remote'] ?? '' ) );
+			} catch ( \Throwable $error ) {
+				unset( $error ); // The service may be gone; the files go all the same.
+			}
+			Production::forget( (int) $episode_id );
+		}
 	}
 }

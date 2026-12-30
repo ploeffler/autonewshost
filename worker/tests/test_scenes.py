@@ -1,10 +1,11 @@
 """Scenes: the right background per segment, and what stands in for a missing one."""
 
 import json
+from dataclasses import replace
 
 import pytest
 from conftest import fake_speech, needs_ffmpeg
-from PIL import Image
+from PIL import Image, ImageDraw
 from test_studio import badge_is_there, frame
 
 from anh_render import RenderError, cards, job, pipeline
@@ -108,3 +109,116 @@ def test_the_names_match_the_plugin():
     line = next(text for text in source.read_text(encoding="utf-8").splitlines() if "const SCENES" in text)
     names = line.split("array(")[1].split(")")[0].replace("'", '"')
     assert tuple(json.loads(f"[{names}]")) == job.SCENES
+
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("figure", ["", "alex"])
+def test_an_insert_lies_over_the_beginning_of_its_block(data, pictures, tmp_path, figure):
+    data["presenter"] = {"name": "Alex", "figure": figure} if figure else {"name": "Alex"}
+    with_scenes(data, ["desk", "desk", "desk"], "total", "desk")
+    data["segments"][1]["text"] = "Die Brücke ist wieder offen. " * 6
+    plain = pipeline.render(job.parse(data, pictures), tmp_path / "plain", synthesize=fake_speech)
+    data["segments"][1]["insert"] = "total"
+    parsed = job.parse(data, pictures)
+    result = pipeline.render(parsed, tmp_path / "out", synthesize=fake_speech)
+    start, end = result["segments"][1]["start"], result["segments"][1]["end"]
+    assert end - start > 3
+    for second, scene in ((start - 0.2, "desk"), (start + 0.2, "total"), (start + 2.3, "total"), (start + 2.7, "desk")):
+        picture = frame(tmp_path / "out/media.mp4", second, tmp_path)
+        assert all(abs(a - b) < 25 for a, b in zip(picture.getpixel(CORNER), COLOURS[scene])), (second, scene)
+        assert badge_is_there(picture, parsed)
+    # Sound, times and subtitles are untouched.
+    assert (result["duration"], result["segments"], result["avatar"]) == (plain["duration"], plain["segments"], plain["avatar"])
+    for name in ("subtitles.vtt", "subtitles.srt"):
+        assert (tmp_path / "out" / name).read_bytes() == (tmp_path / "plain" / name).read_bytes()
+
+
+@pytest.mark.parametrize("insert", ["talk", "moon", "desk", 3, ["total"], None])
+def test_a_missing_or_unknown_insert_is_left_out(data, pictures, tmp_path, insert):
+    with_scenes(data, ["desk", "desk", "desk"], "total", "desk")
+    times = [(0.0, 3.0, 3.0), (3.0, 6.0, 6.0), (6.0, 9.0, 9.0)]
+    before = job.parse(data, pictures)
+    data["segments"][0]["insert"] = insert
+    parsed = job.parse(data, pictures)
+    assert parsed.insert_of(parsed.segments[0]) is None
+    for number, work in enumerate((before, parsed)):
+        (tmp_path / str(number)).mkdir()
+    old, new = pipeline._stills(before, tmp_path / "0", times), pipeline._stills(parsed, tmp_path / "1", times)
+    assert old[1] == new[1] == [3.0] * 3
+    assert [path.read_bytes() for path in old[0]] == [path.read_bytes() for path in new[0]]
+
+
+def test_a_short_block_and_a_broken_picture_get_no_insert(data, pictures, tmp_path):
+    with_scenes(data, ["desk", "desk", "desk"], "total", "desk")
+    data["segments"][0]["insert"] = "total"
+    parsed = job.parse(data, pictures)
+    times = [(0.0, 1.9, 1.9), (1.9, 6.0, 6.0), (6.0, 9.0, 9.0)]
+    assert len(pipeline._stills(parsed, tmp_path, times)[0]) == 3
+    (pictures / "total.png").write_text("text")
+    assert len(pipeline._stills(parsed, tmp_path, [(0.0, 5.0, 5.0)] + times[1:])[0]) == 3
+
+
+def test_the_inserts_match_the_plugin():
+    from conftest import EXAMPLE
+
+    source = EXAMPLE.parents[2] / "plugin/autonewshost/src/Studio/RenderData.php"
+    line = next(text for text in source.read_text(encoding="utf-8").splitlines() if "const INSERTS" in text)
+    names = line.split("array(")[1].split(")")[0].replace("'", '"')
+    assert tuple(json.loads(f"[{names}]")) == job.INSERTS
+
+
+LONG = "Die Stadt beschließt nach langer Debatte den Neubau der großen Brücke über den Fluss und sperrt dafür die Innenstadt"
+
+
+def layer(data, pictures, people, place, monkeypatch, headline=LONG, scene="screen", size=SIZE):
+    """The parsed job, the story, and where each text of the front layer sits."""
+    data["orientation"] = "portrait" if size[1] > size[0] else "landscape"
+    data["presenter"] = {"name": "Alex", "figure": "alex"}
+    data["co_presenters"] = [{"name": f"Kim {number}", "figure": "kim"} for number in range(1, people)]
+    data = with_scenes(data, [None, scene, None], "desk", "screen")
+    data["studio"]["presenter_position"] = place
+    data["segments"][1]["headline"] = headline
+    parsed = job.parse(data, pictures)
+    story = replace(parsed.segments[1], sources=["Beispielblatt der ganzen Region"] * 8)
+    boxes, text = [], ImageDraw.ImageDraw.text
+
+    def note(draw, xy, words, *args, **options):
+        boxes.append((words, draw.textbbox(xy, words, font=options["font"], anchor=options.get("anchor"))))
+        return text(draw, xy, words, *args, **options)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", note)
+    picture = cards.text_layer(parsed, story, size)
+    monkeypatch.undo()
+    return parsed, story, picture, boxes
+
+
+@pytest.mark.parametrize("people, place", [(1, "right"), (1, "left"), (1, "center"), (2, "right"), (4, "right")])
+@pytest.mark.parametrize("headline", ["Kurz", LONG])
+def test_the_large_screen_stays_free(data, pictures, monkeypatch, people, place, headline):
+    parsed, story, picture, boxes = layer(data, pictures, people, place, monkeypatch, headline)
+    start = next(number for number, (words, _) in enumerate(boxes) if words.startswith("Quellen"))
+    sources = boxes[start:start + 2]
+    assert sources[1][0].startswith(("Beispielblatt", "der", "ganzen", "Region")), "Two lines of sources."
+    title = boxes[1:start]
+    assert " ".join(words for words, _ in title) == headline
+    for _, (left, top, right, bottom) in title + sources:
+        assert top > (180 if place == "center" or people > 1 else 400), "The upper part of the picture is free."
+        assert {picture.getpixel((x, y))[3] for x, y in ((left - 8, top), (right + 8, bottom))} == {cards.PANEL[3]}
+        assert bottom < cards.badge_box(SIZE, parsed.disclosure["overlay"])[0][1]
+        for number in range(people):
+            person = replace(story, presenter=number)
+            figure = cards._still(parsed, person, SIZE)
+            x, y = cards.position(parsed, person, SIZE, figure.size)
+            assert right + 28 <= x or left - 36 >= x + figure.width or bottom + 8 <= y, "Nobody is covered."
+
+
+@pytest.mark.parametrize("people", [1, 2])
+def test_only_the_scene_with_the_screen_in_landscape_has_the_low_band(data, pictures, monkeypatch, people):
+    def drawn(**changes):
+        return layer(json.loads(json.dumps(data)), pictures, people, "right", monkeypatch, **changes)[2].tobytes()
+
+    desk = drawn(scene="desk")
+    assert drawn(scene=None) == drawn(scene="total") == desk != drawn()
+    upright = cards.SIZES["portrait"]
+    assert drawn(size=upright) == drawn(size=upright, scene=None)
