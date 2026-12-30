@@ -33,19 +33,23 @@ final class Report {
 	 * Calls and costs since a time, grouped by one column and by currency.
 	 * The currency is empty for calls whose costs are not known.
 	 *
-	 * @param string     $group    show_id, episode_id or purpose.
-	 * @param int        $since    Unix time.
-	 * @param int[]|null $show_ids Shows.
+	 * @param string     $group     show_id, episode_id or purpose.
+	 * @param int        $since     Unix time.
+	 * @param int[]|null $show_ids  Shows.
+	 * @param int[]      $newsrooms With shows: also the calls without a show for these newsrooms.
 	 * @return array<int,array{key:string,show_id:int,currency:string,calls:int,cost_micro:int}> Most expensive first.
 	 */
-	public static function usage( string $group, int $since, ?array $show_ids = null ): array {
+	public static function usage( string $group, int $since, ?array $show_ids = null, array $newsrooms = array() ): array {
 		global $wpdb;
 		if ( ! in_array( $group, self::GROUPS, true ) ) {
 			return array();
 		}
 		$table = Schema::table( 'usage' );
 		$where = $wpdb->prepare( 'created_at >= %d', $since ) . self::only( 'show_id', $show_ids );
-		$rows  = $wpdb->get_results(
+		if ( null !== $show_ids && $newsrooms ) {
+			$where = '(' . $where . ') OR (' . $wpdb->prepare( 'created_at >= %d AND show_id = 0', $since ) . self::only( 'newsroom_id', $newsrooms ) . ')';
+		}
+		$rows = $wpdb->get_results(
 			"SELECT {$group} AS group_key, MAX(show_id) AS show_id, currency, COUNT(*) AS calls, SUM(cost_micro) AS cost_micro
 			FROM {$table} WHERE {$where} GROUP BY {$group}, currency ORDER BY cost_micro DESC, calls DESC, group_key LIMIT 200",
 			ARRAY_A

@@ -10,6 +10,7 @@ namespace Autonewshost\Newsdesk\AI;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Driver;
 use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Services;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -64,13 +65,30 @@ final class Registry {
 	}
 
 	/**
-	 * Stored connections that belong to an AI provider.
+	 * Stored connections that belong to an AI provider and are for all. Those of single
+	 * newsrooms only write, see writer(); nothing else may find them.
 	 *
 	 * @return Connection[]
 	 */
 	public static function connections(): array {
 		$providers = self::providers();
-		return array_values( array_filter( Repository::all(), static fn( Connection $c ): bool => isset( $providers[ $c->driver ] ) ) );
+		return array_values( array_filter( Repository::all(), static fn( Connection $c ): bool => isset( $providers[ $c->driver ] ) && ! Services::only_writes( $c ) ) );
+	}
+
+	/**
+	 * The connection a newsroom writes with instead of the shared ones, null if it has none.
+	 * It is the answer even if it is switched off or its provider is gone, so that nothing is
+	 * written through another one.
+	 *
+	 * @param int $newsroom_id Newsroom.
+	 */
+	public static function writer( int $newsroom_id ): ?Connection {
+		foreach ( $newsroom_id > 0 ? Repository::all() : array() as $c ) {
+			if ( Services::only_writes( $c ) && in_array( $newsroom_id, $c->newsrooms, true ) ) {
+				return $c;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -109,12 +127,13 @@ final class Registry {
 	}
 
 	/**
-	 * Makes a connection the active one.
+	 * Makes a connection the active one. One of single newsrooms cannot be it.
 	 *
 	 * @param string $connection_id Connection id.
 	 */
 	public static function set_active( string $connection_id ): void {
-		if ( null !== Repository::get( $connection_id ) ) {
+		$c = Repository::get( $connection_id );
+		if ( $c && ! Services::only_writes( $c ) ) {
 			update_option( self::ACTIVE_OPTION, $connection_id, false );
 		}
 	}
@@ -131,7 +150,12 @@ final class Registry {
 			}
 		}
 		$class = self::providers()[ $driver ] ?? Ollama::class;
-		$c     = is_subclass_of( $class, Driver::class ) ? $class::legacy() : null;
+		foreach ( Repository::all() as $c ) {
+			if ( $c->driver === $driver ) { // It only writes. The old options may hold its key, so they do not count.
+				return new Connection( '', $class::id(), $class::label(), false, Base::PURPOSES );
+			}
+		}
+		$c = is_subclass_of( $class, Driver::class ) ? $class::legacy() : null;
 		return $c ?? new Connection( $class::id() . '-1', $class::id(), $class::label(), false, Base::PURPOSES ); // Off: nobody set it up.
 	}
 

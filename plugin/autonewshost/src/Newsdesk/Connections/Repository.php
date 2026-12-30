@@ -148,13 +148,14 @@ final class Repository {
 	}
 
 	/**
-	 * Enabled connections for a purpose, main provider first, rest as fallback.
+	 * Enabled connections for a purpose, main provider first, rest as fallback. AI connections
+	 * of single newsrooms serve none of these purposes.
 	 *
 	 * @param string $purpose check|group|translate|categorize|image|image-search|search|fetch.
 	 * @return Connection[]
 	 */
 	public static function for_purpose( string $purpose ): array {
-		return array_values( array_filter( self::all(), static fn( Connection $c ): bool => $c->enabled && in_array( $purpose, $c->purposes, true ) ) );
+		return array_values( array_filter( self::all(), static fn( Connection $c ): bool => $c->enabled && in_array( $purpose, $c->purposes, true ) && ! Services::only_writes( $c ) ) );
 	}
 
 	/**

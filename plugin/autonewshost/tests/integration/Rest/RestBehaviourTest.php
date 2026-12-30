@@ -14,6 +14,7 @@ use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema as Tables;
+use Autonewshost\Data\Usage;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Publish\Publisher;
 use Autonewshost\Newsdesk\Sources\Feeds;
@@ -680,6 +681,30 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( Report::usage( 'show_id', $costs['since'] ), $costs['by_show'] );
 		self::login( 'anh_editor_in_chief', $this->ids['general'] );
 		$this->assertSame( 700000, $this->ok( 'GET', '/auswertung/kosten' )['total'][0]['cost_micro'] );
+	}
+
+	public function test_costs_without_a_show_belong_to_their_newsroom(): void {
+		foreach ( array(
+			'home'    => 20,
+			'general' => 3,
+		) as $room => $cost ) {
+			Usage::add(
+				'ai',
+				array(
+					'purpose'     => 'writing_help',
+					'newsroom_id' => $this->ids[ $room ],
+					'cost_micro'  => $cost,
+					'currency'    => 'USD',
+				)
+			);
+		}
+		$total = fn( string $query = '' ): int => (int) array_sum( array_column( $this->ok( 'GET', '/auswertung/kosten' . $query )['total'], 'cost_micro' ) );
+		self::login( 'administrator' );
+		$this->assertSame( array( 23, 20 ), array( $total(), $total( '?newsroom=' . $this->ids['home'] ) ) );
+		self::login( 'anh_editor_in_chief', $this->ids['general'] );
+		$this->assertSame( 3, $total() );
+		self::login( 'anh_editor_in_chief', $this->ids['general'], $this->ids['home'] );
+		$this->assertSame( array( 23, 3 ), array( $total(), $total( '?newsroom=' . $this->ids['general'] ) ) );
 	}
 
 	public function test_today_lists_what_waits(): void {

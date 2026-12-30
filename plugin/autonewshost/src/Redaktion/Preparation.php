@@ -109,7 +109,7 @@ final class Preparation {
 	 * @return array<int,array{id:string,title:string,text:string,plan:string,extra:bool,entries:array<int,array<string,mixed>>}>
 	 */
 	public static function groups( Newsroom $newsroom, bool $manage ): array {
-		$all     = Connections::all();
+		$all     = array_filter( Connections::all(), static fn( Connection $c ): bool => ! Services::only_writes( $c ) ); // Checking needs a shared AI.
 		$drivers = Connections::drivers();
 		if ( ! Avatar::drivers() ) {
 			unset( $drivers[ Services::AVATAR ] ); // Without a provider there is nothing to prepare.

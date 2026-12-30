@@ -46,24 +46,57 @@ class DataTest extends WP_UnitTestCase {
 		global $wpdb;
 		$id = Jobs::enqueue( 'render' );
 		$wpdb->query( 'ALTER TABLE ' . Schema::table( 'jobs' ) . ' DROP COLUMN remote_id' );
+		$next  = Schema::VERSION + 1;
 		$runs  = array();
 		$steps = array(
-			2 => static function () use ( &$runs ) {
-				$runs[] = 2;
+			$next           => static function () use ( &$runs ) {
+				$runs[] = 'next';
 			},
-			1 => static function () use ( &$runs ) {
-				$runs[] = 1;
+			Schema::VERSION => static function () use ( &$runs ) {
+				$runs[] = 'installed';
 			},
 		);
-		$this->assertTrue( Installer::maybe_upgrade( $steps, 2 ) );
-		$this->assertTrue( Installer::maybe_upgrade( $steps, 2 ) );
-		$this->assertSame( array( 2 ), $runs );
+		$this->assertTrue( Installer::maybe_upgrade( $steps, $next ) );
+		$this->assertTrue( Installer::maybe_upgrade( $steps, $next ) );
+		$this->assertSame( array( 'next' ), $runs );
 		$this->assertSame( '', Jobs::get( $id )['remote_id'] );
 	}
 
 	public function test_failed_migration_is_repeated(): void {
-		$this->assertFalse( Installer::maybe_upgrade( array( 2 => '__return_false' ), 2 ) );
-		$this->assertSame( '1', get_option( Schema::OPTION ) );
+		$next = Schema::VERSION + 1;
+		$this->assertFalse( Installer::maybe_upgrade( array( $next => '__return_false' ), $next ) );
+		$this->assertSame( (string) Schema::VERSION, get_option( Schema::OPTION ) );
+	}
+
+	/**
+	 * Version 1.1 had schema 1, without the newsroom of a call.
+	 */
+	public function test_the_usage_of_1_1_stays_and_belongs_to_no_newsroom(): void {
+		global $wpdb;
+		$table = Schema::table( 'usage' );
+		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN newsroom_id" );
+		update_option( Schema::OPTION, '1' );
+		$old = array(
+			'call_type'  => 'ai',
+			'purpose'    => 'script_story',
+			'connection' => 'anthropic-1',
+			'cost_micro' => 1234,
+			'currency'   => 'USD',
+			'show_id'    => 5,
+			'episode_id' => 6,
+			'job_id'     => 7,
+			'created_at' => time() - 60,
+		);
+		$wpdb->insert( $table, $old );
+		$id = $wpdb->insert_id;
+
+		$this->assertTrue( Installer::maybe_upgrade() );
+		$this->assertSame( (string) Schema::VERSION, get_option( Schema::OPTION ) );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		$this->assertEquals( $old + array( 'newsroom_id' => 0 ), array_diff_key( $row, array( 'id' => 0 ) ) );
+		$new = Usage::add( 'ai', array( 'newsroom_id' => 3 ) );
+		$this->assertSame( '3', $wpdb->get_var( $wpdb->prepare( "SELECT newsroom_id FROM {$table} WHERE id = %d", $new ) ) );
+		$this->assertSame( array(), Schema::create_tables() );
 	}
 
 	public function test_job_life_cycle(): void {

@@ -9,6 +9,8 @@ namespace Autonewshost\Newsdesk\Connections;
 
 use Autonewshost\Admin\Backend;
 use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Newsdesk\AI\OpenHands;
+use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Module;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Publish\Telegram\Ledger;
@@ -20,7 +22,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * A service has one connection for the whole site. Telegram and the social channels can have more,
- * each for some newsrooms; at most one applies to a newsroom. The classes that use a service read it from here,
+ * each for some newsrooms; at most one applies to a newsroom. An AI connection for some newsrooms
+ * only writes for them; checking and the like always use the shared ones. The classes that use a service read it from here,
  * also while Cross-Source Fact Check is active and the newsdesk does not run.
  */
 final class Services {
@@ -76,13 +79,34 @@ final class Services {
 	}
 
 	/**
-	 * Whether connections of this driver can be given to newsrooms: Telegram and every social
-	 * channel, also one of an extension.
+	 * Whether connections of this driver can be given to newsrooms: Telegram, every social
+	 * channel, also one of an extension, and AI connections for writing.
 	 *
 	 * @param string $driver Driver id.
 	 */
 	public static function per_newsroom( string $driver ): bool {
-		return self::TELEGRAM === $driver || str_starts_with( $driver, self::channel( '' ) );
+		return self::TELEGRAM === $driver || str_starts_with( $driver, self::channel( '' ) ) || self::can_write( $driver );
+	}
+
+	/**
+	 * Whether a driver is an AI that can write for single newsrooms. OpenHands cannot: its
+	 * environment also renders the videos of all newsrooms.
+	 *
+	 * @param string $driver Driver id.
+	 */
+	public static function can_write( string $driver ): bool {
+		$class = Repository::drivers()[ $driver ] ?? null;
+		return $class && 'ai' === $class::type() && OpenHands::id() !== $driver;
+	}
+
+	/**
+	 * Whether a connection is an AI connection for single newsrooms, which must be used for
+	 * nothing but writing for them. It stays one if its driver is missing.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function only_writes( Connection $c ): bool {
+		return null !== $c->newsrooms && ! self::is_service( $c->driver );
 	}
 
 	/**
@@ -155,8 +179,13 @@ final class Services {
 		if ( ! self::per_newsroom( $c->driver ) ) {
 			return null;
 		}
+		$ai = self::can_write( $c->driver );
+		if ( $ai && null !== $c->newsrooms && '' !== $c->id && Registry::active_connection_id() === $c->id ) {
+			return __( 'This connection is in use for checking, so it cannot be for single newsrooms. Put another connection in use first.', 'autonewshost' );
+		}
 		foreach ( Repository::all() as $other ) {
-			if ( $other->id === $c->id || $other->driver !== $c->driver ) {
+			// A newsroom writes with one AI, whatever its provider. For all there can be several.
+			if ( $other->id === $c->id || ( $ai ? ! self::only_writes( $other ) : $other->driver !== $c->driver ) ) {
 				continue;
 			}
 			if ( null === $c->newsrooms && null === $other->newsrooms ) {
