@@ -385,6 +385,52 @@ class RestBehaviourTest extends RestCase {
 		$this->assertSame( array( 'berta', 'Blue jacket' ), array( $member['voice'], $member['appearance'] ) );
 	}
 
+	public function test_the_visual_style_of_a_presenter(): void {
+		$url    = '/redaktion/mitarbeiter/{member}';
+		$look   = fn( array $member ): array => array( $member['style'], $member['style_text'], $member['style_name'] );
+		$this->chief();
+		$before = $this->ok(
+			'POST',
+			$url,
+			array(
+				'appearance'     => 'Blue jacket',
+				'speaking_style' => 'lively',
+				'motion_prompt'  => 'Calm nods',
+				'weekdays'       => array( 1, 2 ),
+			)
+		);
+		$this->assertSame( array( '', '', '' ), $look( $before ) );
+
+		// Alone it changes nothing else, and other fields do not touch it.
+		$styled = $this->ok( 'POST', $url, array( 'style' => 'flat-graphic', 'style_text' => 'left over' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( array( 'flat-graphic', '', 'Flat graphic' ), $look( $styled ) );
+		$same = array_flip( array( 'style', 'style_name' ) );
+		$this->assertSame( array_diff_key( $before, $same ), array_diff_key( $styled, $same ) );
+		$this->assertSame( 'flat-graphic', $this->ok( 'POST', $url, array( 'appearance' => 'Red jacket' ) )['style'] );
+		$this->assertSame( 'flat-graphic', $this->ok( 'POST', $url, array( 'name' => 'Geheim Presenter', 'voice' => 'berta' ) )['style'] ); // phpcs:ignore WordPress.Arrays
+
+		foreach ( array( array( 'style' => 'nonsense' ), array( 'style' => 'own' ), array( 'style' => 'own', 'style_text' => ' ' ), array( 'style' => 'own', 'style_text' => 'In the style of Jane Example' ) ) as $wrong ) { // phpcs:ignore WordPress.Arrays
+			$this->refused( 400, 'POST', $url, $wrong + array( 'name' => 'Other' ) );
+		}
+		$after = $this->ok( 'GET', $url );
+		$this->assertSame( array( 'Geheim Presenter', 'flat-graphic' ), array( $after['name'], $after['style'] ), 'A refused style changes nothing.' );
+
+		$this->assertSame( array( 'own', 'Paper collage', '' ), $look( $this->ok( 'POST', $url, array( 'style' => 'own', 'style_text' => '<b>Paper</b> collage' ) ) ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( 'Clay', $this->ok( 'POST', $url, array( 'style_text' => 'Clay' ) )['style_text'] );
+
+		// Who may only look sees it and cannot change it.
+		self::login( 'anh_observer', $this->ids['home'] );
+		$this->assertSame( array( 'own', 'Clay', '' ), $look( $this->ok( 'GET', $url ) ) );
+		$this->refused( 403, 'POST', $url, array( 'style' => '' ) );
+		self::login( 'anh_chief', $this->ids['general'] );
+		$this->refused( 403, 'POST', $url, array( 'style' => '' ) );
+
+		$this->chief();
+		$this->assertSame( array( '', '', '' ), $look( $this->ok( 'POST', $url, array( 'style' => '' ) ) ) );
+		$new = $this->ok( 'POST', '/redaktion/mitarbeiter', array( 'newsroom_id' => '{home}', 'name' => 'Neu', 'role' => 'presenter', 'style' => 'cinema' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( 'cinema', $new['style'] );
+	}
+
 	public function test_the_look_in_videos_keeps_what_was_left_out(): void {
 		$this->chief();
 		$url   = '/redaktion/mitarbeiter/{member}/aussehen';

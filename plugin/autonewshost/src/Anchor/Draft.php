@@ -8,6 +8,8 @@
 namespace Autonewshost\Anchor;
 
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -78,6 +80,17 @@ final class Draft {
 	public static function get( string $id ): ?array {
 		$draft = wp_is_uuid( $id ) ? get_option( self::PREFIX . $id ) : null;
 		return is_array( $draft ) ? $draft : null;
+	}
+
+	/**
+	 * Visual style of a draft. Until one is chosen here, the draft has no entry `look` and follows
+	 * the person, so that an old draft does not take back what was changed there meanwhile.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @return array{style:string,style_text:string} Empty for none.
+	 */
+	public static function look( array $draft ): array {
+		return isset( $draft['look'] ) ? Styles::sanitize( $draft['look']['style'], $draft['look']['style_text'] ) : Presenters::style( $draft['member_id'] );
 	}
 
 	/**

@@ -23,6 +23,7 @@ use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Style\Store;
+use Autonewshost\Style\Styles;
 
 require_once dirname( __DIR__ ) . '/Rest/RestCase.php';
 require_once __DIR__ . '/AnchorAnswers.php';
@@ -655,5 +656,131 @@ class AnchorTest extends RestCase {
 		Module::register();
 		$this->assertArrayHasKey( Module::AREA, Areas::of_user( self::login( 'anh_editor_in_chief', $this->ids['home'] ) ) );
 		$this->assertArrayNotHasKey( Module::AREA, Areas::of_user( self::login( 'anh_observer', $this->ids['home'] ) ) );
+	}
+
+	// The visual style of the person.
+
+	/** The four texts as they were before there were visual styles. */
+	private const DESK  = 'Medium close-up portrait of a fictional news anchor, in their 40s. Wearing a grey sweater. Sitting at a modern news desk in a neutral blue newsroom, the background softly out of focus. Friendly, confident expression, mouth closed, looking directly into the camera, face fully visible and evenly lit. ';
+	private const PHOTO = self::DESK . 'Soft studio broadcast lighting, 85mm lens, photorealistic, sharp focus. No text, no logos, no other people.';
+	private const PLAIN = array(
+		'overview' => 'One image divided into 4 equal panels in a clean grid with thin plain borders, two rows of two. Each panel shows a different proposal, a different person with: 1) a narrow face with fine features; 2) a round face with soft features; 3) an angular face with strong eyebrows; 4) an oval face with freckles. Same camera height and framing in every panel. No text, no numbers, no logos. In every panel: ' . self::PHOTO,
+		'portrait' => 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. ' . self::PHOTO,
+		'outfit'   => 'Change only this person\'s outfit to a dark blue blazer over a white shirt. Keep the lapel microphone if there is one. Keep everything else exactly as in the source photo: same face, facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting. Photorealistic.',
+		'lora'     => self::PHOTO,
+	);
+
+	/** Whole prompts of the open draft by kind. */
+	private function prompts( array $input = array() ): array {
+		return array_column( array_map( null, array_keys( self::PLAIN ), array_column( $this->ask( 'POST', '', $input )['prompts'], 'full' ) ), 1, 0 );
+	}
+
+	public function test_without_a_style_every_prompt_is_the_one_from_before(): void {
+		$this->start();
+		$draft = $this->ask(
+			'POST',
+			'',
+			array(
+				'fields' => array(
+					'age'      => 'in their 40s',
+					'clothing' => 'a grey sweater',
+				),
+			)
+		);
+		$this->assertSame( self::PLAIN, array_map( static fn( array $prompt ): string => $prompt['text'], $draft['prompts'] ) );
+		foreach ( $draft['prompts'] as $kind => $prompt ) {
+			$this->assertStringStartsWith( self::PLAIN[ $kind ] . "\n", $prompt['full'] . "\n" );
+			$this->assertStringNotContainsString( 'Visual style', $prompt['full'] );
+		}
+		$this->assertSame( array( '', '' ), array( $draft['style'], $draft['style_text'] ) );
+		// Choosing one and taking it back leaves no trace.
+		$this->ask( 'POST', '', array( 'style' => 'flat-graphic' ) );
+		$this->assertSame( $draft['prompts'], $this->ask( 'POST', '', array( 'style' => '' ) )['prompts'] );
+	}
+
+	public function test_the_style_of_the_person_replaces_the_photo_in_every_prompt(): void {
+		Store::publish( array( 'bans' => 'Flags' ) + Store::defaults() );
+		$this->start();
+		$plain = $this->prompts(
+			array(
+				'fields' => array(
+					'age'      => 'in their 40s',
+					'clothing' => 'a grey sweater',
+				),
+			)
+		);
+		$comic = Styles::all()['black-white-comic'];
+		$looks = array(
+			array( 'black-white-comic', '', 'black and white comic style', $comic['figure']['text'] ),
+			array( Styles::OWN, 'Paper collage, 100% torn edges', 'custom style', 'Paper collage, 100% torn edges' ),
+		);
+		foreach ( $looks as list( $style, $text, $word, $figure ) ) {
+			$prompts = $this->prompts(
+				array(
+					'style'      => $style,
+					'style_text' => $text,
+				)
+			);
+			foreach ( $prompts as $kind => $prompt ) {
+				foreach ( array( 'hotorealistic', '85mm', 'studio broadcast', 'photo:' ) as $absent ) {
+					$this->assertStringNotContainsString( $absent, $prompt, $kind );
+				}
+				$this->assertStringContainsString( '"Flags"', $prompt, $kind );
+				$this->assertStringEndsWith( 'Not resembling any real person.', $prompt, $kind );
+				$this->assertSame( 'outfit' === $kind ? 0 : 1, substr_count( $prompt, 'Visual style of the person: "' . $figure . '"' ), $kind );
+				$this->assertStringNotContainsString( 'Visual style of the scene', $prompt, $kind );
+			}
+			$this->assertStringStartsWith( self::DESK . ucfirst( $word ) . ', sharp focus. No text, no logos, no other people.' . "\n", $prompts['lora'] );
+			$this->assertStringContainsString( 'even if the attached picture looks different', $prompts['portrait'] );
+			$this->assertStringContainsString( 'exactly as in the source picture: same visual style, face', $prompts['outfit'] );
+		}
+		$this->assertStringNotContainsString( 'Paper collage', $prompts['outfit'], 'Only the clothes change.' );
+		// Light somebody has chosen stays, and so does a text of one's own.
+		$this->assertStringContainsString( 'Soft studio broadcast lighting, custom style, sharp focus', $this->prompts( array( 'fields' => array( 'light' => 'soft studio broadcast lighting' ) ) )['lora'] );
+		$own = $this->ask( 'POST', '', array( 'prompts' => array( 'portrait' => 'My photorealistic portrait' ) ) )['prompts']['portrait'];
+		$this->assertSame( array( 'My photorealistic portrait', true ), array( $own['text'], $own['own'] ) );
+		$this->assertStringContainsString( 'Visual style of the person: "Paper collage', $own['full'] );
+		$this->ask(
+			'POST',
+			'',
+			array(
+				'prompts' => array( 'portrait' => '' ),
+				'fields'  => array( 'light' => '' ),
+				'style'   => '',
+			)
+		);
+		$this->assertSame( $plain, $this->prompts() );
+		$this->assertSame( array(), $this->orders, 'Choosing and saving orders nothing.' );
+	}
+
+	public function test_the_draft_keeps_the_style_and_hands_it_to_the_person(): void {
+		$this->with_picture();
+		foreach ( array( array( 'style' => 'nonsense' ), array( 'style' => Styles::OWN ), array( 'style' => Styles::OWN, 'style_text' => 'In the style of Jane Example' ) ) as $wrong ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- short list.
+			$this->ask( 'POST', '', $wrong, 400 );
+		}
+		$draft = $this->ask( 'POST', '', array( 'style' => 'wooden-figure' ) + array( 'fields' => array( 'name' => 'Holz Fiktiv' ) ) );
+		$this->assertSame( array( 'wooden-figure', '', true ), array( $draft['style'], $draft['style_text'], '' !== $draft['style_name'] ) );
+		$this->assertSame( 'wooden-figure', $this->ask( 'POST', '', array( 'fields' => array( 'age' => 'in their 50s' ) ) )['style'], 'What is left out stays.' );
+		$member = $this->ask( 'POST', '/uebernehmen' )['member_id'];
+		$this->assertSame( 'wooden-figure', Presenters::style( $member )['style'] );
+
+		// The next draft begins with the style of the person and can take it away.
+		$this->assertSame( 'wooden-figure', $this->start( array( 'member_id' => $member ) )['style'] );
+		$this->ask( 'POST', '', array( 'style' => '' ) );
+		$this->assertSame( 'wooden-figure', Presenters::style( $member )['style'], 'Only the last click changes the person.' );
+		$this->ask( 'POST', '/uebernehmen' );
+		$this->assertSame( '', Presenters::style( $member )['style'] );
+		$this->assertSame( array(), $this->orders );
+	}
+
+	public function test_a_draft_without_a_chosen_style_leaves_that_of_the_person(): void {
+		$draft = $this->start( array( 'member_id' => '{member}' ) );
+		$this->assertArrayNotHasKey( 'look', Draft::get( $this->draft ), 'As drafts from before 1.4.' );
+		$this->assertSame( '', $draft['style'] );
+		Presenters::save_style( $this->ids['member'], Styles::OWN, 'Paper collage' );
+		$draft = $this->ask( 'GET' );
+		$this->assertSame( array( Styles::OWN, 'Paper collage' ), array( $draft['style'], $draft['style_text'] ) );
+		$this->ask( 'POST', '/uebernehmen' );
+		$this->assertSame( 'Paper collage', Presenters::style( $this->ids['member'] )['style_text'] );
 	}
 }

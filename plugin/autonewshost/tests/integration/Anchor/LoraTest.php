@@ -358,6 +358,17 @@ class LoraTest extends RestCase {
 		$this->assertTrue( wp_attachment_is_image( $draft['pictures'][1]['id'] ) );
 	}
 
+	public function test_the_trigger_word_stays_in_front_of_the_visual_style(): void {
+		$this->ask( 'POST', self::MEMBER, self::fields( array( 'trigger' => 'annaface' ) ) );
+		$draft  = $this->ask( 'POST', $this->open(), array( 'style' => 'black-white-comic' ) );
+		$prompt = $draft['prompts']['lora']['full'];
+		$this->assertStringStartsWith( "annaface\nMedium close-up portrait", $prompt );
+		$this->assertSame( 1, substr_count( $prompt, 'annaface' ) );
+		$this->assertStringContainsString( 'Black and white comic style, sharp focus', $prompt );
+		$this->assertStringContainsString( 'Visual style of the person: "', $prompt );
+		$this->assertStringNotContainsString( 'hotorealistic', $prompt );
+	}
+
 	public function test_an_interrupted_order_stores_each_picture_once(): void {
 		$this->ask( 'POST', self::MEMBER, self::fields() );
 		$url = $this->open();

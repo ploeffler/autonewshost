@@ -1,15 +1,20 @@
 /*
  * Choice of a visual style with example pictures, for shows and people.
  *
- *   api.StylePicker( { choices, style, text, onChange } )
+ *   api.StylePicker( { choices, style, text, onChange, none } )
  *
  * choices: answer of GET /sendungen/stile. style: id, 'own' or '' for none; text: description of an
  * own style. onChange( { style, text } ) gets both; the caller keeps them and saves.
+ * none: { name, note } of the first tile, if no style means something else there.
+ *
+ *   api.styleOfPerson( { style, style_text, style_name } )
+ *
+ * The style of a person in words, from a member or a draft of the assistant "Create anchor".
  */
 ( function ( wp, api ) {
 	const { createElement: el, useRef } = wp.element;
 	const { TextareaControl } = wp.components;
-	const { __ } = wp.i18n;
+	const { __, sprintf } = wp.i18n;
 
 	const OWN = 'own';
 	const MAX_TEXT = 500; // Styles::MAX_TEXT
@@ -40,13 +45,13 @@
 
 	let pickers = 0;
 
-	api.StylePicker = function ( { choices, style, text, onChange } ) {
+	api.StylePicker = function ( { choices, style, text, onChange, none } ) {
 		const name = useRef( '' );
 		if ( ! name.current ) {
 			name.current = 'anh-l-' + ( ++pickers );
 		}
 		const tiles = [
-			{ id: '', name: __( 'No visual style', 'autonewshost' ), note: __( 'Photorealistic, as before.', 'autonewshost' ), sign: '–' },
+			{ id: '', name: __( 'No visual style', 'autonewshost' ), note: __( 'Photorealistic, as before.', 'autonewshost' ), sign: '–', ...none },
 			...choices,
 			{ id: OWN, name: __( 'Own style', 'autonewshost' ), note: __( 'In your own words.', 'autonewshost' ), sign: '✎' },
 		];
@@ -97,5 +102,19 @@
 				} )
 			)
 		);
+	};
+
+	/* First tile for a person. */
+	api.NO_OWN_STYLE = {
+		name: __( 'Like the show', 'autonewshost' ),
+		note: __( 'No style of their own: the style of the show applies.', 'autonewshost' ),
+	};
+
+	api.styleOfPerson = ( { style, style_text: text, style_name: name } ) => {
+		if ( style === OWN ) {
+			/* translators: %s: description of a visual style. */
+			return sprintf( __( 'Own style: %s', 'autonewshost' ), text );
+		}
+		return name || api.NO_OWN_STYLE.name;
 	};
 }( window.wp, window.anhRedaktion ) );

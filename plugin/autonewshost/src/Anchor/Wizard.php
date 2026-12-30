@@ -22,6 +22,7 @@ use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Style\Styles;
 use Autonewshost\Writing\Persons;
 use Autonewshost\Writing\Sample;
 
@@ -184,7 +185,8 @@ final class Wizard {
 	 * @param array<string,mixed> $input fields (name, age, looks, hair, clothing, expression, light, outfit,
 	 *                                   format, panels), prompts (overview, portrait, outfit, lora; empty for the
 	 *                                   built text), picture, shows (show => attachment), voice, service_voice,
-	 *                                   motion_prompt, appearance, text (of the test video).
+	 *                                   motion_prompt, appearance, text (of the test video), style and
+	 *                                   style_text (visual style of the person).
 	 * @return array<string,mixed>|\WP_Error|null
 	 */
 	public static function save( Actor $actor, string $id, array $input ) {
@@ -201,7 +203,7 @@ final class Wizard {
 					$draft['id'],
 					static function ( array $draft ) use ( $changes ): array {
 						foreach ( $changes as $key => $value ) {
-							$draft[ $key ] = is_array( $value ) && 'shows' !== $key ? array_merge( $draft[ $key ], $value ) : $value;
+							$draft[ $key ] = is_array( $value ) && 'shows' !== $key ? array_merge( $draft[ $key ] ?? array(), $value ) : $value;
 						}
 						return $draft;
 					}
@@ -273,6 +275,10 @@ final class Wizard {
 				$errors[] = sprintf( __( 'The text of the test video needs %1$d to %2$d characters, which take 5 to 10 seconds.', 'autonewshost' ), TestVideo::MIN_TEXT, TestVideo::MAX_TEXT );
 			}
 			$changes['text'] = $text;
+		}
+		$look = StaffActions::look( $input, Draft::look( $draft ), $errors );
+		if ( null !== $look ) {
+			$changes['look'] = $look;
 		}
 		return $changes;
 	}
@@ -575,7 +581,7 @@ final class Wizard {
 				'appearance'    => self::appearance( $draft ),
 				'weekdays'      => Presenters::weekdays( $saved ),
 				'motion_prompt' => $draft['motion'],
-			)
+			) + ( isset( $draft['look'] ) ? Draft::look( $draft ) : array() )
 		);
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -645,6 +651,7 @@ final class Wizard {
 				'picture' => $draft['shows'][ $show ] ?? 0,
 			);
 		}
+		$look   = Draft::look( $draft );
 		$change = ! NewsroomGuard::deny( $actor, Capabilities::MANAGE_SETTINGS, null );
 		$stored = (string) ( Config::all()['voices'][ $draft['member_id'] ] ?? '' );
 		$voices = self::service_voices();
@@ -671,6 +678,9 @@ final class Wizard {
 			) : null,
 			'motion_prompt' => $draft['motion'],
 			'appearance'    => self::appearance( $draft ),
+			'style'         => $look['style'],
+			'style_text'    => $look['style_text'],
+			'style_name'    => array_column( Styles::choices(), 'name', 'id' )[ $look['style'] ] ?? '',
 			'text'          => TestVideo::text( $draft ),
 			'video'         => TestVideo::describe( $draft ),
 			'connected'     => Pictures::connected(),
