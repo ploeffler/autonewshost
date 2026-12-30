@@ -1,5 +1,7 @@
 # Operations and security
 
+> **Former Python application:** This page describes “PersonalNewsHost”, the predecessor of autonewshost (tag `python-0.2`, folder `legacy/`). It does **not** apply to the WordPress plugin and is no longer maintained. Current documentation (German): [plugin documentation](../../README.md).
+
 **Language:** [Deutsch](../betrieb-und-sicherheit.md) · English
 
 ## Production and experimental features

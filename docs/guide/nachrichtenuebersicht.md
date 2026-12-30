@@ -1,5 +1,7 @@
 # Nachrichtenübersicht auf der Hauptseite
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Unter dem Player stehen alle gespeicherten Meldungen innerhalb der letzten 24 Stunden, neueste zuerst. Überschriften sind groß, darunter steht der gespeicherte RSS-Nachrichtentext kleiner. Fehlt der Veröffentlichungstermin, wird die erstmalige Erfassung verwendet und ausdrücklich als „Erfasst“ angezeigt. Artikelaktualisierungen setzen das Alter nicht zurück.
 
 Die ausgewählten Beiträge der letzten langen Sendung tragen „Letzte Sendung · Beitrag …“. Meldungen aus Kurzupdates seit dieser Sendung tragen eine rote Kennzeichnung. Diese Zuordnung bleibt unabhängig vom abgespielten Playlist-Eintrag. Eine Meldung kann beide Kennzeichnungen tragen. Meldungen außerhalb der 24-Stunden-Grenze werden auch dann ausgeblendet, wenn sie zur letzten Sendung gehören.

@@ -1,5 +1,7 @@
 # RSS-Quellenlisten recherchieren
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Der manuell startbare GitHub-Actions-Workflow **Research feed catalogues** prüft
 Nachrichtenquellen und Behörden-/Blaulichtquellen in zwei getrennten Jobs.
 Bei der Auswahl `both` laufen sie parallel. Ergebnisse werden als Artefakte
@@ -26,7 +28,7 @@ kein automatisch defekter Feed; Gefahrenlage und Entwarnung werden dadurch
 nicht beurteilt. Die Sendungsanbindung solcher Warnungen bleibt ein eigener
 Arbeitsschritt.
 
-[Technik, lokale Ausführung und Fehlerverhalten](../../research/README.md)
+[Technik, lokale Ausführung und Fehlerverhalten](../../legacy/research/README.md)
 
 ## Quellenlogos automatisch aktualisieren
 

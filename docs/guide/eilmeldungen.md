@@ -1,5 +1,7 @@
 # Eilmeldungs-Modus
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Der Workflow `short-updates.yml` prüft die RSS-Feeds viertelstündlich nach Zeitplan (kein Dauerbetrieb). Findet er eine Eilmeldung, entsteht ein Kurzclip von höchstens 60 Sekunden. Die Eilmeldung erscheint als rotes Band oben auf der Startseite und als erster Eintrag in `feed.xml`. Ohne Treffer entsteht kein Video, und der Lauf installiert weder Sprachausgabe noch FFmpeg.
 
 ## Ablauf eines Laufs

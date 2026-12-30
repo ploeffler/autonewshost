@@ -1,5 +1,7 @@
 # Kurzupdates
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 `short-updates.html` zeigt die letzten **höchstens fünf** Kurzupdates. Jeder Eintrag läuft **24 Stunden nach Erstellung** ab. Die Seite blendet abgelaufene Einträge auch ohne erfolgreichen neuen Workflow aus. Beim nächsten Lauf werden die alten Einträge und ihre Audiodateien gelöscht.
 
 Der Workflow `Create short news updates` prüft die konfigurierten Feeds viertelstündlich und kann manuell gestartet werden. GitHub kann geplante Ausführungen verzögern oder auslassen; ein [externer Taktgeber](betrieb-und-sicherheit.md#zuverlässiger-zeitplan-mit-externem-taktgeber-optional) macht den Takt zuverlässiger. Derselbe Veröffentlichungsschlüssel wie beim Sendungsworkflow verhindert gleichzeitige Schreibvorgänge. Die private Konfiguration wird aus `PERSONALNEWSHOST_CONFIG` geladen, falls vorhanden.

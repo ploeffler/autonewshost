@@ -1,5 +1,7 @@
 # Feed-Fehler: Wiederholung, Ersatzkopie und Benachrichtigung
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Fällt ein einzelner RSS-Feed aus, läuft die Sendung mit den übrigen Feeds weiter. `scripts/feed_resilience.py` wird von `scripts/generate.py` (Sendung und Kurzupdates) und `scripts/collect_news.py` (Nachrichtenspeicher) für jeden Feed-Abruf verwendet.
 
 ## Ablauf pro Feed

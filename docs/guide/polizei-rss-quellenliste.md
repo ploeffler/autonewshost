@@ -1,12 +1,14 @@
 # Polizei, Feuerwehr, Rettungsdienst und Warnquellen: DE / AT
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 **Erweiterter Katalog:** 468 RSS-/Atom-Feeds, davon 218 zusätzlich aus Feuerwehr, Rettungsdienst, Katastrophenschutz und Warnsystemen. 31 weitere Web-/API-Quellen sind separat dokumentiert. Siehe die [Erweiterung am Ende](#erweiterung-feuerwehr-rettungsdienst-und-warnungen).
 
 Stand: **2026-10-28**. Direkter Abruf und XML-Prüfung, keine Aktivierung in der Sendung.
 
 **250 Polizeifeeds**, davon **198 mit Meldungen innerhalb von 14 Tagen**, 52 zur Aktualitätsprüfung. Zusätzlich 16 gemischte Blaulicht-Sammelfeeds und 2 verwandte österreichische Behördenfeeds. Atom-Darstellungen werden als Alternative vermerkt und nicht doppelt gezählt.
 
-**Dateien:** [JSON-Katalog](../police-feed-catalog.json) · [OPML-Import](../police-feed-catalog.opml) · [Prüfprotokoll](../../research/police-rss/checks.json). Die OPML enthält aktuelle bestätigte Nachrichtenfeeds sowie technisch verfügbare Warnfeeds, nach Kategorien gruppiert. Gemischte Blaulicht-Sammelfeeds bleiben gesondert. Leere Warnfeeds können regulär sein. Web-/API-Quellen ohne Feed werden nicht importiert.
+**Dateien:** [JSON-Katalog](../../legacy/docs/police-feed-catalog.json) · [OPML-Import](../../legacy/docs/police-feed-catalog.opml) · [Prüfprotokoll](../../legacy/research/police-rss/checks.json). Die OPML enthält aktuelle bestätigte Nachrichtenfeeds sowie technisch verfügbare Warnfeeds, nach Kategorien gruppiert. Gemischte Blaulicht-Sammelfeeds bleiben gesondert. Leere Warnfeeds können regulär sein. Web-/API-Quellen ohne Feed werden nicht importiert.
 
 ## Österreich: alle neun Landespolizeidirektionen
 
@@ -617,4 +619,4 @@ AT-Alert ist die öffentliche behördliche Warnseite der [RTR](https://www.rtr.a
 | Rettungsdienst | DE / Deutschland | [Arbeiter-Samariter-Bund](https://www.asb.de/) | Web/API; zusätzliche Anbindung nötig |
 | Rettungsdienst | DE / Deutschland | [DLRG](https://www.dlrg.de/informieren/die-dlrg/presse/) | Web/API; zusätzliche Anbindung nötig |
 
-Zusätzliche technische Ergebnisse: [emergency-checks.json](../../research/police-rss/emergency-checks.json). Die bereits zuvor dokumentierten Polizeifeeds und ihre Prüfdaten bleiben erhalten. Die aktive Sendungskonfiguration wurde nicht geändert.
+Zusätzliche technische Ergebnisse: [emergency-checks.json](../../legacy/research/police-rss/emergency-checks.json). Die bereits zuvor dokumentierten Polizeifeeds und ihre Prüfdaten bleiben erhalten. Die aktive Sendungskonfiguration wurde nicht geändert.

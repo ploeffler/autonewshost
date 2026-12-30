@@ -1,5 +1,7 @@
 # Architektur und Quellinventar – T001 / Version 0.1
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 29.10.2026, Entwicklungscommit `bfd1fce13a274c4599e8570d08ed1f8092e01cf5`. Arbeitsnachweis für [Issue #26](https://github.com/ploeffler/PersonalNewsHost/issues/26).
 
 Dieses Inventar beschreibt den veröffentlichten Entwicklungsstand einschließlich dieses Inventar-PRs. Nicht integrierte lokale Änderungen anderer 0.1-Aufgaben sind ausgeschlossen. Es ist keine Versionsabnahme und veröffentlicht weder Wiki noch neue Diagramme.

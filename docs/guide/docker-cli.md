@@ -1,5 +1,7 @@
 # Betrieb mit Docker CLI
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Diese Anleitung richtet sich an Betreiber, die autonewshost als Container auf einem eigenen Docker-Host betreiben. Sie beschreibt den Weg über die Kommandozeile: Repository auschecken, Image lokal bauen, mit `docker compose` starten, prüfen, sichern, aktualisieren und wieder entfernen. Grundlage sind `Dockerfile` und `compose.yaml` im Repository (Entwicklungsstand T184 / 0.2).
 
 Für den Betrieb ohne Container siehe [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md); für Portainer die [Anleitung zum Portainer-Betrieb](docker-portainer.md). Verwaltung, Anmeldung und Zugangsdaten stehen in [Verwaltung und Zugangsdaten](verwaltung.md), die Ports, das Zertifikat und die Zugriffstests in [HTTPS-Installation und Zugriffstests](https-installation.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md).
