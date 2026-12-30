@@ -125,15 +125,26 @@ final class Robots {
 		$key    = 'anh_nd_robots_' . md5( $origin );
 		$body   = get_transient( $key );
 		if ( false === $body ) {
-			$response = wp_safe_remote_get(
-				$origin . '/robots.txt',
-				array(
-					'timeout'             => 8,
-					'limit_response_size' => 500000,
-					'user-agent'          => 'Autonewshost/' . ANH_ND_VERSION . ' (WordPress; article text)',
-				)
-			);
-			$body     = '';
+			$address = $origin . '/robots.txt';
+			for ( $hop = 0; $hop <= 5; $hop++ ) {
+				$response = wp_safe_remote_get(
+					$address,
+					array(
+						'timeout'             => 8,
+						'redirection'         => 0,
+						'limit_response_size' => 500000,
+						'user-agent'          => 'Autonewshost/' . ANH_ND_VERSION . ' (WordPress; article text)',
+					)
+				);
+				$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+				$location = $code >= 300 && $code < 400 ? (string) wp_remote_retrieve_header( $response, 'location' ) : '';
+				$address  = Url::absolute( $address, $location );
+				// Every new address is checked before it is asked.
+				if ( '' === $location || ! Url::allowed( $address, true ) ) {
+					break;
+				}
+			}
+			$body = '';
 			if ( ! is_wp_error( $response ) ) {
 				$code = (int) wp_remote_retrieve_response_code( $response );
 				if ( 200 === $code ) {

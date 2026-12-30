@@ -1,0 +1,11 @@
+/* #123123 #123123 is only a comment */
+:root { --brand-primary: #e55039; --text-color: #222222; }
+body { color: #222; background: #fff; font-family: "Source Sans 3", Arial, sans-serif; }
+h1, h2 { font-family: 'Playfair Display', serif; color: #222222; }
+p { font-family: "Source Sans 3", sans-serif; }
+.icon { font-family: "Font Awesome 6 Free"; }
+.a { background: url("data:image/svg+xml,%3Csvg fill='#00ff00'%3E"); }
+.b { border-color: rgb(120, 224, 143); }
+.c { background-color: rgb(120 224 143 / 90%); }
+.d { color: rgba(255, 0, 255, .1); }
+.e { color: #ff00ff; }

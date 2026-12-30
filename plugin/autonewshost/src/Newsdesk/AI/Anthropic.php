@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Anthropic provider with structured JSON output.
  */
-final class Anthropic extends Base implements ToolCapable {
+final class Anthropic extends Base implements ToolCapable, ImageCapable {
 
 	private const ENDPOINT    = 'https://api.anthropic.com/v1/messages';
 	private const VERSION     = '2026-10-21';
@@ -278,13 +278,32 @@ final class Anthropic extends Base implements ToolCapable {
 
 	/** {@inheritDoc} */
 	public function complete( string $system, string $user, array $schema ): array {
+		return $this->ask( $system, $user, $schema );
+	}
+
+	/** {@inheritDoc} */
+	public function complete_with_images( string $system, string $user, array $schema, array $images ): array {
+		return $this->ask( $system, $user, $schema, $images );
+	}
+
+	/**
+	 * One call without tools.
+	 *
+	 * @param string                                    $system System prompt.
+	 * @param string                                    $user   User prompt.
+	 * @param array<string,mixed>                       $schema JSON schema.
+	 * @param array<int,array{type:string,data:string}> $images Pictures.
+	 * @return array<mixed>
+	 * @throws AiException On failure.
+	 */
+	private function ask( string $system, string $user, array $schema, array $images = array() ): array {
 		return $this->guarded(
-			function () use ( $system, $user, $schema ): array {
-				$data = $this->request( $system, $user, $schema );
+			function () use ( $system, $user, $schema, $images ): array {
+				$data = $this->request( $system, $user, $schema, null, $images );
 				$use  = is_array( $data ) ? (array) ( $data['usage'] ?? array() ) : array();
 				return array( self::parse( $data ), $this->cost( (int) ( $use['input_tokens'] ?? 0 ), (int) ( $use['output_tokens'] ?? 0 ) ), array( (int) ( $use['input_tokens'] ?? 0 ), (int) ( $use['output_tokens'] ?? 0 ), 0 ) );
 			},
-			$this->estimate( $system, $user )
+			$this->estimate( $system, $user, count( $images ) )
 		);
 	}
 
@@ -295,12 +314,32 @@ final class Anthropic extends Base implements ToolCapable {
 	 * @param string              $user   User prompt.
 	 * @param array<string,mixed> $schema JSON schema.
 	 * @param array<mixed>|null $tools One config (see Tools::config()) or a list of configs (see Tools::usable()), or null.
+	 * @param array<int,array{type:string,data:string}> $images Pictures.
 	 * @return mixed Decoded response.
 	 * @throws AiException On failure.
 	 */
-	private function request( string $system, string $user, array $schema, ?array $tools = null ) {
+	private function request( string $system, string $user, array $schema, ?array $tools = null, array $images = array() ) {
 		$headers = $this->headers();
-		$extra   = array();
+		$content = $user;
+		if ( $images ) {
+			// Pictures first, as the documentation recommends.
+			$content   = array_map(
+				static fn( array $image ): array => array(
+					'type'   => 'image',
+					'source' => array(
+						'type'       => 'base64',
+						'media_type' => $image['type'],
+						'data'       => $image['data'],
+					),
+				),
+				array_values( $images )
+			);
+			$content[] = array(
+				'type' => 'text',
+				'text' => $user,
+			);
+		}
+		$extra = array();
 		if ( $tools ) {
 			$tools                      = isset( $tools['url'] ) ? array( $tools ) : $tools; // One config or a list.
 			$headers['anthropic-beta'] .= ',' . self::MCP_BETA;
@@ -334,7 +373,7 @@ final class Anthropic extends Base implements ToolCapable {
 				'messages'      => array(
 					array(
 						'role'    => 'user',
-						'content' => $user,
+						'content' => $content,
 					),
 				),
 				'output_config' => array(

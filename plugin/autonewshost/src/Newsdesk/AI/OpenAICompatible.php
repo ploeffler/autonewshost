@@ -112,9 +112,23 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 
 	/** {@inheritDoc} */
 	public function complete( string $system, string $user, array $schema ): array {
+		return $this->ask( $system, $user, $schema );
+	}
+
+	/**
+	 * One call without tools.
+	 *
+	 * @param string                                    $system System prompt.
+	 * @param string                                    $user   User prompt.
+	 * @param array<string,mixed>                       $schema JSON schema.
+	 * @param array<int,array{type:string,data:string}> $images Pictures, only for servers that take them.
+	 * @return array<mixed>
+	 * @throws AiException On failure.
+	 */
+	protected function ask( string $system, string $user, array $schema, array $images = array() ): array {
 		return $this->guarded(
-			function () use ( $system, $user, $schema ): array {
-				$data = $this->chat( $system, $user, $schema );
+			function () use ( $system, $user, $schema, $images ): array {
+				$data = $this->chat( $system, $user, $schema, $images );
 				$use  = is_array( $data ) ? (array) ( $data['usage'] ?? array() ) : array();
 				return array(
 					self::parse( $data ),
@@ -122,7 +136,7 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 					array( (int) ( $use['prompt_tokens'] ?? 0 ), (int) ( $use['completion_tokens'] ?? 0 ), (int) ( $use['completion_tokens_details']['reasoning_tokens'] ?? 0 ) ),
 				);
 			},
-			$this->estimate( $system, $user )
+			$this->estimate( $system, $user, count( $images ) )
 		);
 	}
 
@@ -210,10 +224,26 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 	 * @param string              $system System prompt.
 	 * @param string              $user   User prompt.
 	 * @param array<string,mixed> $schema JSON schema.
+	 * @param array<int,array{type:string,data:string}> $images Pictures.
 	 * @return mixed Decoded response.
 	 * @throws AiException On failure.
 	 */
-	private function chat( string $system, string $user, array $schema ) {
+	private function chat( string $system, string $user, array $schema, array $images = array() ) {
+		$content = $user;
+		if ( $images ) {
+			$content = array(
+				array(
+					'type' => 'text',
+					'text' => $user,
+				),
+			);
+			foreach ( $images as $image ) {
+				$content[] = array(
+					'type'      => 'image_url',
+					'image_url' => array( 'url' => 'data:' . $image['type'] . ';base64,' . $image['data'] ),
+				);
+			}
+		}
 		return $this->chat_messages(
 			array(
 				array(
@@ -222,7 +252,7 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 				),
 				array(
 					'role'    => 'user',
-					'content' => $user,
+					'content' => $content,
 				),
 			),
 			$schema
