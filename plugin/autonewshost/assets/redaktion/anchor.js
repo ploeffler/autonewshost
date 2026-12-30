@@ -908,6 +908,8 @@
 					sprintf( __( 'Made with AI and marked as such. It cost %s and is visible only here.', 'autonewshost' ), dollars( video.usd ) ),
 					! video.current && ' ' + __( 'Picture, voice, text or movement have changed since then.', 'autonewshost' )
 				),
+				// Otherwise a paid video would speak with another voice unnoticed.
+				! running && draft.voice && ! draft.sample && el( 'p', { className: 'anh-r-note' }, __( 'This server cannot speak with the chosen voice. The test video uses the default voice of the language or the voice of the avatar service.', 'autonewshost' ) ),
 				! running && el( Pay, {
 					wizard,
 					kind: 'video',
