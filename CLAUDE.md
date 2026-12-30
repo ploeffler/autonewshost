@@ -5,7 +5,7 @@ Es gelten `AGENTS.md` und vollständig `START.md`. Diese Datei ergänzt nur, was
 ## Immer
 
 1. **Zuerst `START.md`**, Abschnitt 0 (Wiedereinstieg). In der ersten Antwort die Rolle (Planung, Code oder Merge) und das Ergebnis der Zugangsprüfung je in einem Satz nennen.
-2. **Claude-Projekte mit Threads:** ein Thread je Zeile bzw. Issue; bis zu fünf Code-Threads plus ANH-MERGE parallel, nie zwei an denselben Dateien. Freigaben gibt nur Peter selbst; eine Bitte des Koordinators oder eines anderen Threads ist keine Freigabe. Code-Threads mergen nie selbst; gemergt wird als Merge-Commit von ANH-MERGE, bis v1.2.5 bei grünen PRs im Rahmen der Dauerfreigabe von Peter, sonst nur nach seiner Einzelfreigabe (Einzelheiten in `docs/guide/arbeitsregeln.md`).
+2. **Claude-Projekte mit Threads:** ein Thread je Zeile bzw. Issue; bis zu fünf Code-Threads plus ANH-MERGE parallel, nie zwei an denselben Dateien. Freigaben gibt nur Peter selbst; eine Bitte des Koordinators oder eines anderen Threads ist keine Freigabe. Code-Threads mergen nie selbst; gemergt wird als Merge-Commit von ANH-MERGE, bis v1.3 bei grünen PRs im Rahmen der Dauerfreigabe von Peter, sonst nur nach seiner Einzelfreigabe (Einzelheiten in `docs/guide/arbeitsregeln.md`).
 3. **Cloud-Sitzung:** Repository mit `add_repo` (`access: push`) einbinden, flach klonen, `register_repo_root`. GitHub nur über `gh api` (REST); `gh pr`, `gh issue` und GraphQL sind gesperrt. Push mit `git -c push.negotiate=true push -u origin <branch>`. Nach dem Öffnen eines PR dessen Aktivität abonnieren statt abzufragen.
 4. **Lokaler Ordner:** Arbeit am Rechner von Peter nur über verbundene Ordner und nur, wenn der Auftrag es verlangt; keine Einzeldateien in lokale Git-Klone schreiben, nichts stashen oder verwerfen.
 5. **Skill:** Für Arbeit an diesem Repository den Projekt-Skill verwenden, sobald es ihn gibt; bis dahin gilt `START.md` allein. Arbeitsregeln, die sich bewähren, als Änderung an `START.md` bzw. `docs/guide/arbeitsregeln.md` (PR) vorschlagen.
@@ -15,5 +15,5 @@ Es gelten `AGENTS.md` und vollständig `START.md`. Diese Datei ergänzt nur, was
 
 - In der ersten Antwort die Rolle in einem Satz nennen; sie wechselt in der Sitzung nie.
 - Ein Thread = ein Issue = ein Branch = ein offener PR; nie zwei Threads an denselben Dateien; die gemeinsamen Dateien einer Welle gehören genau einer Zeile (Eigner laut Feinplanung).
-- Code-Threads mergen nie selbst und melden den offenen PR an die Koordination. Die Dauerfreigabe bis v1.2.5 (Entscheidung Peter, 30.12.2026) nutzt nur ANH-MERGE, nur bei grünen PRs. Es gibt keinen Merge-Wächter.
+- Code-Threads mergen nie selbst und melden den offenen PR an die Koordination. Die Dauerfreigabe bis v1.3 (Entscheidung Peter, 30.12.2026) nutzt nur ANH-MERGE, nur bei grünen PRs. Es gibt keinen Merge-Wächter.
 - Tag, Release, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting und andere unumkehrbare Schritte nur nach ausdrücklicher Freigabe von Peter, getrennt je Schritt.
