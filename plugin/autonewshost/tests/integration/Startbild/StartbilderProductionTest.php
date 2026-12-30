@@ -182,6 +182,7 @@ class StartbilderProductionTest extends StartbilderCase {
 			$problem['can']
 		);
 		$this->assertSame( 1, $this->ask( 'GET', '/startbilder/{show}' )['waiting'] );
+		$this->assertTrue( $this->ask( 'GET', '/sendungen/{show}' )['startbilder']['waits'] );
 
 		// The first way: add the pictures. The last one wakes the job.
 		foreach ( $scenes as $scene ) {
