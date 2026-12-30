@@ -136,7 +136,7 @@ final class Banner {
 	 * Banner style.
 	 */
 	private static function css(): string {
-		return '.fc-breaking{display:flex;gap:.75em;align-items:baseline;background:#b00020;color:#fff;padding:.6em 1em;font-size:1rem;line-height:1.4}'
+		return '.fc-breaking{display:flex;gap:.75em;align-items:baseline;background:#b00020;color:#fff;padding:.6em 1em;border-radius:var(--anh-radius,0);font-family:var(--anh-font,inherit);font-size:1rem;line-height:1.4}'
 			. '.fc-breaking-label{text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}'
 			. '.fc-breaking ul{list-style:none;margin:0;padding:0}'
 			. '.fc-breaking a{color:#fff;font-weight:600}'

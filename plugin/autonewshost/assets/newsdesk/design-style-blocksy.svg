@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80" role="img" aria-label="Like Blocksy">
+<rect width="120" height="80" fill="#f6f7f7"/>
+<rect x="10" y="10" width="46" height="60" rx="0" fill="#fff" stroke="#dcdcde"/>
+<rect x="15" y="15" width="36" height="22" rx="0" fill="#c3c4c7"/>
+<rect x="64" y="10" width="46" height="60" rx="0" fill="#fff" stroke="#dcdcde"/>
+<rect x="69" y="15" width="36" height="22" rx="0" fill="#c3c4c7"/>
+<rect x="15" y="43" width="32" height="4" rx="2" fill="#8c8f94"/>
+<rect x="15" y="51" width="24" height="3" rx="2" fill="#dcdcde"/>
+<rect x="15" y="57" width="28" height="3" rx="2" fill="#dcdcde"/>
+<rect x="69" y="43" width="32" height="4" rx="2" fill="#8c8f94"/>
+<rect x="69" y="51" width="24" height="3" rx="2" fill="#dcdcde"/>
+<rect x="69" y="57" width="28" height="3" rx="2" fill="#dcdcde"/>
+</svg>

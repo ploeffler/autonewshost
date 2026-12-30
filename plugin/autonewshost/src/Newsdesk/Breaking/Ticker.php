@@ -182,7 +182,7 @@ final class Ticker {
 	 * Ticker style (fixed red with white text: enough contrast in light and dark themes).
 	 */
 	private static function css(): string {
-		return '.fc-ticker{display:flex;align-items:center;gap:.75em;background:#b00020;color:#fff;padding:.5em 1em;font-size:1rem;line-height:1.4;overflow:hidden}'
+		return '.fc-ticker{display:flex;align-items:center;gap:.75em;background:#b00020;color:#fff;padding:.5em 1em;font-family:var(--anh-font,inherit);font-size:1rem;line-height:1.4;overflow:hidden}'
 			. '.ct-header-fc-ticker{display:flex;min-width:0;max-width:100%}.ct-header-fc-ticker .fc-ticker{flex:1;min-width:0}'
 			. '.fc-ticker-label{text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}'
 			. '.fc-ticker-viewport{flex:1;min-width:0;overflow:hidden}'

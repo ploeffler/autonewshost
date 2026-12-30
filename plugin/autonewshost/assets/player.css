@@ -1,16 +1,29 @@
-/* Colours and fonts come from the theme. */
+/* Colours and fonts come from the theme, or from the chosen colour scheme (docs/website-stil.md). */
 .anh-episode .anh-media { display: block; width: 100%; max-width: 100%; }
 .anh-episode video.anh-media { height: auto; background: #000; }
-.anh-episode .anh-disclosure { border-left: 4px solid currentColor; padding: 0.25em 0.75em; }
+.anh-episode .anh-disclosure { border-left: 4px solid var(--anh-accent, currentColor); padding: 0.25em 0.75em; }
 .anh-episode .anh-chapters ol { list-style: none; margin-left: 0; padding-left: 0; }
 .anh-episode .anh-time { display: inline-block; min-width: 4em; font-variant-numeric: tabular-nums; }
 .anh-episode .anh-sources h3 { font-size: 1.1em; margin-bottom: 0.25em; }
 .anh-episode .anh-rating { margin: 0 0 0.25em; }
 .anh-episode .anh-transcript { margin-bottom: 1.5em; }
 .anh-episode summary { cursor: pointer; }
-.anh-episode a:focus-visible, .anh-episode summary:focus-visible, .anh-episodes a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.anh-episode a:focus-visible, .anh-episode summary:focus-visible, .anh-episodes a:focus-visible { outline: 2px solid var(--anh-link, currentColor); outline-offset: 2px; }
 .anh-episode, .anh-episodes { overflow-wrap: anywhere; }
 .anh-episodes time { margin-left: 0.5em; }
 .anh-episodes .anh-disclosure { display: block; font-size: 0.85em; }
 .anh-in-show { font-size: 0.9em; }
 .anh-in-show .anh-jump { margin-right: 0.8em; }
+
+/* Layouts "Autonewshost" of an episode and of the page "Shows" (Design\Layouts). */
+.anh-page { padding-block: 2.5em 3.5em; }
+.anh-page .anh-page-title { margin: 0; }
+.anh-page .anh-page-meta { color: var(--anh-muted, inherit); margin: 0.4em 0 0; }
+.anh-page header { margin-bottom: 1.5em; }
+.anh-page-episode .anh-episode > * { margin-top: 0; }
+@media (min-width: 1000px) {
+	.anh-page-episode .anh-episode { column-gap: 2.5em; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); grid-template-rows: repeat(4, auto) 1fr; }
+	.anh-page-episode .anh-episode > * { grid-column: 1; min-width: 0; }
+	.anh-page-episode .anh-episode > .anh-chapters { align-self: start; grid-column: 2; grid-row: 1 / span 5; }
+	.anh-page-episode .anh-episode:not(:has(> .anh-chapters)) > * { grid-column: 1 / -1; }
+}
