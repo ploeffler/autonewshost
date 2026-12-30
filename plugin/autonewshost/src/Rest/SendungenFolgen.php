@@ -27,6 +27,8 @@ use Autonewshost\Publish\Distribution;
 use Autonewshost\Reel\Order as ReelOrder;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
+use Autonewshost\Render\Avatar\Missing;
+use Autonewshost\Render\Avatar\Production as AvatarProduction;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\State;
@@ -325,7 +327,8 @@ final class SendungenFolgen extends Controller {
 	/**
 	 * What a job waits for, as far as somebody can do something about it: `start` with the
 	 * missing start pictures and `can`, `videos` with the own videos that cannot be used and `refused`
-	 * with the reason of a renderer that cannot take them, or `needs`, the number of people.
+	 * with the reason of a renderer that cannot take them, `avatar` with what the avatar service
+	 * lacks (`what`: voice, picture or price) and for whom (`name`), or `needs`, the number of people.
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param array<string,mixed> $job   Entry of Report::problems().
@@ -357,6 +360,10 @@ final class SendungenFolgen extends Controller {
 				// Renderers put their name in front of the reason.
 				'refused' => ! $waiting && isset( Renderers::all( $show )[ $by ] ) ? substr( $job['error'], strlen( OwnVideos::WAITS . ': ' ) ) : '',
 			);
+		}
+		if ( str_starts_with( $job['error'], Missing::WAITS ) ) {
+			$missing = AvatarProduction::read( $job['episode_id'] )['missing'] ?? array();
+			return $queued && $missing ? array( 'avatar' => $missing ) : array();
 		}
 		return str_starts_with( $job['error'], 'missing: ' ) ? array( 'needs' => Presenters::needed( $show, Episode::load( $job['episode_id'] )?->script ) ) : array();
 	}

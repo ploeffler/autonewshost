@@ -20,7 +20,7 @@
  *   Header, List, Form, Loading, Failure   components, described below
  *   TelegramTest                           button below a field for a Telegram chat, in telegram-test.js
  *   Omitted, Skipped                       why a selection or an episode had no story
- *   Waits( { job, reload } )               what an episode waits for: start pictures or own videos
+ *   Waits( { job, reload } )               what an episode waits for: start pictures, own videos or the avatar service
  *   skipReason( cause, needs )             the cause of a skipped episode as text
  *
  * Data changes go through wp.apiFetch( { path, method: 'POST', data } ).
@@ -368,8 +368,25 @@
 		);
 	}
 
-	/* Waits( { job, reload } ): what a job with `start` or `videos` waits for, and the ways on. */
+	/* An episode that waits because the avatar service lacks something for it. */
+	function MissingAvatar( { job } ) {
+		const { what, name } = job.avatar;
+		const lines = {
+			/* translators: %s: name of a presenter. */
+			voice: name && __( 'The video waits, because %s has no voice of their own at the avatar service. An administrator chooses one in the WordPress admin under Connections, “Avatar service: use and limit”.', 'autonewshost' ),
+			/* translators: %s: name of a presenter. */
+			picture: name && __( 'The video waits, because %s has no picture of their own. Choose one on their page in the team.', 'autonewshost' ),
+			price: __( 'The video waits, because the price of the speech is missing. An administrator enters it in the WordPress admin under Connections, “Avatar service: use and limit”.', 'autonewshost' ),
+		};
+		const line = lines[ what ] || __( 'The video waits, because the avatar service has no voice or no picture for somebody.', 'autonewshost' );
+		return [ sprintf( line, name ), __( 'It goes on by itself after that.', 'autonewshost' ) ].join( ' ' );
+	}
+
+	/* Waits( { job, reload } ): what a job with `start`, `videos` or `avatar` waits for, and the ways on. */
 	function Waits( { job, reload } ) {
+		if ( job.avatar ) {
+			return el( MissingAvatar, { job } );
+		}
 		return el( job.start ? MissingPictures : MissingVideos, { job, reload } );
 	}
 

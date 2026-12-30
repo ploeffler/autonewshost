@@ -42,7 +42,8 @@ defined( 'ABSPATH' ) || exit;
  * a clip can still be made again; class Remake calls run() then.
  *
  * State, one option per episode: once (approval), remote, driver, show_id, job_id, refused,
- * disclosure, title, several, folder, estimated, checked, pieces (class Pieces). When finished:
+ * unplanned (refused before there was a plan; pieces are those of an earlier approval then),
+ * missing (what and name of class Missing, if that was the reason), disclosure, title, several, folder, estimated, checked, pieces (class Pieces). When finished:
  * finished (time), and with a substitute until (time), canvas (size of the video), delivered
  * (cuts of the published video), misses and message (of its exchange).
  *
@@ -145,7 +146,8 @@ final class Production {
 	) {}
 
 	/**
-	 * Plans the episode of a job. Finished clips of an earlier approval are taken over.
+	 * Plans the episode of a job. Finished clips of an earlier approval are taken over; if the
+	 * episode is refused, they stay for the next plan.
 	 *
 	 * @param RenderJob   $job     Job.
 	 * @param SoundDriver $driver  Service.
@@ -154,14 +156,16 @@ final class Production {
 	 * @return array<string,mixed> State, already stored.
 	 */
 	public static function plan( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
-		$old              = self::read( $job->episode_id );
-		$state            = array(
+		$old   = self::read( $job->episode_id );
+		$state = array(
 			'once'       => self::once( $job ),
 			'remote'     => $job->episode_id . ':' . wp_generate_password( 20, false ),
 			'driver'     => $driver->id(),
 			'show_id'    => $job->show_id,
 			'job_id'     => $job->job_id,
 			'refused'    => '',
+			'unplanned'  => false,
+			'missing'    => array(),
 			'disclosure' => $job->disclosure,
 			'title'      => $job->title,
 			'breaking'   => $job->breaking,
@@ -172,13 +176,24 @@ final class Production {
 			'pieces'     => array(),
 			'inserts'    => array(),
 		);
-		$state['inserts'] = self::inserts( $job, $state['folder'] );
 		try {
 			$state['pieces'] = self::reuse( Pieces::of( $job, $driver, $host, $process ), $old, $driver->id() );
 		} catch ( RenderException $error ) {
-			$state['refused'] = $error->getMessage();
-			$state['folder']  = '';
-			self::forget( $job->episode_id );
+			$state['refused']   = $error->getMessage();
+			$state['unplanned'] = true;
+			$state['missing']   = $error instanceof Missing ? array(
+				'what' => $error->what,
+				'name' => $error->name,
+			) : array();
+			if ( ( $old['driver'] ?? '' ) === $driver->id() && '' !== ( $old['folder'] ?? '' ) && ! empty( $old['pieces'] ) ) {
+				$state['pieces'] = $old['pieces'];
+			} else {
+				$state['folder'] = '';
+				self::forget( $job->episode_id );
+			}
+		}
+		if ( '' === $state['refused'] ) {
+			$state['inserts'] = self::inserts( $job, $state['folder'] );
 		}
 		foreach ( $old['pieces'] ?? array() as $piece ) {
 			Clip::clean( $piece['clip'] );
@@ -187,6 +202,27 @@ final class Production {
 		self::keep( $job->episode_id, 0 );
 		self::store( $state );
 		return $state;
+	}
+
+	/**
+	 * Whether a refused episode may be planned again for the same approval, as the settings may
+	 * have changed: nothing was ordered for it, so nothing can be paid twice.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	public static function open_again( array $state ): bool {
+		if ( '' === ( $state['refused'] ?? '' ) ) {
+			return false;
+		}
+		if ( ! empty( $state['unplanned'] ) ) {
+			return true;
+		}
+		foreach ( $state['pieces'] as $piece ) {
+			if ( $piece['paid'] > 0 || Pieces::DONE === $piece['state'] || ! in_array( $piece['clip']['step'], array( Clip::NEW, Clip::SPOKEN ), true ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

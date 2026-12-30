@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T09:31:45+00:00\n"
+"POT-Creation-Date: 2026-12-30T09:54:32+00:00\n"
 "Project-Id-Version: Autonewshost 1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -10004,14 +10004,14 @@ msgstr ""
 msgid "The field \"%s\" must be an id or 0."
 msgstr ""
 
-#: src/Rest/SendungenFolgen.php:445
-#: src/Rest/SendungenFolgen.php:468
-#: src/Rest/SendungenFolgen.php:496
-#: src/Rest/SendungenFolgen.php:554
+#: src/Rest/SendungenFolgen.php:452
+#: src/Rest/SendungenFolgen.php:475
+#: src/Rest/SendungenFolgen.php:503
+#: src/Rest/SendungenFolgen.php:561
 msgid "There is no source of stories on this site."
 msgstr ""
 
-#: src/Rest/SendungenFolgen.php:473
+#: src/Rest/SendungenFolgen.php:480
 msgid "The position and the new text are required."
 msgstr ""
 
@@ -13760,56 +13760,80 @@ msgstr ""
 msgid "It goes on by itself as soon as they can be used. Or withdraw the approval and take them out of the episode."
 msgstr ""
 
+#. translators: %s: name of a presenter.
+#: assets/redaktion/bausteine.js:376
+#, js-format
+msgid "The video waits, because %s has no voice of their own at the avatar service. An administrator chooses one in the WordPress admin under Connections, “Avatar service: use and limit”."
+msgstr ""
+
+#. translators: %s: name of a presenter.
 #: assets/redaktion/bausteine.js:378
-msgid "no focus topic is chosen"
+#, js-format
+msgid "The video waits, because %s has no picture of their own. Choose one on their page in the team."
 msgstr ""
 
 #: assets/redaktion/bausteine.js:379
-msgid "no usable story on the focus topic"
-msgstr ""
-
-#: assets/redaktion/bausteine.js:380
-msgid "no usable story that several media report on"
+msgid "The video waits, because the price of the speech is missing. An administrator enters it in the WordPress admin under Connections, “Avatar service: use and limit”."
 msgstr ""
 
 #: assets/redaktion/bausteine.js:381
-msgid "no usable story on which media take different positions"
+msgid "The video waits, because the avatar service has no voice or no picture for somebody."
 msgstr ""
 
 #: assets/redaktion/bausteine.js:382
+msgid "It goes on by itself after that."
+msgstr ""
+
+#: assets/redaktion/bausteine.js:395
+msgid "no focus topic is chosen"
+msgstr ""
+
+#: assets/redaktion/bausteine.js:396
+msgid "no usable story on the focus topic"
+msgstr ""
+
+#: assets/redaktion/bausteine.js:397
+msgid "no usable story that several media report on"
+msgstr ""
+
+#: assets/redaktion/bausteine.js:398
+msgid "no usable story on which media take different positions"
+msgstr ""
+
+#: assets/redaktion/bausteine.js:399
 msgid "no usable story"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:383
+#: assets/redaktion/bausteine.js:400
 msgid "too little checked material for a text"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:384
+#: assets/redaktion/bausteine.js:401
 msgid "this show type does not know the language of the show yet"
 msgstr ""
 
 #. translators: %d: number of presenters, at least 2.
-#: assets/redaktion/bausteine.js:386
+#: assets/redaktion/bausteine.js:403
 #, js-format
 msgid "there were not %d active presenters"
 msgstr ""
 
 #. translators: %d: number of voices, at least 2.
-#: assets/redaktion/bausteine.js:388
+#: assets/redaktion/bausteine.js:405
 #, js-format
 msgid "there were not %d different voices"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:389
+#: assets/redaktion/bausteine.js:406
 msgid "an own video of the show could not be used"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:395
+#: assets/redaktion/bausteine.js:412
 msgid "a limit of the show was reached"
 msgstr ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:403
+#: assets/redaktion/bausteine.js:420
 #, js-format
 msgid "%d below the minimum rating"
 msgid_plural "%d below the minimum rating"
@@ -13817,7 +13841,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:405
+#: assets/redaktion/bausteine.js:422
 #, js-format
 msgid "%d contradictory or not verifiable"
 msgid_plural "%d contradictory or not verifiable"
@@ -13825,7 +13849,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:407
+#: assets/redaktion/bausteine.js:424
 #, js-format
 msgid "%d in a section that is not chosen"
 msgid_plural "%d in sections that are not chosen"
@@ -13833,7 +13857,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:409
+#: assets/redaktion/bausteine.js:426
 #, js-format
 msgid "%d in another language"
 msgid_plural "%d in another language"
@@ -13841,7 +13865,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:411
+#: assets/redaktion/bausteine.js:428
 #, js-format
 msgid "%d without news in the period of the show"
 msgid_plural "%d without news in the period of the show"
@@ -13849,7 +13873,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:413
+#: assets/redaktion/bausteine.js:430
 #, js-format
 msgid "%d that is not breaking news"
 msgid_plural "%d that are not breaking news"
@@ -13857,7 +13881,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:415
+#: assets/redaktion/bausteine.js:432
 #, js-format
 msgid "%d already reported"
 msgid_plural "%d already reported"
@@ -13865,7 +13889,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:417
+#: assets/redaktion/bausteine.js:434
 #, js-format
 msgid "%d with a statement judged as wrong"
 msgid_plural "%d with a statement judged as wrong"
@@ -13873,7 +13897,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:419
+#: assets/redaktion/bausteine.js:436
 #, js-format
 msgid "%d with a blocked term"
 msgid_plural "%d with a blocked term"
@@ -13881,7 +13905,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:421
+#: assets/redaktion/bausteine.js:438
 #, js-format
 msgid "%d with too little evidence without blocked sources"
 msgid_plural "%d with too little evidence without blocked sources"
@@ -13889,7 +13913,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:423
+#: assets/redaktion/bausteine.js:440
 #, js-format
 msgid "%d outside the focus topic"
 msgid_plural "%d outside the focus topic"
@@ -13897,7 +13921,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:425
+#: assets/redaktion/bausteine.js:442
 #, js-format
 msgid "%d reported by too few outlets"
 msgid_plural "%d reported by too few outlets"
@@ -13905,7 +13929,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:427
+#: assets/redaktion/bausteine.js:444
 #, js-format
 msgid "%d without different positions"
 msgid_plural "%d without different positions"
@@ -13913,7 +13937,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:429
+#: assets/redaktion/bausteine.js:446
 #, js-format
 msgid "%d beyond the highest number of stories"
 msgid_plural "%d beyond the highest number of stories"
@@ -13921,7 +13945,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:431
+#: assets/redaktion/bausteine.js:448
 #, js-format
 msgid "%d too long for the show"
 msgid_plural "%d too long for the show"
@@ -13929,7 +13953,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:433
+#: assets/redaktion/bausteine.js:450
 #, js-format
 msgid "%d chosen, but without enough material for a text"
 msgid_plural "%d chosen, but without enough material for a text"
@@ -13937,26 +13961,26 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:436
+#: assets/redaktion/bausteine.js:453
 #, js-format
 msgid "%d for another reason"
 msgid_plural "%d for another reason"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/redaktion/bausteine.js:462
+#: assets/redaktion/bausteine.js:479
 #, js-format
 msgid "%1$d checked story: %2$s."
 msgid_plural "%1$d checked stories: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/redaktion/bausteine.js:463
+#: assets/redaktion/bausteine.js:480
 msgid "There was no checked story in the period of the show."
 msgstr ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:465
+#: assets/redaktion/bausteine.js:482
 #, js-format
 msgid "%d story had no checked post yet."
 msgid_plural "%d stories had no checked post yet."
@@ -13964,49 +13988,49 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:467
+#: assets/redaktion/bausteine.js:484
 #, js-format
 msgid "%d more story is not counted here."
 msgid_plural "%d more stories are not counted here."
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/redaktion/bausteine.js:468
+#: assets/redaktion/bausteine.js:485
 msgid "Several sources count only if their full text was loaded. For feeds with teasers, switch that on at the source."
 msgstr ""
 
-#: assets/redaktion/bausteine.js:477
+#: assets/redaktion/bausteine.js:494
 msgid "Choose sections in the profile"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:478
+#: assets/redaktion/bausteine.js:495
 msgid "Change the sections of the show"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:479
+#: assets/redaktion/bausteine.js:496
 msgid "Change the minimum rating of the show"
 msgstr ""
 
 #. translators: %s: reason why an episode was skipped.
-#: assets/redaktion/bausteine.js:493
+#: assets/redaktion/bausteine.js:510
 #: assets/redaktion/sendungen.js:1338
 #, js-format
 msgid "Skipped: %s"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:494
+#: assets/redaktion/bausteine.js:511
 msgid "All stories with their reasons"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:495
+#: assets/redaktion/bausteine.js:512
 msgid "The reasons are not stored for this episode."
 msgstr ""
 
-#: assets/redaktion/bausteine.js:502
+#: assets/redaktion/bausteine.js:519
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr ""
 
-#: assets/redaktion/bausteine.js:503
+#: assets/redaktion/bausteine.js:520
 msgid "Recommended, because shows need enough text. Each run loads a limited number of article pages, so many sources take a while."
 msgstr ""
 
