@@ -61,6 +61,13 @@ class StartbilderProductionTest extends StartbilderCase {
 		update_option( Speaker::PREFIX . $this->ids['episode'], array( 'id' => $this->ids['member'] ) );
 	}
 
+	public function tear_down(): void {
+		foreach ( (array) glob( Folder::root() . '/*', GLOB_ONLYDIR ) as $folder ) {
+			Folder::remove( basename( $folder ) );
+		}
+		parent::tear_down();
+	}
+
 	/** @param array<int,string> $voices Voice of the service by person. */
 	private function voices( array $voices ): void {
 		$this->assertTrue(
