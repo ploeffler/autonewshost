@@ -22,13 +22,26 @@ Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_new
 
 ## Zuordnung zu Redaktionen
 
-Unter **Redaktion → Team → Menschen (optional)** wird eine Person mit Benutzername oder E-Mail-Adresse zugeordnet und bekommt dort ihre Rollen für diese Redaktion. Rollen vergeben geht nur mit dem WordPress-Recht, Benutzerrollen zu ändern (in der Regel Administratoren); eine Redaktionsrolle allein kann keine Rechte vergeben. Wer ohne dieses Recht jemanden zuordnet, ordnet ohne Rolle zu.
+Unter **Redaktion → Team → Menschen (optional)** wird eine Person mit Benutzername oder E-Mail-Adresse zugeordnet und bekommt dort mindestens eine Rolle für diese Redaktion. Die Liste zeigt je Person ihre Rollen in dieser Redaktion; aufgeklappt lassen sie sich ändern. Wer aus früheren Versionen ohne Rolle zugeordnet ist, steht dort mit „ohne Rolle, kein Zugang“ und kann eine Rolle bekommen oder entfernt werden.
 
-- **Letzte Rolle entzogen oder aus der Redaktion entfernt:** Der Zugang zu dieser Redaktion endet sofort.
+### Wer Rollen vergeben darf
+
+- **Administratoren** immer, in jeder Redaktion. Ebenso, wer die Redaktion verwaltet und das WordPress-Recht hat, Benutzerrollen zu ändern.
+- **Die Chefredaktion** erst, wenn ein Administrator in dieser Redaktion **Chefredaktion darf Menschen zuordnen und Rollen ändern** einschaltet (voreingestellt aus, nur für Administratoren sichtbar). Genau genommen gilt das für alle, die das Recht haben, diese Redaktion zu verwalten.
+
+Die Chefredaktion vergibt nie mehr Rechte, als sie in dieser Redaktion selbst hat; *Betrieb* gehört darum nicht zu ihren Rollen. Nicht ändern oder entfernen kann sie sich selbst, Administratoren und Menschen mit Rechten, die ihr fehlen. Virtuelle Mitarbeiter vergeben keine Rollen. Dieselben Regeln gelten für Einladungen und über REST.
+
+### Was sonst gilt
+
+- **Aus der Redaktion entfernt:** Der Zugang zu dieser Redaktion endet sofort.
 - **Was zu keiner Redaktion gehört** (etwa Zeitpläne ohne Sendung oder *Wartung*): Hier zählt, was jemand in irgendeiner Redaktion darf.
 - **Neue Redaktion:** Wer sie anlegt, hat dort die Rolle, die das erlaubt.
 - **Rechte je Ressort** (**AutoNewsHost → Website**) kennen keine Redaktion. Dort zählt eine Rolle, wenn jemand sie in irgendeiner Redaktion hat.
 - **Rechte aus anderen Quellen**, also `anh_…`-Rechte einer eigenen WordPress-Rolle oder direkt am Konto, gelten in jeder Redaktion, der die Person zugeordnet ist. Ein am Konto ausdrücklich verweigertes Recht bleibt verweigert.
+
+### Export und Import
+
+Die Exportdatei (**AutoNewsHost → Wartung → Daten und Sicherung**) enthält je Redaktion die E-Mail-Adressen der Menschen und ihre Rollen, wenn ein Administrator exportiert. Der Import übernimmt sie nur mit dem Häkchen **Auch die Rollen von Menschen übernehmen** und nur für Konten, die es schon gibt; sie ersetzen die bisherigen Rollen in der Redaktion. Er legt niemanden an und meldet, wie viele Adressen kein Konto haben. Der Schalter für die Chefredaktion ist nicht in der Datei.
 
 ### WordPress-Rollen „Autonewshost: …“
 

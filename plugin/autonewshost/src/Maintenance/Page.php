@@ -64,14 +64,16 @@ final class Page {
 
 		if ( current_user_can( 'manage_options' ) ) {
 			echo '<h3>' . esc_html__( 'Export and import', 'autonewshost' ) . '</h3>';
-			echo '<p>' . esc_html__( 'The file holds the retention settings, the style of the station, newsrooms with their virtual staff, studios, schedules and shows. Studios and style come without their pictures and clips. It holds no keys or passwords, no users, media or episodes.', 'autonewshost' ) . '</p>';
+			echo '<p>' . esc_html__( 'The file holds the retention settings, the style of the station, newsrooms with their virtual staff, studios, schedules and shows. Studios and style come without their pictures and clips. It holds no keys or passwords, no media or episodes.', 'autonewshost' ) . '</p>';
 			echo '<p>' . esc_html__( 'While the newsdesk runs, the file also holds sources with their newsroom, focus topics and the settings of the newsdesk. Connections, access data in feed addresses and choices that point to this website (categories, author, standard image) are left out. A source whose address had access data is imported switched off.', 'autonewshost' ) . '</p>';
 			self::open( 'anh_export' );
+			echo '<p><strong>' . esc_html__( 'The file contains the e-mail addresses of the people in your newsrooms, with their roles there. Keep it safe.', 'autonewshost' ) . '</strong></p>';
 			submit_button( __( 'Download export file', 'autonewshost' ), 'secondary' );
 			echo '</form>';
 			self::open( 'anh_import', ' enctype="multipart/form-data"' );
 			echo '<p><label for="anh-file">' . esc_html__( 'Export file', 'autonewshost' ) . '</label> <input type="file" id="anh-file" name="file" accept=".json,application/json" required></p>';
 			echo '<p>' . esc_html__( 'Entries with the same name are overwritten, including approval levels and limits. Nothing is removed.', 'autonewshost' ) . '</p>';
+			echo '<p><label><input type="checkbox" name="people" value="1"> ' . esc_html__( 'Also take over the roles of people', 'autonewshost' ) . '</label><br>' . esc_html__( 'Whoever has an account here with an e-mail address of the file gets the roles of the file in the newsroom, in place of the ones held there. No accounts are created. Choose this only for a file that you exported yourself: it gives people rights.', 'autonewshost' ) . '</p>';
 			submit_button( __( 'Import', 'autonewshost' ), 'secondary' );
 			echo '</form>';
 		}

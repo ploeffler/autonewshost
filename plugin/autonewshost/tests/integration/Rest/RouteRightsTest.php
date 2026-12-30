@@ -356,9 +356,21 @@ class RouteRightsTest extends RestCase {
 			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
 			"POST $room/personen"                        => array(
 				'url'  => '/redaktion/{home}/personen',
-				'body' => array( 'login' => '{stranger_login}' ),
+				'body' => array(
+					'login' => '{stranger_login}',
+					'roles' => array( 'observer' ),
+				),
+				'role' => 'administrator',
 			),
-			"DELETE $room/personen/(?P<user>\d+)"        => array( 'url' => '/redaktion/{home}/personen/{colleague}' ),
+			"DELETE $room/personen/(?P<user>\d+)"        => array(
+				'url'  => '/redaktion/{home}/personen/{colleague}',
+				'role' => 'administrator',
+			),
+			"POST $room/rollenvergabe"                   => array(
+				'url'  => '/redaktion/{home}/rollenvergabe',
+				'body' => array( 'active' => true ),
+				'role' => 'administrator',
+			),
 			'GET /redaktion/auswahl'                     => $list( '/redaktion/auswahl' ),
 			"GET $staff"                                 => $list( $staff ),
 			"POST $staff"                                => array(

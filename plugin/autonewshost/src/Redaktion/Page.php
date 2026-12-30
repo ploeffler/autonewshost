@@ -33,6 +33,11 @@ final class Page {
 	public const TELEGRAM_TEST = 'anh-telegram-test';
 
 	/**
+	 * Parts that several areas use: files in assets/redaktion, loaded before the areas.
+	 */
+	private const PARTS = array( 'stile', 'einladungen', 'stimme' );
+
+	/**
 	 * Sends the page.
 	 */
 	public static function send(): void {
@@ -160,7 +165,7 @@ final class Page {
 			'before'
 		);
 		$handles = array( self::HANDLE );
-		foreach ( array_keys( Areas::of_user( $user->ID ) ) as $key ) {
+		foreach ( array( ...self::PARTS, ...array_keys( Areas::of_user( $user->ID ) ) ) as $key ) {
 			$handles[] = self::HANDLE . '-' . $key;
 		}
 		$handles[] = self::HANDLE . '-app';
@@ -238,7 +243,7 @@ final class Page {
 		self::register_telegram_test();
 		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n', self::TELEGRAM_TEST ), ANH_VERSION, true );
 		$scripts = array( self::HANDLE );
-		foreach ( array_keys( Areas::all() ) as $key ) {
+		foreach ( array( ...self::PARTS, ...array_keys( Areas::all() ) ) as $key ) {
 			$scripts[] = self::HANDLE . '-' . $key;
 			wp_register_script( self::HANDLE . '-' . $key, $url . $key . '.js', array( self::HANDLE ), ANH_VERSION, true );
 		}

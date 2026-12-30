@@ -84,12 +84,23 @@ final class Module {
 		$json = '' !== $tmp && is_uploaded_file( $tmp )
 			? (string) file_get_contents( $tmp, false, null, 0, Import::MAX_BYTES + 1 ) // phpcs:ignore WordPress.WP.AlternativeFunctions -- uploaded local file.
 			: '';
-		$done = Import::from_json( $json );
+		$done = Import::from_json( $json, ! empty( $_POST['people'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked in guard().
 		if ( is_wp_error( $done ) ) {
 			self::back( $done->get_error_message(), true );
 		}
 		/* translators: 1: newsrooms, 2: staff members, 3: schedules, 4: shows. */
 		$text = sprintf( __( 'Imported: %1$d newsrooms, %2$d staff members, %3$d schedules, %4$d shows.', 'autonewshost' ), $done['newsrooms'], $done['staff'], $done['schedules'], $done['shows'] );
+		if ( $done['people'] ) {
+			/* translators: %d: number of assignments of a person to a newsroom. */
+			$text .= ' ' . sprintf( _n( 'Roles taken over: %d assignment of a person to a newsroom.', 'Roles taken over: %d assignments of people to newsrooms.', $done['people'], 'autonewshost' ), $done['people'] );
+		}
+		if ( $done['people_unknown'] ) {
+			/* translators: %d: number of e-mail addresses. */
+			$text .= ' ' . sprintf( _n( '%d e-mail address of the file has no account here and was left out.', '%d e-mail addresses of the file have no account here and were left out.', $done['people_unknown'], 'autonewshost' ), $done['people_unknown'] );
+		}
+		if ( $done['people_left_out'] ) {
+			$text .= ' ' . __( 'The roles of people in the file were left out.', 'autonewshost' );
+		}
 		if ( $done['studios'] ) {
 			/* translators: %d: number of studios. */
 			$text .= ' ' . sprintf( _n( '%d studio, without its pictures and clips.', '%d studios, without their pictures and clips.', $done['studios'], 'autonewshost' ), $done['studios'] );

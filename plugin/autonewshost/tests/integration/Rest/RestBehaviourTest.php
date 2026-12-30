@@ -439,15 +439,14 @@ class RestBehaviourTest extends RestCase {
 
 	public function test_people_are_added_and_only_administrators_hand_out_roles(): void {
 		$this->chief();
-		$people = $this->ok( 'POST', '/redaktion/{home}/personen', array( 'login' => '{stranger_login}' ) );
-		$this->assertContains( $this->ids['stranger_login'], array_column( $people, 'login' ) );
 		$roles = array(
 			'user_id' => '{colleague}',
 			'roles'   => array( 'approver' ),
 		);
 		$this->refused( 403, 'POST', '/redaktion/{home}/personen', $roles );
 		self::login( 'administrator' );
-		$this->ok( 'POST', '/redaktion/{home}/personen', $roles );
+		$data = $this->ok( 'POST', '/redaktion/{home}/personen', array( 'login' => '{stranger_login}' ) + $roles );
+		$this->assertSame( array( 'approver' ), array_column( $data['people'], 'roles', 'id' )[ $this->ids['colleague'] ] );
 		$this->assertSame( array( 'approver' ), Access::roles( $this->ids['colleague'], $this->ids['home'] ) );
 		$this->ok( 'DELETE', '/redaktion/{home}/personen/{colleague}' );
 		$this->assertFalse( Membership::has( $this->ids['colleague'], $this->ids['home'] ) );
