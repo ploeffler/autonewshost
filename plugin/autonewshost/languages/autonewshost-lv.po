@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:31:46+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Latvian (machine translation)\n"
@@ -75,6 +75,18 @@ msgstr "Nosaukums"
 #: src/Design/WorkspaceLink.php:41 src/Design/WorkspaceLink.php:57 src/Migration/Module.php:138 src/Newsdesk/Breaking/Detector.php:64 src/Newsroom/PostTypes.php:25 src/Redaktion/Areas.php:44 src/Social/Core/Page.php:145 src/Style/Page.php:281 src/Style/Page.php:328 src/Webauftritt/Page.php:244 assets/player-blocks.js:62 assets/redaktion/app.js:97 assets/redaktion/fal.js:211 assets/redaktion/redaktion.js:182 assets/redaktion/redaktion.js:706 assets/redaktion/sendungen.js:475
 msgid "Newsroom"
 msgstr "Redakcija"
+
+#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
+msgid "Loading …"
+msgstr "Ielādē …"
+
+#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
+msgid "Role"
+msgstr "Loma"
+
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
+msgid "Language"
+msgstr "Valoda"
 
 #: src/Episode/Broadcasts.php:281 src/Newsdesk/Publish/Renderer.php:826
 msgid "Text"
@@ -405,6 +417,18 @@ msgstr "tēlus un kolekcijas var nolasīt"
 msgid "characters and collections cannot be read: the key lacks the right \"Assets\""
 msgstr "tēlus un kolekcijas nevar nolasīt: atslēgai trūkst tiesību “Assets”"
 
+#. translators: %s: date and time
+#: src/Newsdesk/Admin/ConnectionsPage.php:331
+#, php-format
+msgid "last search on %s"
+msgstr "pēdējā meklēšana: %s"
+
+#. translators: %s: name of a provider
+#: src/Newsdesk/Admin/ConnectionsPage.php:334
+#, php-format
+msgid "%s offers no free check. The state appears after the first search."
+msgstr "%s nepiedāvā bezmaksas pārbaudi. Stāvoklis parādās pēc pirmās meklēšanas."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:319 src/Newsdesk/Admin/ConnectionsPage.php:1743
 msgid "No sandbox start left today. Running sessions stay usable."
 msgstr "Šodien vairs nav atlikusi neviena smilškastes palaišana. Jau darbojošās sesijas joprojām ir izmantojamas."
@@ -469,6 +493,30 @@ msgstr "Atslēga un tiesības pārbaudītas."
 #: src/Newsdesk/Admin/ConnectionsPage.php:537
 msgid "Connector tested with OpenAI."
 msgstr "Savienotājs pārbaudīts ar OpenAI."
+
+#. translators: %s: reason
+#: src/Newsdesk/Admin/ConnectionsPage.php:592
+#, php-format
+msgid "Test search: %s"
+msgstr "Izmēģinājuma meklēšana: %s"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:596
+msgid "Test search: OK. Yep accepts the key."
+msgstr "Izmēģinājuma meklēšana: OK. Yep pieņem atslēgu."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:607
+msgid "Test search"
+msgstr "Izmēģinājuma meklēšana"
+
+#. translators: %s: price, e.g. 0.004 USD
+#: src/Newsdesk/Admin/ConnectionsPage.php:618
+#, php-format
+msgid "Test search (%s)"
+msgstr "Izmēģinājuma meklēšana (%s)"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:621
+msgid "Makes one paid search with the saved key. It counts against the limit of this connection. \"Check\" never starts a search."
+msgstr "Veic vienu maksas meklēšanu ar saglabāto atslēgu. Tā tiek ieskaitīta šī savienojuma limitā. \"Pārbaudīt\" nekad nesāk meklēšanu."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:566
 msgid "Connectors checked."
@@ -2130,10 +2178,6 @@ msgstr "Atšķirīgs garums katrai valodai"
 msgid "Overrides the length above for posts in that language."
 msgstr "Aizstāj augstāk norādīto garumu ierakstiem šajā valodā."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
-msgid "Language"
-msgstr "Valoda"
-
 #: src/Newsdesk/Admin/SettingsPage.php:820
 msgid "– language –"
 msgstr "– valoda –"
@@ -2951,6 +2995,18 @@ msgstr "Savienots, pieejamie modeļi: %d."
 msgid "Model as provider/model (empty = account default). A change applies at the next \"Initialize\"; a running base session keeps its model."
 msgstr "Modelis kā provider/model (tukšs = konta noklusējums). Izmaiņas stājas spēkā nākamajā \"Inicializēt\" reizē; darbojošā bāzes sesija patur savu modeli."
 
+#: src/Newsdesk/AI/OpenHands.php:98
+msgid "Use for videos"
+msgstr "Izmantot video"
+
+#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
+msgid "On"
+msgstr "Ieslēgts"
+
+#: src/Newsdesk/AI/OpenHands.php:105
+msgid "As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made."
+msgstr "Kamēr šis savienojums ir ieslēgts, tas veido arī epizožu video, pat ja tekstiem tiek izmantots cits savienojums. Izslēgts: epizodes nekad nenonāk OpenHands, tās veido cits ceļš, piemēram, šis serveris; īsie video, kurus veido tikai OpenHands, netiek veidoti."
+
 #: src/Newsdesk/AI/OpenHands.php:89
 msgid "Tools: let the agent use the connectors set up in OpenHands (applies to the next \"Initialize\")"
 msgstr "Rīki: ļaut aģentam izmantot OpenHands iestatītos savienotājus (attiecas uz nākamo \"Inicializēt\")"
@@ -2958,10 +3014,6 @@ msgstr "Rīki: ļaut aģentam izmantot OpenHands iestatītos savienotājus (atti
 #: src/Newsdesk/AI/OpenHands.php:93
 msgid "Off (no tools)"
 msgstr "Izslēgts (bez rīkiem)"
-
-#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
-msgid "On"
-msgstr "Ieslēgts"
 
 #: src/Newsdesk/AI/OpenHands.php:98
 msgid "Waiting time for the start of sandbox and anchor conversation"
@@ -3209,6 +3261,12 @@ msgstr "Atslēga derīga, enkursaruna pastāv, smilškaste %1$s, uz testa uzdevu
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: serveris nenorāda smilškastes adresi."
 
+#. translators: %s: model, or "the account default"
+#: src/Newsdesk/AI/OpenHandsJobs.php:132
+#, php-format
+msgid "The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands."
+msgstr "Modelim ir vajadzīgs kredīts, kura OpenHands kontā nav (%s). Izvēlieties bezmaksas modeli sadaļā Savienojumi vai papildiniet kontu OpenHands."
+
 #: src/Newsdesk/AI/OpenHandsStart.php:107
 msgid "OpenHands: a start is already running. Please wait a moment."
 msgstr "OpenHands: palaišana jau notiek. Lūdzu, uzgaidiet brīdi."
@@ -3290,6 +3348,14 @@ msgstr "OpenHands API atslēga nav ievadīta."
 #, php-format
 msgid "Sandbox is in state %s: click \"Initialize again\"."
 msgstr "Smilškaste ir stāvoklī %s: noklikšķiniet \"Inicializēt vēlreiz\"."
+
+#: src/Newsdesk/Api/Jobs.php:367
+msgid "Waiting: too many OpenHands sessions are running."
+msgstr "Gaida: darbojas pārāk daudz OpenHands sesiju."
+
+#: src/Newsdesk/Api/Jobs.php:775
+msgid "\"Use for videos\" is switched off at the OpenHands connection."
+msgstr "\"Izmantot video\" ir izslēgts OpenHands savienojumā."
 
 #: src/Newsdesk/Breaking/Banner.php:120 src/Newsdesk/Breaking/Ticker.php:118
 msgid "Preliminary headline, check in progress"
@@ -3443,6 +3509,10 @@ msgstr "Pārvērš epizodes scenāriju video ar runājošu vadītāju (pēc nokl
 msgid "Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements."
 msgstr "Runātais teksts, raidījuma nosaukums, virtuālā vadītāja vārds, balss un attēls. Ar fal.ai: runātais teksts vai no tā izveidotais skaņas fails, vadītāja attēls un kustību apraksts."
 
+#: src/Newsdesk/Connections/Drivers/Avatar.php:103
+msgid "This provider offers no check."
+msgstr "Šis pakalpojumu sniedzējs nepiedāvā pārbaudi."
+
 #: src/Newsdesk/Connections/Drivers/SocialChannel.php:75
 msgid "Publishes posts about approved episodes."
 msgstr "Publicē ziņas par apstiprinātām epizodēm."
@@ -3462,6 +3532,10 @@ msgstr "Sūta gatavās epizodes uz raidījumu tērzēšanām."
 #: src/Newsdesk/Connections/Drivers/Telegram.php:64
 msgid "Title, text and media of the episode."
 msgstr "Epizodes nosaukums, teksts un multivide."
+
+#: src/Newsdesk/Connections/Drivers/Telegram.php:64
+msgid "The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups."
+msgstr "Kanālu meklēšana nolasa bota nesenos notikumus un saglabā no tiem tikai tā kanālu un grupu numuru, nosaukumu un veidu."
 
 #. translators: %s: name of a setting.
 #: src/Newsdesk/Connections/Editor.php:157
@@ -4169,6 +4243,28 @@ msgstr "Ziņu meklēšana avotiem."
 #: src/Newsdesk/Fetch/Drivers/Yep.php:70
 msgid "Search terms of the source, its language, country and allowed domains."
 msgstr "Avota meklēšanas vārdi, tā valoda, valsts un atļautie domēni."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:83
+msgid "The test search sends only the word \"news\"."
+msgstr "Testa meklēšana nosūta tikai vārdu “news”."
+
+#. translators: %s: amount.
+#: src/Newsdesk/Fetch/Drivers/Yep.php:109
+#, php-format
+msgid "Balance %s USD (last known)"
+msgstr "Atlikums: %s USD (pēdējais zināmais)"
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:171
+msgid "Yep rejected the key (HTTP 401)."
+msgstr "Yep noraidīja atslēgu (HTTP 401)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:173
+msgid "The credit at Yep is too low (HTTP 402)."
+msgstr "Kredīts Yep kontā ir pārāk mazs (HTTP 402)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:175
+msgid "Too many requests to Yep (HTTP 429). Try again later."
+msgstr "Pārāk daudz pieprasījumu Yep (HTTP 429). Mēģiniet vēlāk vēlreiz."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5359,6 +5455,10 @@ msgstr "Attēla apraksts, kas izveidots no virsraksta un rubrikas, vai tas, ko k
 msgid "If switched on, the start pictures and the names of the shows go there as well."
 msgstr "Ja tas ir ieslēgts, turp tiek nosūtīti arī sākuma attēli un raidījumu nosaukumi."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the voice of a presenter at the avatar service, with speed, pitch and mood, goes there as well."
+msgstr "Ja tas ir ieslēgts, turp tiek nosūtīta arī raidījuma vadītāja balss avatāru pakalpojumā ar ātrumu, augstumu un noskaņojumu."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Izveido MI attēlu ierakstiem bez izmantojama avota attēla."
@@ -6525,10 +6625,6 @@ msgstr "preses padomes dalībnieks"
 msgid "no press council"
 msgstr "nav preses padomes"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
-msgid "Loading …"
-msgstr "Ielādē …"
-
 #: src/Redaktion/Preparation.php:97 assets/newsdesk/focus-block.js:88
 msgid "Recommended"
 msgstr "Ieteicams"
@@ -6921,6 +7017,10 @@ msgstr "Uzticamība"
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Ielādēt raksta tekstu no saistītās lapas, ja plūsmā ir tikai anonsi"
 
+#: assets/redaktion/meldungen.js:780
+msgid "Close"
+msgstr "Aizvērt"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Valstis un iestādes"
@@ -6972,10 +7072,6 @@ msgstr "jā"
 #: assets/redaktion/meldungen.js:724
 msgid "no"
 msgstr "nē"
-
-#: assets/redaktion/meldungen.js:780
-msgid "Close"
-msgstr "Aizvērt"
 
 #: assets/redaktion/meldungen.js:849
 msgid "Held: the AI cited evidence that does not appear verbatim in the sources."
@@ -7080,10 +7176,6 @@ msgstr "– automātiski –"
 #: assets/redaktion/redaktion.js:724
 msgid "Breaking feed: every new report from it counts as breaking news"
 msgstr "Steidzamo ziņu plūsma: katrs jauns ziņojums no tās tiek skaitīts kā steidzama ziņa"
-
-#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
-msgid "Role"
-msgstr "Loma"
 
 #: assets/redaktion/redaktion.js:726
 msgid "CAP alert level for breaking news"

@@ -59,7 +59,10 @@ CI-Werkzeuge (nicht Teil der Auslieferung): Playwright (Apache-2.0), axe-core (M
 
 ## 4. Eigene Bilder und Medien im Repository
 
-`assets/` enthält Bilder (`host.png`, `presenter.png`, `background.jpg`, `logo*.png`, `style-examples/*`). Die Herkunft ist nicht durchgehend dokumentiert; einige Stilbeispiele nennen bekannte Figuren und Marken als Stil-Vorbild (zum Beispiel Pumuckl, Biene Maja, Pixar/Disney). Solche Dateien dürfen nicht unter der GPL neu veröffentlicht werden, wenn Rechte Dritter berührt sind. **Offen:** je Datei Herkunft klären; bis dahin bleiben sie im Altbestand (`legacy/` bzw. Tag `python-0.2`) und werden nicht in den Neuaufbau übernommen.
+`assets/` enthält Bilder aus zwei Quellen:
+
+- **Stilbeispiele** (`style-examples/*`), geklärt: Sie wurden am 01.11.2026 mit Codex neu erzeugt und zeigen keine bestehenden Figuren; Einzelheiten in [`assets/style-examples/README.md`](../assets/style-examples/README.md). Peter hat am 30.12.2026 bestätigt, dass sie im Plugin bleiben. Verkleinert liegen sie dort unter `plugin/autonewshost/assets/style-library/` als Bilder der 14 Darstellungsstile ([website-stil.md](website-stil.md#darstellungsstile-für-bilder-und-videos)). Deren Namen und Texte nennen keine Werke, Studios, Marken oder Figuren.
+- **Übrige Bilder** (`host.png`, `presenter.png`, `background.jpg`, `logo*.png`): Die Herkunft ist nicht dokumentiert. **Offen:** je Datei klären; bis dahin bleiben sie im Altbestand und kommen nicht in das Plugin.
 
 ## 5. WordPress-Umfeld des Neuaufbaus
 
@@ -73,7 +76,7 @@ CI-Werkzeuge (nicht Teil der Auslieferung): Playwright (Apache-2.0), axe-core (M
 
 1. **W0-B:** Plugin-Kopf `License: GPL-3.0-or-later`, `License URI: https://www.gnu.org/licenses/gpl-3.0.html`.
 2. **W3-D (Worker):** umgesetzt mit Piper und FFmpeg und den Stimmen aus Abschnitt 6; Avatar- und Bildmodelle erst nach Klärung der offenen Zeilen.
-3. **Offene Punkte für Peter:** Herkunft der Bilder in `assets/` (Abschnitt 4); Gewichte von SadTalker und SD-Turbo (Abschnitt 2); Mitwirkende Dritte im Altbestand.
+3. **Offene Punkte für Peter:** Herkunft der Bilder in `assets/` außer den Stilbeispielen (Abschnitt 4); Gewichte von SadTalker und SD-Turbo (Abschnitt 2); Mitwirkende Dritte im Altbestand.
 
 ## 6. Befund W3-D: Piper und Stimmen im Worker (27.12.2026)
 

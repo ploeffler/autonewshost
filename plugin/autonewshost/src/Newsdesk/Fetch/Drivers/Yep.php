@@ -80,7 +80,7 @@ final class Yep implements Driver {
 		return array(
 			'name'        => 'Yep (https://platform.yep.com)',
 			'purpose'     => __( 'News search for sources.', 'autonewshost' ),
-			'data'        => __( 'Search terms of the source, its language, country and allowed domains.', 'autonewshost' ),
+			'data'        => __( 'Search terms of the source, its language, country and allowed domains.', 'autonewshost' ) . ' ' . __( 'The test search sends only the word "news".', 'autonewshost' ),
 			'terms_url'   => 'https://platform.yep.com/terms-of-service',
 			'privacy_url' => 'https://platform.yep.com/privacy-policy',
 		);
@@ -105,7 +105,8 @@ final class Yep implements Driver {
 			Status::UNCHECKED,
 			null,
 			null,
-			is_numeric( $balance ) ? sprintf( 'Balance %.3f USD (last known)', (float) $balance ) : null,
+			/* translators: %s: amount. */
+			is_numeric( $balance ) ? sprintf( __( 'Balance %s USD (last known)', 'autonewshost' ), number_format_i18n( (float) $balance, 3 ) ) : null,
 			null,
 			new Quota( Quota::UNKNOWN, null, null, 'usd', 'own' ),
 			null,

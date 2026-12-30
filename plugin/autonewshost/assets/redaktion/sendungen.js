@@ -908,9 +908,9 @@ audio.anh-s-media { background: none; }
 						label: __( 'Telegram chat of this show', 'autonewshost' ),
 						help: show.telegram.default
 							? ( show.telegram.default === 'newsroom'
-								? __( 'Channel name such as @name or a numeric chat id. Empty: the chat of the newsroom.', 'autonewshost' )
-								: __( 'Channel name such as @name or a numeric chat id. Empty: the default chat.', 'autonewshost' ) )
-							: __( 'Channel name such as @name or a numeric chat id. There is no default chat, so nothing is sent without one.', 'autonewshost' ),
+								? __( 'Channel name such as @name, a numeric chat id or a link to a post in the channel. Empty: the chat of the newsroom.', 'autonewshost' )
+								: __( 'Channel name such as @name, a numeric chat id or a link to a post in the channel. Empty: the default chat.', 'autonewshost' ) )
+							: __( 'Channel name such as @name, a numeric chat id or a link to a post in the channel. There is no default chat, so nothing is sent without one.', 'autonewshost' ),
 						after: ( value, onChange ) => el( TelegramTest, { path: REST + '/' + show.id + '/telegram/test', value, onChange } ),
 					},
 				],

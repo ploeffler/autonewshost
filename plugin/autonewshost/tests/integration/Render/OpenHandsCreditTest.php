@@ -17,6 +17,7 @@ use Autonewshost\Newsdesk\Api\Jobs;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Editor;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
@@ -29,6 +30,8 @@ use Autonewshost\Render\OpenHands\NewsdeskJobs;
 use Autonewshost\Render\OpenHands\Renderer;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Show\PostType;
+use Autonewshost\Show\Readiness;
+use Autonewshost\Show\Template;
 use Autonewshost\Approval\Episode;
 
 require_once __DIR__ . '/ApprovedEpisode.php';
@@ -394,6 +397,30 @@ class OpenHandsCreditTest extends WP_UnitTestCase {
 		Registry::set_active( 'openhands-1' );
 		$this->made();
 		$this->assertSame( OpenHands::FREE_MODELS[1], $this->started[0]['llm_model'] );
+	}
+
+	/** The show page asks the limit of the connection that makes the videos, not of another one. */
+	public function test_readiness_looks_at_the_connection_that_makes_the_videos(): void {
+		$show = Template::get(
+			(int) Template::save(
+				array(
+					'title'       => 'Sendung',
+					'newsroom_id' => $this->newsroom,
+				)
+			)
+		);
+		$way  = static fn(): bool => array_column( Readiness::of( $show )['ways'], 'ok', 'id' )['openhands'];
+		foreach ( array( 'openhands-1', 'openhands-2' ) as $spent ) {
+			$c = $this->connect( OpenHands::FREE_MODEL, array( 'videos' => 'openhands-1' === $spent ? '0' : '1' ), $spent );
+			Connections::save( $c->with_limit_calls( 1 ) );
+			Usage::record( $c );
+		}
+		$this->connect( OpenHands::FREE_MODEL, array(), 'openhands-3' );
+		Registry::set_active( 'openhands-1' );
+		$this->assertFalse( $way(), 'The next one for videos is used up.' );
+
+		Connections::delete( 'openhands-2' );
+		$this->assertTrue( $way(), 'The active one is used up, but makes no videos.' );
 	}
 
 	public function test_the_form_stores_the_switch(): void {

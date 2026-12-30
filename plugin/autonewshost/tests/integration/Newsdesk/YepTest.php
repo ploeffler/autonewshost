@@ -50,6 +50,8 @@ class YepTest extends WP_Ajax_UnitTestCase {
 		foreach ( array( 'core', 'plugins', 'themes' ) as $what ) {
 			remove_action( 'admin_init', '_maybe_update_' . $what ); // Would ask WordPress.org for updates.
 		}
+		remove_action( 'admin_init', 'wp_admin_headers' ); // The output of PHPUnit has already begun.
+		remove_action( 'admin_init', 'send_frame_options_header' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		add_filter(
 			'pre_http_request',
@@ -262,6 +264,14 @@ class YepTest extends WP_Ajax_UnitTestCase {
 			'other'    => array( 500, 'HTTP 500: refused' ),
 		);
 	}
+	public function test_the_balance_is_in_the_language_of_the_site(): void {
+		$c = $this->yep();
+		StatusStore::record_meta( $c->id, array( 'balance' => 4.2 ) );
+		$german = static fn( string $text, string $key ): string => 'Balance %s USD (last known)' === $key ? 'Guthaben %s USD (zuletzt bekannt)' : $text;
+		add_filter( 'gettext_autonewshost', $german, 10, 2 );
+		$this->assertSame( 'Guthaben 4.200 USD (zuletzt bekannt)', ( new Yep() )->status( $c )->account );
+	}
+
 
 	/**
 	 * @dataProvider reasons

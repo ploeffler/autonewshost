@@ -119,7 +119,7 @@
 			},
 			"image": "wooden-figure.webp",
 			"alt": "AI-generated example of the style “Wooden figure, stop motion”: a wooden figure with a microphone by a river with an arched bridge.",
-			"note": "Lip movement and motion have not been tested with this style."
+			"note": "This figure has no face: the lips do not move, only the head moves slightly along."
 		},
 		{
 			"id": "storybook-cartoon",

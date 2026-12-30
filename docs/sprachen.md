@@ -48,4 +48,4 @@ Läuft Polylang oder WPML, bekommt jeder Folgen-Beitrag die Sprache seines Sprec
 
 ## Oberfläche
 
-Die Quelltexte sind englisch. Deutsch ist vollständig übersetzt, mit „du“ (`de_DE`, `de_AT`) und mit „Sie“ (`de_DE_formal`); andere deutsche Varianten wie `de_CH` bekommen `de_DE`. In 22 weiteren Sprachen ist nur der Nachrichtenteil (`src/Newsdesk/`) maschinell übersetzt, der Rest erscheint dort englisch. Nach geänderten Texten im Plugin-Ordner `composer i18n` ausführen (braucht WP-CLI) und die neuen Einträge in den PO-Dateien übersetzen; `TranslationTest` meldet Lücken.
+Die Quelltexte sind englisch. Deutsch ist vollständig übersetzt, mit „du“ (`de_DE`, `de_AT`) und mit „Sie“ (`de_DE_formal`); andere deutsche Varianten wie `de_CH` bekommen `de_DE`. In 22 weiteren Sprachen ist nur der Nachrichtenteil (`src/Newsdesk/`) maschinell übersetzt, der Rest erscheint dort englisch. Das gilt auch für Einladungen: Eine E-Mail in einer dieser Sprachen kommt vollständig auf Englisch an. Nach geänderten Texten im Plugin-Ordner `composer i18n` ausführen (braucht WP-CLI) und die neuen Einträge in den PO-Dateien übersetzen; `TranslationTest` meldet Lücken.

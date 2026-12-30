@@ -194,6 +194,44 @@ class InvitationsTest extends WP_UnitTestCase {
 		$this->assert_refused( 400, 'anh_invalid', $this->invite( array( 'language' => 'xx' ) ) );
 	}
 
+	/**
+	 * Languages of the mail on a German site.
+	 *
+	 * @return array<string,array{0:string}>
+	 */
+	public static function mail_languages(): array {
+		return array(
+			'German'              => array( 'de' ),
+			'English'             => array( 'en' ),
+			'without these texts' => array( 'fr' ),
+		);
+	}
+
+	/**
+	 * @dataProvider mail_languages
+	 */
+	public function test_a_german_site_stays_german_after_the_mail( string $language ): void {
+		add_filter( 'locale', static fn(): string => 'de_DE' );
+		// The tests run outside the folder of the plugins, where WordPress looks.
+		add_filter( 'lang_dir_for_domain', static fn( $path, string $domain ) => 'autonewshost' === $domain ? ANH_ND_DIR . 'languages/' : $path, 10, 2 );
+		// WordPress 6.5 loads the file at once and has only this filter.
+		add_filter( 'load_textdomain_mofile', static fn( $file, string $domain ) => 'autonewshost' === $domain ? ANH_ND_DIR . 'languages/' . basename( $file ) : $file, 10, 2 );
+		unload_textdomain( 'autonewshost', true );
+		unset( $GLOBALS['l10n_unloaded']['autonewshost'] ); // A request begins without it.
+		Autonewshost\Newsdesk\Plugin::load_textdomain();
+		$this->assertSame( 'Redakteur/in', __( 'Editor', 'autonewshost' ) );
+		$answer = $this->invite( array( 'language' => $language ) )->get_data();
+		$german = str_contains( self::mail()->body, 'Deine Rolle: Redakteur/in' );
+		$answer = array( $answer['message'], $answer['invitation']['role_name'], __( 'Editor', 'autonewshost' ) );
+		remove_all_filters( 'locale' );
+		remove_all_filters( 'lang_dir_for_domain' );
+		remove_all_filters( 'load_textdomain_mofile' );
+		unload_textdomain( 'autonewshost' );
+		Autonewshost\Newsdesk\Plugin::load_textdomain();
+		$this->assertSame( 'de' === $language, $german );
+		$this->assertSame( array( 'Die Einladung ist unterwegs.', 'Redakteur/in', 'Redakteur/in' ), $answer );
+	}
+
 	public function test_changed_unknown_and_replaced_links_are_refused(): void {
 		$first = $this->invited();
 		$flip  = substr( $first['mail'], 0, -1 ) . ( str_ends_with( $first['mail'], 'a' ) ? 'b' : 'a' );

@@ -32,8 +32,9 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | 403 | Recht fehlt oder fremde Redaktion |
 | 404 | gibt es nicht |
 | 409 | Stand hat sich geändert, Adresse vergeben oder schon erledigt |
-| 429 | zu viele Telegram-Tests in einer Minute |
-| 503 | Nachrichtenteil ruht, oder die KI ist nicht bereit bzw. hat nicht geantwortet |
+| 410 | die Einladung gilt nicht mehr; `data.state` nennt den Grund |
+| 429 | zu viele Telegram-Tests, Kanalsuchen oder Versuche bei einer Einladung |
+| 503 | Nachrichtenteil ruht, die KI bzw. fal ist nicht bereit oder hat nicht geantwortet, oder eine E-Mail ließ sich nicht senden |
 
 ## Alle Wege
 
@@ -71,6 +72,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/sendungen` | `anh_view` |
 | `GET` | `/sendungen/formate` | `anh_view` |
 | `GET` | `/sendungen/schwerpunkte` | `anh_view` |
+| `GET` | `/sendungen/stile` | `anh_view` |
 | `GET` | `/sendungen/{id}` | `anh_view` |
 | `POST` | `/sendungen` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}` | `anh_manage_shows` |
@@ -85,6 +87,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/{id}/telegram` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/telegram/test` | `anh_manage_distribution` |
 | `DELETE` | `/sendungen/{id}/telegram/test` | `anh_manage_distribution` |
+| `POST` | `/sendungen/{id}/telegram/chats` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/folge` | `anh_run_jobs` |
 | `GET` | `/sendungen/zeitplaene` | `anh_view` |
 | `GET` | `/sendungen/zeitplaene/{id}` | `anh_view` |
@@ -150,8 +153,10 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/{id}/telegram` | `anh_manage_distribution` |
 | `POST` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
 | `DELETE` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
+| `POST` | `/redaktion/{id}/telegram/chats` | `anh_manage_distribution` |
 | `POST` | `/telegram/test` | `anh_manage_settings` |
 | `DELETE` | `/telegram/test` | `anh_manage_settings` |
+| `POST` | `/telegram/chats` | `anh_manage_settings` |
 | `GET` | `/redaktion/{id}/schreibhilfe` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/schreibhilfe/entwurf` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/schreibhilfe/vorschau` | `anh_manage_newsrooms` |
@@ -159,6 +164,11 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/redaktion/{id}/personen` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/personen` | `anh_manage_newsrooms` |
 | `DELETE` | `/redaktion/{id}/personen/{user}` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/rollenvergabe` | Administrator |
+| `GET` | `/redaktion/{id}/einladungen` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/einladungen` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/einladungen/{invitation}/senden` | `anh_manage_newsrooms` |
+| `DELETE` | `/redaktion/{id}/einladungen/{invitation}` | `anh_manage_newsrooms` |
 | `GET` | `/redaktion/mitarbeiter` | `anh_view` |
 | `POST` | `/redaktion/mitarbeiter` | `anh_manage_staff` |
 | `GET` | `/redaktion/mitarbeiter/{id}` | `anh_view` |
@@ -168,6 +178,11 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/herkunft` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/ablage` | `anh_manage_staff` |
+| `GET` | `/redaktion/mitarbeiter/{id}/stimme` | `anh_view` |
+| `POST` | `/redaktion/mitarbeiter/{id}/stimme` | `anh_manage_settings` |
+| `POST` | `/redaktion/mitarbeiter/{id}/stimme/ablage` | `anh_manage_settings` |
+| `POST` | `/redaktion/mitarbeiter/{id}/stimme/einwilligung` | `anh_manage_staff` |
+| `GET` | `/redaktion/mitarbeiter/{id}/stimme/auftraege` | Administrator |
 | `POST` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
 | `DELETE` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
 | `GET` | `/redaktion/mitarbeiter/{id}/schreibhilfe` | `anh_manage_staff` |
@@ -253,10 +268,14 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/public/sendungen/{key}` | öffentlich, nur lesend |
 | `GET`, `POST` | `/tick` | Schlüssel der Takt-Adresse als `key` |
 | `POST` | `/job/{id}/result` | einmaliges Token des Render-Auftrags in der Kopfzeile `X-Anh-Token` |
+| `POST` | `/einladung/ansehen` | Geheimnis des Einladungslinks als `secret` |
+| `POST` | `/einladung/code` | wie oben |
+| `POST` | `/einladung/annehmen` | wie oben |
 
 - **`/public/sendungen`** liefert den Inhalt des Bausteins **Sendungen mit Wiedergabeliste**: `keys` (Kennungen der Einträge) und fertige HTML-Teile. Parameter: `newsroom`, `show`, `limit` (1 bis 50, Vorgabe 10), `reels` (Vorgabe `true`), `lang` und `locale`. `/public/sendungen/{key}` liefert `key`, `title` und `html` (Player) eines Eintrags; mit `uid` bekommen die Elemente eigene Kennungen. Es erscheint nur, was auch die Seite zeigt: veröffentlichte Folgen ohne Passwort und freigegebene Kurzvideos. Gibt es den Eintrag nicht mehr, kommt 404. Die Antwort darf kurz zwischengespeichert werden.
 - **`/tick`** stößt fällige Aufträge an und antwortet mit `jobs` und `complete`. Höchstens ein Lauf alle 20 Sekunden, sonst 429.
 - **`/job/{id}/result`** nimmt das Ergebnis eines Render-Auftrags als ZIP im Formularfeld `file` an.
+- **`/einladung/…`** stehen hinter der Annahmeseite. Das Geheimnis gehört in den Inhalt der Anfrage, nie in die Adresse; siehe [Einladungen](#einladungen).
 
 ## Felder je Bereich
 
@@ -278,18 +297,20 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `/sendungen/formate`: je Sendungstyp `id`, `label`, `duration` (Sekunden), `max_items`, `presenters` (`min`, `max`), `focus` (Schwerpunkt ist Pflicht), `focus_optional`, `roles` (Abschnitte je Meldung) und `positions` (wie viele belegte Positionen eine Meldung braucht). Siehe [sendungstypen.md](sendungstypen.md).
 - `/sendungen/schwerpunkte`: `slug` und `name` der wählbaren Schwerpunkte. In der Sendung steht der gewählte in `focus`.
+- `/sendungen/stile`: die 14 Darstellungsstile, je `id`, `name`, `image`, `alt` und `note`. `style` (Kennung, `own` oder leer) und `style_text` (nur bei `own`, höchstens 500 Zeichen) nehmen `POST /sendungen` und `POST /sendungen/{id}` an. Siehe [website-stil.md](website-stil.md#darstellungsstile-für-bilder-und-videos).
 - `/sendungen/{id}/moderation`: `presenters`, `mode` und `count`, die Zahl der Personen je Folge. Passt sie nicht zum Sendungstyp, kommt 400. In der Sendung steht sie in `presenters.count`.
-- `/sendungen/{id}/telegram`: `chat`, leer für den Chat der Redaktion. In der Sendung nennt `telegram.default`, woher der Chat sonst käme (`newsroom`, `general` oder leer); ohne das Recht zum Versand fehlt die Angabe.
+- `/sendungen/{id}/telegram`: `chat` (Kanalname, Nummer oder Link zu einem Beitrag im Kanal), leer für den Chat der Redaktion. In der Sendung nennt `telegram.default`, woher der Chat sonst käme (`newsroom`, `general` oder leer); ohne das Recht zum Versand fehlt die Angabe.
 - `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
 - `/sendungen/{id}/videos`: `videos`, die ganze Liste der eigenen Videos in ihrer Reihenfolge, je `id`, `place` (`start`, `intro`, `headlines`, `story_1` bis `story_20`, `close`, `end`), `start` und `end` in Sekunden (`end` 0: bis zum Schluss), `sound`, `volume` (1 bis 150), `fit` (`pad`, `crop`) und `missing` (`wait`, `skip`). In der Sendung steht unter `videos` neben `list` und `problems`, was möglich ist: `most`, `longest` (Sekunden), `loudest`, `places`, `may_wait` und `openhands` (was an OpenHands ginge: `excerpt`, `file` oder leer). Siehe [eigene-videos.md](eigene-videos.md#in-sendungen-und-folgen).
 - Die einzelne Sendung zeigt unter `startbilder` den Stand: `on`, `total`, `ready`, `stale`, `waits`. `POST /sendungen` nimmt `startbilder` beim Anlegen an.
 
-### Telegram testen
+### Telegram testen und Kanäle suchen
 
 - Drei Wege für die drei Felder: `/telegram/test` (Standard-Chat für alle), `/redaktion/{id}/telegram/test`, `/sendungen/{id}/telegram/test`. Alle nutzen `Publish\Telegram\ChatTest`; gespeichert wird nichts.
-- `POST`: `chat` (Inhalt des Felds, leer für den Chat, der stattdessen gilt) und `confirmed`. Antwort ist `state` und `message` (fertiger Satz mit dem nächsten Schritt). `state` ist `sent` (mit `key` zum Löschen), `confirm` (ein Kanal: mit `confirmed` erneut senden), `no_chat`, `not_found`, `forbidden`, `token` (für Administratoren mit `link`), `moved` (mit `new_chat`, wenn das Feld selbst getestet wurde), `later`, `unclear` (vielleicht angekommen) oder `refused`.
-- `DELETE`: `key`. Löscht nur die eigene Testnachricht am selben Feld, bis 47 Stunden danach; `state` ist `deleted`, `gone`, `token`, `later` oder `refused`.
-- Höchstens 6 Tests je Person und Minute, die Rückfrage bei einem Kanal zählt mit; danach kommt 429.
+- `POST …/test`: `chat` (Inhalt des Felds, auch ein Link; leer für den Chat, der stattdessen gilt) und `confirmed`. Antwort ist `state` und `message` (fertiger Satz mit dem nächsten Schritt). `state` ist `sent` (mit `key` zum Löschen), `confirm` (ein Kanal: mit `confirmed` erneut senden), `no_chat`, `not_found`, `forbidden`, `token` (für Administratoren mit `link`), `moved` (mit `new_chat`, wenn das Feld selbst getestet wurde), `later`, `unclear` (vielleicht angekommen) oder `refused`.
+- `DELETE …/test`: `key`. Löscht nur die eigene Testnachricht am selben Feld, bis 47 Stunden danach; `state` ist `deleted`, `gone`, `token`, `later` oder `refused`.
+- `POST …/chats` sucht an denselben drei Feldern die Kanäle und Gruppen des Bots, ohne Eingabe. `state` ist `found`, `nothing`, `shared` (der Bot arbeitet auch für Redaktionen, deren Versand die Person nicht verwalten darf; Kanäle werden dann nicht genannt), `token` oder `later`, dazu `message`. Nach einer Suche: `chats` mit `chat`, `name`, `type` (`channel`, `group`) und `writes` (ob der Bot dort schreiben darf) und `add`, der Link zum Hinzufügen des Bots. Ein Webhook des Bots bleibt unberührt.
+- Höchstens 6 Tests und 6 Suchen je Person und Minute, die Rückfrage bei einem Kanal zählt als Test; danach kommt 429.
 
 ### Folgen
 
@@ -307,6 +328,8 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `/sendungen/studios/dateien`: Formular mit `file` und `slot` (Platz im Studio oder `scene`); Antwort `id`, `name`, `url`.
 - `…/szenen` nennt zusätzlich, was sich erzeugen lässt (`make` mit `models` und `jobs`, sonst `null`) und die Einträge der fal-Bibliothek (`library`, sonst `null`). `library` ist auch `null`, solange die [Ablage bei fal](#ablage-bei-fal) eingeschaltet ist; dafür stehen dort `shelf`, `kept` und `link` wie bei `…/ablage`.
 - `…/szenen/preis`: `scene`, `prompt` (Blickwinkel), `model`, `template` (Schlüssel einer Szene, `background` oder leer). `…/szenen/bilder` bestellt; dazu `id` (selbst gewählte UUID) und `usd` (der gezeigte Preis). `GET …/bilder/{job}` liest den Stand, `POST` holt ein fertiges Bild kostenlos noch einmal ab. Ins Studio kommt ein Bild erst mit dem Speichern des Studios.
+
+- Mit `show` (Nummer einer Sendung, die dieses Studio benutzt) gilt für neue Bilder der Darstellungsstil dieser Sendung: bei `GET …/szenen` in der Abfrage, bei `…/szenen/preis` und `…/szenen/bilder` im Inhalt. Die Antwort nennt sie in `show` (`id`, `title`, `style`, `style_name`, `style_text`), sonst `null`.
 
 ### Startbilder
 
@@ -335,8 +358,26 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
   - `POST /redaktion/quellen`: Feld der Quelle wie die übrigen, ohne Angabe nein.
 - `/kanaele/{id}` (Nummer der Redaktion): je Kanal `connection`, `problem`, `own` (eigene Einstellung der Redaktion) und `shared` (für alle). `POST …/{channel}`: `enabled` (`true`, `false`) und `level` (`manual`, `person_approved`, `auto`); `null` übernimmt die Einstellung für alle.
 
+### Menschen und Rollen
+
+- `GET /redaktion/{id}/personen`: `people` (je `id`, `name`, `login`, `roles`, `access`, `can_edit_roles`, `refusal`), `roles` (Rollen, die die anfragende Person vergeben darf), `refusal` (warum sie keine vergeben darf, sonst leer) und `delegated` (Stand des Schalters, `null` für alle außer Administratoren). `roles` sind immer die Rollen in **dieser** Redaktion; `access` ist auch ohne Rolle `true`, wenn das WordPress-Konto selbst Rechte gibt.
+- `POST` ordnet zu und setzt die Rollen: `user_id` oder `login` (Benutzername oder E-Mail-Adresse) und `roles` mit mindestens einer. `DELETE` beendet den Zugang. Beide antworten wie `GET`.
+- `…/rollenvergabe`: `active` erlaubt der Chefredaktion dieser Redaktion, Rollen zu vergeben und einzuladen, nie mit mehr Rechten als ihren eigenen. Regeln: [rechte-und-rollen.md](rechte-und-rollen.md).
+
+### Einladungen
+
+- Neben dem Recht gelten die Regeln der Rollenvergabe: Wer eine Rolle nicht vergeben darf, kann auch nicht dazu einladen (403).
+- `GET …/einladungen`: `invitations` (offene und abgelaufene: `id`, `email`, `role`, `role_name`, `message`, `language`, `inviter`, `sent`, `expires`, `expired`, `mailed`, `can_change`), `roles`, `languages`, `message_length` und `days` (Gültigkeit). `DELETE` antwortet ebenso.
+- `POST …/einladungen`: `email`, `role`, dazu `message` und `language`. Antwort hier und bei `…/senden` (neue Links, der alte gilt nicht mehr): `invitation`, `mailed`, `message` und `link`, der Link zum Kopieren. Er steht nur in dieser Antwort.
+- **Ohne Anmeldung:** alle drei Wege nehmen `secret` und `language` (Sprache der Antwort). `ansehen` sagt, wozu eingeladen wird, und verbraucht nichts. `code` sendet zum kopierten Link einen Code an die eingeladene Adresse. `annehmen` braucht beim kopierten Link `code`, ohne Konto `login` und `password`; Antwort `user_id`, `created`, `login`, `newsroom`, `link`.
+- **Fehler** in `code`: `anh_invitation_unknown` (404), `anh_invitation_over` (410, `data.state`), `anh_invitation_code` (403), `anh_invitation_login` (401: erst anmelden), `anh_invitation_account` (403: mit einem anderen Konto angemeldet), `anh_invitation_mail` (503), `anh_too_many` (429) und `anh_invalid` (400, `data.params` mit der Meldung je Feld).
+
 ### Personen
 
+- `style`, `style_text` und nur lesbar `style_name`: der eigene Darstellungsstil einer Moderation, auch an den Entwürfen von **Anchor erstellen**. Werte wie bei der [Sendung](#sendungen).
+- **Stimme beim Avatar-Dienst:** `GET …/stimme` liefert `voice`, `speed`, `pitch`, `emotion`, `prefer` (diese Stimme auch dann, wenn der Server selbst sprechen kann), `speaker` (wer jetzt spricht), `voices`, `limits`, `usd`, `shelf` (Stand bei fal oder `null`) und `can`. Ohne Avatar-Dienst mit Sprache und für andere Rollen steht dort nur `available: false`. `POST` speichert die ersten fünf Felder; was fehlt, bleibt. Alle Wege außer `auftraege` antworten so.
+- `…/stimme/ablage`: `action` ist `check` (jetzt abgleichen), `take` (die bei fal abgelegte Stimme übernehmen), `anh` oder `fal` (welche Fassung gilt, mit der angezeigten `version`) oder `new`. Weil der Dienst allen Redaktionen gehört, muss das Recht in allen bestehen; `take` und `fal` sind Administratoren vorbehalten.
+- `…/stimme/einwilligung`: `consent`, nur bei einer echten Person. `…/stimme/auftraege`: eine Seite der Töne, die das fal-Konto in den letzten 90 Tagen bestellt hat, weiter mit `cursor`.
 - `speaking_style` (Sprechweise), `motion_prompt` (Ausdruck und Bewegung), `lora` und `lora_form` (nur bei einer Moderation und mit dem Recht, das Personal zu verwalten).
 - `…/lora`: `source` ist `hub`, `url` oder `file`, dazu `address` oder das Formularfeld `file`, `base`, `base_name`, `trigger`, `scale`, `licence`, `base_licence` und `confirmed`. Ohne `source` ändern sich nur die Angaben.
 - `…/herkunft`: `kind` (`invented` oder `real`) und `consent`, die Einwilligung einer echten Person, die auch die Übertragung an fal umfasst. Antwort ist die Person.

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:31:46+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Irish (machine translation)\n"
@@ -75,6 +75,18 @@ msgstr "Ainm"
 #: src/Design/WorkspaceLink.php:41 src/Design/WorkspaceLink.php:57 src/Migration/Module.php:138 src/Newsdesk/Breaking/Detector.php:64 src/Newsroom/PostTypes.php:25 src/Redaktion/Areas.php:44 src/Social/Core/Page.php:145 src/Style/Page.php:281 src/Style/Page.php:328 src/Webauftritt/Page.php:244 assets/player-blocks.js:62 assets/redaktion/app.js:97 assets/redaktion/fal.js:211 assets/redaktion/redaktion.js:182 assets/redaktion/redaktion.js:706 assets/redaktion/sendungen.js:475
 msgid "Newsroom"
 msgstr "Seomra nuachta"
+
+#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
+msgid "Loading …"
+msgstr "Á lódáil…"
+
+#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
+msgid "Role"
+msgstr "Ról"
+
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
+msgid "Language"
+msgstr "Teanga"
 
 #: src/Episode/Broadcasts.php:281 src/Newsdesk/Publish/Renderer.php:826
 msgid "Text"
@@ -407,6 +419,18 @@ msgstr "is féidir carachtair agus bailiúcháin a léamh"
 msgid "characters and collections cannot be read: the key lacks the right \"Assets\""
 msgstr "ní féidir carachtair agus bailiúcháin a léamh: níl an ceart “Assets” ag an eochair"
 
+#. translators: %s: date and time
+#: src/Newsdesk/Admin/ConnectionsPage.php:331
+#, php-format
+msgid "last search on %s"
+msgstr "cuardach deireanach: %s"
+
+#. translators: %s: name of a provider
+#: src/Newsdesk/Admin/ConnectionsPage.php:334
+#, php-format
+msgid "%s offers no free check. The state appears after the first search."
+msgstr "Ní thairgeann %s seiceáil saor in aisce. Taispeántar an stádas tar éis an chéad chuardaigh."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:319 src/Newsdesk/Admin/ConnectionsPage.php:1743
 msgid "No sandbox start left today. Running sessions stay usable."
 msgstr "Níl aon tosaithe bosca gainimh fágtha inniu. Fanann seisiúin reatha inúsáidte."
@@ -471,6 +495,30 @@ msgstr "Seiceáladh eochair agus cearta."
 #: src/Newsdesk/Admin/ConnectionsPage.php:537
 msgid "Connector tested with OpenAI."
 msgstr "Tástáladh an nascóir le OpenAI."
+
+#. translators: %s: reason
+#: src/Newsdesk/Admin/ConnectionsPage.php:592
+#, php-format
+msgid "Test search: %s"
+msgstr "Cuardach tástála: %s"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:596
+msgid "Test search: OK. Yep accepts the key."
+msgstr "Cuardach tástála: OK. Glacann Yep leis an eochair."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:607
+msgid "Test search"
+msgstr "Cuardach tástála"
+
+#. translators: %s: price, e.g. 0.004 USD
+#: src/Newsdesk/Admin/ConnectionsPage.php:618
+#, php-format
+msgid "Test search (%s)"
+msgstr "Cuardach tástála (%s)"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:621
+msgid "Makes one paid search with the saved key. It counts against the limit of this connection. \"Check\" never starts a search."
+msgstr "Déanann sé cuardach íoctha amháin leis an eochair shábháilte. Áirítear é i dteorainn an naisc seo. Ní thosaíonn \"Seiceáil\" cuardach riamh."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:566
 msgid "Connectors checked."
@@ -2138,10 +2186,6 @@ msgstr "Fad difriúil in aghaidh na teanga"
 msgid "Overrides the length above for posts in that language."
 msgstr "Sáraíonn sé an fad thuas do phoist sa teanga sin."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
-msgid "Language"
-msgstr "Teanga"
-
 #: src/Newsdesk/Admin/SettingsPage.php:820
 msgid "– language –"
 msgstr "– teanga -"
@@ -2961,6 +3005,18 @@ msgstr "Ceangailte, %d samhlacha ar fáil."
 msgid "Model as provider/model (empty = account default). A change applies at the next \"Initialize\"; a running base session keeps its model."
 msgstr "Míniú mar sholáthraí/míniú (folamh = réamhshocrú an chuntais). Tagann athrú i bhfeidhm ag an gcéad \"Túsaigh\" eile; coinníonn seisiún bonn atá ag rith a mhíniú."
 
+#: src/Newsdesk/AI/OpenHands.php:98
+msgid "Use for videos"
+msgstr "Úsáid le haghaidh físeán"
+
+#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
+msgid "On"
+msgstr "Ar"
+
+#: src/Newsdesk/AI/OpenHands.php:105
+msgid "As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made."
+msgstr "Fad is atá an nasc seo ar siúl, déanann sé físeáin na n-eagrán freisin, fiú má tá nasc eile in úsáid do théacsanna. Múchta: ní théann eagráin chuig OpenHands riamh, déantar iad ar bhealach eile, mar shampla ar an bhfreastalaí seo; ní dhéantar físeáin ghearra, nach ndéanann ach OpenHands."
+
 #: src/Newsdesk/AI/OpenHands.php:89
 msgid "Tools: let the agent use the connectors set up in OpenHands (applies to the next \"Initialize\")"
 msgstr "Uirlisí: lig don ghníomhaire úsáid a bhaint as na nascóirí a bunaíodh in OpenHands (baineann sé leis an gcéad \"Tionscnamh\")"
@@ -2968,10 +3024,6 @@ msgstr "Uirlisí: lig don ghníomhaire úsáid a bhaint as na nascóirí a buna�
 #: src/Newsdesk/AI/OpenHands.php:93
 msgid "Off (no tools)"
 msgstr "Múchadh (gan uirlisí)"
-
-#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
-msgid "On"
-msgstr "Ar"
 
 #: src/Newsdesk/AI/OpenHands.php:98
 msgid "Waiting time for the start of sandbox and anchor conversation"
@@ -3219,6 +3271,12 @@ msgstr "Eochair bailí, comhrá ancaire ann, bosca gainimh %1$s, freagraíodh ta
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: ní thugann an freastalaí seoladh don bhosca gainimh."
 
+#. translators: %s: model, or "the account default"
+#: src/Newsdesk/AI/OpenHandsJobs.php:132
+#, php-format
+msgid "The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands."
+msgstr "Tá creidmheas ag teastáil ón tsamhail nach bhfuil ag an gcuntas OpenHands (%s). Roghnaigh samhail saor in aisce faoi Naisc, nó breisigh ag OpenHands."
+
 #: src/Newsdesk/AI/OpenHandsStart.php:107
 msgid "OpenHands: a start is already running. Please wait a moment."
 msgstr "OpenHands: tá tosú ar siúl cheana. Fan nóiméad, le do thoil."
@@ -3300,6 +3358,14 @@ msgstr "Níor cuireadh eochair API isteach le haghaidh OpenHands."
 #, php-format
 msgid "Sandbox is in state %s: click \"Initialize again\"."
 msgstr "Tá an bosca gainimh i riocht %s: cliceáil \"Tosaigh arís\"."
+
+#: src/Newsdesk/Api/Jobs.php:367
+msgid "Waiting: too many OpenHands sessions are running."
+msgstr "Ag fanacht: tá an iomarca seisiún OpenHands ag rith."
+
+#: src/Newsdesk/Api/Jobs.php:775
+msgid "\"Use for videos\" is switched off at the OpenHands connection."
+msgstr "Tá \"Úsáid le haghaidh físeán\" múchta ag an nasc OpenHands."
 
 #: src/Newsdesk/Breaking/Banner.php:120 src/Newsdesk/Breaking/Ticker.php:118
 msgid "Preliminary headline, check in progress"
@@ -3453,6 +3519,10 @@ msgstr "Déanann sé físeán le láithreoir ag labhairt as script eipeasóide (
 msgid "Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements."
 msgstr "Téacs labhartha, teideal an chláir, ainm, guth agus pictiúr an láithreora fhíorúil. Le fal.ai: téacs labhartha nó an comhad fuaime a rinneadh as, pictiúr an láithreora agus cur síos ar na gluaiseachtaí."
 
+#: src/Newsdesk/Connections/Drivers/Avatar.php:103
+msgid "This provider offers no check."
+msgstr "Ní thairgeann an soláthraí seo seiceáil."
+
 #: src/Newsdesk/Connections/Drivers/SocialChannel.php:75
 msgid "Publishes posts about approved episodes."
 msgstr "Foilsíonn sé postálacha faoi eipeasóidí ceadaithe."
@@ -3472,6 +3542,10 @@ msgstr "Seolann sé eipeasóidí críochnaithe chuig comhráite na gclár."
 #: src/Newsdesk/Connections/Drivers/Telegram.php:64
 msgid "Title, text and media of the episode."
 msgstr "Teideal, téacs agus meáin na heipeasóide."
+
+#: src/Newsdesk/Connections/Drivers/Telegram.php:64
+msgid "The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups."
+msgstr "Léann cuardach na gcainéal imeachtaí deireanacha an bhota agus ní choinníonn sé díobh ach uimhir, ainm agus cineál a chainéal agus a ghrúpaí."
 
 #. translators: %s: name of a setting.
 #: src/Newsdesk/Connections/Editor.php:157
@@ -4191,6 +4265,28 @@ msgstr "Cuardach nuachta d’fhoinsí."
 #: src/Newsdesk/Fetch/Drivers/Yep.php:70
 msgid "Search terms of the source, its language, country and allowed domains."
 msgstr "Téarmaí cuardaigh na foinse, a teanga, a tír agus na fearainn cheadaithe."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:83
+msgid "The test search sends only the word \"news\"."
+msgstr "Ní sheolann an cuardach tástála ach an focal “news”."
+
+#. translators: %s: amount.
+#: src/Newsdesk/Fetch/Drivers/Yep.php:109
+#, php-format
+msgid "Balance %s USD (last known)"
+msgstr "Iarmhéid: %s USD (is déanaí ar eolas)"
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:171
+msgid "Yep rejected the key (HTTP 401)."
+msgstr "Dhiúltaigh Yep don eochair (HTTP 401)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:173
+msgid "The credit at Yep is too low (HTTP 402)."
+msgstr "Tá an creidmheas ag Yep ró-íseal (HTTP 402)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:175
+msgid "Too many requests to Yep (HTTP 429). Try again later."
+msgstr "An iomarca iarratas chuig Yep (HTTP 429). Bain triail eile as níos déanaí."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5387,6 +5483,10 @@ msgstr "Cur síos ar íomhá déanta as an gceannlíne agus an rannóg, nó an c
 msgid "If switched on, the start pictures and the names of the shows go there as well."
 msgstr "Má tá sé curtha ar siúl, téann na híomhánna tosaigh agus ainmneacha na gclár ansin freisin."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the voice of a presenter at the avatar service, with speed, pitch and mood, goes there as well."
+msgstr "Má tá sé curtha ar siúl, téann guth láithreora ag an tseirbhís abhatár ansin freisin, le luas, airde agus giúmar."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Déanann sé an íomhá IS do phostálacha gan íomhá foinse inúsáidte."
@@ -6567,10 +6667,6 @@ msgstr "ball de chomhairle preasa"
 msgid "no press council"
 msgstr "aon chomhairle preas"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
-msgid "Loading …"
-msgstr "Á lódáil…"
-
 #: src/Redaktion/Preparation.php:97 assets/newsdesk/focus-block.js:88
 msgid "Recommended"
 msgstr "Molta"
@@ -6963,6 +7059,10 @@ msgstr "Iontaofacht"
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Luchtaigh téacs an ailt ón leathanach nasctha nuair nach bhfuil ach teasers ag an bhfotha"
 
+#: assets/redaktion/meldungen.js:780
+msgid "Close"
+msgstr "Dún"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Tíortha agus institiúidí"
@@ -7014,10 +7114,6 @@ msgstr "tá"
 #: assets/redaktion/meldungen.js:724
 msgid "no"
 msgstr "níl"
-
-#: assets/redaktion/meldungen.js:780
-msgid "Close"
-msgstr "Dún"
 
 #: assets/redaktion/meldungen.js:849
 msgid "Held: the AI cited evidence that does not appear verbatim in the sources."
@@ -7124,10 +7220,6 @@ msgstr "– uathoibríoch -"
 #: assets/redaktion/redaktion.js:724
 msgid "Breaking feed: every new report from it counts as breaking news"
 msgstr "Briseadh beatha: áirítear gach tuairisc nua uaidh mar nuacht bhriseadh"
-
-#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
-msgid "Role"
-msgstr "Ról"
 
 #: assets/redaktion/redaktion.js:726
 msgid "CAP alert level for breaking news"
