@@ -188,7 +188,7 @@ final class Queue {
 	}
 
 	/**
-	 * Posts that wait, the earliest first.
+	 * Posts that wait: those that are due, then the others by their time.
 	 *
 	 * @return array<int,array{at:int}> By post id.
 	 */
@@ -200,7 +200,9 @@ final class Queue {
 			$due[ (int) $row->post_id ] = array( 'at' => (int) $row->meta_value );
 		}
 		// Newsrooms first, because the pictures of their people go into their collection.
-		$rank = static fn( int $id ): array => array( $due[ $id ]['at'], (int) ( PostTypes::NEWSROOM !== get_post_type( $id ) ), $id );
+		// Whatever is due counts as equally old, so a studio saved a second earlier does not go before its newsroom.
+		$now  = time();
+		$rank = static fn( int $id ): array => array( max( $now, $due[ $id ]['at'] ), (int) ( PostTypes::NEWSROOM !== get_post_type( $id ) ), $id );
 		uksort( $due, static fn( int $a, int $b ): int => $rank( $a ) <=> $rank( $b ) );
 		return $due;
 	}
