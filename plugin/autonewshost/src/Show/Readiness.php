@@ -228,7 +228,7 @@ final class Readiness {
 		if ( Newsdesk::blocked() ) {
 			return '';
 		}
-		$found = array_values( array_filter( Registry::connections(), static fn( Connection $c ): bool => OpenHandsProvider::id() === $c->driver && $c->enabled ) );
+		$found = array_values( array_filter( Registry::connections(), static fn( Connection $c ): bool => OpenHandsProvider::id() === $c->driver && $c->enabled && OpenHandsProvider::makes_videos( $c ) ) );
 		$used  = Registry::active_connection();
 		$used  = in_array( $used->id, array_column( $found, 'id' ), true ) ? $used : ( $found[0] ?? null );
 		if ( ! $used || '' === (string) get_option( OpenHandsProvider::OPT_CONVERSATION, '' ) ) {
