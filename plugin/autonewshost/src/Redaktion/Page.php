@@ -28,6 +28,11 @@ final class Page {
 	public const HANDLE = 'anh-redaktion';
 
 	/**
+	 * Script handle of the button "Test Telegram".
+	 */
+	public const TELEGRAM_TEST = 'anh-telegram-test';
+
+	/**
 	 * Sends the page.
 	 */
 	public static function send(): void {
@@ -217,12 +222,21 @@ final class Page {
 	}
 
 	/**
+	 * Registers the button "Test Telegram", which the page in the backend uses too.
+	 */
+	public static function register_telegram_test(): void {
+		wp_register_script( self::TELEGRAM_TEST, plugins_url( 'assets/redaktion/telegram-test.js', ANH_FILE ), array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-i18n' ), ANH_VERSION, true );
+		wp_set_script_translations( self::TELEGRAM_TEST, 'autonewshost', ANH_DIR . 'languages' );
+	}
+
+	/**
 	 * Registers styles and scripts: the shared parts first, then the areas, the frame last.
 	 */
 	private static function register_assets(): void {
 		$url = plugins_url( 'assets/redaktion/', ANH_FILE );
 		wp_register_style( self::HANDLE, $url . 'redaktion.css', array( 'wp-components' ), ANH_VERSION );
-		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n' ), ANH_VERSION, true );
+		self::register_telegram_test();
+		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n', self::TELEGRAM_TEST ), ANH_VERSION, true );
 		$scripts = array( self::HANDLE );
 		foreach ( array_keys( Areas::all() ) as $key ) {
 			$scripts[] = self::HANDLE . '-' . $key;

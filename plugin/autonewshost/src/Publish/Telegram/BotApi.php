@@ -34,8 +34,9 @@ final class BotApi {
 	 * @param string                                                $method Method.
 	 * @param array<string,string|int>                              $fields Parameters.
 	 * @param array{field:string,path:string,name:string,mime:string}|null $file File to upload.
-	 * @return array{ok:bool,unknown:bool,result:mixed,error:string,retry_after:int} "unknown":
-	 *         the request may have taken effect although no success was reported.
+	 * @return array{ok:bool,unknown:bool,result:mixed,error:string,retry_after:int,new_chat:string} "unknown":
+	 *         the request may have taken effect although no success was reported. "new_chat": the
+	 *         number a group has got when it became a supergroup, else empty.
 	 */
 	public function call( string $method, array $fields, ?array $file = null ): array {
 		$args = array(
@@ -72,7 +73,7 @@ final class BotApi {
 		// Only a clear refusal means that nothing happened.
 		$refused = is_array( $data ) && isset( $data['ok'] ) && $status >= 400 && $status < 500;
 		$error   = str_replace( $this->token, '***', (string) ( $data['description'] ?? 'HTTP ' . $status ) );
-		return self::answer( false, ! $refused, null, $error, (int) ( $data['parameters']['retry_after'] ?? 0 ) );
+		return self::answer( false, ! $refused, null, $error, (int) ( $data['parameters']['retry_after'] ?? 0 ), (string) ( $data['parameters']['migrate_to_chat_id'] ?? '' ) );
 	}
 
 	/**
@@ -83,15 +84,17 @@ final class BotApi {
 	 * @param mixed  $result      Result of Telegram.
 	 * @param string $error       Message without secrets.
 	 * @param int    $retry_after Seconds Telegram asks to wait.
-	 * @return array{ok:bool,unknown:bool,result:mixed,error:string,retry_after:int}
+	 * @param string $new_chat    New number of a group.
+	 * @return array{ok:bool,unknown:bool,result:mixed,error:string,retry_after:int,new_chat:string}
 	 */
-	private static function answer( bool $ok, bool $unknown, mixed $result, string $error, int $retry_after = 0 ): array {
+	private static function answer( bool $ok, bool $unknown, mixed $result, string $error, int $retry_after = 0, string $new_chat = '' ): array {
 		return array(
 			'ok'          => $ok,
 			'unknown'     => $unknown,
 			'result'      => $result,
 			'error'       => $error,
 			'retry_after' => $retry_after,
+			'new_chat'    => $new_chat,
 		);
 	}
 }

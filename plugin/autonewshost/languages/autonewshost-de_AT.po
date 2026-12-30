@@ -44,7 +44,7 @@ msgctxt "tab: collecting and checking news"
 msgid "Run"
 msgstr "Lauf"
 
-#: src/Admin/Backend.php:58 src/Redaktion/Preparation.php:121 assets/redaktion/redaktion.js:777 assets/redaktion/sendungen.js:103 assets/redaktion/sendungen.js:945
+#: src/Admin/Backend.php:58 src/Redaktion/Preparation.php:121 assets/redaktion/redaktion.js:777 assets/redaktion/sendungen.js:103 assets/redaktion/sendungen.js:946
 msgid "Website"
 msgstr "Website"
 
@@ -120,7 +120,7 @@ msgstr "Deinstallation"
 msgid "Trigger for shows"
 msgstr "Takt für Sendungen"
 
-#: src/Admin/CostsActions.php:48 src/Admin/NewsroomGuard.php:37 src/Admin/PreviewActions.php:82 src/Admin/PreviewActions.php:99 src/Approval/Engine.php:641 src/Maintenance/Module.php:118 src/Migration/Module.php:41 src/Migration/TakeoverPage.php:50 src/Newsdesk/Focus/Topics.php:39 src/Newsdesk/Publish/Desk.php:318 src/Publish/Feed/AdminPage.php:40 src/Publish/Feed/AdminPage.php:144 src/Publish/Telegram/Actions.php:111 src/Publish/Telegram/Page.php:35 src/Reel/Order.php:38 src/Render/Avatar/Page.php:38 src/Rest/Controller.php:93 src/Rest/Controller.php:290 src/Schedule/Health.php:73 src/Social/Core/Page.php:38 src/Startbild/Actions.php:190 src/Style/Page.php:62 src/Webauftritt/Page.php:115 assets/redaktion/meldungen.js:1124 assets/redaktion/meldungen.js:1477
+#: src/Admin/CostsActions.php:48 src/Admin/NewsroomGuard.php:37 src/Admin/PreviewActions.php:82 src/Admin/PreviewActions.php:99 src/Approval/Engine.php:641 src/Maintenance/Module.php:118 src/Migration/Module.php:41 src/Migration/TakeoverPage.php:50 src/Newsdesk/Focus/Topics.php:39 src/Newsdesk/Publish/Desk.php:318 src/Publish/Feed/AdminPage.php:40 src/Publish/Feed/AdminPage.php:144 src/Publish/Telegram/Actions.php:111 src/Publish/Telegram/Page.php:36 src/Reel/Order.php:38 src/Render/Avatar/Page.php:38 src/Rest/Controller.php:95 src/Rest/Controller.php:292 src/Schedule/Health.php:73 src/Social/Core/Page.php:38 src/Startbild/Actions.php:190 src/Style/Page.php:62 src/Webauftritt/Page.php:115 assets/redaktion/meldungen.js:1124 assets/redaktion/meldungen.js:1477
 msgid "You are not allowed to do this."
 msgstr "Dazu fehlt die Berechtigung."
 
@@ -160,7 +160,7 @@ msgstr "Diese Redaktion existiert nicht oder ist deaktiviert."
 msgid "The newsroom could not be saved."
 msgstr "Die Redaktion konnte nicht gespeichert werden."
 
-#: src/Admin/NewsroomActions.php:104 assets/redaktion/sendungen.js:1785
+#: src/Admin/NewsroomActions.php:104 assets/redaktion/sendungen.js:1786
 msgid "Station name"
 msgstr "Sendername"
 
@@ -198,7 +198,7 @@ msgstr "Wähle eine der Stufen für das Vorwissen."
 msgid "%1$s: %2$d characters at most."
 msgstr "%1$s: höchstens %2$d Zeichen."
 
-#: src/Admin/NewsroomActions.php:154 src/Admin/NewsroomActions.php:183 src/Publish/Telegram/Actions.php:63 src/Social/Core/Actions.php:93 src/Video/Actions.php:43
+#: src/Admin/NewsroomActions.php:154 src/Admin/NewsroomActions.php:183 src/Publish/Telegram/Actions.php:63 src/Publish/Telegram/ChatTest.php:161 src/Social/Core/Actions.php:93 src/Video/Actions.php:43
 msgid "This newsroom does not exist."
 msgstr "Diese Redaktion existiert nicht."
 
@@ -454,7 +454,7 @@ msgstr "Es würde mehr kosten als der gezeigte Preis. Der Text ist zu lang, oder
 msgid "There are %d drafts already. Adopt or discard one first."
 msgstr "Es gibt schon %d Entwürfe. Übernimm oder verwirf zuerst einen."
 
-#: src/Anchor/Wizard.php:224 src/Newsdesk/Admin/ConnectionsPage.php:1424 src/Newsdesk/Connectors/Admin.php:430 src/Newsdesk/Connectors/Admin.php:513 src/Style/Page.php:161 src/Style/Page.php:378 assets/newsdesk/focus-block.js:199 assets/redaktion/anchor.js:546 assets/redaktion/anchor.js:1197 assets/redaktion/einrichtung.js:256 assets/redaktion/einrichtung.js:561 assets/redaktion/fal.js:210 assets/redaktion/meldungen.js:1069 assets/redaktion/redaktion.js:752 assets/redaktion/redaktion.js:1061 assets/redaktion/redaktion.js:1237 assets/redaktion/redaktion.js:1373 assets/redaktion/redaktion.js:1519 assets/redaktion/redaktion.js:1602
+#: src/Anchor/Wizard.php:224 src/Newsdesk/Admin/ConnectionsPage.php:1424 src/Newsdesk/Connectors/Admin.php:430 src/Newsdesk/Connectors/Admin.php:513 src/Style/Page.php:161 src/Style/Page.php:378 assets/newsdesk/focus-block.js:199 assets/redaktion/anchor.js:546 assets/redaktion/anchor.js:1197 assets/redaktion/einrichtung.js:256 assets/redaktion/einrichtung.js:561 assets/redaktion/fal.js:210 assets/redaktion/meldungen.js:1069 assets/redaktion/redaktion.js:752 assets/redaktion/redaktion.js:1061 assets/redaktion/redaktion.js:1237 assets/redaktion/redaktion.js:1373 assets/redaktion/redaktion.js:1519 assets/redaktion/redaktion.js:1609
 msgid "Name"
 msgstr "Name"
 
@@ -632,7 +632,7 @@ msgstr "Virtuelle Freigabeinstanz verfügbar"
 msgid "Planned"
 msgstr "Geplant"
 
-#: src/Approval/Status.php:40 assets/redaktion/sendungen.js:158 assets/redaktion/sendungen.js:1326 assets/redaktion/videos.js:58 assets/redaktion/videos.js:82
+#: src/Approval/Status.php:40 assets/redaktion/sendungen.js:158 assets/redaktion/sendungen.js:1327 assets/redaktion/videos.js:58 assets/redaktion/videos.js:82
 msgid "Approved"
 msgstr "Freigegeben"
 
@@ -668,7 +668,7 @@ msgid "The video “%s” does not exist here. Upload it or choose another one."
 msgstr "Das Video „%s“ gibt es hier nicht. Lade es hoch oder wähle ein anderes."
 
 #. translators: %d: number of videos.
-#: src/Approval/Videos.php:256 src/Rest/Sendungen.php:378 assets/redaktion/sendungen.js:1237
+#: src/Approval/Videos.php:256 src/Rest/Sendungen.php:378 assets/redaktion/sendungen.js:1238
 #, js-format,php-format
 msgid "At most %d own videos are possible."
 msgstr "Höchstens %d eigene Videos sind möglich."
@@ -885,7 +885,7 @@ msgstr "Kurzvideo"
 msgid "Text"
 msgstr "Text"
 
-#: src/Episode/Broadcasts.php:283 assets/redaktion/einrichtung.js:1042 assets/redaktion/sendungen.js:1129 assets/redaktion/videos.js:231
+#: src/Episode/Broadcasts.php:283 assets/redaktion/einrichtung.js:1042 assets/redaktion/sendungen.js:1130 assets/redaktion/videos.js:231
 msgid "Video"
 msgstr "Video"
 
@@ -911,11 +911,11 @@ msgstr "Bei Beiträgen zeigen, in welcher Sendung sie waren"
 msgid "The note links to the place in the episode."
 msgstr "Der Hinweis führt an die Stelle in der Folge."
 
-#: src/Episode/PostType.php:52 assets/redaktion/auswertung.js:260 assets/redaktion/auswertung.js:275 assets/redaktion/sendungen.js:935 assets/redaktion/sendungen.js:951
+#: src/Episode/PostType.php:52 assets/redaktion/auswertung.js:260 assets/redaktion/auswertung.js:275 assets/redaktion/sendungen.js:936 assets/redaktion/sendungen.js:952
 msgid "Episodes"
 msgstr "Folgen"
 
-#: src/Episode/PostType.php:53 src/Style/Page.php:332 assets/redaktion/auswertung.js:290 assets/redaktion/heute.js:41 assets/redaktion/heute.js:122 assets/redaktion/heute.js:183 assets/redaktion/meldungen.js:509 assets/redaktion/sendungen.js:943 assets/redaktion/sendungen.js:1600
+#: src/Episode/PostType.php:53 src/Style/Page.php:332 assets/redaktion/auswertung.js:290 assets/redaktion/heute.js:41 assets/redaktion/heute.js:122 assets/redaktion/heute.js:183 assets/redaktion/meldungen.js:509 assets/redaktion/sendungen.js:944 assets/redaktion/sendungen.js:1601
 msgid "Episode"
 msgstr "Folge"
 
@@ -949,7 +949,7 @@ msgstr "Kapitel"
 msgid "Transcript"
 msgstr "Transkript"
 
-#: src/Episode/View.php:80 src/Episode/View.php:81 src/Migration/TakeoverPage.php:291 src/Newsdesk/Display/Sidebar.php:68 src/Newsdesk/Display/SourceArchive.php:50 src/Newsdesk/Sources/SourcePostType.php:30 src/Newsdesk/Sources/SourcePostType.php:34 assets/redaktion/auswertung.js:562 assets/redaktion/auswertung.js:713 assets/redaktion/auswertung.js:792 assets/redaktion/auswertung.js:945 assets/redaktion/auswertung.js:956 assets/redaktion/einrichtung.js:990 assets/redaktion/einrichtung.js:1038 assets/redaktion/heute.js:235 assets/redaktion/redaktion.js:187 assets/redaktion/redaktion.js:411 assets/redaktion/redaktion.js:427 assets/redaktion/sendungen.js:1805
+#: src/Episode/View.php:80 src/Episode/View.php:81 src/Migration/TakeoverPage.php:291 src/Newsdesk/Display/Sidebar.php:68 src/Newsdesk/Display/SourceArchive.php:50 src/Newsdesk/Sources/SourcePostType.php:30 src/Newsdesk/Sources/SourcePostType.php:34 assets/redaktion/auswertung.js:562 assets/redaktion/auswertung.js:713 assets/redaktion/auswertung.js:792 assets/redaktion/auswertung.js:945 assets/redaktion/auswertung.js:956 assets/redaktion/einrichtung.js:990 assets/redaktion/einrichtung.js:1038 assets/redaktion/heute.js:235 assets/redaktion/redaktion.js:187 assets/redaktion/redaktion.js:411 assets/redaktion/redaktion.js:427 assets/redaktion/sendungen.js:1806
 msgid "Sources"
 msgstr "Quellen"
 
@@ -957,7 +957,7 @@ msgstr "Quellen"
 msgid "Episode player"
 msgstr "Folgenplayer"
 
-#: src/Episode/View.php:111 assets/redaktion/sendungen.js:1813 assets/redaktion/videos.js:401
+#: src/Episode/View.php:111 assets/redaktion/sendungen.js:1814 assets/redaktion/videos.js:401
 msgid "Subtitles"
 msgstr "Untertitel"
 
@@ -1295,7 +1295,7 @@ msgstr "Wähle höchstens %d Bilder auf einmal."
 msgid "Choose where the studio uses the picture."
 msgstr "Wähle, wo das Studio das Bild verwendet."
 
-#: src/Fal/Takeover.php:400 assets/redaktion/sendungen.js:1717 assets/redaktion/szenen.js:314
+#: src/Fal/Takeover.php:400 assets/redaktion/sendungen.js:1718 assets/redaktion/szenen.js:314
 msgid "Source and rights are required for every file."
 msgstr "Für jede Datei sind Quelle und Rechte erforderlich."
 
@@ -1531,7 +1531,7 @@ msgstr "angelegt"
 msgid "exists, left unchanged"
 msgstr "vorhanden, unverändert gelassen"
 
-#: src/Migration/Module.php:148 assets/redaktion/clips.js:82 assets/redaktion/sendungen.js:1354
+#: src/Migration/Module.php:148 assets/redaktion/clips.js:82 assets/redaktion/sendungen.js:1355
 msgid "failed"
 msgstr "nicht bestanden"
 
@@ -2060,7 +2060,7 @@ msgstr "Keine Berechtigung."
 msgid "Connection not found."
 msgstr "Verbindung nicht gefunden."
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:439 src/Newsdesk/Admin/HelpPage.php:83 src/Newsdesk/Connectors/Admin.php:268 src/Publish/Telegram/Page.php:62 src/Render/Avatar/Page.php:188 src/Social/Core/Page.php:64 assets/redaktion/anchor.js:760 assets/redaktion/bausteine.js:268 assets/redaktion/meldungen.js:1229 assets/redaktion/redaktion.js:83 assets/redaktion/redaktion.js:715 assets/redaktion/redaktion.js:971 assets/redaktion/redaktion.js:1199 assets/redaktion/sendungen.js:1228 assets/redaktion/sendungen.js:1755 assets/redaktion/startbilder.js:586 assets/redaktion/videos.js:427
+#: src/Newsdesk/Admin/ConnectionsPage.php:439 src/Newsdesk/Admin/HelpPage.php:83 src/Newsdesk/Connectors/Admin.php:268 src/Publish/Telegram/Page.php:72 src/Render/Avatar/Page.php:188 src/Social/Core/Page.php:64 assets/redaktion/anchor.js:760 assets/redaktion/bausteine.js:270 assets/redaktion/meldungen.js:1229 assets/redaktion/redaktion.js:83 assets/redaktion/redaktion.js:715 assets/redaktion/redaktion.js:971 assets/redaktion/redaktion.js:1199 assets/redaktion/sendungen.js:1229 assets/redaktion/sendungen.js:1756 assets/redaktion/startbilder.js:586 assets/redaktion/videos.js:427
 msgid "Saved."
 msgstr "Gespeichert."
 
@@ -2579,7 +2579,7 @@ msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Die niedrigste Zahl wird zuerst versucht, die übrigen dienen als Rückfall."
 
 #. translators: %s: currency code
-#: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1205 assets/redaktion/sendungen.js:1562 assets/redaktion/sendungen.js:1755 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
+#: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:289 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1206 assets/redaktion/sendungen.js:1563 assets/redaktion/sendungen.js:1756 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
 msgstr "Speichern"
 
@@ -3065,7 +3065,7 @@ msgstr "Wie funktioniert Autonewshost?"
 msgid "Readers see this page without any technical detail. Add the shortcode [factchecker_how] or the block \"How does Autonewshost work?\" to any page, or create the page here."
 msgstr "Leserinnen und Leser sehen diese Seite ohne technische Details. Füge den Shortcode [factchecker_how] oder den Block \"How does Autonewshost work?\" auf einer beliebigen Seite ein oder erstelle die Seite hier."
 
-#: src/Newsdesk/Admin/HelpPage.php:88 src/Newsdesk/Admin/SettingsPage.php:390 assets/redaktion/auswertung.js:959 assets/redaktion/einrichtung.js:311 assets/redaktion/redaktion.js:1502 assets/redaktion/redaktion.js:1604
+#: src/Newsdesk/Admin/HelpPage.php:88 src/Newsdesk/Admin/SettingsPage.php:390 assets/redaktion/auswertung.js:959 assets/redaktion/einrichtung.js:311 assets/redaktion/redaktion.js:1502 assets/redaktion/redaktion.js:1611
 msgid "Sections"
 msgstr "Ressorts"
 
@@ -3145,7 +3145,7 @@ msgstr "Letztes Zurücksetzen: abgebrochen"
 msgid "Run next batch"
 msgstr "Nächsten Stapel ausführen"
 
-#: src/Newsdesk/Admin/ResetPage.php:208 assets/redaktion/anchor.js:813 assets/redaktion/anchor.js:871 assets/redaktion/anchor.js:1253 assets/redaktion/clips.js:205 assets/redaktion/meldungen.js:238 assets/redaktion/meldungen.js:594 assets/redaktion/meldungen.js:780 assets/redaktion/meldungen.js:1394 assets/redaktion/redaktion.js:160 assets/redaktion/sendungen.js:271 assets/redaktion/sendungen.js:1102 assets/redaktion/sendungen.js:1170 assets/redaktion/sendungen.js:1392 assets/redaktion/szenen.js:368 assets/redaktion/videos.js:415 assets/redaktion/videos.js:489
+#: src/Newsdesk/Admin/ResetPage.php:208 assets/redaktion/anchor.js:813 assets/redaktion/anchor.js:871 assets/redaktion/anchor.js:1253 assets/redaktion/clips.js:205 assets/redaktion/meldungen.js:238 assets/redaktion/meldungen.js:594 assets/redaktion/meldungen.js:780 assets/redaktion/meldungen.js:1394 assets/redaktion/redaktion.js:160 assets/redaktion/sendungen.js:271 assets/redaktion/sendungen.js:1103 assets/redaktion/sendungen.js:1171 assets/redaktion/sendungen.js:1393 assets/redaktion/szenen.js:368 assets/redaktion/telegram-test.js:83 assets/redaktion/videos.js:415 assets/redaktion/videos.js:489
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -3206,7 +3206,7 @@ msgstr "Gib %s ein, um zu starten."
 msgid "Reset to zero"
 msgstr "Auf null zurücksetzen"
 
-#: src/Newsdesk/Admin/ResetPage.php:255 assets/redaktion/sendungen.js:1669 assets/redaktion/videos.js:554
+#: src/Newsdesk/Admin/ResetPage.php:255 assets/redaktion/sendungen.js:1670 assets/redaktion/videos.js:554
 msgid "Log"
 msgstr "Protokoll"
 
@@ -3378,7 +3378,7 @@ msgstr "Rechte & Seiten"
 msgid "Images"
 msgstr "Bilder"
 
-#: src/Newsdesk/Admin/SettingsPage.php:395 src/Newsdesk/Breaking/Banner.php:132 src/Newsdesk/Breaking/Ticker.php:158 src/Newsdesk/Frontend/HeaderItems/breaking-ticker/options.php:19 src/Newsdesk/Frontend/HeaderTicker.php:59 src/Newsdesk/Publish/Categories.php:448 src/Newsdesk/Run/RunLog.php:32 src/Studio/Repository.php:365 assets/newsdesk/banner-block.js:22 assets/redaktion/auswertung.js:617 assets/redaktion/auswertung.js:957 assets/redaktion/bausteine.js:302 assets/redaktion/clips.js:49 assets/redaktion/sendungen.js:119 assets/redaktion/sendungen.js:707 assets/redaktion/sendungen.js:1575 assets/redaktion/startbilder.js:77 assets/redaktion/szenen.js:59
+#: src/Newsdesk/Admin/SettingsPage.php:395 src/Newsdesk/Breaking/Banner.php:132 src/Newsdesk/Breaking/Ticker.php:158 src/Newsdesk/Frontend/HeaderItems/breaking-ticker/options.php:19 src/Newsdesk/Frontend/HeaderTicker.php:59 src/Newsdesk/Publish/Categories.php:448 src/Newsdesk/Run/RunLog.php:32 src/Studio/Repository.php:365 assets/newsdesk/banner-block.js:22 assets/redaktion/auswertung.js:617 assets/redaktion/auswertung.js:957 assets/redaktion/bausteine.js:304 assets/redaktion/clips.js:49 assets/redaktion/sendungen.js:119 assets/redaktion/sendungen.js:707 assets/redaktion/sendungen.js:1576 assets/redaktion/startbilder.js:77 assets/redaktion/szenen.js:59
 msgid "Breaking news"
 msgstr "Eilmeldung"
 
@@ -3570,7 +3570,7 @@ msgstr "Standardbild wählen"
 msgid "Use this image"
 msgstr "Dieses Bild verwenden"
 
-#: src/Newsdesk/Admin/SettingsPage.php:531 src/Newsdesk/Admin/SettingsPage.php:1091 src/Social/Core/Page.php:117 src/Style/Page.php:237 assets/redaktion/redaktion.js:1107 assets/redaktion/sendungen.js:1229 assets/redaktion/sendungen.js:1756
+#: src/Newsdesk/Admin/SettingsPage.php:531 src/Newsdesk/Admin/SettingsPage.php:1091 src/Social/Core/Page.php:117 src/Style/Page.php:237 assets/redaktion/redaktion.js:1107 assets/redaktion/sendungen.js:1230 assets/redaktion/sendungen.js:1757
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -3745,7 +3745,7 @@ msgstr "Andere Länge je Sprache"
 msgid "Overrides the length above for posts in that language."
 msgstr "Ersetzt die Länge oben für Beiträge in dieser Sprache."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:248 assets/redaktion/redaktion.js:384 assets/redaktion/redaktion.js:756 assets/redaktion/redaktion.js:1342 assets/redaktion/redaktion.js:1605 assets/redaktion/sendungen.js:477
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:248 assets/redaktion/redaktion.js:384 assets/redaktion/redaktion.js:756 assets/redaktion/redaktion.js:1342 assets/redaktion/redaktion.js:1612 assets/redaktion/sendungen.js:477
 msgid "Language"
 msgstr "Sprache"
 
@@ -4063,7 +4063,7 @@ msgstr "Externe Dienste (optional)"
 msgid "Optional paid services next to the built-in fetching (Yep, Tavily, Apify) are set up under Connections. They are off without your own key, and without a limit nothing runs."
 msgstr "Optionale kostenpflichtige Dienste neben dem eingebauten Abruf (Yep, Tavily, Apify) richtest du unter Verbindungen ein. Ohne eigenen Schlüssel sind sie aus, und ohne Limit läuft nichts."
 
-#: src/Newsdesk/Admin/SettingsPage.php:1119
+#: src/Newsdesk/Admin/SettingsPage.php:1119 assets/redaktion/telegram-test.js:85
 msgid "Open Connections"
 msgstr "Verbindungen öffnen"
 
@@ -4937,7 +4937,7 @@ msgstr "Veröffentlicht Beiträge über freigegebene Folgen."
 msgid "Text, link and, if there is one, the video of the post."
 msgstr "Text, Link und, falls vorhanden, das Video des Beitrags."
 
-#: src/Newsdesk/Connections/Drivers/Telegram.php:41 src/Publish/Telegram/Page.php:72
+#: src/Newsdesk/Connections/Drivers/Telegram.php:41 src/Publish/Telegram/Page.php:82
 msgid "Bot token"
 msgstr "Bot-Token"
 
@@ -5009,7 +5009,7 @@ msgstr "Unbekannte Redaktion, oder diese Art von Verbindung gilt immer für alle
 msgid "Enter the credentials under Connections"
 msgstr "Trage die Zugangsdaten unter „Verbindungen“ ein"
 
-#: src/Newsdesk/Connections/Services.php:130
+#: src/Newsdesk/Connections/Services.php:130 src/Publish/Telegram/ChatTest.php:305
 msgid "An administrator enters the credentials under Connections."
 msgstr "Die Zugangsdaten trägt ein Administrator unter „Verbindungen“ ein."
 
@@ -5344,7 +5344,7 @@ msgstr "Land"
 msgid "Filter events"
 msgstr "Ereignisse filtern"
 
-#: src/Newsdesk/Display/EventList.php:585 src/Newsdesk/Focus/Page.php:213 src/Newsdesk/Focus/Page.php:221 src/Newsdesk/Publish/ImageRepair.php:872 assets/redaktion/meldungen.js:302 assets/redaktion/meldungen.js:303 assets/redaktion/meldungen.js:305 assets/redaktion/meldungen.js:452 assets/redaktion/meldungen.js:1032 assets/redaktion/redaktion.js:240 assets/redaktion/redaktion.js:1604
+#: src/Newsdesk/Display/EventList.php:585 src/Newsdesk/Focus/Page.php:213 src/Newsdesk/Focus/Page.php:221 src/Newsdesk/Publish/ImageRepair.php:872 assets/redaktion/meldungen.js:302 assets/redaktion/meldungen.js:303 assets/redaktion/meldungen.js:305 assets/redaktion/meldungen.js:452 assets/redaktion/meldungen.js:1032 assets/redaktion/redaktion.js:240 assets/redaktion/redaktion.js:1611
 msgid "All"
 msgstr "Alle"
 
@@ -5536,7 +5536,7 @@ msgid_plural "%d claims"
 msgstr[0] "%d Aussage"
 msgstr[1] "%d Aussagen"
 
-#: src/Newsdesk/Display/SourceArchive.php:51 src/Newsdesk/Sources/SourcePostType.php:31 assets/redaktion/auswertung.js:339 assets/redaktion/auswertung.js:427 assets/redaktion/auswertung.js:500 assets/redaktion/auswertung.js:740 assets/redaktion/auswertung.js:934 assets/redaktion/fal.js:341 assets/redaktion/redaktion.js:380 assets/redaktion/sendungen.js:1750 assets/redaktion/szenen.js:353 assets/redaktion/szenen.js:575 assets/redaktion/videos.js:284
+#: src/Newsdesk/Display/SourceArchive.php:51 src/Newsdesk/Sources/SourcePostType.php:31 assets/redaktion/auswertung.js:339 assets/redaktion/auswertung.js:427 assets/redaktion/auswertung.js:500 assets/redaktion/auswertung.js:740 assets/redaktion/auswertung.js:934 assets/redaktion/fal.js:341 assets/redaktion/redaktion.js:380 assets/redaktion/sendungen.js:1751 assets/redaktion/szenen.js:353 assets/redaktion/szenen.js:575 assets/redaktion/videos.js:284
 msgid "Source"
 msgstr "Quelle"
 
@@ -8071,7 +8071,7 @@ msgstr "[Falls genutzt] Suchbegriffe aus den Meldungen gehen an [Suchdienst und 
 msgid "To check reports and to write scripts, texts of news stories are sent to [AI service and country]. To create audio and video, scripts, names of the virtual presenters, their pictures and source lists are sent to [OpenHands service or own server]. [If used: the script or a sound file made from it, the presenter picture and a description of the movements are sent to the avatar service (name, country), for example fal.ai, and the provider of the video model used there (name, country).]"
 msgstr "Zum Prüfen von Meldungen und zum Schreiben von Sprechtexten werden Texte aus Nachrichten an [KI-Dienst und Land] gesendet. Zum Erzeugen von Ton und Video werden Sprechtexte, Namen der virtuellen Moderation, deren Bilder und Quellenlisten an [OpenHands-Dienst oder eigener Server] gesendet. [Falls verwendet: Der Sprechtext oder eine daraus erzeugte Tondatei, das Bild der Moderation und eine Beschreibung der Bewegungen werden an den Avatar-Dienst (Name, Land), zum Beispiel fal.ai, und an den Anbieter des dort verwendeten Videomodells (Name, Land) gesendet.]"
 
-#: src/Privacy/Module.php:81 assets/redaktion/sendungen.js:1412
+#: src/Privacy/Module.php:81 assets/redaktion/sendungen.js:1413
 msgid "Distribution"
 msgstr "Verbreitung"
 
@@ -8115,11 +8115,11 @@ msgstr "Feeds"
 msgid "No show has the distribution channel \"feed\"."
 msgstr "Keine Sendung hat den Ausspielkanal „Feed“."
 
-#: src/Publish/Feed/AdminPage.php:103 src/Publish/Feed/Archive.php:67 assets/redaktion/sendungen.js:890
+#: src/Publish/Feed/AdminPage.php:103 src/Publish/Feed/Archive.php:67 assets/redaktion/sendungen.js:891
 msgid "Podcast feed"
 msgstr "Podcast-Feed"
 
-#: src/Publish/Feed/AdminPage.php:104 src/Publish/Feed/Archive.php:68 assets/redaktion/sendungen.js:891
+#: src/Publish/Feed/AdminPage.php:104 src/Publish/Feed/Archive.php:68 assets/redaktion/sendungen.js:892
 msgid "Video feed"
 msgstr "Video-Feed"
 
@@ -8155,7 +8155,7 @@ msgstr "Diesen Feed gibt es nicht."
 msgid "This is not a bot token, or this server cannot encrypt it."
 msgstr "Das ist kein Bot-Token, oder dieser Server kann es nicht verschlüsseln."
 
-#: src/Publish/Telegram/Actions.php:75
+#: src/Publish/Telegram/Actions.php:75 src/Publish/Telegram/ChatTest.php:65
 msgid "A chat is a channel name such as @name or a numeric chat id."
 msgstr "Ein Chat ist ein Kanalname wie @name oder eine numerische Chat-ID."
 
@@ -8182,6 +8182,107 @@ msgstr "Die Folge ist zu alt, um gesendet zu werden."
 #: src/Publish/Telegram/Actions.php:159
 msgid "Telegram is not set up for this show."
 msgstr "Telegram ist für diese Sendung nicht eingerichtet."
+
+#: src/Publish/Telegram/ChatTest.php:70
+msgid "There is no chat to test. Enter one first."
+msgstr "Es gibt keinen Chat zum Testen. Trage zuerst einen ein."
+
+#: src/Publish/Telegram/ChatTest.php:74 src/Publish/Telegram/Page.php:80 src/Publish/Telegram/Page.php:84
+msgid "No token is stored."
+msgstr "Kein Token gespeichert."
+
+#: src/Publish/Telegram/ChatTest.php:77
+msgid "Too many tests. Wait a minute and try again."
+msgstr "Zu viele Tests. Warte eine Minute und versuche es erneut."
+
+#: src/Publish/Telegram/ChatTest.php:122
+msgid "This test message is not known any more. Delete it in the chat."
+msgstr "Diese Testnachricht ist nicht mehr bekannt. Lösche sie im Chat."
+
+#: src/Publish/Telegram/ChatTest.php:126 src/Publish/Telegram/Sender.php:235 src/Social/Core/Publisher.php:253
+msgid "The connection it was sent with has been removed."
+msgstr "Die Verbindung, über die gesendet wurde, ist entfernt worden."
+
+#: src/Publish/Telegram/ChatTest.php:139
+msgid "The test message has been deleted."
+msgstr "Die Testnachricht ist gelöscht."
+
+#: src/Publish/Telegram/ChatTest.php:144
+#, php-format
+msgid "Telegram does not delete the message: %s. Delete it in the chat."
+msgstr "Telegram löscht die Nachricht nicht: %s. Lösche sie im Chat."
+
+#: src/Publish/Telegram/ChatTest.php:186
+#, php-format
+msgid "The field is empty, so the chat of the newsroom applies: %s."
+msgstr "Das Feld ist leer, deshalb gilt der Chat der Redaktion: %s."
+
+#: src/Publish/Telegram/ChatTest.php:188
+#, php-format
+msgid "The field is empty, so the chat for all newsrooms applies: %s."
+msgstr "Das Feld ist leer, deshalb gilt der Chat für alle Redaktionen: %s."
+
+#. translators: %s: name of a connection.
+#: src/Publish/Telegram/ChatTest.php:210
+#, php-format
+msgid "Telegram does not accept the bot token of the connection \"%s\"."
+msgstr "Telegram nimmt das Bot-Token der Verbindung „%s“ nicht an."
+
+#. translators: %s: name of a channel.
+#: src/Publish/Telegram/ChatTest.php:222
+#, php-format
+msgid "\"%s\" is a channel: all its subscribers will see the test message."
+msgstr "„%s“ ist ein Kanal: Die Testnachricht ist für alle Abonnenten sichtbar."
+
+#. translators: %s: name of the website or newsroom.
+#: src/Publish/Telegram/ChatTest.php:230
+#, php-format
+msgid "Test from AutoNewsHost: %s"
+msgstr "Test von AutoNewsHost: %s"
+
+#: src/Publish/Telegram/ChatTest.php:236
+msgid "Telegram has not confirmed the message. It may have arrived: check the chat before you test again."
+msgstr "Telegram hat die Nachricht nicht bestätigt. Vielleicht ist sie angekommen: Sieh im Chat nach, bevor du erneut testest."
+
+#. translators: 1: name of a chat, 2: name of a bot.
+#: src/Publish/Telegram/ChatTest.php:244
+#, php-format
+msgid "The test message is in \"%1$s\", sent by %2$s."
+msgstr "Die Testnachricht ist in „%1$s“ angekommen, gesendet von %2$s."
+
+#. translators: %s: numeric chat id.
+#: src/Publish/Telegram/ChatTest.php:269
+#, php-format
+msgid "The group has a new number: %s."
+msgstr "Die Gruppe hat eine neue Nummer: %s."
+
+#. translators: %s: chat, such as @name.
+#: src/Publish/Telegram/ChatTest.php:278
+#, php-format
+msgid "Telegram does not find the chat %s. Check the spelling (@name or number) and whether the bot has been added to it."
+msgstr "Telegram findet den Chat %s nicht. Prüfe die Schreibweise (@name oder Nummer) und ob der Bot dort hinzugefügt ist."
+
+#. translators: %s: name of a bot.
+#: src/Publish/Telegram/ChatTest.php:282
+#, php-format
+msgid "The bot %s may not write to this person. The person has to open the bot in Telegram and press \"Start\"."
+msgstr "Der Bot %s darf dieser Person nicht schreiben. Sie muss den Bot in Telegram öffnen und auf „Start“ tippen."
+
+#. translators: 1: name of a bot, 2: name of a chat.
+#: src/Publish/Telegram/ChatTest.php:286
+#, php-format
+msgid "The bot %1$s may not write in \"%2$s\". Add it there as an administrator with the right to post."
+msgstr "Der Bot %1$s darf in „%2$s“ nicht schreiben. Füge ihn dort als Administrator mit Schreibrecht hinzu."
+
+#. translators: %s: message of Telegram.
+#: src/Publish/Telegram/ChatTest.php:289
+#, php-format
+msgid "Telegram refuses the test message: %s"
+msgstr "Telegram lehnt die Testnachricht ab: %s"
+
+#: src/Publish/Telegram/ChatTest.php:314
+msgid "Telegram cannot be reached or gets too many requests. Try again later."
+msgstr "Telegram ist nicht erreichbar oder bekommt zu viele Anfragen. Versuche es später erneut."
 
 #: src/Publish/Telegram/Ledger.php:191
 msgid "Not sent yet"
@@ -8215,35 +8316,31 @@ msgstr "Gelöscht nach Ablauf der Aufbewahrungszeit"
 msgid "Stays in the chat"
 msgstr "Bleibt im Chat"
 
-#: src/Publish/Telegram/Page.php:65
+#: src/Publish/Telegram/Page.php:75
 msgid "Episodes of a show are sent when the show has the distribution channel \"Telegram\" and a chat is set. The bot needs the right to post in the chat."
 msgstr "Folgen einer Sendung werden gesendet, wenn die Sendung den Ausspielkanal „Telegram“ hat und ein Chat eingestellt ist. Der Bot braucht das Recht, im Chat zu posten."
 
-#: src/Publish/Telegram/Page.php:70
+#: src/Publish/Telegram/Page.php:80
 msgid "A token is stored. Leave empty to keep it."
 msgstr "Ein Token ist gespeichert. Leer lassen, um es zu behalten."
 
-#: src/Publish/Telegram/Page.php:70 src/Publish/Telegram/Page.php:74
-msgid "No token is stored."
-msgstr "Kein Token gespeichert."
-
-#: src/Publish/Telegram/Page.php:74
+#: src/Publish/Telegram/Page.php:84
 msgid "A token is stored."
 msgstr "Ein Token ist gespeichert."
 
-#: src/Publish/Telegram/Page.php:81
+#: src/Publish/Telegram/Page.php:91
 msgid "Default chat"
 msgstr "Standard-Chat"
 
-#: src/Publish/Telegram/Page.php:83
+#: src/Publish/Telegram/Page.php:94
 msgid "Delete messages after (hours)"
 msgstr "Nachrichten löschen nach (Stunden)"
 
-#: src/Publish/Telegram/Page.php:85
+#: src/Publish/Telegram/Page.php:96
 msgid "0 keeps them. Telegram lets a bot delete messages for 48 hours only."
 msgstr "0 behält sie. Telegram erlaubt einem Bot das Löschen von Nachrichten nur 48 Stunden lang."
 
-#: src/Publish/Telegram/Page.php:99
+#: src/Publish/Telegram/Page.php:110
 msgid "Remove the token"
 msgstr "Token entfernen"
 
@@ -8267,10 +8364,6 @@ msgstr "Die Verbindung „%s“ ist ausgeschaltet."
 msgid "The connection \"%s\" has no usable bot token."
 msgstr "Die Verbindung „%s“ hat kein brauchbares Bot-Token."
 
-#: src/Publish/Telegram/Sender.php:235 src/Social/Core/Publisher.php:253
-msgid "The connection it was sent with has been removed."
-msgstr "Die Verbindung, über die gesendet wurde, ist entfernt worden."
-
 #: src/Redaktion/Areas.php:29 assets/redaktion/auswertung.js:29 assets/redaktion/heute.js:284
 msgid "Today"
 msgstr "Heute"
@@ -8283,32 +8376,32 @@ msgstr "Meldungen"
 msgid "Analytics"
 msgstr "Auswertung"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:513 assets/redaktion/sendungen.js:592 assets/redaktion/sendungen.js:760 assets/redaktion/sendungen.js:1414
+#: src/Redaktion/Page.php:153 assets/redaktion/bausteine.js:137 assets/redaktion/sendungen.js:513 assets/redaktion/sendungen.js:592 assets/redaktion/sendungen.js:760 assets/redaktion/sendungen.js:1415
 msgid "Loading …"
 msgstr "Wird geladen …"
 
-#: src/Redaktion/Page.php:149
+#: src/Redaktion/Page.php:154
 msgid "The newsroom needs JavaScript."
 msgstr "Das Redaktionssystem braucht JavaScript."
 
-#: src/Redaktion/Page.php:173
+#: src/Redaktion/Page.php:178
 msgid "Lost your password?"
 msgstr "Passwort vergessen?"
 
-#: src/Redaktion/Page.php:184
+#: src/Redaktion/Page.php:189
 msgid "Your account has no access to the newsroom. Ask an administrator for a role."
 msgstr "Dein Konto hat keinen Zugang zum Redaktionssystem. Bitte einen Administrator um eine Rolle."
 
-#: src/Redaktion/Page.php:185 assets/redaktion/app.js:90
+#: src/Redaktion/Page.php:190 assets/redaktion/app.js:90
 msgid "Log out"
 msgstr "Abmelden"
 
-#: src/Redaktion/Page.php:206
+#: src/Redaktion/Page.php:211
 msgid "Back to the website"
 msgstr "Zurück zur Website"
 
 #. translators: %s: name of the website.
-#: src/Redaktion/Page.php:216
+#: src/Redaktion/Page.php:221
 #, php-format
 msgid "Newsroom of %s"
 msgstr "Redaktion von %s"
@@ -8429,7 +8522,7 @@ msgstr "Freiwillige Extras"
 msgid "Not necessary for a start. You can add them at any time."
 msgstr "Für den Anfang nicht nötig. Du kannst sie jederzeit ergänzen."
 
-#: src/Redaktion/Preparation.php:151 assets/redaktion/sendungen.js:1227 assets/redaktion/videos.js:455
+#: src/Redaktion/Preparation.php:151 assets/redaktion/sendungen.js:1228 assets/redaktion/videos.js:455
 msgid "Change"
 msgstr "Ändern"
 
@@ -8615,11 +8708,11 @@ msgstr "Jetzt einrichten"
 msgid "There are no source lists for this country."
 msgstr "Für dieses Land gibt es keine Quellenlisten."
 
-#: src/Redaktion/SetupRest.php:280 src/Rest/Controller.php:283 src/Video/Actions.php:310
+#: src/Redaktion/SetupRest.php:280 src/Rest/Controller.php:285 src/Video/Actions.php:310
 msgid "Not found."
 msgstr "Nicht gefunden."
 
-#: src/Redaktion/SetupRest.php:287 src/Rest/Controller.php:301
+#: src/Redaktion/SetupRest.php:287 src/Rest/Controller.php:303
 msgid "The newsdesk is not running on this site."
 msgstr "Der Nachrichtenteil läuft auf dieser Website nicht."
 
@@ -8880,12 +8973,12 @@ msgstr "Nur anzeigen"
 msgid "Privacy policy"
 msgstr "Datenschutzerklärung"
 
-#: src/Rest/Controller.php:209
+#: src/Rest/Controller.php:211
 msgid "The field \"active\" must be true or false."
 msgstr "Das Feld „active“ muss true oder false sein."
 
 #. translators: %s: name of a field.
-#: src/Rest/Redaktion.php:276 src/Rest/Redaktion.php:1086 src/Rest/Sendungen.php:501
+#: src/Rest/Redaktion.php:276 src/Rest/Redaktion.php:1086 src/Rest/Sendungen.php:501 src/Rest/TelegramTests.php:92
 #, php-format
 msgid "The field \"%s\" is missing."
 msgstr "Das Feld „%s“ fehlt."
@@ -8934,11 +9027,11 @@ msgstr "Die Vertretung muss jemand anderer sein."
 msgid "The field \"%s\" must be an id or 0."
 msgstr "Das Feld „%s“ muss eine ID oder 0 sein."
 
-#: src/Rest/SendungenFolgen.php:445 src/Rest/SendungenFolgen.php:468 src/Rest/SendungenFolgen.php:496 src/Rest/SendungenFolgen.php:554
+#: src/Rest/SendungenFolgen.php:452 src/Rest/SendungenFolgen.php:475 src/Rest/SendungenFolgen.php:503 src/Rest/SendungenFolgen.php:561
 msgid "There is no source of stories on this site."
 msgstr "Auf dieser Website gibt es keine Quelle für Meldungen."
 
-#: src/Rest/SendungenFolgen.php:473
+#: src/Rest/SendungenFolgen.php:480
 msgid "The position and the new text are required."
 msgstr "Die Stelle und der neue Text sind erforderlich."
 
@@ -9309,7 +9402,7 @@ msgstr "Wartet auf Freigabe"
 msgid "Released"
 msgstr "Freigegeben"
 
-#: src/Social/Core/Ledger.php:197 assets/redaktion/auswertung.js:276 assets/redaktion/auswertung.js:293 assets/redaktion/meldungen.js:93 assets/redaktion/sendungen.js:173 assets/redaktion/sendungen.js:945
+#: src/Social/Core/Ledger.php:197 assets/redaktion/auswertung.js:276 assets/redaktion/auswertung.js:293 assets/redaktion/meldungen.js:93 assets/redaktion/sendungen.js:173 assets/redaktion/sendungen.js:946
 msgid "Published"
 msgstr "Veröffentlicht"
 
@@ -9725,7 +9818,7 @@ msgstr "%s: Gib Quelle und Nutzungsrechte an."
 msgid "Background"
 msgstr "Hintergrund"
 
-#: src/Studio/Repository.php:344 src/Style/Page.php:229 src/Webauftritt/Takeover.php:58 assets/redaktion/fal.js:79 assets/redaktion/sendungen.js:215 assets/redaktion/sendungen.js:1791
+#: src/Studio/Repository.php:344 src/Style/Page.php:229 src/Webauftritt/Takeover.php:58 assets/redaktion/fal.js:79 assets/redaktion/sendungen.js:215 assets/redaktion/sendungen.js:1792
 msgid "Logo"
 msgstr "Logo"
 
@@ -9741,31 +9834,31 @@ msgstr "Outro"
 msgid "Jingle"
 msgstr "Jingle"
 
-#: src/Studio/Repository.php:358 assets/redaktion/bausteine.js:295 assets/redaktion/startbilder.js:70 assets/redaktion/szenen.js:52
+#: src/Studio/Repository.php:358 assets/redaktion/bausteine.js:297 assets/redaktion/startbilder.js:70 assets/redaktion/szenen.js:52
 msgid "Wide view"
 msgstr "Totale"
 
-#: src/Studio/Repository.php:359 assets/redaktion/bausteine.js:296 assets/redaktion/startbilder.js:71 assets/redaktion/szenen.js:53
+#: src/Studio/Repository.php:359 assets/redaktion/bausteine.js:298 assets/redaktion/startbilder.js:71 assets/redaktion/szenen.js:53
 msgid "Desk"
 msgstr "Moderation am Pult"
 
-#: src/Studio/Repository.php:360 assets/redaktion/bausteine.js:297 assets/redaktion/startbilder.js:72 assets/redaktion/szenen.js:54
+#: src/Studio/Repository.php:360 assets/redaktion/bausteine.js:299 assets/redaktion/startbilder.js:72 assets/redaktion/szenen.js:54
 msgid "Desk with screen"
 msgstr "Pult mit Bildschirm"
 
-#: src/Studio/Repository.php:361 assets/redaktion/bausteine.js:298 assets/redaktion/startbilder.js:73 assets/redaktion/szenen.js:55
+#: src/Studio/Repository.php:361 assets/redaktion/bausteine.js:300 assets/redaktion/startbilder.js:73 assets/redaktion/szenen.js:55
 msgid "Desk for two"
 msgstr "Zwei am Pult"
 
-#: src/Studio/Repository.php:362 assets/redaktion/bausteine.js:299 assets/redaktion/startbilder.js:74 assets/redaktion/szenen.js:56
+#: src/Studio/Repository.php:362 assets/redaktion/bausteine.js:301 assets/redaktion/startbilder.js:74 assets/redaktion/szenen.js:56
 msgid "Conversation"
 msgstr "Gespräch zu zweit"
 
-#: src/Studio/Repository.php:363 assets/redaktion/bausteine.js:300 assets/redaktion/startbilder.js:75 assets/redaktion/szenen.js:57
+#: src/Studio/Repository.php:363 assets/redaktion/bausteine.js:302 assets/redaktion/startbilder.js:75 assets/redaktion/szenen.js:57
 msgid "Discussion round"
 msgstr "Diskussionsrunde"
 
-#: src/Studio/Repository.php:364 assets/redaktion/bausteine.js:301 assets/redaktion/startbilder.js:76 assets/redaktion/szenen.js:58
+#: src/Studio/Repository.php:364 assets/redaktion/bausteine.js:303 assets/redaktion/startbilder.js:76 assets/redaktion/szenen.js:58
 msgid "Close view"
 msgstr "Nahaufnahme"
 
@@ -10163,7 +10256,7 @@ msgstr "Das Video „%s“ ist noch nicht freigegeben."
 msgid "The file of the video “%s” is missing or was changed on the server."
 msgstr "Die Datei des Videos „%s“ fehlt oder wurde auf dem Server geändert."
 
-#: src/Video/Module.php:45 src/Video/PostType.php:31 assets/redaktion/sendungen.js:1211 assets/redaktion/sendungen.js:1834 assets/redaktion/videos.js:270 assets/redaktion/videos.js:276 assets/redaktion/videos.js:309 assets/redaktion/videos.js:530
+#: src/Video/Module.php:45 src/Video/PostType.php:31 assets/redaktion/sendungen.js:1212 assets/redaktion/sendungen.js:1835 assets/redaktion/videos.js:270 assets/redaktion/videos.js:276 assets/redaktion/videos.js:309 assets/redaktion/videos.js:530
 msgid "Own videos"
 msgstr "Eigene Videos"
 
@@ -10439,7 +10532,7 @@ msgstr "Nicht geladen, weil das Einlesen zu lange gedauert hat."
 msgid "Name of the newsroom"
 msgstr "Name der Redaktion"
 
-#: src/Webauftritt/Takeover.php:49 assets/redaktion/meldungen.js:1088 assets/redaktion/redaktion.js:1374 assets/redaktion/redaktion.js:1520 assets/redaktion/redaktion.js:1603 assets/redaktion/startbilder.js:486 assets/redaktion/videos.js:240
+#: src/Webauftritt/Takeover.php:49 assets/redaktion/meldungen.js:1088 assets/redaktion/redaktion.js:1374 assets/redaktion/redaktion.js:1520 assets/redaktion/redaktion.js:1610 assets/redaktion/startbilder.js:486 assets/redaktion/videos.js:240
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -10785,7 +10878,7 @@ msgstr "Anzahl der Beiträge anzeigen"
 msgid "All newsrooms"
 msgstr "Alle Redaktionen"
 
-#: assets/player-blocks.js:63 assets/redaktion/meldungen.js:501 assets/redaktion/sendungen.js:385 assets/redaktion/sendungen.js:986 assets/redaktion/sendungen.js:1769 assets/redaktion/startbilder.js:698 assets/redaktion/videos.js:270
+#: assets/player-blocks.js:63 assets/redaktion/meldungen.js:501 assets/redaktion/sendungen.js:385 assets/redaktion/sendungen.js:987 assets/redaktion/sendungen.js:1770 assets/redaktion/startbilder.js:698 assets/redaktion/videos.js:270
 msgid "All shows"
 msgstr "Alle Sendungen"
 
@@ -10809,7 +10902,7 @@ msgstr "Sendungs-ID (leer: alle Sendungen)"
 msgid "Describe"
 msgstr "Beschreiben"
 
-#: assets/redaktion/anchor.js:87 assets/redaktion/sendungen.js:1147
+#: assets/redaktion/anchor.js:87 assets/redaktion/sendungen.js:1148
 msgid "Picture"
 msgstr "Bild"
 
@@ -11033,7 +11126,7 @@ msgstr "Es gibt kein Bild."
 msgid "It is unclear whether fal took the order. It counts as paid and is not sent again. Look at your fal account before you order once more."
 msgstr "Es ist unklar, ob fal den Auftrag angenommen hat. Er zählt als bezahlt und wird nicht noch einmal gesendet. Sieh in deinem fal-Konto nach, bevor du neu bestellst."
 
-#: assets/redaktion/anchor.js:198 assets/redaktion/auswertung.js:361 assets/redaktion/bausteine.js:145 assets/redaktion/bausteine.js:317 assets/redaktion/clips.js:98 assets/redaktion/fal.js:78 assets/redaktion/meldungen.js:1174 assets/redaktion/sendungen.js:250 assets/redaktion/startbilder.js:111 assets/redaktion/szenen.js:76 assets/redaktion/videos.js:91
+#: assets/redaktion/anchor.js:198 assets/redaktion/auswertung.js:361 assets/redaktion/bausteine.js:146 assets/redaktion/bausteine.js:319 assets/redaktion/clips.js:98 assets/redaktion/fal.js:78 assets/redaktion/meldungen.js:1174 assets/redaktion/sendungen.js:250 assets/redaktion/startbilder.js:111 assets/redaktion/szenen.js:76 assets/redaktion/telegram-test.js:50 assets/redaktion/videos.js:91
 msgid "Something went wrong."
 msgstr "Etwas ist schiefgegangen."
 
@@ -11445,7 +11538,7 @@ msgstr "Neues Übersichtsbild erzeugen"
 msgid "Make the overview"
 msgstr "Übersichtsbild erzeugen"
 
-#: assets/redaktion/anchor.js:965 assets/redaktion/anchor.js:1350 assets/redaktion/redaktion.js:923 assets/redaktion/redaktion.js:1057 assets/redaktion/redaktion.js:1112 assets/redaktion/sendungen.js:790 assets/redaktion/sendungen.js:1696
+#: assets/redaktion/anchor.js:965 assets/redaktion/anchor.js:1350 assets/redaktion/redaktion.js:923 assets/redaktion/redaktion.js:1057 assets/redaktion/redaktion.js:1112 assets/redaktion/sendungen.js:790 assets/redaktion/sendungen.js:1697
 msgid "Choose from fal"
 msgstr "Aus fal wählen"
 
@@ -11873,7 +11966,7 @@ msgstr "Erwartet in 24 Stunden"
 msgid "Expected until month end"
 msgstr "Erwartet bis Monatsende"
 
-#: assets/redaktion/auswertung.js:204 assets/redaktion/heute.js:74 assets/redaktion/heute.js:123 assets/redaktion/heute.js:207 assets/redaktion/redaktion.js:250 assets/redaktion/redaktion.js:385 assets/redaktion/sendungen.js:351 assets/redaktion/sendungen.js:944
+#: assets/redaktion/auswertung.js:204 assets/redaktion/heute.js:74 assets/redaktion/heute.js:123 assets/redaktion/heute.js:207 assets/redaktion/redaktion.js:250 assets/redaktion/redaktion.js:385 assets/redaktion/sendungen.js:351 assets/redaktion/sendungen.js:945
 msgid "State"
 msgstr "Status"
 
@@ -12135,7 +12228,7 @@ msgstr "Eilmeldungen: %1$s, geprüft: %2$s, nicht bestätigt: %3$s (%4$s)."
 msgid "Reasons"
 msgstr "Gründe"
 
-#: assets/redaktion/auswertung.js:635 assets/redaktion/auswertung.js:644 assets/redaktion/heute.js:146 assets/redaktion/heute.js:208 assets/redaktion/meldungen.js:570 assets/redaktion/sendungen.js:1598
+#: assets/redaktion/auswertung.js:635 assets/redaktion/auswertung.js:644 assets/redaktion/heute.js:146 assets/redaktion/heute.js:208 assets/redaktion/meldungen.js:570 assets/redaktion/sendungen.js:1599
 msgid "Reason"
 msgstr "Grund"
 
@@ -12331,158 +12424,158 @@ msgstr "Zahlen von"
 msgid "This newsroom"
 msgstr "Diese Redaktion"
 
-#: assets/redaktion/bausteine.js:147
+#: assets/redaktion/bausteine.js:148
 msgid "You are no longer logged in."
 msgstr "Du bist nicht mehr angemeldet."
 
-#: assets/redaktion/bausteine.js:153
+#: assets/redaktion/bausteine.js:154
 msgid "Log in"
 msgstr "Anmelden"
 
-#: assets/redaktion/bausteine.js:154 assets/redaktion/einrichtung.js:1027
+#: assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1027
 msgid "Try again"
 msgstr "Noch einmal versuchen"
 
-#: assets/redaktion/bausteine.js:182 assets/redaktion/kanaele.js:68
+#: assets/redaktion/bausteine.js:183 assets/redaktion/kanaele.js:68
 msgid "Nothing here yet."
 msgstr "Noch nichts vorhanden."
 
-#: assets/redaktion/bausteine.js:211
+#: assets/redaktion/bausteine.js:212
 msgid "Pages"
 msgstr "Seiten"
 
-#: assets/redaktion/bausteine.js:212 assets/redaktion/fal.js:154 assets/redaktion/fal.js:464 assets/redaktion/fal.js:517 assets/redaktion/meldungen.js:394
+#: assets/redaktion/bausteine.js:213 assets/redaktion/fal.js:154 assets/redaktion/fal.js:464 assets/redaktion/fal.js:517 assets/redaktion/meldungen.js:394
 msgid "Previous"
 msgstr "Zurück"
 
 #. translators: 1: current page, 2: number of pages.
-#: assets/redaktion/bausteine.js:214 assets/redaktion/meldungen.js:396
+#: assets/redaktion/bausteine.js:215 assets/redaktion/meldungen.js:396
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr "Seite %1$d von %2$d"
 
-#: assets/redaktion/bausteine.js:215 assets/redaktion/fal.js:155 assets/redaktion/fal.js:465 assets/redaktion/fal.js:518 assets/redaktion/meldungen.js:397
+#: assets/redaktion/bausteine.js:216 assets/redaktion/fal.js:155 assets/redaktion/fal.js:465 assets/redaktion/fal.js:518 assets/redaktion/meldungen.js:397
 msgid "Next"
 msgstr "Weiter"
 
-#: assets/redaktion/bausteine.js:305
+#: assets/redaktion/bausteine.js:307
 msgid "All start pictures are there now. The work goes on with the next background run."
 msgstr "Alle Startbilder sind jetzt da. Mit dem nächsten Hintergrundlauf geht es weiter."
 
-#: assets/redaktion/bausteine.js:314
+#: assets/redaktion/bausteine.js:316
 msgid "This episode is made with the portrait."
 msgstr "Diese Folge wird mit dem Porträt produziert."
 
-#: assets/redaktion/bausteine.js:324
+#: assets/redaktion/bausteine.js:326
 msgid "The video waits, because start pictures are missing:"
 msgstr "Das Video wartet, weil Startbilder fehlen:"
 
-#: assets/redaktion/bausteine.js:333
+#: assets/redaktion/bausteine.js:335
 msgid "Add the pictures"
 msgstr "Bilder nachholen"
 
-#: assets/redaktion/bausteine.js:334
+#: assets/redaktion/bausteine.js:336
 msgid "Make this episode with the portrait"
 msgstr "Diese Folge mit dem Porträt produzieren"
 
-#: assets/redaktion/bausteine.js:342
+#: assets/redaktion/bausteine.js:344
 msgid "All own videos can be used now. The work goes on with the next background run."
 msgstr "Alle eigenen Videos sind jetzt verwendbar. Es geht mit dem nächsten Hintergrundlauf weiter."
 
-#: assets/redaktion/bausteine.js:348
+#: assets/redaktion/bausteine.js:350
 msgid "The episode waits for own videos of the show:"
 msgstr "Die Folge wartet auf eigene Videos der Sendung:"
 
-#: assets/redaktion/bausteine.js:348
+#: assets/redaktion/bausteine.js:350
 msgid "The production waits for own videos of the episode:"
 msgstr "Die Produktion wartet auf eigene Videos der Folge:"
 
-#: assets/redaktion/bausteine.js:356 assets/redaktion/sendungen.js:1067
+#: assets/redaktion/bausteine.js:358 assets/redaktion/sendungen.js:1068
 msgid "Open the video"
 msgstr "Video öffnen"
 
-#: assets/redaktion/bausteine.js:363
+#: assets/redaktion/bausteine.js:365
 msgid "Change the videos of the show"
 msgstr "Videos der Sendung ändern"
 
-#: assets/redaktion/bausteine.js:364
+#: assets/redaktion/bausteine.js:366
 msgid "It goes on by itself as soon as they can be used. Or withdraw the approval and take them out of the episode."
 msgstr "Es geht von selbst weiter, sobald sie verwendbar sind. Oder nimm die Freigabe zurück und nimm sie aus der Folge."
 
 #. translators: %s: name of a presenter.
-#: assets/redaktion/bausteine.js:374
+#: assets/redaktion/bausteine.js:376
 #, js-format
 msgid "The video waits, because %s has no voice of their own at the avatar service. An administrator chooses one in the WordPress admin under Connections, “Avatar service: use and limit”."
 msgstr "Das Video wartet, weil %s keine eigene Stimme beim Avatar-Dienst hat. Die Administration wählt sie in der WordPress-Verwaltung unter Verbindungen, „Avatar-Dienst: Nutzung und Grenze“."
 
 #. translators: %s: name of a presenter.
-#: assets/redaktion/bausteine.js:376
+#: assets/redaktion/bausteine.js:378
 #, js-format
 msgid "The video waits, because %s has no picture of their own. Choose one on their page in the team."
 msgstr "Das Video wartet, weil %s kein eigenes Bild hat. Wähle eines auf der Seite der Person im Team."
 
-#: assets/redaktion/bausteine.js:377
+#: assets/redaktion/bausteine.js:379
 msgid "The video waits, because the price of the speech is missing. An administrator enters it in the WordPress admin under Connections, “Avatar service: use and limit”."
 msgstr "Das Video wartet, weil der Preis der Sprachausgabe fehlt. Die Administration trägt ihn in der WordPress-Verwaltung unter Verbindungen, „Avatar-Dienst: Nutzung und Grenze“, ein."
 
-#: assets/redaktion/bausteine.js:379
+#: assets/redaktion/bausteine.js:381
 msgid "The video waits, because the avatar service has no voice or no picture for somebody."
 msgstr "Das Video wartet, weil dem Avatar-Dienst für jemanden die Stimme oder das Bild fehlt."
 
-#: assets/redaktion/bausteine.js:380
+#: assets/redaktion/bausteine.js:382
 msgid "It goes on by itself after that."
 msgstr "Danach geht es von selbst weiter."
 
-#: assets/redaktion/bausteine.js:376
+#: assets/redaktion/bausteine.js:395
 msgid "no focus topic is chosen"
 msgstr "kein Schwerpunkt gewählt"
 
-#: assets/redaktion/bausteine.js:377
+#: assets/redaktion/bausteine.js:396
 msgid "no usable story on the focus topic"
 msgstr "keine verwendbare Meldung zum Schwerpunkt"
 
-#: assets/redaktion/bausteine.js:378
+#: assets/redaktion/bausteine.js:397
 msgid "no usable story that several media report on"
 msgstr "keine verwendbare Meldung, über die mehrere Medien berichten"
 
-#: assets/redaktion/bausteine.js:379
+#: assets/redaktion/bausteine.js:398
 msgid "no usable story on which media take different positions"
 msgstr "keine verwendbare Meldung, zu der Medien unterschiedliche Positionen vertreten"
 
-#: assets/redaktion/bausteine.js:380
+#: assets/redaktion/bausteine.js:399
 msgid "no usable story"
 msgstr "keine verwendbare Meldung"
 
-#: assets/redaktion/bausteine.js:381
+#: assets/redaktion/bausteine.js:400
 msgid "too little checked material for a text"
 msgstr "zu wenig geprüftes Material für einen Text"
 
-#: assets/redaktion/bausteine.js:382
+#: assets/redaktion/bausteine.js:401
 msgid "this show type does not know the language of the show yet"
 msgstr "dieser Sendungstyp beherrscht die Sprache der Sendung noch nicht"
 
 #. translators: %d: number of presenters, at least 2.
-#: assets/redaktion/bausteine.js:384
+#: assets/redaktion/bausteine.js:403
 #, js-format
 msgid "there were not %d active presenters"
 msgstr "es gab keine %d aktiven Moderationsfiguren"
 
 #. translators: %d: number of voices, at least 2.
-#: assets/redaktion/bausteine.js:386
+#: assets/redaktion/bausteine.js:405
 #, js-format
 msgid "there were not %d different voices"
 msgstr "es gab keine %d verschiedenen Stimmen"
 
-#: assets/redaktion/bausteine.js:387
+#: assets/redaktion/bausteine.js:406
 msgid "an own video of the show could not be used"
 msgstr "ein eigenes Video der Sendung war nicht verwendbar"
 
-#: assets/redaktion/bausteine.js:393
+#: assets/redaktion/bausteine.js:412
 msgid "a limit of the show was reached"
 msgstr "eine Grenze der Sendung war erreicht"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:401
+#: assets/redaktion/bausteine.js:420
 #, js-format
 msgid "%d below the minimum rating"
 msgid_plural "%d below the minimum rating"
@@ -12490,7 +12583,7 @@ msgstr[0] "%d unter der Mindestbewertung"
 msgstr[1] "%d unter der Mindestbewertung"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:403
+#: assets/redaktion/bausteine.js:422
 #, js-format
 msgid "%d contradictory or not verifiable"
 msgid_plural "%d contradictory or not verifiable"
@@ -12498,7 +12591,7 @@ msgstr[0] "%d widersprüchlich oder nicht überprüfbar"
 msgstr[1] "%d widersprüchlich oder nicht überprüfbar"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:405
+#: assets/redaktion/bausteine.js:424
 #, js-format
 msgid "%d in a section that is not chosen"
 msgid_plural "%d in sections that are not chosen"
@@ -12506,7 +12599,7 @@ msgstr[0] "%d in einem nicht gewählten Ressort"
 msgstr[1] "%d in nicht gewählten Ressorts"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:407
+#: assets/redaktion/bausteine.js:426
 #, js-format
 msgid "%d in another language"
 msgid_plural "%d in another language"
@@ -12514,7 +12607,7 @@ msgstr[0] "%d in einer anderen Sprache"
 msgstr[1] "%d in einer anderen Sprache"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:409
+#: assets/redaktion/bausteine.js:428
 #, js-format
 msgid "%d without news in the period of the show"
 msgid_plural "%d without news in the period of the show"
@@ -12522,7 +12615,7 @@ msgstr[0] "%d ohne Neues im Zeitraum der Sendung"
 msgstr[1] "%d ohne Neues im Zeitraum der Sendung"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:411
+#: assets/redaktion/bausteine.js:430
 #, js-format
 msgid "%d that is not breaking news"
 msgid_plural "%d that are not breaking news"
@@ -12530,7 +12623,7 @@ msgstr[0] "%d ist keine Eilmeldung"
 msgstr[1] "%d sind keine Eilmeldungen"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:413
+#: assets/redaktion/bausteine.js:432
 #, js-format
 msgid "%d already reported"
 msgid_plural "%d already reported"
@@ -12538,7 +12631,7 @@ msgstr[0] "%d schon gemeldet"
 msgstr[1] "%d schon gemeldet"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:415
+#: assets/redaktion/bausteine.js:434
 #, js-format
 msgid "%d with a statement judged as wrong"
 msgid_plural "%d with a statement judged as wrong"
@@ -12546,7 +12639,7 @@ msgstr[0] "%d mit einer als falsch beurteilten Aussage"
 msgstr[1] "%d mit einer als falsch beurteilten Aussage"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:417
+#: assets/redaktion/bausteine.js:436
 #, js-format
 msgid "%d with a blocked term"
 msgid_plural "%d with a blocked term"
@@ -12554,7 +12647,7 @@ msgstr[0] "%d mit einem gesperrten Begriff"
 msgstr[1] "%d mit einem gesperrten Begriff"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:419
+#: assets/redaktion/bausteine.js:438
 #, js-format
 msgid "%d with too little evidence without blocked sources"
 msgid_plural "%d with too little evidence without blocked sources"
@@ -12562,7 +12655,7 @@ msgstr[0] "%d ohne gesperrte Quellen zu schwach belegt"
 msgstr[1] "%d ohne gesperrte Quellen zu schwach belegt"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:421
+#: assets/redaktion/bausteine.js:440
 #, js-format
 msgid "%d outside the focus topic"
 msgid_plural "%d outside the focus topic"
@@ -12570,7 +12663,7 @@ msgstr[0] "%d außerhalb des Schwerpunktthemas"
 msgstr[1] "%d außerhalb des Schwerpunktthemas"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:423
+#: assets/redaktion/bausteine.js:442
 #, js-format
 msgid "%d reported by too few outlets"
 msgid_plural "%d reported by too few outlets"
@@ -12578,7 +12671,7 @@ msgstr[0] "%d mit zu wenigen Medien"
 msgstr[1] "%d mit zu wenigen Medien"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:425
+#: assets/redaktion/bausteine.js:444
 #, js-format
 msgid "%d without different positions"
 msgid_plural "%d without different positions"
@@ -12586,7 +12679,7 @@ msgstr[0] "%d ohne unterschiedliche Positionen"
 msgstr[1] "%d ohne unterschiedliche Positionen"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:427
+#: assets/redaktion/bausteine.js:446
 #, js-format
 msgid "%d beyond the highest number of stories"
 msgid_plural "%d beyond the highest number of stories"
@@ -12594,7 +12687,7 @@ msgstr[0] "%d über der Höchstzahl der Meldungen"
 msgstr[1] "%d über der Höchstzahl der Meldungen"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:429
+#: assets/redaktion/bausteine.js:448
 #, js-format
 msgid "%d too long for the show"
 msgid_plural "%d too long for the show"
@@ -12602,7 +12695,7 @@ msgstr[0] "%d zu lang für die Sendung"
 msgstr[1] "%d zu lang für die Sendung"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:431
+#: assets/redaktion/bausteine.js:450
 #, js-format
 msgid "%d chosen, but without enough material for a text"
 msgid_plural "%d chosen, but without enough material for a text"
@@ -12610,26 +12703,26 @@ msgstr[0] "%d ausgewählt, aber ohne genug Material für einen Text"
 msgstr[1] "%d ausgewählt, aber ohne genug Material für einen Text"
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:434
+#: assets/redaktion/bausteine.js:453
 #, js-format
 msgid "%d for another reason"
 msgid_plural "%d for another reason"
 msgstr[0] "%d aus einem anderen Grund"
 msgstr[1] "%d aus einem anderen Grund"
 
-#: assets/redaktion/bausteine.js:460
+#: assets/redaktion/bausteine.js:479
 #, js-format
 msgid "%1$d checked story: %2$s."
 msgid_plural "%1$d checked stories: %2$s."
 msgstr[0] "%1$d geprüfte Meldung: %2$s."
 msgstr[1] "%1$d geprüfte Meldungen: %2$s."
 
-#: assets/redaktion/bausteine.js:461
+#: assets/redaktion/bausteine.js:480
 msgid "There was no checked story in the period of the show."
 msgstr "Im Zeitraum der Sendung gab es keine geprüfte Meldung."
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:463
+#: assets/redaktion/bausteine.js:482
 #, js-format
 msgid "%d story had no checked post yet."
 msgid_plural "%d stories had no checked post yet."
@@ -12637,48 +12730,48 @@ msgstr[0] "%d Meldung hatte noch keinen geprüften Beitrag."
 msgstr[1] "%d Meldungen hatten noch keinen geprüften Beitrag."
 
 #. translators: %d: number of stories.
-#: assets/redaktion/bausteine.js:465
+#: assets/redaktion/bausteine.js:484
 #, js-format
 msgid "%d more story is not counted here."
 msgid_plural "%d more stories are not counted here."
 msgstr[0] "%d weitere Meldung ist hier nicht mitgezählt."
 msgstr[1] "%d weitere Meldungen sind hier nicht mitgezählt."
 
-#: assets/redaktion/bausteine.js:466
+#: assets/redaktion/bausteine.js:485
 msgid "Several sources count only if their full text was loaded. For feeds with teasers, switch that on at the source."
 msgstr "Mehrere Quellen zählen nur, wenn ihr Artikeltext geladen wurde. Schalte das bei Feeds mit Anreißern an der Quelle ein."
 
-#: assets/redaktion/bausteine.js:475
+#: assets/redaktion/bausteine.js:494
 msgid "Choose sections in the profile"
 msgstr "Ressorts im Profil wählen"
 
-#: assets/redaktion/bausteine.js:476
+#: assets/redaktion/bausteine.js:495
 msgid "Change the sections of the show"
 msgstr "Ressorts der Sendung ändern"
 
-#: assets/redaktion/bausteine.js:477
+#: assets/redaktion/bausteine.js:496
 msgid "Change the minimum rating of the show"
 msgstr "Mindestbewertung der Sendung ändern"
 
 #. translators: %s: reason why an episode was skipped.
-#: assets/redaktion/bausteine.js:491 assets/redaktion/sendungen.js:1346
+#: assets/redaktion/bausteine.js:510 assets/redaktion/sendungen.js:1347
 #, js-format
 msgid "Skipped: %s"
 msgstr "Übersprungen: %s"
 
-#: assets/redaktion/bausteine.js:492
+#: assets/redaktion/bausteine.js:511
 msgid "All stories with their reasons"
 msgstr "Alle Meldungen mit ihren Gründen"
 
-#: assets/redaktion/bausteine.js:493
+#: assets/redaktion/bausteine.js:512
 msgid "The reasons are not stored for this episode."
 msgstr "Für diese Folge sind die Gründe nicht gespeichert."
 
-#: assets/redaktion/bausteine.js:500
+#: assets/redaktion/bausteine.js:519
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Artikeltext von der verlinkten Seite laden, wenn der Feed nur Anrisse liefert"
 
-#: assets/redaktion/bausteine.js:501
+#: assets/redaktion/bausteine.js:520
 msgid "Recommended, because shows need enough text. Each run loads a limited number of article pages, so many sources take a while."
 msgstr "Empfohlen, weil Sendungen genug Text brauchen. Jeder Lauf lädt nur eine begrenzte Zahl von Artikelseiten, bei vielen Quellen dauert es daher eine Weile."
 
@@ -12762,7 +12855,7 @@ msgstr "Lippen und Lautstärke"
 msgid "Face as in the start picture"
 msgstr "Gesicht wie im Startbild"
 
-#: assets/redaktion/clips.js:80 assets/redaktion/sendungen.js:1354
+#: assets/redaktion/clips.js:80 assets/redaktion/sendungen.js:1355
 msgid "passed"
 msgstr "bestanden"
 
@@ -13448,7 +13541,7 @@ msgstr "Ab jetzt läuft die Sendung von selbst zu ihrer Uhrzeit. Text und Freiga
 msgid "Finish the setup and open the show"
 msgstr "Einrichtung abschließen und Sendung öffnen"
 
-#: assets/redaktion/einrichtung.js:983 assets/redaktion/sendungen.js:1589
+#: assets/redaktion/einrichtung.js:983 assets/redaktion/sendungen.js:1590
 msgid "View on the website"
 msgstr "Auf der Website ansehen"
 
@@ -13676,7 +13769,7 @@ msgstr "Verwenden als"
 msgid "A picture the studio uses there already is replaced. It stays in the media library."
 msgstr "Ein Bild, das das Studio dort schon verwendet, wird ersetzt. Es bleibt in der Mediathek."
 
-#: assets/redaktion/fal.js:342 assets/redaktion/sendungen.js:1751 assets/redaktion/szenen.js:354 assets/redaktion/szenen.js:576
+#: assets/redaktion/fal.js:342 assets/redaktion/sendungen.js:1752 assets/redaktion/szenen.js:354 assets/redaktion/szenen.js:576
 msgid "Rights of use"
 msgstr "Nutzungsrecht"
 
@@ -13844,7 +13937,7 @@ msgstr "Sammlungen"
 
 #. translators: %s: name of a person or studio.
 #. translators: %s: name of the media.
-#: assets/redaktion/fal.js:806 assets/redaktion/fal.js:811 assets/redaktion/sendungen.js:1696 assets/redaktion/sendungen.js:1745
+#: assets/redaktion/fal.js:806 assets/redaktion/fal.js:811 assets/redaktion/sendungen.js:1697 assets/redaktion/sendungen.js:1746
 #, js-format
 msgid "Choose from fal: %s"
 msgstr "Aus fal wählen: %s"
@@ -13941,7 +14034,7 @@ msgstr "Für die nächsten 24 Stunden ist nichts geplant."
 msgid "Errors and waiting jobs"
 msgstr "Fehler und wartende Aufträge"
 
-#: assets/redaktion/heute.js:185 assets/redaktion/sendungen.js:1364
+#: assets/redaktion/heute.js:185 assets/redaktion/sendungen.js:1365
 msgid "Reel"
 msgstr "Reel"
 
@@ -14751,7 +14844,7 @@ msgstr "%1$s: %2$s, %3$s"
 
 #. translators: 1: action, 2: headline of the post, 3: focus topic.
 #. translators: 1: action, 2: name of the focus topic.
-#: assets/redaktion/meldungen.js:1215 assets/redaktion/meldungen.js:1280 assets/redaktion/sendungen.js:1432 assets/redaktion/sendungen.js:1593 assets/redaktion/videos.js:409
+#: assets/redaktion/meldungen.js:1215 assets/redaktion/meldungen.js:1280 assets/redaktion/sendungen.js:1433 assets/redaktion/sendungen.js:1594 assets/redaktion/videos.js:409
 msgid "Reject"
 msgstr "Ablehnen"
 
@@ -14931,7 +15024,7 @@ msgstr "Für die Meldungen der gewählten Redaktion. Die Schwerpunktthemen selbs
 msgid "The AI is not available at the moment. Suggestions can still be decided."
 msgstr "Die KI ist zurzeit nicht verfügbar. Über Vorschläge kann trotzdem entschieden werden."
 
-#: assets/redaktion/redaktion.js:191 assets/redaktion/redaktion.js:1369 assets/redaktion/redaktion.js:1594
+#: assets/redaktion/redaktion.js:191 assets/redaktion/redaktion.js:1369 assets/redaktion/redaktion.js:1601
 msgid "Profile"
 msgstr "Profil"
 
@@ -14963,7 +15056,7 @@ msgstr[1] "%d Quellen bleiben, weil du ihre Redaktion nicht verwaltest."
 msgid "Move to another newsroom"
 msgstr "In eine andere Redaktion verschieben"
 
-#: assets/redaktion/redaktion.js:278 assets/redaktion/redaktion.js:1369 assets/redaktion/redaktion.js:1596
+#: assets/redaktion/redaktion.js:278 assets/redaktion/redaktion.js:1369 assets/redaktion/redaktion.js:1603
 msgid "New newsroom"
 msgstr "Neue Redaktion"
 
@@ -15261,7 +15354,7 @@ msgstr "Letzter Abruf %1$s: %2$d Einträge, davon %3$d neu."
 msgid "Advanced"
 msgstr "Erweitert"
 
-#: assets/redaktion/redaktion.js:862 assets/redaktion/sendungen.js:1838
+#: assets/redaktion/redaktion.js:862 assets/redaktion/sendungen.js:1839
 msgid "Move to trash"
 msgstr "In den Papierkorb legen"
 
@@ -15467,11 +15560,11 @@ msgstr "Eine pro Zeile."
 msgid "New picture, clothes or test video"
 msgstr "Neues Bild, Kleidung oder Probevideo"
 
-#: assets/redaktion/redaktion.js:1297 assets/redaktion/redaktion.js:1640 assets/redaktion/sendungen.js:996
+#: assets/redaktion/redaktion.js:1297 assets/redaktion/redaktion.js:1647 assets/redaktion/sendungen.js:997
 msgid "Deactivate"
 msgstr "Deaktivieren"
 
-#: assets/redaktion/redaktion.js:1297 assets/redaktion/redaktion.js:1660 assets/redaktion/sendungen.js:996
+#: assets/redaktion/redaktion.js:1297 assets/redaktion/redaktion.js:1667 assets/redaktion/sendungen.js:997
 msgid "Activate"
 msgstr "Aktivieren"
 
@@ -15599,55 +15692,55 @@ msgstr "Solange das Feld leer ist, werden nur Sendungen mit eigenem Chat verschi
 msgid "Administrators choose the bot of a newsroom in the backend under Connections."
 msgstr "Die Administration legt den Bot einer Redaktion im Backend unter „Verbindungen“ fest."
 
-#: assets/redaktion/redaktion.js:1566 assets/redaktion/redaktion.js:1573
+#: assets/redaktion/redaktion.js:1569 assets/redaktion/redaktion.js:1580
 msgid "Default chat of this newsroom"
 msgstr "Standard-Chat dieser Redaktion"
 
-#: assets/redaktion/redaktion.js:1595 assets/redaktion/sendungen.js:869
+#: assets/redaktion/redaktion.js:1602 assets/redaktion/sendungen.js:869
 msgid "Channels"
 msgstr "Kanäle"
 
-#: assets/redaktion/redaktion.js:1617
+#: assets/redaktion/redaktion.js:1624
 msgid "Release of episodes"
 msgstr "Freigabe der Folgen"
 
-#: assets/redaktion/redaktion.js:1620
+#: assets/redaktion/redaktion.js:1627
 msgid "At least"
 msgstr "Mindestens"
 
-#: assets/redaktion/redaktion.js:1620
+#: assets/redaktion/redaktion.js:1627
 msgid "The stricter of newsroom and show counts."
 msgstr "Es gilt die strengere Vorgabe von Redaktion und Sendung."
 
-#: assets/redaktion/redaktion.js:1621
+#: assets/redaktion/redaktion.js:1628
 msgid "At least for breaking news"
 msgstr "Mindestens bei Eilmeldungen"
 
-#: assets/redaktion/redaktion.js:1621
+#: assets/redaktion/redaktion.js:1628
 msgid "As for other episodes"
 msgstr "Wie bei anderen Folgen"
 
-#: assets/redaktion/redaktion.js:1635
+#: assets/redaktion/redaktion.js:1642
 msgid "Deactivate or delete"
 msgstr "Deaktivieren oder löschen"
 
-#: assets/redaktion/redaktion.js:1636
+#: assets/redaktion/redaktion.js:1643
 msgid "A deactivated newsroom keeps everything and can be activated again."
 msgstr "Eine deaktivierte Redaktion behält alles und kann wieder aktiviert werden."
 
-#: assets/redaktion/redaktion.js:1642
+#: assets/redaktion/redaktion.js:1649
 msgid "Delete newsroom"
 msgstr "Redaktion löschen"
 
-#: assets/redaktion/redaktion.js:1643
+#: assets/redaktion/redaktion.js:1650
 msgid "Delete this newsroom and its virtual staff for good? Its sources go to the default newsroom."
 msgstr "Diese Redaktion und ihre virtuellen Mitarbeiter endgültig löschen? Ihre Quellen kommen in die Standardredaktion."
 
-#: assets/redaktion/redaktion.js:1656
+#: assets/redaktion/redaktion.js:1663
 msgid "Deactivated newsrooms"
 msgstr "Deaktivierte Redaktionen"
 
-#: assets/redaktion/redaktion.js:1680
+#: assets/redaktion/redaktion.js:1687
 msgid "This newsroom does not exist any more."
 msgstr "Diese Redaktion gibt es nicht mehr."
 
@@ -16146,11 +16239,11 @@ msgstr "Eine Stimme spricht alles: Dieser Renderer hat keine zweite"
 msgid "Approval withdrawn"
 msgstr "Freigabe zurückgezogen"
 
-#: assets/redaktion/sendungen.js:164 assets/redaktion/sendungen.js:1325
+#: assets/redaktion/sendungen.js:164 assets/redaktion/sendungen.js:1326
 msgid "Triggered"
 msgstr "Ausgelöst"
 
-#: assets/redaktion/sendungen.js:165 assets/redaktion/sendungen.js:1328
+#: assets/redaktion/sendungen.js:165 assets/redaktion/sendungen.js:1329
 msgid "Video finished"
 msgstr "Video fertig"
 
@@ -16454,7 +16547,7 @@ msgstr "alle %1$d Minuten von %2$s bis %3$s"
 msgid "daily"
 msgstr "täglich"
 
-#: assets/redaktion/sendungen.js:510 assets/redaktion/sendungen.js:1334
+#: assets/redaktion/sendungen.js:510 assets/redaktion/sendungen.js:1335
 msgid "Times"
 msgstr "Zeiten"
 
@@ -16479,7 +16572,7 @@ msgid "These times also apply to: %s. If you save, this show gets its own times;
 msgstr "Diese Zeiten gelten auch für: %s. Wenn du speicherst, bekommt diese Sendung eigene Zeiten; die anderen behalten ihre."
 
 #. translators: %d: number of shows.
-#: assets/redaktion/sendungen.js:560 assets/redaktion/sendungen.js:1780
+#: assets/redaktion/sendungen.js:560 assets/redaktion/sendungen.js:1781
 #, js-format
 msgid "%d show of another newsroom"
 msgid_plural "%d shows of other newsrooms"
@@ -16717,7 +16810,7 @@ msgstr "Das Studio enthält Sendernamen, Farben, Logo, Vorspann und Töne."
 msgid "Edit this studio"
 msgstr "Dieses Studio bearbeiten"
 
-#: assets/redaktion/sendungen.js:791 assets/redaktion/sendungen.js:1828
+#: assets/redaktion/sendungen.js:791 assets/redaktion/sendungen.js:1829
 msgid "Add studio"
 msgstr "Studio hinzufügen"
 
@@ -16757,7 +16850,7 @@ msgstr "Wie gewohnt"
 msgid "at least: %s"
 msgstr "mindestens: %s"
 
-#: assets/redaktion/sendungen.js:821 assets/redaktion/sendungen.js:1431
+#: assets/redaktion/sendungen.js:821 assets/redaktion/sendungen.js:1432
 msgid "Release"
 msgstr "Freigeben"
 
@@ -16815,462 +16908,462 @@ msgstr "Kanalname wie @name oder eine numerische Chat-ID. Leer: der Standard-Cha
 msgid "Channel name such as @name or a numeric chat id. There is no default chat, so nothing is sent without one."
 msgstr "Kanalname wie @name oder eine numerische Chat-ID. Es gibt keinen Standard-Chat, ohne Angabe wird also nichts gesendet."
 
-#: assets/redaktion/sendungen.js:893
+#: assets/redaktion/sendungen.js:894
 msgid "The feeds list episodes that are published on the website. Without the channel \"Website\" they stay empty."
 msgstr "Die Feeds enthalten Folgen, die auf der Website veröffentlicht sind. Ohne den Kanal „Website“ bleiben sie leer."
 
 #. translators: 1: spent, 2: limit, both in US dollars.
-#: assets/redaktion/sendungen.js:905
+#: assets/redaktion/sendungen.js:906
 #, js-format
 msgid "today %1$s of %2$s USD"
 msgstr "heute %1$s von %2$s USD"
 
-#: assets/redaktion/sendungen.js:908
+#: assets/redaktion/sendungen.js:909
 #, js-format
 msgid "this month %1$s of %2$s USD"
 msgstr "diesen Monat %1$s von %2$s USD"
 
-#: assets/redaktion/sendungen.js:910
+#: assets/redaktion/sendungen.js:911
 #, js-format
 msgid "this month %s USD"
 msgstr "diesen Monat %s USD"
 
-#: assets/redaktion/sendungen.js:911
+#: assets/redaktion/sendungen.js:912
 msgid "limit reached"
 msgstr "Limit erreicht"
 
-#: assets/redaktion/sendungen.js:915
+#: assets/redaktion/sendungen.js:916
 msgid "Budget"
 msgstr "Budget"
 
-#: assets/redaktion/sendungen.js:919
+#: assets/redaktion/sendungen.js:920
 msgid "Daily limit in USD"
 msgstr "Tageslimit in USD"
 
-#: assets/redaktion/sendungen.js:919
+#: assets/redaktion/sendungen.js:920
 msgid "A daily limit of 0 pauses the show."
 msgstr "Ein Tageslimit von 0 hält die Sendung an."
 
-#: assets/redaktion/sendungen.js:920
+#: assets/redaktion/sendungen.js:921
 msgid "Monthly limit in USD"
 msgstr "Monatslimit in USD"
 
-#: assets/redaktion/sendungen.js:920
+#: assets/redaktion/sendungen.js:921
 msgid "Empty means no monthly limit."
 msgstr "Leer heißt: kein Monatslimit."
 
-#: assets/redaktion/sendungen.js:938
+#: assets/redaktion/sendungen.js:939
 msgid "No episodes yet."
 msgstr "Noch keine Folgen."
 
 #. translators: %d: number of episodes.
-#: assets/redaktion/sendungen.js:951
+#: assets/redaktion/sendungen.js:952
 #, js-format
 msgid "%d episode"
 msgid_plural "%d episodes"
 msgstr[0] "%d Folge"
 msgstr[1] "%d Folgen"
 
-#: assets/redaktion/sendungen.js:985
+#: assets/redaktion/sendungen.js:986
 msgid "This show is deactivated: no episodes are made."
 msgstr "Diese Sendung ist deaktiviert: Es entstehen keine Folgen."
 
-#: assets/redaktion/sendungen.js:994
+#: assets/redaktion/sendungen.js:995
 msgid "Show deactivated."
 msgstr "Sendung deaktiviert."
 
-#: assets/redaktion/sendungen.js:994
+#: assets/redaktion/sendungen.js:995
 msgid "Show activated."
 msgstr "Sendung aktiviert."
 
-#: assets/redaktion/sendungen.js:1005
+#: assets/redaktion/sendungen.js:1006
 msgid "The episode has been requested."
 msgstr "Die Folge ist angefordert."
 
-#: assets/redaktion/sendungen.js:1007
+#: assets/redaktion/sendungen.js:1008
 msgid "Make an episode now"
 msgstr "Jetzt eine Folge erstellen"
 
-#: assets/redaktion/sendungen.js:1030
+#: assets/redaktion/sendungen.js:1031
 msgid "At the very beginning"
 msgstr "Ganz am Anfang"
 
-#: assets/redaktion/sendungen.js:1031
+#: assets/redaktion/sendungen.js:1032
 msgid "After the greeting"
 msgstr "Nach der Begrüßung"
 
-#: assets/redaktion/sendungen.js:1032
+#: assets/redaktion/sendungen.js:1033
 msgid "After the headlines"
 msgstr "Nach den Schlagzeilen"
 
-#: assets/redaktion/sendungen.js:1033
+#: assets/redaktion/sendungen.js:1034
 msgid "Before the sign-off"
 msgstr "Vor dem Schluss"
 
-#: assets/redaktion/sendungen.js:1034
+#: assets/redaktion/sendungen.js:1035
 msgid "At the very end"
 msgstr "Ganz am Ende"
 
 #. translators: %d: position of a story in the show.
-#: assets/redaktion/sendungen.js:1037
+#: assets/redaktion/sendungen.js:1038
 #, js-format
 msgid "After story %d"
 msgstr "Nach Meldung %d"
 
-#: assets/redaktion/sendungen.js:1040
+#: assets/redaktion/sendungen.js:1041
 msgid "Show everything, with a border if needed"
 msgstr "Alles zeigen, nötigenfalls mit Rand"
 
-#: assets/redaktion/sendungen.js:1041
+#: assets/redaktion/sendungen.js:1042
 msgid "Fill the picture, cut off what does not fit"
 msgstr "Bild füllen, Überstehendes abschneiden"
 
-#: assets/redaktion/sendungen.js:1051
+#: assets/redaktion/sendungen.js:1052
 #, js-format
 msgid "%1$s to %2$s"
 msgstr "%1$s bis %2$s"
 
-#: assets/redaktion/sendungen.js:1053
+#: assets/redaktion/sendungen.js:1054
 #, js-format
 msgid "from %s to the end"
 msgstr "ab %s bis zum Ende"
 
 #. translators: %d: volume in percent.
-#: assets/redaktion/sendungen.js:1055
+#: assets/redaktion/sendungen.js:1056
 #, js-format
 msgid "sound at %d %%"
 msgstr "Ton mit %d %%"
 
-#: assets/redaktion/sendungen.js:1055
+#: assets/redaktion/sendungen.js:1056
 msgid "without sound"
 msgstr "ohne Ton"
 
-#: assets/redaktion/sendungen.js:1056
+#: assets/redaktion/sendungen.js:1057
 msgid "cut to fill the picture"
 msgstr "zugeschnitten"
 
-#: assets/redaktion/sendungen.js:1056
+#: assets/redaktion/sendungen.js:1057
 msgid "shown completely"
 msgstr "ganz zu sehen"
 
-#: assets/redaktion/sendungen.js:1057
+#: assets/redaktion/sendungen.js:1058
 msgid "left out if it cannot be used"
 msgstr "entfällt, wenn es nicht verwendbar ist"
 
-#: assets/redaktion/sendungen.js:1057
+#: assets/redaktion/sendungen.js:1058
 msgid "the episode waits if it cannot be used"
 msgstr "die Folge wartet, wenn es nicht verwendbar ist"
 
-#: assets/redaktion/sendungen.js:1066
+#: assets/redaktion/sendungen.js:1067
 msgid "It is left out until it can be used."
 msgstr "Es entfällt, bis es verwendbar ist."
 
-#: assets/redaktion/sendungen.js:1066
+#: assets/redaktion/sendungen.js:1067
 msgid "The episode waits until it can be used."
 msgstr "Die Folge wartet, bis es verwendbar ist."
 
-#: assets/redaktion/sendungen.js:1097
+#: assets/redaktion/sendungen.js:1098
 msgid "There is no approved video in this newsroom yet."
 msgstr "In dieser Redaktion gibt es noch kein freigegebenes Video."
 
-#: assets/redaktion/sendungen.js:1101
+#: assets/redaktion/sendungen.js:1102
 msgid "To the own videos"
 msgstr "Zu den eigenen Videos"
 
-#: assets/redaktion/sendungen.js:1121
+#: assets/redaktion/sendungen.js:1122
 msgid "If OpenHands makes the video of the episode, the whole file is transferred to its environment, because this server cannot cut out the chosen part without FFmpeg."
 msgstr "Wenn OpenHands das Video der Folge erzeugt, wird die ganze Datei in dessen Umgebung übertragen, weil dieser Server den gewählten Ausschnitt ohne FFmpeg nicht herausschneiden kann."
 
-#: assets/redaktion/sendungen.js:1122
+#: assets/redaktion/sendungen.js:1123
 msgid "If OpenHands makes the video of the episode, the chosen part is transferred to its environment."
 msgstr "Wenn OpenHands das Video der Folge erzeugt, wird der gewählte Ausschnitt in dessen Umgebung übertragen."
 
-#: assets/redaktion/sendungen.js:1129
+#: assets/redaktion/sendungen.js:1130
 msgid "Choose …"
 msgstr "Auswählen …"
 
-#: assets/redaktion/sendungen.js:1129
+#: assets/redaktion/sendungen.js:1130
 msgid "Only approved videos can be chosen."
 msgstr "Nur freigegebene Videos sind wählbar."
 
-#: assets/redaktion/sendungen.js:1130
+#: assets/redaktion/sendungen.js:1131
 msgid "Place"
 msgstr "Stelle"
 
-#: assets/redaktion/sendungen.js:1131
+#: assets/redaktion/sendungen.js:1132
 msgid "Start in seconds"
 msgstr "Anfang in Sekunden"
 
-#: assets/redaktion/sendungen.js:1134
+#: assets/redaktion/sendungen.js:1135
 msgid "End in seconds"
 msgstr "Ende in Sekunden"
 
 #. translators: %d: number of seconds.
-#: assets/redaktion/sendungen.js:1139
+#: assets/redaktion/sendungen.js:1140
 #, js-format
 msgid "Empty means until the end of the video. At most %d seconds at once."
 msgstr "Leer heißt bis zum Ende des Videos. Höchstens %d Sekunden am Stück."
 
 #. translators: %s: length, such as 0:20.
-#: assets/redaktion/sendungen.js:1141
+#: assets/redaktion/sendungen.js:1142
 #, js-format
 msgid "Length in the episode: %s"
 msgstr "Länge in der Folge: %s"
 
-#: assets/redaktion/sendungen.js:1143
+#: assets/redaktion/sendungen.js:1144
 msgid "With the sound of the video"
 msgstr "Mit dem Ton des Videos"
 
-#: assets/redaktion/sendungen.js:1144
+#: assets/redaktion/sendungen.js:1145
 msgid "Volume in percent"
 msgstr "Lautstärke in Prozent"
 
-#: assets/redaktion/sendungen.js:1144
+#: assets/redaktion/sendungen.js:1145
 msgid "100 is as loud as the voice."
 msgstr "100 ist so laut wie die Sprecherstimme."
 
-#: assets/redaktion/sendungen.js:1150
+#: assets/redaktion/sendungen.js:1151
 msgid "What stands at the edge of the video can be cut off, also a label such as “made with AI”. Check that before you use it."
 msgstr "Was am Rand des Videos steht, kann abgeschnitten werden, auch eine Kennzeichnung wie „mit KI erstellt“. Prüfe das, bevor du es verwendest."
 
-#: assets/redaktion/sendungen.js:1154
+#: assets/redaktion/sendungen.js:1155
 msgid "If the video cannot be used"
 msgstr "Wenn das Video nicht verwendbar ist"
 
-#: assets/redaktion/sendungen.js:1156
+#: assets/redaktion/sendungen.js:1157
 msgid "The episode waits"
 msgstr "Die Folge wartet"
 
-#: assets/redaktion/sendungen.js:1156
+#: assets/redaktion/sendungen.js:1157
 msgid "The episode is made without it"
 msgstr "Die Folge entsteht ohne das Video"
 
-#: assets/redaktion/sendungen.js:1157
+#: assets/redaktion/sendungen.js:1158
 msgid "For example because its approval was withdrawn. You always see the reason."
 msgstr "Zum Beispiel, weil die Freigabe zurückgenommen wurde. Du siehst immer den Grund."
 
 #. translators: %d: number of videos.
-#: assets/redaktion/sendungen.js:1185
+#: assets/redaktion/sendungen.js:1186
 #, js-format
 msgid "%d in every episode"
 msgid_plural "%d in every episode"
 msgstr[0] "%d in jeder Folge"
 msgstr[1] "%d in jeder Folge"
 
-#: assets/redaktion/sendungen.js:1185
+#: assets/redaktion/sendungen.js:1186
 msgid "No videos"
 msgstr "Keine Videos"
 
-#: assets/redaktion/sendungen.js:1186
+#: assets/redaktion/sendungen.js:1187
 msgid "new episodes wait"
 msgstr "neue Folgen warten"
 
-#: assets/redaktion/sendungen.js:1186
+#: assets/redaktion/sendungen.js:1187
 msgid "not all can be used"
 msgstr "nicht alle sind verwendbar"
 
-#: assets/redaktion/sendungen.js:1203
+#: assets/redaktion/sendungen.js:1204
 msgid "If an episode does not have this place, the next one before it counts. The episode tells you so."
 msgstr "Hat eine Folge diese Stelle nicht, gilt die nächste davor. Das steht dann in der Folge."
 
-#: assets/redaktion/sendungen.js:1205 assets/redaktion/sendungen.js:1562
+#: assets/redaktion/sendungen.js:1206 assets/redaktion/sendungen.js:1563
 msgid "Add video"
 msgstr "Video einfügen"
 
-#: assets/redaktion/sendungen.js:1213
+#: assets/redaktion/sendungen.js:1214
 msgid "They run in every new episode. An own video is never evidence for a story, and its source is shown in the picture."
 msgstr "Sie laufen in jeder neuen Folge. Ein eigenes Video zählt nie als Beleg für eine Meldung, und seine Quelle steht im Bild."
 
-#: assets/redaktion/sendungen.js:1228
+#: assets/redaktion/sendungen.js:1229
 msgid "Swap with the next one"
 msgstr "Mit dem nächsten tauschen"
 
-#: assets/redaktion/sendungen.js:1229 assets/redaktion/sendungen.js:1756 assets/redaktion/szenen.js:331
+#: assets/redaktion/sendungen.js:1230 assets/redaktion/sendungen.js:1757 assets/redaktion/szenen.js:331
 msgid "Removed."
 msgstr "Entfernt."
 
-#: assets/redaktion/sendungen.js:1235 assets/redaktion/sendungen.js:1661
+#: assets/redaktion/sendungen.js:1236 assets/redaktion/sendungen.js:1662
 msgid "Add own video"
 msgstr "Eigenes Video einfügen"
 
 #. translators: 1: title of a video, 2: reason.
-#: assets/redaktion/sendungen.js:1246
+#: assets/redaktion/sendungen.js:1247
 #, js-format
 msgid "The video “%1$s” was left out: %2$s"
 msgstr "Das Video „%1$s“ ist entfallen: %2$s"
 
 #. translators: 1: title of a video, 2: wanted place, 3: actual place, such as "After the greeting".
-#: assets/redaktion/sendungen.js:1249
+#: assets/redaktion/sendungen.js:1250
 #, js-format
 msgid "This episode does not have the place chosen for the video “%1$s” (%2$s). It comes here instead: %3$s."
 msgstr "Diese Folge hat die Stelle nicht, die für das Video „%1$s“ gewählt ist (%2$s). Es kommt stattdessen hier: %3$s."
 
-#: assets/redaktion/sendungen.js:1256
+#: assets/redaktion/sendungen.js:1257
 msgid "it does not exist any more."
 msgstr "Es ist nicht mehr vorhanden."
 
-#: assets/redaktion/sendungen.js:1257
+#: assets/redaktion/sendungen.js:1258
 msgid "it belongs to another newsroom."
 msgstr "Es gehört zu einer anderen Redaktion."
 
-#: assets/redaktion/sendungen.js:1258
+#: assets/redaktion/sendungen.js:1259
 msgid "it is not approved."
 msgstr "Es ist nicht freigegeben."
 
-#: assets/redaktion/sendungen.js:1259
+#: assets/redaktion/sendungen.js:1260
 msgid "its approval was withdrawn or refused."
 msgstr "Die Freigabe wurde zurückgenommen oder verweigert."
 
-#: assets/redaktion/sendungen.js:1260
+#: assets/redaktion/sendungen.js:1261
 msgid "its file is missing on the server."
 msgstr "Die Datei fehlt auf dem Server."
 
-#: assets/redaktion/sendungen.js:1261
+#: assets/redaktion/sendungen.js:1262
 msgid "its file is damaged."
 msgstr "Die Datei ist beschädigt."
 
-#: assets/redaktion/sendungen.js:1262
+#: assets/redaktion/sendungen.js:1263
 msgid "it does not have the chosen part."
 msgstr "Es enthält den gewählten Ausschnitt nicht."
 
-#: assets/redaktion/sendungen.js:1263
+#: assets/redaktion/sendungen.js:1264
 msgid "Not in this sound version, because the video runs without sound."
 msgstr "Nicht in dieser Tonfassung, weil das Video ohne Ton läuft."
 
-#: assets/redaktion/sendungen.js:1264
+#: assets/redaktion/sendungen.js:1265
 msgid "Not in this sound version, because this server cannot cut the video without FFmpeg."
 msgstr "Nicht in dieser Tonfassung, weil dieser Server das Video ohne FFmpeg nicht schneiden kann."
 
 #. translators: %s: author or source of a video.
-#: assets/redaktion/sendungen.js:1274
+#: assets/redaktion/sendungen.js:1275
 #, js-format
 msgid "Source: %s"
 msgstr "Quelle: %s"
 
 #. translators: %s: list of names, each with scene and format.
-#: assets/redaktion/sendungen.js:1286
+#: assets/redaktion/sendungen.js:1287
 #, js-format
 msgid "The video waits for start pictures: %s"
 msgstr "Das Video wartet auf Startbilder: %s"
 
-#: assets/redaktion/sendungen.js:1296
+#: assets/redaktion/sendungen.js:1297
 msgid "A limit of the show is reached. The work goes on when the limit allows it."
 msgstr "Ein Limit der Sendung ist erreicht. Die Arbeit geht weiter, wenn das Limit es erlaubt."
 
-#: assets/redaktion/sendungen.js:1302
+#: assets/redaktion/sendungen.js:1303
 msgid "The AI connection is not available or its limit is reached. The work goes on as soon as it answers."
 msgstr "Die KI-Verbindung ist nicht verfügbar oder ihr Limit ist erreicht. Die Arbeit geht weiter, sobald sie antwortet."
 
-#: assets/redaktion/sendungen.js:1304
+#: assets/redaktion/sendungen.js:1305
 msgid "The text is being written. This page updates itself."
 msgstr "Der Text wird geschrieben. Diese Seite aktualisiert sich selbst."
 
-#: assets/redaktion/sendungen.js:1311
+#: assets/redaktion/sendungen.js:1312
 msgid "This episode is published as text. The video could not be made."
 msgstr "Diese Folge ist als Text veröffentlicht. Das Video konnte nicht erstellt werden."
 
-#: assets/redaktion/sendungen.js:1312
+#: assets/redaktion/sendungen.js:1313
 msgid "This episode is published as text. The video takes its place as soon as it is finished."
 msgstr "Diese Folge ist als Text veröffentlicht. Das Video tritt an seine Stelle, sobald es fertig ist."
 
 #. translators: %s: error message.
-#: assets/redaktion/sendungen.js:1316
+#: assets/redaktion/sendungen.js:1317
 #, js-format
 msgid "The video could not be made: %s"
 msgstr "Das Video konnte nicht erstellt werden: %s"
 
-#: assets/redaktion/sendungen.js:1318
+#: assets/redaktion/sendungen.js:1319
 msgid "The video is being made. This page updates itself."
 msgstr "Das Video wird erstellt. Diese Seite aktualisiert sich selbst."
 
-#: assets/redaktion/sendungen.js:1327 assets/redaktion/sendungen.js:1334
+#: assets/redaktion/sendungen.js:1328 assets/redaktion/sendungen.js:1335
 msgid "First published"
 msgstr "Erstmals veröffentlicht"
 
 #. translators: 1: number of minutes, 2: number of seconds.
-#: assets/redaktion/sendungen.js:1331
+#: assets/redaktion/sendungen.js:1332
 #, js-format
 msgid "after %1$d min %2$d s"
 msgstr "nach %1$d min %2$d s"
 
-#: assets/redaktion/sendungen.js:1334
+#: assets/redaktion/sendungen.js:1335
 msgid "Not published yet"
 msgstr "Noch nicht veröffentlicht"
 
-#: assets/redaktion/sendungen.js:1342
+#: assets/redaktion/sendungen.js:1343
 msgid "Own video left out, because it cannot be used"
 msgstr "Eigenes Video entfallen, weil es nicht verwendbar ist"
 
-#: assets/redaktion/sendungen.js:1342
+#: assets/redaktion/sendungen.js:1343
 msgid "Own video brought up to date"
 msgstr "Eigenes Video auf den neuen Stand gebracht"
 
-#: assets/redaktion/sendungen.js:1365
+#: assets/redaktion/sendungen.js:1366
 msgid "The reel is being made."
 msgstr "Das Reel wird erstellt."
 
 #. translators: %s: error message.
-#: assets/redaktion/sendungen.js:1367
+#: assets/redaktion/sendungen.js:1368
 #, js-format
 msgid "The reel could not be made: %s"
 msgstr "Das Reel konnte nicht erstellt werden: %s"
 
-#: assets/redaktion/sendungen.js:1368
+#: assets/redaktion/sendungen.js:1369
 msgid "Make reel"
 msgstr "Reel erstellen"
 
-#: assets/redaktion/sendungen.js:1379 assets/redaktion/sendungen.js:1617
+#: assets/redaktion/sendungen.js:1380 assets/redaktion/sendungen.js:1618
 msgid "Spoken text"
 msgstr "Gesprochener Text"
 
 #. translators: %s: sentences.
-#: assets/redaktion/sendungen.js:1384
+#: assets/redaktion/sendungen.js:1385
 #, js-format
 msgid "Must stay as it is: %s"
 msgstr "Muss so bleiben: %s"
 
-#: assets/redaktion/sendungen.js:1387
+#: assets/redaktion/sendungen.js:1388
 msgid "Saving makes a new version that a person has to approve. Names and numbers are compared with the material again."
 msgstr "Beim Speichern entsteht eine neue Fassung, die eine Person freigeben muss. Namen und Zahlen werden noch einmal mit dem Material verglichen."
 
-#: assets/redaktion/sendungen.js:1391
+#: assets/redaktion/sendungen.js:1392
 msgid "Save text"
 msgstr "Text speichern"
 
-#: assets/redaktion/sendungen.js:1431
+#: assets/redaktion/sendungen.js:1432
 msgid "The post is on its way."
 msgstr "Der Beitrag ist unterwegs."
 
-#: assets/redaktion/sendungen.js:1432
+#: assets/redaktion/sendungen.js:1433
 msgid "Post rejected."
 msgstr "Beitrag abgelehnt."
 
-#: assets/redaktion/sendungen.js:1434
+#: assets/redaktion/sendungen.js:1435
 msgid "It is being sent again."
 msgstr "Er wird noch einmal gesendet."
 
-#: assets/redaktion/sendungen.js:1436 assets/redaktion/sendungen.js:1437
+#: assets/redaktion/sendungen.js:1437 assets/redaktion/sendungen.js:1438
 msgid "Send again"
 msgstr "Erneut senden"
 
-#: assets/redaktion/sendungen.js:1436
+#: assets/redaktion/sendungen.js:1437
 msgid "It did not arrive: send again"
 msgstr "Nicht angekommen: noch einmal senden"
 
-#: assets/redaktion/sendungen.js:1440
+#: assets/redaktion/sendungen.js:1441
 msgid "Post deleted."
 msgstr "Beitrag gelöscht."
 
-#: assets/redaktion/sendungen.js:1440
+#: assets/redaktion/sendungen.js:1441
 msgid "Delete at the channel"
 msgstr "Beim Kanal löschen"
 
-#: assets/redaktion/sendungen.js:1440 assets/redaktion/sendungen.js:1594
+#: assets/redaktion/sendungen.js:1441 assets/redaktion/sendungen.js:1595
 msgid "Delete for good"
 msgstr "Endgültig löschen"
 
 #. translators: %d: number of posts.
-#: assets/redaktion/sendungen.js:1446
+#: assets/redaktion/sendungen.js:1447
 #, js-format
 msgid "%d post waits for its release"
 msgid_plural "%d posts wait for their release"
@@ -17278,280 +17371,280 @@ msgstr[0] "%d Beitrag wartet auf Freigabe"
 msgstr[1] "%d Beiträge warten auf Freigabe"
 
 #. translators: %d: number of messages.
-#: assets/redaktion/sendungen.js:1448
+#: assets/redaktion/sendungen.js:1449
 #, js-format
 msgid "%d did not go out safely"
 msgid_plural "%d did not go out safely"
 msgstr[0] "%d ging nicht sicher hinaus"
 msgstr[1] "%d gingen nicht sicher hinaus"
 
-#: assets/redaktion/sendungen.js:1449
+#: assets/redaktion/sendungen.js:1450
 msgid "Nothing sent yet"
 msgstr "Noch nichts gesendet"
 
-#: assets/redaktion/sendungen.js:1464
+#: assets/redaktion/sendungen.js:1465
 msgid "Open post"
 msgstr "Beitrag öffnen"
 
-#: assets/redaktion/sendungen.js:1467
+#: assets/redaktion/sendungen.js:1468
 msgid "Text of the post"
 msgstr "Text des Beitrags"
 
-#: assets/redaktion/sendungen.js:1529
+#: assets/redaktion/sendungen.js:1530
 msgid "The reel has been requested."
 msgstr "Das Reel ist angefordert."
 
-#: assets/redaktion/sendungen.js:1535
+#: assets/redaktion/sendungen.js:1536
 msgid "Text saved. It waits for approval."
 msgstr "Text gespeichert. Er wartet auf Freigabe."
 
 #. translators: %s: a part of the episode, such as "Greeting: Good evening …".
-#: assets/redaktion/sendungen.js:1560
+#: assets/redaktion/sendungen.js:1561
 #, js-format
 msgid "After “%s”"
 msgstr "Nach „%s“"
 
-#: assets/redaktion/sendungen.js:1576
+#: assets/redaktion/sendungen.js:1577
 msgid "approved automatically"
 msgstr "automatisch freigegeben"
 
 #. translators: %d: seconds.
-#: assets/redaktion/sendungen.js:1578
+#: assets/redaktion/sendungen.js:1579
 #, js-format
 msgid "about %d seconds"
 msgstr "etwa %d Sekunden"
 
-#: assets/redaktion/sendungen.js:1590
+#: assets/redaktion/sendungen.js:1591
 msgid "Clips"
 msgstr "Clips"
 
-#: assets/redaktion/sendungen.js:1591
+#: assets/redaktion/sendungen.js:1592
 msgid "Episode approved."
 msgstr "Folge freigegeben."
 
-#: assets/redaktion/sendungen.js:1591 assets/redaktion/videos.js:408
+#: assets/redaktion/sendungen.js:1592 assets/redaktion/videos.js:408
 msgid "Approve"
 msgstr "Freigeben"
 
-#: assets/redaktion/sendungen.js:1592
+#: assets/redaktion/sendungen.js:1593
 msgid "Approval withdrawn."
 msgstr "Freigabe zurückgezogen."
 
-#: assets/redaktion/sendungen.js:1592 assets/redaktion/videos.js:409
+#: assets/redaktion/sendungen.js:1593 assets/redaktion/videos.js:409
 msgid "Withdraw approval"
 msgstr "Freigabe zurückziehen"
 
-#: assets/redaktion/sendungen.js:1593
+#: assets/redaktion/sendungen.js:1594
 msgid "Episode rejected."
 msgstr "Folge abgelehnt."
 
-#: assets/redaktion/sendungen.js:1594
+#: assets/redaktion/sendungen.js:1595
 msgid "Delete"
 msgstr "Löschen"
 
-#: assets/redaktion/sendungen.js:1594
+#: assets/redaktion/sendungen.js:1595
 msgid "Episode deleted."
 msgstr "Folge gelöscht."
 
-#: assets/redaktion/sendungen.js:1606
+#: assets/redaktion/sendungen.js:1607
 msgid "Check rules"
 msgstr "Regeln prüfen"
 
 #. translators: %d: number of rules.
-#: assets/redaktion/sendungen.js:1608
+#: assets/redaktion/sendungen.js:1609
 #, js-format
 msgid "%d rule is not met"
 msgid_plural "%d rules are not met"
 msgstr[0] "%d Regel ist nicht erfüllt"
 msgstr[1] "%d Regeln sind nicht erfüllt"
 
-#: assets/redaktion/sendungen.js:1608
+#: assets/redaktion/sendungen.js:1609
 msgid "All met"
 msgstr "Alle erfüllt"
 
-#: assets/redaktion/sendungen.js:1612
+#: assets/redaktion/sendungen.js:1613
 msgid "Rules that are met"
 msgstr "Erfüllte Regeln"
 
 #. translators: %s: name of the presenter.
-#: assets/redaktion/sendungen.js:1632
+#: assets/redaktion/sendungen.js:1633
 #, js-format
 msgid "Speaks: %s"
 msgstr "Spricht: %s"
 
-#: assets/redaktion/sendungen.js:1635
+#: assets/redaktion/sendungen.js:1636
 msgid "Put in by hand"
 msgstr "Von Hand eingefügt"
 
-#: assets/redaktion/sendungen.js:1639
+#: assets/redaktion/sendungen.js:1640
 msgid "Change or move video"
 msgstr "Video ändern oder verschieben"
 
-#: assets/redaktion/sendungen.js:1640
+#: assets/redaktion/sendungen.js:1641
 msgid "Video removed. The episode waits for approval."
 msgstr "Video entfernt. Die Folge wartet auf Freigabe."
 
-#: assets/redaktion/sendungen.js:1640
+#: assets/redaktion/sendungen.js:1641
 msgid "Remove video"
 msgstr "Video entfernen"
 
-#: assets/redaktion/sendungen.js:1647
+#: assets/redaktion/sendungen.js:1648
 msgid "Claims this rests on"
 msgstr "Aussagen, auf die sich das stützt"
 
-#: assets/redaktion/sendungen.js:1650
+#: assets/redaktion/sendungen.js:1651
 msgid "Changed by hand"
 msgstr "Von Hand geändert"
 
-#: assets/redaktion/sendungen.js:1652
+#: assets/redaktion/sendungen.js:1653
 msgid "Change text"
 msgstr "Text ändern"
 
-#: assets/redaktion/sendungen.js:1662
+#: assets/redaktion/sendungen.js:1663
 msgid "Every change of a video makes a new version that a person has to approve."
 msgstr "Jede Änderung an einem Video ergibt eine neue Fassung, die ein Mensch freigeben muss."
 
 #. translators: %d: number of entries.
-#: assets/redaktion/sendungen.js:1669
+#: assets/redaktion/sendungen.js:1670
 #, js-format
 msgid "%d entry"
 msgid_plural "%d entries"
 msgstr[0] "%d Eintrag"
 msgstr[1] "%d Einträge"
 
-#: assets/redaktion/sendungen.js:1674
+#: assets/redaktion/sendungen.js:1675
 msgid "virtual"
 msgstr "virtuell"
 
-#: assets/redaktion/sendungen.js:1674
+#: assets/redaktion/sendungen.js:1675
 msgid "person"
 msgstr "Person"
 
-#: assets/redaktion/sendungen.js:1693
+#: assets/redaktion/sendungen.js:1694
 msgid "No picture"
 msgstr "Kein Bild"
 
 #. translators: %s: name of the media.
-#: assets/redaktion/sendungen.js:1743 assets/redaktion/szenen.js:347
+#: assets/redaktion/sendungen.js:1744 assets/redaktion/szenen.js:347
 #, js-format
 msgid "Choose: %s"
 msgstr "Auswählen: %s"
 
-#: assets/redaktion/sendungen.js:1755 assets/redaktion/szenen.js:357
+#: assets/redaktion/sendungen.js:1756 assets/redaktion/szenen.js:357
 msgid "Upload and use"
 msgstr "Hochladen und verwenden"
 
-#: assets/redaktion/sendungen.js:1769 assets/redaktion/startbilder.js:328
+#: assets/redaktion/sendungen.js:1770 assets/redaktion/startbilder.js:328
 msgid "Back to the show"
 msgstr "Zurück zur Sendung"
 
-#: assets/redaktion/sendungen.js:1784
+#: assets/redaktion/sendungen.js:1785
 msgid "Name of the studio"
 msgstr "Name des Studios"
 
-#: assets/redaktion/sendungen.js:1785
+#: assets/redaktion/sendungen.js:1786
 msgid "Spoken in the greeting and shown in the picture at the top. May stay empty."
 msgstr "Wird in der Begrüßung gesprochen und oben im Bild gezeigt. Darf leer bleiben."
 
-#: assets/redaktion/sendungen.js:1786
+#: assets/redaktion/sendungen.js:1787
 msgid "Background colour"
 msgstr "Hintergrundfarbe"
 
-#: assets/redaktion/sendungen.js:1787
+#: assets/redaktion/sendungen.js:1788
 msgid "Accent colour"
 msgstr "Akzentfarbe"
 
-#: assets/redaktion/sendungen.js:1794
+#: assets/redaktion/sendungen.js:1795
 msgid "Autonewshost logo"
 msgstr "Autonewshost-Logo"
 
-#: assets/redaktion/sendungen.js:1794
+#: assets/redaktion/sendungen.js:1795
 msgid "Own logo (chosen below)"
 msgstr "Eigenes Logo (unten gewählt)"
 
-#: assets/redaktion/sendungen.js:1794
+#: assets/redaktion/sendungen.js:1795
 msgid "No logo"
 msgstr "Kein Logo"
 
-#: assets/redaktion/sendungen.js:1798
+#: assets/redaktion/sendungen.js:1799
 msgid "Place of the presenter"
 msgstr "Platz der Moderation"
 
-#: assets/redaktion/sendungen.js:1801
+#: assets/redaktion/sendungen.js:1802
 msgid "Left"
 msgstr "Links"
 
-#: assets/redaktion/sendungen.js:1801
+#: assets/redaktion/sendungen.js:1802
 msgid "Centre"
 msgstr "Mitte"
 
-#: assets/redaktion/sendungen.js:1801
+#: assets/redaktion/sendungen.js:1802
 msgid "Right"
 msgstr "Rechts"
 
-#: assets/redaktion/sendungen.js:1808
+#: assets/redaktion/sendungen.js:1809
 msgid "Bottom left"
 msgstr "Unten links"
 
-#: assets/redaktion/sendungen.js:1808
+#: assets/redaktion/sendungen.js:1809
 msgid "Top left"
 msgstr "Oben links"
 
-#: assets/redaktion/sendungen.js:1809
+#: assets/redaktion/sendungen.js:1810
 msgid "The bottom right corner belongs to the AI disclosure."
 msgstr "Die Ecke rechts unten gehört der KI-Kennzeichnung."
 
-#: assets/redaktion/sendungen.js:1816
+#: assets/redaktion/sendungen.js:1817
 msgid "Bottom"
 msgstr "Unten"
 
-#: assets/redaktion/sendungen.js:1816
+#: assets/redaktion/sendungen.js:1817
 msgid "Top"
 msgstr "Oben"
 
 #. translators: %s: names of shows.
-#: assets/redaktion/sendungen.js:1830
+#: assets/redaktion/sendungen.js:1831
 #, js-format
 msgid "Used by: %s. A change applies to all of them."
 msgstr "Verwendet von: %s. Eine Änderung gilt für alle."
 
-#: assets/redaktion/sendungen.js:1833
+#: assets/redaktion/sendungen.js:1834
 msgid "Scenes"
 msgstr "Szenen"
 
-#: assets/redaktion/sendungen.js:1839
+#: assets/redaktion/sendungen.js:1840
 msgid "Move to trash, its shows get the standard studio"
 msgstr "In den Papierkorb, die Sendungen bekommen das Standardstudio"
 
-#: assets/redaktion/sendungen.js:1839
+#: assets/redaktion/sendungen.js:1840
 msgid "Really move to trash"
 msgstr "Wirklich in den Papierkorb verschieben"
 
-#: assets/redaktion/sendungen.js:1843
+#: assets/redaktion/sendungen.js:1844
 msgid "Studio moved to the trash."
 msgstr "Studio in den Papierkorb verschoben."
 
-#: assets/redaktion/sendungen.js:1847 assets/redaktion/szenen.js:260
+#: assets/redaktion/sendungen.js:1848 assets/redaktion/szenen.js:260
 msgid "You cannot change this studio, because you lack the right or another newsroom uses it."
 msgstr "Du kannst dieses Studio nicht ändern, weil dir das Recht fehlt oder eine andere Redaktion es verwendet."
 
-#: assets/redaktion/sendungen.js:1853
+#: assets/redaktion/sendungen.js:1854
 msgid "Create studio"
 msgstr "Studio anlegen"
 
-#: assets/redaktion/sendungen.js:1864
+#: assets/redaktion/sendungen.js:1865
 msgid "Logo, pictures, intro and sounds can be added once the studio exists."
 msgstr "Logo, Bilder, Vorspann und Töne lassen sich hinzufügen, sobald es das Studio gibt."
 
-#: assets/redaktion/sendungen.js:1867
+#: assets/redaktion/sendungen.js:1868
 msgid "Files"
 msgstr "Dateien"
 
-#: assets/redaktion/sendungen.js:1867
+#: assets/redaktion/sendungen.js:1868
 msgid "No files"
 msgstr "Keine Dateien"
 
-#: assets/redaktion/sendungen.js:1868
+#: assets/redaktion/sendungen.js:1869
 msgid "With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle."
 msgstr "Mit OpenHands wird alles verwendet. Der Renderer auf diesem Server zeigt weder Moderation noch Quellen. Intro und Outro gibt es nur in Videos, jeweils bis zu 30 Sekunden; Kurzvideos haben weder sie noch den Jingle."
 
@@ -18111,6 +18204,22 @@ msgstr "Kreuze an, dass das jetzige Bild ersetzt werden darf."
 #, js-format
 msgid "All scenes of “%s”"
 msgstr "Alle Szenen von „%s“"
+
+#: assets/redaktion/telegram-test.js:74
+msgid "Test Telegram"
+msgstr "Telegram testen"
+
+#: assets/redaktion/telegram-test.js:82
+msgid "Send test message"
+msgstr "Testnachricht senden"
+
+#: assets/redaktion/telegram-test.js:84
+msgid "Use the new number"
+msgstr "Neue Nummer übernehmen"
+
+#: assets/redaktion/telegram-test.js:86
+msgid "Delete test message"
+msgstr "Testnachricht löschen"
 
 #: assets/redaktion/videos.js:57
 msgid "Not approved yet"

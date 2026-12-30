@@ -32,6 +32,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | 403 | Recht fehlt oder fremde Redaktion |
 | 404 | gibt es nicht |
 | 409 | Stand hat sich geändert, Adresse vergeben oder schon erledigt |
+| 429 | zu viele Telegram-Tests in einer Minute |
 | 503 | Nachrichtenteil ruht, oder die KI ist nicht bereit bzw. hat nicht geantwortet |
 
 ## Alle Wege
@@ -82,6 +83,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/{id}/zeitplan` | `anh_manage_schedule` |
 | `POST` | `/sendungen/{id}/studio` | `anh_manage_studio` |
 | `POST` | `/sendungen/{id}/telegram` | `anh_manage_distribution` |
+| `POST` | `/sendungen/{id}/telegram/test` | `anh_manage_distribution` |
+| `DELETE` | `/sendungen/{id}/telegram/test` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/folge` | `anh_run_jobs` |
 | `GET` | `/sendungen/zeitplaene` | `anh_view` |
 | `GET` | `/sendungen/zeitplaene/{id}` | `anh_view` |
@@ -140,6 +143,10 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/{id}/status` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/freigaberegeln` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/telegram` | `anh_manage_distribution` |
+| `POST` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
+| `DELETE` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
+| `POST` | `/telegram/test` | `anh_manage_settings` |
+| `DELETE` | `/telegram/test` | `anh_manage_settings` |
 | `GET` | `/redaktion/{id}/schreibhilfe` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/schreibhilfe/entwurf` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/schreibhilfe/vorschau` | `anh_manage_newsrooms` |
@@ -266,6 +273,13 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
 - `/sendungen/{id}/videos`: `videos`, die ganze Liste der eigenen Videos in ihrer Reihenfolge, je `id`, `place` (`start`, `intro`, `headlines`, `story_1` bis `story_20`, `close`, `end`), `start` und `end` in Sekunden (`end` 0: bis zum Schluss), `sound`, `volume` (1 bis 150), `fit` (`pad`, `crop`) und `missing` (`wait`, `skip`). In der Sendung steht unter `videos` neben `list` und `problems`, was möglich ist: `most`, `longest` (Sekunden), `loudest`, `places`, `may_wait` und `openhands` (was an OpenHands ginge: `excerpt`, `file` oder leer). Siehe [eigene-videos.md](eigene-videos.md#in-sendungen-und-folgen).
 - Die einzelne Sendung zeigt unter `startbilder` den Stand: `on`, `total`, `ready`, `stale`, `waits`. `POST /sendungen` nimmt `startbilder` beim Anlegen an.
+
+### Telegram testen
+
+- Drei Wege für die drei Felder: `/telegram/test` (Standard-Chat für alle), `/redaktion/{id}/telegram/test`, `/sendungen/{id}/telegram/test`. Alle nutzen `Publish\Telegram\ChatTest`; gespeichert wird nichts.
+- `POST`: `chat` (Inhalt des Felds, leer für den Chat, der stattdessen gilt) und `confirmed`. Antwort ist `state` und `message` (fertiger Satz mit dem nächsten Schritt). `state` ist `sent` (mit `key` zum Löschen), `confirm` (ein Kanal: mit `confirmed` erneut senden), `no_chat`, `not_found`, `forbidden`, `token` (für Administratoren mit `link`), `moved` (mit `new_chat`, wenn das Feld selbst getestet wurde), `later`, `unclear` (vielleicht angekommen) oder `refused`.
+- `DELETE`: `key`. Löscht nur die eigene Testnachricht am selben Feld, bis 47 Stunden danach; `state` ist `deleted`, `gone`, `token`, `later` oder `refused`.
+- Höchstens 6 Tests je Person und Minute, die Rückfrage bei einem Kanal zählt mit; danach kommt 429.
 
 ### Folgen
 

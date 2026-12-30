@@ -12,7 +12,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, Skipped, Waits, link, go, notify, skipReason, useData } = api;
+	const { Failure, Form, Header, List, Loading, Skipped, TelegramTest, Waits, link, go, notify, skipReason, useData } = api;
 
 	const AREA = 'sendungen';
 	const REST = '/autonewshost/v1/sendungen';
@@ -883,6 +883,7 @@ audio.anh-s-media { background: none; }
 								? __( 'Channel name such as @name or a numeric chat id. Empty: the chat of the newsroom.', 'autonewshost' )
 								: __( 'Channel name such as @name or a numeric chat id. Empty: the default chat.', 'autonewshost' ) )
 							: __( 'Channel name such as @name or a numeric chat id. There is no default chat, so nothing is sent without one.', 'autonewshost' ),
+						after: ( value, onChange ) => el( TelegramTest, { path: REST + '/' + show.id + '/telegram/test', value, onChange } ),
 					},
 				],
 				onSave: async ( values ) => onShow( await post( '/' + show.id + '/telegram', { chat: values.chat.trim() } ) ),

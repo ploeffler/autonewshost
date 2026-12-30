@@ -172,7 +172,7 @@ final class ColorsTest extends TestCase {
 	 */
 	public static function workspace_files(): array {
 		$files = array();
-		foreach ( array( 'redaktion.css', 'bereich-redaktion.css', 'app.js', 'bausteine.js', 'einrichtung.js', 'meldungen.js', 'auswertung.js', 'kanaele.js', 'anchor.js', 'clips.js', 'fal.js', 'heute.js', 'redaktion.js', 'schreibhilfe.js', 'startbilder.js', 'szenen.js', 'sendungen.js' ) as $file ) {
+		foreach ( array( 'redaktion.css', 'bereich-redaktion.css', 'app.js', 'bausteine.js', 'einrichtung.js', 'meldungen.js', 'auswertung.js', 'kanaele.js', 'anchor.js', 'clips.js', 'fal.js', 'heute.js', 'redaktion.js', 'schreibhilfe.js', 'startbilder.js', 'szenen.js', 'sendungen.js', 'telegram-test.js' ) as $file ) {
 			$files[ $file ] = array( $file );
 		}
 		return $files;

@@ -13,6 +13,7 @@ use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Redaktion\Page as Workspace;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -42,6 +43,15 @@ final class Page {
 		NewsroomNotice::keep( is_wp_error( $result ) ? array( $result->get_error_message() ) : array() );
 		wp_safe_redirect( Backend::url( Backend::WEBSITE, 'telegram' ) );
 		exit;
+	}
+
+	/**
+	 * Script of the button "Test Telegram".
+	 */
+	public static function assets(): void {
+		Workspace::register_telegram_test();
+		wp_enqueue_script( Workspace::TELEGRAM_TEST );
+		wp_enqueue_style( 'wp-components' );
 	}
 
 	/**
@@ -79,7 +89,8 @@ final class Page {
 			self::token_field( $set );
 		}
 		echo '<tr><th scope="row"><label for="anh-tg-chat">' . esc_html__( 'Default chat', 'autonewshost' ) . '</label></th><td>';
-		echo '<input type="text" id="anh-tg-chat" name="chat" class="regular-text" value="' . esc_attr( (string) $config['chat'] ) . '"></td></tr>';
+		echo '<input type="text" id="anh-tg-chat" name="chat" class="regular-text" value="' . esc_attr( (string) $config['chat'] ) . '">';
+		echo '<div data-anh-telegram-test="/autonewshost/v1/telegram/test" data-field="anh-tg-chat"></div></td></tr>';
 		echo '<tr><th scope="row"><label for="anh-tg-hours">' . esc_html__( 'Delete messages after (hours)', 'autonewshost' ) . '</label></th><td>';
 		echo '<input type="number" id="anh-tg-hours" name="hours" min="0" max="47" value="' . esc_attr( (string) Config::hours() ) . '">';
 		echo '<p class="description">' . esc_html__( '0 keeps them. Telegram lets a bot delete messages for 48 hours only.', 'autonewshost' ) . '</p></td></tr>';
