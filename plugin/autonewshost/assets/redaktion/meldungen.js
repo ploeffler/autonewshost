@@ -3,13 +3,15 @@
  *
  *   #/meldungen                       list of stories
  *   #/meldungen/12                    one story: rating, statements, evidence, correction, new check, image, release
+ *   #/meldungen/sendung               what was in the newest episode, what was not, and why
+ *   #/meldungen/sendung/7             the same for one episode
  *   #/meldungen/schwerpunkte          list of focus topics
  *   #/meldungen/schwerpunkte/neu      new focus topic
  *   #/meldungen/schwerpunkte/5        one focus topic
  *   #/meldungen/schwerpunkte/ki       help of the AI: suggested posts, new focus topics, older posts, descriptions
  */
 ( function ( wp, api ) {
-	const { createElement: el, Fragment, useEffect, useState } = wp.element;
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, Modal, SelectControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Header, List, Form, Loading, Failure, useData, link, go, can, notify } = api;
@@ -17,11 +19,13 @@
 	const TOPICS = 'schwerpunkte';
 	const STORIES_PATH = '/autonewshost/v1/meldungen';
 	const TOPICS_PATH = STORIES_PATH + '/' + TOPICS;
+	const SHOW = 'sendung';
+	const SHOWS_PATH = '/autonewshost/v1/sendungen';
 
 	/* What the shared styles do not cover; redaktion.css belongs to the frame. */
 	const STYLES = `
-.anh-m-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); }
-.anh-m-tabs a { display: flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: var(--ink-soft); font-weight: 600; text-decoration: none; }
+.anh-m-tabs { display: flex; flex-wrap: wrap; gap: 0 20px; border-bottom: 1px solid var(--line); }
+.anh-m-tabs a { display: flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: var(--ink-soft); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .anh-m-tabs a[aria-current] { border-color: var(--link); color: var(--ink); }
 .anh-m-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; align-items: end; }
 .anh-m-filters .is-wide { grid-column: span 2; }
@@ -46,7 +50,7 @@
 .anh-m-fields { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
 .anh-m-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--link); font-weight: 600; }
 .anh-m-more summary::before { content: "+"; width: 20px; }
-.anh-m-more[open] summary::before { content: "–"; }
+.anh-m-more[open] > summary::before { content: "–"; }
 .anh-m-text { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; overflow-wrap: anywhere; }
 .anh-m-image { max-width: 300px; height: auto; border-radius: 14px; }
 .anh-m-details { display: flex; flex-direction: column; gap: 20px; }
@@ -57,6 +61,10 @@
 .anh-m-card h3, .anh-m-card p { margin: 0; }
 .anh-m-card h3 { font-size: 17px; line-height: 1.4; }
 .anh-m-code { margin: 0; padding: 12px; border-radius: 10px; background: #f3f6f9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.anh-m-counts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; }
+.anh-m-counts > div { display: flex; flex-direction: column-reverse; }
+.anh-m-counts dt { color: var(--ink-soft); font-size: 15px; }
+.anh-m-counts dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; }
 .anh-r-list .anh-r-actions { flex-wrap: nowrap; }
 @media (max-width: 782px) {
 	.anh-m-filters { grid-template-columns: 1fr 1fr; }
@@ -107,6 +115,39 @@
 		missing_quote: __( 'Some evidence has no quote.', 'autonewshost' ),
 	};
 
+	const STATES = {
+		in: { label: __( 'In the show', 'autonewshost' ), tone: 'is-good' },
+		held: { label: __( 'Held', 'autonewshost' ), tone: 'is-warn' },
+		out: { label: __( 'Not in the show', 'autonewshost' ), tone: '' },
+	};
+	/* Why a story was not in an episode: Selection\Reason, the reasons of the script and those of Coverage\Overview. */
+	const REASONS = {
+		no_post: __( 'There was no post about it yet.', 'autonewshost' ),
+		held: __( 'The check held it back.', 'autonewshost' ),
+		editorial_false: __( 'The newsroom judged a statement in it as wrong.', 'autonewshost' ),
+		outdated: __( 'Nothing new in the period of the show.', 'autonewshost' ),
+		not_breaking: __( 'It was not breaking news.', 'autonewshost' ),
+		language: __( 'It is in another language than the show.', 'autonewshost' ),
+		newsroom: __( 'It belongs to another newsroom.', 'autonewshost' ),
+		section: __( 'The show does not cover this section.', 'autonewshost' ),
+		rating: __( 'The show does not accept this rating.', 'autonewshost' ),
+		already_sent: __( 'The show has already reported it, and there was nothing new.', 'autonewshost' ),
+		blocked_term: __( 'It contains a blocked term.', 'autonewshost' ),
+		blocked_source: __( 'Without a blocked source there is not enough evidence.', 'autonewshost' ),
+		max_items: __( 'The show already had its highest number of stories.', 'autonewshost' ),
+		too_long: __( 'There was not enough time left in the show.', 'autonewshost' ),
+		focus: __( 'It does not belong to the focus topic of the show.', 'autonewshost' ),
+		few_media: __( 'Too few outlets reported it for this format.', 'autonewshost' ),
+		no_warning_in_language: __( 'The language of the show has no wording for the warning this rating needs.', 'autonewshost' ),
+		claims_rejected: __( 'The newsroom rejected its statements.', 'autonewshost' ),
+		nothing_to_compare: __( 'There were not enough reports to compare.', 'autonewshost' ),
+		no_text_in_language: __( 'There was no text in the language of the show.', 'autonewshost' ),
+		no_claims: __( 'It had no checked statement to tell.', 'autonewshost' ),
+		in_progress: __( 'It is chosen, but the episode is not finished yet.', 'autonewshost' ),
+		not_written: __( 'It was chosen, but the episode has no text about it.', 'autonewshost' ),
+		not_stored: __( 'Reason not stored', 'autonewshost' ),
+	};
+
 	const choices = ( labels, all ) => [ { value: '', label: all }, ...Object.keys( labels ).map( ( value ) => ( { value, label: labels[ value ].label || labels[ value ] } ) ) ];
 
 	/* In the time zone of the website, as everywhere else in the workspace. */
@@ -143,6 +184,7 @@
 			'nav',
 			{ className: 'anh-m-tabs', 'aria-label': __( 'Stories', 'autonewshost' ) },
 			tab( 'stories', link( AREA ), __( 'Stories', 'autonewshost' ) ),
+			tab( 'show', link( AREA, SHOW ), __( 'What was in the show?', 'autonewshost' ) ),
 			tab( 'topics', link( AREA, TOPICS ), __( 'Focus topics', 'autonewshost' ) )
 		);
 	}
@@ -293,6 +335,183 @@
 		);
 	}
 
+	function reasonText( { reason, detail } ) {
+		const text = Object.hasOwn( REASONS, reason ) ? REASONS[ reason ] : __( 'It was left out for another reason.', 'autonewshost' );
+		let more = Object.hasOwn( REASONS, reason ) ? detail : '';
+		if ( reason === 'rating' && RATINGS[ detail ] ) {
+			more = RATINGS[ detail ].label;
+		} else if ( reason === 'too_long' && detail ) {
+			/* translators: %s: number of seconds. */
+			more = sprintf( __( 'about %s seconds', 'autonewshost' ), detail );
+		}
+		return more ? text.replace( /\.$/, '' ) + ' (' + more + ').' : text;
+	}
+
+	/* Statements and reports of a story, loaded when somebody opens them. */
+	function Evidence( { id } ) {
+		const { data, error, reload } = useData( STORIES_PATH + '/' + id );
+		if ( ! data ) {
+			return error ? el( Failure, { error, retry: reload } ) : el( Loading );
+		}
+		return el(
+			'div',
+			{ className: 'anh-m-section' },
+			data.claims.length > 0 && el( 'ul', { className: 'anh-m-list' }, data.claims.map( ( claim ) => el( Claim, { key: claim.key, claim, reports: data.reports } ) ) ),
+			el( 'h4', null, __( 'Reports', 'autonewshost' ) ),
+			el( Reports, { reports: data.reports } )
+		);
+	}
+
+	function ShownStory( { story } ) {
+		const [ open, setOpen ] = useState( false );
+		const state = STATES[ story.state ];
+		return el(
+			'li',
+			{ className: 'anh-m-claim' },
+			el( 'div', { className: 'anh-m-line' }, el( Badge, { tone: state.tone }, state.label ), ( story.state !== 'held' || story.rating !== 'held' ) && el( Rating, { value: story.rating, status: story.status } ) ),
+			el( 'h3', null, el( 'a', { href: link( AREA, story.id ) }, titleOf( story ) ) ),
+			story.state !== 'in' && el( 'p', null, reasonText( story ) ),
+			story.summary && el( 'p', { className: 'anh-m-soft' }, story.summary ),
+			/* translators: %d: number of outlets. */
+			el( 'p', { className: 'anh-m-soft' }, [ sprintf( _n( '%d outlet', '%d outlets', story.publishers, 'autonewshost' ), story.publishers ), when( story.last_at ), story.section ].filter( Boolean ).join( ' · ' ) ),
+			el( More, { label: __( 'Evidence', 'autonewshost' ), onOpen: () => setOpen( true ) }, open && el( Evidence, { id: story.id } ) )
+		);
+	}
+
+	function ShownStories( { stories, page, setPage, label, filtered } ) {
+		if ( ! stories.data ) {
+			return stories.error ? el( Failure, { error: stories.error, retry: stories.reload } ) : el( Loading );
+		}
+		return el(
+			Fragment,
+			null,
+			stories.data.length > 0 ? el( 'ul', { className: 'anh-m-list' }, stories.data.map( ( story ) => el( ShownStory, { key: story.id, story } ) ) ) : el( 'p', { className: 'anh-r-empty' }, filtered ? __( 'No story matches these filters.', 'autonewshost' ) : __( 'There are no stories here.', 'autonewshost' ) ),
+			stories.pages > 1 &&
+				el(
+					'nav',
+					{ className: 'anh-r-pages', 'aria-label': label },
+					el( Button, { variant: 'secondary', disabled: page <= 1, onClick: () => setPage( page - 1 ) }, __( 'Previous', 'autonewshost' ) ),
+					/* translators: 1: current page, 2: number of pages. */
+					el( 'span', null, sprintf( __( 'Page %1$d of %2$d', 'autonewshost' ), page, stories.pages ) ),
+					el( Button, { variant: 'secondary', disabled: page >= stories.pages, onClick: () => setPage( page + 1 ) }, __( 'Next', 'autonewshost' ) )
+				)
+		);
+	}
+
+	/* The stories of one episode, those of several outlets first. */
+	function EpisodeStories( { id } ) {
+		const [ words, setWords ] = useState( '' );
+		const [ state, setState ] = useState( '' );
+		const [ page, setPage ] = useState( 1 );
+		const [ singlePage, setSinglePage ] = useState( 1 );
+		const path = STORIES_PATH + '/folgen/' + id;
+		const search = useSettled( words );
+		const overview = useData( path );
+		const several = useData( query( path + '/meldungen', { media: 'several', state, search, page } ) );
+		const single = useData( query( path + '/meldungen', { media: 'single', state, search, page: singlePage } ) );
+		useLastPage( several, page, setPage );
+		useLastPage( single, singlePage, setSinglePage );
+		const { data } = overview;
+		if ( ! data ) {
+			return overview.error ? el( Failure, { error: overview.error, retry: overview.reload } ) : el( Loading );
+		}
+
+		const change = ( set ) => ( value ) => {
+			set( value );
+			setPage( 1 );
+			setSinglePage( 1 );
+		};
+		const { episode, counts } = data;
+		const notes = [
+			! data.recorded &&
+				( counts.in > 0 || counts.out > 0 ) &&
+				/* translators: %d: number of days. */
+				sprintf( __( 'For this episode the reasons of the selection are not stored: it is older than this overview, or older than %d days.', 'autonewshost' ), data.days ),
+			/* translators: %d: number of stories. */
+			data.cut > 0 && sprintf( _n( '%d more story was not in the show. Its reason was not stored because there were too many.', '%d more stories were not in the show. Their reasons were not stored because there were too many.', data.cut, 'autonewshost' ), data.cut ),
+			/* translators: %d: number of stories. */
+			data.gone > 0 && sprintf( _n( '%d story of this episode has been removed since.', '%d stories of this episode have been removed since.', data.gone, 'autonewshost' ), data.gone ),
+		].filter( Boolean );
+		return el(
+			Fragment,
+			null,
+			el(
+				'div',
+				{ className: 'anh-m-line' },
+				el( 'h2', null, [ episode.show, when( episode.planned_at || episode.created_at ) ].filter( Boolean ).join( ', ' ) ),
+				el( Badge, null, episode.status_label ),
+				el( 'a', { href: link( 'sendungen', 'folgen', episode.id ) }, __( 'Open episode', 'autonewshost' ) )
+			),
+			el( 'dl', { className: 'anh-m-counts' }, Object.keys( STATES ).map( ( key ) => el( 'div', { key }, el( 'dt', null, STATES[ key ].label ), el( 'dd', null, counts[ key ] ) ) ) ),
+			notes.map( ( note ) => el( 'p', { key: note, className: 'anh-m-soft' }, note ) ),
+			el(
+				'div',
+				{ className: 'anh-m-filters', role: 'search' },
+				el( 'div', { className: 'is-wide' }, el( TextControl, { type: 'search', label: __( 'Search', 'autonewshost' ), value: words, onChange: change( setWords ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ) ),
+				el( SelectControl, { label: __( 'Status', 'autonewshost' ), value: state, options: choices( STATES, __( 'All', 'autonewshost' ) ), onChange: change( setState ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } )
+			),
+			el( Section, { title: __( 'Reported by several outlets', 'autonewshost' ) }, el( ShownStories, { stories: several, filtered: Boolean( search || state ), page, setPage, label: __( 'Reported by several outlets', 'autonewshost' ) } ) ),
+			( single.total > 0 || single.error ) &&
+				el(
+					More,
+					/* translators: %d: number of stories. */
+					{ label: sprintf( __( 'Reported by one outlet only (%d)', 'autonewshost' ), single.total ) },
+					el( ShownStories, { stories: single, page: singlePage, setPage: setSinglePage, label: __( 'Reported by one outlet only', 'autonewshost' ) } )
+				)
+		);
+	}
+
+	/* What was in an episode, what was not, and why. Without an id it is the newest finished one. */
+	function ShowContents( { newsroom, id } ) {
+		const [ show, setShow ] = useState( '' );
+		const shows = useData( query( SHOWS_PATH, { newsroom, per_page: 100 } ) );
+		const episodes = useData( query( SHOWS_PATH + '/folgen', { newsroom, show, status: 'approved,pending,draft,rejected,skipped', per_page: 100 } ) );
+		const before = useRef( newsroom );
+		useEffect( () => {
+			// The episode belongs to the newsroom chosen before.
+			if ( before.current !== newsroom ) {
+				before.current = newsroom;
+				setShow( '' );
+				go( AREA, SHOW );
+			}
+		}, [ newsroom ] );
+		const failed = [ shows, episodes ].find( ( data ) => data.error );
+		const list = episodes.data || [];
+		const chosen = id || ( list[ 0 ] && String( list[ 0 ].id ) ) || '';
+		const options = list.map( ( episode ) => ( { value: String( episode.id ), label: [ when( episode.planned_at || episode.created_at ), ! show && episode.show, episode.status_label ].filter( Boolean ).join( ' · ' ) } ) );
+		if ( chosen && ! options.some( ( option ) => option.value === chosen ) ) {
+			options.push( { value: chosen, label: '#' + chosen } );
+		}
+		return el(
+			Fragment,
+			null,
+			el( Header, { title: __( 'What was in the show?', 'autonewshost' ), intro: __( 'Which stories an episode told, which it did not, and why. Only the newsroom sees this.', 'autonewshost' ) } ),
+			el( Tabs, { current: 'show' } ),
+			failed && el( Failure, { error: failed.error, retry: failed.reload } ),
+			! failed && ( ! shows.data || ! episodes.data ) && el( Loading ),
+			shows.data &&
+				episodes.data &&
+				el(
+					'div',
+					{ className: 'anh-m-filters' },
+					el( SelectControl, {
+						label: __( 'Show', 'autonewshost' ),
+						value: show,
+						options: [ { value: '', label: __( 'All shows', 'autonewshost' ) }, ...shows.data.map( ( entry ) => ( { value: String( entry.id ), label: entry.title } ) ) ],
+						onChange: ( value ) => {
+							setShow( value );
+							go( AREA, SHOW );
+						},
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} ),
+					options.length > 0 && el( 'div', { className: 'is-wide' }, el( SelectControl, { label: __( 'Episode', 'autonewshost' ), value: chosen, options, onChange: ( value ) => go( AREA, SHOW, value ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ) )
+				),
+			episodes.data && ! chosen && el( 'p', { className: 'anh-r-empty' }, __( 'No finished episode yet.', 'autonewshost' ) ),
+			chosen && el( EpisodeStories, { key: chosen, id: encodeURIComponent( chosen ) } )
+		);
+	}
+
 	/* Verdict, hiding and showing of one statement. save( input ) sends it. */
 	function Correction( { claim, save } ) {
 		const [ mode, setMode ] = useState( '' );
@@ -412,6 +631,14 @@
 			/* translators: %s: reason. */
 			claim.hidden && claim.reason && el( 'p', null, sprintf( __( 'Hidden because: %s', 'autonewshost' ), claim.reason ) ),
 			save && el( Correction, { claim, save } )
+		);
+	}
+
+	function Reports( { reports } ) {
+		return el(
+			'ul',
+			{ className: 'anh-m-list' },
+			reports.map( ( report ) => el( 'li', { key: report.id }, el( Outside, { href: report.url }, report.title ), el( 'div', { className: 'anh-m-soft' }, report.publisher + ' · ' + when( report.published_at ) ) ) )
 		);
 	}
 
@@ -702,6 +929,23 @@
 			el( 'p', { className: 'anh-m-soft' }, sprintf( __( 'Last report %1$s, last check %2$s', 'autonewshost' ), when( story.last_at ), when( story.checked_at ) ) ),
 			checkText && story.can.check && el( 'p', { className: 'anh-r-note' }, checkText ),
 			post && post.edited && el( 'p', { className: 'anh-r-note' }, __( 'The post was edited by hand. Corrections made here do not change it.', 'autonewshost' ) ),
+			story.episodes.length > 0 &&
+				el(
+					Section,
+					{ title: __( 'In these episodes', 'autonewshost' ) },
+					el(
+						'ul',
+						{ className: 'anh-m-list' },
+						story.episodes.map( ( episode ) =>
+							el(
+								'li',
+								{ key: episode.id, className: 'anh-m-line' },
+								el( Outside, { href: episode.start === null ? episode.url : episode.url + '#anh-t=' + Math.floor( episode.start ) }, [ episode.show, when( episode.time ) ].filter( Boolean ).join( ', ' ) ),
+								el( 'a', { href: link( AREA, SHOW, episode.id ) }, __( 'What was in the show?', 'autonewshost' ) )
+							)
+						)
+					)
+				),
 			story.conflicts.length > 0 &&
 				el(
 					Section,
@@ -726,11 +970,7 @@
 			el(
 				Section,
 				{ title: __( 'Reports', 'autonewshost' ) },
-				el(
-					'ul',
-					{ className: 'anh-m-list' },
-					story.reports.map( ( report ) => el( 'li', { key: report.id }, el( Outside, { href: report.url }, report.title ), el( 'div', { className: 'anh-m-soft' }, report.publisher + ' · ' + when( report.published_at ) ) ) )
-				)
+				el( Reports, { reports: story.reports } )
 			),
 			story.history.length > 0 &&
 				el(
@@ -1257,6 +1497,8 @@
 			page = el( Assistant, { newsroom } );
 		} else if ( path[ 0 ] === TOPICS ) {
 			page = path[ 1 ] ? el( Topic, { id: path[ 1 ] } ) : el( Topics );
+		} else if ( path[ 0 ] === SHOW ) {
+			page = el( ShowContents, { newsroom, id: path[ 1 ] } );
 		} else if ( path[ 0 ] ) {
 			page = el( Story, { id: encodeURIComponent( path[ 0 ] ) } );
 		}

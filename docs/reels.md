@@ -8,7 +8,7 @@ Im Redaktionssystem listet eine freigegebene Folge unter **Sendungen** ihre Meld
 
 ## Versand
 
-Ein fertiges Reel wird für jeden eingeschalteten Social-Kanal (Mastodon, Bluesky, YouTube) als eigener Beitrag eingereiht, wenn die Sendung den Verteilkanal *Social media* hat: Text mit Schlagzeile, Link zur Folge und KI-Kennzeichnung, dazu das Video. Es gelten Freigabestufe, Protokoll und Rücknahme des [Kanalmoduls](social-kanaele.md); voreingestellt gibt **ein Mensch jeden Beitrag frei**. Bei Sendungen mit Website wartet der Beitrag, bis die Seite öffentlich ist. Was 24 Stunden nach dem Fertigstellen noch nicht eingereiht werden konnte (kein Kanal eingeschaltet, Seite nicht öffentlich), wird nicht nachgeholt.
+Ein fertiges Reel wird für jeden eingeschalteten Social-Kanal (Mastodon, Bluesky, YouTube) als eigener Beitrag eingereiht, wenn die Sendung den Verteilkanal *Social media* hat: Text mit Schlagzeile, Link zur Folge und KI-Kennzeichnung, dazu das Video. Ob ein Kanal eingeschaltet ist und über welches Konto er sendet, richtet sich nach der Redaktion der Sendung. Den Mindestabstand (15 Minuten) hält jedes Konto für sich ein: Beiträge zweier Konten desselben Kanals bremsen sich nicht. Es gelten Freigabestufe, Protokoll und Rücknahme des [Kanalmoduls](social-kanaele.md); voreingestellt gibt **ein Mensch jeden Beitrag frei**. Bei Sendungen mit Website wartet der Beitrag, bis die Seite öffentlich ist. Was 24 Stunden nach dem Fertigstellen noch nicht eingereiht werden konnte (kein Kanal eingeschaltet, Seite nicht öffentlich), wird nicht nachgeholt.
 
 ## Woher der Inhalt kommt
 
