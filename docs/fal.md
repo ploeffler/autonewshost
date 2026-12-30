@@ -45,9 +45,36 @@ Im Bereich **Studioszenen** (siehe [studio.md](studio.md#szenen)) kann auch die 
 
 Im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)) bestellt, wer das Personal der Redaktion verwalten darf, Bilder einer erfundenen Person. Figuren, Sammlungen und Grenzen des Kontos bleiben auch dort der Administration vorbehalten.
 
+## LoRA einer Person
+
+Eine LoRA ist eine kleine Datei, die einem Bildmodell eine erfundene Person beibringt. Wer das Personal der Redaktion verwalten darf, importiert sie auf der Seite einer Moderation oder im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)). Bestellt wird nur dort; Preis und Grenzen gelten wie für jedes andere Bild aus fal.
+
+**Herkunft:** ein Name bei Hugging Face (`besitzer/name`, öffentlich und mit genau einer `.safetensors`-Datei), eine öffentliche `https`-Adresse oder eine Datei.
+
+**Prüfung:** Nur `.safetensors` bis 1 GB. ANH liest den Kopf der Datei und vergleicht ihn mit der Größe; andere Formate wie `.ckpt` und `.pt` können Programmcode enthalten und werden abgelehnt, auch umbenannt. Ausgeführt oder entpackt wird nichts. Von einer Datei im Web liest ANH nur den Kopf und kopiert sie nicht. Interne Adressen sind gesperrt, auch nach einer Weiterleitung. Vor jedem Auftrag prüft ANH, ob Kopf und Größe noch dieselben sind; veränderte Zahlen in einer sonst gleichen Datei fallen dabei nicht auf.
+
+**Basismodelle:**
+
+| Basismodell | Endpunkt bei fal | Stand 30.12.2026 |
+|---|---|---|
+| FLUX.1 [dev] | `fal-ai/flux-lora` | fal nennt den Preis im Voraus, bestellbar |
+| Z-Image Turbo | `fal-ai/z-image/turbo/lora` | fal nennt den Preis im Voraus, bestellbar |
+| FLUX.2 [dev] | `fal-ai/flux-2/lora` | fal rechnet den Preis noch nicht im Voraus aus, deshalb nicht bestellbar. Sobald fal das tut, geht es ohne Update |
+| anderes | keiner | wird gespeichert und als **noch nicht nutzbar** gezeigt |
+
+Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH ändert die Auswahl nicht.
+
+**Eigene Datei:** Sie liegt auf dem Server im gesperrten Ordner `uploads/anh-lora` unter einem zufälligen Namen und ist nirgends verlinkt. nginx beachtet die mitgelieferte `.htaccess` nicht; dort den Ordner in der Serverkonfiguration sperren. Ist die Datei größer als die Upload-Grenze des Servers, helfen ein Name bei Hugging Face, eine Adresse oder eine höhere Grenze (`upload_max_filesize` und `post_max_size`).
+
+**Wer die Datei bei fal laden kann:** Erst mit dem ersten Auftrag lädt ANH sie in den Speicher von fal. Dort hat sie eine lange, zufällige Adresse, und **wer diese Adresse kennt, kann sie laden**. ANH zeigt sie niemandem, speichert sie verschlüsselt und bittet fal, die Datei nach 3 Stunden zu löschen. Weitere Aufträge nutzen dieselbe Kopie, solange sie noch eine Stunde hält. Das Hochladen kostet nichts und läuft im Hintergrund in Stücken; der bezahlte Auftrag geht erst danach hinaus. Bei Hugging Face und Adressen bekommt fal die Adresse und lädt selbst; wie lange fal davon eine Kopie behält, sagt fal nicht.
+
+**Lizenzen:** Die Lizenz der LoRA und die des Basismodells stehen bei der Person. Viele LoRAs für FLUX dürfen nicht gewerblich genutzt werden. ANH prüft das nicht, sondern fragt nach dem Nutzungsrecht und speichert, wer es wann bestätigt hat.
+
+**Entfernen** löscht die Datei und die Angaben bei ANH. Eine Kopie bei fal bleibt bis zu ihrem Ablauf, fertige Bilder bleiben ebenfalls.
+
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es ändert und löscht bei fal nichts. Die Übernahme startet kein Modell.
+- Es ändert und löscht bei fal nichts. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
 - Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** und **Erneut holen** fragen sofort neu.
@@ -61,11 +88,12 @@ Welche Daten an fal gehen: [datenschutz.md](datenschutz.md).
 
 | Methode | Zweck |
 |---|---|
-| `estimate( $request )` | Preis und gegebenenfalls der Grund, warum es nicht geht. `$request`: `model`, `format`, `templates` (Anhang-Nummern, höchstens 4), `prompt` |
+| `estimate( $request )` | Preis und gegebenenfalls der Grund, warum es nicht geht. `$request`: `model`, `format`, `templates` (Anhang-Nummern, höchstens 4), `prompt`. Statt `model` und `templates` auch `lora` (Nummer aus `Fal\Loras`) und `count` (2 bis 4 Bilder in einem Auftrag) |
 | `submit( $id, $request, $price, $user, $context, $style )` | Bestellt. `$id` ist eine selbst gewählte UUID; dieselbe Nummer liefert denselben Auftrag. `$price` ist der gezeigte Preis, ein höherer wird abgelehnt. Optional: `$context` sagt, wofür das Bild ist (etwa `studio` und `scene`), `$style` ist das Ergebnis von `Style\Prompt::snapshot()` und wird am Bild gespeichert |
-| `poll( $id )` | Stand: `state`, `open`, `usd`, `error`, `again`, `image` |
+| `poll( $id )` | Stand: `state`, `open`, `usd`, `error`, `again`, `image`, `images` (alle Bilder des Auftrags) |
 | `store( $id )` | Holt das Ergebnis eines fehlgeschlagenen Auftrags kostenlos noch einmal |
 | `stored( $id )` | Das fertige Bild eines Auftrags, auch wenn der Auftrag selbst schon aufgeräumt ist |
+| `stored_all( $id )` | Alle fertigen Bilder eines Auftrags |
 | `of_context( $key, $value )` | Aufträge mit diesem Kontext, auch fertige. `current()` lässt Aufträge mit Kontext weg |
 
 Im Redaktionssystem gibt es dazu das Bedienfeld `anhRedaktion.PictureMaker` (`assets/redaktion/fal.js`, Eigenschaften im Kopf der Datei). Skript und REST-Routen unter `/fal` gibt es nur für die Administration; ein Bereich für andere Rollen braucht eigene Routen.

@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Fal\ImageMaker;
+use Autonewshost\Fal\Loras;
 use Autonewshost\I18n\Language;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
@@ -181,7 +182,7 @@ final class Wizard {
 	 * @param Actor               $actor Who acts.
 	 * @param string              $id    Draft id.
 	 * @param array<string,mixed> $input fields (name, age, looks, hair, clothing, expression, light, outfit,
-	 *                                   format, panels), prompts (overview, portrait, outfit; empty for the
+	 *                                   format, panels), prompts (overview, portrait, outfit, lora; empty for the
 	 *                                   built text), picture, shows (show => attachment), voice, service_voice,
 	 *                                   motion_prompt, appearance, text (of the test video).
 	 * @return array<string,mixed>|\WP_Error|null
@@ -339,7 +340,7 @@ final class Wizard {
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param string              $id    Draft id.
-	 * @param array<string,mixed> $input kind, template.
+	 * @param array<string,mixed> $input kind, template or count.
 	 * @return array{usd:float|null,refusal:string}|\WP_Error|null
 	 */
 	public static function price( Actor $actor, string $id, array $input ) {
@@ -355,7 +356,7 @@ final class Wizard {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param string              $id    Draft id.
-	 * @param array<string,mixed> $input id, kind, template, usd.
+	 * @param array<string,mixed> $input id, kind, template or count, usd.
 	 * @return array<string,mixed>|\WP_Error|null
 	 */
 	public static function order( Actor $actor, string $id, array $input ) {
@@ -405,6 +406,49 @@ final class Wizard {
 				}
 				$file = $file();
 				return is_wp_error( $file ) ? $file : Pictures::upload( $actor, $draft, $file );
+			}
+		);
+	}
+
+	/**
+	 * Imports the LoRA of a draft or changes its details, see Lora::save_member().
+	 *
+	 * @param Actor               $actor Who acts.
+	 * @param string              $id    Draft id.
+	 * @param array<string,mixed> $input As for Fal\Loras::import().
+	 * @param mixed               $file  Entry of $_FILES.
+	 * @return array<string,mixed>|\WP_Error|null
+	 */
+	public static function save_lora( Actor $actor, string $id, array $input, $file ) {
+		return self::with(
+			$actor,
+			$id,
+			static function ( array $draft ) use ( $actor, $input, $file ) {
+				$member = $draft['member_id'] ? Repository::member( $draft['member_id'] ) : null;
+				return $member ? Lora::save_member( $actor, $member, $input, $file ) : Lora::save_draft( $actor, $draft, $input, $file );
+			}
+		);
+	}
+
+	/**
+	 * Removes the LoRA of a draft or of its person. Pictures made with it stay.
+	 *
+	 * @param Actor  $actor Who acts.
+	 * @param string $id    Draft id.
+	 * @return array<string,mixed>|\WP_Error|null
+	 */
+	public static function remove_lora( Actor $actor, string $id ) {
+		return self::with(
+			$actor,
+			$id,
+			static function ( array $draft ) use ( $actor ): array {
+				$member = $draft['member_id'] ? Repository::member( $draft['member_id'] ) : null;
+				if ( $member ) {
+					Lora::remove_member( $actor, $member );
+				} else {
+					Lora::remove_draft( $actor, $draft );
+				}
+				return $draft;
 			}
 		);
 	}
@@ -520,6 +564,7 @@ final class Wizard {
 		}
 		if ( ! $member ) {
 			// If something fails from here on, the next attempt goes on with the same person.
+			Lora::hand_over( $draft, $saved );
 			Draft::change( $draft['id'], static fn( array $draft ): array => array( 'member_id' => $saved ) + $draft );
 		}
 		$result = StaffActions::save_presenter(
@@ -629,6 +674,8 @@ final class Wizard {
 			'text'          => TestVideo::text( $draft ),
 			'video'         => TestVideo::describe( $draft ),
 			'connected'     => Pictures::connected(),
+			'lora'          => Loras::describe( Lora::of_draft( $draft ) ),
+			'lora_form'     => Loras::form(),
 			'limits'        => array(
 				'field'  => Prompts::MAX_FIELD,
 				'prompt' => Prompts::MAX_PROMPT,

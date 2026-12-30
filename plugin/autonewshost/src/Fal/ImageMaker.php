@@ -29,6 +29,9 @@ defined( 'ABSPATH' ) || exit;
  * "sending" before the paid request leaves. A job that is found in this state later was
  * interrupted: nobody knows whether fal took it, so it becomes "unclear", counts as paid and is
  * never sent again. Everything after the request can be repeated for free.
+ *
+ * A request with a LoRA names no model, because the LoRA belongs to one, and may ask for several
+ * pictures in one job. stored_all() and `images` of poll() have all of them.
  */
 final class ImageMaker {
 
@@ -97,6 +100,12 @@ final class ImageMaker {
 	public const MAX_PROMPT    = 4000;
 	public const MAX_TEMPLATES = 4;
 
+	/**
+	 * Fewest and most pictures of one job with a LoRA.
+	 */
+	public const MIN_COUNT = 2;
+	public const MAX_COUNT = 4;
+
 	private const PREFIX      = 'anh_fal_job_';
 	private const LOCK        = 'anh_fal_image';
 	private const STALE       = 120;     // Seconds after which a step counts as interrupted.
@@ -107,6 +116,9 @@ final class ImageMaker {
 
 	/** Stands for a template when asking for the price; fal does not open it. */
 	private const EXAMPLE = 'https://v3.fal.media/files/example/template.png';
+
+	/** Stands for a LoRA when asking for the price; fal does not open it. */
+	private const EXAMPLE_LORA = 'https://v3.fal.media/files/example/lora.safetensors';
 
 	// Limits.
 
@@ -207,7 +219,8 @@ final class ImageMaker {
 	/**
 	 * Price of a picture, asked from fal for free. The prompt is not sent.
 	 *
-	 * @param array<string,mixed> $request model, format, templates (attachments), and for submit() prompt.
+	 * @param array<string,mixed> $request model, format, templates (attachments), and for submit() prompt;
+	 *                                     instead of model and templates also lora (id) and count.
 	 * @return array{usd:float|null,refusal:string}|\WP_Error `refusal` says why it cannot be made.
 	 */
 	public static function estimate( array $request ) {
@@ -228,7 +241,7 @@ final class ImageMaker {
 	 * repeated click or an interrupted request never pays twice.
 	 *
 	 * @param string              $id      UUID chosen by the caller.
-	 * @param array<string,mixed> $request prompt, model, format, templates (attachments).
+	 * @param array<string,mixed> $request prompt, model, format, templates (attachments), lora, count; see estimate().
 	 * @param float               $price   Price the person has seen; a higher one is refused.
 	 * @param int                 $user    Who orders.
 	 * @param array<string,mixed> $context What the picture is for, such as a studio and a scene. The caller finds the
@@ -285,7 +298,9 @@ final class ImageMaker {
 				'status_url'   => '',
 				'response_url' => '',
 				'image_url'    => '',
+				'image_urls'   => array(),
 				'attachment'   => 0,
+				'attachments'  => array(),
 				'error'        => '',
 			);
 			add_option( self::PREFIX . $id, $job, '', false );
@@ -301,7 +316,7 @@ final class ImageMaker {
 	 * State of a job for the workspace; starts the background work again if it got lost.
 	 *
 	 * @param string $id Job id.
-	 * @return array{id:string,state:string,open:bool,context:array<string,mixed>,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null}|null
+	 * @return array{id:string,state:string,open:bool,context:array<string,mixed>,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null,images:array<int,array{id:int,name:string,url:string}>}|null
 	 */
 	public static function poll( string $id ): ?array {
 		$job = self::job( $id );
@@ -318,11 +333,12 @@ final class ImageMaker {
 			'open'    => $open,
 			'context' => $job['context'] ?? array(),
 			'prompt'  => $job['request']['prompt'],
-			'model'   => self::MODELS[ $job['request']['model'] ]['label'] ?? $job['request']['model'],
+			'model'   => self::model( $job['request'] )['label'] ?? $job['request']['model'],
 			'usd'     => $job['usd'],
 			'error'   => $job['error'],
 			'again'   => self::FAILED === $job['state'] && '' !== $job['response_url'],
 			'image'   => $job['attachment'] ? Importer::describe( $job['attachment'] ) : null,
+			'images'  => array_map( array( Importer::class, 'describe' ), ( $job['attachments'] ?? array() ) ?: array_filter( array( $job['attachment'] ) ) ),
 		);
 	}
 
@@ -415,9 +431,10 @@ final class ImageMaker {
 		if ( $job && self::RUNNING === $job['state'] ) {
 			$job = self::look( $job );
 		}
-		if ( $job && self::READY === $job['state'] ) {
-			$job = self::take( $job );
-		}
+		do {
+			$tries = $job['tries'] ?? 0;
+			$job   = $job && self::READY === $job['state'] ? self::take( $job ) : $job;
+		} while ( $job && self::READY === $job['state'] && $job['tries'] <= $tries && ! empty( $job['attachments'] ) );
 		if ( $job && self::is_open( $job ) ) {
 			self::schedule( $job['id'], 10 );
 		}
@@ -434,7 +451,7 @@ final class ImageMaker {
 		$limits   = self::limits();
 		$spent    = self::spent(); // Has this job in it.
 		$request  = $job['request'];
-		$model    = self::MODELS[ $request['model'] ] ?? null;
+		$model    = self::model( $request );
 		$pictures = array_map( array( self::class, 'template' ), $request['templates'] );
 		$reason   = '';
 		if ( ! $c || ! $model ) {
@@ -443,6 +460,14 @@ final class ImageMaker {
 			$reason = __( 'The limits for pictures were lowered in the meantime.', 'autonewshost' );
 		} elseif ( in_array( '', $pictures, true ) ) {
 			$reason = __( 'A template picture could not be read.', 'autonewshost' );
+		} elseif ( isset( $request['lora'] ) ) {
+			// Free, and can take several runs for a large file.
+			$path = Loras::address( $request['lora']['id'], $request['model'], $c );
+			if ( null === $path ) {
+				return self::change( $job, array() );
+			}
+			$reason = is_wp_error( $path ) ? $path->get_error_message() : '';
+			$path   = is_wp_error( $path ) ? '' : $path;
 		}
 		$job = self::change(
 			$job,
@@ -454,10 +479,7 @@ final class ImageMaker {
 		if ( ! $job || '' !== $reason ) {
 			return $job;
 		}
-		$body = array(
-			'prompt'     => $request['prompt'],
-			'num_images' => 1,
-		) + self::options( $request, $pictures );
+		$body = array( 'prompt' => $request['prompt'] ) + self::options( $request, $pictures, $path ?? '' );
 		try {
 			$answer = Gate::call(
 				$c,
@@ -516,16 +538,18 @@ final class ImageMaker {
 			$status = Fal::call( 'GET', $job['status_url'], $c );
 			if ( 'COMPLETED' === ( $status['status'] ?? '' ) ) {
 				++$tries; // From here on an error is one of the result.
-				$url = Fal::parse_image_url( Fal::call( 'GET', $job['response_url'], $c ) );
-				if ( ! Importer::allowed( $url ) ) {
+				$data = Fal::call( 'GET', $job['response_url'], $c );
+				$urls = isset( $job['request']['lora'] ) ? self::addresses( $data ) : array( Fal::parse_image_url( $data ) );
+				if ( ! $urls || array_filter( $urls, static fn( string $url ): bool => ! Importer::allowed( $url ) ) ) {
 					return self::fail( $job, __( 'fal finished without a picture.', 'autonewshost' ) );
 				}
 				return self::change(
 					$job,
 					array(
-						'state'     => self::READY,
-						'image_url' => $url,
-						'tries'     => 0,
+						'state'      => self::READY,
+						'image_url'  => $urls[0],
+						'image_urls' => $urls,
+						'tries'      => 0,
 					)
 				);
 			}
@@ -542,7 +566,19 @@ final class ImageMaker {
 	}
 
 	/**
-	 * Puts the picture into the media library.
+	 * Addresses of several pictures. fal blackens what its filter holds back; those are left out.
+	 *
+	 * @param array<string,mixed> $data Answer.
+	 * @return string[]
+	 */
+	private static function addresses( array $data ): array {
+		$images = array_slice( is_array( $data['images'] ?? null ) ? $data['images'] : array(), 0, self::MAX_COUNT, true );
+		$images = array_filter( $images, static fn( $key ): bool => empty( $data['has_nsfw_concepts'][ $key ] ), ARRAY_FILTER_USE_KEY );
+		return array_values( array_map( static fn( $image ): string => is_string( $image['url'] ?? null ) ? $image['url'] : '', $images ) );
+	}
+
+	/**
+	 * Puts the picture into the media library, of several the next one.
 	 *
 	 * @param array<string,mixed> $job Job in the state ready.
 	 * @return array<string,mixed>|null
@@ -553,9 +589,13 @@ final class ImageMaker {
 			return null;
 		}
 		$request    = $job['request'];
-		$attachment = self::stored( $job['id'] );
+		$urls       = ( $job['image_urls'] ?? array() ) ?: array( $job['image_url'] );
+		$known      = self::stored_all( $job['id'] );
+		$held       = $job['attachment'] ? $job['attachments'] ?? array() : array();
+		$number     = count( $held );
+		$attachment = $known[ $number ] ?? 0;
 		$attachment = $attachment ? $attachment : Importer::add(
-			$job['image_url'],
+			$urls[ $number ],
 			array(
 				'kind'   => 'generated',
 				'id'     => $job['id'],
@@ -582,11 +622,14 @@ final class ImageMaker {
 			update_post_meta( $attachment, self::STYLE, wp_slash( $job['style'] ) );
 			Store::keep( $attachment, (int) ( $job['style']['style_version'] ?? 0 ) );
 		}
+		$attachments = array_merge( $held, array( $attachment ) );
 		return self::change(
 			$job,
 			array(
-				'state'      => self::DONE,
-				'attachment' => $attachment,
+				'state'       => count( $attachments ) < count( $urls ) ? self::READY : self::DONE,
+				'attachment'  => $attachments[0],
+				'attachments' => $attachments,
+				'tries'       => 0,
 			)
 		);
 	}
@@ -598,17 +641,29 @@ final class ImageMaker {
 	 * @param string $id Job id.
 	 */
 	public static function stored( string $id ): int {
+		return self::stored_all( $id )[0] ?? 0;
+	}
+
+	/**
+	 * All stored pictures of an order, in the order in which fal delivered them.
+	 *
+	 * @param string $id Job id.
+	 * @return int[]
+	 */
+	public static function stored_all( string $id ): array {
 		$found = get_posts(
 			array(
 				'post_type'   => 'attachment',
 				'post_status' => 'inherit',
-				'numberposts' => 1,
+				'numberposts' => self::MAX_COUNT,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
 				'fields'      => 'ids',
 				'meta_key'    => self::PREFIX . 'id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Rare: once per picture, and for drafts whose job is forgotten.
 				'meta_value'  => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 			)
 		);
-		return (int) ( $found[0] ?? 0 );
+		return array_map( 'intval', $found );
 	}
 
 	/**
@@ -623,7 +678,7 @@ final class ImageMaker {
 			$job,
 			array(
 				'state' => self::FAILED,
-				'error' => $error,
+				'error' => self::speechless( $job, $error ),
 			)
 		);
 	}
@@ -640,13 +695,23 @@ final class ImageMaker {
 			$job,
 			array(
 				'state' => self::UNCLEAR,
-				'error' => $error,
+				'error' => self::speechless( $job, $error ),
 			)
 		);
 		if ( $job ) {
 			self::count( $job );
 		}
 		return $job;
+	}
+
+	/**
+	 * An error without addresses: whoever knows that of a LoRA can load it.
+	 *
+	 * @param array<string,mixed> $job   Job.
+	 * @param string              $error Text.
+	 */
+	private static function speechless( array $job, string $error ): string {
+		return isset( $job['request']['lora'] ) ? (string) preg_replace( '#https?:[^\s"\'<>]+#i', '…', $error ) : $error;
 	}
 
 	/**
@@ -672,7 +737,7 @@ final class ImageMaker {
 	 * Checked request.
 	 *
 	 * @param array<string,mixed> $input Input.
-	 * @return array{prompt:string,model:string,format:string,templates:int[]}|\WP_Error
+	 * @return array{prompt:string,model:string,format:string,templates:int[],lora?:array{id:string,scale:float},count?:int}|\WP_Error
 	 */
 	private static function request( array $input ) {
 		$text      = static fn( string $key ): string => is_scalar( $input[ $key ] ?? null ) ? (string) $input[ $key ] : '';
@@ -680,12 +745,34 @@ final class ImageMaker {
 		$model     = $text( 'model' );
 		$format    = $text( 'format' );
 		$templates = array_values( array_unique( array_filter( array_map( 'absint', array_filter( (array) ( $input['templates'] ?? array() ), 'is_scalar' ) ) ) ) );
-		if ( ! isset( self::MODELS[ $model ], self::FORMATS[ $format ] ) ) {
+		$lora      = $text( 'lora' );
+		if ( '' !== $lora ) {
+			$lora = Loras::usable( $lora );
+			if ( is_wp_error( $lora ) ) {
+				return $lora;
+			}
+			$model     = Loras::BASES[ $lora['base'] ]['endpoint'];
+			$templates = array();
+		}
+		if ( ( ! $lora && ! isset( self::MODELS[ $model ] ) ) || ! isset( self::FORMATS[ $format ] ) ) {
 			return self::error( __( 'Choose a model and a format.', 'autonewshost' ) );
 		}
 		if ( mb_strlen( $prompt ) > self::MAX_PROMPT ) {
 			/* translators: %d: number of characters. */
 			return self::error( sprintf( __( 'The description must not be longer than %d characters.', 'autonewshost' ), self::MAX_PROMPT ) );
+		}
+		if ( $lora ) {
+			$count = (int) $text( 'count' );
+			if ( $count < self::MIN_COUNT || $count > self::MAX_COUNT ) {
+				/* translators: 1: fewest, 2: most pictures. */
+				return self::error( sprintf( __( 'Choose %1$d to %2$d proposals.', 'autonewshost' ), self::MIN_COUNT, self::MAX_COUNT ) );
+			}
+			return compact( 'prompt', 'model', 'format', 'templates', 'count' ) + array(
+				'lora' => array(
+					'id'    => $lora['id'],
+					'scale' => $lora['scale'],
+				),
+			);
 		}
 		if ( $templates && '' === self::MODELS[ $model ]['edit'] ) {
 			return self::error( __( 'This model does not take template pictures.', 'autonewshost' ) );
@@ -698,6 +785,24 @@ final class ImageMaker {
 	}
 
 	/**
+	 * What is known about the model of a request.
+	 *
+	 * @param array<string,mixed> $request Checked request.
+	 * @return array{label:string,edit:string,size:string}|null
+	 */
+	private static function model( array $request ): ?array {
+		if ( ! isset( $request['lora'] ) ) {
+			return self::MODELS[ $request['model'] ] ?? null;
+		}
+		$labels = array_column( Loras::BASES, 'label', 'endpoint' );
+		return isset( $labels[ $request['model'] ] ) ? array(
+			'label' => $labels[ $request['model'] ] . ' + LoRA',
+			'edit'  => '',
+			'size'  => 'image_size',
+		) : null;
+	}
+
+	/**
 	 * Endpoint of a request.
 	 *
 	 * @param array<string,mixed> $request Checked request.
@@ -707,15 +812,28 @@ final class ImageMaker {
 	}
 
 	/**
-	 * Format and templates in the words of the model.
+	 * Number, format, templates and LoRA in the words of the model.
 	 *
 	 * @param array<string,mixed> $request  Checked request.
 	 * @param string[]            $pictures Addresses of the templates.
+	 * @param string              $lora     Address of the LoRA.
 	 * @return array<string,mixed>
 	 */
-	private static function options( array $request, array $pictures ): array {
-		$size = self::MODELS[ $request['model'] ]['size'];
-		return array( $size => self::FORMATS[ $request['format'] ][ $size ] ) + ( $pictures ? array( 'image_urls' => $pictures ) : array() );
+	private static function options( array $request, array $pictures, string $lora ): array {
+		$size    = self::model( $request )['size'];
+		$options = array(
+			'num_images' => $request['count'] ?? 1,
+			$size        => self::FORMATS[ $request['format'] ][ $size ],
+		);
+		if ( isset( $request['lora'] ) ) {
+			$options['loras'] = array(
+				array(
+					'path'  => $lora,
+					'scale' => $request['lora']['scale'],
+				),
+			);
+		}
+		return $options + ( $pictures ? array( 'image_urls' => $pictures ) : array() );
 	}
 
 	/**
@@ -726,10 +844,7 @@ final class ImageMaker {
 	 * @return float|null Null if fal does not tell it exactly.
 	 */
 	private static function price( Connection $c, array $request ): ?float {
-		$input = array(
-			'prompt'     => 'picture',
-			'num_images' => 1,
-		) + self::options( $request, array_fill( 0, count( $request['templates'] ), self::EXAMPLE ) );
+		$input = array( 'prompt' => 'picture' ) + self::options( $request, array_fill( 0, count( $request['templates'] ), self::EXAMPLE ), self::EXAMPLE_LORA );
 		try {
 			$data = Fal::call(
 				'POST',
