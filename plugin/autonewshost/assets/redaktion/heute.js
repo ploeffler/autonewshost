@@ -277,6 +277,36 @@
 		);
 	}
 
+	/* Steps of the setup that are still open, for administrators until somebody closes the line. */
+	const STEPS = {
+		ki: __( 'AI connection', 'autonewshost' ),
+		quellen: __( 'Sources', 'autonewshost' ),
+		sendung: __( 'First show', 'autonewshost' ),
+		folge: __( 'First episode', 'autonewshost' ),
+	};
+
+	function Setup( { steps, reload } ) {
+		const [ busy, setBusy ] = useState( false );
+		function close() {
+			setBusy( true );
+			wp.apiFetch( { path: '/autonewshost/v1/einrichtung/ende', method: 'POST' } )
+				.then( reload, ( error ) => api.notify( error.message, 'error' ) )
+				.then( () => setBusy( false ) );
+		}
+		return el(
+			'div',
+			{ className: 'anh-r-note', role: 'group', 'aria-label': __( 'Setup', 'autonewshost' ) },
+			/* translators: %s: names of steps. */
+			el( 'p', null, sprintf( __( 'The setup is not finished. Still open: %s.', 'autonewshost' ), steps.map( ( step ) => STEPS[ step ] ).join( ', ' ) ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'primary', href: api.link( 'einrichtung' ) }, __( 'Continue the setup', 'autonewshost' ) ),
+				el( Button, { variant: 'tertiary', isBusy: busy, 'aria-disabled': busy, onClick: close }, __( 'Do not show again', 'autonewshost' ) )
+			)
+		);
+	}
+
 	function Today( { newsroom } ) {
 		const { data, error, loading, reload } = api.useData( '/autonewshost/v1/heute?newsroom=' + newsroom );
 		const waiting = data ? data.episodes.waiting.total + ( data.stories ? data.stories.waiting.total : 0 ) : null;
@@ -307,6 +337,7 @@
 			),
 			error && el( Failure, { error, retry: reload } ),
 			! data && ! error && el( Loading ),
+			data && data.setup && el( Setup, { steps: data.setup, reload } ),
 			data && data.tick && data.tick.stale && el( Stale, { tick: data.tick, time } ),
 			data && ! data.stories && el( 'p', { className: 'anh-r-note' }, __( 'The newsdesk is not running on this site, so no stories are listed here.', 'autonewshost' ) ),
 			data && data.stories && data.stories.breaking.total > 0 && el( Breaking, { found: data.stories.breaking, time } ),

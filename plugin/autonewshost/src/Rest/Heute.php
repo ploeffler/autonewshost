@@ -14,6 +14,7 @@ use Autonewshost\Coverage\Summary;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Newsdesk\Publish\Stories;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Redaktion\Setup;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Schedule\Health;
 use Autonewshost\Schedule\Plan;
@@ -53,7 +54,8 @@ final class Heute extends Controller {
 
 	/**
 	 * Overview of the newsrooms the actor sees. Filter: newsroom. `stories` is null while the
-	 * newsdesk rests, `problems` and `tick` without the right to see the log.
+	 * newsdesk rests, `problems` and `tick` without the right to see the log, `setup` (steps that are
+	 * still open) for everybody but administrators and once the setup is over.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -85,6 +87,7 @@ final class Heute extends Controller {
 			'next'     => self::upcoming( $shows ),
 			'problems' => $logged ? self::problems( $actor, $logged ) : null,
 			'tick'     => $logged ? Health::status() : null,
+			'setup'    => Setup::remaining(),
 		);
 	}
 

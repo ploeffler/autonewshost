@@ -13,6 +13,7 @@ use Autonewshost\Migration\Takeover;
 use Autonewshost\Migration\TakeoverPage;
 use Autonewshost\Newsdesk\Display\SourceArchive;
 use Autonewshost\Newsdesk\Focus\Focus;
+use Autonewshost\Redaktion\Setup;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -60,8 +61,11 @@ final class Module {
 
 	/**
 	 * Plugin activation: creates the tables and lets the next request rebuild the addresses.
+	 *
+	 * @param bool $network_wide Activated for a whole network.
 	 */
-	public static function activate(): void {
+	public static function activate( $network_wide = false ): void {
+		Setup::activated( (bool) $network_wide );
 		if ( ! self::running() ) {
 			return;
 		}

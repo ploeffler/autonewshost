@@ -18,7 +18,24 @@ Ein weiteres Plugin ist nicht nötig. Ist noch Factchecker (`cross-source-fact-c
 
 Beim ersten Aufruf legt das Plugin seine Datenbanktabellen, die Rollen und die Redaktion **General** an, mit je einem virtuellen Mitarbeiter pro Rolle.
 
-Danach führt die **Einrichtung** zur ersten Folge: KI-Verbindung mit Tageslimit, Quellen, Moderation, Sendung, Folge. Der Hinweis auf dem Dashboard öffnet sie, später der Link **Einrichtung** in der Liste der Plugins. Sie ist Administratoren vorbehalten, lässt sich jederzeit verlassen und wiederholen und liegt unter `/redaktion/#/einrichtung`.
+Danach führt die **Einrichtung** in acht Schritten zur ersten Folge:
+
+| Schritt | Was dort geschieht |
+|---|---|
+| Vorbereitung | Liste der Dinge, die man bereitlegt, mit dem Stand; zum Ausdrucken |
+| Deine Redaktion | Name, Sprache, Land, Tonfall und Ausrichtung, mit Vorlagen und Schreibhilfe. Von dort geht es auch zu **Vom Webauftritt übernehmen** und zurück |
+| KI-Verbindung | Stand der Verbindung und der Weg ins Backend |
+| Quellen | Quellenlisten, nach Land und Ausrichtung vorausgewählt; hinzugefügt wird erst mit einem Klick |
+| Moderation | Name, Stimme, Sprechweise, Figur oder eigenes Bild; mit einer fal-Verbindung auch der Assistent für Porträts |
+| Erste Sendung | Sendungstyp, Zahl der Personen, Uhrzeit, Aussehen, Website und Feed. Fehlen Personen oder Stimmen, steht es dort |
+| Video | was eingerichtet ist und was fehlt; ohne Video geht es weiter |
+| Erste Folge | Quellen abrufen, Meldungen prüfen, Folge schreiben |
+
+Jeder Schritt lässt sich überspringen und später nachholen. Wird das Plugin auf einer neuen Website einzeln in der Plugin-Liste aktiviert, öffnet sich die Einrichtung einmal von selbst, nur für die Person, die aktiviert hat. Nach einer Sammel- oder Netzwerkaktivierung, über WP-CLI, nach einer Aktualisierung und auf bestehenden Websites öffnet sie sich nicht. Unter **Heute** steht **Einrichtung fortsetzen**, solange etwas Nötiges fehlt und niemand die Zeile geschlossen hat; außerdem führen der Hinweis auf dem Dashboard und der Link **Einrichtung** in der Liste der Plugins dorthin. Die Einrichtung ist Administratoren vorbehalten und liegt unter `/redaktion/#/einrichtung`.
+
+Auf neuen Websites mit dem Theme Blocksy schlägt der Schritt *Deine Redaktion* den [Autonewshost-Stil](website-stil.md) vor. Er wird nur mit einem Klick eingeschaltet, **Rückgängig** stellt das vorige Aussehen wieder her. Bestehende Websites bleiben unverändert.
+
+Sind Daten von Factchecker vorhanden, führt die Einrichtung zuerst zur Datenübernahme, siehe [Von Factchecker wechseln](#von-factchecker-wechseln).
 
 Als fertiger Server mit HTTPS läuft alles im [Portainer-Stack](portainer.md).
 
@@ -26,7 +43,7 @@ Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yam
 
 ## Verbindungen
 
-Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der erste Schritt der Einrichtung zeigt ihren Stand und führt dorthin, ein Hinweis auf der Seite führt zurück. Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
+Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der Schritt *KI-Verbindung* der Einrichtung zeigt ihren Stand und führt dorthin, der Schritt *Video* zu OpenHands und zum Avatar-Dienst; ein Hinweis auf der Seite führt zurück. Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
 
 ## Erste Sendung
 
