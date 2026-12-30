@@ -97,17 +97,17 @@ final class Invitations {
 			$errors[] = __( 'This newsroom does not exist or is switched off.', 'autonewshost' );
 		}
 		if ( ! is_email( $email ) || sanitize_email( $email ) !== $email || strlen( $email ) > 100 ) {
-			$errors[] = __( 'Enter a valid e-mail address.', 'autonewshost' );
+			$errors['email'] = __( 'Enter a valid e-mail address.', 'autonewshost' );
 		}
 		if ( ! $known ) {
-			$errors[] = __( 'Choose a role.', 'autonewshost' );
+			$errors['role'] = __( 'Choose a role.', 'autonewshost' );
 		}
 		if ( mb_strlen( $message ) > self::MESSAGE_LENGTH ) {
 			/* translators: %d: number of characters. */
-			$errors[] = sprintf( __( 'The message may have at most %d characters.', 'autonewshost' ), self::MESSAGE_LENGTH );
+			$errors['message'] = sprintf( __( 'The message may have at most %d characters.', 'autonewshost' ), self::MESSAGE_LENGTH );
 		}
 		if ( ! in_array( $language, Mail::languages(), true ) ) {
-			$errors[] = __( 'There are no mails in this language.', 'autonewshost' );
+			$errors['language'] = __( 'There are no mails in this language.', 'autonewshost' );
 		}
 		if ( $errors ) {
 			return NewsroomGuard::invalid( $errors );

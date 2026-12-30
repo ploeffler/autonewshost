@@ -60,29 +60,44 @@ final class Page {
 	 * @param \WP_User $user Current user, not existing for visitors.
 	 */
 	public static function render( \WP_User $user ): void {
-		$app = $user->has_cap( Capabilities::VIEW );
 		self::register_assets();
+		self::document(
+			self::title(),
+			get_language_attributes(),
+			static function () use ( $user ): void {
+				if ( $user->has_cap( Capabilities::VIEW ) ) {
+					self::app( $user );
+				} elseif ( $user->exists() ) {
+					self::refusal();
+				} else {
+					self::login();
+				}
+			}
+		);
+	}
+
+	/**
+	 * Prints a page in the look of the workspace. Einladung\Page uses it too.
+	 *
+	 * @param string   $title      Title.
+	 * @param string   $attributes Escaped attributes of the element html.
+	 * @param callable $body       Prints the content.
+	 */
+	public static function document( string $title, string $attributes, callable $body ): void {
+		self::register_style();
 		?>
 <!DOCTYPE html>
-<html <?php language_attributes(); ?>>
+<html <?php echo $attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the caller. ?>>
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta name="robots" content="noindex, nofollow">
-	<title><?php echo esc_html( self::title() ); ?></title>
+	<title><?php echo esc_html( $title ); ?></title>
 	<link rel="icon" href="<?php echo esc_url( plugins_url( 'assets/branding/favicon.ico', ANH_FILE ) ); ?>">
 		<?php self::styles(); ?>
 </head>
 <body class="anh-r<?php echo Workspace::active() ? ' is-website-style' : ''; ?>">
-		<?php
-		if ( $app ) {
-			self::app( $user );
-		} elseif ( $user->exists() ) {
-			self::refusal();
-		} else {
-			self::login();
-		}
-		?>
+		<?php $body(); ?>
 </body>
 </html>
 		<?php
@@ -199,19 +214,21 @@ final class Page {
 
 	/**
 	 * Opens the box of the pages without application.
+	 *
+	 * @param string $title Heading, empty for the name of the workspace.
 	 */
-	private static function box_start(): void {
+	public static function box_start( string $title = '' ): void {
 		?>
 	<main class="anh-r-login">
 		<img src="<?php echo esc_url( plugins_url( 'assets/branding/logo.png', ANH_FILE ) ); ?>" alt="Autonewshost" width="240" height="81">
-		<h1><?php echo esc_html( self::title() ); ?></h1>
+		<h1><?php echo esc_html( '' === $title ? self::title() : $title ); ?></h1>
 		<?php
 	}
 
 	/**
 	 * Closes the box.
 	 */
-	private static function box_end(): void {
+	public static function box_end(): void {
 		?>
 		<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Back to the website', 'autonewshost' ); ?></a></p>
 	</main>
@@ -235,11 +252,17 @@ final class Page {
 	}
 
 	/**
-	 * Registers styles and scripts: the shared parts first, then the areas, the frame last.
+	 * Registers the stylesheet.
+	 */
+	private static function register_style(): void {
+		wp_register_style( self::HANDLE, plugins_url( 'assets/redaktion/redaktion.css', ANH_FILE ), array( 'wp-components' ), ANH_VERSION );
+	}
+
+	/**
+	 * Registers the scripts: the shared parts first, then the areas, the frame last.
 	 */
 	private static function register_assets(): void {
 		$url = plugins_url( 'assets/redaktion/', ANH_FILE );
-		wp_register_style( self::HANDLE, $url . 'redaktion.css', array( 'wp-components' ), ANH_VERSION );
 		self::register_telegram_test();
 		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n', self::TELEGRAM_TEST ), ANH_VERSION, true );
 		$scripts = array( self::HANDLE );
