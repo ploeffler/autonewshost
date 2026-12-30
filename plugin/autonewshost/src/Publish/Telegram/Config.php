@@ -151,7 +151,7 @@ final class Config {
 	/**
 	 * Sets the default chat (show 0) or the chat of a show; an empty one removes it.
 	 *
-	 * @param string $chat    "@channelname" or numeric chat id.
+	 * @param string $chat    "@channelname", numeric chat id or a link, see ChatLink.
 	 * @param int    $show_id Show, 0 for the default.
 	 */
 	public static function set_chat( string $chat, int $show_id = 0 ): bool {
@@ -161,7 +161,7 @@ final class Config {
 	/**
 	 * Sets the chat of a newsroom; an empty one removes it.
 	 *
-	 * @param string $chat        "@channelname" or numeric chat id.
+	 * @param string $chat        "@channelname", numeric chat id or a link, see ChatLink.
 	 * @param int    $newsroom_id Newsroom.
 	 */
 	public static function set_newsroom_chat( string $chat, int $newsroom_id ): bool {
@@ -182,12 +182,13 @@ final class Config {
 	/**
 	 * Stores or removes a chat.
 	 *
-	 * @param string $chat  "@channelname" or numeric chat id, or empty.
+	 * @param string $chat  "@channelname", numeric chat id, a link to the chat, or empty.
 	 * @param string $field Field with chats by id; empty for the default chat.
 	 * @param int    $id    Id in the list.
 	 * @return bool False if this is not a chat.
 	 */
 	private static function store_chat( string $chat, string $field = '', int $id = 0 ): bool {
+		$chat = ChatLink::to_chat( $chat );
 		if ( '' !== $chat && ! self::is_chat( $chat ) ) {
 			return false;
 		}

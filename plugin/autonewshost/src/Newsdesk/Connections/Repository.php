@@ -8,6 +8,7 @@
 namespace Autonewshost\Newsdesk\Connections;
 
 use Autonewshost\Newsdesk\Mirror\Vault;
+use Autonewshost\Publish\Telegram\FoundChats;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,6 +118,7 @@ final class Repository {
 			if ( $old->id === $c->id ) {
 				$all[ $i ] = $c;
 				$found     = true;
+				FoundChats::changed( $old, $c );
 			}
 		}
 		if ( ! $found ) {
@@ -145,6 +147,7 @@ final class Repository {
 		Usage::forget( $id );
 		\Autonewshost\Newsdesk\AI\TokenLog::forget( $id );
 		StatusStore::forget( $id );
+		FoundChats::forget( $id );
 	}
 
 	/**
