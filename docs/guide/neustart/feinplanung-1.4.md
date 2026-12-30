@@ -143,6 +143,7 @@ L · Welle 24 · Abhängig: H-A, Q-B · Grundlage: #414 Punkte 2, 3 und 5
 - **Geprüft am 30.12.2026, nur lesend:** `GET /v1/models/requests/by-endpoint` mit `expand=payloads` liefert mit einem API-Schlüssel die Tonaufträge samt `voice_id`, `speed`, `pitch`, `emotion` und `vol`. `start` muss gesetzt sein, sonst kommen nur die letzten 24 Stunden. fal verlangt dafür das Recht `models:requests:read`; fehlt es dem Schlüssel, steht das dort.
 - **Noch nicht geprüft:** ob sich die Beschreibung einer Untersammlung mit dem Schlüssel ändern lässt. Das verändert ein echtes Konto und braucht vorher Peters Ja (Entscheidung 4). Geht es nicht, bleibt „Stimme aus fal wählen“ und das Ablegen entfällt.
 - Abgelegte Werte gelten als fremde Eingabe: nur bekannte Stimmen und erlaubte Bereiche, sonst bleibt die bisherige Stimme mit Hinweis. Die Auftragsliste sieht nur die Administration, mit gekürztem Text, und nichts davon wird gespeichert.
+- **Einwilligung:** Die heute gespeicherte Bestätigung für echte Personen (`Fal\Shelf\Statement`) wurde nur für Bilder gegeben und zählt nicht für die Stimme. Ohne eigene Bestätigung, die Stimme und Übertragung an fal umfasst, wird die Stimme einer echten Person nicht abgelegt (Test).
 - Die Oberfläche an der Person liegt in `stimme.js`, damit `redaktion.js` in dieser Welle bei D-C bleibt.
 - **Abnahme:** wie in #414; Ablegen und Übernehmen starten nie ein Modell und löschen nichts (Test).
 
