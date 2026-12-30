@@ -17,12 +17,14 @@ use Autonewshost\Script\Script;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Length;
 use Autonewshost\Selection\Selector;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Speaker;
 use Autonewshost\Studio\Station;
 
 defined( 'ABSPATH' ) || exit;
@@ -146,6 +148,10 @@ final class Producer {
 			Jobs::complete( $id, $token );
 			return;
 		}
+		$ready = Breaking::applies( $show );
+		if ( $ready && ! in_array( 'triggered', array_column( Log::of( 'episode', $episode_id ), 'action' ), true ) ) {
+			Log::add( 'episode', $episode_id, 'triggered', Log::VIRTUAL, 0, array( 'at' => (int) $job['created_at'] ) );
+		}
 
 		$format = Formats::load()[ $show['format'] ] ?? array();
 		$cast   = Presenters::cast( (int) $show['id'], $show, $row['planned_at'] ?? time() );
@@ -229,6 +235,9 @@ final class Producer {
 		if ( $script->speakers() ) {
 			// A single presenter is chosen, and remembered, when the episode is produced.
 			update_post_meta( (int) $show['id'], Presenters::META_LAST, $cast[0] );
+		} elseif ( $ready && $cast ) {
+			// Breaking news: whoever was ready when the text was written stays.
+			Speaker::keep( Episode::load( $episode_id ), $cast[0] );
 		}
 		Log::add( 'episode', $episode_id, 'written', Log::VIRTUAL, 0, array( 'stories' => count( $material ) ) );
 

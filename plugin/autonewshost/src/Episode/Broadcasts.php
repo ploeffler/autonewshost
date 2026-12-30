@@ -277,6 +277,9 @@ final class Broadcasts {
 		if ( $entry['reel'] ) {
 			return __( 'Short video', 'autonewshost' );
 		}
+		if ( $entry['text'] ) {
+			return __( 'Text', 'autonewshost' );
+		}
 		return $entry['video'] ? __( 'Video', 'autonewshost' ) : __( 'Audio', 'autonewshost' );
 	}
 

@@ -52,7 +52,8 @@ final class Page {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy;
-	 *                                   for a SoundDriver model, prices, usd_per_1000, voices and quality.
+	 *                                   for a SoundDriver model, prices, usd_per_1000, voices and quality; reserve_usd
+	 *                                   (stays if it is left out).
 	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
 	 */
@@ -71,6 +72,11 @@ final class Page {
 		if ( null === $limit || null === $price || null === $sound ) {
 			return NewsroomGuard::invalid( array( __( 'Limit and price are numbers of 0 or more.', 'autonewshost' ) ) );
 		}
+		$reserve = self::amount( $input['reserve_usd'] ?? Config::all()['reserve_usd'] );
+		if ( null === $reserve || ( isset( $input['reserve_usd'] ) && $reserve > $limit ) ) {
+			return NewsroomGuard::invalid( array( __( 'The amount for breaking news is a number of 0 or more and at most the daily limit.', 'autonewshost' ) ) );
+		}
+		$sound  += array( 'reserve_usd' => $reserve );
 		$quality = isset( $sound['model'] ) && is_array( $input['quality'] ?? null ) ? Quality::read( $input['quality'] ) : array();
 		if ( null === $quality ) {
 			return NewsroomGuard::invalid( array( __( 'A limit of the clip check is not usable. Percentages are between 1 and 100, all others above 0.', 'autonewshost' ) ) );
@@ -218,6 +224,8 @@ final class Page {
 		}
 		echo '<tr><th scope="row"><label for="anh-av-limit">' . esc_html__( 'Daily limit (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-limit" name="max_day_usd" value="' . esc_attr( (string) $config['max_day_usd'] ) . '">';
 		echo '<p class="description">' . esc_html__( 'Without a limit above 0 nothing is ordered. The daily limit of each show applies as well.', 'autonewshost' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="anh-av-reserve">' . esc_html__( 'Held back for breaking news (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-reserve" name="reserve_usd" value="' . esc_attr( (string) $config['reserve_usd'] ) . '">';
+		echo '<p class="description">' . esc_html__( 'This part of the daily limit can only be used by breaking news shows that stay ready. The daily limit itself does not rise. 0 holds nothing back.', 'autonewshost' ) . '</p></td></tr>';
 		if ( $provider instanceof SoundDriver ) {
 			self::sound_fields( $provider, $config );
 		} else {

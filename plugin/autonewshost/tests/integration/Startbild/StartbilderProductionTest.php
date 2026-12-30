@@ -26,8 +26,13 @@ use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Script\Segment;
+use Autonewshost\Show\Breaking;
+use Autonewshost\Show\Readiness;
 use Autonewshost\Show\Template;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Rotation;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Startbild\Settings;
 
@@ -339,5 +344,62 @@ class StartbilderProductionTest extends StartbilderCase {
 		$this->assertSame( array( 'name', 'voice' ), array_keys( $job->presenter ) );
 		$this->assertSame( $plain['disclosure'], $job->to_array()['disclosure'], 'The AI disclosure stays.' );
 		$this->assertSame( $plain['segments'][0]['text'], $job->segments[0]['text'] );
+	}
+
+	/** Makes the show a breaking news show with this person and a deputy who has pictures. */
+	private function breaking(): int {
+		$deputy = $this->two_people();
+		EpisodeStore::write( $this->ids['episode'], array( 'script' => Episode::load( $this->ids['episode'] )->script->with_segments( array_map( static fn( Segment $s ): Segment => $s->spoken_by( 0 ), Episode::load( $this->ids['episode'] )->script->segments ) )->to_array() ) );
+		Episodes::set_script( $this->ids['episode'], Episode::load( $this->ids['episode'] )->script->hash() );
+		update_option( Speaker::PREFIX . $this->ids['episode'], array( 'id' => $this->ids['member'] ) );
+		Template::save( array( 'format' => 'breaking' ) + Template::get( $this->ids['show'] ), $this->ids['show'] );
+		Presenters::save_show( $this->ids['show'], array( $this->ids['member'], $deputy ), Rotation::FIXED );
+		Breaking::save( $this->ids['show'], true, 15 );
+		$this->switch_on();
+		return $deputy;
+	}
+
+	public function test_breaking_news_does_not_wait_for_a_missing_picture(): void {
+		$this->breaking();
+		$this->approve();
+		( new Runner( self::events(), new FakeAi( static fn(): array => array( 'text' => '' ) ) ) )->run();
+		$this->assertSame( array( array(), array() ), array( $this->service->sounds, $this->service->videos ) );
+		$this->assertCount( 1, $this->other->jobs, 'The next one takes over in the same run.' );
+		$this->assertNotNull( Queue::media( $this->ids['episode'] ) );
+	}
+
+	public function test_breaking_news_with_finished_pictures_orders_no_picture(): void {
+		$deputy = $this->breaking();
+		$show   = Template::get( $this->ids['show'] );
+		$this->assertSame( array( Readiness::START ), Readiness::lacks( $this->ids['member'], $show ) );
+		$people = Needs::people( $show );
+		$this->assertEqualsCanonicalizing( array( $this->ids['member'], $deputy ), array_keys( $people ) );
+		$cells = $this->ask_as_chief( '/startbilder/{show}' )['cells'];
+		$this->assertCount( count( $people[ $deputy ] ) * 2, $cells, 'The page asks for the pictures of both.' );
+
+		// The first person lacks a picture, so the deputy speaks.
+		$files = array();
+		foreach ( $people[ $deputy ] as $scene ) {
+			$image   = $this->image();
+			$files[] = get_attached_file( $image );
+			$this->put( $deputy, $scene, $image );
+		}
+		$this->assertSame( array(), Readiness::lacks( $deputy, $show ) );
+		$this->assertSame( array( $deputy ), array_column( Presenters::cast( $this->ids['show'], $show, time() ), 'id' ) );
+
+		$this->assertSame( array(), get_option( 'anh_fal_jobs', array() ) );
+		update_option( Speaker::PREFIX . $this->ids['episode'], array( 'id' => $deputy ) );
+		$this->approve();
+		$this->run_queue();
+		$this->assertNotSame( array(), $this->service->sounds + $this->service->videos );
+		$this->assertSame( array(), $this->other->jobs );
+		foreach ( $this->service->videos as $video ) {
+			$this->assertContains( md5_file( $video->start_picture ), array_map( 'md5_file', $files ) );
+		}
+	}
+
+	private function ask_as_chief( string $path ): array {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		return $this->ask( 'GET', $path );
 	}
 }

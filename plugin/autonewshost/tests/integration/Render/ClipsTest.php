@@ -569,4 +569,31 @@ class ClipsTest extends ClipsCase {
 		$this->assertLessThan( 1200, mb_strlen( $longest ) );
 		$this->assertInstanceOf( Autonewshost\Render\Avatar\SoundDriver::class, new FalDriver() );
 	}
+
+	public function test_breaking_news_gets_opener_and_insert_in_wide_and_upright_clips(): void {
+		foreach ( array( '640x360', '360x640' ) as $size ) {
+			$this->service->sizes = array( $size );
+			$plain                = $this->job();
+			$job                  = new RenderJob( ...array_merge( get_object_vars( $plain ), array( 'job_id' => 3 + strlen( $size ) + (int) $size, 'breaking' => 'Eilmeldung' ) ) ); // phpcs:ignore WordPress.Arrays
+			$orders               = count( $this->service->videos );
+			$remote               = ( new TalkRenderer() )->submit( $job );
+			$this->assertSame( Status::DONE, $this->follow( $remote )->state );
+			$result = ( new TalkRenderer() )->fetch( $remote );
+			$total  = array_sum( $this->column( 'length' ) );
+			$this->assertSame( str_replace( 'x', ',', $size ), self::probe( $result->path, 'stream=width,height' ) );
+			foreach ( array( 'v', 'a' ) as $stream ) {
+				$this->assertEqualsWithDelta( $total + 1.6, (float) self::probe( $result->path, 'stream=duration', $stream ), 0.06 );
+			}
+			list( $red, $green ) = self::color( $result->path, 0.5 );
+			$this->assertGreaterThan( 160, $red );
+			$this->assertLessThan( 90, $green );
+			$this->assertColor( self::RED, $result->path, 2.0 );
+			$this->assertStringStartsWith( "WEBVTT\n\n00:00:01.600 -->", $result->subtitles );
+			// The insert is a cut of this server and costs no order of its own.
+			$this->assertCount( $orders + count( $this->pieces() ), $this->service->videos );
+			unlink( $result->path );
+			( new TalkRenderer() )->cancel( $remote );
+			Autonewshost\Render\Avatar\Production::forget( self::EPISODE );
+		}
+	}
 }

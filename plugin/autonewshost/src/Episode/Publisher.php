@@ -1,6 +1,6 @@
 <?php
 /**
- * Turns rendered episodes into posts.
+ * Turns rendered episodes, and breaking news without media, into posts.
  *
  * @package Autonewshost
  */
@@ -14,6 +14,8 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
 use Autonewshost\Data\Schema;
+use Autonewshost\Maintenance\Withdrawal;
+use Autonewshost\Render\Core\Fallback;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Script\Segment;
@@ -39,6 +41,12 @@ final class Publisher {
 	private const CHECKED = 100;
 
 	/**
+	 * Name of the lock for one breaking news episode, and seconds after which it is stale.
+	 */
+	private const LOCK  = 'anh_publish_';
+	private const STALE = 5 * MINUTE_IN_SECONDS;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param EventSource $source  Events.
@@ -59,29 +67,64 @@ final class Publisher {
 	 * Writes the post of a rendered episode. It is published if the show has the channel
 	 * "website", otherwise it stays a draft.
 	 *
+	 * Breaking news comes out as text if its media take too long (Render\Core\Fallback). Then the
+	 * media go into the same post later, and nothing that waits for a publication hears of it.
+	 *
 	 * @param int $episode_id Episode.
 	 * @return int Post id, 0 if nothing was written.
 	 */
 	public function publish( int $episode_id ): int {
+		if ( ! Fallback::applies( $episode_id ) ) {
+			return $this->write( $episode_id );
+		}
+		// Deadline and finished media can come at the same moment.
+		if ( ! class_exists( 'WP_Upgrader' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		}
+		if ( ! \WP_Upgrader::create_lock( self::LOCK . $episode_id, self::STALE ) ) {
+			return 0;
+		}
+		try {
+			$post_id = (int) ( Episodes::get( $episode_id )['post_id'] ?? 0 );
+			if ( $post_id ) {
+				clean_post_cache( $post_id );
+			}
+			return $this->write( $episode_id );
+		} finally {
+			\WP_Upgrader::release_lock( self::LOCK . $episode_id );
+		}
+	}
+
+	/**
+	 * Does what publish() says.
+	 *
+	 * @param int $episode_id Episode.
+	 * @return int Post id, 0 if nothing was written.
+	 */
+	private function write( int $episode_id ): int {
 		$media   = Queue::media( $episode_id );
 		$row     = Episodes::get( $episode_id );
 		$episode = Episode::load( $episode_id );
 		$show    = $episode ? Template::get( $episode->show_id ) : array();
-		if ( ! $media || ! $row || ! $show || ! $episode->script ) {
+		if ( ! $row || ! $show || ! $episode->script || ( ! $media && ! Fallback::due( $episode_id ) ) ) {
 			return 0;
 		}
 		$post_id = $row['post_id'];
+		$add     = false;
 		$key     = State::key( $row['script_hash'], $row['approved_at'] );
 		if ( $post_id ) {
-			$status = get_post_status( $post_id );
-			if ( ! $status || 'trash' === $status || get_post_meta( $post_id, PostType::KEY, true ) === $key ) {
+			$status  = get_post_status( $post_id );
+			$written = get_post_meta( $post_id, PostType::KEY, true ) === $key;
+			if ( ! $status || 'trash' === $status || ( $written && ( ! $media || empty( Record::get( $post_id )['text'] ) ) ) ) {
 				return 0;
 			}
+			$add = $written;
 		}
 		if ( ! ( new Engine( $this->source, $this->gateway ) )->is_releasable( $episode_id ) ) {
 			return 0;
 		}
-		$stories = $this->stories( $episode, $show, $media['subtitles_id'] );
+		$subtitles = (int) ( $media['subtitles_id'] ?? 0 );
+		$stories   = $this->stories( $episode, $show, $subtitles );
 		if ( null === $stories ) {
 			return 0;
 		}
@@ -90,12 +133,16 @@ final class Publisher {
 			'script_hash'   => $row['script_hash'],
 			'auto_approved' => $row['auto_approved'] || $episode->script->auto_approved,
 			'language'      => $episode->script->language,
-			'media'         => $media,
+			'media'         => $media ?? array(),
 			'stories'       => $stories,
 			'transcript'    => $episode->script->text(),
-			'speakers'      => self::speakers( $episode, $media['subtitles_id'] ),
-		);
-		$label  = Record::disclosure( $record );
+			'speakers'      => self::speakers( $episode, $subtitles ),
+		) + ( $media ? array() : array( 'text' => true ) );
+		if ( $add ) {
+			$this->add_media( $post_id, $record, in_array( 'website', (array) $show['channels'], true ) );
+			return $post_id;
+		}
+		$label = Record::disclosure( $record );
 
 		if ( ! $post_id ) {
 			$time    = $row['planned_at'] ?? $row['approved_at'];
@@ -141,7 +188,7 @@ final class Publisher {
 			if ( 'publish' !== get_post_status( $post_id ) ) {
 				return 0;
 			}
-			Log::add( 'episode', $episode_id, 'published', Log::VIRTUAL, 0, array( 'post_id' => $post_id ) );
+			Log::add( 'episode', $episode_id, 'published', Log::VIRTUAL, 0, array( 'post_id' => $post_id ) + ( $media ? array() : array( 'as' => 'text' ) ) );
 			/**
 			 * Fires when an episode is public on the site.
 			 *
@@ -152,6 +199,27 @@ final class Publisher {
 		}
 		update_post_meta( $post_id, PostType::KEY, $key );
 		return $post_id;
+	}
+
+	/**
+	 * Puts the finished media into the post of an episode that came out as text.
+	 *
+	 * @param int                 $post_id Post.
+	 * @param array<string,mixed> $record  New record.
+	 * @param bool                $website Whether the show has a page for each episode.
+	 */
+	private function add_media( int $post_id, array $record, bool $website ): void {
+		$episode_id = (int) $record['episode_id'];
+		update_post_meta( $post_id, PostType::RECORD, wp_slash( $record ) );
+		clean_post_cache( $post_id );
+		Playlist::flush();
+		if ( $website && 'publish' !== get_post_status( $post_id ) ) {
+			// Somebody has taken the text back in the meantime, which counts for the files as well.
+			Withdrawal::withdraw( $post_id );
+		}
+		Log::add( 'episode', $episode_id, 'media_added', Log::VIRTUAL, 0, array( 'post_id' => $post_id ) );
+		/** This action is documented in src/Render/Core/Delivery.php */
+		do_action( 'anh_episode_media_replaced', $episode_id, $record['media'] );
 	}
 
 	/**

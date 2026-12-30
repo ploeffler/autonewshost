@@ -36,6 +36,7 @@ final class RenderJob {
 	 * @param string                                                       $upload_url     Only for an UploadRenderer.
 	 * @param string                                                       $upload_token   Secret, header X-Anh-Token. Never log or store it.
 	 * @param array<int,array<string,mixed>>                               $co_presenters  Who else speaks, fields as in $presenter; empty with one speaker.
+	 * @param string                                                       $breaking       Words of the insert and the opener for breaking news (Show\Breaking), empty for all other shows.
 	 */
 	public function __construct(
 		public readonly int $job_id,
@@ -54,7 +55,8 @@ final class RenderJob {
 		public readonly array $disclosure,
 		public readonly string $upload_url = '',
 		public readonly string $upload_token = '',
-		public readonly array $co_presenters = array()
+		public readonly array $co_presenters = array(),
+		public readonly string $breaking = ''
 	) {}
 
 	/**
@@ -81,6 +83,9 @@ final class RenderJob {
 		);
 		if ( $this->co_presenters ) {
 			$data['co_presenters'] = $this->co_presenters;
+		}
+		if ( '' !== $this->breaking ) {
+			$data['breaking'] = $this->breaking;
 		}
 		return $data;
 	}

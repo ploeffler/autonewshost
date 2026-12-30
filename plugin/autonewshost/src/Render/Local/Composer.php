@@ -52,6 +52,16 @@ final class Composer {
 	private const LOUDNESS = -18.0;
 
 	/**
+	 * Length of the opener of breaking news, as in worker/anh_render/pipeline.py.
+	 */
+	public const OPENER_SECONDS = 1.6;
+
+	/**
+	 * Red of the insert and the opener, as in worker/anh_render/cards.py.
+	 */
+	private const ALERT = '0xb3121d';
+
+	/**
 	 * Width of a character of the font in shares of its size, with some reserve.
 	 */
 	private const CHARACTER = 0.72;
@@ -75,10 +85,11 @@ final class Composer {
 	 * @param int                  $timeout  Seconds.
 	 * @param array<string,string> $look     Studio: color, accent, station, and the names of
 	 *                                       background and logo in $dir. Empty: plain picture.
+	 * @param string               $breaking Words of the insert for breaking news, or empty.
 	 * @return string Name of the file in $dir.
 	 * @throws RenderException If ffmpeg fails.
 	 */
-	public function video( string $dir, string $title, string $overlay, array $metadata, float $seconds, int $timeout, array $look = array() ): string {
+	public function video( string $dir, string $title, string $overlay, array $metadata, float $seconds, int $timeout, array $look = array(), string $breaking = '' ): string {
 		if ( ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
 			throw new RenderException( 'The font cannot be read.' );
 		}
@@ -104,11 +115,16 @@ final class Composer {
 			++$number;
 		}
 		$draw = array();
+		$left = 48;
+		if ( '' !== $breaking ) {
+			$draw[] = self::insert( $dir, $breaking, 28, 'x=48:y=40' );
+			$left  += 30 + (int) ceil( 28 * self::CHARACTER * mb_strlen( $breaking ) );
+		}
 		if ( $look ) {
 			$draw[] = 'drawbox=x=0:y=0:w=12:h=ih:color=' . self::color( $look['accent'] ?? '', '0x19b9b0' ) . ':t=fill';
 			if ( '' !== (string) ( $look['station'] ?? '' ) ) {
 				file_put_contents( $dir . '/station.txt', (string) ( Text::lines( $look['station'], 50 )[0] ?? '' ) );
-				$draw[] = $text . ':textfile=station.txt:fontsize=28:x=48:y=40';
+				$draw[] = $text . ':textfile=station.txt:fontsize=28:x=' . $left . ':y=40';
 			}
 		}
 		$draw[] = $text . ':textfile=title.txt:fontsize=48:line_spacing=16:x=(w-text_w)/2:y=(h-text_h)/2';
@@ -128,6 +144,93 @@ final class Composer {
 			$timeout
 		);
 		return 'media.mp4';
+	}
+
+	/**
+	 * The insert of breaking news: white on red, away from subtitles and disclosure, which are
+	 * at the bottom.
+	 *
+	 * @param string $dir   Folder.
+	 * @param string $words Words.
+	 * @param int    $size  Size of the letters.
+	 * @param string $place Options x and y.
+	 * @return string Filter.
+	 */
+	private static function insert( string $dir, string $words, int $size, string $place ): string {
+		file_put_contents( $dir . '/breaking.txt', $words );
+		return 'drawtext=fontfile=font.ttf:expansion=none:fontcolor=white:textfile=breaking.txt:fontsize=' . $size
+			. ':box=1:boxcolor=' . self::ALERT . ':boxborderw=' . (int) round( $size / 3 ) . ':' . $place;
+	}
+
+	/**
+	 * The insert as a filter for a video of any size; font.ttf has to be in the folder.
+	 *
+	 * @param string             $dir   Folder.
+	 * @param string             $words Words.
+	 * @param array{0:int,1:int} $size  Width and height.
+	 */
+	public static function corner( string $dir, string $words, array $size ): string {
+		$margin = intdiv( $size[1], 30 );
+		$letter = (int) max( 8, min( min( $size ) / 24, ( $size[0] - 4 * $margin ) / ( self::CHARACTER * max( 1, mb_strlen( $words ) ) ) ) );
+		return self::insert( $dir, $words, $letter, 'x=' . ( $margin + (int) round( $letter / 3 ) ) . ':y=' . ( $margin + (int) round( $letter / 3 ) ) );
+	}
+
+	/**
+	 * The opener of breaking news: the words, the title and the disclosure, OPENER_SECONDS long.
+	 *
+	 * @param string             $dir     Folder.
+	 * @param string             $target  MP4 to write in $dir, encoded as by part().
+	 * @param array{0:int,1:int} $size    Even width and height.
+	 * @param string             $words   Words.
+	 * @param string             $title   Title of the show.
+	 * @param string             $overlay Disclosure in the picture.
+	 * @param bool               $sound   Whether the file gets a silent sound track.
+	 * @param int                $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function opener( string $dir, string $target, array $size, string $words, string $title, string $overlay, bool $sound, int $timeout ): void {
+		if ( '' === $overlay || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
+			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
+		}
+		list( $width, $height ) = $size;
+		$margin                 = intdiv( $height, 30 );
+		$lines                  = array_slice( Text::lines( $title, 32 ), 0, 2 );
+		file_put_contents( $dir . '/opener-words.txt', $words );
+		file_put_contents( $dir . '/opener-title.txt', implode( "\n", $lines ) );
+		file_put_contents( $dir . '/overlay.txt', $overlay );
+		$letter = static fn( string $text, float $largest ): int => (int) max( 8, min( $largest, 0.86 * $width / ( self::CHARACTER * max( 1, mb_strlen( $text ) ) ) ) );
+		$text   = 'drawtext=fontfile=font.ttf:expansion=none:fontcolor=white:x=(w-text_w)/2';
+		$small  = $letter( $overlay, min( $size ) / 28 );
+		$draw   = array( $text . ':textfile=opener-words.txt:fontsize=' . $letter( $words, min( $size ) / 6 ) . ':y=h*0.45-text_h' );
+		if ( $lines ) {
+			$draw[] = $text . ':textfile=opener-title.txt:line_spacing=10:fontsize=' . $letter( str_repeat( 'n', max( array_map( 'mb_strlen', $lines ) ) ), min( $size ) / 18 ) . ':y=h*0.52';
+		}
+		$draw[] = "drawtext=fontfile=font.ttf:expansion=none:fontcolor=white:textfile=overlay.txt:fontsize=$small:box=1:boxcolor=black@0.7:boxborderw=" . (int) round( $small / 3 )
+			. ":x=w-text_w-$margin:y=h-text_h-$margin";
+		$frames = (int) round( self::OPENER_SECONDS * self::FPS );
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				array( '-f', 'lavfi', '-i', 'color=c=' . self::ALERT . ":s={$width}x{$height}:r=" . self::FPS ),
+				$sound ? array( '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo' ) : array(),
+				array( '-filter_complex', '[0:v]' . implode( ',', $draw ) . ',setsar=1,format=yuv420p[v]', '-map', '[v]' ),
+				$sound ? array( '-map', '1:a', '-c:a', 'aac', '-b:a', '128k', '-t', sprintf( '%.3F', self::OPENER_SECONDS ) ) : array( '-an' ),
+				array( '-frames:v', (string) $frames, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-bf', '0', '-profile:v', 'high', '-video_track_timescale', '12800', $target )
+			),
+			$timeout
+		);
+	}
+
+	/**
+	 * Silence as long as the opener, in the format of voice().
+	 *
+	 * @param string $dir     Folder.
+	 * @param string $target  WAV to write in $dir.
+	 * @param int    $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function silence( string $dir, string $target, int $timeout ): void {
+		$this->ffmpeg( $dir, array( '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', sprintf( '%.3F', self::OPENER_SECONDS ), '-c:a', 'pcm_s16le', $target ), $timeout );
 	}
 
 	/**
@@ -267,9 +370,10 @@ final class Composer {
 	 *                                       Pictures over the whole frame: file, first frame,
 	 *                                       number of frames, size at the start and at the end.
 	 * @param int                  $timeout  Seconds.
+	 * @param string               $breaking Words of the insert for breaking news, or empty.
 	 * @throws RenderException If ffmpeg fails.
 	 */
-	public function part( string $dir, string $name, string $target, array $size, int $frames, string $overlay, string $person, array $pictures, int $timeout ): void {
+	public function part( string $dir, string $name, string $target, array $size, int $frames, string $overlay, string $person, array $pictures, int $timeout, string $breaking = '' ): void {
 		if ( '' === $overlay || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
 			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
 		}
@@ -310,7 +414,7 @@ final class Composer {
 				. sprintf( 'setpts=PTS+%.4F/TB[p%d];', $picture['from'] / self::FPS, $next )
 				. "[b$number][p$next]overlay=eof_action=pass:enable='between(n," . $picture['from'] . ",$until)'[b$next];";
 		}
-		$graph .= '[b' . count( $pictures ) . ']' . $text( 'overlay.txt', $overlay, $width - 4 * $margin, "x=w-text_w-$margin:y=h-text_h-$margin" ) . ',format=yuv420p[v]';
+		$graph .= '[b' . count( $pictures ) . ']' . ( '' === $breaking ? '' : self::corner( $dir, $breaking, $size ) . ',' ) . $text( 'overlay.txt', $overlay, $width - 4 * $margin, "x=w-text_w-$margin:y=h-text_h-$margin" ) . ',format=yuv420p[v]';
 		$this->ffmpeg(
 			$dir,
 			array_merge(

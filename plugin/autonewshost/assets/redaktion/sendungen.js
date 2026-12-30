@@ -37,6 +37,12 @@ summary.anh-s-head::after { content: ""; flex: none; align-self: center; width: 
 .anh-s .anh-r-form input[type="color"] { width: 90px; padding: 4px; }
 .anh-s-soft { color: var(--ink-soft); }
 .anh-s-bad { color: #a3160d; font-weight: 600; }
+.anh-s-ok { font-weight: 600; }
+.anh-s-checks { margin: 0; padding: 0; list-style: none; }
+.anh-s-checks li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.anh-s-checks li:first-child { border-top: 0; }
+.anh-s-checks strong { flex: 0 0 150px; }
+.anh-s-checks span { flex: 1 1 240px; }
 .anh-s-script { margin: 0; padding: 0; list-style: none; }
 .anh-s-script > li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
 .anh-s-script > li:first-child { border-top: 0; }
@@ -148,7 +154,11 @@ audio.anh-s-media { background: none; }
 		deleted: __( 'Deleted', 'autonewshost' ),
 		discarded: __( 'Discarded', 'autonewshost' ),
 		skipped: __( 'Skipped: nothing to report', 'autonewshost' ),
+		triggered: __( 'Triggered', 'autonewshost' ),
 		rendered: __( 'Video finished', 'autonewshost' ),
+		render_passed_on: __( 'Another way of making the video takes over', 'autonewshost' ),
+		text_instead: __( 'No video possible right now: the text goes out', 'autonewshost' ),
+		media_added: __( 'Video put in the place of the text', 'autonewshost' ),
 		render_failed: __( 'Video failed', 'autonewshost' ),
 		render_cancelled: __( 'Video cancelled', 'autonewshost' ),
 		reel_rendered: __( 'Reel finished', 'autonewshost' ),
@@ -172,6 +182,26 @@ audio.anh-s-media { background: none; }
 		social_withdrawn: __( 'Social post deleted', 'autonewshost' ),
 		social_delete_failed: __( 'Social post could not be deleted', 'autonewshost' ),
 		social_kept: __( 'Social post still online', 'autonewshost' ),
+	};
+	// Ways to an episode, and why the avatar service or this server cannot be used.
+	const ways = {
+		avatar: __( 'Video from the avatar service', 'autonewshost' ),
+		openhands: __( 'Video with drawn figure or picture (OpenHands)', 'autonewshost' ),
+		local: __( 'Video with a still picture (this server)', 'autonewshost' ),
+	};
+	const reasons = {
+		'The avatar service is switched off.': __( 'The avatar service is switched off.', 'autonewshost' ),
+		'No driver of an avatar service is installed.': __( 'No driver of an avatar service is installed.', 'autonewshost' ),
+		'The provider of the avatar service has changed. Confirm the data protection note again.': __( 'The provider of the avatar service has changed. Confirm the data protection note again.', 'autonewshost' ),
+		'The key of the avatar service is missing.': __( 'The key of the avatar service is missing.', 'autonewshost' ),
+		'The avatar service needs a daily limit and a price per minute.': __( 'The avatar service needs a daily limit and a price per minute.', 'autonewshost' ),
+		'The daily limit of the avatar service is reached.': __( 'The daily limit of the avatar service is reached.', 'autonewshost' ),
+		'The daily limit of the avatar service would be exceeded.': __( 'The daily limit of the avatar service would be exceeded.', 'autonewshost' ),
+		'The daily limit of the show would be exceeded.': __( 'The daily limit of the show would be exceeded.', 'autonewshost' ),
+		'The monthly limit of the show would be exceeded.': __( 'The monthly limit of the show would be exceeded.', 'autonewshost' ),
+		'OpenHands is not set up and initialized under Connections.': __( 'OpenHands is not set up and initialized under Connections.', 'autonewshost' ),
+		'Piper is not installed.': __( 'Piper is not installed.', 'autonewshost' ),
+		'No Piper voice is installed.': __( 'No Piper voice is installed.', 'autonewshost' ),
 	};
 	const slots = {
 		background: [ __( 'Background', 'autonewshost' ), 'image/png,image/jpeg,image/webp' ],
@@ -610,6 +640,109 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* Breaking news: whether an episode could be made right now, and what happens if not. */
+	function Breaking( { show, onShow } ) {
+		const { on, minutes, person, deputy, ready, checks, ways: chain, service } = show.eilmeldung;
+		const staff = useData( show.can.edit ? '/autonewshost/v1/redaktion/mitarbeiter?role=presenter&active=1&per_page=100&newsroom=' + show.newsroom_id : '' );
+		const why = ( reason ) => reasons[ reason ] || ( reason.startsWith( 'This episode costs ' ) ? __( 'One episode costs more than a limit allows.', 'autonewshost' ) : reason );
+		const team = [ link( 'redaktion', 'team' ), __( 'Open the team', 'autonewshost' ) ];
+		const lacks = {
+			picture: __( 'has no picture', 'autonewshost' ),
+			start: __( 'start pictures are missing', 'autonewshost' ),
+			voice: __( 'has no voice in the language of the show', 'autonewshost' ),
+		};
+		const rows = checks.map( ( check ) => {
+			if ( check.key === 'person' || check.key === 'deputy' ) {
+				const links = [];
+				if ( check.lacks.includes( 'start' ) && HAS_START ) {
+					links.push( [ link( 'startbilder', show.id ), __( 'To the start pictures', 'autonewshost' ) ] );
+				}
+				if ( check.id && check.lacks.some( ( name ) => name !== 'start' ) ) {
+					links.push( [ link( 'redaktion', 'team', check.id ), __( 'Add picture and voice', 'autonewshost' ) ] );
+				}
+				if ( ! check.id && staff.data && staff.data.length < 2 ) {
+					links.push( team );
+				}
+				return {
+					...check,
+					title: check.key === 'person' ? __( 'Person', 'autonewshost' ) : __( 'Deputy', 'autonewshost' ),
+					text: check.id ? [ check.name, ...( check.ok ? [ __( 'picture and voice are there', 'autonewshost' ) ] : check.lacks.map( ( name ) => lacks[ name ] ) ) ].join( ' · ' ) : __( 'Nobody is chosen.', 'autonewshost' ),
+					links,
+				};
+			}
+			if ( check.key === 'service' ) {
+				return {
+					...check,
+					title: __( 'Service', 'autonewshost' ),
+					text: check.ok ? ways[ check.way ] || check.way : __( 'No way of making a video or sound is set up.', 'autonewshost' ) + ( check.reason ? ' ' + why( check.reason ) : '' ),
+					links: service && check.way !== 'avatar' ? [ [ service, __( 'Set up the avatar service', 'autonewshost' ) ] ] : [],
+				};
+			}
+			return {
+				...check,
+				title: __( 'Costs', 'autonewshost' ),
+				text: [
+					check.ok ? __( 'fit into all limits', 'autonewshost' ) : why( check.reason || '' ) || __( 'A limit is reached.', 'autonewshost' ),
+					/* translators: %s: amount in US dollars. */
+					...( check.usd ? [ sprintf( __( 'about %s US dollars per episode', 'autonewshost' ), dollars( check.usd ) ) ] : [] ),
+				].join( ' · ' ),
+				links: service && ! check.ok ? [ [ service, __( 'Change the daily limit or the reserve', 'autonewshost' ) ] ] : [],
+			};
+		} );
+		const names = ( staff.data || [] ).map( ( member ) => ( { value: member.id, label: member.name } ) );
+		const nobody = { value: 0, label: __( 'Nobody', 'autonewshost' ) };
+		let state = __( 'Switched off: this show waits for its video like any other', 'autonewshost' );
+		if ( on ) {
+			state = ready ? __( 'Ready: an episode could be made right now', 'autonewshost' ) : __( 'Not ready yet', 'autonewshost' );
+		}
+		return el(
+			Part,
+			{ title: __( 'Breaking news', 'autonewshost' ), state, open: ! on || ! ready },
+			el(
+				'ul',
+				{ className: 'anh-s-checks' },
+				rows.map( ( row ) =>
+					el(
+						'li',
+						{ key: row.key },
+						el( 'strong', null, row.title ),
+						el( 'span', null, el( 'span', { className: row.ok ? 'anh-s-ok' : 'anh-s-bad' }, row.ok ? __( 'All set', 'autonewshost' ) : __( 'Missing', 'autonewshost' ) ), ' · ' + row.text ),
+						show.can.edit && row.links.map( ( [ href, label ] ) => el( 'a', { key: href, href }, label ) )
+					)
+				)
+			),
+			el(
+				'div',
+				null,
+				el( 'p', null, el( 'strong', null, __( 'In an emergency', 'autonewshost' ) ) ),
+				el(
+					'ol',
+					{ className: 'anh-s-list' },
+					chain.map( ( way ) => el( 'li', { key: way.id }, ( way.ok && ! way.video && way.id === 'local' ? __( 'Sound only (this server)', 'autonewshost' ) : ways[ way.id ] || way.id ) + ( way.ok ? '' : ' · ' + __( 'not available', 'autonewshost' ) + ( way.reason ? ': ' + why( way.reason ) : '' ) ) ) ),
+					el(
+						'li',
+						{ key: 'text' },
+						on
+							/* translators: %d: number of minutes. */
+							? sprintf( _n( 'Text with sources and rating: at once if nothing else works, at the latest %d minute after the approval. A video that is finished later takes its place.', 'Text with sources and rating: at once if nothing else works, at the latest %d minutes after the approval. A video that is finished later takes its place.', minutes, 'autonewshost' ), minutes )
+							: __( 'No text: that needs the switch below.', 'autonewshost' )
+					)
+				)
+			),
+			show.can.edit && staff.error && el( Failure, { error: staff.error, retry: staff.reload } ),
+			show.can.edit && staff.data && el( Edit, {
+				values: { on, person, deputy, minutes: String( minutes ) },
+				fields: [
+					{ name: 'on', label: __( 'Keep this show ready for breaking news', 'autonewshost' ), type: 'checkbox', help: __( 'The deputy takes over if the first person lacks a picture or a voice, or has a day off. Nothing is published without an approval.', 'autonewshost' ) },
+					{ name: 'person', label: __( 'Person', 'autonewshost' ), type: 'select', options: [ nobody, ...names ] },
+					{ name: 'deputy', label: __( 'Deputy', 'autonewshost' ), type: 'select', options: [ nobody, ...names ] },
+					{ name: 'minutes', label: __( 'Minutes from the approval until the text goes out', 'autonewshost' ), type: 'number' },
+				],
+				onSave: async ( values ) => onShow( await post( '/' + show.id + '/eilmeldung', { on: Boolean( values.on ), person: Number( values.person ), deputy: Number( values.deputy ), minutes: values.minutes } ) ),
+			} )
+		);
+	}
+
 	function Studio( { show, onShow } ) {
 		const studios = useData( REST + '/studios?per_page=100' );
 		const title = __( 'Studio', 'autonewshost' );
@@ -866,7 +999,9 @@ audio.anh-s-media { background: none; }
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
 			el( Times, props ),
-			el( Presenters, { ...props, formats: formats.data } ),
+			show.eilmeldung && el( Breaking, props ),
+			// A show that stays ready chooses its people there.
+			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
 			el( Studio, props ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
 			el( Release, props ),
@@ -904,11 +1039,34 @@ audio.anh-s-media { background: none; }
 		if ( episode.status !== 'approved' || episode.media ) {
 			return '';
 		}
+		if ( episode.eilmeldung && episode.eilmeldung.text ) {
+			return status === 'failed'
+				? __( 'This episode is published as text. The video could not be made.', 'autonewshost' )
+				: __( 'This episode is published as text. The video takes its place as soon as it is finished.', 'autonewshost' );
+		}
 		if ( status === 'failed' ) {
 			/* translators: %s: error message. */
 			return sprintf( __( 'The video could not be made: %s', 'autonewshost' ), error );
 		}
 		return __( 'The video is being made. This page updates itself.', 'autonewshost' ) + ( error ? ' ' + ( waits( error, episode.needs ) || error ) : '' );
+	}
+
+	/* Breaking news: how long everything took since it was triggered. */
+	function Took( { times } ) {
+		const from = times.triggered || times.approved;
+		const list = [
+			[ __( 'Triggered', 'autonewshost' ), times.triggered ],
+			[ __( 'Approved', 'autonewshost' ), times.approved ],
+			[ __( 'First published', 'autonewshost' ), times.published ],
+			[ __( 'Video finished', 'autonewshost' ), times.video ],
+		];
+		/* translators: 1: number of minutes, 2: number of seconds. */
+		const after = ( at ) => sprintf( __( 'after %1$d min %2$d s', 'autonewshost' ), Math.floor( ( at - from ) / 60 ), ( at - from ) % 60 );
+		return el(
+			Part,
+			{ title: __( 'Times', 'autonewshost' ), state: times.published ? __( 'First published', 'autonewshost' ) + ' ' + after( times.published ) : __( 'Not published yet', 'autonewshost' ), open: true },
+			el( 'ul', { className: 'anh-s-checks' }, list.map( ( [ label, at ] ) => el( 'li', { key: label }, el( 'strong', null, label ), el( 'span', null, at ? when( at ) + ( at > from ? ' · ' + after( at ) : '' ) : '–' ) ) ) )
+		);
 	}
 
 	/* An entry of the log. Skipped episodes tell why. */
@@ -1134,6 +1292,7 @@ audio.anh-s-media { background: none; }
 			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
 			data.media &&
 				el( data.media.mime.startsWith( 'audio/' ) ? 'audio' : 'video', { className: 'anh-s-media', src: data.media.url, controls: true, preload: 'metadata', 'aria-label': __( 'Episode', 'autonewshost' ) } ),
+			data.eilmeldung && el( Took, { times: data.eilmeldung.times } ),
 			data.rules.length > 0 &&
 				el(
 					Part,

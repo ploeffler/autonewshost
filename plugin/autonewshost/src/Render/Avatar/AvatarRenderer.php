@@ -21,6 +21,7 @@ use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
+use Autonewshost\Render\Local\Composer;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
@@ -107,8 +108,10 @@ class AvatarRenderer implements Contract {
 		if ( Config::driver() instanceof SoundDriver ) {
 			return $this->submit_clips( $job );
 		}
-		$cost = self::estimate( $text );
-		if ( self::spent() + $cost > Limits::daily() ) {
+		$this->keep_reserve( $job );
+		$cost                  = self::estimate( $text );
+		list( $limit, $spent ) = Limits::day( $job->show_id );
+		if ( $spent + $cost > $limit ) {
 			throw new RenderLimit( 'The daily limit of the avatar service would be exceeded.' );
 		}
 		$driver = Config::driver();
@@ -148,6 +151,7 @@ class AvatarRenderer implements Contract {
 				'sentences'  => $sentences,
 				'disclosure' => $job->disclosure,
 				'title'      => $job->title,
+				'breaking'   => $job->breaking,
 			),
 			false
 		);
@@ -188,8 +192,8 @@ class AvatarRenderer implements Contract {
 			if ( ! is_file( $source ) || filesize( $source ) < 1 || filesize( $source ) > Media::max_bytes() ) {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
-			$seconds = $this->label( $dir, (array) $state['disclosure'], (string) $state['title'] );
-			return self::result( $dir . '/media.mp4', self::subtitles( (array) $state['sentences'], $seconds ), (array) $state['disclosure'] );
+			$seconds = $this->label( $dir, (array) $state['disclosure'], (string) $state['title'], (string) ( $state['breaking'] ?? '' ) );
+			return self::result( $dir . '/media.mp4', self::subtitles( (array) $state['sentences'], $seconds, empty( $state['breaking'] ) ? 0.0 : Composer::OPENER_SECONDS ), (array) $state['disclosure'] );
 		} finally {
 			foreach ( (array) glob( $dir . '/*' ) as $file ) {
 				wp_delete_file( $file );
@@ -227,6 +231,7 @@ class AvatarRenderer implements Contract {
 		$driver = Config::driver();
 		$state  = Production::read( $job->episode_id );
 		if ( ( $state['once'] ?? '' ) !== Production::once( $job ) || ! empty( $state['finished'] ) ) {
+			$this->keep_reserve( $job );
 			$state = Production::plan( $job, $driver, $this->host, $this->process );
 		}
 		if ( '' !== $state['refused'] ) {
@@ -280,6 +285,26 @@ class AvatarRenderer implements Contract {
 			throw new RenderException( 'The result cannot be copied.' );
 		}
 		return Result::file( $result, 'episode.mp4', $subtitles, $disclosure );
+	}
+
+	/**
+	 * Hands a job on, or lets it wait, if nothing but the reserve for breaking news is left
+	 * today. available() cannot know that, as it is not asked about a show.
+	 *
+	 * @param RenderJob $job Job.
+	 * @throws RenderException|RenderLimit If nothing is left for it.
+	 */
+	private function keep_reserve( RenderJob $job ): void {
+		list( $limit, $spent ) = Limits::day( $job->show_id );
+		if ( $spent < $limit ) {
+			return;
+		}
+		$reason = 'What is left of the daily limit of the avatar service is held back for breaking news.';
+		if ( self::another( $job->episode_id, count( $job->people() ) > 1 ) ) {
+			$this->gives_way = $reason;
+			throw new RenderException( esc_html( $reason ) );
+		}
+		throw new RenderLimit( esc_html( $reason ) );
 	}
 
 	/**
@@ -341,10 +366,11 @@ class AvatarRenderer implements Contract {
 	 * @param string              $dir        Folder with in.mp4; media.mp4 is written there.
 	 * @param array<string,mixed> $disclosure Label of the episode.
 	 * @param string              $title      Title.
-	 * @return float Seconds of the video.
+	 * @param string              $breaking   Words of the insert and the opener for breaking news, or empty.
+	 * @return float Seconds of the video, without the opener.
 	 * @throws RenderException If ffmpeg fails.
 	 */
-	private function label( string $dir, array $disclosure, string $title ): float {
+	private function label( string $dir, array $disclosure, string $title, string $breaking ): float {
 		$overlay = (string) ( $disclosure['overlay'] ?? '' );
 		if ( '' === $overlay || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
 			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
@@ -358,7 +384,13 @@ class AvatarRenderer implements Contract {
 		foreach ( $tags as $name => $value ) {
 			array_push( $metadata, '-metadata', $name . '=' . $value );
 		}
-		$filter = 'scale=trunc(iw/2)*2:trunc(ih/2)*2,drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white'
+		$composer = new Composer( $this->host, $this->process );
+		$insert   = '';
+		if ( '' !== $breaking ) {
+			$size   = array_map( static fn( int $side ): int => 2 * intdiv( $side, 2 ), $composer->size( $dir, 'in.mp4', 900 ) );
+			$insert = ',' . Composer::corner( $dir, $breaking, $size );
+		}
+		$filter = 'scale=trunc(iw/2)*2:trunc(ih/2)*2' . $insert . ',drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white'
 			. ':fontsize=h/28:box=1:boxcolor=black@0.7:boxborderw=12:x=w-text_w-h/30:y=h-text_h-h/30,format=yuv420p';
 		$output = $this->process->run(
 			array_merge(
@@ -372,6 +404,11 @@ class AvatarRenderer implements Contract {
 			900,
 			$dir
 		);
+		if ( '' !== $breaking ) {
+			$composer->opener( $dir, 'opener.mp4', $size, $breaking, $title, $overlay, true, 900 );
+			rename( $dir . '/media.mp4', $dir . '/main.mp4' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			$composer->join( $dir, array( 'opener.mp4', 'main.mp4' ), $tags, 900 );
+		}
 		preg_match_all( '/^out_time_us=(\d+)/m', $output, $times );
 		return $times[1] ? (int) end( $times[1] ) / 1000000 : 0.0;
 	}
@@ -381,9 +418,20 @@ class AvatarRenderer implements Contract {
 	 *
 	 * @param string[] $sentences Sentences.
 	 * @param float    $seconds   Length of the video.
+	 * @param float    $offset    Seconds before it.
 	 */
-	private static function subtitles( array $sentences, float $seconds ): string {
-		return Text::vtt( array_map( static fn( array $time, string $text ): array => $time + array( 'text' => $text ), Production::share( $sentences, $seconds ), $sentences ) );
+	private static function subtitles( array $sentences, float $seconds, float $offset ): string {
+		return Text::vtt(
+			array_map(
+				static fn( array $time, string $text ): array => array(
+					'start' => $time['start'] + $offset,
+					'end'   => $time['end'] + $offset,
+					'text'  => $text,
+				),
+				Production::share( $sentences, $seconds ),
+				$sentences
+			)
+		);
 	}
 
 	/**

@@ -13,7 +13,9 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Script\Script;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Formats;
+use Autonewshost\Show\Readiness;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -206,7 +208,13 @@ final class Presenters {
 			$days[ $member->id ]    = self::weekdays( $member->id );
 		}
 		$choice = self::of_show( $show_id );
-		$ids    = Rotation::pick_several(
+		if ( Breaking::applies( $show ) ) {
+			// Breaking news: whoever lacks a picture or a voice gives way to the deputy, before the text is written.
+			$chosen = $choice['ids'] ? array_intersect_key( $days, array_flip( $choice['ids'] ) ) : $days;
+			$ready  = array_filter( $chosen, static fn( int $id ): bool => ! Readiness::lacks( $id, $show ), ARRAY_FILTER_USE_KEY );
+			$days   = $ready ? $ready : $days;
+		}
+		$ids = Rotation::pick_several(
 			$days,
 			$choice['ids'],
 			$choice['mode'],

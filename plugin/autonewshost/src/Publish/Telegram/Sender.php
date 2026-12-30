@@ -19,6 +19,7 @@ use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Render\Core\Fallback;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Selection\Blocklist;
@@ -114,7 +115,7 @@ final class Sender {
 		$media   = Queue::media( $episode_id );
 		$episode = Episode::load( $episode_id );
 		$show    = $episode ? Template::get( $episode->show_id ) : array();
-		if ( ! $row || ! $media || ! $show || ! $episode->script || ! in_array( 'telegram', (array) $show['channels'], true ) ) {
+		if ( ! $row || ! $show || ! $episode->script || ( ! $media && ! Fallback::due( $episode_id ) ) || ! in_array( 'telegram', (array) $show['channels'], true ) ) {
 			return false;
 		}
 		$key   = State::key( $row['script_hash'], $row['approved_at'] );
@@ -135,22 +136,22 @@ final class Sender {
 			return false;
 		}
 		$stories = $this->stories( $episode, $show );
-		$path    = (string) get_attached_file( $media['attachment_id'] );
-		if ( null === $stories || ! is_file( $path ) ) {
+		$path    = $media ? (string) get_attached_file( $media['attachment_id'] ) : '';
+		if ( null === $stories || ( $media && ! is_file( $path ) ) ) {
 			return false;
 		}
 
 		$auto  = $row['auto_approved'] || $episode->script->auto_approved;
 		$label = Label::for(
-			Label::KIND_EPISODE,
+			$media ? Label::KIND_EPISODE : Label::KIND_POST,
 			array(
 				'language'      => $episode->script->language,
 				'auto_approved' => $auto,
 			)
 		);
-		// The file itself if a bot can upload it, else a link to it.
-		$upload = filesize( $path ) <= BotApi::MAX_UPLOAD;
-		$link   = $public ? (string) get_permalink( $row['post_id'] ) : ( $upload ? '' : (string) wp_get_attachment_url( $media['attachment_id'] ) );
+		// The file itself if a bot can upload it, else a link to it. Breaking news without media is a text.
+		$upload = $media && filesize( $path ) <= BotApi::MAX_UPLOAD;
+		$link   = $public ? (string) get_permalink( $row['post_id'] ) : ( $upload || ! $media ? '' : (string) wp_get_attachment_url( $media['attachment_id'] ) );
 		$time   = $row['planned_at'] ?? $row['approved_at'];
 		$title  = $show['title'] . ', ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
 		$text   = Message::build( $label['description'], $title, $stories, $link );

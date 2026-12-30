@@ -1,0 +1,268 @@
+<?php
+/**
+ * Whether a breaking news show could go on air right now.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Show;
+
+use Autonewshost\I18n\Language;
+use Autonewshost\I18n\Voices;
+use Autonewshost\Newsdesk\AI\OpenHands as OpenHandsProvider;
+use Autonewshost\Newsdesk\AI\Registry;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Module as Newsdesk;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
+use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Limits;
+use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Pieces;
+use Autonewshost\Render\Avatar\SoundDriver;
+use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\OpenHands\Renderer as OpenHands;
+use Autonewshost\Selection\Length;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Startbild\Material;
+use Autonewshost\Startbild\Needs;
+use Autonewshost\Startbild\Pictures;
+use Autonewshost\Startbild\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Only looks: nothing is ordered, produced or stored here. lacks() also decides in production
+ * whether the deputy takes over (Staff\Presenters).
+ */
+final class Readiness {
+
+	public const PICTURE = 'picture';
+	public const START   = 'start';
+	public const VOICE   = 'voice';
+
+	/**
+	 * What somebody lacks to present an episode of a show.
+	 *
+	 * @param int                 $id   Staff id.
+	 * @param array<string,mixed> $show Result of Template::get().
+	 * @return string[] PICTURE, START and VOICE; empty if everything is there.
+	 */
+	public static function lacks( int $id, array $show ): array {
+		$member = Repository::member( $id );
+		$lacks  = array();
+		$starts = self::with_clips() && Settings::uses( (int) $show['id'], Settings::LANDSCAPE );
+		if ( $starts && self::missing_starts( $id, $show ) ) {
+			$lacks[] = self::START;
+		}
+		// Clips that begin with a start picture need no portrait.
+		if ( ! $starts && ! self::has_picture( $id, (int) $show['id'] ) ) {
+			$lacks[] = self::PICTURE;
+		}
+		if ( ! Voices::allowed( self::language( $show ), (string) $member?->voice ) && ! self::has_paid_voice( $id ) ) {
+			$lacks[] = self::VOICE;
+		}
+		return $lacks;
+	}
+
+	/**
+	 * Person and deputy of a show: the first two chosen presenters that are still there.
+	 *
+	 * @param array<string,mixed> $show Result of Template::get().
+	 * @return int[] At most two staff ids.
+	 */
+	public static function people( array $show ): array {
+		$active = array_column( Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER ), 'id' );
+		return array_slice( array_values( array_intersect( Presenters::of_show( (int) $show['id'] )['ids'], $active ) ), 0, 2 );
+	}
+
+	/**
+	 * Everything the show page says.
+	 *
+	 * @param array<string,mixed> $show Result of Template::get().
+	 * @return array{ready:bool,checks:array<int,array<string,mixed>>,ways:array<int,array<string,mixed>>}
+	 *         ready: an episode with picture and sound could be made now. checks: key, ok and what
+	 *         it depends on. ways: what is tried in which order.
+	 */
+	public static function of( array $show ): array {
+		$people = self::people( $show );
+		$ways   = self::ways( $show );
+		$first  = array_values( array_filter( $ways, static fn( array $way ): bool => $way['ok'] ) )[0]['id'] ?? '';
+		$checks = array(
+			self::check( 'person', $people[0] ?? 0, $show ),
+			self::check( 'deputy', $people[1] ?? 0, $show ),
+			array(
+				'key'    => 'service',
+				'ok'     => '' !== $first,
+				'way'    => $first,
+				'reason' => $ways[0]['reason'] ?? '',
+			),
+		);
+		if ( '' === Config::missing() ) {
+			$checks[] = self::costs( $show );
+		}
+		return array(
+			'ready'  => ! in_array( false, array_column( $checks, 'ok' ), true ),
+			'checks' => $checks,
+			'ways'   => $ways,
+		);
+	}
+
+	/**
+	 * State of a person.
+	 *
+	 * @param string              $key  person or deputy.
+	 * @param int                 $id   Staff id, 0 if nobody is chosen.
+	 * @param array<string,mixed> $show Show.
+	 * @return array{key:string,ok:bool,id:int,name:string,lacks:string[]}
+	 */
+	private static function check( string $key, int $id, array $show ): array {
+		$lacks = $id ? self::lacks( $id, $show ) : array();
+		return array(
+			'key'   => $key,
+			'ok'    => $id && ! $lacks,
+			'id'    => $id,
+			'name'  => $id ? (string) Repository::member( $id )?->name : '',
+			'lacks' => $lacks,
+		);
+	}
+
+	/**
+	 * Whether an episode of the usual length fits into all limits of the avatar service.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{key:string,ok:bool,usd:float,reason:string}
+	 */
+	private static function costs( array $show ): array {
+		$format  = Formats::load()[ $show['format'] ] ?? array( 'segments' => array() );
+		$seconds = max( (int) $show['length'], Length::of_frame( $format ) );
+		$config  = Config::all();
+		$sound   = Config::driver() instanceof SoundDriver;
+		$usd     = $seconds / 60 * ( $sound ? Config::price( Config::model() ) : (float) $config['usd_per_minute'] );
+		if ( $sound ) {
+			// Should this server not speak, the service has to.
+			$usd += $seconds / 60 * Pieces::CHARS_PER_MINUTE * (float) $config['usd_per_1000'] / 1000;
+		}
+		$reason = '';
+		try {
+			Limits::check( (int) ceil( $usd * 1000000 ), (int) $show['id'] );
+		} catch ( RenderException $error ) {
+			$reason = $error->getMessage();
+		}
+		return array(
+			'key'    => 'costs',
+			'ok'     => '' === $reason,
+			'usd'    => round( $usd, 2 ),
+			'reason' => $reason,
+		);
+	}
+
+	/**
+	 * The ways to an episode in the order they are tried; the text always comes last.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array<int,array{id:string,ok:bool,video:bool,reason:string}>
+	 */
+	private static function ways( array $show ): array {
+		$ways = array();
+		if ( '' !== Config::missing() ) {
+			$ways[] = array(
+				'id'     => AvatarRenderer::ID,
+				'ok'     => false,
+				'video'  => true,
+				'reason' => Config::missing(),
+			);
+		}
+		foreach ( Renderers::all( $show ) as $id => $renderer ) {
+			$available = $renderer->available();
+			$reason    = $available->ok && $renderer instanceof OpenHands ? self::without_openhands() : $available->reason;
+			$ways[]    = array(
+				'id'     => (string) $id,
+				'ok'     => $available->ok && '' === $reason,
+				'video'  => in_array( Availability::VIDEO, $available->formats, true ),
+				'reason' => $reason,
+			);
+		}
+		return $ways;
+	}
+
+	/**
+	 * Why OpenHands would refuse a job. The renderer itself learns that only from the first one
+	 * it hands over, as Newsdesk\Api\Jobs decides it.
+	 *
+	 * @return string Reason, empty if nothing stands against it or Factchecker does the work.
+	 */
+	private static function without_openhands(): string {
+		if ( Newsdesk::blocked() ) {
+			return '';
+		}
+		$found = array_values( array_filter( Registry::connections(), static fn( Connection $c ): bool => OpenHandsProvider::id() === $c->driver && $c->enabled ) );
+		$used  = Registry::active_connection();
+		$used  = in_array( $used->id, array_column( $found, 'id' ), true ) ? $used : ( $found[0] ?? null );
+		if ( ! $used || '' === (string) get_option( OpenHandsProvider::OPT_CONVERSATION, '' ) ) {
+			return 'OpenHands is not set up and initialized under Connections.';
+		}
+		$code = Gate::check( $used, 0.0 );
+		return null === $code ? '' : Gate::reason_text( $code, $used );
+	}
+
+	/**
+	 * Whether the avatar service makes clips from a picture and a sound.
+	 */
+	private static function with_clips(): bool {
+		return '' === Config::missing() && Config::driver() instanceof SoundDriver;
+	}
+
+	/**
+	 * Whether a start picture is missing for a scene somebody can speak in.
+	 *
+	 * @param int                 $id   Staff id.
+	 * @param array<string,mixed> $show Show.
+	 */
+	private static function missing_starts( int $id, array $show ): bool {
+		foreach ( Needs::people( $show )[ $id ] ?? array() as $scene ) {
+			if ( ! Pictures::picture( (int) $show['id'], $id, $scene ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether somebody can be shown: with a picture, or without the service as a drawn figure.
+	 *
+	 * @param int $id   Staff id.
+	 * @param int $show Show.
+	 */
+	private static function has_picture( int $id, int $show ): bool {
+		$figure = in_array( Looks::get( $id )['look'], Looks::FIGURES, true );
+		$person = Material::person( $id, $show );
+		if ( ! self::with_clips() ) {
+			return $figure || $person['image'];
+		}
+		// The service gets the outfit of the show, else the picture if it is the chosen appearance.
+		return $person['outfit'] || ( Looks::PICTURE === Looks::get( $id )['look'] && $person['image'] );
+	}
+
+	/**
+	 * Whether the avatar service can speak for somebody.
+	 *
+	 * @param int $id Staff id.
+	 */
+	private static function has_paid_voice( int $id ): bool {
+		return self::with_clips() && isset( Config::driver()->speech()['voices'][ (string) ( Config::all()['voices'][ $id ] ?? '' ) ] );
+	}
+
+	/**
+	 * Language of a show, else of its newsroom.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 */
+	private static function language( array $show ): string {
+		return Language::of( (string) ( $show['language'] ?? '' ) ?: (string) Repository::find( (int) $show['newsroom_id'] )?->language );
+	}
+}

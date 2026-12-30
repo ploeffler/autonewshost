@@ -21,6 +21,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Studio\Repository as Studios;
 
@@ -177,6 +178,14 @@ class RouteRightsTest extends RestCase {
 			"POST $show/moderation"                      => array(
 				'url'  => '/sendungen/{show}/moderation',
 				'body' => array( 'presenters' => array( '{member}' ) ),
+			),
+			"POST $show/eilmeldung"                      => array(
+				'url'      => '/sendungen/{show}/eilmeldung',
+				'body'     => array(
+					'on'     => true,
+					'person' => '{member}',
+				),
+				'breaking' => true,
 			),
 			"POST $show/freigaberegeln"                  => array(
 				'url'  => '/sendungen/{show}/freigaberegeln',
@@ -873,6 +882,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();
+		}
+		if ( ! empty( $case['breaking'] ) ) {
+			Template::save( array( 'format' => 'breaking' ) + Template::get( $this->ids['show'] ), $this->ids['show'] );
 		}
 		if ( ! empty( $case['writing'] ) ) {
 			Repository::save_staff(

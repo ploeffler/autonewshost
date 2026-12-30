@@ -30,6 +30,7 @@ use Autonewshost\Reel\Dispatch;
 use Autonewshost\Reel\Order;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
+use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\State;
@@ -39,6 +40,7 @@ use Autonewshost\Roles\Installer;
 use Autonewshost\Script\Segment;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
 use Autonewshost\Social\Core\Config;
@@ -489,5 +491,22 @@ class ReelTest extends WP_UnitTestCase {
 		if ( getenv( 'ANH_DUMP_JOB' ) ) {
 			file_put_contents( getenv( 'ANH_DUMP_JOB' ), wp_json_encode( $input ) );
 		}
+	}
+
+	public function test_a_reel_of_breaking_news_has_the_insert_and_a_text_gets_one_too(): void {
+		$e = $this->approved();
+		$this->runner()->request( $e->id, 1 );
+		$this->runner()->run();
+		$this->assertArrayNotHasKey( 'breaking', $this->renderer->jobs[0]->to_array() );
+
+		// The show stays ready, and its episode is out as text only.
+		$e = $this->approved();
+		Template::save( array( 'format' => 'breaking' ) + Template::get( $e->show_id ), $e->show_id );
+		Breaking::save( $e->show_id, true, 15 );
+		$this->assertNull( Queue::media( $e->id ) );
+		$this->runner()->request( $e->id, 1 );
+		$this->runner()->run();
+		$this->assertSame( 'Eilmeldung', end( $this->renderer->jobs )->to_array()['breaking'] );
+		$this->assertNotNull( Reels::media( $e->id, 1 ) );
 	}
 }

@@ -10,6 +10,7 @@ namespace Autonewshost\Startbild;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Script\Segment;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Scenes;
 use Autonewshost\Staff\Presenters;
@@ -115,6 +116,10 @@ final class Needs {
 					}
 				}
 			}
+		}
+		if ( Breaking::applies( $show ) ) {
+			// The deputy can take over on any day.
+			$first += array_fill_keys( $choice['ids'], true );
 		}
 		$scenes = self::scenes( $format, $count > 1 && $others );
 		$people = array();
