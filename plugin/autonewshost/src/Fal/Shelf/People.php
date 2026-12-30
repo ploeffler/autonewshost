@@ -48,6 +48,12 @@ final class People implements Handler {
 	public const THEIRS = 'fal';
 	public const ANEW   = 'new';
 
+	/**
+	 * Answers to the question what happens to the entry a person has, if another character is chosen.
+	 */
+	public const SWITCH = 'switch';
+	public const KEEP   = 'keep';
+
 	private const MAX_NAME    = 255;
 	private const MAX_TEXT    = 2000;
 	private const MAX_IMAGES  = 20;
@@ -57,6 +63,11 @@ final class People implements Handler {
 	 * Seconds after which a request without an answer cannot arrive any more.
 	 */
 	public const SETTLED = 180;
+
+	/**
+	 * Seconds a click waits for a running transfer.
+	 */
+	private const PATIENCE = 5;
 
 	/**
 	 * Hooks everything that can change what a character shows.
@@ -234,6 +245,119 @@ final class People implements Handler {
 		}
 		Queue::add( $member->id );
 		return null;
+	}
+
+	/**
+	 * Takes a character over and makes it the entry of the person, so that no second one is made.
+	 * While the shelf is off it is only taken over. Nothing is changed at fal here.
+	 *
+	 * @param Actor               $actor     Who acts.
+	 * @param array<string,mixed> $character Character as from Library.
+	 * @param array<string,mixed> $input     As for Takeover::person(), and `entry` (SWITCH or KEEP), needed if the
+	 *                                       person has another entry.
+	 * @return int|\WP_Error Staff id.
+	 */
+	public static function take( Actor $actor, array $character, array $input ) {
+		$c = Shelf::connection();
+		if ( ! $c ) {
+			return Takeover::person( $actor, $character, $input );
+		}
+		// Else a transfer could make an entry between the look at the person and the link.
+		if ( ! self::wait_for_queue() ) {
+			return NewsroomGuard::invalid( array( __( 'A transfer to fal is running at the moment. Try again in a minute.', 'autonewshost' ) ) );
+		}
+		try {
+			$id = absint( NewsroomGuard::text( $input['member'] ?? 0 ) );
+			wp_cache_delete( $id, 'post_meta' );
+			$known  = self::read( $id, $c );
+			$entry  = self::entry( $id, $c );
+			$other  = ! in_array( $entry, array( '', $character['id'] ), true );
+			$answer = NewsroomGuard::text( $input['entry'] ?? '' );
+			if ( $known['open'] ) {
+				return NewsroomGuard::invalid( array( __( 'It is still unclear whether fal has made an entry for this person. Open the person, let it try again and link the character afterwards.', 'autonewshost' ) ) );
+			}
+			if ( $other && ! in_array( $answer, array( self::SWITCH, self::KEEP ), true ) ) {
+				return NewsroomGuard::invalid( array( __( 'This person has another entry at fal. Choose whether to switch to this character.', 'autonewshost' ) ) );
+			}
+			$saved = Takeover::person( $actor, $character, $input );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+			if ( $other && self::KEEP === $answer ) {
+				// Noted, because the character taken over last would count otherwise.
+				self::write(
+					$saved,
+					$c,
+					array(
+						'id'  => $entry,
+						'own' => true,
+					) + $known
+				);
+			} elseif ( $known['id'] !== $character['id'] || Shelf::GONE === $known['state'] ) {
+				self::write( $saved, $c, array( 'id' => $character['id'] ) + self::blank() );
+				delete_post_meta( $saved, self::CHOICE );
+				NewsroomGuard::log( $actor, 'staff', $saved, 'fal_linked' );
+			}
+			Queue::add( $saved );
+			return $saved;
+		} finally {
+			Queue::unlock();
+		}
+	}
+
+	/**
+	 * Id of the character that is the entry of a person, empty if there is none or it is gone.
+	 *
+	 * @param int        $id Staff id.
+	 * @param Connection $c  Connection.
+	 */
+	public static function entry( int $id, Connection $c ): string {
+		$known = self::read( $id, $c );
+		if ( '' === $known['id'] ) {
+			return $known['own'] ? '' : self::taken( $id )['id'];
+		}
+		return Shelf::GONE === $known['state'] ? '' : $known['id'];
+	}
+
+	/**
+	 * Characters that are entries of the people of a newsroom.
+	 *
+	 * @param int        $newsroom Newsroom.
+	 * @param Connection $c        Connection.
+	 * @return string[] Ids at fal.
+	 */
+	public static function entries( int $newsroom, Connection $c ): array {
+		$ids = array_map( static fn( StaffMember $member ): string => self::entry( $member->id, $c ), Repository::staff( $newsroom, null, false ) );
+		return array_values( array_unique( array_filter( $ids ) ) );
+	}
+
+	/**
+	 * The picture of a person that Autonewshost has put to an address at fal.
+	 *
+	 * @param int    $id  Staff id.
+	 * @param string $url Address.
+	 * @return int Attachment or 0.
+	 */
+	public static function picture( int $id, string $url ): int {
+		$c = Shelf::connection();
+		foreach ( $c ? self::read( $id, $c )['refs'] : array() as $picture => $ref ) {
+			if ( md5( $url ) === $ref['url'] && wp_attachment_is_image( $picture ) ) {
+				return $picture;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * Takes the lock of the transfers, after a short wait if need be.
+	 */
+	private static function wait_for_queue(): bool {
+		$locked = Queue::lock();
+		for ( $i = 0; ! $locked && $i < self::PATIENCE; $i++ ) {
+			sleep( 1 );
+			$locked = Queue::lock();
+		}
+		return $locked;
 	}
 
 	/**

@@ -24,7 +24,7 @@ Danach führt die **Einrichtung** in acht Schritten zur ersten Folge:
 |---|---|
 | Vorbereitung | Liste der Dinge, die man bereitlegt, mit dem Stand; zum Ausdrucken |
 | Deine Redaktion | Name, Sprache, Land, Tonfall und Ausrichtung, mit Vorlagen und Schreibhilfe. Von dort geht es auch zu **Vom Webauftritt übernehmen** und zurück |
-| KI-Verbindung | Stand der Verbindung und der Weg ins Backend |
+| KI-Verbindung | Je Anbieter eine Karte mit Stand, Kosten und Voraussetzungen, dazu eine Anleitung in fünf Schritten vom Konto bis zum Tageslimit. Der Schlüssel selbst wird im Backend eingetragen |
 | Quellen | Quellenlisten, nach Land und Ausrichtung vorausgewählt; hinzugefügt wird erst mit einem Klick. **Artikeltext laden** ist angehakt und lässt sich abschalten |
 | Moderation | Name, Stimme, Sprechweise, Figur oder eigenes Bild; mit einer fal-Verbindung auch der Assistent für Porträts |
 | Erste Sendung | Sendungstyp, Zahl der Personen, Uhrzeit, Aussehen, Website und Feed. Fehlen Personen oder Stimmen, steht es dort |
@@ -43,7 +43,7 @@ Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yam
 
 ## Verbindungen
 
-Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der Schritt *KI-Verbindung* der Einrichtung zeigt ihren Stand und führt dorthin, der Schritt *Video* zu OpenHands und zum Avatar-Dienst; ein Hinweis auf der Seite führt zurück. Was die Anbieter kosten und was es kostenlos gibt, vergleicht [KI-Anbieter und Kosten](ki-anbieter.md). Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
+Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der Schritt *KI-Verbindung* der Einrichtung zeigt für OpenHands, Claude, OpenAI, Gemini und OpenRouter je eine Karte, erklärt, wie man zu einem Schlüssel kommt, und öffnet hier die passende Verbindung, der Schritt *Video* zu OpenHands und zum Avatar-Dienst; ein Hinweis auf der Seite führt zurück. Was die Anbieter kosten und was es kostenlos gibt, vergleicht [KI-Anbieter und Kosten](ki-anbieter.md). Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
 
 ## Erste Sendung
 

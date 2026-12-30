@@ -376,3 +376,25 @@
 .fc-costs-note {
         margin-top: 6px;
 }
+
+.fc-start progress {
+        width: 20em;
+        max-width: 100%;
+        accent-color: var(--fc-accent);
+}
+
+.fc-free {
+        display: inline-block;
+        margin-left: 6px;
+        color: var(--fc-ok);
+        font-weight: 600;
+}
+
+.fc-advanced {
+        margin: 0 0 16px;
+}
+
+.fc-advanced summary {
+        cursor: pointer;
+        font-weight: 600;
+}

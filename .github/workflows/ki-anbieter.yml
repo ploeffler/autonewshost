@@ -1,0 +1,40 @@
+name: KI-Anbieter prüfen
+
+# Vergleicht jede Woche die offiziellen Seiten der KI-Anbieter mit plugin/autonewshost/data/ki-anbieter.json
+# (bin/ki-anbieter-pruefen.py, feste Regeln, kein KI-Modell, kein Secret). Geändert: ein PR vom Branch
+# automatik/ki-anbieter; grobe Änderung: dazu ein Issue „Neues Release nötig“. Mergt und veröffentlicht nie.
+# Beschreibung: docs/ki-anbieter.md, „Wie die Angaben aktuell bleiben“. Actions sind auf Commit-SHA gepinnt.
+# Texte fremder Seiten gehen nur über eine Datei weiter, nie über einen Befehl oder Ausdruck.
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ki-anbieter
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    name: Angaben vergleichen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Seiten abrufen (ohne Schlüssel)
+        run: python3 bin/ki-anbieter-pruefen.py --abrufen "$RUNNER_TEMP/seiten.json"
+      - name: Vergleichen, PR und Issue pflegen
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 bin/ki-anbieter-pruefen.py --seiten "$RUNNER_TEMP/seiten.json" --github

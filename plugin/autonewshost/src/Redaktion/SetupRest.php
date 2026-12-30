@@ -13,9 +13,6 @@ use Autonewshost\Coverage\Archive;
 use Autonewshost\Coverage\Summary;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\AI\Registry;
-use Autonewshost\Newsdesk\Connections\Gate;
-use Autonewshost\Newsdesk\Connections\Status;
-use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsdesk\Run\RunLog;
 use Autonewshost\Newsdesk\Run\Runner;
@@ -46,6 +43,7 @@ final class SetupRest {
 	public const ROUTES = array(
 		array( '/einrichtung', 'GET', 'show' ),
 		array( '/einrichtung/video', 'GET', 'video' ),
+		array( '/einrichtung/ki', 'POST', 'open_provider' ),
 		array( '/einrichtung/land', 'POST', 'country' ),
 		array( '/einrichtung/stil', 'POST', 'style' ),
 		array( '/einrichtung/lauf', 'POST', 'run' ),
@@ -101,7 +99,8 @@ final class SetupRest {
 		}
 		$show = $shows ? Template::get( $chosen ? $chosen : max( $shows ) ) : array();
 		return array(
-			'connection'  => self::connection() + array( 'url' => Setup::connections_url() ),
+			'connection'  => self::connection() + array( 'url' => Setup::manages_connections() ? Setup::connections_url() : '' ),
+			'providers'   => ProviderCards::all( Setup::manages_connections() ),
 			'preparation' => array(
 				'texts'  => Preparation::texts(),
 				'groups' => Preparation::groups( $newsroom, Setup::manages_connections() ),
@@ -143,12 +142,7 @@ final class SetupRest {
 			);
 		}
 		$active  = Registry::active_connection();
-		$code    = Gate::check( $active );
-		$status  = StatusStore::get( $active->id );
-		$problem = null !== $code ? Gate::reason_text( $code, $active ) : '';
-		if ( '' === $problem && $status && Status::ERROR === $status->state ) {
-			$problem = (string) $status->error;
-		}
+		$problem = ProviderCards::problem( $active );
 		return array(
 			'id'      => $active->id,
 			'ready'   => '' === $problem,
@@ -176,6 +170,21 @@ final class SetupRest {
 	private static function video( \WP_REST_Request $request ) {
 		$newsroom = Repository::find( absint( $request->get_param( 'newsroom' ) ) );
 		return $newsroom ? SetupSteps::video( $newsroom->id ) : self::missing();
+	}
+
+	/**
+	 * Address of the connection of an AI provider in wp-admin, which is created if there is none:
+	 * `provider`. The key is only entered there.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{url:string}|\WP_Error
+	 */
+	private static function open_provider( \WP_REST_Request $request ) {
+		if ( ! Setup::manages_connections() ) {
+			return new \WP_Error( 'rest_forbidden', __( 'You may not change connections.', 'autonewshost' ), array( 'status' => 403 ) );
+		}
+		$url = ProviderCards::open( NewsroomGuard::text( $request->get_param( 'provider' ) ) );
+		return '' === $url ? self::missing() : array( 'url' => $url );
 	}
 
 	/**

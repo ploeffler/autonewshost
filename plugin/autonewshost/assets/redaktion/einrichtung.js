@@ -49,8 +49,20 @@
 .anh-r-small { color: var(--ink-soft); font-size: 14px; }
 .anh-r-log { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .anh-r-log .is-error { color: #a3160d; }
+.anh-r-providers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.anh-r-provider { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, #fff); overflow-wrap: anywhere; }
+.anh-r-provider h4, .anh-r-guide h4 { margin: 0; font-size: 16px; }
+.anh-r-provider p, .anh-r-guide p { margin: 0; }
+.anh-r-provider .anh-r-actions { margin-top: auto; padding-top: 4px; }
+.anh-r-initial { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--soft, #edf1f5); font-weight: 700; }
+.anh-r-guide { display: flex; flex-direction: column; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.anh-r-guide li { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.anh-r-guide li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.anh-r-guide img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 @media (max-width: 782px) {
 	.anh-r-steps { gap: 6px; }
+	.anh-r-guide li { grid-template-columns: 1fr; gap: 10px; }
+	.anh-r-guide img { max-width: 320px; }
 	.anh-r-steps a { padding: 6px; }
 	.anh-r-steps a:not([aria-current]) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	.anh-r-steps a[aria-current] { padding-right: 14px; }
@@ -352,18 +364,117 @@
 		);
 	}
 
-	/* Step 3: connections are set up in wp-admin; a notice there leads back. */
-	function Connection( { state, next } ) {
+	/* Opens the connection of a provider in wp-admin; the server creates it if there is none. Its address leads back here. */
+	function OpenProvider( { id, name, label, primary } ) {
+		const [ busy, setBusy ] = useState( false );
+		function open() {
+			setBusy( true );
+			post( '/einrichtung/ki', { provider: id } ).then(
+				( result ) => window.location.assign( result.url ),
+				( error ) => {
+					setBusy( false );
+					notify( error.message, 'error' );
+				}
+			);
+		}
+		return el( Button, { variant: primary ? 'primary' : 'secondary', isBusy: busy, 'aria-disabled': busy, 'aria-label': name && label + ': ' + name, onClick: () => busy || open() }, label );
+	}
+
+	/* A sentence about a provider; what nobody has confirmed says so. */
+	const Fact = ( { fact, texts } ) => el( Fragment, null, fact.text, ! fact.confirmed && el( 'em', null, ' (' + texts.unconfirmed + ')' ) );
+
+	const State = ( { card } ) => el( 'span', { className: 'anh-r-state' }, ( 'done' === card.state ? '✓ ' : '' ) + card.state_label );
+
+	function ProviderCard( { card, texts, manage } ) {
+		const connected = [ 'open', 'wait', 'done' ].includes( card.state );
+		return el(
+			'li',
+			{ className: 'anh-r-provider is-' + card.state },
+			el( 'div', { className: 'anh-r-need-title' }, el( 'span', { className: 'anh-r-initial', 'aria-hidden': true }, card.name[ 0 ] ), el( 'h4', null, card.name ), el( State, { card } ) ),
+			card.problem && el( 'p', { className: 'anh-r-note' + ( 'open' === card.state ? ' is-error' : '' ) }, card.problem ),
+			[ 'coverage', 'minimum', 'free' ].map( ( key ) => card.facts[ key ] && el( 'p', { key }, el( Fact, { fact: card.facts[ key ], texts } ) ) ),
+			el( 'p', null, el( 'strong', null, texts.needs ), ' ', card.needs ),
+			card.notes.map( ( note ) => el( 'p', { key: note, className: 'anh-r-small' }, note ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				connected && manage && el( OpenProvider, { id: card.id, name: card.name, label: texts.open } ),
+				el( Button, { variant: connected ? 'tertiary' : 'secondary', href: link( AREA, 'ki', card.id ), 'aria-label': texts.guide + ': ' + card.name }, texts.guide )
+			)
+		);
+	}
+
+	/* From the account to the key in five steps, each with a drawing. The key is entered in wp-admin, never here. */
+	function Guide( { card, texts, manage } ) {
+		const heading = useRef();
+		useEffect( () => heading.current.focus(), [ card.id ] );
+		const outside = ( href, label ) => el( 'a', { href, target: '_blank', rel: 'noopener noreferrer' }, label + ' ' + texts.new_tab );
+		return el(
+			Fragment,
+			null,
+			el( 'p', null, el( 'a', { href: link( AREA, 'ki' ) }, '← ' + texts.back ) ),
+			el( 'div', { className: 'anh-r-need-title is-' + card.state }, el( 'h3', { ref: heading, tabIndex: -1 }, card.name + ': ' + texts.guide ), el( State, { card } ) ),
+			card.notes.map( ( note ) => el( 'p', { key: note, className: 'anh-r-note' }, note ) ),
+			el(
+				'ol',
+				{ className: 'anh-r-guide' },
+				card.steps.map( ( step, index ) =>
+					el(
+						'li',
+						{ key: step.image },
+						el( 'img', { src: step.image, alt: '', width: 240, height: 150 } ),
+						el(
+							'div',
+							null,
+							el( 'h4', null, index + 1 + '. ' + step.title ),
+							step.texts.map( ( text ) => el( 'p', { key: text }, text ) ),
+							step.link && el( 'p', null, outside( step.link, step.link_label ) ),
+							3 === index && ( manage ? el( OpenProvider, { id: card.id, label: texts.enter, primary: true } ) : el( 'p', { className: 'anh-r-note' }, texts.managed ) )
+						)
+					)
+				)
+			),
+			el(
+				'details',
+				{ className: 'anh-r-extras' },
+				el( 'summary', null, texts.facts ),
+				el(
+					'ul',
+					null,
+					Object.entries( card.facts ).map( ( [ key, fact ] ) => el( 'li', { key }, el( Fact, { fact, texts } ), ' ', el( 'span', { className: 'anh-r-small' }, outside( fact.source, texts.source ), ', ', fact.checked ) ) )
+				)
+			)
+		);
+	}
+
+	/* Step 3: a card for each provider. Connections are set up in wp-admin; a notice there leads back. */
+	function Connection( { state, path, next } ) {
 		const { ready, problem, url } = state.connection;
+		const { texts, manage, groups } = state.providers;
+		const cards = groups.flatMap( ( group ) => group.cards );
+		const chosen = cards.find( ( card ) => card.id === path[ 1 ] );
+		const waits = cards.some( ( card ) => 'wait' === card.state && card.problem === problem );
+		if ( chosen ) {
+			return el( Guide, { card: chosen, texts, manage } );
+		}
 		return el(
 			Fragment,
 			null,
 			el( 'p', null, __( 'An AI checks the reports and writes the texts. The service you choose receives the titles and texts of the reports.', 'autonewshost' ) ),
 			ready
 				? el( Done, { text: __( 'The AI connection is ready.', 'autonewshost' ), next } )
-				: el( 'p', { className: 'anh-r-note' + ( problem ? ' is-error' : '' ) }, problem || __( 'There is no AI connection yet.', 'autonewshost' ) ),
-			! ready && el( 'p', null, __( 'Connections are set up in the WordPress admin: choose a service, enter its key and set a daily limit. A paid service never runs without a limit. A link there brings you back here.', 'autonewshost' ) ),
-			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: ready ? 'tertiary' : 'primary', href: url }, ready ? __( 'Change connections', 'autonewshost' ) : __( 'Set up the AI connection', 'autonewshost' ) ) ),
+				: el( 'p', { className: 'anh-r-note' + ( problem && ! waits ? ' is-error' : '' ) }, problem || __( 'There is no AI connection yet.', 'autonewshost' ) ),
+			! manage && el( 'p', { className: 'anh-r-note' }, texts.managed ),
+			groups.map( ( group ) =>
+				el(
+					'section',
+					{ key: group.title, 'aria-label': group.title },
+					el( 'h3', null, group.title ),
+					el( 'p', { className: 'anh-r-small' }, group.text ),
+					el( 'ul', { className: 'anh-r-providers' }, group.cards.map( ( card ) => el( ProviderCard, { key: card.id, card, texts, manage } ) ) )
+				)
+			),
+			manage && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'tertiary', href: url }, __( 'Change connections', 'autonewshost' ) ) ),
 			! ready && el( Skip, { next } )
 		);
 	}
