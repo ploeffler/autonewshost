@@ -448,7 +448,7 @@ class RestBehaviourTest extends RestCase {
 		$this->refused( 403, 'POST', '/redaktion/{home}/personen', $roles );
 		self::login( 'administrator' );
 		$this->ok( 'POST', '/redaktion/{home}/personen', $roles );
-		$this->assertSame( array( 'approver' ), Access::roles( $this->ids['colleague'] ) );
+		$this->assertSame( array( 'approver' ), Access::roles( $this->ids['colleague'], $this->ids['home'] ) );
 		$this->ok( 'DELETE', '/redaktion/{home}/personen/{colleague}' );
 		$this->assertFalse( Membership::has( $this->ids['colleague'], $this->ids['home'] ) );
 	}

@@ -53,6 +53,7 @@ final class Uninstall {
 			}
 		}
 		delete_metadata( 'user', 0, 'anh_newsrooms', '', true );
+		delete_metadata( 'user', 0, $wpdb->prefix . 'anh_newsroom_roles', '', true ); // The name is in Roles\Assignments.
 
 		foreach ( array( '', '_transient_', '_transient_timeout_' ) as $prefix ) {
 			$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix . 'anh_' ) . '%' ) );

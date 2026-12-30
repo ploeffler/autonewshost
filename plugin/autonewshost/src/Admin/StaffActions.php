@@ -113,11 +113,10 @@ final class StaffActions {
 	}
 
 	/**
-	 * Assigns a person to a newsroom and sets their Autonewshost roles.
+	 * Assigns a person to a newsroom and sets their Autonewshost roles there.
 	 *
-	 * WordPress roles count for the whole site, so beyond the right to manage the
-	 * newsroom this needs the WordPress right to promote that user; a newsroom
-	 * role alone can never hand out rights.
+	 * Beyond the right to manage the newsroom this needs the WordPress right to
+	 * promote that user; a newsroom role alone can never hand out rights.
 	 *
 	 * @param Actor               $actor    Who acts.
 	 * @param int                 $newsroom Newsroom id.
@@ -149,7 +148,7 @@ final class StaffActions {
 			}
 		}
 		$keys = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
-		if ( ! Access::set_roles( $user_id, $keys ) ) {
+		if ( ! Access::set_roles( $user_id, $newsroom, $keys ) ) {
 			return NewsroomGuard::invalid( array( __( 'No such user.', 'autonewshost' ) ) );
 		}
 		NewsroomGuard::log(
@@ -159,7 +158,7 @@ final class StaffActions {
 			'roles_changed',
 			array(
 				'user_id' => $user_id,
-				'roles'   => Access::roles( $user_id ),
+				'roles'   => Access::roles( $user_id, $newsroom ),
 			)
 		);
 		return $user_id;

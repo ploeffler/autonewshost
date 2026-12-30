@@ -22,6 +22,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\StaffId;
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Matrix;
@@ -506,9 +507,11 @@ final class Engine {
 	 */
 	private function notify( int $episode_id, int $newsroom ): void {
 		$people = array();
-		foreach ( get_users( array( 'capability' => Capabilities::APPROVE_EPISODES, 'fields' => 'ID' ) ) as $user_id ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
-			if ( Matrix::allowed( Actor::real( (int) $user_id ), Capabilities::APPROVE_EPISODES, $newsroom ) ) {
-				$people[] = (int) $user_id;
+		// WordPress looks only at the account, not at the roles in the newsrooms.
+		$found = array_map( 'intval', get_users( array( 'capability' => Capabilities::APPROVE_EPISODES, 'fields' => 'ID' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		foreach ( array_unique( array_merge( $found, Assignments::users() ) ) as $user_id ) {
+			if ( Matrix::user_allowed( $user_id, Capabilities::APPROVE_EPISODES, $newsroom ) ) {
+				$people[] = $user_id;
 			}
 		}
 		if ( $people ) {

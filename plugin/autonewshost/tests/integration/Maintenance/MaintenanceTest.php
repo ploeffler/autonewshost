@@ -538,6 +538,8 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$image = self::factory()->attachment->create();
 		$user  = self::factory()->user->create();
 		update_user_meta( $user, 'anh_newsrooms', array( $this->newsroom ) );
+		Autonewshost\Roles\Assignments::convert( $user );
+		$this->assertTrue( metadata_exists( 'user', $user, Autonewshost\Roles\Assignments::key() ) );
 		update_option( Triggers::KEY_OPTION, 'key' );
 		set_transient( 'anh_test', 1, 60 );
 		set_site_transient( 'anh_latest_release', array( 'version' => '9.9' ), 60 );
@@ -562,6 +564,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertNotFalse( get_userdata( $user ) );
 		$this->assertFalse( get_userdata( $account ) );
 		$this->assertSame( array(), get_user_meta( $user, 'anh_newsrooms', false ) );
+		$this->assertFalse( metadata_exists( 'user', $user, Autonewshost\Roles\Assignments::key() ) );
 		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE (option_name LIKE 'anh\\_%' OR option_name LIKE '\\_transient\\_anh\\_%')" ) );
 		$this->assertFalse( wp_next_scheduled( Module::HOOK ) );
 		$this->assertFalse( get_site_transient( 'anh_latest_release' ) );

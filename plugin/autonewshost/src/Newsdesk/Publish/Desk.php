@@ -16,6 +16,7 @@ use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Lang\Target;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -76,7 +77,7 @@ final class Desk {
 	 */
 	public static function section_allows( Actor $actor, string $action, string $path ): bool {
 		$user = get_userdata( $actor->user_id );
-		return $user && Rights::allowed( Rights::config(), $action, $path, (array) $user->roles, user_can( $user, 'manage_options' ) );
+		return $user && Rights::allowed( Rights::config(), $action, $path, Assignments::wp_roles( $user ), user_can( $user, 'manage_options' ) );
 	}
 
 	/**

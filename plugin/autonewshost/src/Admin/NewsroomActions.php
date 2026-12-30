@@ -15,6 +15,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Writing\Persons;
@@ -31,7 +32,7 @@ final class NewsroomActions {
 	 * Creates a newsroom ($id 0) or changes it.
 	 *
 	 * With `virtual_staff` a new newsroom gets one virtual member per role. A real
-	 * user who creates a newsroom is assigned to it.
+	 * user who creates a newsroom is assigned to it, with the roles that let them create it.
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input name, description, ressorts, language, style, virtual_staff.
@@ -84,7 +85,7 @@ final class NewsroomActions {
 		NewsroomGuard::log( $actor, 'newsroom', $saved, $id ? 'updated' : 'created' );
 		if ( ! $id ) {
 			if ( ! $actor->is_virtual() ) {
-				self::assign( $actor->user_id, $saved );
+				Assignments::set( $actor->user_id, $saved, Assignments::roles_with( $actor->user_id, Capabilities::MANAGE_NEWSROOMS ) );
 			}
 			if ( ! empty( $input['virtual_staff'] ) ) {
 				self::add_virtual_staff( $saved );
@@ -290,7 +291,8 @@ final class NewsroomActions {
 
 	/**
 	 * Assigns a real user, given by login name or e-mail address, to a newsroom.
-	 * What the user may do there comes from their WordPress roles.
+	 * A new person has no role there yet, see StaffActions::save_access(); somebody who
+	 * is assigned already keeps theirs.
 	 *
 	 * @param Actor  $actor    Who acts.
 	 * @param int    $newsroom Newsroom id.
@@ -310,7 +312,9 @@ final class NewsroomActions {
 		if ( ! $user || ServiceAccount::is_service_account( (int) $user->ID ) || ! Repository::find( $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'No such user.', 'autonewshost' ) ) );
 		}
-		self::assign( (int) $user->ID, $newsroom );
+		if ( ! Membership::has( (int) $user->ID, $newsroom ) ) {
+			Assignments::set( (int) $user->ID, $newsroom, array() );
+		}
 		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'user_added', array( 'user_id' => (int) $user->ID ) );
 		return (int) $user->ID;
 	}
@@ -331,21 +335,9 @@ final class NewsroomActions {
 		if ( ! Membership::has( $user_id, $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'This user is not assigned to the newsroom.', 'autonewshost' ) ) );
 		}
-		// Written directly: Membership::set() would drop assignments to deactivated newsrooms.
-		update_user_meta( $user_id, Membership::META, array_values( array_diff( Membership::get( $user_id ), array( $newsroom ) ) ) );
+		Assignments::remove( $user_id, $newsroom );
 		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'user_removed', array( 'user_id' => $user_id ) );
 		return $user_id;
-	}
-
-	/**
-	 * Adds a newsroom to a real user. Written directly: Membership::set() would
-	 * drop assignments to deactivated newsrooms.
-	 *
-	 * @param int $user_id  User id.
-	 * @param int $newsroom Existing newsroom id.
-	 */
-	private static function assign( int $user_id, int $newsroom ): void {
-		update_user_meta( $user_id, Membership::META, array_values( array_unique( array_merge( Membership::get( $user_id ), array( $newsroom ) ) ) ) );
 	}
 
 	/**
