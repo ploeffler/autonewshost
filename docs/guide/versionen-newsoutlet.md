@@ -1,5 +1,7 @@
 # Versionsplan 0.1 bis 1.1
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 **Maßgeblich sind die [GitHub-Meilensteine 0.1 bis 1.1](https://github.com/ploeffler/autonewshost/milestones)** (Version = Meilenstein, angelegt am 01.12.2026, #137). Die Aufgaben einer Version sind die Issues des jeweiligen Meilensteins, ihren aktuellen Stand und die aktuellen Zahlen zeigt der Meilenstein. Diese Datei ist nur die Übersicht: Schwerpunkt, Abnahme und Pakete je Version. Aufträge laufen über GitHub-Issues (`START.md`); `planning/` ist Archiv. Meilenstein 0.1 ist geschlossen; die Version 0.1 wurde in PersonalNewsHost abgenommen (Tag `v0.1` dort).
 
 Aufgaben mit dem Zusatz „nachträglich aufgenommen“ standen nicht im Plan vom 29.10.2026, sondern kamen später dazu; sie sind in der Version ihres Meilensteins eingeordnet (Entscheidung Peter, 01.12.2026, #137). „In PNH erledigt“ heißt: in `ploeffler/PersonalNewsHost` abgeschlossen, hier ohne eigenes Issue.

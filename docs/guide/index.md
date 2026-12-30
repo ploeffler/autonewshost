@@ -1,8 +1,23 @@
-# PersonalNewsHost – Dokumentation
+# Wegweiser
 
 **Sprache:** Deutsch · [English](en/index.md)
 
-Willkommen in der Wissensbasis zu PersonalNewsHost.
+autonewshost ist ein WordPress-Plugin. Seine Anleitungen stehen eine Ebene höher:
+
+- [Dokumentation des Plugins](../README.md): Installation, Bedienung, Schnittstellen
+- [Installation und erste Sendung](../installation.md)
+- [Docker und Portainer](../portainer.md)
+- [Download der neuesten Release](https://github.com/ploeffler/autonewshost/releases/latest)
+
+Für die Mitarbeit:
+
+- [`START.md`](../../START.md): Einstieg für Sitzungen
+- [Arbeitsregeln](arbeitsregeln.md): Rollen, Wellen, Übernahme und Übergabe, Pull Requests mit Prüfbericht, Merge
+- [Pläne, Stand und Entscheidungen](neustart/README.md)
+
+## Frühere Python-Anwendung
+
+Die übrigen Seiten in diesem Ordner beschreiben „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner [`legacy/`](../../legacy)). Sie gelten **nicht** für das Plugin und werden nicht mehr gepflegt.
 
 - [Schritt-für-Schritt-Installation](installation.md)
 - [Konfiguration und Datenschutz](konfiguration.md)
@@ -11,23 +26,11 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [Betrieb, Telegram und Sicherheit](betrieb-und-sicherheit.md)
 - [Technische Architektur und Workflows](technik.md)
 - [Entwicklungsgeschichte und Roadmap](entwicklung.md)
-
-## Mitarbeit
-
-- [Arbeitsregeln für Sitzungen und Threads](arbeitsregeln.md): Rollen, Wellen, Übernahme und Übergabe, Pull Requests mit Prüfbericht, Merge
-
-**Wiki-Synchronisation:** Diese Dokumentation wird im Repository unter `docs/guide/` gepflegt. Der Workflow `.github/workflows/wiki-sync.yml` überträgt die Seiten in das separate GitHub-Wiki, sobald das Actions Secret `WIKI_TOKEN` mit Wiki-Schreibzugriff eingerichtet ist. Das Wiki muss zuvor mit einer ersten Seite initialisiert werden.
-
-## Newsoutlet 0.1 – geprüfter Entwicklungsmeilenstein
-
 - [Abnahme und Grenzen](abnahme-0.1.md)
 - [Mehrere Shows](shows.md)
 - [Provider, Mocks und Budgets](provider-runtime.md)
 - [Historisches Inventar vom 29.10.2026](inventar-0.1.md)
 - [Datenschutz und Impressumsvorlage](datenschutz.md)
-
-## Newsoutlet 0.2 – in Arbeit
-
 - [Artikelseiten pro Meldung](artikelseiten.md)
 - [Eilmeldungs-Modus](eilmeldungen.md)
 - [Feed-Fehler: Wiederholung und Benachrichtigung](feed-fehlerbehandlung.md)
@@ -47,3 +50,20 @@ Willkommen in der Wissensbasis zu PersonalNewsHost.
 - [Repository-Installation unter Linux](linux-installation.md)
 - [Verwaltung und Zugangsdaten](verwaltung.md)
 - [HTTPS-Installation und Zugriffstests](https-installation.md)
+- [Architektur und Quellinventar – T001 / Version 0.1](architektur-ist.md)
+- [Vorbereitete Newsshow als GitHub Action](beispielshow-action.md)
+- [Kurzupdates](kurzupdates.md)
+- [Redaktionelle Mehrsprachigkeit – geplant](mehrsprachigkeit.md)
+- [Nachrichtenübersicht auf der Hauptseite](nachrichtenuebersicht.md)
+- [Playlist auf der Hauptseite](playlist.md)
+- [Polizei, Feuerwehr, Rettungsdienst und Warnquellen: DE / AT](polizei-rss-quellenliste.md)
+- [Recherche: lokale Text-, Bild- und Videogenerierung](recherche-lokale-ki.md)
+- [Redaktionelle Langversion aus gespeicherten Meldungen](redaktionelle-pipeline.md)
+- [Release Notes](release-notes.md)
+- [Recherchierte RSS- und Atom-Quellenliste](rss-quellenliste.md)
+- [RSS-Quellenlisten recherchieren](rss-recherche-workflow.md)
+- [Gemeinsamer Betriebsvertrag für Linux und Container](runtime-vertrag.md)
+- [Senderstil und eigene Stilvorschauen](senderstil.md)
+- [Projektplan PersonalNewsHost – überarbeiteter Umfang](umsetzungsplan-newsoutlet-v2.md)
+- [Zusätzlicher Release-Versionscheck](updates.md)
+- [Versionsplan 0.1 bis 1.1](versionen-newsoutlet.md)

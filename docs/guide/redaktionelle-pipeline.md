@@ -1,5 +1,7 @@
 # Redaktionelle Langversion aus gespeicherten Meldungen
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Der aktive Standardablauf ist: RSS erfassen → 24-Stunden-Speicher → Ereignisgruppen → gemeinsamer redaktioneller Text → Quellenprüfung → Auswahl → Sprache/Video → Veröffentlichung. Die Langversion liest keine rohen Feeds oder Artikeltexte nach der Freigabe nach. Bilder und Medienmetadaten werden weiterhin während der Videoaufbereitung beschafft.
 
 ## Redaktionelle Formulierung

@@ -1,5 +1,7 @@
 # Artikelseiten pro Meldung
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Jede Sendung erzeugt für jede Meldung eine eigene statische HTML-Seite. Die Seiten entstehen im Build-Schritt von `scripts/generate.py` und werden mit dem übrigen `docs/`-Ordner über GitHub Pages veröffentlicht. Es gibt keinen Laufzeit-Server.
 
 ## Inhalt einer Seite

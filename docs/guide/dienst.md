@@ -1,5 +1,7 @@
 # Dienstbetrieb unter Linux (Scheduler und lokale Auslieferung)
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 `scripts/service.py` ist ein Dauerdienst: Er prüft regelmäßig, ob eine Sendung fällig ist (Zeitplan aus `automation`, wie `local_runtime.py due`), startet fällige Produktionsläufe als eigene Kindprozesse und liefert `out/public` lokal aus. Die Auslieferung und die Verwaltung laufen auf **zwei getrennten HTTPS-Listenern** (Standard 443 und 8444, beide auf `127.0.0.1`). Ein unverschlüsselter Ersatz existiert nicht: Fehlt ein gültiges Zertifikat, bleibt der Port zu und `status` nennt den Grund. Voraussetzung ist die Installation nach [Linux-Installation](linux-installation.md); Anmeldung, Zugangsdaten und Sitzung: [Verwaltung und Zugangsdaten](verwaltung.md).
 
 ## Skripte

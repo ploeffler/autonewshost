@@ -1,5 +1,7 @@
 # Zusätzlicher Release-Versionscheck
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 01.12.2026 (#56: Quelle ist ploeffler/autonewshost, Release-Marker ist der GitHub-Release).
 Für den konkretisierten T195/T196-Auftrag siehe [täglicher Fork-/Branch-Abgleich](fork-sync.md).
 Dieses Hilfsprogramm bleibt separat erhalten und ersetzt keine Ahead-/Behind-Prüfung aller Branches. **Prüfung implementiert, Installation

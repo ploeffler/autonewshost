@@ -1,5 +1,7 @@
 # Vollständiges Quellinventar 0.1
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 29.10.2026. Statische AST-/Textanalyse aller Python-Skripte, Tests und Workflowdefinitionen. Keine experimentellen Modelljobs wurden für dieses Inventar ausgeführt.
 
 ## Skripte

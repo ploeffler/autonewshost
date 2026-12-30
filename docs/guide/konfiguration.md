@@ -1,5 +1,7 @@
 # Konfiguration und Datenschutz
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 ## Grundprinzip
 
 PersonalNewsHost unterscheidet zwischen einer **öffentlichen Startkonfiguration** und einer **privaten Betriebskonfiguration**.
@@ -137,13 +139,13 @@ Web-/API-Angebote ohne RSS werden mit ihrem Status angezeigt und sind noch
 nicht neu auswählbar. Bereits bestehende Konfigurationen werden nicht still
 umgeschrieben; entsprechende Quellen können abgewählt werden.
 
-Die Wappen dienen der geografischen Zuordnung. [Bildnachweise](../assets/regions/README.md).
+Die Wappen dienen der geografischen Zuordnung. [Bildnachweise](../../legacy/docs/assets/regions/README.md).
 
 Jeder Feed zeigt nach Möglichkeit das lokal gespeicherte Favicon seiner Quelle.
 Fehlt es oder kann es nicht geladen werden, erscheinen Initialen. Bei gemeinsam
 gehosteten Quellen kann es sich um das Plattformlogo handeln. Eigene neue
 Domains verursachen keine automatischen externen Favicon-Anfragen im Browser.
-[Bildnachweise der Quellenlogos](../assets/source-logos/README.md).
+[Bildnachweise der Quellenlogos](../../legacy/docs/assets/source-logos/README.md).
 
 Der Recherche-Workflow aktualisiert die Quellenlogos automatisch in einem
 anschließenden gemeinsamen Job. Neue oder fehlende Logos werden gesucht,

@@ -1,5 +1,7 @@
 # Projektplan PersonalNewsHost – überarbeiteter Umfang
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 29.10.2026 · ausschließlich `Full-featured-Newsoutlet` · **143 Aufgaben in 45 Arbeitspaketen**. IDs bleiben zur Nachverfolgung erhalten; gleicher Aufgabenumfang in Zahlen bedeutet nicht gleicher Aufwand. Die frühere Original-YAML bleibt historische Quelle; bei Widersprüchen gilt `planning/umfang-vereinfacht.yaml`.
 
 ## Verbindliche Vereinfachung

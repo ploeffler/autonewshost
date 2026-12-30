@@ -1,5 +1,7 @@
 # Playlist auf der Hauptseite
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Die Hauptseite zeigt rechts neben dem Player eine Playlist mit den neuesten Beiträgen zuerst:
 
 1. Noch vorhandene Kurzupdates seit der neuesten Sendung, neueste zuerst.

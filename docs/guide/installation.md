@@ -1,5 +1,7 @@
 # PersonalNewsHost – Schritt-für-Schritt-Installation
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Für den lokalen Linuxbetrieb im Entwicklungsbranch siehe die neue
 [Repository-Installation unter Linux](linux-installation.md). Die folgende Anleitung
 beschreibt den bisherigen GitHub-Fork-/Pages-Betrieb.

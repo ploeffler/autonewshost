@@ -1,6 +1,6 @@
 # Neustart: autonewshost als WordPress-Plugin
 
-Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand des Neustarts fest. Sie liegt unter `docs/guide/neustart/`, weil W0-A (PR 174) alles andere unter `docs/` nach `legacy/` verschiebt.
+Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand fest.
 
 ## Dateien
 
@@ -47,10 +47,16 @@ Stand: 28.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 21. Version 1.2 wird gebaut: höchstens fünf Code-Threads, nur Claude, kein Mischbetrieb; Dauerfreigabe für grüne PRs bis v1.2; v1.2 wird veröffentlicht. Das hebt „noch nicht bauen“ in 18 und 20 auf.
 22. Zu Releases mit zweistelliger Version wie 1.2 erscheinen immer auch Docker-Images, zu dreistelligen wie 1.2.1 nicht.
 
+## Entscheidungen (Peter, 30.12.2026)
+
+23. Docker-Images gibt es erst wieder zu Version 2.0. Das ersetzt 22: Zu 1.x erscheinen keine mehr, auch nicht zu zweistelligen Versionen.
+24. Version 1.2.5 umfasst #303, #375, #379 und #380. Dauerfreigabe für grüne PRs bis v1.2.5, danach wird v1.2.5 veröffentlicht, ohne Docker-Images.
+
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
 ## Status
 
-- Die Wellen 0 bis 7 sind bis auf W7-F (eigenes Docker-Image) gemergt, Version 1.0.0 ist seit dem 28.12.2026 veröffentlicht.
-- Die Planänderung 1.1 ist umgesetzt, Version 1.1.0 ist seit dem 29.12.2026 veröffentlicht.
-- Version 1.2 ist zum Bauen freigegeben, die Wellen 12 bis 17 und der Fix #338 sind gemergt, Welle 18 ist startklar (#365 bis #369) und die letzte. Veröffentlicht wird v1.2, wenn #338 behoben ist (Peters Prüfung steht noch aus), alle Wellen gemergt und die Gesamtabnahme bestanden sind.
+- Version 1.0.0 (Wellen 0 bis 7) ist seit dem 28.12.2026 veröffentlicht, Version 1.1.0 (Wellen 8 bis 11) seit dem 29.12.2026.
+- W7-F (eigenes Docker-Image) ist durch W11-B ersetzt und erledigt. Veröffentlicht sind die Images `v1.1.0` und `v1.2` (zugleich `latest`).
+- Version 1.2 (Wellen 12 bis 18) ist seit dem 30.12.2026 veröffentlicht, [Gesamtabnahme](../../abnahme-1.2.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues.
+- Version 1.2.5 ist in Arbeit (Entscheidung 24). Ob sie schon erschienen ist, zeigt die [Release-Seite](https://github.com/ploeffler/autonewshost/releases).

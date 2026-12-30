@@ -1,6 +1,6 @@
 # Feinplanung 1.2
 
-Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 17 und der Fix F-A (#338) sind gemergt, Welle 18 ist startklar (Abschnitt 7). Sie ist die letzte.
+**Abgeschlossen:** Alle Wellen (12 bis 18) sind gemergt, Version 1.2 ist seit dem 30.12.2026 veröffentlicht. Die Dauerfreigabe bis v1.2 ist damit ausgelaufen, und die Docker-Regel unten ist ersetzt: Images erst wieder zu 2.0. Was jetzt gilt, steht in [Stand und Entscheidungen](README.md). Der Text darunter ist der Planungsstand vor dem Release.
 
 **Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
 

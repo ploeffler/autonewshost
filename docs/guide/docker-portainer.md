@@ -1,5 +1,7 @@
 # Betrieb mit Portainer
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Diese Anleitung richtet sich an Betreiber, die autonewshost als Container über die Portainer-Oberfläche verwalten statt über die Kommandozeile. Sie beschreibt den Weg von #57: Image auf dem Docker-Zielhost bauen, Stack in Portainer aus einem Compose-Text anlegen, prüfen, sichern, aktualisieren, zurückrollen und wieder entfernen. Grundlage sind `Dockerfile`, `compose.yaml` und die Anleitung [Betrieb mit Docker CLI](docker-cli.md) im Repository (Entwicklungsstand T185 / 0.2).
 
 Portainer baut keine Images und liest keine Dateien aus dem Projektordner des Hosts; beides wird vorbereitet, bevor der Stack angelegt wird. Wer den Weg ohne Portainer will, nimmt [Betrieb mit Docker CLI](docker-cli.md); ohne Container führen [Repository-Installation unter Linux](linux-installation.md) und [Dienstbetrieb unter Linux](dienst.md). Die Hintergründe zu Sicherung, Update und Rollback stehen in [Betrieb und Sicherheit](betrieb-und-sicherheit.md), die Ablage der Videos in [Archiv](archiv.md), die Zugangsdaten der Anbieter in [Provider einrichten](provider-einrichtung.md), Verwaltung und Zugangsdaten in [Verwaltung und Zugangsdaten](verwaltung.md), Ports, Zertifikat und Zugriffstests in [HTTPS-Installation und Zugriffstests](https-installation.md).
