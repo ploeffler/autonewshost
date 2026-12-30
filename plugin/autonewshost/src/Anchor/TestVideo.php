@@ -251,7 +251,6 @@ final class TestVideo {
 			'error'    => '',
 			'file'     => '',
 			'made'     => self::made_from( $draft ),
-			'motion'   => $draft['motion'],
 			'language' => $language,
 			'clip'     => Clip::create(
 				array(
@@ -265,6 +264,7 @@ final class TestVideo {
 					'paid_voice' => $here ? '' : self::service_voice( $draft ),
 					'title'      => 'Test',
 					'overlay'    => $label['overlay'],
+					'motion'     => $draft['motion'],
 				)
 			),
 		);
@@ -421,7 +421,7 @@ final class TestVideo {
 			return self::fail( $state, __( 'The avatar service was changed after the order.', 'autonewshost' ), true );
 		}
 		try {
-			$status = self::clip( $state, new PersonalDriver( $driver, $state['motion'] ), $key )->poll( $state['clip'] );
+			$status = self::clip( $state, $driver, $key )->poll( $state['clip'] );
 			if ( Status::DONE === $status->state ) {
 				return self::fetch( $state, $driver, $key );
 			}

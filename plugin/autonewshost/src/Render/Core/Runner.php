@@ -307,16 +307,19 @@ final class Runner {
 			Jobs::defer( $job['id'], $job['claim_token'], $now + self::WAIT, $status->message );
 			return;
 		}
-		if ( $now - (int) ( $state['submitted_at'] ?? 0 ) > self::timeout() ) {
+		$progress = min( 100, max( 0, $status->progress ) );
+		// Work that gets on may take longer. An upload keeps its limit, as its token does.
+		$grown = $progress > (int) ( $state['progress'] ?? 0 ) && ! $renderer instanceof UploadRenderer;
+		if ( ! $grown && $now - (int) ( $state['submitted_at'] ?? 0 ) > self::timeout() ) {
 			$renderer->cancel( $remote );
 			throw new RenderException( 'The time limit is over.' );
 		}
 		State::update(
 			$episode_id,
 			array(
-				'progress'      => min( 100, max( 0, $status->progress ) ),
+				'progress'      => $progress,
 				'waiting_since' => 0,
-			)
+			) + ( $grown ? array( 'submitted_at' => $now ) : array() )
 		);
 		Jobs::defer( $job['id'], $job['claim_token'], $now + self::POLL, $status->message );
 	}

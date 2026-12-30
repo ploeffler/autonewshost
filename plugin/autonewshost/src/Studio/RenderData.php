@@ -17,6 +17,11 @@ defined( 'ABSPATH' ) || exit;
 final class RenderData {
 
 	/**
+	 * Scenes that may lie over the beginning of a block, field `insert` of a block.
+	 */
+	public const INSERTS = array( 'total', 'talk', 'round' );
+
+	/**
 	 * Studio data of a show. A missing or deleted studio means the standard studio.
 	 *
 	 * @param int $studio_id Studio, 0 for the standard studio.
@@ -126,8 +131,8 @@ final class RenderData {
 	 */
 	private static function scenes( array $studio, array $segments ): array {
 		$paths = array();
-		foreach ( (array) ( $studio['scenes'] ?? array() ) as $scene => $entry ) {
-			$path = in_array( $scene, Repository::SCENES, true ) ? self::usable( (int) ( $entry['attachment_id'] ?? 0 ), 'background' ) : '';
+		foreach ( array_keys( (array) ( $studio['scenes'] ?? array() ) ) as $scene ) {
+			$path = self::scene_file( $studio, (string) $scene );
 			if ( '' !== $path ) {
 				$paths[ $scene ] = $path;
 			}
@@ -141,8 +146,23 @@ final class RenderData {
 					$used[ $scene ] = $paths[ $scene ];
 				}
 			}
+			// Shown for a moment only, so nothing stands in for a missing one.
+			$insert = is_array( $segment ) ? (string) ( $segment['insert'] ?? '' ) : '';
+			if ( in_array( $insert, self::INSERTS, true ) && isset( $paths[ $insert ] ) ) {
+				$used[ $insert ] = $paths[ $insert ];
+			}
 		}
 		return $used;
+	}
+
+	/**
+	 * Path of the usable picture of a scene, empty if there is none. Nothing stands in for it.
+	 *
+	 * @param array<string,mixed> $studio Result of data().
+	 * @param string              $scene  One of Repository::SCENES.
+	 */
+	public static function scene_file( array $studio, string $scene ): string {
+		return in_array( $scene, Repository::SCENES, true ) ? self::usable( (int) ( $studio['scenes'][ $scene ]['attachment_id'] ?? 0 ), 'background' ) : '';
 	}
 
 	/**

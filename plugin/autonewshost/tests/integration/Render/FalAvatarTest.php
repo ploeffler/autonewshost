@@ -22,6 +22,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\FalDriver;
+use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Page;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
@@ -88,6 +89,9 @@ class FalAvatarTest extends WP_UnitTestCase {
 		if ( isset( $this->dir ) ) {
 			$this->assertSame( array(), $this->sounds(), 'A sound file was left behind.' );
 			array_map( 'unlink', array( ...glob( $this->dir . '/voices/*' ), ...array_filter( glob( $this->dir . '/*' ), 'is_file' ) ) );
+			foreach ( (array) glob( Folder::root() . '/*', GLOB_ONLYDIR ) as $folder ) {
+				Folder::remove( basename( $folder ) );
+			}
 			rmdir( $this->dir . '/voices' );
 			rmdir( $this->dir );
 		}
@@ -97,6 +101,11 @@ class FalAvatarTest extends WP_UnitTestCase {
 	/** @return string[] */
 	private function sounds(): array {
 		return (array) glob( get_temp_dir() . 'anh-avatar-*' );
+	}
+
+	/** @return string[] Files of the clips. */
+	private function kept( string $pattern ): array {
+		return (array) glob( Folder::root() . '/*/' . $pattern );
 	}
 
 	/** Filter `pre_http_request`: fal as its documentation describes it. */
@@ -239,13 +248,13 @@ class FalAvatarTest extends WP_UnitTestCase {
 			'de',
 			Availability::VIDEO,
 			'Kurz',
-			array_map(
-				static fn( string $text ): array => array(
+			// One block, so one clip; episodes with several are in ClipsTest.
+			array(
+				array(
 					'type'     => 'story',
-					'text'     => $text,
+					'text'     => $label['spoken'] . ' ' . $story,
 					'event_id' => 1,
 				),
-				array( $label['spoken'], $story )
 			),
 			$presenter,
 			array(),
@@ -366,9 +375,10 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertSame( array( $text, 'German', self::VOICE ), array( $orders[0][1]['prompt'], $orders[0][1]['language_boost'], $orders[0][1]['voice_setting']['voice_id'] ) );
 
 		$this->assertCount( 1, $orders );
-		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$this->assertSame( Status::RUNNING, $renderer->poll( $remote )->state );
 		$orders = $this->orders();
 		$this->assertCount( 2, $orders );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
 		$this->assertSame( FalDriver::HEYGEN, $orders[1][0] );
 		$costs = self::costs();
 		$this->assertSame( array( 'speech', 'episode' ), array_column( $costs, 0 ) );
@@ -411,7 +421,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 				$renderer->submit( $this->job( job: 5 ) );
 				$this->fail( 'Limit ignored.' );
 			} catch ( RenderLimit $limit ) {
-				$this->assertCount( 1, $this->sounds() );
+				$this->assertCount( 1, $this->kept( 'sound-*.wav' ) );
 			}
 		}
 		$this->assertCount( 1, $this->orders() );
@@ -424,7 +434,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 	public function test_a_sound_that_is_too_long_is_not_paid(): void {
 		// Refused by the length of the text, before any sound.
 		$this->on( FalDriver::H3 );
-		$this->assertStringContainsString( 'at most 15', $this->refused( $this->job( str_repeat( 'Die Stadt teilte das heute mit. ', 40 ) ) ) );
+		$this->assertStringContainsString( 'at most 15', $this->refused( $this->job( str_repeat( 'Die Stadt teilte das heute mit ', 40 ) ) ) );
 		$this->assertFileDoesNotExist( $this->dir . '/calls.log' );
 		// Refused by the length of the sound: the voice of the service is slower than thought.
 		$this->without_piper();
@@ -483,7 +493,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		add_action(
 			'update_option_' . AvatarRenderer::PREFIX . 7,
 			static function ( $old, $value ) use ( &$seen ): void {
-				$seen = 'sending' === $value['clip']['step'] && '' === $value['refused'] ? $value : $seen;
+				$seen = 'sending' === ( $value['pieces'][0]['clip']['step'] ?? '' ) && 'open' === $value['pieces'][0]['state'] ? $value : $seen;
 			},
 			10,
 			2
@@ -532,14 +542,13 @@ class FalAvatarTest extends WP_UnitTestCase {
 			array( 'v.mp4' => array( 302, '', array( 'location' => $foreign ) ) ),
 		);
 		foreach ( $cases as $answers ) {
-			$this->answers = $answers;
-			try {
-				$renderer->fetch( $remote );
-				$this->fail( 'Fetched from elsewhere.' );
-			} catch ( RenderException $error ) {
-				$this->assertStringContainsString( 'not on fal.media', $error->getMessage() );
+			$this->answers = array( 'video/status' => array( 200, array( 'status' => 'COMPLETED' ) ) ) + $answers;
+			for ( $i = 0; $i < 5; $i++ ) {
+				$status = $renderer->poll( $remote );
 			}
 		}
+		$this->assertSame( Status::FAILED, $status->state, 'After ten tries.' );
+		$this->assertStringContainsString( 'not on fal.media', $status->message );
 		$this->assertNotContains( $foreign, array_column( $this->requests, 'url' ) );
 	}
 
@@ -562,7 +571,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->on( FalDriver::H3 );
 		$renderer = new AvatarRenderer();
 		try {
-			$renderer->submit( $this->job( str_repeat( 'Die Stadt teilte das heute mit. ', 40 ) ) );
+			$renderer->submit( $this->job( str_repeat( 'Die Stadt teilte das heute mit ', 40 ) ) );
 			$this->fail( 'Not refused.' );
 		} catch ( RenderException $error ) {
 			$this->assertTrue( $renderer->available()->ok, 'Nobody would ever take the job.' );

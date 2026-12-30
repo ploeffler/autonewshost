@@ -1,0 +1,294 @@
+<?php
+/**
+ * Splits an episode into the clips an avatar service makes.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Render\Avatar;
+
+use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\PiperSpeech;
+use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Local\Text;
+use Autonewshost\Source\Provider;
+use Autonewshost\Staff\Speaker;
+use Autonewshost\Studio\RenderData;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; AvatarRenderer masks and stores the text.
+
+/**
+ * At least one clip per block, one person in each. A block that is longer than the model takes is
+ * split between two sentences, never inside one. Nothing is ordered here: whoever cannot be
+ * shown or heard, or a sentence no model takes, is found before the first order.
+ *
+ * A piece: block, type, event_id, person (staff id), name, sentences and more in clip (class
+ * Clip), pictures (insert, head, tail: files), state, tries, retry_at, failed_at, error, paid
+ * (millionths of a US dollar), round (how often it was asked for), agreed (price of a click),
+ * length (seconds of speech), video and size (file in the folder), cut (what was made of it).
+ */
+final class Pieces {
+
+	public const OPEN   = 'open';
+	public const DONE   = 'done';
+	public const FAILED = 'failed';
+
+	/**
+	 * Characters spoken in one minute, for estimates.
+	 */
+	public const CHARS_PER_MINUTE = 800;
+
+	/**
+	 * Share of the longest sound of a model that is used, as the length is only estimated.
+	 */
+	private const SHARE = 0.9;
+
+	/**
+	 * The pieces of a job.
+	 *
+	 * @param RenderJob   $job     Job.
+	 * @param SoundDriver $driver  Service.
+	 * @param Host        $host    Programs.
+	 * @param Process     $process Starts programs.
+	 * @return array<int,array<string,mixed>>
+	 * @throws RenderException If this service cannot make the episode.
+	 */
+	public static function of( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
+		$model  = $driver->models()[ Config::model() ] ?? null;
+		$people = self::people( $job, $driver, $host, $process );
+		if ( ! $model ) {
+			throw new RenderException( 'The model of the avatar service does not exist any more.' );
+		}
+		$pieces = array();
+		foreach ( $job->segments as $block => $segment ) {
+			$person = $people[ count( $people ) > 1 ? (int) ( $segment['presenter'] ?? 0 ) : 0 ] ?? $people[0];
+			$insert = (string) ( $segment['insert'] ?? '' );
+			$insert = in_array( $insert, RenderData::INSERTS, true ) ? RenderData::scene_file( $job->studio, $insert ) : '';
+			foreach ( self::split( Text::sentences( (string) $segment['text'] ), $model, false !== $person['local'] ) as $sentences ) {
+				$pieces[] = self::piece(
+					array(
+						'block'    => (int) $block,
+						'type'     => (string) ( $segment['type'] ?? '' ),
+						'event_id' => (int) ( $segment['event_id'] ?? 0 ),
+						'person'   => $person['id'],
+						'name'     => $person['presenter'],
+						'pictures' => array_filter( array( 'insert' => $insert ) ),
+					),
+					Clip::create(
+						array(
+							'sentences' => $sentences,
+							'language'  => $job->language,
+							'model'     => Config::model(),
+							'title'     => $job->title,
+							'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
+						) + array_diff_key( $person, array( 'id' => 0 ) )
+					)
+				);
+				$insert   = '';
+			}
+		}
+		return self::cover( $pieces );
+	}
+
+	/**
+	 * A new piece.
+	 *
+	 * @param array<string,mixed> $about block, type, event_id, person, name and pictures.
+	 * @param array<string,mixed> $clip  Result of Clip::create().
+	 * @return array<string,mixed>
+	 */
+	public static function piece( array $about, array $clip ): array {
+		return $about + array(
+			'state'     => self::OPEN,
+			'tries'     => 0,
+			'retry_at'  => 0,
+			'failed_at' => 0,
+			'error'     => '',
+			'paid'      => 0,
+			'round'     => 0,
+			'agreed'    => 0,
+			'length'    => 0.0,
+			'video'     => '',
+			'size'      => array(),
+			'cut'       => '',
+			'clip'      => $clip,
+		);
+	}
+
+	/**
+	 * Splits a piece that has turned out to be too long into two, or tells that it cannot be.
+	 *
+	 * @param array<string,mixed> $piece Piece.
+	 * @return array<int,array<string,mixed>>|null Two new pieces.
+	 */
+	public static function halve( array $piece ): ?array {
+		$sentences = $piece['clip']['sentences'];
+		if ( count( $sentences ) < 2 ) {
+			return null;
+		}
+		$half = array_sum( array_map( 'mb_strlen', $sentences ) ) / 2;
+		$last = count( $sentences ) - 1;
+		$at   = 0;
+		$sum  = 0;
+		do {
+			$sum += mb_strlen( $sentences[ $at ] );
+			++$at;
+		} while ( $at < $last && $sum + mb_strlen( $sentences[ $at ] ) / 2 < $half );
+		$make   = static function ( array $part, array $pictures ) use ( $piece ): array {
+			$about = array_intersect_key( $piece, array_flip( array( 'block', 'type', 'event_id', 'person', 'name' ) ) );
+			$order = array_diff_key( $piece['clip'], array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses' ) ) );
+			return self::piece( array( 'pictures' => $pictures ) + $about, Clip::create( array( 'sentences' => $part ) + $order ) );
+		};
+		$second = array_diff_key( $piece['pictures'], array( 'insert' => '' ) );
+		return array( $make( array_slice( $sentences, 0, $at ), $piece['pictures'] ), $make( array_slice( $sentences, $at ), $second ) );
+	}
+
+	/**
+	 * Puts the picture of the report over every cut inside a story while the same person goes
+	 * on speaking; all other cuts are hard.
+	 *
+	 * @param array<int,array<string,mixed>> $pieces Pieces.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function cover( array $pieces ): array {
+		$found = array();
+		for ( $i = 1, $count = count( $pieces ); $i < $count; $i++ ) {
+			$event = $pieces[ $i ]['event_id'];
+			if ( ! $event || $event !== $pieces[ $i - 1 ]['event_id'] || $pieces[ $i ]['person'] !== $pieces[ $i - 1 ]['person'] ) {
+				continue;
+			}
+			$found[ $event ] ??= self::picture_of( $event );
+			if ( '' !== $found[ $event ] ) {
+				$pieces[ $i - 1 ]['pictures']['tail'] = $found[ $event ];
+				$pieces[ $i ]['pictures']['head']     = $found[ $event ];
+			}
+		}
+		return $pieces;
+	}
+
+	/**
+	 * What makes a clip what it is. Two pieces with the same mark are the same clip.
+	 *
+	 * @param array<string,mixed> $clip Clip.
+	 */
+	public static function mark( array $clip ): string {
+		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'title' ) ) ) ) );
+	}
+
+	/**
+	 * Estimated seconds of a clip that has not been spoken yet.
+	 *
+	 * @param string[] $sentences Sentences.
+	 */
+	public static function estimate( array $sentences ): float {
+		return max( Clip::MIN_SECONDS, mb_strlen( implode( ' ', $sentences ) ) * 60 / self::CHARS_PER_MINUTE );
+	}
+
+	/**
+	 * Everybody who speaks, with picture and voice.
+	 *
+	 * @param RenderJob   $job     Job.
+	 * @param SoundDriver $driver  Service.
+	 * @param Host        $host    Programs.
+	 * @param Process     $process Starts programs.
+	 * @return array<int,array<string,mixed>> id, presenter, picture, motion, voice, paid_voice, local.
+	 * @throws RenderException If somebody lacks one of them.
+	 */
+	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
+		$stored = Speaker::stored( $job->episode_id );
+		$ids    = array_keys( (array) ( $stored['speakers'] ?? array() ) );
+		$people = $job->people();
+		$single = count( $people ) < 2;
+		$speech = Clip::local_speech( $host, $process );
+		$here   = '' === $speech->unavailable_reason();
+		$result = array();
+		$used   = array();
+		foreach ( $people as $number => $person ) {
+			$id      = (int) ( $ids[ $number ] ?? ( $single ? $stored['id'] ?? 0 : 0 ) );
+			$name    = (string) ( $person['name'] ?? '' );
+			$voice   = (string) ( $person['voice'] ?? '' );
+			$paid    = (string) ( Config::all()['voices'][ $id ] ?? '' );
+			$picture = Looks::picture( (int) ( $person['image_attachment'] ?? 0 ) );
+			if ( '' === $picture ) {
+				throw new RenderException( ( $single ? 'The presenter' : $name ) . ' has no picture of their own.' );
+			}
+			// Alone, any voice of the language will do. In a talk everybody needs a voice of their
+			// own, so another one must not stand in unnoticed.
+			$local = $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) );
+			if ( ! $local ) {
+				if ( ! isset( $driver->speech()['voices'][ $paid ] ) || isset( $used[ $paid ] ) ) {
+					throw new RenderException( 'No voice of the avatar service is chosen for ' . $name . '.' );
+				}
+				if ( (float) Config::all()['usd_per_1000'] <= 0 ) {
+					throw new RenderException( 'The price of the speech is missing.' );
+				}
+			}
+			$used[ $local ? $voice : $paid ] = true;
+
+			$result[] = array(
+				'id'         => $id,
+				'presenter'  => $name,
+				'picture'    => $picture,
+				'motion'     => Motion::of( $id ),
+				'voice'      => $voice,
+				'paid_voice' => $paid,
+				'local'      => $local,
+			);
+		}
+		return $result;
+	}
+
+	/**
+	 * Groups the sentences of a block so that each group fits the model.
+	 *
+	 * @param string[]            $sentences Sentences.
+	 * @param array<string,mixed> $model     Entry of SoundDriver::models().
+	 * @param bool                $exact     Whether the length is measured before anything is paid.
+	 * @return array<int,string[]>
+	 * @throws RenderException If a sentence is too long on its own.
+	 */
+	private static function split( array $sentences, array $model, bool $exact ): array {
+		$pace = $exact ? Clip::FASTEST : self::CHARS_PER_MINUTE;
+		foreach ( $sentences as $sentence ) {
+			$seconds = mb_strlen( $sentence ) * 60 / $pace;
+			if ( $seconds > $model['max_seconds'] ) {
+				throw new RenderException( sprintf( 'One sentence takes %d seconds or more, %s gets at most %d: %s', (int) ceil( $seconds ), $model['label'], $model['max_seconds'], mb_substr( $sentence, 0, 80 ) . '…' ) );
+			}
+		}
+		if ( ! $sentences ) {
+			return array();
+		}
+		$limit  = $model['max_seconds'] * self::SHARE * self::CHARS_PER_MINUTE / 60;
+		$total  = mb_strlen( implode( ' ', $sentences ) );
+		$groups = (int) ceil( $total / $limit );
+		// Groups of about the same length, so that no short rest is left.
+		$aim    = $total / $groups;
+		$result = array( array() );
+		$length = 0;
+		foreach ( $sentences as $sentence ) {
+			$next = mb_strlen( $sentence ) + 1;
+			if ( $length && ( $length + $next > $limit + 1 || ( $length + $next / 2 > $aim && count( $result ) < $groups ) ) ) {
+				$result[] = array();
+				$length   = 0;
+			}
+			$result[ count( $result ) - 1 ][] = $sentence;
+
+			$length += $next;
+		}
+		return $result;
+	}
+
+	/**
+	 * File of the picture of a report, empty if there is none.
+	 *
+	 * @param int $event_id Event.
+	 */
+	private static function picture_of( int $event_id ): string {
+		$post = (int) Provider::get()?->post_for( $event_id );
+		return $post ? Looks::picture( (int) get_post_thumbnail_id( $post ) ) : '';
+	}
+}
