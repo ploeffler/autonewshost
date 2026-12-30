@@ -59,7 +59,7 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 
 ### Stimme je Person
 
-Auf der Seite des Avatar-Dienstes stehen unter **Stimmen des Dienstes** je Moderation die Stimme und dazu:
+Auf der Seite der Person unter **Redaktion → Team** und für alle zusammen auf der Seite des Avatar-Dienstes unter **Stimmen des Dienstes** stehen je Moderation die Stimme und dazu:
 
 | Angabe | Werte | Ohne Angabe |
 |---|---|---|
@@ -75,7 +75,9 @@ Werte und Grenzen laut [fal](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd/
 - **Begonnene Folgen** behalten die Stimme, mit der sie geplant wurden. Nach einer Änderung gelten fertige Clips bei einer neuen Freigabe als andere Clips und werden neu bestellt, auch wenn Piper sie gesprochen hat.
 - **Testvideo** im Assistenten „Anchor erstellen“: Es verwendet Angaben und Schalter der Person ebenso. Der Assistent ändert sie nicht.
 
-Einstellen darf das nur, wer die Einstellungen verwalten darf.
+- **Bereitschaft einer Eilsendung:** Soll der Dienst sprechen und fehlt Stimme oder Preis, steht dort, dass die Stimme fehlt. Die geschätzten Kosten berücksichtigen langsames Sprechen; schnelles senkt sie vorsichtshalber nicht.
+
+Einstellen darf das nur, wer die Einstellungen verwalten darf. Alle anderen in der Redaktion sehen auf der Seite der Person, wer spricht. Stimme und Angaben lassen sich bei fal ablegen und von dort übernehmen, siehe [fal.md](fal.md#stimme-einer-person).
 
 ### Bei fal abgelegte Bilder verwenden
 

@@ -51,6 +51,7 @@ final class Shelf {
 		Queue::register();
 		People::register();
 		Rooms::register();
+		Voice::register();
 	}
 
 	/**

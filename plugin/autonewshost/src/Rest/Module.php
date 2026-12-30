@@ -35,6 +35,7 @@ final class Module {
 		TelegramTests::class,
 		Studioablage::class,
 		Einladungen::class,
+		Stimme::class,
 	);
 
 	/**

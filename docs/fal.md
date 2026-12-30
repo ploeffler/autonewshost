@@ -92,7 +92,7 @@ Gibt es mehrere fal-Verbindungen, gilt die erste eingeschaltete mit Schlüssel u
 - **Übernommene Figuren** gelten als abgelegt, es entsteht keine zweite. Weichen Name oder Aussehen beim ersten Abgleich ab, fragt ANH, welche Fassung gilt.
 - **Bilder** lädt ANH je Verbindung einmal hoch und verwendet die Adresse wieder. Bilder, die jemand bei fal ergänzt hat, bleiben. Eine Figur hat höchstens 20 Bilder.
 - **Ohne Bild** bleibt eine Person hier, denn fal verlangt mindestens eines. Deaktivierte Personen legt ANH nicht neu an.
-- Die Biografie, Stimme und Sendetage gehen nicht an fal.
+- Biografie, Sendetage und die Stimme dieses Servers (Piper) gehen nicht an fal. Die Stimme des Avatar-Dienstes schon, siehe [Stimme einer Person](#stimme-einer-person).
 
 ### Vorhandene Figur verknüpfen
 
@@ -118,6 +118,24 @@ Der Verweis führt zu <https://fal.ai/assets>. Eine Adresse für eine einzelne F
 ### Echte Personen
 
 Auf der Seite der Person steht die Frage **Wer ist diese Person?** Bilder einer echten Person gehen nur mit bestätigter Einwilligung an fal, die auch die Übertragung umfasst. Solange niemand geantwortet hat, bleibt die Person hier. Ausgenommen sind Personen, deren Bilder alle aus einer Figur oder Sammlung bei fal stammen, denn dort liegen sie schon. Bei erzeugten Bildern fragt ANH ebenfalls, weil die Vorlage ein echtes Foto gewesen sein kann. Wird die Einwilligung zurückgenommen, überträgt ANH nichts mehr; die Figur bei fal muss man dort selbst löschen.
+
+### Stimme einer Person
+
+Hat eine Moderation eine Stimme des Avatar-Dienstes fal ([avatare.md](avatare.md#stimme-je-person)), legt ANH sie mit demselben Schalter ab: als Sammlung „<Name>, voice“ innerhalb der Sammlung der Redaktion. In deren Beschreibung stehen lesbar Modell, Stimme, Tempo, Tonlage und Stimmung, dazu eine zufällige Kennung. Töne liegen dort nicht. Wer spricht, dieser Server oder der Dienst, steht nicht dort und wird nie übernommen, denn das verursacht Kosten.
+
+- **Eigener Stand:** Bilder und Stimme warten nicht aufeinander. Scheitert oder ruht das eine, geht das andere trotzdem. Der Stand der Stimme steht auf der Seite der Person bei der Stimme, mit denselben Wörtern wie oben.
+- **Eine Sammlung je Person:** Sie entsteht einmal und behält Namen und Ort, auch wenn die Person umbenannt wird, die Redaktion wechselt oder diese eine andere Sammlung bekommt. Wird die Stimme bei ANH entfernt, bleibt die Sammlung bei fal.
+- **Echte Personen** brauchen eine eigene Einwilligung für die Stimme. Die für Bilder gilt nicht dafür, auch keine frühere. Ohne sie bleibt die Stimme hier.
+- **Bei fal geändert:** ANH fragt, welche Fassung gilt. Ist die Angabe dort nicht lesbar, die Stimme unbekannt (etwa eine geklonte) oder ein Wert außerhalb der Grenzen, bleibt die bisherige Stimme, und nur die Fassung von Autonewshost lässt sich wählen.
+- **Bei fal gelöscht:** ANH legt sie nur auf Klick neu an.
+
+**Von fal übernehmen** darf nur die Administration:
+
+- **Mit der Figur:** Wer eine Figur, die es schon als Person in einer anderen Redaktion gibt, für eine Moderation ohne Stimme übernimmt, bekommt deren Stimme samt Angaben mit. Danach hat jede der Personen ihre eigenen Angaben. Hat die Person schon eine Stimme, bleibt sie; ein Knopf übernimmt die andere. Das geht nur innerhalb derselben Installation.
+- **Stimme aus fal wählen** zeigt die Töne, die in den letzten 90 Tagen mit dem fal-Konto und dem Modell `fal-ai/minimax/speech-2.8-hd` entstanden sind, auch durch andere Programme: Zeit, Anfang des Textes, Stimme, Angaben und den Ton zum Anhören. Geklonte und unbekannte Stimmen stehen dort als **nicht unterstützt**. Der Schlüssel braucht das Recht `models:requests:read`; der Umfang „API“ hat es. Die Liste wird jedes Mal frisch gelesen und weder gespeichert noch protokolliert.
+- **Sonst** wählt man die Stimme aus der Liste des Dienstes. Das darf, wer die Einstellungen ändern darf.
+
+Übernehmen ändert nie, wer spricht, startet kein Modell und kostet nichts. Geprüft ist das bisher nur mit nachgestellten Antworten.
 
 ### Sammlung je Redaktion
 
@@ -149,8 +167,9 @@ Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adres
 | `Pictures::fitting( $attachment, $connection, $check )` | Wie `address()`, aber in einer Fassung, die jedes Videomodell nimmt |
 | `Rooms::collection( $newsroom, $connection )` | Kennung der Sammlung einer Redaktion |
 | `Shows` | Sammlung je Sendung mit ihren Startbildern |
+| `Voice` | Sammlung je Person mit ihrer Stimme; `People` ruft sie auf |
 
-Was ANH sich merkt: `_anh_fal_shelf` an Person, Redaktion und Sendung, `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
+Was ANH sich merkt: `_anh_fal_shelf` an Person, Redaktion und Sendung, `_anh_fal_shelf_voice` und `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
 
 ## Studios dauerhaft bei fal ablegen
 
@@ -212,10 +231,10 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios und die Startbilder von selbst dorthin. Die Übernahme startet kein Modell.
+- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios, die Startbilder und die Angaben zur Stimme von selbst dorthin. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
-- Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** fragt sofort neu.
+- Listen aus fal werden fünf Minuten zwischengespeichert, die der Töne nie; **Neu laden** fragt sofort neu.
 - Der Schlüssel verlässt den Server nur in Richtung fal.
 
 Welche Daten an fal gehen: [datenschutz.md](datenschutz.md).
