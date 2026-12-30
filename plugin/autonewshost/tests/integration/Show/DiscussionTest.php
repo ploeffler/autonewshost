@@ -220,7 +220,7 @@ class DiscussionTest extends WP_UnitTestCase {
 		$request = new WP_REST_Request( 'GET', '/' );
 		$request->set_url_params( array( 'id' => $e->id ) );
 		$this->assertSame( 3, SendungenFolgen::show( Actor::real( $admin ), $request )['needs'] );
-		$problems = ( new ReflectionMethod( Heute::class, 'problems' ) )->invoke( null, array( $show => Template::get( $show ) ) );
+		$problems = ( new ReflectionMethod( Heute::class, 'problems' ) )->invoke( null, Actor::real( $admin ), array( $show => Template::get( $show ) ) );
 		$this->assertSame( array( 'missing: presenters', 3 ), array( $problems[0]['error'], $problems[0]['needs'] ) );
 	}
 
