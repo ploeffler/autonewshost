@@ -43,7 +43,7 @@ Für Entwicklung und Test gibt es einen fertigen Stack: [`docker/dev/compose.yam
 
 ## Verbindungen
 
-Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der Schritt *KI-Verbindung* der Einrichtung zeigt ihren Stand und führt dorthin, der Schritt *Video* zu OpenHands und zum Avatar-Dienst; ein Hinweis auf der Seite führt zurück. Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
+Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbindungen** und nur für Administratoren. Eine KI-Verbindung braucht einen Schlüssel und ein Tageslimit; ohne beides läuft keine kostenpflichtige KI. Der Schritt *KI-Verbindung* der Einrichtung zeigt ihren Stand und führt dorthin, der Schritt *Video* zu OpenHands und zum Avatar-Dienst; ein Hinweis auf der Seite führt zurück. Was die Anbieter kosten und was es kostenlos gibt, vergleicht [KI-Anbieter und Kosten](ki-anbieter.md). Was jeder Dienst bekommt, steht in [datenschutz.md](datenschutz.md).
 
 ## Erste Sendung
 

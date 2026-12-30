@@ -1,0 +1,491 @@
+{
+	"schema": 1,
+	"providers": [
+		{
+			"id": "openhands",
+			"name": "OpenHands",
+			"facts": {
+				"coverage": {
+					"value": [
+						"texts",
+						"videos"
+					],
+					"text": "Meldungen prüfen, Sprechtexte schreiben, Ton, Video und Kurzvideos erzeugen.",
+					"source": "https://github.com/ploeffler/autonewshost/blob/main/docs/renderer.md",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"minimum": {
+					"value": {
+						"usd": null
+					},
+					"text": "Für den API-Schlüssel, den AutoNewsHost braucht, nennt die Dokumentation keine Mindestaufladung. 10 USD verlangt sie nur für den „LLM Key“, den AutoNewsHost nicht braucht. Ob ein neues Konto ganz ohne Guthaben auskommt, ist nicht belegt.",
+					"source": "https://docs.openhands.dev/openhands/usage/settings/api-keys-settings",
+					"checked": "2026-12-30",
+					"status": "nicht bestaetigt"
+				},
+				"free": {
+					"value": {
+						"kind": "models",
+						"models": [
+							"openhands/deepseek-v4.1-flash",
+							"openhands/deepseek-v4-flash"
+						]
+					},
+					"text": "Zwei Modelle sind kostenlos, aber nur über OpenHands Cloud (app.all-hands.dev), nicht auf eigenen Servern. Der Anbieter kann das jederzeit ändern.",
+					"source": "https://docs.openhands.dev/openhands/usage/llms/openhands-llms",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"model": {
+					"value": {
+						"id": "openhands/deepseek-v4.1-flash",
+						"input_usd": 0,
+						"output_usd": 0
+					},
+					"text": "Kostenlos über OpenHands Cloud. Andere Modelle kosten Guthaben.",
+					"source": "https://docs.openhands.dev/openhands/usage/llms/openhands-llms",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"subscription": {
+					"value": {
+						"included": false,
+						"plans": []
+					},
+					"text": "Die Preisseite nennt kein Abo für einzelne Personen in OpenHands Cloud, nur die kostenlose Fassung zum Selbstbetreiben, Teams und Enterprise.",
+					"source": "https://www.openhands.dev/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"eu": {
+					"value": {
+						"rule": "unknown"
+					},
+					"text": "Keine Angabe zu Einschränkungen in der EU gefunden.",
+					"source": "https://docs.openhands.dev/openhands/usage/cloud/openhands-cloud",
+					"checked": "2026-12-30",
+					"status": "nicht bestaetigt"
+				},
+				"key_url": {
+					"value": "https://app.all-hands.dev/settings/api-keys",
+					"text": "Settings → API Keys → Create API Key. Nicht den „LLM Key“ auf derselben Seite nehmen.",
+					"source": "https://docs.openhands.dev/openhands/usage/cloud/cloud-api",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"credit_url": {
+					"value": "https://app.all-hands.dev/settings/billing",
+					"text": "Settings → Billing.",
+					"source": "https://docs.openhands.dev/openhands/usage/settings/api-keys-settings",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"base_url": {
+					"value": "https://app.all-hands.dev",
+					"text": "Adresse von OpenHands Cloud. Ein eigener Server hat eine eigene Adresse.",
+					"source": "https://docs.openhands.dev/openhands/usage/cloud/cloud-api",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				}
+			}
+		},
+		{
+			"id": "anthropic",
+			"name": "Claude (Anthropic)",
+			"facts": {
+				"coverage": {
+					"value": [
+						"texts"
+					],
+					"text": "Meldungen prüfen und Sprechtexte schreiben. Ton und Video brauchen einen eigenen Weg.",
+					"source": "https://github.com/ploeffler/autonewshost/blob/main/docs/installation.md",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"minimum": {
+					"value": {
+						"usd": 5
+					},
+					"text": "Guthaben wird im Voraus gekauft, mindestens 5 USD.",
+					"source": "https://platform.claude.com/docs/en/about-claude/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"free": {
+					"value": {
+						"kind": "none",
+						"models": []
+					},
+					"text": "Keine Gratisstufe, keine Probezeit und kein Startguthaben für neue Konten.",
+					"source": "https://platform.claude.com/docs/en/about-claude/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"model": {
+					"value": {
+						"id": "claude-sonnet-5-5",
+						"input_usd": 2,
+						"output_usd": 10
+					},
+					"text": "Voreinstellung für die Prüfung.",
+					"source": "https://platform.claude.com/docs/en/about-claude/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"subscription": {
+					"value": {
+						"included": true,
+						"plans": [
+							{
+								"name": "Max",
+								"usd": 100
+							},
+							{
+								"name": "Ultra",
+								"usd": 200
+							},
+							{
+								"name": "Team, Standard-Platz",
+								"usd": 20
+							},
+							{
+								"name": "Team, Premium-Platz",
+								"usd": 100
+							}
+						]
+					},
+					"text": "Monatliches API-Guthaben, das man in den Einstellungen von claude.ai mit der Console verknüpfen muss; bei Team zusammen höchstens 500 USD. Free, Pro und Enterprise enthalten keines. Ein Abo ist nicht nötig.",
+					"source": "https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"eu": {
+					"value": {
+						"rule": "none"
+					},
+					"text": "Alle EU-Länder stehen auf der Liste der unterstützten Länder.",
+					"source": "https://platform.claude.com/docs/en/api/supported-regions",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"key_url": {
+					"value": "https://platform.claude.com/keys/api-keys",
+					"text": "Der Schlüssel wird nur einmal vollständig angezeigt.",
+					"source": "https://platform.claude.com/docs/en/get-api-key",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"credit_url": {
+					"value": "https://platform.claude.com/spending/billing",
+					"text": "Nötig ist die Rolle Admin oder Billing. Guthaben verfällt nach einem Jahr und wird nicht erstattet.",
+					"source": "https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"base_url": {
+					"value": "https://api.anthropic.com",
+					"text": "Im Plugin fest eingestellt.",
+					"source": "https://platform.claude.com/docs/en/api/overview",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				}
+			}
+		},
+		{
+			"id": "openai",
+			"name": "OpenAI",
+			"facts": {
+				"coverage": {
+					"value": [
+						"texts"
+					],
+					"text": "Meldungen prüfen und Sprechtexte schreiben. Ton und Video brauchen einen eigenen Weg.",
+					"source": "https://github.com/ploeffler/autonewshost/blob/main/docs/installation.md",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"minimum": {
+					"value": {
+						"usd": 5
+					},
+					"text": "Guthaben wird im Voraus gekauft, mindestens 5 USD. Es verfällt nach einem Jahr. Die automatische Aufladung ist beim Einrichten eingeschaltet und lässt sich dort abschalten.",
+					"source": "https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"free": {
+					"value": {
+						"kind": "unknown",
+						"models": []
+					},
+					"text": "Die Dokumentation nennt eine Stufe „Free“, aber nicht, welche Modelle sie umfasst.",
+					"source": "https://developers.openai.com/api/docs/guides/rate-limits",
+					"checked": "2026-12-30",
+					"status": "nicht bestaetigt"
+				},
+				"model": {
+					"value": {
+						"id": "gpt-6.1-terra",
+						"input_usd": 1,
+						"output_usd": 5
+					},
+					"text": "Voreinstellung für die Prüfung.",
+					"source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"subscription": {
+					"value": {
+						"included": true,
+						"plans": [
+							{
+								"name": "ChatGPT Pro (100 USD)",
+								"usd": 100
+							},
+							{
+								"name": "ChatGPT Pro (200 USD)",
+								"usd": 200
+							},
+							{
+								"name": "ChatGPT Pro (500 USD)",
+								"usd": 500
+							},
+							{
+								"name": "ChatGPT Business, Standard-Platz",
+								"usd": 20
+							},
+							{
+								"name": "ChatGPT Business, Premium-Platz",
+								"usd": 100
+							}
+						]
+					},
+					"text": "Monatliches API-Guthaben, das man einmal mit einer API-Organisation verknüpfen muss; bei Business zusammen höchstens 500 USD. Für andere Abos nennt die Seite keines. Ein Abo ist nicht nötig.",
+					"source": "https://developers.openai.com/api/docs/guides/chatgpt-api-credits",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"eu": {
+					"value": {
+						"rule": "none"
+					},
+					"text": "Alle EU-Länder stehen auf der Liste der unterstützten Länder.",
+					"source": "https://developers.openai.com/api/docs/supported-countries",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"key_url": {
+					"value": "https://platform.openai.com/api-keys",
+					"text": "Für den ersten Schlüssel wird eine Handynummer zur Bestätigung verlangt.",
+					"source": "https://developers.openai.com/api/docs/quickstart",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"credit_url": {
+					"value": "https://platform.openai.com/settings/organization/billing/overview",
+					"text": "Einstellungen der Organisation → Billing.",
+					"source": "https://developers.openai.com/api/docs/quickstart",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"base_url": {
+					"value": "https://api.openai.com/v1",
+					"text": "Im Plugin fest eingestellt.",
+					"source": "https://developers.openai.com/api/docs/quickstart",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				}
+			}
+		},
+		{
+			"id": "gemini",
+			"name": "Google Gemini",
+			"facts": {
+				"coverage": {
+					"value": [
+						"texts"
+					],
+					"text": "Meldungen prüfen und Sprechtexte schreiben. Ton und Video brauchen einen eigenen Weg.",
+					"source": "https://github.com/ploeffler/autonewshost/blob/main/docs/installation.md",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"minimum": {
+					"value": {
+						"usd": 5
+					},
+					"text": "Für die bezahlte Stufe wird im Voraus gekauft, meist mindestens 5 USD; Google kann beim ersten Kauf mehr verlangen.",
+					"source": "https://aistudio.google.com/docs/billing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"free": {
+					"value": {
+						"kind": "tier",
+						"models": [
+							"gemini-helium",
+							"gemini-4-hydrogen",
+							"gemini-3.8-flash"
+						]
+					},
+					"text": "Gratisstufe mit niedrigeren Grenzen für bestimmte Modelle, hier eine Auswahl. Für die EU siehe dort.",
+					"source": "https://aistudio.google.com/docs/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"model": {
+					"value": {
+						"id": "gemini-helium",
+						"input_usd": 1.5,
+						"output_usd": 7.5
+					},
+					"text": "Preis der bezahlten Stufe.",
+					"source": "https://aistudio.google.com/docs/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"subscription": {
+					"value": {
+						"included": true,
+						"plans": [
+							{
+								"name": "Google AI Pro",
+								"usd": 10
+							},
+							{
+								"name": "Google AI Ultra 5x",
+								"usd": 40
+							},
+							{
+								"name": "Google AI Ultra 20x",
+								"usd": 100
+							}
+						]
+					},
+					"text": "Monatliches Guthaben, das man in AI Studio einlösen muss; nur für persönliche Google-Konten und nur, solange auch bezahltes Guthaben vorhanden ist. Ein Abo ist nicht nötig.",
+					"source": "https://aistudio.google.com/learn/claim-google-ai-plan-credits-in-ai-studio",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"eu": {
+					"value": {
+						"rule": "paid_only"
+					},
+					"text": "Wer eine Anwendung für Personen im EWR, in der Schweiz oder im Vereinigten Königreich bereitstellt, darf nur die bezahlte Stufe verwenden.",
+					"source": "https://aistudio.google.com/docs/terms",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"key_url": {
+					"value": "https://aistudio.google.com/api-keys",
+					"text": "Schlüssel in Google AI Studio.",
+					"source": "https://aistudio.google.com/docs/billing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"credit_url": {
+					"value": "https://aistudio.google.com/billing",
+					"text": "Abrechnung in Google AI Studio.",
+					"source": "https://aistudio.google.com/docs/billing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"base_url": {
+					"value": "https://generativelanguage.googleapis.com/v1beta/openai/",
+					"text": "OpenAI-kompatible Schnittstelle, laut Google noch Beta.",
+					"source": "https://aistudio.google.com/docs/openai",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				}
+			}
+		},
+		{
+			"id": "openrouter",
+			"name": "OpenRouter",
+			"facts": {
+				"coverage": {
+					"value": [
+						"texts"
+					],
+					"text": "Meldungen prüfen und Sprechtexte schreiben. Ton und Video brauchen einen eigenen Weg.",
+					"source": "https://github.com/ploeffler/autonewshost/blob/main/docs/installation.md",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"minimum": {
+					"value": {
+						"usd": 5
+					},
+					"text": "Mindestens 5 USD je Kauf, dazu eine Gebühr.",
+					"source": "https://openrouter.ai/terms",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"free": {
+					"value": {
+						"kind": "models",
+						"models": [
+							"openrouter/free"
+						]
+					},
+					"text": "Freie Modelle mit zusammen 50 Anfragen am Tag, ab 10 gekauften Credits 1000. Laut OpenRouter meist nicht für den Dauerbetrieb geeignet.",
+					"source": "https://openrouter.ai/docs/faq",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"model": {
+					"value": {
+						"id": "openai/gpt-6.1-terra",
+						"input_usd": 1,
+						"output_usd": 5
+					},
+					"text": "Dasselbe Modell wie bei OpenAI, zum selben Preis. OpenRouter vermittelt viele weitere.",
+					"source": "https://openrouter.ai/api/v1/models",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"subscription": {
+					"value": {
+						"included": false,
+						"plans": []
+					},
+					"text": "Kein Abo mit enthaltenem Guthaben, bezahlt wird nach Verbrauch.",
+					"source": "https://openrouter.ai/pricing",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"eu": {
+					"value": {
+						"rule": "eu_routing_extra"
+					},
+					"text": "Verarbeitung nur in Europa gibt es über eu.openrouter.ai mit dem Tarif Business (8 % Gebühr auf Guthaben).",
+					"source": "https://openrouter.ai/business/eu",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"key_url": {
+					"value": "https://openrouter.ai/keys",
+					"text": "Seite „API Keys“.",
+					"source": "https://openrouter.ai/docs/api_reference/authentication",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"credit_url": {
+					"value": "https://openrouter.ai/settings/credits",
+					"text": "Bei Kartenzahlung kommen 5,5 % Gebühr dazu, mindestens 0,80 USD.",
+					"source": "https://openrouter.ai/docs/faq",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				},
+				"base_url": {
+					"value": "https://openrouter.ai/api/v1",
+					"text": "OpenAI-kompatible Schnittstelle.",
+					"source": "https://openrouter.ai/docs/quickstart",
+					"checked": "2026-12-30",
+					"status": "bestaetigt"
+				}
+			}
+		}
+	]
+}

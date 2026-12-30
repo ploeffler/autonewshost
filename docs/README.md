@@ -3,6 +3,7 @@
 Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releases/latest).
 
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
+- [KI-Anbieter und Kosten](ki-anbieter.md): Mindestaufladung, freie Modelle, Abos und Adressen von fünf Anbietern
 - [Docker und Portainer: fertiger Stack mit HTTPS](portainer.md)
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
