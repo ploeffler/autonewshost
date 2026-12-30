@@ -1,6 +1,6 @@
 # Feinplanung 1.2
 
-Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 15 sind gemergt. Zuerst kommt der Fix F-A (#338), danach Welle 16 (Abschnitt 7).
+Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 16 und der Fix F-A (#338) sind gemergt, Welle 17 ist startklar (Abschnitt 7).
 
 **Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
 
@@ -39,9 +39,9 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | gemergt am 29.12.2026 |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | gemergt am 30.12.2026 |
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | gemergt am 30.12.2026 |
-| Fix | F-A (#338) | – | Welle 15 gemergt; läuft allein |
-| 16 | N-E, N-G, I-B, M-D, Z-C | L, L, L, M, M | F-A gemergt, weil beide dieselben Dateien ändern |
-| 17 | N-F, N-H, V-E, dann V-D | M, M, M, M | Welle 16 gemergt; V-D nach V-E |
+| Fix | F-A (#338) | M | gemergt am 30.12.2026 |
+| 16 | N-E, N-G, I-B, M-D, Z-C | L, L, L, M, M | gemergt am 30.12.2026 |
+| 17 | N-F, N-H, V-E, dann V-D | L, M, L, L | Welle 16 gemergt; V-D nach V-E |
 | 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme und behobenem #338 |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
@@ -67,11 +67,11 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 |---|---|
 | Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E, S-F |
 | Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-F |
-| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, S-F |
+| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, N-F, S-F |
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B (ohne `Drivers/Avatar.php`, das gehört I-C), Z-C |
 | Studio (`src/Studio/`) | I-A, N-D, N-E, N-H |
-| Worker (`worker/`) | in Welle 14 nur N-D, in Welle 15 nur N-B |
-| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, S-F |
+| Worker (`worker/`) | in Welle 14 nur N-D, in Welle 15 nur N-B, in Welle 17 nur N-F |
+| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, N-F, S-F |
 | Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
@@ -129,9 +129,11 @@ L · Abhängig: N-B, N-C, N-D, S-D
 - **Abnahme:** Fehlt bei eingeschalteten Startbildern ein Bild, beginnt keine Videoproduktion, und ANH sagt, was fehlt (Test). Text- und Tonausgabe gehen trotzdem.
 
 ### N-F Eilmeldung vorbereiten
-M · Abhängig: N-E
+L · Abhängig: N-E
 
 - **Ziel:** Eigene Szene, festgelegte Person mit Vertretung, Startbilder in beiden Formaten und eigene Kostengrenze liegen vor dem Ernstfall bereit.
+- Für Eilmeldungen lässt sich ein Teil des Tageslimits zurückhalten; das Limit insgesamt steigt nicht.
+- Nach einer einstellbaren Frist erscheint die freigegebene Eilmeldung als Ton oder Text. Dafür muss ANH erstmals Folgen ohne Mediendatei veröffentlichen, nur für Eilsendungen. Ein später fertiges Video ersetzt den Text ohne zweiten Versand.
 - **Abnahme:** Das Auslösen erzeugt kein neues Bild (Test). Fällt der Videodienst aus, erscheint die freigegebene Eilmeldung als Text oder Ton (Test). Faktenprüfung und Freigabe bleiben gleich.
 
 ### N-G Qualitätskontrolle für Avatar-Clips
@@ -147,7 +149,7 @@ L · Abhängig: N-B · Grundlage: #49
 M · Abhängig: N-D, N-E · Entscheidung Peter, 29.12.2026: „Ja, auch bei fal“
 
 - **Ziel:** Umgebung und Szenen eines Studios lassen sich auf Klick als echte Einträge in der fal-Bibliothek anlegen und aktualisieren.
-- **Zuerst klären:** Die öffentliche API von fal kennt nur Figuren. Geprüft wird erst der Weg über den MCP-Server von fal mit einem API-Schlüssel, dann das Agent SDK (Alpha, nur JavaScript und TypeScript, bräuchte einen Node-Dienst). Führt keiner der Wege ohne zusätzlichen Dienst zum Ziel, entscheidet Peter vor dem Bau neu.
+- **Weg, geprüft am 30.12.2026 in der Dokumentation:** Der MCP-Server von fal (`mcp.fal.ai/mcp-relay`) kann alle fünf Arten anlegen und ändern und lässt sich aus PHP ansprechen; ein zusätzlicher Dienst ist nicht nötig. Die Anmeldung mit API-Schlüssel nennt fal nur an einer Stelle, sie ist nicht ausprobiert. ANH prüft sie deshalb lesend, bevor es etwas anlegt. Trägt der Weg nicht, entscheidet Peter neu.
 - ANH bleibt die Quelle. Fällt fal aus oder ändert sich der Weg, laufen Studios und Folgen unverändert weiter.
 - ANH löscht bei fal nichts und ändert nur Einträge, die es selbst angelegt hat.
 - **Abnahme:** Ein zweiter Klick legt keinen doppelten Eintrag an (Test). Ein Fehler bei fal lässt das Studio unverändert (Test). Peter sieht eine Szene in seiner fal-Bibliothek.
@@ -274,38 +276,45 @@ Für spätere Zeilen:
 - **X-A** übernimmt: Bezeichnungen für `writing_help`, `fal_image` und `anchor_test` in der Auswertung, `uploads/anh-clips` beim Deinstallieren, `docs/datenschutz.md`, `docs/rest.md`, und führt den Test der KI-Kennzeichnung im Probevideo lokal mit ffmpeg aus.
 - **Übergaben** stehen als Kommentare an den Issues #332 bis #336.
 
-### Fix F-A vor Welle 16
+### Fix F-A: gemergt
 
-#338: Sendungen finden keine Meldungen, weil die Ressorts importierter Quellen im Profil nicht wählbar sind. Rolle ANH-CODE. Berührt unter anderem `src/Newsdesk/Sources/`, `src/Rest/`, `src/Redaktion/SetupRest.php`, `src/Coverage/`, `redaktion.js`, `sendungen.js`, `heute.js` und `einrichtung.js`; deshalb beginnt Welle 16 erst nach dem Merge.
+#338 (PR #350): Sendungen finden keine Meldungen, weil die Ressorts importierter Quellen im Profil nicht wählbar sind. Offen ist Peters Prüfung, dass in der Testinstallation aus importierten Quellen eine Folge entsteht. Die Voreinstellung zum Artikeltext neuer Quellen bleibt, bis er entscheidet.
 
-### Welle 16: vorbereitet, Start nach F-A
+### Welle 16: gemergt
 
-Abgeglichen mit `main` (`8854d7b`). Die Dateien von F-A liest jede Zeile vor Beginn neu.
+N-E (#344, PR #355), N-G (#345, PR #354), I-B (#346, PR #353), M-D (#347, PR #352), Z-C (#348, PR #351). Offen sind Handprüfungen von Peter, spätestens bei X-A: echte Startbilder in beiden Formaten, eine bezahlte Folge mit Blick auf die Messwerte, eine eigene LoRA, der Schalter für den Stil im Redaktionssystem und zwei echte Schlüssel zum Schreiben.
+
+Für spätere Zeilen:
+
+- **Startbilder:** `Startbild\Pictures::find()` liefert Bild und Zustand. Ob Gesicht und Studio zwischen 16:9 und 9:16 gleich bleiben, ist nicht erprobt.
+- **Messwerte:** Lippen und Gesicht werden nur angezeigt, weil bisher nur gezeichnete Figuren gemessen sind.
+- **KI-Zwecke**, die für eine Redaktion schreiben, müssen in `Ai\Request::WRITING` stehen.
+- **Datenbank:** Schema ist Version 2, die nächste Änderung nimmt 3.
+- **Tests:** Bei Änderungen an `src/Render/`, `src/Reel/` und `src/Startbild/` lokal mit echtem ffmpeg prüfen; die CI überspringt rund 90 Tests.
+- **LoRA:** FLUX.2 ist erst bestellbar, wenn fal dafür Preise im Voraus nennt.
+- **Übergaben** stehen als Kommentare an den Issues #344 bis #348.
+
+### Welle 17: startklar
+
+Abgeglichen mit `main` (`dac83c2`). N-F, N-H und V-E beginnen sofort, V-D nach dem Merge von V-E.
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
-| N-E | #344 | `src/Startbild/` (neu), `src/Rest/Startbilder.php` (neu), `src/Rest/Module.php` und `src/Plugin.php` (nur Anmeldung), `src/Show/`, `src/Studio/`, `src/Reel/Factory.php`, `src/Render/Avatar/Pieces.php`, `src/Render/Core/JobFactory.php`, `src/Rest/Sendungen.php`, `src/Rest/Heute.php`, `uninstall.php`, `startbilder.js` (neu), `sendungen.js`, `szenen.js`, `heute.js`, `docs/studio.md` | beliebig |
-| N-G | #345 | `src/Render/` ohne `Avatar/Pieces.php` und `Core/JobFactory.php`, `src/Rest/Clips.php`, `clips.js`, `docs/avatare.md`, `docs/renderer.md` | beliebig |
-| I-B | #346 | `src/Fal/`, `src/Anchor/`, `src/Newsroom/`, `src/Rest/Fal.php`, `src/Rest/Redaktion.php`, `anchor.js`, `fal.js`, `redaktion.js`, `docs/fal.md`, `docs/moderation.md` | beliebig |
-| M-D | #347 | `src/Design/`, `src/Redaktion/Page.php`, `redaktion.css`, `bereich-redaktion.css`, `app.js`, `bausteine.js`, `einrichtung.js`, `meldungen.js`, `auswertung.js`, `kanaele.js`, `docs/website-stil.md` | beliebig |
-| Z-C | #348 | `src/Ai/`, `src/Writing/`, `src/Newsdesk/Api.php`, `src/Newsdesk/Api/`, `src/Newsdesk/AI/`, `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `schreibhilfe.js`, `docs/backend.md`; einzelne Aufrufe in `src/Script/`, `src/Approval/`, `src/Episode/`, `src/Rest/SendungenFolgen.php` | beliebig |
+| N-F | #356 | `src/Staff/`, `src/Startbild/`, `src/Show/`, `src/Approval/`, `src/Schedule/`, `src/Render/`, `src/Episode/`, `src/Reel/`, `src/Publish/`, `src/Social/`, `src/Stats/`, `src/Usage/`, `src/Maintenance/Withdrawal.php`, `src/Rest/Sendungen.php`, `src/Rest/SendungenFolgen.php`, `src/Rest/Startbilder.php`, `sendungen.js`, `startbilder.js`, `worker/`, `docs/eilmeldung.md` (neu), `docs/avatare.md`, `docs/renderer.md`, `docs/worker.md` | beliebig |
+| N-H | #357 | `src/Fal/`, `src/Studio/`, `src/Rest/Fal.php`, `szenen.js`, `docs/fal.md`, `docs/studio.md` | beliebig |
+| V-E | #358 | `src/Webauftritt/` (neu), `src/Admin/Backend.php`, `src/Style/`, `src/Design/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/AI/`, `src/Newsdesk/Api.php`, `src/Newsdesk/Api/`, `src/Ai/`, `src/Writing/`, `src/Plugin.php`, `uninstall.php`, `assets/style/`, `docs/backend.md`, `docs/datenschutz.md` | vor V-D |
+| V-D | #359 | `src/Redaktion/` ohne `Page.php`, `src/Rest/Heute.php`, `autonewshost.php` und `src/Newsdesk/Module.php` (nur Aktivierung), nach V-E `src/Admin/Backend.php` und `src/Webauftritt/` (nur Rückweg), `einrichtung.js`, `heute.js`, `bausteine.js`, `docs/installation.md` | nach V-E |
 
-Skripte und Stile ohne Pfad liegen in `assets/redaktion/`.
+Skripte ohne Pfad liegen in `assets/redaktion/`.
 
-**Schnittstellen in dieser Welle**
-
-| Name | Setzt | Benutzt | Bedeutung |
-|---|---|---|---|
-| Variablen `--surface`, `--paper`, `--active` | M-D | N-E, N-G, I-B, Z-C | Farben in eigenen Skripten als `var(--name, bisheriger Wert)` |
-| Bereich `startbilder` | N-E | I-B | Link von der Person |
-| Öffentliche Methoden von `Fal\ImageMaker` | I-B, unverändert | N-E | Startbilder erzeugen |
-| Stand eines Clips in `Render\Avatar\Production` | N-G | – | Prüfung und Ersatz, ohne `Pieces.php` zu ändern |
+**Schnittstelle:** V-E stellt den Abschnitt `webauftritt` im Reiter „Website“ bereit und sagt, ob etwas übernommen wurde. V-D verlinkt dorthin und baut den Rückweg.
 
 **Ergebnis des Abgleichs**
 
-- **N-G** wird von M zu L: Der Ersatz und das spätere Neuerzeugen brauchen einen zweiten Schnitt der fertigen Folge.
-- **LoRA:** fal bietet Bildmodelle mit LoRA für FLUX.1 und FLUX.2 an. Eine eigene Datei muss dafür in den Speicher von fal; das geschieht erst nach einem Hinweis.
-- **Szene „Großer Bildschirm“:** Die Überschneidung mit der Schlagzeile hat N-B behoben.
+- **N-F** wird L: Eine Folge ohne Mediendatei lässt sich heute nicht veröffentlichen, und wartende Aufträge laufen bis zu sieben Tage.
+- **N-H** braucht keinen zusätzlichen Dienst. Offen ist nur, ob die Anmeldung mit Schlüssel im Betrieb trägt.
+- **V-E** wird L: Die KI-Schicht nimmt noch keine Bilder an; das braucht die Auswertung der Bildsprache.
+- **V-D** wird L: Schritte „Deine Redaktion“ und „Video“, Selbstöffnen und Datenübernahme kommen dazu.
 
 ### Vor jeder weiteren Welle
 
