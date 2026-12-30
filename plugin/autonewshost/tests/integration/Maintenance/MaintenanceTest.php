@@ -336,6 +336,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 		wp_publish_post( $room );
 		Repository::save_newsroom( array( 'id' => $room, 'style' => $style ) ); // phpcs:ignore WordPress.Arrays
 		Presenters::save_speaking_style( $alex, 'short sentences' );
+		Repository::save_motion_prompt( $alex, 'Calm smile' );
 		$file = Export::data();
 
 		// A file from version 1.1 has neither the marker nor the new fields.
@@ -343,12 +344,12 @@ class MaintenanceTest extends WP_UnitTestCase {
 		foreach ( $old['newsrooms'] as $i => $entry ) {
 			$old['newsrooms'][ $i ]['style'] = array_intersect_key( $entry['style'], array_flip( array( 'station_name', 'tone', 'greeting', 'sign_off' ) ) );
 			foreach ( array_keys( $entry['staff'] ) as $j ) {
-				unset( $old['newsrooms'][ $i ]['staff'][ $j ]['speaking_style'] );
+				unset( $old['newsrooms'][ $i ]['staff'][ $j ]['speaking_style'], $old['newsrooms'][ $i ]['staff'][ $j ]['motion_prompt'] );
 			}
 		}
 		$this->assertIsArray( Import::from_json( wp_json_encode( $old ) ) );
 		$this->assertSame( $style, Repository::find( $room )->style, 'The same tone stays confirmed.' );
-		$this->assertSame( 'short sentences', Presenters::speaking_style( $alex ) );
+		$this->assertSame( array( 'short sentences', 'Calm smile' ), array( Presenters::speaking_style( $alex ), Repository::motion_prompt( $alex ) ) );
 
 		wp_delete_post( $alex, true );
 		wp_delete_post( $room, true );
@@ -359,7 +360,8 @@ class MaintenanceTest extends WP_UnitTestCase {
 
 		$this->assertIsArray( Import::from_json( wp_json_encode( $file ) ) );
 		$this->assertSame( $style, Repository::find( $room )->style );
-		$this->assertSame( 'short sentences', Presenters::speaking_style( Repository::staff( $room, null, false )[0]->id ) );
+		$alex = Repository::staff( $room, null, false )[0]->id;
+		$this->assertSame( array( 'short sentences', 'Calm smile' ), array( Presenters::speaking_style( $alex ), Repository::motion_prompt( $alex ) ) );
 	}
 
 	public function test_station_style_and_studios_travel_without_their_files(): void {

@@ -41,6 +41,10 @@ Kosten zählen, sobald fal den Auftrag angenommen hat, auch wenn dort danach kei
 
 Im Bereich **Studioszenen** (siehe [studio.md](studio.md#szenen)) kann auch die Redaktion Bilder bestellen, wenn sie das Studio verwalten darf. Sie sieht dort weder die Figuren und Sammlungen des Kontos noch die Grenzen, nur den Preis und den Grund, falls etwas nicht geht. Es gelten dieselben Grenzen, die die Administration festlegt.
 
+## Moderation erstellen
+
+Im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)) bestellt, wer das Personal der Redaktion verwalten darf, Bilder einer erfundenen Person. Figuren, Sammlungen und Grenzen des Kontos bleiben auch dort der Administration vorbehalten.
+
 ## Was das Plugin mit fal tut und nicht tut
 
 - Es ändert und löscht bei fal nichts. Die Übernahme startet kein Modell.
@@ -61,6 +65,7 @@ Welche Daten an fal gehen: [datenschutz.md](datenschutz.md).
 | `submit( $id, $request, $price, $user, $context, $style )` | Bestellt. `$id` ist eine selbst gewählte UUID; dieselbe Nummer liefert denselben Auftrag. `$price` ist der gezeigte Preis, ein höherer wird abgelehnt. Optional: `$context` sagt, wofür das Bild ist (etwa `studio` und `scene`), `$style` ist das Ergebnis von `Style\Prompt::snapshot()` und wird am Bild gespeichert |
 | `poll( $id )` | Stand: `state`, `open`, `usd`, `error`, `again`, `image` |
 | `store( $id )` | Holt das Ergebnis eines fehlgeschlagenen Auftrags kostenlos noch einmal |
+| `stored( $id )` | Das fertige Bild eines Auftrags, auch wenn der Auftrag selbst schon aufgeräumt ist |
 | `of_context( $key, $value )` | Aufträge mit diesem Kontext, auch fertige. `current()` lässt Aufträge mit Kontext weg |
 
 Im Redaktionssystem gibt es dazu das Bedienfeld `anhRedaktion.PictureMaker` (`assets/redaktion/fal.js`, Eigenschaften im Kopf der Datei). Skript und REST-Routen unter `/fal` gibt es nur für die Administration; ein Bereich für andere Rollen braucht eigene Routen.

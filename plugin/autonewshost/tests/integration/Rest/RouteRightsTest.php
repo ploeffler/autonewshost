@@ -5,12 +5,15 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Anchor\TestVideo;
+use Autonewshost\Anchor\Wizard;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Proposals;
 use Autonewshost\Newsdesk\Focus\Reassign;
 use Autonewshost\Newsdesk\Focus\Suggest;
 use Autonewshost\Newsdesk\Keywords\Tags;
+use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Rest\Module;
@@ -18,8 +21,7 @@ use Autonewshost\Roles\Definitions;
 
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
-require_once __DIR__ . '/WritingHelp.php';
-require_once dirname( __DIR__ ) . '/Fal/FalAnswers.php';
+require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
@@ -27,8 +29,7 @@ require_once dirname( __DIR__ ) . '/Fal/FalAnswers.php';
 class RouteRightsTest extends RestCase {
 
 	use CheckAi;
-	use FalAnswers;
-	use WritingHelp;
+	use AnchorAnswers;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -368,7 +369,7 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::fal_cases() + self::writing_cases();
+		) + self::fal_cases() + self::writing_cases() + self::anchor_cases();
 	}
 
 	/**
@@ -410,6 +411,131 @@ class RouteRightsTest extends RestCase {
 			);
 		}
 		return $cases;
+	}
+
+	/**
+	 * Routes of the assistant for presenters, with a draft that has an overview, a picture and
+	 * a finished test video.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function anchor_cases(): array {
+		$base  = '/redaktion/anchor';
+		$one   = "$base/(?P<draft>[0-9a-f-]{36})";
+		$url   = "$base/{draft}";
+		$order = array(
+			'id'       => '99999999-2222-4333-8444-555555555555',
+			'kind'     => 'portrait',
+			'template' => '{cut}',
+			'usd'      => 0.04,
+		);
+		$cases = array(
+			"GET $base"                               => array( 'url' => "$base?newsroom={home}" ),
+			"POST $base"                              => array(
+				'url'  => $base,
+				'body' => array( 'member_id' => '{member}' ),
+			),
+			"GET $one"                                => array( 'url' => $url ),
+			"POST $one"                               => array(
+				'url'  => $url,
+				'body' => array( 'fields' => array( 'hair' => 'short dark hair' ) ),
+			),
+			"DELETE $one"                             => array( 'url' => $url ),
+			"POST $one/preis"                         => array(
+				'url'  => "$url/preis",
+				'body' => $order,
+			),
+			"POST $one/bilder"                        => array(
+				'url'  => "$url/bilder",
+				'body' => $order,
+			),
+			"POST $one/bilder/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$url/bilder/{failed}" ),
+			"POST $one/ausschnitt"                    => array(
+				'url'  => "$url/ausschnitt",
+				'body' => array(
+					'order'  => '{overview}',
+					'x'      => 0,
+					'y'      => 0,
+					'width'  => 0.5,
+					'height' => 0.5,
+				),
+			),
+			"POST $one/hochladen"                     => array(
+				'url'   => "$url/hochladen",
+				'body'  => array( 'confirmed' => true ),
+				'files' => true,
+			),
+			"POST $one/hoerprobe"                     => array( 'url' => "$url/hoerprobe" ),
+			"POST $one/video"                         => array(
+				'url'  => "$url/video",
+				'body' => array(
+					'id'  => '99999999-2222-4333-8444-555555555555',
+					'usd' => 0.5,
+				),
+			),
+			"GET $one/video"                          => array( 'url' => "$url/video" ),
+			"POST $one/uebernehmen"                   => array( 'url' => "$url/uebernehmen" ),
+		);
+		return array_map( static fn( array $spec ): array => $spec + array( 'anchor' => true ), $cases );
+	}
+
+	/**
+	 * A draft in the newsroom "home" with everything the routes need.
+	 */
+	private function anchor(): void {
+		Repository::save_staff(
+			array(
+				'id'    => $this->ids['member'],
+				'voice' => '',
+			)
+		);
+		$this->connect_services();
+		$actor              = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$id                 = Wizard::start( $actor, array( 'newsroom_id' => $this->ids['home'] ) )['id'];
+		$this->ids['draft'] = $id;
+		Wizard::save( $actor, $id, array( 'fields' => array( 'name' => 'Geheim Anchor' ) ) );
+		foreach ( array( 'overview', 'failed' ) as $name ) {
+			$this->ids[ $name ] = wp_generate_uuid4();
+			if ( 'failed' === $name ) {
+				$this->answers['files/new.png'] = array( 500, '' );
+			}
+			$this->assertIsArray(
+				Wizard::order(
+					$actor,
+					$id,
+					array(
+						'id'   => $this->ids[ $name ],
+						'kind' => 'overview',
+						'usd'  => 0.04,
+					)
+				)
+			);
+			for ( $i = 0; $i < 4; $i++ ) {
+				ImageMaker::run( $this->ids[ $name ] );
+			}
+		}
+		$this->ids['cut'] = Wizard::cut(
+			$actor,
+			$id,
+			array(
+				'order'  => $this->ids['overview'],
+				'x'      => 0,
+				'y'      => 0,
+				'width'  => 0.5,
+				'height' => 0.5,
+			)
+		)['picture'];
+		$this->assertIsArray(
+			Wizard::film(
+				$actor,
+				$id,
+				array(
+					'id'  => wp_generate_uuid4(),
+					'usd' => 0.5,
+				)
+			)
+		);
+		TestVideo::run( $id );
 	}
 
 	/**
@@ -607,6 +733,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
+		}
+		if ( ! empty( $case['anchor'] ) ) {
+			$this->anchor();
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();

@@ -1,0 +1,55 @@
+# Anchor erstellen: vom Text zur sprechenden Person
+
+Der Assistent **Anchor erstellen** führt in sechs Schritten von einer Beschreibung zu einer erfundenen Person mit Bild, Kleidung, Stimme und Probevideo. Man muss keinen Text für die KI schreiben, kann ihn aber überall ansehen und ändern.
+
+**Zu finden** unter **Redaktion → Team** über **Anchor erstellen**, auf der Seite **Mitglied hinzufügen** und bei einer vorhandenen Moderation über **Neues Bild, Kleidung oder Probevideo**. Nötig ist das Recht, das virtuelle Personal der Redaktion zu verwalten (siehe [rechte-und-rollen.md](rechte-und-rollen.md)).
+
+## Voraussetzungen
+
+| Für | Nötig |
+|---|---|
+| Bilder erzeugen | eine fal-Verbindung sowie Tages- und Monatsgrenze, beides von der Administration eingerichtet ([fal.md](fal.md)) |
+| Hörprobe | Piper mit einer Stimme in der Sprache der Redaktion auf dem Server ([sprachen.md](sprachen.md)) |
+| Probevideo | der Avatar-Dienst fal mit Modell, Preis und Tageslimit ([avatare.md](avatare.md)) und ffmpeg mit `drawtext` |
+
+Ohne fal bleiben eigenes Bild und Stimme.
+
+## Die Schritte
+
+1. **Beschreiben:** Name, Alter, Person, Haare, Kleidung, Ausstrahlung, Licht und Format. Zu jedem Feld gibt es Vorschläge zum Anklicken, eigene Worte gehen auch.
+2. **Bild:** Ein Auftrag liefert **ein** Übersichtsbild mit drei oder vier Vorschlägen. Ein Klick auf die Nummer setzt den Rahmen, der kostenlos ausgeschnitten wird. Sind die Vorschläge nicht sauber getrennt, lässt sich der Rahmen verschieben. Danach kann man die Person als eigenes, großes Bild **ausarbeiten** lassen. Stattdessen geht ein eigenes Bild.
+3. **Kleidung:** Aus dem gewählten Bild entsteht eines mit anderer Kleidung, das Gesicht bleibt. Je Sendung lässt sich ein anderes Bild wählen. Ohne Auswahl gilt das Bild der Person, ebenso, wenn das gewählte Bild gelöscht wurde.
+4. **Stimme:** dieselbe Auswahl wie auf der Teamseite, mit Hörprobe. Die Stimme des Avatar-Dienstes ändert nur die Administration; sie spricht nur, wenn der Server nicht selbst sprechen kann.
+5. **Probevideo:** Der Text **Ausdruck und Bewegung** bestimmt, wie die Person beim Sprechen wirkt. Das Video dauert 5 bis 10 Sekunden.
+6. **Übernehmen:** Erst dieser Klick legt die Person an oder ändert sie. Danach auf der Seite der Person prüfen, ob der Mund richtig sitzt; das zählt für Videos ohne Avatar-Dienst.
+
+Bis dahin ist alles ein **Entwurf**. Man kann die Seite jederzeit schließen und unter **Anchor erstellen** weitermachen. Je Redaktion sind 20 Entwürfe möglich. **Entwurf verwerfen** löscht das Probevideo; Bilder bleiben in der Mediathek.
+
+## Was es kostet
+
+- Jeder bezahlte Schritt zeigt vorher seinen Preis und braucht einen eigenen Klick. Ist der Preis unbekannt oder inzwischen höher, keine Grenze gesetzt oder eine erreicht, wird nichts bestellt.
+- **Bilder** zählen zu den Grenzen für Bilder aus fal, das **Probevideo** zum Tageslimit des Avatar-Dienstes und zur Grenze der fal-Verbindung. In der Nutzung steht es mit dem Zweck `anchor_test`.
+- Beim Probevideo ist der gezeigte Preis der höchste für 10 Sekunden. Abgerechnet wird nach der Länge des Tons.
+- Ausschneiden, eigenes Bild, Hörprobe und Kleidung je Sendung kosten nichts.
+- **Nichts wird doppelt bezahlt:** Ein Auftrag geht genau einmal hinaus. Ist unklar, ob fal ihn angenommen hat, zählt er als bezahlt und wird nicht wiederholt. Fehlt nur das fertige Bild oder Video, holt **Erneut abholen** es kostenlos.
+
+## Nur erfundene Personen
+
+Die Felder und Texte dürfen niemanden Echten nennen oder zum Vorbild nehmen; „sieht aus wie …“ mit einem Namen wird abgelehnt. Jeder Auftrag endet mit „Not resembling any real person.“, auch wenn man den Text selbst geändert hat. Wer ein eigenes Bild hochlädt, bestätigt die Rechte und dass keine reale Person ohne Einwilligung zu sehen ist.
+
+Das Probevideo trägt die sichtbare KI-Kennzeichnung und einen Vermerk in der Datei. Beides lässt sich nicht abschalten. Es erscheint nie öffentlich und liegt nicht in der Mediathek.
+
+## Tipps für gute Texte
+
+- Englisch wirkt am besten. Die Vorschläge setzen von selbst englische Wendungen ein.
+- Ein geänderter **Text für die KI** folgt den Feldern nicht mehr. **Wieder aus den Feldern bauen** macht das rückgängig.
+- Der Senderstil kommt immer dazu, bei neuer Kleidung nur seine Regeln und Verbote.
+- Der Mund soll auf dem Bild geschlossen, das Gesicht ganz sichtbar sein.
+- **Ausdruck und Bewegung** beschreibt nur Mimik und Bewegung, etwa: *Warm, slight smile, relaxed head movement, eyebrows lift softly on emphasis.* Kleidung und Hintergrund stehen schon im Bild.
+
+## Für die Entwicklung
+
+- Klassen in `src/Anchor/`: `Wizard` (Rechte und Ablauf), `Draft`, `Prompts`, `Pictures`, `TestVideo`, `Outfits`. Routen unter `/redaktion/anchor`.
+- **`anh_motion_prompt`** am Teammitglied: Ausdruck und Bewegung beim Sprechen, höchstens 600 Zeichen. Lesen mit `Newsroom\Repository::motion_prompt( $id )`.
+- **`_anh_outfits`** am Teammitglied: Sendung => Anhang. `Outfits` setzt es über `anh_render_presenter` und `anh_render_co_presenters` mit Priorität 30 in den Auftrag, nach `Looks`.
+- Wiederverwenden: Verweis auf `#/anchor`, `#/anchor/person/<id>`, oder die Schritte selbst mit `anhRedaktion.anchor.Wizard( { id, step, href, onDone, onDiscard, header } )`.

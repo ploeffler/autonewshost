@@ -7,6 +7,7 @@
 
 use Autonewshost\Ai\FakeAi;
 use Autonewshost\Ai\Request;
+use Autonewshost\Anchor\Outfits;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Producer;
@@ -26,6 +27,7 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Publish\Telegram\Sender;
 use Autonewshost\Reel\Factory;
+use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Core\JobFactory;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Roles\Installer;
@@ -250,6 +252,59 @@ class ShowTypesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( self::TITLES[ $story ], $reel['segments'][0]['text'] );
 		$this->assertStringNotContainsString( '?', $reel['segments'][0]['text'] );
 		$this->assertSame( array( 'close', $data['co_presenters'][0]['name'] ), array( $reel['segments'][0]['scene'], $reel['presenter']['name'] ) );
+	}
+
+	public function test_the_outfit_of_a_show_reaches_the_job_for_everybody(): void {
+		$second    = $this->second();
+		$first     = Repository::staff( $this->newsroom, Roles::PRESENTER )[0]->id;
+		$show      = $this->show( 'talk' );
+		list( $e ) = $this->produce( $show );
+		$pictures  = array();
+		foreach ( array( 'first', 'second', 'dress', 'suit' ) as $name ) {
+			$pictures[ $name ] = (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		}
+		foreach ( array(
+			'first'  => $first,
+			'second' => $second,
+		) as $name => $id ) {
+			Repository::save_staff(
+				array(
+					'id'     => $id,
+					'images' => array( $pictures[ $name ] ),
+				)
+			);
+			Looks::save( $id, Looks::PICTURE, array( 'y' => 0.7 ) + Looks::MOUTH );
+		}
+		$shown = function () use ( $e ): array {
+			$job = $this->job( $e );
+			return array_column( array( $job['presenter'], ...$job['co_presenters'] ), 'image_attachment' );
+		};
+		$this->assertSame( array( $pictures['first'], $pictures['second'] ), $shown(), 'Without a choice the first picture counts.' );
+
+		$other = $this->show( 'main' );
+		Outfits::save( Repository::member( $first ), array( $show => $pictures['suit'] ) );
+		Outfits::save(
+			Repository::member( $second ),
+			array(
+				$show  => $pictures['dress'],
+				$other => $pictures['suit'],
+				999999 => $pictures['suit'],
+			)
+		);
+		$this->assertSame( array( $show, $other ), array_keys( Outfits::of( $second ) ) );
+		$this->assertSame( array( $pictures['suit'], $pictures['dress'] ), $shown() );
+		$this->assertSame( 0.7, $this->job( $e )['co_presenters'][0]['mouth']['y'] );
+
+		wp_delete_attachment( $pictures['dress'], true );
+		$this->assertSame( array( $pictures['suit'], $pictures['second'] ), $shown(), 'A deleted picture gives way to the first one.' );
+
+		// It replaces a figure, too.
+		Looks::save( $first, 'kim', array() );
+		$presenter = $this->job( $e )['presenter'];
+		$this->assertArrayNotHasKey( 'figure', $presenter );
+		$this->assertSame( $pictures['suit'], $presenter['image_attachment'] );
+		Outfits::save( Repository::member( $first ), array( $show => 0 ) );
+		$this->assertSame( 'kim', $this->job( $e )['presenter']['figure'] );
 	}
 
 	public function test_a_talk_that_waited_too_long_is_skipped(): void {

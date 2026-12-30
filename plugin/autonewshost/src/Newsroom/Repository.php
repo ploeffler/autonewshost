@@ -29,6 +29,16 @@ final class Repository {
 	public const META_ACTIVE   = 'anh_active';
 
 	/**
+	 * Expression and movement of a presenter in videos of an avatar service, in English.
+	 */
+	public const META_MOTION = 'anh_motion_prompt';
+
+	/**
+	 * Highest number of characters of it.
+	 */
+	public const MAX_MOTION = 600;
+
+	/**
 	 * Fields of the station style and the orientation, with their highest number of characters.
 	 *
 	 * Topics are one per line. `knowledge` is empty or one of KNOWLEDGE. `tone_confirmed` is "1"
@@ -283,6 +293,26 @@ final class Repository {
 			self::set_meta( $id, self::META_ACTIVE, ( $data['active'] ?? true ) ? '1' : '0' );
 		}
 		return $id;
+	}
+
+	/**
+	 * Expression and movement of a presenter in videos; empty for the general sentences of
+	 * Render\Avatar\Motion.
+	 *
+	 * @param int $id Staff post id.
+	 */
+	public static function motion_prompt( int $id ): string {
+		return $id > 0 ? (string) get_post_meta( $id, self::META_MOTION, true ) : '';
+	}
+
+	/**
+	 * Stores expression and movement.
+	 *
+	 * @param int    $id     Staff post id.
+	 * @param string $prompt English text.
+	 */
+	public static function save_motion_prompt( int $id, string $prompt ): void {
+		self::set_meta( $id, self::META_MOTION, trim( mb_substr( sanitize_text_field( $prompt ), 0, self::MAX_MOTION ) ) );
 	}
 
 	/**

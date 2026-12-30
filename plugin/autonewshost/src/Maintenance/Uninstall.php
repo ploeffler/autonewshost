@@ -30,6 +30,12 @@ final class Uninstall {
 				wp_delete_attachment( $id, true );
 			}
 		}
+		// Test videos of the assistant "Create anchor"; the name is Anchor\TestVideo::FOLDER.
+		$folder = wp_upload_dir( null, false )['basedir'] . '/anh-anchor';
+		if ( is_dir( $folder ) ) {
+			array_map( 'wp_delete_file', array_merge( (array) glob( $folder . '/*' ), array( $folder . '/.htaccess' ) ) );
+			rmdir( $folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own folder, empty now.
+		}
 		$posts = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type LIKE %s", $wpdb->esc_like( 'anh_' ) . '%' ) );
 		foreach ( array_filter( array_map( 'intval', $posts ) ) as $id ) {
 			wp_delete_post( $id, true );
