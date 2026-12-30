@@ -577,6 +577,15 @@ class StudioShelfTest extends RestCase {
 		$this->assertSame( array( '', '' ), array_column( $this->shelf()['entries'], 'reason' ) );
 	}
 
+	public function test_a_studio_saved_a_second_before_its_newsroom_is_transferred_once(): void {
+		$this->trouble = array( 'create_entity' => 'tool 422' );
+		$this->connect();
+		update_post_meta( $this->ids['studio'], '_anh_fal_shelf_due', ( time() - 1 ) . '-earlier' );
+		$this->transfer();
+		$this->assertSame( array( 'failed', 'failed' ), array_values( $this->states() ) );
+		$this->assertCount( 2, preg_grep( '/create_entity/', $this->calls ), 'The newsroom comes first, so its collection does not send the studio again.' );
+	}
+
 	public function test_a_save_during_the_transfer_is_not_lost(): void {
 		$this->keep();
 		$this->meanwhile = fn() => $this->change( array( 'title' => 'Third studio' ) );

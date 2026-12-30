@@ -12,8 +12,10 @@ use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Driver;
 use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsdesk\Connections\Status;
+use Autonewshost\Render\Avatar\Checkable;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\FalDriver;
+use Autonewshost\Render\Avatar\SoundDriver;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -81,14 +83,27 @@ final class Avatar implements Driver {
 	}
 
 	/**
-	 * No free check exists: the state only says whether provider and key are there. For fal.ai
-	 * the key of the fal connection is enough.
+	 * Asks the driver of the provider, if it offers a free check. Provider and key come from the
+	 * connection and not from Config, which is empty until the avatars are set up. For fal.ai the
+	 * key of the fal connection is enough.
 	 *
 	 * @param Connection $c Connection.
 	 */
 	public function status( Connection $c ): Status {
-		$key   = '' !== $c->get( 'key' ) || ( FalDriver::ID === $c->get( 'provider' ) && Library::connection() );
-		$ready = $key && isset( Config::drivers()[ $c->get( 'provider' ) ] );
-		return new Status( $ready ? Status::UNCHECKED : Status::NOT_CONFIGURED, checked_at: time() );
+		$provider = $c->get( 'provider' );
+		$driver   = Config::drivers()[ $provider ] ?? null;
+		$key      = $c->get( 'key' );
+		if ( '' === $key && FalDriver::ID === $provider ) {
+			$key = (string) Library::connection()?->get( 'key' );
+		}
+		if ( ! $driver || '' === $key ) {
+			return new Status( Status::NOT_CONFIGURED, checked_at: time() );
+		}
+		if ( ! $driver instanceof Checkable ) {
+			return new Status( Status::UNCHECKED, account: __( 'This provider offers no check.', 'autonewshost' ), checked_at: time() );
+		}
+		$models = $driver instanceof SoundDriver ? $driver->models() : array();
+		$stored = (string) Config::all()['model'];
+		return $driver->check( $key, isset( $models[ $stored ] ) ? $stored : (string) array_key_first( $models ) );
 	}
 }

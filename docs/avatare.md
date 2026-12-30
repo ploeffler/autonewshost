@@ -31,6 +31,12 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt.
 4. Je Moderation unter *Erscheinungsbild in Videos* **Eigenes Bild** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt. In Folgen mit mehreren Personen braucht jede, die spricht, ein eigenes Bild und eine eigene Stimme. Fehlt bei einer etwas, wird für die ganze Folge nichts bestellt, und der nächste Weg übernimmt.
 
+**Prüfen** (Verbindungen → Avatar-Dienst) liest bei fal den Preis des eingestellten Modells. Das kostet nichts, startet kein Modell und lädt nichts hoch.
+
+- **OK:** Der benutzte Schlüssel ist gültig, und fal kennt das Modell. Ob das Guthaben reicht und ob der Schlüssel Modelle starten darf, zeigt erst eine Bestellung.
+- **Fehler:** mit Grund, zum Beispiel Schlüssel abgelehnt, Modell unbekannt oder fal nicht erreichbar.
+- **Nicht eingerichtet:** Es fehlt der Anbieter oder ein Schlüssel.
+
 | Modell | Listenpreis je Minute | Längster Ton | Gewerbliche Nutzung laut fal |
 |---|---|---|---|
 | **HeyGen Avatar 6 Turbo** (Standard) | 3,00 USD (1080p) | 300 s, vorsichtiger Wert: fal nennt keine Grenze, HeyGen selbst [600 s](https://developers.heygen.com/docs/usage-limits.md) | [„Commercial use“, „Partner“](https://fal.ai/models/heygen/avatar-6/turbo/image-to-video) |
@@ -149,3 +155,5 @@ add_filter( 'anh_avatar_drivers', function ( array $drivers ) {
 `submit()` erhält eine `Request` (Sprechtext, Sprache, Titel, Name und Stimme der Moderation, Bilddatei, Kennzeichnung) und den Schlüssel. `download()` schreibt ein MP4 mit Bild und Ton. Netzaufrufe laufen über die HTTP-API von WordPress. Eine erreichte Nutzungsgrenze meldet der Treiber mit `RenderLimit`, jeden anderen Fehler mit `RenderException`.
 
 Braucht ein Dienst eine fertige Tondatei, erfüllt der Treiber zusätzlich `SoundDriver` (`models`, `speech`, `prices_from`, `speak`). Dann macht das Plugin den Ton, rechnet den Preis aus seiner Länge und füllt in der `Request` auch `sound`, `seconds`, `start_picture`, `motion` und `model`. Für ihn gilt der Ablauf wie bei fal.ai, auch die Aufteilung in Clips und Folgen mit mehreren Personen; `submit()` wird je Clip einmal aufgerufen. `attachment` und `person` nennen dazu den Anhang des Startbilds und die Person darauf (0, wenn unbekannt); sie sind nur für Treiber gedacht, die Bilder beim Dienst wiederverwenden. Hat der Dienst eine Bestellung sicher nicht angenommen, wirft der Treiber `Rejected`; jeder andere Fehler beim Bestellen zählt als bezahlt. `FalDriver` ist das Vorbild.
+
+Lässt sich der Schlüssel kostenlos prüfen, erfüllt der Treiber zusätzlich `Checkable` (`check`) und gibt einen `Autonewshost\Newsdesk\Connections\Status` zurück. Die Prüfung darf nichts starten, nichts hochladen und nichts kosten. Das ist freiwillig: Ohne sie steht bei der Verbindung „Nicht geprüft“ mit dem Hinweis, dass dieser Anbieter keine Prüfung anbietet.
