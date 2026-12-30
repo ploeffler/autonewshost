@@ -304,6 +304,10 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `telegram`: `connection`, `problem`, `chat`, `default`, `can_edit`; `null` ohne das Recht zum Versand oder zum Verwalten der Redaktion. `POST …/telegram` nimmt `chat`.
 - `/redaktion/auswahl`: `voices` ist je Sprache eine Liste, die erste ist die Vorgabe.
 - `/redaktion/quellen/auswahl` nennt mit `newsroom` in `used_sections` die Ressorts, die ihre Quellen und Meldungen wirklich haben. `/redaktion/quellen/import` nennt in `sections` die Ressorts der neu angelegten Quellen.
+- `fulltext` (`true`, `false`) legt für neue Quellen fest, ob der Artikeltext geladen wird. Vorhandene Quellen ändert das Feld nie.
+  - `POST /redaktion/quellen/pakete`: gilt für alle neuen Quellen der Listen. Ohne das Feld gilt die Angabe der Liste (in den mitgelieferten Listen: nein).
+  - `POST /redaktion/quellen/import`: gilt für Adressen und für Einträge der Datei ohne eigene Angabe. Eine Angabe in der Datei geht vor. Ohne das Feld: nein.
+  - `POST /redaktion/quellen`: Feld der Quelle wie die übrigen, ohne Angabe nein.
 - `/kanaele/{id}` (Nummer der Redaktion): je Kanal `connection`, `problem`, `own` (eigene Einstellung der Redaktion) und `shared` (für alle). `POST …/{channel}`: `enabled` (`true`, `false`) und `level` (`manual`, `person_approved`, `auto`); `null` übernimmt die Einstellung für alle.
 
 ### Personen

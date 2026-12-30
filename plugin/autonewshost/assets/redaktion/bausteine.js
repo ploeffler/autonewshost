@@ -494,6 +494,14 @@
 		);
 	}
 
+	/* The choice for new sources, as a field of Form; it starts ticked. */
+	const ARTICLE_TEXT = {
+		name: 'fulltext',
+		label: __( 'Load the article text from the linked page when the feed only has teasers', 'autonewshost' ),
+		help: __( 'Recommended, because shows need enough text. Each run loads a limited number of article pages, so many sources take a while.', 'autonewshost' ),
+		type: 'checkbox',
+	};
+
 	window.anhRedaktion = {
 		register( area, component ) {
 			areas[ area ] = component;
@@ -513,6 +521,7 @@
 		Skipped,
 		Waits,
 		skipReason,
+		ARTICLE_TEXT,
 		// For app.js only.
 		frame: { areas, counts, messages, dismiss, settings },
 	};

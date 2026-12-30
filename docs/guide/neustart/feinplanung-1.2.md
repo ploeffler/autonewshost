@@ -25,6 +25,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Fix: Sendungen finden keine Meldungen | F-A | Issue #338, Auftrag als Kommentar dort |
+| Neue Quellen laden den Artikeltext | F-B | Issue #374 |
 | Abschluss | X-A, X-B | Abschnitt 4 |
 
 **Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeilen S-F und S-G und #125 als Zeile V-E. Auch sie sind mit 1.2 zum Bauen freigegeben.
@@ -42,7 +43,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Fix | F-A (#338) | M | gemergt am 30.12.2026 |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, L, L, M, M | gemergt am 30.12.2026 |
 | 17 | N-F, N-H, V-E, dann V-D | L, M, L, L | gemergt am 30.12.2026 |
-| 18 | S-F und X-B, dann S-G, dann X-A, dann R-A | L, M, L, L, S | Welle 17 gemergt; S-G nach S-F; X-A nach S-G und X-B; R-A nach bestandener Gesamtabnahme und behobenem #338 |
+| 18 | S-F und X-B, dann S-G, dann X-A, dann F-B, dann R-A | L, M, L, L, S, S | Welle 17 gemergt; S-G nach S-F; X-A nach S-G und X-B; F-B nach X-A; R-A nach F-B, bestandener Gesamtabnahme und behobenem #338 |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
 
@@ -199,7 +200,9 @@ S · Abhängig: X-A, Gesamtabnahme bestanden, #338 behoben · Issue #369
 
 ## 5. Offene Entscheidungen
 
-**Von Peter zu entscheiden:** Von den nummerierten Fragen ist keine mehr offen. Ob neue Quellen den ganzen Artikeltext laden, klärt er für F-A.
+**Von Peter zu entscheiden:** Von den nummerierten Fragen ist keine mehr offen.
+
+**Artikeltext neuer Quellen** (Peter, 30.12.2026): „Einrichtung fragt, Ja vorausgewählt“. Beim Anlegen neuer Quellen ist die Wahl sichtbar und abschaltbar; vorhandene Quellen bleiben unverändert (F-B, #374).
 
 Erledigt am 30.12.2026: Nr. 2: **ja**, eine eigene KI-Verbindung zum Schreiben je Redaktion wird gebaut (Z-C). Nr. 4: **ja**, Einrichtung und Eilmeldung wie in #288 (N-E, N-F). Nr. 9: **nein, nur auf Klick**; ANH bezahlt einen durchgefallenen Clip nie von selbst neu (N-G).
 
@@ -248,7 +251,7 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 | 15 | S-E | N-B | N-C | M-C | M-B |
 | 16 | N-E | N-G | I-B | M-D | Z-C |
 | 17 | N-F | V-E, dann V-D | N-H | – | – |
-| 18 | S-F, dann S-G, dann X-A, dann R-A | X-B | – | – | – |
+| 18 | S-F, dann S-G, dann X-A, dann F-B, dann R-A | X-B | – | – | – |
 
 Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
 
@@ -292,7 +295,7 @@ Für spätere Zeilen:
 
 ### Fix F-A: gemergt
 
-#338 (PR #350): Sendungen finden keine Meldungen, weil die Ressorts importierter Quellen im Profil nicht wählbar sind. Offen ist Peters Prüfung, dass in der Testinstallation aus importierten Quellen eine Folge entsteht. Die Voreinstellung zum Artikeltext neuer Quellen bleibt, bis er entscheidet.
+#338 (PR #350): Sendungen finden keine Meldungen, weil die Ressorts importierter Quellen im Profil nicht wählbar sind. Offen ist Peters Prüfung, dass in der Testinstallation aus importierten Quellen eine Folge entsteht. Die Frage nach dem Artikeltext neuer Quellen hat er am selben Tag entschieden, siehe Abschnitt 5 und F-B (#374).
 
 ### Welle 16: gemergt
 
@@ -321,7 +324,7 @@ Für spätere Zeilen:
 
 ### Welle 18: startklar
 
-Abgeglichen mit `main` (`f6a4631`). S-F und X-B beginnen sofort, S-G nach dem Merge von S-F, X-A nach S-G und X-B, R-A zuletzt.
+Abgeglichen mit `main` (`f6a4631`). S-F und X-B beginnen sofort, S-G nach dem Merge von S-F, X-A nach S-G und X-B, dann F-B, R-A zuletzt.
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
@@ -329,6 +332,7 @@ Abgeglichen mit `main` (`f6a4631`). S-F und X-B beginnen sofort, S-G nach dem Me
 | X-B | #366 | `docs/rest.md`, `docs/README.md`, `docs/datenschutz.md`, `docs/sicherheitspruefung.md`, `docs/newsdesk/api.md`, Anleitung zu den Sendungstypen (neu), `readme.txt` ohne Version, `src/Newsdesk/Publish/Image/Fal.php`, `auswertung.js`, `anchor.js`, `fal.js`, `szenen.js`, `clips.js`, `startbilder.js`, `meldungen.js`, `einrichtung.js` | beliebig vor X-A |
 | S-G | #367 | `src/Script/`, `src/Show/`, `src/Approval/`, `src/Render/`, `src/Episode/`, `src/Reel/`, `src/Video/`, `worker/`, `sendungen.js`, `heute.js` und weitere, siehe Issue | nach S-F |
 | X-A | #368 | `languages/`, `docs/`, `readme.txt` ohne Version, `docs/abnahme-1.2.md` (neu), kleine Korrekturen | nach S-G und X-B |
+| F-B | #374 | Formulare für neue Quellen in `einrichtung.js` und `redaktion.js`, `bausteine.js`, `src/Newsdesk/Sources/`, `src/Rest/RedaktionQuellen.php`, `docs/rest.md`, deutsche Texte | nach X-A |
 | R-A | #369 | Versionsnummern, Änderungsliste, Doku zur Version | nur bei offenem Tor |
 
 **Ergebnis des Abgleichs**
