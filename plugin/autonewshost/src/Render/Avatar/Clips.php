@@ -65,7 +65,7 @@ final class Clips {
 		$state = Production::read( $episode_id );
 		$list  = $state['pieces'] ?? array();
 		$phase = self::phase( $episode_id, $state );
-		$make  = self::STOPPED === $phase ? null : self::production( $state );
+		$make  = in_array( $phase, array( self::NONE, self::STOPPED ), true ) ? null : self::production( $state );
 		$asked = Production::clicks( $episode_id );
 		$clips = array();
 		foreach ( $list as $i => $piece ) {
