@@ -25,6 +25,7 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Sicherheitsprüfung vor Version 1.0 und 1.1](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Release, ZIP-Dateien und WordPress.org](release.md)
+- [Gesamtabnahme für Version 1.3: Ergebnisse, Handprüfungen, Offenes](abnahme-1.3.md)
 - [Gesamtabnahme für Version 1.2: Ergebnisse, Handprüfungen, Offenes](abnahme-1.2.md)
 - [Gesamtabnahme für Version 1.1: Ergebnisse, Handprüfungen, Offenes](abnahme-1.1.md)
 - [Gesamtabnahme für Version 1.0: Ergebnisse, Handprüfungen, Offenes](abnahme-1.0.md)
