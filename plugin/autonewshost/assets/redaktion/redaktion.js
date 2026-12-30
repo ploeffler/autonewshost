@@ -518,13 +518,17 @@
 						value: wanted,
 						onChange: setRegions,
 					} ),
-				el( CheckboxControl, {
-					label: ARTICLE_TEXT.label,
-					help: ARTICLE_TEXT.help,
-					checked: fulltext,
-					onChange: setFulltext,
-					__nextHasNoMarginBottom: true,
-				} ),
+				el(
+					'div',
+					{ className: 'anh-red-packages' },
+					el( CheckboxControl, {
+						label: ARTICLE_TEXT.label,
+						help: ARTICLE_TEXT.help,
+						checked: fulltext,
+						onChange: setFulltext,
+						__nextHasNoMarginBottom: true,
+					} )
+				),
 				notices.map( ( notice ) => el( 'p', { key: notice, className: 'anh-r-note' }, notice ) ),
 				action.error && el( Failure, { error: action.error } ),
 				result && el( Result, { result } ),
