@@ -36,6 +36,8 @@ final class Uninstall {
 			array_map( 'wp_delete_file', array_merge( (array) glob( $folder . '/*' ), array( $folder . '/.htaccess' ) ) );
 			rmdir( $folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own folder, empty now.
 		}
+		self::remove_videos();
+		self::remove_clips();
 		$posts = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type LIKE %s", $wpdb->esc_like( 'anh_' ) . '%' ) );
 		foreach ( array_filter( array_map( 'intval', $posts ) ) as $id ) {
 			wp_delete_post( $id, true );
@@ -62,6 +64,77 @@ final class Uninstall {
 					wp_unschedule_hook( $hook );
 				}
 			}
+		}
+	}
+
+	/**
+	 * Own videos; the name is Video\Folder::NAME.
+	 */
+	private static function remove_videos(): void {
+		$folder = wp_upload_dir( null, false )['basedir'] . '/anh-videos';
+		if ( ! is_dir( $folder ) || is_link( $folder ) ) {
+			return;
+		}
+		self::remove_files( $folder, '/^(?:[a-f0-9]{40}\.(?:mp4|webm|vtt)|index\.php|\.htaccess)$/D' );
+		self::remove_if_empty( $folder );
+	}
+
+	/**
+	 * Clips of the avatar service that are left while an episode is in progress. The place is that
+	 * of Render\Avatar\Folder and can be changed with a filter, so only what that class has
+	 * created is removed: folders with its names, and the files that close the folder. A folder
+	 * somebody else has chosen stays.
+	 */
+	private static function remove_clips(): void {
+		$default = wp_upload_dir( null, false )['basedir'] . '/anh-clips';
+		$root    = rtrim( (string) apply_filters( 'anh_avatar_clips_dir', $default ), '/' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented in Render\Avatar\Folder.
+		foreach ( array_unique( array( $default, $root ) ) as $folder ) {
+			if ( '' === $folder || ! is_dir( $folder ) ) {
+				continue;
+			}
+			foreach ( (array) scandir( $folder ) as $name ) {
+				$episode = $folder . '/' . $name;
+				if ( preg_match( '/^[a-f0-9]{32}$/D', (string) $name ) && is_dir( $episode ) && ! is_link( $episode ) ) {
+					self::remove_files( $episode, '/./' );
+					self::remove_if_empty( $episode );
+				}
+			}
+			$lock = $folder . '/.htaccess';
+			// Written by Render\Avatar\Folder together with an empty index.html.
+			if ( is_file( $lock ) && "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n" === file_get_contents( $lock ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- small local file.
+				wp_delete_file( $lock );
+				if ( is_file( $folder . '/index.html' ) && 0 === filesize( $folder . '/index.html' ) ) {
+					wp_delete_file( $folder . '/index.html' );
+				}
+			}
+			if ( $folder === $default ) {
+				self::remove_if_empty( $folder );
+			}
+		}
+	}
+
+	/**
+	 * Removes the files of a folder whose names fit.
+	 *
+	 * @param string $folder  Folder.
+	 * @param string $pattern Pattern of the names.
+	 */
+	private static function remove_files( string $folder, string $pattern ): void {
+		foreach ( (array) scandir( $folder ) as $name ) {
+			if ( preg_match( $pattern, (string) $name ) && is_file( $folder . '/' . $name ) ) {
+				wp_delete_file( $folder . '/' . $name );
+			}
+		}
+	}
+
+	/**
+	 * Removes a folder unless something else lies in it.
+	 *
+	 * @param string $folder Folder.
+	 */
+	private static function remove_if_empty( string $folder ): void {
+		if ( ! array_diff( (array) scandir( $folder ), array( '.', '..' ) ) ) {
+			rmdir( $folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own folder, empty now.
 		}
 	}
 }

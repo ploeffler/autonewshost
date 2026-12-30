@@ -1489,6 +1489,7 @@ audio.anh-s-media { background: none; }
 					back,
 				},
 				! isNew && HAS_SCENES && el( Button, { variant: 'secondary', href: link( 'szenen', id ) }, __( 'Scenes', 'autonewshost' ) ),
+				! isNew && el( Button, { variant: 'secondary', href: link( 'videos' ) }, __( 'Own videos', 'autonewshost' ) ),
 				! isNew && studio.can.edit && el( Careful, {
 					name: 'delete',
 					busy,
