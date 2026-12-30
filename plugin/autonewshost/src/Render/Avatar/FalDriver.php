@@ -23,7 +23,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Works through the queue of fal. Picture and sound go into the file storage of fal, where they
- * expire after a day; a picture kept at fal (Fal\Shelf) is used from there. An order is kept as its status, result and cancel address.
+ * expire after a day; a picture kept at fal (Fal\Shelf) is used from there. An order is kept as
+ * its status, result and cancel address.
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
