@@ -82,10 +82,10 @@ final class GitHubUpdaterTest extends TestCase {
 
 	public static function versions(): array {
 		return array(
-			'1.1.0 to 1.2'          => array( '1.1.0', 'v1.2', true ),
-			'test build to 1.2'     => array( '1.1.99', 'v1.2', true ),
-			'1.2 is up to date'     => array( '1.2', 'v1.2', false ),
-			'1.2 to 1.2.1'          => array( '1.2', 'v1.2.1', true ),
+			'1.1.0 to 1.2'           => array( '1.1.0', 'v1.2', true ),
+			'test build to 1.2'      => array( '1.1.99', 'v1.2', true ),
+			'1.2 is up to date'      => array( '1.2', 'v1.2', false ),
+			'1.2 to 1.2.1'           => array( '1.2', 'v1.2.1', true ),
 			'no way back from 1.2.1' => array( '1.2.1', 'v1.2', false ),
 		);
 	}
