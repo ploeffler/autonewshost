@@ -10,9 +10,11 @@ namespace Autonewshost\Startbild;
 use Autonewshost\Anchor\Outfits;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Studio\Repository as Studios;
 use Autonewshost\Style\Layers;
 use Autonewshost\Style\Prompt;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -63,8 +65,8 @@ final class Material {
 	}
 
 	/**
-	 * The style that goes into the prompt. Names, the show and the newsroom say nothing about
-	 * the look, and clothes and room are in the templates.
+	 * The style that goes into the prompt. Names and the newsroom say nothing about the look, and
+	 * clothes and room are in the templates. Of the show only its visual style counts.
 	 *
 	 * @param array<string,mixed> $show   Show.
 	 * @param int                 $person Staff id.
@@ -75,10 +77,21 @@ final class Material {
 		return array_filter(
 			array(
 				Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( self::STATION ) ),
+				Prompt::SHOW    => array_intersect_key( $layers[ Prompt::SHOW ] ?? array(), Prompt::STYLES ),
 				Prompt::STUDIO  => array_filter( $layers[ Prompt::STUDIO ] ?? array() ),
 				Prompt::PERSON  => array_filter( $layers[ Prompt::PERSON ] ?? array() ),
 			)
 		);
+	}
+
+	/**
+	 * What the prompt says instead of "photorealistic"; without a visual style that very word.
+	 *
+	 * @param array<string,mixed> $show   Show.
+	 * @param int                 $person Staff id.
+	 */
+	public static function word( array $show, int $person ): string {
+		return Styles::word( $show, Presenters::style( $person ) );
 	}
 
 	/**
@@ -87,7 +100,7 @@ final class Material {
 	 * @param array<string,mixed> $show   Show.
 	 * @param int                 $person Staff id.
 	 * @param string              $scene  Scene.
-	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string}
+	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string,look:string} `look`: visual style of the show, empty for none.
 	 */
 	public static function state( array $show, int $person, string $scene ): array {
 		$layers = self::layers( $show, $person );
@@ -100,6 +113,7 @@ final class Material {
 			'appearance' => $print( Prompt::PERSON ),
 			'studio'     => $print( Prompt::STUDIO ),
 			'style'      => $print( Prompt::STATION ),
+			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
 		);
 	}
 
@@ -119,6 +133,10 @@ final class Material {
 			if ( ( $then[ $part ] ?? null ) !== $now[ $part ] ) {
 				$changed[] = $part;
 			}
+		}
+		// Pictures from before there were visual styles do not have this part.
+		if ( ( $then['look'] ?? '' ) !== $now['look'] ) {
+			$changed[] = 'look';
 		}
 		return $changed;
 	}

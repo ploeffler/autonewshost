@@ -209,7 +209,8 @@ final class SendungenPlanung extends Controller {
 	}
 
 	/**
-	 * Scenes of a studio, as from Studio\Scenes::data().
+	 * Scenes of a studio, as from Studio\Scenes::data(). `show`: the show it is opened from, whose
+	 * visual style then applies.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -217,11 +218,11 @@ final class SendungenPlanung extends Controller {
 	 */
 	public static function scenes( Actor $actor, \WP_REST_Request $request ) {
 		$id = self::id( $request );
-		return Repository::get( $id ) ? Scenes::data( $actor, $id ) : self::missing();
+		return Repository::get( $id ) ? Scenes::data( $actor, $id, absint( self::filter( $request, 'show' ) ) ) : self::missing();
 	}
 
 	/**
-	 * Price of a picture for a scene: scene, prompt, model, template.
+	 * Price of a picture for a scene: scene, prompt, model, template, show.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -233,8 +234,8 @@ final class SendungenPlanung extends Controller {
 	}
 
 	/**
-	 * Orders a picture for a scene: id (UUID), scene, prompt, model, template, usd (the price that
-	 * was shown).
+	 * Orders a picture for a scene: id (UUID), scene, prompt, model, template, show, usd (the
+	 * price that was shown).
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.

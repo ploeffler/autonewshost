@@ -105,7 +105,7 @@ Am `body` stehen die Klassen `anh-colors` (Variablen sind gesetzt), `anh-style` 
 
 ## Darstellungsstile für Bilder und Videos
 
-Davon getrennt gibt es eine feste Bibliothek von 14 Darstellungsstilen für Sendungen und Moderatoren. Sie bestimmt, wie erzeugte Bilder aussehen, nicht die Website. Die Auswahl in der Redaktion folgt mit den nächsten Zeilen von 1.4; bis dahin lassen sich die Felder nur im Code oder über einen Import setzen.
+Davon getrennt gibt es eine feste Bibliothek von 14 Darstellungsstilen für Sendungen und Moderatoren. Sie bestimmt, wie erzeugte Bilder aussehen, nicht die Website. An der Sendung wird der Stil im Redaktionssystem unter **Darstellungsstil** gewählt. Er gilt für neue Startbilder der Sendung und für neue Bilder ihres Studios, wenn die Szenen von dieser Sendung aus geöffnet werden. Für sich geöffnet hat ein Studio keinen Stil. Nach einer Änderung gelten vorhandene Startbilder als veraltet und bleiben in Gebrauch; bestellt wird nur auf Klick. An der Person lässt sich das Feld bisher nur im Code oder über einen Import setzen.
 
 - **Bibliothek:** `data/stile.json`, gelesen und geprüft von `Style\Styles`. Jeder Stil hat Kennung, Name, Bild (`assets/style-library/`, 480 × 270 Pixel), Alternativtext, Hinweis und zwei Texte für den Prompt: `scene` für die Szene und `figure` für die Person. Namen und Texte beschreiben nur die Machart, ohne Werke, Studios, Marken oder Figuren; `StylesTest` prüft das.
 - **Felder:** `style` (Kennung, `own` für einen eigenen Stil oder leer) und `style_text` (nur bei `own`, höchstens 500 Zeichen). Bei der Sendung stehen sie in `Show\Template`, bei der Person liefert sie `Staff\Presenters::style( $id )`, gesetzt mit `save_style( $id, $style, $text )`. Unbekannte Kennungen gelten als leer.

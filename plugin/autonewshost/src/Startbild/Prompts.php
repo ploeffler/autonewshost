@@ -8,6 +8,7 @@
 namespace Autonewshost\Startbild;
 
 use Autonewshost\Style\Prompt;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,10 +49,23 @@ final class Prompts {
 		'breaking' => 'seated upright at the desk with a serious expression, medium shot from the front',
 	);
 
-	private const TASK     = 'Image 1 shows the person, image 2 shows the studio. Make one photorealistic picture of this person in this studio, looking into the camera, mouth closed, face fully visible. Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+	private const TASK = 'Image 1 shows the person, image 2 shows the studio. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
+	private const KEEP = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	/**
+	 * The same with a visual style: the images say who and what is shown, the style how.
+	 */
+	private const RESTYLE = 'Show the person and the studio in the visual style given for each of them below, even if image 1 or image 2 looks different. As far as that style allows, the person stays recognisable by the facial features, hair and outfit of image 1, and the studio by the room and furniture of image 2. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+
 	private const ALWAYS   = 'Exactly one person. No text, no logos, no other people.';
 	private const PORTRAIT = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
-	private const FIX      = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. The face stays that of image 2. Looking into the camera, mouth closed.';
+	private const FIX      = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. %s Looking into the camera, mouth closed.';
+	private const FACE     = 'The face stays that of image 2.';
+
+	/**
+	 * The same with a visual style, so that the photo does not bring back its own look.
+	 */
+	private const STYLED_FACE = 'Keep the visual style of image 1; image 2 only tells whose facial features they are.';
 
 	/**
 	 * Building blocks in a text that do not exist.
@@ -95,9 +109,10 @@ final class Prompts {
 	 * @param string                            $text   Text of the person, empty for the usual one.
 	 * @param string                            $scene  Scene.
 	 * @param string                            $format One of Settings::FORMATS.
+	 * @param string                            $word   Result of Material::word().
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format ): array {
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL ): array {
 		$words = array(
 			'person' => 'the person from image 1',
 			'studio' => 'the studio from image 2',
@@ -105,7 +120,7 @@ final class Prompts {
 		);
 		$text  = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( '' === $text ? self::TEXT : $text ) ) );
 		$fixed = array(
-			'task' => self::TASK,
+			'task' => sprintf( self::TASK, $word, self::styled( $layers ) ? self::RESTYLE : self::KEEP ),
 			'text' => $text,
 		);
 		if ( Settings::PORTRAIT === $format ) {
@@ -125,9 +140,19 @@ final class Prompts {
 	public static function fix( array $layers, string $change ): array {
 		$change = str_replace( array( '"', '“', '”', '„' ), "'", $change );
 		return self::put_together(
-			array( 'task' => sprintf( self::FIX, $change ) ),
+			array( 'task' => sprintf( self::FIX, $change, self::styled( $layers ) ? self::STYLED_FACE : self::FACE ) ),
 			array_filter( array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) ) )
 		);
+	}
+
+	/**
+	 * Whether the show or the person has a visual style. The word does not tell: some styles are
+	 * photorealistic too.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::layers().
+	 */
+	private static function styled( array $layers ): bool {
+		return (bool) array_intersect_key( ( $layers[ Prompt::SHOW ] ?? array() ) + ( $layers[ Prompt::PERSON ] ?? array() ), Prompt::STYLES );
 	}
 
 	/**
