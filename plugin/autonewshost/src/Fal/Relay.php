@@ -88,6 +88,13 @@ final class Relay {
 	private bool $ready = false;
 
 	/**
+	 * Why the server could not be greeted, so that a server that hangs is waited for only once.
+	 *
+	 * @var RelayError|null
+	 */
+	private ?RelayError $refusal = null;
+
+	/**
 	 * Input schemas of the tools of the server, by name.
 	 *
 	 * @var array<string,mixed>
@@ -122,9 +129,26 @@ final class Relay {
 	 * @throws RelayError If a tool is missing or was changed.
 	 */
 	public function prepare(): void {
+		if ( $this->refusal ) {
+			throw $this->refusal;
+		}
 		if ( $this->ready ) {
 			return;
 		}
+		try {
+			$this->greet();
+		} catch ( RelayError $e ) {
+			$this->refusal = $e;
+			throw $e;
+		}
+	}
+
+	/**
+	 * The first requests of a connection.
+	 *
+	 * @throws RelayError If a tool is missing or was changed.
+	 */
+	private function greet(): void {
 		$this->request(
 			'initialize',
 			array(

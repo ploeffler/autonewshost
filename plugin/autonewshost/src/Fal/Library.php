@@ -265,7 +265,7 @@ final class Library {
 	 * @throws RelayError If there is no usable answer.
 	 */
 	private function found( string $collection, string $cursor ): array {
-		$data  = $this->relay()->call(
+		$data = $this->relay()->call(
 			'library_search',
 			'search_assets',
 			array(
@@ -274,8 +274,11 @@ final class Library {
 				'limit'        => self::PER_PAGE,
 			) + ( '' === $cursor ? array() : array( 'cursor' => $cursor ) )
 		);
+		if ( ! is_array( $data['items'] ?? null ) ) {
+			throw Relay::unexpected( false );
+		}
 		$items = array();
-		foreach ( Relay::rows( $data ) as $row ) {
+		foreach ( array_filter( $data['items'], 'is_array' ) as $row ) {
 			$url = self::text( $row, 'url' );
 			// The id of the catalogue is the one the public API uses, so that known pictures stay known.
 			$id = self::text( $row, 'assetId' );
@@ -338,7 +341,7 @@ final class Library {
 	private function entity( string $id ): array {
 		$data = $this->relay()->call( 'library_search', 'get_entity', array( 'id' => $id ) );
 		$row  = is_array( $data['entity'] ?? null ) ? $data['entity'] : $data;
-		if ( self::text( $row, 'id' ) !== $id || ! is_array( $row['references'] ?? null ) ) {
+		if ( self::text( $row, 'id' ) !== $id || ! is_array( $row['references'] ?? null ) || 'character' !== ( $row['type'] ?? 'character' ) ) {
 			throw Relay::unexpected( false );
 		}
 		return self::entity_data( $row );
