@@ -3,7 +3,7 @@
 	const { createElement: el, useEffect } = wp.element;
 	const { Button } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Header, List, Loading, Failure } = api;
+	const { Header, List, Loading, Failure, Skipped } = api;
 	const REFRESH = 60000;
 
 	const STACK = { display: 'flex', flexDirection: 'column', gap: '12px' };
@@ -132,6 +132,25 @@
 		);
 	}
 
+	/* Shows that found nothing to report, with the reason. */
+	function Empty( { episodes, time } ) {
+		const title = __( 'Skipped episodes', 'autonewshost' );
+		return el(
+			Section,
+			{ title, intro: __( 'The last one of each show in the past two days.', 'autonewshost' ) },
+			el( List, {
+				label: title,
+				columns: [
+					{ key: 'show', label: __( 'Show', 'autonewshost' ), render: ( episode ) => episode.show || '#' + episode.id },
+					{ key: 'time', label: __( 'Time', 'autonewshost' ), render: ( episode ) => word( time( episode.planned_at || episode.created_at ) ) },
+					{ key: 'why', label: __( 'Reason', 'autonewshost' ), render: ( episode ) => el( Skipped, { episode } ) },
+				],
+				rows: episodes,
+				href: ( episode ) => api.link( 'sendungen', 'folgen', episode.id ),
+			} )
+		);
+	}
+
 	function Next( { slots, time } ) {
 		const title = __( 'Next episodes', 'autonewshost' );
 		return el(
@@ -238,6 +257,7 @@
 			data && data.stories && data.stories.breaking.total > 0 && el( Breaking, { found: data.stories.breaking, time } ),
 			data && el( Waiting, { data, time } ),
 			data && el( Running, { data, time } ),
+			data && data.episodes.skipped.length > 0 && el( Empty, { episodes: data.episodes.skipped, time } ),
 			data && el( Next, { slots: data.next, time } ),
 			data && data.problems && el( Problems, { jobs: data.problems, time } )
 		);

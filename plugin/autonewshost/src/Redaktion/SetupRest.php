@@ -8,6 +8,8 @@
 namespace Autonewshost\Redaktion;
 
 use Autonewshost\Approval\Store;
+use Autonewshost\Coverage\Archive;
+use Autonewshost\Coverage\Summary;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\Gate;
@@ -25,6 +27,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Rest\Controller;
 use Autonewshost\Rest\SendungenFolgen;
+use Autonewshost\Selection\Selection;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
@@ -188,15 +191,17 @@ final class SetupRest {
 	 * What the newsdesk has done lately and what a show could use of it.
 	 *
 	 * @param array<string,mixed> $show Template.
-	 * @return array<string,mixed> `suitable`: stories an episode could have now.
+	 * @return array<string,mixed> `suitable`: stories an episode could have now; `selection`: why it
+	 *                             would have none, null if it has some.
 	 */
 	private static function progress( array $show ): array {
-		$source = Provider::get();
-		$labels = RunLog::types();
+		$source    = Provider::get();
+		$labels    = RunLog::types();
+		$selection = $source ? ( new Selector( $source ) )->select( $show, new \DateTimeImmutable() ) : new Selection();
 		return array(
-			'now'      => time(),
-			'running'  => (string) ( $labels[ (string) get_option( Runner::CURRENT, '' ) ] ?? '' ),
-			'steps'    => array_map(
+			'now'       => time(),
+			'running'   => (string) ( $labels[ (string) get_option( Runner::CURRENT, '' ) ] ?? '' ),
+			'steps'     => array_map(
 				static function ( array $row ) use ( $labels ): array {
 					$fields = RunLog::fields()[ $row['type'] ] ?? array();
 					$counts = array();
@@ -213,8 +218,9 @@ final class SetupRest {
 				},
 				array_slice( RunLog::all(), 0, 10 )
 			),
-			'suitable' => $source ? count( ( new Selector( $source ) )->select( $show, new \DateTimeImmutable() )->items ) : 0,
-			'problems' => array_column( Report::problems( array( (int) $show['id'] ), 3 ), 'error' ),
+			'suitable'  => count( $selection->items ),
+			'selection' => $selection->items ? null : Summary::of_record( Archive::record( $selection ), $show ),
+			'problems'  => array_column( Report::problems( array( (int) $show['id'] ), 3 ), 'error' ),
 		);
 	}
 

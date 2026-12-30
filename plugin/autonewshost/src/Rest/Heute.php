@@ -10,6 +10,7 @@ namespace Autonewshost\Rest;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
+use Autonewshost\Coverage\Summary;
 use Autonewshost\Newsdesk\Publish\Stories;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -30,6 +31,12 @@ final class Heute extends Controller {
 	 * Most rows of each list.
 	 */
 	private const ROWS = 10;
+
+	/**
+	 * Seconds a skipped episode is shown, and how many of them are looked through.
+	 */
+	private const SKIPPED_FOR  = 2 * DAY_IN_SECONDS;
+	private const SKIPPED_READ = 100;
 
 	/**
 	 * Routes.
@@ -70,6 +77,7 @@ final class Heute extends Controller {
 			'episodes' => array(
 				'waiting' => self::episodes( $waiting, $shows ),
 				'running' => self::episodes( $running, $shows ),
+				'skipped' => self::skipped( $shows ),
 			),
 			'jobs'     => Report::job_counts( array_keys( $shows ) ),
 			'next'     => self::upcoming( $shows ),
@@ -137,6 +145,24 @@ final class Heute extends Controller {
 			'total' => $found['total'],
 			'items' => SendungenFolgen::summaries( $found['ids'], $shows ),
 		);
+	}
+
+	/**
+	 * Last skipped episode of each show in the past two days, with the reason (`why`).
+	 *
+	 * @param array<int,array<string,mixed>> $shows Templates by id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function skipped( array $shows ): array {
+		$list  = array();
+		$found = Store::find( array_keys( $shows ), array( Status::SKIPPED ), self::SKIPPED_READ );
+		foreach ( SendungenFolgen::summaries( $found['ids'], $shows ) as $episode ) {
+			$id = $episode['show_id'];
+			if ( ! isset( $list[ $id ] ) && count( $list ) < self::ROWS && max( $episode['planned_at'], $episode['created_at'] ) > time() - self::SKIPPED_FOR ) {
+				$list[ $id ] = $episode + array( 'why' => Summary::of_skipped( $episode['id'], $shows[ $id ] ) );
+			}
+		}
+		return array_values( $list );
 	}
 
 	/**

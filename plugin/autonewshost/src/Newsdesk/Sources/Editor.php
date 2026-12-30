@@ -157,6 +157,9 @@ final class Editor {
 				continue;
 			}
 			$key = 'image_rights' === $field ? Images::RIGHTS_META : 'anh_nd_' . $field;
+			if ( 'section' === $field && self::text( $input[ $field ] ) === get_post_meta( $id, $key, true ) ) {
+				continue; // An imported section that the website does not have stays until somebody chooses another one.
+			}
 			update_post_meta( $id, $key, wp_slash( self::sanitize( $field, $input[ $field ] ) ) );
 		}
 		if ( array_key_exists( 'image_rights', $input ) ) {

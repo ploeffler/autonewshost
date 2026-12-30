@@ -32,8 +32,8 @@ Alles zu KI und anderen Diensten steht im Backend unter **AutoNewsHost → Verbi
 
 Gearbeitet wird im Redaktionssystem unter `/redaktion/`. Was die ganze Website betrifft, steht im Backend unter **AutoNewsHost**; [backend.md](backend.md) nennt zu jeder früheren Seite den neuen Ort.
 
-1. **Redaktion → Profil:** die Redaktion *General* prüfen oder mit **Neue Redaktion** eine eigene anlegen. Felder: *Name*, *Beschreibung*, *Ressorts* (ohne Auswahl alle), *Sprache*, *Sendername*, *Tonfall*, *Begrüßung*, *Verabschiedung*. *Sendername*, *Begrüßung* und *Verabschiedung* werden gesprochen; *Tonfall* wird gespeichert, aber noch nicht ausgewertet.
-2. **Redaktion → Quellen → Quellen hinzufügen:** ein Quellenpaket, eigene Feeds oder eine Datei. Jede Adresse gehört nur zu einer Redaktion.
+1. **Redaktion → Profil:** die Redaktion *General* prüfen oder mit **Neue Redaktion** eine eigene anlegen. Felder: *Name*, *Beschreibung*, *Ressorts* (ohne Auswahl alle; Ressorts, die nur die eigenen Quellen haben, stehen darunter unter *Aus deinen Quellen*), *Sprache*, *Sendername*, *Tonfall*, *Begrüßung*, *Verabschiedung*. *Sendername*, *Begrüßung* und *Verabschiedung* werden gesprochen; *Tonfall* wird gespeichert, aber noch nicht ausgewertet.
+2. **Redaktion → Quellen → Quellen hinzufügen:** ein Quellenpaket, eigene Feeds oder eine Datei. Jede Adresse gehört nur zu einer Redaktion. Bringt eine Datei Ressorts mit, die die Website nicht hat, nennt das Ergebnis sie. Sind im Profil Ressorts angehakt, dort auch diese anhaken, sonst kommen ihre Meldungen nicht auf Sendung.
 3. **Sendungen → Sendung hinzufügen:** *Titel* und *Format* genügen. Alles andere steht danach in den Abschnitten der Sendung: *Inhalt* (Länge, Ressorts und Gewichtung, gesperrte Quellen und Begriffe, Sprache), *Zeiten*, *Moderationsfiguren*, *Studio*, *Freigeben*, *Kanäle* und *Budget*.
 4. **Zeiten:** *Feste Uhrzeiten* oder *Abstand in Minuten* mit *Intervall ab* und *bis*, Wochentage und *Tage ohne Folge*. Sie gelten in der Zeitzone der Website und wirken, solange *Folgen zu diesen Zeiten produzieren* an ist.
 5. Die Erzeugung einrichten ([renderer.md](renderer.md)).

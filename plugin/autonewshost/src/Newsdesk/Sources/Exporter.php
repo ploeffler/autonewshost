@@ -485,6 +485,7 @@ final class Exporter {
 			);
 		}
 		foreach ( $entry['settings'] as $name => $value ) {
+			$value  = 'section' === $name ? SourceSections::canonical( (string) $value ) : $value;
 			$is_url = 'url' === ( self::fields()[ $name ] ?? '' );
 			update_post_meta( $id, 'anh_nd_' . $name, $is_url ? esc_url_raw( (string) $value ) : $value );
 		}

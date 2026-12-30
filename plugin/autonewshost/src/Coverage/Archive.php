@@ -46,22 +46,28 @@ final class Archive {
 	 * @param Selection $selection  Result.
 	 */
 	public static function save( int $episode_id, Selection $selection ): void {
+		update_option( self::PREFIX . $episode_id, self::record( $selection ), false );
+		self::prune();
+	}
+
+	/**
+	 * A selection in the form it is stored.
+	 *
+	 * @param Selection $selection Result.
+	 * @return array{at:int,chosen:int[],skipped:array<int,array{0:int,1:string,2:string}>,cut:int}
+	 */
+	public static function record( Selection $selection ): array {
 		// Stories that only lacked room come last, so the end of a long list tells more.
 		$skipped = array_slice( $selection->skipped, -self::MAX );
-		update_option(
-			self::PREFIX . $episode_id,
-			array(
-				'at'      => time(),
-				'chosen'  => array_map( static fn( Item $item ): int => $item->event->id, array_values( $selection->items ) ),
-				'skipped' => array_map(
-					static fn( Reason $reason ): array => array( $reason->event_id, $reason->code, mb_substr( $reason->detail, 0, self::MAX_DETAIL ) ),
-					$skipped
-				),
-				'cut'     => count( $selection->skipped ) - count( $skipped ),
+		return array(
+			'at'      => time(),
+			'chosen'  => array_map( static fn( Item $item ): int => $item->event->id, array_values( $selection->items ) ),
+			'skipped' => array_map(
+				static fn( Reason $reason ): array => array( $reason->event_id, $reason->code, mb_substr( $reason->detail, 0, self::MAX_DETAIL ) ),
+				$skipped
 			),
-			false
+			'cut'     => count( $selection->skipped ) - count( $skipped ),
 		);
-		self::prune();
 	}
 
 	/**

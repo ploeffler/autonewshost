@@ -18,13 +18,15 @@
  *   notify( text, 'error' )    message at the top; status 'success' (default), 'info', 'warning', 'error'
  *   useData( path )            GET of a REST path: { data, total, pages, loading, error, reload }
  *   Header, List, Form, Loading, Failure   components, described below
+ *   Omitted, Skipped                       why a selection or an episode had no story
+ *   skipReason( cause, needs )             the cause of a skipped episode as text
  *
  * Data changes go through wp.apiFetch( { path, method: 'POST', data } ).
  */
 ( function ( wp ) {
-	const { createElement: el, useEffect, useState } = wp.element;
+	const { createElement: el, Fragment, useEffect, useState } = wp.element;
 	const { Button, CheckboxControl, SelectControl, Spinner, TextareaControl, TextControl } = wp.components;
-	const { __, sprintf } = wp.i18n;
+	const { __, _n, sprintf } = wp.i18n;
 	const settings = window.anhRedaktionSettings;
 
 	/* A value that components can watch. */
@@ -283,6 +285,128 @@
 		);
 	}
 
+	/* Why there was no episode: codes of the log. */
+	const CAUSES = {
+		no_focus: __( 'no focus topic is chosen', 'autonewshost' ),
+		no_story_focus: __( 'no usable story on the focus topic', 'autonewshost' ),
+		no_story_media: __( 'no usable story that several media report on', 'autonewshost' ),
+		no_story_positions: __( 'no usable story on which media take different positions', 'autonewshost' ),
+		no_story: __( 'no usable story', 'autonewshost' ),
+		no_text: __( 'too little checked material for a text', 'autonewshost' ),
+		type_language: __( 'this show type does not know the language of the show yet', 'autonewshost' ),
+		/* translators: %d: number of presenters, at least 2. */
+		'missing: presenters': __( 'there were not %d active presenters', 'autonewshost' ),
+		/* translators: %d: number of voices, at least 2. */
+		'missing: voices': __( 'there were not %d different voices', 'autonewshost' ),
+	};
+
+	/* Empty for a cause without a text. */
+	function skipReason( cause, needs ) {
+		if ( String( cause ).startsWith( 'limit: ' ) ) {
+			return __( 'a limit of the show was reached', 'autonewshost' );
+		}
+		return Object.hasOwn( CAUSES, cause ) ? sprintf( CAUSES[ cause ], needs ) : '';
+	}
+
+	/* How many stories were left out for one reason: Selection\Reason and Coverage\Summary. */
+	const OMISSIONS = {
+		/* translators: %d: number of stories. */
+		rating: ( count ) => _n( '%d below the minimum rating', '%d below the minimum rating', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		special_rating: ( count ) => _n( '%d contradictory or not verifiable', '%d contradictory or not verifiable', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		section: ( count ) => _n( '%d in a section that is not chosen', '%d in sections that are not chosen', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		language: ( count ) => _n( '%d in another language', '%d in another language', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		outdated: ( count ) => _n( '%d without news in the period of the show', '%d without news in the period of the show', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		not_breaking: ( count ) => _n( '%d that is not breaking news', '%d that are not breaking news', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		already_sent: ( count ) => _n( '%d already reported', '%d already reported', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		editorial_false: ( count ) => _n( '%d with a statement judged as wrong', '%d with a statement judged as wrong', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		blocked_term: ( count ) => _n( '%d with a blocked term', '%d with a blocked term', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		blocked_source: ( count ) => _n( '%d with too little evidence without blocked sources', '%d with too little evidence without blocked sources', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		focus: ( count ) => _n( '%d outside the focus topic', '%d outside the focus topic', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		few_media: ( count ) => _n( '%d reported by too few outlets', '%d reported by too few outlets', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		no_positions: ( count ) => _n( '%d without different positions', '%d without different positions', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		max_items: ( count ) => _n( '%d beyond the highest number of stories', '%d beyond the highest number of stories', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		too_long: ( count ) => _n( '%d too long for the show', '%d too long for the show', count, 'autonewshost' ),
+		/* translators: %d: number of stories. */
+		chosen: ( count ) => _n( '%d chosen, but without enough material for a text', '%d chosen, but without enough material for a text', count, 'autonewshost' ),
+	};
+	/* translators: %d: number of stories. */
+	const otherOmission = ( count ) => _n( '%d for another reason', '%d for another reason', count, 'autonewshost' );
+
+	/* The profile is always that of the chosen newsroom, so the right one is chosen first. */
+	function openProfile( newsroom ) {
+		try {
+			if ( newsroom && window.localStorage.getItem( 'anh-redaktion-newsroom' ) !== String( newsroom ) ) {
+				window.localStorage.setItem( 'anh-redaktion-newsroom', newsroom );
+				// After the browser has followed the link.
+				setTimeout( () => window.location.reload() );
+			}
+		} catch ( error ) {
+			// Storage is blocked: the profile of the first newsroom opens.
+		}
+	}
+
+	/*
+	 * Omitted( { selection, show, newsroom, children } ): the numbers of Coverage\Summary with links to the
+	 * settings that decided; children are further links.
+	 */
+	function Omitted( { selection, show, newsroom, children } ) {
+		const { checked, reasons, waiting, cut, own_sections: own } = selection;
+		const has = ( ...codes ) => reasons.some( ( reason ) => codes.includes( reason.code ) );
+		const parts = reasons.map( ( { code, count } ) => sprintf( ( Object.hasOwn( OMISSIONS, code ) ? OMISSIONS[ code ] : otherOmission )( count ), count ) );
+		const lines = [
+			checked
+				/* translators: 1: number of stories, 2: list such as "6 below the minimum rating, 5 already reported". */
+				? sprintf( _n( '%1$d checked story: %2$s.', '%1$d checked stories: %2$s.', checked, 'autonewshost' ), checked, parts.join( ', ' ) )
+				: __( 'There was no checked story in the period of the show.', 'autonewshost' ),
+			/* translators: %d: number of stories. */
+			waiting > 0 && sprintf( _n( '%d story had no checked post yet.', '%d stories had no checked post yet.', waiting, 'autonewshost' ), waiting ),
+			/* translators: %d: number of stories. */
+			cut > 0 && sprintf( _n( '%d more story is not counted here.', '%d more stories are not counted here.', cut, 'autonewshost' ), cut ),
+			has( 'rating' ) && __( 'Several sources count only if their full text was loaded. For feeds with teasers, switch that on at the source.', 'autonewshost' ),
+		].filter( Boolean );
+		return el(
+			'div',
+			{ className: 'anh-r-omitted' },
+			lines.map( ( line ) => el( 'p', { key: line }, line ) ),
+			el(
+				'p',
+				{ className: 'anh-r-links' },
+				has( 'section' ) && ! own && el( 'a', { href: link( 'redaktion', 'profil' ), onClick: () => openProfile( newsroom ) }, __( 'Choose sections in the profile', 'autonewshost' ) ),
+				has( 'section' ) && own && el( 'a', { href: link( 'sendungen', show ) }, __( 'Change the sections of the show', 'autonewshost' ) ),
+				has( 'rating', 'special_rating' ) && el( 'a', { href: link( 'sendungen', show ) }, __( 'Change the minimum rating of the show', 'autonewshost' ) ),
+				children
+			)
+		);
+	}
+
+	/* Skipped( { episode } ): why an episode was skipped; needs the fields id, show_id and why. */
+	function Skipped( { episode } ) {
+		const { cause, needs, newsroom_id: newsroom, selection } = episode.why;
+		const text = skipReason( cause, needs );
+		return el(
+			Fragment,
+			null,
+			/* translators: %s: reason why an episode was skipped. */
+			text && el( 'p', null, sprintf( __( 'Skipped: %s', 'autonewshost' ), text ) ),
+			selection && el( Omitted, { selection, show: episode.show_id, newsroom }, el( 'a', { href: link( 'meldungen', 'sendung', episode.id ) }, __( 'All stories with their reasons', 'autonewshost' ) ) ),
+			! selection && ! text && el( 'p', null, __( 'The reasons are not stored for this episode.', 'autonewshost' ) )
+		);
+	}
+
 	window.anhRedaktion = {
 		register( area, component ) {
 			areas[ area ] = component;
@@ -298,6 +422,9 @@
 		Form,
 		Loading,
 		Failure,
+		Omitted,
+		Skipped,
+		skipReason,
 		// For app.js only.
 		frame: { areas, counts, messages, dismiss, settings },
 	};

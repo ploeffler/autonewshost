@@ -9,7 +9,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, SelectControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, Loading, go, link, notify, useData } = api;
+	const { Failure, Form, Header, Loading, Omitted, go, link, notify, useData } = api;
 	const AREA = 'einrichtung';
 	const BASE = '/autonewshost/v1';
 
@@ -484,7 +484,7 @@
 		} else if ( episode && ( ran || ! since ) ) {
 			status = __( 'The last attempt found nothing to report. Try again after the next run, or let the show start at its time.', 'autonewshost' );
 		} else if ( ran ) {
-			status = __( 'The run is finished, but no story is suitable yet: a story needs a checked post in the language of the newsroom. A run checks only a few stories, so start another one.', 'autonewshost' );
+			status = __( 'The run is finished, but no story is suitable yet. A run checks only a few stories, so another one may help.', 'autonewshost' );
 		}
 
 		return el(
@@ -493,6 +493,7 @@
 			open.length > 0 && el( 'p', { className: 'anh-r-note is-error' }, __( 'Still missing:', 'autonewshost' ), ...open ),
 			el( 'p', { role: 'status' }, status ),
 			waiting && el( Loading ),
+			! waiting && progress.selection && ( ran || episode ) && el( 'div', { className: 'anh-r-note' }, el( Omitted, { selection: progress.selection, show, newsroom } ) ),
 			failure && el( Failure, { error: failure } ),
 			( since > 0 || writing ) &&
 				el(
