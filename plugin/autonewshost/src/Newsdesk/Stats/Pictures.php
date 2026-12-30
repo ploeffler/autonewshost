@@ -178,7 +178,7 @@ final class Pictures {
 		$out = array();
 		foreach ( Repository::all() as $connection ) {
 			if ( 'openai-image' === $connection->driver ) {
-				$out['openai-image'][ $connection->get( 'model', OpenAIImage::MODEL ) ] = OpenAIImage::PRICE;
+				$out['openai-image'][ OpenAIImage::model( $connection ) ] = OpenAIImage::PRICE;
 			}
 			if ( 'fal' === $connection->driver ) {
 				$meta  = StatusStore::meta( $connection->id );
