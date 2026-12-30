@@ -170,7 +170,7 @@ class RedaktionTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'FROM-THE-THEME', $html );
 		$this->assertStringNotContainsString( 'wpadminbar', $html );
 		$last = 0;
-		foreach ( array( 'api-fetch', 'bausteine', 'heute', 'meldungen', 'sendungen', 'redaktion', 'auswertung', 'app' ) as $file ) {
+		foreach ( array( 'api-fetch', 'bausteine', 'stile', 'einladungen', 'stimme', 'heute', 'meldungen', 'sendungen', 'redaktion', 'auswertung', 'app' ) as $file ) {
 			$found = preg_match( '~src=[\'"][^\'"]*/' . $file . '(\.min)?\.js~', $html, $match, PREG_OFFSET_CAPTURE );
 			$this->assertSame( 1, $found, $file );
 			$this->assertGreaterThan( $last, $match[0][1], $file );

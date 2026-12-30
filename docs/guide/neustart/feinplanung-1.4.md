@@ -1,6 +1,6 @@
 # Feinplanung 1.4
 
-**Stand:** freigegeben zum Bauen. Umfang nach Peter, 30.12.2026: „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, zu #414 „414 auch“. Danach, am selben Tag: „danach feinplanen“, „offene fragen hier einzeln hintereinander als karte“, „automerge bis zum ziel“, „v1.4 veröffentlichen“. Das ersetzt das frühere „Erst nur planen“ und heißt:
+**Stand:** freigegeben zum Bauen. Umfang nach Peter, 30.12.2026: „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, zu #414 „414 auch“, zu #426 „ja bitte“ (nachträglich, vorher für 1.5 vorgesehen). Danach, am selben Tag: „danach feinplanen“, „offene fragen hier einzeln hintereinander als karte“, „automerge bis zum ziel“, „v1.4 veröffentlichen“. Das ersetzt das frühere „Erst nur planen“ und heißt:
 
 - Grüne PRs dieser Zeilen mergt ANH-MERGE ohne Einzelfreigabe, bis v1.4 veröffentlicht ist oder Peter das widerruft ([Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6).
 - Das Release v1.4 ist freigegeben, nach bestandener Gesamtabnahme (Abschnitt 6).
@@ -20,6 +20,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Rolle je Redaktion statt für die ganze Website | #331 | Q-A, Q-B |
 | Einladungslinks für Rollen | #330 | E-A, E-B |
 | Darstellungsstile an Sendung und Person | #324 | D-A, D-B, D-C |
+| OpenHands sperrt Videos nicht mehr wegen Guthaben, das Gratismodell nicht braucht | #426 | G-A |
 | Abschluss und Release | – | X-A, R-A |
 
 **Nicht in 1.4:** Newsletter (#326) ist für 1.5 vorgesehen, die Kurzvideoaufträge (#106 bis #108) für 1.7. Die installierbare App (#305) hat noch keine Version.
@@ -30,7 +31,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 |---|---|---|---|
 | 22 | P-A, P-B, Q-A, D-A | S, M, L, M | sofort, sobald dieser Plan gemergt ist |
 | 23 | Q-B, E-A, D-B, T-A, H-A | M, L, M, M, M | Welle 22 gemergt |
-| 24 | E-B, D-C, H-B | M, M, L | Welle 23 gemergt |
+| 24 | E-B, D-C, H-B, G-A | M, M, L, M | Welle 23 gemergt |
 | 25 | X-A, dann R-A | L, S | Welle 24 gemergt; R-A nach bestandener Gesamtabnahme |
 
 **Warum diese Reihenfolge**
@@ -41,16 +42,18 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 - H-A kommt nach P-A, weil beide `FalDriver.php` ändern, und vor H-B, weil erst dort Tempo und Tonlage gespeichert werden.
 - D-A legt Bibliothek, Felder und Prompt an; D-B und D-C bauen nur noch darauf auf.
 - Q-B, E-B und D-C ändern alle den Reiter „Team“ (`assets/redaktion/redaktion.js`). Darum Q-B in Welle 23, und in Welle 24 gehört die Datei nur D-C; E-B und H-B arbeiten in je einer eigenen Datei, deren Einbindung Q-B vorbereitet.
+- G-A hängt von keiner Zeile ab. Sie steht in Welle 24, weil in Welle 23 alle fünf Plätze belegt sind und `src/Render/` dort H-A gehört.
 
 ## 3. Dateieigner
 
 | Bereich | Welle 22 | Welle 23 | Welle 24 |
 |---|---|---|---|
 | `src/Newsdesk/Connections/Drivers/Avatar.php` | P-A | – | – |
-| `src/Render/`, `docs/avatare.md` | P-A (nur `Avatar/FalDriver.php`) | H-A | – |
+| `src/Render/`, `docs/avatare.md` | P-A (nur `Avatar/FalDriver.php`) | H-A | G-A (nur `Core/` und `OpenHands/`) |
+| `src/Newsdesk/Api/Jobs.php`, `src/Newsdesk/AI/OpenHands.php`, `OpenHandsJobs.php` | – | – | G-A |
 | `src/Fal/`, `src/Rest/Fal.php`, `assets/redaktion/fal.js`, `docs/fal.md`, `docs/moderation.md` | P-A (nur `Shelf/Queue.php`) | – | H-B |
 | `src/Rest/Stimme.php`, `assets/redaktion/stimme.js` (neu) | – | Q-B (nur das Skript, leer eingebunden) | H-B |
-| übriges `src/Newsdesk/Connections/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `assets/newsdesk/admin-connections.js` | P-B | T-A (nur `Connections/Repository.php`) | – |
+| übriges `src/Newsdesk/Connections/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `assets/newsdesk/admin-connections.js` | P-B | T-A (nur `Connections/Repository.php`) | G-A |
 | `src/Roles/`, `src/Newsroom/Membership.php`, `src/Staff/Access.php`, `src/Approval/`, `src/Redaktion/Areas.php`, `src/Newsdesk/Publish/Rights.php` | Q-A | – | – |
 | `src/Maintenance/Uninstall.php` | Q-A | E-A; T-A nennt ihre Option im PR, E-A trägt sie ein | – |
 | `src/Rest/Redaktion.php`, `src/Admin/StaffActions.php`, `src/Admin/NewsroomActions.php`, `assets/redaktion/redaktion.js`, `docs/rechte-und-rollen.md` | Q-A (nur PHP) | Q-B | D-C, nicht `NewsroomActions.php` und `rechte-und-rollen.md` |
@@ -178,6 +181,14 @@ M · Welle 24 · Abhängig: D-A, D-B, Q-B · Grundlage: #324 Punkt 3
 - **Ziel:** Freiwilliger eigener Stil im Reiter „Team“ und im Assistenten „Anchor erstellen“. Er begleitet die Person in jede Sendung.
 - Ob Lippen und Bewegung zu einem Stil passen, etwa bei der Holzfigur ohne Mund, ist nicht belegt; der Hinweis steht am Stil. Der Versuch mit drei echten Clips folgt nach dieser Zeile, mit genauem Preis vorab (Entscheidung 4).
 
+### G-A OpenHands: Guthaben und Wahl für Videos
+M · Welle 24 · Abhängig: – · Auftrag: #426
+
+- **Ziel:** Guthaben wird nur für kostenpflichtige `openhands/`-Modelle verlangt, nach derselben Regel wie bei der Prüfung der Verbindung. Fehlt es wirklich, übernimmt sofort der nächste Weg, der ein Video erzeugen kann.
+- An der OpenHands-Verbindung steht ein Schalter „Für Videos verwenden“, unabhängig von „in Verwendung“. Vorhandene Verbindungen behalten ihr Verhalten.
+- **Grenze:** Der schnellere Wechsel löst keine Kosten aus, die es heute nicht gäbe.
+- **Abnahme:** wie in #426, mit nachgestellten Antworten.
+
 ### X-A Abschluss
 L · Welle 25 · Abhängig: alle Bauzeilen
 
@@ -207,7 +218,8 @@ Von Peter am 30.12.2026 im Projektchat beantwortet:
 - Eine Seite mit 1.3 hat nach dem Update für jede Person dieselben Rechte. Danach kann dieselbe Person in Redaktion A freigeben und in B nur ansehen.
 - Eine eingeladene Person ohne Konto landet in genau einer Redaktion mit genau einer Rolle.
 - Eine Sendung mit Stil liefert Prompts mit diesem Stil, eine Person mit eigenem behält ihn; ohne Auswahl ist alles wie in 1.3.
-- Echte Konten (fal, Yep, Telegram) und den E-Mail-Versand prüft Peter im Release; Fehler werden neue Issues.
+- Eine Folge mit Gratismodell startet bei OpenHands auch mit Guthaben 0.
+- Echte Konten (fal, Yep, Telegram, OpenHands) und den E-Mail-Versand prüft Peter im Release; Fehler werden neue Issues.
 
 ## 7. Verteilung
 
@@ -215,7 +227,7 @@ Von Peter am 30.12.2026 im Projektchat beantwortet:
 |---|---|---|---|---|---|
 | 22 | P-A | P-B | Q-A | D-A | – |
 | 23 | Q-B | E-A | D-B | T-A | H-A |
-| 24 | E-B | D-C | H-B | – | – |
+| 24 | E-B | D-C | H-B | G-A | – |
 | 25 | X-A, dann R-A | – | – | – | – |
 
-Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A, P-B und T-A sind #410, #411 und #412 die Aufträge, für Q-A #415 und für D-A #416. #414 ist die Grundlage für H-A und H-B. Die übrigen Issues entstehen vor dem Start ihrer Welle, am dann gemergten Code. Weicht ein Issue vom Plan ab, gilt das Issue.
+Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A, P-B, T-A und G-A sind #410, #411, #412 und #426 die Aufträge, für Q-A #415, D-A #416, Q-B #421, E-A #422, D-B #423 und H-A #424. #414 ist die Grundlage für H-A und H-B. Die übrigen Issues entstehen vor dem Start ihrer Welle, am dann gemergten Code. Weicht ein Issue vom Plan ab, gilt das Issue.

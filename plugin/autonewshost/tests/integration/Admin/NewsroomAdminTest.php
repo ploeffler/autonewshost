@@ -14,6 +14,7 @@ use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Admin\NewsroomPages;
 use Autonewshost\Admin\ShowActions;
 use Autonewshost\Admin\ShowPages;
+use Autonewshost\Admin\StaffActions;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Log;
 use Autonewshost\Newsroom\Actor;
@@ -23,6 +24,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Newsroom\StaffId;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
@@ -125,7 +127,13 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 				'role'       => 'anh_editor',
 			)
 		);
-		$this->assertSame( $user, NewsroomActions::add_user( $chief, $this->newsroom, 'bea' ) );
+		$bea  = array(
+			'login' => 'bea',
+			'roles' => array( 'editor' ),
+		);
+		$this->assert_code( NewsroomGuard::FORBIDDEN, StaffActions::save_access( $chief, $this->newsroom, $bea ) );
+		Grants::delegate( $this->newsroom, true );
+		$this->assertSame( $user, StaffActions::save_access( $chief, $this->newsroom, $bea ) );
 		$this->assertTrue( Membership::has( $user, $this->newsroom ) );
 		NewsroomActions::remove_user( $chief, $this->newsroom, $user );
 		$this->assertFalse( Membership::has( $user, $this->newsroom ) );
@@ -178,7 +186,7 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 				$member->id
 			)
 		);
-		$this->assert_code( NewsroomGuard::FORBIDDEN, NewsroomActions::add_user( $editor, $this->newsroom, 'admin' ) );
+		$this->assert_code( NewsroomGuard::FORBIDDEN, StaffActions::save_access( $editor, $this->newsroom, array( 'login' => 'admin' ) ) );
 
 		$show = ShowActions::save( $editor, $this->show_input() );
 		$this->assertIsInt( $show );
@@ -200,7 +208,7 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 			NewsroomActions::save_newsroom( $observer, array( 'name' => 'Changed' ), $this->newsroom ),
 			NewsroomActions::set_newsroom_active( $observer, $this->newsroom, false ),
 			NewsroomActions::delete_newsroom( $observer, $this->newsroom, true ),
-			NewsroomActions::add_user( $observer, $this->newsroom, $login ),
+			StaffActions::save_access( $observer, $this->newsroom, array( 'login' => $login ) ),
 			NewsroomActions::remove_user( $observer, $this->newsroom, 1 ),
 			NewsroomActions::save_staff(
 				$observer,
@@ -245,7 +253,12 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 		// The service account itself never reaches a screen or a form.
 		$account = ServiceAccount::ensure( $this->newsroom );
 		$this->assertSame( 0, ServiceAccount::deny_current_user( $account ) );
-		$this->assert_code( NewsroomGuard::INVALID, NewsroomActions::add_user( $chief, $this->newsroom, get_userdata( $account )->user_login ) );
+		$admin = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$input = array(
+			'user_id' => $account,
+			'roles'   => array( 'editor' ),
+		);
+		$this->assert_code( NewsroomGuard::INVALID, StaffActions::save_access( $admin, $this->newsroom, $input ) );
 	}
 
 	public function test_input_is_validated(): void {
@@ -285,7 +298,6 @@ class NewsroomAdminTest extends WP_UnitTestCase {
 				)
 			)
 		);
-		$this->assert_code( NewsroomGuard::INVALID, NewsroomActions::add_user( $chief, $this->newsroom, 'nobody' ) );
 		foreach ( array(
 			array( 'title' => '' ),
 			array( 'format' => 'nope' ),

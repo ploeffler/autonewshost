@@ -24,6 +24,7 @@ use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Page;
+use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\Quality;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
@@ -402,6 +403,44 @@ class FalAvatarTest extends WP_UnitTestCase {
 		unlink( $result->path );
 	}
 
+	public function test_speed_pitch_and_mood_in_the_order(): void {
+		$driver = new FalDriver();
+		$usual  = array(
+			'voice_id' => self::VOICE,
+			'speed'    => 1,
+			'emotion'  => 'neutral',
+		);
+		$driver->speak( 'Hallo.', 'de', self::VOICE, self::KEY );
+		$driver->speak_as(
+			'Hallo.',
+			'de',
+			self::VOICE,
+			array(
+				'speed'   => 1.2,
+				'pitch'   => -2,
+				'emotion' => 'happy',
+			),
+			self::KEY
+		);
+		$driver->speak_as( 'Hallo.', 'de', self::VOICE, array( 'pitch' => 5 ), self::KEY );
+		$orders = $this->orders();
+		$this->assertSame(
+			'{"prompt":"Hallo.","language_boost":"German","voice_setting":{"voice_id":"' . self::VOICE . '","speed":1,"emotion":"neutral"},"audio_setting":{"format":"mp3"},"output_format":"url"}',
+			wp_json_encode( $orders[0][1] ),
+			'The order of version 1.3.'
+		);
+		$this->assertSame(
+			array(
+				'voice_id' => self::VOICE,
+				'speed'    => 1.2,
+				'emotion'  => 'happy',
+				'pitch'    => -2,
+			),
+			$orders[1][1]['voice_setting']
+		);
+		$this->assertSame( $usual + array( 'pitch' => 5 ), $orders[2][1]['voice_setting'] );
+	}
+
 	public function test_without_a_voice_picture_or_price_nothing_is_ordered(): void {
 		$this->without_piper();
 		$this->on( FalDriver::HEYGEN, 5.0, array( 'voices' => array() ) );
@@ -659,6 +698,28 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertSame( array( FalDriver::KLING, 3.5 ), array( Config::model(), Config::price( FalDriver::KLING ) ) );
 		$this->assertSame( array( $member->id => self::VOICE ), Config::all()['voices'] );
 		$this->assertArrayNotHasKey( 'unknown', Config::all()['prices'] );
+
+		// Settings of the voice, and who speaks.
+		$this->assertStringContainsString( 'Speaks now: this server', $this->page() );
+		$voice = array(
+			'speed'   => '1,2',
+			'pitch'   => '-2',
+			'emotion' => 'happy',
+			'prefer'  => '1',
+		);
+		foreach ( array( array( 'speed' => '2.5' ), array( 'pitch' => '20' ), array( 'emotion' => 'x' ) ) as $wrong ) {
+			$this->assertWPError( Page::save_service( Actor::current(), array( 'voice_settings' => array( $member->id => $wrong + $voice ) ) + $input + $sound ) );
+		}
+		$this->assertSame( array(), Config::all()['voice_settings'] );
+		$this->assertTrue( Page::save_service( Actor::current(), array( 'voice_settings' => array( $member->id => $voice ) ) + $input + $sound ) );
+		$this->assertTrue( Page::save_service( Actor::current(), $input + $sound ), 'A form without these fields leaves them as they are.' );
+		$this->assertSame( array( self::VOICE, 1.2, -2, 'happy', true ), array_values( PersonVoice::of( $member->id ) ) );
+		$html = $this->page();
+		$this->assertStringContainsString( 'name="voice_settings[' . $member->id . '][speed]" value="1.2"', $html );
+		$this->assertMatchesRegularExpression( '/\[prefer\]" value="1" +checked/', $html );
+		$this->assertStringContainsString( 'Speaks now: fal.ai, paid', $html );
+		$this->assertTrue( Page::save_service( Actor::current(), array( 'voice_settings' => array( $member->id => array( 'prefer' => '0' ) ) ) + $input + $sound ) );
+		$this->assertFalse( PersonVoice::of( $member->id )['prefer'] );
 
 		// Limits of the check of each clip.
 		$html = $this->page();

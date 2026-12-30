@@ -14,9 +14,9 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
-use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Writing\Persons;
 
@@ -290,37 +290,7 @@ final class NewsroomActions {
 	}
 
 	/**
-	 * Assigns a real user, given by login name or e-mail address, to a newsroom.
-	 * A new person has no role there yet, see StaffActions::save_access(); somebody who
-	 * is assigned already keeps theirs.
-	 *
-	 * @param Actor  $actor    Who acts.
-	 * @param int    $newsroom Newsroom id.
-	 * @param string $login    Login name or e-mail address.
-	 * @return int|\WP_Error User id.
-	 */
-	public static function add_user( Actor $actor, int $newsroom, string $login ) {
-		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom );
-		if ( $denied ) {
-			return $denied;
-		}
-		$login = trim( $login );
-		$user  = get_user_by( is_email( $login ) ? 'email' : 'login', $login );
-		if ( ! $user && is_email( $login ) ) {
-			$user = get_user_by( 'login', $login );
-		}
-		if ( ! $user || ServiceAccount::is_service_account( (int) $user->ID ) || ! Repository::find( $newsroom ) ) {
-			return NewsroomGuard::invalid( array( __( 'No such user.', 'autonewshost' ) ) );
-		}
-		if ( ! Membership::has( (int) $user->ID, $newsroom ) ) {
-			Assignments::set( (int) $user->ID, $newsroom, array() );
-		}
-		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'user_added', array( 'user_id' => (int) $user->ID ) );
-		return (int) $user->ID;
-	}
-
-	/**
-	 * Removes a real user from a newsroom.
+	 * Removes a real user from a newsroom. StaffActions::save_access() assigns them.
 	 *
 	 * @param Actor $actor    Who acts.
 	 * @param int   $newsroom Newsroom id.
@@ -328,12 +298,15 @@ final class NewsroomActions {
 	 * @return int|\WP_Error User id.
 	 */
 	public static function remove_user( Actor $actor, int $newsroom, int $user_id ) {
-		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom );
-		if ( $denied ) {
-			return $denied;
+		$refusal = Grants::refusal( $actor, $newsroom, array() );
+		if ( '' === $refusal ) {
+			if ( ! Membership::has( $user_id, $newsroom ) ) {
+				return NewsroomGuard::invalid( array( __( 'This user is not assigned to the newsroom.', 'autonewshost' ) ) );
+			}
+			$refusal = Grants::refusal( $actor, $newsroom, array(), $user_id );
 		}
-		if ( ! Membership::has( $user_id, $newsroom ) ) {
-			return NewsroomGuard::invalid( array( __( 'This user is not assigned to the newsroom.', 'autonewshost' ) ) );
+		if ( '' !== $refusal ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, $refusal );
 		}
 		Assignments::remove( $user_id, $newsroom );
 		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'user_removed', array( 'user_id' => $user_id ) );

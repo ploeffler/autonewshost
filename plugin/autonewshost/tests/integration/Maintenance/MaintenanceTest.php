@@ -23,16 +23,18 @@ use Autonewshost\Maintenance\Import;
 use Autonewshost\Maintenance\Module;
 use Autonewshost\Maintenance\Retention;
 use Autonewshost\Maintenance\Uninstall;
-use Autonewshost\Newsroom\PostTypes;
-use Autonewshost\Newsroom\Repository;
-use Autonewshost\Newsroom\Seeder;
-use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Data\Schema as NewsdeskSchema;
 use Autonewshost\Newsdesk\Sources\Exporter;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsroom\PostTypes;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Publish\Feed\Retention as Archive;
+use Autonewshost\Roles\Assignments;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Schedule\Triggers;
 use Autonewshost\Show\PostType;
@@ -315,6 +317,77 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $staff );
 		$this->assertFalse( $staff[0]->active );
 		$this->assertSame( 'de-1', $staff[0]->voice );
+	}
+
+	public function test_roles_of_people_travel_only_with_an_administrator(): void {
+		$create = static fn( string $email ): int => self::factory()->user->create( array( 'user_email' => $email ) );
+		$ada    = $create( 'ada@example.org' );
+		$bob    = $create( 'bob@example.org' );
+		$idle   = $create( 'idle@example.org' );
+		$room   = Repository::save_newsroom( array( 'name' => 'Sport' ) );
+		Assignments::set( $ada, $this->newsroom, array( 'editor_in_chief', 'operator' ) );
+		Assignments::set( $ada, $room, array( 'observer' ) );
+		Assignments::set( $bob, $room, array( 'approver' ) );
+		Assignments::set( $idle, $room, array() );
+		Grants::delegate( $room, true );
+		$before = array( Assignments::get( $ada ), Assignments::get( $bob ) );
+
+		// Operations may change settings, but gets no addresses and gives no rights.
+		$operator = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		Assignments::set( $operator, $room, array( 'operator' ) );
+		wp_set_current_user( $operator );
+		$this->assertStringNotContainsString( '@example.org', (string) wp_json_encode( Export::data() ) );
+		Assignments::remove( $operator, $room );
+
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		$file = Export::data();
+		$json = (string) wp_json_encode( $file );
+		$this->assertStringNotContainsString( 'idle@example.org', $json );
+		$this->assertStringNotContainsString( 'delegated', $json, 'The permission for editors-in-chief stays here.' );
+
+		foreach ( array( $ada, $bob ) as $user ) {
+			Assignments::remove( $user, $this->newsroom );
+			Assignments::remove( $user, $room );
+		}
+		wp_set_current_user( $operator );
+		$done = Import::from_json( $json, true );
+		$this->assertSame( array( 0, 3 ), array( $done['people'], $done['people_left_out'] ) );
+		wp_set_current_user( $admin );
+		$done = Import::from_json( $json );
+		$this->assertSame( array( 0, 3 ), array( $done['people'], $done['people_left_out'] ), 'Only on request.' );
+		$this->assertSame( array( array(), array() ), array( Assignments::get( $ada ), Assignments::get( $bob ) ) );
+
+		$done = Import::from_json( $json, true );
+		$this->assertSame( array( 3, 0, 0 ), array( $done['people'], $done['people_unknown'], $done['people_left_out'] ) );
+		$this->assertEquals( $before, array( Assignments::get( $ada ), Assignments::get( $bob ) ) );
+		$this->assertSame( array_column( $file['newsrooms'], 'people', 'name' ), array_column( Export::data()['newsrooms'], 'people', 'name' ), 'There and back is the same.' );
+
+		// Unknown addresses create nobody; unknown roles and nonsense do nothing.
+		$users = count_users()['total_users'];
+		foreach ( array_keys( $file['newsrooms'] ) as $index ) {
+			$file['newsrooms'][ $index ]['people'] = array(
+				array(
+					'email' => 'New@example.org',
+					'roles' => array( 'editor' ),
+				),
+				array(
+					'email' => 'bob@example.org',
+					'roles' => array( 'administrator', array( 'editor' ) ),
+				),
+				array( 'email' => array( 'ada@example.org' ) ),
+				'ada@example.org',
+			);
+		}
+		unset( $file['newsrooms'][0]['people'][2], $file['newsrooms'][1]['people'][2] );
+		$done = Import::from_json( (string) wp_json_encode( $file ), true );
+		$this->assertSame( array( 0, 1 ), array( $done['people'], $done['people_unknown'] ) );
+		$this->assertSame( $users, count_users()['total_users'] );
+		$this->assertEquals( $before, array( Assignments::get( $ada ), Assignments::get( $bob ) ) );
+
+		$file['newsrooms'] = array_map( static fn( array $entry ): array => array_diff_key( $entry, array( 'people' => 0 ) ), $file['newsrooms'] );
+		$done              = Import::from_json( (string) wp_json_encode( $file ), true );
+		$this->assertSame( array( 0, 0, 0 ), array( $done['people'], $done['people_unknown'], $done['people_left_out'] ), 'Files of version 1.3.' );
 	}
 
 	public function test_style_and_way_of_speaking_travel_with_new_files_and_old_ones_change_nothing(): void {

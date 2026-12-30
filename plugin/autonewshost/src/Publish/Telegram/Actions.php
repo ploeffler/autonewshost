@@ -72,9 +72,8 @@ final class Actions {
 		} elseif ( '' !== $token && ! Config::set_token( $token ) ) {
 			$errors[] = __( 'This is not a bot token, or this server cannot encrypt it.', 'autonewshost' );
 		}
-		$invalid_chat = __( 'A chat is a channel name such as @name or a numeric chat id.', 'autonewshost' );
-		if ( isset( $input['chat'] ) && ! Config::set_chat( trim( NewsroomGuard::text( $input['chat'] ) ) ) ) {
-			$errors[] = $invalid_chat;
+		if ( isset( $input['chat'] ) && ! Config::set_chat( NewsroomGuard::text( $input['chat'] ) ) ) {
+			$errors[] = ChatLink::problem( NewsroomGuard::text( $input['chat'] ) );
 		}
 		if ( isset( $input['hours'] ) ) {
 			$hours = trim( NewsroomGuard::text( $input['hours'] ) );
@@ -83,13 +82,13 @@ final class Actions {
 			}
 		}
 		foreach ( $rooms as $room_id => $chat ) {
-			if ( ! Config::set_newsroom_chat( trim( NewsroomGuard::text( $chat ) ), (int) $room_id ) ) {
-				$errors[] = $invalid_chat;
+			if ( ! Config::set_newsroom_chat( NewsroomGuard::text( $chat ), (int) $room_id ) ) {
+				$errors[] = ChatLink::problem( NewsroomGuard::text( $chat ) );
 			}
 		}
 		foreach ( $shows as $show_id => $chat ) {
-			if ( ! Config::set_chat( trim( NewsroomGuard::text( $chat ) ), (int) $show_id ) ) {
-				$errors[] = $invalid_chat;
+			if ( ! Config::set_chat( NewsroomGuard::text( $chat ), (int) $show_id ) ) {
+				$errors[] = ChatLink::problem( NewsroomGuard::text( $chat ) );
 			}
 		}
 		NewsroomGuard::log( $actor, 'telegram', 0, 'updated' );

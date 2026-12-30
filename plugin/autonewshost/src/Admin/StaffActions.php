@@ -9,9 +9,13 @@ namespace Autonewshost\Admin;
 
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
+use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
@@ -113,20 +117,23 @@ final class StaffActions {
 	}
 
 	/**
-	 * Assigns a person to a newsroom and sets their Autonewshost roles there.
-	 *
-	 * Beyond the right to manage the newsroom this needs the WordPress right to
-	 * promote that user; a newsroom role alone can never hand out rights.
+	 * Assigns a person to a newsroom and sets their Autonewshost roles there, at least one.
+	 * Grants::refusal() decides who may.
 	 *
 	 * @param Actor               $actor    Who acts.
 	 * @param int                 $newsroom Newsroom id.
-	 * @param array<string,mixed> $input    login or user_id, roles (keys).
+	 * @param array<string,mixed> $input    login (or e-mail address) or user_id, roles (keys).
 	 * @return int|\WP_Error User id.
 	 */
 	public static function save_access( Actor $actor, int $newsroom, array $input ) {
-		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom );
-		if ( $denied ) {
-			return $denied;
+		$keys    = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
+		$keys    = array_values( array_intersect( array_keys( Definitions::all() ), $keys ) );
+		$refusal = Grants::refusal( $actor, $newsroom, $keys );
+		if ( '' !== $refusal ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, $refusal );
+		}
+		if ( ! $keys ) {
+			return NewsroomGuard::invalid( array( __( 'Choose at least one role. To end the access, remove the person from the newsroom.', 'autonewshost' ) ) );
 		}
 		$user_id = absint( NewsroomGuard::text( $input['user_id'] ?? 0 ) );
 		$login   = trim( sanitize_text_field( NewsroomGuard::text( $input['login'] ?? '' ) ) );
@@ -135,21 +142,27 @@ final class StaffActions {
 			$user    = $user ? $user : get_user_by( 'email', $login );
 			$user_id = $user ? (int) $user->ID : 0;
 		}
-		if ( ! $user_id || ! get_userdata( $user_id ) || ! Repository::find( $newsroom ) ) {
-			return NewsroomGuard::invalid( array( __( 'No such user.', 'autonewshost' ) ) );
+		$exists  = $user_id && get_userdata( $user_id ) && ! ServiceAccount::is_service_account( $user_id ) && Repository::find( $newsroom );
+		$member  = $exists && Membership::has( $user_id, $newsroom );
+		$refusal = $exists ? Grants::refusal( $actor, $newsroom, $keys, $user_id ) : '';
+		if ( $member && '' !== $refusal ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, $refusal );
 		}
-		if ( $actor->is_virtual() || ! user_can( $actor->user_id, 'promote_user', $user_id ) ) {
-			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'Only people who may change user roles in WordPress can do this.', 'autonewshost' ) );
+		if ( ! $exists || '' !== $refusal ) {
+			// One answer for both: nobody learns here that an account exists and has more rights.
+			return NewsroomGuard::invalid(
+				array(
+					user_can( $actor->user_id, 'promote_users' )
+						? __( 'No such user.', 'autonewshost' )
+						: __( 'There is no such user, or you may not assign this person.', 'autonewshost' ),
+				)
+			);
 		}
-		if ( ! Membership::has( $user_id, $newsroom ) ) {
-			$added = NewsroomActions::add_user( $actor, $newsroom, get_userdata( $user_id )->user_login );
-			if ( is_wp_error( $added ) ) {
-				return $added;
-			}
-		}
-		$keys = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
 		if ( ! Access::set_roles( $user_id, $newsroom, $keys ) ) {
 			return NewsroomGuard::invalid( array( __( 'No such user.', 'autonewshost' ) ) );
+		}
+		if ( ! $member ) {
+			NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'user_added', array( 'user_id' => $user_id ) );
 		}
 		NewsroomGuard::log(
 			$actor,
@@ -162,5 +175,25 @@ final class StaffActions {
 			)
 		);
 		return $user_id;
+	}
+
+	/**
+	 * Allows those who manage a newsroom to hand out roles there, or takes that back.
+	 *
+	 * @param Actor $actor    Who acts, an administrator.
+	 * @param int   $newsroom Newsroom id.
+	 * @param bool  $on       New state.
+	 * @return int|\WP_Error Newsroom id.
+	 */
+	public static function delegate_roles( Actor $actor, int $newsroom, bool $on ) {
+		if ( $actor->is_virtual() || ! user_can( $actor->user_id, 'manage_options' ) ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You are not allowed to do this.', 'autonewshost' ) );
+		}
+		if ( PostTypes::NEWSROOM !== get_post_type( $newsroom ) ) {
+			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
+		}
+		Grants::delegate( $newsroom, $on );
+		NewsroomGuard::log( $actor, 'newsroom', $newsroom, $on ? 'roles_delegated' : 'roles_not_delegated' );
+		return $newsroom;
 	}
 }
