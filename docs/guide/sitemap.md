@@ -1,5 +1,7 @@
 # Sitemap, Metadaten und Teilen
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Bei jedem RSS-Lauf und jeder Sendung (`scripts/site_meta.py`) entstehen:
 
 * **`sitemap.xml`** mit Startseite, Archiv, Suche sowie allen Artikel-, Rubriken- und Sendungsseiten (auch den Folgeseiten der Paginierung). Höchstens 50 000 Einträge.

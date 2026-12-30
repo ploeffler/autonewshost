@@ -1,5 +1,7 @@
 # HTTPS-Installation und Zugriffstests
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Diese Seite beschreibt, wie autonewshost über HTTPS erreichbar wird: die beiden Ports, das Zertifikat mit seinen Namen, die Dateirechte, die Prüfung mit einem Client, der das Zertifikat ausdrücklich vertraut, die Browserwarnung bei selbstsignierten Zertifikaten, die Erneuerung und die Sicherung. Grundlage sind `scripts/service.py` (Listener, Zustand), `scripts/tls_certs.py` (Zertifikat), `scripts/local_runtime.py` (`public_server`) und `scripts/admin_server.py` (Verwaltung); Aufträge Q16, Q17, Q20 und Q18 (#63, #62, #64).
 
 Für den Zugang selbst (Hash, Anmeldung, Sitzung, CSRF) gilt [Verwaltung und Zugangsdaten](verwaltung.md); für den Dienst, seine Skripte und den Zustand [Dienstbetrieb unter Linux](dienst.md); für die Betriebswege [Betrieb mit Docker CLI](docker-cli.md) und [Betrieb mit Portainer](docker-portainer.md).

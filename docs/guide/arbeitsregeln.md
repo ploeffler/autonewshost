@@ -41,7 +41,7 @@ Grundregeln für alle:
 
 ## 2. Wellen, Zeilen und Aufträge
 
-- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (0 bis 7) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist. Innerhalb der Welle 0 gelten die Reihenfolge und Abhängigkeiten der Startaufträge.
+- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (bisher 0 bis 18) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist.
 - **Aufträge sind GitHub-Issues.** Ein Issue je Zeile (Umsetzungsvorlage: Abschnitt 5.1), ein Thread, ein Branch, ein PR. Größere Vorhaben werden in Zeilen mit je eigenem Issue geschnitten. Die Übersicht der Wellen führt der Koordinator (ANH-CODEBOSS), etwa als Tabelle in einem Sammel-Issue je Welle (Zeile, Issue, Thread, Stand, PR); er ändert sie, die Code-Threads nur die eigene Zeile. Aufträge ohne Freigabe von Peter werden nicht begonnen.
 - **Stände einer Zeile:** `angelegt, nicht freigegeben` → `bereit` (nach Freigabe von Peter) → `in Arbeit (Rolle, Branch)` → `PR #… offen` → `erledigt (PR #…, Merge sha)`; außerdem `wartet (auf …)` und `zurückgestellt (bis …)`.
 - **Größen** S, M, L (1, 2, 3 Punkte) ohne Zeitangabe, wie in der Feinplanung; keine Terminzusagen.
@@ -70,8 +70,8 @@ Grundregeln für alle:
 
 ### 4.2 Branch und Commits
 
-- Ein Thread = ein Branch = ein offener PR. Vom aktuellen `main` abzweigen; Namen `feat/`, `fix/`, `docs/`, `chore/` mit Issue-Nummer und Kurzname, z. B. `feat/12-adapter-factchecker`. Baut der Auftrag auf einem offenen PR auf: von dessen Branch abzweigen und im PR „Baut auf #N auf“ nennen.
-- Commits, PR-Texte und Issues auf Deutsch. Commit-Titel beginnt mit `#<Issue>:` (z. B. `#42: Adapter für Factchecker-Beiträge`). Git-Benutzer nicht ohne Rückfrage ändern.
+- Ein Thread = ein Branch = ein offener PR. Vom aktuellen `main` abzweigen; Namen `feat/`, `fix/`, `docs/`, `chore/` mit Issue-Nummer und Kurzname, z. B. `fix/375-haengende-folge`; gibt die Umgebung einen Branch vor, gilt dieser. Baut der Auftrag auf einem offenen PR auf: von dessen Branch abzweigen und im PR „Baut auf #N auf“ nennen.
+- Commits, PR-Texte und Issues auf Deutsch. Commit-Titel beginnt mit `#<Issue>:` (z. B. `#375: Hängende Gesprächsfolge läuft weiter`). Git-Benutzer nicht ohne Rückfrage ändern.
 - Nur Dateien des Auftrags ändern; fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Branches nicht löschen, sondern die Liste Peter nennen.
 
 ### 4.3 Prüfen vor dem PR
@@ -172,7 +172,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Dauerfreigabe bis v1.2** (Entscheidung Peter, 29.12.2026: „automerge bis ziel / v1.2 veröffentlichen“; die früheren galten bis 1.0 und 1.1): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Sie endet, wenn v1.2 veröffentlicht ist oder Peter sie widerruft. Das Release v1.2 samt Docker-Images hat Peter am selben Tag eigens freigegeben, nach bestandener Gesamtabnahme ([Feinplanung 1.2](neustart/feinplanung-1.2.md), Zeile R-A).
+- **Dauerfreigabe bis v1.2.5** (Entscheidung Peter, 30.12.2026: „Bauen mit Automerge bis v1.2.5“; die früheren galten bis 1.0, 1.1 und 1.2 und sind ausgelaufen): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Umfang: #303, #375, #379 und #380. Sie endet, wenn v1.2.5 veröffentlicht ist oder Peter sie widerruft; danach braucht jeder Merge wieder seine Freigabe. Das Release v1.2.5 hat Peter am selben Tag eigens freigegeben, ohne Docker-Images.
 - **Nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
 - Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
 - Ausgeführt von **ANH-MERGE** im Auftrag von ANH-CODEBOSS, nie vom Thread, der den PR geschrieben hat.
@@ -183,4 +183,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 7. Releases
 
-Veröffentlichung, Tags, Release-Pakete und Verteilung des Plugins sind Aufgabe der Zeile W7-D der Feinplanung und derzeit nicht eingerichtet. Bis dahin gilt: Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt; der Release-PR wird wie jeder andere PR nach Abschnitt 6 gemergt. Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt. Die Release-Workflows der Python-Zeit sind entfernt (W0-C).
+- Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt. Ablauf: [`docs/release.md`](../release.md).
+- **Der Merge des Versions-PR ist die Veröffentlichung:** `release.yml` legt danach Tag und Release mit den ZIPs an. Diesen PR deckt die Dauerfreigabe allein nicht, es braucht Peters Freigabe für genau dieses Release.
+- **Docker-Images** erst wieder zu Version 2.0, zu keiner Version 1.x mehr (Entscheidung Peter, 30.12.2026). Sie entstehen nur von Hand über `docker.yml` und mit eigener Freigabe.
+- Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt. Die GitHub-Pages-Seite hat zurzeit keinen Workflow; ihn einzurichten und die Seite zu veröffentlichen, gibt Peter jeweils eigens frei.

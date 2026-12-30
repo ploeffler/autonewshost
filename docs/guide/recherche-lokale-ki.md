@@ -1,5 +1,7 @@
 # Recherche: lokale Text-, Bild- und Videogenerierung
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 29.10.2026. Dokumentationsrecherche; keine Installation, kein eigener Benchmark und keine Hardwareprüfung. Auswahl geeigneter Kandidaten, keine vollständige Marktübersicht. Verfügbare Checkpoints sind nicht zwangsläufig die neuesten oder besten für diesen Rechner.
 
 ## Laufzeiten und Container

@@ -1,5 +1,7 @@
 # KI-Kennzeichnung
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Sendung und Seiten sind deutlich als „Automatisch erstellt mit KI-Unterstützung" gekennzeichnet (`scripts/ai_disclosure.py`, bei jedem RSS-Lauf und jeder Sendung):
 
 * **Startseite:** Hinweisblock direkt unter dem Video mit Link auf „Über diese Sendung".

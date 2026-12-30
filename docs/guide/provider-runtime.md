@@ -1,5 +1,7 @@
 # Provider-Laufzeit und Konfiguration
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 `scripts/provider_runtime.py` ist die getestete Mock-Laufzeit aus v0.1. Optionale Analysezuordnungen sind im Generator angebunden; ohne Zuordnung bleibt die Analyse aus. Es gibt keine HTTP-Adapter für reale Anbieter.
 
 Für konkrete Schritte nach der Anbieterauswahl siehe [Provider einrichten](provider-einrichtung.md).

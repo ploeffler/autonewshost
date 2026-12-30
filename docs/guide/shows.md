@@ -1,5 +1,7 @@
 # Shows – erste Grundlage in Version 0.1
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Die bisherige `config.json` bleibt unverändert nutzbar: Ohne `shows` wird sie als Show `main` aufgelöst. Der bisherige Aufruf `python3 scripts/generate.py` und sein Ausgabeziel bleiben für solche Konfigurationen bestehen.
 
 Eine explizite `shows`-Liste definiert mehrere Editionen. Jede Show hat eine eindeutige ID aus Kleinbuchstaben, Ziffern, Unterstrich oder Bindestrich. Einstellungen werden von der Basiskonfiguration geerbt; verschachtelte Objekte werden zusammengeführt, Listen vollständig ersetzt. Keine Show erbt Änderungen einer anderen Show. Unbekannte Showfelder werden abgelehnt.

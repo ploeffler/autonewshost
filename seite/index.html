@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>autonewshost – Nachrichten prüfen und als Sendung veröffentlichen</title>
+<meta name="description" content="WordPress-Plugin, das Meldungen aus eigenen Quellen sammelt, quellenübergreifend prüft und daraus Nachrichtensendungen mit KI-Kennzeichnung macht.">
+<link rel="icon" href="bilder/icon.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="kopf">
+	<div class="breite">
+		<div>
+			<span class="marke">autonewshost</span>
+			<h1>Aus geprüften Meldungen werden Sendungen</h1>
+			<p>Das WordPress-Plugin sammelt Meldungen aus deinen Quellen, vergleicht sie miteinander und macht daraus Beiträge und Nachrichtensendungen als Text, Ton oder Video.</p>
+			<div class="knoepfe">
+				<a class="knopf voll" href="https://github.com/ploeffler/autonewshost/releases/latest/download/autonewshost.zip">Neueste Version laden (ZIP)</a>
+				<a class="knopf" href="https://github.com/ploeffler/autonewshost/blob/main/docs/installation.md">Zur Installation</a>
+			</div>
+		</div>
+		<img src="bilder/studio.webp" width="1280" height="720" alt="Mikrofon und Bildschirme in einem Nachrichtenstudio mit dem Zeichen von autonewshost">
+	</div>
+</header>
+
+<main>
+<section>
+	<div class="breite">
+		<h2>Was das Plugin macht</h2>
+		<ul class="punkte">
+			<li><h3>Sammeln und prüfen</h3><p>Feeds und andere Quellen je Redaktion. Meldungen zum selben Ereignis werden zusammengefasst und quer über die Quellen geprüft.</p></li>
+			<li><h3>Redaktion im Browser</h3><p>Meldungen, Sendungen, Quellen, Team und Auswertung liegen unter <code>/redaktion/</code>, auch am Handy.</p></li>
+			<li><h3>Sendungen planen</h3><p>Nachrichten, Themensendung, Presseschau, Fachgespräch, virtuelle Diskussion und Eilmeldungen, nach Zeitplan oder auf Klick.</p></li>
+			<li><h3>Ton und Video</h3><p>Virtuelle Moderation mit eigener Stimme, eigenem Studio, Untertiteln und Quellen im Bild.</p></li>
+			<li><h3>Freigeben</h3><p>Nach Regeln, durch Menschen oder beides. Für jede Sendung einzeln einstellbar.</p></li>
+			<li><h3>Veröffentlichen</h3><p>Folgenseiten, Podcast- und Video-Feeds, Telegram, Mastodon, Bluesky und YouTube.</p></li>
+		</ul>
+	</div>
+</section>
+
+<section class="hell">
+	<div class="breite">
+		<h2>So sieht es aus</h2>
+		<div class="bilder">
+			<div>
+				<figure><img src="bilder/sendung.webp" width="1280" height="830" loading="lazy" alt="Seite einer Sendung im Redaktionssystem mit Folgen, Inhalt, Zeiten und Moderationsfiguren"><figcaption>Eine Sendung im Redaktionssystem</figcaption></figure>
+				<figure><img src="bilder/quellen.webp" width="1280" height="920" loading="lazy" alt="Seite zum Hinzufügen von Quellen mit fertigen Quellenpaketen nach Ländern"><figcaption>Quellen aus fertigen Paketen oder eigene Feeds</figcaption></figure>
+			</div>
+			<figure><img src="bilder/folge.webp" width="760" height="1160" loading="lazy" alt="Eilausgabe auf der Website mit KI-Kennzeichnung, Text und Quellen"><figcaption>Eine Folge auf der Website, mit KI-Kennzeichnung und Quellen</figcaption></figure>
+		</div>
+		<p>Die Meldungen und Personen auf den Bildern sind erfunden.</p>
+	</div>
+</section>
+
+<section>
+	<div class="breite spalten">
+		<div>
+			<h2>In WordPress installieren</h2>
+			<ol>
+				<li><a href="https://github.com/ploeffler/autonewshost/releases/latest/download/autonewshost.zip">autonewshost.zip</a> laden und unter <strong>Plugins → Plugin hinzufügen</strong> hochladen.</li>
+				<li>Plugin aktivieren und der Einrichtung bis zur ersten Folge folgen.</li>
+				<li>Neue Versionen bietet WordPress danach auf der Plugin-Seite an.</li>
+			</ol>
+			<p>Nötig sind WordPress 6.5 und PHP 8.1 oder neuer, eine KI-Verbindung mit eigenem Schlüssel oder eigenem Server und für Ton und Video OpenHands oder Piper.</p>
+		</div>
+		<div>
+			<h2>Mit Docker oder Portainer</h2>
+			<p>Der fertige Stack startet WordPress mit autonewshost, dem Theme Blocksy und HTTPS. Die Images liegen öffentlich in der GitHub-Registry.</p>
+			<p><a href="https://github.com/ploeffler/autonewshost/blob/main/docs/portainer.md">Anleitung für Docker und Portainer</a></p>
+		</div>
+	</div>
+</section>
+
+<section class="hell">
+	<div class="breite spalten">
+		<div>
+			<h2>KI bleibt erkennbar</h2>
+			<p>Jede Sendung ist als KI-erzeugt gekennzeichnet, auf der Seite und im Video. Das lässt sich nicht abschalten. Inhalte können trotz Prüfung Fehler enthalten; verantwortlich ist, wer die Website betreibt.</p>
+		</div>
+		<div>
+			<h2>Weiterlesen</h2>
+			<ul>
+				<li><a href="https://github.com/ploeffler/autonewshost/blob/main/docs/README.md">Dokumentation</a></li>
+				<li><a href="https://github.com/ploeffler/autonewshost/releases">Alle Versionen</a></li>
+				<li><a href="https://github.com/ploeffler/autonewshost/blob/main/docs/datenschutz.md">Welche Daten das Plugin wohin schickt</a></li>
+				<li><a href="https://github.com/ploeffler/autonewshost/blob/main/NUTZUNGSRICHTLINIE.md">Nutzungsrichtlinie</a></li>
+				<li><a href="https://github.com/ploeffler/autonewshost/issues">Fehler melden</a></li>
+			</ul>
+		</div>
+	</div>
+</section>
+</main>
+
+<footer>
+	<div class="breite">
+		<p>Freie Software unter der <a href="https://github.com/ploeffler/autonewshost/blob/main/LICENSE">GPL-3.0-or-later</a>. <a href="https://github.com/ploeffler/autonewshost">Quelltext auf GitHub</a>. <a href="datenschutz.html">Datenschutz auf dieser Seite</a></p>
+		<p>Der Vorgänger „PersonalNewsHost“ (Python) wird nicht weiterentwickelt und liegt im <a href="https://github.com/ploeffler/autonewshost/tree/python-0.2">Tag <code>python-0.2</code></a>.</p>
+	</div>
+</footer>
+</body>
+</html>

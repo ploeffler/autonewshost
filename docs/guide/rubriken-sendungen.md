@@ -1,5 +1,7 @@
 # Rubriken- und Sendungsseiten
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Jede konfigurierte Rubrik und jede Sendung hat eine eigene statische Übersichtsseite mit Paginierung.
 
 | Seite | Pfad | Inhalt |

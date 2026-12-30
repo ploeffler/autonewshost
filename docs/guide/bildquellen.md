@@ -1,5 +1,7 @@
 # Bildquellen und Lizenzen
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Jedes Bild einer Sendung hat einen Nachweis in `media-credits.json` (Herkunft, Lizenzstatus, Lizenz, Rechteinhaber, Grundlage). Der Nachweis erscheint auf der Artikelseite („Bild: …") und als Zeile im Abspann.
 
 | Herkunft (`image_origin`) | Status | Verwendung |

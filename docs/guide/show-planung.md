@@ -1,5 +1,7 @@
 # Planung und Laufzeitbudget
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Dieses Dokument beschreibt, wann Sendungen und Shows laufen und wie viele GitHub-Actions-Minuten das pro Monat kostet. Die Zahlen erzeugt `python3 scripts/show_schedule.py budget`; Grundlage sind die Zeitpläne in `.github/workflows/`, der Sendeplan in `config.json` und gemessene Laufzeiten in `planning/workflow-minutes.json`.
 
 ## Freies Kontingent
