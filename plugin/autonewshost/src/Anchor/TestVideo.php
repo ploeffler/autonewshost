@@ -20,6 +20,8 @@ use Autonewshost\Render\Avatar\Clip;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\PersonVoice;
+use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
@@ -139,10 +141,14 @@ final class TestVideo {
 		if ( '' === self::picture( $draft ) ) {
 			return __( 'Choose a picture first.', 'autonewshost' );
 		}
-		if ( ! self::speaks_here() ) {
+		if ( ! self::speaks_here( $draft ) ) {
 			$driver = Config::driver();
 			if ( ! isset( $driver->speech()['voices'][ self::service_voice( $draft ) ] ) || (float) Config::all()['usd_per_1000'] <= 0 ) {
-				return __( 'This server cannot speak by itself, and no voice of the avatar service with a price is set for this person.', 'autonewshost' );
+				return self::prefers( $draft ) ? __( 'The voice of the avatar service is to be used for this person, but no voice with a price is set.', 'autonewshost' ) : __( 'This server cannot speak by itself, and no voice of the avatar service with a price is set for this person.', 'autonewshost' );
+			}
+			// Before the speech is paid, as the video could not be made from it.
+			if ( self::slowness( $draft ) > 1 && mb_strlen( self::text( $draft ) ) * 60 / Pieces::CHARS_PER_MINUTE * self::slowness( $draft ) > $driver->models()[ Config::model() ]['max_seconds'] ) {
+				return __( 'At this speed the text takes longer than the model allows. Shorten the text or raise the speed.', 'autonewshost' );
 			}
 		}
 		return '';
@@ -150,10 +156,41 @@ final class TestVideo {
 
 	/**
 	 * Whether speech is made on this server, free of charge.
+	 *
+	 * @param array<string,mixed> $draft Draft.
 	 */
-	private static function speaks_here(): bool {
+	private static function speaks_here( array $draft ): bool {
 		$process = new Process();
-		return '' === Clip::local_speech( new Host( $process ), $process )->unavailable_reason();
+		return PersonVoice::here( (int) $draft['member_id'], PersonVoice::server_speaks( new Host( $process ), $process ) );
+	}
+
+	/**
+	 * Whether the service speaks for the person although this server could.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	private static function prefers( array $draft ): bool {
+		return PersonVoice::of( (int) $draft['member_id'] )['prefer'];
+	}
+
+	/**
+	 * Speed, pitch and mood of the voice of the service, empty if none was set.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @return array<string,mixed>
+	 */
+	private static function voice_settings( array $draft ): array {
+		$driver = Config::driver();
+		return $driver instanceof SoundDriver ? PersonVoice::for_order( (int) $draft['member_id'], $driver ) : array();
+	}
+
+	/**
+	 * How many times longer than usual the service speaks, at least 1.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	private static function slowness( array $draft ): float {
+		return max( 1.0, 1 / ( self::voice_settings( $draft )['speed'] ?? 1.0 ) );
 	}
 
 	/**
@@ -185,13 +222,15 @@ final class TestVideo {
 
 	/**
 	 * Highest price in millionths of a US dollar: a video of full length, and the speech if the
-	 * service has to speak.
+	 * service has to speak. A slow voice makes the video longer.
 	 *
 	 * @param array<string,mixed> $draft Draft.
 	 */
 	private static function highest( array $draft ): int {
-		$speech = self::speaks_here() ? 0.0 : mb_strlen( self::text( $draft ) ) * (float) Config::all()['usd_per_1000'] * 1000;
-		return (int) ceil( self::SECONDS * Config::price( Config::model() ) / 60 * 1000000 - 1e-6 ) + (int) ceil( $speech - 1e-6 );
+		$here    = self::speaks_here( $draft );
+		$speech  = $here ? 0.0 : mb_strlen( self::text( $draft ) ) * (float) Config::all()['usd_per_1000'] * 1000;
+		$seconds = $here ? self::SECONDS : ceil( self::SECONDS * self::slowness( $draft ) );
+		return (int) ceil( $seconds * Config::price( Config::model() ) / 60 * 1000000 - 1e-6 ) + (int) ceil( $speech - 1e-6 );
 	}
 
 	/**
@@ -239,7 +278,8 @@ final class TestVideo {
 		$language = self::language( $draft );
 		$label    = Label::for( Label::KIND_EPISODE, array( 'language' => $language ) );
 		$name     = trim( (string) ( $draft['fields']['name'] ?? '' ) );
-		$here     = self::speaks_here();
+		$here     = self::speaks_here( $draft );
+		$settings = $here ? array() : self::voice_settings( $draft );
 		$state    = array(
 			'draft'    => $draft['id'],
 			'order'    => $id,
@@ -268,6 +308,8 @@ final class TestVideo {
 					'overlay'    => $label['overlay'],
 					'motion'     => $draft['motion'],
 				)
+				+ ( self::prefers( $draft ) ? array( 'local' => false ) : array() )
+				+ ( $settings ? array( 'voice_settings' => $settings ) : array() )
 			),
 		);
 		if ( ! self::replace( $old, $state ) ) {
@@ -594,7 +636,9 @@ final class TestVideo {
 	 * @param array<string,mixed> $draft Draft.
 	 */
 	private static function made_from( array $draft ): string {
-		return md5( (string) wp_json_encode( array( self::image( $draft ), $draft['motion'], $draft['voice'], self::service_voice( $draft ), self::text( $draft ) ) ) );
+		$parts = array( self::image( $draft ), $draft['motion'], $draft['voice'], self::service_voice( $draft ), self::text( $draft ) );
+		$voice = array_filter( array( self::voice_settings( $draft ), self::prefers( $draft ) ) );
+		return md5( (string) wp_json_encode( $voice ? array( ...$parts, $voice ) : $parts ) );
 	}
 
 	/**
