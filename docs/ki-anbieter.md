@@ -93,6 +93,46 @@ Welche Daten ein Anbieter bekommt, steht in [datenschutz.md](datenschutz.md).
 
 <!-- ki-anbieter:ende -->
 
+## Wie die Angaben aktuell bleiben
+
+Jeden Montag vergleicht eine GitHub Action ([`ki-anbieter.yml`](../.github/workflows/ki-anbieter.yml)) die Datei hinter dieser Seite mit den offiziellen Seiten der Anbieter. Sie arbeitet mit festen Regeln je Angabe, ohne KI-Modell und ohne eigenen Schlüssel.
+
+| Ergebnis | Was passiert |
+| --- | --- |
+| Nichts geändert | Nichts, auch kein neues Prüfdatum. |
+| Angabe geändert | Ein Pull Request vom Branch `automatik/ki-anbieter` zeigt alt, neu und Quelle. Ist er noch offen, wird er ergänzt. |
+| Grobe Änderung | Dazu ein Issue „Neues Release nötig“ mit den betroffenen Stellen im Plugin. Ein offenes Issue wird ergänzt. |
+| Seite nicht erreichbar, umgebaut oder mehrdeutig | Der alte Wert bleibt. Die Angabe steht in der Zusammenfassung des Laufs als „nicht bestätigt“, das allein erzeugt keinen Pull Request. |
+| Modell steht nicht mehr auf der vollständigen Seite | Der Wert bleibt, sein Stand wechselt auf „nicht bestätigt“. Das zählt als grobe Änderung. |
+| Pull Request ohne Merge geschlossen | Derselbe Stand kommt nicht noch einmal, ein anderer schon. |
+
+**Grob** ist eine Änderung, wenn ein freies Modell oder eine Gratisstufe wegfällt oder dazukommt, wenn das vorausgewählte Modell eingestellt, umbenannt oder kostenpflichtig wird, wenn eine Adresse nicht mehr stimmt, wenn sich die Bedingungen für die EU oder die Abos mit Guthaben ändern, oder wenn sich ein Preis, eine Mindestaufladung oder das Guthaben eines Abos um mehr als 25 % ändert.
+
+Die Action mergt nie und veröffentlicht nie. Zwei Dinge liegen beim Betreiber des Repositorys:
+
+- **Einmal einschalten:** *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. Ohne diese Einstellung legt die Action statt des Pull Requests ein Issue mit dem Vergleich an.
+- **Prüfungen starten:** Bei einem Pull Request aus einer Action warten sie auf *Approve workflows to run* ([GitHub](https://docs.github.com/en/actions/concepts/security/github_token)).
+
+In einem öffentlichen Repository schaltet GitHub geplante Actions ab, wenn 60 Tage lang nichts darin passiert ist ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)). Unter *Actions → KI-Anbieter prüfen → Enable workflow* läuft sie wieder an.
+
+### Nur von Hand geprüft
+
+Automatisch gelesen wird nur, was `robots.txt` erlaubt und was der Anbieter selbst für Maschinen bereitstellt, also die Markdown-Fassung seiner Dokumentation oder eine offene Schnittstelle. Diese Angaben prüft deshalb weiter ein Mensch, nachgesehen am 30.12.2026:
+
+| Anbieter | Angaben | Grund |
+| --- | --- | --- |
+| OpenHands | Mindestaufladung, EU | Die offizielle Seite beantwortet es nicht. |
+| OpenHands | Abo | Die [Nutzungsbedingungen](https://www.openhands.dev/tos) untersagen das automatische Auslesen der Website. |
+| OpenAI | Mindestaufladung | Die Hilfeseite hat keine Fassung für Maschinen. |
+| OpenAI | Kostenlos | Die offizielle Seite beantwortet es nicht. |
+| OpenRouter | Mindestaufladung, Abo, EU, Schlüssel, Guthaben, Basisadresse | Die [Nutzungsbedingungen](https://openrouter.ai/terms) untersagen das automatische Auslesen der Website. Modelle und Preise kommen aus der offenen Schnittstelle. |
+
+*Deckt ab* beschreibt das Plugin und ändert sich nur mit ihm.
+
+### Selbst nachsehen
+
+`bin/ki-anbieter-pruefen.py --nur-zeigen` vergleicht sofort und schreibt nichts. Ohne `--nur-zeigen` trägt es geänderte Angaben in die Datei und in diese Seite ein.
+
 ## Angaben ändern
 
 Die Tabellen entstehen aus [`data/ki-anbieter.json`](../plugin/autonewshost/data/ki-anbieter.json); das Plugin liest dieselbe Datei. Nach einer Änderung dort `bin/ki-anbieter.py` ausführen. `bin/ki-anbieter.py --check` meldet, wenn Datei und Seite nicht zusammenpassen; die Unit-Tests führen das mit aus.
