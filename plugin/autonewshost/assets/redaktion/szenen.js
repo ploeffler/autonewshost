@@ -45,6 +45,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 .anh-z-badge.is-ok { background: #d5f2dd; color: #0d4a22; }
 .anh-z-badge.is-warning { background: #ffeec2; color: #5b3f00; }
 .anh-z-badge.is-error { background: #ffe0dd; color: #6f110b; }
+.anh-z-status { display: flex; flex-direction: column; gap: 10px; }
 .anh-z-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ink-soft); }
 .anh-z-state .anh-z-badge { align-self: center; }
 .anh-z-box { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--soft, #edf1f5); overflow-wrap: anywhere; }
@@ -378,7 +379,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			el( 'p', { className: 'anh-z-soft' }, __( 'The studio and every scene with a picture are kept as entries in the library of your fal account, for use there. That happens by itself after saving, and saving never waits for it. No model is started.', 'autonewshost' ) ),
 			el(
 				'div',
-				{ role: 'status' },
+				{ role: 'status', className: 'anh-z-status' },
 				el(
 					'p',
 					{ className: 'anh-z-state' },

@@ -1767,16 +1767,19 @@ audio.anh-s-media { background: none; }
 		const { data, error } = useData( REST + '/studios/' + id + '/ablage' );
 		const [ stay, setStay ] = useState( 'stay' );
 		const names = data ? Object.values( data.kept ) : [];
+		/* translators: %d: number of entries. */
+		const question = sprintf( _n( '%d entry of this studio is in the library at fal. What about it when you delete the studio?', '%d entries of this studio are in the library at fal. What about them when you delete the studio?', names.length, 'autonewshost' ), names.length );
 		if ( ! data && ! error ) {
 			return el( Loading );
 		}
 		return el(
 			'div',
-			{ className: 'anh-s-card anh-s-body' },
+			{ className: 'anh-s-card anh-s-body', style: { paddingTop: '18px' } },
 			error && el( Failure, { error } ),
+			names.length > 0 && el( 'strong', null, question ),
 			names.length > 0 && el( RadioControl, {
-				/* translators: %d: number of entries. */
-				label: sprintf( _n( '%d entry of this studio is in the library at fal. What about it when you delete the studio?', '%d entries of this studio are in the library at fal. What about them when you delete the studio?', names.length, 'autonewshost' ), names.length ),
+				label: question,
+				hideLabelFromVision: true,
 				selected: stay,
 				options: [
 					{ value: 'stay', label: __( 'They stay at fal', 'autonewshost' ) },
@@ -1824,7 +1827,7 @@ audio.anh-s-media { background: none; }
 				el( Header, { title: studio.title, back } ),
 				el(
 					'div',
-					{ className: 'anh-s-card anh-s-body', role: 'status' },
+					{ className: 'anh-s-card anh-s-body', role: 'status', style: { paddingTop: '18px' } },
 					el( 'p', null, __( 'The studio is deleted here. Delete these entries at fal yourself:', 'autonewshost' ) ),
 					el( 'ul', { className: 'anh-s-list' }, left.names.map( ( name, index ) => el( 'li', { key: index }, name ) ) ),
 					el(
