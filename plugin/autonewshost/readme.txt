@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.3
+Stable tag: 1.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -123,6 +123,17 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.4 =
+* Visual styles: 14 styles with example pictures, or your own words, for a show and for a single person.
+* Roles per newsroom: one person can have different roles in different newsrooms. Everybody keeps the rights they had.
+* Chief editors may assign people and roles in their newsroom, once an administrator allows it, and never with more rights than their own.
+* Invite people by e-mail: they accept with a link, with or without an account, and get one role in one newsroom.
+* Voice per person at the avatar service: speed, pitch and mood, if wanted also when this server can speak itself.
+* If keeping people at fal is switched on, their voice is kept there too and can be taken over in another newsroom; real people need a consent of their own for it. This starts with the first daily run after the update. If you do not want that, switch off "Keep studios and people at fal" before updating.
+* Telegram: paste the link of a post instead of a chat number, or let the plugin find the channels of the bot.
+* Connections: free check of the avatar service; test search for Yep, one paid search per click.
+* OpenHands: free models start without credit; a missing credit is named at the episode; a connection can be kept out of video making.
 
 = 1.3 =
 * Connect an AI in the setup: a card for each provider with costs, free tier and a guide to the key; the key is checked on saving.

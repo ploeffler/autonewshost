@@ -1,5 +1,7 @@
 # Feinplanung 1.4
 
+**Abgeschlossen:** Alle Wellen (22 bis 25) sind gemergt, Version 1.4 ist seit dem 30.12.2026 veröffentlicht. Die Dauerfreigabe bis v1.4 ist damit ausgelaufen. Was jetzt gilt, steht in [Stand und Entscheidungen](README.md). Der Text darunter ist der Planungsstand vor dem Release.
+
 **Stand:** freigegeben zum Bauen. Umfang nach Peter, 30.12.2026: „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, zu #414 „414 auch“, zu #426 „ja bitte“ (nachträglich, vorher für 1.5 vorgesehen). Danach, am selben Tag: „danach feinplanen“, „offene fragen hier einzeln hintereinander als karte“, „automerge bis zum ziel“, „v1.4 veröffentlichen“. Das ersetzt das frühere „Erst nur planen“ und heißt:
 
 - Grüne PRs dieser Zeilen mergt ANH-MERGE ohne Einzelfreigabe, bis v1.4 veröffentlicht ist oder Peter das widerruft ([Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6).
