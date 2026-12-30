@@ -576,6 +576,57 @@ class AnchorTest extends RestCase {
 		$this->assertSame( 5.0, Config::all()['max_day_usd'] );
 	}
 
+	public function test_settings_and_switch_of_the_voice_count_in_the_test_video_and_survive_the_assistant(): void {
+		$settings = array(
+			'speed'   => 0.5,
+			'pitch'   => -4,
+			'emotion' => 'happy',
+		);
+		$member   = $this->ids['member'];
+		$prefer   = array( $member => $settings + array( 'prefer' => true ) );
+		$store    = static fn( array $settings ) => Config::save_use( true, 'fal', 5.0, 0.0, array( 'voice_settings' => $settings ) );
+		$price    = fn(): array => $this->ask( 'POST', '/preis', array( 'kind' => 'video' ) );
+		self::login( 'administrator' );
+		$this->start( array( 'member_id' => $member ) );
+		$this->ask( 'POST', '/hochladen', array( 'confirmed' => true ), 200, self::picture() );
+		$this->assertSame( 0.5, $price()['usd'], 'This server speaks.' );
+		$store( $prefer );
+		$this->assertStringContainsString( 'no voice with a price', $price()['refusal'], 'No silent change to this server.' );
+		$text = $this->ask( 'POST', '', array( 'service_voice' => 'Calm_Woman' ) )['text'];
+		$this->assertEqualsWithDelta( 1.0 + mb_strlen( $text ) * 0.0001, $price()['usd'], 0.000001, 'Half the speed, twice the length.' );
+
+		$base                                    = 'https://queue.fal.run/x/requests/speech';
+		$this->answers['fal-ai/minimax/speech']  = array(
+			200,
+			array(
+				'status_url'   => "$base/status",
+				'response_url' => $base,
+				'cancel_url'   => "$base/cancel",
+			),
+		);
+		$this->answers['requests/speech/status'] = array(
+			200,
+			array(
+				'status' => 'COMPLETED',
+				'error'  => 'no voice today',
+			),
+		);
+		$this->film( array( 'usd' => 1.1 ) );
+		TestVideo::run( $this->draft );
+		$this->assertEquals( array( 'voice_id' => 'Calm_Woman' ) + $settings, $this->orders[0]['voice_setting'] );
+		$this->assertCount( 1, self::video_costs() );
+		$this->assertTrue( $this->ask( 'GET' )['video']['current'] );
+		TestVideo::run( $this->draft );
+		$this->assertCount( 1, $this->orders, 'No video without a sound, and no other voice.' );
+		$store( array( $member => array( 'prefer' => true ) ) );
+		$this->assertFalse( $this->ask( 'GET' )['video']['current'], 'The person has another voice now.' );
+
+		$store( $prefer );
+		$this->assertSame( $member, $this->ask( 'POST', '/uebernehmen' )['member_id'] );
+		$this->assertSame( $prefer, Config::all()['voice_settings'] );
+		$this->assertSame( 'Calm_Woman', Config::all()['voices'][ $member ] );
+	}
+
 	// Rights.
 
 	public function test_nobody_else_gets_near_a_draft(): void {

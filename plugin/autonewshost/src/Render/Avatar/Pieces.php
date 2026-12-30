@@ -82,7 +82,7 @@ final class Pieces {
 				}
 			}
 			$insert = in_array( $insert, RenderData::INSERTS, true ) ? RenderData::scene_file( $job->studio, $insert ) : '';
-			foreach ( self::split( Text::sentences( (string) $segment['text'] ), $model, false !== $person['local'] ) as $sentences ) {
+			foreach ( self::split( Text::sentences( (string) $segment['text'] ), $model, false !== $person['local'], self::speed( $person ) ) as $sentences ) {
 				$pieces[] = self::piece(
 					array(
 						'block'    => (int) $block,
@@ -208,10 +208,19 @@ final class Pieces {
 	/**
 	 * Estimated seconds of a clip that has not been spoken yet.
 	 *
-	 * @param string[] $sentences Sentences.
+	 * @param array<string,mixed> $clip Clip.
 	 */
-	public static function estimate( array $sentences ): float {
-		return max( Clip::MIN_SECONDS, mb_strlen( implode( ' ', $sentences ) ) * 60 / self::CHARS_PER_MINUTE );
+	public static function estimate( array $clip ): float {
+		return max( Clip::MIN_SECONDS, mb_strlen( implode( ' ', $clip['sentences'] ) ) * 60 / self::CHARS_PER_MINUTE / self::speed( $clip ) );
+	}
+
+	/**
+	 * How much faster than usual a clip is spoken. This server knows no other speed than 1.
+	 *
+	 * @param array<string,mixed> $clip Clip, or a person of people().
+	 */
+	private static function speed( array $clip ): float {
+		return false === ( $clip['local'] ?? true ) ? (float) ( $clip['voice_settings']['speed'] ?? 1 ) : 1.0;
 	}
 
 	/**
@@ -222,7 +231,8 @@ final class Pieces {
 	 * @param Host        $host    Programs.
 	 * @param Process     $process Starts programs.
 	 * @param bool        $starts  Whether the clips begin with start pictures, so that nobody needs a portrait.
-	 * @return array<int,array<string,mixed>> id, presenter, picture, attachment, motion, voice, paid_voice, local.
+	 * @return array<int,array<string,mixed>> id, presenter, picture, attachment, motion, voice, paid_voice, local,
+	 *                                        and voice_settings if there are some.
 	 * @throws Missing If somebody lacks one of them.
 	 */
 	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts ): array {
@@ -231,9 +241,10 @@ final class Pieces {
 		$people = $job->people();
 		$single = count( $people ) < 2;
 		$speech = Clip::local_speech( $host, $process );
-		$here   = '' === $speech->unavailable_reason();
+		$server = PersonVoice::server_speaks( $host, $process );
 		$result = array();
 		$used   = array();
+		$wanted = array();
 		foreach ( $people as $number => $person ) {
 			$id      = (int) ( $ids[ $number ] ?? ( $single ? $stored['id'] ?? 0 : 0 ) );
 			$name    = (string) ( $person['name'] ?? '' );
@@ -246,6 +257,7 @@ final class Pieces {
 			}
 			// Alone, any voice of the language will do. In a talk everybody needs a voice of their
 			// own, so another one must not stand in unnoticed.
+			$here  = PersonVoice::here( $id, $server );
 			$local = $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) );
 			if ( ! $local ) {
 				if ( ! isset( $driver->speech()['voices'][ $paid ] ) || isset( $used[ $paid ] ) ) {
@@ -256,6 +268,10 @@ final class Pieces {
 				}
 			}
 			$used[ $local ? $voice : $paid ] = true;
+			if ( $server && ! $here ) {
+				$wanted[] = $paid;
+			}
+			$settings = PersonVoice::for_order( $id, $driver );
 
 			$result[] = array(
 				'id'         => $id,
@@ -266,7 +282,13 @@ final class Pieces {
 				'voice'      => $voice,
 				'paid_voice' => $paid,
 				'local'      => $local,
-			);
+			) + ( $settings ? array( 'voice_settings' => $settings ) : array() );
+		}
+		foreach ( $result as $i => $person ) {
+			// Should this server fail, nobody may go on in the voice another person has by choice.
+			if ( $person['local'] && in_array( $person['paid_voice'], $wanted, true ) ) {
+				$result[ $i ]['paid_voice'] = '';
+			}
 		}
 		return $result;
 	}
@@ -277,11 +299,13 @@ final class Pieces {
 	 * @param string[]            $sentences Sentences.
 	 * @param array<string,mixed> $model     Entry of SoundDriver::models().
 	 * @param bool                $exact     Whether the length is measured before anything is paid.
+	 * @param float               $speed     Result of speed().
 	 * @return array<int,string[]>
 	 * @throws RenderException If a sentence is too long on its own.
 	 */
-	private static function split( array $sentences, array $model, bool $exact ): array {
-		$pace = $exact ? Clip::FASTEST : self::CHARS_PER_MINUTE;
+	private static function split( array $sentences, array $model, bool $exact, float $speed ): array {
+		$usual = self::CHARS_PER_MINUTE * $speed;
+		$pace  = $exact ? Clip::FASTEST : $usual;
 		foreach ( $sentences as $sentence ) {
 			$seconds = mb_strlen( $sentence ) * 60 / $pace;
 			if ( $seconds > $model['max_seconds'] ) {
@@ -291,7 +315,7 @@ final class Pieces {
 		if ( ! $sentences ) {
 			return array();
 		}
-		$limit  = $model['max_seconds'] * self::SHARE * self::CHARS_PER_MINUTE / 60;
+		$limit  = $model['max_seconds'] * self::SHARE * $usual / 60;
 		$total  = mb_strlen( implode( ' ', $sentences ) );
 		$groups = (int) ceil( $total / $limit );
 		// Groups of about the same length, so that no short rest is left.

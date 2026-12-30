@@ -28,7 +28,7 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 
 1. Unter **Verbindungen → Avatar-Dienst** den Anbieter *fal.ai* wählen. Bleibt der Schlüssel leer, gilt der Schlüssel der eingeschalteten fal-Verbindung; dann zählen die Kosten auch dort, und deren Grenze gilt zusätzlich. Die Seite nennt den benutzten Schlüssel.
 2. Unter **Verbindungen → Avatar-Dienst: Nutzung und Grenze** Modell, Preise und Tagesgrenze prüfen und speichern. Die Preise sind mit den Listenpreisen vorbelegt und änderbar. Maßgeblich ist, was gespeichert ist.
-3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt.
+3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt. Tempo, Tonlage, Stimmung und wer spricht: [Stimme je Person](#stimme-je-person).
 4. Je Moderation unter *Erscheinungsbild in Videos* **Eigenes Bild** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt. In Folgen mit mehreren Personen braucht jede, die spricht, ein eigenes Bild und eine eigene Stimme. Fehlt bei einer etwas, wird für die ganze Folge nichts bestellt, und der nächste Weg übernimmt.
 
 **Prüfen** (Verbindungen → Avatar-Dienst) liest bei fal den Preis des eingestellten Modells. Das kostet nichts, startet kein Modell und lädt nichts hoch.
@@ -48,7 +48,7 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 
 ### Ablauf und Kosten bei fal.ai
 
-- **Zuerst der Ton:** Piper auf dem eigenen Server, sonst die Sprachausgabe von fal. Scheitert Piper und ist eine Stimme des Dienstes gewählt, spricht der Dienst.
+- **Zuerst der Ton:** Piper auf dem eigenen Server, sonst die Sprachausgabe von fal. Ist für die Person der Schalter an, spricht immer fal ([Stimme je Person](#stimme-je-person)). Scheitert Piper und ist eine Stimme des Dienstes gewählt, spricht der Dienst.
 - **Dann der Preis:** Aus der Länge des Tons (auf ganze Sekunden aufgerundet) ergeben sich die Kosten, bevor das Video bestellt wird. Geprüft werden die Tagesgrenze des Dienstes sowie Tages- und Monatsgrenze der Sendung. Passt die Folge heute nicht mehr, wartet sie. Ist sie allein teurer als eine Grenze, übernimmt der nächste Weg. Auch der bezahlte Ton zählt.
 - **Fehlt eine Einstellung** (Stimme des Dienstes, eigenes Bild oder Preis der Sprachausgabe), wird nichts bestellt, und der nächste Weg übernimmt. Gibt es keinen, wartet die Folge höchstens 7 Tage; „Heute“ nennt den Grund. Nach dem Speichern der Einstellungen des Dienstes läuft sie mit dem nächsten Hintergrundlauf weiter, nach einer Änderung an der Person spätestens nach 15 Minuten. Fertige Clips einer früheren Freigabe bleiben dabei erhalten.
 - **Zu lang:** Ein Block, der länger ist als beim Modell erlaubt, wird an Satzgrenzen geteilt, nie mitten im Satz. Passt ein einzelner Satz nicht, wird gar nichts bestellt, und der nächste Weg übernimmt.
@@ -56,6 +56,26 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 - **Ergebnis abholen:** Das Plugin geht davon aus, dass fal Ergebnisse der Warteschlange eine Stunde vorhält. Steht der regelmäßige Aufruf (Cron) länger still, kann ein bezahltes Video verloren sein.
 - Die Kosten stehen unter **Auswertung → Kosten und Folgen**. Es sind Rechenwerte aus den gespeicherten Preisen; die Rechnung stellt fal.
 - Die Untertitel haben mit Piper genaue Zeiten. Spricht fal, werden die Sätze nach ihrer Länge verteilt.
+
+### Stimme je Person
+
+Auf der Seite des Avatar-Dienstes stehen unter **Stimmen des Dienstes** je Moderation die Stimme und dazu:
+
+| Angabe | Werte | Ohne Angabe |
+|---|---|---|
+| Tempo | 0,5 bis 2 | 1 |
+| Tonlage | ganze Zahl von -12 bis 12 | 0 |
+| Stimmung | neutral, fröhlich, traurig, wütend, ängstlich, angewidert, überrascht | neutral |
+
+Werte und Grenzen laut [fal](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd/api), gelesen am 30.12.2026. Sie gelten nur für die Stimme des Dienstes, nicht für Piper. Ohne Angaben klingt jede Stimme wie bisher.
+
+- **Langsamer heißt teurer:** Bei halbem Tempo dauert der Ton etwa doppelt so lange, und das Video kostet entsprechend mehr. Schätzung und Aufteilung in Clips berücksichtigen das Tempo.
+- **Schalter „Diese Stimme verwenden, auch wenn der Server selbst sprechen kann“:** ab Werk aus. Ist er an, spricht für diese Person der Dienst, obwohl Piper da ist. Dann kostet jeder gesprochene Text den Preis der Sprachausgabe, zusätzlich zum Video. Alle Grenzen gelten wie sonst. Fehlt die Stimme oder ihr Preis, wird nichts bestellt; Piper springt nicht still ein.
+- **Wer spricht**, steht bei jeder Person: dieser Server, der Dienst oder niemand, weil etwas fehlt. In einem Gespräch darf eine Person mit Piper und die andere über den Dienst sprechen. Scheitert Piper dabei, spricht niemand mit der Stimme, die für eine andere Person eingeschaltet ist.
+- **Begonnene Folgen** behalten die Stimme, mit der sie geplant wurden. Nach einer Änderung gelten fertige Clips bei einer neuen Freigabe als andere Clips und werden neu bestellt, auch wenn Piper sie gesprochen hat.
+- **Testvideo** im Assistenten „Anchor erstellen“: Es verwendet Angaben und Schalter der Person ebenso. Der Assistent ändert sie nicht.
+
+Einstellen darf das nur, wer die Einstellungen verwalten darf.
 
 ### Bei fal abgelegte Bilder verwenden
 
@@ -155,5 +175,7 @@ add_filter( 'anh_avatar_drivers', function ( array $drivers ) {
 `submit()` erhält eine `Request` (Sprechtext, Sprache, Titel, Name und Stimme der Moderation, Bilddatei, Kennzeichnung) und den Schlüssel. `download()` schreibt ein MP4 mit Bild und Ton. Netzaufrufe laufen über die HTTP-API von WordPress. Eine erreichte Nutzungsgrenze meldet der Treiber mit `RenderLimit`, jeden anderen Fehler mit `RenderException`.
 
 Braucht ein Dienst eine fertige Tondatei, erfüllt der Treiber zusätzlich `SoundDriver` (`models`, `speech`, `prices_from`, `speak`). Dann macht das Plugin den Ton, rechnet den Preis aus seiner Länge und füllt in der `Request` auch `sound`, `seconds`, `start_picture`, `motion` und `model`. Für ihn gilt der Ablauf wie bei fal.ai, auch die Aufteilung in Clips und Folgen mit mehreren Personen; `submit()` wird je Clip einmal aufgerufen. `attachment` und `person` nennen dazu den Anhang des Startbilds und die Person darauf (0, wenn unbekannt); sie sind nur für Treiber gedacht, die Bilder beim Dienst wiederverwenden. Hat der Dienst eine Bestellung sicher nicht angenommen, wirft der Treiber `Rejected`; jeder andere Fehler beim Bestellen zählt als bezahlt. `FalDriver` ist das Vorbild.
+
+Kann der Dienst eine Stimme schneller, höher oder in anderer Stimmung sprechen, erfüllt der Treiber zusätzlich `Expressive` (`voice_limits`, `speak_as`). `speak_as()` erhält nur, was von der unveränderten Stimme abweicht. Auch das ist freiwillig: Ohne die Schnittstelle, und wenn nichts eingestellt ist, wird `speak()` aufgerufen.
 
 Lässt sich der Schlüssel kostenlos prüfen, erfüllt der Treiber zusätzlich `Checkable` (`check`) und gibt einen `Autonewshost\Newsdesk\Connections\Status` zurück. Die Prüfung darf nichts starten, nichts hochladen und nichts kosten. Das ist freiwillig: Ohne sie steht bei der Verbindung „Nicht geprüft“ mit dem Hinweis, dass dieser Anbieter keine Prüfung anbietet.
