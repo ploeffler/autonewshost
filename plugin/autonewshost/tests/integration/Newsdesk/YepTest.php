@@ -50,6 +50,8 @@ class YepTest extends WP_Ajax_UnitTestCase {
 		foreach ( array( 'core', 'plugins', 'themes' ) as $what ) {
 			remove_action( 'admin_init', '_maybe_update_' . $what ); // Would ask WordPress.org for updates.
 		}
+		remove_action( 'admin_init', 'wp_admin_headers' ); // The output of PHPUnit has already begun.
+		remove_action( 'admin_init', 'send_frame_options_header' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		add_filter(
 			'pre_http_request',
