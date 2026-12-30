@@ -1,5 +1,7 @@
 # Feinplanung 1.3
 
+**Abgeschlossen:** Alle Wellen (19 bis 21) sind gemergt, Version 1.3 ist seit dem 30.12.2026 veröffentlicht. Die Dauerfreigabe bis v1.3 ist damit ausgelaufen. Was jetzt gilt, steht in [Stand und Entscheidungen](README.md). Der Text darunter ist der Planungsstand vor dem Release.
+
 **Entschieden (Peter, 30.12.2026):** „wenn 1.2.5 veröffentlich ist, mit 1.3 fortfahren“ und auf der Karte zu 1.3 „Automerge samt Release“. Danach gilt:
 
 - ANH-MERGE mergt grüne PRs ohne Einzelfreigabe, bis v1.3 veröffentlicht ist oder Peter widerruft.

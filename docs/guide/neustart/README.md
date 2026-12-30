@@ -62,4 +62,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 - W7-F (eigenes Docker-Image) ist durch W11-B ersetzt und erledigt. Veröffentlicht sind die Images `v1.1.0` und `v1.2` (zugleich `latest`).
 - Version 1.2 (Wellen 12 bis 18) ist seit dem 30.12.2026 veröffentlicht, [Gesamtabnahme](../../abnahme-1.2.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues.
 - Version 1.2.5 ist seit dem 30.12.2026 veröffentlicht (Entscheidung 24), ohne Docker-Images. Handprüfungen mit echten Diensten macht Peter im Release.
-- Version 1.3 (Wellen 19 bis 21) ist geplant und freigegeben (Entscheidung 25): [Feinplanung 1.3](feinplanung-1.3.md).
+- Version 1.3 (Wellen 19 bis 21) ist seit dem 30.12.2026 veröffentlicht (Entscheidung 25), ohne Docker-Images: [Feinplanung 1.3](feinplanung-1.3.md), [Gesamtabnahme](../../abnahme-1.3.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues. Die Dauerfreigabe zum Mergen ist damit ausgelaufen.

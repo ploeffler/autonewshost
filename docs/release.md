@@ -13,7 +13,7 @@ Beide enthalten `worker/` (Skripte ohne Tests und Beispiele), aber keine Tests, 
 
 ## Eine Release veröffentlichen
 
-**Nur mit ausdrücklicher Freigabe von Peter.** Die Dauerfreigabe für grüne PRs umfasst das nicht.
+**Nur mit ausdrücklicher Freigabe von Peter.** Eine Dauerfreigabe für grüne PRs umfasst das nicht.
 
 1. Version ohne Zusatz, zweistellig (z. B. `1.2`, nicht `1.2.0`) oder dreistellig für Korrekturen (z. B. `1.2.1`), an vier Stellen setzen: Plugin-Kopf, `ANH_VERSION`, `Stable tag` und ein Changelog-Abschnitt `= 1.2 =` in `readme.txt`. Ein Unit-Test prüft, dass sie übereinstimmen.
 2. **Der Merge dieses PR nach `main` ist die Veröffentlichung:** `.github/workflows/release.yml` legt den Tag (`v1.2` bzw. `v1.2.1`) und die Release mit beiden ZIPs an.
