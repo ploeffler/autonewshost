@@ -12,7 +12,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, RadioControl, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, Skipped, TelegramTest, Waits, link, go, notify, skipReason, useData } = api;
+	const { Failure, Form, Header, List, Loading, Skipped, StylePicker, TelegramTest, Waits, link, go, notify, skipReason, useData } = api;
 
 	const AREA = 'sendungen';
 	const REST = '/autonewshost/v1/sendungen';
@@ -793,6 +793,34 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* The visual style of new pictures. Saving only stores it. */
+	function VisualStyle( { show, onShow } ) {
+		const { data: choices, error, reload } = useData( REST + '/stile' );
+		const title = __( 'Visual style', 'autonewshost' );
+		const [ look, setLook ] = useState( { style: show.style, text: show.style_text } );
+		const [ busy, run ] = useAction();
+		useEffect( () => setLook( { style: show.style, text: show.style_text } ), [ show.style, show.style_text ] );
+		if ( ! choices ) {
+			return el( Part, { title, state: error ? error.message : __( 'Loading …', 'autonewshost' ) }, error && el( Failure, { error, retry: reload } ) );
+		}
+		const named = choices.find( ( choice ) => choice.id === show.style );
+		const state = show.style === 'own'
+			/* translators: %s: description of a visual style. */
+			? sprintf( __( 'Own style: %s', 'autonewshost' ), show.style_text )
+			: ( named ? named.name : __( 'No visual style', 'autonewshost' ) );
+		return el(
+			Part,
+			{ title, state },
+			show.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'It applies to new start pictures of this show, and to new pictures of its studio if you open the scenes from this show. Pictures that exist stay as they are; start pictures are marked as outdated. Saving orders nothing and costs nothing.', 'autonewshost' ) ),
+			show.can.edit && el( StylePicker, { choices, ...look, onChange: setLook } ),
+			show.can.edit && el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Action, { name: 'save', busy, variant: 'primary', onClick: () => run( 'save', async () => onShow( await post( '/' + show.id, { style: look.style, style_text: look.text } ) ), __( 'Saved.', 'autonewshost' ) ) }, __( 'Save', 'autonewshost' ) )
+			)
+		);
+	}
+
 	/* Whether the start pictures are complete. They have their own area. */
 	function StartPictures( { show } ) {
 		const { on, total, ready, stale, waits: held } = show.startbilder;
@@ -1016,6 +1044,7 @@ audio.anh-s-media { background: none; }
 			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
 			show.videos && HAS_VIDEOS && el( OwnVideos, props ),
 			el( Studio, props ),
+			el( VisualStyle, props ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
 			el( Release, props ),
 			el( Channels, props ),
@@ -1896,7 +1925,7 @@ audio.anh-s-media { background: none; }
 					intro: used.length ? sprintf( __( 'Used by: %s. A change applies to all of them.', 'autonewshost' ), used.join( ', ' ) ) : '',
 					back,
 				},
-				! isNew && HAS_SCENES && el( Button, { variant: 'secondary', href: link( 'szenen', id ) }, __( 'Scenes', 'autonewshost' ) ),
+				! isNew && HAS_SCENES && el( Button, { variant: 'secondary', href: link( 'szenen', id, ...( from ? [ from ] : [] ) ) }, __( 'Scenes', 'autonewshost' ) ),
 				! isNew && el( Button, { variant: 'secondary', href: link( 'videos' ) }, __( 'Own videos', 'autonewshost' ) ),
 				! isNew && studio.can.edit && ! asked && el( Button, { variant: 'tertiary', isDestructive: true, onClick: () => setAsked( true ) }, __( 'Move to trash', 'autonewshost' ) )
 			),

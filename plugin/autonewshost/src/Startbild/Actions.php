@@ -411,7 +411,7 @@ final class Actions {
 		$parts  = Needs::parts( $key );
 		$text   = self::text( $text );
 		$text   = '' === $text ? Prompts::TEXT : $text;
-		$prompt = Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'] )['text'];
+		$prompt = Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ) )['text'];
 		return array(
 			'pieces'  => Prompts::pieces( $text ),
 			'unknown' => Prompts::unknown( $text ),
@@ -546,7 +546,7 @@ final class Actions {
 					/* translators: 1: name of a presenter, 2: unknown building blocks, 3: known ones. */
 					return NewsroomGuard::invalid( array( sprintf( __( 'The description for %1$s contains %2$s, which does not exist. Possible are %3$s.', 'autonewshost' ), $name, implode( ', ', $unknown ), '@' . implode( ', @', Prompts::BLOCKS ) ) ) );
 				}
-				$style     = Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'] );
+				$style     = Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ) );
 				$templates = array( $state['picture'], $state['scene'] );
 			}
 			if ( mb_strlen( $style['text'] ) > ImageMaker::MAX_PROMPT ) {

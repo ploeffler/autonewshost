@@ -4,6 +4,8 @@
  *   #/szenen            studios
  *   #/szenen/5          texts and scenes of studio 5
  *   #/szenen/5/desk     one scene: upload, make or remove its picture
+ *   #/szenen/5/12       studio 5, opened from show 12, whose visual style then applies
+ *   #/szenen/5/12/desk  the same for one scene
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
@@ -111,6 +113,23 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			return { url: studio.background.preview, text: __( 'No picture, the background is shown', 'autonewshost' ) };
 		}
 		return { url: '', text: __( 'No picture, the background colour is shown', 'autonewshost' ) };
+	}
+
+	/* Address of a studio or scene, still opened from the same show. */
+	const to = ( studio, ...scene ) => link( AREA, studio.id, ...( studio.show ? [ studio.show.id ] : [] ), ...scene );
+
+	/* Whose visual style new pictures get. */
+	function StyleNote( { studio: { show } } ) {
+		let text = __( 'No visual style applies here. For pictures in the style of a show, open the studio from that show.', 'autonewshost' );
+		if ( show && show.style ) {
+			const name = show.style_name || __( 'Own style', 'autonewshost' );
+			/* translators: 1: name of a visual style, 2: title of a show. */
+			text = sprintf( __( 'New pictures get the visual style “%1$s” of the show “%2$s”. A picture in use appears in every show with this studio.', 'autonewshost' ), name, show.title );
+		} else if ( show ) {
+			/* translators: %s: title of a show. */
+			text = sprintf( __( 'The show “%s” has no visual style, so new pictures are photorealistic.', 'autonewshost' ), show.title );
+		}
+		return el( 'p', { className: show && show.style ? 'anh-r-note' : 'anh-z-soft' }, text, show && el( Fragment, null, ' ', el( 'a', { href: link( 'sendungen', show.id ) }, __( 'To the show', 'autonewshost' ) ) ) );
 	}
 
 	function Part( { title, children } ) {
@@ -437,7 +456,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			el( Header, {
 				title: studio.title,
 				intro: __( 'A scene shows the empty studio from one viewpoint. People are placed in front of it in the episode.', 'autonewshost' ),
-				back: { href: link( 'sendungen', 'studios', studio.id ), label: __( 'Back to the studio', 'autonewshost' ) },
+				back: { href: link( 'sendungen', 'studios', studio.id, ...( studio.show ? [ studio.show.id ] : [] ) ), label: __( 'Back to the studio', 'autonewshost' ) },
 			} ),
 			! studio.can.edit && el( 'p', { className: 'anh-r-note' }, __( 'You cannot change this studio, because you lack the right or another newsroom uses it.', 'autonewshost' ) ),
 			el(
@@ -450,7 +469,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 						{ key: scene },
 						el(
 							'a',
-							{ className: 'anh-z-tile', href: link( AREA, studio.id, scene ) },
+							{ className: 'anh-z-tile', href: to( studio, scene ) },
 							url ? el( 'img', { src: url, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-z-none', 'aria-hidden': true }, '–' ),
 							el( 'span', { className: 'anh-z-text' }, el( 'strong', null, label ), el( 'span', null, use ), el( 'span', { className: 'anh-z-soft' }, text ) )
 						)
@@ -461,6 +480,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 				Part,
 				{ title: __( 'Look of the studio', 'autonewshost' ) },
 				el( 'p', { className: 'anh-z-soft' }, __( 'Both texts go into every new picture for this studio, together with the style of the station. They change no picture that exists.', 'autonewshost' ) ),
+				studio.can.edit && el( StyleNote, { studio } ),
 				studio.can.edit
 					? el( Form, {
 						key: JSON.stringify( [ studio.environment, studio.style_text ] ),
@@ -673,7 +693,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			...Object.keys( scenes ).filter( ( key ) => studio.scenes[ key ].file.url ).map( ( key ) => ( { value: key, label: scenes[ key ][ 0 ] } ) ),
 		];
 		const takes = models.find( ( item ) => item.id === model ).template && templates.length > 0;
-		const wanted = JSON.stringify( { scene, model, template: takes ? template : '' } );
+		const wanted = JSON.stringify( { scene, model, template: takes ? template : '', show: studio.show ? studio.show.id : 0 } );
 
 		useEffect( () => {
 			if ( job ) {
@@ -729,6 +749,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 					: el(
 						Fragment,
 						null,
+						el( StyleNote, { studio } ),
 						el( TextareaControl, { label: __( 'Viewpoint', 'autonewshost' ), help: __( 'What the camera shows. English works best. Style of the station, environment and style of the studio are added. Do not describe people.', 'autonewshost' ), rows: 4, maxLength: 1000, value: prompt, onChange: setPrompt, __nextHasNoMarginBottom: true } ),
 						el( SelectControl, { ...select, label: __( 'Model', 'autonewshost' ), value: model, onChange: setModel, options: models.map( ( item ) => ( { value: item.id, label: item.label } ) ) } ),
 						takes && el( SelectControl, {
@@ -812,7 +833,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			Fragment,
 			null,
 			/* translators: %s: name of a studio. */
-			el( Header, { title: label, intro: use, back: { href: link( AREA, studio.id ), label: sprintf( __( 'All scenes of “%s”', 'autonewshost' ), studio.title ) } } ),
+			el( Header, { title: label, intro: use, back: { href: to( studio ), label: sprintf( __( 'All scenes of “%s”', 'autonewshost' ), studio.title ) } } ),
 			el( 'div', null, url && el( 'img', { className: 'anh-z-picture', src: url, alt: label } ), el( 'p', { className: 'anh-z-soft' }, text ) ),
 			studio.can.edit && el( SceneFile, { key: stored.id + stored.source + stored.rights, studio, scene, reload } ),
 			studio.can.edit && ! studio.make && el( Part, { title: __( 'Make a picture with fal', 'autonewshost' ) }, el( 'p', null, __( 'There is no connection to fal. An administrator can set one up; uploading works without it.', 'autonewshost' ) ) ),
@@ -820,8 +841,8 @@ a.anh-z-tile:hover { border-color: var(--field); }
 		);
 	}
 
-	function Studio( { id, scene } ) {
-		const loaded = useData( REST + '/' + encodeURIComponent( id ) + '/szenen' );
+	function Studio( { id, show, scene } ) {
+		const loaded = useData( REST + '/' + encodeURIComponent( id ) + '/szenen' + ( show ? '?show=' + show : '' ) );
 		const [ studio, setStudio ] = useState( null );
 		// The page stays while it loads again.
 		useEffect( () => {
@@ -839,6 +860,9 @@ a.anh-z-tile:hover { border-color: var(--field); }
 	}
 
 	api.register( AREA, function ( { path } ) {
-		return el( 'div', { className: 'anh-z' }, el( 'style', null, CSS ), path[ 0 ] ? el( Studio, { key: path[ 0 ], id: path[ 0 ], scene: path[ 1 ] } ) : el( Studios ) );
+		// A number after the studio is the show, everything else a scene.
+		const [ id, ...rest ] = path;
+		const show = /^\d+$/.test( rest[ 0 ] ) ? rest.shift() : '';
+		return el( 'div', { className: 'anh-z' }, el( 'style', null, CSS ), id ? el( Studio, { key: id + '-' + show, id, show, scene: rest[ 0 ] } ) : el( Studios ) );
 	} );
 }( window.wp, window.anhRedaktion ) );

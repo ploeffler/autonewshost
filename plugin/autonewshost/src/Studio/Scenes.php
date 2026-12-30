@@ -16,8 +16,11 @@ use Autonewshost\Fal\Shelf\Shelf;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Show\Template;
 use Autonewshost\Style\Layers;
 use Autonewshost\Style\Prompt;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -46,17 +49,27 @@ final class Scenes {
 		'breaking' => 'Medium shot of the news desk from the front at eye level, with stronger contrast and red accent light, urgent but orderly.',
 	);
 
-	private const TASK     = 'Photorealistic picture of an empty television news studio, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
+	private const TASK     = '%s picture of an empty television news studio, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
 	private const TEMPLATE = 'The attached picture shows the same studio. Keep its room, furniture, materials, colours and light; only the viewpoint of the camera changes.';
+
+	/**
+	 * The same with a visual style: the picture says what is shown, the style how.
+	 */
+	private const RESTYLE = 'The attached picture shows the same studio. Keep its room, furniture and materials recognisable as far as the visual style of the scene given below allows, and show all of it in that style, even if the attached picture looks different. The viewpoint of the camera changes too.';
 
 	/**
 	 * What the workspace shows of the scenes of a studio.
 	 *
-	 * @param Actor $actor Who asks.
-	 * @param int   $id    Existing studio.
-	 * @return array<string,mixed> `make`, `library` and `shelf` are null if this person cannot change the studio or fal is not connected; of the last two there is one at most.
+	 * @param Actor $actor   Who asks.
+	 * @param int   $id      Existing studio.
+	 * @param int   $show_id Show the studio is opened from, 0 for none.
+	 * @return array<string,mixed>|\WP_Error `show` has the visual style that applies, null without a show. `make`, `library` and `shelf` are null if this person cannot change the studio or fal is not connected; of the last two there is one at most.
 	 */
-	public static function data( Actor $actor, int $id ): array {
+	public static function data( Actor $actor, int $id, int $show_id = 0 ) {
+		$show = self::show( $actor, $id, $show_id );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
 		$studio = Repository::get( $id );
 		$scenes = array();
 		foreach ( $studio['scenes'] as $scene => $entry ) {
@@ -71,6 +84,13 @@ final class Scenes {
 		return array(
 			'id'          => $id,
 			'title'       => $studio['title'],
+			'show'        => $show ? array(
+				'id'         => $show_id,
+				'title'      => $show['title'],
+				'style'      => $show['style'],
+				'style_name' => array_column( Styles::choices(), 'name', 'id' )[ $show['style'] ] ?? '',
+				'style_text' => $show['style_text'],
+			) : null,
 			'environment' => $studio['environment'],
 			'style_text'  => $studio['style_text'],
 			'background'  => self::file( $studio['media']['background']['id'] ),
@@ -101,7 +121,7 @@ final class Scenes {
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param int                 $id    Existing studio.
-	 * @param array<string,mixed> $input scene, prompt (viewpoint), model, template (key of a scene, "background" or empty).
+	 * @param array<string,mixed> $input scene, prompt (viewpoint), model, template (key of a scene, "background" or empty), show (whose visual style applies).
 	 * @return array{usd:float|null,refusal:string}|\WP_Error
 	 */
 	public static function price( Actor $actor, int $id, array $input ) {
@@ -171,7 +191,31 @@ final class Scenes {
 	}
 
 	/**
-	 * Checks an order and builds its prompt from the station, the studio and the viewpoint.
+	 * The show a studio is opened from. Its title and style may only be seen by those who may see
+	 * the show, and it has to use this studio.
+	 *
+	 * @param Actor $actor   Who asks.
+	 * @param int   $id      Studio.
+	 * @param int   $show_id Show, 0 for none.
+	 * @return array<string,mixed>|\WP_Error Empty for none.
+	 */
+	private static function show( Actor $actor, int $id, int $show_id ) {
+		if ( ! $show_id ) {
+			return array();
+		}
+		$show = Template::get( $show_id );
+		if ( ! $show ) {
+			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
+		}
+		$denied = NewsroomGuard::deny( $actor, Capabilities::VIEW, (int) $show['newsroom_id'] );
+		if ( $denied ) {
+			return $denied;
+		}
+		return $id === (int) $show['studio_id'] ? $show : NewsroomGuard::invalid( array( __( 'This show uses another studio. Open the scenes from its present one.', 'autonewshost' ) ) );
+	}
+
+	/**
+	 * Checks an order and builds its prompt from the station, the show, the studio and the viewpoint.
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param int                 $id    Studio.
@@ -182,6 +226,10 @@ final class Scenes {
 		$denied = StudioActions::deny( $actor, $id );
 		if ( $denied ) {
 			return $denied;
+		}
+		$show = self::show( $actor, $id, absint( NewsroomGuard::text( $input['show'] ?? 0 ) ) );
+		if ( is_wp_error( $show ) ) {
+			return $show;
 		}
 		$scene = NewsroomGuard::text( $input['scene'] ?? '' );
 		if ( ! in_array( $scene, Repository::SCENES, true ) ) {
@@ -200,7 +248,7 @@ final class Scenes {
 			}
 		}
 		$viewpoint = trim( sanitize_textarea_field( NewsroomGuard::text( $input['prompt'] ?? '' ) ) );
-		$style     = self::prompt( $id, '' === $viewpoint ? self::VIEWPOINTS[ $scene ] : $viewpoint, $picture > 0 );
+		$style     = self::prompt( $id, '' === $viewpoint ? self::VIEWPOINTS[ $scene ] : $viewpoint, $picture > 0, $show );
 		if ( mb_strlen( $style['text'] ) > ImageMaker::MAX_PROMPT ) {
 			/* translators: 1: number of characters, 2: highest number of characters. */
 			return NewsroomGuard::invalid( array( sprintf( __( 'Station style, studio texts and viewpoint are too long together: %1$d of at most %2$d characters. Shorten one of them.', 'autonewshost' ), mb_strlen( $style['text'] ), ImageMaker::MAX_PROMPT ) ) );
@@ -220,14 +268,21 @@ final class Scenes {
 	/**
 	 * The whole prompt with its parts.
 	 *
-	 * @param int    $id        Studio.
-	 * @param string $viewpoint What the camera sees.
-	 * @param bool   $template  Whether a picture is sent along.
+	 * @param int                 $id        Studio.
+	 * @param string              $viewpoint What the camera sees.
+	 * @param bool                $template  Whether a picture is sent along.
+	 * @param array<string,mixed> $show      Show whose visual style applies, empty for none.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function prompt( int $id, string $viewpoint, bool $template ): array {
-		$style = Prompt::snapshot( Layers::studio( $id ) + array( Prompt::EPISODE => array( 'framing' => $viewpoint ) ) );
-		$task  = self::TASK . ( $template ? ' ' . self::TEMPLATE : '' );
+	private static function prompt( int $id, string $viewpoint, bool $template, array $show ): array {
+		$layers = Layers::studio( $id, (int) ( $show['id'] ?? 0 ) );
+		$style  = Prompt::snapshot( $layers + array( Prompt::EPISODE => array( 'framing' => $viewpoint ) ) );
+		// Only the scene counts: a style with another word for the person would describe somebody.
+		$word = Styles::all()[ $show['style'] ?? '' ]['scene']['word'] ?? Styles::word( $show );
+		$task = sprintf( self::TASK, ucfirst( $word ) );
+		if ( $template ) {
+			$task .= ' ' . ( isset( $layers[ Prompt::SHOW ] ) ? self::RESTYLE : self::TEMPLATE );
+		}
 		array_unshift(
 			$style['parts'],
 			array(

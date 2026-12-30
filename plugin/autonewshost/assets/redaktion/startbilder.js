@@ -93,6 +93,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		appearance: __( 'the description of the person', 'autonewshost' ),
 		studio: __( 'the description of the studio', 'autonewshost' ),
 		style: __( 'the style of the station', 'autonewshost' ),
+		look: __( 'the visual style of the show', 'autonewshost' ),
 	};
 	const steps = {
 		queued: __( 'The order waits for the next background run.', 'autonewshost' ),
@@ -278,7 +279,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 					show.cells.some( ( cell ) => ! cell.studio_picture.id )
 						? __( 'The studio of this show has no picture yet. Without one no start picture can be made.', 'autonewshost' )
 						: __( 'Some people have no picture yet. Theirs are left out.', 'autonewshost' ),
-					show.studio.id > 0 && show.can.studio && ! show.cells[ 0 ].studio_picture.id && el( 'a', { href: link( 'szenen', show.studio.id ) }, __( 'To the scenes of the studio', 'autonewshost' ) )
+					show.studio.id > 0 && show.can.studio && ! show.cells[ 0 ].studio_picture.id && el( 'a', { href: link( 'szenen', show.studio.id, show.id ) }, __( 'To the scenes of the studio', 'autonewshost' ) )
 				),
 				show.fal && able.length > 0 && el( Order, {
 					key: able.map( ( cell ) => cell.key ).join(),

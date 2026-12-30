@@ -9,10 +9,12 @@ use Autonewshost\Anchor\Outfits;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Show\Template;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Pictures;
 use Autonewshost\Startbild\Settings;
 use Autonewshost\Style\Store;
+use Autonewshost\Style\Styles;
 
 require_once __DIR__ . '/StartbilderCase.php';
 
@@ -293,6 +295,149 @@ class StartbilderTest extends StartbilderCase {
 		Store::publish( array( 'imagery' => 'Warm light' ) );
 		$this->assertSame( array_fill( 0, 4, array( 'style' ) ), array_values( $changed() ) );
 		$this->assertSame( array(), $this->orders, 'Nothing is ordered by itself.' );
+	}
+
+	// The visual style of the show.
+
+	private function style( string $style, string $text = '' ): array {
+		return $this->ask(
+			'POST',
+			'/sendungen/{show}',
+			array(
+				'style'      => $style,
+				'style_text' => $text,
+			)
+		);
+	}
+
+	private function prompt(): string {
+		return $this->ask( 'POST', '/startbilder/{show}/bilder/' . $this->key( 'desk' ) . '/vorschau', array( 'text' => '' ) )['prompt'];
+	}
+
+	public function test_without_a_visual_style_the_prompt_is_the_one_from_before(): void {
+		$this->fal();
+		$this->put( $this->ids['member'], 'desk', $this->image() );
+		$before = 'Image 1 shows the person, image 2 shows the studio. Make one photorealistic picture of this person in this studio, looking into the camera, mouth closed, face fully visible. Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.'
+			. "\nPlace the person from image 1 in the studio from image 2. Pose and framing: seated at the desk, medium shot from the front, upper body and hands visible.";
+		$prompt = $this->prompt();
+		$this->assertStringStartsWith( $before . "\n", $prompt );
+		$this->assertStringNotContainsString( 'Visual style', $prompt );
+		$this->style( 'cinema' );
+		$this->assertNotSame( $prompt, $this->prompt() );
+		$this->style( '' );
+		$this->assertSame( $prompt, $this->prompt() );
+
+		$this->order( array( 'desk' => self::A ), 0.04, 200, array( 'fix' => 'Smile' ) );
+		$this->work( self::A );
+		$this->assertStringStartsWith( 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "Smile". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. The face stays that of image 2. Looking into the camera, mouth closed.' . "\n", $this->orders[0]['prompt'] );
+	}
+
+	public function test_the_prompt_has_the_visual_style_of_the_show(): void {
+		$this->fal();
+		Store::publish( array( 'bans' => 'Flags' ) );
+		$comic = Styles::all()['black-white-comic'];
+		$this->style( 'black-white-comic' );
+		$prompt = $this->prompt();
+		$this->assertStringContainsString( 'Make one black and white comic style picture of this person', $prompt );
+		$this->assertStringContainsString( 'Visual style of the scene: "' . $comic['scene']['text'], $prompt );
+		$this->assertStringContainsString( 'Visual style of the person: "' . $comic['figure']['text'], $prompt );
+		$this->assertStringContainsString( 'even if image 1 or image 2 looks different', $prompt );
+		$this->assertStringContainsString( '"Flags"', $prompt );
+		foreach ( array( 'hotorealistic', 'exactly as in image 1', 'Geheim' ) as $absent ) {
+			$this->assertStringNotContainsString( $absent, $prompt );
+		}
+		$this->order( array( 'desk' => self::A ), 0.04 );
+		$this->work( self::A );
+		$this->assertSame( $prompt, $this->orders[0]['prompt'], 'fal gets what the preview shows.' );
+		$this->order( array( 'desk' => self::B ), 0.04, 200, array( 'fix' => 'Smile' ) );
+		$this->work( self::B );
+		$this->assertStringContainsString( 'Keep the visual style of image 1', $this->orders[1]['prompt'] );
+
+		$this->style( Styles::OWN, 'Paper collage, 100% torn edges' );
+		$prompt = $this->prompt();
+		$this->assertStringContainsString( 'Make one custom style picture', $prompt );
+		$this->assertStringContainsString( 'Visual style of the scene: "Paper collage, 100% torn edges"', $prompt );
+		$this->assertStringNotContainsString( 'hotorealistic', $prompt );
+
+		// The person's own style counts for the person only.
+		Presenters::save_style( $this->ids['member'], 'black-white-comic' );
+		$prompt = $this->prompt();
+		$this->assertStringContainsString( 'mixed-media (person: black and white comic style; surroundings: custom style)', $prompt );
+		$this->assertStringContainsString( 'Visual style of the person: "' . $comic['figure']['text'], $prompt );
+		$this->assertStringContainsString( 'Visual style of the scene: "Paper collage', $prompt );
+	}
+
+	public function test_a_changed_visual_style_marks_pictures_and_orders_nothing(): void {
+		$this->fal();
+		$this->put( $this->ids['member'], 'desk', $this->image() );
+		// As pictures from before 1.4 are stored.
+		Pictures::change(
+			$this->ids['show'],
+			function ( array $all ): array {
+				unset( $all['cells'][ $this->key( 'desk' ) ]['state']['look'] );
+				return $all;
+			}
+		);
+		$state = fn(): array => array_intersect_key( $this->ask( 'GET', '/startbilder/{show}' )['cells'][0], array_flip( array( 'state', 'changed' ) ) );
+		$fresh = array(
+			'state'   => 'present',
+			'changed' => array(),
+		);
+		$stale = array(
+			'state'   => 'stale',
+			'changed' => array( 'look' ),
+		);
+		$this->assertSame( $fresh, $state() );
+		$this->style( 'cinema' );
+		$this->assertSame( $stale, $state() );
+		$this->style( '' );
+		$this->assertSame( $fresh, $state() );
+
+		$this->style( 'cinema' );
+		$this->put( $this->ids['member'], 'desk', $this->image() );
+		$this->assertSame( $fresh, $state() );
+		$this->style( 'nature' );
+		$this->assertSame( $stale, $state() );
+		$this->style( 'cinema' );
+		$this->assertSame( $fresh, $state() );
+		$this->style( '' );
+		$this->assertSame( $stale, $state() );
+		$this->assertSame( array( array(), array() ), array( $this->requests, $this->orders ), 'Choosing and saving asks fal nothing.' );
+	}
+
+	public function test_a_show_takes_only_known_styles_and_an_own_one_with_a_text(): void {
+		$choices = $this->ask( 'GET', '/sendungen/stile' );
+		$this->assertCount( 14, $choices );
+		$this->assertSame( array( 'id', 'name', 'image', 'alt', 'note' ), array_keys( $choices[0] ) );
+		$look = fn(): array => array_intersect_key( $this->ask( 'GET', '/sendungen/{show}' ), array_flip( array( 'style', 'style_text' ) ) );
+
+		$this->assertSame( 'cinema', $this->style( 'cinema', 'left over' )['style'] );
+		$this->assertSame( '', $look()['style_text'] );
+		$this->ask( 'POST', '/sendungen/{show}', array( 'title' => 'Geheim Show' ) );
+		$this->assertSame( 'cinema', $look()['style'], 'What is left out stays.' );
+		foreach ( array( 'nonsense', Styles::OWN ) as $style ) {
+			$this->ask(
+				'POST',
+				'/sendungen/{show}',
+				array(
+					'style'      => $style,
+					'style_text' => ' ',
+				),
+				400
+			);
+		}
+		$this->assertSame( 'cinema', $look()['style'] );
+		$this->style( Styles::OWN, '<b>Paper</b> collage' );
+		$this->assertSame(
+			array(
+				'style'      => Styles::OWN,
+				'style_text' => 'Paper collage',
+			),
+			array_merge( array( 'style' => '' ), $look() )
+		);
+		$script = (string) file_get_contents( ANH_DIR . 'assets/redaktion/stile.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local source file.
+		$this->assertStringContainsString( 'MAX_TEXT = ' . Styles::MAX_TEXT . ';', $script );
+		$this->assertStringContainsString( 'At most ' . Styles::MAX_TEXT . ' characters', $script );
 	}
 
 	public function test_own_pictures_work_without_fal(): void {

@@ -37,6 +37,7 @@ use Autonewshost\Staff\Rotation;
 use Autonewshost\Startbild\Actions as StartActions;
 use Autonewshost\Startbild\Settings as StartSettings;
 use Autonewshost\Studio\Station;
+use Autonewshost\Style\Styles;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -57,6 +58,7 @@ final class Sendungen extends Controller {
 			array( 'GET', '/sendungen', Capabilities::VIEW, 'index' ),
 			array( 'GET', '/sendungen/formate', Capabilities::VIEW, 'formats' ),
 			array( 'GET', '/sendungen/schwerpunkte', Capabilities::VIEW, 'topics' ),
+			array( 'GET', '/sendungen/stile', Capabilities::VIEW, 'styles' ),
 			array( 'GET', $show, Capabilities::VIEW, 'show' ),
 			array( 'POST', '/sendungen', Capabilities::MANAGE_SHOWS, 'create' ),
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
@@ -149,6 +151,15 @@ final class Sendungen extends Controller {
 			);
 		}
 		return $list;
+	}
+
+	/**
+	 * Visual styles a show can have, besides none and an own one.
+	 *
+	 * @return array<int,array{id:string,name:string,image:string,alt:string,note:string}>
+	 */
+	public static function styles(): array {
+		return Styles::choices();
 	}
 
 	/**

@@ -13,6 +13,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Template;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -74,7 +75,11 @@ final class ShowActions {
 				$errors[] = sprintf( __( '"%s" is not a domain.', 'autonewshost' ), sanitize_text_field( $source ) );
 			}
 		}
+		$look = NewsroomGuard::text( $data['style'] );
 		$data = Template::sanitize( $data );
+		if ( $look !== $data['style'] ) {
+			$errors[] = Styles::OWN === $look ? __( 'Describe your own visual style, or choose another one.', 'autonewshost' ) : __( 'This visual style does not exist.', 'autonewshost' );
+		}
 		if ( '' !== $data['focus'] && $data['focus'] !== $before['focus'] && '' === Focus::name( $data['focus'] ) ) {
 			$errors[] = __( 'This focus topic does not exist.', 'autonewshost' );
 		}
