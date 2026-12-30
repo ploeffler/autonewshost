@@ -24,6 +24,7 @@ use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Page;
+use Autonewshost\Render\Avatar\Quality;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
@@ -163,7 +164,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 				self::QUEUE . 'x/requests/speech'       => array( 200, array( 'audio' => array( 'url' => 'https://v3b.fal.media/files/s.mp3' ) ) ),
 				self::QUEUE . 'x/requests/video'        => array( 200, array( 'video' => array( 'url' => 'https://v3b.fal.media/files/v.mp4' ) ) ),
 				'https://v3b.fal.media/files/s.mp3'     => array( 200, $this->media( 'mp3', 3 ) ),
-				'https://v3b.fal.media/files/v.mp4'     => array( 200, $this->media( 'mp4', 3 ) ),
+				'https://v3b.fal.media/files/v.mp4'     => array( 200, $this->media( 'mp4', 10 ) ),
 				default                                 => array( 404, '' ),
 			},
 			$args
@@ -191,11 +192,22 @@ class FalAvatarTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** A file of the service. A video moves a little and has the sound it was ordered with, if that came from here. */
 	private function media( string $kind, int $seconds ): string {
 		$file  = $this->dir . '/made.' . $kind;
-		$video = 'mp4' === $kind ? array( '-f', 'lavfi', '-i', 'color=s=320x240:r=5' ) : array();
+		$sound = array( '-f', 'lavfi', '-i', 'sine' );
+		$video = array();
+		if ( 'mp4' === $kind ) {
+			$video = array( '-f', 'lavfi', '-i', 'color=c=teal:s=320x240:r=25,noise=alls=12:allf=t' );
+			foreach ( $this->requests as $request ) {
+				if ( 'PUT' === $request['method'] && str_starts_with( $request['args']['body'], 'RIFF' ) ) {
+					file_put_contents( $this->dir . '/ordered.wav', $request['args']['body'] );
+					$sound = array( '-i', $this->dir . '/ordered.wav' );
+				}
+			}
+		}
 		( new Process() )->run(
-			array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', ...$video, '-f', 'lavfi', '-i', 'sine', '-t', (string) $seconds, $file ),
+			array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', ...$video, ...$sound, '-t', (string) $seconds, $file ),
 			60
 		);
 		return (string) file_get_contents( $file );
@@ -356,7 +368,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$result = $renderer->fetch( $remote );
 		$this->assertSame( $job->disclosure, $result->disclosure );
 		$this->assertStringContainsString( 'Die Brücke ist offen.', $result->subtitles );
-		$this->assertNotSame( md5( $this->media( 'mp4', 3 ) ), md5_file( $result->path ), 'The label is not in the picture.' );
+		$this->assertNotSame( md5( $this->media( 'mp4', 10 ) ), md5_file( $result->path ), 'The label is not in the picture.' );
 		$probe = shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
 		$this->assertStringContainsString( $job->disclosure['description'], (string) $probe );
 		unlink( $result->path );
@@ -647,6 +659,34 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertSame( array( FalDriver::KLING, 3.5 ), array( Config::model(), Config::price( FalDriver::KLING ) ) );
 		$this->assertSame( array( $member->id => self::VOICE ), Config::all()['voices'] );
 		$this->assertArrayNotHasKey( 'unknown', Config::all()['prices'] );
+
+		// Limits of the check of each clip.
+		$html = $this->page();
+		$this->assertStringContainsString( 'name="quality[frozen][limit]" value="1.5"', $html );
+		$this->assertStringContainsString( 'name="quality[sound][limit]" value="70"', $html );
+		$this->assertMatchesRegularExpression( '/name="quality\[lips\]\[mode\]".*?value="show" +selected/', $html );
+		$quality = array_map(
+			static fn( array $feature ): array => array(
+				'mode'  => 'show',
+				'limit' => (string) ( $feature[1] * ( $feature[3] ? 100 : 1 ) ),
+			),
+			Quality::FEATURES
+		);
+		$wrong   = array( 'black' => array( 'limit' => '0' ) ) + $quality;
+		$this->assertWPError( Page::save_service( Actor::current(), array( 'quality' => $wrong ) + $input + $sound ) );
+		$this->assertSame( Quality::REPLACE, Quality::settings()['black']['mode'] );
+		$quality['black']['limit'] = '2,5';
+		$this->assertTrue( Page::save_service( Actor::current(), compact( 'quality' ) + $input + $sound ) );
+		$this->assertSame(
+			array(
+				'mode'  => Quality::SHOW,
+				'limit' => 2.5,
+			),
+			Quality::settings()['black']
+		);
+		// A form without these fields leaves them as they are.
+		$this->assertTrue( Page::save_service( Actor::current(), $input + $sound ) );
+		$this->assertSame( 2.5, Quality::settings()['black']['limit'] );
 	}
 
 	private function page(): string {

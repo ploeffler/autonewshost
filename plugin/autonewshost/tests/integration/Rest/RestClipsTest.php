@@ -7,7 +7,9 @@
 
 use Autonewshost\Data\Jobs;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Production;
+use Autonewshost\Render\Avatar\Quality;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\State;
 
@@ -60,6 +62,74 @@ class RestClipsTest extends RestCase {
 		$text = (string) wp_json_encode( $data );
 		$this->assertStringNotContainsString( 'secret', $text );
 		$this->assertStringNotContainsString( (string) Production::read( $this->ids['episode'] )['folder'], $text );
+	}
+
+	/** Changes one clip of the stored state. */
+	private function change( int $clip, array $change, array $state = array() ): void {
+		$old                        = Production::read( $this->ids['episode'] );
+		$old['pieces'][ $clip - 1 ] = $change + $old['pieces'][ $clip - 1 ];
+		Production::store( $state + $old );
+	}
+
+	public function test_result_of_the_check_and_the_substitute(): void {
+		$data = $this->look();
+		$this->assertSame( array( 0, null, 0, '' ), array( $data['until'], $data['clips'][0]['check'], $data['clips'][0]['frames'], $data['clips'][0]['still'] ) );
+
+		$verdict = Quality::judge( array( 'black' => 3.0 ) );
+		$this->change( 1, array( 'values' => array( 'black' => 3.0 ) ) + compact( 'verdict' ) );
+		$data = $this->look();
+		$this->assertSame( array( 'waiting', 'rejected' ), array( $data['state'], $data['clips'][0]['state'] ) );
+		$this->assertCount( 8, $data['clips'][0]['check'] );
+		$this->assertSame(
+			array(
+				'feature' => 'black',
+				'result'  => 'failed',
+				'value'   => 3.0,
+				'limit'   => 0.5,
+			),
+			$data['clips'][0]['check'][0]
+		);
+		$this->assertSame( array( 'frozen', 'unchecked', null ), array_values( array_slice( $data['clips'][0]['check'][1], 0, 3 ) ) );
+		$this->assertGreaterThan( 0, $data['clips'][0]['price'] );
+
+		$this->change( 1, array( 'still' => 'check' ) );
+		$this->change( 2, array( 'still' => 'service' ) );
+		$data = $this->look();
+		$this->assertSame( 'working', $data['state'] );
+		$this->assertSame( array( 'replaced', 'replaced', 'spoken' ), array_column( $data['clips'], 'state' ) );
+		$this->assertSame( array( 'check', 'service', '' ), array_column( $data['clips'], 'still' ) );
+	}
+
+	public function test_pictures_of_a_clip(): void {
+		$folder = Production::read( $this->ids['episode'] )['folder'];
+		file_put_contents( Folder::path( $folder ) . '/frame-0-0-1.jpg', 'picture' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- test file.
+		$this->change( 1, array( 'frames' => array( 'frame-0-0-1.jpg', '../../wp-config.php', 'gone.jpg' ) ) );
+		self::login( 'anh_observer', $this->ids['home'] );
+		$answer = $this->call( 'GET', '/clips/{episode}/1/frames' );
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertSame( array( 'frames' => array( 'data:image/jpeg;base64,' . base64_encode( 'picture' ) ) ), $answer->get_data() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions -- as in the answer.
+		$this->assertSame( array( 'frames' => array() ), $this->call( 'GET', '/clips/{episode}/9/frames' )->get_data() );
+		self::login( 'anh_approver', $this->ids['general'] );
+		$this->assertSame( 403, $this->call( 'GET', '/clips/{episode}/1/frames' )->get_status() );
+		Folder::remove( $folder );
+	}
+
+	public function test_a_substitute_of_a_finished_episode(): void {
+		$this->change( 2, array( 'still' => 'service' ) );
+		Production::finish( $this->ids['episode'] );
+		// The episode is not approved in this test, so nothing may be made.
+		$this->assertSame( 'stopped', $this->look()['state'] );
+		$this->assertSame( array( null, null, null ), array_column( $this->look()['clips'], 'price' ) );
+		$this->again(
+			2,
+			array(
+				'round' => 0,
+				'price' => 0.3514,
+			),
+			409
+		);
+		Production::forget( $this->ids['episode'] );
+		$this->assertSame( array(), Production::kept() );
 	}
 
 	public function test_costs_are_only_for_those_who_may_see_them(): void {

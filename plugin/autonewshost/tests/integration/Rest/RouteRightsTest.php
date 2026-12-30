@@ -137,6 +137,7 @@ class RouteRightsTest extends RestCase {
 			),
 
 			"GET /clips/$id"                             => array( 'url' => '/clips/{episode}' ),
+			"GET /clips/$id/(?P<clip>\d+)/frames"        => array( 'url' => '/clips/{episode}/2/frames' ),
 			"POST /clips/$id/(?P<clip>\d+)"              => array(
 				'url'   => '/clips/{episode}/2',
 				'body'  => array(

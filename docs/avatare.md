@@ -56,13 +56,62 @@ Je Block entsteht mindestens ein Clip, immer mit einer Person. Der eigene Server
 
 - **Kosten vorher:** Vor der ersten Bestellung wird die ganze Folge geschätzt und gegen alle Grenzen geprüft, danach noch einmal jeder Clip mit seinem genauen Preis. Ist eine Grenze mittendrin erreicht, warten die übrigen Clips; fertige bleiben.
 - **Höchstens zwei Bestellungen gleichzeitig.** Mehr nimmt fal von neuen Konten nicht sofort an.
-- **Fehlschlag:** Von selbst wiederholt das Plugin nur, was sicher nichts gekostet hat. Misslingt ein bezahlter Clip und ist schon ein anderer fertig, wartet die Folge drei Stunden auf einen Klick, danach übernimmt der nächste Weg. Ist noch keiner fertig, übernimmt er sofort. Gibt es keinen anderen Weg, wartet die Folge weiter.
-- **Neu erzeugen:** Im Redaktionssystem zeigt `#/clips/<Folge>` je Clip Abschnitt, Person, Stand, Länge, Preis und Fehler. Wer Folgen freigeben darf, kann dort einen fertigen oder misslungenen Clip zum angezeigten Preis neu bestellen, solange die Folge in Arbeit ist.
+- **Fehlschlag:** Von selbst wiederholt das Plugin nur, was sicher nichts gekostet hat. Misslingt ein bezahlter Clip oder besteht er die Prüfung nicht, läuft an seiner Stelle das Standbild der Person mit demselben Ton (siehe [Prüfung jedes Clips](#prüfung-jedes-clips)). Trifft das mehr als die Hälfte der Clips, oder fehlen Ton oder Bild dafür, wartet die Folge drei Stunden auf einen Klick, danach übernimmt der nächste Weg. Ist noch kein Clip fertig, übernimmt er sofort. Gibt es keinen anderen Weg, wartet die Folge weiter.
+- **Neu erzeugen:** Im Redaktionssystem zeigt `#/clips/<Folge>` je Clip Abschnitt, Person, Stand, Länge, Preis, Fehler, Prüfergebnis und einige Bilder. Wer Folgen freigeben darf, kann dort einen fertigen oder misslungenen Clip zum angezeigten Preis neu bestellen, solange die Folge in Arbeit ist. Clips, für die das Standbild läuft, lassen sich auch danach noch 7 Tage lang neu erzeugen.
 - **Schnitt:** Größe, Bildrate und Lautheit (-18 LUFS) werden angeglichen, und jeder Clip wird auf die Länge seines Tons gekürzt. Über einem Schnitt innerhalb einer Meldung liegt kurz das Artikelbild, wenn es eines gibt; sonst wird hart geschnitten. Untertitel und Kapitel gehören zum fertigen Video.
 - **Zwischenbild:** Setzt ein Block `insert`, liegt dieses Studiobild rund 2,5 Sekunden über seinem Anfang. Der Ton läuft weiter ([worker.md](worker.md)).
 - **Kennzeichnung:** In jedem Clip mit einer Person stehen ihr Name und „virtuell“, zusätzlich zur KI-Kennzeichnung.
-- **Dateien:** Ton und Clips liegen bis zum Ende der Folge unter `uploads/anh-clips/` in einem Ordner mit zufälligem Namen (Ort änderbar mit dem Filter `anh_avatar_clips_dir`). Sie werden gelöscht, wenn die Folge fertig oder verworfen ist, spätestens nach 14 Tagen ohne Änderung. Auf nginx wirkt die mitgelieferte `.htaccess` nicht; dort schützt nur der Name.
+- **Dateien:** Ton und Clips liegen bis zum Ende der Folge unter `uploads/anh-clips/` in einem Ordner mit zufälligem Namen (Ort änderbar mit dem Filter `anh_avatar_clips_dir`). Sie werden gelöscht, wenn die Folge fertig oder verworfen ist, spätestens nach 14 Tagen ohne Änderung. Läuft in einer fertigen Folge ein Standbild als Ersatz, bleiben sie 7 Tage; die Frist steht bei den Clips. Auf nginx wirkt die mitgelieferte `.htaccess` nicht; dort schützt nur der Name.
 - **Ausdruck und Bewegung:** Das Feld `anh_motion_prompt` an der Person (Englisch, höchstens 600 Zeichen) ersetzt die üblichen Sätze zu Ausdruck und Bewegung. Die festen Regeln zu Mund, Kamera und Bild bleiben.
+
+### Prüfung jedes Clips
+
+Jeder Clip wird nach dem Herunterladen auf dem eigenen Server gemessen, nur mit ffmpeg und ohne KI. Das kostet nichts und dauert je Clip rund eine Sekunde. Die Prüfung ersetzt weder die Freigabe noch den Faktencheck.
+
+| Merkmal | Was gemessen wird | Vorgabe | Bei Verstoß |
+| --- | --- | --- | --- |
+| Schwarzes Bild | längste schwarze Strecke | höchstens 0,5 s | ersetzen |
+| Eingefrorenes Bild | längste Strecke ohne jede Bewegung | höchstens 1,5 s | ersetzen |
+| Flackern | Helligkeitssprünge hin und her in einer Sekunde | höchstens 5 | ersetzen |
+| Länge | was am Ende zum Ton fehlt | höchstens 0,3 s | ersetzen |
+| Ton | Lautstärkeverlauf der Tonspur gegen den bestellten Ton | mindestens 70 % | ersetzen |
+| Zeitversatz | um wie viel Mund oder Tonspur zu früh oder zu spät sind | höchstens 0,3 s | ersetzen |
+| Lippen | Mundöffnung gegen Lautstärke | mindestens 35 % | nur anzeigen |
+| Gesicht | Ähnlichkeit mit dem Startbild an neun Stellen | mindestens 50 % | nur anzeigen |
+
+Schwelle und Verhalten je Merkmal stehen auf der Seite des Avatar-Dienstes im Backend unter **Check of each clip** („Replace the clip“ oder „Only show it“). Das Ergebnis je Merkmal ist eines von vier:
+
+- **bestanden**
+- **auffällig:** nahe an der Schwelle, oder darüber hinaus bei „Only show it“. Auch eine fehlende Tonspur ist nur auffällig, denn im fertigen Video läuft ohnehin der bestellte Ton.
+- **durchgefallen:** Der Clip wird ersetzt.
+- **nicht geprüft:** Es ließ sich nicht messen, zum Beispiel weil ffmpeg den Clip nicht lesen kann oder der Ton keinen Rhythmus hat. Das führt nie zu einem Ersatz. Lippen und Gesicht werden nur gemessen, wenn der Clip mit dem eigenen Bild der Person beginnt, an dem die Lage des Mundes eingetragen ist, und dessen Seitenverhältnis behält.
+
+**Ersatz.** Das Startbild der Person steht still, dazu läuft der vorhandene Ton. Länge, Untertitel, Kapitel, Name und KI-Kennzeichnung bleiben gleich, und es wird nichts bestellt. Eine neue Freigabe derselben Worte übernimmt den Ersatz, ohne neu zu bestellen.
+
+**Neu erzeugen nach Fertigstellung.** Vor dem Klick steht der Preis da. Es gelten dieselben Rechte und Grenzen wie sonst. Besteht der neue Clip die Prüfung, wird die Folge neu geschnitten und das Video auf der Website ausgetauscht; sonst bleibt der Ersatz. Bereits verschickte Beiträge auf anderen Kanälen behalten das alte Video, und nichts wird erneut verschickt. Das alte Video bleibt in der Mediathek, weil Beiträge darauf verweisen können. Wird die Freigabe zurückgezogen, endet auch die Neuerzeugung.
+
+**Woher die Vorgaben kommen.** Gemessen an 108 selbst erzeugten Clips (zwei gezeichnete Figuren, drei Texte, 640 × 360): 18 gute mit wenig bis viel Bewegung, 90 mit je einem Fehler.
+
+| Testclips | Messwert | Gute Clips | Ersetzt |
+| --- | --- | --- | --- |
+| 1 s schwarz / ganz schwarz | 1,04 s / 6,2 bis 7,9 s | 0 s | 12 von 12 |
+| 3 s / ab 1,5 s eingefroren | 2,4 bis 3,0 s / 4,4 bis 6,4 s | 0 bis 0,24 s | 12 von 12 |
+| Flackern | 25 | 0 | 6 von 6 |
+| 1,6 s zu kurz | 1,59 bis 1,62 s | 0 bis 0,02 s | 6 von 6 |
+| anderer Ton | 8 bis 67 % | 100 % | 6 von 6 |
+| Mund 0,4 s zu früh oder zu spät | 0,36 bis 0,44 s | 0 bis 0,04 s | 12 von 12 |
+| Mund und Ton 0,4 s zu spät | 0,40 bis 0,44 s | 0 bis 0,04 s | 6 von 6 |
+| Mund 0,24 s zu spät | 0,24 bis 0,28 s | 0 bis 0,04 s | 0 von 6, auffällig |
+| ohne Tonspur | keine Tonspur | 100 % | 0 von 6, auffällig |
+| Mund bewegt sich nicht / zufällig | 1 bis 17 % / 7 bis 23 % | 70 bis 89 % | 0 von 12, auffällig |
+| nach 2 s eine andere Person | 78 bis 82 % | 84 bis 91 % | 0 von 6, nicht erkannt |
+
+Von den 18 guten Clips wurde keiner ersetzt. Zwei Merkmale stehen bewusst auf „nur anzeigen“:
+
+- **Gesicht** trennt nicht sicher: Zwischen der schlechtesten guten und der besten falschen Person liegen kaum zwei Prozentpunkte. Die Vorgabe von 50 % meldet nur ganz andere Bilder.
+- **Lippen** trennen bei den gezeichneten Figuren klar. Echte Gesichter mit Bart, Zähnen oder Schatten hat aber noch niemand gemessen. Die Messung sieht nur, ob sich der Mund im Takt der Worte bewegt, nicht ob er die richtigen Laute formt.
+
+Echte Clips eines Dienstes waren nicht dabei, weil sie Geld kosten. Nach den ersten echten Folgen lohnt ein Blick auf die angezeigten Werte.
 
 ### Andere Treiber
 

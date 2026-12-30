@@ -59,6 +59,19 @@ final class Looks {
 	}
 
 	/**
+	 * Place of the mouth in a picture, null if it is not the one it was set for.
+	 *
+	 * @param int    $id      Staff id.
+	 * @param string $picture File.
+	 * @return array<string,float>|null
+	 */
+	public static function mouth_in( int $id, string $picture ): ?array {
+		$choice = self::get( $id );
+		$member = self::PICTURE === $choice['look'] ? Repository::member( $id ) : null;
+		return $member && '' !== $picture && self::picture( (int) ( $member->images[0] ?? 0 ) ) === $picture ? $choice['mouth'] : null;
+	}
+
+	/**
 	 * Stores the choice of a member.
 	 *
 	 * @param int                 $id    Staff id.

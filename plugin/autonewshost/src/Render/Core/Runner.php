@@ -100,6 +100,12 @@ final class Runner {
 					$this->failed_attempt( $job, $error->getMessage() ? $error->getMessage() : get_class( $error ) );
 				}
 			}
+			/**
+			 * Fires at the end of a run, while no other run can work on an episode.
+			 *
+			 * @param Runner $runner Runner.
+			 */
+			do_action( 'anh_render_run', $this );
 		} finally {
 			\WP_Upgrader::release_lock( self::HOOK );
 		}

@@ -52,7 +52,7 @@ final class Page {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy;
-	 *                                   for a SoundDriver model, prices, usd_per_1000 and voices.
+	 *                                   for a SoundDriver model, prices, usd_per_1000, voices and quality.
 	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
 	 */
@@ -71,6 +71,11 @@ final class Page {
 		if ( null === $limit || null === $price || null === $sound ) {
 			return NewsroomGuard::invalid( array( __( 'Limit and price are numbers of 0 or more.', 'autonewshost' ) ) );
 		}
+		$quality = isset( $sound['model'] ) && is_array( $input['quality'] ?? null ) ? Quality::read( $input['quality'] ) : array();
+		if ( null === $quality ) {
+			return NewsroomGuard::invalid( array( __( 'A limit of the clip check is not usable. Percentages are between 1 and 100, all others above 0.', 'autonewshost' ) ) );
+		}
+		$sound += array_filter( compact( 'quality' ) );
 		if ( $enabled && empty( $input['privacy'] ) ) {
 			return NewsroomGuard::invalid( array( __( 'Confirm the data protection note to switch the service on.', 'autonewshost' ) ) );
 		}
@@ -312,6 +317,35 @@ final class Page {
 				}
 				echo '</select></p>';
 			}
+		}
+		echo '</td></tr>';
+		self::quality_fields();
+	}
+
+	/**
+	 * Limits of the check of each clip.
+	 */
+	private static function quality_fields(): void {
+		$labels = array(
+			'black'   => __( 'Black picture: at most seconds in a row', 'autonewshost' ),
+			'frozen'  => __( 'Frozen picture: at most seconds in a row', 'autonewshost' ),
+			'flicker' => __( 'Flicker: at most jumps in brightness in one second', 'autonewshost' ),
+			'missing' => __( 'Too short: at most seconds missing at the end', 'autonewshost' ),
+			'sound'   => __( 'Sound: at least percent match with the ordered sound', 'autonewshost' ),
+			'offset'  => __( 'Lips too early or too late: at most seconds', 'autonewshost' ),
+			'lips'    => __( 'Lips: at least percent match of movement and loudness', 'autonewshost' ),
+			'face'    => __( 'Face: at least percent match with the start picture', 'autonewshost' ),
+		);
+		echo '<tr><th scope="row">' . esc_html__( 'Check of each clip', 'autonewshost' ) . '</th><td><p class="description">'
+			. esc_html__( 'Every clip is measured on this server before the episode is cut. If it is beyond a limit set to “Replace”, the still picture of the person is shown instead, with the same sound. Nothing is ordered again without a click. Lips and face are only measured if the clip starts with the picture whose mouth is marked.', 'autonewshost' ) . '</p>';
+		foreach ( Quality::settings() as $name => $setting ) {
+			$field = 'anh-av-quality-' . $name;
+			$limit = round( $setting['limit'] * ( Quality::FEATURES[ $name ][3] ? 100 : 1 ), 2 );
+			echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $labels[ $name ] ) . '</label><br><input type="text" inputmode="decimal" class="small-text" id="' . esc_attr( $field ) . '" name="quality[' . esc_attr( $name ) . '][limit]" value="' . esc_attr( (string) $limit ) . '"> ';
+			/* translators: %s: what is checked. */
+			echo '<select name="quality[' . esc_attr( $name ) . '][mode]" aria-label="' . esc_attr( sprintf( __( 'If the limit is exceeded: %s', 'autonewshost' ), $labels[ $name ] ) ) . '">';
+			echo '<option value="' . esc_attr( Quality::REPLACE ) . '"' . selected( $setting['mode'], Quality::REPLACE, false ) . '>' . esc_html__( 'Replace the clip', 'autonewshost' ) . '</option>';
+			echo '<option value="' . esc_attr( Quality::SHOW ) . '"' . selected( $setting['mode'], Quality::SHOW, false ) . '>' . esc_html__( 'Only show it', 'autonewshost' ) . '</option></select></p>';
 		}
 		echo '</td></tr>';
 	}

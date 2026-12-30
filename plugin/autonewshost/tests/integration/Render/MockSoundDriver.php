@@ -14,7 +14,8 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 
 /**
- * Makes a plain video per order, as long as its sound, in the colour of the start picture.
+ * Makes a video per order, as long as its sound: the start picture with some noise, as nothing
+ * a camera sees stands still. Class Quality finds nothing wrong with it.
  */
 class MockSoundDriver implements SoundDriver {
 
@@ -34,6 +35,9 @@ class MockSoundDriver implements SoundDriver {
 
 	/** @var array<string,string> Orders that fail, with the message. */
 	public array $broken = array();
+
+	/** @var array<string,string> Videos that are no good: black, frozen, flicker, short, other (sound), late (sound) or silent. */
+	public array $faults = array();
 
 	/** Thrown by the next order of a video. */
 	public ?\Throwable $refuses = null;
@@ -122,13 +126,25 @@ class MockSoundDriver implements SoundDriver {
 			return;
 		}
 		$request = $this->videos[ $remote ];
+		$fault   = $this->faults[ $remote ] ?? '';
 		$size    = $this->sizes[ ( (int) substr( $remote, 6 ) - 1 ) % count( $this->sizes ) ];
+		$sound   = 'other' !== $fault && is_file( $request->sound ) ? array( '-i', $request->sound ) : array( '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2000*t)*gt(sin(5*t+t*t)\\,0):s=16000' );
+		$filters = array(
+			'scale=' . str_replace( 'x', ':', $size ),
+			'setsar=1',
+			...( 'frozen' === $fault ? array() : array( 'noise=alls=12:allf=t' ) ),
+			...( 'black' === $fault ? array( "drawbox=c=black:t=fill:enable='gt(t,1)'" ) : array() ),
+			...( 'flicker' === $fault ? array( "drawbox=c=white:t=fill:enable='lt(mod(n,4),2)'" ) : array() ),
+			'format=yuv420p',
+		);
 		( new Process() )->run(
 			array(
 				...$ffmpeg,
-				...array( '-loop', '1', '-framerate', '30', '-i', $request->start_picture, '-f', 'lavfi', '-i', 'sine=f=300' ),
+				...array( '-loop', '1', '-framerate', '30', '-i', $request->start_picture ),
+				...$sound,
+				...( 'silent' === $fault ? array( '-an' ) : array( '-af', 'late' === $fault ? 'adelay=500:all=1,apad' : 'apad' ) ),
 				// Services round the length up.
-				...array( '-t', (string) ( $request->seconds + 0.4 ), '-vf', 'scale=' . str_replace( 'x', ':', $size ) . ',setsar=1,format=yuv420p', $path ),
+				...array( '-t', (string) ( $request->seconds + ( 'short' === $fault ? -1.0 : 0.4 ) ), '-vf', implode( ',', $filters ), $path ),
 			),
 			60
 		);

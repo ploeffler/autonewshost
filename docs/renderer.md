@@ -7,7 +7,7 @@ Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das P
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
 
-Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (ein Satz zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort. Er macht die Folge aus einzelnen Clips; bezahlte Bestellungen wiederholt er nur auf Klick. Einzelheiten: [avatare.md](avatare.md).
+Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (ein Satz zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort. Er macht die Folge aus einzelnen Clips und prüft jeden. Für einen misslungenen Clip läuft das Standbild mit demselben Ton; bezahlte Bestellungen wiederholt er nur auf Klick. Einzelheiten: [avatare.md](avatare.md).
 
 ## Mehrere Sprecher
 

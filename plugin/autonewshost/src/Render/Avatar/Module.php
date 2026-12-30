@@ -32,6 +32,7 @@ final class Module {
 		add_action( 'anh_episode_rendered', array( self::class, 'finish' ) );
 		add_action( 'anh_episode_render_failed', array( self::class, 'failed' ) );
 		add_action( 'anh_episode_unapproved', array( self::class, 'discarded' ) );
+		add_action( 'anh_render_run', array( Remake::class, 'run' ) );
 		add_filter( 'anh_redaktion_areas', array( Clips::class, 'add_area' ) );
 		add_action( 'admin_post_' . Page::SERVICE, array( Page::class, 'handle' ) );
 	}
@@ -66,7 +67,7 @@ final class Module {
 	}
 
 	/**
-	 * The clips of a finished episode are not needed any more.
+	 * The clips of a finished episode are not needed any more, unless one has a substitute.
 	 *
 	 * @param int $episode_id Episode.
 	 */

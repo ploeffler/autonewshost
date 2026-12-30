@@ -1,6 +1,6 @@
 <?php
 /**
- * REST routes for the area "Clips": the clips of an episode and making one again.
+ * REST routes for the area "Clips": the clips of an episode, their pictures and making one again.
  *
  * @package Autonewshost
  */
@@ -29,6 +29,7 @@ final class Clips extends Controller {
 		$episode = '/clips/(?P<id>\d+)';
 		return array(
 			array( 'GET', $episode, Capabilities::VIEW, 'index' ),
+			array( 'GET', $episode . '/(?P<clip>\d+)/frames', Capabilities::VIEW, 'frames' ),
 			array( 'POST', $episode . '/(?P<clip>\d+)', Capabilities::APPROVE_EPISODES, 'again' ),
 		);
 	}
@@ -43,6 +44,18 @@ final class Clips extends Controller {
 	public static function index( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::find( $actor, self::id( $request ), Capabilities::VIEW );
 		return is_wp_error( $found ) ? $found : self::item( $actor, $found[0], $found[1] );
+	}
+
+	/**
+	 * Some pictures of a clip.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{frames:string[]}|\WP_Error
+	 */
+	public static function frames( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::VIEW );
+		return is_wp_error( $found ) ? $found : array( 'frames' => Service::frames( $found[0]->id, self::id( $request, 'clip' ) ) );
 	}
 
 	/**
