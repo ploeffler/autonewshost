@@ -87,12 +87,12 @@ class WebauftrittTest extends WP_UnitTestCase {
 				),
 			)
 		);
-		$html = file_get_contents( __DIR__ . '/site/index.html' );
-		$this->files = array(
-			self::SITE . '/'            => array( 'body' => $html ),
-			self::SITE . '/ueber-uns/'  => array( 'body' => file_get_contents( __DIR__ . '/site/ueber-uns.html' ) ),
+		$html           = file_get_contents( __DIR__ . '/site/index.html' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- file of the test.
+		$this->files    = array(
+			self::SITE . '/'                => array( 'body' => $html ),
+			self::SITE . '/ueber-uns/'      => array( 'body' => file_get_contents( __DIR__ . '/site/ueber-uns.html' ) ), // phpcs:ignore WordPress.WP.AlternativeFunctions -- file of the test.
 			self::SITE . '/wp-content/themes/muster/style.css?ver=3' => array(
-				'body' => file_get_contents( __DIR__ . '/site/style.css' ),
+				'body' => file_get_contents( __DIR__ . '/site/style.css' ), // phpcs:ignore WordPress.WP.AlternativeFunctions -- file of the test.
 				'type' => 'text/css',
 			),
 			self::CDN . '/theme/farben.css' => array(
@@ -226,7 +226,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$_POST    = wp_slash( $post );
 		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the test fills it itself.
 		$catch    = static function ( $location ) {
-			throw new RuntimeException( $location );
+			throw new RuntimeException( $location ); // phpcs:ignore WordPress.Security.EscapeOutput -- not shown.
 		};
 		add_filter( 'wp_redirect', $catch );
 		try {
@@ -535,7 +535,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 
 	public function test_pictures_need_a_confirmation_and_keep_their_source(): void {
 		$this->read();
-		$before = self::stored();
+		$before      = self::stored();
 		$this->asked = array();
 		$this->assertNotSame( array(), $this->apply( array( 'logo', 'name' ), array( 'name' => 'Neu' ) )['errors'] );
 		$this->assertSame( array( $before, array() ), array( self::stored(), $this->asked ) );
@@ -567,7 +567,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 				'proposal' => $id,
 				'take'     => array( 'name' ),
 			);
-			$_REQUEST = $_POST;
+			$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the test fills it itself.
 			try {
 				do_action( 'admin_post_' . $action );
 				$this->fail( $action );
@@ -578,7 +578,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$this->login( 'editor' );
 		foreach ( array( Page::READ, Page::ASK, Page::APPLY, Page::DISCARD ) as $action ) {
 			$_POST    = array( '_wpnonce' => wp_create_nonce( $action ) );
-			$_REQUEST = $_POST;
+			$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the test fills it itself.
 			$message  = '';
 			try {
 				do_action( 'admin_post_' . $action );

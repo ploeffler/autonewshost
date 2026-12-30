@@ -354,7 +354,21 @@ final class WriterTest extends TestCase {
 			$this->assertSame( array( array(), array() ), array_map( static fn( Request $r ): array => $r->images, $ai->requests ) );
 			$this->assertSame(
 				array( 'adb19a73ca4d1fb62e568291199e567cb4172f8f2ab9492e989dc5f72275baf2', 'b026be99bd7a69264b8a8f93367bdb71c4622775ac58c17a4579e05d557d6c2a' ),
-				array_map( static fn( Request $r ): string => hash( 'sha256', serialize( array_diff_key( get_object_vars( $r ), array( 'newsroom_id' => 0, 'images' => 0 ) ) ) ), $ai->requests ) // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+				array_map(
+					static fn( Request $r ): string => hash(
+						'sha256',
+						serialize(
+							array_diff_key(
+								get_object_vars( $r ),
+								array(
+									'newsroom_id' => 0,
+									'images'      => 0,
+								)
+							)
+						)
+					),
+					$ai->requests
+				) // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 			);
 		}
 	}
