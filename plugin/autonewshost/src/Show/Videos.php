@@ -78,13 +78,13 @@ final class Videos {
 	 *
 	 * @param mixed               $input Fields `id`, `place`, `start`, `end`, `sound`, `volume`, `fit`, `missing`.
 	 * @param array<string,mixed> $show  Result of Template::get().
-	 * @param bool                $kept  Whether it is in the show already: then it may be missing for now.
+	 * @param array<string,mixed>|null $old What the show has already for this video: it may be missing for now, and an excerpt that does not fit any more may stay.
 	 * @return array<string,mixed>|\WP_Error Entry as in get().
 	 */
-	public static function check( mixed $input, array $show, bool $kept = false ) {
+	public static function check( mixed $input, array $show, ?array $old = null ) {
 		$input = is_array( $input ) ? array_filter( $input, 'is_scalar' ) : array();
 		$video = Library::get( absint( $input['id'] ?? 0 ) );
-		if ( ! $kept && ( ! $video || $video['newsroom_id'] !== (int) $show['newsroom_id'] ) ) {
+		if ( ! $old && ( ! $video || $video['newsroom_id'] !== (int) $show['newsroom_id'] ) ) {
 			return NewsroomGuard::invalid( array( __( 'Choose a video of this newsroom.', 'autonewshost' ) ) );
 		}
 		foreach ( array(
@@ -110,7 +110,8 @@ final class Videos {
 		}
 		$newest = $video ? $video['versions'][ $video['current'] ] : null;
 		$wrong  = $newest ? self::excerpt( $entry, (float) $newest['seconds'] ) : null;
-		return $wrong && ! $kept ? $wrong : $entry;
+		$same   = $old && array( $entry['start'], $entry['end'] ) === array( round( (float) ( $old['start'] ?? 0 ), 3 ), round( (float) ( $old['end'] ?? 0 ), 3 ) );
+		return $wrong && ! $same ? $wrong : $entry;
 	}
 
 	/**

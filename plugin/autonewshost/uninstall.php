@@ -28,11 +28,13 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	array_map( 'delete_option', $anh_names );
 	// Which episodes a news post was in; the posts themselves stay.
 	$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = '_anh_episode_post'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	// Uploaded LoRA files of people; the name is Fal\LoraSource::FOLDER.
-	$anh_folder = wp_upload_dir( null, false )['basedir'] . '/anh-lora';
-	if ( is_dir( $anh_folder ) ) {
-		array_map( 'wp_delete_file', array_filter( array_merge( (array) glob( $anh_folder . '/*' ), array( $anh_folder . '/.htaccess' ) ), 'is_file' ) );
-		rmdir( $anh_folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own folder, empty now.
+	// Uploaded LoRA files of people and excerpts of own videos; the names are Fal\LoraSource::FOLDER and that in Render\OpenHands\Excerpts.
+	foreach ( array( '/anh-lora', '/anh-excerpts' ) as $anh_name ) {
+		$anh_folder = wp_upload_dir( null, false )['basedir'] . $anh_name;
+		if ( is_dir( $anh_folder ) ) {
+			array_map( 'wp_delete_file', array_filter( array_merge( (array) glob( $anh_folder . '/*' ), array( $anh_folder . '/.htaccess' ) ), 'is_file' ) );
+			rmdir( $anh_folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own folder, empty now.
+		}
 	}
 	// Newsdesk: tables, terms and post fields.
 	require_once __DIR__ . '/src/Newsdesk/Uninstall.php';

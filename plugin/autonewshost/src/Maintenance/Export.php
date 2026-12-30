@@ -13,6 +13,7 @@ use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Show\Videos;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Studio\Repository as Studios;
 use Autonewshost\Style\Store;
@@ -23,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Retention settings (cleanup and archive), the station style, newsrooms with their virtual staff, studios without
  * their files, schedules, shows and the
- * newsdesk (see NewsdeskData) as one array for a JSON file. Only the fields named here are written: no keys, tokens or other
+ * newsdesk (see NewsdeskData) as one array for a JSON file. The own videos of a show are named, but not in the file. Only the fields named here are written: no keys, tokens or other
  * secrets, no users, no media, no episodes.
  */
 final class Export {
@@ -78,6 +79,7 @@ final class Export {
 				'active'        => 'publish' === get_post_status( $id ),
 				'policy'        => Policy::show( $id ),
 				'max_month_usd' => Budget::monthly( $id ),
+				'videos'        => array_map( static fn( array $video ): array => array_diff_key( $video, array( 'id' => 0 ) ), Videos::get( $id ) ),
 			);
 		}
 

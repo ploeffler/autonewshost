@@ -19,6 +19,7 @@
  *   useData( path )            GET of a REST path: { data, total, pages, loading, error, reload }
  *   Header, List, Form, Loading, Failure   components, described below
  *   Omitted, Skipped                       why a selection or an episode had no story
+ *   Waits( { job, reload } )               what an episode waits for: start pictures or own videos
  *   skipReason( cause, needs )             the cause of a skipped episode as text
  *
  * Data changes go through wp.apiFetch( { path, method: 'POST', data } ).
@@ -287,6 +288,90 @@
 		);
 	}
 
+	/* An episode that waits for start pictures: which ones, and the two ways on. */
+	function MissingPictures( { job, reload } ) {
+		const [ busy, setBusy ] = useState( false );
+		const scenes = {
+			total: __( 'Wide view', 'autonewshost' ),
+			desk: __( 'Desk', 'autonewshost' ),
+			screen: __( 'Desk with screen', 'autonewshost' ),
+			pair: __( 'Desk for two', 'autonewshost' ),
+			talk: __( 'Conversation', 'autonewshost' ),
+			round: __( 'Discussion round', 'autonewshost' ),
+			close: __( 'Close view', 'autonewshost' ),
+			breaking: __( 'Breaking news', 'autonewshost' ),
+		};
+		if ( ! job.start.length ) {
+			return __( 'All start pictures are there now. The work goes on with the next background run.', 'autonewshost' );
+		}
+		async function portrait() {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				await wp.apiFetch( { path: '/autonewshost/v1/startbilder/folgen/' + job.episode_id, method: 'POST' } );
+				notify( __( 'This episode is made with the portrait.', 'autonewshost' ) );
+				reload();
+			} catch ( error ) {
+				notify( error.message || __( 'Something went wrong.', 'autonewshost' ), 'error' );
+			}
+			setBusy( false );
+		}
+		return el(
+			'div',
+			{ style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+			el( 'span', null, __( 'The video waits, because start pictures are missing:', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ style: { margin: 0, paddingLeft: '20px' } },
+				job.start.map( ( { key, name, scene, format } ) => el( 'li', { key }, [ name, scenes[ scene ] || scene, format === 'portrait' ? '9:16' : '16:9' ].join( ', ' ) ) )
+			),
+			( job.can.pictures || job.can.portrait ) && el(
+				'div',
+				{ className: 'anh-r-actions' },
+				job.can.pictures && el( Button, { variant: 'primary', href: link( 'startbilder', job.show_id ) }, __( 'Add the pictures', 'autonewshost' ) ),
+				job.can.portrait && el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: portrait }, __( 'Make this episode with the portrait', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* An episode that waits for own videos: why each cannot be used, and where to change that. */
+	function MissingVideos( { job } ) {
+		if ( ! job.videos.length ) {
+			// It is up to the way the video is made.
+			return job.error.replace( /^missing: own video: /, '' );
+		}
+		const planned = job.type === 'episode';
+		return el(
+			'div',
+			{ style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+			el( 'span', null, planned ? __( 'The episode waits for own videos of the show:', 'autonewshost' ) : __( 'The production waits for own videos of the episode:', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ style: { margin: 0, paddingLeft: '20px' } },
+				job.videos.map( ( video, index ) => el(
+					'li',
+					{ key: index },
+					video.message,
+					video.reason !== 'anh_video_missing' && el( Fragment, null, ' ', el( 'a', { href: link( 'videos', video.id ) }, __( 'Open the video', 'autonewshost' ) ) )
+				) )
+			),
+			el(
+				'span',
+				null,
+				planned
+					? el( 'a', { href: link( 'sendungen', job.show_id ) }, __( 'Change the videos of the show', 'autonewshost' ) )
+					: __( 'It goes on by itself as soon as they can be used. Or withdraw the approval and take them out of the episode.', 'autonewshost' )
+			)
+		);
+	}
+
+	/* Waits( { job, reload } ): what a job with `start` or `videos` waits for, and the ways on. */
+	function Waits( { job, reload } ) {
+		return el( job.start ? MissingPictures : MissingVideos, { job, reload } );
+	}
+
 	/* Why there was no episode: codes of the log. */
 	const CAUSES = {
 		no_focus: __( 'no focus topic is chosen', 'autonewshost' ),
@@ -300,6 +385,7 @@
 		'missing: presenters': __( 'there were not %d active presenters', 'autonewshost' ),
 		/* translators: %d: number of voices, at least 2. */
 		'missing: voices': __( 'there were not %d different voices', 'autonewshost' ),
+		'missing: own video': __( 'an own video of the show could not be used', 'autonewshost' ),
 	};
 
 	/* Empty for a cause without a text. */
@@ -426,6 +512,7 @@
 		Failure,
 		Omitted,
 		Skipped,
+		Waits,
 		skipReason,
 		// For app.js only.
 		frame: { areas, counts, messages, dismiss, settings },

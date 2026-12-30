@@ -149,7 +149,8 @@ final class SendungenFolgen extends Controller {
 	/**
 	 * One episode with script, rules and log. `needs`: how many people it cannot do without;
 	 * `why`: why it was skipped, null for any other episode; `eilmeldung`: whether it is out as
-	 * text and how long everything took, null for shows that do not stay ready for breaking news.
+	 * text and how long everything took, null for shows that do not stay ready for breaking news;
+	 * `videos`: see own_videos().
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -166,23 +167,24 @@ final class SendungenFolgen extends Controller {
 		$newsroom               = (int) $show['newsroom_id'];
 		$approve                = Matrix::allowed( $actor, Capabilities::APPROVE_EPISODES, $newsroom );
 		return self::summaries( array( $episode->id ), array( $episode->show_id => $show ) )[0] + array(
-			'hash'       => $episode->script_hash,
-			'breaking'   => $episode->breaking,
-			'seconds'    => $episode->seconds,
-			'media'      => self::media( $episode->id ),
-			'work'       => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
-			'videos'     => self::own_videos( $episode, $show ),
-			'needs'      => Presenters::needed( $show, $episode->script ),
-			'why'        => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
-			'level'      => Policy::level( $show, $episode->breaking ),
-			'eilmeldung' => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
-			'script'     => $episode->script ? array(
+			'newsroom_id' => $newsroom,
+			'hash'        => $episode->script_hash,
+			'breaking'    => $episode->breaking,
+			'seconds'     => $episode->seconds,
+			'media'       => self::media( $episode->id ),
+			'work'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
+			'videos'      => self::own_videos( $episode, $show ),
+			'needs'       => Presenters::needed( $show, $episode->script ),
+			'why'         => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
+			'level'       => Policy::level( $show, $episode->breaking ),
+			'eilmeldung'  => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
+			'script'      => $episode->script ? array(
 				'language' => $episode->script->language,
 				'segments' => self::segments( $episode ),
 				'skipped'  => $episode->script->skipped,
 				'notes'    => $episode->script->notes,
 			) : null,
-			'rules'      => $source && $episode->script ? array_map(
+			'rules'       => $source && $episode->script ? array_map(
 				static fn( object $check ): array => array(
 					'rule'   => $check->rule,
 					'label'  => $labels[ $check->rule ] ?? $check->rule,
@@ -191,7 +193,7 @@ final class SendungenFolgen extends Controller {
 				),
 				( new Rules( $source ) )->check( $episode, $show )
 			) : array(),
-			'log'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
+			'log'         => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
 				static fn( array $row ): array => array(
 					'at'         => (int) $row['created_at'],
 					'action'     => (string) $row['action'],
@@ -201,7 +203,7 @@ final class SendungenFolgen extends Controller {
 				),
 				Log::of( 'episode', $episode->id )
 			) : null,
-			'can'        => array(
+			'can'         => array(
 				'approve'  => $approve && $episode->script && in_array( $episode->status, array( Status::DRAFT, Status::PENDING, Status::REJECTED ), true ),
 				'reject'   => $approve && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true ),
 				'withdraw' => $approve && Status::APPROVED === $episode->status,

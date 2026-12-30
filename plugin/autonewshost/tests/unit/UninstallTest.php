@@ -68,6 +68,8 @@ final class UninstallTest extends TestCase {
 		};
 		$uploads         = sys_get_temp_dir() . '/anh-uninstall-' . uniqid();
 		mkdir( $uploads . '/anh-lora', 0777, true );
+		mkdir( $uploads . '/anh-excerpts' );
+		file_put_contents( $uploads . '/anh-excerpts/a.mp4', 'x' );
 		file_put_contents( $uploads . '/anh-lora/person.safetensors', 'x' );
 		file_put_contents( $uploads . '/anh-lora/.htaccess', 'x' );
 		file_put_contents( $uploads . '/other.txt', 'x' );
@@ -94,6 +96,7 @@ final class UninstallTest extends TestCase {
 		Functions\expect( 'wp_unschedule_hook' )->once()->with( 'anh_maintenance' );
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
 		$this->assertDirectoryDoesNotExist( $uploads . '/anh-lora' );
+		$this->assertDirectoryDoesNotExist( $uploads . '/anh-excerpts' );
 		$this->assertFileExists( $uploads . '/other.txt' );
 		unlink( $uploads . '/other.txt' );
 		rmdir( $uploads );

@@ -377,11 +377,12 @@ final class Sendungen extends Controller {
 			/* translators: %d: number of videos. */
 			return NewsroomGuard::invalid( array( sprintf( __( 'At most %d own videos are possible.', 'autonewshost' ), ShowVideos::MOST ) ) );
 		}
-		$known = array_column( ShowVideos::get( $id ), null, 'id' );
-		$list  = array();
+		$list = array();
 		foreach ( $input as $entry ) {
-			$old     = is_array( $entry ) && is_int( $entry['id'] ?? null ) ? $known[ $entry['id'] ] ?? null : null;
-			$checked = ShowVideos::check( is_array( $entry ) ? $entry + ( $old ? array( 'title' => $old['title'] ) : array() ) : $entry, $show, null !== $old );
+			$entry = is_array( $entry ) ? $entry : array();
+			// Imported videos have no id here, only their title.
+			$old     = current( array_filter( ShowVideos::get( $id ), static fn( array $known ): bool => ( $entry['id'] ?? null ) === $known['id'] && ( $known['id'] || ( $entry['title'] ?? '' ) === $known['title'] ) ) );
+			$checked = ShowVideos::check( array( 'title' => $old ? $old['title'] : '' ) + $entry, $show, $old ? $old : null );
 			if ( is_wp_error( $checked ) ) {
 				return $checked;
 			}

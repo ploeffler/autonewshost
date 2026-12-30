@@ -170,57 +170,9 @@
 		);
 	}
 
-	/* An episode that waits for start pictures: which ones, and the two ways on. */
-	function StartPictures( { job, reload } ) {
-		const [ busy, setBusy ] = useState( false );
-		const scenes = {
-			total: __( 'Wide view', 'autonewshost' ),
-			desk: __( 'Desk', 'autonewshost' ),
-			screen: __( 'Desk with screen', 'autonewshost' ),
-			pair: __( 'Desk for two', 'autonewshost' ),
-			talk: __( 'Conversation', 'autonewshost' ),
-			round: __( 'Discussion round', 'autonewshost' ),
-			close: __( 'Close view', 'autonewshost' ),
-			breaking: __( 'Breaking news', 'autonewshost' ),
-		};
-		if ( ! job.start.length ) {
-			return __( 'All start pictures are there now. The work goes on with the next background run.', 'autonewshost' );
-		}
-		async function portrait() {
-			if ( busy ) {
-				return;
-			}
-			setBusy( true );
-			try {
-				await wp.apiFetch( { path: '/autonewshost/v1/startbilder/folgen/' + job.episode_id, method: 'POST' } );
-				api.notify( __( 'This episode is made with the portrait.', 'autonewshost' ) );
-				reload();
-			} catch ( error ) {
-				api.notify( error.message || __( 'Something went wrong.', 'autonewshost' ), 'error' );
-			}
-			setBusy( false );
-		}
-		return el(
-			'div',
-			{ style: STACK },
-			el( 'span', null, __( 'The video waits, because start pictures are missing:', 'autonewshost' ) ),
-			el(
-				'ul',
-				{ style: { margin: 0, paddingLeft: '20px' } },
-				job.start.map( ( { key, name, scene, format } ) => el( 'li', { key }, [ name, scenes[ scene ] || scene, format === 'portrait' ? '9:16' : '16:9' ].join( ', ' ) ) )
-			),
-			( job.can.pictures || job.can.portrait ) && el(
-				'div',
-				{ className: 'anh-r-actions' },
-				job.can.pictures && el( Button, { variant: 'primary', href: api.link( 'startbilder', job.show_id ) }, __( 'Add the pictures', 'autonewshost' ) ),
-				job.can.portrait && el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: portrait }, __( 'Make this episode with the portrait', 'autonewshost' ) )
-			)
-		);
-	}
-
 	function reason( job, missing, reload ) {
-		if ( job.start ) {
-			return el( StartPictures, { job, reload } );
+		if ( job.start || job.videos ) {
+			return el( api.Waits, { job, reload } );
 		}
 		return missing[ job.error ] ? sprintf( missing[ job.error ], job.needs ) : job.error || '–';
 	}

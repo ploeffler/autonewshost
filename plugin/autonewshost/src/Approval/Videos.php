@@ -147,7 +147,7 @@ final class Videos {
 	private static function problem( array $data, \WP_Error $error ): array {
 		$message = Library::MISSING === $error->get_error_code()
 			/* translators: %s: title of a video. */
-			? sprintf( __( 'The video “%s” does not exist any more.', 'autonewshost' ), $data['title'] )
+			? sprintf( __( 'The video “%s” does not exist here. Upload it or choose another one.', 'autonewshost' ), $data['title'] )
 			: $error->get_error_message();
 		return array(
 			'id'      => (int) $data['id'],
@@ -274,7 +274,7 @@ final class Videos {
 	public static function remember( int $episode, array $script ): void {
 		foreach ( (array) ( $script['segments'] ?? array() ) as $segment ) {
 			$id = Segment::VIDEO === ( $segment['type'] ?? '' ) ? (int) ( $segment['video']['id'] ?? 0 ) : 0;
-			if ( $id && Library::get( $id ) && ! in_array( (string) $episode, array_map( 'strval', get_post_meta( $id, self::EPISODE ) ), true ) ) {
+			if ( $id && Library::get( $id ) && ! in_array( (string) $episode, array_map( 'strval', get_post_meta( $id, self::EPISODE, false ) ), true ) ) {
 				add_post_meta( $id, self::EPISODE, $episode );
 			}
 		}
@@ -297,7 +297,7 @@ final class Videos {
 				'version' => null,
 			);
 		}
-		foreach ( array_unique( array_map( 'intval', get_post_meta( (int) $id, self::EPISODE ) ) ) as $episode_id ) {
+		foreach ( array_unique( array_map( 'intval', get_post_meta( (int) $id, self::EPISODE, false ) ) ) as $episode_id ) {
 			$episode = Episode::load( $episode_id );
 			$open    = $episode && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true );
 			$done    = $open && Status::APPROVED === $episode->status && Queue::media( $episode_id );

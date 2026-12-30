@@ -167,6 +167,9 @@ final class OwnVideo {
 		$places = self::found( $script->segments );
 		$at     = array();
 		$notes  = array();
+		$rank   = array_flip( self::places() );
+		// Two places can be the same spot, such as the last story and the one before the end.
+		usort( $videos, static fn( array $a, array $b ): int => $rank[ $a['place'] ] <=> $rank[ $b['place'] ] );
 		foreach ( $videos as $video ) {
 			$place = $video['place'];
 			$used  = $place;
