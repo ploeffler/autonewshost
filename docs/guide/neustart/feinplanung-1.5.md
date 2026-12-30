@@ -15,6 +15,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Gegenrecherche „Deep-Search“ | #451 | D-A, D-B |
 | „Clip erzeugen“ bei einer Meldung | #425 | C-A, C-B |
 | Newsletter je Redaktion | #326 | L-A, L-B |
+| Startbilder mit wählbarer Pose und Auswahl vorhandener Bilder | #460 | P-A, P-B |
 | Abschluss und Release | – | X-A, R-A |
 
 **Nicht in 1.5:** ElevenLabs als Bilddienst samt der Wahl genau eines Bilddienstes (#435, Entscheidung 7) ist auf 1.6 verschoben. Die Zeile E-A entfällt. Senderstil mit Referenzbildern und Senderstimme (#444) und der zweite Weg für Videos (#432) sind für 1.6 vorgesehen, die Kurzvideoaufträge (#106 bis #108) für 1.7. Die installierbare App (#305) hat noch keine Version.
@@ -24,8 +25,8 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
 | 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | dieser Plan gemergt |
-| 27 | F-B, F-C, D-B, C-A | L, M, M, L | Welle 26 gemergt |
-| 28 | C-B, L-A | M, L | Welle 27 gemergt |
+| 27 | F-B, F-C, D-B, C-A, P-A | L, M, M, L, M | Welle 26 gemergt |
+| 28 | C-B, L-A, P-B | M, L, L | Welle 27 gemergt |
 | 29 | L-B | M | Welle 28 gemergt |
 | 30 | X-A, dann R-A | L, S | Welle 29 gemergt; R-A nach bestandener Gesamtabnahme |
 
@@ -35,6 +36,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 - F-A legt den Weg über MCP an; F-B (Aufträge, die Geld kosten) und F-C (KI-Anbieter) bauen darauf.
 - D-B, C-B und L-A ändern Rollen, die Seite der Meldung oder das Profil der Redaktion. Je Welle gehört jede dieser Dateien nur einer Zeile.
 - L-B braucht den fertigen Inhalt aus L-A.
+- P-B ändert dieselben Dateien wie P-A und liest die Bibliothek von fal über den Weg aus F-A.
 
 ## 3. Dateieigner
 
@@ -51,6 +53,8 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | `assets/redaktion/redaktion.js`, `src/Rest/Redaktion.php` | – | D-B | L-A |
 | `src/Clip/` (neu) | – | C-A | C-B |
 | `src/Redaktion/Page.php`, `assets/redaktion/app.js`, `src/Style/` | N-A | – | L-A (nur `Redaktion/Page.php`) |
+| `src/Startbild/`, `src/Studio/`, `src/Rest/Startbilder.php`, `src/Rest/SendungenPlanung.php`, `assets/redaktion/startbilder.js`, `szenen.js`, `docs/studio.md` | – | P-A | P-B |
+| `src/Fal/Takeover.php`, `src/Rest/Fal.php`, `assets/redaktion/fal.js` | F-A | – | P-B |
 | `src/Webauftritt/`, `src/Redaktion/SetupSteps.php`, `docs/backend.md` | W-A | – | – |
 | `src/Plugin.php`, `src/Rest/Module.php`, `src/Maintenance/` | D-A | C-A | L-A |
 
@@ -125,6 +129,18 @@ M · Welle 29 · #326 · Abhängig: L-A
 
 - Alle drei (Entscheidung 6). Je Plugin zuerst in einer Testinstallation prüfen, ob Entwurf oder geplanter Versand mit der kostenlosen Fassung gehen; geht es nicht, meldet die Zeile das vor dem Bau.
 
+### P-A Startbilder: Pose und Raumbild wählen
+M · Welle 27 · #460, Teil A · Abhängig: –
+
+- Pose als Vorgabe je Sendung und als Abweichung je Bild, auch ohne Pult; dazu ein anderes Bild desselben Studios als Raum. Szenenbilder bekommen eine Fassung „ohne Pult“.
+- Ohne Auswahl bleibt jeder Prompt Zeichen für Zeichen gleich, und kein vorhandenes Bild wird veraltet. Keine bezahlten Aufrufe.
+
+### P-B Startbilder und Studioszenen: vorhandene Bilder wählen
+L · Welle 28 · #460, Teil B · Abhängig: P-A, F-A
+
+- Quellen: Startbilder derselben Person, Studiobilder, Mediathek (nur mit `upload_files`), fal (nur Administration). Ein gewähltes Startbild gilt erst nach dem Übernehmen; die Prüfung wie beim Hochladen läuft auf dem Server, vorhandene Dateien werden nie gelöscht.
+- Dazu die Wahl eines vorhandenen Bilds als Raum (#460, A4).
+
 ### X-A Abschluss
 L · Welle 30 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md`, `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.5.md` mit Peters Handprüfungen.
 
@@ -143,6 +159,7 @@ S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener G
 | 6 | Welche Newsletter-Plugins (#326)? | Alle drei. |
 | 7 | ElevenLabs-Bilder (#435), da die Anmeldung scheitert? | Nach 1.6 verschieben; die andere Anmeldeart wird dort geplant. |
 | 8 | Soll 1.5 jetzt gebaut werden, und wie wird gemergt? | Automerge samt Release. |
+| 9 | Soll das Release v1.5 auf das Startbild-Issue (#460) warten? | Ja, das ist das Issue. Es kommt in 1.5, veröffentlicht wird erst, wenn P-A und P-B gebaut sind. |
 
 ## 6. Noch offen
 
@@ -158,4 +175,4 @@ S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener G
 
 - Ohne neue Schalter verhält sich 1.5 wie 1.4; Update von 1.4 mit unveränderten Rechten.
 - fal: Person, Studio, Sammlung, Bild, Ton und Video über MCP mit nachgestellten Antworten; vorhandene Einträge bleiben die einzigen.
-- Gegenrecherche, Clip und Newsletter: die Abnahmepunkte aus #451, #425 und #326. Keine bezahlten Aufrufe beim Bauen und Prüfen.
+- Gegenrecherche, Clip und Newsletter: die Abnahmepunkte aus #451, #425 und #326. Startbilder: die aus #460. Keine bezahlten Aufrufe beim Bauen und Prüfen.
