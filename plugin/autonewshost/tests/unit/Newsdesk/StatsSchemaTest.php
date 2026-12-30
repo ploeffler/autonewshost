@@ -63,7 +63,7 @@ final class StatsSchemaTest extends TestCase {
 		$this->assertStringContainsString( 'CREATE TABLE wp_anh_nd_stat_report', $sql );
 		$this->assertStringContainsString( 'period smallint(5) unsigned', $sql );
 		$this->assertStringContainsString( 'generated_at int(10) unsigned', $sql );
-		$this->assertSame( '14', get_option( Schema::OPTION ) );
+		$this->assertSame( '15', get_option( Schema::OPTION ) );
 	}
 
 	public function test_maybe_install_only_runs_for_an_old_version(): void {
