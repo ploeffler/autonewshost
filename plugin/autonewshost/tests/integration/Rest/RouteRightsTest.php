@@ -480,9 +480,9 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function invitations(): array {
-		$all  = '/redaktion/(?P<id>\d+)/einladungen';
-		$one  = $all . '/(?P<invitation>\d+)';
-		$url  = '/redaktion/{home}/einladungen';
+		$all = '/redaktion/(?P<id>\d+)/einladungen';
+		$one = $all . '/(?P<invitation>\d+)';
+		$url = '/redaktion/{home}/einladungen';
 		return array(
 			"GET $all"         => array( 'url' => $url ),
 			"POST $all"        => array(
