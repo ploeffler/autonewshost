@@ -138,6 +138,7 @@
 		too_long: __( 'There was not enough time left in the show.', 'autonewshost' ),
 		focus: __( 'It does not belong to the focus topic of the show.', 'autonewshost' ),
 		few_media: __( 'Too few outlets reported it for this format.', 'autonewshost' ),
+		no_positions: __( 'No outlets with different positions were found for it.', 'autonewshost' ),
 		no_warning_in_language: __( 'The language of the show has no wording for the warning this rating needs.', 'autonewshost' ),
 		claims_rejected: __( 'The newsroom rejected its statements.', 'autonewshost' ),
 		nothing_to_compare: __( 'There were not enough reports to compare.', 'autonewshost' ),
