@@ -220,7 +220,7 @@ final class Pieces {
 	 * @param Process     $process Starts programs.
 	 * @param bool        $starts  Whether the clips begin with start pictures, so that nobody needs a portrait.
 	 * @return array<int,array<string,mixed>> id, presenter, picture, motion, voice, paid_voice, local.
-	 * @throws RenderException If somebody lacks one of them.
+	 * @throws Missing If somebody lacks one of them.
 	 */
 	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts ): array {
 		$stored = Speaker::stored( $job->episode_id );
@@ -238,17 +238,17 @@ final class Pieces {
 			$paid    = (string) ( Config::all()['voices'][ $id ] ?? '' );
 			$picture = Looks::picture( (int) ( $person['image_attachment'] ?? 0 ) );
 			if ( '' === $picture && ! ( $starts && $id ) ) {
-				throw new RenderException( ( $single ? 'The presenter' : $name ) . ' has no picture of their own.' );
+				throw new Missing( Missing::PICTURE, $name, ( $single ? 'The presenter' : $name ) . ' has no picture of their own.' );
 			}
 			// Alone, any voice of the language will do. In a talk everybody needs a voice of their
 			// own, so another one must not stand in unnoticed.
 			$local = $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) );
 			if ( ! $local ) {
 				if ( ! isset( $driver->speech()['voices'][ $paid ] ) || isset( $used[ $paid ] ) ) {
-					throw new RenderException( 'No voice of the avatar service is chosen for ' . $name . '.' );
+					throw new Missing( Missing::VOICE, $name, 'No voice of the avatar service is chosen for ' . $name . '.' );
 				}
 				if ( (float) Config::all()['usd_per_1000'] <= 0 ) {
-					throw new RenderException( 'The price of the speech is missing.' );
+					throw new Missing( Missing::PRICE, '', 'The price of the speech is missing.' );
 				}
 			}
 			$used[ $local ? $voice : $paid ] = true;

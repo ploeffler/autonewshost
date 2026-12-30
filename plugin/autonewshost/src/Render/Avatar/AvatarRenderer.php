@@ -222,7 +222,9 @@ class AvatarRenderer implements Contract {
 
 	/**
 	 * Starts an episode at a service that needs a finished sound. Asking again for the same
-	 * approval goes on with what is there, or refuses if it cannot be made.
+	 * approval goes on with what is there, or refuses if it cannot be made. A refusal before the
+	 * first order is looked at again each time. If something is missing that somebody can add, and
+	 * nobody else can make the episode, it waits.
 	 *
 	 * @param RenderJob $job Job.
 	 * @return string Id.
@@ -231,9 +233,12 @@ class AvatarRenderer implements Contract {
 	private function submit_clips( RenderJob $job ): string {
 		$driver = Config::driver();
 		$state  = Production::read( $job->episode_id );
-		if ( ( $state['once'] ?? '' ) !== Production::once( $job ) || ! empty( $state['finished'] ) ) {
+		if ( ( $state['once'] ?? '' ) !== Production::once( $job ) || ! empty( $state['finished'] ) || Production::open_again( $state ) ) {
 			$this->keep_reserve( $job );
 			$state = Production::plan( $job, $driver, $this->host, $this->process );
+		}
+		if ( ! empty( $state['missing'] ) && ! self::another( $job->episode_id, ! empty( $state['several'] ) ) ) {
+			throw new RenderLimit( esc_html( Missing::WAITS . ': ' . $state['refused'] ) );
 		}
 		if ( '' !== $state['refused'] ) {
 			$this->give_way( $job->episode_id, $state['refused'] );
