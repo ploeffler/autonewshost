@@ -1,6 +1,6 @@
 # Feinplanung 1.5
 
-**Stand:** nur geplant, **nicht zum Bauen freigegeben**. Auftrag Peter, 30.12.2026: „v1.5 feinplanen“, „fragen einzeln hintereinander als karten bitte“. Die Dauerfreigabe bis v1.4 ist ausgelaufen: Jeder Bau und jeder Merge braucht Peters Ja.
+**Stand:** **zum Bauen freigegeben** (Entscheidung Peter, 30.12.2026, Karte „Automerge samt Release“): Plan mergen, bauen, grüne PRs ohne Rückfrage mergen und v1.5 nach bestandener Gesamtabnahme veröffentlichen, ohne Docker-Images. Die Freigabe endet mit dem Release v1.5 (`../arbeitsregeln.md`, Abschnitt 6). Bezahlte Aufrufe, Änderungen an `seite/` und andere unumkehrbare Schritte sind nicht umfasst. Auftrag zur Planung: „v1.5 feinplanen“, „fragen einzeln hintereinander als karten bitte“.
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md) und [1.2](feinplanung-1.2.md) (Abschnitt 3) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `0905445` (v1.4). Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Code-Threads gleichzeitig, nur in Claude, keine Docker-Images (erst wieder zu 2.0).
 
@@ -23,7 +23,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
-| 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | Bau freigegeben und dieser Plan gemergt |
+| 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | dieser Plan gemergt |
 | 27 | F-B, F-C, D-B, C-A | L, M, M, L | Welle 26 gemergt |
 | 28 | C-B, L-A | M, L | Welle 27 gemergt |
 | 29 | L-B | M | Welle 28 gemergt |
@@ -129,7 +129,7 @@ M · Welle 29 · #326 · Abhängig: L-A
 L · Welle 30 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md`, `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.5.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.5
-S · Welle 30 · Nur mit Peters Freigabe für genau dieses Release.
+S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener Gesamtabnahme. Der Versions-PR nimmt die Dauerfreigabe wieder aus den Regeldateien.
 
 ## 5. Entscheidungen (Peter, 30.12.2026, Karten)
 
@@ -142,12 +142,13 @@ S · Welle 30 · Nur mit Peters Freigabe für genau dieses Release.
 | 5 | Wer veröffentlicht einen Clip? | Mit Freigabe. |
 | 6 | Welche Newsletter-Plugins (#326)? | Alle drei. |
 | 7 | ElevenLabs-Bilder (#435), da die Anmeldung scheitert? | Nach 1.6 verschieben; die andere Anmeldeart wird dort geplant. |
+| 8 | Soll 1.5 jetzt gebaut werden, und wie wird gemergt? | Automerge samt Release. |
 
 ## 6. Noch offen
 
 | Was | Wer | Wirkt auf |
 |---|---|---|
-| Bau, Automerge und Release von 1.5 | Peter | alle Zeilen |
+| Jeder bezahlte Lauf (Probelauf D-A, erster echter Lauf F-B), je einzeln | Peter | D-A, F-B |
 
 **Geklärt (30.12.2026, installierte 1.4 mit Peters Konto):** fal nimmt den Schlüssel über MCP an. Nach einem hochgeladenen Szenenbild standen Umgebung und Totale auf „Bei fal abgelegt“. Daneben meldete das Studio eine Zeitüberschreitung nach 30 Sekunden; nach den Zeitgrenzen im Code stammt sie eher von der öffentlichen Schnittstelle (`Fal\Shelf\FalShelf`) als von MCP, das ist nicht nachgeprüft. F-A sieht sich das mit an. Die Werkzeuge für Videos, Ton und Bilder sind damit noch nicht geprüft.
 

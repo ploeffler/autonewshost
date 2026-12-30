@@ -172,7 +172,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Freigabe:** Jeder Merge braucht die Freigabe von Peter für diesen PR. Dauerfreigaben für grüne PRs gab es bis 1.0, 1.1, 1.2, v1.2.5, v1.3 und v1.4; die letzte ist mit dem Release v1.4 ausgelaufen. Eine neue gibt nur Peter, mit Umfang und Ende; sie wird dann hier eingetragen.
+- **Dauerfreigabe bis v1.5** (Entscheidung Peter, 30.12.2026, Karte „Automerge samt Release“; die früheren galten bis 1.0, 1.1, 1.2, v1.2.5, v1.3 und v1.4 und sind ausgelaufen): ANH-MERGE mergt PRs, die alle Bedingungen unten erfüllen, ohne Einzelfreigabe. Umfang: die Zeilen der [Feinplanung 1.5](neustart/feinplanung-1.5.md) und der PR mit diesem Plan. Sie endet, wenn v1.5 veröffentlicht ist oder Peter sie widerruft; danach braucht jeder Merge wieder seine Freigabe. Das Release v1.5 ist darin freigegeben, nach bestandener Gesamtabnahme und ohne Docker-Images.
 - **Von einer Freigabe zum Mergen nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
 - Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
 - Ausgeführt von **ANH-MERGE** im Auftrag von ANH-CODEBOSS, nie vom Thread, der den PR geschrieben hat.
@@ -184,7 +184,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 ## 7. Releases
 
 - Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt. Ablauf: [`docs/release.md`](../release.md).
-- **Der Merge des Versions-PR ist die Veröffentlichung:** `release.yml` legt danach Tag und Release mit den ZIPs an. Auch eine Dauerfreigabe deckt diesen PR allein nicht, es braucht Peters Freigabe für genau dieses Release.
+- **Der Merge des Versions-PR ist die Veröffentlichung:** `release.yml` legt danach Tag und Release mit den ZIPs an. Auch eine Dauerfreigabe deckt diesen PR allein nicht, es braucht Peters Freigabe für genau dieses Release. Für v1.5 liegt sie vor (30.12.2026).
 - **Docker-Images** erst wieder zu Version 2.0, zu keiner Version 1.x mehr (Entscheidung Peter, 30.12.2026). Sie entstehen nur von Hand über `docker.yml` und mit eigener Freigabe.
 - Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt.
 - **GitHub-Pages-Seite:** `pages.yml` veröffentlicht den Ordner `seite/` nach jedem Merge, der ihn ändert. Ein solcher PR braucht deshalb Peters Freigabe; eine Dauerfreigabe allein deckt ihn nicht.

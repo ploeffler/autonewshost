@@ -9,7 +9,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18, Verteilung auf fünf Code-Threads und offene Entscheidungen
 - [`feinplanung-1.3.md`](feinplanung-1.3.md): Version 1.3, Umfang, Wellen 19 bis 21 und Verteilung auf fünf Code-Threads
 - [`feinplanung-1.4.md`](feinplanung-1.4.md): Version 1.4, Umfang, Wellen 22 bis 25 und offene Entscheidungen
-- [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, nur geplant
+- [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, zum Bauen freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -57,7 +57,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 25. Version 1.3 umfasst #297, #302 und #381. Dauerfreigabe für grüne PRs samt Release v1.3, ohne Docker-Images.
 26. #410 und #411 werden mit Version 1.4 behoben, #412 und #414 kommen dazu. 1.4 umfasst damit #324, #330, #331, #410 bis #412 und #414. Zuerst nur geplant, siehe 27.
 27. Version 1.4 wird gebaut. Dauerfreigabe für grüne PRs samt Release v1.4 („automerge bis zum ziel“, „v1.4 veröffentlichen“), ohne Docker-Images.
-28. Version 1.5 wird geplant, noch nicht gebaut: #326, #425, #434, #436, #446, #448 und #451, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
+28. Version 1.5 ist zum Bauen freigegeben, samt Automerge grüner PRs und Release, ohne Docker-Images (30.12.2026): #326, #425, #434, #436, #446, #448 und #451, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
