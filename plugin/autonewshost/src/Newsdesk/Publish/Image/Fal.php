@@ -93,9 +93,9 @@ final class Fal implements Driver {
 	/** {@inheritDoc} */
 	public static function external_service(): array {
 		return array(
-			'name'        => 'fal.ai (https://queue.fal.run, https://api.fal.ai)',
-			'purpose'     => __( 'Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom.', 'autonewshost' ),
-			'data'        => __( 'An image description made from the headline and section, or the one an administrator enters, with the pictures chosen as a template.', 'autonewshost' ),
+			'name'        => 'fal.ai (https://queue.fal.run, https://api.fal.ai, https://rest.fal.ai, https://mcp.fal.ai)',
+			'purpose'     => __( 'Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account.', 'autonewshost' ),
+			'data'        => __( 'An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them.', 'autonewshost' ),
 			'terms_url'   => 'https://fal.ai/terms',
 			'privacy_url' => 'https://fal.ai/privacy',
 		);

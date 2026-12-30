@@ -19,9 +19,14 @@ What it does:
 * Collects feeds and other sources per newsroom, checks reports across sources and publishes posts with rating, claims and evidence.
 * Editorial system in the frontend (`/redaktion/`) for stories, shows, sources, team and statistics. The WordPress admin area holds what concerns the whole site: connections, run, website, maintenance.
 * Newsrooms with virtual staff, show templates and schedules, including breaking news editions.
-* Script writing with a check against the sources, and approval by rules, by people or both.
-* Audio and video with subtitles, studio design, simple avatars and short videos (reels).
+* Show types beyond the news: topic show, press review, expert talk and a virtual discussion of documented positions, with up to four presenters.
+* Script writing with a check against the sources, and approval by rules, by people or both. Each newsroom has its own style; an AI can help to describe it.
+* Audio and video with subtitles, studio design with several scenes, simple avatars and short videos (reels).
+* Presenters made step by step: looks, clothing, voice and a test video. Studio scenes and start pictures can be made with your fal.ai account; the price is shown before every order.
+* Prepared breaking news: a deputy presenter, a cost reserve, and the text appears if the video takes too long.
 * Episode pages with sources, podcast and video feeds, archive, Telegram, Mastodon, Bluesky and YouTube.
+* A page "Shows" with player and playlist: block "Shows with playlist" or shortcode `[anh_sendungen]`.
+* An optional style for the website, and suggestions for style and newsroom read from your existing website.
 * Cost limits, statistics, maintenance with retention, export and import.
 
 Requirements:
@@ -49,9 +54,15 @@ Collecting and checking:
 * Tavily (api.tavily.com, mcp.tavily.com), if you set up a connection: your key, addresses of article and front pages and, as a connector, the search terms your AI service writes. https://www.tavily.com/terms and https://www.tavily.com/privacy
 * Yep (platform.yep.com), if you set up a connection: your key, the search terms, language, country and domains of a news search source and, as a connector, the search terms your AI service writes. https://platform.yep.com/terms-of-service and https://platform.yep.com/privacy-policy
 * Apify (api.apify.com, mcp.apify.com), if you set up a connection: your key, addresses of article pages and, as a connector, the search terms your AI service writes. https://docs.apify.com/legal/terms-and-conditions and https://docs.apify.com/legal/privacy-policy
-* fal.ai (fal.run and fal.ai), if you set up a connection for pictures: your key and a picture description made from the headline and section. https://fal.ai/terms and https://fal.ai/privacy
+* fal.ai (queue.fal.run, api.fal.ai, rest.fal.ai, mcp.fal.ai and fal.media), if you set up a connection. https://fal.ai/terms and https://fal.ai/privacy. It receives your key and
+ * for pictures of posts: a picture description made from the headline and section;
+ * for studio scenes, start pictures and pictures of presenters, only when someone orders them: the description with the style of the station, and the pictures used as a template (studio, presenter);
+ * for a LoRA of a presenter: the file you uploaded (fal.ai is asked to delete it after 3 hours) or the address you entered;
+ * for the library of your fal.ai account, only on click: picture, name and description of a studio scene. These pictures are uploaded without an expiry date, and anyone who knows their address can open them;
+ * for the prices and for characters and collections of your account: requests without content. While an administrator looks at them, the browser loads the preview pictures from fal.media.
 * Connectors (MCP) you add yourself: the queries of the check go to the address you enter. Terms and privacy policy are those of that server.
 * Wikimedia Commons and Wikidata, if the search for free pictures is on: search terms (place and institution only), the address of your site and a contact address. By default that is the admin email address; you can enter another one in the picture settings. https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use and https://foundation.wikimedia.org/wiki/Policy:Privacy_policy
+* The website you enter for suggestions about style and newsroom, only on click of an administrator: the plugin fetches its pages, stylesheets and pictures. On a second click the texts of these pages go to your AI service, with OpenAI and Anthropic also up to three pictures.
 * Display sites (your own other WordPress sites), only if you connect them: the posts with pictures, sources and ratings.
 
 Shows and distribution:
@@ -60,7 +71,8 @@ Shows and distribution:
 * Mastodon or a compatible server, only if you set up and switch on this channel: your access token, post text, link, AI disclosure and the media file of the episode go to the server address you entered. Terms and privacy policy are those of that server, for example https://mastodon.social/terms-of-service and https://mastodon.social/privacy-policy
 * Bluesky (the server you entered, usually bsky.social, and video.bsky.app for videos), only if you set up and switch on this channel: your handle and app password (to your server only), post text, link, AI disclosure and short videos. https://bsky.social/about/support/tos and https://bsky.social/about/support/privacy-policy
 * YouTube (Google, *.googleapis.com), only if you set up and switch on this channel: your OAuth client and refresh token, the video, title, description and AI disclosure. https://www.youtube.com/t/terms, https://developers.google.com/youtube/terms/api-services-terms-of-service and https://policies.google.com/privacy
-* An external avatar service, only if you install a driver for one (the plugin brings none), enter its key and a daily limit and switch it on: the script, language, show title, presenter name, voice identifier and possibly the presenter picture, and the AI disclosure. The settings page links the privacy policy of the service.
+* fal.ai as avatar service (queue.fal.run, rest.fal.ai, fal.media), built in and off by default; only if you choose it, enter prices and a daily limit and switch it on: the sound with the whole script, the presenter or start picture, a description of the movement with the language, and the chosen voice; the script itself if fal.ai speaks it and with the model MiniMax H3 Max. fal.ai passes the data on to the provider of the model (HeyGen, Kling or MiniMax). Uploaded and generated files can be opened by anyone who knows their address; the plugin asks fal.ai to delete picture and sound after one day. https://fal.ai/terms and https://fal.ai/privacy
+* Another external avatar service, only if you install a driver for it, enter its key and a daily limit and switch it on: the script, language, show title, presenter name, voice identifier and possibly the presenter picture, and the AI disclosure. The settings page links the privacy policy of the service.
 * GitHub (api.github.com and github.com), only in the build distributed through GitHub, never in the WordPress.org build: it asks for the latest release of the plugin and downloads it when you update. The server sends its IP address and no content. https://docs.github.com/en/site-policy/github-terms/github-terms-of-service and https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
 * Setting up the render environment downloads packages from the Linux distribution and PyPI (https://pypi.org/policy/privacy-notice/) and voices from Hugging Face (https://huggingface.co/privacy). No content is sent.
 
