@@ -1,5 +1,7 @@
 # Repository-Installation unter Linux
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Entwicklungsstand T181 / 0.2. Erster Abnahmeumfang: **Ubuntu 24.04 LTS, x86_64,
 Python 3.12**, CPU-Basis mit eSpeak-NG. Andere Distributionen, Architekturen und
 Pythonversionen werden von diesem Installer noch nicht als geprüft angenommen.

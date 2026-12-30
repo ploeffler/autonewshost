@@ -1,8 +1,9 @@
 # Dokumentation des Plugins autonewshost
 
-Stand: Version 1.2.
+Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releases/latest).
 
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
+- [Docker und Portainer: fertiger Stack mit HTTPS](portainer.md)
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Sendungstypen: Themensendung, Presseschau, Fachgespräch, virtuelle Diskussion](sendungstypen.md)
@@ -10,10 +11,12 @@ Stand: Version 1.2.
 - [Backend: die Seite „AutoNewsHost“ und wohin jede alte Einstellung gezogen ist](backend.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
 - [REST-Schnittstelle des Redaktionssystems](rest.md)
+- Nachrichtenteil, für Entwickler: [Schnittstelle für Fremd-Plugins](newsdesk/api.md), [Filter-Hooks](newsdesk/hooks.md), Blocksy-Hooks für [Startseite](newsdesk/blocksy-startseite.md) und [Einzelbeitrag](newsdesk/blocksy-einzelseite.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
 - [Kanal-Treiber: Mastodon, Bluesky und YouTube](social-treiber.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)
 - [Anchor erstellen: vom Text zur sprechenden Person](moderation.md)
+- [Studios, Szenen und Startbilder](studio.md)
 - [Figuren und Bilder aus fal](fal.md)
 - [Eigene Videos hochladen, freigeben und in Folgen einfügen](eigene-videos.md)
 - [Stil der Website und Farben](website-stil.md)
@@ -27,6 +30,6 @@ Stand: Version 1.2.
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
 
-Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`) und gelten **nicht** für das Plugin.
+Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`), gelten **nicht** für das Plugin und tragen oben einen Hinweis darauf; Übersicht: [Wegweiser](guide/index.md).
 
 Menü- und Feldnamen stehen hier so, wie sie die deutsche Oberfläche zeigt. Die Quelltexte sind englisch; welche Sprachen es gibt, steht in [sprachen.md](sprachen.md#oberfläche).

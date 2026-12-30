@@ -1,13 +1,20 @@
-# PersonalNewsHost — Documentation
-
-Welcome to the English documentation of PersonalNewsHost. All five core documentation sections are available in English. The German pages may contain additional implementation details.
-
-- [Installation](installation.md) (English)
-- [Configuration and privacy](konfiguration.md) (English)
-- [Operations, Telegram and security](betrieb-und-sicherheit.md) (English)
-- [Technical architecture and workflows](technik.md) (English)
-- [Development history and roadmap](entwicklung.md) (English)
+# Signpost
 
 **Language:** [Deutsch](../index.md) · English
 
-This is the English documentation entry point. News production language is configured separately from the documentation language. No paid translation API is required.
+autonewshost is a WordPress plugin that collects and checks news and turns the checked events into news shows.
+
+- [Plugin documentation](../../README.md) (German)
+- [Description in English](../../../plugin/autonewshost/readme.txt): features, requirements, external services
+- [Docker and Portainer](../../portainer.md) (German)
+- [Download the latest release](https://github.com/ploeffler/autonewshost/releases/latest)
+
+## Former Python application
+
+The other pages in this folder describe “PersonalNewsHost”, the predecessor of autonewshost (tag `python-0.2`, folder [`legacy/`](../../../legacy)). They do **not** apply to the plugin and are no longer maintained.
+
+- [Installation](installation.md)
+- [Configuration and privacy](konfiguration.md)
+- [Operations, Telegram and security](betrieb-und-sicherheit.md)
+- [Technical architecture and workflows](technik.md)
+- [Development history and roadmap](entwicklung.md)

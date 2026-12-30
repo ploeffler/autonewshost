@@ -1,5 +1,7 @@
 # Untertitel
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Jede Sendung erzeugt `subtitles.de.vtt` (WebVTT, für den Videoplayer und die Artikelseiten) und `subtitles.de.srt` (zum Herunterladen). Der Text ist genau der Text, der an die Sprachausgabe geht.
 
 ## Zeitbestimmung

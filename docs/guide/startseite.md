@@ -1,5 +1,7 @@
 # Startseite im Redaktionslayout
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Die Startseite (`docs/index.html`) besteht aus diesen Teilen:
 
 | Bereich | Inhalt | Quelle |

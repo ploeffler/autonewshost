@@ -1,5 +1,7 @@
 # Archiv
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Jede fertige Sendung kommt ins Archiv. Es gibt zwei Ebenen:
 
 | Ebene | Ort | Inhalt | Aufbewahrung |

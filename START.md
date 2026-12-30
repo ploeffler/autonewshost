@@ -2,21 +2,22 @@
 
 Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in diesem Repository. `AGENTS.md` und `CLAUDE.md` verweisen hierher; bei Widerspruch gilt diese Datei, bei Widerspruch zu einer neueren Entscheidung von Peter gilt die Entscheidung. Die ausführlichen Arbeitsregeln (Rollen, Aufträge, Wellen, PR, Prüfbericht, Merge, Übergabe) stehen in [`docs/guide/arbeitsregeln.md`](docs/guide/arbeitsregeln.md) und gelten zusammen mit dieser Datei.
 
-**Stand des Neustarts (Entscheidung Peter, 27.12.2026):** `autonewshost` wird ein WordPress-Plugin mit dem übernommenen Code des Factchecker-Plugins (`ploeffler/factchecker`). Die frühere Python-Pipeline ist abgebrochen und liegt als Altbestand unter `legacy/` (Tag `python-0.2`); dort wird nicht weiterentwickelt. Lizenz GPL-3.0-or-later.
+**Was autonewshost ist:** ein WordPress-Plugin unter `plugin/autonewshost/`, dazu das Render-Skriptpaket `worker/` und der Docker-Stack `docker/`. Veröffentlicht sind die Versionen auf der [Release-Seite](https://github.com/ploeffler/autonewshost/releases). Der Nachrichtenteil (`src/Newsdesk/`) stammt aus dem Factchecker-Plugin (`ploeffler/factchecker`), das seit 1.1.0 nicht mehr nötig ist; gearbeitet wird im Redaktionssystem im Frontend (`/redaktion/`). Lizenz GPL-3.0-or-later.
 
-**Planänderung (Entscheidung Peter, 28.12.2026):** Factchecker ist keine Voraussetzung mehr, autonewshost hat dessen ganze Funktionalität in `src/Newsdesk/` übernommen; gearbeitet wird im Redaktionssystem im Frontend. Vor jeder neuen Arbeit [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md) und die laufende Feinplanung [`feinplanung-1.2.md`](docs/guide/neustart/feinplanung-1.2.md) lesen. Nur Version 1.0.0 setzt Factchecker noch voraus.
+**Altbestand:** Die frühere Python-Anwendung („PersonalNewsHost“) ist abgebrochen. Sie liegt unter `legacy/` und im Tag `python-0.2`, ihre Anleitungen unter `docs/guide/` tragen einen Hinweis. Dort wird nicht weiterentwickelt.
 
-Grundlage der Arbeit sind diese Pläne:
+Grundlage der Arbeit:
 
-- [`plan-autonewshost-wp-plugin.md`](docs/guide/neustart/plan-autonewshost-wp-plugin.md): Gesamtplan, Entscheidungen, Wellen
-- [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): je Zeile Umfang, Dateien, Abnahme; dort „Gemeinsame Regeln für jede Zeile“
-- Startaufträge der Welle 0: [`startauftraege-welle-0.md`](docs/guide/neustart/startauftraege-welle-0.md); Stand und Entscheidungen: [`README.md`](docs/guide/neustart/README.md)
+- [Stand und Entscheidungen](docs/guide/neustart/README.md): was gilt und was veröffentlicht ist, mit Links zu allen Plänen. Vor jeder neuen Arbeit lesen
+- [`feinplanung-1.2.md`](docs/guide/neustart/feinplanung-1.2.md): die letzte Feinplanung; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
+- [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): daraus gelten weiter die „Gemeinsamen Regeln für jede Zeile“
+- [Dokumentation des Plugins](docs/README.md)
 
 ## So startest du
 
 **Code-Thread** (Claude-Projekt, Claude Code, Codex):
 
-> Code-Thread (ANH-CODE) für ploeffler/autonewshost. Auftrag: Zeile <Welle-Zeile, z. B. W1-A> der Feinplanung (Issue #<N>). Lies START.md, den Issue samt letzter Übergabe und arbeite danach. Nicht mergen.
+> Code-Thread (ANH-CODE) für ploeffler/autonewshost. Auftrag: Issue #<N> (bei einer Welle dazu die Zeile der Feinplanung). Lies START.md, den Issue samt letzter Übergabe und arbeite danach. Nicht mergen.
 
 **Planungs-Thread** (ANH-PLAN, Koordinator ANH-CODEBOSS):
 
@@ -44,17 +45,17 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread = ein Issue = ein Branch = ein PR.** Der Koordinator startet je Welle bis zu fünf Code-Threads plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis v1.2 veröffentlicht ist, gilt eine Dauerfreigabe für grüne PRs, ohne Einzelfreigabe (Entscheidung Peter, 29.12.2026); rote PRs und unumkehrbare Schritte wie Tags, Releases und Löschen sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis v1.2.5 veröffentlicht ist, gilt eine Dauerfreigabe für grüne PRs, ohne Einzelfreigabe (Entscheidung Peter, 30.12.2026); danach braucht jeder Merge wieder seine Freigabe. Rote PRs und unumkehrbare Schritte wie Tags, Releases und Löschen sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
 
 1. Offene PRs und Branches zur Zeile prüfen; dann im Issue `in-arbeit:code` und das Rollen-Label setzen und „Übernahme“ kommentieren (`docs/guide/arbeitsregeln.md`, Abschnitt 4.1).
-2. Branch von `main`: `feat/<Issue>-<kurzname>` (bzw. `fix/`, `docs/`, `chore/`), z. B. `feat/12-adapter-factchecker`.
+2. Branch von `main`: `feat/<Issue>-<kurzname>` (bzw. `fix/`, `docs/`, `chore/`), z. B. `fix/375-haengende-folge`; gibt die Umgebung einen Branch vor, gilt dieser.
 3. Umsetzen. Nur Dateien des Auftrags ändern; gemeinsame Dateien nur, wenn die Zeile ihr Eigner ist. Fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Sicherheitsregeln der Feinplanung beachten (bereinigen, escapen, Nonce plus Capability, `$wpdb->prepare`, keine Schlüssel im Plugin, KI-Kennzeichnung nie abschaltbar).
 4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; die WP-Testsuite läuft mit, wenn `WP_TESTS_DIR` gesetzt ist); gezielt `composer test -- --filter <Name>` in `plugin/autonewshost`. Was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
-6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis v1.2, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
+6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis v1.2.5, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
 7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Issue schließen bzw. Zeile abhaken.
 
 ## Zugang und Schreibzugriff
@@ -71,7 +72,7 @@ Vor dem ersten Schreiben feststellen und in einem Satz nennen, welcher Fall vorl
 - Nie Secret-Werte lesen, ausgeben oder committen (`.env`, Tokens, Schlüssel). Keine Schlüssel, Secret-Werte oder Sandbox-IDs in Issues, PRs oder Dateien.
 - Kein Force-Push auf `main`, keine Branch-, Tag- oder Release-Löschung, keine Änderung an Secrets, Variablen oder Repo-Einstellungen ohne ausdrückliche Freigabe von Peter, getrennt je Schritt.
 - Tags, Releases und Veröffentlichungen (auch Pages) nur auf ausdrückliche Freigabe von Peter, je Schritt.
-- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt; im PR klar benennen. Der einzige Workflow ist `ci.yml`.
+- Workflows unter `.github/workflows/` ändert nur der Auftrag, der sie nennt; im PR klar benennen. Es gibt drei: `ci.yml` (Prüfungen), `release.yml` (Release mit ZIPs, sobald auf `main` eine neue Versionsnummer liegt; der Merge des Versions-PR ist also die Veröffentlichung, siehe [`docs/release.md`](docs/release.md)) und `docker.yml` (Images, nur von Hand). Docker-Images entstehen erst wieder zu Version 2.0 (Entscheidung Peter, 30.12.2026).
 - Neue geplante Aufgaben (Automatik, Trigger) nur nach Rückfrage.
 - Andere Repositories nur lesen, es sei denn, der Auftrag nennt sie (Factchecker-Änderungen laufen über dessen Issues, z. B. `ploeffler/Factchecker#530`).
 

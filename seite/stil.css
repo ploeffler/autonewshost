@@ -1,0 +1,43 @@
+:root { --nacht: #0b1b2b; --cyan: #1fd1ec; --petrol: #06647b; --text: #14253a; --leise: #4a5d72; --linie: #d3dce6; --flaeche: #f3f7fa; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: #fff; font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.breite { width: min(68rem, 100% - 2.5rem); margin-inline: auto; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h2 { margin: 0 0 1rem; font-size: 1.75rem; }
+h3 { margin: 0 0 .35rem; font-size: 1.125rem; }
+a { color: var(--petrol); text-underline-offset: .15em; }
+a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+code { font-size: .92em; overflow-wrap: anywhere; }
+
+.kopf { color: #fff; background: var(--nacht); }
+.kopf .breite { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; padding-block: 4.5rem; }
+.kopf h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 3rem); }
+.kopf p { margin: 0 0 1.75rem; color: #d5e0ea; font-size: 1.1875rem; }
+.kopf img { border-radius: .75rem; }
+.marke { display: block; margin-bottom: 1.5rem; font-weight: 700; color: var(--cyan); }
+.knoepfe { display: flex; flex-wrap: wrap; gap: .75rem; }
+.knopf { display: inline-block; padding: .7rem 1.2rem; border: 2px solid var(--cyan); border-radius: .5rem; font-weight: 650; text-decoration: none; color: #fff; }
+.knopf.voll { color: var(--nacht); background: var(--cyan); }
+
+section { padding-block: 3.5rem; }
+section.hell { background: var(--flaeche); }
+.punkte { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.75rem 2.5rem; margin: 0; padding: 0; list-style: none; }
+.punkte p { margin: 0; color: var(--leise); }
+.bilder { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2rem; align-items: start; }
+.bilder > div { display: grid; gap: 2rem; }
+figure { margin: 0; }
+figure img { border: 1px solid var(--linie); border-radius: .5rem; }
+figcaption { margin-top: .5rem; color: var(--leise); font-size: .9375rem; }
+.spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+.spalten ol, .spalten ul { margin: 0; padding-left: 1.25rem; }
+.spalten li + li { margin-top: .5rem; }
+.text { max-width: 44rem; }
+footer { padding-block: 2rem; border-top: 1px solid var(--linie); color: var(--leise); font-size: .9375rem; }
+footer p { margin: 0 0 .5rem; }
+
+@media (max-width: 48rem) {
+	.kopf .breite, .bilder, .spalten { grid-template-columns: 1fr; }
+	.kopf .breite { gap: 2rem; padding-block: 2.5rem; }
+	section { padding-block: 2.5rem; }
+}

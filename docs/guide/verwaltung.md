@@ -1,5 +1,7 @@
 # Verwaltung und Zugangsdaten
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Diese Seite beschreibt den Zugang zur Verwaltung (Konfigurationsseite und Konfig-API) so, wie er im Code von `main` steht: `scripts/admin_auth.py` (Zugangsdaten), `scripts/admin_hash.py` (Hash erzeugen), `scripts/admin_server.py` (Anmeldung, Sitzung, CSRF, Listener) und `scripts/service.py` (Betrieb, Ports, TLS). Grundlage sind die Aufträge Q10, Q14, Q16, Q20, Q21 und Q22; die Anleitungen der Betriebswege stehen in [Dienstbetrieb unter Linux](dienst.md), [Betrieb mit Docker CLI](docker-cli.md) und [Betrieb mit Portainer](docker-portainer.md).
 
 **Stand der Prüfung:** Alles hier ist gegen Code und Tests auf `main` geprüft, dazu ein Probelauf des Dienstes auf Loopback mit selbstsigniertem Zertifikat (Anmeldung, abgewiesener Zugriff, CSRF, Abmelden, Sitzungsende nach Neustart). **Nicht live geprüft** sind Container- und Portainer-Betrieb (kein Docker-Daemon in der Sandbox) und die Abnahme am echten Gerät; die Abnahmeliste steht in Abschnitt 12.

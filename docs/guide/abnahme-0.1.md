@@ -1,5 +1,7 @@
 # Abnahme 0.1 – Fundament und Nachrichtenauswahl
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: 01.11.2026. Branch **Full-featured-Newsoutlet**. Version 0.1 ist ein Entwicklungsmeilenstein, keine Freigabe der später geplanten unbeaufsichtigten Gesamtproduktion. `main` wird nicht geändert. Umfang: die 17 Aufgaben der Version 0.1, nicht die gesamte Roadmap.
 
 | Aufgabe | Nachweis / abgenommener Umfang |

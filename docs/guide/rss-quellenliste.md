@@ -1,10 +1,12 @@
 # Recherchierte RSS- und Atom-Quellenliste
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Stand: **2026-10-28**. 416 Feeds von 51 Anbietern (52 Sprachausgaben), 14 Herkunftsländer. Davon 395 technisch geprüft und mit einer Meldung innerhalb von 14 Tagen; 21 zur Nachprüfung.
 
 **Deutsch:** 165 Feeds. **Englisch:** 251 Feeds. Geprüft wurden 513 unterschiedliche Kandidaten-Adressen.
 
-**Downloads:** [JSON-Katalog](../feed-catalog.json) · [OPML für Feedreader](../feed-catalog.opml). Die OPML enthält ausschließlich die technisch geprüften, aktuellen Feeds ohne zusätzlichen Prüfhinweis. Es wird keine bestehende Sendungskonfiguration verändert.
+**Downloads:** [JSON-Katalog](../../legacy/docs/feed-catalog.json) · [OPML für Feedreader](../../legacy/docs/feed-catalog.opml). Die OPML enthält ausschließlich die technisch geprüften, aktuellen Feeds ohne zusätzlichen Prüfhinweis. Es wird keine bestehende Sendungskonfiguration verändert.
 
 Die Auswahl deckt bekannte Nachrichtenportale, öffentlich-rechtliche Angebote und Fachportale ab. „Populär“ ist hier eine qualitative Auswahl; es wurde keine Reichweitenrangliste erhoben. Pro Anbieter wurden zunächst bis zu 32 Kandidaten aus offiziellen Verzeichnissen, HTML-Feedverweisen und bekannten Feed-Adressen geprüft. Anschließend wurden die dokumentierten tagesschau-Ressort- und Regionalfeeds sowie die Sky-News-Ressorts vervollständigt.
 
@@ -507,7 +509,7 @@ Die Auswahl deckt bekannte Nachrichtenportale, öffentlich-rechtliche Angebote u
 
 ## Nicht in die reguläre Liste aufgenommen
 
-Bei FOCUS Online, SWI swissinfo Deutsch, The Independent, CNN wurde unter den geprüften Kandidaten kein technisch lesbarer Nachrichtenfeed bestätigt. Das ist keine Aussage, dass diese Anbieter generell kein RSS mehr anbieten. Fehlermeldungen und geprüfte Adressen stehen im [Prüfprotokoll](../../research/rss/feed-research-raw.json). Auch einzelne leere oder nicht abrufbare Ressortfeeds anderer Anbieter wurden ausgeschlossen.
+Bei FOCUS Online, SWI swissinfo Deutsch, The Independent, CNN wurde unter den geprüften Kandidaten kein technisch lesbarer Nachrichtenfeed bestätigt. Das ist keine Aussage, dass diese Anbieter generell kein RSS mehr anbieten. Fehlermeldungen und geprüfte Adressen stehen im [Prüfprotokoll](../../legacy/research/rss/feed-research-raw.json). Auch einzelne leere oder nicht abrufbare Ressortfeeds anderer Anbieter wurden ausgeschlossen.
 
 Für Reuters und AP wurde in dieser Recherche kein öffentlicher Feed technisch bestätigt; veraltete Adressen oder Drittanbieter-Spiegel wurden nicht ergänzt.
 

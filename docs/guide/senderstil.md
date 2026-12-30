@@ -1,5 +1,7 @@
 # Senderstil und eigene Stilvorschauen
 
+> **Frühere Python-Anwendung:** Diese Seite beschreibt „PersonalNewsHost“, den Vorgänger von autonewshost (Tag `python-0.2`, Ordner `legacy/`). Sie gilt **nicht** für das WordPress-Plugin und wird nicht mehr gepflegt. Aktuelle Anleitungen: [Dokumentation des Plugins](../README.md).
+
 Der lokale Senderstil-Editor ist ein vorgezogener Einstieg für die Corporate Identity
 (CI) eines Outlets. Er bietet Ersteinrichtung, spätere Bearbeitung über die Senderseite,
 passive URL-Recherche und automatische Bildvorschauaufträge nach Übernahme.
