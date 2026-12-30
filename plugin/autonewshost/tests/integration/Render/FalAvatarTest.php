@@ -597,11 +597,11 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$avatar = Services::find( Services::AVATAR );
 		$driver = new Autonewshost\Newsdesk\Connections\Drivers\Avatar();
 		$this->assertSame( ConnectionStatus::NOT_CONFIGURED, $driver->status( $avatar )->state );
+		$this->assertSame( array(), $this->requests );
 
 		$fal = Connections::save( new Connection( '', 'fal', 'Mein fal', true, array( 'image' ), array( 'key' => self::FAL ), 1 ) );
 		$this->assertSame( self::FAL, Config::key() );
 		$this->assertSame( '', Config::missing() );
-		$this->assertSame( ConnectionStatus::UNCHECKED, $driver->status( $avatar )->state );
 		( new AvatarRenderer() )->submit( $this->job() );
 		$this->assertStringContainsString( 'fal connection', $this->refused( $this->job( job: 4 ) ), 'Its limit of one call is used up.' );
 		$this->assertCount( 1, $this->orders() );

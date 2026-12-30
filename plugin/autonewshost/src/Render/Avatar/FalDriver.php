@@ -10,7 +10,11 @@ namespace Autonewshost\Render\Avatar;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\RelayError;
 use Autonewshost\Fal\Shelf\Shows;
+use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connections\Status as ConnectionStatus;
+use Autonewshost\Newsdesk\Fetch\Drivers\Http;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderException;
@@ -28,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
-final class FalDriver implements SoundDriver {
+final class FalDriver implements SoundDriver, Checkable {
 
 	public const ID = 'fal';
 
@@ -118,6 +122,61 @@ final class FalDriver implements SoundDriver {
 			),
 			$key
 		);
+	}
+
+	/**
+	 * Reads the price of the model, which needs a valid key and is free.
+	 *
+	 * @param string $key   Key.
+	 * @param string $model Model.
+	 */
+	public function check( string $key, string $model ): ConnectionStatus {
+		$start = microtime( true );
+		$name  = self::MODELS[ $model ]['label'] ?? $model;
+		try {
+			$answer = Http::json( 'GET', Fal::API . 'models/pricing?endpoint_id=' . rawurlencode( $model ), $key, array(), 8, 'Key' );
+		} catch ( \RuntimeException $error ) {
+			$message = $error->getMessage();
+			$refused = 1 === preg_match( '/^HTTP 40[13]\b/', $message );
+			$code    = 1 === preg_match( '/^HTTP \d{3}\b/', $message );
+			$text    = 1 === preg_match( '/^HTTP 404\b/', $message ) ? self::unknown( $name ) : 'fal.ai: ' . Base::friendly( $message );
+			return self::failed( Secrets::mask( $text, self::account( $key ) ), $code, $refused ? false : null );
+		}
+		foreach ( is_array( $answer['prices'] ?? null ) ? $answer['prices'] : array() as $row ) {
+			if ( is_array( $row ) && ( $row['endpoint_id'] ?? '' ) === $model && is_numeric( $row['unit_price'] ?? null ) ) {
+				return new ConnectionStatus(
+					ConnectionStatus::OK,
+					true,
+					true,
+					/* translators: %s: name of the model */
+					sprintf( __( '%s: key valid, model known. Not checked: credit and the right to start models.', 'autonewshost' ), $name ),
+					latency_ms: (int) round( ( microtime( true ) - $start ) * 1000 ),
+					checked_at: time()
+				);
+			}
+		}
+		return self::failed( self::unknown( $name ), true, true );
+	}
+
+	/**
+	 * Result of a check that failed.
+	 *
+	 * @param string    $text      Reason, without the key.
+	 * @param bool      $reachable Whether fal answered.
+	 * @param bool|null $valid     Whether the key was accepted, null if nobody knows.
+	 */
+	private static function failed( string $text, bool $reachable, ?bool $valid ): ConnectionStatus {
+		return new ConnectionStatus( ConnectionStatus::ERROR, $reachable, $valid, error: $text, error_at: time(), checked_at: time() );
+	}
+
+	/**
+	 * Reason: fal does not know the model.
+	 *
+	 * @param string $name Name of the model.
+	 */
+	private static function unknown( string $name ): string {
+		/* translators: %s: name of the model */
+		return sprintf( __( 'fal.ai does not know the model %s or names no price for it.', 'autonewshost' ), $name );
 	}
 
 	public function submit( Request $request, string $key ): string {
