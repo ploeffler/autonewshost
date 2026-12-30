@@ -868,6 +868,7 @@
 	const HAS_FAL = hasArea( 'fal' );
 	const HAS_CHANNELS = hasArea( 'kanaele' );
 	const HAS_ANCHOR = hasArea( 'anchor' );
+	const HAS_START = hasArea( 'startbilder' );
 
 	function Team( { newsroom, room } ) {
 		const staff = useData( query( STAFF, { newsroom, per_page: 100 } ) );
@@ -1264,7 +1265,13 @@
 				// Another role has other fields.
 				member.can.edit && el( Details, { key: member.role, member, choices: choices.data, room, onSaved: setChanged } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
-				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, onSaved: setChanged } )
+				member.can.edit && presenter && HAS_ANCHOR && el( Section, { title: __( 'LoRA', 'autonewshost' ) }, el( api.anchor.Lora, { member, onSaved: setChanged } ) ),
+				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, onSaved: setChanged } ),
+				HAS_START && member.shows.length > 0 && el(
+					Section,
+					{ title: __( 'Start pictures', 'autonewshost' ), intro: __( 'Pictures with which the shows of this person begin.', 'autonewshost' ) },
+					el( 'ul', { className: 'anh-red-links' }, member.shows.map( ( show ) => el( 'li', { key: show.id }, el( 'a', { href: link( 'startbilder', show.id ) }, show.title ) ) ) )
+				)
 			);
 		} );
 	}

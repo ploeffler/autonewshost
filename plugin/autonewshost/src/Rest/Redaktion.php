@@ -11,8 +11,11 @@ use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Admin\StaffActions;
+use Autonewshost\Anchor\Lora;
 use Autonewshost\Anchor\Wizard;
 use Autonewshost\Approval\Policy;
+use Autonewshost\Fal\Loras;
+use Autonewshost\Fal\LoraSource;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Connections\Secrets;
@@ -33,6 +36,7 @@ use Autonewshost\Render\Avatar\Page as Avatars;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Writing\Draft;
@@ -92,6 +96,8 @@ final class Redaktion extends Controller {
 			array( 'POST', $staff . '/(?P<id>\d+)/status', Capabilities::MANAGE_STAFF, 'member_status' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/aussehen', Capabilities::MANAGE_STAFF, 'member_look' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/bild', Capabilities::MANAGE_STAFF, 'add_image' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'save_lora' ),
+			array( 'DELETE', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'remove_lora' ),
 			array( 'GET', $staff . '/(?P<id>\d+)/schreibhilfe', Capabilities::MANAGE_STAFF, 'member_help' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/entwurf', Capabilities::MANAGE_STAFF, 'member_draft' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/vorschau', Capabilities::MANAGE_STAFF, 'member_preview' ),
@@ -106,6 +112,8 @@ final class Redaktion extends Controller {
 			array( 'POST', $anchor . '/bilder/(?P<job>[0-9a-f-]{36})', Capabilities::MANAGE_STAFF, 'fetch_anchor' ),
 			array( 'POST', $anchor . '/ausschnitt', Capabilities::MANAGE_STAFF, 'cut_anchor' ),
 			array( 'POST', $anchor . '/hochladen', Capabilities::MANAGE_STAFF, 'upload_anchor' ),
+			array( 'POST', $anchor . '/lora', Capabilities::MANAGE_STAFF, 'save_anchor_lora' ),
+			array( 'DELETE', $anchor . '/lora', Capabilities::MANAGE_STAFF, 'remove_anchor_lora' ),
 			array( 'POST', $anchor . '/hoerprobe', Capabilities::MANAGE_STAFF, 'speak_anchor' ),
 			array( 'POST', $anchor . '/video', Capabilities::MANAGE_STAFF, 'film_anchor' ),
 			array( 'GET', $anchor . '/video', Capabilities::MANAGE_STAFF, 'anchor_video' ),
@@ -490,7 +498,75 @@ final class Redaktion extends Controller {
 		$data['weekdays']       = Presenters::weekdays( $member->id );
 		$data['avatar']         = Looks::get( $member->id );
 		$data['can']['edit']    = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
+		if ( $data['can']['edit'] && Roles::PRESENTER === $member->role ) {
+			$data['lora']      = Loras::describe( Lora::of_member( $member->id ) );
+			$data['lora_form'] = Loras::form();
+		}
+		$data['shows'] = Roles::PRESENTER === $member->role ? self::member_shows( $member ) : array();
 		return $data;
+	}
+
+	/**
+	 * Shows a presenter can be seen in.
+	 *
+	 * @param StaffMember $member Presenter.
+	 * @return array<int,array{id:int,title:string}>
+	 */
+	private static function member_shows( StaffMember $member ): array {
+		$shows = array();
+		foreach ( Repository::shows( $member->newsroom_id ) as $show ) {
+			$chosen = Presenters::of_show( $show )['ids'];
+			if ( ! $chosen || in_array( $member->id, $chosen, true ) ) {
+				$shows[] = array(
+					'id'    => $show,
+					'title' => Template::get( $show )['title'],
+				);
+			}
+		}
+		return $shows;
+	}
+
+	/**
+	 * Imports a LoRA for a presenter: `source` (hub, url, file), `address` or the file `file`, `base`,
+	 * `base_name`, `trigger`, `scale`, `licence`, `base_licence`, `confirmed`. Without `source` the
+	 * details of the stored one are changed.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function save_lora( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		$member = is_wp_error( $member ) ? $member : ( self::dropped( $request ) ?? $member );
+		$saved  = is_wp_error( $member ) ? $member : Lora::save_member( $actor, $member, self::input( $request ), $request->get_file_params()['file'] ?? null );
+		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, $member );
+	}
+
+	/**
+	 * Removes the LoRA of a presenter and its file here. Pictures stay.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function remove_lora( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		Lora::remove_member( $actor, $member );
+		return self::member_data( $actor, $member );
+	}
+
+	/**
+	 * Error for a file so large that PHP dropped the whole request body, with the fields in it.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	private static function dropped( \WP_REST_Request $request ): ?\WP_Error {
+		$limit = wp_convert_hr_to_bytes( (string) ini_get( 'post_max_size' ) );
+		$sent  = absint( $_SERVER['CONTENT_LENGTH'] ?? 0 );
+		return $limit > 0 && $sent > $limit && ! self::input( $request ) ? NewsroomGuard::invalid( array( LoraSource::too_large() ) ) : null;
 	}
 
 	/**
@@ -653,6 +729,28 @@ final class Redaktion extends Controller {
 	 */
 	public static function anchors( Actor $actor, \WP_REST_Request $request ) {
 		return Wizard::drafts( $actor, absint( self::filter( $request, 'newsroom' ) ) );
+	}
+
+	/**
+	 * Imports the LoRA of a draft or changes its details, as save_lora().
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function save_anchor_lora( Actor $actor, \WP_REST_Request $request ) {
+		return self::dropped( $request ) ?? Wizard::save_lora( $actor, self::draft_id( $request ), self::input( $request ), $request->get_file_params()['file'] ?? null ) ?? self::missing();
+	}
+
+	/**
+	 * Removes the LoRA of a draft.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function remove_anchor_lora( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::remove_lora( $actor, self::draft_id( $request ) ) ?? self::missing();
 	}
 
 	/**

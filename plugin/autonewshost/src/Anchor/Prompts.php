@@ -7,13 +7,14 @@
 
 namespace Autonewshost\Anchor;
 
+use Autonewshost\Fal\Loras;
 use Autonewshost\Style\Layers;
 use Autonewshost\Style\Prompt;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds the texts for the three kinds of pictures from the fields of a draft. A person can
+ * Builds the texts for the kinds of pictures from the fields of a draft. A person can
  * replace each text; the style of the station and the ban on real people are added anyway.
  */
 final class Prompts {
@@ -27,7 +28,10 @@ final class Prompts {
 	/** The same person in other clothes. */
 	public const OUTFIT = 'outfit';
 
-	public const KINDS = array( self::OVERVIEW, self::PORTRAIT, self::OUTFIT );
+	/** Proposals from the LoRA of the person, each a picture of its own. */
+	public const LORA = 'lora';
+
+	public const KINDS = array( self::OVERVIEW, self::PORTRAIT, self::OUTFIT, self::LORA );
 
 	/**
 	 * Fields that describe the person.
@@ -85,6 +89,9 @@ final class Prompts {
 				. 'Keep everything else exactly as in the source photo: same face, facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting. Photorealistic.';
 		}
 		$person = self::person( $draft, $fields );
+		if ( self::LORA === $kind ) {
+			return $person; // What the person looks like is in the LoRA; the fields add to it.
+		}
 		if ( self::PORTRAIT === $kind ) {
 			return 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. ' . $person;
 		}
@@ -161,6 +168,10 @@ final class Prompts {
 		}
 		$style = Prompt::snapshot( array_filter( $layers ) + array( Prompt::EPISODE => array_filter( $own ) ) );
 		array_unshift( $style['parts'], self::part( 'task', self::text( $draft, $kind ) ) );
+		$trigger = self::LORA === $kind ? (string) ( Loras::get( Lora::of_draft( $draft ) )['trigger'] ?? '' ) : '';
+		if ( '' !== $trigger ) {
+			array_unshift( $style['parts'], self::part( 'trigger', $trigger ) );
+		}
 		$style['parts'][] = self::part( 'invented', self::INVENTED );
 		$style['text']    = implode( "\n", array_column( $style['parts'], 'line' ) );
 		return $style;

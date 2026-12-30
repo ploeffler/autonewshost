@@ -54,7 +54,7 @@ final class Draft {
 				'panels' => '4',
 			),
 			'prompts'     => array(),
-			'orders'      => array(), // Number => kind, format, panels, template, image, at.
+			'orders'      => array(), // Number => kind, kind, panels, template, image, images, usd, at.
 			'pictures'    => array(), // Attachments that were not ordered: id => cut or upload.
 			'picture'     => 0,
 			'shows'       => array(), // Show => attachment.
@@ -63,6 +63,7 @@ final class Draft {
 			'motion'      => '',
 			'appearance'  => '',
 			'text'        => '',
+			'lora'        => '', // Of a new person; an existing one has their own.
 		);
 		add_option( self::PREFIX . $draft['id'], $draft, '', false );
 		return $draft;
@@ -133,6 +134,10 @@ final class Draft {
 	 * @param string $id Draft id.
 	 */
 	public static function delete( string $id ): void {
+		$draft = self::get( $id );
+		if ( $draft ) {
+			Lora::forget_draft( $draft );
+		}
 		delete_option( self::PREFIX . $id );
 		TestVideo::forget( $id );
 	}
