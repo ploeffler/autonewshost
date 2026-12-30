@@ -12,13 +12,12 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Sendername statt „autonewshost“ in `/redaktion/` | #446 | N-A |
 | „Vom Webauftritt übernehmen“ zeigt nur passende Felder | #448 | W-A |
 | fal nur noch über MCP, samt Videos, Ton und Bildern | #434 | F-A, F-B, F-C |
-| ElevenLabs als Bilddienst, genau ein Bilddienst aktiv | #435 | E-A |
 | Gegenrecherche „Deep-Search“ | #451 | D-A, D-B |
 | „Clip erzeugen“ bei einer Meldung | #425 | C-A, C-B |
 | Newsletter je Redaktion | #326 | L-A, L-B |
 | Abschluss und Release | – | X-A, R-A |
 
-**Nicht in 1.5:** Senderstil mit Referenzbildern und Senderstimme (#444) und der zweite Weg für Videos (#432) sind für 1.6 vorgesehen, die Kurzvideoaufträge (#106 bis #108) für 1.7. Die installierbare App (#305) hat noch keine Version.
+**Nicht in 1.5:** ElevenLabs als Bilddienst samt der Wahl genau eines Bilddienstes (#435, Entscheidung 7) ist auf 1.6 verschoben. Die Zeile E-A entfällt. Senderstil mit Referenzbildern und Senderstimme (#444) und der zweite Weg für Videos (#432) sind für 1.6 vorgesehen, die Kurzvideoaufträge (#106 bis #108) für 1.7. Die installierbare App (#305) hat noch keine Version.
 
 ## 2. Wellen
 
@@ -26,7 +25,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 |---|---|---|---|
 | 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | Bau freigegeben und dieser Plan gemergt |
 | 27 | F-B, F-C, D-B, C-A | L, M, M, L | Welle 26 gemergt |
-| 28 | E-A, C-B, L-A | L, M, L | Welle 27 gemergt |
+| 28 | C-B, L-A | M, L | Welle 27 gemergt |
 | 29 | L-B | M | Welle 28 gemergt |
 | 30 | X-A, dann R-A | L, S | Welle 29 gemergt; R-A nach bestandener Gesamtabnahme |
 
@@ -34,7 +33,6 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 - B-A, N-A und W-A hängen von nichts ab. B-A behebt einen Fehler und steht darum vorn.
 - F-A legt den Weg über MCP an; F-B (Aufträge, die Geld kosten) und F-C (KI-Anbieter) bauen darauf.
-- E-A ändert die Wahl des Bilddienstes und damit dieselben Stellen wie B-A und F-B, darum erst in Welle 28.
 - D-B, C-B und L-A ändern Rollen, die Seite der Meldung oder das Profil der Redaktion. Je Welle gehört jede dieser Dateien nur einer Zeile.
 - L-B braucht den fertigen Inhalt aus L-A.
 
@@ -42,12 +40,11 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Bereich | Welle 26 | Welle 27 | Welle 28 |
 |---|---|---|---|
-| `src/Newsdesk/Publish/Image/OpenAIImage.php` | B-A | – | E-A |
-| `src/Newsdesk/Publish/Image/Fal.php` | – | F-B | E-A |
-| `src/Newsdesk/Publish/Images.php`, `ImageRepair.php`, `src/Newsdesk/Stats/Pictures.php`, `src/Newsdesk/Admin/ConnectionsPage.php` | – | – | E-A |
+| `src/Newsdesk/Publish/Image/OpenAIImage.php` | B-A | – | – |
+| `src/Newsdesk/Publish/Image/Fal.php` | – | F-B | – |
 | `src/Fal/` | F-A | F-B (nur `ImageMaker.php`, `SoundOrders.php`, `LoraUpload.php`) | – |
 | `src/Render/Avatar/` | – | F-B | – |
-| `src/Newsdesk/Connectors/`, `src/Newsdesk/AI/Connectors.php` | – | F-C | E-A (nur `Connectors/Catalog.php`) |
+| `src/Newsdesk/Connectors/`, `src/Newsdesk/AI/Connectors.php` | – | F-C | – |
 | `src/Newsdesk/Check/`, `Grouping/`, `Data/`, `Run/`, `Fetch/` | D-A | – | – |
 | `src/Roles/`, `src/Newsroom/` | – | D-B | L-A |
 | `assets/redaktion/meldungen.js`, `src/Rest/Meldungen.php` | – | D-B | C-B |
@@ -92,12 +89,6 @@ L · Welle 27 · #434 · Abhängig: F-A
 M · Welle 27 · #434 · Abhängig: F-A
 
 - Der Konnektor fal benutzt die fal-Verbindung, ohne eigene Anmeldung. Voreingestellt nur Nachschlagen; Bezahltes und Ändern schaltet die Administration frei, Löschen nie.
-
-### E-A ElevenLabs und genau ein Bilddienst
-L · Welle 28 · #435 · Abhängig: B-A, F-B, F-C, Abschnitt 6
-
-- Auswahl „Bilddienst“: genau einer ist aktiv, ohne Ausweichen. Beim Update gilt der Dienst, der heute zuerst an der Reihe ist.
-- Treiber für ElevenLabs über den Connector, mit Kontingent und Preis in Punkten wie in #435. Der Ersatzweg bei gescheiterter Anmeldung ist in Abschnitt 6 offen.
 
 ### D-A Gegenrecherche: Suchen, prüfen, zählen
 L · Welle 26 · #451
@@ -150,15 +141,17 @@ S · Welle 30 · Nur mit Peters Freigabe für genau dieses Release.
 | 4 | Welche Funde zählen als zweites Medium (#451)? | Alle außer Netzwerke, Foren und PR-Portale. |
 | 5 | Wer veröffentlicht einen Clip? | Mit Freigabe. |
 | 6 | Welche Newsletter-Plugins (#326)? | Alle drei. |
+| 7 | ElevenLabs-Bilder (#435), da die Anmeldung scheitert? | Nach 1.6 verschieben; die andere Anmeldeart wird dort geplant. |
 
 ## 6. Noch offen
 
 | Was | Wer | Wirkt auf |
 |---|---|---|
-| Nimmt ElevenLabs die Anmeldung von ANH an? Peter probiert es mit einem eigenen Konnektor in 1.4. Scheitert es, wird der Ersatzweg erfragt. | Peter, zugesagt | E-A |
 | Bau, Automerge und Release von 1.5 | Peter | alle Zeilen |
 
 **Geklärt (30.12.2026, installierte 1.4 mit Peters Konto):** fal nimmt den Schlüssel über MCP an. Nach einem hochgeladenen Szenenbild standen Umgebung und Totale auf „Bei fal abgelegt“. Daneben meldete das Studio eine Zeitüberschreitung nach 30 Sekunden; nach den Zeitgrenzen im Code stammt sie eher von der öffentlichen Schnittstelle (`Fal\Shelf\FalShelf`) als von MCP, das ist nicht nachgeprüft. F-A sieht sich das mit an. Die Werkzeuge für Videos, Ton und Bilder sind damit noch nicht geprüft.
+
+**Geklärt (30.12.2026, ElevenLabs):** Die Anmeldung aus 1.4 scheitert mit „Der Anmeldeserver hat die Registrierung dieser Website nicht angenommen“. Die [Angaben des Anmeldeservers](https://api.us.elevenlabs.io/.well-known/oauth-authorization-server) nennen keine `registration_endpoint`, sondern nur `client_id_metadata_document_supported`. ANH meldet sich bisher nur mit dynamischer Registrierung an (`Newsdesk\OAuth\Link`). Für 1.6 ist zu klären, wie das bei nicht öffentlich erreichbaren Websites gehen kann.
 
 ## 7. Gesamtabnahme
 
