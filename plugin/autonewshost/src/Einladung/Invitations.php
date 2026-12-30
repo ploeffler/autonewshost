@@ -37,19 +37,17 @@ final class Invitations {
 
 	/**
 	 * Why a person may not give a role in a newsroom, empty if they may. Roles\Grants::refusal()
-	 * decides.
+	 * decides. With a user id the sentence can tell something about that account, so it is not for
+	 * strangers. Unknown roles are up to the caller.
 	 *
 	 * @param Actor    $actor    Who invites.
 	 * @param int      $newsroom Newsroom id.
-	 * @param string[] $roles    Role keys.
+	 * @param string[] $roles    Role keys; empty: whether the person may invite at all.
 	 * @param int      $user_id  Who gets the role, 0 if it is not known or has no account.
 	 */
 	public static function refusal( Actor $actor, int $newsroom, array $roles, int $user_id = 0 ): string {
 		if ( $actor->is_virtual() || NewsroomGuard::deny( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom ) ) {
 			return __( 'You are not allowed to do this.', 'autonewshost' );
-		}
-		if ( ! is_callable( array( Grants::class, 'refusal' ) ) ) {
-			return user_can( $actor->user_id, 'manage_options' ) ? '' : __( 'You are not allowed to do this.', 'autonewshost' );
 		}
 		return Grants::refusal( $actor, $newsroom, $roles, $user_id );
 	}

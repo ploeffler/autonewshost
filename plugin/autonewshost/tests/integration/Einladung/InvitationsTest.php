@@ -16,6 +16,7 @@ use Autonewshost\Einladung\Store;
 use Autonewshost\Maintenance\Cleanup;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Roles\Assignments;
+use Autonewshost\Roles\Grants;
 
 /**
  * No mail leaves the test suite of WordPress; the last ones are kept and read here.
@@ -465,6 +466,84 @@ class InvitationsTest extends WP_UnitTestCase {
 			$this->assertSame( 403, $this->call( 'DELETE', "$url/$id" )->get_status() );
 		}
 		$this->assertSame( 1, self::mails() );
+	}
+
+	/**
+	 * Logs in an editor-in-chief of the newsroom.
+	 */
+	private function chief(): int {
+		$chief = self::factory()->user->create();
+		Assignments::set( $chief, $this->room, array( 'editor_in_chief' ) );
+		wp_set_current_user( $chief );
+		return $chief;
+	}
+
+	public function test_an_editor_in_chief_invites_only_when_an_administrator_allows_it(): void {
+		$id  = $this->invited( array( 'email' => 'two@example.org' ) )['id'];
+		$url = "/redaktion/{$this->room}/einladungen";
+		$this->chief();
+		foreach ( array( $this->invite(), $this->call( 'GET', $url ), $this->call( 'POST', "$url/$id/senden" ), $this->call( 'DELETE', "$url/$id" ) ) as $response ) {
+			$this->assert_refused( 403, 'anh_forbidden', $response );
+			$this->assertStringContainsString( 'Only administrators', $response->get_data()['message'] );
+		}
+		$this->assertSame( 1, self::mails() );
+
+		Grants::delegate( $this->room, true );
+		$invited = $this->invited();
+		$this->assertSame( 403, $this->invite( array(), $this->other )->get_status(), 'Another newsroom.' );
+		$this->assertSame( 200, $this->accept( $invited['mail'] )->get_status() );
+		$this->assertSame( array( 'editor' ), Assignments::roles( get_user_by( 'email', self::EMAIL )->ID, $this->room ) );
+	}
+
+	public function test_an_editor_in_chief_gives_no_role_above_their_own(): void {
+		$above = $this->invited( array( 'role' => 'operator' ) )['id'];
+		$url   = "/redaktion/{$this->room}/einladungen";
+		Grants::delegate( $this->room, true );
+		$this->chief();
+		$this->assert_refused( 403, 'anh_forbidden', $this->invite( array( 'role' => 'operator', 'email' => 'x@example.org' ) ) ); // phpcs:ignore WordPress.Arrays
+		$this->assert_refused( 400, 'anh_invalid', $this->invite( array( 'role' => 'administrator' ) ) );
+		$list = $this->call( 'GET', $url )->get_data();
+		$this->assertContains( 'editor_in_chief', array_column( $list['roles'], 'key' ) );
+		$this->assertNotContains( 'operator', array_column( $list['roles'], 'key' ) );
+		$this->assertFalse( $list['invitations'][0]['can_change'] );
+		$this->assert_refused( 403, 'anh_forbidden', $this->call( 'POST', "$url/$above/senden" ) );
+		$this->assert_refused( 403, 'anh_forbidden', $this->call( 'DELETE', "$url/$above" ) );
+		// Nor by a new invitation in place of that one.
+		$this->assert_refused( 403, 'anh_forbidden', $this->invite() );
+		$this->assertSame( Invitation::OPEN, Store::get( $above )->state );
+	}
+
+	public function test_the_permission_must_still_hold_when_it_is_accepted(): void {
+		Grants::delegate( $this->room, true );
+		$chief  = $this->chief();
+		$first  = $this->invited()['mail'];
+		$second = $this->invited( array( 'email' => 'two@example.org' ) )['mail'];
+		Grants::delegate( $this->room, false );
+		$this->assert_refused( 410, Acceptance::OVER, $this->accept( $first ) );
+		Grants::delegate( $this->room, true );
+		Assignments::set( $chief, $this->room, array( 'editor' ) );
+		$this->assert_refused( 410, Acceptance::OVER, $this->accept( $second ) );
+		$this->assertFalse( get_user_by( 'email', self::EMAIL ) );
+	}
+
+	/**
+	 * The invitation itself says nothing; whoever has proven the address learns only that it does not hold.
+	 */
+	public function test_an_editor_in_chief_reaches_neither_themselves_nor_people_above(): void {
+		Grants::delegate( $this->room, true );
+		$operator = self::factory()->user->create( array( 'user_email' => 'operator@example.org' ) );
+		Assignments::set( $operator, $this->room, array( 'operator' ) );
+		wp_update_user( array( 'ID' => $this->admin, 'user_email' => 'boss@example.org' ) ); // phpcs:ignore WordPress.Arrays
+		$chief = $this->chief();
+		foreach ( array( $operator, $this->admin, $chief ) as $user ) {
+			wp_set_current_user( $chief );
+			$before = Assignments::roles( $user, $this->room );
+			$secret = $this->invited( array( 'email' => get_userdata( $user )->user_email ) )['mail'];
+			$answer = $this->accept( $secret, array(), $user );
+			$this->assert_refused( 410, Acceptance::OVER, $answer );
+			$this->assertStringNotContainsString( 'dministrator', $answer->get_data()['message'] );
+			$this->assertSame( $before, Assignments::roles( $user, $this->room ) );
+		}
 	}
 
 	public function test_an_invitation_belongs_to_its_newsroom(): void {

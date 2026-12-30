@@ -23,6 +23,7 @@ use Autonewshost\Render\Core\Queue;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Studio\Repository as Studios;
@@ -467,18 +468,17 @@ class RouteRightsTest extends RestCase {
 		$all  = '/redaktion/(?P<id>\d+)/einladungen';
 		$one  = $all . '/(?P<invitation>\d+)';
 		$url  = '/redaktion/{home}/einladungen';
-		$role = array( 'role' => 'administrator' );
 		return array(
-			"GET $all"         => $role + array( 'url' => $url ),
-			"POST $all"        => $role + array(
+			"GET $all"         => array( 'url' => $url ),
+			"POST $all"        => array(
 				'url'  => $url,
 				'body' => array(
 					'email' => 'new@example.org',
 					'role'  => 'observer',
 				),
 			),
-			"POST $one/senden" => $role + array( 'url' => "$url/{invitation}/senden" ),
-			"DELETE $one"      => $role + array( 'url' => "$url/{invitation}" ),
+			"POST $one/senden" => array( 'url' => "$url/{invitation}/senden" ),
+			"DELETE $one"      => array( 'url' => "$url/{invitation}" ),
 		);
 	}
 
@@ -1032,6 +1032,7 @@ class RouteRightsTest extends RestCase {
 			$this->ids['seal']  = Library::seal( Library::get( $this->ids['video'] )['versions'][1] );
 		}
 		if ( str_contains( $path, '/einladungen' ) ) {
+			Grants::delegate( $this->ids['home'], true ); // Without it only administrators invite, see InvitationsTest.
 			$this->ids['invitation'] = Store::create( $this->ids['home'], self::factory()->user->create( array( 'role' => 'administrator' ) ), 'geheim@example.org', 'observer', 'Geheim', 'de' );
 			Store::renew( $this->ids['invitation'], (int) get_post_field( 'post_author', $this->ids['invitation'] ) );
 		}

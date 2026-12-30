@@ -97,13 +97,13 @@ final class Einladungen extends Controller {
 		if ( $denied ) {
 			return $denied;
 		}
-		$roles = Invitations::roles( $actor, $newsroom );
-		if ( ! $roles ) {
-			return self::forbidden();
+		$refusal = Invitations::refusal( $actor, $newsroom, array() );
+		if ( '' !== $refusal ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, $refusal );
 		}
 		return array(
 			'invitations'    => array_map( static fn( Invitation $one ): array => self::row( $actor, $one ), Store::pending( $newsroom ) ),
-			'roles'          => $roles,
+			'roles'          => Invitations::roles( $actor, $newsroom ),
 			'languages'      => Mail::languages(),
 			'message_length' => Invitations::MESSAGE_LENGTH,
 			'days'           => Store::DAYS,
