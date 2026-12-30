@@ -32,11 +32,22 @@ defined( 'ABSPATH' ) || exit;
  * again, not even for a new approval of the same words.
  *
  * What costs nothing is repeated without asking. A clip that has failed after it was ordered
- * counts as paid and waits for a click (class Clips); if nobody comes, the next renderer takes
- * the episode.
+ * counts as paid and is never ordered again without a click (class Clips). Up to half of the
+ * clips may fail or not pass the check (class Quality): the start picture stands still in their
+ * place while the same sound is heard. If more fail, the episode waits for a click, and if
+ * nobody comes, the next renderer takes it.
+ *
+ * An episode with such a substitute keeps its files for some days after it is finished, so that
+ * a clip can still be made again; class Remake calls run() then.
  *
  * State, one option per episode: once (approval), remote, driver, show_id, job_id, refused,
- * disclosure, title, several, folder, estimated, checked, pieces (class Pieces).
+ * disclosure, title, several, folder, estimated, checked, pieces (class Pieces). When finished:
+ * finished (time), and with a substitute until (time), canvas (size of the video), delivered
+ * (cuts of the published video), misses and message (of its exchange).
+ *
+ * This class adds to a piece: values and verdict (class Quality; missing before the check),
+ * checks (attempts), frames (pictures of the clip), still ("", "service" or "check": why the
+ * start picture replaces it) and picture (copy of it in the folder).
  */
 final class Production {
 
@@ -71,6 +82,38 @@ final class Production {
 	 */
 	private const INSERT = 2.5;
 	private const COVER  = 1.2;
+
+	/**
+	 * How long the files of an episode with a substitute stay, and an order that is late.
+	 */
+	public const KEEP  = 7 * DAY_IN_SECONDS;
+	private const LATE = DAY_IN_SECONDS;
+
+	/**
+	 * Attempts to measure a clip: one may end with the server.
+	 */
+	private const CHECKS = 2;
+
+	/**
+	 * Pictures of a clip for people.
+	 */
+	private const FRAMES = 4;
+
+	/**
+	 * What a new attempt forgets about a clip.
+	 */
+	private const UNCHECKED = array(
+		'values'  => null,
+		'verdict' => array(),
+		'checks'  => 0,
+		'frames'  => array(),
+		'still'   => '',
+	);
+
+	/**
+	 * Option with the finished episodes whose files are still there: id => until when.
+	 */
+	private const KEPT = AvatarRenderer::PREFIX . 'kept';
 
 	private const CLICKS = AvatarRenderer::PREFIX . 'again_';
 
@@ -128,6 +171,7 @@ final class Production {
 			Clip::clean( $piece['clip'] );
 		}
 		delete_option( self::CLICKS . $job->episode_id );
+		self::keep( $job->episode_id, 0 );
 		self::store( $state );
 		return $state;
 	}
@@ -193,12 +237,14 @@ final class Production {
 	 */
 	public static function forget( int $episode_id ): void {
 		self::tidy( self::read( $episode_id ) );
+		self::keep( $episode_id, 0 );
 		delete_option( AvatarRenderer::PREFIX . $episode_id );
 		delete_option( self::CLICKS . $episode_id );
 	}
 
 	/**
-	 * The episode is finished: the files go, a short record of the clips stays.
+	 * The episode is finished: the files go, a short record of the clips stays. With a
+	 * substitute in it the files stay for some days.
 	 *
 	 * @param int $episode_id Episode.
 	 */
@@ -208,15 +254,147 @@ final class Production {
 			self::forget( $episode_id );
 			return;
 		}
+		$state['finished'] = time();
+		// Another renderer may have made it.
+		if ( '' === $state['refused'] && array_filter( array_column( $state['pieces'], 'still' ) ) ) {
+			$state['until']     = time() + self::KEEP;
+			$state['canvas']    = self::size( $state );
+			$state['delivered'] = self::cuts( $state );
+			self::store( $state );
+			self::keep( $episode_id, $state['until'] );
+			foreach ( array( 'media.mp4', 'audio.wav' ) as $file ) {
+				$path = Folder::root() . '/' . $state['folder'] . '/' . $file;
+				if ( is_file( $path ) ) {
+					wp_delete_file( $path );
+				}
+			}
+			return;
+		}
+		self::close( $state );
+	}
+
+	/**
+	 * Removes the files of a finished episode; the record stays.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	public static function close( array $state ): void {
+		$episode_id = (int) $state['remote'];
 		self::tidy( $state );
+		self::keep( $episode_id, 0 );
 		delete_option( self::CLICKS . $episode_id );
 		foreach ( $state['pieces'] as $i => $piece ) {
 			$state['pieces'][ $i ]['clip']     = array_intersect_key( $piece['clip'], array_flip( array( 'step', 'sentences' ) ) );
 			$state['pieces'][ $i ]['pictures'] = array();
+			$state['pieces'][ $i ]['frames']   = array();
 		}
-		$state['folder']   = '';
-		$state['finished'] = time();
+		$state['folder'] = '';
+		unset( $state['until'] );
 		self::store( $state );
+	}
+
+	/**
+	 * Finished episodes whose files are still there.
+	 *
+	 * @return array<int,int> Episode => until when.
+	 */
+	public static function kept(): array {
+		return self::option( self::KEPT );
+	}
+
+	/**
+	 * Notes how long the files of an episode stay.
+	 *
+	 * @param int $episode_id Episode.
+	 * @param int $until      Time, 0 if they are gone.
+	 */
+	private static function keep( int $episode_id, int $until ): void {
+		$kept = self::kept();
+		if ( ( $kept[ $episode_id ] ?? 0 ) !== $until ) {
+			$kept[ $episode_id ] = $until;
+			update_option( self::KEPT, array_filter( $kept ), false );
+		}
+	}
+
+	/**
+	 * What the video of an episode is made of.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	private static function cuts( array $state ): string {
+		return md5( implode( '|', array_column( $state['pieces'], 'cut' ) ) );
+	}
+
+	/**
+	 * Whether the video would be another one than the published one now.
+	 */
+	public function changed(): bool {
+		return self::cuts( $this->state ) !== $this->state['delivered'];
+	}
+
+	/**
+	 * Notes that the new video is published, or that this will not work.
+	 *
+	 * @param string $problem Why, empty if it is published.
+	 */
+	public function delivered( string $problem = '' ): void {
+		$this->state['misses']  = '' === $problem ? 0 : ( $this->state['misses'] ?? 0 ) + 1;
+		$this->state['message'] = $this->mask( $problem );
+		if ( '' === $problem || $this->state['misses'] >= self::TRIES ) {
+			$this->state['delivered'] = self::cuts( $this->state );
+		}
+		$this->save();
+	}
+
+	/**
+	 * Notes why a clip of a finished episode has to wait.
+	 *
+	 * @param string $message Reason, empty if it does not.
+	 */
+	public function note( string $message ): void {
+		if ( ( $this->state['message'] ?? '' ) !== $message ) {
+			$this->state['message'] = $message;
+			$this->save();
+		}
+	}
+
+	/**
+	 * Looks after the files of a finished episode: gives up what is on order for too long, and
+	 * removes them when their time is over or no substitute is left.
+	 *
+	 * @return bool Whether there is something to do for run().
+	 */
+	public function look_after(): bool {
+		$open = $this->open_ones() || self::clicks( (int) $this->state['remote'] );
+		$over = time() - (int) $this->state['until'];
+		if ( $open && $over > ( $this->in_flight() ? self::LATE : 0 ) ) {
+			$this->abandon( 'The time to make this clip again is over.' );
+			$open = false;
+		}
+		if ( $open || ( $this->changed() && $over <= self::LATE ) ) {
+			return true;
+		}
+		if ( $over > 0 || ! array_filter( array_column( $this->state['pieces'], 'still' ) ) ) {
+			self::close( $this->state );
+		}
+		return false;
+	}
+
+	/**
+	 * Stops what is on order for a finished episode; the substitutes stay.
+	 *
+	 * @param string $reason Why.
+	 */
+	public function abandon( string $reason ): void {
+		delete_option( self::CLICKS . (int) $this->state['remote'] );
+		foreach ( $this->open_ones() as $i ) {
+			$clip = $this->state['pieces'][ $i ]['clip'];
+			$this->fail( $i, $reason );
+			if ( Clip::FILMING === $clip['step'] ) {
+				$this->driver->cancel( $clip['order'], $this->key );
+			}
+		}
+		$this->substitute();
 	}
 
 	/**
@@ -297,21 +475,28 @@ final class Production {
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 900 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
 		}
-		$end   = microtime( true ) + self::BUDGET;
-		$limit = '';
+		$end     = microtime( true ) + self::BUDGET;
+		$limit   = '';
+		$checked = true;
 		try {
 			$this->take_clicks();
 			$this->collect();
+			$checked = $this->inspect( $end );
+			$this->substitute();
 			if ( $this->speak( $end ) ) {
 				$this->film( $end );
 			}
 		} catch ( RenderLimit $error ) {
 			$limit = $this->mask( $error->getMessage() );
 		} catch ( RenderException $error ) {
-			return $this->refuse( $error->getMessage() );
+			if ( empty( $this->state['finished'] ) ) {
+				return $this->refuse( $error->getMessage() );
+			}
+			$this->abandon( $error->getMessage() );
 		}
+		$this->substitute();
 		$failed = $this->failures();
-		if ( $this->in_flight() ) {
+		if ( $this->in_flight() || ! $checked ) {
 			return new Status( Status::RUNNING, $this->progress(), 'clips' );
 		}
 		if ( $failed ) {
@@ -320,7 +505,7 @@ final class Production {
 		if ( '' !== $limit ) {
 			return new Status( Status::WAITING, $this->progress(), $limit );
 		}
-		if ( array_filter( $this->state['pieces'], static fn( array $piece ): bool => Pieces::DONE !== $piece['state'] ) ) {
+		if ( $this->open_ones() ) {
 			return new Status( Status::RUNNING, $this->progress(), 'clips' );
 		}
 		try {
@@ -338,7 +523,7 @@ final class Production {
 	 */
 	public function cut(): array {
 		foreach ( $this->state['pieces'] as $piece ) {
-			if ( Pieces::DONE !== $piece['state'] ) {
+			if ( Pieces::DONE !== $piece['state'] && empty( $piece['still'] ) ) {
 				throw new RenderException( 'Not all clips are finished.' );
 			}
 		}
@@ -396,11 +581,16 @@ final class Production {
 		$clicks     = self::clicks( $episode_id );
 		foreach ( $clicks as $i => list( $round, $agreed ) ) {
 			$piece = $this->state['pieces'][ $i ] ?? null;
-			if ( ! $piece || Pieces::OPEN === $piece['state'] || $round !== $piece['round'] || $this->price( $i ) > $agreed ) {
+			if ( ! $piece || Pieces::OPEN === $piece['state'] || $round !== $piece['round'] || $this->price( $i ) > $agreed
+				|| ( ! empty( $this->state['finished'] ) && empty( $piece['still'] ) ) ) {
 				continue;
 			}
 			$piece['clip']['step']  = $this->has_sound( $piece ) ? Clip::SPOKEN : Clip::NEW;
 			$piece['clip']['order'] = '';
+			// Somebody may have replaced the start picture meanwhile; the clip belongs to the old one.
+			if ( ! is_file( $piece['clip']['picture'] ) && ! empty( $piece['picture'] ) && is_file( $this->dir() . '/' . $piece['picture'] ) ) {
+				$piece['clip']['picture'] = $this->dir() . '/' . $piece['picture'];
+			}
 
 			$this->state['pieces'][ $i ] = array(
 				'state'     => Pieces::OPEN,
@@ -412,8 +602,8 @@ final class Production {
 				'error'     => '',
 				'video'     => '',
 				'cut'       => '',
-			) + $piece;
-			$this->remove( $piece['video'] );
+			) + self::UNCHECKED + $piece;
+			array_map( array( $this, 'remove' ), array( $piece['video'], ...( $piece['frames'] ?? array() ) ) );
 		}
 		if ( $clicks ) {
 			$this->save();
@@ -477,8 +667,114 @@ final class Production {
 				'cut'    => '',
 				'error'  => '',
 				'misses' => 0,
-			)
+			) + self::UNCHECKED
 		);
+	}
+
+	/**
+	 * Checks the clips that have arrived.
+	 *
+	 * @param float $end When to stop starting new work.
+	 * @return bool Whether all are checked.
+	 */
+	private function inspect( float $end ): bool {
+		$measure = new Measure( $this->host, $this->process );
+		foreach ( $this->state['pieces'] as $i => $piece ) {
+			if ( Pieces::DONE !== $piece['state'] || isset( $piece['values'] ) ) {
+				continue;
+			}
+			if ( microtime( true ) > $end ) {
+				return false;
+			}
+			$checks = $piece['checks'] ?? 0;
+			$values = array();
+			$frames = array();
+			if ( $checks < self::CHECKS ) {
+				$this->change( $i, array( 'checks' => $checks + 1 ) );
+				try {
+					$dir    = $this->dir();
+					$sound  = $this->has_sound( $piece ) ? $piece['clip']['file'] : '';
+					$start  = (string) $piece['clip']['picture'];
+					$frames = $measure->frames( $dir, $piece['video'], $piece['length'], 'frame-' . $i . '-' . $piece['round'], self::FRAMES );
+					$values = $measure->clip( $dir, $piece['video'], $piece['size'], $piece['length'], $sound, $start, Looks::mouth_in( (int) $piece['person'], $start ) );
+				} catch ( \Throwable $error ) {
+					$values = array(); // Not measured is not failed.
+				}
+			}
+			$this->change(
+				$i,
+				array(
+					'values'  => $values,
+					'verdict' => Quality::judge( $values ),
+					'frames'  => $frames,
+				)
+			);
+			if ( $this->rejected( $i ) ) {
+				$this->change( $i, array( 'failed_at' => time() ) );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Whether a clip was made but has not passed the check.
+	 *
+	 * @param int $i Clip.
+	 */
+	private function rejected( int $i ): bool {
+		$piece = $this->state['pieces'][ $i ];
+		return Pieces::DONE === $piece['state'] && Quality::failed( $piece['verdict'] ?? array() );
+	}
+
+	/**
+	 * Decides which clips the start picture stands in for: those that have failed or have not
+	 * passed the check, unless they are more than half. Until the episode is finished they are
+	 * judged by the limits as they are now.
+	 */
+	private function substitute(): void {
+		$finished = ! empty( $this->state['finished'] );
+		$out      = array();
+		foreach ( $this->state['pieces'] as $i => $piece ) {
+			if ( ! $finished && isset( $piece['values'] ) ) {
+				$verdict = Quality::judge( $piece['values'] );
+				if ( $verdict !== $piece['verdict'] ) {
+					$this->change( $i, array( 'verdict' => $verdict ) );
+				}
+			}
+			if ( Pieces::FAILED === $piece['state'] ) {
+				$out[ $i ] = 'service';
+			} elseif ( $this->rejected( $i ) ) {
+				$out[ $i ] = 'check';
+			}
+		}
+		$few = $finished || 2 * count( $out ) <= count( $this->state['pieces'] );
+		foreach ( $this->state['pieces'] as $i => $piece ) {
+			$still = $few && isset( $out[ $i ] ) && $this->has_sound( $piece ) && $this->take_picture( $i ) ? $out[ $i ] : '';
+			if ( ( $piece['still'] ?? '' ) !== $still ) {
+				$this->change( $i, array( 'still' => $still ) );
+			}
+		}
+	}
+
+	/**
+	 * Copies the start picture of a clip into the folder, as it may be deleted.
+	 *
+	 * @param int $i Clip.
+	 * @return bool Whether it is there.
+	 */
+	private function take_picture( int $i ): bool {
+		$piece = $this->state['pieces'][ $i ];
+		$name  = $piece['picture'] ?? '';
+		$from  = (string) $piece['clip']['picture'];
+		if ( '' !== $name && is_file( $this->dir() . '/' . $name ) ) {
+			return true;
+		}
+		$name = 'still-' . $i . '.' . strtolower( pathinfo( $from, PATHINFO_EXTENSION ) );
+		if ( ! is_file( $from ) || ! copy( $from, $this->dir() . '/' . $name ) ) {
+			return false;
+		}
+		$this->change( $i, array( 'picture' => $name ) );
+		return true;
 	}
 
 	/**
@@ -697,7 +993,7 @@ final class Production {
 	 */
 	private function stuck( array $failed ): Status {
 		$first   = $failed[0];
-		$message = sprintf( 'Clip %d: %s', $first + 1, $this->state['pieces'][ $first ]['error'] );
+		$message = sprintf( 'Clip %d: %s', $first + 1, $this->rejected( $first ) ? 'The clip has not passed the check.' : $this->state['pieces'][ $first ]['error'] );
 		$since   = max( array_map( fn( int $i ): int => $this->state['pieces'][ $i ]['failed_at'], $failed ) );
 		if ( ( ! $this->finished_one() || time() - $since > self::PATIENCE ) && AvatarRenderer::another( (int) $this->state['remote'], (bool) $this->state['several'] ) ) {
 			return $this->refuse( $message );
@@ -713,14 +1009,15 @@ final class Production {
 	 * @throws RenderException If ffmpeg fails.
 	 */
 	private function prepare( float $end ): bool {
-		$size   = $this->size();
+		$size   = $this->state['canvas'] ?? self::size( $this->state );
 		$time   = 0.0;
 		$pieces = $this->state['pieces'];
 		foreach ( $pieces as $i => $piece ) {
 			$from   = (int) round( $time * Composer::FPS );
 			$time  += $piece['length'];
 			$frames = max( 1, (int) round( $time * Composer::FPS ) - $from );
-			$cut    = $piece['video'] . ':' . $size[0] . 'x' . $size[1] . ':' . $frames;
+			$video  = empty( $piece['still'] ) ? $piece['video'] : $piece['picture'];
+			$cut    = $video . ':' . $size[0] . 'x' . $size[1] . ':' . $frames;
 			$dir    = $this->dir();
 			if ( $cut === $piece['cut'] && is_file( $dir . '/part-' . $i . '.mp4' ) && is_file( $dir . '/voice-' . $i . '.wav' ) ) {
 				continue;
@@ -728,13 +1025,13 @@ final class Production {
 			if ( microtime( true ) > $end ) {
 				return false;
 			}
-			if ( ! is_file( $dir . '/' . $piece['video'] ) ) {
+			if ( ! is_file( $dir . '/' . $video ) ) {
 				$this->fail( $i, 'The clip is gone.' );
 				return false;
 			}
 			$make = fn( array $pictures ) => $this->composer()->part(
 				$dir,
-				$piece['video'],
+				$video,
 				'part-' . $i . '.mp4',
 				$size,
 				$frames,
@@ -764,11 +1061,13 @@ final class Production {
 	/**
 	 * Size of the episode: that of the largest landscape clip, else of the largest one.
 	 *
+	 * @param array<string,mixed> $state State.
 	 * @return array{0:int,1:int}
 	 */
-	private function size(): array {
-		$best = array( 0, 0 );
-		foreach ( array_column( $this->state['pieces'], 'size' ) as $size ) {
+	private static function size( array $state ): array {
+		$best  = array( 0, 0 );
+		$shown = array_filter( $state['pieces'], static fn( array $piece ): bool => empty( $piece['still'] ) );
+		foreach ( array_filter( array_column( $shown, 'size' ) ) as $size ) {
 			$wide = $size[0] >= $size[1];
 			$held = $best[0] >= $best[1];
 			if ( ! $best[0] || ( $wide && ! $held ) || ( $wide === $held && $size[0] * $size[1] > $best[0] * $best[1] ) ) {
@@ -947,12 +1246,26 @@ final class Production {
 	}
 
 	/**
-	 * Clips that have failed.
+	 * Clips that are neither made nor given up.
+	 *
+	 * @return int[]
+	 */
+	private function open_ones(): array {
+		return array_keys( array_column( $this->state['pieces'], 'state' ), Pieces::OPEN, true );
+	}
+
+	/**
+	 * Clips that have failed or not passed the check and have no substitute.
 	 *
 	 * @return int[]
 	 */
 	private function failures(): array {
-		return array_keys( array_column( $this->state['pieces'], 'state' ), Pieces::FAILED, true );
+		return array_values(
+			array_filter(
+				array_keys( $this->state['pieces'] ),
+				fn( int $i ): bool => empty( $this->state['pieces'][ $i ]['still'] ) && ( Pieces::FAILED === $this->state['pieces'][ $i ]['state'] || $this->rejected( $i ) )
+			)
+		);
 	}
 
 	/**
@@ -965,7 +1278,7 @@ final class Production {
 	/**
 	 * Number of orders the service is working on.
 	 */
-	private function in_flight(): int {
+	public function in_flight(): int {
 		return count( $this->open( Clip::SPEAKING ) ) + count( $this->open( Clip::FILMING ) );
 	}
 
@@ -981,7 +1294,7 @@ final class Production {
 			Clip::FILMING  => 0.3,
 		);
 		foreach ( $this->state['pieces'] as $piece ) {
-			$done += Pieces::DONE === $piece['state'] ? ( '' === $piece['cut'] ? 0.9 : 1.0 ) : ( $parts[ $piece['clip']['step'] ] ?? 0.0 );
+			$done += Pieces::DONE === $piece['state'] || ! empty( $piece['still'] ) ? ( '' === $piece['cut'] ? 0.9 : 1.0 ) : ( $parts[ $piece['clip']['step'] ] ?? 0.0 );
 		}
 		return 2 + (int) floor( 96 * $done / max( 1, count( $this->state['pieces'] ) ) );
 	}
@@ -1049,7 +1362,7 @@ final class Production {
 	 */
 	private static function reuse( array $pieces, array $old, string $driver ): array {
 		$known = array();
-		if ( ( $old['driver'] ?? '' ) !== $driver || ! empty( $old['finished'] ) ) {
+		if ( ( $old['driver'] ?? '' ) !== $driver || '' === ( $old['folder'] ?? '' ) ) {
 			return $pieces;
 		}
 		foreach ( $old['pieces'] ?? array() as $piece ) {
@@ -1064,15 +1377,19 @@ final class Production {
 			// A sound that is not in the folder yet is still a temporary file.
 			$sound = (string) $found['clip']['file'];
 			$heard = '' !== $sound && is_file( $sound ) && basename( dirname( $sound ) ) === (string) $old['folder'];
-			if ( Pieces::DONE === $found['state'] && is_file( Folder::root() . '/' . $old['folder'] . '/' . $found['video'] ) ) {
+			if ( ! empty( $found['still'] ) && $heard ) {
+				// Known to be no good, so it is not ordered again without a click.
+				$pieces[ $i ] = array_intersect_key( $piece, array_flip( array( 'block', 'type', 'event_id', 'person', 'name', 'pictures', 'paid', 'cut' ) ) ) + $found;
+			} elseif ( Pieces::DONE === $found['state'] && is_file( Folder::root() . '/' . $old['folder'] . '/' . $found['video'] ) ) {
 				$pieces[ $i ] = array(
-					'state'  => Pieces::DONE,
-					'video'  => $found['video'],
-					'size'   => $found['size'],
-					'length' => $found['length'],
-					'round'  => $found['round'],
-					'clip'   => $found['clip'],
-				) + $piece;
+					'state'     => Pieces::DONE,
+					'video'     => $found['video'],
+					'size'      => $found['size'],
+					'length'    => $found['length'],
+					'round'     => $found['round'],
+					'clip'      => $found['clip'],
+					'failed_at' => time(), // Only counts if it has not passed the check.
+				) + array_intersect_key( $found, self::UNCHECKED ) + $piece;
 			} elseif ( $heard ) {
 				$pieces[ $i ] = array(
 					'length' => $found['length'],

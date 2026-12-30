@@ -8,13 +8,10 @@
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- local test files.
 
 use Autonewshost\Data\Episodes;
-use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Schema;
-use Autonewshost\Disclosure\Label;
 use Autonewshost\Episode\Chapters;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Clip;
-use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Module;
@@ -22,269 +19,19 @@ use Autonewshost\Render\Avatar\Motion;
 use Autonewshost\Render\Avatar\Production;
 use Autonewshost\Render\Avatar\Rejected;
 use Autonewshost\Render\Avatar\TalkRenderer;
-use Autonewshost\Render\Core\Availability;
-use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
-use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Text;
-use Autonewshost\Source\ArrayEventSource;
-use Autonewshost\Source\Event;
 use Autonewshost\Staff\Speaker;
 
-require_once __DIR__ . '/MockRenderer.php';
-require_once __DIR__ . '/MockAvatarDriver.php';
-require_once __DIR__ . '/MockSoundDriver.php';
+require_once __DIR__ . '/ClipsCase.php';
 
 /**
  * Splitting, order of work, costs, failures and the cut.
  */
-class ClipsTest extends WP_UnitTestCase {
-
-	private const EPISODE = 7;
-	private const SHOW    = 2;
-	private const EVENT   = 5;
-
-	private const RED   = array( 200, 30, 30 );
-	private const GREEN = array( 30, 160, 60 );
-	private const BLUE  = array( 40, 60, 200 );
-	private const GOLD  = array( 220, 180, 20 );
-	private const WHITE = array( 240, 240, 240 );
-
-	/** 171 characters: with the voice of the test 4.3 seconds. */
-	private const LONG = 'Die Brücke über den Fluss ist nach langer Zeit wieder offen. Das teilte die Stadt heute früh mit. Viele Menschen kamen zur Feier an das Ufer. Am Abend spielte eine Kapelle.';
-
-	private string $dir;
-
-	private MockSoundDriver $service;
-
-	private MockRenderer $other;
-
-	/** @var array<string,int> */
-	private array $pictures = array();
-
-	public function set_up(): void {
-		parent::set_up();
-		DataInstaller::maybe_upgrade();
-		if ( ! ( new Host() )->features()['video'] ) {
-			$this->markTestSkipped( 'ffmpeg with drawtext is not installed.' );
-		}
-		$this->dir = get_temp_dir() . 'anh-test-' . wp_generate_password( 8, false );
-		wp_mkdir_p( $this->dir . '/voices' );
-		foreach ( array( 'de_DE-thorsten-medium', 'de_DE-kerstin-low' ) as $voice ) {
-			touch( $this->dir . '/voices/' . $voice . '.onnx' );
-			touch( $this->dir . '/voices/' . $voice . '.onnx.json' );
-		}
-		copy( __DIR__ . '/fake-piper.php', $this->dir . '/piper' );
-		chmod( $this->dir . '/piper', 0755 );
-		add_filter( 'anh_piper_path', fn(): string => $this->dir . '/piper' );
-		add_filter( 'anh_piper_voices_dir', fn(): string => $this->dir . '/voices' );
-		add_filter( 'pre_http_request', static fn() => new WP_Error( 'offline' ) );
-		$this->service = new MockSoundDriver();
-		add_filter( 'anh_avatar_drivers', fn(): array => array( $this->service, new MockAvatarDriver() ) );
-		$this->other = new MockRenderer();
-		add_filter( 'anh_renderers', fn(): array => array( $this->other ), 99 );
-		$this->pictures = array();
-		update_option( Speaker::PREFIX . self::EPISODE, array( 'id' => 71 ) );
-		$this->on();
-	}
-
-	public function tear_down(): void {
-		if ( isset( $this->dir ) ) {
-			$this->assertSame( array(), (array) glob( get_temp_dir() . 'anh-avatar-*' ), 'A temporary file was left behind.' );
-			foreach ( $this->folders() as $folder ) {
-				Folder::remove( basename( $folder ) );
-			}
-			array_map( 'unlink', array( ...glob( $this->dir . '/voices/*' ), ...array_filter( glob( $this->dir . '/*' ), 'is_file' ) ) );
-			rmdir( $this->dir . '/voices' );
-			rmdir( $this->dir );
-		}
-		$this->remove_added_uploads();
-		parent::tear_down();
-	}
-
-	private function on( float $limit = 50.0, array $voices = array( 71 => 'Paid_A' ), string $driver = 'mock-sound' ): void {
-		$this->assertTrue(
-			Config::save(
-				true,
-				$driver,
-				'secret-key',
-				$limit,
-				1.0,
-				false,
-				array(
-					'model'        => MockSoundDriver::MODEL,
-					'prices'       => array( MockSoundDriver::MODEL => 6.0 ),
-					'usd_per_1000' => 0.1,
-					'voices'       => $voices,
-				)
-			)
-		);
-	}
-
-	private function without_piper(): void {
-		add_filter( 'anh_piper_path', '__return_empty_string', 20 );
-	}
-
-	/** @return string[] */
-	private function folders(): array {
-		return (array) glob( Folder::root() . '/*', GLOB_ONLYDIR );
-	}
-
-	/** A picture of one colour in the media library. */
-	private function picture( array $color, string $type = 'png' ): int {
-		$name = implode( '-', $color ) . '.' . $type;
-		if ( ! isset( $this->pictures[ $name ] ) ) {
-			$image = imagecreatetruecolor( 320, 180 );
-			imagefill( $image, 0, 0, imagecolorallocate( $image, ...$color ) );
-			$file = $this->dir . '/' . $name;
-			'png' === $type ? imagepng( $image, $file ) : imagewebp( $image, $file );
-			$this->pictures[ $name ] = (int) self::factory()->attachment->create_upload_object( $file );
-		}
-		return $this->pictures[ $name ];
-	}
-
-	/**
-	 * A job; the disclosure is a block of its own, as in a real script.
-	 *
-	 * @param array<int,string|array<string,mixed>> $blocks Texts, or fields of a block.
-	 * @param array<int,array<string,mixed>>        $people Changes for the presenters.
-	 */
-	private function job( array $blocks = array( self::LONG ), int $job = 3, array $people = array( array() ), array $scenes = array(), string $language = 'de' ): RenderJob {
-		$label    = Label::for( Label::KIND_EPISODE, array( 'language' => $language ) );
-		$segments = array(
-			array(
-				'type'     => 'intro',
-				'text'     => $label['spoken'],
-				'event_id' => 0,
-			),
-		);
-		foreach ( $blocks as $block ) {
-			$segments[] = ( is_array( $block ) ? $block : array( 'text' => $block ) ) + array(
-				'type'     => 'story',
-				'event_id' => self::EVENT,
-				'scene'    => 'desk',
-			);
-		}
-		$people = array_map(
-			fn( array $person ): array => array_filter(
-				$person + array(
-					'name'             => 'Alex',
-					'voice'            => 'de_DE-thorsten-medium',
-					'image_attachment' => $this->picture( self::RED ),
-				)
-			) + array( 'voice' => '' ),
-			$people
-		);
-		return new RenderJob(
-			$job,
-			self::EPISODE,
-			self::SHOW,
-			'hash' . $job,
-			1,
-			$language,
-			Availability::VIDEO,
-			'Kurz',
-			$segments,
-			$people[0],
-			array( 'scenes' => array_map( static fn( int $id ): array => array( 'attachment_id' => $id ), $scenes ) ),
-			array(),
-			true,
-			$label,
-			'',
-			'',
-			array_slice( $people, 1 )
-		);
-	}
-
-	/** The report behind the story has a picture. */
-	private function report_picture( array $color ): void {
-		$post = self::factory()->post->create();
-		set_post_thumbnail( $post, $this->picture( $color ) );
-		$source = new ArrayEventSource( array( new Event( self::EVENT, title: 'Brücke offen', post_id: $post ) ) );
-		add_filter( 'anh_event_source', static fn() => $source );
-	}
-
-	/** Asks until something else than RUNNING comes back. */
-	private function follow( string $remote, ?AvatarRenderer $renderer = null, int $most = 20 ): Status {
-		do {
-			$status = ( $renderer ?? new TalkRenderer() )->poll( $remote );
-			$this->assertLessThanOrEqual( Production::PARALLEL, count( $this->in_flight() ) );
-		} while ( Status::RUNNING === $status->state && --$most > 0 );
-		return $status;
-	}
-
-	/** @return array<int,array<string,mixed>> */
-	private function in_flight(): array {
-		return array_filter(
-			$this->pieces(),
-			static fn( array $p ): bool => 'open' === $p['state'] && in_array( $p['clip']['step'], array( Clip::FILMING, Clip::SPEAKING ), true )
-		);
-	}
-
-	/** @return array<int,array<string,mixed>> */
-	private function pieces(): array {
-		return Production::read( self::EPISODE )['pieces'] ?? array();
-	}
-
-	/** @return array<int,mixed> One field of all pieces. */
-	private function column( string $name ): array {
-		return array_column( $this->pieces(), $name );
-	}
-
-	/** Costs in the usage table: list of purpose and millionths of a US dollar. */
-	private static function costs(): array {
-		global $wpdb;
-		$table = Schema::table( 'usage' );
-		return array_map(
-			static fn( array $row ): array => array( $row['purpose'], (int) $row['cost_micro'] ),
-			$wpdb->get_results( "SELECT purpose, cost_micro FROM {$table} WHERE call_type = 'avatar' ORDER BY id", ARRAY_A ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		);
-	}
-
-	/** Submits and expects a refusal that hands the job to the next renderer. */
-	private function refused( RenderJob $job ): string {
-		$renderer = new TalkRenderer();
-		$this->assertTrue( $renderer->available()->ok );
-		try {
-			$renderer->submit( $job );
-		} catch ( RenderLimit $limit ) {
-			$this->fail( 'It waits: ' . $limit->getMessage() );
-		} catch ( RenderException $error ) {
-			$this->assertFalse( $renderer->available()->ok, 'The next renderer does not take over.' );
-			return $error->getMessage();
-		}
-		$this->fail( 'Not refused.' );
-	}
-
-	/** Colour of a frame in its upper middle, where no text is. */
-	private static function color( string $video, float $second ): array {
-		$bytes = (string) shell_exec( sprintf( 'ffmpeg -v error -ss %F -i %s -frames:v 1 -vf "crop=iw/8:ih/4:iw*7/16:ih/8,scale=1:1" -f rawvideo -pix_fmt rgb24 -', $second, escapeshellarg( $video ) ) );
-		return array_values( (array) unpack( 'C3', $bytes ) );
-	}
-
-	private function assertColor( array $expected, string $video, float $second ): void {
-		$found = self::color( $video, $second );
-		foreach ( $expected as $i => $value ) {
-			$this->assertEqualsWithDelta( $value, $found[ $i ], 25, sprintf( 'At %.2f s: %s instead of %s', $second, implode( ',', $found ), implode( ',', $expected ) ) );
-		}
-	}
-
-	private static function probe( string $video, string $entries, string $stream = 'v' ): string {
-		return trim( (string) shell_exec( 'ffprobe -v error -select_streams ' . $stream . ' -show_entries ' . $entries . ' -of csv=p=0 ' . escapeshellarg( $video ) ) );
-	}
-
-	/** Makes a paid failure as old as the limit for a click. */
-	private function hours_later( int $hours ): void {
-		$state = get_option( AvatarRenderer::PREFIX . self::EPISODE );
-		foreach ( $state['pieces'] as $i => $piece ) {
-			$state['pieces'][ $i ]['failed_at'] -= $hours * HOUR_IN_SECONDS;
-			$state['pieces'][ $i ]['retry_at']   = 0;
-		}
-		update_option( AvatarRenderer::PREFIX . self::EPISODE, $state, false );
-	}
+class ClipsTest extends ClipsCase {
 
 	public function test_several_clips_become_one_video(): void {
 		$this->report_picture( self::BLUE );
@@ -414,14 +161,19 @@ class ClipsTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_failed_clip_is_made_again_on_a_click_and_the_others_are_not_paid_twice(): void {
-		$this->service->broken = array( 'video-2' => 'out of memory secret-key' );
+		$this->service->broken = array(
+			'video-2' => 'out of memory secret-key',
+			'video-3' => 'out of memory',
+			'video-4' => 'out of memory',
+		);
 		$renderer              = new TalkRenderer();
-		$remote                = $renderer->submit( $this->job( array( self::LONG, self::LONG, self::LONG ) ) );
-		$status                = $this->follow( $remote );
+		$remote                = $renderer->submit( $this->job( array( self::LONG, self::LONG, self::LONG, self::LONG ) ) );
+		// Two of five would get the still picture, three are more than half.
+		$status = $this->follow( $remote );
 		$this->assertSame( Status::WAITING, $status->state );
 		$this->assertStringContainsString( 'Clip 2: out of memory ***', $status->message );
 		$ordered = count( $this->service->videos );
-		$this->assertLessThan( 4, $ordered, 'Nothing new is ordered after a paid failure.' );
+		$this->assertSame( 4, $ordered, 'Nothing new is ordered once too many have failed.' );
 		$this->assertCount( $ordered, self::costs() );
 		$this->follow( $remote );
 		$this->assertCount( $ordered, $this->service->videos, 'It was ordered again without a click.' );
@@ -431,16 +183,17 @@ class ClipsTest extends WP_UnitTestCase {
 		$this->assertSame( (int) ( ceil( $state['pieces'][1]['clip']['seconds'] ) * 100000 ), $price );
 		Production::ask_again( self::EPISODE, 1, 0, $price );
 		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
-		$this->assertCount( 5, $this->service->videos, 'Four clips and one again.' );
-		$this->assertCount( 5, self::costs() );
+		$this->assertCount( 6, $this->service->videos, 'Five clips and one again.' );
+		$this->assertCount( 6, self::costs() );
 		$texts = array_count_values( array_map( static fn( $r ): string => md5( $r->sound ), $this->service->videos ) );
 		$this->assertSame( 2, max( $texts ), 'The same sound was used.' );
-		$this->assertSame( array( 0, 1, 0, 0 ), $this->column( 'round' ) );
+		$this->assertSame( array( 0, 1, 0, 0, 0 ), $this->column( 'round' ) );
+		$this->assertSame( array( '', '', 'service', 'service', '' ), $this->column( 'still' ) );
 	}
 
 	public function test_without_a_click_the_next_renderer_takes_over_later(): void {
-		$this->service->broken = array( 'video-2' => 'broken' );
-		$remote                = ( new TalkRenderer() )->submit( $this->job( array( self::LONG ) ) );
+		$this->service->broken = array_fill_keys( array( 'video-2', 'video-3' ), 'broken' );
+		$remote                = ( new TalkRenderer() )->submit( $this->job( array( self::LONG, self::LONG ) ) );
 		$this->assertSame( Status::WAITING, $this->follow( $remote )->state );
 		$this->hours_later( 2 );
 		$this->assertSame( Status::WAITING, $this->follow( $remote )->state );
@@ -449,8 +202,8 @@ class ClipsTest extends WP_UnitTestCase {
 		$this->assertSame( Status::WAITING, $this->follow( $remote )->state, 'Nobody else could make it.' );
 		$this->other->ok = true;
 		$this->assertSame( Status::FAILED, $this->follow( $remote )->state );
-		$this->assertStringContainsString( 'broken', $this->refused( $this->job( array( self::LONG ) ) ) );
-		$this->assertCount( 2, $this->service->videos );
+		$this->assertStringContainsString( 'broken', $this->refused( $this->job( array( self::LONG, self::LONG ) ) ) );
+		$this->assertCount( 3, $this->service->videos );
 	}
 
 	public function test_a_failure_of_the_only_paid_clip_hands_over_at_once(): void {
@@ -495,30 +248,31 @@ class ClipsTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $this->service->videos );
 		// The server stopped right after the second order had left.
 		update_option( AvatarRenderer::PREFIX . self::EPISODE, $seen, false );
-		$status = $this->follow( $remote );
-		$this->assertSame( Status::WAITING, $status->state );
-		$this->assertStringContainsString( 'interrupted', $status->message );
-		$this->assertSame( array( 'done', 'failed', 'open' ), $this->column( 'state' ) );
-		$this->assertCount( 2, $this->service->videos, 'An order nobody knows about is not sent again.' );
-		$this->assertCount( 3, self::costs(), 'It counts as paid, here in both lives.' );
+		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
+		$this->assertStringContainsString( 'interrupted', $this->pieces()[1]['error'] );
+		$this->assertSame( array( 'done', 'failed', 'done' ), $this->column( 'state' ) );
+		$this->assertSame( array( '', 'service', '' ), $this->column( 'still' ) );
+		$this->assertCount( 3, $this->service->videos, 'An order nobody knows about is not sent again.' );
+		$this->assertCount( 4, self::costs(), 'It counts as paid, here in both lives.' );
 		// Each poll above was a new object, as after a restart. A click goes on from here.
 		$state = Production::read( self::EPISODE );
 		Production::ask_again( self::EPISODE, 1, 0, 10000000 );
 		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
 		$this->assertCount( 4, $this->service->videos );
+		$this->assertSame( array( '', '', '' ), $this->column( 'still' ) );
 		$this->assertSame( $state['pieces'][0]['video'], $this->pieces()[0]['video'] );
 	}
 
 	public function test_a_click_for_another_price_or_state_is_ignored(): void {
-		$this->service->broken = array( 'video-2' => 'broken' );
-		$remote                = ( new TalkRenderer() )->submit( $this->job( array( self::LONG ) ) );
+		$this->service->broken = array_fill_keys( array( 'video-2', 'video-3' ), 'broken' );
+		$remote                = ( new TalkRenderer() )->submit( $this->job( array( self::LONG, self::LONG ) ) );
 		$this->follow( $remote );
 		foreach ( array( array( 1, 0, 1 ), array( 1, 1, 10000000 ), array( 9, 0, 10000000 ) ) as list( $clip, $round, $price ) ) {
 			Production::ask_again( self::EPISODE, $clip, $round, $price );
 			$this->assertSame( Status::WAITING, $this->follow( $remote )->state );
 			$this->assertSame( array(), Production::clicks( self::EPISODE ) );
 		}
-		$this->assertCount( 2, $this->service->videos );
+		$this->assertCount( 3, $this->service->videos );
 	}
 
 	public function test_the_whole_episode_has_to_fit_before_the_first_order(): void {

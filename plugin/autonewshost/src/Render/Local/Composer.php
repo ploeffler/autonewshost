@@ -257,7 +257,7 @@ final class Composer {
 	 * the person, then pictures shown for a moment, then the disclosure on top of everything.
 	 *
 	 * @param string               $dir      Folder.
-	 * @param string               $name     MP4 in $dir.
+	 * @param string               $name     MP4 in $dir, or a picture that stands still.
 	 * @param string               $target   MP4 to write in $dir.
 	 * @param array{0:int,1:int}   $size     Even width and height.
 	 * @param int                  $frames   Length; the last frame stays if the clip is shorter.
@@ -284,7 +284,9 @@ final class Composer {
 				. ':box=1:boxcolor=black@0.7:boxborderw=' . (int) round( $size / 3 ) . ':' . $place;
 		};
 
-		$inputs = array( '-f', 'mov', '-i', $name );
+		$inputs = preg_match( '/\.(png|jpe?g|webp)$/', $name )
+			? array( '-f', 'image2', '-loop', '1', '-framerate', (string) self::FPS, '-i', $name )
+			: array( '-f', 'mov', '-i', $name );
 		$graph  = '[0:v:0]setpts=PTS-STARTPTS,fps=' . self::FPS . ",scale=$width:$height:force_original_aspect_ratio=decrease,"
 			. "pad=$width:$height:(ow-iw)/2:(oh-ih)/2,setsar=1,tpad=stop_mode=clone:stop=-1,trim=end_frame=$frames";
 		if ( '' !== $person ) {

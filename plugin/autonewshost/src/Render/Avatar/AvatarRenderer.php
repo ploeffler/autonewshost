@@ -174,7 +174,7 @@ class AvatarRenderer implements Contract {
 		}
 		if ( isset( $state['pieces'] ) ) {
 			list( $video, $subtitles ) = $this->production( $state )->cut();
-			return $this->result( $video, $subtitles, (array) $state['disclosure'] );
+			return self::result( $video, $subtitles, (array) $state['disclosure'] );
 		}
 		list( $driver, $key ) = self::connection( $state );
 		$dir                  = get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false );
@@ -189,7 +189,7 @@ class AvatarRenderer implements Contract {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
 			$seconds = $this->label( $dir, (array) $state['disclosure'], (string) $state['title'] );
-			return $this->result( $dir . '/media.mp4', self::subtitles( (array) $state['sentences'], $seconds ), (array) $state['disclosure'] );
+			return self::result( $dir . '/media.mp4', self::subtitles( (array) $state['sentences'], $seconds ), (array) $state['disclosure'] );
 		} finally {
 			foreach ( (array) glob( $dir . '/*' ) as $file ) {
 				wp_delete_file( $file );
@@ -256,7 +256,7 @@ class AvatarRenderer implements Contract {
 	 * @param array<string,mixed> $state State.
 	 * @throws RenderException If the service is gone.
 	 */
-	private function production( array $state ): Production {
+	public function production( array $state ): Production {
 		list( $driver, $key ) = self::connection( $state );
 		if ( ! $driver instanceof SoundDriver ) {
 			throw new RenderException( 'The avatar service of this order is not set up any more.' );
@@ -272,7 +272,7 @@ class AvatarRenderer implements Contract {
 	 * @param array<string,mixed> $disclosure Label of the episode.
 	 * @throws RenderException If that fails.
 	 */
-	private function result( string $video, string $subtitles, array $disclosure ): Result {
+	public static function result( string $video, string $subtitles, array $disclosure ): Result {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		$result = wp_tempnam( 'episode.mp4' );
 		if ( ! copy( $video, $result ) ) {
