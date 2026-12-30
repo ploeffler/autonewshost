@@ -541,6 +541,13 @@ class MaintenanceTest extends WP_UnitTestCase {
 		update_option( Triggers::KEY_OPTION, 'key' );
 		set_transient( 'anh_test', 1, 60 );
 		set_site_transient( 'anh_latest_release', array( 'version' => '9.9' ), 60 );
+		set_site_transient( 'anh_update_check_last', time(), 60 );
+		// With WP-CLI the plugin is still loaded: while a person is deleted, the shelf at fal marks them as due again.
+		$mark = static function ( $id ): void {
+			add_metadata( 'post', (int) $id, '_anh_fal_shelf_due', '1-x' );
+		};
+		add_action( 'deleted_post', $mark );
+		update_post_meta( $image, '_anh_fal_address', array( 'url' => 'x' ) );
 		update_post_meta( $image, '_anh_fal', array( 'id' => 'x' ) );
 		update_post_meta( $image, 'other_note', 'stays' );
 		$account = ServiceAccount::find( $this->newsroom );
@@ -558,7 +565,8 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE (option_name LIKE 'anh\\_%' OR option_name LIKE '\\_transient\\_anh\\_%')" ) );
 		$this->assertFalse( wp_next_scheduled( Module::HOOK ) );
 		$this->assertFalse( get_site_transient( 'anh_latest_release' ) );
-		$this->assertSame( '', get_post_meta( $image, '_anh_fal', true ) );
+		$this->assertFalse( get_site_transient( 'anh_update_check_last' ) );
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_anh\\_fal%'" ) );
 		$this->assertSame( 'stays', get_post_meta( $image, 'other_note', true ) );
 	}
 }

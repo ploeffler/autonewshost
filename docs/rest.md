@@ -101,6 +101,9 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/studios/{id}/szenen/bilder` | `anh_manage_studio` |
 | `GET` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
 | `POST` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
+| `GET` | `/sendungen/studios/{id}/ablage` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/ablage` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/ablage/{entry}` | `anh_manage_studio` |
 | `GET` | `/sendungen/folgen` | `anh_view` |
 | `GET` | `/sendungen/folgen/{id}` | `anh_view` |
 | `POST` | `/sendungen/folgen/{id}/freigeben` | `anh_approve_episodes` |
@@ -142,6 +145,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `DELETE` | `/redaktion/{id}` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/status` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/freigaberegeln` | `anh_manage_newsrooms` |
+| `GET` | `/redaktion/{id}/ablage` | Administrator |
+| `POST` | `/redaktion/{id}/ablage` | Administrator |
 | `POST` | `/redaktion/{id}/telegram` | `anh_manage_distribution` |
 | `POST` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
 | `DELETE` | `/redaktion/{id}/telegram/test` | `anh_manage_distribution` |
@@ -161,6 +166,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/status` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/aussehen` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/herkunft` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/ablage` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
 | `DELETE` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
 | `GET` | `/redaktion/mitarbeiter/{id}/schreibhilfe` | `anh_manage_staff` |
@@ -200,6 +207,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/fal/figuren` | Administrator |
 | `GET` | `/fal/figuren/{id}` | Administrator |
 | `POST` | `/fal/figuren/{id}` | Administrator |
+| `GET` | `/fal/redaktionen/{id}/figuren` | Administrator |
+| `GET` | `/fal/redaktionen/{id}/sammlung` | Administrator |
 | `GET` | `/fal/sammlungen` | Administrator |
 | `GET` | `/fal/sammlungen/{id}` | Administrator |
 | `POST` | `/fal/sammlungen/{id}` | Administrator |
@@ -230,6 +239,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/auswertung/berechnen` | `anh_view_costs` |
 | `GET` | `/einrichtung` | Administrator |
 | `GET` | `/einrichtung/video` | Administrator |
+| `POST` | `/einrichtung/ki` | Administrator |
 | `POST` | `/einrichtung/land` | Administrator |
 | `POST` | `/einrichtung/stil` | Administrator |
 | `POST` | `/einrichtung/lauf` | Administrator |
@@ -295,7 +305,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - Studio: `environment`, `style_text` und `scenes` (je Szene Datei, `source`, `rights` und Blickwinkel). Nicht gesendete Dateien und Szenenfelder bleiben, wie sie sind. Szenen: [studio.md](studio.md#szenen).
 - `/sendungen/studios/dateien`: Formular mit `file` und `slot` (Platz im Studio oder `scene`); Antwort `id`, `name`, `url`.
-- `…/szenen` nennt zusätzlich, was sich erzeugen lässt (`make` mit `models` und `jobs`, sonst `null`) und die Einträge der fal-Bibliothek (`library`, sonst `null`).
+- `…/szenen` nennt zusätzlich, was sich erzeugen lässt (`make` mit `models` und `jobs`, sonst `null`) und die Einträge der fal-Bibliothek (`library`, sonst `null`). `library` ist auch `null`, solange die [Ablage bei fal](#ablage-bei-fal) eingeschaltet ist; dafür stehen dort `shelf`, `kept` und `link` wie bei `…/ablage`.
 - `…/szenen/preis`: `scene`, `prompt` (Blickwinkel), `model`, `template` (Schlüssel einer Szene, `background` oder leer). `…/szenen/bilder` bestellt; dazu `id` (selbst gewählte UUID) und `usd` (der gezeigte Preis). `GET …/bilder/{job}` liest den Stand, `POST` holt ein fertiges Bild kostenlos noch einmal ab. Ins Studio kommt ein Bild erst mit dem Speichern des Studios.
 
 ### Startbilder
@@ -329,6 +339,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `speaking_style` (Sprechweise), `motion_prompt` (Ausdruck und Bewegung), `lora` und `lora_form` (nur bei einer Moderation und mit dem Recht, das Personal zu verwalten).
 - `…/lora`: `source` ist `hub`, `url` oder `file`, dazu `address` oder das Formularfeld `file`, `base`, `base_name`, `trigger`, `scale`, `licence`, `base_licence` und `confirmed`. Ohne `source` ändern sich nur die Angaben.
+- `…/herkunft`: `kind` (`invented` oder `real`) und `consent`, die Einwilligung einer echten Person, die auch die Übertragung an fal umfasst. Antwort ist die Person.
 - **Anchor erstellen** ([moderation.md](moderation.md)): `GET /redaktion/anchor?newsroom=` listet die Entwürfe, `POST` beginnt einen (`newsroom_id` oder `member_id`). `POST …/{draft}` speichert `fields`, `prompts`, `picture`, `shows`, `voice`, `motion_prompt`, `appearance` und `text`; `service_voice` nur mit `anh_manage_settings`. `…/preis` braucht `kind` (Art des Bilds oder `video`), `…/bilder` dazu `id` (UUID) und `usd`. `…/ausschnitt`: `order`, `x`, `y`, `width`, `height`. `…/hochladen`: Formular mit `file` und `confirmed`. `…/video` bestellt das Probevideo mit `id` und `usd` oder holt es mit `again` erneut ab. `…/uebernehmen` antwortet mit `member_id`.
 
 ### Schreibhilfe
@@ -341,11 +352,23 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 ### fal
 
 - Alle Wege unter `/fal` außer `/fal/bibliothek` sind Administratoren vorbehalten. Ohne fal-Verbindung kommt 503. Ablauf und Grenzen: [fal.md](fal.md).
-- `/fal/figuren` und `/fal/sammlungen`: `page`, und `fresh` liest an der Zwischenspeicherung vorbei; `/fal/sammlungen/{id}` blättert mit `cursor`. `POST /fal/figuren/{id}` übernimmt eine Figur und antwortet mit `member`.
+- `/fal/figuren` und `/fal/sammlungen`: `page`, und `fresh` liest an der Zwischenspeicherung vorbei; `/fal/sammlungen/{id}` blättert mit `cursor`. `POST /fal/figuren/{id}` übernimmt eine Figur und antwortet mit `member`. Hat die Person bei eingeschalteter Ablage schon einen anderen Eintrag, ist `entry` Pflicht: `switch` wechselt zu dieser Figur, `keep` behält den bisherigen.
+- `GET /fal` nennt mit `shelf`, ob die Ablage eingeschaltet ist, und je Person in `entry` die Figur, mit der sie verknüpft ist (sonst leer).
+- `/fal/redaktionen/{id}/figuren`: `items`, die Figuren, die mit Personen der Redaktion verknüpft sind; `fresh` wie oben. `…/sammlung`: `collection`, die Sammlung der Redaktion oder `null`, und `gone`, wenn es sie bei fal nicht mehr gibt.
 - `POST /fal/sammlungen/{id}` übernimmt Bilder für eine Person: `pictures` (höchstens 8, je `id` und `cursor` der Seite, auf der das Bild stand), `first` (`id` des ersten Bilds), `confirmed` und `member`. Mit `member` 0 entsteht eine neue Person aus `newsroom_id`, `name` und `appearance`; bei einer vorhandenen werden diese Felder nicht beachtet. Antwort: `member`.
 - `/fal/studios/{studio}`: `slot`, `source`, `rights`, `confirmed` und entweder `collection`, `cursor`, `picture` oder `attachment`.
 - `/fal/grenzen`: `day` und `month`. `/fal/preis`: `model`, `format`, `templates`; Antwort `usd` und `refusal`. `/fal/bilder`: dazu `id` (UUID), `prompt` und `usd`.
-- `/fal/bibliothek/{studio}` prüft nur und liest. `…/{entry}` (`environment` oder eine Szene) mit `action` `create` oder `update` überträgt Bild, Name und Beschreibung.
+- `/fal/bibliothek/{studio}` prüft nur und liest. `…/{entry}` (`environment` oder eine Szene) mit `action` `create` oder `update` überträgt Bild, Name und Beschreibung. Ist die Ablage eingeschaltet, lehnen beide Wege ab, weil die Übertragung dann von selbst läuft.
+
+### Ablage bei fal
+
+Der Schalter steht in der fal-Verbindung, siehe [fal.md](fal.md#personen-dauerhaft-bei-fal-ablegen). Keiner dieser Wege wartet auf eine Übertragung; sie läuft im Hintergrund.
+
+- `shelf` steht an der Redaktion, an der Person und am Studio und ist `null`, solange der Schalter aus ist. `state` ist `pending`, `stored`, `failed`, `changed` (bei fal geändert), `gone` (bei fal gelöscht), `held` (bleibt hier) oder leer; `reason` nennt den Grund, `again` den nächsten Versuch. An der Person stehen dazu `linked`, `theirs` (die Fassung bei fal samt `version`, sonst `null`) und `statement` (`kind`, `consent`, `at`), am Studio in `entries` der Stand jedes Eintrags, an der Redaktion `id` und `name` der Sammlung.
+- `GET /redaktion/{id}/ablage` listet die Sammlungen des Kontos, die Bilder aufnehmen können. `POST` ordnet der Redaktion mit `collection` eine davon zu, leer steht für die eigene.
+- `POST /redaktion/mitarbeiter/{id}/ablage`: `action` ist `check` (jetzt abgleichen oder noch einmal versuchen), `anh` oder `fal` (welche Fassung gilt) oder `new` (neu anlegen, wenn die Figur bei fal gelöscht wurde). `anh` und `fal` brauchen die angezeigte `version`; `fal` mit neuen Bildern dazu `confirmed`.
+- `GET /sendungen/studios/{id}/ablage`: `shelf`, `kept` (Namen der Einträge, die bei fal liegen, auch bei ausgeschaltetem Schalter) und `link` zur Bibliothek. `POST` ohne `{entry}` gleicht jetzt ab. `…/{entry}` (`environment` oder eine Szene) nimmt `action` (`anh`, `fal`, `new`) und `version`; `fal` mit einem anderen Bild dazu `source`, `rights` und `confirmed`.
+- `DELETE /redaktion/{id}` antwortet zusätzlich mit `fal`: `names` der Einträge, die bei fal liegen bleiben, und `link`.
 
 ### Auswertung
 
@@ -353,9 +376,10 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 ### Einrichtung
 
-- `GET /einrichtung` nimmt `newsroom` und `show` und liefert den Stand jedes Schritts: `connection`, `preparation`, `newsroom` (mit `country` und `countries`), `website` (zuletzt übernommener Webauftritt), `style` (`active` oder `null`), `sources`, `presenter`, `fal`, `show`, `episode` und `progress`. `choices` enthält die Auswahllisten (`voices`, `language`, `formats`, `cast`, `sources`, `terms`). `progress.selection` erklärt, warum für die erste Folge noch keine Meldung passt, und ist sonst `null`.
+- `GET /einrichtung` nimmt `newsroom` und `show` und liefert den Stand jedes Schritts: `connection`, `preparation`, `newsroom` (mit `country` und `countries`), `website` (zuletzt übernommener Webauftritt), `style` (`active` oder `null`), `sources`, `presenter`, `fal`, `show`, `episode` und `progress`. `connection.url` ist leer, wenn die Person keine Verbindungen verwalten darf. `providers` enthält die Karten der KI-Anbieter: `manage`, `texts` und `groups` mit `cards`. Je Karte ist `state` `none`, `key` (Schlüssel fehlt), `wait` (OpenHands wird vorbereitet), `open` (Grund in `problem`) oder `done`; `facts` nennt zu jeder Angabe `text`, `confirmed`, `source` und `checked`. Ein Schlüssel steht nie darin. `choices` enthält die Auswahllisten (`voices`, `language`, `formats`, `cast`, `sources`, `terms`). `progress.selection` erklärt, warum für die erste Folge noch keine Meldung passt, und ist sonst `null`.
 - Solange der Nachrichtenteil ruht, enthält die Antwort nur `takeover`; die übrigen Wege antworten mit 503.
 - `/einrichtung/video?newsroom=`: auf welchem Weg Video möglich ist (`way`, `audio`, `figure`, `avatar`) und die Adressen zum Einrichten (`urls`).
+- `/einrichtung/ki`: `provider` (`openhands`, `anthropic`, `openai`, `gemini` oder `openrouter`). Legt die Verbindung an, falls es noch keine gibt, und antwortet mit `url`, ihrer Adresse im Backend. Dort wird der Schlüssel eingegeben. Unbekannter Anbieter: 404, ohne Recht für Verbindungen: 403.
 - `/einrichtung/land`: `newsroom`, `country`. `/einrichtung/stil`: `active`. `/einrichtung/ende`: die Einrichtung öffnet sich nicht mehr von selbst; mit `later` bietet „Heute“ sie weiter an. Antwort `closed`.
 
 ## Aktionen

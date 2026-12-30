@@ -249,6 +249,10 @@ class ProviderCardsTest extends RestCase {
 		$this->assertStringContainsString( 'not certain', $groups[0]['cards'][0]['facts']['minimum']['text'] );
 		$this->assertStringContainsString( 'paid tier', $this->card( 'gemini' )['notes'][0] );
 		$this->assertStringContainsString( 'one more company', $this->card( 'openrouter' )['notes'][0] );
+		foreach ( array( 'anthropic', 'openai' ) as $id ) {
+			$this->assertStringContainsString( 'standard seat: 20 USD', $this->card( $id )['facts']['subscription']['text'] );
+			$this->assertStringNotContainsString( 'Platz', $this->card( $id )['facts']['subscription']['text'] );
+		}
 		$this->assertSame( array(), $this->asked, 'The cards ask nobody.' );
 	}
 

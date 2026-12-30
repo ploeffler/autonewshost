@@ -58,9 +58,11 @@ final class Uninstall {
 			$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix . 'anh_' ) . '%' ) );
 			array_map( 'delete_option', $names );
 		}
-		delete_site_transient( 'anh_latest_release' ); // Name in Update\GitHubUpdater.
+		delete_site_transient( 'anh_latest_release' ); // Both names are in Update\GitHubUpdater.
+		delete_site_transient( 'anh_update_check_last' );
 		// Notes at pictures and logos that stay in the media library: where they came from and how they were made.
-		foreach ( array( '_anh_fal', '_anh_fal_address', 'anh_fal_job_id', '_anh_style_prompt', '_anh_webauftritt' ) as $key ) {
+		// `_anh_fal_shelf_due` is written once more for each deleted person if the plugin was still loaded (WP-CLI).
+		foreach ( array( '_anh_fal_shelf_due', '_anh_fal', '_anh_fal_address', 'anh_fal_job_id', '_anh_style_prompt', '_anh_webauftritt' ) as $key ) {
 			delete_metadata( 'post', 0, $key, '', true );
 		}
 		foreach ( (array) _get_cron_array() as $events ) {

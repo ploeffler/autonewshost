@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T06:09:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Romanian (machine translation)\n"
@@ -590,6 +590,10 @@ msgstr "Preia acum"
 msgid "Nothing rebuilt: please confirm the new sandbox and base session first."
 msgstr "Nimic nu a fost reconstruit: confirmați mai întâi noul sandbox și noua sesiune de bază."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:771
+msgid "OpenHands is ready."
+msgstr "OpenHands este pregătit."
+
 #. translators: 1: sandbox id, 2: conversation id
 #: src/Newsdesk/Admin/ConnectionsPage.php:741
 #, php-format
@@ -888,14 +892,6 @@ msgstr "Activat"
 msgid "Use this connection (switching off keeps the key)"
 msgstr "Folosește această conexiune (dezactivarea păstrează cheia)"
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
-msgid "saved – leave empty to keep it"
-msgstr "salvată – lăsați gol pentru a o păstra"
-
-#: src/Newsdesk/Admin/ConnectionsPage.php:1440
-msgid "Delete the saved key"
-msgstr "Șterge cheia salvată"
-
 #: src/Newsdesk/Admin/ConnectionsPage.php:1464
 msgid "Limit: calls per day"
 msgstr "Limită: apeluri pe zi"
@@ -940,6 +936,10 @@ msgstr "Poziție"
 msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Cel mai mic număr este încercat primul, celelalte servesc drept rezervă."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1569 assets/redaktion/redaktion.js:859 assets/redaktion/sendungen.js:285
+msgid "Advanced"
+msgstr "Avansat"
+
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1196 assets/redaktion/sendungen.js:1553 assets/redaktion/sendungen.js:1727 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
@@ -966,9 +966,25 @@ msgstr[2] "După eliminarea acestei conexiuni, %d de articole trimise de ea nu m
 msgid "Remove this connection"
 msgstr "Elimină această conexiune"
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
+msgid "saved – leave empty to keep it"
+msgstr "salvată – lăsați gol pentru a o păstra"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1440
+msgid "Delete the saved key"
+msgstr "Șterge cheia salvată"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1663
+msgid "Free of charge at the moment. The provider can change that at any time."
+msgstr "Momentan gratuit. Furnizorul poate schimba acest lucru oricând."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:1580
 msgid "OpenHands: sandbox and anchor conversation"
 msgstr "OpenHands: sandbox și conversație de ancorare"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1715
+msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
+msgstr "Introduceți cheia și salvați. De îndată ce OpenHands o acceptă, sesiunea se pregătește singură."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1583
 msgid "Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests."
@@ -999,6 +1015,10 @@ msgstr "Ultima încercare la %s UTC."
 #, php-format
 msgid "Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run."
 msgstr "Răspuns în așteptare din %s UTC. Cât timp așteaptă, nu se trimite o a doua sarcină; un răspuns întârziat este preluat la următoarea rulare."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1765 assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1138 assets/redaktion/redaktion.js:1267 assets/redaktion/redaktion.js:1778 assets/redaktion/szenen.js:395
+msgid "Try again"
+msgstr "Încercați din nou"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1626
 msgid "Initialize"
@@ -2592,6 +2612,14 @@ msgstr "Aceasta este o cheie de administrator. Gestionează organizația, dar nu
 msgid "This looks like a subscription sign-in token. The plugin needs an API key from the Console."
 msgstr "Pare un token de autentificare de abonament. Plugin-ul are nevoie de o cheie API din Console."
 
+#: src/Newsdesk/AI/Anthropic.php:166
+msgid "Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console."
+msgstr "Tip de cheie greșit: o cheie Admin nu poate apela Claude. Creați o cheie API normală în Console."
+
+#: src/Newsdesk/AI/Anthropic.php:169
+msgid "Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console."
+msgstr "Tip de cheie greșit: aceasta aparține unui abonament Claude. Creați o cheie API în Console."
+
 #: src/Newsdesk/AI/Anthropic.php:402
 msgid "Claude: empty answer."
 msgstr "Claude: răspuns gol."
@@ -2733,9 +2761,55 @@ msgstr "Adresa nu aparține niciunui serviciu cunoscut. Verificați cât costă.
 msgid "Allowed but not offered by the server: %s"
 msgstr "Permise, dar nepropuse de server: %s"
 
+#: src/Newsdesk/AI/Gemini.php:41
+msgid "Checks and grouping decisions by the Gemini models."
+msgstr "Verificări și decizii de grupare prin modelele Gemini."
+
 #: src/Newsdesk/AI/Http.php:98 src/Newsdesk/AI/OpenHands.php:985
 msgid "The answer contains no valid JSON."
 msgstr "Răspunsul nu conține JSON valid."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:67
+#, php-format
+msgid "%s accepts the key and offers the chosen models."
+msgstr "%s acceptă cheia și oferă modelele alese."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:72
+#, php-format
+msgid "Wrong kind of key: this is not an API key of %s."
+msgstr "Tip de cheie greșit: aceasta nu este o cheie API de la %s."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:75
+#, php-format
+msgid "%s rejects the key: copy it again in full or create a new one."
+msgstr "%s respinge cheia: copiați-o din nou în întregime sau creați una nouă."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:78
+#, php-format
+msgid "The account at %s has no credit left: top it up there."
+msgstr "Contul de la %s nu mai are credit: încărcați-l acolo."
+
+#. translators: 1: model, 2: provider
+#: src/Newsdesk/AI/KeyCheck.php:81
+#, php-format
+msgid "The key works, but the model %1$s is not available at %2$s: choose another one."
+msgstr "Cheia funcționează, dar modelul %1$s nu este disponibil la %2$s: alegeți altul."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:84
+#, php-format
+msgid "%s cannot be reached at the moment: try again in a few minutes."
+msgstr "%s nu poate fi contactat momentan: încercați din nou peste câteva minute."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:158
+#, php-format
+msgid "%s accepts the key and offers the chosen models. Whether the account has credit only shows with the first request."
+msgstr "%s acceptă cheia și oferă modelele alese. Abia prima cerere arată dacă contul are credit."
 
 #: src/Newsdesk/AI/Ollama.php:30
 msgid "Ollama (local)"
@@ -2780,6 +2854,10 @@ msgstr "Ollama: răspuns gol."
 #, php-format
 msgid "Ollama is reachable, model %s is loaded."
 msgstr "Ollama este accesibil, modelul %s este încărcat."
+
+#: src/Newsdesk/AI/OpenAI.php:66
+msgid "Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI."
+msgstr "Tip de cheie greșit: o cheie Admin administrează organizația. Creați o cheie de proiect normală la OpenAI."
 
 #: src/Newsdesk/AI/OpenAI.php:152 src/Newsdesk/AI/OpenAI.php:173 src/Newsdesk/AI/OpenAICompatible.php:305
 msgid "Empty answer."
@@ -2933,6 +3011,20 @@ msgstr "Verificări și decizii de grupare făcute de un agent într-o conversa�
 msgid "Titles and texts of the reports of an event, sent to a sandbox conversation in your account."
 msgstr "Titlurile și textele relatărilor unui eveniment, trimise într-o conversație sandbox din contul dvs."
 
+#: src/Newsdesk/AI/OpenHands.php:224
+msgid "OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page."
+msgstr "OpenHands respinge cheia: trebuie să fie o cheie API din Settings › API Keys, nu LLM key de pe aceeași pagină."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:234
+#, php-format
+msgid "The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands."
+msgstr "Cheia funcționează, dar modelul %s consumă credit, iar contul nu are: alegeți alt model sau încărcați contul la OpenHands."
+
+#: src/Newsdesk/AI/OpenHands.php:237
+msgid "OpenHands accepts the key. Whether the model can be used only shows with the first task."
+msgstr "OpenHands acceptă cheia. Abia prima sarcină arată dacă modelul poate fi folosit."
+
 #: src/Newsdesk/AI/OpenHands.php:151
 msgid "Key valid. Sandbox and anchor conversation are missing: click \"Initialize\"."
 msgstr "Cheie validă. Sandbox-ul și conversația de ancorare lipsesc: faceți clic pe „Inițializează”."
@@ -2954,6 +3046,22 @@ msgstr "OpenHands: nu mai rămâne nicio pornire de sandbox astăzi. Sesiunile a
 #: src/Newsdesk/AI/OpenHands.php:431
 msgid "OpenHands: the sandbox was created without an ID."
 msgstr "OpenHands: sandbox-ul a fost creat fără ID."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:641
+#, php-format
+msgid "OpenHands: the model %s costs credit the account does not have. Choose another model, save and press \"Rebuild\", or top up at OpenHands. The model is never changed by itself."
+msgstr "OpenHands: modelul %s consumă credit pe care contul nu îl are. Alegeți alt model, salvați și faceți clic pe „Reconstruiește” sau încărcați contul la OpenHands. Modelul nu este schimbat niciodată automat."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:644
+#, php-format
+msgid "OpenHands: the model %s is no longer available. Choose another model, save and press \"Rebuild\". The model is never changed by itself."
+msgstr "OpenHands: modelul %s nu mai este disponibil. Alegeți alt model, salvați și faceți clic pe „Reconstruiește”. Modelul nu este schimbat niciodată automat."
+
+#: src/Newsdesk/AI/OpenHands.php:1046
+msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
+msgstr "OpenHands: rularea s-a încheiat cu o eroare (ConversationErrorEvent)."
 
 #. translators: %s: error detail
 #: src/Newsdesk/AI/OpenHands.php:486
@@ -3077,10 +3185,6 @@ msgstr "OpenHands: trimiterea a eșuat (HTTP %d)."
 msgid "OpenHands: the answer to an earlier task is still pending (since %s). No second task is sent meanwhile."
 msgstr "OpenHands: răspunsul la o sarcină anterioară este încă în așteptare (din %s). Între timp nu se trimite o a doua sarcină."
 
-#: src/Newsdesk/AI/OpenHands.php:1046
-msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
-msgstr "OpenHands: rularea s-a încheiat cu o eroare (ConversationErrorEvent)."
-
 #. translators: %d: minutes
 #: src/Newsdesk/AI/OpenHands.php:1060
 #, php-format
@@ -3104,6 +3208,50 @@ msgstr "Cheie validă, conversația de ancorare există, sandbox %1$s, sarcina d
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: serverul nu indică nicio adresă pentru sandbox."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:107
+msgid "OpenHands: a start is already running. Please wait a moment."
+msgstr "OpenHands: o pornire este deja în curs. Așteptați un moment."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:126
+msgid "OpenHands is not prepared yet: press \"Initialize\"."
+msgstr "OpenHands nu este încă pregătit: faceți clic pe „Inițializează”."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:131
+msgid "OpenHands is being prepared, step 3 of 3: waiting for the first answer of the model."
+msgstr "OpenHands se pregătește, pasul 3 din 3: se așteaptă primul răspuns al modelului."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:134
+msgid "OpenHands is being prepared, step 2 of 3: the base session starts. This can take a few minutes."
+msgstr "OpenHands se pregătește, pasul 2 din 3: pornește sesiunea de bază. Poate dura câteva minute."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:137
+msgid "OpenHands is being prepared, step 1 of 3: creating the sandbox."
+msgstr "OpenHands se pregătește, pasul 1 din 3: se creează sandbox-ul."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:179
+msgid "OpenHands: the start was interrupted. Please try again."
+msgstr "OpenHands: pornirea a fost întreruptă. Încercați din nou."
+
+#: src/Newsdesk/AI/OpenRouter.php:42
+msgid "Checks and grouping decisions by the models you choose. OpenRouter passes the texts on to the provider of the model."
+msgstr "Verificări și decizii de grupare prin modelele alese de dumneavoastră. OpenRouter transmite textele furnizorului modelului."
+
+#: src/Newsdesk/AI/OpenRouter.php:43
+msgid "Titles and texts of the reports of an event and the check instructions. When you sign in, the return address of this site."
+msgstr "Titlurile și textele știrilor unui eveniment și instrucțiunile de verificare. La autentificare, adresa de retur a acestui site."
+
+#: src/Newsdesk/AI/OpenRouter.php:68
+msgid "Wrong kind of key: this one manages the OpenRouter account and cannot call models. Create a normal API key."
+msgstr "Tip de cheie greșit: aceasta administrează contul OpenRouter și nu poate apela modele. Creați o cheie API normală."
+
+#: src/Newsdesk/AI/OpenRouter.php:71
+msgid "The spending limit of this key is used up: raise it at OpenRouter."
+msgstr "Limita de cheltuieli a acestei chei este epuizată: măriți-o la OpenRouter."
+
+#: src/Newsdesk/AI/OpenRouter.php:75
+msgid "The key works, but no credit has ever been bought for this OpenRouter account: top it up there."
+msgstr "Cheia funcționează, dar pentru acest cont OpenRouter nu s-a cumpărat niciodată credit: încărcați-l acolo."
 
 #: src/Newsdesk/AI/Tools.php:307
 msgid "Tools are off or not complete: they need https address, token, allowed tools, checks per day, calls per check and a cost limit."
@@ -5044,6 +5192,38 @@ msgstr "Autentificare"
 msgid "Sign out and revoke"
 msgstr "Deconectare și revocare"
 
+#: src/Newsdesk/OAuth/OpenRouter.php:183
+msgid "Signing in at OpenRouter needs a website with https, because the key comes back to this address. You can still enter a key by hand."
+msgstr "Autentificarea la OpenRouter necesită un site cu https, deoarece cheia revine la această adresă. Puteți totuși introduce o cheie manual."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:184
+msgid "The key cannot be stored: this server cannot encrypt it (the PHP extension OpenSSL is missing)."
+msgstr "Cheia nu poate fi salvată: acest server nu o poate cripta (lipsește extensia PHP OpenSSL)."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:188
+msgid "OpenRouter did not hand out a key. Please start again."
+msgstr "OpenRouter nu a furnizat o cheie. Începeți din nou."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:230
+msgid "Signed in at OpenRouter. The key is stored encrypted."
+msgstr "Autentificat la OpenRouter. Cheia este salvată criptat."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:241
+msgid "Sign in instead of entering a key"
+msgstr "Autentificare în loc de introducerea unei chei"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:248
+msgid "You sign in at OpenRouter and agree there. OpenRouter then creates a key for this site, paid from the credit of your account. A key that is already stored here is replaced; at OpenRouter it stays until you delete it there."
+msgstr "Vă autentificați la OpenRouter și vă dați acolo acordul. OpenRouter creează apoi o cheie pentru acest site, plătită din creditul contului dumneavoastră. O cheie deja salvată aici este înlocuită; la OpenRouter rămâne până când o ștergeți acolo."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter"
+msgstr "Autentificare la OpenRouter"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter again"
+msgstr "Autentificare din nou la OpenRouter"
+
 #. translators: %d: number of posts
 #: src/Newsdesk/Publish/Approvals.php:155
 #, php-format
@@ -5159,13 +5339,25 @@ msgstr "Termeni de căutare (doar locul și instituția), adresa site-ului și o
 msgid "Image size"
 msgstr "Dimensiunea imaginii"
 
-#: src/Newsdesk/Publish/Image/Fal.php:97
-msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account."
-msgstr "Creează imaginea IA pentru articolele fără o imagine utilizabilă a sursei. La cererea unui administrator, listează și personajele și colecțiile contului dumneavoastră fal, predă imaginile lor (fal.media) și creează imagini pentru redacție. Redacția poate comanda imagini cu studiouri, prezentatori și emisiuni și poate salva imagini de studio în biblioteca contului dumneavoastră fal."
+#: src/Newsdesk/Publish/Image/Fal.php:80
+msgid "Keep studios and people at fal"
+msgstr "Păstrează studiourile și persoanele la fal"
 
-#: src/Newsdesk/Publish/Image/Fal.php:98
-msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
-msgstr "O descriere a imaginii făcută din titlu și rubrică sau cea introdusă de cineva, împreună cu imaginile alese ca model. Pentru o LoRA, fișierul sau adresa ei. Pentru bibliotecă, imaginea, numele și descrierea unei scene de studio; aceste imagini se încarcă fără dată de expirare și oricine știe adresa le poate deschide."
+#: src/Newsdesk/Publish/Image/Fal.php:87
+msgid "When this is on, Autonewshost keeps every person of all newsrooms as a character and every studio with its scenes as entries in the library of the fal account this key belongs to, with name, description and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself."
+msgstr "Când este activată, Autonewshost păstrează fiecare persoană din toate redacțiile ca personaj și fiecare studio cu scenele sale ca intrări în biblioteca contului fal căruia îi aparține această cheie, cu nume, descriere și imagini, și pune imaginile într-o colecție pentru fiecare redacție. Acest lucru se întâmplă acum și după fiecare modificare. Imaginile persoanelor reale ajung acolo numai cu acordul lor. Fișierele nu au dată de expirare, iar oricine știe adresa unei imagini o poate încărca. Când dezactivați opțiunea, Autonewshost doar încetează să trimită: ceea ce se află la fal ștergeți dumneavoastră."
+
+#: src/Newsdesk/Publish/Image/Fal.php:114
+msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms and all studios with their scenes there."
+msgstr "Creează imaginea IA pentru articolele fără o imagine utilizabilă a sursei. La cererea unui administrator, listează și personajele și colecțiile contului dumneavoastră fal, predă imaginile lor (fal.media) și creează imagini pentru redacție. Redacția poate comanda imagini cu studiouri, prezentatori și emisiuni și poate salva imagini de studio în biblioteca contului dumneavoastră fal. Dacă o activați în conexiune, păstrează acolo toate persoanele din redacții și toate studiourile cu scenele lor."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
+msgstr "O descriere a imaginii făcută din titlu și rubrică sau cea introdusă de cineva, împreună cu imaginile alese ca model. Pentru o LoRA, fișierul sau adresa ei. Pentru bibliotecă, imaginea, numele și descrierea unei scene de studio, iar dacă este activat, ale fiecărui studio, ale fiecărei scene și persoane, precum și numele redacțiilor; aceste imagini se încarcă fără dată de expirare și oricine știe adresa le poate deschide."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the start pictures and the names of the shows go there as well."
+msgstr "Dacă este activat, ajung acolo și imaginile de început și numele emisiunilor."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
@@ -6725,6 +6917,10 @@ msgstr "Fiabilitate (setată manual)"
 msgid "Reliability"
 msgstr "Fiabilitate"
 
+#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
+msgid "Load the article text from the linked page when the feed only has teasers"
+msgstr "Încarcă textul articolului de pe pagina legată când fluxul are doar teasere"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Țări și instituții"
@@ -6852,10 +7048,6 @@ msgstr[2] "%d de surse actualizate."
 #: assets/redaktion/redaktion.js:551
 msgid "Addresses"
 msgstr "Adrese"
-
-#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
-msgid "Load the article text from the linked page when the feed only has teasers"
-msgstr "Încarcă textul articolului de pe pagina legată când fluxul are doar teasere"
 
 #: assets/redaktion/redaktion.js:610
 msgid "One rule per line: \"pattern: /news/\" (the address must contain it, * matches anything; for the news search these are allowed domains), \"exclude: /tag/\", \"selector: main a\" (tag, .class, #id, descendants) and \"min_title: 30\" (shortest headline in characters)."

@@ -94,6 +94,14 @@ Gibt es mehrere fal-Verbindungen, gilt die erste eingeschaltete mit Schlüssel u
 - **Ohne Bild** bleibt eine Person hier, denn fal verlangt mindestens eines. Deaktivierte Personen legt ANH nicht neu an.
 - Die Biografie, Stimme und Sendetage gehen nicht an fal.
 
+### Vorhandene Figur verknüpfen
+
+**Aus fal wählen** zeigt zuerst die Figuren, die mit Personen der Redaktion verknüpft sind, und unter **Sammlungen** die Sammlung der Redaktion. Von einer Person aus gilt deren Redaktion, sonst die oben gewählte. **Alle anzeigen** führt zum ganzen Konto. Das ordnet nur und ist keine Zugriffssperre. Gibt es die Sammlung bei fal nicht mehr, stehen ein Hinweis und alle Sammlungen da.
+
+Eine gewählte Figur wird der Eintrag der Person, auch ohne neue Bilder. Hat die Person schon einen anderen, fragt ANH, ob gewechselt wird; der bisherige bleibt bei fal. Eine Figur kann zu mehreren Personen gehören und zeigt dann, was zuletzt gespeichert wurde. Umgebungen und Szenen lassen sich nicht mit einem Studio verknüpfen, nur Bilder aus der Sammlung in ein Studio übernehmen.
+
+Gibt es mehrere fal-Verbindungen, zeigt die Auswahl das Konto der Verbindung mit eingeschaltetem Schalter.
+
 ### Stand an der Person
 
 | Stand | Bedeutung |
@@ -117,6 +125,8 @@ Beim Einschalten bekommt jede aktive Redaktion eine Sammlung mit ihrem Namen, in
 
 Gehört dieselbe Figur zu Personen in mehreren Redaktionen, bleibt sie ein Eintrag, und ihre Bilder liegen in jeder der Sammlungen. Sie zeigt bei fal, was zuletzt gespeichert wurde.
 
+**Startbilder je Sendung.** Übernommene Startbilder legt ANH in eine Sammlung mit dem Namen der Sendung, innerhalb der Sammlung ihrer Redaktion. Sie entsteht einmal und behält ihren Namen. Wechselt die Sendung die Redaktion oder die Redaktion ihre Sammlung, entsteht dort eine weitere, die bisherige bleibt. Bei fal gelöscht, legt ANH sie nicht neu an. Ersetzte Startbilder bleiben bei fal liegen. Beim Video verwendet ANH die abgelegten Bilder, siehe [avatare.md](avatare.md). Einen Stand dieser Sammlung zeigt ANH nirgends an.
+
 ### Löschen
 
 ANH löscht bei fal nichts. Beim Löschen einer Redaktion mit abgelegten Personen fragt ANH, ob die Einträge bei fal bleiben sollen; das ist vorgewählt. Wer sie selbst löschen will, bekommt die Namen und den Verweis zur Bibliothek.
@@ -136,9 +146,11 @@ Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adres
 | `Shelf::connection()` | Verbindung mit eingeschaltetem Schalter, sonst `null` |
 | `Pictures::address( $attachment, $connection )` | Adresse eines Bilds bei fal; lädt es nur hoch, wenn Bild oder Verbindung neu ist |
 | `Pictures::place( $attachment, $connection, $collection )` | Legt das Bild in eine Sammlung, einmal |
+| `Pictures::fitting( $attachment, $connection, $check )` | Wie `address()`, aber in einer Fassung, die jedes Videomodell nimmt |
 | `Rooms::collection( $newsroom, $connection )` | Kennung der Sammlung einer Redaktion |
+| `Shows` | Sammlung je Sendung mit ihren Startbildern |
 
-Was ANH sich merkt: `_anh_fal_shelf` an Person und Redaktion, `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
+Was ANH sich merkt: `_anh_fal_shelf` an Person, Redaktion und Sendung, `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
 
 ## Studios dauerhaft bei fal ablegen
 
@@ -200,7 +212,7 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios von selbst dorthin. Die Übernahme startet kein Modell.
+- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios und die Startbilder von selbst dorthin. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
 - Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** fragt sofort neu.

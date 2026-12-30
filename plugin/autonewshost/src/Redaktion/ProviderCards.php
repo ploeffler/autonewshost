@@ -245,8 +245,12 @@ final class ProviderCards {
 				if ( ! $value['included'] ) {
 					return __( 'You need no subscription.', 'autonewshost' );
 				}
+				$seats = array( // The file names the seats in German.
+					'Standard-Platz' => __( 'standard seat', 'autonewshost' ),
+					'Premium-Platz'  => __( 'premium seat', 'autonewshost' ),
+				);
 				/* translators: 1: subscription, 2: amount in US dollars */
-				$plans = array_map( static fn( array $plan ): string => sprintf( __( '%1$s: %2$s USD', 'autonewshost' ), $plan['name'], self::number( $plan['usd'] ) ), $value['plans'] );
+				$plans = array_map( static fn( array $plan ): string => sprintf( __( '%1$s: %2$s USD', 'autonewshost' ), strtr( $plan['name'], $seats ), self::number( $plan['usd'] ) ), $value['plans'] );
 				/* translators: %s: subscriptions with amounts */
 				return sprintf( __( 'You need no subscription, and most do not replace the credit. These include some for the API every month, which has to be linked at the provider first (%s).', 'autonewshost' ), implode( '; ', $plans ) );
 			case 'eu':

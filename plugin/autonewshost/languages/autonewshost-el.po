@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T06:09:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Greek (machine translation)\n"
@@ -589,6 +589,10 @@ msgstr "Λήψη τώρα"
 msgid "Nothing rebuilt: please confirm the new sandbox and base session first."
 msgstr "Δεν έγινε αναδημιουργία: επιβεβαιώστε πρώτα το νέο sandbox και τη νέα βασική συνεδρία."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:771
+msgid "OpenHands is ready."
+msgstr "Το OpenHands είναι έτοιμο."
+
 #. translators: 1: sandbox id, 2: conversation id
 #: src/Newsdesk/Admin/ConnectionsPage.php:741
 #, php-format
@@ -887,14 +891,6 @@ msgstr "Ενεργοποιημένη"
 msgid "Use this connection (switching off keeps the key)"
 msgstr "Χρήση αυτής της σύνδεσης (η απενεργοποίηση διατηρεί το κλειδί)"
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
-msgid "saved – leave empty to keep it"
-msgstr "αποθηκεύτηκε – αφήστε το κενό για να διατηρηθεί"
-
-#: src/Newsdesk/Admin/ConnectionsPage.php:1440
-msgid "Delete the saved key"
-msgstr "Διαγραφή του αποθηκευμένου κλειδιού"
-
 #: src/Newsdesk/Admin/ConnectionsPage.php:1464
 msgid "Limit: calls per day"
 msgstr "Όριο: κλήσεις ανά ημέρα"
@@ -939,6 +935,10 @@ msgstr "Θέση"
 msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Δοκιμάζεται πρώτα ο μικρότερος αριθμός, οι υπόλοιπες χρησιμεύουν ως εφεδρικές."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1569 assets/redaktion/redaktion.js:859 assets/redaktion/sendungen.js:285
+msgid "Advanced"
+msgstr "Για προχωρημένους"
+
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1196 assets/redaktion/sendungen.js:1553 assets/redaktion/sendungen.js:1727 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
@@ -964,9 +964,25 @@ msgstr[1] "Μετά την κατάργηση αυτής της σύνδεσης
 msgid "Remove this connection"
 msgstr "Αφαίρεση αυτής της σύνδεσης"
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
+msgid "saved – leave empty to keep it"
+msgstr "αποθηκεύτηκε – αφήστε το κενό για να διατηρηθεί"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1440
+msgid "Delete the saved key"
+msgstr "Διαγραφή του αποθηκευμένου κλειδιού"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1663
+msgid "Free of charge at the moment. The provider can change that at any time."
+msgstr "Προς το παρόν δωρεάν. Ο πάροχος μπορεί να το αλλάξει ανά πάσα στιγμή."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:1580
 msgid "OpenHands: sandbox and anchor conversation"
 msgstr "OpenHands: sandbox και συνομιλία-άγκυρα"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1715
+msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
+msgstr "Εισαγάγετε το κλειδί και αποθηκεύστε. Μόλις το αποδεχτεί το OpenHands, η συνεδρία προετοιμάζεται μόνη της."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1583
 msgid "Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests."
@@ -997,6 +1013,10 @@ msgstr "Τελευταία προσπάθεια στις %s UTC."
 #, php-format
 msgid "Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run."
 msgstr "Εκκρεμεί απάντηση από τις %s UTC. Όσο αναμένεται, δεν στέλνεται δεύτερη εργασία· μια καθυστερημένη απάντηση παραλαμβάνεται στην επόμενη εκτέλεση."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1765 assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1138 assets/redaktion/redaktion.js:1267 assets/redaktion/redaktion.js:1778 assets/redaktion/szenen.js:395
+msgid "Try again"
+msgstr "Δοκιμάστε ξανά"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1626
 msgid "Initialize"
@@ -2588,6 +2608,14 @@ msgstr "Αυτό είναι κλειδί διαχειριστή. Διαχειρ�
 msgid "This looks like a subscription sign-in token. The plugin needs an API key from the Console."
 msgstr "Αυτό μοιάζει με διακριτικό σύνδεσης συνδρομής. Το πρόσθετο χρειάζεται κλειδί API από το Console."
 
+#: src/Newsdesk/AI/Anthropic.php:166
+msgid "Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console."
+msgstr "Λάθος είδος κλειδιού: ένα κλειδί Admin δεν μπορεί να καλέσει το Claude. Δημιουργήστε ένα κανονικό κλειδί API στην Console."
+
+#: src/Newsdesk/AI/Anthropic.php:169
+msgid "Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console."
+msgstr "Λάθος είδος κλειδιού: αυτό ανήκει σε συνδρομή Claude. Δημιουργήστε ένα κλειδί API στην Console."
+
 #: src/Newsdesk/AI/Anthropic.php:402
 msgid "Claude: empty answer."
 msgstr "Claude: κενή απάντηση."
@@ -2728,9 +2756,55 @@ msgstr "Η διεύθυνση δεν ανήκει σε γνωστή υπηρεσ
 msgid "Allowed but not offered by the server: %s"
 msgstr "Επιτρέπονται αλλά δεν προσφέρονται από τον διακομιστή: %s"
 
+#: src/Newsdesk/AI/Gemini.php:41
+msgid "Checks and grouping decisions by the Gemini models."
+msgstr "Έλεγχοι και αποφάσεις ομαδοποίησης από τα μοντέλα Gemini."
+
 #: src/Newsdesk/AI/Http.php:98 src/Newsdesk/AI/OpenHands.php:985
 msgid "The answer contains no valid JSON."
 msgstr "Η απάντηση δεν περιέχει έγκυρο JSON."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:67
+#, php-format
+msgid "%s accepts the key and offers the chosen models."
+msgstr "Το %s αποδέχεται το κλειδί και προσφέρει τα επιλεγμένα μοντέλα."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:72
+#, php-format
+msgid "Wrong kind of key: this is not an API key of %s."
+msgstr "Λάθος είδος κλειδιού: αυτό δεν είναι κλειδί API του %s."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:75
+#, php-format
+msgid "%s rejects the key: copy it again in full or create a new one."
+msgstr "Το %s απορρίπτει το κλειδί: αντιγράψτε το ξανά ολόκληρο ή δημιουργήστε νέο."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:78
+#, php-format
+msgid "The account at %s has no credit left: top it up there."
+msgstr "Ο λογαριασμός στο %s δεν έχει πλέον υπόλοιπο: φορτίστε τον εκεί."
+
+#. translators: 1: model, 2: provider
+#: src/Newsdesk/AI/KeyCheck.php:81
+#, php-format
+msgid "The key works, but the model %1$s is not available at %2$s: choose another one."
+msgstr "Το κλειδί λειτουργεί, αλλά το μοντέλο %1$s δεν είναι διαθέσιμο στο %2$s: επιλέξτε άλλο."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:84
+#, php-format
+msgid "%s cannot be reached at the moment: try again in a few minutes."
+msgstr "Το %s δεν είναι προσβάσιμο αυτή τη στιγμή: δοκιμάστε ξανά σε λίγα λεπτά."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:158
+#, php-format
+msgid "%s accepts the key and offers the chosen models. Whether the account has credit only shows with the first request."
+msgstr "Το %s αποδέχεται το κλειδί και προσφέρει τα επιλεγμένα μοντέλα. Το αν ο λογαριασμός έχει υπόλοιπο φαίνεται μόνο με το πρώτο αίτημα."
 
 #: src/Newsdesk/AI/Ollama.php:30
 msgid "Ollama (local)"
@@ -2775,6 +2849,10 @@ msgstr "Ollama: κενή απάντηση."
 #, php-format
 msgid "Ollama is reachable, model %s is loaded."
 msgstr "Το Ollama είναι προσβάσιμο, το μοντέλο %s έχει φορτωθεί."
+
+#: src/Newsdesk/AI/OpenAI.php:66
+msgid "Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI."
+msgstr "Λάθος είδος κλειδιού: ένα κλειδί Admin διαχειρίζεται τον οργανισμό. Δημιουργήστε ένα κανονικό κλειδί έργου στην OpenAI."
 
 #: src/Newsdesk/AI/OpenAI.php:152 src/Newsdesk/AI/OpenAI.php:173 src/Newsdesk/AI/OpenAICompatible.php:305
 msgid "Empty answer."
@@ -2928,6 +3006,20 @@ msgstr "Έλεγχοι και αποφάσεις ομαδοποίησης από
 msgid "Titles and texts of the reports of an event, sent to a sandbox conversation in your account."
 msgstr "Τίτλοι και κείμενα των ρεπορτάζ ενός γεγονότος, που αποστέλλονται σε συνομιλία sandbox στον λογαριασμό σας."
 
+#: src/Newsdesk/AI/OpenHands.php:224
+msgid "OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page."
+msgstr "Το OpenHands απορρίπτει το κλειδί: πρέπει να είναι κλειδί API από το Settings › API Keys, όχι το LLM key στην ίδια σελίδα."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:234
+#, php-format
+msgid "The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands."
+msgstr "Το κλειδί λειτουργεί, αλλά το μοντέλο %s καταναλώνει υπόλοιπο και ο λογαριασμός δεν έχει: επιλέξτε άλλο μοντέλο ή φορτίστε τον λογαριασμό στο OpenHands."
+
+#: src/Newsdesk/AI/OpenHands.php:237
+msgid "OpenHands accepts the key. Whether the model can be used only shows with the first task."
+msgstr "Το OpenHands αποδέχεται το κλειδί. Το αν μπορεί να χρησιμοποιηθεί το μοντέλο φαίνεται μόνο με την πρώτη εργασία."
+
 #: src/Newsdesk/AI/OpenHands.php:151
 msgid "Key valid. Sandbox and anchor conversation are missing: click \"Initialize\"."
 msgstr "Έγκυρο κλειδί. Λείπουν το sandbox και η συνομιλία-άγκυρα: πατήστε «Αρχικοποίηση»."
@@ -2949,6 +3041,22 @@ msgstr "OpenHands: δεν απομένει εκκίνηση sandbox για σή�
 #: src/Newsdesk/AI/OpenHands.php:431
 msgid "OpenHands: the sandbox was created without an ID."
 msgstr "OpenHands: το sandbox δημιουργήθηκε χωρίς ID."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:641
+#, php-format
+msgid "OpenHands: the model %s costs credit the account does not have. Choose another model, save and press \"Rebuild\", or top up at OpenHands. The model is never changed by itself."
+msgstr "OpenHands: το μοντέλο %s καταναλώνει υπόλοιπο που ο λογαριασμός δεν έχει. Επιλέξτε άλλο μοντέλο, αποθηκεύστε και πατήστε «Αναδημιουργία», ή φορτίστε τον λογαριασμό στο OpenHands. Το μοντέλο δεν αλλάζει ποτέ μόνο του."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:644
+#, php-format
+msgid "OpenHands: the model %s is no longer available. Choose another model, save and press \"Rebuild\". The model is never changed by itself."
+msgstr "OpenHands: το μοντέλο %s δεν είναι πλέον διαθέσιμο. Επιλέξτε άλλο μοντέλο, αποθηκεύστε και πατήστε «Αναδημιουργία». Το μοντέλο δεν αλλάζει ποτέ μόνο του."
+
+#: src/Newsdesk/AI/OpenHands.php:1046
+msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
+msgstr "OpenHands: η εκτέλεση τελείωσε με σφάλμα (ConversationErrorEvent)."
 
 #. translators: %s: error detail
 #: src/Newsdesk/AI/OpenHands.php:486
@@ -3072,10 +3180,6 @@ msgstr "OpenHands: η αποστολή απέτυχε (HTTP %d)."
 msgid "OpenHands: the answer to an earlier task is still pending (since %s). No second task is sent meanwhile."
 msgstr "OpenHands: η απάντηση σε προηγούμενη εργασία εκκρεμεί ακόμη (από %s). Στο μεταξύ δεν στέλνεται δεύτερη εργασία."
 
-#: src/Newsdesk/AI/OpenHands.php:1046
-msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
-msgstr "OpenHands: η εκτέλεση τελείωσε με σφάλμα (ConversationErrorEvent)."
-
 #. translators: %d: minutes
 #: src/Newsdesk/AI/OpenHands.php:1060
 #, php-format
@@ -3099,6 +3203,50 @@ msgstr "Έγκυρο κλειδί, η συνομιλία-άγκυρα υπάρχ
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: ο διακομιστής δεν δίνει διεύθυνση για το sandbox."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:107
+msgid "OpenHands: a start is already running. Please wait a moment."
+msgstr "OpenHands: μια εκκίνηση βρίσκεται ήδη σε εξέλιξη. Περιμένετε λίγο."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:126
+msgid "OpenHands is not prepared yet: press \"Initialize\"."
+msgstr "Το OpenHands δεν έχει προετοιμαστεί ακόμη: πατήστε «Αρχικοποίηση»."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:131
+msgid "OpenHands is being prepared, step 3 of 3: waiting for the first answer of the model."
+msgstr "Το OpenHands προετοιμάζεται, βήμα 3 από 3: αναμονή για την πρώτη απάντηση του μοντέλου."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:134
+msgid "OpenHands is being prepared, step 2 of 3: the base session starts. This can take a few minutes."
+msgstr "Το OpenHands προετοιμάζεται, βήμα 2 από 3: ξεκινά η βασική συνεδρία. Αυτό μπορεί να διαρκέσει λίγα λεπτά."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:137
+msgid "OpenHands is being prepared, step 1 of 3: creating the sandbox."
+msgstr "Το OpenHands προετοιμάζεται, βήμα 1 από 3: δημιουργία του sandbox."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:179
+msgid "OpenHands: the start was interrupted. Please try again."
+msgstr "OpenHands: η εκκίνηση διακόπηκε. Δοκιμάστε ξανά."
+
+#: src/Newsdesk/AI/OpenRouter.php:42
+msgid "Checks and grouping decisions by the models you choose. OpenRouter passes the texts on to the provider of the model."
+msgstr "Έλεγχοι και αποφάσεις ομαδοποίησης από τα μοντέλα που επιλέγετε. Το OpenRouter διαβιβάζει τα κείμενα στον πάροχο του μοντέλου."
+
+#: src/Newsdesk/AI/OpenRouter.php:43
+msgid "Titles and texts of the reports of an event and the check instructions. When you sign in, the return address of this site."
+msgstr "Τίτλοι και κείμενα των ειδήσεων ενός γεγονότος και οι οδηγίες ελέγχου. Κατά τη σύνδεση, η διεύθυνση επιστροφής αυτού του ιστότοπου."
+
+#: src/Newsdesk/AI/OpenRouter.php:68
+msgid "Wrong kind of key: this one manages the OpenRouter account and cannot call models. Create a normal API key."
+msgstr "Λάθος είδος κλειδιού: αυτό διαχειρίζεται τον λογαριασμό OpenRouter και δεν μπορεί να καλέσει μοντέλα. Δημιουργήστε ένα κανονικό κλειδί API."
+
+#: src/Newsdesk/AI/OpenRouter.php:71
+msgid "The spending limit of this key is used up: raise it at OpenRouter."
+msgstr "Το όριο δαπανών αυτού του κλειδιού εξαντλήθηκε: αυξήστε το στο OpenRouter."
+
+#: src/Newsdesk/AI/OpenRouter.php:75
+msgid "The key works, but no credit has ever been bought for this OpenRouter account: top it up there."
+msgstr "Το κλειδί λειτουργεί, αλλά δεν έχει αγοραστεί ποτέ υπόλοιπο για αυτόν τον λογαριασμό OpenRouter: φορτίστε τον εκεί."
 
 #: src/Newsdesk/AI/Tools.php:307
 msgid "Tools are off or not complete: they need https address, token, allowed tools, checks per day, calls per check and a cost limit."
@@ -5031,6 +5179,38 @@ msgstr "Σύνδεση"
 msgid "Sign out and revoke"
 msgstr "Αποσύνδεση και ανάκληση"
 
+#: src/Newsdesk/OAuth/OpenRouter.php:183
+msgid "Signing in at OpenRouter needs a website with https, because the key comes back to this address. You can still enter a key by hand."
+msgstr "Η σύνδεση στο OpenRouter απαιτεί ιστότοπο με https, επειδή το κλειδί επιστρέφει σε αυτή τη διεύθυνση. Μπορείτε ωστόσο να εισαγάγετε ένα κλειδί με το χέρι."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:184
+msgid "The key cannot be stored: this server cannot encrypt it (the PHP extension OpenSSL is missing)."
+msgstr "Το κλειδί δεν μπορεί να αποθηκευτεί: αυτός ο διακομιστής δεν μπορεί να το κρυπτογραφήσει (λείπει η επέκταση PHP OpenSSL)."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:188
+msgid "OpenRouter did not hand out a key. Please start again."
+msgstr "Το OpenRouter δεν έδωσε κλειδί. Ξεκινήστε ξανά."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:230
+msgid "Signed in at OpenRouter. The key is stored encrypted."
+msgstr "Συνδεθήκατε στο OpenRouter. Το κλειδί αποθηκεύτηκε κρυπτογραφημένο."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:241
+msgid "Sign in instead of entering a key"
+msgstr "Σύνδεση αντί για εισαγωγή κλειδιού"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:248
+msgid "You sign in at OpenRouter and agree there. OpenRouter then creates a key for this site, paid from the credit of your account. A key that is already stored here is replaced; at OpenRouter it stays until you delete it there."
+msgstr "Συνδέεστε στο OpenRouter και δίνετε εκεί τη συγκατάθεσή σας. Το OpenRouter δημιουργεί τότε ένα κλειδί για αυτόν τον ιστότοπο, που πληρώνεται από το υπόλοιπο του λογαριασμού σας. Ένα κλειδί που είναι ήδη αποθηκευμένο εδώ αντικαθίσταται· στο OpenRouter παραμένει μέχρι να το διαγράψετε εκεί."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter"
+msgstr "Σύνδεση στο OpenRouter"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter again"
+msgstr "Σύνδεση ξανά στο OpenRouter"
+
 #. translators: %d: number of posts
 #: src/Newsdesk/Publish/Approvals.php:155
 #, php-format
@@ -5145,13 +5325,25 @@ msgstr "Όροι αναζήτησης (μόνο τόπος και φορέας),
 msgid "Image size"
 msgstr "Μέγεθος εικόνας"
 
-#: src/Newsdesk/Publish/Image/Fal.php:97
-msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account."
-msgstr "Δημιουργεί την εικόνα ΤΝ για άρθρα χωρίς χρησιμοποιήσιμη εικόνα πηγής. Κατόπιν αιτήματος διαχειριστή εμφανίζει επίσης τους χαρακτήρες και τις συλλογές του λογαριασμού σας στο fal, παραδίδει τις εικόνες τους (fal.media) και δημιουργεί εικόνες για τη σύνταξη. Η σύνταξη μπορεί να παραγγείλει εικόνες στούντιο, παρουσιαστών και εκπομπών και να αποθηκεύσει εικόνες στούντιο στη βιβλιοθήκη του λογαριασμού σας στο fal."
+#: src/Newsdesk/Publish/Image/Fal.php:80
+msgid "Keep studios and people at fal"
+msgstr "Διατήρηση στούντιο και προσώπων στο fal"
 
-#: src/Newsdesk/Publish/Image/Fal.php:98
-msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
-msgstr "Μια περιγραφή εικόνας από τον τίτλο και την ενότητα, ή αυτή που εισάγει κάποιος, μαζί με τις εικόνες που επιλέχθηκαν ως πρότυπο. Για μια LoRA το αρχείο ή η διεύθυνσή της. Για τη βιβλιοθήκη η εικόνα, το όνομα και η περιγραφή μιας σκηνής στούντιο· αυτές οι εικόνες μεταφορτώνονται χωρίς ημερομηνία λήξης και όποιος γνωρίζει τη διεύθυνση μπορεί να τις ανοίξει."
+#: src/Newsdesk/Publish/Image/Fal.php:87
+msgid "When this is on, Autonewshost keeps every person of all newsrooms as a character and every studio with its scenes as entries in the library of the fal account this key belongs to, with name, description and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself."
+msgstr "Όταν είναι ενεργό, το Autonewshost διατηρεί κάθε πρόσωπο όλων των συντάξεων ως χαρακτήρα και κάθε στούντιο με τις σκηνές του ως καταχωρίσεις στη βιβλιοθήκη του λογαριασμού fal στον οποίο ανήκει αυτό το κλειδί, με όνομα, περιγραφή και εικόνες, και τοποθετεί τις εικόνες σε μία συλλογή ανά σύνταξη. Αυτό γίνεται τώρα και μετά από κάθε αλλαγή. Εικόνες πραγματικών προσώπων πηγαίνουν εκεί μόνο με τη συγκατάθεσή τους. Τα αρχεία δεν έχουν ημερομηνία λήξης και όποιος γνωρίζει τη διεύθυνση μιας εικόνας μπορεί να τη φορτώσει. Όταν το απενεργοποιήσετε, το Autonewshost απλώς σταματά να στέλνει: ό,τι βρίσκεται στο fal το διαγράφετε εσείς."
+
+#: src/Newsdesk/Publish/Image/Fal.php:114
+msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms and all studios with their scenes there."
+msgstr "Δημιουργεί την εικόνα ΤΝ για άρθρα χωρίς χρησιμοποιήσιμη εικόνα πηγής. Κατόπιν αιτήματος διαχειριστή εμφανίζει επίσης τους χαρακτήρες και τις συλλογές του λογαριασμού σας στο fal, παραδίδει τις εικόνες τους (fal.media) και δημιουργεί εικόνες για τη σύνταξη. Η σύνταξη μπορεί να παραγγείλει εικόνες στούντιο, παρουσιαστών και εκπομπών και να αποθηκεύσει εικόνες στούντιο στη βιβλιοθήκη του λογαριασμού σας στο fal. Αν το ενεργοποιήσετε στη σύνδεση, διατηρεί εκεί όλα τα πρόσωπα των συντάξεων και όλα τα στούντιο με τις σκηνές τους."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
+msgstr "Μια περιγραφή εικόνας από τον τίτλο και την ενότητα, ή αυτή που εισάγει κάποιος, μαζί με τις εικόνες που επιλέχθηκαν ως πρότυπο. Για μια LoRA το αρχείο ή η διεύθυνσή της. Για τη βιβλιοθήκη η εικόνα, το όνομα και η περιγραφή μιας σκηνής στούντιο, και αν είναι ενεργό κάθε στούντιο, σκηνής και προσώπου, καθώς και τα ονόματα των συντάξεων· αυτές οι εικόνες μεταφορτώνονται χωρίς ημερομηνία λήξης και όποιος γνωρίζει τη διεύθυνση μπορεί να τις ανοίξει."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the start pictures and the names of the shows go there as well."
+msgstr "Αν είναι ενεργό, στέλνονται εκεί και οι εικόνες έναρξης και τα ονόματα των εκπομπών."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
@@ -6704,6 +6896,10 @@ msgstr "Αξιοπιστία (ορίζεται χειροκίνητα)"
 msgid "Reliability"
 msgstr "Αξιοπιστία"
 
+#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
+msgid "Load the article text from the linked page when the feed only has teasers"
+msgstr "Φόρτωση του κειμένου του άρθρου από τη συνδεδεμένη σελίδα όταν η ροή έχει μόνο αποσπάσματα"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Χώρες και θεσμοί"
@@ -6830,10 +7026,6 @@ msgstr[1] "Ενημερώθηκαν %d πηγές."
 #: assets/redaktion/redaktion.js:551
 msgid "Addresses"
 msgstr "Διευθύνσεις"
-
-#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
-msgid "Load the article text from the linked page when the feed only has teasers"
-msgstr "Φόρτωση του κειμένου του άρθρου από τη συνδεδεμένη σελίδα όταν η ροή έχει μόνο αποσπάσματα"
 
 #: assets/redaktion/redaktion.js:610
 msgid "One rule per line: \"pattern: /news/\" (the address must contain it, * matches anything; for the news search these are allowed domains), \"exclude: /tag/\", \"selector: main a\" (tag, .class, #id, descendants) and \"min_title: 30\" (shortest headline in characters)."
