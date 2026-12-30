@@ -140,6 +140,7 @@ L · Welle 28 · #460, Teil B · Abhängig: P-A, F-A
 
 - Quellen: Startbilder derselben Person, Studiobilder, Mediathek (nur mit `upload_files`), fal (nur Administration). Ein gewähltes Startbild gilt erst nach dem Übernehmen; die Prüfung wie beim Hochladen läuft auf dem Server, vorhandene Dateien werden nie gelöscht.
 - Dazu die Wahl eines vorhandenen Bilds als Raum (#460, A4).
+- **Pose aus einem Bild** (#460, A8; Peter: „ja, plus pose aus einem bild aus der collection übernehmen“): Nur die Körperhaltung wird übernommen, aus denselben Quellen. Vor dem Bau prüfen, ob das Modell die zusätzliche Vorlage annimmt und was sie kostet.
 
 ### X-A Abschluss
 L · Welle 30 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md`, `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.5.md` mit Peters Handprüfungen.
@@ -160,6 +161,8 @@ S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener G
 | 7 | ElevenLabs-Bilder (#435), da die Anmeldung scheitert? | Nach 1.6 verschieben; die andere Anmeldeart wird dort geplant. |
 | 8 | Soll 1.5 jetzt gebaut werden, und wie wird gemergt? | Automerge samt Release. |
 | 9 | Soll das Release v1.5 auf das Startbild-Issue (#460) warten? | Ja, das ist das Issue. Es kommt in 1.5, veröffentlicht wird erst, wenn P-A und P-B gebaut sind. |
+| 10 | Reicht die Liste der Posen (#460)? | „ja, plus pose aus einem bild aus der collection übernehmen“. |
+| 11 | Aus welchen Quellen darf man vorhandene Bilder wählen, auch für die Pose? | Wie vorgeschlagen: Startbilder der Person, Studiobilder, Mediathek mit Hochladerecht, fal nur Administration. |
 
 ## 6. Noch offen
 
