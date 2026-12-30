@@ -56,7 +56,6 @@ final class Preparation {
 	public static function texts(): array {
 		return array(
 			'title'    => __( 'Preparation', 'autonewshost' ),
-			'intro'    => __( 'Six steps to your first episode. You can stop at any time; what you have saved stays.', 'autonewshost' ),
 			'text'     => __( 'Have these things ready, then the setup goes quickly. The list shows what is there already. It never shows keys, and you do not enter any here.', 'autonewshost' ),
 			'question' => __( 'What are you planning?', 'autonewshost' ),
 			'only'     => __( 'Text only', 'autonewshost' ),
@@ -404,7 +403,7 @@ final class Preparation {
 				'need'    => self::REQUIRED,
 				'state'   => '' !== $newsroom->name && '' !== $newsroom->language ? self::DONE : self::OPEN,
 			),
-			Address::url( 'redaktion/profil' )
+			Address::url( Setup::AREA . '/redaktion' )
 		);
 	}
 

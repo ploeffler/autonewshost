@@ -239,15 +239,18 @@
 	}
 
 	/*
-	 * Form( { fields, values, onSave, submit } )
+	 * Form( { fields, values, onChange, onSave, submit } )
 	 *
-	 * fields: [ { name, label, type, help, required, disabled, options, min, max, step, rows } ] with
-	 * type text (default), textarea, select, checkbox or any type of <input>.
+	 * fields: [ { name, label, type, help, required, disabled, options, min, max, step, rows, after } ] with
+	 * type text (default), textarea, select, checkbox or any type of <input>; `after` is shown below the field.
 	 * values: what the form starts with; give the form a key to start it again with others.
+	 * onChange( { name: value } ): with it the values belong to the caller, who passes the changed ones.
 	 * onSave( values ) returns a promise; a REST error is shown at the fields it names.
 	 */
-	function Form( { fields, values: initial, onSave, submit } ) {
-		const [ values, setValues ] = useState( initial || {} );
+	function Form( { fields, values: initial, onChange, onSave, submit } ) {
+		const [ own, setOwn ] = useState( initial || {} );
+		const values = onChange ? initial : own;
+		const change = onChange || ( ( changed ) => setOwn( ( before ) => ( { ...before, ...changed } ) ) );
 		const [ error, setError ] = useState( null );
 		const [ busy, setBusy ] = useState( false );
 		const wrong = ( error && error.data && error.data.params ) || {};
@@ -273,13 +276,12 @@
 			{ className: 'anh-r-form', onSubmit: save },
 			error && el( Failure, { error } ),
 			fields.map( ( field ) =>
-				el( Field, {
-					key: field.name,
-					field,
-					value: values[ field.name ],
-					error: wrong[ field.name ],
-					onChange: ( value ) => setValues( ( before ) => ( { ...before, [ field.name ]: value } ) ),
-				} )
+				el(
+					Fragment,
+					{ key: field.name },
+					el( Field, { field, value: values[ field.name ], error: wrong[ field.name ], onChange: ( value ) => change( { [ field.name ]: value } ) } ),
+					field.after
+				)
 			),
 			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: busy, 'aria-disabled': busy }, submit || __( 'Save', 'autonewshost' ) ) )
 		);

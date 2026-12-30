@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Redaktion;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Approval\Store;
 use Autonewshost\Coverage\Archive;
 use Autonewshost\Coverage\Summary;
@@ -23,13 +24,10 @@ use Autonewshost\Newsdesk\Sources\Catalog;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
-use Autonewshost\Newsroom\Seeder;
-use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Rest\Controller;
 use Autonewshost\Rest\SendungenFolgen;
 use Autonewshost\Selection\Selection;
 use Autonewshost\Selection\Selector;
-use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\Provider;
 use Autonewshost\Usage\Report;
@@ -47,6 +45,9 @@ final class SetupRest {
 	 */
 	public const ROUTES = array(
 		array( '/einrichtung', 'GET', 'show' ),
+		array( '/einrichtung/video', 'GET', 'video' ),
+		array( '/einrichtung/land', 'POST', 'country' ),
+		array( '/einrichtung/stil', 'POST', 'style' ),
 		array( '/einrichtung/lauf', 'POST', 'run' ),
 		array( '/einrichtung/ende', 'POST', 'close' ),
 	);
@@ -62,7 +63,12 @@ final class SetupRest {
 				array(
 					'methods'             => $method,
 					'permission_callback' => array( self::class, 'allowed' ),
-					'callback'            => static fn( \WP_REST_Request $request ) => Newsdesk::running() ? self::$callback( $request ) : self::resting(),
+					'callback'            => static function ( \WP_REST_Request $request ) use ( $callback ) {
+						if ( Newsdesk::running() ) {
+							return self::$callback( $request );
+						}
+						return 'show' === $callback ? array( 'takeover' => Setup::takeover_url() ) : self::resting();
+					},
 				)
 			);
 		}
@@ -77,7 +83,8 @@ final class SetupRest {
 
 	/**
 	 * State of every step. Query: `newsroom`, and `show` for the progress of its first episode;
-	 * without it the newest active show counts for `show` and `episode`.
+	 * without it the newest active show counts for `show` and `episode`. While the newsdesk rests,
+	 * the answer has only `takeover`, the address where the data of Cross-Source Fact Check is taken over.
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return array<string,mixed>|\WP_Error
@@ -99,12 +106,18 @@ final class SetupRest {
 				'texts'  => Preparation::texts(),
 				'groups' => Preparation::groups( $newsroom, Setup::manages_connections() ),
 			),
+			'newsroom'    => SetupSteps::newsroom( $newsroom ),
+			'website'     => SetupSteps::website( $newsroom->id ),
+			'style'       => SetupSteps::style(),
 			'sources'     => self::active_sources( $newsroom->id ),
-			'presenter'   => self::has_presenter( $newsroom->id ),
+			'presenter'   => array() !== array_filter( Repository::staff( $newsroom->id, Roles::PRESENTER ), array( SetupSteps::class, 'own' ) ),
+			'fal'         => SetupSteps::has_fal(),
 			'choices'     => array(
 				'voices'   => Voices::all(),
 				'language' => $newsroom->language,
-				'formats'  => self::formats(),
+				'formats'  => SetupSteps::formats( $newsroom ),
+				'cast'     => SetupSteps::presenters( $newsroom->id ),
+				'sources'  => SetupSteps::sources( $newsroom ),
 				'terms'    => Catalog::license_notice(),
 			),
 			'show'        => $show ? array(
@@ -155,36 +168,47 @@ final class SetupRest {
 	}
 
 	/**
-	 * Whether somebody has set up a presenter. The one a new site comes with has only the name
-	 * of the role.
+	 * What makes videos on this site. A route of its own, because it asks the programs of the server.
 	 *
-	 * @param int $newsroom Newsroom id.
+	 * @param \WP_REST_Request $request Request with `newsroom`.
+	 * @return array<string,mixed>|\WP_Error
 	 */
-	private static function has_presenter( int $newsroom ): bool {
-		$seeded = (string) ( Seeder::definition()['staff'][ Roles::PRESENTER ]['name'] ?? '' );
-		return array() !== array_filter(
-			Repository::staff( $newsroom, Roles::PRESENTER ),
-			static fn( StaffMember $member ): bool => $member->name !== $seeded || '' !== $member->voice
-		);
+	private static function video( \WP_REST_Request $request ) {
+		$newsroom = Repository::find( absint( $request->get_param( 'newsroom' ) ) );
+		return $newsroom ? SetupSteps::video( $newsroom->id ) : self::missing();
 	}
 
 	/**
-	 * Formats for a daily show that work with what the setup asks for: one presenter, no focus topic.
+	 * Stores the country of a newsroom: `newsroom`, `country` (two letters, empty for one
+	 * without source lists).
 	 *
-	 * @return array<int,array{id:string,title:string,seconds:int}>
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{country:string}|\WP_Error
 	 */
-	private static function formats(): array {
-		$formats = array();
-		foreach ( Formats::load() as $id => $format ) {
-			if ( 'regular' === $format['kind'] && 'weekly' !== $id && empty( $format['focus'] ) && Formats::presenters( $format )['min'] < 2 ) {
-				$formats[] = array(
-					'id'      => (string) $id,
-					'title'   => Formats::label( $format ),
-					'seconds' => (int) $format['duration']['target'],
-				);
-			}
+	private static function country( \WP_REST_Request $request ) {
+		$newsroom = Repository::find( absint( $request->get_param( 'newsroom' ) ) );
+		if ( ! $newsroom ) {
+			return self::missing();
 		}
-		return $formats;
+		$country = NewsroomGuard::text( $request->get_param( 'country' ) );
+		if ( ! SetupSteps::save_country( $newsroom->id, $country ) ) {
+			return new \WP_Error( NewsroomGuard::INVALID, __( 'There are no source lists for this country.', 'autonewshost' ), array( 'status' => 400 ) );
+		}
+		return array( 'country' => $country );
+	}
+
+	/**
+	 * Switches the style "Autonewshost" on (`active`) or brings the former look back.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{active:bool}|\WP_Error
+	 */
+	private static function style( \WP_REST_Request $request ) {
+		if ( null === SetupSteps::style() ) {
+			return self::missing();
+		}
+		SetupSteps::save_style( rest_sanitize_boolean( $request->get_param( 'active' ) ) );
+		return SetupSteps::style() ?? array( 'active' => false );
 	}
 
 	/**
@@ -236,13 +260,17 @@ final class SetupRest {
 	}
 
 	/**
-	 * The site no longer offers the setup by itself.
+	 * The site no longer opens the setup by itself. With `later` the area "Today" still offers it.
 	 *
+	 * @param \WP_REST_Request $request Request.
 	 * @return array{closed:bool}
 	 */
-	private static function close(): array {
-		update_option( Setup::CLOSED, '1' );
-		return array( 'closed' => true );
+	private static function close( \WP_REST_Request $request ): array {
+		$later = rest_sanitize_boolean( $request->get_param( 'later' ) );
+		if ( ! $later || '1' !== (string) get_option( Setup::CLOSED ) ) {
+			update_option( Setup::CLOSED, $later ? Setup::LATER : '1' );
+		}
+		return array( 'closed' => ! $later );
 	}
 
 	/**
