@@ -64,6 +64,7 @@ final class UninstallTest extends TestCase {
 				$this->queries[] = $sql;
 			}
 		};
+		Functions\when( 'wp_upload_dir' )->justReturn( array( 'basedir' => '/nowhere' ) );
 		Functions\when( 'wp_roles' )->justReturn( (object) array( 'roles' => array() ) );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_roles_synced' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
