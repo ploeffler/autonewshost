@@ -8,6 +8,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`feinplanung-1.1.md`](feinplanung-1.1.md): Aufträge der Wellen 8 bis 11 als Umsetzungsvorlage
 - [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18, Verteilung auf fünf Code-Threads und offene Entscheidungen
 - [`feinplanung-1.3.md`](feinplanung-1.3.md): Version 1.3, Umfang, Wellen 19 bis 21 und Verteilung auf fünf Code-Threads
+- [`feinplanung-1.4.md`](feinplanung-1.4.md): Version 1.4, Umfang, Wellen 22 bis 25 und offene Entscheidungen; geplant, nicht zum Bauen freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -53,6 +54,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 23. Docker-Images gibt es erst wieder zu Version 2.0. Das ersetzt 22: Zu 1.x erscheinen keine mehr, auch nicht zu zweistelligen Versionen.
 24. Version 1.2.5 umfasst #303, #375, #379 und #380. Dauerfreigabe für grüne PRs bis v1.2.5, danach wird v1.2.5 veröffentlicht, ohne Docker-Images.
 25. Version 1.3 umfasst #297, #302 und #381. Dauerfreigabe für grüne PRs samt Release v1.3, ohne Docker-Images.
+26. #410 und #411 werden mit Version 1.4 behoben. 1.4 umfasst damit #324, #330, #331, #410 und #411. Erst nur planen; Bau, Merges und Release brauchen eine eigene Freigabe.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
@@ -63,3 +65,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 - Version 1.2 (Wellen 12 bis 18) ist seit dem 30.12.2026 veröffentlicht, [Gesamtabnahme](../../abnahme-1.2.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues.
 - Version 1.2.5 ist seit dem 30.12.2026 veröffentlicht (Entscheidung 24), ohne Docker-Images. Handprüfungen mit echten Diensten macht Peter im Release.
 - Version 1.3 (Wellen 19 bis 21) ist seit dem 30.12.2026 veröffentlicht (Entscheidung 25), ohne Docker-Images: [Feinplanung 1.3](feinplanung-1.3.md), [Gesamtabnahme](../../abnahme-1.3.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues. Die Dauerfreigabe zum Mergen ist damit ausgelaufen.
+- Version 1.4 ist geplant, noch nicht zum Bauen freigegeben (Entscheidung 26): [Feinplanung 1.4](feinplanung-1.4.md).

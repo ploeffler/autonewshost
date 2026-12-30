@@ -9,7 +9,7 @@ Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in die
 Grundlage der Arbeit:
 
 - [Stand und Entscheidungen](docs/guide/neustart/README.md): was gilt und was veröffentlicht ist, mit Links zu allen Plänen. Vor jeder neuen Arbeit lesen
-- [`feinplanung-1.3.md`](docs/guide/neustart/feinplanung-1.3.md): die letzte Feinplanung, abgeschlossen; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
+- [`feinplanung-1.3.md`](docs/guide/neustart/feinplanung-1.3.md): die letzte abgeschlossene Feinplanung; [`feinplanung-1.4.md`](docs/guide/neustart/feinplanung-1.4.md): geplant, noch nicht zum Bauen freigegeben; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
 - [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): daraus gelten weiter die „Gemeinsamen Regeln für jede Zeile“
 - [Dokumentation des Plugins](docs/README.md)
 
