@@ -1,6 +1,6 @@
 # Gesamtabnahme für Version 1.2 (Zeile X-A)
 
-Stand 30.12.2026, `main` mit allen Zeilen bis S-G (Merge 03f3e41) samt den Korrekturen unter „Dabei behoben“. Die Handprüfungen mit echten Diensten stehen noch aus. Version, Tag und Release gehören nicht hierher, sondern zu #369.
+Stand 30.12.2026, `main` mit allen Zeilen bis S-G (Merge 03f3e41) samt den Korrekturen unter „Dabei behoben“. Die Handprüfungen mit echten Diensten macht Peter mit dem Release. Version, Tag und Release gehören nicht hierher, sondern zu #369.
 
 ## So wurde geprüft
 
@@ -69,9 +69,9 @@ Drei WordPress-Seiten (WordPress 7.2, PHP 8.3, MariaDB, deutsch, Theme Blocksy) 
 
 ## Von Hand zu prüfen (Peter)
 
-Vorher die Datenbank sichern und möglichst mit einer Testseite beginnen.
+Peter, 30.12.2026: „ich teste dann im release. sollte es fehler geben, wird ein issue aufgemacht“. Die Liste ist also keine Bedingung für das Release; was dabei auffällt, wird ein Issue. Vorher die Datenbank sichern und möglichst mit einer Testseite beginnen.
 
-**Nötig für das Release**
+**Zuerst**
 
 1. #338: Quellen aus einem Paket importieren („Alle übernehmen“, speichern) und eine Folge daraus entstehen lassen.
 
