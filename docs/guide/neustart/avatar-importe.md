@@ -21,7 +21,7 @@ Verbindlich für Version 1.2 eingeplant (Peter, 29.12.2026), zum Bauen freigegeb
 |---|---|
 | Gibt es gespeicherte Figuren und Szenen? | **Ja**, „fal Assets“ mit fünf Arten: Character, Prop, Environment, Style, Scene. Je 1 bis 20 Referenzbilder, Name und `@handle`. |
 | Figuren (Character) per API lesen? | **Ja.** `GET https://api.fal.ai/v1/assets/characters` und `…/characters/{id}` liefern Name, Beschreibung, Titelbild und die Adressen der Referenzbilder. Der Schlüssel braucht `assets:read`; das ist in der Voreinstellung „API“ enthalten. |
-| Szenen und Umgebungen per API lesen? | **Nicht über die öffentliche API**, sie kennt nur Characters. Das TypeScript-SDK des fal-Agenten kann alle fünf Arten lesen; für ein PHP-Plugin ist das nicht direkt nutzbar. |
+| Szenen und Umgebungen per API lesen? | **Nicht über die öffentliche API**, sie kennt nur Characters. Das TypeScript-SDK des fal-Agenten kann alle fünf Arten lesen; für ein PHP-Plugin ist das nicht direkt nutzbar. Nachtrag 30.12.2026: Der MCP-Server von fal kann alle fünf Arten lesen und anlegen; Einzelheiten in #357. |
 | Umweg für Szenen? | **Ja:** Die Bilder in fal in eine Sammlung (Collection) legen. `GET /v1/assets?collection_id=…` liefert sie mit Adresse, Größe und Typ. |
 | Figur mit `@handle` direkt in einem API-Aufruf nutzen? | **Nicht belegt.** Beschrieben ist das nur für den fal-Agenten und die Eingabefelder auf fal. ANH gibt deshalb die Bilder selbst mit. |
 | Voraussetzung? | „Assets“ muss im selben Konto eingeschaltet sein, zu dem der Schlüssel gehört. Persönliches Konto und Team haben getrennte Bibliotheken. |
