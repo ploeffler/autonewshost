@@ -25,6 +25,7 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Speaker;
 use Autonewshost\Startbild\Settings;
+use Autonewshost\Studio\StudioShelf;
 
 require_once dirname( __DIR__ ) . '/Startbild/StartbilderCase.php';
 require_once dirname( __DIR__ ) . '/Rest/WritingHelp.php';
@@ -43,6 +44,8 @@ class ShelfVideoTest extends StartbilderCase {
 
 	public function set_up(): void {
 		parent::set_up();
+		// The picture of the studio goes there too; see StudioShelfTest. Here only people and shows count.
+		remove_filter( 'anh_fal_shelf_handlers', array( StudioShelf::class, 'add_handler' ) );
 		self::login( 'administrator' );
 		$this->sound = get_temp_dir() . 'anh-shelf-video.wav';
 		file_put_contents( $this->sound, 'RIFF' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local test file.
