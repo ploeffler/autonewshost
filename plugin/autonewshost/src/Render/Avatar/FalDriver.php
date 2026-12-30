@@ -8,6 +8,8 @@
 namespace Autonewshost\Render\Avatar;
 
 use Autonewshost\Fal\Importer;
+use Autonewshost\Fal\RelayError;
+use Autonewshost\Fal\Shelf\Shows;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Render\Core\Media;
@@ -21,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Works through the queue of fal. Picture and sound go into the file storage of fal, where they
- * expire after a day. An order is kept as its status, result and cancel address.
+ * expire after a day; a picture kept at fal (Fal\Shelf) is used from there. An order is kept as its status, result and cancel address.
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
@@ -69,7 +71,6 @@ final class FalDriver implements SoundDriver {
 	private const STORAGE       = 'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
 	private const KEEP          = DAY_IN_SECONDS;
 	private const MAX_PROMPT    = 1200; // HeyGen; enough for the others.
-	private const MAX_SIDE      = 1920;
 	private const MAX_REDIRECTS = 3;
 
 	public function id(): string {
@@ -123,8 +124,8 @@ final class FalDriver implements SoundDriver {
 			throw new Rejected( 'This model is not known.' );
 		}
 		try {
-			$picture = $this->upload_picture( $request->start_picture, $key );
-			$sound   = $this->upload( (string) file_get_contents( $request->sound ), 'audio/wav', 'speech.wav', $key );
+			$picture = self::picture( $request, $key );
+			$sound   = self::store( (string) file_get_contents( $request->sound ), 'audio/wav', 'speech.wav', $key );
 		} catch ( \Throwable $error ) {
 			throw new Rejected( $error->getMessage() ); // Nothing is ordered yet.
 		}
@@ -254,52 +255,33 @@ final class FalDriver implements SoundDriver {
 	}
 
 	/**
-	 * Uploads the start picture, as JPEG if it is large or of a kind not every model takes.
+	 * Address of the start picture: that of the library, else a new upload that expires.
 	 *
-	 * @param string $file File.
-	 * @param string $key  Key.
-	 * @return string Address.
-	 * @throws RenderException If it cannot be read or uploaded.
+	 * @param Request $request Request.
+	 * @param string  $key     Key.
+	 * @throws RenderException|RelayError If it cannot be read or uploaded.
 	 */
-	private function upload_picture( string $file, string $key ): string {
-		$size = '' !== $file && is_readable( $file ) ? wp_getimagesize( $file ) : false;
-		if ( ! $size ) {
-			throw new RenderException( 'The picture of the presenter cannot be read.' );
+	private static function picture( Request $request, string $key ): string {
+		$kept = Shows::for_video( $request->attachment, $request->person, $request->start_picture, $key );
+		if ( '' !== $kept ) {
+			return $kept;
 		}
-		$type  = (string) $size['mime'];
-		$small = '';
-		if ( max( $size[0], $size[1] ) > self::MAX_SIDE || ! in_array( $type, array( 'image/jpeg', 'image/png' ), true ) ) {
-			$editor = wp_get_image_editor( $file );
-			$done   = is_wp_error( $editor ) ? $editor : true;
-			if ( true === $done && max( $size[0], $size[1] ) > self::MAX_SIDE ) {
-				$done = $editor->resize( self::MAX_SIDE, self::MAX_SIDE );
-			}
-			$done = is_wp_error( $done ) ? $done : $editor->save( get_temp_dir() . 'anh-avatar-' . wp_generate_password( 20, false ) . '.jpg', 'image/jpeg' );
-			if ( is_wp_error( $done ) ) {
-				throw new RenderException( 'The picture of the presenter cannot be scaled.' );
-			}
-			$small = $done['path'];
-			$file  = $small;
-			$type  = 'image/jpeg';
-		}
-		$bytes = (string) file_get_contents( $file );
-		if ( '' !== $small ) {
-			wp_delete_file( $small );
-		}
-		return $this->upload( $bytes, $type, 'image/png' === $type ? 'picture.png' : 'picture.jpg', $key );
+		list( $bytes, $type ) = Fitting::content( $request->start_picture );
+		return self::store( $bytes, $type, 'image/png' === $type ? 'picture.png' : 'picture.jpg', $key );
 	}
 
 	/**
 	 * Puts a file into the storage of fal. Free. The key is not sent to the upload address.
 	 *
-	 * @param string $bytes Content.
-	 * @param string $type  MIME type.
-	 * @param string $name  Name there.
-	 * @param string $key   Key.
+	 * @param string   $bytes Content.
+	 * @param string   $type  MIME type.
+	 * @param string   $name  Name there.
+	 * @param string   $key   Key.
+	 * @param int|null $keep  Seconds until it expires, null for never.
 	 * @return string Address of the file.
 	 * @throws RenderException If it fails.
 	 */
-	private function upload( string $bytes, string $type, string $name, string $key ): string {
+	public static function store( string $bytes, string $type, string $name, string $key, ?int $keep = self::KEEP ): string {
 		$response = wp_safe_remote_post(
 			self::STORAGE,
 			array(
@@ -308,7 +290,7 @@ final class FalDriver implements SoundDriver {
 				'headers'     => array(
 					'Authorization'                     => 'Key ' . $key,
 					'Content-Type'                      => 'application/json',
-					'X-Fal-Object-Lifecycle-Preference' => (string) wp_json_encode( array( 'expiration_duration_seconds' => self::KEEP ) ),
+					'X-Fal-Object-Lifecycle-Preference' => (string) wp_json_encode( array( 'expiration_duration_seconds' => $keep ) ),
 				),
 				'body'        => (string) wp_json_encode(
 					array(

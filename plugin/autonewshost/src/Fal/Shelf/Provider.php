@@ -30,6 +30,15 @@ interface Provider {
 	public function upload( int $attachment ): string;
 
 	/**
+	 * Uploads a picture in a form every video model takes: a smaller JPEG if need be.
+	 *
+	 * @param int $attachment Attachment.
+	 * @return string Address at the service.
+	 * @throws RelayError If it fails.
+	 */
+	public function upload_fitting( int $attachment ): string;
+
+	/**
 	 * One entry.
 	 *
 	 * @param string $id Id at the service.
@@ -91,10 +100,11 @@ interface Provider {
 	 *
 	 * @param string $name        Name.
 	 * @param string $description Description.
+	 * @param string $within      Id of the collection it lies in, empty for none.
 	 * @return array{id:string,name:string,description:string,own:bool}
 	 * @throws RelayError If it fails or the outcome is unclear.
 	 */
-	public function create_collection( string $name, string $description ): array;
+	public function create_collection( string $name, string $description, string $within = '' ): array;
 
 	/**
 	 * Makes an uploaded picture a picture of the library, in a collection. Asked twice, it stays one.

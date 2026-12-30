@@ -60,7 +60,7 @@ final class Pieces {
 	 */
 	public static function of( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
 		$model  = $driver->models()[ Config::model() ] ?? null;
-		$starts = StartPictures::files( $job );
+		$starts = StartPictures::images( $job );
 		$people = self::people( $job, $driver, $host, $process, null !== $starts );
 		if ( ! $model ) {
 			throw new RenderException( 'The model of the avatar service does not exist any more.' );
@@ -73,8 +73,9 @@ final class Pieces {
 			$person = $people[ count( $people ) > 1 ? (int) ( $segment['presenter'] ?? 0 ) : 0 ] ?? $people[0];
 			$insert = (string) ( $segment['insert'] ?? '' );
 			if ( $starts && $person['id'] ) {
-				$scene             = (string) ( $segment['scene'] ?? '' );
-				$person['picture'] = $starts( $person['id'], $scene );
+				$scene                = (string) ( $segment['scene'] ?? '' );
+				$person['attachment'] = $starts( $person['id'], $scene );
+				$person['picture']    = Looks::picture( $person['attachment'] );
 				if ( '' === $person['picture'] ) {
 					// JobFactory has waited for all of them, so this one is gone since a moment ago.
 					throw new RenderException( 'The start picture of ' . $person['presenter'] . ' for the scene ' . $scene . ' is missing.' );
@@ -98,6 +99,7 @@ final class Pieces {
 							'model'     => Config::model(),
 							'title'     => $job->title,
 							'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
+							'person'    => $person['id'],
 						) + array_diff_key( $person, array( 'id' => 0 ) )
 					)
 				);
@@ -194,12 +196,13 @@ final class Pieces {
 	}
 
 	/**
-	 * What makes a clip what it is. Two pieces with the same mark are the same clip.
+	 * What makes a clip what it is. Two pieces with the same mark are the same clip. Clips made
+	 * before version 1.3 know neither attachment nor person.
 	 *
 	 * @param array<string,mixed> $clip Clip.
 	 */
 	public static function mark( array $clip ): string {
-		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'title' ) ) ) ) );
+		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'title', 'attachment', 'person' ) ) ) ) );
 	}
 
 	/**
@@ -219,7 +222,7 @@ final class Pieces {
 	 * @param Host        $host    Programs.
 	 * @param Process     $process Starts programs.
 	 * @param bool        $starts  Whether the clips begin with start pictures, so that nobody needs a portrait.
-	 * @return array<int,array<string,mixed>> id, presenter, picture, motion, voice, paid_voice, local.
+	 * @return array<int,array<string,mixed>> id, presenter, picture, attachment, motion, voice, paid_voice, local.
 	 * @throws Missing If somebody lacks one of them.
 	 */
 	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts ): array {
@@ -236,7 +239,8 @@ final class Pieces {
 			$name    = (string) ( $person['name'] ?? '' );
 			$voice   = (string) ( $person['voice'] ?? '' );
 			$paid    = (string) ( Config::all()['voices'][ $id ] ?? '' );
-			$picture = Looks::picture( (int) ( $person['image_attachment'] ?? 0 ) );
+			$image   = (int) ( $person['image_attachment'] ?? 0 );
+			$picture = Looks::picture( $image );
 			if ( '' === $picture && ! ( $starts && $id ) ) {
 				throw new Missing( Missing::PICTURE, $name, ( $single ? 'The presenter' : $name ) . ' has no picture of their own.' );
 			}
@@ -257,6 +261,7 @@ final class Pieces {
 				'id'         => $id,
 				'presenter'  => $name,
 				'picture'    => $picture,
+				'attachment' => $image,
 				'motion'     => Motion::of( $id ),
 				'voice'      => $voice,
 				'paid_voice' => $paid,

@@ -51,6 +51,16 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 - Die Kosten stehen unter **Auswertung → Kosten und Folgen**. Es sind Rechenwerte aus den gespeicherten Preisen; die Rechnung stellt fal.
 - Die Untertitel haben mit Piper genaue Zeiten. Spricht fal, werden die Sätze nach ihrer Länge verteilt.
 
+### Bei fal abgelegte Bilder verwenden
+
+Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet ([fal.md](fal.md)), lädt das Plugin das Startbild eines Clips nicht jedes Mal neu hoch, sondern gibt fal die Adresse des abgelegten Bilds. Der Ton des Clips geht weiter je Clip an fal und läuft dort nach einem Tag ab. Ohne den Schalter gilt das auch für das Bild, wie bisher.
+
+- **Dasselbe Konto:** Die Adresse wird nur verwendet, wenn das Video mit dem Schlüssel der Verbindung bestellt wird, in der der Schalter an ist. Sonst wird wie bisher hochgeladen.
+- **Echte Personen:** Ohne bestätigte Einwilligung an der Person, und solange niemand gesagt hat, ob sie echt oder erfunden ist, wird nichts dauerhaft abgelegt. Das gilt auch für Startbilder mit dieser Person. Das Video entsteht trotzdem, das Bild läuft dann nach einem Tag ab.
+- **Größe:** Bilder über 1920 Pixel und andere Formate als JPEG und PNG nimmt nicht jedes Modell. Für sie legt das Plugin einmal eine verkleinerte JPEG-Fassung ab.
+- **Vor jeder bezahlten Bestellung** sieht das Plugin nach, ob das Bild unter der Adresse noch zu laden ist. Wenn nicht, lädt es das Bild neu hoch. Gelingt auch das nicht, scheitert der Clip mit dem Grund, bevor etwas bestellt ist. Auch ein geändertes Bild wird neu hochgeladen.
+- **Startbilder einer Sendung** (Person im Studio) legt das Plugin im Hintergrund ab, sobald sie übernommen sind: je Person, Szene und Format eines, in einer Sammlung mit dem Namen der Sendung innerhalb der Sammlung ihrer Redaktion. Sie entsteht nur einmal und behält ihren Namen, auch wenn die Sendung umbenannt wird. Wechselt die Sendung die Redaktion oder die Redaktion ihre Sammlung, entsteht dort eine weitere; die bisherige bleibt. Eine bei fal gelöschte Sammlung legt das Plugin nicht neu an. Ersetzte Startbilder bleiben bei fal liegen, bis sie dort jemand löscht.
+
 ### Folge aus einzelnen Clips
 
 Je Block entsteht mindestens ein Clip, immer mit einer Person. Der eigene Server setzt die Clips zusammen.
@@ -138,4 +148,4 @@ add_filter( 'anh_avatar_drivers', function ( array $drivers ) {
 
 `submit()` erhält eine `Request` (Sprechtext, Sprache, Titel, Name und Stimme der Moderation, Bilddatei, Kennzeichnung) und den Schlüssel. `download()` schreibt ein MP4 mit Bild und Ton. Netzaufrufe laufen über die HTTP-API von WordPress. Eine erreichte Nutzungsgrenze meldet der Treiber mit `RenderLimit`, jeden anderen Fehler mit `RenderException`.
 
-Braucht ein Dienst eine fertige Tondatei, erfüllt der Treiber zusätzlich `SoundDriver` (`models`, `speech`, `prices_from`, `speak`). Dann macht das Plugin den Ton, rechnet den Preis aus seiner Länge und füllt in der `Request` auch `sound`, `seconds`, `start_picture`, `motion` und `model`. Für ihn gilt der Ablauf wie bei fal.ai, auch die Aufteilung in Clips und Folgen mit mehreren Personen; `submit()` wird je Clip einmal aufgerufen. Hat der Dienst eine Bestellung sicher nicht angenommen, wirft der Treiber `Rejected`; jeder andere Fehler beim Bestellen zählt als bezahlt. `FalDriver` ist das Vorbild.
+Braucht ein Dienst eine fertige Tondatei, erfüllt der Treiber zusätzlich `SoundDriver` (`models`, `speech`, `prices_from`, `speak`). Dann macht das Plugin den Ton, rechnet den Preis aus seiner Länge und füllt in der `Request` auch `sound`, `seconds`, `start_picture`, `motion` und `model`. Für ihn gilt der Ablauf wie bei fal.ai, auch die Aufteilung in Clips und Folgen mit mehreren Personen; `submit()` wird je Clip einmal aufgerufen. `attachment` und `person` nennen dazu den Anhang des Startbilds und die Person darauf (0, wenn unbekannt); sie sind nur für Treiber gedacht, die Bilder beim Dienst wiederverwenden. Hat der Dienst eine Bestellung sicher nicht angenommen, wirft der Treiber `Rejected`; jeder andere Fehler beim Bestellen zählt als bezahlt. `FalDriver` ist das Vorbild.
