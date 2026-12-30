@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * One option per episode, removed on uninstall with the other episode options.
  *
  * Keys: key (approval it belongs to), status, job_id, tries (renderer => failed attempts),
- * renderer, submitted_at, waiting_since, token_hash, token_expires, media, error, progress; for
- * breaking news also passed (renderer => why another one took over) and text_at (see Fallback).
+ * renderer, submitted_at, waiting_since, token_hash, token_expires, media, error, progress,
+ * passed (renderer => why another one took over); for breaking news also text_at (see Fallback).
  */
 final class State {
 

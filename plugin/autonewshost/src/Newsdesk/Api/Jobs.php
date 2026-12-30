@@ -36,6 +36,12 @@ final class Jobs {
 	public const FAILED    = 'failed';
 	public const CANCELLED = 'cancelled';
 
+	/** Value of `hold`: the account has no credit for the model. */
+	public const NO_CREDIT = 'no_credit';
+
+	/** Value of `purpose` in a request: videos, which a connection can be switched off for. */
+	public const VIDEO = 'video';
+
 	/**
 	 * Result types by file extension.
 	 */
@@ -76,7 +82,7 @@ final class Jobs {
 	/**
 	 * Creates a queued job.
 	 *
-	 * @param array<string,mixed> $request caller, task, inputs, settings, output, setup, timeout.
+	 * @param array<string,mixed> $request caller, task, purpose, inputs, settings, output, setup, timeout.
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function create( array $request ) {
@@ -107,7 +113,12 @@ final class Jobs {
 		if ( $inline > self::MAX_INLINE ) {
 			return new \WP_Error( 'anh_nd_too_large', 'Inline inputs are too large; hand them over as url or path.', array( 'status' => 413 ) );
 		}
-		$c = self::connection();
+		$video = self::VIDEO === ( $request['purpose'] ?? '' );
+		$off   = $video ? self::videos_off() : '';
+		if ( '' !== $off ) {
+			return new \WP_Error( 'anh_nd_videos_off', $off, array( 'status' => 409 ) );
+		}
+		$c = self::connection( $video );
 		if ( null === $c || '' === (string) get_option( OpenHands::OPT_CONVERSATION, '' ) ) {
 			return new \WP_Error( 'anh_nd_no_openhands', 'OpenHands is not set up and initialized under Connections.', array( 'status' => 409 ) );
 		}
@@ -132,11 +143,13 @@ final class Jobs {
 			'delivery'   => in_array( $delivery, array( 'upload', 'pickup' ), true ) ? $delivery : ( self::reachable( rest_url() ) ? 'upload' : 'pickup' ),
 			'user'       => get_current_user_id(),
 			'connection' => $c->id,
+			'video'      => $video,
 			'progress'   => array(
 				'percent' => 0,
 				'message' => '',
 			),
 			'note'       => '',
+			'hold'       => '',
 			'error'      => '',
 			'result'     => null,
 			'request'    => array(
@@ -286,7 +299,7 @@ final class Jobs {
 	 */
 	public static function view( array $job ): array {
 		$out = array();
-		foreach ( array( 'id', 'caller', 'status', 'created', 'started', 'finished', 'deadline', 'delivery', 'filename', 'progress', 'note', 'error', 'result' ) as $key ) {
+		foreach ( array( 'id', 'caller', 'status', 'created', 'started', 'finished', 'deadline', 'delivery', 'filename', 'progress', 'note', 'hold', 'error', 'result' ) as $key ) {
 			$out[ $key ] = $job[ $key ] ?? null;
 		}
 		return $out;
@@ -339,19 +352,22 @@ final class Jobs {
 	 */
 	private static function start( array $job ): array {
 		if ( time() - (int) $job['created'] > self::QUEUE_HOURS * 3600 ) {
-			return self::finish( $job, self::FAILED, 'The job could not be started in time. ' . $job['note'] );
+			return self::finish( $job, self::FAILED, 'The job could not be started in time. ' . $job['note'], (string) ( $job['hold'] ?? '' ) );
 		}
-		$c = self::connection();
+		$video = ! empty( $job['video'] );
+		$c     = self::connection( $video );
 		if ( null === $c ) {
-			return self::finish( $job, self::FAILED, 'There is no OpenHands connection any more.' );
+			$off = $video ? self::videos_off() : '';
+			return self::finish( $job, self::FAILED, '' !== $off ? $off : 'There is no OpenHands connection any more.' );
 		}
-		$driver  = new OpenHands( $c );
-		$running = $driver->running_sessions();
+		$job['connection'] = $c->id;
+		$driver            = new OpenHands( $c );
+		$running           = $driver->running_sessions();
 		if ( null !== $running && $running >= OpenHands::MAX_RUNNING ) {
-			return self::wait( $job, 'Waiting: too many OpenHands sessions are running.' );
+			return self::wait( $job, __( 'Waiting: too many OpenHands sessions are running.', 'autonewshost' ) );
 		}
 		if ( ! $driver->has_credit() ) {
-			return self::wait( $job, 'Waiting: the OpenHands account has no credit left.' );
+			return self::wait( $job, $driver->no_credit_text(), self::NO_CREDIT );
 		}
 		$token  = 'upload' === $job['delivery'] ? wp_generate_password( 48, false ) : '';
 		$marker = 'fc-job-' . $job['id'];
@@ -387,6 +403,7 @@ final class Jobs {
 					$job['activity'] = time();
 					$job['deadline'] = time() + (int) $job['timeout'];
 					$job['note']     = '';
+					$job['hold']     = '';
 					$prompt          = self::prompt( $job, $marker, $token, rest_url( Rest::NS . '/jobs/' . $job['id'] . '/result' ) );
 					$job['request']  = null;
 					self::write( $job );
@@ -396,6 +413,9 @@ final class Jobs {
 		} catch ( LimitException $e ) {
 			return self::wait( $job, $e->getMessage() );
 		} catch ( \Throwable $e ) {
+			if ( $e instanceof AiException && str_starts_with( $e->getMessage(), 'HTTP 402 ' ) ) {
+				return self::finish( $job, self::FAILED, $driver->no_credit_text(), self::NO_CREDIT );
+			}
 			return self::finish( $job, self::FAILED, Secrets::mask( $e->getMessage(), $c ) );
 		}
 		CallerUsage::add(
@@ -416,7 +436,7 @@ final class Jobs {
 	 * @return array<string,mixed>
 	 */
 	private static function poll( array $job ): array {
-		$c = self::connection();
+		$c = self::connection_of( $job );
 		if ( null === $c ) {
 			return self::finish( $job, self::FAILED, 'There is no OpenHands connection any more.' );
 		}
@@ -449,6 +469,9 @@ final class Jobs {
 			}
 			if ( null !== $answer && null !== $runtime ) {
 				return self::pickup( $job, $runtime );
+			}
+			if ( OpenHands::ended_without_credit( $state['events'], $marker ) ) {
+				return self::finish( $job, self::FAILED, $driver->no_credit_text(), self::NO_CREDIT );
 			}
 			if ( OpenHands::has_error_after_marker( $state['events'], $marker ) || in_array( (string) ( $state['record']['execution_status'] ?? '' ), array( 'error', 'stuck' ), true ) ) {
 				return self::finish( $job, self::FAILED, 'OpenHands: the run ended with an error.' );
@@ -603,7 +626,7 @@ final class Jobs {
 	 * @param array<string,mixed> $job Job.
 	 */
 	private static function interrupt( array $job ): void {
-		$c = self::connection();
+		$c = self::connection_of( $job );
 		if ( null === $c || empty( $job['conversation'] ) ) {
 			return;
 		}
@@ -625,9 +648,10 @@ final class Jobs {
 	 * @param array<string,mixed> $job    Job.
 	 * @param string              $status Final status.
 	 * @param string              $error  Reason of a failure.
+	 * @param string              $hold   NO_CREDIT if that was the reason.
 	 * @return array<string,mixed>
 	 */
-	private static function finish( array $job, string $status, string $error ): array {
+	private static function finish( array $job, string $status, string $error, string $hold = '' ): array {
 		$stored = self::read( $job['id'] );
 		if ( null !== $stored && self::is_final( $stored['status'] ) ) {
 			return $stored;
@@ -636,6 +660,7 @@ final class Jobs {
 		$job['finished'] = time();
 		$job['error']    = trim( $error );
 		$job['note']     = '';
+		$job['hold']     = $hold;
 		$job['request']  = null;
 		unset( $job['token_hash'] );
 		if ( self::DONE === $status ) {
@@ -670,11 +695,13 @@ final class Jobs {
 	 *
 	 * @param array<string,mixed> $job  Job.
 	 * @param string              $note Reason.
+	 * @param string              $hold NO_CREDIT if that is the reason.
 	 * @return array<string,mixed>
 	 */
-	private static function wait( array $job, string $note ): array {
+	private static function wait( array $job, string $note, string $hold = '' ): array {
 		$job['status'] = self::QUEUED;
 		$job['note']   = $note;
+		$job['hold']   = $hold;
 		return self::save( $job );
 	}
 
@@ -739,19 +766,48 @@ final class Jobs {
 	}
 
 	/**
-	 * The OpenHands connection jobs use: the active one if it is OpenHands, else the first enabled one.
+	 * Why no video can be ordered although there is a connection for other jobs.
+	 *
+	 * @return string Reason, empty if videos are not switched off or there is no connection at all.
 	 */
-	private static function connection(): ?Connection {
+	public static function videos_off(): string {
+		return null !== self::connection() && null === self::connection( true )
+			? __( '"Use for videos" is switched off at the OpenHands connection.', 'autonewshost' )
+			: '';
+	}
+
+	/**
+	 * The OpenHands connection jobs use: the active one if it is OpenHands, else the first enabled one.
+	 *
+	 * @param bool $video Only those that may make videos.
+	 */
+	private static function connection( bool $video = false ): ?Connection {
+		$usable = static fn( Connection $c ): bool => OpenHands::id() === $c->driver && $c->enabled && ( ! $video || OpenHands::makes_videos( $c ) );
 		$active = Registry::active_connection();
-		if ( OpenHands::id() === $active->driver && $active->enabled ) {
+		if ( $usable( $active ) ) {
 			return $active;
 		}
 		foreach ( Registry::connections() as $c ) {
-			if ( OpenHands::id() === $c->driver && $c->enabled ) {
+			if ( $usable( $c ) ) {
 				return $c;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The connection a job was started with, also if it takes no new videos; if it is gone, the
+	 * one for new jobs.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 */
+	private static function connection_of( array $job ): ?Connection {
+		foreach ( Registry::connections() as $c ) {
+			if ( ( $job['connection'] ?? '' ) === $c->id && OpenHands::id() === $c->driver && $c->enabled ) {
+				return $c;
+			}
+		}
+		return self::connection();
 	}
 
 	/**

@@ -20,15 +20,23 @@ final class Status {
 	public const FAILED  = 'failed';
 
 	/**
+	 * Cause of "waiting" or "failed": the account of the renderer has no credit. Another way
+	 * that makes the wanted format then takes over at once, see Runner::pass_on().
+	 */
+	public const NO_CREDIT = 'no_credit';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $state    One of the constants; "waiting" means held back by a usage limit.
 	 * @param int    $progress 0 to 100.
 	 * @param string $message  Short note, never secrets.
+	 * @param string $cause    self::NO_CREDIT or empty.
 	 */
 	public function __construct(
 		public readonly string $state,
 		public readonly int $progress = 0,
-		public readonly string $message = ''
+		public readonly string $message = '',
+		public readonly string $cause = ''
 	) {}
 }

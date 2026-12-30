@@ -28,6 +28,12 @@ class MockRenderer implements SeveralSpeakers {
 
 	public string $state = Status::DONE;
 
+	/** @var string[] What available() says it makes. */
+	public array $formats = array( Availability::VIDEO, Availability::AUDIO );
+
+	/** Cause that comes with the state. */
+	public string $cause = '';
+
 	/** @var \Throwable|null */
 	public ?\Throwable $refuses = null;
 
@@ -41,7 +47,7 @@ class MockRenderer implements SeveralSpeakers {
 	}
 
 	public function available(): Availability {
-		return new Availability( $this->ok, $this->ok ? '' : 'not set up' );
+		return new Availability( $this->ok, $this->ok ? '' : 'not set up', $this->formats );
 	}
 
 	public function submit( RenderJob $job ): string {
@@ -53,7 +59,7 @@ class MockRenderer implements SeveralSpeakers {
 	}
 
 	public function poll( string $remote ): Status {
-		return new Status( $this->state, 50 );
+		return new Status( $this->state, 50, '', $this->cause );
 	}
 
 	public function fetch( string $remote ): Result {

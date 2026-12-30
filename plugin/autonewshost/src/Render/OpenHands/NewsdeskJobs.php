@@ -19,4 +19,8 @@ final class NewsdeskJobs extends ApiJobs {
 	protected function api(): string {
 		return Api::class;
 	}
+
+	public function videos_off(): string {
+		return Api\Jobs::videos_off();
+	}
 }

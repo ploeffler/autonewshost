@@ -49,6 +49,7 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	 */
 	private const LIMIT        = array( 'anh_nd_limit', 'factchecker_limit' );
 	private const NO_OPENHANDS = array( 'anh_nd_no_openhands', 'factchecker_no_openhands' );
+	private const NO_CREDIT    = 'no_credit'; // Value of `hold`; Cross-Source Fact Check has none.
 	private const JOB_FIELDS   = array( '_anh_nd_job_id', '_fc_job_id' );
 
 	private const CHECK   = Package::UNPACK . ' && python3 setup/anh-render.py doctor';
@@ -79,6 +80,10 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		if ( ! $this->package()->is_complete() ) {
 			return new Availability( false, 'The render scripts (folder worker/) are not installed.' );
 		}
+		$off = $this->jobs->videos_off();
+		if ( '' !== $off ) {
+			return new Availability( false, $off );
+		}
 		$paused = get_transient( self::UNAVAILABLE );
 		return $paused ? new Availability( false, (string) $paused ) : new Availability( true );
 	}
@@ -93,6 +98,7 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
 		$request              = array(
 			'caller'  => 'autonewshost',
+			'purpose' => 'video',
 			'task'    => self::TASK,
 			'inputs'  => array_merge(
 				array(
@@ -143,13 +149,14 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		}
 		$progress = (int) ( $job['progress']['percent'] ?? 0 );
 		$message  = (string) ( $job['progress']['message'] ?? '' );
+		$cause    = self::NO_CREDIT === ( $job['hold'] ?? '' ) ? Status::NO_CREDIT : '';
 		switch ( (string) ( $job['status'] ?? '' ) ) {
 			case 'queued':
 				// The newsdesk leaves a note when a limit or the account holds the job back.
 				$note = (string) ( $job['note'] ?? '' );
 				return '' === $note
 					? new Status( Status::RUNNING, 0, 'Starting.' )
-					: new Status( Status::WAITING, 0, 'OpenHands: ' . $note );
+					: new Status( Status::WAITING, 0, 'OpenHands: ' . $note, $cause );
 			case 'running':
 				return new Status( Status::RUNNING, $progress, $message );
 			case 'done':
@@ -157,7 +164,7 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 					? new Status( Status::FAILED, 0, 'OpenHands delivered no file.' )
 					: new Status( Status::DONE, 100 );
 			default:
-				return new Status( Status::FAILED, $progress, $this->reason( $job ) );
+				return new Status( Status::FAILED, $progress, $this->reason( $job ), $cause );
 		}
 	}
 
@@ -295,7 +302,8 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		if ( '' === $error ) {
 			$error = 'cancelled' === ( $job['status'] ?? '' ) ? 'The job was cancelled.' : 'The job failed.';
 		}
-		if ( ! empty( $job['started'] ) && 'failed' === ( $job['status'] ?? '' ) ) {
+		// Without credit the agent never got to install the tools.
+		if ( ! empty( $job['started'] ) && 'failed' === ( $job['status'] ?? '' ) && self::NO_CREDIT !== ( $job['hold'] ?? '' ) ) {
 			$tools = $this->jobs->check( self::TOOLS );
 			if ( ! is_wp_error( $tools ) && false === ( $tools['present'] ?? null ) ) {
 				$error = 'The sandbox has no FFmpeg or Python 3, and installing them failed. ' . $error;

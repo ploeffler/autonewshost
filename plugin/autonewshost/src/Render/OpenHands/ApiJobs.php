@@ -29,6 +29,10 @@ abstract class ApiJobs implements Jobs {
 		return true;
 	}
 
+	public function videos_off(): string {
+		return '';
+	}
+
 	public function create( array $request ) {
 		/**
 		 * Filters a file job before it is handed to the OpenHands connection.

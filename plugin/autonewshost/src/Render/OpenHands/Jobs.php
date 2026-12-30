@@ -21,6 +21,13 @@ interface Jobs {
 	public function exists(): bool;
 
 	/**
+	 * Why no video can be ordered at the moment, although the interface is there.
+	 *
+	 * @return string Reason for people, empty if nothing is known. Must be cheap.
+	 */
+	public function videos_off(): string;
+
+	/**
 	 * Api::job_create().
 	 *
 	 * @param array<string,mixed> $request Job.

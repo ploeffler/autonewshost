@@ -230,6 +230,8 @@ final class Runner {
 		$usable   = 0;
 		$failed   = 0;
 		$reasons  = array();
+		// For breaking news anybody takes over, else only who may do so for missing credit.
+		$next = $breaking || ! $passed ? $renderers : self::behind( (string) array_key_first( $passed ), $show );
 		foreach ( $renderers as $id => $candidate ) {
 			if ( ( $tries[ $id ] ?? 0 ) >= self::ATTEMPTS_PER_RENDERER ) {
 				++$failed;
@@ -248,6 +250,9 @@ final class Runner {
 			if ( isset( $passed[ $id ] ) ) {
 				// First, as Startbild\Production finds waiting episodes by the beginning.
 				array_unshift( $reasons, $passed[ $id ] );
+				continue;
+			}
+			if ( ! isset( $next[ $id ] ) ) {
 				continue;
 			}
 			$available = $candidate->available();
@@ -353,15 +358,35 @@ final class Runner {
 	 * @param Episode|null        $episode Episode.
 	 * @param array<string,mixed> $show    Show.
 	 * @param string              $but     Renderer that does not count.
+	 * @param bool                $behind  Whether only those behind it count, see behind().
 	 */
-	private static function another( ?Episode $episode, array $show, string $but = '' ): bool {
+	private static function another( ?Episode $episode, array $show, string $but = '', bool $behind = false ): bool {
 		$state = $episode ? State::read( $episode->id ) : array();
-		foreach ( Renderers::all( $show ) as $id => $renderer ) {
+		foreach ( $behind ? self::behind( $but, $show ) : Renderers::all( $show ) as $id => $renderer ) {
 			if ( $id !== $but && empty( $state['tries'][ $id ] ) && ! isset( $state['passed'][ $id ] ) && self::suits( $renderer, $episode ) && '' === self::refuses( $renderer, $episode ) && $renderer->available()->ok ) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Who may take over from a renderer without credit: whoever comes after it and makes the
+	 * wanted format. Those before it, such as the avatar service, were passed over for a reason
+	 * and might cost money, so they do not get a second chance through this.
+	 *
+	 * @param string              $id   Renderer without credit.
+	 * @param array<string,mixed> $show Show.
+	 * @return array<string,Renderer>
+	 */
+	private static function behind( string $id, array $show ): array {
+		$renderers = Renderers::all( $show );
+		$place     = array_search( $id, array_keys( $renderers ), true );
+		$format    = JobFactory::format( $show );
+		return array_filter(
+			false === $place ? array() : array_slice( $renderers, $place + 1, null, true ),
+			static fn( Renderer $renderer ): bool => in_array( $format, $renderer->available()->formats, true )
+		);
 	}
 
 	/**
@@ -384,20 +409,23 @@ final class Runner {
 	}
 
 	/**
-	 * Breaking news: takes the job away from a renderer that has to wait, if another one can
-	 * make the episode right now. What was paid is not ordered again (Avatar\Production::refuse()).
+	 * Takes the job away from a renderer that has to wait, if another one can make the episode
+	 * right now: for breaking news always, else only if the renderer has no credit, see behind().
+	 * What was paid is not ordered again (Avatar\Production::refuse()).
 	 *
-	 * @param array<string,mixed> $job    Job.
-	 * @param string              $reason What it waits for.
+	 * @param array<string,mixed> $job       Job.
+	 * @param string              $reason    What it waits for.
+	 * @param bool                $no_credit Whether it waits for credit.
 	 * @return bool False if the job has to wait.
 	 */
-	private function pass_on( array $job, string $reason ): bool {
+	private function pass_on( array $job, string $reason, bool $no_credit = false ): bool {
 		$episode_id = (int) $job['episode_id'];
 		$state      = State::read( $episode_id );
-		$episode    = Fallback::applies( $episode_id ) ? Episode::load( $episode_id ) : null;
+		$breaking   = Fallback::applies( $episode_id );
+		$episode    = $breaking || $no_credit ? Episode::load( $episode_id ) : null;
 		$show       = $episode ? Template::get( $episode->show_id ) : array();
 		$renderer   = $show ? Renderers::all( $show )[ (string) ( $state['renderer'] ?? '' ) ] ?? null : null;
-		if ( ! $renderer || ! self::another( $episode, $show, $renderer->id() ) ) {
+		if ( ! $renderer || ! self::another( $episode, $show, $renderer->id(), ! $breaking ) ) {
 			return false;
 		}
 		$remote = (string) ( Jobs::get( (int) $job['id'] )['remote_id'] ?? '' );
@@ -479,12 +507,15 @@ final class Runner {
 			return;
 		}
 		if ( Status::FAILED === $status->state ) {
+			if ( Status::NO_CREDIT === $status->cause && ! Fallback::applies( $episode_id ) && $this->pass_on( $job, $status->message, true ) ) {
+				return;
+			}
 			throw new RenderException( $status->message ? $status->message : 'The renderer reports a failure.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
 		}
 		$state = State::read( $episode_id );
 		$now   = time();
 		if ( Status::WAITING === $status->state ) {
-			if ( $this->pass_on( $job, $status->message ) ) {
+			if ( $this->pass_on( $job, $status->message, Status::NO_CREDIT === $status->cause ) ) {
 				return;
 			}
 			$breaking = Fallback::applies( $episode_id );
@@ -542,10 +573,14 @@ final class Runner {
 		}
 		if ( $breaking ) {
 			Fallback::now( $episode_id, self::short( $reason ) );
-			// The next attempt asks everybody again.
-			State::update( $episode_id, array( 'passed' => array() ) );
 		}
-		State::update( $episode_id, array( 'waiting_since' => $since ? $since : time() ) );
+		State::update(
+			$episode_id,
+			array(
+				'passed'        => array(), // The next attempt asks everybody again.
+				'waiting_since' => $since ? $since : time(),
+			)
+		);
 		Jobs::defer( $job['id'], $job['claim_token'], time() + self::WAIT, self::short( $reason ) );
 	}
 
