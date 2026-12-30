@@ -74,6 +74,70 @@ Unter `#/szenen/<Studio>` steht mit einer fal-Verbindung der Abschnitt **Studio 
 
 **Technischer Weg:** Die öffentliche API von fal kann nur Figuren anlegen. ANH spricht deshalb mit dem MCP-Server `https://mcp.fal.ai/mcp-relay`, angemeldet mit dem Schlüssel der Verbindung (`Fal\Relay`). Dieser Server könnte auch Modelle starten und löschen; ANH sendet nur `list_entities`, `get_entity`, `create_entity` und `update_entity`. fal beschreibt dort vor allem die Anmeldung im Browser und nennt den Schlüssel nur an einer Stelle. Geprüft am 30.12.2026 ohne gültigen Schlüssel: Der Server verlangt eine Anmeldung, nimmt die Form `Key …` an und lehnt einen falschen Schlüssel beim Lesen der Bibliothek mit 401 ab.
 
+## Personen dauerhaft bei fal ablegen
+
+In der fal-Verbindung (**AutoNewsHost → Verbindungen**) gibt es den Schalter **Studios und Personen bei fal ablegen**. Er ist zunächst aus. Eingeschaltet legt ANH jede Person aller Redaktionen als **eine** Figur (`character`) in der Bibliothek des fal-Kontos ab, zu dem der Schlüssel gehört, und hält sie danach aktuell: Name, Aussehen und Bilder. Studios folgen in einem weiteren Schritt; bis dahin gilt für sie der Abschnitt oben. Es wird kein Modell gestartet.
+
+Gibt es mehrere fal-Verbindungen, gilt die erste eingeschaltete mit Schlüssel und diesem Schalter. Der Schlüssel muss bei fal Assets schreiben dürfen; der Umfang „API“ genügt.
+
+**Ausschalten** beendet nur die Übertragung. Was bei fal liegt, bleibt dort, bis es jemand im fal-Konto löscht.
+
+### Wie es abläuft
+
+- **Speichern wartet nie auf fal.** ANH merkt die Person vor, die Übertragung läuft über WP-Cron. Mit `DISABLE_WP_CRON` braucht es den Cron-Aufruf aus der [Installation](installation.md).
+- **Fehler:** ANH versucht es nach 1, 5 und 30 Minuten, nach 2 und nach 12 Stunden noch einmal. Danach, und sofort bei einer Absage wie einem falschen Schlüssel, wartet es auf **Noch einmal versuchen** oder das nächste Speichern.
+- **Einmal am Tag** sieht ANH nach, ob bei fal etwas geändert oder gelöscht wurde. **Jetzt abgleichen** auf der Seite der Person tut das sofort.
+- **Übernommene Figuren** gelten als abgelegt, es entsteht keine zweite. Weichen Name oder Aussehen beim ersten Abgleich ab, fragt ANH, welche Fassung gilt.
+- **Bilder** lädt ANH je Verbindung einmal hoch und verwendet die Adresse wieder. Bilder, die jemand bei fal ergänzt hat, bleiben. Eine Figur hat höchstens 20 Bilder.
+- **Ohne Bild** bleibt eine Person hier, denn fal verlangt mindestens eines. Deaktivierte Personen legt ANH nicht neu an.
+- Die Biografie, Stimme und Sendetage gehen nicht an fal.
+
+### Stand an der Person
+
+| Stand | Bedeutung |
+|---|---|
+| Wird übertragen | vorgemerkt oder unterwegs |
+| Bei fal abgelegt | Figur und Bilder sind auf dem Stand von ANH |
+| Fehlgeschlagen | mit Grund und, wenn vorgesehen, dem nächsten Versuch |
+| Bei fal geändert | ANH überträgt nichts, bis jemand **Fassung von Autonewshost** oder **Fassung von fal** wählt |
+| Bei fal gelöscht | ANH legt nur auf Klick eine neue Figur an |
+| Bleibt hier | mit Grund, etwa fehlende Einwilligung |
+
+Der Verweis führt zu <https://fal.ai/assets>. Eine Adresse für eine einzelne Figur beschreibt fal nicht.
+
+### Echte Personen
+
+Auf der Seite der Person steht die Frage **Wer ist diese Person?** Bilder einer echten Person gehen nur mit bestätigter Einwilligung an fal, die auch die Übertragung umfasst. Solange niemand geantwortet hat, bleibt die Person hier. Ausgenommen sind Personen, deren Bilder alle aus einer Figur oder Sammlung bei fal stammen, denn dort liegen sie schon. Bei erzeugten Bildern fragt ANH ebenfalls, weil die Vorlage ein echtes Foto gewesen sein kann. Wird die Einwilligung zurückgenommen, überträgt ANH nichts mehr; die Figur bei fal muss man dort selbst löschen.
+
+### Sammlung je Redaktion
+
+Beim Einschalten bekommt jede aktive Redaktion eine Sammlung mit ihrem Namen, in die ANH die Bilder ihrer Personen legt. Eine Figur selbst kann bei fal nicht in einer Sammlung liegen. Im Profil der Redaktion steht der Stand; nur die Administration kann dort eine andere vorhandene Sammlung zuordnen. Ein neuer Name der Redaktion ändert an der Sammlung nichts. Eine fremde Sammlung mit gleichem Namen verwendet ANH nie von selbst. Bilder, die eine Person nicht mehr hat, und Bilder in einer früheren Sammlung bleiben dort liegen.
+
+Gehört dieselbe Figur zu Personen in mehreren Redaktionen, bleibt sie ein Eintrag, und ihre Bilder liegen in jeder der Sammlungen. Sie zeigt bei fal, was zuletzt gespeichert wurde.
+
+### Löschen
+
+ANH löscht bei fal nichts. Beim Löschen einer Redaktion mit abgelegten Personen fragt ANH, ob die Einträge bei fal bleiben sollen; das ist vorgewählt. Wer sie selbst löschen will, bekommt die Namen und den Verweis zur Bibliothek.
+
+### Haltbarkeit und Kosten
+
+Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adresse kennt, kann das Bild laden**. **Ob und wie viel die Ablage bei fal kostet, steht nicht in der Dokumentation von fal** (Stand 30.12.2026). Das zeigt nur die Abrechnung im fal-Konto.
+
+### Technischer Weg
+
+`Fal\Shelf` nutzt die öffentliche API `https://api.fal.ai/v1/assets` (`characters`, `collections`, `uploads`), nie `DELETE`. Jede Figur trägt eine eigene, zufällige Kennung (`identifier`, bei fal auch für @-Erwähnungen), jede Sammlung eine in ihrer Beschreibung. Bleibt offen, ob fal etwas angelegt hat, sucht ANH frühestens nach drei Minuten danach, bevor es noch einmal sendet. Geprüft ist das bisher nur mit nachgestellten Antworten nach der Dokumentation von fal.
+
+| Baustein | Zweck |
+|---|---|
+| `Provider` | Was ein Dienst können muss; `FalShelf` ist die Umsetzung für fal |
+| `Queue::add( $post )` | Merkt einen Beitrag vor. Weitere Arten meldet der Filter `anh_fal_shelf_handlers` an: Beitragstyp => Klasse mit der Schnittstelle `Handler` |
+| `Shelf::connection()` | Verbindung mit eingeschaltetem Schalter, sonst `null` |
+| `Pictures::address( $attachment, $connection )` | Adresse eines Bilds bei fal; lädt es nur hoch, wenn Bild oder Verbindung neu ist |
+| `Pictures::place( $attachment, $connection, $collection )` | Legt das Bild in eine Sammlung, einmal |
+| `Rooms::collection( $newsroom, $connection )` | Kennung der Sammlung einer Redaktion |
+
+Was ANH sich merkt: `_anh_fal_shelf` an Person und Redaktion, `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
+
 ## Moderation erstellen
 
 Im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)) bestellt, wer das Personal der Redaktion verwalten darf, Bilder einer erfundenen Person. Figuren, Sammlungen und Grenzen des Kontos bleiben auch dort der Administration vorbehalten.
@@ -107,7 +171,7 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Die Übernahme startet kein Modell.
+- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, kommen die Bilder der Personen von selbst dazu. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
 - Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** fragt sofort neu.

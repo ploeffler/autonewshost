@@ -32,6 +32,7 @@ require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
 require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
 require_once dirname( __DIR__ ) . '/Anchor/LoraFiles.php';
+require_once dirname( __DIR__ ) . '/Fal/ShelfAnswers.php';
 require_once dirname( __DIR__ ) . '/Video/VideoFiles.php';
 
 /**
@@ -44,6 +45,7 @@ class RouteRightsTest extends RestCase {
 	use LoraFiles;
 	use ClipsState;
 	use RelayAnswers;
+	use ShelfAnswers;
 	use VideoFiles;
 
 	/**
@@ -337,6 +339,16 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/redaktion/{home}/telegram/test',
 				'body' => array( 'key' => 'unknown' ),
 			),
+			// The collections of the fal account are for administrators only.
+			"GET $room/ablage"                           => array(
+				'url'  => '/redaktion/{home}/ablage',
+				'role' => 'administrator',
+			),
+			"POST $room/ablage"                          => array(
+				'url'  => '/redaktion/{home}/ablage',
+				'body' => array( 'collection' => '' ),
+				'role' => 'administrator',
+			),
 			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
 			"POST $room/personen"                        => array(
 				'url'  => '/redaktion/{home}/personen',
@@ -365,6 +377,14 @@ class RouteRightsTest extends RestCase {
 			"POST $staff/$id/aussehen"                   => array(
 				'url'  => "$staff/{member}/aussehen",
 				'body' => array( 'look' => 'kim' ),
+			),
+			"POST $staff/$id/ablage"                     => array(
+				'url'  => "$staff/{member}/ablage",
+				'body' => array( 'action' => 'check' ),
+			),
+			"POST $staff/$id/herkunft"                   => array(
+				'url'  => "$staff/{member}/herkunft",
+				'body' => array( 'kind' => 'invented' ),
 			),
 			"POST $staff/$id/bild"                       => array(
 				'url'   => "$staff/{member}/bild",
@@ -956,6 +976,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
+		}
+		if ( str_ends_with( $path, '/ablage' ) ) {
+			$this->connect_shelf();
 		}
 		if ( str_starts_with( $path, '/fal/bibliothek' ) ) {
 			$this->studio_library( $this->ids['studio'] );

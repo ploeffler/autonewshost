@@ -60,7 +60,7 @@ final class Uninstall {
 		}
 		delete_site_transient( 'anh_latest_release' ); // Name in Update\GitHubUpdater.
 		// Notes at pictures and logos that stay in the media library: where they came from and how they were made.
-		foreach ( array( '_anh_fal', 'anh_fal_job_id', '_anh_style_prompt', '_anh_webauftritt' ) as $key ) {
+		foreach ( array( '_anh_fal', '_anh_fal_address', 'anh_fal_job_id', '_anh_style_prompt', '_anh_webauftritt' ) as $key ) {
 			delete_metadata( 'post', 0, $key, '', true );
 		}
 		foreach ( (array) _get_cron_array() as $events ) {

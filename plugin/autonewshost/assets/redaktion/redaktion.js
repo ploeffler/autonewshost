@@ -1113,6 +1113,157 @@
 		);
 	}
 
+	/* People at fal */
+
+	const SHELF_STATES = {
+		'': [ 'inactive', __( 'Not at fal yet', 'autonewshost' ) ],
+		stored: [ 'ok', __( 'Kept at fal', 'autonewshost' ) ],
+		pending: [ 'new', __( 'Is being transferred', 'autonewshost' ) ],
+		failed: [ 'error', __( 'Failed', 'autonewshost' ) ],
+		changed: [ 'warning', __( 'Changed at fal', 'autonewshost' ) ],
+		gone: [ 'warning', __( 'Deleted at fal', 'autonewshost' ) ],
+		held: [ 'inactive', __( 'Stays here', 'autonewshost' ) ],
+	};
+
+	/* State, reason and link of an entry at fal. */
+	function ShelfState( { shelf, name, linked } ) {
+		const [ kind, label ] = SHELF_STATES[ shelf.state ] || SHELF_STATES[ '' ];
+		return el(
+			Fragment,
+			null,
+			el(
+				'p',
+				{ className: 'anh-red-state anh-red-connection' },
+				name && el( 'strong', null, name ),
+				el( Badge, { kind }, label ),
+				/* translators: %s: date and time. */
+				shelf.state === 'stored' && shelf.at > 0 && el( 'span', null, sprintf( __( 'Last compared: %s', 'autonewshost' ), time( shelf.at ) ) ),
+				linked && el( 'a', { href: shelf.link, target: '_blank', rel: 'noreferrer' }, __( 'Open the library at fal', 'autonewshost' ) )
+			),
+			shelf.reason && shelf.state !== 'pending' && el( 'p', { className: 'anh-r-note' + ( shelf.state === 'failed' ? ' is-error' : '' ) }, shelf.reason ),
+			/* translators: %s: date and time. */
+			shelf.state === 'failed' && shelf.again > 0 && el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'Next attempt: %s', 'autonewshost' ), time( shelf.again ) ) )
+		);
+	}
+
+	/* Looks again every few seconds while something is on its way, for two minutes at most. */
+	function useArrival( pending, look ) {
+		const latest = useRef( look );
+		latest.current = look;
+		useEffect( () => {
+			if ( ! pending ) {
+				return undefined;
+			}
+			let left = 24;
+			const timer = window.setInterval( () => {
+				left--;
+				if ( left < 0 ) {
+					window.clearInterval( timer );
+				} else {
+					latest.current();
+				}
+			}, 5000 );
+			return () => window.clearInterval( timer );
+		}, [ pending ] );
+	}
+
+	/* Whether the person is invented or real; without it pictures may have to stay here. */
+	function Statement( { member, onSaved } ) {
+		const { statement } = member.shelf;
+		const [ kind, setKind ] = useState( statement.kind );
+		const [ consent, setConsent ] = useState( statement.consent );
+		const action = useAction();
+		const same = kind === statement.kind && consent === statement.consent;
+		return el(
+			Fragment,
+			null,
+			action.error && el( Failure, { error: action.error } ),
+			el( wp.components.RadioControl, {
+				label: __( 'Who is this person?', 'autonewshost' ),
+				selected: kind,
+				options: [
+					{ value: 'invented', label: __( 'Invented', 'autonewshost' ) },
+					{ value: 'real', label: __( 'A real person', 'autonewshost' ) },
+				],
+				onChange: setKind,
+			} ),
+			kind === 'real' &&
+				el( CheckboxControl, {
+					label: __( 'The person agrees to the use of their pictures, and also to their transfer to fal, where anyone who knows the address can load them.', 'autonewshost' ),
+					checked: consent,
+					onChange: setConsent,
+					__nextHasNoMarginBottom: true,
+				} ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el(
+					Button,
+					{
+						variant: 'secondary',
+						isBusy: action.busy,
+						disabled: same || ! kind,
+						onClick: () => action.run( async () => onSaved( await post( STAFF + '/' + member.id + '/herkunft', { kind, consent: kind === 'real' && consent } ) ) ),
+					},
+					__( 'Save', 'autonewshost' )
+				)
+			)
+		);
+	}
+
+	/* Somebody has changed the character at fal: which version counts? */
+	function Difference( { theirs, busy, decide } ) {
+		const [ confirmed, setConfirmed ] = useState( false );
+		return el(
+			'div',
+			{ className: 'anh-red-result anh-red-difference' },
+			el( 'p', null, __( 'Somebody has changed this person at fal. Nothing is transferred until you choose which version counts.', 'autonewshost' ) ),
+			el( Facts, {
+				rows: [
+					[ __( 'Name at fal', 'autonewshost' ), theirs.name ],
+					[ __( 'Looks at fal', 'autonewshost' ), theirs.description ],
+					[ __( 'Pictures at fal', 'autonewshost' ), String( theirs.pictures ) ],
+				],
+			} ),
+			el( CheckboxControl, {
+				label: __( 'For the version of fal: I may use its pictures, and they do not imitate a real person without consent.', 'autonewshost' ),
+				checked: confirmed,
+				onChange: setConfirmed,
+				__nextHasNoMarginBottom: true,
+			} ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'primary', isBusy: busy, onClick: () => decide( 'anh' ) }, __( 'Use the version of Autonewshost', 'autonewshost' ) ),
+				el( Button, { variant: 'secondary', isBusy: busy, disabled: ! confirmed, onClick: () => decide( 'fal', { confirmed } ) }, __( 'Use the version of fal', 'autonewshost' ) )
+			)
+		);
+	}
+
+	function PersonShelf( { member, onSaved } ) {
+		const { shelf } = member;
+		const action = useAction();
+		const address = STAFF + '/' + member.id;
+		const decide = ( name, more = {} ) => action.run( async () => onSaved( await post( address + '/ablage', { action: name, version: shelf.theirs ? shelf.theirs.version : '', ...more } ) ) );
+		useArrival( shelf.state === 'pending', () => wp.apiFetch( { path: address } ).then( onSaved, () => {} ) );
+		return el(
+			Section,
+			{ title: __( 'Library at fal', 'autonewshost' ), intro: __( 'Name, looks and pictures of this person go into the library of the fal account as a character. Saving here never waits for it.', 'autonewshost' ) },
+			action.error && el( Failure, { error: action.error } ),
+			el( ShelfState, { shelf, linked: shelf.linked } ),
+			shelf.state === 'changed' && shelf.theirs && el( Difference, { key: shelf.theirs.version, theirs: shelf.theirs, busy: action.busy, decide } ),
+			shelf.state === 'gone' && el( 'p', { className: 'anh-r-sub' }, __( 'The character is no longer in this fal account. Autonewshost makes a new one only if you want it.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				shelf.state === 'gone' && el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => decide( 'new' ) }, __( 'Make a new character', 'autonewshost' ) ),
+				shelf.state === 'failed' && el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => decide( 'check' ) }, __( 'Try again', 'autonewshost' ) ),
+				[ 'stored', 'gone', 'changed' ].includes( shelf.state ) && el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => decide( 'check' ) }, __( 'Compare now', 'autonewshost' ) )
+			),
+			el( Statement, { key: shelf.statement.at, member, onSaved } )
+		);
+	}
+
 	/* Whether and how the presenter moves in videos. */
 	function Avatar( { member, figures, onSaved } ) {
 		const [ look, setLook ] = useState( member.avatar.look );
@@ -1314,6 +1465,7 @@
 				// Another role has other fields.
 				member.can.edit && el( Details, { key: member.role, member, choices: choices.data, room, onSaved: setChanged } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
+				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && HAS_ANCHOR && el( Section, { title: __( 'LoRA', 'autonewshost' ) }, el( api.anchor.Lora, { member, onSaved: setChanged } ) ),
 				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, onSaved: setChanged } ),
 				HAS_START && member.shows.length > 0 && el(
@@ -1581,6 +1733,117 @@
 		);
 	}
 
+	/* The collection of the newsroom at fal. Only administrators see the others of the account. */
+	function Collection( { room, onSaved } ) {
+		const { collection, can_assign: assign } = room.shelf;
+		const [ choices, setChoices ] = useState( null );
+		const [ chosen, setChosen ] = useState( '' );
+		const action = useAction();
+		const address = BASE + '/' + room.id + '/ablage';
+		useArrival( collection.state === 'pending', onSaved );
+		const save = ( id ) => action.run( async () => {
+			await post( address, { collection: id } );
+			setChoices( null );
+			onSaved();
+		} );
+		return el(
+			Section,
+			{ title: __( 'Collection at fal', 'autonewshost' ), intro: __( 'The pictures of the people of this newsroom go into this collection by themselves. Another name of the newsroom does not change it.', 'autonewshost' ) },
+			action.error && el( Failure, { error: action.error } ),
+			el( ShelfState, { shelf: collection, name: collection.name, linked: !! collection.id } ),
+			assign &&
+				! choices &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el(
+						Button,
+						{
+							variant: 'secondary',
+							isBusy: action.busy,
+							onClick: () => action.run( async () => {
+								setChoices( await wp.apiFetch( { path: address } ) );
+								setChosen( collection.id );
+							} ),
+						},
+						__( 'Assign another collection', 'autonewshost' )
+					),
+					collection.state === 'failed' && el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => save( collection.id ) }, __( 'Try again', 'autonewshost' ) )
+				),
+			choices &&
+				el(
+					Fragment,
+					null,
+					el( SelectControl, {
+						label: __( 'Collection', 'autonewshost' ),
+						help: __( 'Pictures already in the collection used so far stay there.', 'autonewshost' ),
+						value: chosen,
+						options: [ { value: '', label: __( 'Own collection of this newsroom', 'autonewshost' ) }, ...choices.map( ( { id, name } ) => ( { value: id, label: name } ) ) ],
+						onChange: setChosen,
+						__next40pxDefaultSize: true,
+						__nextHasNoMarginBottom: true,
+					} ),
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						el( Button, { variant: 'primary', isBusy: action.busy, onClick: () => save( chosen ) }, __( 'Assign', 'autonewshost' ) ),
+						el( Button, { variant: 'secondary', onClick: () => setChoices( null ) }, __( 'Cancel', 'autonewshost' ) )
+					)
+				)
+		);
+	}
+
+	/* Deletes a newsroom. If its people are at fal, it asks what is to become of them there. */
+	function DeleteNewsroom( { room, action } ) {
+		const kept = room.shelf ? room.shelf.kept : 0;
+		const [ stay, setStay ] = useState( 'stay' );
+		const [ left, setLeft ] = useState( null );
+		const leave = () => restart( 'redaktion', 'profil' );
+		if ( left ) {
+			return el(
+				'div',
+				{ className: 'anh-red-result anh-red-difference', role: 'status' },
+				el( 'p', null, __( 'The newsroom is deleted here. Delete these characters at fal yourself:', 'autonewshost' ) ),
+				el( 'ul', null, left.names.map( ( name, index ) => el( 'li', { key: index }, name ) ) ),
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', href: left.link, target: '_blank', rel: 'noreferrer' }, __( 'Open the library at fal', 'autonewshost' ) ),
+					el( Button, { variant: 'secondary', onClick: leave }, __( 'Done', 'autonewshost' ) )
+				)
+			);
+		}
+		return el(
+			Fragment,
+			null,
+			kept > 0 &&
+				el( wp.components.RadioControl, {
+					/* translators: %d: number of people. */
+					label: sprintf( _n( '%d person of this newsroom is kept at fal. What about the entry there when you delete the newsroom?', '%d people of this newsroom are kept at fal. What about the entries there when you delete the newsroom?', kept, 'autonewshost' ), kept ),
+					selected: stay,
+					options: [
+						{ value: 'stay', label: __( 'They stay at fal', 'autonewshost' ) },
+						{ value: 'remove', label: __( 'I delete them at fal myself and want to see the list', 'autonewshost' ) },
+					],
+					onChange: setStay,
+				} ),
+			el( 'div', { className: 'anh-r-actions' }, el( Confirm, {
+				label: __( 'Delete newsroom', 'autonewshost' ),
+				question: __( 'Delete this newsroom and its virtual staff for good? Its sources go to the default newsroom.', 'autonewshost' ),
+				busy: action.busy,
+				onConfirm: () =>
+					action.run( async () => {
+						const { fal } = await post( BASE + '/' + room.id, { confirmed: true }, 'DELETE' );
+						if ( stay === 'remove' && fal.names.length ) {
+							setLeft( fal );
+						} else {
+							leave();
+						}
+					} ),
+			} ) )
+		);
+	}
+
 	function Profile( { room, rooms, reloadRooms } ) {
 		const choices = useData( BASE + '/auswahl' );
 		const labels = useData( query( SOURCES + '/auswahl', { newsroom: room.id } ) );
@@ -1635,6 +1898,7 @@
 					} )
 				),
 			room.telegram && el( Telegram, { key: 'telegram' + room.id, room, onSaved: reloadRooms } ),
+			room.shelf && room.shelf.collection && el( Collection, { key: 'collection' + room.id, room, onSaved: reloadRooms } ),
 			room.can.edit &&
 				! room.default &&
 				el(
@@ -1644,18 +1908,9 @@
 					el(
 						'div',
 						{ className: 'anh-r-actions' },
-						el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => state( room.id, false ) }, __( 'Deactivate', 'autonewshost' ) ),
-						el( Confirm, {
-							label: __( 'Delete newsroom', 'autonewshost' ),
-							question: __( 'Delete this newsroom and its virtual staff for good? Its sources go to the default newsroom.', 'autonewshost' ),
-							busy: action.busy,
-							onConfirm: () =>
-								action.run( async () => {
-									await post( BASE + '/' + room.id, { confirmed: true }, 'DELETE' );
-									restart( 'redaktion', 'profil' );
-								} ),
-						} )
-					)
+						el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => state( room.id, false ) }, __( 'Deactivate', 'autonewshost' ) )
+					),
+					el( DeleteNewsroom, { key: 'delete' + room.id, room, action } )
 				),
 			resting.length > 0 &&
 				el(

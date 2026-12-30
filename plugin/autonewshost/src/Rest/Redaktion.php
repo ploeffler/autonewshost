@@ -16,6 +16,11 @@ use Autonewshost\Anchor\Wizard;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Fal\Loras;
 use Autonewshost\Fal\LoraSource;
+use Autonewshost\Fal\Module as FalModule;
+use Autonewshost\Fal\Shelf\People;
+use Autonewshost\Fal\Shelf\Rooms;
+use Autonewshost\Fal\Shelf\Shelf;
+use Autonewshost\Fal\Shelf\Statement;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Connections\Secrets;
@@ -82,6 +87,8 @@ final class Redaktion extends Controller {
 			array( 'POST', $newsroom . '/status', Capabilities::MANAGE_NEWSROOMS, 'status' ),
 			array( 'POST', $newsroom . '/freigaberegeln', Capabilities::MANAGE_NEWSROOMS, 'release_rules' ),
 			array( 'POST', $newsroom . '/telegram', Capabilities::MANAGE_DISTRIBUTION, 'telegram' ),
+			array( 'GET', $newsroom . '/ablage', Capabilities::MANAGE_SETTINGS, 'collections' ),
+			array( 'POST', $newsroom . '/ablage', Capabilities::MANAGE_SETTINGS, 'assign_collection' ),
 			array( 'GET', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'people' ),
 			array( 'POST', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'save_person' ),
 			array( 'DELETE', $newsroom . '/personen/(?P<user>\d+)', Capabilities::MANAGE_NEWSROOMS, 'remove_person' ),
@@ -98,6 +105,8 @@ final class Redaktion extends Controller {
 			array( 'POST', $staff . '/(?P<id>\d+)/bild', Capabilities::MANAGE_STAFF, 'add_image' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'save_lora' ),
 			array( 'DELETE', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'remove_lora' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/ablage', Capabilities::MANAGE_STAFF, 'member_shelf' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/herkunft', Capabilities::MANAGE_STAFF, 'member_statement' ),
 			array( 'GET', $staff . '/(?P<id>\d+)/schreibhilfe', Capabilities::MANAGE_STAFF, 'member_help' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/entwurf', Capabilities::MANAGE_STAFF, 'member_draft' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/vorschau', Capabilities::MANAGE_STAFF, 'member_preview' ),
@@ -214,6 +223,7 @@ final class Redaktion extends Controller {
 			'default'  => Seeder::DEFAULT_KEY === get_post_meta( $id, Repository::META_KEY, true ),
 			'release'  => Policy::newsroom( $id ),
 			'telegram' => self::telegram_data( $actor, $id ),
+			'shelf'    => self::shelf_data( $actor, $id, null !== $newsroom ),
 			'can'      => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_NEWSROOMS, $id ),
 			) + self::can(
@@ -256,6 +266,71 @@ final class Redaktion extends Controller {
 			'default'    => null === $c?->newsrooms && '' !== (string) Telegram::all()['chat'],
 			'can_edit'   => $edit,
 		);
+	}
+
+	/**
+	 * The collection of a newsroom at fal and the people kept there.
+	 *
+	 * @param Actor $actor  Who asks.
+	 * @param int   $id     Newsroom id.
+	 * @param bool  $active Whether the newsroom is active.
+	 * @return array<string,mixed>|null Null for those who do not manage the newsroom, and if nothing is or was kept at fal.
+	 */
+	private static function shelf_data( Actor $actor, int $id, bool $active ): ?array {
+		if ( ! Matrix::allowed( $actor, Capabilities::MANAGE_NEWSROOMS, $id ) ) {
+			return null;
+		}
+		$collection = $active ? Rooms::data( $id ) : null;
+		$kept       = count( People::kept( $id ) );
+		return $collection || $kept ? array(
+			'collection' => $collection,
+			'kept'       => $kept,
+			'can_assign' => user_can( $actor->user_id, FalModule::CAPABILITY ),
+		) : null;
+	}
+
+	/**
+	 * Collections of the fal account that can be assigned to a newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<int,array{id:string,name:string}>|\WP_Error
+	 */
+	public static function collections( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for_fal( $actor, $request );
+		return is_wp_error( $room ) ? $room : Rooms::choices();
+	}
+
+	/**
+	 * A newsroom for those who may see the collections of the fal account: administrators only,
+	 * because the account can hold those of other projects.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{id:int,name:string,active:bool}|\WP_Error
+	 */
+	private static function newsroom_for_fal( Actor $actor, \WP_REST_Request $request ) {
+		return user_can( $actor->user_id, FalModule::CAPABILITY ) ? self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS ) : self::forbidden();
+	}
+
+	/**
+	 * Assigns a collection of the fal account to a newsroom: `collection`, empty for its own one.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function assign_collection( Actor $actor, \WP_REST_Request $request ) {
+		$room = self::newsroom_for_fal( $actor, $request );
+		if ( is_wp_error( $room ) ) {
+			return $room;
+		}
+		$collection = self::input( $request )['collection'] ?? null;
+		if ( ! is_string( $collection ) ) {
+			/* translators: %s: name of a field. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" is missing.', 'autonewshost' ), 'collection' ) ) );
+		}
+		return self::done( $actor, Rooms::assign( $actor, $room['id'], $collection ) ?? $room['id'] );
 	}
 
 	/**
@@ -315,11 +390,11 @@ final class Redaktion extends Controller {
 
 	/**
 	 * Deletes a newsroom with its virtual staff: `confirmed` must be true. Its sources go to the
-	 * default newsroom.
+	 * default newsroom. Entries at fal always stay; `fal` tells whose there were.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array{deleted:int}|\WP_Error
+	 * @return array{deleted:int,fal:array{names:string[],link:string}}|\WP_Error
 	 */
 	public static function delete( Actor $actor, \WP_REST_Request $request ) {
 		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
@@ -327,8 +402,15 @@ final class Redaktion extends Controller {
 			return $room;
 		}
 		$input   = self::switches( self::input( $request ) + array( 'confirmed' => self::filter( $request, 'confirmed' ) ), array( 'confirmed' ) );
+		$kept    = People::kept( $room['id'] );
 		$deleted = NewsroomActions::delete_newsroom( $actor, $room['id'], $input['confirmed'] );
-		return is_wp_error( $deleted ) ? $deleted : array( 'deleted' => $deleted );
+		return is_wp_error( $deleted ) ? $deleted : array(
+			'deleted' => $deleted,
+			'fal'     => array(
+				'names' => $kept,
+				'link'  => Shelf::LINK,
+			),
+		);
 	}
 
 	/**
@@ -502,6 +584,9 @@ final class Redaktion extends Controller {
 			$data['lora']      = Loras::describe( Lora::of_member( $member->id ) );
 			$data['lora_form'] = Loras::form();
 		}
+		if ( $data['can']['edit'] ) {
+			$data['shelf'] = People::data( $member );
+		}
 		$data['shows'] = Roles::PRESENTER === $member->role ? self::member_shows( $member ) : array();
 		return $data;
 	}
@@ -645,6 +730,43 @@ final class Redaktion extends Controller {
 		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
 		$saved  = is_wp_error( $member ) ? $member : Avatars::save_look( $actor, $member->id, self::input( $request ) + Looks::get( $member->id ) );
 		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, $member );
+	}
+
+	/**
+	 * Transfers a person to fal again or settles a difference: `action` (check, anh, fal, new),
+	 * `version` (of the entry at fal, for anh and fal), `confirmed` (right of use, for fal).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_shelf( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		$error  = is_wp_error( $member ) ? $member : People::decide( $actor, $member, self::input( $request ) );
+		return $error ?? self::member_data( $actor, Repository::member( $member->id ) );
+	}
+
+	/**
+	 * Whether a person is invented or real: `kind` (invented, real), `consent` (of a real person,
+	 * which also covers the transfer of the pictures to fal).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_statement( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		$input = self::switches( self::input( $request ) + array( 'consent' => false ), array( 'consent' ) );
+		$kind  = NewsroomGuard::text( $input['kind'] ?? '' );
+		if ( ! in_array( $kind, array( Statement::INVENTED, Statement::REAL ), true ) ) {
+			return NewsroomGuard::invalid( array( __( 'Say whether the person is invented or real.', 'autonewshost' ) ) );
+		}
+		Statement::save( $actor, $member->id, $kind, $input['consent'] );
+		NewsroomGuard::log( $actor, 'staff', $member->id, 'person_statement', array( 'kind' => $kind ) );
+		return self::member_data( $actor, $member );
 	}
 
 	/**

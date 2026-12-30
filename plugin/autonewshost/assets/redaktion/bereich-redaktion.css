@@ -188,6 +188,12 @@
 	overflow-wrap: anywhere;
 }
 
+.anh-red-difference {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
 .anh-red-result summary {
 	min-height: 32px;
 	cursor: pointer;
