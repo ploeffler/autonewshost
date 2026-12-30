@@ -71,6 +71,15 @@ trait VideoFiles {
 	}
 
 	/**
+	 * Deletes all files of the media library, so that no video stays for the next tests.
+	 */
+	protected static function delete_files(): void {
+		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
+			wp_delete_attachment( $id, true );
+		}
+	}
+
+	/**
 	 * Decides about the newest version of a video as an administrator.
 	 *
 	 * @param int    $video    Video.

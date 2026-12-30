@@ -55,9 +55,7 @@ class SendungenVideosTest extends RestCase {
 	}
 
 	public function tear_down(): void {
-		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) { // phpcs:ignore WordPress.Arrays
-			wp_delete_attachment( $id, true );
-		}
+		self::delete_files();
 		parent::tear_down();
 	}
 

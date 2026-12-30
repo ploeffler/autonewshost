@@ -93,6 +93,7 @@ class ShowTypesTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down(): void {
+		self::delete_files();
 		Actor::reset();
 		parent::tear_down();
 	}
