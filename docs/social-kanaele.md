@@ -26,7 +26,7 @@ Jede Redaktion kann auf Mastodon, Bluesky und YouTube ein eigenes Konto, einen e
 
 Kanäle aus Erweiterungen haben eigene Schalter und Stufen je Redaktion. Eigene Konten brauchen eine Verbindungsart `social-<id>` im Filter `anh_nd_connection_drivers`.
 
-Gesendet wird nur, wenn die Folge freigegeben ist und die Freigabe noch gilt, die Sendung den Verteilkanal „Social media“ hat, eine etwaige Seite der Folge öffentlich ist und der Text die KI-Kennzeichnung trägt. Wird die Freigabe zurückgenommen, die Seite zurückgezogen oder eine Meldung als falsch bewertet, werden offene Beiträge verworfen und veröffentlichte gelöscht. Kann ein Kanal nicht löschen, steht der Beitrag als „Still online: delete it by hand“ in der Liste.
+Gesendet wird nur, wenn die Folge freigegeben ist und die Freigabe noch gilt, die Sendung den Verteilkanal „Social Media“ hat, eine etwaige Seite der Folge öffentlich ist und der Text die KI-Kennzeichnung trägt. Wird die Freigabe zurückgenommen, die Seite zurückgezogen oder eine Meldung als falsch bewertet, werden offene Beiträge verworfen und veröffentlichte gelöscht. Kann ein Kanal nicht löschen, steht der Beitrag als „Noch online: von Hand löschen“ in der Liste.
 
 Ein Beitrag wird einmal gesendet. Ist der Ausgang unklar (Zeitüberschreitung), sendet nur ein Mensch erneut, nach Blick in den Kanal. Was mehr als einen Tag überfällig ist (Kanal aus, Zugangsdaten fehlen), wird verworfen. Jeder Schritt steht im Protokoll (`social_*` an der Folge).
 

@@ -35,7 +35,7 @@ Ohne den Schalter **Auch in der Redaktion verwenden** sieht `/redaktion/` aus wi
 
 ## Kopfzeile, Fußzeile und übrige Website
 
-Diese Teile gehören Blocksy und folgen dessen Farbpalette. **Farben in Blocksy übernehmen** trägt das gewählte Schema dort ein, **Frühere Farben zurückholen** stellt die alte Palette genau wieder her. Beides zeigt zuerst nur die Vorschau; für Besucher gilt es erst nach **Veröffentlichen**. Gesichert wird die Palette von vor der ersten Übernahme, je Theme.
+Diese Teile gehören Blocksy und folgen dessen Farbpalette. **Farben nach Blocksy kopieren** trägt das gewählte Schema dort ein, **Bisherige Farben zurückholen** stellt die alte Palette genau wieder her. Beides zeigt zuerst nur die Vorschau; für Besucher gilt es erst nach **Veröffentlichen**. Gesichert wird die Palette von vor der ersten Übernahme, je Theme.
 
 Blocksy speichert die Palette als Customizer-Einstellung `colorPalette` (gelesen in Version 2.1.66). Das Plugin setzt sie über die Schnittstelle des Customizers, sodass Blocksy die Werte selbst prüft und seine Stile neu schreibt. Kennt eine künftige Version die Einstellung nicht mehr, bleiben die Schaltflächen grau. Dann lassen sich die Farben von Hand eintragen, unter **Design → Customizer** in Blocksys Bereich für die Farben („Global Color Palette“):
 

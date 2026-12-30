@@ -23,6 +23,7 @@ What it does:
 * Script writing with a check against the sources, and approval by rules, by people or both. Each newsroom has its own style; an AI can help to describe it.
 * Audio and video with subtitles, studio design with several scenes, simple avatars and short videos (reels).
 * Presenters made step by step: looks, clothing, voice and a test video. Studio scenes and start pictures can be made with your fal.ai account; the price is shown before every order.
+* Own videos: upload, check and approve them, and play them as a part of an episode. The source is shown, and they never count as evidence.
 * Prepared breaking news: a deputy presenter, a cost reserve, and the text appears if the video takes too long.
 * Episode pages with sources, podcast and video feeds, archive, Telegram, Mastodon, Bluesky and YouTube.
 * A page "Shows" with player and playlist: block "Shows with playlist" or shortcode `[anh_sendungen]`.
@@ -50,7 +51,7 @@ Collecting and checking:
 * OpenAI (api.openai.com), if you set up a connection: your key, titles and texts of collected reports, source names, claims, scripts, and picture descriptions made from the headline and section if you use it for pictures. https://openai.com/policies/terms-of-use and https://openai.com/policies/privacy-policy
 * Anthropic (api.anthropic.com), if you set up a connection: your key, titles and texts of collected reports, source names, claims and scripts. https://www.anthropic.com/legal/commercial-terms and https://www.anthropic.com/legal/privacy
 * Another server compatible with OpenAI, or Ollama, at the address you enter: the same data. Terms and privacy policy are those of that server.
-* OpenHands (app.all-hands.dev or your own server), if you set up a connection: the same data when it is used for checking or scripts; when it is used for rendering, the script, the show title, the presenter name and picture, the source list and the render scripts. https://www.openhands.dev/tos and https://www.openhands.dev/privacy
+* OpenHands (app.all-hands.dev or your own server), if you set up a connection: the same data when it is used for checking or scripts; when it is used for rendering, the script, the show title, the presenter name and picture, the source list, the render scripts and, if the episode contains one of your own videos, the chosen part of it (the whole file if your server has no FFmpeg). https://www.openhands.dev/tos and https://www.openhands.dev/privacy
 * Tavily (api.tavily.com, mcp.tavily.com), if you set up a connection: your key, addresses of article and front pages and, as a connector, the search terms your AI service writes. https://www.tavily.com/terms and https://www.tavily.com/privacy
 * Yep (platform.yep.com), if you set up a connection: your key, the search terms, language, country and domains of a news search source and, as a connector, the search terms your AI service writes. https://platform.yep.com/terms-of-service and https://platform.yep.com/privacy-policy
 * Apify (api.apify.com, mcp.apify.com), if you set up a connection: your key, addresses of article pages and, as a connector, the search terms your AI service writes. https://docs.apify.com/legal/terms-and-conditions and https://docs.apify.com/legal/privacy-policy
@@ -107,7 +108,7 @@ No.
 
 = What is removed when I delete the plugin? =
 
-Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, sources, shows, schedules, episode posts, generated media files and the internal service accounts. Images you uploaded yourself and an archive page stay.
+Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, sources, shows, schedules, episode posts, generated media files, uploaded own videos and the internal service accounts. Images you uploaded yourself and an archive page stay.
 
 == Screenshots ==
 

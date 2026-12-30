@@ -119,6 +119,15 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/startbilder/{id}/bilder/{cell}/vorschau` | `anh_manage_shows` |
 | `POST` | `/startbilder/{id}/bilder/{cell}/datei` | `anh_manage_shows` |
 | `POST` | `/startbilder/folgen/{id}` | `anh_approve_episodes` |
+| `GET` | `/videos` | `anh_view` |
+| `POST` | `/videos` | `anh_manage_studio` |
+| `GET` | `/videos/{id}` | `anh_view` |
+| `POST` | `/videos/{id}` | `anh_manage_studio` |
+| `DELETE` | `/videos/{id}` | `anh_manage_studio` |
+| `POST` | `/videos/{id}/fassungen` | `anh_manage_studio` |
+| `POST` | `/videos/{id}/freigabe` | `anh_approve_episodes` |
+| `GET` | `/videos/{id}/fassungen/{version}/datei` | `anh_view` |
+| `GET` | `/videos/{id}/fassungen/{version}/untertitel` | `anh_view` |
 | `GET` | `/clips/{id}` | `anh_view` |
 | `POST` | `/clips/{id}/{clip}` | `anh_approve_episodes` |
 | `GET` | `/clips/{id}/{clip}/frames` | `anh_view` |

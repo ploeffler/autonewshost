@@ -25,7 +25,7 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 
 ## Senderstil
 
-*Website › Senderstil* (*Station style*) beschreibt, wie Bilder und Videos des Senders aussehen: Name, zwei bis fünf Farben, Schriften (nur Namen), Logo, Bildsprache, Grundregeln und Verbote. Alle Felder sind freiwillig, und nach einem Update ist nichts eingestellt. Der Stil ändert nur das Aussehen; geprüfte Inhalte, Bewertungen und die KI-Kennzeichnung bleiben davon unberührt.
+*Website › Senderstil* beschreibt, wie Bilder und Videos des Senders aussehen: Name, zwei bis fünf Farben, Schriften (nur Namen), Logo, Bildsprache, Grundregeln und Verbote. Alle Felder sind freiwillig, und nach einem Update ist nichts eingestellt. Der Stil ändert nur das Aussehen; geprüfte Inhalte, Bewertungen und die KI-Kennzeichnung bleiben davon unberührt.
 
 - **Entwurf und Versionen:** „Entwurf speichern“ ändert noch keinen Prompt. „Übernehmen“ prüft die Angaben und legt eine neue Version an, die ab dann gilt. Eine Version ändert sich nie. Wer zu einer früheren zurückgeht, bekommt eine neue Version mit deren Inhalt. Alles leeren und übernehmen schaltet den Stil ab.
 - **Aufbewahrung:** Es bleiben die letzten 20 Versionen und darüber hinaus alle, mit denen eine Folge oder ein Bild entstanden ist.
@@ -37,7 +37,7 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 
 ## Vom Webauftritt übernehmen
 
-*Website › Vom Webauftritt übernehmen* (*Take over from a website*) liest eine eigene Website und schlägt daraus Angaben für eine Redaktion und den Senderstil vor. Gespeichert wird erst, was angekreuzt und bestätigt ist.
+*Website › Vom Webauftritt übernehmen* liest eine eigene Website und schlägt daraus Angaben für eine Redaktion und den Senderstil vor. Gespeichert wird erst, was angekreuzt und bestätigt ist.
 
 1. **Adresse und Redaktion wählen.** Geladen werden die Startseite, bis zu drei Seiten über den Betreiber („Über uns“, nicht „Team“), bis zu drei Stylesheets, Logo und Vorschaubild. Nur öffentliche Adressen, jede Weiterleitung wird neu geprüft, `robots.txt` gilt, ohne Anmeldung, Cookies und Skripte, zusammen höchstens etwa eine Minute. Dabei wird keine KI gefragt.
 2. **Vorschläge ansehen.** Ohne KI: Name, Beschreibung, Sprache, Farben, Namen der Schriften, Logo, Vorschaubild. Auf eigenen Klick mit KI: Ton, Zielgruppe, Region, Themen zuerst und Bildsprache; davor stehen Dienst, Daten und erwartete Kosten. Jeder Vorschlag zeigt den bisherigen Wert, Fundstelle und Datum und lässt sich ändern. Was sich nicht erkennen lässt, bleibt „unbekannt“.
@@ -53,7 +53,7 @@ Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etw
 
 ## Verbindungen je Redaktion
 
-Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben. KI-Verbindungen lassen sich zum Schreiben zuteilen, siehe unten. Alle anderen Dienste, auch OpenHands und der Avatar-Dienst, haben weiter eine Verbindung für die ganze Website.
+Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für**: alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben. KI-Verbindungen lassen sich zum Schreiben zuteilen, siehe unten. Alle anderen Dienste, auch OpenHands und der Avatar-Dienst, haben weiter eine Verbindung für die ganze Website.
 
 Für Telegram gilt:
 
@@ -90,7 +90,7 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 | Einstellungen › Läufe | Länge der Historie, letzte Läufe | Lauf › Läufe |
 | Ereignisse | „Jetzt abrufen“, Hinweis auf erreichte Prüfgrenze | Lauf › Läufe |
 | Einstellungen › Gruppierung & Prüfung | Mindestzahl Medien, KI bei Grenzfällen, Sprachen zusammenführen, Zeitfenster, Grenzen je Lauf und Tag, gleiche Herkunft, Ähnlichkeitswerte | Lauf › Gruppierung & Prüfung |
-| Zeitpläne (*Schedule*) | letzter Takt, Cron-Adresse, neuer Schlüssel | Lauf › Takt für Sendungen |
+| Zeitpläne | letzter Takt, Cron-Adresse, neuer Schlüssel | Lauf › Takt für Sendungen |
 | Einstellungen › Beiträge | Veröffentlichung, Titellänge, Grenzen der Startseite, verwandte Meldungen, Stichwort-Aliase, Sprache, Länge, Darstellungsform, Autor, ClaimReview, Karten der Startseite | Website › Beiträge |
 | Einstellungen › Ressorts | Ressorts, Mutterkategorie, Kategorie für Eilmeldungen, Ebenen, Unterrubriken, Standardnamen | Website › Ressorts |
 | Einstellungen › Rechte & Seiten | Gruppen, Rechte und Standardseiten je Ressort | Website › Rechte & Seiten |
@@ -133,4 +133,4 @@ Bis Version 1.0 hatte jedes Thema eine eigene Seite. Kein gespeicherter Wert än
 
 ## Alte Adressen
 
-Lesezeichen und Links in alten E-Mails führen weiter ans Ziel (`Autonewshost\Admin\OldAddresses`): alle früheren `page=`-Adressen samt Reiter, Quelle, Folge oder Sendung sowie die WordPress-Listen der Quellen und Schwerpunkte. Der Menüpunkt *Episodes* entfällt; die WordPress-Liste der Folgen (`edit.php?post_type=anh_episode`) bleibt über ihre Adresse erreichbar.
+Lesezeichen und Links in alten E-Mails führen weiter ans Ziel (`Autonewshost\Admin\OldAddresses`): alle früheren `page=`-Adressen samt Reiter, Quelle, Folge oder Sendung sowie die WordPress-Listen der Quellen und Schwerpunkte. Der Menüpunkt *Folgen* entfällt; die WordPress-Liste der Folgen (`edit.php?post_type=anh_episode`) bleibt über ihre Adresse erreichbar.
