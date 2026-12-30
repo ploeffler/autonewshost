@@ -5,12 +5,17 @@ Stand: Version 1.1.0.
 - [Installation und erste Sendung](installation.md): Voraussetzungen, Einrichtung, Zeitplan und Takt, virtueller Betrieb
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
+- [Sendungstypen: Themensendung, Presseschau, Fachgespräch, virtuelle Diskussion](sendungstypen.md)
+- [Eilmeldungen vorbereiten](eilmeldung.md)
 - [Backend: die Seite „AutoNewsHost“ und wohin jede alte Einstellung gezogen ist](backend.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
 - [REST-Schnittstelle des Redaktionssystems](rest.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
 - [Kanal-Treiber: Mastodon, Bluesky und YouTube](social-treiber.md)
 - [Avatare und externe Avatar-Dienste](avatare.md)
+- [Anchor erstellen: vom Text zur sprechenden Person](moderation.md)
+- [Figuren und Bilder aus fal](fal.md)
+- [Stil der Website und Farben](website-stil.md)
 - [KI-Kennzeichnung](ki-kennzeichnung.md)
 - [Sicherheitsprüfung vor Version 1.0 und 1.1](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)

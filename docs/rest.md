@@ -4,7 +4,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 
 ## Grundregeln
 
-- **Anmeldung:** nur für angemeldete Personen. Mit der WordPress-Anmeldung im Browser gehört der Kopf `X-WP-Nonce` dazu (Aktion `wp_rest`). Dienstkonten haben keinen Zugang.
+- **Anmeldung:** nur für angemeldete Personen, mit den Ausnahmen unter [Ohne Anmeldung](#ohne-anmeldung). Mit der WordPress-Anmeldung im Browser gehört der Kopf `X-WP-Nonce` dazu (Aktion `wp_rest`). Dienstkonten haben keinen Zugang.
 - **Rechte:** Jeder Weg verlangt das Recht aus der Liste in mindestens einer Redaktion. Danach prüft die Fachklasse die Redaktion des Gegenstands. Listen enthalten nur, was die Person sehen darf.
 - **Redaktionsübergreifend** sind Zeitpläne, Studios und Schwerpunkte. Zeitpläne und Studios ändert nur, wer das Recht in jeder Redaktion hat, deren Sendungen sie benutzen; fremde Sendungen erscheinen nur als Zahl (`other_shows`). `/auswertung/berechnen` gilt für die ganze Website und ist Administratoren vorbehalten.
 - **Listen:** `page`, `per_page` (Vorgabe 20, höchstens 100); Gesamtzahl in `X-WP-Total` und `X-WP-TotalPages`. Die Filter stehen am Kopf der jeweiligen Methode in `src/Rest/`.
@@ -36,6 +36,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 
 ## Alle Wege
 
+„Administrator“ heißt: WordPress-Recht `manage_options`. Was die Felder bedeuten, steht unter [Felder je Bereich](#felder-je-bereich).
+
 | Methode | Weg | Recht |
 |---|---|---|
 | `GET` | `/heute` | `anh_view` |
@@ -63,16 +65,22 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/meldungen/schwerpunkte/zuordnung` | `anh_manage_newsrooms` |
 | `POST` | `/meldungen/schwerpunkte/beschreibungen` | `anh_manage_newsrooms` |
 | `POST` | `/meldungen/schwerpunkte/schalter` | `anh_manage_newsrooms` |
+| `GET` | `/meldungen/folgen/{id}` | `anh_view` |
+| `GET` | `/meldungen/folgen/{id}/meldungen` | `anh_view` |
 | `GET` | `/sendungen` | `anh_view` |
+| `GET` | `/sendungen/formate` | `anh_view` |
+| `GET` | `/sendungen/schwerpunkte` | `anh_view` |
 | `GET` | `/sendungen/{id}` | `anh_view` |
 | `POST` | `/sendungen` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/status` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/moderation` | `anh_manage_shows` |
+| `POST` | `/sendungen/{id}/eilmeldung` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/freigaberegeln` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/grenzen` | `anh_view_costs` |
 | `POST` | `/sendungen/{id}/zeitplan` | `anh_manage_schedule` |
 | `POST` | `/sendungen/{id}/studio` | `anh_manage_studio` |
+| `POST` | `/sendungen/{id}/telegram` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/folge` | `anh_run_jobs` |
 | `GET` | `/sendungen/zeitplaene` | `anh_view` |
 | `GET` | `/sendungen/zeitplaene/{id}` | `anh_view` |
@@ -83,6 +91,12 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/studios` | `anh_manage_studio` |
 | `POST` | `/sendungen/studios/{id}` | `anh_manage_studio` |
 | `DELETE` | `/sendungen/studios/{id}` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/dateien` | `anh_manage_studio` |
+| `GET` | `/sendungen/studios/{id}/szenen` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/szenen/preis` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/szenen/bilder` | `anh_manage_studio` |
+| `GET` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
 | `GET` | `/sendungen/folgen` | `anh_view` |
 | `GET` | `/sendungen/folgen/{id}` | `anh_view` |
 | `POST` | `/sendungen/folgen/{id}/freigeben` | `anh_approve_episodes` |
@@ -94,6 +108,18 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
 | `GET` | `/sendungen/folgen/{id}/reels` | `anh_view` |
 | `POST` | `/sendungen/folgen/{id}/reels` | `anh_manage_media` |
+| `GET` | `/startbilder` | `anh_manage_shows` |
+| `GET` | `/startbilder/{id}` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/preis` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/bilder` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/bilder/{cell}` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/bilder/{cell}/vorschau` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/bilder/{cell}/datei` | `anh_manage_shows` |
+| `POST` | `/startbilder/folgen/{id}` | `anh_approve_episodes` |
+| `GET` | `/clips/{id}` | `anh_view` |
+| `POST` | `/clips/{id}/{clip}` | `anh_approve_episodes` |
+| `GET` | `/clips/{id}/{clip}/frames` | `anh_view` |
 | `GET` | `/redaktion` | `anh_view` |
 | `GET` | `/redaktion/auswahl` | `anh_view` |
 | `GET` | `/redaktion/{id}` | `anh_view` |
@@ -102,6 +128,11 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `DELETE` | `/redaktion/{id}` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/status` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/freigaberegeln` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/telegram` | `anh_manage_distribution` |
+| `GET` | `/redaktion/{id}/schreibhilfe` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/schreibhilfe/entwurf` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/schreibhilfe/vorschau` | `anh_manage_newsrooms` |
+| `POST` | `/redaktion/{id}/schreibhilfe/hoerprobe` | `anh_manage_newsrooms` |
 | `GET` | `/redaktion/{id}/personen` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/personen` | `anh_manage_newsrooms` |
 | `DELETE` | `/redaktion/{id}/personen/{user}` | `anh_manage_newsrooms` |
@@ -112,6 +143,28 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/status` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/aussehen` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
+| `DELETE` | `/redaktion/mitarbeiter/{id}/lora` | `anh_manage_staff` |
+| `GET` | `/redaktion/mitarbeiter/{id}/schreibhilfe` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/schreibhilfe/entwurf` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/schreibhilfe/vorschau` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/schreibhilfe/hoerprobe` | `anh_manage_staff` |
+| `GET` | `/redaktion/anchor` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor` | `anh_manage_staff` |
+| `GET` | `/redaktion/anchor/{draft}` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}` | `anh_manage_staff` |
+| `DELETE` | `/redaktion/anchor/{draft}` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/preis` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/bilder` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/bilder/{job}` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/ausschnitt` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/hochladen` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/lora` | `anh_manage_staff` |
+| `DELETE` | `/redaktion/anchor/{draft}/lora` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/hoerprobe` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/video` | `anh_manage_staff` |
+| `GET` | `/redaktion/anchor/{draft}/video` | `anh_manage_staff` |
+| `POST` | `/redaktion/anchor/{draft}/uebernehmen` | `anh_manage_staff` |
 | `GET` | `/redaktion/quellen` | `anh_view` |
 | `GET` | `/redaktion/quellen/auswahl` | `anh_view` |
 | `GET` | `/redaktion/quellen/export` | `anh_manage_newsrooms` |
@@ -125,6 +178,22 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/redaktion/quellen/pakete` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/quellen/pakete` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/quellen/verschieben` | `anh_manage_newsrooms` |
+| `GET` | `/fal` | Administrator |
+| `GET` | `/fal/figuren` | Administrator |
+| `GET` | `/fal/figuren/{id}` | Administrator |
+| `POST` | `/fal/figuren/{id}` | Administrator |
+| `GET` | `/fal/sammlungen` | Administrator |
+| `GET` | `/fal/sammlungen/{id}` | Administrator |
+| `POST` | `/fal/studios/{studio}` | Administrator |
+| `POST` | `/fal/grenzen` | Administrator |
+| `POST` | `/fal/preis` | Administrator |
+| `POST` | `/fal/bilder` | Administrator |
+| `GET` | `/fal/bilder/{job}` | Administrator |
+| `POST` | `/fal/bilder/{job}` | Administrator |
+| `POST` | `/fal/bibliothek/{studio}` | `anh_manage_studio` |
+| `POST` | `/fal/bibliothek/{studio}/{entry}` | `anh_manage_studio` |
+| `GET` | `/kanaele/{id}` | `anh_manage_distribution` |
+| `POST` | `/kanaele/{id}/{channel}` | `anh_manage_distribution` |
 | `GET` | `/auswertung/kosten` | `anh_view_costs` |
 | `GET` | `/auswertung/folgen` | `anh_view_costs` |
 | `GET` | `/auswertung/betrieb` | `anh_view_costs` |
@@ -141,5 +210,125 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/auswertung/zuverlaessigkeit` | `anh_view_costs` |
 | `POST` | `/auswertung/berechnen` | `anh_view_costs` |
 | `GET` | `/einrichtung` | Administrator |
+| `GET` | `/einrichtung/video` | Administrator |
+| `POST` | `/einrichtung/land` | Administrator |
+| `POST` | `/einrichtung/stil` | Administrator |
 | `POST` | `/einrichtung/lauf` | Administrator |
 | `POST` | `/einrichtung/ende` | Administrator |
+
+## Ohne Anmeldung
+
+| Methode | Weg | Zugang |
+|---|---|---|
+| `GET` | `/public/sendungen` | öffentlich, nur lesend |
+| `GET` | `/public/sendungen/{key}` | öffentlich, nur lesend |
+| `GET`, `POST` | `/tick` | Schlüssel der Takt-Adresse als `key` |
+| `POST` | `/job/{id}/result` | einmaliges Token des Render-Auftrags in der Kopfzeile `X-Anh-Token` |
+
+- **`/public/sendungen`** liefert den Inhalt des Bausteins **Sendungen mit Wiedergabeliste**: `keys` (Kennungen der Einträge) und fertige HTML-Teile. Parameter: `newsroom`, `show`, `limit` (1 bis 50, Vorgabe 10), `reels` (Vorgabe `true`), `lang` und `locale`. `/public/sendungen/{key}` liefert `key`, `title` und `html` (Player) eines Eintrags; mit `uid` bekommen die Elemente eigene Kennungen. Es erscheint nur, was auch die Seite zeigt: veröffentlichte Folgen ohne Passwort und freigegebene Kurzvideos. Gibt es den Eintrag nicht mehr, kommt 404. Die Antwort darf kurz zwischengespeichert werden.
+- **`/tick`** stößt fällige Aufträge an und antwortet mit `jobs` und `complete`. Höchstens ein Lauf alle 20 Sekunden, sonst 429.
+- **`/job/{id}/result`** nimmt das Ergebnis eines Render-Auftrags als ZIP im Formularfeld `file` an.
+
+## Felder je Bereich
+
+Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Startbildern sind US-Dollar.
+
+### Heute
+
+- `newsroom` filtert auf eine Redaktion. `stories` ist `null`, solange der Nachrichtenteil ruht; `problems` und `tick` sind `null` ohne das Recht auf das Protokoll.
+- `episodes`: `waiting`, `running` und `skipped`, das ist je Sendung die zuletzt ausgefallene Folge der letzten zwei Tage mit dem Grund in `why`.
+- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf.
+- `setup`: offene Schritte der Einrichtung (`ki`, `quellen`, `sendung`, `folge`), nur für Administratoren und nur, bis die Einrichtung beendet ist, sonst `null`.
+
+### Meldungen
+
+- `GET /meldungen/{id}`: `episodes` nennt die Folgen, in denen die Meldung vorkommt (`id`, `show`, `time`, `start` in Sekunden, `url`).
+- `/meldungen/folgen/{id}` beschreibt, was einer Folge zur Auswahl stand: `episode`, `counts` (`in`, `held`, `out`), `recorded`, `cut`, `gone`, `days`. `…/meldungen` listet die Meldungen mit `state`, `reason` und `detail`; Filter sind `state`, `media` (`several`, `single`) und `search`.
+
+### Sendungen
+
+- `/sendungen/formate`: je Sendungstyp `id`, `label`, `duration` (Sekunden), `max_items`, `presenters` (`min`, `max`), `focus` (Schwerpunkt ist Pflicht), `focus_optional`, `roles` (Abschnitte je Meldung) und `positions` (wie viele belegte Positionen eine Meldung braucht). Siehe [sendungstypen.md](sendungstypen.md).
+- `/sendungen/schwerpunkte`: `slug` und `name` der wählbaren Schwerpunkte. In der Sendung steht der gewählte in `focus`.
+- `/sendungen/{id}/moderation`: `presenters`, `mode` und `count`, die Zahl der Personen je Folge. Passt sie nicht zum Sendungstyp, kommt 400. In der Sendung steht sie in `presenters.count`.
+- `/sendungen/{id}/telegram`: `chat`, leer für den Chat der Redaktion. In der Sendung nennt `telegram.default`, woher der Chat sonst käme (`newsroom`, `general` oder leer); ohne das Recht zum Versand fehlt die Angabe.
+- `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
+- Die einzelne Sendung zeigt unter `startbilder` den Stand: `on`, `total`, `ready`, `stale`, `waits`. `POST /sendungen` nimmt `startbilder` beim Anlegen an.
+
+### Folgen
+
+- Je Abschnitt `speaker` und `speaker_name`, in einer Diskussion auch `claims` (die Aussagen, auf die sich der Beitrag stützt).
+- `needs`: was der Folge fehlt. `why`: warum eine Folge ausgefallen ist.
+- `eilmeldung`: `text` (erschienen als Text) und `times` mit `triggered`, `approved`, `published` und `video`; siehe [eilmeldung.md](eilmeldung.md).
+- `freigeben` antwortet auch dann mit 409, wenn eine Moderation der Folge inzwischen deaktiviert ist.
+
+### Studios und Szenen
+
+- Studio: `environment`, `style_text` und `scenes` (je Szene Datei, `source`, `rights` und Blickwinkel). Nicht gesendete Dateien und Szenenfelder bleiben, wie sie sind. Szenen: [studio.md](studio.md#szenen).
+- `/sendungen/studios/dateien`: Formular mit `file` und `slot` (Platz im Studio oder `scene`); Antwort `id`, `name`, `url`.
+- `…/szenen` nennt zusätzlich, was sich erzeugen lässt (`make` mit `models` und `jobs`, sonst `null`) und die Einträge der fal-Bibliothek (`library`, sonst `null`).
+- `…/szenen/preis`: `scene`, `prompt` (Blickwinkel), `model`, `template` (Schlüssel einer Szene, `background` oder leer). `…/szenen/bilder` bestellt; dazu `id` (selbst gewählte UUID) und `usd` (der gezeigte Preis). `GET …/bilder/{job}` liest den Stand, `POST` holt ein fertiges Bild kostenlos noch einmal ab. Ins Studio kommt ein Bild erst mit dem Speichern des Studios.
+
+### Startbilder
+
+- `GET /startbilder` ohne Nummer liefert nur den Vorschlag für neue Sendungen (`suggested`).
+- `GET /startbilder/{id}`: `settings` (`on`, `landscape`, `portrait`, `limit`, `spent`), `service`, `fal`, `studio`, `people`, `cells`, `waiting`, `can`. Eine Zelle heißt `{Person}-{Szene}-{landscape|portrait}` und hat in `state` einen dieser Werte: `missing`, `present`, `stale` (mit Grund in `changed`), `working`, `failed`, `review`.
+- `POST /startbilder/{id}`: `on`, `landscape`, `portrait`, `limit` (US-Dollar im Monat; nur mit dem Recht auf Kosten).
+- `…/preis`: `cells`, bei einer Korrektur `fix`; Antwort `count`, `usd`, `refusal` (warum nicht bestellt werden kann). `…/bilder`: `orders` (Zelle → selbst gewählte UUID), `usd`, `fix`.
+- `…/bilder/{cell}`: `text` ändert die Beschreibung, `action` ist `take` oder `drop` (mit `image`) oder `again`. `…/vorschau` baut aus `text` den ganzen Auftragstext und nennt unbekannte Bausteine in `unknown`. `…/datei`: Formular mit `file` und `confirmed`.
+- `POST /startbilder/folgen/{id}` lässt diese eine Folge mit dem Porträt produzieren.
+
+### Clips
+
+- `/clips/{id}` (Nummer der Folge): `state` ist `none`, `working`, `waiting`, `finished`, `remaking` oder `stopped`, dazu `message` und `until`. Je Clip `id` (ab 1), `text`, `person`, `state`, `seconds`, `round`, `check` (gemessene Merkmale mit Wert und Grenze) und `frames` (Zahl der Bilder). `paid` und `price` sieht nur, wer freigeben oder Kosten sehen darf.
+- `POST /clips/{id}/{clip}` bestellt einen Clip neu: `round` und `price` wie angezeigt, sonst kommt 409.
+- `…/frames`: Bilder aus dem Clip als Daten-Adressen (JPEG).
+
+### Redaktion
+
+- Senderstil: `tone`, `orientation`, `audience`, `region`, `topics_first`, `topics_never`, `knowledge`. `tone_confirmed` ist nur lesbar und wird gesetzt, sobald `tone` gesendet wird.
+- `telegram`: `connection`, `problem`, `chat`, `default`, `can_edit`; `null` ohne das Recht zum Versand oder zum Verwalten der Redaktion. `POST …/telegram` nimmt `chat`.
+- `/redaktion/auswahl`: `voices` ist je Sprache eine Liste, die erste ist die Vorgabe.
+- `/redaktion/quellen/auswahl` nennt mit `newsroom` in `used_sections` die Ressorts, die ihre Quellen und Meldungen wirklich haben. `/redaktion/quellen/import` nennt in `sections` die Ressorts der neu angelegten Quellen.
+- `/kanaele/{id}` (Nummer der Redaktion): je Kanal `connection`, `problem`, `own` (eigene Einstellung der Redaktion) und `shared` (für alle). `POST …/{channel}`: `enabled` (`true`, `false`) und `level` (`manual`, `person_approved`, `auto`); `null` übernimmt die Einstellung für alle.
+
+### Personen
+
+- `speaking_style` (Sprechweise), `motion_prompt` (Ausdruck und Bewegung), `lora` und `lora_form` (nur bei einer Moderation und mit dem Recht, das Personal zu verwalten).
+- `…/lora`: `source` ist `hub`, `url` oder `file`, dazu `address` oder das Formularfeld `file`, `base`, `base_name`, `trigger`, `scale`, `licence`, `base_licence` und `confirmed`. Ohne `source` ändern sich nur die Angaben.
+- **Anchor erstellen** ([moderation.md](moderation.md)): `GET /redaktion/anchor?newsroom=` listet die Entwürfe, `POST` beginnt einen (`newsroom_id` oder `member_id`). `POST …/{draft}` speichert `fields`, `prompts`, `picture`, `shows`, `voice`, `motion_prompt`, `appearance` und `text`; `service_voice` nur mit `anh_manage_settings`. `…/preis` braucht `kind` (Art des Bilds oder `video`), `…/bilder` dazu `id` (UUID) und `usd`. `…/ausschnitt`: `order`, `x`, `y`, `width`, `height`. `…/hochladen`: Formular mit `file` und `confirmed`. `…/video` bestellt das Probevideo mit `id` und `usd` oder holt es mit `again` erneut ab. `…/uebernehmen` antwortet mit `member_id`.
+
+### Schreibhilfe
+
+- `GET` liefert `ai` und den Mustertext `sample`. `ai.ready` sagt, ob die KI bereit ist, `ai.services` nennt die Dienste, `ai.problem` den Grund. `ai.own` ist die eigene Verbindung der Redaktion (`name`, `failed`) oder `null`.
+- `entwurf`: `area` (bei der Redaktion `tone` oder `orientation`, bei einer Person `speaking` oder `looks`) und `answers`; Antwort `fields` und `suggestions`.
+- `vorschau`: die Fassung, die probiert werden soll (`tone` und `knowledge` bzw. `speaking_style`); Antwort `text`, `rejected`, `source`. `hoerprobe`: `text`; Antwort `type` und `data`.
+- Nichts davon wird gespeichert. Die KI-Aufrufe zählen in der Auswertung unter dem Zweck `writing_help`.
+
+### fal
+
+- Alle Wege unter `/fal` außer `/fal/bibliothek` sind Administratoren vorbehalten. Ohne fal-Verbindung kommt 503. Ablauf und Grenzen: [fal.md](fal.md).
+- `/fal/figuren` und `/fal/sammlungen`: `page`, und `fresh` liest an der Zwischenspeicherung vorbei; `/fal/sammlungen/{id}` blättert mit `cursor`. `POST /fal/figuren/{id}` übernimmt eine Figur und antwortet mit `member`.
+- `/fal/studios/{studio}`: `slot`, `source`, `rights`, `confirmed` und entweder `collection`, `cursor`, `picture` oder `attachment`.
+- `/fal/grenzen`: `day` und `month`. `/fal/preis`: `model`, `format`, `templates`; Antwort `usd` und `refusal`. `/fal/bilder`: dazu `id` (UUID), `prompt` und `usd`.
+- `/fal/bibliothek/{studio}` prüft nur und liest. `…/{entry}` (`environment` oder eine Szene) mit `action` `create` oder `update` überträgt Bild, Name und Beschreibung.
+
+### Auswertung
+
+- `/auswertung/kosten`: `by_show`, `by_purpose` und die übrigen Listen enthalten auch Kosten, die zu keiner Sendung gehören, etwa die Schreibhilfe; sie zählen bei ihrer Redaktion. `by_purpose[].id` ist der Zweck: `script_story`, `approval_review`, `episode`, `speech`, `fal_image`, `anchor_test`, `writing_help` oder `website_style`.
+
+### Einrichtung
+
+- `GET /einrichtung` nimmt `newsroom` und `show` und liefert den Stand jedes Schritts: `connection`, `preparation`, `newsroom` (mit `country` und `countries`), `website` (zuletzt übernommener Webauftritt), `style` (`active` oder `null`), `sources`, `presenter`, `fal`, `show`, `episode` und `progress`. `choices` enthält die Auswahllisten (`voices`, `language`, `formats`, `cast`, `sources`, `terms`). `progress.selection` erklärt, warum für die erste Folge noch keine Meldung passt, und ist sonst `null`.
+- Solange der Nachrichtenteil ruht, enthält die Antwort nur `takeover`; die übrigen Wege antworten mit 503.
+- `/einrichtung/video?newsroom=`: auf welchem Weg Video möglich ist (`way`, `audio`, `figure`, `avatar`) und die Adressen zum Einrichten (`urls`).
+- `/einrichtung/land`: `newsroom`, `country`. `/einrichtung/stil`: `active`. `/einrichtung/ende`: die Einrichtung öffnet sich nicht mehr von selbst; mit `later` bietet „Heute“ sie weiter an. Antwort `closed`.
+
+## Aktionen
+
+| Aktion | Argumente | Wann |
+|---|---|---|
+| `anh_selection_made` | `$episode_id, $selection, $show` | die Meldungen einer Folge sind ausgewählt, auch wenn keine passt |
+| `anh_render_run` | `$runner` | am Ende eines Render-Laufs, solange kein anderer Lauf an einer Folge arbeiten kann |
+| `anh_episode_media_replaced` | `$episode_id, $media` | Video oder Ton einer fertigen Folge wurde ersetzt, oder eine Textfolge hat ihr Video bekommen. `$media`: `attachment_id`, `subtitles_id`, `checksum`, `mime`, `bytes` |
+
+Die Aktionen des Nachrichtenteils stehen in [newsdesk/api.md](newsdesk/api.md#aktionen).

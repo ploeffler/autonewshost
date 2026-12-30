@@ -67,6 +67,8 @@ Volltexte der Quellen gibt die Schnittstelle nicht heraus.
 | `anh_nd_job_completed` | `$job_id, $job` | die Ergebnisdatei liegt in der Mediathek |
 | `anh_nd_job_failed` | `$job_id, $job` | Auftrag fehlgeschlagen oder abgebrochen |
 
+Aktionen rund um Sendungen und Folgen (`anh_selection_made`, `anh_render_run`, `anh_episode_media_replaced`) stehen in [rest.md](../rest.md#aktionen).
+
 ## KI-Aufrufe
 
 `Api::ai( array $request )`, REST `POST /ai`.
@@ -136,8 +138,10 @@ Alle Routen verlangen `manage_options`; der Filter `anh_nd_api_capability` gilt 
 |---|---|
 | `GET /connections` | Verbindungen und Arten samt Feldern |
 | `POST /connections` | anlegen: `driver`, dazu die Felder wie bei `PATCH` |
-| `GET`, `PATCH`, `DELETE /connections/<id>` | lesen, ändern (`label`, `enabled`, `order`, `settings`, `limit`, `connectors`), löschen |
+| `GET`, `PATCH`, `DELETE /connections/<id>` | lesen, ändern (`label`, `enabled`, `order`, `settings`, `limit`, `connectors`, `newsrooms`), löschen |
 | `POST /connections/<id>/check` | kostenlose Prüfung |
 | `GET`, `POST /connectors`, `GET`, `PATCH`, `DELETE /connectors/<id>` | dasselbe für Connectoren (MCP) |
 
 Was in `PATCH` fehlt, bleibt unverändert; `null` in `settings` entfernt einen Wert. `messages` nennt, was nicht wie gesendet gespeichert wurde, etwa ein Token in falscher Form.
+
+**Verbindung nur für bestimmte Redaktionen:** Arten mit `per_newsroom` = `true` in `GET /connections` lassen sich auf Redaktionen beschränken. `newsrooms` ist dann eine Liste ihrer Nummern; `null` heißt alle, eine leere Liste keine. Bei anderen Arten bleibt `newsrooms` `null`. Eine KI-Verbindung mit einer Liste schreibt nur für diese Redaktionen (Sprechtexte, Schreibhilfe, Vorschläge aus dem Webauftritt); alle übrigen KI-Aufgaben nutzen die Verbindungen für alle.
