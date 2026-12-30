@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.5
+Stable tag: 1.3
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -121,6 +121,14 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.3 =
+* Connect an AI in the setup: a card for each provider with costs, free tier and a guide to the key; the key is checked on saving.
+* Google Gemini and OpenRouter as further AI providers; OpenRouter also by signing in, without copying a key.
+* OpenHands is set up with one button; a model that is gone or costs credit is reported and never changed on its own.
+* Optional, off by default: people, studios, scenes and start pictures are kept permanently in your library at fal, and videos use the kept pictures instead of uploading them again. Nothing is deleted at fal.
+* Real people are kept there only with a confirmed consent.
+* Link an existing character from fal with a person, without a second entry.
 
 = 1.2.5 =
 * "Test Telegram" next to every field for a Telegram chat: checks the chat before saving and says what to do next.
