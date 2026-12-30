@@ -32,6 +32,7 @@ final class NewsdeskAi extends ApiGateway {
 	}
 
 	protected function extra( Request $request, int $newsroom ): array {
-		return $newsroom && $request->writes() ? array( 'newsroom' => $newsroom ) : array();
+		return ( $newsroom && $request->writes() ? array( 'newsroom' => $newsroom ) : array() )
+			+ ( $request->images ? array( 'images' => $request->images ) : array() );
 	}
 }

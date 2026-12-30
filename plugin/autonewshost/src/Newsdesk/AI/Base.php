@@ -36,6 +36,12 @@ abstract class Base implements Provider, Driver {
 	public const TIERS = array( 'routine', 'check', 'hard' );
 
 	/**
+	 * What a picture of 1024 x 1024 pixels counts in an estimate, as characters of text. It costs
+	 * about 1400 tokens at Anthropic (one per 28 x 28 pixels) and 1230 at OpenAI (1.2 per 32 x 32).
+	 */
+	private const IMAGE_CHARS = 4200;
+
+	/**
 	 * The connection this provider works for.
 	 */
 	protected Connection $connection;
@@ -218,9 +224,20 @@ abstract class Base implements Provider, Driver {
 	 *
 	 * @param string $system System prompt.
 	 * @param string $user   User prompt.
+	 * @param int    $images Number of pictures.
 	 */
-	protected function estimate( string $system, string $user ): ?float {
-		return Pricing::estimate( $this->model(), strlen( $system ) + strlen( $user ) );
+	protected function estimate( string $system, string $user, int $images = 0 ): ?float {
+		return $this->expected_usd( strlen( $system ) + strlen( $user ), $images );
+	}
+
+	/**
+	 * Estimated cost of one call by its size, or null when the model's price is unknown.
+	 *
+	 * @param int $chars  Length of the texts.
+	 * @param int $images Number of pictures.
+	 */
+	public function expected_usd( int $chars, int $images = 0 ): ?float {
+		return Pricing::estimate( $this->model(), $chars + $images * self::IMAGE_CHARS );
 	}
 
 	/**

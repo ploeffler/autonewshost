@@ -112,3 +112,152 @@
 		width: 96px;
 	}
 }
+
+/* Section "Take over from a website". */
+
+.anh-web-entry {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 16px;
+	align-items: flex-end;
+}
+
+.anh-web-entry input[type="text"],
+.anh-web-entry select,
+.anh-web-entry .button {
+	min-height: 40px;
+}
+
+.anh-web-entry label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.anh-web-notes {
+	margin: 8px 0;
+	padding-left: 18px;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}
+
+.anh-web-ai {
+	max-width: 900px;
+	margin: 16px 0;
+	padding: 4px 16px 16px;
+	border: 1px solid var(--fc-border);
+	border-radius: 4px;
+}
+
+.anh-web-list thead .check-column label {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+}
+
+.anh-web-list th[scope="row"] {
+	width: 150px;
+	font-weight: 600;
+}
+
+.anh-web-list th[scope="row"] .description {
+	display: block;
+	font-weight: 400;
+}
+
+.anh-web-list td:nth-child(3) {
+	width: 22%;
+}
+
+.anh-web-list td:nth-child(5) {
+	width: 20%;
+}
+
+.anh-web-list td {
+	overflow-wrap: anywhere;
+}
+
+.anh-web-colors,
+.anh-web-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.anh-web-picture {
+	max-width: 240px;
+	max-height: 140px;
+	width: auto;
+	height: auto;
+	border: 1px solid var(--fc-border);
+	/* A light logo on white would not be seen. */
+	background: repeating-conic-gradient(#d0d0d0 0 25%, #f4f4f4 0 50%) 0 0 / 16px 16px;
+}
+
+@media (max-width: 782px) {
+	.anh-web-entry > p,
+	.anh-web-entry select,
+	.anh-web-entry input[type="text"] {
+		width: 100%;
+		max-width: none;
+	}
+
+	.anh-web-list,
+	.anh-web-list thead,
+	.anh-web-list tbody,
+	.anh-web-list tr,
+	.anh-web-list td:not(.check-column) {
+		display: block;
+		width: auto !important;
+	}
+
+	.anh-web-list thead th {
+		display: none;
+	}
+
+	.anh-web-list thead .check-column {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		width: auto;
+		padding: 8px;
+	}
+
+	.anh-web-list thead .check-column label {
+		position: static;
+		width: auto;
+		height: auto;
+		clip-path: none;
+	}
+
+	.anh-web-list tbody tr {
+		position: relative;
+		padding: 8px 0;
+	}
+
+	.anh-web-list tbody .check-column {
+		position: absolute;
+		top: 8px;
+		left: 8px;
+		padding: 0;
+	}
+
+	.anh-web-list tbody .check-column input[type="checkbox"] {
+		margin: 0;
+	}
+
+	.anh-web-list tbody th[scope="row"] {
+		display: block;
+		width: auto;
+		padding: 8px 8px 8px 44px;
+	}
+
+	.anh-web-list td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		font-weight: 600;
+	}
+}

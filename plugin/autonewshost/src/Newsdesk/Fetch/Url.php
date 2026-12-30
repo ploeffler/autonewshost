@@ -103,6 +103,14 @@ final class Url {
 	 * @param string $ip Address.
 	 */
 	private static function public_ip( string $ip ): bool {
+		$bytes = (string) @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- anything but an address is a "no" below.
+		if ( 16 === strlen( $bytes ) && ( str_starts_with( $bytes, str_repeat( "\0", 10 ) . "\xff\xff" ) || str_starts_with( $bytes, "\0\x64\xff\x9b" . str_repeat( "\0", 8 ) ) ) ) {
+			// An IPv4 address written as IPv6 (mapped, NAT64) counts as that IPv4 address.
+			return self::public_ip( (string) inet_ntop( substr( $bytes, 12 ) ) );
+		}
+		if ( 4 === strlen( $bytes ) && ( ( 100 === ord( $bytes[0] ) && 64 === ( ord( $bytes[1] ) & 0xc0 ) ) || ord( $bytes[0] ) >= 224 ) ) {
+			return false; // Shared address space of providers, multicast, reserved.
+		}
 		return false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
 	}
 

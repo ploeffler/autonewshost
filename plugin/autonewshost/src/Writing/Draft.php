@@ -236,7 +236,7 @@ final class Draft {
 	 * @param mixed $values Raw list.
 	 * @return string[]
 	 */
-	private static function topics( mixed $values ): array {
+	public static function topics( mixed $values ): array {
 		$values = array_map( static fn( $value ): string => trim( sanitize_text_field( NewsroomGuard::text( $value ) ) ), is_array( $values ) ? $values : array() );
 		$values = array_filter( $values, static fn( string $value ): bool => mb_strlen( $value ) > 1 && mb_strlen( $value ) <= self::MAX_TOPIC );
 		return array_slice( array_values( array_unique( $values ) ), 0, self::MAX_TOPICS );
@@ -248,7 +248,7 @@ final class Draft {
 	 * @param string $text  Text.
 	 * @param int    $limit Highest number of characters.
 	 */
-	private static function cut( string $text, int $limit ): string {
+	public static function cut( string $text, int $limit ): string {
 		$text = trim( $text );
 		if ( mb_strlen( $text ) <= $limit ) {
 			return $text;

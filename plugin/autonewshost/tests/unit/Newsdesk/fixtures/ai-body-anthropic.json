@@ -1,0 +1,1 @@
+{"model":"m","max_tokens":16000,"system":"Anweisung","messages":[{"role":"user","content":"Aufgabe"}],"output_config":{"effort":"medium","format":{"type":"json_schema","schema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}},"fallbacks":"default"}

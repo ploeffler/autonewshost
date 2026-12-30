@@ -16,7 +16,7 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 | Lauf (`run`) | Ablauf (`run`), Läufe mit „Jetzt abrufen“ (`runs`), Gruppierung und Prüfung (`check`) | `manage_options` |
 | | Takt für Sendungen mit Prüfung und Cron-Adresse (`trigger`) | `anh_manage_schedule` |
 | Website (`website`) | Beiträge, Ressorts, Rechte und Seiten, Bilder, Schwerpunkte, Filter, Eilmeldung, So funktioniert es | `manage_options` |
-| | Senderstil (`style`) | `manage_options` |
+| | Senderstil (`style`), Vom Webauftritt übernehmen (`webauftritt`) | `manage_options` |
 | | Feeds und Archiv (`feeds`), Social-Kanäle (`social`) | `anh_manage_distribution` |
 | | Telegram (`telegram`) | `anh_manage_settings` |
 | Wartung (`maintenance`) | Daten und Sicherung (`data`) | `anh_manage_settings` |
@@ -34,6 +34,22 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 - **Vorschau:** Redaktion, Sendung und Person wählen; der Prompt erscheint mit der Herkunft jedes Teils. Dabei geht nichts nach außen.
 
 Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()` setzt sie zusammen, `Prompt::snapshot()` liefert Text, Herkunft und Version zum Speichern am Ergebnis. Wer einen Schnappschuss speichert, meldet das mit `Store::keep()`, damit die Version erhalten bleibt. Neue Felder kommen nur über die Liste in `Prompt::FIELDS` in einen Prompt.
+
+## Vom Webauftritt übernehmen
+
+*Website › Vom Webauftritt übernehmen* (*Take over from a website*) liest eine eigene Website und schlägt daraus Angaben für eine Redaktion und den Senderstil vor. Gespeichert wird erst, was angekreuzt und bestätigt ist.
+
+1. **Adresse und Redaktion wählen.** Geladen werden die Startseite, bis zu drei Seiten über den Betreiber („Über uns“, nicht „Team“), bis zu drei Stylesheets, Logo und Vorschaubild. Nur öffentliche Adressen, jede Weiterleitung wird neu geprüft, `robots.txt` gilt, ohne Anmeldung, Cookies und Skripte, zusammen höchstens etwa eine Minute. Dabei wird keine KI gefragt.
+2. **Vorschläge ansehen.** Ohne KI: Name, Beschreibung, Sprache, Farben, Namen der Schriften, Logo, Vorschaubild. Auf eigenen Klick mit KI: Ton, Zielgruppe, Region, Themen zuerst und Bildsprache; davor stehen Dienst, Daten und erwartete Kosten. Jeder Vorschlag zeigt den bisherigen Wert, Fundstelle und Datum und lässt sich ändern. Was sich nicht erkennen lässt, bleibt „unbekannt“.
+3. **Übernehmen.** Farben, Schriften, Logo und Bildsprache kommen in den **Entwurf** des Senderstils, der Rest in die gewählte Redaktion. Auf Wunsch werden die ersten beiden Farben sofort das Farbschema der Website (Schema *Eigene Farben*). Ist eine Angabe ungültig, wird nichts gespeichert.
+
+- **Logo und Vorschaubild** werden erst nach der Bestätigung der Rechte übernommen, neu geladen und wie Studiobilder geprüft (kein SVG). Das Vorschaubild landet nur in der Mediathek. Die Herkunft steht am Bild (Meta `_anh_webauftritt`). Schriftdateien werden nie geladen.
+- **Bilder an die KI** gehen nur an Verbindungen von Anthropic und OpenAI, höchstens drei, verkleinert. Bei anderen Verbindungen bleibt die Bildsprache unbekannt.
+- **Vorbehalt:** Texte von Seiten mit `tdm-reservation` gehen nicht an die KI.
+- **Fremde Texte sind Daten:** Die Aufgabe an die KI ist fest, die Antwort hat eine feste Form mit Höchstlängen und läuft durch dieselben Prüfungen wie eine Eingabe von Hand.
+- **Aufbewahrung:** Vorschläge gelten für den angemeldeten Benutzer und verfallen nach einem Tag.
+
+Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etwas übernommen wurde (`time`, `url`, `newsroom`, `fields`), sonst `null`. Verweis auf die Seite: `Backend::url( Backend::WEBSITE, Module::SECTION )`.
 
 ## Verbindungen je Redaktion
 
@@ -54,7 +70,7 @@ Für die sozialen Kanäle gelten dieselben Regeln für Zuteilung, Löschen und E
 Eine Redaktion kann ihre Texte über eine eigene KI-Verbindung schreiben, mit eigenem Schlüssel, eigenem Tageslimit und eigener Abrechnung beim Anbieter. Geprüft wird weiter gemeinsam für alle.
 
 - **Einrichten:** Verbindungen › KI, Verbindung hinzufügen, Schlüssel und Limit eintragen, bei „Gilt für“ *Nur zum Schreiben, für diese Redaktionen* wählen. Je Redaktion gilt höchstens eine KI, gleich welcher Anbieter; eine zweite Zuteilung wird abgelehnt.
-- **Was sie schreibt:** die gesprochenen Texte der Sendungen sowie Entwürfe und Vorschau der Schreibhilfe (Zwecke in `Ai\Request::WRITING`). Prüfen, Gruppieren, Übersetzen, Einordnen und die zweite Prüfung vor der Freigabe laufen nie über sie, auch nicht als Reserve. Ein unbekannter Zweck zählt nicht als Schreiben.
+- **Was sie schreibt:** die gesprochenen Texte der Sendungen sowie Entwürfe und Vorschau der Schreibhilfe und die Vorschläge aus einem Webauftritt (Zwecke in `Ai\Request::WRITING`). Prüfen, Gruppieren, Übersetzen, Einordnen und die zweite Prüfung vor der Freigabe laufen nie über sie, auch nicht als Reserve. Ein unbekannter Zweck zählt nicht als Schreiben.
 - **Kein Ausweichen:** Ist die eigene Verbindung ausgeschaltet, gestört oder am Limit, wartet die Folge, und die Schreibhilfe nennt den Grund. Es wird nichts über die gemeinsame Verbindung geschrieben.
 - **Die Verbindung in Verwendung** prüft für alle und kann deshalb keiner einzelnen Redaktion gehören. Zuerst eine andere in Verwendung nehmen. Mehrere KI-Verbindungen für alle bleiben möglich.
 - **Kosten:** Tageslimit und Verbrauch zählen je Verbindung. Die Auswertung rechnet die Kosten der Redaktion zu, auch die der Schreibhilfe, die zu keiner Sendung gehören. Das Limit der Sendung gilt zusätzlich.

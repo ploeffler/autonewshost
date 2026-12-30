@@ -25,7 +25,7 @@ final class FetchTest extends TestCase {
 
 	public function test_only_public_urls_are_allowed(): void {
 		$this->assertTrue( Url::allowed( 'https://orf.at/a' ) );
-		foreach ( array( 'ftp://orf.at/', 'http://localhost/', 'http://router.local/', 'http://192.168.1.1/', 'http://127.0.0.1/', 'http://10.0.0.5/', 'http://user:pw@orf.at/', 'http://[::1]/' ) as $url ) {
+		foreach ( array( 'ftp://orf.at/', 'http://localhost/', 'http://router.local/', 'http://192.168.1.1/', 'http://127.0.0.1/', 'http://10.0.0.5/', 'http://user:pw@orf.at/', 'http://[::1]/', 'http://100.64.0.1/', 'http://224.0.0.1/', 'http://[::ffff:127.0.0.1]/', 'http://[::ffff:a00:1]/', 'http://[64:ff9b::a00:1]/' ) as $url ) {
 			$this->assertFalse( Url::allowed( $url ), $url );
 		}
 	}

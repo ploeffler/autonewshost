@@ -150,12 +150,22 @@ final class Schemes {
 	}
 
 	/**
-	 * Base colour and accent from the station style: its darkest colour and the strongest other one.
+	 * Base colour and accent from the station style.
 	 *
 	 * @return string[] Empty without a station style with colours.
 	 */
 	private static function station(): array {
-		$colors = array_values( array_filter( array_map( array( Color::class, 'hex' ), (array) Store::active()['colors'] ) ) );
+		return self::pair( (array) Store::active()['colors'] );
+	}
+
+	/**
+	 * Base colour and accent from a list: its darkest colour and the strongest other one.
+	 *
+	 * @param mixed[] $colors Colours.
+	 * @return string[] Empty with fewer than two colours.
+	 */
+	public static function pair( array $colors ): array {
+		$colors = array_values( array_filter( array_map( array( Color::class, 'hex' ), $colors ) ) );
 		if ( count( $colors ) < 2 ) {
 			return array();
 		}

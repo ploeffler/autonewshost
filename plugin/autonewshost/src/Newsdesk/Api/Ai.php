@@ -9,6 +9,8 @@ namespace Autonewshost\Newsdesk\Api;
 
 use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\AI\Base;
+use Autonewshost\Newsdesk\AI\ImageCapable;
+use Autonewshost\Newsdesk\AI\Provider;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
@@ -32,10 +34,18 @@ final class Ai {
 	public const MAX_INPUT = 400000;
 
 	/**
+	 * Pictures of one task: formats that Anthropic and OpenAI both take, number and size. Both
+	 * allow more; this is what a description of a look needs.
+	 */
+	public const IMAGE_TYPES     = array( 'image/jpeg', 'image/png', 'image/webp' );
+	public const MAX_IMAGES      = 4;
+	public const MAX_IMAGE_BYTES = 3000000;
+
+	/**
 	 * Runs one task.
 	 *
-	 * @param array<string,mixed> $request caller, prompt, system, schema, tier, newsroom.
-	 * @return array<string,mixed>|\WP_Error data, connection, provider, usage.
+	 * @param array<string,mixed> $request caller, prompt, system, schema, tier, newsroom, images (type, data as base64).
+	 * @return array<string,mixed>|\WP_Error data, connection, provider, usage; with images also whether they were looked at.
 	 */
 	public static function run( array $request ) {
 		$caller = sanitize_key( (string) ( $request['caller'] ?? '' ) );
@@ -46,6 +56,10 @@ final class Ai {
 		}
 		if ( strlen( $system ) + strlen( $prompt ) > self::MAX_INPUT ) {
 			return new \WP_Error( 'anh_nd_too_large', 'The text is too long.', array( 'status' => 413 ) );
+		}
+		$images = $request['images'] ?? array();
+		if ( ! self::valid_images( $images ) ) {
+			return new \WP_Error( 'anh_nd_invalid', 'images must be a short list of small JPEG, PNG or WebP pictures.', array( 'status' => 400 ) );
 		}
 		$schema      = isset( $request['schema'] ) && is_array( $request['schema'] ) && $request['schema'] ? $request['schema'] : array(
 			'type'                 => 'object',
@@ -58,7 +72,7 @@ final class Ai {
 		$spent       = null;
 		try {
 			$result = Usage::measure(
-				static function () use ( $request, $connections, $system, $prompt, $schema, &$errors ) {
+				static function () use ( $request, $connections, $system, $prompt, $schema, $images, &$errors ) {
 					$providers = Registry::providers();
 					foreach ( $connections as $c ) {
 						if ( ! $c->enabled || ! isset( $providers[ $c->driver ] ) ) { // Only the one of a newsroom can be like that.
@@ -67,11 +81,13 @@ final class Ai {
 						}
 						try {
 							$provider = Base::tiered( new $providers[ $c->driver ]( $c ), (string) ( $request['tier'] ?? 'check' ) );
+							$seen     = false;
+							$data     = $images ? self::complete_with_images( $provider, $system, $prompt, $schema, $images, $seen ) : $provider->complete( $system, $prompt, $schema );
 							return array(
-								'data'       => $provider->complete( $system, $prompt, $schema ),
+								'data'       => $data,
 								'connection' => $c->id,
 								'provider'   => $c->driver,
-							);
+							) + ( $images ? array( 'images' => $seen ) : array() );
 						} catch ( AiException $e ) {
 							$errors[] = $c->label . ': ' . Secrets::mask( $e->getMessage(), $c );
 						}
@@ -91,6 +107,79 @@ final class Ai {
 		}
 		$result['usage'] = $spent;
 		return $result;
+	}
+
+	/**
+	 * Asks with the pictures if the provider can take them. A model that refuses them (HTTP 400,
+	 * 415 or 422) is asked again without, so that the rest of the task is done.
+	 *
+	 * @param Provider                                  $provider Provider.
+	 * @param string                                    $system   Instructions.
+	 * @param string                                    $prompt   Task.
+	 * @param array<string,mixed>                       $schema   JSON schema.
+	 * @param array<int,array{type:string,data:string}> $images   Pictures.
+	 * @param bool                                      $seen     Set to whether the answer rests on the pictures.
+	 * @return array<mixed>
+	 * @throws AiException On failure.
+	 */
+	private static function complete_with_images( Provider $provider, string $system, string $prompt, array $schema, array $images, bool &$seen ): array {
+		if ( $provider instanceof ImageCapable ) {
+			try {
+				$data = $provider->complete_with_images( $system, $prompt, $schema, $images );
+				$seen = true;
+				return $data;
+			} catch ( AiException $e ) {
+				if ( ! preg_match( '/^HTTP (400|415|422)\b/', $e->getMessage() ) ) {
+					throw $e;
+				}
+			}
+		}
+		return $provider->complete( $system, $prompt, $schema );
+	}
+
+	/**
+	 * Whether pictures have the expected shape, number and size.
+	 *
+	 * @param mixed $images Value of the request.
+	 */
+	private static function valid_images( $images ): bool {
+		if ( ! is_array( $images ) || count( $images ) > self::MAX_IMAGES ) {
+			return false;
+		}
+		foreach ( $images as $image ) {
+			if ( ! is_array( $image ) || ! in_array( $image['type'] ?? null, self::IMAGE_TYPES, true ) || ! is_string( $image['data'] ?? null )
+				|| '' === $image['data'] || strlen( $image['data'] ) > self::MAX_IMAGE_BYTES || ! preg_match( '#^[A-Za-z0-9+/]+={0,2}$#D', $image['data'] ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * What a task would cost, before it is sent: at the connection that is asked first.
+	 *
+	 * @param int $newsroom Newsroom something is written for, 0 for none.
+	 * @param int $chars    Length of the texts.
+	 * @param int $images   Number of pictures.
+	 * @return array{usd:float|null,free:bool,images:bool}|null `usd` null if the price is unknown, `images` whether it
+	 *         can look at pictures; null without a connection that can be asked now.
+	 */
+	public static function quote( int $newsroom, int $chars, int $images = 0 ): ?array {
+		$providers = Registry::providers();
+		foreach ( self::connections( $newsroom ) as $c ) {
+			$class = $providers[ $c->driver ] ?? null;
+			if ( ! $class || null !== Gate::check( $c ) ) {
+				continue;
+			}
+			$sees     = is_subclass_of( $class, ImageCapable::class );
+			$provider = new $class( $c );
+			return array(
+				'usd'    => $provider instanceof Base ? $provider->expected_usd( $chars, $sees ? $images : 0 ) : null,
+				'free'   => '1' === $c->get( 'free' ) || ( $provider instanceof Base && ! $class::paid() ),
+				'images' => $sees,
+			);
+		}
+		return null;
 	}
 
 	/**

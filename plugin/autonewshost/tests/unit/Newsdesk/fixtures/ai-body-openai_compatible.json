@@ -1,0 +1,1 @@
+{"model":"m","messages":[{"role":"system","content":"Anweisung"},{"role":"user","content":"Aufgabe"}],"response_format":{"type":"json_schema","json_schema":{"name":"autonewshost","strict":true,"schema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}}}
