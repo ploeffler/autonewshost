@@ -268,7 +268,10 @@ final class Services {
 			$class = Repository::drivers()[ $driver ] ?? null;
 			$c     = new Connection( '', $driver, $class ? $class::label() : $label, true, array( $class ? $class::type() : 'channel' ) );
 		}
-		Repository::save( $c->with_settings( $settings )->with_enabled( $c->enabled || array() !== $given ) );
+		$saved = Repository::save( $c->with_settings( $settings )->with_enabled( $c->enabled || array() !== $given ) );
+		if ( $settings !== $c->settings ) {
+			StatusStore::forget( $saved->id ); // The last result was about the old credentials.
+		}
 		return true;
 	}
 

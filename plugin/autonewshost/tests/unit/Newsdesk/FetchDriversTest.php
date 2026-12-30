@@ -39,7 +39,7 @@ final class FetchDriversTest extends TestCase {
 
 	private const YEP_ANSWER = array(
 		'results'   => array( array( 'url' => 'https://e.org/a-b', 'title' => 'Budget', 'description' => 'Text', 'published_date' => '2026-12-19' ) ),
-		'api_cost'  => array( 'cost' => 0.001 ),
+		'api_cost'  => array( 'cost' => 0.004 ),
 		'balance'   => array( 'before' => 14.997, 'after' => 14.996 ),
 	);
 
@@ -74,7 +74,7 @@ final class FetchDriversTest extends TestCase {
 		$result = Providers::search( 'Budget', array( 'language' => 'de' ) );
 		$this->assertSame( 'https://e.org/a-b', $result[0]['url'] );
 		$this->assertSame( 1, Usage::today( $c )['calls'] );
-		$this->assertEqualsWithDelta( 0.001, Usage::today( $c )['usd'], 1e-9 );
+		$this->assertEqualsWithDelta( 0.004, Usage::today( $c )['usd'], 1e-9 );
 		$this->assertSame( 14.996, StatusStore::meta( $c->id )['balance'] );
 		$this->assertStringContainsString( '14.996', ( new Yep() )->status( $c )->account );
 		$this->assertSame( 'Bearer yep-secret-key', $GLOBALS['anh_nd_http_log'][0][2]['headers']['Authorization'] );

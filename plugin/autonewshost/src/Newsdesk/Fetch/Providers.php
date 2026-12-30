@@ -91,12 +91,22 @@ final class Providers {
 			if ( Yep::id() !== $c->driver ) {
 				continue;
 			}
-			$data = self::run( $c, static fn( Connection $x ): array => Yep::search( $x, $query, $options ), 0.001, array( Yep::class, 'cost' ) );
+			$data = self::run( $c, static fn( Connection $x ): array => Yep::search( $x, $query, $options ), Yep::PRICE, array( Yep::class, 'cost' ) );
 			if ( is_array( $data ) ) {
 				return self::within( self::parse_search( $data ), $domains );
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * One paid search with a fixed term, to see whether a connection works. It counts against the limit.
+	 *
+	 * @param Connection $c Connection of Yep.
+	 * @throws \Throwable Reason why there was no answer; its text can contain the key.
+	 */
+	public static function test_search( Connection $c ): void {
+		Gate::call( $c, static fn( Connection $x ): array => Yep::search( $x, 'news', array() ), Yep::PRICE, array( Yep::class, 'cost' ) );
 	}
 
 	/**

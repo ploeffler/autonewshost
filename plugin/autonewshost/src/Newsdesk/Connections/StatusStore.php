@@ -63,6 +63,27 @@ final class StatusStore {
 	}
 
 	/**
+	 * Stores what a driver without a check of its own says about a connection. The state, response
+	 * time and error of the last real call stay, because nothing better is known.
+	 *
+	 * @param string $id Connection id.
+	 * @param Status $s  Status without a result.
+	 */
+	public static function refresh( string $id, Status $s ): void {
+		$old = self::get( $id );
+		if ( $old && in_array( $old->state, array( Status::OK, Status::ERROR ), true ) ) {
+			$row = $s->to_array();
+			foreach ( array( 'state', 'error', 'error_at', 'latency_ms' ) as $key ) {
+				$row[ $key ] = $old->$key;
+			}
+			// Up to version 1.3 only the time of the last check was kept.
+			$row['called_at'] = $old->called_at ?? $old->checked_at;
+			$s                = Status::from_array( $row );
+		}
+		self::put( $id, $s );
+	}
+
+	/**
 	 * Notes a successful real call.
 	 *
 	 * @param string $id Connection id.
@@ -74,6 +95,7 @@ final class StatusStore {
 		$row['state']      = Status::OK;
 		$row['latency_ms'] = $ms;
 		$row['checked_at'] = time();
+		$row['called_at']  = time();
 		$rows[ $id ]       = $row;
 		self::write( $rows );
 	}
@@ -91,6 +113,7 @@ final class StatusStore {
 		$row['error']      = mb_substr( $text, 0, 500 );
 		$row['error_at']   = time();
 		$row['checked_at'] = time();
+		$row['called_at']  = time();
 		$rows[ $id ]       = $row;
 		self::write( $rows );
 	}
