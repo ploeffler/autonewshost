@@ -37,7 +37,7 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 
 ## Verbindungen je Redaktion
 
-Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Alle anderen Dienste haben weiter eine Verbindung für die ganze Website. Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben.
+Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für** (*Applies to*): alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben. KI-Verbindungen lassen sich zum Schreiben zuteilen, siehe unten. Alle anderen Dienste, auch OpenHands und der Avatar-Dienst, haben weiter eine Verbindung für die ganze Website.
 
 Für Telegram gilt:
 
@@ -48,6 +48,19 @@ Für Telegram gilt:
 - **Gelöschte Redaktion:** Ihre Zuteilung und ihr Chat verschwinden. Eine Verbindung ohne Redaktion gilt für keine, nicht für alle.
 
 Für die sozialen Kanäle gelten dieselben Regeln für Zuteilung, Löschen und Erneut senden. Ein/Aus und Freigabestufe je Redaktion stehen im Redaktionssystem unter `#/kanaele`; **Website › Social-Kanäle** zeigt je Kanal, welche Redaktion welches Konto nutzt. Einzelheiten: [social-kanaele.md](social-kanaele.md).
+
+### Eigene KI zum Schreiben
+
+Eine Redaktion kann ihre Texte über eine eigene KI-Verbindung schreiben, mit eigenem Schlüssel, eigenem Tageslimit und eigener Abrechnung beim Anbieter. Geprüft wird weiter gemeinsam für alle.
+
+- **Einrichten:** Verbindungen › KI, Verbindung hinzufügen, Schlüssel und Limit eintragen, bei „Gilt für“ *Nur zum Schreiben, für diese Redaktionen* wählen. Je Redaktion gilt höchstens eine KI, gleich welcher Anbieter; eine zweite Zuteilung wird abgelehnt.
+- **Was sie schreibt:** die gesprochenen Texte der Sendungen sowie Entwürfe und Vorschau der Schreibhilfe (Zwecke in `Ai\Request::WRITING`). Prüfen, Gruppieren, Übersetzen, Einordnen und die zweite Prüfung vor der Freigabe laufen nie über sie, auch nicht als Reserve. Ein unbekannter Zweck zählt nicht als Schreiben.
+- **Kein Ausweichen:** Ist die eigene Verbindung ausgeschaltet, gestört oder am Limit, wartet die Folge, und die Schreibhilfe nennt den Grund. Es wird nichts über die gemeinsame Verbindung geschrieben.
+- **Die Verbindung in Verwendung** prüft für alle und kann deshalb keiner einzelnen Redaktion gehören. Zuerst eine andere in Verwendung nehmen. Mehrere KI-Verbindungen für alle bleiben möglich.
+- **Kosten:** Tageslimit und Verbrauch zählen je Verbindung. Die Auswertung rechnet die Kosten der Redaktion zu, auch die der Schreibhilfe, die zu keiner Sendung gehören. Das Limit der Sendung gilt zusätzlich.
+- **Im Redaktionssystem** sieht die Redaktion nur Namen und Zustand ihrer eigenen Verbindung.
+- **Entfernen:** Ohne die Verbindung schreibt die Redaktion wieder über die gemeinsame. Nach dem Löschen einer Redaktion gilt deren Verbindung für keine.
+- **Update:** Alle vorhandenen KI-Verbindungen gelten für alle Redaktionen. Solange Cross-Source Fact Check aktiv ist, schreibt alles über dessen Verbindungen.
 
 ## Alte Einstellung, neuer Ort
 

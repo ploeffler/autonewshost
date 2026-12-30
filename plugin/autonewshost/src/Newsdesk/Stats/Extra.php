@@ -10,6 +10,7 @@ namespace Autonewshost\Newsdesk\Stats;
 
 use Autonewshost\Newsdesk\AI\TokenLog;
 use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Services;
 use Autonewshost\Newsdesk\Data\Schema;
 
 defined( 'ABSPATH' ) || exit;
@@ -100,7 +101,7 @@ final class Extra {
 		$since  = 0;
 		foreach ( Repository::all() as $c ) {
 			$sums = TokenLog::for_connection( $c->id );
-			if ( ! $sums ) {
+			if ( ! $sums || Services::only_writes( $c ) ) { // The cost per check knows only what checks.
 				continue;
 			}
 			$tokens[ $c->id ] = $sums;

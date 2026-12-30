@@ -25,6 +25,9 @@ $GLOBALS['anh_nd_admin_stubs'] = array(
 	'checked'           => static function ( $a, $b = true ) {
 		echo (string) $a === (string) $b ? ' checked="checked"' : '';
 	},
+	'disabled'          => static function ( $a, $b = true ) {
+		echo (string) $a === (string) $b ? ' disabled="disabled"' : '';
+	},
 	'esc_html_e'        => static function ( $t, $d = null ) {
 		echo htmlspecialchars( (string) $t, ENT_QUOTES );
 	},

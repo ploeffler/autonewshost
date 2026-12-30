@@ -49,7 +49,7 @@ final class Api {
 	/**
 	 * Sends a text task through the configured AI connections and returns the decoded JSON answer.
 	 *
-	 * @param array<string,mixed> $request caller (required), prompt (required), system, schema, tier.
+	 * @param array<string,mixed> $request caller (required), prompt (required), system, schema, tier, newsroom (only for writing: its own connection is used if it has one, and no other).
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function ai( array $request ) {

@@ -52,14 +52,15 @@ abstract class ApiGateway implements Gateway {
 		if ( null === $call ) {
 			throw new Unavailable( 'Cross-Source Fact Check is active but too old for AI tasks (2.1 or newer is needed).' );
 		}
-		$result = $call(
+		$newsroom = $this->newsroom( $request );
+		$result   = $call(
 			array(
 				'caller' => self::CALLER,
 				'prompt' => $request->prompt,
 				'system' => $request->system,
 				'schema' => $request->schema,
 				'tier'   => $request->tier,
-			)
+			) + $this->extra( $request, $newsroom )
 		);
 		if ( is_wp_error( $result ) ) {
 			$code    = (string) $result->get_error_code();
@@ -82,15 +83,36 @@ abstract class ApiGateway implements Gateway {
 		( $this->record ?? array( \Autonewshost\Data\Usage::class, 'add' ) )(
 			'ai',
 			array(
-				'purpose'    => $request->purpose,
-				'connection' => $response->connection,
-				'cost_micro' => (int) round( $response->usd * 1000000 ),
-				'currency'   => 'USD',
-				'show_id'    => $request->show_id,
-				'episode_id' => $request->episode_id,
+				'purpose'     => $request->purpose,
+				'connection'  => $response->connection,
+				'cost_micro'  => (int) round( $response->usd * 1000000 ),
+				'currency'    => 'USD',
+				'show_id'     => $request->show_id,
+				'episode_id'  => $request->episode_id,
+				'newsroom_id' => $newsroom,
 			)
 		);
 		return $response;
+	}
+
+	/**
+	 * Newsroom a task is for, 0 if unknown.
+	 *
+	 * @param Request $request Task.
+	 */
+	protected function newsroom( Request $request ): int {
+		return $request->newsroom_id;
+	}
+
+	/**
+	 * What only one of the interfaces understands.
+	 *
+	 * @param Request $request  Task.
+	 * @param int     $newsroom Result of newsroom().
+	 * @return array<string,mixed>
+	 */
+	protected function extra( Request $request, int $newsroom ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		return array();
 	}
 
 	/**

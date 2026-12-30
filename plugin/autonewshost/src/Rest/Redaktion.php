@@ -808,7 +808,7 @@ final class Redaktion extends Controller {
 	 */
 	public static function help( Actor $actor, \WP_REST_Request $request ) {
 		$newsroom = self::active_newsroom( $actor, self::id( $request ) );
-		return is_wp_error( $newsroom ) ? $newsroom : self::help_data( $newsroom->language, '' );
+		return is_wp_error( $newsroom ) ? $newsroom : self::help_data( $newsroom->id, $newsroom->language, '' );
 	}
 
 	/**
@@ -854,7 +854,7 @@ final class Redaktion extends Controller {
 		if ( isset( $sent['knowledge'] ) && ! in_array( $sent['knowledge'], Repository::KNOWLEDGE, true ) ) {
 			$sent['knowledge'] = '';
 		}
-		return self::write_preview( $sent + $style, '', $newsroom->language );
+		return self::write_preview( $newsroom->id, $sent + $style, '', $newsroom->language );
 	}
 
 	/**
@@ -878,7 +878,7 @@ final class Redaktion extends Controller {
 	 */
 	public static function member_help( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::presenter_for( $actor, self::id( $request ) );
-		return is_wp_error( $found ) ? $found : self::help_data( $found[1]->language, $found[0]->voice );
+		return is_wp_error( $found ) ? $found : self::help_data( $found[1]->id, $found[1]->language, $found[0]->voice );
 	}
 
 	/**
@@ -914,7 +914,7 @@ final class Redaktion extends Controller {
 			NewsroomActions::too_long( $label, $speaking, Presenters::MAX_SPEAKING ),
 			Persons::errors( $label, $speaking, $stored )
 		);
-		return $errors ? NewsroomGuard::invalid( $errors ) : self::write_preview( $newsroom->style, $speaking, $newsroom->language );
+		return $errors ? NewsroomGuard::invalid( $errors ) : self::write_preview( $newsroom->id, $newsroom->style, $speaking, $newsroom->language );
 	}
 
 	/**
@@ -960,13 +960,14 @@ final class Redaktion extends Controller {
 	/**
 	 * State of the writing help.
 	 *
+	 * @param int    $newsroom Newsroom id.
 	 * @param string $language Language of the newsroom.
 	 * @param string $voice    Voice of the presenter.
 	 * @return array{ai:array<string,mixed>,sample:bool}
 	 */
-	private static function help_data( string $language, string $voice ): array {
+	private static function help_data( int $newsroom, string $language, string $voice ): array {
 		return array(
-			'ai'     => Service::state(),
+			'ai'     => Service::state( $newsroom ),
 			'sample' => Sample::available( $language, $voice ),
 		);
 	}
@@ -986,7 +987,7 @@ final class Redaktion extends Controller {
 			/* translators: %s: name of a field. */
 			return NewsroomGuard::invalid( array( sprintf( __( 'The field "%s" is missing.', 'autonewshost' ), 'area' ) ) );
 		}
-		$gateway = Service::gateway();
+		$gateway = Service::gateway( $newsroom->id );
 		if ( is_wp_error( $gateway ) ) {
 			return $gateway;
 		}
@@ -1000,13 +1001,14 @@ final class Redaktion extends Controller {
 	/**
 	 * Lets the AI word the invented story.
 	 *
+	 * @param int                  $newsroom Newsroom id.
 	 * @param array<string,string> $style    Style of the newsroom.
 	 * @param string               $speaking Way of speaking.
 	 * @param string               $language Language of the newsroom.
 	 * @return array<string,mixed>|\WP_Error
 	 */
-	private static function write_preview( array $style, string $speaking, string $language ) {
-		$gateway = Service::gateway();
+	private static function write_preview( int $newsroom, array $style, string $speaking, string $language ) {
+		$gateway = Service::gateway( $newsroom );
 		return is_wp_error( $gateway ) ? $gateway : Preview::write( $gateway, $style, $speaking, $language );
 	}
 }

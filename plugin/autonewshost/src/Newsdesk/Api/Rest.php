@@ -61,7 +61,7 @@ final class Rest {
 			array(
 				'methods'             => 'POST',
 				'permission_callback' => $manage,
-				'callback'            => static fn( $request ) => Api::ai( (array) $request->get_json_params() ),
+				'callback'            => static fn( $request ) => Api::ai( array_diff_key( (array) $request->get_json_params(), array( 'newsroom' => 0 ) ) ), // The connection of a newsroom is not for others.
 			)
 		);
 		register_rest_route(

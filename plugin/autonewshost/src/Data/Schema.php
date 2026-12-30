@@ -20,7 +20,7 @@ final class Schema {
 	/**
 	 * Schema version. Raise it with every change to the tables.
 	 */
-	public const VERSION = 1;
+	public const VERSION = 2;
 
 	/**
 	 * Option that holds the installed schema version.
@@ -133,6 +133,7 @@ final class Schema {
   show_id bigint(20) unsigned NOT NULL DEFAULT 0,
   episode_id bigint(20) unsigned NOT NULL DEFAULT 0,
   job_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  newsroom_id bigint(20) unsigned NOT NULL DEFAULT 0,
   created_at bigint(20) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY created_at (created_at),

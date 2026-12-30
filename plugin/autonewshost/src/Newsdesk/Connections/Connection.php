@@ -25,7 +25,7 @@ final class Connection {
 	 * @param array<string,mixed>|null $limit_amount {amount, currency, rate} per day; rate = units of currency per 1 USD when saved.
 	 * @param int                  $order         Position (lowest first = main provider).
 	 * @param bool                 $limit_adopted Limit was set by the 1.7 takeover, shown as "please review".
-	 * @param int[]|null           $newsrooms     Newsrooms it applies to, null = all, empty = none. Only if Services::per_newsroom().
+	 * @param int[]|null           $newsrooms     Newsrooms it applies to, null = all, empty = none. Only if Services::per_newsroom(). An AI connection with a list only writes for them.
 	 */
 	public function __construct(
 		public readonly string $id,

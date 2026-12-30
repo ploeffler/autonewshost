@@ -23,7 +23,7 @@ final class Usage {
 	 * Records one call.
 	 *
 	 * @param string              $call_type Kind of call, e.g. "ai" or "tts".
-	 * @param array<string,mixed> $data      Optional: purpose, connection, cost_micro, currency, show_id, episode_id, job_id.
+	 * @param array<string,mixed> $data      Optional: purpose, connection, cost_micro, currency, show_id, episode_id, job_id, newsroom_id.
 	 * @return int Record id, 0 on error.
 	 */
 	public static function add( string $call_type, array $data = array() ): int {
@@ -31,15 +31,16 @@ final class Usage {
 		$ok = $wpdb->insert(
 			Schema::table( 'usage' ),
 			array(
-				'call_type'  => $call_type,
-				'purpose'    => (string) ( $data['purpose'] ?? '' ),
-				'connection' => (string) ( $data['connection'] ?? '' ),
-				'cost_micro' => max( 0, (int) ( $data['cost_micro'] ?? 0 ) ),
-				'currency'   => (string) ( $data['currency'] ?? '' ),
-				'show_id'    => (int) ( $data['show_id'] ?? 0 ),
-				'episode_id' => (int) ( $data['episode_id'] ?? 0 ),
-				'job_id'     => (int) ( $data['job_id'] ?? 0 ),
-				'created_at' => time(),
+				'call_type'   => $call_type,
+				'purpose'     => (string) ( $data['purpose'] ?? '' ),
+				'connection'  => (string) ( $data['connection'] ?? '' ),
+				'cost_micro'  => max( 0, (int) ( $data['cost_micro'] ?? 0 ) ),
+				'currency'    => (string) ( $data['currency'] ?? '' ),
+				'show_id'     => (int) ( $data['show_id'] ?? 0 ),
+				'episode_id'  => (int) ( $data['episode_id'] ?? 0 ),
+				'job_id'      => (int) ( $data['job_id'] ?? 0 ),
+				'newsroom_id' => (int) ( $data['newsroom_id'] ?? 0 ),
+				'created_at'  => time(),
 			)
 		);
 		return $ok ? (int) $wpdb->insert_id : 0;

@@ -342,7 +342,7 @@ final class WriterTest extends TestCase {
 
 	/**
 	 * What the AI is asked, as version 1.1 did: without an entry, and with a tone from 1.1 that
-	 * nobody has saved again.
+	 * nobody has saved again. The newsroom came in 1.2; it is not sent to the AI, and the Writer leaves it out.
 	 */
 	public function test_without_an_effective_entry_the_request_is_the_same_as_in_1_1(): void {
 		$event  = $this->event();
@@ -352,7 +352,7 @@ final class WriterTest extends TestCase {
 			$this->writer( array( $event ), $ai, $claims, array(), $style )->write( $this->selection( array( $event ) ), $this->show( array( 'speakers' => array( 8 ) ) ) );
 			$this->assertSame(
 				array( 'adb19a73ca4d1fb62e568291199e567cb4172f8f2ab9492e989dc5f72275baf2', 'b026be99bd7a69264b8a8f93367bdb71c4622775ac58c17a4579e05d557d6c2a' ),
-				array_map( static fn( Request $r ): string => hash( 'sha256', serialize( get_object_vars( $r ) ) ), $ai->requests ) // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
+				array_map( static fn( Request $r ): string => hash( 'sha256', serialize( array_diff_key( get_object_vars( $r ), array( 'newsroom_id' => 0 ) ) ) ), $ai->requests ) // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions
 			);
 		}
 	}
