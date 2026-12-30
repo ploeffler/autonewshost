@@ -16,14 +16,16 @@ use Autonewshost\Fal\Module as Area;
 use Autonewshost\Fal\Takeover;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Studio\FalEntries;
 use Autonewshost\Studio\Files;
 use Autonewshost\Studio\Repository as Studios;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Only for administrators, because one fal account serves several projects. The key never
- * leaves the server.
+ * Only for administrators, because one fal account serves several projects. The exception are
+ * the entries of a studio in the fal library: whoever may change the studio may make them, and
+ * sees nothing else of the account but its name. The key never leaves the server.
  */
 final class Fal extends Controller {
 
@@ -43,6 +45,8 @@ final class Fal extends Controller {
 			array( 'GET', '/fal/sammlungen', $cap, 'collections' ),
 			array( 'GET', '/fal/sammlungen' . $id, $cap, 'pictures' ),
 			array( 'POST', '/fal/studios/(?P<studio>\d+)', $cap, 'import_picture' ),
+			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)', Capabilities::MANAGE_STUDIO, 'check_library' ),
+			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})', Capabilities::MANAGE_STUDIO, 'put_entry' ),
 			array( 'POST', '/fal/grenzen', $cap, 'limits' ),
 			array( 'POST', '/fal/preis', $cap, 'price' ),
 			array( 'POST', '/fal/bilder', $cap, 'create' ),
@@ -208,6 +212,32 @@ final class Fal extends Controller {
 			'studio' => $saved,
 			'file'   => Files::describe( (int) Studios::get( $saved )['media'][ NewsroomGuard::text( $input['slot'] ) ]['id'] ),
 		);
+	}
+
+	/**
+	 * Checks the way into the fal library and compares the entries of a studio. Reads only.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from FalEntries::data().
+	 */
+	public static function check_library( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request, 'studio' );
+		return Studios::get( $id ) ? FalEntries::check( $actor, $id ) : self::missing();
+	}
+
+	/**
+	 * Makes or updates the entry of a studio or scene in the fal library: action (create or update).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from FalEntries::data().
+	 */
+	public static function put_entry( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request, 'studio' );
+		return Studios::get( $id )
+			? FalEntries::put( $actor, $id, (string) $request->get_url_params()['entry'], NewsroomGuard::text( self::input( $request )['action'] ?? '' ) )
+			: self::missing();
 	}
 
 	/**

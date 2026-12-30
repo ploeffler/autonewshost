@@ -23,6 +23,7 @@ Ein Studio kann mehrere Bilder desselben Raums haben. Eine **Szene** zeigt das *
 - Jedes Bild braucht **Quelle und Nutzungsrecht**, Typen und Größe wie beim Hintergrund. Am besten Querformat ab 1280 × 720; Videos im Hochformat zeigen die Mitte.
 - **Umgebung** und **Stil** des Studios (je höchstens 1000 Zeichen) fließen mit dem Stil des Senders in den Auftragstext jedes neuen Bilds ein, auch bei Personen, deren Sendung dieses Studio nutzt. Vorhandene Bilder ändern sie nicht.
 - **Neu erzeugen** geht mit einer fal-Verbindung: je Auftrag eine Szene, Preis vor dem Klick, mit den Grenzen aus [fal.md](fal.md). Eine vorhandene Szene oder der Hintergrund kann als Vorlage dienen, damit der Raum gleich bleibt. Ein fertiges Bild wird erst verwendet, wenn man es auswählt; ein vorhandenes wird nur nach Bestätigung ersetzt und bleibt in der Mediathek. Ohne fal bleibt das Hochladen.
+- **Auch bei fal:** Umgebung und Szenen lassen sich auf Klick als Einträge in der Bibliothek des fal-Kontos anlegen und aktualisieren, siehe [fal.md](fal.md#studio-in-der-fal-bibliothek). ANH braucht diese Einträge nicht und löscht sie nie: Wer eine Szene oder das Studio entfernt, löscht den Eintrag bei fal selbst.
 - Der vollständige Auftragstext mit der Version des Senderstils steht am Bild (Metafeld `_anh_style_prompt`).
 - Szenen wirken nur beim Weg OpenHands. Der Renderer auf dem eigenen Server und Kurzvideos zeigen weiter das eine Hintergrundbild.
 
