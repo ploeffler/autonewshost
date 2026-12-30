@@ -171,7 +171,7 @@
 	}
 
 	function reason( job, missing, reload ) {
-		if ( job.start || job.videos ) {
+		if ( job.start || job.videos || job.avatar ) {
 			return el( api.Waits, { job, reload } );
 		}
 		return missing[ job.error ] ? sprintf( missing[ job.error ], job.needs ) : job.error || '–';

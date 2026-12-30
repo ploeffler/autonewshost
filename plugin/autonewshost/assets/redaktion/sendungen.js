@@ -1569,7 +1569,7 @@ audio.anh-s-media { background: none; }
 		const passed = data.rules.filter( ( rule ) => rule.ok );
 		const text = workText( data );
 		const work = data.work || {};
-		const waiting = ( work.start || work.videos ) && { ...work, episode_id: data.id, show_id: data.show_id, type: data.status === 'planned' ? 'episode' : 'render' };
+		const waiting = ( work.start || work.videos || work.avatar ) && { ...work, episode_id: data.id, show_id: data.show_id, type: data.status === 'planned' ? 'episode' : 'render' };
 		const facts = [
 			data.status_label,
 			...( data.breaking ? [ __( 'Breaking news', 'autonewshost' ) ] : [] ),
