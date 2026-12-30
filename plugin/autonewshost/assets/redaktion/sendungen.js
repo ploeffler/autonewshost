@@ -68,7 +68,7 @@ audio.anh-s-media { background: none; }
 .anh-s-slot input[type="text"] { min-height: 44px; font-size: 16px; }
 .anh-s-look { display: flex; flex-wrap: wrap; gap: 14px; }
 .anh-s-look figure { flex: 1 1 0; min-width: 0; max-width: 220px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.anh-s-look img, .anh-s-look span { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: contain; background: var(--base, #0b1b2c); color: #fff; }
+.anh-s-look img, .anh-s-look span { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: contain; background: var(--paper, #edf1f5); color: var(--ink-soft); }
 .anh-s-look figcaption { font-weight: 600; }
 .anh-s-look .components-button { justify-content: center; min-height: 44px; height: auto; white-space: normal; }
 .anh-s-filter { max-width: 340px; }
@@ -1690,7 +1690,7 @@ audio.anh-s-media { background: none; }
 				return el(
 					'figure',
 					{ key: slot },
-					url ? el( 'img', { src: url, alt: '' } ) : el( 'span', { style: { background: studio.background_color } }, __( 'No picture', 'autonewshost' ) ),
+					url ? el( 'img', { src: url, alt: '' } ) : el( 'span', null, __( 'No picture', 'autonewshost' ) ),
 					el( 'figcaption', null, label ),
 					/* translators: %s: name of the media. */
 					el( Button, { variant: 'secondary', href: link( 'fal', 'studio', studio.id, slot ), 'aria-label': sprintf( __( 'Choose from fal: %s', 'autonewshost' ), label ) }, __( 'Choose from fal', 'autonewshost' ) )
