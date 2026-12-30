@@ -32,7 +32,7 @@ final class Export {
 	public const FORMAT  = 'autonewshost-export';
 	public const VERSION = 1;
 
-	public const SHOW_FIELDS = array( 'title', 'format', 'length', 'max_items', 'sections', 'blocked_sources', 'blocked_terms', 'min_rating', 'include_contradictory', 'include_unverifiable', 'language', 'approval', 'channels', 'focus' );
+	public const SHOW_FIELDS = array( 'title', 'format', 'length', 'max_items', 'sections', 'blocked_sources', 'blocked_terms', 'min_rating', 'include_contradictory', 'include_unverifiable', 'language', 'approval', 'channels', 'focus', 'style', 'style_text' );
 
 	public const SCHEDULE_FIELDS = array( 'title', 'enabled', 'times', 'interval', 'from', 'to', 'weekdays', 'exceptions' );
 
@@ -122,7 +122,7 @@ final class Export {
 				'motion_prompt'  => Repository::motion_prompt( $member->id ),
 				'duties'         => (array) ( get_post_meta( $member->id, Repository::META_DUTIES, true ) ?: array() ),
 				'active'         => $member->active,
-			);
+			) + Presenters::style( $member->id );
 		}
 		return array(
 			'ref'         => $id,

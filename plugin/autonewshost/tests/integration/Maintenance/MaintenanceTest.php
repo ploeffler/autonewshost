@@ -364,6 +364,51 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'short sentences', 'Calm smile' ), array( Presenters::speaking_style( $alex ), Repository::motion_prompt( $alex ) ) );
 	}
 
+	public function test_visual_styles_travel_and_files_of_version_1_3_change_none(): void {
+		$this->configuration();
+		$show  = get_posts( array( 'post_type' => 'anh_show', 'post_status' => 'any', 'fields' => 'ids' ) )[0]; // phpcs:ignore WordPress.Arrays
+		$room  = get_posts( array( 'post_type' => 'anh_newsroom', 'title' => 'Sport', 'post_status' => 'any' ) )[0]->ID; // phpcs:ignore WordPress.Arrays
+		$alex  = Repository::staff( $room, null, false )[0]->id;
+		$own   = array(
+			'style'      => 'own',
+			'style_text' => 'Paper "cut" \\ glue',
+		);
+		$wood  = array(
+			'style'      => 'wooden-figure',
+			'style_text' => '',
+		);
+		$looks = static fn(): array => array( array_intersect_key( Template::get( $show ), $own ), Presenters::style( $alex ) );
+		Template::save( $own + Template::get( $show ), $show );
+		Presenters::save_style( $alex, 'wooden-figure' );
+		$file = Export::data();
+
+		$old = $file;
+		foreach ( array_keys( $old['shows'] ) as $i ) {
+			unset( $old['shows'][ $i ]['style'], $old['shows'][ $i ]['style_text'] );
+		}
+		foreach ( $old['newsrooms'] as $i => $entry ) {
+			foreach ( array_keys( $entry['staff'] ) as $j ) {
+				unset( $old['newsrooms'][ $i ]['staff'][ $j ]['style'], $old['newsrooms'][ $i ]['staff'][ $j ]['style_text'] );
+			}
+		}
+		$this->assertIsArray( Import::from_json( wp_json_encode( $old ) ) );
+		$this->assertSame( array( $own, $wood ), $looks() );
+
+		Template::save( array( 'style' => 'cinema' ) + Template::get( $show ), $show );
+		Presenters::save_style( $alex, '' );
+		$this->assertIsArray( Import::from_json( wp_json_encode( $file ) ) );
+		$this->assertSame( array( $own, $wood ), $looks() );
+
+		$none = array_fill_keys( array_keys( $own ), '' );
+		foreach ( array( $show, $alex ) as $id ) {
+			wp_delete_post( $id, true );
+		}
+		$this->assertIsArray( Import::from_json( wp_json_encode( $old ) ) );
+		$show = get_posts( array( 'post_type' => 'anh_show', 'post_status' => 'any', 'fields' => 'ids' ) )[0]; // phpcs:ignore WordPress.Arrays
+		$alex = Repository::staff( $room, null, false )[0]->id;
+		$this->assertSame( array( $none, $none ), array( array_intersect_key( Template::get( $show ), $own ), Presenters::style( $alex ) ) );
+	}
+
 	public function test_station_style_and_studios_travel_without_their_files(): void {
 		$this->configuration();
 		$picture = $this->file( 0, 'scene.png' );

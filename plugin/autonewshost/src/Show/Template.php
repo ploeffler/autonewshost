@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Show;
 
+use Autonewshost\Style\Styles;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -36,6 +38,7 @@ final class Template {
 	 *
 	 * 0 or an empty string means "take it from the format or the newsroom", empty `sections`
 	 * means all sections of the newsroom. `focus` is the slug of a focus topic, for formats about one.
+	 * `style` is an id of Style\Styles or Styles::OWN, then `style_text` has the description; empty means none.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -58,6 +61,8 @@ final class Template {
 			'schedule_id'           => 0,
 			'approval'              => 'auto_rules',
 			'channels'              => array( 'website' ),
+			'style'                 => '',
+			'style_text'            => '',
 		);
 	}
 
@@ -86,6 +91,7 @@ final class Template {
 		$data = array_merge( self::defaults(), is_array( $meta ) ? $meta : array() );
 		return array_merge(
 			$data,
+			Styles::sanitize( $data['style'], $data['style_text'] ),
 			array(
 				'id'    => $id,
 				'title' => $post->post_title,
@@ -174,7 +180,7 @@ final class Template {
 		$data['blocked_sources'] = self::unique( array_map( array( self::class, 'domain' ), (array) $in['blocked_sources'] ) );
 		$data['blocked_terms']   = self::unique( array_map( static fn( $term ): string => sanitize_text_field( self::text( $term ) ), (array) $in['blocked_terms'] ) );
 		$data['channels']        = self::unique( array_map( static fn( $channel ): string => sanitize_key( self::text( $channel ) ), (array) $in['channels'] ) );
-		return $data;
+		return array_merge( $data, Styles::sanitize( $in['style'], $in['style_text'] ) );
 	}
 
 	/**

@@ -1,0 +1,215 @@
+{
+	"schema": 1,
+	"styles": [
+		{
+			"id": "cinema",
+			"name": "Cinema film",
+			"scene": {
+				"text": "Photorealistic feature film still, cinematic wide-screen composition, strong teal shadows and orange sunlight, dramatic high contrast.",
+				"word": "photorealistic"
+			},
+			"figure": {
+				"text": "Real person as in a photorealistic feature film still, dramatic high-contrast light with teal shadows and orange highlights.",
+				"word": "photorealistic"
+			},
+			"image": "cinema.webp",
+			"alt": "AI-generated example of the style “Cinema film”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "nature",
+			"name": "Nature documentary",
+			"scene": {
+				"text": "Natural documentary photograph, ungraded soft daylight, fine natural detail, gentle background blur, authentic natural colours.",
+				"word": "photorealistic"
+			},
+			"figure": {
+				"text": "Real person as in a natural documentary photograph, ungraded soft daylight, authentic skin tones and colours.",
+				"word": "photorealistic"
+			},
+			"image": "nature.webp",
+			"alt": "AI-generated example of the style “Nature documentary”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "grainy-film",
+			"name": "Grainy retro film",
+			"scene": {
+				"text": "Analogue 35 mm film still, visible fine film grain, muted warm colours, soft optical imperfections, nostalgic realistic photography.",
+				"word": "photorealistic"
+			},
+			"figure": {
+				"text": "Real person as on an analogue 35 mm film still, visible fine film grain, muted warm colours, soft optical imperfections.",
+				"word": "photorealistic"
+			},
+			"image": "grainy-film.webp",
+			"alt": "AI-generated example of the style “Grainy retro film”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "video-game",
+			"name": "Computer game, science fiction",
+			"scene": {
+				"text": "Detailed cinematic 3D render of a futuristic video game, metallic reflections, atmospheric volumetric fog, dramatic light. No existing characters, no imitation of a specific artist.",
+				"word": "3D-rendered"
+			},
+			"figure": {
+				"text": "Detailed realistic 3D render as in a cinematic scene of a futuristic video game, metallic reflections. No existing characters, no imitation of a specific artist.",
+				"word": "3D-rendered"
+			},
+			"image": "video-game.webp",
+			"alt": "AI-generated example of the style “Computer game, science fiction”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "japanese-animation",
+			"name": "Japanese animation",
+			"scene": {
+				"text": "Contemporary Japanese hand-drawn animation, richly painted backgrounds, luminous sky, beautiful sunlight. No existing characters, no imitation of a specific artist.",
+				"word": "hand-drawn animation style"
+			},
+			"figure": {
+				"text": "Contemporary Japanese hand-drawn animation, clean line work, precise cel shading. No existing characters, no imitation of a specific artist.",
+				"word": "hand-drawn animation style"
+			},
+			"image": "japanese-animation.webp",
+			"alt": "AI-generated example of the style “Japanese animation”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "black-white-comic",
+			"name": "Comic in black and white",
+			"scene": {
+				"text": "Black and white comic illustration, bold ink contours, deep solid black shadows, dramatic contrast of light and dark, paper texture. No existing characters, no imitation of a specific artist.",
+				"word": "black and white comic style"
+			},
+			"figure": {
+				"text": "Black and white comic illustration, bold ink contours, deep solid black shadows. No existing characters, no imitation of a specific artist.",
+				"word": "black and white comic style"
+			},
+			"image": "black-white-comic.webp",
+			"alt": "AI-generated example of the style “Comic in black and white”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "flat-graphic",
+			"name": "Flat graphic",
+			"scene": {
+				"text": "Minimal flat vector-like illustration, clean geometric shapes, reduced palette, no gradients, no shadows, no 3D depth. No existing characters, no imitation of a specific artist.",
+				"word": "flat vector style"
+			},
+			"figure": {
+				"text": "Minimal flat vector-like illustration, built from clean geometric shapes, reduced palette, no gradients, no shadows. No existing characters, no imitation of a specific artist.",
+				"word": "flat vector style"
+			},
+			"image": "flat-graphic.webp",
+			"alt": "AI-generated example of the style “Flat graphic”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "wooden-figure",
+			"name": "Wooden figure, stop motion",
+			"scene": {
+				"text": "Realistic photographed surroundings as the set of a handcrafted stop-motion film, natural soft light, subtle contact shadows, shallow depth of field. No existing characters, no imitation of a specific artist.",
+				"word": "photorealistic"
+			},
+			"figure": {
+				"text": "Handcrafted stop-motion film puppet: a plain articulated wooden artist's figure of light natural wood, smooth sanded grain, oval head without a face, visible ball joints, real fabric clothing, slightly angular poses. No existing characters, no imitation of a specific artist.",
+				"word": "stop-motion puppet style"
+			},
+			"image": "wooden-figure.webp",
+			"alt": "AI-generated example of the style “Wooden figure, stop motion”: a wooden figure with a microphone by a river with an arched bridge.",
+			"note": "Lip movement and motion have not been tested with this style."
+		},
+		{
+			"id": "storybook-cartoon",
+			"name": "Storybook cartoon",
+			"scene": {
+				"text": "Traditional full 2D cartoon illustration, soft watercolour-painted background, cosy storybook look, no photographed elements. No existing characters, no imitation of a specific artist.",
+				"word": "2D cartoon style"
+			},
+			"figure": {
+				"text": "Traditional 2D cartoon illustration, clean dark outlines, flat warm colours, no photographed elements. No existing characters, no imitation of a specific artist.",
+				"word": "2D cartoon style"
+			},
+			"image": "storybook-cartoon.webp",
+			"alt": "AI-generated example of the style “Storybook cartoon”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "cartoon-in-real-scene",
+			"name": "Cartoon figure in front of a real background",
+			"scene": {
+				"text": "Realistic photographed surroundings without drawn elements, warm nostalgic analogue film grain. No existing characters, no imitation of a specific artist.",
+				"word": "photorealistic"
+			},
+			"figure": {
+				"text": "Hand-inked 2D cartoon figure composited into photographed surroundings, clean outlines, flat colours, light and film grain matched to the photograph. No existing characters, no imitation of a specific artist.",
+				"word": "2D cartoon style"
+			},
+			"image": "cartoon-in-real-scene.webp",
+			"alt": "AI-generated example of the style “Cartoon figure in front of a real background”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "seventies-cartoon",
+			"name": "Cartoon of the 1970s",
+			"scene": {
+				"text": "1970s cel animation, lush watercolour background, soft warm palette, gentle nostalgic light. No existing characters, no imitation of a specific artist.",
+				"word": "vintage cel animation style"
+			},
+			"figure": {
+				"text": "1970s cel animation, simple ink contours, flat colours in a soft warm palette. No existing characters, no imitation of a specific artist.",
+				"word": "vintage cel animation style"
+			},
+			"image": "seventies-cartoon.webp",
+			"alt": "AI-generated example of the style “Cartoon of the 1970s”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "sunny-3d",
+			"name": "3D children's film, sunny",
+			"scene": {
+				"text": "Friendly 3D animated children's film, vibrant colours, warm sunlight, translucent light, rich smooth materials. No existing characters, no imitation of a specific artist.",
+				"word": "3D animation style"
+			},
+			"figure": {
+				"text": "Friendly 3D animated children's film, soft rounded forms, rich smooth materials, warm sunlight. No existing characters, no imitation of a specific artist.",
+				"word": "3D animation style"
+			},
+			"image": "sunny-3d.webp",
+			"alt": "AI-generated example of the style “3D children's film, sunny”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "white-lines",
+			"name": "White line drawing",
+			"scene": {
+				"text": "Minimalist drawing with white lines of even thickness on a plain, evenly coloured background, no shading, no gradients, no filled shapes. No existing characters, no imitation of a specific artist.",
+				"word": "white line drawing style"
+			},
+			"figure": {
+				"text": "Minimalist white line drawing with natural human proportions and many separate contour lines of even thickness, no shading, no filled shapes. No existing characters, no imitation of a specific artist.",
+				"word": "white line drawing style"
+			},
+			"image": "white-lines.webp",
+			"alt": "AI-generated example of the style “White line drawing”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		},
+		{
+			"id": "animated-3d",
+			"name": "3D animated film",
+			"scene": {
+				"text": "Polished 3D animated feature film, soft rounded forms, warm vivid lighting, tactile smooth materials. No existing characters, no imitation of a specific artist.",
+				"word": "3D animation style"
+			},
+			"figure": {
+				"text": "Polished 3D animated feature film, slightly stylised proportions, soft rounded forms, tactile smooth materials, warm vivid lighting. No existing characters, no imitation of a specific artist.",
+				"word": "3D animation style"
+			},
+			"image": "animated-3d.webp",
+			"alt": "AI-generated example of the style “3D animated film”: a fictional reporter with a microphone by a river with an arched bridge.",
+			"note": ""
+		}
+	]
+}

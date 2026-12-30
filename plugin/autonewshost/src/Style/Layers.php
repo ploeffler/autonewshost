@@ -43,28 +43,49 @@ final class Layers {
 		}
 		$layers[ Prompt::NEWSROOM ] = array( 'description' => $newsroom->description );
 		if ( $show && (int) $show['newsroom_id'] === $newsroom->id ) {
-			$layers[ Prompt::SHOW ]   = array( 'title' => $show['title'] );
+			$texts                    = Styles::texts( $show );
+			$layers[ Prompt::SHOW ]   = array( 'title' => $show['title'] ) + self::filled( $texts['scene'], $texts['figure'] );
 			$layers[ Prompt::STUDIO ] = self::studio_layer( (int) $show['studio_id'] );
 		}
 		if ( $person && $person->newsroom_id === $newsroom->id && Roles::PRESENTER === $person->role ) {
-			$layers[ Prompt::PERSON ] = array( 'appearance' => Presenters::appearance( $person->id ) );
+			$layers[ Prompt::PERSON ] = array( 'appearance' => Presenters::appearance( $person->id ) ) + self::filled( '', Styles::texts( Presenters::style( $person->id ) )['figure'] );
 		}
 		return array_filter( $layers );
 	}
 
 	/**
 	 * Levels of a studio alone, without a newsroom or show, because shows of several newsrooms
-	 * can use it.
+	 * can use it. If it is opened from a show, the visual style of its scene is added; there is
+	 * nobody in the picture, so that of the person is not. Callers check that the show may be read.
 	 *
-	 * @param int $id Studio, 0 for the standard studio.
+	 * @param int $id      Studio, 0 for the standard studio.
+	 * @param int $show_id Show, 0 for none.
 	 * @return array<string,array<string,mixed>> For Prompt::compose() and Prompt::snapshot().
 	 */
-	public static function studio( int $id ): array {
+	public static function studio( int $id, int $show_id = 0 ): array {
 		return array_filter(
 			array(
 				Prompt::STATION => Store::layer(),
+				Prompt::SHOW    => $show_id > 0 ? self::filled( Styles::texts( Template::get( $show_id ) )['scene'], '' ) : array(),
 				Prompt::STUDIO  => self::studio_layer( $id ),
 			)
+		);
+	}
+
+	/**
+	 * Visual styles that are set. Without one there is no field, so that nothing differs from before.
+	 *
+	 * @param string $scene  Text for the scene.
+	 * @param string $figure Text for the person.
+	 * @return array<string,string>
+	 */
+	private static function filled( string $scene, string $figure ): array {
+		return array_filter(
+			array(
+				'style_scene'  => $scene,
+				'style_figure' => $figure,
+			),
+			static fn( string $text ): bool => '' !== $text
 		);
 	}
 
