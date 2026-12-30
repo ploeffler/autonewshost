@@ -187,7 +187,9 @@ final class KeyCheckTest extends TestCase {
 				$this->assertNotNull( Pricing::price( ( new $class( $c ) )->for_tier( $tier )->model() ), $tier );
 			}
 		}
-		$this->assertNull( Editor::create( 'openai' )->limit_calls );
+		foreach ( array( 'openai', 'anthropic', 'openhands' ) as $driver ) {
+			$this->assertSame( Repository::ADOPTED_CALL_LIMIT, Editor::create( $driver )->limit_calls, $driver );
+		}
 		$this->assertNull( Editor::create( 'openai_compatible' )->limit_calls );
 	}
 

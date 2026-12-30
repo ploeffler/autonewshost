@@ -18,9 +18,11 @@ use Autonewshost\Newsdesk\AI\Gemini;
 use Autonewshost\Newsdesk\AI\OpenAI;
 use Autonewshost\Newsdesk\AI\OpenAICompatible;
 use Autonewshost\Newsdesk\AI\OpenHands;
+use Autonewshost\Newsdesk\AI\OpenHandsStart;
 use Autonewshost\Newsdesk\AI\OpenRouter;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\AI\TokenLog;
+use Autonewshost\Newsdesk\AI\Verdict;
 use Autonewshost\Newsdesk\AI\Warmup;
 use Autonewshost\Newsdesk\Api\Jobs;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
@@ -63,6 +65,7 @@ final class ConnectionsPage {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'wp_ajax_anh_nd_connection_status', array( self::class, 'ajax_status' ) );
+		add_action( 'wp_ajax_anh_nd_openhands_start', array( self::class, 'ajax_openhands_start' ) );
 		OpenRouterSignIn::register();
 		\Autonewshost\Newsdesk\Connectors\Admin::register();
 	}
@@ -77,10 +80,11 @@ final class ConnectionsPage {
 			'anh-nd-connections',
 			'anhNdConnections',
 			array(
-				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
-				'nonce'    => wp_create_nonce( 'anh_nd_connection_status' ),
-				'checking' => __( 'Checking …', 'autonewshost' ),
-				'failed'   => __( 'The check did not answer.', 'autonewshost' ),
+				'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+				'nonce'      => wp_create_nonce( 'anh_nd_connection_status' ),
+				'startNonce' => wp_create_nonce( 'anh_nd_openhands_start' ),
+				'checking'   => __( 'Checking …', 'autonewshost' ),
+				'failed'     => __( 'The check did not answer.', 'autonewshost' ),
 			)
 		);
 	}
@@ -410,6 +414,18 @@ final class ConnectionsPage {
 	}
 
 	/**
+	 * Returns to a connection after its key has changed, with what the free check says about it.
+	 *
+	 * @param string $text What was done.
+	 * @param string $id   Connection.
+	 */
+	public static function back_checked( string $text, string $id ): void {
+		$c       = Repository::get( $id );
+		$verdict = $c ? Verdict::run( $c ) : null;
+		self::back( ! $verdict || $verdict['ok'], $verdict ? $text . ' ' . $verdict['text'] : $text, $id );
+	}
+
+	/**
 	 * Posted connection id.
 	 */
 	private static function posted_id(): string {
@@ -440,7 +456,7 @@ final class ConnectionsPage {
 		if ( $problems ) {
 			self::back( false, implode( ' ', $problems ), $saved->id );
 		}
-		self::back( true, __( 'Saved.', 'autonewshost' ), $saved->id );
+		self::back_checked( __( 'Saved.', 'autonewshost' ), $saved->id );
 	}
 
 	/**
@@ -474,6 +490,7 @@ final class ConnectionsPage {
 	public static function action_delete(): void {
 		self::guard( 'anh_nd_connection_delete' );
 		Checks::forget( self::posted_id() );
+		OpenHandsStart::forget( self::posted_id() );
 		Repository::delete( self::posted_id() );
 		self::back( true, __( 'Connection removed.', 'autonewshost' ) );
 	}
@@ -521,17 +538,12 @@ final class ConnectionsPage {
 		if ( ! $c || ! self::has_rights_check( $c->driver ) ) {
 			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
 		}
-		$class    = array(
-			Anthropic::id()  => Anthropic::class,
-			OpenHands::id()  => OpenHands::class,
-			OpenAI::id()     => OpenAI::class,
-			Gemini::id()     => Gemini::class,
-			OpenRouter::id() => OpenRouter::class,
-		)[ $c->driver ] ?? OpenAICompatible::class;
+		$class    = Verdict::PROVIDERS[ $c->driver ] ?? OpenAICompatible::class;
 		$provider = new $class( $c );
 		$result   = $provider->inspect();
 		if ( OpenAICompatible::id() !== $c->driver ) { // An own server has neither credit nor kinds of keys.
 			$result['verdict'] = $provider->verify();
+			Verdict::keep( $c, $result['verdict'] );
 		}
 		Checks::put( $c->id, 'rights', $result );
 		self::back( true, __( 'Key and rights checked.', 'autonewshost' ), $c->id );
@@ -749,14 +761,43 @@ final class ConnectionsPage {
 		if ( $rebuild && empty( $_POST['confirm'] ) ) {
 			self::back( false, __( 'Nothing rebuilt: please confirm the new sandbox and base session first.', 'autonewshost' ), $id );
 		}
+		$c = Repository::get( $id );
+		if ( ! $c || OpenHands::id() !== $c->driver ) {
+			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
+		}
+		if ( ! $rebuild ) {
+			OpenHandsStart::begin( $c );
+			$view = OpenHandsStart::run();
+			self::back( '' === $view['text'], '' === $view['text'] ? __( 'OpenHands is ready.', 'autonewshost' ) : $view['text'], $id );
+		}
 		try {
-			$c      = Repository::get( $id );
-			$result = ( new OpenHands( $c ) )->initialize();
+			$result = OpenHandsStart::rebuild( $c );
 			/* translators: 1: sandbox id, 2: conversation id */
 			self::back( true, sprintf( __( 'Created sandbox %1$s and anchor conversation %2$s.', 'autonewshost' ), $result['sandbox_id'], $result['conversation_id'] ), $id );
 		} catch ( AiException $e ) {
 			self::back( false, $e->getMessage(), $id );
 		}
+	}
+
+	/**
+	 * Next step of the first start of OpenHands, asked for by the page until it is done. With
+	 * `begin` a click on "Initialize" or "Try again" plans it first.
+	 */
+	public static function ajax_openhands_start(): void {
+		check_ajax_referer( 'anh_nd_openhands_start', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		if ( ! empty( $_POST['begin'] ) ) {
+			$c = Repository::get( self::posted_id() );
+			if ( ! $c || OpenHands::id() !== $c->driver ) {
+				wp_send_json_error( null, 404 );
+			}
+			OpenHandsStart::begin( $c );
+		}
+		$view         = OpenHandsStart::advance();
+		$view['text'] = Secrets::mask( $view['text'] );
+		wp_send_json_success( $view );
 	}
 
 	/**
@@ -791,7 +832,15 @@ final class ConnectionsPage {
 		if ( ! $c ) {
 			wp_send_json_error( null, 404 );
 		}
-		wp_send_json_success( self::row_data( $c, Editor::check( $c, ! empty( $_POST['force'] ) ) ) );
+		$force = ! empty( $_POST['force'] );
+		// While OpenHands is being prepared, the check would only say that there is no session yet.
+		$waits   = OpenHands::id() === $c->driver && OpenHandsStart::view()['running'];
+		$status  = $waits ? StatusStore::get( $c->id ) : Editor::check( $c, $force );
+		$verdict = Verdict::of( $c );
+		if ( $force && $verdict && ! $verdict['ok'] ) {
+			$verdict = Verdict::run( $c );
+		}
+		wp_send_json_success( self::row_data( $c, $status ) + array( 'verdict' => $verdict ) );
 	}
 
 	// ---------------------------------------------------------------- output.
@@ -1423,6 +1472,10 @@ final class ConnectionsPage {
 				<?php endif; ?>
 			</p>
 			<?php
+			self::render_verdict( $c );
+			if ( OpenRouter::id() === $c->driver && '' === $c->get( 'api_key' ) ) {
+				OpenRouterSignIn::render_box( $c ); // The easier way comes first.
+			}
 			if ( $is_ai ) {
 				self::tokens_html( $c );
 			}
@@ -1443,32 +1496,14 @@ final class ConnectionsPage {
 						<th scope="row"><?php esc_html_e( 'Switched on', 'autonewshost' ); ?></th>
 						<td><label><input type="checkbox" name="enabled" value="1" <?php checked( $c->enabled ); ?>> <?php esc_html_e( 'Use this connection (switching off keeps the key)', 'autonewshost' ); ?></label></td>
 					</tr>
-					<?php foreach ( $driver_class::fields() as $key => $spec ) : ?>
-						<?php $fid = 'fc-' . $c->id . '-' . $key; ?>
-						<tr>
-							<th scope="row"><label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $spec[0] ); ?></label></th>
-							<td>
-								<?php if ( 'password' === $spec[1] ) : ?>
-									<input type="password" class="regular-text" id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]" value="" autocomplete="new-password"
-										placeholder="<?php echo esc_attr( '' === $c->get( $key ) ? '' : __( 'saved – leave empty to keep it', 'autonewshost' ) ); ?>">
-									<?php if ( '' !== $c->get( $key ) ) : ?>
-										<label><input type="checkbox" name="clear[<?php echo esc_attr( $key ); ?>]" value="1"> <?php esc_html_e( 'Delete the saved key', 'autonewshost' ); ?></label>
-									<?php endif; ?>
-								<?php elseif ( 'select' === $spec[1] ) : ?>
-									<select id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]">
-										<?php foreach ( (array) ( $spec[3] ?? array() ) as $value => $text ) : ?>
-											<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( $c->get( $key, (string) $spec[2] ), (string) $value ); ?>><?php echo esc_html( $text ); ?></option>
-										<?php endforeach; ?>
-									</select>
-								<?php else : ?>
-									<input type="<?php echo esc_attr( 'url' === $spec[1] ? 'url' : 'text' ); ?>" class="regular-text" id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $c->get( $key ) ); ?>" placeholder="<?php echo esc_attr( $spec[2] ); ?>">
-								<?php endif; ?>
-								<?php if ( ! empty( $spec[4] ) ) : ?>
-									<p class="description"><?php echo esc_html( $spec[4] ); ?></p>
-								<?php endif; ?>
-							</td>
-						</tr>
-					<?php endforeach; ?>
+					<?php
+					$advanced = method_exists( $driver_class, 'advanced_fields' ) ? $driver_class::advanced_fields() : array();
+					foreach ( $driver_class::fields() as $key => $spec ) {
+						if ( ! in_array( $key, $advanced, true ) ) {
+							self::render_field( $c, $key, $spec );
+						}
+					}
+					?>
 					<?php
 					if ( Services::per_newsroom( $c->driver ) ) {
 						self::render_scope( $c );
@@ -1529,7 +1564,19 @@ final class ConnectionsPage {
 						</tr>
 					<?php endif; ?>
 				</table>
-				<?php submit_button( __( 'Save', 'autonewshost' ), 'primary', 'submit', false ); ?>
+				<?php if ( $advanced ) : ?>
+					<details class="fc-advanced" <?php echo array_filter( $advanced, static fn( string $key ): bool => ! in_array( $c->get( $key ), array( '', $driver_class::fields()[ $key ][2] ), true ) ) ? 'open' : ''; ?>>
+						<summary><?php esc_html_e( 'Advanced', 'autonewshost' ); ?></summary>
+						<table class="form-table" role="presentation">
+							<?php
+							foreach ( $advanced as $key ) {
+								self::render_field( $c, $key, $driver_class::fields()[ $key ] );
+							}
+							?>
+						</table>
+					</details>
+				<?php endif; ?>
+				<?php submit_button( __( 'Save', 'autonewshost' ), OpenRouter::id() === $c->driver && '' === $c->get( 'api_key' ) && null === OpenRouterSignIn::obstacle() ? 'secondary' : 'primary', 'submit', false ); ?>
 				<button type="button" class="button fc-check" data-id="<?php echo esc_attr( $c->id ); ?>"><?php esc_html_e( 'Check', 'autonewshost' ); ?></button>
 			</form>
 
@@ -1551,7 +1598,7 @@ final class ConnectionsPage {
 				self::render_health( $c );
 				self::render_openhands( $c );
 			}
-			if ( OpenRouter::id() === $c->driver ) {
+			if ( OpenRouter::id() === $c->driver && '' !== $c->get( 'api_key' ) ) {
 				OpenRouterSignIn::render_box( $c );
 			}
 			if ( self::has_rights_check( $c->driver ) ) {
@@ -1585,6 +1632,72 @@ final class ConnectionsPage {
 	}
 
 	/**
+	 * Row of a setting in the form of a connection.
+	 *
+	 * @param Connection       $c    Connection.
+	 * @param string           $key  Field.
+	 * @param array<int,mixed> $spec Label, type, default, choices, hint.
+	 */
+	private static function render_field( Connection $c, string $key, array $spec ): void {
+		$fid = 'fc-' . $c->id . '-' . $key;
+		?>
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $spec[0] ); ?></label></th>
+			<td>
+				<?php if ( 'password' === $spec[1] ) : ?>
+					<input type="password" class="regular-text" id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]" value="" autocomplete="new-password"
+						placeholder="<?php echo esc_attr( '' === $c->get( $key ) ? '' : __( 'saved – leave empty to keep it', 'autonewshost' ) ); ?>">
+					<?php if ( '' !== $c->get( $key ) ) : ?>
+						<label><input type="checkbox" name="clear[<?php echo esc_attr( $key ); ?>]" value="1"> <?php esc_html_e( 'Delete the saved key', 'autonewshost' ); ?></label>
+					<?php endif; ?>
+				<?php elseif ( 'select' === $spec[1] ) : ?>
+					<select id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]">
+						<?php foreach ( (array) ( $spec[3] ?? array() ) as $value => $text ) : ?>
+							<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( $c->get( $key, (string) $spec[2] ), (string) $value ); ?>><?php echo esc_html( $text ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				<?php else : ?>
+					<input type="<?php echo esc_attr( 'url' === $spec[1] ? 'url' : 'text' ); ?>" class="regular-text" id="<?php echo esc_attr( $fid ); ?>" name="f[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $c->get( $key ) ); ?>" placeholder="<?php echo esc_attr( $spec[2] ); ?>">
+				<?php endif; ?>
+				<?php if ( OpenHands::id() === $c->driver && 'llm_model' === $key && OpenHands::is_cloud( $c ) && in_array( $c->get( $key ), OpenHands::FREE_MODELS, true ) ) : ?>
+					<span class="fc-free"><?php esc_html_e( 'Free of charge at the moment. The provider can change that at any time.', 'autonewshost' ); ?></span>
+				<?php endif; ?>
+				<?php if ( ! empty( $spec[4] ) ) : ?>
+					<p class="description"><?php echo esc_html( $spec[4] ); ?></p>
+				<?php endif; ?>
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * What the free check says about the key, and how far the first start of OpenHands is.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	private static function render_verdict( Connection $c ): void {
+		$verdict = Verdict::of( $c );
+		if ( $verdict ) {
+			printf( '<p class="fc-starts-%1$s" data-fc="verdict">%2$s</p>', $verdict['ok'] ? 'ok' : 'bad', esc_html( ( $verdict['ok'] ? '✓ ' : '✗ ' ) . $verdict['text'] ) );
+		}
+		if ( OpenHands::id() !== $c->driver ) {
+			return;
+		}
+		$start = OpenHandsStart::view();
+		?>
+		<?php if ( '' !== $start['text'] && '' !== $c->get( 'api_key' ) ) : ?>
+			<div class="fc-start" data-fc-start="<?php echo $start['running'] ? 'running' : ( $start['failed'] ? 'failed' : '' ); ?>">
+				<progress max="4" value="<?php echo esc_attr( (string) $start['step'] ); ?>"<?php echo $start['running'] ? '' : ' hidden'; ?>></progress>
+				<p role="status"<?php echo $start['failed'] ? ' class="fc-starts-bad"' : ''; ?>><?php echo esc_html( $start['text'] ); ?></p>
+			</div>
+		<?php endif; ?>
+		<?php if ( '' !== OpenHands::trouble() ) : ?>
+			<div class="notice notice-error inline"><p><?php echo esc_html( OpenHands::trouble() ); ?></p></div>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
 	 * OpenHands: sandbox and anchor conversation.
 	 *
 	 * @param Connection $c Connection.
@@ -1594,10 +1707,13 @@ final class ConnectionsPage {
 		$ui_url       = (string) get_option( OpenHands::OPT_UI_URL, '' );
 		$starts       = OpenHands::starts_stored();
 		$blocked      = null !== $starts && (int) $starts['remaining'] <= 0;
+		$start        = OpenHandsStart::view();
 		?>
 		<h4><?php esc_html_e( 'OpenHands: sandbox and anchor conversation', 'autonewshost' ); ?></h4>
 		<p>
-			<?php if ( '' === $conversation ) : ?>
+			<?php if ( '' === $conversation && '' === $c->get( 'api_key' ) ) : ?>
+				<?php esc_html_e( 'Enter the key and save. Once OpenHands accepts it, the session is prepared by itself.', 'autonewshost' ); ?>
+			<?php elseif ( '' === $conversation ) : ?>
 				<?php esc_html_e( 'Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests.', 'autonewshost' ); ?>
 			<?php else : ?>
 				<?php
@@ -1636,12 +1752,17 @@ final class ConnectionsPage {
 				?>
 			</p>
 		<?php endif; ?>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline">
+		<?php
+		if ( '' === $conversation && '' === $c->get( 'api_key' ) ) {
+			return;
+		}
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline"<?php echo '' === $conversation ? ' data-fc-begin="' . esc_attr( $c->id ) . '"' : ''; ?>>
 			<input type="hidden" name="action" value="anh_nd_connection_openhands_init">
 			<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">
 			<?php wp_nonce_field( 'anh_nd_connection_openhands_init' ); ?>
 			<?php if ( '' === $conversation ) : ?>
-				<?php submit_button( __( 'Initialize', 'autonewshost' ), 'secondary', 'submit', false, $blocked ? array( 'disabled' => 'disabled' ) : null ); ?>
+				<?php submit_button( $start['failed'] ? __( 'Try again', 'autonewshost' ) : __( 'Initialize', 'autonewshost' ), 'secondary', 'submit', false, $blocked ? array( 'disabled' => 'disabled' ) : null ); ?>
 			<?php else : ?>
 				<label class="fc-confirm">
 					<input type="checkbox" name="confirm" value="1" required>

@@ -108,6 +108,12 @@
 			row.setAttribute( 'data-fc-checked', String( Math.floor( Date.now() / 1000 ) ) );
 		} );
 		var panel = document.getElementById( 'fc-panel-' + data.id );
+		if ( panel && data.verdict ) {
+			each( panel.querySelectorAll( '[data-fc=verdict]' ), function ( el ) {
+				el.className = 'fc-starts-' + ( data.verdict.ok ? 'ok' : 'bad' );
+				el.textContent = ( data.verdict.ok ? '✓ ' : '✗ ' ) + data.verdict.text;
+			} );
+		}
 		if ( panel && data.starts ) {
 			var box = panel.querySelector( '[data-fc=starts]' );
 			if ( box ) {
@@ -174,6 +180,72 @@
 			}
 		} );
 	}
+
+	/* First start of OpenHands: asks for one short step after the other. The server remembers how far
+	   it is, so reloading the page goes on and never starts a second session. */
+	function start( box, begin ) {
+		var bar = box.querySelector( 'progress' );
+		var text = box.querySelector( '[role=status]' );
+		var misses = 0;
+		function step( id ) {
+			var body = new FormData();
+			body.append( 'action', 'anh_nd_openhands_start' );
+			body.append( 'nonce', cfg.startNonce );
+			if ( id ) {
+				body.append( 'begin', '1' );
+				body.append( 'id', id );
+			}
+			fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } )
+				.then( function ( r ) {
+					return r.json();
+				} )
+				.then( function ( json ) {
+					if ( ! json || ! json.success ) {
+						throw new Error();
+					}
+					misses = 0;
+					if ( ! json.data.running ) {
+						window.location.reload();
+						return;
+					}
+					bar.hidden = false;
+					bar.value = json.data.step;
+					text.className = '';
+					text.textContent = json.data.text;
+					setTimeout( step, 3000 );
+				} )
+				.catch( function () {
+					misses += 1;
+					if ( misses < 5 ) {
+						setTimeout( step, 5000 );
+					} else {
+						text.className = 'fc-starts-bad';
+						text.textContent = cfg.failed;
+					}
+				} );
+		}
+		step( begin );
+	}
+
+	each( document.querySelectorAll( '[data-fc-start=running]' ), function ( box ) {
+		start( box, '' );
+	} );
+
+	each( document.querySelectorAll( 'form[data-fc-begin]' ), function ( form ) {
+		form.addEventListener( 'submit', function ( e ) {
+			var panel = form.closest( '.fc-panel' );
+			var box = panel && panel.querySelector( '[data-fc-start]' );
+			if ( ! box ) {
+				return; // Without the box the form does it.
+			}
+			e.preventDefault();
+			each( form.querySelectorAll( '[type=submit]' ), function ( button ) {
+				button.disabled = true;
+			} );
+			start( box, form.getAttribute( 'data-fc-begin' ) );
+			box.scrollIntoView( { block: 'center' } );
+		} );
+	} );
 
 	each( document.querySelectorAll( '.fc-check' ), function ( button ) {
 		button.addEventListener( 'click', function () {

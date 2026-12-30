@@ -62,6 +62,11 @@ final class Setup {
 	private const STEPS = array( 'redaktion', 'video' );
 
 	/**
+	 * Step with the cards of the AI providers.
+	 */
+	private const AI = 'ki';
+
+	/**
 	 * Hooks everything. Called by Module::register().
 	 */
 	public static function register(): void {
@@ -88,6 +93,23 @@ final class Setup {
 	 */
 	public static function connections_url( string $section = 'ai', string $step = '' ): string {
 		return self::away_url( Backend::CONNECTIONS, $section, $step );
+	}
+
+	/**
+	 * Address of one AI connection in wp-admin, with the way back to the cards of the setup.
+	 *
+	 * @param string $id Connection.
+	 */
+	public static function connection_url( string $id ): string {
+		return Backend::url(
+			Backend::CONNECTIONS,
+			'ai',
+			array(
+				self::AWAY   => self::AI,
+				'connection' => $id,
+			),
+			'fc-panel-' . $id
+		);
 	}
 
 	/**
@@ -139,7 +161,7 @@ final class Setup {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only decides whether a link is shown, and where it leads.
 		if ( isset( $_GET[ self::AWAY ] ) ) {
 			$step = is_string( $_GET[ self::AWAY ] ) ? sanitize_key( $_GET[ self::AWAY ] ) : '';
-			set_transient( $key, in_array( $step, self::STEPS, true ) ? $step : '1', HOUR_IN_SECONDS );
+			set_transient( $key, in_array( $step, array( ...self::STEPS, self::AI ), true ) ? $step : '1', HOUR_IN_SECONDS );
 		}
 		// phpcs:enable
 		$step = (string) get_transient( $key );
@@ -169,7 +191,7 @@ final class Setup {
 			'<div class="notice notice-%1$s"><p>%2$s <a href="%3$s">%4$s</a></p></div>',
 			$ready ? 'success' : 'info',
 			$ready ? esc_html__( 'The AI connection is ready.', 'autonewshost' ) : esc_html__( 'Add an AI connection, enter its key and set a daily limit.', 'autonewshost' ),
-			esc_url( self::url() ),
+			esc_url( self::AI === $step ? Address::url( self::AREA . '/' . self::AI ) : self::url() ),
 			$ready ? esc_html__( 'Continue the setup', 'autonewshost' ) : esc_html__( 'Back to the setup', 'autonewshost' )
 		);
 	}

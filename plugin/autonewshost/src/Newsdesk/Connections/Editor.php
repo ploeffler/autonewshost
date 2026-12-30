@@ -15,8 +15,9 @@ use Autonewshost\Newsdesk\Mirror\Vault;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The caller checks right and nonce. A driver may add three static methods:
- * default_limit_calls() gives new connections a daily limit, accepts( $field, $value ) refuses a value of the wrong form, targets() names the fields
+ * The caller checks right and nonce. A driver may add static methods: default_limit_calls() gives
+ * new connections a daily limit, default_settings() values for some fields, settle( $before, $settings )
+ * adjusts new settings, accepts( $field, $value ) refuses a value of the wrong form, targets() names the fields
  * that say where secrets are sent.
  */
 final class Editor {
@@ -56,6 +57,7 @@ final class Editor {
 				}
 			}
 			$settings = self::drop_moved_secrets( $c, $class, $settings, $post );
+			$settings = method_exists( $class, 'settle' ) ? $class::settle( $c, $settings ) : $settings;
 		}
 		if ( $class && 'ai' === $class::type() ) { // Connectors of an AI connection (at most three, default none).
 			$settings = ConnectorRepository::assign( $c->with_settings( $settings ), \Autonewshost\Newsdesk\Connectors\Admin::posted_assignment( $post ) )->settings;
@@ -179,7 +181,8 @@ final class Editor {
 		}
 		$label = '' !== trim( $label ) ? trim( $label ) : $class::label();
 		$calls = method_exists( $class, 'default_limit_calls' ) ? (int) $class::default_limit_calls() : 0;
-		return new Connection( '', $driver, $label, true, 'ai' === $class::type() ? Base::PURPOSES : array( $class::type() ), array(), $calls > 0 ? $calls : null );
+		$start = method_exists( $class, 'default_settings' ) ? $class::default_settings() : array();
+		return new Connection( '', $driver, $label, true, 'ai' === $class::type() ? Base::PURPOSES : array( $class::type() ), $start, $calls > 0 ? $calls : null );
 	}
 
 	/**
