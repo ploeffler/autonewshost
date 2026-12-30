@@ -59,7 +59,7 @@ Für Telegram gilt:
 
 - **Welcher Bot sendet:** der einer Redaktion zugeteilte, sonst der für alle, sonst keiner. Je Redaktion gilt höchstens ein Bot; eine zweite Zuteilung wird abgelehnt.
 - **Kein Ausweichen:** Ist der eigene Bot ausgeschaltet oder ohne Token, wird nicht über den gemeinsamen gesendet. Die Folge zeigt den Grund unter „Verteilung“ und geht hinaus, sobald der Bot wieder läuft, spätestens 24 Stunden nach der Freigabe.
-- **Welcher Chat:** der Chat der Sendung, sonst der Standard-Chat der Redaktion (Redaktionssystem, *Redaktion › Profil*), sonst der Standard-Chat für alle (*Website › Telegram*). Der letzte gilt nur zusammen mit dem Bot für alle.
+- **Welcher Chat:** der Chat der Sendung, sonst der Standard-Chat der Redaktion (Redaktionssystem, *Redaktion › Profil*), sonst der Standard-Chat für alle (*Website › Telegram*). Der letzte gilt nur zusammen mit dem Bot für alle. **Telegram testen** neben jedem dieser Felder schickt über den geltenden Bot eine Testnachricht; das Recht ist dasselbe wie zum Speichern.
 - **Löschen und Zurücknehmen** übernimmt immer der Bot, der gesendet hat, auch nach einer geänderten Zuteilung. „Erneut senden“ nimmt ebenfalls den Bot des ersten Versuchs, solange er für die Redaktion gelten darf. Vor dem Entfernen einer Verbindung steht dort, wie viele Beiträge sich danach nicht mehr löschen lassen.
 - **Gelöschte Redaktion:** Ihre Zuteilung und ihr Chat verschwinden. Eine Verbindung ohne Redaktion gilt für keine, nicht für alle.
 

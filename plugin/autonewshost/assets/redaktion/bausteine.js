@@ -18,6 +18,7 @@
  *   notify( text, 'error' )    message at the top; status 'success' (default), 'info', 'warning', 'error'
  *   useData( path )            GET of a REST path: { data, total, pages, loading, error, reload }
  *   Header, List, Form, Loading, Failure   components, described below
+ *   TelegramTest                           button below a field for a Telegram chat, in telegram-test.js
  *   Omitted, Skipped                       why a selection or an episode had no story
  *   Waits( { job, reload } )               what an episode waits for: start pictures or own videos
  *   skipReason( cause, needs )             the cause of a skipped episode as text
@@ -243,7 +244,8 @@
 	 * Form( { fields, values, onChange, onSave, submit } )
 	 *
 	 * fields: [ { name, label, type, help, required, disabled, options, min, max, step, rows, after } ] with
-	 * type text (default), textarea, select, checkbox or any type of <input>; `after` is shown below the field.
+	 * type text (default), textarea, select, checkbox or any type of <input>; `after` is shown below the field;
+	 * it can be a function( value, change ), where change( value ) sets the field.
 	 * values: what the form starts with; give the form a key to start it again with others.
 	 * onChange( { name: value } ): with it the values belong to the caller, who passes the changed ones.
 	 * onSave( values ) returns a promise; a REST error is shown at the fields it names.
@@ -281,7 +283,7 @@
 					Fragment,
 					{ key: field.name },
 					el( Field, { field, value: values[ field.name ], error: wrong[ field.name ], onChange: ( value ) => change( { [ field.name ]: value } ) } ),
-					field.after
+					typeof field.after === 'function' ? field.after( values[ field.name ], ( value ) => change( { [ field.name ]: value } ) ) : field.after
 				)
 			),
 			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: busy, 'aria-disabled': busy }, submit || __( 'Save', 'autonewshost' ) ) )
@@ -520,6 +522,7 @@
 		Omitted,
 		Skipped,
 		Waits,
+		TelegramTest: window.anhTelegramTest,
 		skipReason,
 		ARTICLE_TEXT,
 		// For app.js only.

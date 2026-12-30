@@ -68,7 +68,7 @@ Collecting and checking:
 
 Shows and distribution:
 
-* Telegram (api.telegram.org), only for shows with the channel "Telegram" and a bot token and chat set: chat id, media file or link to it, show title and time, headlines, source names, link and AI disclosure. https://telegram.org/tos and https://telegram.org/privacy
+* Telegram (api.telegram.org), only for shows with the channel "Telegram" and a bot token and chat set: chat id, media file or link to it, show title and time, headlines, source names, link and AI disclosure. The button "Test Telegram" sends a short message with the name of the website or newsroom. https://telegram.org/tos and https://telegram.org/privacy
 * Mastodon or a compatible server, only if you set up and switch on this channel: your access token, post text, link, AI disclosure and the media file of the episode go to the server address you entered. Terms and privacy policy are those of that server, for example https://mastodon.social/terms-of-service and https://mastodon.social/privacy-policy
 * Bluesky (the server you entered, usually bsky.social, and video.bsky.app for videos), only if you set up and switch on this channel: your handle and app password (to your server only), post text, link, AI disclosure and short videos. https://bsky.social/about/support/tos and https://bsky.social/about/support/privacy-policy
 * YouTube (Google, *.googleapis.com), only if you set up and switch on this channel: your OAuth client and refresh token, the video, title, description and AI disclosure. https://www.youtube.com/t/terms, https://developers.google.com/youtube/terms/api-services-terms-of-service and https://policies.google.com/privacy

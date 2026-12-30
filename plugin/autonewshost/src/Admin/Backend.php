@@ -269,6 +269,8 @@ final class Backend {
 			Style\Page::assets();
 		} elseif ( self::WEBSITE === $tab && Webauftritt\Module::SECTION === $section ) {
 			Webauftritt\Page::assets();
+		} elseif ( self::WEBSITE === $tab && 'telegram' === $section ) {
+			Telegram\Page::assets();
 		}
 		if ( ! Newsdesk::running() || ! current_user_can( 'manage_options' ) ) {
 			return;

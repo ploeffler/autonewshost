@@ -87,6 +87,15 @@ final class Config {
 	}
 
 	/**
+	 * Whether a text has the form of a chat: "@channelname" or a numeric chat id.
+	 *
+	 * @param string $chat Text.
+	 */
+	public static function is_chat( string $chat ): bool {
+		return 1 === preg_match( '/^(@[A-Za-z0-9_]{4,32}|-?\d{1,20})$/D', $chat );
+	}
+
+	/**
 	 * Moves the token version 1.0 kept in this option into the connection. One that cannot be
 	 * read (the salts have changed) stays where it is.
 	 */
@@ -179,7 +188,7 @@ final class Config {
 	 * @return bool False if this is not a chat.
 	 */
 	private static function store_chat( string $chat, string $field = '', int $id = 0 ): bool {
-		if ( '' !== $chat && ! preg_match( '/^(@[A-Za-z0-9_]{4,32}|-?\d{1,20})$/', $chat ) ) {
+		if ( '' !== $chat && ! self::is_chat( $chat ) ) {
 			return false;
 		}
 		if ( '' === $field ) {

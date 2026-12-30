@@ -32,6 +32,7 @@ final class Module {
 		Clips::class,
 		Startbilder::class,
 		Videos::class,
+		TelegramTests::class,
 	);
 
 	/**

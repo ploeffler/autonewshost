@@ -216,6 +216,14 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/{show}/telegram',
 				'body' => array( 'chat' => '@newsroom' ),
 			),
+			"POST $show/telegram/test"                   => array(
+				'url'  => '/sendungen/{show}/telegram/test',
+				'body' => array( 'chat' => '@newsroom' ),
+			),
+			"DELETE $show/telegram/test"                 => array(
+				'url'  => '/sendungen/{show}/telegram/test',
+				'body' => array( 'key' => 'unknown' ),
+			),
 			"POST $show/folge"                           => array( 'url' => '/sendungen/{show}/folge' ),
 
 			// Schedules and studios belong to no newsroom; the shows that use them do.
@@ -293,6 +301,10 @@ class RouteRightsTest extends RestCase {
 				'approved' => true,
 			),
 
+			// The default chat belongs to the whole site.
+			'POST /telegram/test'                        => $list( '/telegram/test' ) + array( 'body' => array( 'chat' => '@newsroom' ) ),
+			'DELETE /telegram/test'                      => $list( '/telegram/test' ) + array( 'body' => array( 'key' => 'unknown' ) ),
+
 			'GET /redaktion'                             => $list( '/redaktion' ),
 			"GET $room"                                  => array( 'url' => '/redaktion/{home}' ),
 			// Everybody who manages a newsroom may open another one.
@@ -316,6 +328,14 @@ class RouteRightsTest extends RestCase {
 			"POST $room/telegram"                        => array(
 				'url'  => '/redaktion/{home}/telegram',
 				'body' => array( 'chat' => '@newsroom' ),
+			),
+			"POST $room/telegram/test"                   => array(
+				'url'  => '/redaktion/{home}/telegram/test',
+				'body' => array( 'chat' => '@newsroom' ),
+			),
+			"DELETE $room/telegram/test"                 => array(
+				'url'  => '/redaktion/{home}/telegram/test',
+				'body' => array( 'key' => 'unknown' ),
 			),
 			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
 			"POST $room/personen"                        => array(

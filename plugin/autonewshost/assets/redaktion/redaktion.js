@@ -11,7 +11,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, RangeControl, SelectControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { ARTICLE_TEXT, can, Failure, Form, go, Header, link, List, Loading, notify, useData } = api;
+	const { ARTICLE_TEXT, can, Failure, Form, go, Header, link, List, Loading, notify, TelegramTest, useData } = api;
 
 	const BASE = '/autonewshost/v1/redaktion';
 	const SOURCES = BASE + '/quellen';
@@ -1546,7 +1546,14 @@
 			problem && el( 'p', { className: 'anh-r-note' + ( connection ? ' is-error' : '' ) }, problem ),
 			edit
 				? el( Form, {
-						fields: [ { name: 'chat', label: __( 'Default chat of this newsroom', 'autonewshost' ), help } ],
+						fields: [
+							{
+								name: 'chat',
+								label: __( 'Default chat of this newsroom', 'autonewshost' ),
+								help,
+								after: ( value, onChange ) => el( TelegramTest, { path: BASE + '/' + room.id + '/telegram/test', value, onChange } ),
+							},
+						],
 						values: { chat },
 						onSave: async ( values ) => {
 							await post( BASE + '/' + room.id + '/telegram', { chat: values.chat.trim() } );
