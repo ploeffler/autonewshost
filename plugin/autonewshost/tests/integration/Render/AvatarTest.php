@@ -296,7 +296,13 @@ class AvatarTest extends WP_UnitTestCase {
 	}
 
 	public function test_other_episodes_leave_the_reserve_alone(): void {
-		$this->on( 5.0 );
+		// The stand-in for ffmpeg: this also has to hold where none is installed.
+		$program = get_temp_dir() . 'anh-ffmpeg-' . wp_generate_password( 8, false );
+		copy( dirname( __DIR__ ) . '/Anchor/fake-ffmpeg.php', $program );
+		chmod( $program, 0755 );
+		$this->files[] = $program;
+		add_filter( 'anh_ffmpeg_path', static fn(): string => $program );
+		add_filter( 'anh_render_font', static fn(): string => __FILE__ );
 		Config::save( true, 'mock', self::KEY, 5.0, 1.0, false, array( 'reserve_usd' => 5.0 ) );
 		$renderer = new AvatarRenderer();
 		$this->assertTrue( $renderer->available()->ok );
