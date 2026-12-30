@@ -92,7 +92,9 @@ final class Clip {
 	 *                                   paid_voice: voice of the service, may be empty; title: of
 	 *                                   the show; overlay: disclosure; motion: directions for
 	 *                                   Motion::prompt(), optional; local: false if this server
-	 *                                   must not speak it, optional; attachment and person: where
+	 *                                   must not speak it, optional; voice_settings: speed, pitch
+	 *                                   and emotion of the paid voice, only if there are some
+	 *                                   (PersonVoice::for_order()); attachment and person: where
 	 *                                   the picture comes from and who is in it, optional.
 	 * @return array<string,mixed>
 	 */
@@ -224,9 +226,9 @@ final class Clip {
 	private function speak( array $clip ): array {
 		$text  = implode( ' ', $clip['sentences'] );
 		$rough = mb_strlen( $text ) * 60 / self::FASTEST;
-		$this->fits( $clip, $rough );
 		$local = self::local_speech( $this->host, $this->process );
 		if ( false !== ( $clip['local'] ?? true ) && '' === $local->unavailable_reason() ) {
+			$this->fits( $clip, $rough );
 			try {
 				return $this->keep( $this->speak_here( $clip, $local ) );
 			} catch ( RenderLimit $limit ) {
@@ -237,6 +239,9 @@ final class Clip {
 				}
 			}
 		}
+		$settings = $clip['voice_settings'] ?? array();
+		$rough   /= $settings['speed'] ?? 1;
+		$this->fits( $clip, $rough );
 		if ( ! isset( $this->driver->speech()['voices'][ $clip['paid_voice'] ] ) ) {
 			throw new RenderException( 'No voice of the avatar service is chosen for ' . $clip['presenter'] . '.' );
 		}
@@ -246,7 +251,16 @@ final class Clip {
 		$cost = $this->sound_price( $clip );
 		// The sound is worth nothing if the video does not fit any more.
 		( $this->check )( $cost + $this->video_price( $clip, $rough ) );
-		return $this->pay( $clip, self::ASKING, self::SPEAKING, self::SOUND, $cost, fn(): string => $this->driver->speak( $text, $clip['language'], $clip['paid_voice'], $this->key ) );
+		return $this->pay(
+			$clip,
+			self::ASKING,
+			self::SPEAKING,
+			self::SOUND,
+			$cost,
+			fn(): string => $settings && $this->driver instanceof Expressive
+				? $this->driver->speak_as( $text, $clip['language'], $clip['paid_voice'], $settings, $this->key )
+				: $this->driver->speak( $text, $clip['language'], $clip['paid_voice'], $this->key )
+		);
 	}
 
 	/**

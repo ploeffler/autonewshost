@@ -228,6 +228,7 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/{show}/telegram/test',
 				'body' => array( 'key' => 'unknown' ),
 			),
+			"POST $show/telegram/chats"                  => array( 'url' => '/sendungen/{show}/telegram/chats' ),
 			"POST $show/folge"                           => array( 'url' => '/sendungen/{show}/folge' ),
 
 			// Schedules and studios belong to no newsroom; the shows that use them do.
@@ -308,6 +309,7 @@ class RouteRightsTest extends RestCase {
 			// The default chat belongs to the whole site.
 			'POST /telegram/test'                        => $list( '/telegram/test' ) + array( 'body' => array( 'chat' => '@newsroom' ) ),
 			'DELETE /telegram/test'                      => $list( '/telegram/test' ) + array( 'body' => array( 'key' => 'unknown' ) ),
+			'POST /telegram/chats'                       => $list( '/telegram/chats' ),
 
 			'GET /redaktion'                             => $list( '/redaktion' ),
 			"GET $room"                                  => array( 'url' => '/redaktion/{home}' ),
@@ -341,6 +343,7 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/redaktion/{home}/telegram/test',
 				'body' => array( 'key' => 'unknown' ),
 			),
+			"POST $room/telegram/chats"                  => array( 'url' => '/redaktion/{home}/telegram/chats' ),
 			// The collections of the fal account are for administrators only.
 			"GET $room/ablage"                           => array(
 				'url'  => '/redaktion/{home}/ablage',
@@ -354,9 +357,21 @@ class RouteRightsTest extends RestCase {
 			"GET $room/personen"                         => array( 'url' => '/redaktion/{home}/personen' ),
 			"POST $room/personen"                        => array(
 				'url'  => '/redaktion/{home}/personen',
-				'body' => array( 'login' => '{stranger_login}' ),
+				'body' => array(
+					'login' => '{stranger_login}',
+					'roles' => array( 'observer' ),
+				),
+				'role' => 'administrator',
 			),
-			"DELETE $room/personen/(?P<user>\d+)"        => array( 'url' => '/redaktion/{home}/personen/{colleague}' ),
+			"DELETE $room/personen/(?P<user>\d+)"        => array(
+				'url'  => '/redaktion/{home}/personen/{colleague}',
+				'role' => 'administrator',
+			),
+			"POST $room/rollenvergabe"                   => array(
+				'url'  => '/redaktion/{home}/rollenvergabe',
+				'body' => array( 'active' => true ),
+				'role' => 'administrator',
+			),
 			'GET /redaktion/auswahl'                     => $list( '/redaktion/auswahl' ),
 			"GET $staff"                                 => $list( $staff ),
 			"POST $staff"                                => array(

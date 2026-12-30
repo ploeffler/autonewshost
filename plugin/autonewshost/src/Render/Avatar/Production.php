@@ -559,7 +559,7 @@ final class Production {
 	public function price( int $number ): int {
 		$piece  = $this->state['pieces'][ $number ];
 		$spoken = $this->has_sound( $piece );
-		$price  = $this->clip( $number )->price( $piece['clip'], $spoken ? $piece['clip']['seconds'] : max( $piece['length'], Pieces::estimate( $piece['clip']['sentences'] ) ) );
+		$price  = $this->clip( $number )->price( $piece['clip'], $spoken ? $piece['clip']['seconds'] : max( $piece['length'], Pieces::estimate( $piece['clip'] ) ) );
 		return $price['video'] + ( $spoken || $this->speaks_here( $piece ) ? 0 : $price['sound'] );
 	}
 

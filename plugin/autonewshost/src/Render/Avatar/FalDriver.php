@@ -32,7 +32,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
-final class FalDriver implements SoundDriver, Checkable {
+final class FalDriver implements SoundDriver, Checkable, Expressive {
 
 	public const ID = 'fal';
 
@@ -73,6 +73,15 @@ final class FalDriver implements SoundDriver, Checkable {
 	 */
 	private const VOICES = array( 'Wise_Woman', 'Friendly_Person', 'Inspirational_girl', 'Deep_Voice_Man', 'Calm_Woman', 'Casual_Guy', 'Lively_Girl', 'Patient_Man', 'Young_Knight', 'Determined_Man', 'Lovely_Girl', 'Decent_Boy', 'Imposing_Manner', 'Elegant_Man', 'Abbess', 'Sweet_Girl_2', 'Exuberant_Girl' );
 
+	/**
+	 * What the speech model takes, read at fal on 2026-12-30.
+	 */
+	private const VOICE_LIMITS = array(
+		'speed'    => array( 0.5, 2.0 ),
+		'pitch'    => array( -12, 12 ),
+		'emotions' => array( 'neutral', 'happy', 'sad', 'angry', 'fearful', 'disgusted', 'surprised' ),
+	);
+
 	private const STORAGE       = 'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
 	private const KEEP          = DAY_IN_SECONDS;
 	private const MAX_PROMPT    = 1200; // HeyGen; enough for the others.
@@ -106,7 +115,15 @@ final class FalDriver implements SoundDriver, Checkable {
 		return self::PRICES_FROM;
 	}
 
+	public function voice_limits(): array {
+		return self::VOICE_LIMITS;
+	}
+
 	public function speak( string $text, string $language, string $voice, string $key ): string {
+		return $this->speak_as( $text, $language, $voice, array(), $key );
+	}
+
+	public function speak_as( string $text, string $language, string $voice, array $settings, string $key ): string {
 		return $this->order(
 			self::SPEECH,
 			array(
@@ -114,9 +131,9 @@ final class FalDriver implements SoundDriver, Checkable {
 				'language_boost' => Motion::LANGUAGES[ $language ] ?? 'auto',
 				'voice_setting'  => array(
 					'voice_id' => $voice,
-					'speed'    => 1,
-					'emotion'  => 'neutral',
-				),
+					'speed'    => $settings['speed'] ?? 1,
+					'emotion'  => $settings['emotion'] ?? 'neutral',
+				) + array_intersect_key( $settings, array( 'pitch' => 0 ) ),
 				'audio_setting'  => array( 'format' => 'mp3' ),
 				'output_format'  => 'url',
 			),

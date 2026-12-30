@@ -78,7 +78,7 @@ final class Clips {
 				'text'    => mb_strlen( $text ) > 120 ? mb_substr( $text, 0, 119 ) . '…' : $text,
 				'person'  => $piece['name'],
 				'state'   => isset( $asked[ $i ] ) ? 'asked' : self::step( $piece ),
-				'seconds' => round( $piece['length'] > 0 ? $piece['length'] : Pieces::estimate( $piece['clip']['sentences'] ), 1 ),
+				'seconds' => round( $piece['length'] > 0 ? $piece['length'] : Pieces::estimate( $piece['clip'] ), 1 ),
 				'exact'   => $piece['length'] > 0,
 				'paid'    => $piece['paid'] / 1000000,
 				'error'   => $piece['error'],

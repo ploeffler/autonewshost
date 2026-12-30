@@ -10,12 +10,16 @@ namespace Autonewshost\Maintenance;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
+use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Publish\Feed\Retention as Archive;
+use Autonewshost\Roles\Assignments;
+use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Template;
@@ -31,7 +35,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Adds and updates, never removes. Existing entries are recognised by key or name
  * (newsrooms), role and name (staff), and title (schedules, studios, shows). The whole file is
- * checked before anything is written. Callers check the rights.
+ * checked before anything is written. Callers check the rights, except for the roles of people:
+ * they are only taken over if an administrator asks for it, and only for accounts that exist.
  */
 final class Import {
 
@@ -40,10 +45,11 @@ final class Import {
 	/**
 	 * Imports the content of an export file.
 	 *
-	 * @param string $json File content.
-	 * @return array{newsrooms:int,staff:int,schedules:int,studios:int,shows:int,style:bool,newsdesk:array{sources:int,topics:int,settings:int}|null}|\WP_Error Newsdesk is null if it is off or not in the file.
+	 * @param string $json   File content.
+	 * @param bool   $people Whether to take over the roles of people.
+	 * @return array{newsrooms:int,people:int,people_unknown:int,people_left_out:int,staff:int,schedules:int,studios:int,shows:int,style:bool,newsdesk:array{sources:int,topics:int,settings:int}|null}|\WP_Error Newsdesk is null if it is off or not in the file.
 	 */
-	public static function from_json( string $json ) {
+	public static function from_json( string $json, bool $people = false ) {
 		$data = strlen( $json ) <= self::MAX_BYTES ? json_decode( $json, true ) : null;
 		if ( ! is_array( $data ) || Export::FORMAT !== ( $data['format'] ?? '' ) ) {
 			return NewsroomGuard::invalid( array( __( 'This is not an Autonewshost export file.', 'autonewshost' ) ) );
@@ -56,13 +62,18 @@ final class Import {
 			return NewsroomGuard::invalid( $errors );
 		}
 
+		$people    = $people && current_user_can( 'manage_options' );
+		$unknown   = array();
 		$count     = array(
-			'newsrooms' => 0,
-			'staff'     => 0,
-			'schedules' => 0,
-			'studios'   => 0,
-			'shows'     => 0,
-			'style'     => false,
+			'newsrooms'       => 0,
+			'staff'           => 0,
+			'people'          => 0,
+			'people_unknown'  => 0,
+			'people_left_out' => 0,
+			'schedules'       => 0,
+			'studios'         => 0,
+			'shows'           => 0,
+			'style'           => false,
 		);
 		$rooms     = array();
 		$inactive  = array();
@@ -77,6 +88,17 @@ final class Import {
 			++$count['newsrooms'];
 			foreach ( self::entries( $entry, 'staff' ) as $member ) {
 				$count['staff'] += self::member( $id, $member ) ? 1 : 0;
+			}
+			foreach ( self::entries( $entry, 'people' ) as $person ) {
+				$email = sanitize_email( self::text( $person['email'] ?? '' ) );
+				$user  = $people && '' !== $email ? get_user_by( 'email', $email ) : false;
+				if ( ! $people ) {
+					++$count['people_left_out'];
+				} elseif ( ! $user ) {
+					$unknown[ strtolower( $email ) ] = true;
+				} else {
+					$count['people'] += self::roles( $id, (int) $user->ID, $person ) ? 1 : 0;
+				}
 			}
 			if ( empty( $entry['active'] ) && Seeder::DEFAULT_KEY !== ( $entry['key'] ?? '' ) ) {
 				$inactive[] = $id;
@@ -119,6 +141,8 @@ final class Import {
 			}
 			++$count['shows'];
 		}
+		$count['people_unknown'] = count( $unknown );
+
 		$count['newsdesk'] = empty( $data['newsdesk'] ) ? null : NewsdeskData::import( $data['newsdesk'], $rooms );
 		// Last, so that staff and shows could still be added to them.
 		foreach ( $inactive as $id ) {
@@ -257,6 +281,23 @@ final class Import {
 			Presenters::save_style( $saved, self::text( $entry['style'] ), self::text( $entry['style_text'] ?? '' ) );
 		}
 		return (bool) $saved;
+	}
+
+	/**
+	 * Gives a person the roles of the file in a newsroom, in place of the ones held there.
+	 *
+	 * @param int                 $newsroom Newsroom.
+	 * @param int                 $user_id  User.
+	 * @param array<string,mixed> $entry    Entry of the file.
+	 */
+	private static function roles( int $newsroom, int $user_id, array $entry ): bool {
+		$actor = Actor::real( get_current_user_id() );
+		$roles = array_values( array_intersect( array_keys( Definitions::all() ), array_filter( (array) ( $entry['roles'] ?? array() ), 'is_string' ) ) );
+		if ( ! $roles || '' !== Grants::refusal( $actor, $newsroom, $roles, $user_id ) || ! Assignments::set( $user_id, $newsroom, $roles ) ) {
+			return false;
+		}
+		NewsroomGuard::log( $actor, 'newsroom', $newsroom, 'roles_changed', compact( 'user_id', 'roles' ) );
+		return true;
 	}
 
 	/**

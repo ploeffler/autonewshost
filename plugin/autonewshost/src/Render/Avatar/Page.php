@@ -52,7 +52,7 @@ final class Page {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy;
-	 *                                   for a SoundDriver model, prices, usd_per_1000, voices and quality; reserve_usd
+	 *                                   for a SoundDriver model, prices, usd_per_1000, voices, voice_settings and quality; reserve_usd
 	 *                                   (stays if it is left out).
 	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
@@ -69,6 +69,9 @@ final class Page {
 		$sound   = $chosen instanceof SoundDriver ? self::sound_input( $chosen, $input ) : array();
 		$limit   = self::amount( $input['max_day_usd'] ?? '' );
 		$price   = self::amount( $input['usd_per_minute'] ?? '' );
+		if ( is_wp_error( $sound ) ) {
+			return $sound;
+		}
 		if ( null === $limit || null === $price || null === $sound ) {
 			return NewsroomGuard::invalid( array( __( 'Limit and price are numbers of 0 or more.', 'autonewshost' ) ) );
 		}
@@ -119,9 +122,10 @@ final class Page {
 	 *
 	 * @param SoundDriver         $driver Service.
 	 * @param array<string,mixed> $input  Input.
-	 * @return array<string,mixed>|null Empty if the form did not have these fields, null if a price is no number.
+	 * @return array<string,mixed>|\WP_Error|null Empty if the form did not have these fields, null if a price is no
+	 *                                            number, an error if a setting of a voice is not allowed.
 	 */
-	private static function sound_input( SoundDriver $driver, array $input ): ?array {
+	private static function sound_input( SoundDriver $driver, array $input ): array|\WP_Error|null {
 		$model = NewsroomGuard::text( $input['model'] ?? '' );
 		if ( ! isset( $driver->models()[ $model ] ) ) {
 			return array();
@@ -142,11 +146,22 @@ final class Page {
 				$voices[ (int) $id ] = $voice;
 			}
 		}
+		$settings = Config::all()['voice_settings'];
+		foreach ( is_array( $input['voice_settings'] ?? null ) ? $input['voice_settings'] : array() as $id => $given ) {
+			if ( (int) $id <= 0 || ! is_array( $given ) ) {
+				continue;
+			}
+			$settings[ (int) $id ] = PersonVoice::read( $driver, (int) $id, $given );
+			if ( null === $settings[ (int) $id ] ) {
+				return NewsroomGuard::invalid( array( PersonVoice::refusal( $driver ) ) );
+			}
+		}
 		return array(
-			'model'        => $model,
-			'prices'       => $prices,
-			'usd_per_1000' => $speech,
-			'voices'       => $voices,
+			'model'          => $model,
+			'prices'         => $prices,
+			'usd_per_1000'   => $speech,
+			'voices'         => $voices,
+			'voice_settings' => array_filter( $settings ),
 		);
 	}
 
@@ -314,8 +329,9 @@ final class Page {
 		echo esc_html( sprintf( __( 'List price: %1$s, as of %2$s. Only counts when the service speaks.', 'autonewshost' ), number_format_i18n( $speech['usd_per_1000'], 2 ), $date ) ) . '</p></td></tr>';
 		echo '<tr><th scope="row">' . esc_html__( 'Voices of the service', 'autonewshost' ) . '</th><td><p class="description">';
 		$process = new Process();
-		$here    = '' === Clip::local_speech( new Host( $process ), $process )->unavailable_reason();
-		echo esc_html( $here ? __( 'This server can speak by itself (Piper). A voice of the service is only used, and paid, if that fails.', 'autonewshost' ) : __( 'This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice.', 'autonewshost' ) ) . '</p>';
+		$server  = PersonVoice::server_speaks( new Host( $process ), $process );
+		echo esc_html( $server ? __( 'This server can speak by itself (Piper). A voice of the service is only used, and paid, if that fails or if it is switched on for the person.', 'autonewshost' ) : __( 'This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice.', 'autonewshost' ) ) . '</p>';
+		self::voice_notes( $driver );
 		foreach ( Repository::all() as $newsroom ) {
 			foreach ( Repository::staff( $newsroom->id, Roles::PRESENTER ) as $member ) {
 				$field = 'anh-av-voice-' . $member->id;
@@ -324,10 +340,72 @@ final class Page {
 					echo '<option value="' . esc_attr( $voice ) . '"' . selected( $config['voices'][ $member->id ] ?? '', $voice, false ) . '>' . esc_html( $name ) . '</option>';
 				}
 				echo '</select></p>';
+				self::voice_fields( $driver, $member->id, $member->name, $server );
 			}
 		}
 		echo '</td></tr>';
 		self::quality_fields();
+	}
+
+	/**
+	 * What the settings of a voice mean, and that the switch costs money.
+	 *
+	 * @param SoundDriver $driver Service.
+	 */
+	private static function voice_notes( SoundDriver $driver ): void {
+		if ( $driver instanceof Expressive ) {
+			$limits = $driver->voice_limits();
+			/* translators: 1: lowest speed, 2: highest speed, 3: lowest pitch, 4: highest pitch. */
+			$text = sprintf( __( 'Speed %1$s to %2$s, 1 is normal; slower speech makes videos longer and more expensive. Pitch %3$d to %4$d, 0 is normal. Speed, pitch and mood only change the voice of the service, not Piper.', 'autonewshost' ), number_format_i18n( $limits['speed'][0], 1 ), number_format_i18n( $limits['speed'][1], 1 ), $limits['pitch'][0], $limits['pitch'][1] );
+			echo '<p class="description">' . esc_html( $text ) . '</p>';
+		}
+		echo '<p class="description">' . esc_html__( 'If a voice of the service is used although the server can speak by itself, every spoken text costs the price above, in addition to the video.', 'autonewshost' ) . '</p>';
+	}
+
+	/**
+	 * Settings of the voice of a person, the switch, and who speaks now.
+	 *
+	 * @param SoundDriver $driver Service.
+	 * @param int         $id     Staff id.
+	 * @param string      $name   Name of the person.
+	 * @param bool        $server Whether this server can speak.
+	 */
+	private static function voice_fields( SoundDriver $driver, int $id, string $name, bool $server ): void {
+		$voice = PersonVoice::of( $id );
+		$field = 'anh-av-voice-' . $id;
+		$input = 'voice_settings[' . $id . ']';
+		if ( $driver instanceof Expressive ) {
+			$voice  = PersonVoice::for_order( $id, $driver ) + PersonVoice::DEFAULTS + $voice;
+			$limits = $driver->voice_limits();
+			$moods  = array(
+				'neutral'   => __( 'Neutral', 'autonewshost' ),
+				'happy'     => __( 'Happy', 'autonewshost' ),
+				'sad'       => __( 'Sad', 'autonewshost' ),
+				'angry'     => __( 'Angry', 'autonewshost' ),
+				'fearful'   => __( 'Fearful', 'autonewshost' ),
+				'disgusted' => __( 'Disgusted', 'autonewshost' ),
+				'surprised' => __( 'Surprised', 'autonewshost' ),
+			);
+			echo '<p role="group" aria-label="' . esc_attr( $name ) . '"><label for="' . esc_attr( $field . '-speed' ) . '">' . esc_html__( 'Speed', 'autonewshost' ) . '</label> <input type="text" inputmode="decimal" class="small-text" id="' . esc_attr( $field . '-speed' ) . '" name="' . esc_attr( $input . '[speed]' ) . '" value="' . esc_attr( (string) $voice['speed'] ) . '"> ';
+			echo '<label for="' . esc_attr( $field . '-pitch' ) . '">' . esc_html__( 'Pitch', 'autonewshost' ) . '</label> <input type="number" step="1" min="' . esc_attr( (string) $limits['pitch'][0] ) . '" max="' . esc_attr( (string) $limits['pitch'][1] ) . '" class="small-text" id="' . esc_attr( $field . '-pitch' ) . '" name="' . esc_attr( $input . '[pitch]' ) . '" value="' . esc_attr( (string) $voice['pitch'] ) . '"> ';
+			echo '<label for="' . esc_attr( $field . '-emotion' ) . '">' . esc_html__( 'Mood', 'autonewshost' ) . '</label> <select id="' . esc_attr( $field . '-emotion' ) . '" name="' . esc_attr( $input . '[emotion]' ) . '">';
+			foreach ( $limits['emotions'] as $mood ) {
+				echo '<option value="' . esc_attr( $mood ) . '"' . selected( $voice['emotion'], $mood, false ) . '>' . esc_html( $moods[ $mood ] ?? $mood ) . '</option>';
+			}
+			echo '</select></p>';
+		}
+		// The hidden field tells "switched off" from "not in the form".
+		echo '<p><input type="hidden" name="' . esc_attr( $input . '[prefer]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $input . '[prefer]' ) . '" value="1"' . checked( PersonVoice::of( $id )['prefer'], true, false ) . '> ' . esc_html__( 'Use this voice even if the server can speak by itself', 'autonewshost' ) . '</label></p><p class="description">';
+		$speaker = PersonVoice::speaker( $id, $driver, $server );
+		if ( PersonVoice::SERVER === $speaker ) {
+			$text = __( 'Speaks now: this server (Piper), free of charge.', 'autonewshost' );
+		} elseif ( PersonVoice::SERVICE === $speaker ) {
+			/* translators: %s: name of the service. */
+			$text = sprintf( __( 'Speaks now: %s, paid for every text.', 'autonewshost' ), $driver->label() );
+		} else {
+			$text = __( 'Speaks now: nobody. A voice of the service or the price of the speech is missing, so nothing is ordered.', 'autonewshost' );
+		}
+		echo '<strong>' . esc_html( $text ) . '</strong></p>';
 	}
 
 	/**

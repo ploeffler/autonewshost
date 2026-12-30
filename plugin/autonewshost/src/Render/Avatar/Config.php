@@ -20,7 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * the part of the daily limit only breaking news may use (class Limits).
  *
  * Only for a SoundDriver: model, a price per minute for each model, the price of the speech, a
- * voice of the service for each presenter, and the limits of class Quality.
+ * voice of the service for each presenter with its settings (class PersonVoice), and the limits of
+ * class Quality.
  */
 final class Config {
 
@@ -29,7 +30,7 @@ final class Config {
 	/**
 	 * Stored values over defaults.
 	 *
-	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float,model:string,prices:array<string,float>,usd_per_1000:float,voices:array<int,string>,quality:array<string,array{mode:string,limit:float}>,reserve_usd:float}
+	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float,model:string,prices:array<string,float>,usd_per_1000:float,voices:array<int,string>,voice_settings:array<int,array<string,mixed>>,quality:array<string,array{mode:string,limit:float}>,reserve_usd:float}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -43,6 +44,7 @@ final class Config {
 				'prices'         => array(),
 				'usd_per_1000'   => 0.0,
 				'voices'         => array(),
+				'voice_settings' => array(),
 				'quality'        => array(),
 				'reserve_usd'    => 0.0,
 			),
@@ -185,7 +187,7 @@ final class Config {
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
 	 * @param bool   $remove_key Whether to forget the key.
-	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, quality and reserve_usd; what is missing stays.
+	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
 	 * @return bool False if the key cannot be encrypted; then nothing is stored.
 	 */
 	public static function save( bool $enabled, string $driver, string $key, float $max_day, float $per_minute, bool $remove_key = false, array $sound = array() ): bool {
@@ -209,11 +211,11 @@ final class Config {
 	 * @param string $driver     Driver id the data protection note was confirmed for.
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
-	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, quality and reserve_usd; what is missing stays.
+	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
 	 */
 	public static function save_use( bool $enabled, string $driver, float $max_day, float $per_minute, array $sound = array() ): void {
 		self::adopt();
-		$fields = array_flip( array( 'model', 'prices', 'usd_per_1000', 'voices', 'quality', 'reserve_usd' ) );
+		$fields = array_flip( array( 'model', 'prices', 'usd_per_1000', 'voices', 'voice_settings', 'quality', 'reserve_usd' ) );
 		update_option(
 			self::OPTION,
 			array(

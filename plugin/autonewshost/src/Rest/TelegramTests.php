@@ -1,6 +1,6 @@
 <?php
 /**
- * REST routes behind the button "Test Telegram", one per field that takes a chat.
+ * REST routes behind the buttons "Test Telegram" and "Search channels", for each field that takes a chat.
  *
  * @package Autonewshost
  */
@@ -9,14 +9,16 @@ namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Publish\Telegram\ChatSearch;
 use Autonewshost\Publish\Telegram\ChatTest;
 use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * POST sends: `chat` (content of the field), `confirmed` (for a channel). DELETE takes the
- * message back: `key`. The right is the one for saving the field.
+ * `test`: POST sends: `chat` (content of the field), `confirmed` (for a channel). DELETE takes
+ * the message back: `key`. `chats`: POST searches the channels of the bot, without a body.
+ * The right is the one for saving the field.
  */
 final class TelegramTests extends Controller {
 
@@ -26,16 +28,19 @@ final class TelegramTests extends Controller {
 	 * @return array<int,array{0:string,1:string,2:string,3:string}>
 	 */
 	public static function routes(): array {
-		$general  = '/telegram/test';
-		$newsroom = '/redaktion/(?P<id>\d+)/telegram/test';
-		$show     = '/sendungen/(?P<id>\d+)/telegram/test';
+		$general  = '/telegram/';
+		$newsroom = '/redaktion/(?P<id>\d+)/telegram/';
+		$show     = '/sendungen/(?P<id>\d+)/telegram/';
 		return array(
-			array( 'POST', $general, Capabilities::MANAGE_SETTINGS, 'general' ),
-			array( 'DELETE', $general, Capabilities::MANAGE_SETTINGS, 'general' ),
-			array( 'POST', $newsroom, Capabilities::MANAGE_DISTRIBUTION, 'newsroom' ),
-			array( 'DELETE', $newsroom, Capabilities::MANAGE_DISTRIBUTION, 'newsroom' ),
-			array( 'POST', $show, Capabilities::MANAGE_DISTRIBUTION, 'show' ),
-			array( 'DELETE', $show, Capabilities::MANAGE_DISTRIBUTION, 'show' ),
+			array( 'POST', $general . 'test', Capabilities::MANAGE_SETTINGS, 'general' ),
+			array( 'DELETE', $general . 'test', Capabilities::MANAGE_SETTINGS, 'general' ),
+			array( 'POST', $general . 'chats', Capabilities::MANAGE_SETTINGS, 'general' ),
+			array( 'POST', $newsroom . 'test', Capabilities::MANAGE_DISTRIBUTION, 'newsroom' ),
+			array( 'DELETE', $newsroom . 'test', Capabilities::MANAGE_DISTRIBUTION, 'newsroom' ),
+			array( 'POST', $newsroom . 'chats', Capabilities::MANAGE_DISTRIBUTION, 'newsroom' ),
+			array( 'POST', $show . 'test', Capabilities::MANAGE_DISTRIBUTION, 'show' ),
+			array( 'DELETE', $show . 'test', Capabilities::MANAGE_DISTRIBUTION, 'show' ),
+			array( 'POST', $show . 'chats', Capabilities::MANAGE_DISTRIBUTION, 'show' ),
 		);
 	}
 
@@ -74,7 +79,7 @@ final class TelegramTests extends Controller {
 	}
 
 	/**
-	 * Sends or deletes.
+	 * Searches, sends or deletes.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -82,8 +87,11 @@ final class TelegramTests extends Controller {
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	private static function run( Actor $actor, \WP_REST_Request $request, string $place ) {
+		$id = self::id( $request );
+		if ( str_ends_with( $request->get_route(), '/chats' ) ) {
+			return ChatSearch::find( $actor, $place, $id );
+		}
 		$input = self::switches( self::input( $request ), array( 'confirmed' ) );
-		$id    = self::id( $request );
 		if ( 'DELETE' === $request->get_method() ) {
 			return ChatTest::delete( $actor, $place, $id, $input['key'] ?? '' );
 		}
