@@ -62,6 +62,8 @@ Im Bereich **Studioszenen** (siehe [studio.md](studio.md#szenen)) kann auch die 
 
 Unter `#/szenen/<Studio>` steht mit einer fal-Verbindung der Abschnitt **Studio in der fal-Bibliothek**. Dort werden auf Klick Einträge in der Bibliothek („Assets“) des fal-Kontos angelegt: die Umgebung des Studios (Bild der Totale, sonst des Pults) als `environment`, jede Szene mit Bild als `scene`. Das darf, wer das Studio verwalten darf (`anh_manage_studio`). Von dem Konto sieht diese Person nur den Namen, nicht seine Inhalte. Es wird kein Modell gestartet.
 
+Ist in der fal-Verbindung der Schalter **Studios und Personen bei fal ablegen** an, geschieht das ohne Klick, siehe [Studios dauerhaft bei fal ablegen](#studios-dauerhaft-bei-fal-ablegen). Die drei Knöpfe hier gibt es dann nicht.
+
 1. **Verbindung zur Bibliothek prüfen** liest nur: ob fal den Schlüssel annimmt, ob die Funktionen noch so aussehen, wie ANH sie kennt, und welche Einträge dieses Studios es gibt. Passt etwas nicht, steht dort der Grund, und die Knöpfe zum Anlegen fehlen. Die Prüfung gilt einen Tag und nur für diesen Schlüssel.
 2. **Bei fal anlegen** überträgt Bild, Name und Beschreibung. Sie stehen vorher am Eintrag, ebenso das Konto. Namen und vorgegebene Blickwinkel sind englisch.
 3. **Bei fal aktualisieren** erscheint, wenn sich Bild, Name oder Beschreibung bei ANH geändert hat. Es überschreibt diese Angaben bei fal; dort ergänzte Bilder bleiben.
@@ -76,7 +78,7 @@ Unter `#/szenen/<Studio>` steht mit einer fal-Verbindung der Abschnitt **Studio 
 
 ## Personen dauerhaft bei fal ablegen
 
-In der fal-Verbindung (**AutoNewsHost → Verbindungen**) gibt es den Schalter **Studios und Personen bei fal ablegen**. Er ist zunächst aus. Eingeschaltet legt ANH jede Person aller Redaktionen als **eine** Figur (`character`) in der Bibliothek des fal-Kontos ab, zu dem der Schlüssel gehört, und hält sie danach aktuell: Name, Aussehen und Bilder. Studios folgen in einem weiteren Schritt; bis dahin gilt für sie der Abschnitt oben. Es wird kein Modell gestartet.
+In der fal-Verbindung (**AutoNewsHost → Verbindungen**) gibt es den Schalter **Studios und Personen bei fal ablegen**. Er ist zunächst aus. Eingeschaltet legt ANH jede Person aller Redaktionen als **eine** Figur (`character`) in der Bibliothek des fal-Kontos ab, zu dem der Schlüssel gehört, und hält sie danach aktuell: Name, Aussehen und Bilder. Für Studios gilt [der nächste Abschnitt](#studios-dauerhaft-bei-fal-ablegen). Es wird kein Modell gestartet.
 
 Gibt es mehrere fal-Verbindungen, gilt die erste eingeschaltete mit Schlüssel und diesem Schalter. Der Schlüssel muss bei fal Assets schreiben dürfen; der Umfang „API“ genügt.
 
@@ -138,6 +140,33 @@ Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adres
 
 Was ANH sich merkt: `_anh_fal_shelf` an Person und Redaktion, `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
 
+## Studios dauerhaft bei fal ablegen
+
+Derselbe Schalter hält auch jedes Studio bei fal aktuell: den Raum als `environment`, jede Szene mit Bild als `scene`. Schalter, Speichern, Wiederholungen, der tägliche Abgleich und die Stände sind dieselben wie bei den Personen oben. Ohne Schalter bleibt der Weg auf Klick aus [Studio in der fal-Bibliothek](#studio-in-der-fal-bibliothek).
+
+- **Auslöser:** Name, Umgebung, Stil, Szenentexte oder Bilder des Studios haben sich geändert, eine Sendung hat das Studio bekommen, oder jemand klickt auf **Jetzt abgleichen**.
+- **Vorhandene Einträge** aus dem Weg auf Klick bleiben verknüpft. Auch nach einer unklaren Antwort oder einem Wechsel der Verbindung zum selben Konto entsteht kein zweiter Eintrag. Ein fremder Eintrag mit gleichem Namen bleibt unberührt.
+- **Sammlungen:** Die Bilder liegen auch in der Sammlung jeder Redaktion, die eine Sendung in diesem Studio hat. Ein Studio ohne Sendung hat nur seine Einträge. Jedes Bild wird einmal hochgeladen.
+- **Ohne Bild** bleibt ein Studio hier.
+
+### Stand am Studio
+
+Unter `#/szenen/<Studio>` steht der Stand des Studios und jedes Eintrags, dazu Grund, nächster Versuch und der Verweis zur Bibliothek.
+
+- **Bei fal geändert:** ANH überträgt an diesen Eintrag nichts, bis jemand wählt. **Fassung von Autonewshost** überschreibt Name, Beschreibung und Bild bei fal; dort ergänzte Bilder bleiben. **Fassung von fal** übernimmt Name, Beschreibung und das erste Bild ins Studio. Ein anderes Bild braucht Quelle, Nutzungsrecht und die Bestätigung dazu.
+- **Texte aus fal:** Die Beschreibung einer Szene endet bei fal mit Stil und Umgebung des Studios. Übernommen wird bei einer Szene nur der Teil davor; Umgebung und Stil ändern sich nur über den Raum. Der Name eines Studios kommt aus dem Namen der Szene nur, wenn dessen Zusatz (etwa „ – Desk“) noch da ist.
+- **Bei fal gelöscht**, oder die Markierung fehlt dort: ANH legt nur auf Klick einen neuen Eintrag an.
+
+### Löschen
+
+ANH löscht bei fal nichts. Wer ein Studio oder das Bild einer Szene entfernt, wird gefragt, ob der Eintrag bei fal bleibt; das ist vorgewählt. Wer ihn selbst löschen will, bekommt die Namen und den Verweis zur Bibliothek. Die Frage kommt auch bei ausgeschaltetem Schalter, solange ANH Einträge kennt.
+
+### Wenn fal den Weg ablehnt
+
+Einträge für Studios gehen nur über den MCP-Server, siehe „Technischer Weg“ oben. **Mit einem gültigen Schlüssel ist das noch nicht geprüft** (Stand 30.12.2026). Lehnt fal ihn ab, steht der Grund am Studio, und ANH versucht es erst nach **Noch einmal versuchen** oder dem nächsten Speichern wieder. Die Bilder in den Sammlungen, die Personen und die Videos gehen einen anderen Weg und sind davon nicht betroffen.
+
+Was ANH sich merkt: `_anh_fal_shelf` und `_anh_studio_fal_<Eintrag>` am Studio, je Verbindung. Zuständig ist `Studio\StudioShelf`, für die Einträge `Studio\FalEntries`.
+
 ## Moderation erstellen
 
 Im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)) bestellt, wer das Personal der Redaktion verwalten darf, Bilder einer erfundenen Person. Figuren, Sammlungen und Grenzen des Kontos bleiben auch dort der Administration vorbehalten.
@@ -171,7 +200,7 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, kommen die Bilder der Personen von selbst dazu. Die Übernahme startet kein Modell.
+- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios von selbst dorthin. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
 - Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** fragt sofort neu.

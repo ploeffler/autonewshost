@@ -10,7 +10,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, TextareaControl, TextControl } = wp.components;
+	const { Button, RadioControl, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, Skipped, TelegramTest, Waits, link, go, notify, skipReason, useData } = api;
 
@@ -1762,17 +1762,79 @@ audio.anh-s-media { background: none; }
 
 	const HAS_SCENES = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'szenen' );
 
+	/* Asks before a studio goes to the trash, also what is to become of its entries at fal. */
+	function DeleteStudio( { id, used, busy, run, onGone, onCancel } ) {
+		const { data, error } = useData( REST + '/studios/' + id + '/ablage' );
+		const [ stay, setStay ] = useState( 'stay' );
+		const names = data ? Object.values( data.kept ) : [];
+		if ( ! data && ! error ) {
+			return el( Loading );
+		}
+		return el(
+			'div',
+			{ className: 'anh-s-card anh-s-body' },
+			error && el( Failure, { error } ),
+			names.length > 0 && el( RadioControl, {
+				/* translators: %d: number of entries. */
+				label: sprintf( _n( '%d entry of this studio is in the library at fal. What about it when you delete the studio?', '%d entries of this studio are in the library at fal. What about them when you delete the studio?', names.length, 'autonewshost' ), names.length ),
+				selected: stay,
+				options: [
+					{ value: 'stay', label: __( 'They stay at fal', 'autonewshost' ) },
+					{ value: 'remove', label: __( 'I delete them at fal myself and want to see the list', 'autonewshost' ) },
+				],
+				onChange: setStay,
+			} ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Action, {
+					name: 'delete',
+					busy,
+					variant: 'primary',
+					destructive: true,
+					onClick: () => run( 'delete', async () => {
+						await post( '/studios/' + id, {}, 'DELETE' );
+						onGone( stay === 'remove' ? { names, link: data.link } : null );
+					}, __( 'Studio moved to the trash.', 'autonewshost' ) ),
+				}, used ? __( 'Move to trash, its shows get the standard studio', 'autonewshost' ) : __( 'Really move to trash', 'autonewshost' ) ),
+				el( Button, { variant: 'tertiary', onClick: onCancel }, __( 'Cancel', 'autonewshost' ) )
+			)
+		);
+	}
+
 	function StudioPage( { id, from } ) {
 		const isNew = id === 'neu';
 		const loaded = useData( isNew ? '' : REST + '/studios/' + id );
 		const [ saved, setSaved ] = useState( null );
+		const [ asked, setAsked ] = useState( false );
+		const [ left, setLeft ] = useState( null );
 		const [ busy, run ] = useAction();
+		const leave = () => go( ...( from ? [ AREA, from ] : [ AREA ] ) );
 		const back = from ? { href: link( AREA, from ), label: __( 'Back to the show', 'autonewshost' ) } : { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) };
 		const studio = isNew
 			? { title: '', station_name: '', background_color: '#13243a', accent_color: '#19b9b0', logo_mode: 'plugin', presenter_position: 'right', source_position: 'bottom_left', subtitle_position: 'bottom', shows: [], other_shows: 0, can: { edit: true } }
 			: saved || loaded.data;
 		if ( ! studio ) {
 			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+		}
+		if ( left ) {
+			return el(
+				Page,
+				null,
+				el( Header, { title: studio.title, back } ),
+				el(
+					'div',
+					{ className: 'anh-s-card anh-s-body', role: 'status' },
+					el( 'p', null, __( 'The studio is deleted here. Delete these entries at fal yourself:', 'autonewshost' ) ),
+					el( 'ul', { className: 'anh-s-list' }, left.names.map( ( name, index ) => el( 'li', { key: index }, name ) ) ),
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						el( Button, { variant: 'primary', href: left.link, target: '_blank', rel: 'noreferrer' }, __( 'Open the library at fal', 'autonewshost' ) ),
+						el( Button, { variant: 'secondary', onClick: leave }, __( 'Done', 'autonewshost' ) )
+					)
+				)
+			);
 		}
 		const disabled = ! studio.can.edit;
 		const used = [
@@ -1833,17 +1895,9 @@ audio.anh-s-media { background: none; }
 				},
 				! isNew && HAS_SCENES && el( Button, { variant: 'secondary', href: link( 'szenen', id ) }, __( 'Scenes', 'autonewshost' ) ),
 				! isNew && el( Button, { variant: 'secondary', href: link( 'videos' ) }, __( 'Own videos', 'autonewshost' ) ),
-				! isNew && studio.can.edit && el( Careful, {
-					name: 'delete',
-					busy,
-					label: __( 'Move to trash', 'autonewshost' ),
-					question: used.length ? __( 'Move to trash, its shows get the standard studio', 'autonewshost' ) : __( 'Really move to trash', 'autonewshost' ),
-					onClick: () => run( 'delete', async () => {
-						await post( '/studios/' + id, {}, 'DELETE' );
-						go( ...( from ? [ AREA, from ] : [ AREA ] ) );
-					}, __( 'Studio moved to the trash.', 'autonewshost' ) ),
-				} )
+				! isNew && studio.can.edit && ! asked && el( Button, { variant: 'tertiary', isDestructive: true, onClick: () => setAsked( true ) }, __( 'Move to trash', 'autonewshost' ) )
 			),
+			asked && el( DeleteStudio, { id, used: used.length > 0, busy, run, onGone: ( names ) => ( names ? setLeft( names ) : leave() ), onCancel: () => setAsked( false ) } ),
 			! isNew && ! disabled && HAS_FAL && el( StudioPictures, { studio } ),
 			disabled && el( 'p', { className: 'anh-r-note' }, __( 'You cannot change this studio, because you lack the right or another newsroom uses it.', 'autonewshost' ) ),
 			disabled
