@@ -12,6 +12,7 @@ use Autonewshost\I18n\Profile;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Selection\Blocklist;
 use Autonewshost\Show\Focus;
+use Autonewshost\Source\Claim;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\SourceRef;
 use Autonewshost\Studio\Station;
@@ -20,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * A person may reword every block. The AI disclosure stays wherever it is spoken, and so does
- * the end of a story: its sources and how well it is confirmed.
+ * the end of a story: its sources and how well it is confirmed. In a discussion a position keeps
+ * the sentence that says whose it is.
  */
 final class Editor {
 
@@ -34,7 +36,7 @@ final class Editor {
 	 *
 	 * @param Script $script Script.
 	 * @param int    $index  Position of the block.
-	 * @return array{disclosure:string,ending:string} Empty where there is none.
+	 * @return array{opening:string,disclosure:string,ending:string} Empty where there is none.
 	 */
 	public static function fixed( Script $script, int $index ): array {
 		$segment = $script->segments[ $index ];
@@ -45,12 +47,13 @@ final class Editor {
 				'auto_approved' => $script->auto_approved,
 			)
 		)['spoken'];
-		// In a talk the sentence about the two virtual people follows the disclosure.
-		$virtual = Phrases::texts( $script->language )['virtual'] ?? '';
+		// In a talk or discussion the sentence about its virtual people follows the disclosure.
+		$virtual = Phrases::texts( $script->language )[ $script->is_discussion() ? 'all_virtual' : 'virtual' ] ?? '';
 		if ( '' !== $virtual && str_contains( $segment->text, $label . ' ' . $virtual ) ) {
 			$label .= ' ' . $virtual;
 		}
 		return array(
+			'opening'    => 'position' === $segment->role ? Discussion::opening( $segment->text, $script->language ) : '',
 			'disclosure' => str_contains( $segment->text, $label ) ? $label : '',
 			'ending'     => 'story' === $segment->type ? self::ending( $segment->text, $script->language ) : '',
 		);
@@ -77,12 +80,19 @@ final class Editor {
 		}
 
 		$body = $text;
+		if ( '' !== $fixed['opening'] ) {
+			if ( ! str_starts_with( $text, $fixed['opening'] ) ) {
+				/* translators: %s: sentence of a spoken text. */
+				throw new \InvalidArgumentException( sprintf( __( 'The sentence that says whose position this is must stay at the start: "%s"', 'autonewshost' ), $fixed['opening'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			}
+			$body = substr( $text, strlen( $fixed['opening'] ) );
+		}
 		if ( '' !== $fixed['ending'] ) {
 			if ( ! str_ends_with( $text, $fixed['ending'] ) ) {
 				/* translators: %s: sentences of a spoken text. */
 				throw new \InvalidArgumentException( sprintf( __( 'The sources and the rating must stay at the end: "%s"', 'autonewshost' ), $fixed['ending'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 			}
-			$body = substr( $text, 0, -strlen( $fixed['ending'] ) );
+			$body = substr( $body, 0, -strlen( $fixed['ending'] ) );
 		}
 		$parts = array( $body );
 		if ( '' !== $fixed['disclosure'] ) {
@@ -94,11 +104,11 @@ final class Editor {
 		}
 		// The fixed sentences are left alone, the rest is made speakable like any other text.
 		$parts = array_map( static fn( string $part ): string => self::sentence( Normalizer::speakable( $part, $script->language ) ), $parts );
-		if ( '' === implode( '', $parts ) && '' === $fixed['disclosure'] ) {
+		if ( '' === implode( '', $parts ) && '' === $fixed['disclosure'] . $fixed['opening'] ) {
 			throw new \InvalidArgumentException( __( 'The text must not be empty.', 'autonewshost' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		$body = implode( ' ' . $fixed['disclosure'] . ' ', $parts );
-		$new  = trim( (string) preg_replace( '/ {2,}/', ' ', $body . ' ' . $fixed['ending'] ) );
+		$new  = trim( (string) preg_replace( '/ {2,}/', ' ', $fixed['opening'] . ' ' . $body . ' ' . $fixed['ending'] ) );
 		if ( $new === $old->text ) {
 			return $script;
 		}
@@ -109,7 +119,9 @@ final class Editor {
 	}
 
 	/**
-	 * Numbers and names in the blocks changed by hand that the current material does not have.
+	 * Numbers and names in the blocks changed by hand that the current material does not have. A
+	 * block of a discussion only has the claims it was written from, a position only what the
+	 * media it names say, and nobody in it speaks in the first person.
 	 *
 	 * @param Script              $script Script.
 	 * @param array<string,mixed> $show   Result of Show\Template::get().
@@ -133,6 +145,7 @@ final class Editor {
 		);
 		$material = array();
 		$disputed = array();
+		$own      = array();
 		array_walk_recursive(
 			$texts,
 			static function ( string $phrase ) use ( &$phrases ): void {
@@ -153,6 +166,7 @@ final class Editor {
 			$names   = array();
 			foreach ( $reports as $report ) {
 				if ( ! in_array( $report->id, $blocked, true ) ) {
+					$own[ $segment->event_id ][ $report->id ] = Normalizer::publisher( $report->publisher, $script->language );
 					array_push( $names, $report->publisher, Normalizer::publisher( $report->publisher, $script->language ) );
 				}
 			}
@@ -163,6 +177,18 @@ final class Editor {
 
 		$found = array();
 		foreach ( $changed as $segment ) {
+			if ( in_array( $segment->role, Discussion::ROLES, true ) ) {
+				$media = $own[ $segment->event_id ] ?? array();
+				$basis = self::discussed( $segment, $source->claims( $segment->event_id ), $media, $script->language );
+				if ( 'facts' === $segment->role ) {
+					$basis[] = (string) $source->event( $segment->event_id )?->heading();
+				}
+				array_push( $found, ...Guard::check( $segment->text, implode( "\n", array_merge( $phrases, $basis ) ), $script->language ) );
+				if ( 'position' === $segment->role ) {
+					array_push( $found, ...Discussion::first_person( $segment->text, $script->language ) );
+				}
+				continue;
+			}
 			// Headlines and the like speak about all stories.
 			$basis = $segment->event_id ? array( $material[ $segment->event_id ] ) : $material;
 			if ( in_array( $segment->role, array( 'open', 'difference' ), true ) ) {
@@ -171,6 +197,35 @@ final class Editor {
 			array_push( $found, ...Guard::check( $segment->text, implode( "\n", array_merge( $phrases, $basis ) ), $script->language ) );
 		}
 		return array_values( array_unique( $found ) );
+	}
+
+	/**
+	 * What a block of a discussion may draw on.
+	 *
+	 * @param Segment           $segment  Block.
+	 * @param Claim[]           $claims   Claims of the event.
+	 * @param array<int,string> $media    Media as they are said, by report, without blocked ones.
+	 * @param string            $language Language code.
+	 * @return string[]
+	 */
+	private static function discussed( Segment $segment, array $claims, array $media, string $language ): array {
+		if ( 'position' === $segment->role ) {
+			$opening = Discussion::opening( $segment->text, $language );
+			$media   = array_filter( $media, static fn( string $name ): bool => '' !== $name && str_contains( $opening, $name ) );
+		}
+		$basis = array_values( $media );
+		foreach ( $claims as $claim ) {
+			if ( ! in_array( Segment::claim_key( $claim ), $segment->claims, true ) || 'falsch' === $claim->editorial_verdict ) {
+				continue;
+			}
+			$basis[] = $claim->text;
+			foreach ( $claim->evidence as $evidence ) {
+				if ( isset( $media[ $evidence['source_id'] ] ) ) {
+					$basis[] = $evidence['quote'];
+				}
+			}
+		}
+		return $basis;
 	}
 
 	/**

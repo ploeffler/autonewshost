@@ -9,6 +9,7 @@ namespace Autonewshost\Selection;
 
 use Autonewshost\Data\Episodes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Script\Positions;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
@@ -39,9 +40,10 @@ final class Selector {
 	 * How far back an episode looks, in seconds, by format id.
 	 */
 	public const LOOKBACK = array(
-		'weekly'   => 7 * 86400,
-		'breaking' => 6 * 3600,
-		'theme'    => 7 * 86400,
+		'weekly'     => 7 * 86400,
+		'breaking'   => 6 * 3600,
+		'theme'      => 7 * 86400,
+		'discussion' => 7 * 86400,
 	);
 
 	public const DEFAULT_LOOKBACK = 86400;
@@ -156,7 +158,7 @@ final class Selector {
 				$skipped[] = new Reason( $id, Reason::SECTION, implode( ' > ', $event->section_path ) );
 			} elseif ( ! $this->rating_allowed( $show, $event->rating ) ) {
 				$skipped[] = new Reason( $id, Reason::RATING, $event->rating );
-			} elseif ( ! empty( $format['focus'] ) && ! ( $show['focus'] && ( $this->focus )( $event->post_id, (string) $show['focus'] ) ) ) {
+			} elseif ( Formats::has_focus( $format, (string) $show['focus'] ) && ! ( $show['focus'] && ( $this->focus )( $event->post_id, (string) $show['focus'] ) ) ) {
 				$skipped[] = new Reason( $id, Reason::FOCUS );
 			} elseif ( isset( $used[ $id ] ) && $version <= $used[ $id ] ) {
 				$skipped[] = new Reason( $id, Reason::ALREADY_SENT );
@@ -172,7 +174,8 @@ final class Selector {
 					continue;
 				}
 				$media   = (int) ( $format['min_media'] ?? 1 );
-				$sources = $show['blocked_sources'] || $media > 1 ? $this->source->sources( $id ) : array();
+				$sides   = (int) ( $format['positions'] ?? 0 );
+				$sources = $show['blocked_sources'] || $media > 1 || $sides ? $this->source->sources( $id ) : array();
 				$blocked = Blocklist::blocked( $show['blocked_sources'], $sources );
 				if ( ! Blocklist::still_supported( $event->rating, $sources, $blocked ) ) {
 					$skipped[] = new Reason( $id, Reason::BLOCKED_SOURCE, $blocked[0]->publisher );
@@ -180,6 +183,10 @@ final class Selector {
 				}
 				if ( $media > 1 && self::media( $sources, $blocked ) < $media ) {
 					$skipped[] = new Reason( $id, Reason::FEW_MEDIA );
+					continue;
+				}
+				if ( $sides && ! self::is_disputed( $claims, $sources, $blocked, $sides ) ) {
+					$skipped[] = new Reason( $id, Reason::NO_POSITIONS );
 					continue;
 				}
 				// The heaviest matching section; without weights the top level.
@@ -214,6 +221,24 @@ final class Selector {
 			$sources
 		);
 		return count( array_unique( array_filter( $names ) ) );
+	}
+
+	/**
+	 * Whether media take enough different positions on a claim.
+	 *
+	 * @param Claim[]     $claims  Claims of the event.
+	 * @param SourceRef[] $sources Reports.
+	 * @param SourceRef[] $blocked Blocked ones of them.
+	 * @param int         $sides   How many positions are needed.
+	 */
+	private static function is_disputed( array $claims, array $sources, array $blocked, int $sides ): bool {
+		$open = array_filter( $sources, static fn( SourceRef $source ): bool => ! in_array( $source, $blocked, true ) );
+		foreach ( Positions::of( $claims, $open ) as $topic ) {
+			if ( count( $topic['sides'] ) >= $sides ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -281,7 +306,11 @@ final class Selector {
 			? $duration['max']
 			: min( $duration['max'], (int) round( $wanted * self::TOLERANCE ) );
 		$max_items = $show['max_items'] ? (int) $show['max_items'] : $format['max_items'];
-		$weights   = array_column( $show['sections'], 'weight', 'section' );
+		if ( ! empty( $format['positions'] ) ) {
+			// The show may still have the number of another format.
+			$max_items = min( $max_items, $format['max_items'] );
+		}
+		$weights = array_column( $show['sections'], 'weight', 'section' );
 
 		usort( $pool, array( self::class, 'compare' ) );
 		$breaking  = array();

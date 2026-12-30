@@ -15,7 +15,8 @@
 	"focus": true,
 	"segments": [
 		{
-			"type": "intro"
+			"type": "intro",
+			"insert": "total"
 		},
 		{
 			"type": "stories",

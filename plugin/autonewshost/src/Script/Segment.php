@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Script;
 
+use Autonewshost\Source\Claim;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -22,17 +24,18 @@ final class Segment {
 	/**
 	 * What a block of type story is for in shows that tell a story in several blocks.
 	 */
-	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer' );
+	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer', 'facts', 'round', 'position', 'summary' );
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $type     intro, alert, headlines, story, recap or outro.
-	 * @param string $text     Spoken text.
-	 * @param int    $event_id Event of a story, 0 otherwise.
-	 * @param string $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
-	 * @param int    $speaker  Staff id of who speaks it, 0 if the episode has one presenter.
-	 * @param string $role     One of ROLES, empty for a story in one block and for all other types.
+	 * @param string   $type     intro, alert, headlines, story, recap or outro.
+	 * @param string   $text     Spoken text.
+	 * @param int      $event_id Event of a story, 0 otherwise.
+	 * @param string   $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
+	 * @param int      $speaker  Staff id of who speaks it, 0 if the episode has one presenter.
+	 * @param string   $role     One of ROLES, empty for a story in one block and for all other types.
+	 * @param string[] $claims   Claims a block of a discussion rests on, see claim_key().
 	 */
 	public function __construct(
 		public readonly string $type,
@@ -40,8 +43,19 @@ final class Segment {
 		public readonly int $event_id = 0,
 		public readonly string $origin = self::ORIGIN_TEMPLATE,
 		public readonly int $speaker = 0,
-		public readonly string $role = ''
+		public readonly string $role = '',
+		public readonly array $claims = array()
 	) {}
+
+	/**
+	 * How a block refers to a claim. Not every source of events numbers its claims, and a claim
+	 * that was reworded since is not the same one.
+	 *
+	 * @param Claim $claim Claim.
+	 */
+	public static function claim_key( Claim $claim ): string {
+		return substr( hash( 'sha256', $claim->text ), 0, 16 );
+	}
 
 	/**
 	 * The same block with other words.
@@ -50,7 +64,7 @@ final class Segment {
 	 * @param string $origin Who worded it.
 	 */
 	public function reworded( string $text, string $origin ): self {
-		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role );
+		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role, $this->claims );
 	}
 
 	/**
@@ -59,11 +73,11 @@ final class Segment {
 	 * @param int $speaker Staff id.
 	 */
 	public function spoken_by( int $speaker ): self {
-		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role );
+		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role, $this->claims );
 	}
 
 	/**
-	 * Plain data for storing; speaker and role only if there are any.
+	 * Plain data for storing; speaker, role and claims only if there are any.
 	 *
 	 * @return array<string,mixed>
 	 */
@@ -74,6 +88,9 @@ final class Segment {
 		}
 		if ( '' === $this->role ) {
 			unset( $data['role'] );
+		}
+		if ( ! $this->claims ) {
+			unset( $data['claims'] );
 		}
 		return $data;
 	}

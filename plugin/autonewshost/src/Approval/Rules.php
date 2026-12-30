@@ -244,8 +244,8 @@ final class Rules {
 		if ( ! $script->is_talk() ) {
 			return true;
 		}
-		// A talk also says at both ends that the two people are virtual.
-		$virtual = Phrases::texts( $script->language )['virtual'] ?? '';
+		// A talk also says at both ends that its people are virtual.
+		$virtual = Phrases::texts( $script->language )[ $script->is_discussion() ? 'all_virtual' : 'virtual' ] ?? '';
 		return '' !== $virtual
 			&& str_contains( $script->segments[0]->text, $virtual )
 			&& str_contains( $script->segments[ array_key_last( $script->segments ) ]->text, $virtual );

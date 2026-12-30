@@ -40,9 +40,17 @@ final class Length {
 	 * @param Event $event Event.
 	 */
 	public static function of_story( Event $event ): int {
-		$text  = wp_strip_all_tags( $event->heading() . ' ' . $event->summary );
+		return self::of_text( wp_strip_all_tags( $event->heading() . ' ' . $event->summary ) ) + self::STORY_EXTRA;
+	}
+
+	/**
+	 * Length of a spoken text.
+	 *
+	 * @param string $text Text.
+	 */
+	public static function of_text( string $text ): int {
 		$words = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
-		return (int) ceil( count( $words ? $words : array() ) * 60 / self::WORDS_PER_MINUTE ) + self::STORY_EXTRA;
+		return (int) ceil( count( $words ? $words : array() ) * 60 / self::WORDS_PER_MINUTE );
 	}
 
 	/**

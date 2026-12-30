@@ -18,8 +18,11 @@ defined( 'ABSPATH' ) || exit;
  * 'max_items', 'presenters' => array( 'min', 'max' ), 'segments' => array( array( 'type' ), ... ) )`.
  * Durations are seconds; without `presenters` there is one. A segment "stories" with `roles`
  * (Script\Segment::ROLES) has only these blocks of each story; several such segments go through
- * the stories one after the other. `focus` means that the show is about one focus topic,
- * `min_media` is how many media have to report on a story.
+ * the stories one after the other. A segment "intro" with `insert` starts with this scene
+ * (Scenes::INSERTS). `focus` means that the show is about one focus topic, "optional" that it can
+ * be; `min_media` is how many media have to report on a story and `positions` how many positions
+ * on a claim they have to take. `defaults` are the fields of Template::defaults() that a new show
+ * starts with instead.
  */
 final class Formats {
 
@@ -119,8 +122,11 @@ final class Formats {
 		if ( ! is_int( $least ) || ! is_int( $most ) || $least < 1 || $least > $most ) {
 			$errors[] = __( 'The number of presenters needs whole numbers with 1 <= min <= max.', 'autonewshost' );
 		}
-		if ( ! is_bool( $format['focus'] ?? false ) || ! is_int( $format['min_media'] ?? 1 ) ) {
-			$errors[] = __( 'focus must be true or false and min_media a whole number.', 'autonewshost' );
+		if ( ! in_array( $format['focus'] ?? false, array( true, false, 'optional' ), true ) || ! is_int( $format['min_media'] ?? 1 ) || ! is_int( $format['positions'] ?? 0 ) ) {
+			$errors[] = __( 'focus must be true, false or "optional", min_media and positions whole numbers.', 'autonewshost' );
+		}
+		if ( ! is_array( $format['defaults'] ?? array() ) || array_diff_key( $format['defaults'] ?? array(), Template::defaults() ) ) {
+			$errors[] = __( 'defaults may only have fields of a show.', 'autonewshost' );
 		}
 		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ) );
 	}
@@ -150,6 +156,9 @@ final class Formats {
 			if ( ! is_array( $roles ) || array_diff( $roles, Segment::ROLES ) || ( $roles && 'stories' !== ( $segment['type'] ?? '' ) ) ) {
 				$errors[] = __( 'A segment has unknown roles.', 'autonewshost' );
 			}
+			if ( isset( $segment['insert'] ) && ! in_array( $segment['insert'], Scenes::INSERTS, true ) ) {
+				$errors[] = __( 'A segment has an unknown insert.', 'autonewshost' );
+			}
 		}
 		if ( ! in_array( 'stories', $types, true ) ) {
 			$errors[] = __( 'The format has no segment for stories.', 'autonewshost' );
@@ -171,6 +180,16 @@ final class Formats {
 	}
 
 	/**
+	 * Whether an episode is about a focus topic, so that only its stories count.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @param string              $focus  Slug the show has chosen, empty for none.
+	 */
+	public static function has_focus( array $format, string $focus ): bool {
+		return true === ( $format['focus'] ?? false ) || ( ! empty( $format['focus'] ) && '' !== $focus );
+	}
+
+	/**
 	 * The roles of the blocks a story is told in, empty if it is told in one block.
 	 *
 	 * @param array<string,mixed> $format Format from load().
@@ -187,13 +206,14 @@ final class Formats {
 	 */
 	public static function label( array $format ): string {
 		$labels = array(
-			'main'     => __( 'Main edition', 'autonewshost' ),
-			'short'    => __( 'Short update', 'autonewshost' ),
-			'weekly'   => __( 'Weekly review', 'autonewshost' ),
-			'breaking' => __( 'Breaking news edition', 'autonewshost' ),
-			'theme'    => __( 'Topic show', 'autonewshost' ),
-			'press'    => __( 'Press review', 'autonewshost' ),
-			'talk'     => __( 'Expert talk', 'autonewshost' ),
+			'main'       => __( 'Main edition', 'autonewshost' ),
+			'short'      => __( 'Short update', 'autonewshost' ),
+			'weekly'     => __( 'Weekly review', 'autonewshost' ),
+			'breaking'   => __( 'Breaking news edition', 'autonewshost' ),
+			'theme'      => __( 'Topic show', 'autonewshost' ),
+			'press'      => __( 'Press review', 'autonewshost' ),
+			'talk'       => __( 'Expert talk', 'autonewshost' ),
+			'discussion' => __( 'Virtual discussion', 'autonewshost' ),
 		);
 		return $labels[ $format['id'] ?? '' ] ?? (string) ( $format['title'] ?? '' );
 	}

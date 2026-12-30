@@ -56,7 +56,7 @@ final class ShowActions {
 			$errors[] = __( 'Choose an active newsroom.', 'autonewshost' );
 		}
 
-		$before = $old ? $old : Template::defaults();
+		$before = $old ? $old : Template::defaults_for( sanitize_key( NewsroomGuard::text( $input['format'] ?? '' ) ) );
 		$data   = array_merge( $before, array_intersect_key( $input, Template::defaults() ) );
 		// Not part of this form.
 		$data['studio_id']   = $before['studio_id'];

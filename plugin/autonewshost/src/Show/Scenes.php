@@ -25,6 +25,11 @@ final class Scenes {
 	public const CLOSE    = 'close';
 	public const BREAKING = 'breaking';
 
+	/**
+	 * Scenes that can be shown for a moment at the start of a block, before its own.
+	 */
+	public const INSERTS = array( self::TOTAL, self::TALK, self::ROUND );
+
 	private const ROLES = array(
 		'known'      => self::SCREEN,
 		'open'       => self::DESK,
@@ -33,18 +38,23 @@ final class Scenes {
 		'difference' => self::DESK,
 		'question'   => self::CLOSE,
 		'answer'     => self::CLOSE,
+		'facts'      => self::CLOSE,
+		'round'      => self::CLOSE,
+		'position'   => self::CLOSE,
+		'summary'    => self::CLOSE,
 	);
 
 	/**
 	 * Scene of a block.
 	 *
-	 * @param Segment $segment  Block.
-	 * @param bool    $breaking Whether it is a breaking news edition.
-	 * @param bool    $talk     Result of Script::is_talk().
-	 * @param bool    $several  Whether several people speak in the episode.
-	 * @param bool    $picture  Whether the story has a picture.
+	 * @param Segment $segment    Block.
+	 * @param bool    $breaking   Whether it is a breaking news edition.
+	 * @param bool    $talk       Result of Script::is_talk().
+	 * @param bool    $several    Whether several people speak in the episode.
+	 * @param bool    $picture    Whether the story has a picture.
+	 * @param bool    $discussion Result of Script::is_discussion().
 	 */
-	public static function of( Segment $segment, bool $breaking, bool $talk, bool $several, bool $picture ): string {
+	public static function of( Segment $segment, bool $breaking, bool $talk, bool $several, bool $picture, bool $discussion = false ): string {
 		if ( $breaking ) {
 			return self::BREAKING;
 		}
@@ -58,8 +68,35 @@ final class Scenes {
 			return self::SCREEN;
 		}
 		if ( $talk ) {
-			return self::TALK;
+			return $discussion ? self::ROUND : self::TALK;
 		}
 		return $several ? self::PAIR : self::DESK;
+	}
+
+	/**
+	 * Scenes shown for a moment at the start of the blocks of a script: everybody when a round
+	 * of a discussion begins and both people when a talk comes to its next question.
+	 *
+	 * @param Segment[]           $segments Blocks.
+	 * @param array<string,mixed> $format   Format of the show from Formats::load().
+	 * @return string[] One of INSERTS or empty for each block.
+	 */
+	public static function inserts( array $segments, array $format ): array {
+		$intro = (string) ( array_column( $format['segments'] ?? array(), 'insert', 'type' )['intro'] ?? '' );
+		$asked = false;
+		return array_map(
+			static function ( Segment $segment ) use ( $intro, &$asked ): string {
+				if ( 'question' === $segment->role ) {
+					$insert = $asked ? self::TALK : '';
+					$asked  = true;
+					return $insert;
+				}
+				if ( 'round' === $segment->role ) {
+					return self::ROUND;
+				}
+				return 'intro' === $segment->type ? $intro : '';
+			},
+			$segments
+		);
 	}
 }

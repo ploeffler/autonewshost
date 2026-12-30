@@ -12,6 +12,7 @@ use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Script\Script;
 use Autonewshost\Show\Formats;
 
 defined( 'ABSPATH' ) || exit;
@@ -165,6 +166,16 @@ final class Presenters {
 		$language = Language::of( (string) ( $show['language'] ?? '' ) ?: (string) Repository::find( (int) $show['newsroom_id'] )?->language );
 		$voices   = Voices::cast( $language, array_map( static fn( StaffMember $member ): string => $member->voice, $cast ) );
 		return count( array_unique( $voices ) ) < count( $cast ) ? 'voices' : '';
+	}
+
+	/**
+	 * How many people an episode cannot do without, for the texts that say why it waits.
+	 *
+	 * @param array<string,mixed> $show   Result of Show\Template::get().
+	 * @param Script|null         $script Its script, if there is one.
+	 */
+	public static function needed( array $show, ?Script $script ): int {
+		return max( self::range( $show )['min'], $script ? Speaker::needed( $script ) : 1 );
 	}
 
 	/**
