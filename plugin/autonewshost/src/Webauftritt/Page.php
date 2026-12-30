@@ -24,6 +24,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Three steps, each with its own button: read a website, ask the AI, take over what is ticked.
+ * The target is a newsroom or the whole station; only the fields that apply to it are offered.
  * For administrators only. Until the last step nothing is changed.
  */
 final class Page {
@@ -32,6 +33,7 @@ final class Page {
 	public const ASK        = 'anh_website_ask';
 	public const APPLY      = 'anh_website_apply';
 	public const DISCARD    = 'anh_website_discard';
+	public const TARGET     = 'anh_website_target';
 	public const CAPABILITY = 'manage_options';
 
 	/**
@@ -52,6 +54,26 @@ final class Page {
 	}
 
 	/**
+	 * Changes what the proposals are for, without reading the website again.
+	 */
+	public static function handle_target(): void {
+		self::guard( self::TARGET );
+		$proposal = self::proposal();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checks the nonce.
+		$newsroom = isset( $_POST['newsroom'] ) ? absint( wp_unslash( $_POST['newsroom'] ) ) : 0;
+		if ( $newsroom && ! Newsrooms::find( $newsroom ) ) {
+			self::done( array( __( 'This newsroom does not exist or is deactivated.', 'autonewshost' ) ), 'target' );
+		}
+		if ( $newsroom !== $proposal['newsroom'] ) {
+			// A new id: a form that is still open for the former target must not count for this one.
+			$proposal['id']       = wp_generate_uuid4();
+			$proposal['newsroom'] = $newsroom;
+			Proposal::put( $proposal );
+		}
+		self::done( array(), 'target' );
+	}
+
+	/**
 	 * Asks the AI about the website that was read.
 	 */
 	public static function handle_ask(): void {
@@ -59,7 +81,7 @@ final class Page {
 		$proposal = self::proposal();
 		$newsroom = Newsrooms::find( $proposal['newsroom'] );
 		$gateway  = Service::gateway( $proposal['newsroom'] );
-		$result   = is_wp_error( $gateway ) ? $gateway : Analysis::run( $gateway, $proposal, $newsroom ? $newsroom->language : '' );
+		$result   = is_wp_error( $gateway ) ? $gateway : Analysis::run( $gateway, $proposal, self::language( $newsroom ) );
 		if ( is_wp_error( $result ) ) {
 			self::done( array( $result->get_error_message() ), 'ask' );
 		}
@@ -190,10 +212,13 @@ final class Page {
 			/* translators: 1: date and time, 2: address. */
 			echo '<p>' . esc_html( sprintf( __( 'Last taken over on %1$s from %2$s.', 'autonewshost' ), self::date( $last['time'] ), $last['url'] ) ) . '</p>';
 		}
-		self::entry( (string) ( $input['url'] ?? $proposal['url'] ?? '' ), (int) ( $input['newsroom'] ?? $proposal['newsroom'] ?? 0 ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only preselects a newsroom.
+		$asked  = isset( $_GET['newsroom'] ) ? absint( wp_unslash( $_GET['newsroom'] ) ) : null;
+		$chosen = $input['newsroom'] ?? $asked ?? $proposal['newsroom'] ?? null;
+		self::entry( (string) ( $input['url'] ?? $proposal['url'] ?? '' ), null === $chosen ? null : (int) $chosen );
 		if ( $proposal ) {
 			$newsroom = Newsrooms::find( $proposal['newsroom'] );
-			self::summary( $proposal, $newsroom );
+			self::summary( $proposal );
 			self::ask( $proposal, $newsroom );
 			self::proposals( $proposal, $newsroom, isset( $input['values'] ) ? $input : array() );
 		}
@@ -229,46 +254,59 @@ final class Page {
 	/**
 	 * Step 1: address and newsroom.
 	 *
-	 * @param string $url    Address so far.
-	 * @param int    $chosen Newsroom so far.
+	 * @param string   $url    Address so far.
+	 * @param int|null $chosen Target so far, null if none was chosen.
 	 */
-	private static function entry( string $url, int $chosen ): void {
-		$newsrooms = Newsrooms::all();
+	private static function entry( string $url, ?int $chosen ): void {
 		self::open( self::READ, 'anh-web-entry' );
 		printf(
 			'<p><label for="anh-web-url">%1$s</label><input type="text" inputmode="url" id="anh-web-url" name="url" class="regular-text" value="%2$s" placeholder="https://example.org" maxlength="500" required></p>',
 			esc_html__( 'Address of the website', 'autonewshost' ),
 			esc_attr( $url )
 		);
-		if ( count( $newsrooms ) > 1 ) {
-			echo '<p><label for="anh-web-newsroom">' . esc_html__( 'Newsroom', 'autonewshost' ) . '</label><select id="anh-web-newsroom" name="newsroom">';
-			foreach ( $newsrooms as $newsroom ) {
-				printf( '<option value="%1$d"%2$s>%3$s</option>', (int) $newsroom->id, selected( $newsroom->id, $chosen, false ), esc_html( $newsroom->name ) );
-			}
-			echo '</select></p>';
-		} elseif ( $newsrooms ) {
-			echo '<input type="hidden" name="newsroom" value="' . esc_attr( (string) $newsrooms[0]->id ) . '">';
-		}
+		self::targets( 'anh-web-newsroom', $chosen );
 		echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Read the website', 'autonewshost' ) . '</button></p>';
 		echo '</form><p class="description">' . esc_html__( 'The start page, up to three pages about the owner, three stylesheets, the logo and the preview picture are loaded, without signing in and without running scripts. This can take a minute. The colours, typefaces and pictures of other people are protected: use only your own website, or take others as a suggestion only.', 'autonewshost' ) . '</p>';
+	}
+
+	/**
+	 * Choice of the target: a newsroom or the whole station. The first newsroom is preselected.
+	 *
+	 * @param string   $id     Id of the select.
+	 * @param int|null $chosen Target so far, null if none was chosen.
+	 */
+	private static function targets( string $id, ?int $chosen ): void {
+		$newsrooms = Newsrooms::all();
+		if ( ! $newsrooms ) {
+			echo '<input type="hidden" name="newsroom" value="0">';
+			return;
+		}
+		$chosen ??= $newsrooms[0]->id;
+		echo '<p><label for="' . esc_attr( $id ) . '">' . esc_html__( 'Take over for', 'autonewshost' ) . '</label><select id="' . esc_attr( $id ) . '" name="newsroom">';
+		foreach ( $newsrooms as $newsroom ) {
+			printf( '<option value="%1$d"%2$s>%3$s</option>', (int) $newsroom->id, selected( $newsroom->id, $chosen, false ), esc_html( $newsroom->name ) );
+		}
+		printf( '<option value="0"%1$s>%2$s</option>', selected( 0, $chosen, false ), esc_html__( 'Whole station (station style)', 'autonewshost' ) );
+		echo '</select></p>';
 	}
 
 	/**
 	 * What was read, and what was not.
 	 *
 	 * @param array<string,mixed> $proposal Proposal.
-	 * @param Newsroom|null       $newsroom Its newsroom.
 	 */
-	private static function summary( array $proposal, ?Newsroom $newsroom ): void {
+	private static function summary( array $proposal ): void {
 		echo '<h3>' . esc_html__( 'Proposals', 'autonewshost' ) . '</h3><p>';
 		/* translators: 1: address, 2: date and time. */
 		echo esc_html( sprintf( __( 'From %1$s, read on %2$s.', 'autonewshost' ), $proposal['url'], self::date( $proposal['time'] ) ) ) . ' ';
-		if ( $newsroom ) {
-			/* translators: %s: name of the newsroom. */
-			echo esc_html( sprintf( __( 'Newsroom: %s.', 'autonewshost' ), $newsroom->name ) ) . ' ';
-		}
 		echo esc_html__( 'The proposals are kept for one day.', 'autonewshost' ) . '</p>';
-		$notes = array_merge( $proposal['notes'], $proposal['ai_notes'] ?? array() );
+		if ( Newsrooms::all() ) {
+			self::open( self::TARGET, 'anh-web-entry' );
+			self::id( $proposal );
+			self::targets( 'anh-web-target', $proposal['newsroom'] );
+			echo '<p><button type="submit" class="button">' . esc_html__( 'Show these fields', 'autonewshost' ) . '</button></p></form>';
+		}
+		$notes = array_merge( $proposal['notes'], $proposal['newsroom'] ? array() : ( $proposal['ai_notes'] ?? array() ) );
 		if ( $notes ) {
 			echo '<div class="notice notice-warning inline"><ul class="anh-web-notes">';
 			foreach ( $notes as $note ) {
@@ -285,7 +323,8 @@ final class Page {
 	 * @param Newsroom|null       $newsroom Its newsroom.
 	 */
 	private static function ask( array $proposal, ?Newsroom $newsroom ): void {
-		echo '<div class="anh-web-ai"><h4>' . esc_html__( 'Tone, orientation and visual language', 'autonewshost' ) . '</h4>';
+		$station = ! $proposal['newsroom'];
+		echo '<div class="anh-web-ai"><h4>' . ( $station ? esc_html__( 'Visual language', 'autonewshost' ) : esc_html__( 'Tone and orientation', 'autonewshost' ) ) . '</h4>';
 		$state = Service::state( $proposal['newsroom'] );
 		if ( ! $state['ready'] ) {
 			printf(
@@ -297,8 +336,16 @@ final class Page {
 			);
 			return;
 		}
-		$pictures = count( $proposal['pictures'] );
-		$quote    = Provider::get() instanceof NewsdeskAi ? Ai::quote( $proposal['newsroom'], Analysis::length( $proposal, $newsroom ? $newsroom->language : '' ), $pictures ) : null;
+		$count = count( $station ? $proposal['pictures'] : $proposal['texts'] );
+		if ( ! $count ) {
+			echo '<p>' . esc_html( Analysis::nothing( $station ) ) . '</p></div>';
+			return;
+		}
+		$quote = Provider::get() instanceof NewsdeskAi ? Ai::quote( $proposal['newsroom'], Analysis::length( $proposal, self::language( $newsroom ) ), $station ? $count : 0 ) : null;
+		if ( $station && $quote && ! $quote['images'] ) {
+			echo '<p>' . esc_html__( 'This connection cannot look at pictures. The visual language stays unknown.', 'autonewshost' ) . '</p></div>';
+			return;
+		}
 		echo '<ul class="anh-web-notes"><li>';
 		/* translators: %s: names of AI services. */
 		echo esc_html( sprintf( __( 'Service: %s', 'autonewshost' ), $state['services'] ? implode( ', ', $state['services'] ) : __( 'unknown', 'autonewshost' ) ) ) . '</li><li>';
@@ -311,21 +358,26 @@ final class Page {
 			esc_html_e( 'Costs: unknown. The limit of the connection applies.', 'autonewshost' );
 		}
 		echo '</li><li>';
-		/* translators: 1: number of pages, 2: number of pictures. */
-		echo esc_html( sprintf( __( 'Sent are: titles and texts of the pages read (%1$d) and pictures of the start page, made smaller (%2$d). They may show or name people.', 'autonewshost' ), count( $proposal['texts'] ), $quote && ! $quote['images'] ? 0 : $pictures ) );
-		echo '</li>';
-		if ( $quote && ! $quote['images'] && $pictures ) {
-			echo '<li>' . esc_html__( 'This connection cannot look at pictures. The visual language stays unknown.', 'autonewshost' ) . '</li>';
-		}
-		echo '</ul>';
-		if ( $proposal['texts'] || $pictures ) {
-			self::open( self::ASK );
-			self::id( $proposal );
-			echo '<button type="submit" class="button">' . ( $proposal['asked'] ? esc_html__( 'Ask the AI again', 'autonewshost' ) : esc_html__( 'Ask the AI', 'autonewshost' ) ) . '</button></form>';
-		} else {
-			echo '<p>' . esc_html__( 'There is neither text nor a picture the AI could look at.', 'autonewshost' ) . '</p>';
-		}
-		echo '</div>';
+		echo esc_html(
+			$station
+				/* translators: %d: number of pictures. */
+				? sprintf( __( 'Sent are: pictures of the start page, made smaller (%d). They may show or name people.', 'autonewshost' ), $count )
+				/* translators: %d: number of pages. */
+				: sprintf( __( 'Sent are: titles and texts of the pages read (%d). They may name people.', 'autonewshost' ), $count )
+		);
+		echo '</li></ul>';
+		self::open( self::ASK );
+		self::id( $proposal );
+		echo '<button type="submit" class="button">' . ( Proposal::asked( $proposal ) ? esc_html__( 'Ask the AI again', 'autonewshost' ) : esc_html__( 'Ask the AI', 'autonewshost' ) ) . '</button></form></div>';
+	}
+
+	/**
+	 * Language the AI answers in: of the newsroom, for the station of the website.
+	 *
+	 * @param Newsroom|null $newsroom Newsroom.
+	 */
+	private static function language( ?Newsroom $newsroom ): string {
+		return $newsroom ? $newsroom->language : (string) get_bloginfo( 'language' );
 	}
 
 	/**
@@ -346,10 +398,7 @@ final class Page {
 			echo '<th scope="col">' . esc_html( $title ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
-		foreach ( Proposal::FIELDS as $field ) {
-			if ( ! $newsroom && in_array( $field, Proposal::NEWSROOM, true ) ) {
-				continue;
-			}
+		foreach ( Proposal::fields( $proposal['newsroom'] ) as $field ) {
 			$item = $proposal['items'][ $field ] ?? null;
 			$id   = 'anh-web-' . $field;
 			echo '<tr><td class="check-column">';
@@ -367,13 +416,13 @@ final class Page {
 				self::field( $field, $labels[ $field ], $input['values'][ $field ] ?? $item['value'], (string) ( $proposal['thumbs'][ $field ] ?? '' ) );
 			} else {
 				echo '<em>' . esc_html__( 'unknown', 'autonewshost' ) . '</em>';
-				if ( ! $proposal['asked'] && in_array( $field, Proposal::BY_AI, true ) ) {
+				if ( ! Proposal::asked( $proposal ) && in_array( $field, Proposal::BY_AI, true ) ) {
 					echo ' <span class="description">' . esc_html__( 'Only an AI can propose this.', 'autonewshost' ) . '</span>';
 				}
 			}
 			echo '</td><td data-label="' . esc_attr__( 'Found', 'autonewshost' ) . '">';
 			if ( $item ) {
-				$time = 'AI' === $item['place'] ? $proposal['asked'] : $proposal['time'];
+				$time = 'AI' === $item['place'] ? Proposal::asked( $proposal ) : $proposal['time'];
 				printf(
 					'<code>%1$s</code><br><a href="%2$s" target="_blank" rel="noopener noreferrer">%3$s</a><br>%4$s',
 					esc_html( 'AI' === $item['place'] ? __( 'Proposal of the AI', 'autonewshost' ) : $item['place'] ),
@@ -385,10 +434,10 @@ final class Page {
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
-		if ( isset( $proposal['items']['colors'] ) ) {
+		if ( ! $proposal['newsroom'] && isset( $proposal['items']['colors'] ) ) {
 			echo '<p><label><input type="checkbox" name="scheme" value="1"' . checked( ! empty( $input['scheme'] ), true, false ) . '> ' . esc_html__( 'Also use the two main colours as colour scheme of this website. This takes effect at once and can be changed in the Customizer.', 'autonewshost' ) . '</label></p>';
 		}
-		if ( array_intersect( Proposal::PICTURES, array_keys( $proposal['items'] ) ) ) {
+		if ( ! $proposal['newsroom'] && array_intersect( Proposal::PICTURES, array_keys( $proposal['items'] ) ) ) {
 			echo '<p><label><input type="checkbox" name="rights" value="1"> ' . esc_html__( 'I may use the ticked logo and picture here. They are copied to the media library with their source.', 'autonewshost' ) . '</label></p>';
 		}
 		echo '<p class="submit"><button type="submit" class="button button-primary">' . esc_html__( 'Take over what is ticked', 'autonewshost' ) . '</button></p></form>';

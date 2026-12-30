@@ -33,6 +33,7 @@ final class Module {
 			Page::ASK     => 'handle_ask',
 			Page::APPLY   => 'handle_apply',
 			Page::DISCARD => 'handle_discard',
+			Page::TARGET  => 'handle_target',
 		) as $action => $method ) {
 			add_action( 'admin_post_' . $action, array( Page::class, $method ) );
 		}
@@ -42,7 +43,7 @@ final class Module {
 	 * What was taken over last, for the setup assistant.
 	 *
 	 * @return array{time:int,url:string,newsroom:int,fields:string[]}|null Null if nothing was taken over
-	 *         yet. `fields` are keys of Proposal::FIELDS, and "scheme" for the colour scheme.
+	 *         yet. `newsroom` is 0 for a takeover for the whole station. `fields` are keys of Proposal::FIELDS, and "scheme" for the colour scheme.
 	 */
 	public static function last(): ?array {
 		$last = get_option( self::OPTION );
