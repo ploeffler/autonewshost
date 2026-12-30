@@ -1,6 +1,6 @@
 # Feinplanung 1.4
 
-**Stand:** Plan, noch nicht zum Bauen freigegeben. Entschieden (Peter, 30.12.2026): „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, und auf der Karte zu 1.4 „Erst nur planen“. Danach gilt:
+**Stand:** Plan, noch nicht zum Bauen freigegeben. Entschieden (Peter, 30.12.2026): „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, zu #414 „414 auch“, und auf der Karte zu 1.4 „Erst nur planen“. Danach gilt:
 
 - Kein Code-Thread startet, bevor Peter den Bau freigibt.
 - Jeder Merge und das Release v1.4 brauchen seine Freigabe; die Dauerfreigabe aus 1.3 ist ausgelaufen.
@@ -15,6 +15,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Prüfung des Avatar-Dienstes zeigt „OK“ oder „Fehler“ | #410 | P-A |
 | Prüfung von Yep behält das letzte echte Ergebnis, Knopf „Testsuche“ | #411 | P-B |
 | Telegram-Kanal wählen oder Link einfügen | #412 | T-A |
+| Stimme je Person mit Tempo und Tonlage, bei fal abgelegt und von dort übernommen | #414 | H-A, H-B |
 | Rolle je Redaktion statt für die ganze Website | #331 | Q-A, Q-B |
 | Einladungslinks für Rollen | #330 | E-A, E-B |
 | Darstellungsstile an Sendung und Person | #324 | D-A, D-B, D-C |
@@ -27,8 +28,8 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
 | 22 | P-A, P-B, Q-A, D-A | S, M, L, M | Peter den Bau freigibt |
-| 23 | Q-B, E-A, D-B, T-A | M, L, M, M | Welle 22 gemergt |
-| 24 | E-B, D-C | M, M | Welle 23 gemergt |
+| 23 | Q-B, E-A, D-B, T-A, H-A | M, L, M, M, M | Welle 22 gemergt |
+| 24 | E-B, D-C, H-B | M, M, L | Welle 23 gemergt |
 | 25 | X-A, dann R-A | L, S | Welle 24 gemergt; R-A nach bestandener Gesamtabnahme und Peters Release-Freigabe |
 
 **Warum diese Reihenfolge**
@@ -36,28 +37,32 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 - P-A und P-B hängen von nichts ab. Sie stehen in der ersten Welle, damit die Fehler früh behoben auf `main` liegen.
 - Q-A kommt vor allem, was Rollen vergibt: Q-B und E-A schreiben in denselben neuen Speicher.
 - T-A kommt nach Q-A, weil die Liste der Kanäle je Redaktion nach Rechten gefiltert wird, und nach P-B, weil sie beim Löschen einer Verbindung aufräumt.
+- H-A kommt nach P-A, weil beide `FalDriver.php` ändern, und vor H-B, weil erst dort Tempo und Tonlage gespeichert werden.
 - D-A legt Bibliothek, Felder und Prompt an; D-B und D-C bauen nur noch darauf auf.
-- Q-B, E-B und D-C ändern alle den Reiter „Team“ (`assets/redaktion/redaktion.js`). Darum Q-B in Welle 23, und in Welle 24 gehört die Datei nur D-C; E-B arbeitet in einer eigenen Datei, deren Einbindung Q-B vorbereitet.
+- Q-B, E-B und D-C ändern alle den Reiter „Team“ (`assets/redaktion/redaktion.js`). Darum Q-B in Welle 23, und in Welle 24 gehört die Datei nur D-C; E-B und H-B arbeiten in je einer eigenen Datei, deren Einbindung Q-B vorbereitet.
 
 ## 3. Dateieigner
 
 | Bereich | Welle 22 | Welle 23 | Welle 24 |
 |---|---|---|---|
-| `src/Newsdesk/Connections/Drivers/Avatar.php`, `src/Render/Avatar/FalDriver.php`, `docs/avatare.md` | P-A | – | – |
+| `src/Newsdesk/Connections/Drivers/Avatar.php` | P-A | – | – |
+| `src/Render/`, `docs/avatare.md` | P-A (nur `Avatar/FalDriver.php`) | H-A | – |
+| `src/Fal/`, `src/Rest/Fal.php`, `assets/redaktion/fal.js`, `docs/fal.md`, `docs/moderation.md` | P-A (nur `Shelf/Queue.php`) | – | H-B |
+| `src/Rest/Stimme.php`, `assets/redaktion/stimme.js` (neu) | – | Q-B (nur das Skript, leer eingebunden) | H-B |
 | übriges `src/Newsdesk/Connections/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `assets/newsdesk/admin-connections.js` | P-B | T-A (nur `Connections/Repository.php`) | – |
 | `src/Roles/`, `src/Newsroom/Membership.php`, `src/Staff/Access.php`, `src/Approval/`, `src/Redaktion/Areas.php`, `src/Newsdesk/Publish/Rights.php` | Q-A | – | – |
 | `src/Maintenance/Uninstall.php` | Q-A | E-A; T-A nennt ihre Option im PR, E-A trägt sie ein | – |
 | `src/Rest/Redaktion.php`, `src/Admin/StaffActions.php`, `src/Admin/NewsroomActions.php`, `assets/redaktion/redaktion.js`, `docs/rechte-und-rollen.md` | Q-A (nur PHP) | Q-B | D-C, nicht `NewsroomActions.php` und `rechte-und-rollen.md` |
 | `src/Maintenance/Export.php`, `Import.php` | D-A (Stil) | Q-B (Rollen) | – |
 | `src/Einladung/`, `src/Rest/Einladungen.php` (neu) | – | E-A | E-B |
-| `src/Plugin.php`, `src/Rest/Module.php` | Q-A | E-A | – |
+| `src/Plugin.php`, `src/Rest/Module.php` | Q-A | E-A | H-B |
 | `src/Redaktion/Page.php` | Q-A | Q-B | E-B |
 | `assets/redaktion/einladungen.js` (neu) | – | Q-B (leer eingebunden) | E-B |
 | `src/Publish/Telegram/`, `src/Rest/TelegramTests.php`, `assets/redaktion/telegram-test.js`, `docs/installation.md` | – | T-A | – |
 | `src/Style/`, `src/Show/Template.php`, `src/Staff/Presenters.php`, `data/stile.json`, Beispielbilder | D-A | – | – |
 | `src/Startbild/`, `src/Studio/`, `src/Rest/Sendungen.php`, `src/Rest/SendungenPlanung.php`, `src/Admin/ShowActions.php`, `assets/redaktion/sendungen.js`, `startbilder.js`, `szenen.js` | – | D-B | – |
 | `assets/redaktion/stile.js` (neu, Auswahl mit Bildern) | – | D-B | D-C |
-| `src/Anchor/`, `assets/redaktion/anchor.js` | – | – | D-C |
+| `src/Anchor/`, `assets/redaktion/anchor.js` | – | H-A (nur `TestVideo.php`) | D-C |
 
 Weitere Stellen, an denen Q-A eine Rechteprüfung ändern muss, gehören in Welle 22 ihr, solange sie nicht oben anders vergeben sind. `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A; die Zeilen nennen ihre Texte im PR unter „Doku“ und ergänzen die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
 
@@ -71,6 +76,7 @@ S · Welle 22 · Auftrag: #410
 - Eine Antwort ohne Preis für das Modell gilt als „Modell nicht gefunden“; die fal-Dokumentation sagt nicht, ob dann 404 kommt.
 - „OK“ nennt Modell und Grenze der Prüfung (Guthaben und Startrecht ungeprüft). Der Text passt in das Feld `account` von `Status`, das die Seite schon zeigt; so bleibt `ConnectionsPage.php` bei P-B.
 - Die Prüfung ist für Treiber aus Erweiterungen freiwillig. Fehlt sie, steht dort der Satz, dass der Anbieter keine anbietet.
+- **Dazu ein wackliger Test:** `StudioShelfTest::test_one_refused_picture_does_not_hold_up_the_others` wird rot, wenn beim Vormerken die Sekunde umspringt, weil `Fal\Shelf\Queue::due()` dann ein Studio vor seine Redaktion stellt. Ursache und geprüfte Änderung stehen am PR #413. Sie kommt hier als eigener Commit mit Test hinein, damit die übrigen PRs nicht zufällig rot werden.
 - **Abnahme:** wie in #410; `FalAvatarTest` erwartet heute „Nicht geprüft“ und wird angepasst.
 
 ### P-B Yep behält sein Ergebnis, „Testsuche“
@@ -121,6 +127,25 @@ M · Welle 23 · Abhängig: P-B, Q-A · Auftrag: #412
 - Die Liste richtet sich nach dem Bot, der an diesem Feld gilt. Kanäle des gemeinsamen Bots sieht nur, wer Einstellungen verwalten darf.
 - **Abnahme:** wie in #412. Den Versuch mit einem echten Bot und privaten Kanal macht Peter im Release.
 
+### H-A Stimme mit Tempo, Tonlage und Stimmung
+M · Welle 23 · Abhängig: P-A · Grundlage: #414 Punkte 1 und 4
+
+- **Ziel:** Zu jeder fal-Stimme sind Tempo, Tonlage und Stimmung gespeichert und kommen im Tonauftrag an, auch im Testvideo. Ein Schalter je Person lässt sie sprechen, obwohl der Server Piper hat.
+- `SoundDriver::speak()` ist die Schnittstelle für Erweiterungen und behält ihre Parameter. Die Einstellungen gehen über eine freiwillige Ergänzung; ein Treiber ohne sie spricht wie bisher.
+- `voices` in der Option `anh_avatar` bleibt eine Liste aus Person und Stimme, die Einstellungen kommen in ein eigenes Feld. So läuft die Seite auch nach einem Rollback auf 1.3.
+- Der Vorrang von Piper steckt an mehreren Stellen (`Clip`, `Pieces`, `Production`, `TestVideo::speaks_here()`). Eine gemeinsame Auskunft entscheidet, und dieselbe zeigt an, wer wirklich spricht. Der Schalter ist aus; weil er Kosten auslöst, setzt ihn nur die Administration, wie heute die fal-Stimme.
+- **Abnahme:** Ohne Angaben ist der Auftrag wie in 1.3; mit eingeschaltetem Schalter gelten Preis, Tagesgrenze und Reserve unverändert (Tests).
+
+### H-B Stimme bei fal ablegen und übernehmen
+L · Welle 24 · Abhängig: H-A, Q-B · Grundlage: #414 Punkte 2, 3 und 5
+
+- **Ziel:** Je Person eine Untersammlung in der Sammlung der Redaktion, deren Beschreibung die Stimme trägt; Übernehmen von dort, sonst über „Stimme aus fal wählen“.
+- **Geprüft am 30.12.2026, nur lesend:** `GET /v1/models/requests/by-endpoint` mit `expand=payloads` liefert mit einem API-Schlüssel die Tonaufträge samt `voice_id`, `speed`, `pitch`, `emotion` und `vol`. `start` muss gesetzt sein, sonst kommen nur die letzten 24 Stunden. fal verlangt dafür das Recht `models:requests:read`; fehlt es dem Schlüssel, steht das dort.
+- **Noch nicht geprüft:** ob sich die Beschreibung einer Untersammlung mit dem Schlüssel ändern lässt. Das verändert ein echtes Konto und braucht vorher Peters Ja (Entscheidung 4). Geht es nicht, bleibt „Stimme aus fal wählen“ und das Ablegen entfällt.
+- Abgelegte Werte gelten als fremde Eingabe: nur bekannte Stimmen und erlaubte Bereiche, sonst bleibt die bisherige Stimme mit Hinweis. Die Auftragsliste sieht nur die Administration, mit gekürztem Text, und nichts davon wird gespeichert.
+- Die Oberfläche an der Person liegt in `stimme.js`, damit `redaktion.js` in dieser Welle bei D-C bleibt.
+- **Abnahme:** wie in #414; Ablegen und Übernehmen starten nie ein Modell und löschen nichts (Test).
+
 ### E-B Einladungen: Oberfläche
 M · Welle 24 · Abhängig: E-A, Q-B · Grundlage: #330 „Ablauf“
 
@@ -167,11 +192,13 @@ S · Welle 25 · Abhängig: X-A, Gesamtabnahme, Freigabe von Peter für genau di
 | 1 | Darf die Chefredaktion in ihrer Redaktion Rollen auch ändern oder nur einladen (#331)? | beides, mit demselben Schalter, voreingestellt aus | Welle 23 |
 | 2 | Welche der 14 Stile kommen ins Plugin (#324)? | die 8 ohne Bezug auf bekannte Werke: Blockbuster, Natur-Dokumentation, Retro-Film, Gaming Cinematic, Anime, Comic Noir, Flat Design, Stop-Motion mit Holzfigur | Welle 22 |
 | 3 | Kurze Clips je Stil mit echten Videomodellen? | erst wenn D-C steht, mit Preis vorab | Welle 25 |
+| 4 | Darf an deinem fal-Konto eine Test-Untersammlung angelegt und ihre Beschreibung geändert werden (#414)? | ja, einmal, kostenlos; ANH löscht sie nicht, das machst du | Welle 24 |
 
 ## 6. Gesamtabnahme
 
 - Avatar-Dienst und Yep zeigen mit nachgestellten Antworten „OK“ oder den Grund; Öffnen der Seite und „Alle prüfen“ kosten nichts.
 - Ein Beitragslink aus einem privaten Telegram-Kanal wird an allen drei Feldern zur richtigen ID; die Suche löscht nie einen Webhook und zeigt keine Kanäle anderer Redaktionen.
+- Eine Stimme mit geänderter Tonlage liegt nach dem Speichern bei fal und lässt sich in einer zweiten Redaktion übernehmen; Piper spricht weiter, bis der Schalter an ist.
 - Eine Seite mit 1.3 hat nach dem Update für jede Person dieselben Rechte. Danach kann dieselbe Person in Redaktion A freigeben und in B nur ansehen.
 - Eine eingeladene Person ohne Konto landet in genau einer Redaktion mit genau einer Rolle.
 - Eine Sendung mit Stil liefert Prompts mit diesem Stil, eine Person mit eigenem behält ihn; ohne Auswahl ist alles wie in 1.3.
@@ -182,8 +209,8 @@ S · Welle 25 · Abhängig: X-A, Gesamtabnahme, Freigabe von Peter für genau di
 | Welle | ANH-CODE | ANH-CODE-2 | ANH-CODE-3 | ANH-CODE-4 | ANH-CODE-5 |
 |---|---|---|---|---|---|
 | 22 | P-A | P-B | Q-A | D-A | – |
-| 23 | Q-B | E-A | D-B | T-A | – |
-| 24 | E-B | D-C | – | – | – |
+| 23 | Q-B | E-A | D-B | T-A | H-A |
+| 24 | E-B | D-C | H-B | – | – |
 | 25 | X-A, dann R-A | – | – | – | – |
 
-Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A, P-B und T-A sind #410, #411 und #412 die Aufträge; die übrigen Issues entstehen vor dem Start ihrer Welle. Weicht ein Issue vom Plan ab, gilt das Issue.
+Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A, P-B und T-A sind #410, #411 und #412 die Aufträge, #414 ist die Grundlage für H-A und H-B. Die übrigen Issues entstehen vor dem Start ihrer Welle. Weicht ein Issue vom Plan ab, gilt das Issue.

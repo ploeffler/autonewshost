@@ -54,7 +54,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 23. Docker-Images gibt es erst wieder zu Version 2.0. Das ersetzt 22: Zu 1.x erscheinen keine mehr, auch nicht zu zweistelligen Versionen.
 24. Version 1.2.5 umfasst #303, #375, #379 und #380. Dauerfreigabe für grüne PRs bis v1.2.5, danach wird v1.2.5 veröffentlicht, ohne Docker-Images.
 25. Version 1.3 umfasst #297, #302 und #381. Dauerfreigabe für grüne PRs samt Release v1.3, ohne Docker-Images.
-26. #410 und #411 werden mit Version 1.4 behoben, #412 kommt dazu. 1.4 umfasst damit #324, #330, #331 und #410 bis #412. Erst nur planen; Bau, Merges und Release brauchen eine eigene Freigabe.
+26. #410 und #411 werden mit Version 1.4 behoben, #412 und #414 kommen dazu. 1.4 umfasst damit #324, #330, #331, #410 bis #412 und #414. Erst nur planen; Bau, Merges und Release brauchen eine eigene Freigabe.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
