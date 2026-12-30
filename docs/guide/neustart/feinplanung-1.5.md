@@ -24,7 +24,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
-| 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | Bau freigegeben und dieser Plan gemergt; F-A erst nach dem Ergebnis in Abschnitt 6 |
+| 26 | B-A, N-A, W-A, F-A, D-A | S, S, M, L, L | Bau freigegeben und dieser Plan gemergt |
 | 27 | F-B, F-C, D-B, C-A | L, M, M, L | Welle 26 gemergt |
 | 28 | E-A, C-B, L-A | L, M, L | Welle 27 gemergt |
 | 29 | L-B | M | Welle 28 gemergt |
@@ -74,7 +74,7 @@ S · Welle 26 · #446, wie dort beschrieben
 M · Welle 26 · #448, wie dort beschrieben
 
 ### F-A fal über MCP: eine Verbindung, Bibliothek
-L · Welle 26 · #434 · Abhängig: Abschnitt 6
+L · Welle 26 · #434 · Abhängig: –
 
 - Personen, Studios, Szenen, Sammlungen und das Lesen der Bibliothek laufen über den MCP-Server mit der fal-Verbindung, ohne KI dazwischen. `Fal\Shelf\Provider` bleibt die Schnittstelle.
 - Zuerst prüft die Zeile, welche Werkzeuge der Server anbietet (Bibliothek, Hochladen, Aufträge, Status, Preise). Fehlt eines, das ein bisheriger Aufruf braucht, kommt das vor dem Weiterbauen als Kommentar ins Issue und an Peter.
@@ -155,9 +155,10 @@ S · Welle 30 · Nur mit Peters Freigabe für genau dieses Release.
 
 | Was | Wer | Wirkt auf |
 |---|---|---|
-| Nimmt fal den Schlüssel über MCP an? Peter klickt „Verbindung zur Bibliothek prüfen“ in 1.4. | Peter, zugesagt | F-A, F-B, F-C |
 | Nimmt ElevenLabs die Anmeldung von ANH an? Peter probiert es mit einem eigenen Konnektor in 1.4. Scheitert es, wird der Ersatzweg erfragt. | Peter, zugesagt | E-A |
 | Bau, Automerge und Release von 1.5 | Peter | alle Zeilen |
+
+**Geklärt (30.12.2026, installierte 1.4 mit Peters Konto):** fal nimmt den Schlüssel über MCP an. Nach einem hochgeladenen Szenenbild standen Umgebung und Totale auf „Bei fal abgelegt“. Daneben meldete das Studio eine Zeitüberschreitung nach 30 Sekunden; nach den Zeitgrenzen im Code stammt sie eher von der öffentlichen Schnittstelle (`Fal\Shelf\FalShelf`) als von MCP, das ist nicht nachgeprüft. F-A sieht sich das mit an. Die Werkzeuge für Videos, Ton und Bilder sind damit noch nicht geprüft.
 
 ## 7. Gesamtabnahme
 
