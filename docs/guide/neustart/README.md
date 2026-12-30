@@ -59,4 +59,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 - Version 1.0.0 (Wellen 0 bis 7) ist seit dem 28.12.2026 veröffentlicht, Version 1.1.0 (Wellen 8 bis 11) seit dem 29.12.2026.
 - W7-F (eigenes Docker-Image) ist durch W11-B ersetzt und erledigt. Veröffentlicht sind die Images `v1.1.0` und `v1.2` (zugleich `latest`).
 - Version 1.2 (Wellen 12 bis 18) ist seit dem 30.12.2026 veröffentlicht, [Gesamtabnahme](../../abnahme-1.2.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues.
-- Version 1.2.5 ist in Arbeit (Entscheidung 24). Ob sie schon erschienen ist, zeigt die [Release-Seite](https://github.com/ploeffler/autonewshost/releases).
+- Version 1.2.5 ist seit dem 30.12.2026 veröffentlicht (Entscheidung 24), ohne Docker-Images. Handprüfungen mit echten Diensten macht Peter im Release.
