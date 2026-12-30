@@ -8,11 +8,13 @@
 namespace Autonewshost\Render\Local;
 
 use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
-use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Result;
+use Autonewshost\Render\Core\ShowsVideos;
 use Autonewshost\Render\Core\Status;
+use Autonewshost\Script\OwnVideo;
 use Autonewshost\Studio\RenderData;
 
 defined( 'ABSPATH' ) || exit;
@@ -29,9 +31,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * Of the studio it takes colours, station name, logo, background, jingle, the place of
  * the subtitles and, in a video, intro and outro. It draws neither presenter nor
- * sources. A file that cannot be used is left out.
+ * sources. A file that cannot be used is left out. Own videos of the script are different:
+ * if one of them fails, the attempt fails.
  */
-final class LocalRenderer implements Renderer {
+final class LocalRenderer implements ShowsVideos {
 
 	public const ID = 'local';
 
@@ -76,12 +79,25 @@ final class LocalRenderer implements Renderer {
 		return new Availability( true, '', $formats );
 	}
 
+	public function refuses_videos( array $videos ): string {
+		$waiting = array_filter( $videos, static fn( array $video ): bool => OwnVideo::WAIT === $video['missing'] );
+		return $waiting && ! $this->reads_videos() ? 'this server has no FFmpeg that could read own videos' : '';
+	}
+
+	/**
+	 * Whether ffmpeg can take anything from a video here.
+	 */
+	private function reads_videos(): bool {
+		return in_array( true, $this->host->features(), true );
+	}
+
 	public function submit( RenderJob $job ): string {
 		$root = $this->work->root();
 		if ( ! wp_mkdir_p( $root ) || ! $this->host->has_space( $root ) ) {
 			throw new RenderException( 'There is not enough space in the temporary folder.' );
 		}
-		return $this->work->create( $job->to_array() );
+		// The show tells to which newsroom an own video has to belong.
+		return $this->work->create( array( 'show_id' => $job->show_id ) + $job->to_array() );
 	}
 
 	public function poll( string $remote ): Status {
@@ -123,7 +139,19 @@ final class LocalRenderer implements Renderer {
 			$parts[] = $part;
 		}
 
-		$this->compose( $dir, $job, $sentences, $parts, $mixing );
+		$videos = $this->videos( $job );
+		foreach ( $videos['shown'] as $segment => $video ) {
+			$name = 'own-' . $segment;
+			if ( ! is_file( $dir . '/' . $name . '.json' ) ) {
+				if ( $new && microtime( true ) >= $end ) {
+					return new Status( Status::RUNNING, 85, 'videos' );
+				}
+				$this->excerpt( $dir, $job, $video, $name, $parts, $mixing );
+				++$new;
+			}
+		}
+
+		$this->compose( $dir, $job, $sentences, $parts, $mixing, $videos );
 		return new Status( Status::DONE, 100 );
 	}
 
@@ -145,7 +173,8 @@ final class LocalRenderer implements Renderer {
 			$copy,
 			$file,
 			(string) file_get_contents( $dir . '/subtitles.vtt' ),
-			(array) ( $this->work->job( $dir )['disclosure'] ?? array() )
+			(array) ( $this->work->job( $dir )['disclosure'] ?? array() ),
+			(array) ( $done['videos'] ?? array() )
 		);
 	}
 
@@ -168,6 +197,103 @@ final class LocalRenderer implements Renderer {
 	}
 
 	/**
+	 * The own videos of the script that get into the media, and what the result says about the
+	 * others: without a picture only sound counts, and without ffmpeg nothing can be read.
+	 *
+	 * @param array<string,mixed> $job job.json.
+	 * @return array{shown:array<int,array<string,mixed>>,left_out:array<int,array<string,mixed>>} By position of the block.
+	 */
+	private function videos( array $job ): array {
+		$videos  = array(
+			'shown'    => array(),
+			'left_out' => array(),
+		);
+		$picture = $this->makes_video( $job );
+		foreach ( (array) ( $job['segments'] ?? array() ) as $segment => $block ) {
+			if ( empty( $block['video'] ) ) {
+				continue;
+			}
+			if ( ! $picture && ! $block['video']['sound'] ) {
+				$videos['left_out'][ $segment ] = OwnVideos::left_out( $segment, OwnVideos::SILENT );
+			} elseif ( ! $this->reads_videos() ) {
+				$videos['left_out'][ $segment ] = OwnVideos::left_out( $segment, OwnVideos::NO_FFMPEG );
+			} else {
+				$videos['shown'][ $segment ] = $block['video'];
+			}
+		}
+		return $videos;
+	}
+
+	/**
+	 * Whether a job becomes a video here.
+	 *
+	 * @param array<string,mixed> $job job.json.
+	 */
+	private function makes_video( array $job ): bool {
+		return Availability::VIDEO === ( $job['format'] ?? '' ) && $this->host->features()['video'];
+	}
+
+	/**
+	 * Prepares the excerpt of one own video.
+	 *
+	 * @param string              $dir     Folder.
+	 * @param array<string,mixed> $job     job.json.
+	 * @param array<string,mixed> $video   Settings, see OwnVideos::data().
+	 * @param string              $name    Name without ending in $dir.
+	 * @param string[]            $parts   WAV files of the speech.
+	 * @param int                 $timeout Seconds for ffmpeg.
+	 */
+	private function excerpt( string $dir, array $job, array $video, string $name, array $parts, int $timeout ): void {
+		if ( ! is_file( $dir . '/speech.json' ) ) {
+			Wav::join( $parts, $dir . '/speech.wav' );
+			file_put_contents( $dir . '/speech.json', (string) wp_json_encode( $this->composer->speech_loudness( $dir, 'speech.wav', $timeout ) ) );
+			wp_delete_file( $dir . '/speech.wav' );
+		}
+		$this->composer->excerpt(
+			$dir,
+			OwnVideos::file( $video, (int) ( $job['show_id'] ?? 0 ) )['path'],
+			$video,
+			$name,
+			$this->makes_video( $job ) ? array( 1280, 720 ) : null,
+			(string) ( $job['disclosure']['overlay'] ?? '' ),
+			2,
+			(float) json_decode( (string) file_get_contents( $dir . '/speech.json' ) ),
+			$timeout
+		);
+		// Only a complete excerpt gets this.
+		file_put_contents( $dir . '/' . $name . '.json', '{}' );
+	}
+
+	/**
+	 * Where the own videos come into the speech: before the next sentence, at a frame.
+	 *
+	 * @param array<string,mixed>                       $job    job.json.
+	 * @param array<int,array<string,mixed>>            $shown  Videos by position of the block.
+	 * @param array<int,array{start:float,end:float}> $times  When each sentence is spoken.
+	 * @param int                                       $frames Length of the speech.
+	 * @return array{at:array<int,int>,moved:array<int,int>} Frame of the speech by block, and for each sentence how many frames of video come before it.
+	 */
+	private static function cuts( array $job, array $shown, array $times, int $frames ): array {
+		$at       = array();
+		$moved    = array();
+		$sentence = 0;
+		$before   = 0;
+		foreach ( (array) $job['segments'] as $segment => $block ) {
+			if ( isset( $shown[ $segment ] ) ) {
+				$at[ $segment ] = isset( $times[ $sentence ] ) ? min( $frames, (int) floor( $times[ $sentence ]['start'] * Composer::FPS + 0.001 ) ) : $frames;
+				$before        += OwnVideos::frames( $shown[ $segment ] );
+			}
+			foreach ( Text::sentences( (string) ( $block['text'] ?? '' ) ) as $text ) {
+				$moved[ $sentence++ ] = $before;
+			}
+		}
+		return array(
+			'at'    => $at,
+			'moved' => $moved,
+		);
+	}
+
+	/**
 	 * Joins the speech and builds subtitles and media.
 	 *
 	 * @param string              $dir       Folder.
@@ -175,12 +301,13 @@ final class LocalRenderer implements Renderer {
 	 * @param string[]            $sentences Sentences.
 	 * @param string[]            $parts     Their WAV files.
 	 * @param int                 $timeout   Seconds for ffmpeg.
+	 * @param array{shown:array<int,array<string,mixed>>,left_out:array<int,array<string,mixed>>} $videos Result of videos().
 	 */
-	private function compose( string $dir, array $job, array $sentences, array $parts, int $timeout ): void {
+	private function compose( string $dir, array $job, array $sentences, array $parts, int $timeout, array $videos ): void {
 		$studio   = (array) ( $job['studio'] ?? array() );
 		$label    = (array) ( $job['disclosure'] ?? array() );
 		$features = $this->host->features();
-		$video    = Availability::VIDEO === ( $job['format'] ?? '' ) && $features['video'];
+		$video    = $this->makes_video( $job );
 		$jingle   = $features['video'] || $features['mp3'] ? $this->jingle( $dir, $studio, $parts[0], $timeout ) : '';
 		$times    = Wav::join( $jingle ? array_merge( array( $jingle ), $parts ) : $parts, $dir . '/audio.wav' );
 		if ( $jingle ) {
@@ -192,14 +319,19 @@ final class LocalRenderer implements Renderer {
 		);
 		$breaking = (string) ( $job['breaking'] ?? '' );
 		$offset   = 0.0;
+		$info     = Wav::info( $dir . '/audio.wav' );
+		$seconds  = $info['bytes'] / ( $info['rate'] * $info['channels'] * 2 );
+		$frames   = (int) ceil( $seconds * Composer::FPS );
+		$cuts     = self::cuts( $job, $videos['shown'], $times, $frames );
+		$pieces   = $videos['shown'] ? self::pieces( $cuts['at'], $videos['shown'], $frames, $video ) : array();
 		if ( $video ) {
-			$info    = Wav::info( $dir . '/audio.wav' );
-			$seconds = $info['bytes'] / ( $info['rate'] * $info['channels'] * 2 );
-			$file    = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout, $this->look( $dir, $studio ), $breaking );
+			$file = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout, $this->look( $dir, $studio ), $breaking );
 			if ( '' !== $breaking ) {
 				$this->composer->opener( $dir, 'opener.mp4', array( 1280, 720 ), $breaking, $metadata['title'], (string) ( $label['overlay'] ?? '' ), true, $timeout );
 			}
-			$offset = $this->frame( $dir, $studio, $metadata, $timeout, '' !== $breaking );
+			$offset = $this->frame( $dir, $studio, $metadata, $timeout, '' !== $breaking, $pieces );
+		} elseif ( $pieces ) {
+			$file = $this->composer->splice( $dir, $pieces, $metadata, $timeout );
 		} elseif ( $features['mp3'] ) {
 			$file = $this->composer->mp3( $dir, $metadata, $timeout );
 		} else {
@@ -207,14 +339,63 @@ final class LocalRenderer implements Renderer {
 		}
 		$spoken = array();
 		foreach ( $sentences as $number => $sentence ) {
+			$later    = $offset + $cuts['moved'][ $number ] / Composer::FPS;
 			$spoken[] = array(
-				'start' => $times[ $number ]['start'] + $offset,
-				'end'   => $times[ $number ]['end'] + $offset,
+				'start' => $times[ $number ]['start'] + $later,
+				'end'   => $times[ $number ]['end'] + $later,
 				'text'  => $sentence,
 			);
 		}
+		$said   = $videos['left_out'];
+		$before = 0;
+		foreach ( $videos['shown'] as $segment => $own ) {
+			$start            = $offset + ( $cuts['at'][ $segment ] + $before ) / Composer::FPS;
+			$before          += OwnVideos::frames( $own );
+			$said[ $segment ] = OwnVideos::shown( $segment, $own, $start );
+			array_push( $spoken, ...OwnVideos::cues( $own, $start ) );
+		}
+		ksort( $said );
+		if ( $videos['shown'] ) {
+			usort( $spoken, static fn( array $a, array $b ): int => $a['start'] <=> $b['start'] );
+		}
 		file_put_contents( $dir . '/subtitles.vtt', Text::vtt( $spoken, ( $studio['subtitle_position'] ?? '' ) === 'top' ) );
-		file_put_contents( $dir . '/done.json', (string) wp_json_encode( array( 'file' => $file ) ) );
+		file_put_contents( $dir . '/done.json', (string) wp_json_encode( array( 'file' => $file ) + ( $said ? array( 'videos' => array_values( $said ) ) : array() ) ) );
+	}
+
+	/**
+	 * Speech and excerpts in the order of the episode, for Composer::splice().
+	 *
+	 * @param array<int,int>                 $cuts    Frame of the speech by block.
+	 * @param array<int,array<string,mixed>> $shown   Videos by block.
+	 * @param int                            $frames  Length of the speech.
+	 * @param bool                           $picture Whether the episode is a video.
+	 * @return array<int,array{video:string,audio:string,from:int,frames:int}>
+	 */
+	private static function pieces( array $cuts, array $shown, int $frames, bool $picture ): array {
+		$pieces = array();
+		$from   = 0;
+		$speech = static function ( int $until ) use ( &$pieces, &$from, $picture ): void {
+			if ( $until > $from ) {
+				$pieces[] = array(
+					'video'  => $picture ? 'main.mp4' : '',
+					'audio'  => 'audio.wav',
+					'from'   => $from,
+					'frames' => $until - $from,
+				);
+				$from     = $until;
+			}
+		};
+		foreach ( $shown as $segment => $video ) {
+			$speech( $cuts[ $segment ] );
+			$pieces[] = array(
+				'video'  => $picture ? 'own-' . $segment . '.mp4' : '',
+				'audio'  => 'own-' . $segment . '.wav',
+				'from'   => 0,
+				'frames' => OwnVideos::frames( $video ),
+			);
+		}
+		$speech( $frames );
+		return $pieces;
 	}
 
 	/**
@@ -285,16 +466,18 @@ final class LocalRenderer implements Renderer {
 	}
 
 	/**
-	 * Puts intro and outro, and the opener of breaking news, around media.mp4.
+	 * Puts intro and outro, and the opener of breaking news, around media.mp4, and own videos
+	 * into it.
 	 *
 	 * @param string               $dir      Folder.
 	 * @param array<string,mixed>  $studio   Studio of the job.
 	 * @param array<string,string> $metadata Tags of the file.
 	 * @param int                  $timeout  Seconds for ffmpeg.
 	 * @param bool                 $opener   Whether there is an opener.mp4.
+	 * @param array<int,array<string,mixed>> $pieces Result of pieces(), empty without own videos.
 	 * @return float Length of what comes before, which moves the subtitles.
 	 */
-	private function frame( string $dir, array $studio, array $metadata, int $timeout, bool $opener ): float {
+	private function frame( string $dir, array $studio, array $metadata, int $timeout, bool $opener, array $pieces ): float {
 		$videos  = $opener ? array( 'opener.mp4', 'main.mp4' ) : array( 'main.mp4' );
 		$seconds = $opener ? Composer::OPENER_SECONDS : 0.0;
 		foreach ( array( 'intro', 'outro' ) as $slot ) {
@@ -314,7 +497,13 @@ final class LocalRenderer implements Renderer {
 				$videos[] = $slot . '.mp4';
 			}
 		}
-		if ( count( $videos ) > 1 ) {
+		if ( $pieces ) {
+			rename( $dir . '/media.mp4', $dir . '/main.mp4' );
+			$at     = (int) array_search( 'main.mp4', $videos, true );
+			$around = array_map( static fn( string $name ): array => array( 'video' => $name ), $videos );
+			array_splice( $around, $at, 1, $pieces );
+			$this->composer->splice( $dir, $around, $metadata, $timeout );
+		} elseif ( count( $videos ) > 1 ) {
 			rename( $dir . '/media.mp4', $dir . '/main.mp4' );
 			$this->composer->join( $dir, $videos, $metadata, $timeout );
 		}

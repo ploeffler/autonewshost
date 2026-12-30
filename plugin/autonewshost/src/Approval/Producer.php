@@ -21,6 +21,7 @@ use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Videos as ShowVideos;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
@@ -170,12 +171,21 @@ final class Producer {
 			return;
 		}
 
+		$wait = Videos::waiting( Videos::before( $show ) );
+		if ( $wait ) {
+			// Somebody may still approve or replace the video.
+			self::expired( $job )
+				? $this->skip( $episode_id, $id, $token, Videos::WAITS )
+				: Jobs::defer( $id, $token, time() + self::WAIT, mb_substr( Videos::reason( $wait ), 0, 300 ) );
+			return;
+		}
+
 		// A repeated attempt may choose the same events again.
 		Episodes::set_items( $episode_id, array() );
 		$until     = null === $row['planned_at'] ? (int) $job['created_at'] : $row['planned_at'];
 		$wanted    = (int) ( $payload['event_id'] ?? 0 );
 		$source    = $wanted ? new OneEvent( $this->source, $wanted ) : $this->source;
-		$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ) );
+		$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ), ShowVideos::seconds( ShowVideos::get( (int) $show['id'] ) ) );
 		/**
 		 * Fires when the stories of an episode have been chosen, also if there are none.
 		 *
@@ -210,6 +220,7 @@ final class Producer {
 			return;
 		}
 
+		$script   = Videos::add( $script, $show );
 		$material = array();
 		foreach ( $script->segments as $segment ) {
 			$event = 'story' === $segment->type ? $this->source->event( $segment->event_id ) : null;

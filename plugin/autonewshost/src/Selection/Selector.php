@@ -96,9 +96,10 @@ final class Selector {
 	 *
 	 * @param array<string,mixed> $show  Template from Show\Template::get().
 	 * @param \DateTimeInterface  $until Latest report that counts.
+	 * @param int                 $videos Seconds of the own videos of the show, which leave less time for stories.
 	 * @return Selection Empty when the format of the show does not exist.
 	 */
-	public function select( array $show, \DateTimeInterface $until ): Selection {
+	public function select( array $show, \DateTimeInterface $until, int $videos = 0 ): Selection {
 		$show   = array_merge( Template::defaults(), array( 'id' => 0 ), $show );
 		$format = Formats::load()[ $show['format'] ] ?? null;
 		if ( null === $format ) {
@@ -107,7 +108,7 @@ final class Selector {
 		$skipped = array();
 		$pool    = $this->candidates( $show, $format, $until->getTimestamp(), $skipped );
 
-		return $this->fill( $show, $format, $pool, $skipped );
+		return $this->fill( $show, $format, $pool, $skipped, $videos );
 	}
 
 	/**
@@ -298,13 +299,16 @@ final class Selector {
 	 * @param array<string,mixed> $format  Format.
 	 * @param Item[]              $pool    Candidates.
 	 * @param Reason[]            $skipped Omissions so far.
+	 * @param int                 $videos  Seconds of own videos.
 	 */
-	private function fill( array $show, array $format, array $pool, array $skipped ): Selection {
-		$duration  = $format['duration'];
-		$wanted    = $show['length'] ? (int) $show['length'] : $duration['target'];
-		$ceiling   = 'breaking' === $format['kind']
+	private function fill( array $show, array $format, array $pool, array $skipped, int $videos ): Selection {
+		$duration = $format['duration'];
+		$wanted   = $show['length'] ? (int) $show['length'] : $duration['target'];
+		$ceiling  = 'breaking' === $format['kind']
 			? $duration['max']
 			: min( $duration['max'], (int) round( $wanted * self::TOLERANCE ) );
+		// However long the videos are, the stories keep the shortest length of the format.
+		$ceiling   = max( min( $ceiling, $duration['min'] ), $ceiling - $videos );
 		$max_items = $show['max_items'] ? (int) $show['max_items'] : $format['max_items'];
 		if ( ! empty( $format['positions'] ) ) {
 			// The show may still have the number of another format.

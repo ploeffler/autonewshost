@@ -43,7 +43,32 @@ final class Script {
 	 * The whole spoken text.
 	 */
 	public function text(): string {
-		return implode( "\n\n", array_map( static fn( Segment $s ): string => $s->text, $this->segments ) );
+		return implode( "\n\n", array_map( static fn( Segment $s ): string => $s->text, $this->spoken() ) );
+	}
+
+	/**
+	 * The blocks somebody speaks, by their position in the script.
+	 *
+	 * @return array<int,Segment>
+	 */
+	public function spoken(): array {
+		return array_filter( $this->segments, static fn( Segment $s ): bool => ! $s->is_video() );
+	}
+
+	/**
+	 * The own videos, by their position in the script.
+	 *
+	 * @return array<int,Segment>
+	 */
+	public function videos(): array {
+		return array_filter( $this->segments, static fn( Segment $s ): bool => $s->is_video() );
+	}
+
+	/**
+	 * Length of all own videos together, in seconds.
+	 */
+	public function video_seconds(): float {
+		return array_sum( array_map( static fn( Segment $s ): float => OwnVideo::seconds( $s->video ), $this->videos() ) );
 	}
 
 	/**
@@ -87,8 +112,17 @@ final class Script {
 	}
 
 	/**
+	 * The same script with more notes.
+	 *
+	 * @param array<int,array<string,mixed>> $notes Notes.
+	 */
+	public function with_notes( array $notes ): self {
+		return new self( $this->status, $this->language, $this->auto_approved, $this->segments, $this->skipped, array_merge( $this->notes, $notes ) );
+	}
+
+	/**
 	 * Version of the script (SHA-256), for Data\Episodes::set_script(). Empty unless ready.
-	 * Speakers, roles and claims count only where they are set, so older scripts keep their version.
+	 * Speakers, roles, claims and videos count only where they are set, so older scripts keep their version.
 	 */
 	public function hash(): string {
 		if ( self::READY !== $this->status ) {
@@ -96,7 +130,7 @@ final class Script {
 		}
 		$lines = array( $this->language );
 		foreach ( $this->segments as $s ) {
-			$lines[] = $s->type . '|' . $s->event_id . ( $s->speaker ? '@' . $s->speaker : '' ) . ( '' === $s->role ? '' : '#' . $s->role ) . ( $s->claims ? '~' . implode( ',', $s->claims ) : '' ) . '|' . $s->text;
+			$lines[] = $s->type . '|' . $s->event_id . ( $s->speaker ? '@' . $s->speaker : '' ) . ( '' === $s->role ? '' : '#' . $s->role ) . ( $s->claims ? '~' . implode( ',', $s->claims ) : '' ) . '|' . ( $s->video ? OwnVideo::line( $s->video ) : $s->text );
 		}
 		return hash( 'sha256', implode( "\n", $lines ) );
 	}
@@ -145,7 +179,7 @@ final class Script {
 	public static function from_array( array $data ): self {
 		$segments = array();
 		foreach ( (array) ( $data['segments'] ?? array() ) as $s ) {
-			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'], (int) ( $s['speaker'] ?? 0 ), (string) ( $s['role'] ?? '' ), array_map( 'strval', (array) ( $s['claims'] ?? array() ) ) );
+			$segments[] = new Segment( (string) $s['type'], (string) $s['text'], (int) $s['event_id'], (string) $s['origin'], (int) ( $s['speaker'] ?? 0 ), (string) ( $s['role'] ?? '' ), array_map( 'strval', (array) ( $s['claims'] ?? array() ) ), isset( $s['video'] ) ? OwnVideo::data( (array) $s['video'] ) : array() );
 		}
 		return new self(
 			(string) ( $data['status'] ?? self::EMPTY ),

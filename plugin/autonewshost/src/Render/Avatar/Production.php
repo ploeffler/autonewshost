@@ -10,6 +10,7 @@ namespace Autonewshost\Render\Avatar;
 use Autonewshost\Data\Usage;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Render\Core\Media;
+use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
@@ -48,6 +49,10 @@ defined( 'ABSPATH' ) || exit;
  * This class adds to a piece: values and verdict (class Quality; missing before the check),
  * checks (attempts), frames (pictures of the clip), still ("", "service" or "check": why the
  * start picture replaces it) and picture (copy of it in the folder).
+ *
+ * Own videos of the script are no pieces: they are free, nobody checks or orders them, and they
+ * do not count for progress or price. They are in `inserts`, by number of the block: video
+ * (OwnVideos::data()), source (copy in the folder) and cut (what was made of it).
  */
 final class Production {
 
@@ -118,6 +123,11 @@ final class Production {
 	private const CLICKS = AvatarRenderer::PREFIX . 'again_';
 
 	/**
+	 * Beginning of the names of own videos in the folder.
+	 */
+	private const SOURCE = 'source-';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string,mixed> $state   State.
@@ -144,8 +154,8 @@ final class Production {
 	 * @return array<string,mixed> State, already stored.
 	 */
 	public static function plan( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
-		$old   = self::read( $job->episode_id );
-		$state = array(
+		$old              = self::read( $job->episode_id );
+		$state            = array(
 			'once'       => self::once( $job ),
 			'remote'     => $job->episode_id . ':' . wp_generate_password( 20, false ),
 			'driver'     => $driver->id(),
@@ -160,7 +170,9 @@ final class Production {
 			'estimated'  => false,
 			'checked'    => false,
 			'pieces'     => array(),
+			'inserts'    => array(),
 		);
+		$state['inserts'] = self::inserts( $job, $state['folder'] );
 		try {
 			$state['pieces'] = self::reuse( Pieces::of( $job, $driver, $host, $process ), $old, $driver->id() );
 		} catch ( RenderException $error ) {
@@ -175,6 +187,57 @@ final class Production {
 		self::keep( $job->episode_id, 0 );
 		self::store( $state );
 		return $state;
+	}
+
+	/**
+	 * The own videos of a job. The files are copied at once, as clips may take hours.
+	 *
+	 * @param RenderJob $job    Job.
+	 * @param string    $folder Folder of the clips.
+	 * @return array<int,array{video:array<string,mixed>,source:string,cut:string}> By number of the block.
+	 * @throws RenderException If a file cannot be copied; RenderLimit if it is gone.
+	 */
+	private static function inserts( RenderJob $job, string $folder ): array {
+		$inserts = array();
+		foreach ( $job->segments as $block => $segment ) {
+			if ( empty( $segment['video'] ) ) {
+				continue;
+			}
+			$file   = OwnVideos::file( $segment['video'], $job->show_id );
+			$source = self::SOURCE . $file['id'] . '-' . $file['version'] . '.' . $file['type'];
+			$target = Folder::path( $folder ) . '/' . $source;
+			if ( ( ! is_file( $target ) || filesize( $target ) !== filesize( $file['path'] ) ) && ! copy( $file['path'], $target ) ) {
+				throw new RenderException( 'An own video cannot be copied.' );
+			}
+			$inserts[ (int) $block ] = array(
+				'video'  => $segment['video'],
+				'source' => $source,
+				'cut'    => '',
+			);
+		}
+		return $inserts;
+	}
+
+	/**
+	 * Clips and own videos in the order of the episode.
+	 *
+	 * @param callable $piece  Gets number and data of a clip.
+	 * @param callable $insert Gets number of the block and data of an own video.
+	 */
+	private function walk( callable $piece, callable $insert ): void {
+		$inserts = $this->state['inserts'] ?? array();
+		foreach ( $this->state['pieces'] as $i => $data ) {
+			foreach ( $inserts as $block => $own ) {
+				if ( $block < $data['block'] ) {
+					$insert( $block, $own );
+					unset( $inserts[ $block ] );
+				}
+			}
+			$piece( $i, $data );
+		}
+		foreach ( $inserts as $block => $own ) {
+			$insert( $block, $own );
+		}
 	}
 
 	/**
@@ -263,7 +326,8 @@ final class Production {
 			$state['delivered'] = self::cuts( $state );
 			self::store( $state );
 			self::keep( $episode_id, $state['until'] );
-			foreach ( array( 'media.mp4', 'audio.wav' ) as $file ) {
+			// The excerpts of own videos stay for a new cut, the whole files are not needed for it.
+			foreach ( array( 'media.mp4', 'audio.wav', ...array_unique( array_column( $state['inserts'] ?? array(), 'source' ) ) ) as $file ) {
 				$path = Folder::root() . '/' . $state['folder'] . '/' . $file;
 				if ( is_file( $path ) ) {
 					wp_delete_file( $path );
@@ -519,7 +583,7 @@ final class Production {
 	/**
 	 * Joins the finished clips.
 	 *
-	 * @return array{0:string,1:string} Path of the video, which the caller moves away, and WebVTT.
+	 * @return array{0:string,1:string,2:array<int,array<string,mixed>>} Path of the video, which the caller moves away, WebVTT, and where the own videos are.
 	 * @throws RenderException If a clip is missing or ffmpeg fails.
 	 */
 	public function cut(): array {
@@ -529,10 +593,19 @@ final class Production {
 			}
 		}
 		$this->prepare( INF );
-		$dir     = $this->dir();
-		$numbers = array_keys( $this->state['pieces'] );
-		$voices  = array_map( static fn( int $i ): string => $dir . '/voice-' . $i . '.wav', $numbers );
-		$parts   = array_map( static fn( int $i ): string => 'part-' . $i . '.mp4', $numbers );
+		$dir    = $this->dir();
+		$voices = array();
+		$parts  = array();
+		$this->walk(
+			static function ( int $i ) use ( $dir, &$voices, &$parts ): void {
+				$voices[] = $dir . '/voice-' . $i . '.wav';
+				$parts[]  = 'part-' . $i . '.mp4';
+			},
+			static function ( int $block ) use ( $dir, &$voices, &$parts ): void {
+				$voices[] = $dir . '/own-' . $block . '.wav';
+				$parts[]  = 'own-' . $block . '.mp4';
+			}
+		);
 
 		$disclosure = (array) $this->state['disclosure'];
 		if ( '' !== $this->breaking() ) {
@@ -553,7 +626,7 @@ final class Production {
 			),
 			600
 		);
-		return array( $dir . '/media.mp4', $this->subtitles() );
+		return array( $dir . '/media.mp4', ...$this->subtitles() );
 	}
 
 	/**
@@ -1074,6 +1147,20 @@ final class Production {
 			$this->composer()->voice( $dir, $sound, 'voice-' . $i . '.wav', $piece['length'], 300 );
 			$this->change( $i, array( 'cut' => $cut ) );
 		}
+		foreach ( $this->state['inserts'] ?? array() as $block => $own ) {
+			$cut  = $own['source'] . ':' . $size[0] . 'x' . $size[1];
+			$dir  = $this->dir();
+			$name = 'own-' . $block;
+			if ( $cut === $own['cut'] && is_file( $dir . '/' . $name . '.mp4' ) && is_file( $dir . '/' . $name . '.wav' ) ) {
+				continue;
+			}
+			if ( microtime( true ) > $end ) {
+				return false;
+			}
+			$this->composer()->excerpt( $dir, $dir . '/' . $own['source'], $own['video'], $name, $size, (string) ( $this->state['disclosure']['overlay'] ?? '' ), 1, null, 900 );
+			$this->state['inserts'][ $block ]['cut'] = $cut;
+			$this->save();
+		}
 		return true;
 	}
 
@@ -1136,26 +1223,37 @@ final class Production {
 	/**
 	 * WebVTT of the whole episode. In a talk a cue starts with the name when somebody else
 	 * begins to speak.
+	 *
+	 * @return array{0:string,1:array<int,array<string,mixed>>} WebVTT, and where the own videos are.
 	 */
-	private function subtitles(): string {
+	private function subtitles(): array {
 		$spoken = array();
 		$start  = '' === $this->breaking() ? 0.0 : Composer::OPENER_SECONDS;
 		$last   = null;
-		foreach ( $this->state['pieces'] as $piece ) {
-			$clip  = $piece['clip'];
-			$times = $clip['times'] ? $clip['times'] : self::share( $clip['sentences'], $piece['length'] );
-			foreach ( $clip['sentences'] as $number => $sentence ) {
-				$speaker  = $this->state['several'] && $piece['person'] !== $last ? $piece['name'] . ': ' : '';
-				$last     = $piece['person'];
-				$spoken[] = array(
-					'start' => $start + $times[ $number ]['start'],
-					'end'   => $start + $times[ $number ]['end'],
-					'text'  => $speaker . $sentence,
-				);
+		$videos = array();
+		$this->walk(
+			function ( int $i, array $piece ) use ( &$spoken, &$start, &$last ): void {
+				$clip  = $piece['clip'];
+				$times = $clip['times'] ? $clip['times'] : self::share( $clip['sentences'], $piece['length'] );
+				foreach ( $clip['sentences'] as $number => $sentence ) {
+					$speaker  = $this->state['several'] && $piece['person'] !== $last ? $piece['name'] . ': ' : '';
+					$last     = $piece['person'];
+					$spoken[] = array(
+						'start' => $start + $times[ $number ]['start'],
+						'end'   => $start + $times[ $number ]['end'],
+						'text'  => $speaker . $sentence,
+					);
+				}
+				$start += $piece['length'];
+			},
+			static function ( int $block, array $own ) use ( &$spoken, &$start, &$last, &$videos ): void {
+				array_push( $spoken, ...OwnVideos::cues( $own['video'], $start ) );
+				$videos[] = OwnVideos::shown( $block, $own['video'], $start );
+				$start   += OwnVideos::frames( $own['video'] ) / Composer::FPS;
+				$last     = null;
 			}
-			$start += $piece['length'];
-		}
-		return Text::vtt( $spoken );
+		);
+		return array( Text::vtt( $spoken ), $videos );
 	}
 
 	/**

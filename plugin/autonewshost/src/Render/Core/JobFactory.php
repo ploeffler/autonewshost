@@ -73,6 +73,15 @@ final class JobFactory {
 				$script->segments
 			);
 		}
+		foreach ( $script->videos() as $i => $video ) {
+			$segments[ $i ] = array(
+				'type'     => Segment::VIDEO,
+				'text'     => '',
+				'event_id' => 0,
+				'scene'    => '',
+				'video'    => OwnVideos::data( $video, (int) $show['newsroom_id'], $script->language ),
+			);
+		}
 		$staff = Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER );
 		/**
 		 * Filters the wanted format of an episode.
@@ -123,7 +132,7 @@ final class JobFactory {
 		}
 		if ( $start && Availability::AUDIO !== $format ) {
 			// Who presents is certain only now, after the filters.
-			StartPictures::check( $episode, $show, $segments, $cast ? array_column( $cast, 'id' ) : array( (int) ( Speaker::stored( $episode->id )['id'] ?? 0 ) ) );
+			StartPictures::check( $episode, $show, array_diff_key( $segments, $script->videos() ), $cast ? array_column( $cast, 'id' ) : array( (int) ( Speaker::stored( $episode->id )['id'] ?? 0 ) ) );
 		}
 
 		return new RenderJob(

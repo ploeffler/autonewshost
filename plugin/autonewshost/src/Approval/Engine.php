@@ -161,7 +161,11 @@ final class Engine {
 			return $found;
 		}
 		list( $e, $show ) = $found;
+		$videos           = $e->script ? Videos::renew( $e->script, $show ) : null;
 		if ( in_array( $e->status, Status::EDITABLE, true ) && $this->recast( $e, $show ) ) {
+			if ( $videos ) {
+				return new \WP_Error( 'anh_approval_stale', __( 'An own video in this episode has changed or cannot be used any more. Please check the new version.', 'autonewshost' ) );
+			}
 			return new \WP_Error( 'anh_approval_stale', __( 'A presenter of this episode has been deactivated, so another one takes over. Please check the new version.', 'autonewshost' ) );
 		}
 		foreach ( $this->rules->check( $e, $show ) as $check ) {
@@ -224,6 +228,35 @@ final class Engine {
 	 * @return Decision|\WP_Error
 	 */
 	public function edit( Actor $actor, int $episode_id, string $hash, int $segment, string $text ) {
+		$found = $this->changeable( $actor, $episode_id, $hash );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$e = $found[0];
+		if ( ! isset( $e->script->segments[ $segment ] ) ) {
+			return NewsroomGuard::invalid( array( __( 'This part of the text does not exist.', 'autonewshost' ) ) );
+		}
+		try {
+			$script = Editor::change( $e->script, $segment, $text );
+		} catch ( \InvalidArgumentException $error ) {
+			return NewsroomGuard::invalid( array( $error->getMessage() ) );
+		}
+		$details = array(
+			'segment' => $segment + 1,
+			'type'    => $script->segments[ $segment ]->type,
+		);
+		return $this->store( $actor, $e, $script, 'edited', $details );
+	}
+
+	/**
+	 * An episode whose script a person may change now, or why not.
+	 *
+	 * @param Actor  $actor      Who acts.
+	 * @param int    $episode_id Episode.
+	 * @param string $hash       Script hash that was shown.
+	 * @return array{0:Episode,1:array<string,mixed>}|\WP_Error
+	 */
+	private function changeable( Actor $actor, int $episode_id, string $hash ) {
 		$found = $this->concerned( $actor, $episode_id, $hash, Capabilities::EDIT_SCRIPTS );
 		if ( is_wp_error( $found ) ) {
 			return $found;
@@ -239,14 +272,23 @@ final class Engine {
 		if ( $e->script->hash() !== $hash ) {
 			return new \WP_Error( 'anh_approval_stale', __( 'The script has changed in the meantime.', 'autonewshost' ) );
 		}
-		if ( ! isset( $e->script->segments[ $segment ] ) ) {
-			return NewsroomGuard::invalid( array( __( 'This part of the text does not exist.', 'autonewshost' ) ) );
-		}
+		return $found;
+	}
+
+	/**
+	 * Stores a script changed by a person as a new version.
+	 *
+	 * @param Actor               $actor   Who acts.
+	 * @param Episode             $e       Episode as it was.
+	 * @param Script              $script  Changed script.
+	 * @param string              $action  Log entry.
+	 * @param array<string,mixed> $details Its details.
+	 * @return Decision|\WP_Error
+	 */
+	private function store( Actor $actor, Episode $e, Script $script, string $action, array $details ) {
+		$hash = $e->script_hash;
 		try {
-			$script = Editor::change( $e->script, $segment, $text );
 			Gate::assert( $script->payload() );
-		} catch ( \InvalidArgumentException $error ) {
-			return NewsroomGuard::invalid( array( $error->getMessage() ) );
 		} catch ( MissingDisclosure $error ) {
 			return NewsroomGuard::invalid( array( __( 'The text does not carry the AI disclosure.', 'autonewshost' ) ) );
 		}
@@ -258,18 +300,36 @@ final class Engine {
 			return new \WP_Error( 'anh_approval_stale', __( 'The script has changed in the meantime.', 'autonewshost' ) );
 		}
 		Store::write( $e->id, array( 'script' => $script->to_array() ) + Store::read( $e->id ) );
-		$details = array(
-			'version' => $e->version + 1,
-			'segment' => $segment + 1,
-			'type'    => $script->segments[ $segment ]->type,
-		);
-		Log::add( 'episode', $e->id, 'edited', $actor->type, $actor->id, $details );
+		Log::add( 'episode', $e->id, $action, $actor->type, $actor->id, array( 'version' => $e->version + 1 ) + $details );
 		return new Decision( Status::PENDING === $e->status ? Status::PENDING : Status::DRAFT, array(), $actor->type, $actor->id );
 	}
 
 	/**
-	 * Gives the blocks of deactivated presenters to others in approved episodes that no
-	 * renderer has yet.
+	 * A person adds, moves, changes or removes own videos. The result is a new version like
+	 * that of edit().
+	 *
+	 * @param Actor  $actor      Who acts.
+	 * @param int    $episode_id Episode.
+	 * @param string $hash       Script hash that was shown.
+	 * @param mixed  $order      All blocks in their new order, see Videos::arrange().
+	 * @return Decision|\WP_Error
+	 */
+	public function arrange( Actor $actor, int $episode_id, string $hash, mixed $order ) {
+		$found = $this->changeable( $actor, $episode_id, $hash );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		list( $e, $show ) = $found;
+		$script           = Videos::arrange( $e->script, $show, $order );
+		if ( is_wp_error( $script ) ) {
+			return $script;
+		}
+		return $this->store( $actor, $e, $script, 'videos_changed', array( 'videos' => count( $script->videos() ) ) );
+	}
+
+	/**
+	 * Gives the blocks of deactivated presenters to others, and leaves out videos that cannot be
+	 * used any more, in approved episodes that no renderer has yet.
 	 */
 	public function recast_waiting(): void {
 		foreach ( Store::waiting_for_renderer() as $id ) {
@@ -282,21 +342,39 @@ final class Engine {
 	}
 
 	/**
-	 * Replaces deactivated presenters. The result is a new version; an approved episode is
-	 * decided again at the level of its show, any other one goes on waiting for a person.
+	 * Right before production: renews an approved episode if one of its videos is left out or
+	 * was approved anew. Unlike before, the content of the files is compared as well.
 	 *
-	 * @param Episode             $e    Episode that is not "planned".
-	 * @param array<string,mixed> $show Its show.
+	 * @param int $episode_id Episode.
 	 * @return bool Whether there is a new version.
 	 */
-	private function recast( Episode $e, array $show ): bool {
+	public function renew_videos( int $episode_id ): bool {
+		$e    = Episode::load( $episode_id );
+		$show = $e ? Template::get( $e->show_id ) : array();
+		return $show && $e->script && $e->script->videos() && Status::APPROVED === $e->status && Rules::is_active( $show ) && $this->recast( $e, $show, true );
+	}
+
+	/**
+	 * Replaces deactivated presenters and brings the own videos up to date. The result is a new
+	 * version; an approved episode is decided again at the level of its show, any other one goes
+	 * on waiting for a person.
+	 *
+	 * @param Episode             $e        Episode that is not "planned".
+	 * @param array<string,mixed> $show     Its show.
+	 * @param bool                $thorough Whether the content of the video files is compared as well.
+	 * @return bool Whether there is a new version.
+	 */
+	private function recast( Episode $e, array $show, bool $thorough = false ): bool {
 		$script = $e->script ? Speaker::recast( $e, $show ) : null;
+		$videos = $e->script ? Videos::renew( $script ?? $e->script, $show, $thorough ) : null;
+		$script = $videos ?? $script;
 		// The row first: only who changes it may store the text.
 		if ( ! $script || ! Store::revise( $e->id, $e->script_hash, $script->hash(), array( $e->status ) ) ) {
 			return false;
 		}
 		Store::write( $e->id, array( 'script' => $script->to_array() ) + Store::read( $e->id ) );
-		Log::add( 'episode', $e->id, 'recast', Log::VIRTUAL, 0, array( 'version' => $e->version + 1 ) );
+		$left_out = $videos ? count( $e->script->videos() ) - count( $videos->videos() ) : 0;
+		Log::add( 'episode', $e->id, 'recast', Log::VIRTUAL, 0, array( 'version' => $e->version + 1 ) + ( $videos ? array( 'videos' => $left_out ) : array() ) );
 		if ( Status::APPROVED !== $e->status || ! Store::transition( $e->id, $script->hash(), array( Status::DRAFT ), Status::PLANNED ) ) {
 			return true;
 		}

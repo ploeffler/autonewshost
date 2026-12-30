@@ -17,6 +17,7 @@ use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\SeveralSpeakers;
+use Autonewshost\Render\Core\ShowsVideos;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Studio\RenderData;
 
@@ -28,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * the sandbox or by fetching it, so the job gets no upload token of this plugin. The
  * core unpacks the ZIP, checks the disclosure and removes it.
  */
-final class Renderer implements SeveralSpeakers {
+final class Renderer implements SeveralSpeakers, ShowsVideos {
 
 	public const ID = 'openhands';
 
@@ -63,8 +64,9 @@ final class Renderer implements SeveralSpeakers {
 	 *
 	 * @param Jobs         $jobs    File jobs.
 	 * @param Package|null $package Default: the scripts of this installation.
+	 * @param Excerpts     $excerpts Prepares own videos.
 	 */
-	public function __construct( private readonly Jobs $jobs, private ?Package $package = null ) {}
+	public function __construct( private readonly Jobs $jobs, private ?Package $package = null, private readonly Excerpts $excerpts = new Excerpts() ) {}
 
 	public function id(): string {
 		return self::ID;
@@ -81,9 +83,14 @@ final class Renderer implements SeveralSpeakers {
 		return $paused ? new Availability( false, (string) $paused ) : new Availability( true );
 	}
 
+	public function refuses_videos( array $videos ): string {
+		return ''; // The sandbox always has ffmpeg.
+	}
+
 	public function submit( RenderJob $job ): string {
 		// The media files of the studio travel next to job.json.
 		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
+		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
 		$request              = array(
 			'caller'  => 'autonewshost',
 			'task'    => self::TASK,

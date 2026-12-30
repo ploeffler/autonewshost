@@ -67,6 +67,9 @@ final class Pieces {
 		}
 		$pieces = array();
 		foreach ( $job->segments as $block => $segment ) {
+			if ( ! empty( $segment['video'] ) ) {
+				continue; // An own video costs nothing here, see Production::plan().
+			}
 			$person = $people[ count( $people ) > 1 ? (int) ( $segment['presenter'] ?? 0 ) : 0 ] ?? $people[0];
 			$insert = (string) ( $segment['insert'] ?? '' );
 			if ( $starts && $person['id'] ) {
@@ -101,7 +104,13 @@ final class Pieces {
 				$insert   = '';
 			}
 		}
-		return self::cover( $pieces );
+		$after = array();
+		foreach ( $job->segments as $block => $segment ) {
+			if ( empty( $segment['video'] ) && ! empty( $job->segments[ $block - 1 ]['video'] ) ) {
+				$after[ $block ] = true;
+			}
+		}
+		return self::cover( $pieces, $after );
 	}
 
 	/**
@@ -159,15 +168,19 @@ final class Pieces {
 
 	/**
 	 * Puts the picture of the report over every cut inside a story while the same person goes
-	 * on speaking; all other cuts are hard.
+	 * on speaking; all other cuts are hard, and so is one with an own video in between.
 	 *
 	 * @param array<int,array<string,mixed>> $pieces Pieces.
+	 * @param array<int,mixed>               $videos By number, blocks an own video runs right before.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function cover( array $pieces ): array {
+	public static function cover( array $pieces, array $videos = array() ): array {
 		$found = array();
 		for ( $i = 1, $count = count( $pieces ); $i < $count; $i++ ) {
 			$event = $pieces[ $i ]['event_id'];
+			if ( isset( $videos[ $pieces[ $i ]['block'] ] ) && $pieces[ $i ]['block'] !== $pieces[ $i - 1 ]['block'] ) {
+				continue;
+			}
 			if ( ! $event || $event !== $pieces[ $i - 1 ]['event_id'] || $pieces[ $i ]['person'] !== $pieces[ $i - 1 ]['person'] ) {
 				continue;
 			}

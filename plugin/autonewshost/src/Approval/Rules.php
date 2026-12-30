@@ -201,7 +201,7 @@ final class Rules {
 	}
 
 	/**
-	 * Estimated length from the words of the script.
+	 * Estimated length from the words of the script and the own videos.
 	 *
 	 * @param Episode             $episode Episode.
 	 * @param array<string,mixed> $show    Template.
@@ -211,17 +211,19 @@ final class Rules {
 		if ( ! $format || ! $episode->script ) {
 			return new Check( 'length', false );
 		}
-		$words   = preg_split( '/\s+/u', $episode->script->text(), -1, PREG_SPLIT_NO_EMPTY );
-		$spoken  = (int) ceil( count( $words ? $words : array() ) * 60 / self::WORDS_PER_MINUTE );
-		$seconds = max( $spoken, $episode->seconds );
+		$words  = preg_split( '/\s+/u', $episode->script->text(), -1, PREG_SPLIT_NO_EMPTY );
+		$spoken = (int) ceil( count( $words ? $words : array() ) * 60 / self::WORDS_PER_MINUTE );
+		// An own video runs exactly as long as its excerpt.
+		$videos  = (int) ceil( $episode->script->video_seconds() );
+		$seconds = max( $spoken, $episode->seconds ) + $videos;
 		$min     = (int) $format['duration']['min'];
 		$max     = (int) $format['duration']['max'];
-		return new Check( 'length', $seconds >= $min && $spoken <= $max * self::TOLERANCE, false, sprintf( '%d s (%d–%d s)', $seconds, $min, $max ) );
+		return new Check( 'length', $seconds >= $min && $spoken + $videos <= $max * self::TOLERANCE, false, sprintf( '%d s (%d–%d s)', $seconds, $min, $max ) );
 	}
 
 	/**
-	 * Whether the script passes the disclosure gate and says it where it starts, a talk also
-	 * that nobody in it is real.
+	 * Whether the script passes the disclosure gate and says it where the speaking starts, also
+	 * after an own video, and a talk that nobody in it is real.
 	 *
 	 * @param Script $script Script.
 	 */
@@ -231,14 +233,15 @@ final class Rules {
 		} catch ( MissingDisclosure $e ) {
 			return false;
 		}
-		$label = Label::for(
+		$label  = Label::for(
 			Label::KIND_EPISODE,
 			array(
 				'language'      => $script->language,
 				'auto_approved' => $script->auto_approved,
 			)
 		);
-		if ( ! isset( $script->segments[0] ) || ! str_contains( $script->segments[0]->text, $label['spoken'] ) ) {
+		$spoken = array_values( $script->spoken() );
+		if ( ! $spoken || ! str_contains( $spoken[0]->text, $label['spoken'] ) ) {
 			return false;
 		}
 		if ( ! $script->is_talk() ) {
@@ -247,7 +250,7 @@ final class Rules {
 		// A talk also says at both ends that its people are virtual.
 		$virtual = Phrases::texts( $script->language )[ $script->is_discussion() ? 'all_virtual' : 'virtual' ] ?? '';
 		return '' !== $virtual
-			&& str_contains( $script->segments[0]->text, $virtual )
-			&& str_contains( $script->segments[ array_key_last( $script->segments ) ]->text, $virtual );
+			&& str_contains( $spoken[0]->text, $virtual )
+			&& str_contains( $spoken[ array_key_last( $spoken ) ]->text, $virtual );
 	}
 }

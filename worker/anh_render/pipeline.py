@@ -7,7 +7,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from anh_render import RenderError, __version__, avatar, cards, disclosure, media, reel, speech, studio, subtitles
+from anh_render import RenderError, __version__, avatar, cards, disclosure, media, reel, speech, studio, subtitles, videos
 
 
 def write_json(path, data):
@@ -226,6 +226,23 @@ def _names(job, firsts):
     return names
 
 
+def _segments(job, spoken, excerpts, left_out, intro):
+    """All segments of the job with their times in the finished file; a video that is left out has none."""
+    entries = [
+        {"type": s.type, "event_id": s.event_id, "headline": s.headline, "start": round(start, 3), "end": round(end, 3)}
+        for s, (start, end) in zip(job.segments, spoken)
+    ]
+    shown = {
+        e.video.segment: {"segment": e.video.segment, "start": round(intro + start, 3), "end": round(intro + start + e.seconds, 3)}
+        for e, start in zip(excerpts, videos.starts(excerpts))
+    }
+    for video in job.videos:
+        entry = {"type": "video", "event_id": 0, "headline": video.title}
+        entry.update({key: shown[video.segment][key] for key in ("start", "end")} if video.segment in shown else {})
+        entries.insert(video.segment, entry)
+    return entries, sorted([*shown.values(), *left_out], key=lambda entry: entry["segment"])
+
+
 def _match_voices(job, parts):
     spoken = {}
     for segment, part in zip(job.segments, parts):
@@ -277,30 +294,49 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             cues += found
         names = _names(job, firsts)
         clips = _studio_clips(job, work, skipped)
+        if job.videos:
+            report(58, "Own videos")
+        excerpts, left_out = videos.prepare(job, work, times, audio)
         # Times in the finished file; the pictures of the episode count from its own start.
         intro = clips["intro"][1] if "intro" in clips else 0.0
         outro = clips["outro"][1] if "outro" in clips else 0.0
         shift = round(intro * 1000)
         shown = [(a + shift, b + shift, text) for a, b, text in cues]
+        shown_names = names
+        if excerpts:
+            # Everything after a video comes later; the names keep to their cues.
+            later = [round((videos.moved(excerpts, a / 1000) - a / 1000) * 1000) for a, _, _ in cues]
+            parted = [(a + ms, b + ms, text, names.get(n)) for n, ((a, b, text), ms) in enumerate(zip(shown, later))]
+            parted += [(a + shift, b + shift, text, None) for a, b, text in videos.cues(excerpts)]
+            parted.sort(key=lambda cue: cue[0])
+            shown = [cue[:3] for cue in parted]
+            shown_names = {n: cue[3] for n, cue in enumerate(parted) if cue[3]}
         top = job.subtitle_position == "top" and not job.reel
-        for kind, text in (("srt", subtitles.to_srt(shown, names)), ("vtt", subtitles.to_vtt(shown, top, names))):
+        for kind, text in (("srt", subtitles.to_srt(shown, shown_names)), ("vtt", subtitles.to_vtt(shown, top, shown_names))):
             name = "subtitles." + kind
             (out / name).write_text(text, encoding="utf-8")
             files[name] = "subtitles_" + kind
 
         report(60, "Writing " + job.format)
         if job.format == "audio":
-            media.mp3(audio, out / "media.mp3", metadata)
+            if excerpts:
+                videos.splice(excerpts, None, audio, times[-1][2], out / "media.mp3", metadata)
+            else:
+                media.mp3(audio, out / "media.mp3", metadata)
             files["media.mp3"] = "audio"
         else:
-            target = work / "main.mp4" if clips else out / "media.mp4"
+            target = work / "main.mp4" if clips or excerpts else out / "media.mp4"
             animation = _video(job, work, parts, times, subtitles.named(cues, names), audio, target, metadata, lead)
-            if clips:
-                videos = [clips[name][0] for name in ("intro",) if name in clips] + [target]
-                videos += [clips[name][0] for name in ("outro",) if name in clips]
-                studio.join(videos, out / "media.mp4", metadata)
+            before = [clips[name][0] for name in ("intro",) if name in clips]
+            after = [clips[name][0] for name in ("outro",) if name in clips]
+            if excerpts:
+                videos.splice(excerpts, target, audio, times[-1][2], out / "media.mp4", metadata, before, after)
+            elif clips:
+                studio.join([*before, target, *after], out / "media.mp4", metadata)
             files["media.mp4"] = "video"
 
+    spoken = [(intro + videos.moved(excerpts, start), intro + videos.moved(excerpts, end, False)) for start, _, end in times]
+    segments, own = _segments(job, spoken, excerpts, left_out, intro)
     result = {
         "version": 1,
         "renderer": "anh-render " + __version__,
@@ -318,17 +354,15 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         "metadata": label["metadata"],
         "voice": job.voices[0].id,
         "avatar": animation,
-        "duration": round(intro + times[-1][2] + outro, 3),
-        "segments": [
-            {"type": s.type, "event_id": s.event_id, "headline": s.headline,
-             "start": round(intro + start, 3), "end": round(intro + end, 3)}
-            for s, (start, _, end) in zip(job.segments, times)
-        ],
+        "duration": round(intro + times[-1][2] + sum(e.seconds for e in excerpts) + outro, 3),
+        "segments": segments,
         "files": [
             {"name": name, "kind": kind, "bytes": (out / name).stat().st_size, "sha256": checksum(out / name)}
             for name, kind in files.items()
         ],
     }
+    if own:
+        result["videos"] = own
     if len(job.voices) > 1:
         result["voices"] = [voice.id for voice in job.voices]
     if not job.reel and (job.intro or job.outro or job.jingle):

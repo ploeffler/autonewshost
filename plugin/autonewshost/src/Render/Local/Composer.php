@@ -7,7 +7,9 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Script\OwnVideo;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -439,11 +441,7 @@ final class Composer {
 	 */
 	public function voice( string $dir, string $name, string $target, float $seconds, int $timeout ): void {
 		$input = array( '-f', str_ends_with( $name, '.wav' ) ? 'wav' : 'mov', '-i', $name, '-map', '0:a:0' );
-		$this->ffmpeg( $dir, array_merge( $input, array( '-af', 'ebur128=metadata=1,ametadata=mode=print:key=lavfi.r128.I:file=loudness.txt', '-f', 'null', '-' ) ), $timeout );
-		preg_match_all( '/r128\.I=(-?[\d.]+)/', (string) file_get_contents( $dir . '/loudness.txt' ), $found );
-		$loudness = $found[1] ? (float) end( $found[1] ) : -70.0;
-		// Silence stays silent.
-		$gain = $loudness > -60 ? max( -20.0, min( 20.0, self::LOUDNESS - $loudness ) ) : 0.0;
+		$gain  = self::gain( $this->loudness( $dir, $input, $timeout ), self::LOUDNESS );
 		$this->ffmpeg(
 			$dir,
 			array_merge(
@@ -453,6 +451,248 @@ final class Composer {
 			),
 			$timeout
 		);
+	}
+
+	/**
+	 * How loud a sound is, in LUFS; -70 is silence.
+	 *
+	 * @param string   $dir     Folder.
+	 * @param string[] $input   Input arguments with the map of the sound.
+	 * @param int      $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	private function loudness( string $dir, array $input, int $timeout ): float {
+		$this->ffmpeg( $dir, array_merge( $input, array( '-af', 'ebur128=metadata=1,ametadata=mode=print:key=lavfi.r128.I:file=loudness.txt', '-f', 'null', '-' ) ), $timeout );
+		preg_match_all( '/r128\.I=(-?[\d.]+)/', (string) file_get_contents( $dir . '/loudness.txt' ), $found );
+		return $found[1] ? (float) end( $found[1] ) : -70.0;
+	}
+
+	/**
+	 * What makes a sound as loud as wanted, in dB. Silence stays silent.
+	 *
+	 * @param float $loudness Measured.
+	 * @param float $target   Wanted.
+	 */
+	private static function gain( float $loudness, float $target ): float {
+		return $loudness > -60 ? max( -20.0, min( 20.0, $target - $loudness ) ) : 0.0;
+	}
+
+	/**
+	 * How loud the speech of an episode is, for excerpt().
+	 *
+	 * @param string $dir     Folder.
+	 * @param string $name    WAV in $dir.
+	 * @param int    $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function speech_loudness( string $dir, string $name, int $timeout ): float {
+		$loudness = $this->loudness( $dir, array( '-f', 'wav', '-i', $name, '-map', '0:a:0' ), $timeout );
+		return $loudness > -60 ? $loudness : self::LOUDNESS;
+	}
+
+	/**
+	 * The excerpt of an own video: the picture as by part() in $target.mp4, the sound as loud as
+	 * the speech in $target.wav (48 kHz), both exactly OwnVideos::frames() long. A video that is
+	 * muted or has no sound gets silence. The source and the disclosure are visible in every
+	 * frame; with a border they stand below the video, so they cover nothing that is in it.
+	 *
+	 * @param string                  $dir      Folder.
+	 * @param string                  $path     Whole path of the file, mp4 or webm.
+	 * @param array<string,mixed>     $video    Settings, see OwnVideos::data().
+	 * @param string                  $target   Name without ending in $dir.
+	 * @param array{0:int,1:int}|null $size     Even width and height, or null for the sound alone.
+	 * @param string                  $overlay  Disclosure in the picture.
+	 * @param int                     $channels Channels of the sound.
+	 * @param float|null              $speech   Result of speech_loudness(), or null for clips made by voice().
+	 * @param int                     $timeout  Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function excerpt( string $dir, string $path, array $video, string $target, ?array $size, string $overlay, int $channels, ?float $speech, int $timeout ): void {
+		$frames = OwnVideos::frames( $video );
+		$input  = self::excerpt_input( $path, $video );
+
+		if ( $size ) {
+			$words = $this->captions( $dir, $target, $video, $size, $overlay );
+			$shape = OwnVideo::CROP === $video['fit']
+				? "scale={$size[0]}:{$size[1]}:force_original_aspect_ratio=increase,crop={$size[0]}:{$size[1]}"
+				: 'scale=' . $size[0] . ':' . $words['above'] . ':force_original_aspect_ratio=decrease:force_divisible_by=2,'
+					. "pad={$size[0]}:{$size[1]}:(ow-iw)/2:({$words['above']}-ih)/2";
+			$this->ffmpeg(
+				$dir,
+				array_merge(
+					$input,
+					array( '-filter_complex', '[0:v:0]scale=trunc(iw*sar/2)*2:ih,setsar=1,fps=' . self::FPS . ":start_time=0,$shape,setsar=1,tpad=stop_mode=clone:stop=-1,trim=end_frame=$frames,{$words['filter']},format=yuv420p[v]" ),
+					// As by part(), so that the clips of an episode can be joined without encoding them again.
+					array( '-map', '[v]', '-an', '-map_metadata', '-1', '-frames:v', (string) $frames, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20' ),
+					array( '-bf', '0', '-profile:v', 'high', '-video_track_timescale', '12800', $target . '.mp4' )
+				),
+				$timeout
+			);
+		}
+
+		$layout = 1 === $channels ? 'mono' : 'stereo';
+		$end    = array( '-map_metadata', '-1', '-c:a', 'pcm_s16le', $target . '.wav' );
+		if ( ! $video['sound'] ) {
+			$this->ffmpeg( $dir, array_merge( array( '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=' . $layout, '-t', sprintf( '%.3F', $frames / self::FPS ) ), $end ), $timeout );
+			return;
+		}
+		$input = array_merge( $input, array( '-map', '0:a:0' ) );
+		$gain  = self::gain( $this->loudness( $dir, $input, $timeout ), $speech ?? self::LOUDNESS ) + 20 * log10( $video['volume'] / 100 );
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				$input,
+				// A sound that begins later than the picture stays where it is.
+				array( '-af', sprintf( 'aresample=48000:async=1:first_pts=0,volume=%.2FdB,aformat=channel_layouts=%s,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, $layout, intdiv( $frames * 48000, self::FPS ) ) ),
+				$end
+			),
+			$timeout
+		);
+	}
+
+	/**
+	 * Only the excerpt of an own video, otherwise as it is, for a renderer elsewhere.
+	 *
+	 * @param string              $dir     Folder.
+	 * @param string              $path    Whole path of the file, mp4 or webm.
+	 * @param array<string,mixed> $video   Settings, see OwnVideos::data().
+	 * @param string              $target  MP4 to write in $dir.
+	 * @param int                 $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function trim( string $dir, string $path, array $video, string $target, int $timeout ): void {
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				self::excerpt_input( $path, $video ),
+				array( '-map', '0:v:0', '-map_metadata', '-1', '-vf', "scale=trunc(iw*sar/2)*2:ih,setsar=1,scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p" ),
+				array( '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18' ),
+				$video['sound'] ? array( '-map', '0:a:0', '-af', 'aresample=48000:async=1:first_pts=0', '-ac', '2', '-c:a', 'aac', '-b:a', '192k' ) : array(),
+				array( '-movflags', '+faststart', $target )
+			),
+			$timeout
+		);
+	}
+
+	/**
+	 * Input arguments of the excerpt of an own video.
+	 *
+	 * @param string              $path  Whole path of the file.
+	 * @param array<string,mixed> $video Settings.
+	 * @return string[]
+	 */
+	private static function excerpt_input( string $path, array $video ): array {
+		return array(
+			'-f',
+			'webm' === strtolower( pathinfo( $path, PATHINFO_EXTENSION ) ) ? 'matroska' : 'mov',
+			'-ss',
+			sprintf( '%.3F', $video['start'] ),
+			'-t',
+			sprintf( '%.3F', OwnVideos::frames( $video ) / self::FPS ),
+			'-i',
+			'file:' . $path,
+		);
+	}
+
+	/**
+	 * Source and disclosure of an own video as a filter. Next to each other if there is room,
+	 * else the source above the disclosure.
+	 *
+	 * @param string              $dir     Folder; gets font and texts.
+	 * @param string              $target  Name for the text file.
+	 * @param array<string,mixed> $video   Settings.
+	 * @param array{0:int,1:int}  $size    Width and height.
+	 * @param string              $overlay Disclosure.
+	 * @return array{filter:string,above:int} `above`: height that is free above them.
+	 * @throws RenderException If a text cannot be put into the picture.
+	 */
+	private function captions( string $dir, string $target, array $video, array $size, string $overlay ): array {
+		if ( '' === $overlay || '' === $video['label'] || ! copy( $this->host->font(), $dir . '/font.ttf' ) ) {
+			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
+		}
+		file_put_contents( $dir . '/overlay.txt', $overlay );
+		list( $width, $height ) = $size;
+		$margin                 = intdiv( $height, 30 );
+		$room                   = $width - 4 * $margin;
+		$largest                = min( $size ) / 28;
+		$badge                  = (int) max( 8, min( $largest, $room / ( self::CHARACTER * mb_strlen( $overlay ) ) ) );
+		$letter                 = (int) max( 8, $largest );
+		$beside                 = (int) floor( ( $room - self::CHARACTER * $badge * mb_strlen( $overlay ) ) / ( self::CHARACTER * $letter ) );
+		$stacked                = $beside < 24;
+		$fits                   = $stacked ? (int) floor( $room / ( self::CHARACTER * $letter ) ) : $beside;
+		$lines                  = Text::lines( $video['label'], $fits );
+		if ( count( $lines ) > 2 ) {
+			$lines = array( $lines[0], implode( ' ', array_slice( $lines, 1 ) ) );
+		}
+		foreach ( $lines as $number => $line ) {
+			$lines[ $number ] = mb_strlen( $line ) > $fits ? mb_substr( $line, 0, max( 1, $fits - 1 ) ) . '…' : $line;
+		}
+		file_put_contents( $dir . '/' . $target . '.txt', implode( "\n", $lines ) );
+		$row   = static fn( int $letters, int $count ): int => (int) ceil( $letters * 1.3 * $count );
+		$lift  = $stacked ? $row( $badge, 1 ) + (int) ceil( $letter * 0.9 ) : 0;
+		$band  = $margin + $lift + max( $row( $letter, count( $lines ) ), $stacked ? 0 : $row( $badge, 1 ) ) + (int) round( $letter / 3 ) + intdiv( $margin, 2 );
+		$text  = static fn( string $file, int $letters, string $place ): string => 'drawtext=fontfile=font.ttf:expansion=none:fontcolor=white:textfile=' . $file . ':fontsize=' . $letters
+			. ':box=1:boxcolor=black@0.7:boxborderw=' . (int) round( $letters / 3 ) . ':' . $place;
+		$above = $height - $band;
+		return array(
+			'filter' => $text( $target . '.txt', $letter, "x=$margin:y=h-text_h-" . ( $margin + $lift ) ) . ',' . $text( 'overlay.txt', $badge, "x=w-text_w-$margin:y=h-text_h-$margin" ),
+			'above'  => $above - $above % 2,
+		);
+	}
+
+	/**
+	 * Joins an episode of this server with excerpts of own videos. The speech is cut at frames;
+	 * each piece of it is read on its own, so nothing long has to be kept in memory.
+	 *
+	 * @param string $dir      Folder.
+	 * @param array<int,array{video:string,audio?:string,from?:int,frames?:int}> $pieces
+	 *                         In order. `video` in $dir, or empty for sound alone; `audio` is a
+	 *                         file of its own; `from` and `frames` are the part that is used.
+	 * @param array<string,string> $metadata Tags of the file.
+	 * @param int    $timeout  Seconds.
+	 * @return string Name of the file in $dir.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function splice( string $dir, array $pieces, array $metadata, int $timeout ): string {
+		$inputs  = array();
+		$graph   = '';
+		$pads    = '';
+		$number  = 0;
+		$picture = '' !== $pieces[0]['video'];
+		foreach ( $pieces as $at => $piece ) {
+			$frames = $piece['frames'] ?? 0;
+			$part   = $frames ? array( '-ss', sprintf( '%.3F', ( $piece['from'] ?? 0 ) / self::FPS ), '-t', sprintf( '%.3F', $frames / self::FPS ) ) : array();
+			if ( $picture ) {
+				array_push( $inputs, '-protocol_whitelist', 'file,pipe', ...$part );
+				array_push( $inputs, '-i', $piece['video'] );
+				$graph .= "[$number:v]setsar=1,fps=" . self::FPS . ( $frames ? ":start_time=0,tpad=stop_mode=clone:stop=-1,trim=end_frame=$frames" : '' ) . "[v$at];";
+				$pads  .= "[v$at]";
+			}
+			if ( isset( $piece['audio'] ) ) {
+				$number += $picture ? 1 : 0;
+				array_push( $inputs, '-protocol_whitelist', 'file,pipe', ...$part );
+				array_push( $inputs, '-f', 'wav', '-i', $piece['audio'] );
+			}
+			$graph .= "[$number:a]" . self::SOUND . ( $frames ? ',apad,atrim=end_sample=' . intdiv( $frames * 48000, self::FPS ) : '' ) . "[a$at];";
+			$pads  .= "[a$at]";
+			++$number;
+		}
+		$graph .= $pads . 'concat=n=' . count( $pieces ) . ':v=' . ( $picture ? '1:a=1[v][a]' : '0:a=1[a]' );
+		$file   = $picture ? 'media.mp4' : 'media.mp3';
+		$this->ffmpeg(
+			$dir,
+			array_merge(
+				$inputs,
+				array( '-filter_complex', $graph ),
+				$picture ? array( '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22' ) : array(),
+				array( '-map', '[a]', '-map_metadata', '-1' ),
+				$picture ? array( '-c:a', 'aac', '-ar', '48000', '-b:a', '160k', '-movflags', '+faststart+use_metadata_tags' ) : array( '-c:a', 'libmp3lame', '-b:a', '128k' ),
+				$this->tags( $metadata ),
+				array( $file )
+			),
+			$timeout
+		);
+		return $file;
 	}
 
 	/**
