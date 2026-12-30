@@ -34,6 +34,7 @@ final class Module {
 		Videos::class,
 		TelegramTests::class,
 		Studioablage::class,
+		Einladungen::class,
 	);
 
 	/**

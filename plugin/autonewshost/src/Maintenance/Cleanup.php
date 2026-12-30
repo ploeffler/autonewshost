@@ -11,13 +11,14 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Data\Usage;
+use Autonewshost\Einladung\Store as Invitations;
 use Autonewshost\Episode\PostType;
 use Autonewshost\Episode\Record;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Deletes expired jobs, log entries, usage records and media of episodes. Only files the
+ * Deletes expired jobs, log entries, usage records, invitations and media of episodes. Only files the
  * plugin has put into the media library (meta `_anh_episode_id`) are ever touched.
  */
 final class Cleanup {
@@ -39,6 +40,7 @@ final class Cleanup {
 		$old  = static fn( int $days ): int => $now - $days * DAY_IN_SECONDS;
 
 		Withdrawal::retry();
+		Invitations::clean( $now, Retention::INVITATION_DAYS );
 		return array(
 			'jobs'  => $keep['jobs_days'] ? Jobs::purge_finished_before( $old( $keep['jobs_days'] ) ) : 0,
 			'log'   => $keep['log_days'] ? Log::purge_before( $old( $keep['log_days'] ) ) : 0,

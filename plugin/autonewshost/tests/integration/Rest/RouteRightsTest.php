@@ -9,6 +9,7 @@ use Autonewshost\Anchor\TestVideo;
 use Autonewshost\Anchor\Lora;
 use Autonewshost\Anchor\Wizard;
 use Autonewshost\Data\Jobs;
+use Autonewshost\Einladung\Store;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Proposals;
@@ -22,6 +23,7 @@ use Autonewshost\Render\Core\Queue;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Studio\Repository as Studios;
@@ -470,7 +472,30 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos();
+		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos();
+	}
+
+	/**
+	 * Invitations to the newsroom; prepare() creates one.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function invitations(): array {
+		$all = '/redaktion/(?P<id>\d+)/einladungen';
+		$one = $all . '/(?P<invitation>\d+)';
+		$url = '/redaktion/{home}/einladungen';
+		return array(
+			"GET $all"         => array( 'url' => $url ),
+			"POST $all"        => array(
+				'url'  => $url,
+				'body' => array(
+					'email' => 'new@example.org',
+					'role'  => 'observer',
+				),
+			),
+			"POST $one/senden" => array( 'url' => "$url/{invitation}/senden" ),
+			"DELETE $one"      => array( 'url' => "$url/{invitation}" ),
+		);
 	}
 
 	/**
@@ -1022,6 +1047,11 @@ class RouteRightsTest extends RestCase {
 			$this->ids['video'] = $this->own_video( $this->ids['home'], array( 'subtitles' => self::upload_text( "1\n00:00:00,000 --> 00:00:01,000\nGeheim\n", 'a.srt' ) ) );
 			$this->ids['seal']  = Library::seal( Library::get( $this->ids['video'] )['versions'][1] );
 		}
+		if ( str_contains( $path, '/einladungen' ) ) {
+			Grants::delegate( $this->ids['home'], true ); // Without it only administrators invite, see InvitationsTest.
+			$this->ids['invitation'] = Store::create( $this->ids['home'], self::factory()->user->create( array( 'role' => 'administrator' ) ), 'geheim@example.org', 'observer', 'Geheim', 'de' );
+			Store::renew( $this->ids['invitation'], (int) get_post_field( 'post_author', $this->ids['invitation'] ) );
+		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
 		}
@@ -1073,6 +1103,22 @@ class RouteRightsTest extends RestCase {
 			$this->assertArrayHasKey( '/autonewshost/v1' . $path, $registered );
 			$methods = array_merge( ...array_column( $registered[ '/autonewshost/v1' . $path ], 'methods' ) );
 			$this->assertArrayHasKey( $method, $methods );
+		}
+	}
+
+	/**
+	 * The invited person has no account yet; the secret of the link is the proof.
+	 */
+	public function test_only_these_routes_work_without_a_login(): void {
+		$open = array( '/einladung/ansehen', '/einladung/code', '/einladung/annehmen' );
+		$this->assertSame( $open, array_keys( Autonewshost\Rest\Einladungen::OPEN ) );
+		$this->assertSame( array(), array_filter( self::routes(), static fn( array $route ): bool => ! in_array( $route[2], Autonewshost\Roles\Capabilities::all(), true ) ) );
+		wp_set_current_user( 0 );
+		foreach ( $open as $url ) {
+			$response = $this->call( 'POST', $url, array( 'secret' => '1-' . str_repeat( 'a', 64 ) ) );
+			$this->assertSame( 404, $response->get_status(), $url );
+			$this->assertSame( 'anh_invitation_unknown', $response->get_data()['code'], $url );
+			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}
 
