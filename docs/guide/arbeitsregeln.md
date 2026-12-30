@@ -186,4 +186,5 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 - Tag, Release und Veröffentlichung nur auf ausdrückliche Freigabe von Peter („vX.Y.Z veröffentlichen“), je Schritt. Ablauf: [`docs/release.md`](../release.md).
 - **Der Merge des Versions-PR ist die Veröffentlichung:** `release.yml` legt danach Tag und Release mit den ZIPs an. Diesen PR deckt die Dauerfreigabe allein nicht, es braucht Peters Freigabe für genau dieses Release.
 - **Docker-Images** erst wieder zu Version 2.0, zu keiner Version 1.x mehr (Entscheidung Peter, 30.12.2026). Sie entstehen nur von Hand über `docker.yml` und mit eigener Freigabe.
-- Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt. Die GitHub-Pages-Seite hat zurzeit keinen Workflow; ihn einzurichten und die Seite zu veröffentlichen, gibt Peter jeweils eigens frei.
+- Umschalten, Löschen, Secrets, Variablen, Schutzregeln und Hosting bleiben bei Peter, getrennt je Schritt.
+- **GitHub-Pages-Seite:** `pages.yml` veröffentlicht den Ordner `seite/` nach jedem Merge, der ihn ändert. Ein solcher PR braucht deshalb Peters Freigabe; die Dauerfreigabe allein deckt ihn nicht.

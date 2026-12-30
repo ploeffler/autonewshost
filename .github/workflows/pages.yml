@@ -1,0 +1,50 @@
+name: Pages-Seite
+
+# Veröffentlicht den Ordner seite/ unverändert als GitHub-Pages-Seite. Läuft, sobald auf main etwas
+# unter seite/ oder dieser Workflow geändert wurde, und von Hand. Der Merge einer solchen Änderung IST
+# damit die Veröffentlichung und braucht die Freigabe von Peter (docs/guide/arbeitsregeln.md,
+# Abschnitt 7). Actions sind auf Commit-SHA gepinnt.
+on:
+  push:
+    branches: [main]
+    paths: ['seite/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Seite veröffentlichen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Keine offenen Platzhalter
+        run: |
+          if grep -rn '@@' seite --include='*.html'; then
+            echo "::error::Die Seite enthält noch Platzhalter"; exit 1
+          fi
+      - name: Seite zusammenstellen
+        run: |
+          mkdir "$RUNNER_TEMP/seite"
+          cp -r seite/. "$RUNNER_TEMP/seite/"
+          rm "$RUNNER_TEMP/seite/README.md"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: ${{ runner.temp }}/seite
+      - id: deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
