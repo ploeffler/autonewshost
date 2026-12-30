@@ -62,7 +62,7 @@ final class Takeover {
 	}
 
 	/**
-	 * Takes the ticked fields over.
+	 * Takes the ticked fields over. Only fields of the target of the proposal count.
 	 *
 	 * @param Actor               $actor    Who acts.
 	 * @param array<string,mixed> $proposal Proposal.
@@ -70,9 +70,9 @@ final class Takeover {
 	 * @return string[]|\WP_Error Fields taken over.
 	 */
 	public static function run( Actor $actor, array $proposal, array $input ) {
-		$take   = array_values( array_intersect( Proposal::FIELDS, array_filter( (array) ( $input['take'] ?? array() ), 'is_string' ), array_keys( $proposal['items'] ) ) );
+		$take   = array_values( array_intersect( Proposal::fields( $proposal['newsroom'] ), array_filter( (array) ( $input['take'] ?? array() ), 'is_string' ), array_keys( $proposal['items'] ) ) );
 		$values = is_array( $input['values'] ?? null ) ? $input['values'] : array();
-		$scheme = ! empty( $input['scheme'] ) && isset( $proposal['items']['colors'] );
+		$scheme = ! $proposal['newsroom'] && ! empty( $input['scheme'] ) && isset( $proposal['items']['colors'] );
 		if ( ! $take && ! $scheme ) {
 			return NewsroomGuard::invalid( array( __( 'Tick at least one proposal.', 'autonewshost' ) ) );
 		}

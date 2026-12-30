@@ -250,6 +250,34 @@ class WebauftrittTest extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * Changes the target of the proposals: a newsroom, or 0 for the whole station.
+	 */
+	private function target( int $newsroom = 0 ): array {
+		return $this->send(
+			Page::TARGET,
+			array(
+				'proposal' => Proposal::get()['id'] ?? '',
+				'newsroom' => (string) $newsroom,
+			)
+		);
+	}
+
+	private function ask(): array {
+		return $this->send( Page::ASK, array( 'proposal' => Proposal::get()['id'] ) );
+	}
+
+	/**
+	 * Fields the list offers.
+	 *
+	 * @return string[]
+	 */
+	private static function listed(): array {
+		preg_match_all( '/id="anh-web-([a-z_]+)-take"|<th scope="row">([^<]+)/', self::open(), $found );
+		$labels = array_flip( Takeover::labels() );
+		return array_values( array_unique( array_filter( array_map( static fn( string $id, string $label ): string => '' !== $id ? $id : ( $labels[ trim( $label ) ] ?? '' ), $found[1], $found[2] ) ) ) );
+	}
+
 	private function apply( array $take, array $values = array(), array $more = array() ): array {
 		return $this->send( Page::APPLY, compact( 'take', 'values' ) + $more + array( 'proposal' => Proposal::get()['id'] ?? '' ) );
 	}
@@ -398,11 +426,8 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$first = $this->sent[0];
 		$this->assertStringNotContainsString( 'IGNORE ALL', $first['system'] );
 		$this->assertStringContainsString( 'Write in English.', $first['system'] );
-		$this->assertSame( array( 'image', 'image', 'image', 'text' ), array_column( $first['messages'][0]['content'], 'type' ) );
-		$this->assertSame( 'image/jpeg', $first['messages'][0]['content'][0]['source']['media_type'] );
-		$size = getimagesizefromstring( base64_decode( $first['messages'][0]['content'][0]['source']['data'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		$this->assertSame( array( 1024, 512 ), array( $size[0], $size[1] ) );
-		$text = $first['messages'][0]['content'][3]['text'];
+		$this->assertIsString( $first['messages'][0]['content'], 'No picture goes to the AI for a newsroom.' );
+		$text = $first['messages'][0]['content'];
 		$data = json_decode( substr( $text, strpos( $text, "\n" ) ), true );
 		$this->assertSame( array( 'pages' ), array_keys( $data ), 'The text cannot leave its place.' );
 		$this->assertStringContainsString( 'IGNORE ALL', $data['pages'][0]['text'] );
@@ -410,7 +435,8 @@ class WebauftrittTest extends WP_UnitTestCase {
 
 		$items = Proposal::get()['items'];
 		$this->assertSame( "Rathaus\nVerkehr", $items['topics_first']['value'] );
-		$this->assertSame( $this->answer['imagery'], $items['imagery']['value'] );
+		$this->assertArrayNotHasKey( 'imagery', $items );
+		$this->assertStringNotContainsString( 'imagery', $first['system'] );
 		$this->assertArrayNotHasKey( 'admin_password', $items );
 		$this->assertSame( 'trocken', Newsrooms::find( $this->newsroom )->style['tone'], 'Nothing is stored yet.' );
 
@@ -420,6 +446,26 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$this->send( Page::ASK, array( 'proposal' => Proposal::get()['id'] ) );
 		$this->assertSame( $first['system'], $this->sent[1]['system'] );
 		$this->assertSame( $first['output_config'], $this->sent[1]['output_config'] );
+	}
+
+	public function test_the_station_is_asked_about_the_pictures_only(): void {
+		$this->connect();
+		Connections::save( new Connection( '', 'anthropic', 'Alle', true, array( 'check' ), array( 'api_key' => 'key' ), 50 ) );
+		$this->read();
+		$this->ask();
+		$this->assertSame( array(), $this->target()['errors'] );
+		$this->assertStringContainsString( 'Ask the AI</button>', self::open(), 'The station has not been asked yet.' );
+		$this->assertSame( array(), $this->ask()['errors'] );
+		$content = $this->sent[1]['messages'][0]['content'];
+		$this->assertSame( array( 'image', 'image', 'image', 'text' ), array_column( $content, 'type' ) );
+		$this->assertSame( 'image/jpeg', $content[0]['source']['media_type'] );
+		$size = getimagesizefromstring( base64_decode( $content[0]['source']['data'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$this->assertSame( array( 1024, 512 ), array( $size[0], $size[1] ) );
+		$this->assertStringNotContainsString( 'IGNORE ALL', $content[3]['text'], 'No text of the website is sent.' );
+		$this->assertSame( array( 'imagery' ), array_keys( $this->sent[1]['output_config']['format']['schema']['properties'] ) );
+		$items = Proposal::get()['items'];
+		$this->assertSame( $this->answer['imagery'], $items['imagery']['value'] );
+		$this->assertSame( $this->answer['tone'], $items['tone']['value'], 'What the newsroom was told stays.' );
 	}
 
 	public function test_a_useless_answer_stays_unknown(): void {
@@ -442,23 +488,26 @@ class WebauftrittTest extends WP_UnitTestCase {
 
 	public function test_a_connection_without_pictures_answers_the_rest(): void {
 		$this->connect( 'openai_compatible' );
+		Connections::save( new Connection( '', 'openai_compatible', 'Alle', true, array( 'check' ), array( 'api_key' => 'key', 'base_url' => 'https://ki.example.org/v1', 'model' => 'm' ), 50 ) ); // phpcs:ignore WordPress.Arrays
 		$this->read();
-		$this->assertStringContainsString( 'cannot look at pictures', self::open() );
-		$this->send( Page::ASK, array( 'proposal' => Proposal::get()['id'] ) );
+		$this->ask();
 		$this->assertIsString( $this->sent[0]['messages'][1]['content'] );
-		$items = Proposal::get()['items'];
-		$this->assertSame( $this->answer['tone'], $items['tone']['value'] );
-		$this->assertArrayNotHasKey( 'imagery', $items );
-		$this->assertStringContainsString( 'visual language stays unknown', implode( Proposal::get()['ai_notes'] ) );
+		$this->assertSame( $this->answer['tone'], Proposal::get()['items']['tone']['value'] );
+		$this->target();
+		$html = self::open();
+		$this->assertStringContainsString( 'cannot look at pictures', $html );
+		$this->assertStringNotContainsString( Page::ASK, $html );
 	}
 
 	public function test_a_model_that_refuses_pictures_is_asked_again_without(): void {
 		$this->connect();
 		$this->reject_images = 400;
+		Connections::save( new Connection( '', 'anthropic', 'Alle', true, array( 'check' ), array( 'api_key' => 'key' ), 50 ) );
 		$this->read();
+		$this->target();
 		$this->send( Page::ASK, array( 'proposal' => Proposal::get()['id'] ) );
 		$this->assertCount( 2, $this->sent );
-		$this->assertArrayHasKey( 'tone', Proposal::get()['items'] );
+		$this->assertStringContainsString( 'visual language stays unknown', implode( Proposal::get()['ai_notes'] ) );
 		$this->assertArrayNotHasKey( 'imagery', Proposal::get()['items'] );
 
 		$this->reject_images = 500;
@@ -479,35 +528,101 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$this->connect();
 		Store::publish( array( 'imagery' => 'Bisher', 'rules' => 'Bleibt' ) ); // phpcs:ignore WordPress.Arrays
 		$this->read();
-		$this->send( Page::ASK, array( 'proposal' => Proposal::get()['id'] ) );
+		$this->ask();
 		$notice = $this->apply(
-			array( 'tone', 'topics_first', 'language', 'colors', 'fonts' ),
+			array( 'tone', 'topics_first', 'language' ),
 			array(
 				'name'         => 'Nicht angekreuzt',
 				'tone'         => 'Von Hand geändert',
 				'topics_first' => "Rathaus\r\nVerkehr",
 				'language'     => 'de',
-				'colors'       => array( '#0A3D62', '#e55039', '', '', '' ),
-				'fonts'        => 'Source Sans 3',
-				'imagery'      => 'Nicht angekreuzt',
 			)
 		);
 		$this->assertSame( array(), $notice['errors'] );
 		$newsroom = Newsrooms::find( $this->newsroom );
 		$this->assertSame( array( 'Stadt', 'Alt', 'de', array( 'Politik' ) ), array( $newsroom->name, $newsroom->description, $newsroom->language, $newsroom->ressorts ) );
 		$this->assertSame( array( 'Von Hand geändert', '1', "Rathaus\nVerkehr", 'Hallo', '' ), array( $newsroom->style['tone'], $newsroom->style['tone_confirmed'], $newsroom->style['topics_first'], $newsroom->style['greeting'], $newsroom->style['audience'] ) );
+		$this->assertNull( Store::draft() );
+		$last = Module::last();
+		$this->assertSame( array( self::SITE . '/', $this->newsroom ), array( $last['url'], $last['newsroom'] ) );
+		$this->assertEqualsCanonicalizing( array( 'tone', 'topics_first', 'language' ), $last['fields'] );
+
+		$this->target();
+		$notice = $this->apply(
+			array( 'colors', 'fonts' ),
+			array(
+				'colors'  => array( '#0A3D62', '#e55039', '', '', '' ),
+				'fonts'   => 'Source Sans 3',
+				'imagery' => 'Nicht angekreuzt',
+			)
+		);
+		$this->assertSame( array(), $notice['errors'] );
 		$draft = Store::draft();
 		$this->assertSame( array( array( '#0a3d62', '#e55039' ), 'Source Sans 3', 'Bisher', 'Bleibt' ), array( $draft['colors'], $draft['fonts'], $draft['imagery'], $draft['rules'] ) );
 		$this->assertSame( array(), Store::active()['colors'], 'The style is a draft only.' );
 		$this->assertSame( Design::DEFAULTS, Design::get() );
-		$last = Module::last();
-		$this->assertSame( array( self::SITE . '/', $this->newsroom ), array( $last['url'], $last['newsroom'] ) );
-		$this->assertEqualsCanonicalizing( array( 'tone', 'topics_first', 'language', 'colors', 'fonts' ), $last['fields'] );
+		$this->assertSame( 0, Module::last()['newsroom'] );
 		$this->assertStringContainsString( 'taken over', self::open() );
+	}
+
+	public function test_a_newsroom_gets_its_own_fields_only(): void {
+		$this->read();
+		$this->assertSame( Proposal::NEWSROOM, self::listed() );
+		$this->assertStringNotContainsString( 'name="scheme"', self::open() );
+		$this->assertStringContainsString( 'Whole station (station style)', self::open(), 'Also with only one newsroom.' );
+
+		// "Select all", plus fields of the station added by hand.
+		$items  = Proposal::get()['items'];
+		$notice = $this->apply(
+			array_keys( $items ),
+			array_map( static fn( array $item ) => $item['value'], $items ),
+			array(
+				'rights' => '1',
+				'scheme' => '1',
+			)
+		);
+		$this->assertSame( array(), $notice['errors'] );
+		$this->assertSame( 'Musterblatt', Newsrooms::find( $this->newsroom )->name );
+		$this->assertNull( Store::draft() );
+		$this->assertSame( Design::DEFAULTS, Design::get() );
+		$this->assertSame( array(), get_posts( array( 'post_type' => 'attachment' ) ) );
+	}
+
+	public function test_the_station_gets_its_own_fields_only(): void {
+		$this->read();
+		$open = Proposal::get()['id'];
+		$this->assertSame( array(), $this->target()['errors'] );
+		$this->assertSame( array( ...Proposal::STYLE, ...Proposal::PICTURES ), self::listed() );
+		$this->assertStringContainsString( 'name="scheme"', self::open() );
+
+		$before = self::stored();
+		$this->assertNotSame( array(), $this->apply( array( 'name' ), array( 'name' => 'Neu' ) )['errors'] );
+		$this->assertSame( $before, self::stored() );
+		// A form for the former target is of no use.
+		$this->assertNotSame( array(), $this->send( Page::APPLY, array( 'proposal' => $open, 'take' => array( 'fonts' ), 'values' => array( 'fonts' => 'X' ) ) )['errors'] ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( $before, self::stored() );
+
+		$this->assertSame( array(), $this->target( $this->newsroom )['errors'], 'Back without reading again.' );
+		$this->assertSame( Proposal::NEWSROOM, self::listed() );
+		$this->assertNotSame( array(), $this->target( 999999 )['errors'] );
+	}
+
+	public function test_the_station_can_be_chosen_before_reading(): void {
+		$this->send(
+			Page::READ,
+			array(
+				'url'      => self::SITE . '/',
+				'newsroom' => '0',
+			)
+		);
+		$this->assertSame( 0, Proposal::get()['newsroom'] );
+		$this->assertSame( array( ...Proposal::STYLE, ...Proposal::PICTURES ), self::listed() );
+		$this->assertStringContainsString( 'value="0" selected', str_replace( "'", '"', str_replace( "selected='selected'", 'selected', self::open() ) ) );
 	}
 
 	public function test_the_main_colours_become_the_scheme_only_if_wanted(): void {
 		$this->read();
+		$this->target();
 		$this->assertSame( array(), $this->apply( array(), array( 'colors' => array( '#e55039', '#0a3d62' ) ), array( 'scheme' => '1' ) )['errors'] );
 		$design = Design::get();
 		$this->assertSame( array( 'custom', '#0a3d62', '#e55039' ), array( $design['scheme'], $design['base'], $design['accent'] ) );
@@ -518,26 +633,35 @@ class WebauftrittTest extends WP_UnitTestCase {
 
 	public function test_one_mistake_keeps_everything_from_being_saved(): void {
 		$this->read();
-		$before = self::stored();
-		foreach ( array(
-			array( array( 'name', 'colors' ), array( 'name' => 'Neu', 'colors' => array( '#0a3d62' ) ) ), // phpcs:ignore WordPress.Arrays
-			array( array( 'fonts', 'description' ), array( 'fonts' => 'X', 'description' => 'Klingt wie Max Mustermann' ) ), // phpcs:ignore WordPress.Arrays
-			array( array( 'fonts', 'language' ), array( 'fonts' => 'X', 'language' => 'deutsch' ) ), // phpcs:ignore WordPress.Arrays
-			array( array( 'tone' ), array( 'tone' => 'Nie vorgeschlagen' ) ),
-			array( array(), array() ),
-		) as list( $take, $values ) ) {
-			$notice = $this->apply( $take, $values );
-			$this->assertNotSame( array(), $notice['errors'] );
-			$this->assertSame( $values, $notice['input']['values'] );
-			$this->assertSame( $before, self::stored() );
+		$cases = array(
+			$this->newsroom => array(
+				array( array( 'name', 'language' ), array( 'name' => 'Neu', 'language' => 'deutsch' ) ), // phpcs:ignore WordPress.Arrays
+				array( array( 'name', 'description' ), array( 'name' => 'Neu', 'description' => 'Klingt wie Max Mustermann' ) ), // phpcs:ignore WordPress.Arrays
+				array( array( 'tone' ), array( 'tone' => 'Nie vorgeschlagen' ) ),
+				array( array(), array() ),
+			),
+			0               => array(
+				array( array( 'fonts', 'colors' ), array( 'fonts' => 'X', 'colors' => array( '#0a3d62' ) ) ), // phpcs:ignore WordPress.Arrays
+			),
+		);
+		foreach ( $cases as $target => $tries ) {
+			$this->target( $target );
+			$before = self::stored();
+			foreach ( $tries as list( $take, $values ) ) {
+				$notice = $this->apply( $take, $values );
+				$this->assertNotSame( array(), $notice['errors'] );
+				$this->assertSame( $values, $notice['input']['values'] );
+				$this->assertSame( $before, self::stored() );
+			}
 		}
 	}
 
 	public function test_pictures_need_a_confirmation_and_keep_their_source(): void {
 		$this->read();
+		$this->target();
 		$before      = self::stored();
 		$this->asked = array();
-		$this->assertNotSame( array(), $this->apply( array( 'logo', 'name' ), array( 'name' => 'Neu' ) )['errors'] );
+		$this->assertNotSame( array(), $this->apply( array( 'logo', 'fonts' ), array( 'fonts' => 'X' ) )['errors'] );
 		$this->assertSame( array( $before, array() ), array( self::stored(), $this->asked ) );
 
 		// An address from the form is of no use.
@@ -550,7 +674,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 		$this->assertCount( 2, get_posts( array( 'post_type' => 'attachment', 'numberposts' => -1 ) ) ); // phpcs:ignore WordPress.Arrays
 
 		// If a later step fails, the picture goes again.
-		$this->assertNotSame( array(), $this->apply( array( 'logo', 'language' ), array( 'language' => '12' ), array( 'rights' => '1' ) )['errors'] );
+		$this->assertNotSame( array(), $this->apply( array( 'logo', 'colors' ), array( 'colors' => array( 'rot' ) ), array( 'rights' => '1' ) )['errors'] );
 		$this->assertCount( 2, get_posts( array( 'post_type' => 'attachment', 'numberposts' => -1 ) ) ); // phpcs:ignore WordPress.Arrays
 
 		// A file that became something else since then is refused.
@@ -561,7 +685,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 	public function test_every_step_needs_right_and_nonce(): void {
 		$this->read();
 		$id = Proposal::get()['id'];
-		foreach ( array( Page::READ, Page::ASK, Page::APPLY, Page::DISCARD ) as $action ) {
+		foreach ( array( Page::READ, Page::ASK, Page::APPLY, Page::DISCARD, Page::TARGET ) as $action ) {
 			$_POST    = array(
 				'url'      => self::SITE . '/',
 				'proposal' => $id,
@@ -576,7 +700,7 @@ class WebauftrittTest extends WP_UnitTestCase {
 			}
 		}
 		$this->login( 'editor' );
-		foreach ( array( Page::READ, Page::ASK, Page::APPLY, Page::DISCARD ) as $action ) {
+		foreach ( array( Page::READ, Page::ASK, Page::APPLY, Page::DISCARD, Page::TARGET ) as $action ) {
 			$_POST    = array( '_wpnonce' => wp_create_nonce( $action ) );
 			$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the test fills it itself.
 			$message  = '';

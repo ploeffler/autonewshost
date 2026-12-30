@@ -244,6 +244,9 @@ class SetupTest extends RestCase {
 		$this->assertNull( $website()['last'], 'It belongs to another newsroom.' );
 		update_option( Webauftritt::OPTION, array( 'newsroom' => $this->ids['home'] ) + $last );
 		$this->assertSame( array( 'https://alt.example.org/', array( 'Name of the newsroom', 'Tone' ) ), array( $website()['last']['url'], $website()['last']['fields'] ) );
+		$this->assertStringContainsString( 'newsroom=' . $this->ids['home'], $website()['url'] );
+		update_option( Webauftritt::OPTION, array( 'newsroom' => 0 ) + $last );
+		$this->assertNotNull( $website()['last'], 'The whole station concerns every newsroom.' );
 
 		$user = self::factory()->user->create_and_get( array( 'role' => 'subscriber' ) );
 		wp_set_current_user( $user->ID );

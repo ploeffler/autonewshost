@@ -195,8 +195,10 @@ final class SetupSteps {
 		$allowed = isset( Backend::allowed()[ Backend::WEBSITE ][ Webauftritt::SECTION ] );
 		$last    = $allowed ? Webauftritt::last() : null;
 		return array(
-			'url'  => $allowed ? Setup::away_url( Backend::WEBSITE, Webauftritt::SECTION, 'redaktion' ) : '',
-			'last' => $last && $last['newsroom'] === $newsroom ? array(
+			// The page preselects the newsroom the assistant is about.
+			'url'  => $allowed ? add_query_arg( 'newsroom', $newsroom, Setup::away_url( Backend::WEBSITE, Webauftritt::SECTION, 'redaktion' ) ) : '',
+			// What was taken over for the whole station applies to every newsroom.
+			'last' => $last && in_array( $last['newsroom'], array( 0, $newsroom ), true ) ? array(
 				'url'    => $last['url'],
 				'time'   => $last['time'],
 				'fields' => array_values( array_intersect_key( Takeover::labels(), array_flip( $last['fields'] ) ) ),

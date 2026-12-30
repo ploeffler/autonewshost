@@ -37,11 +37,18 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 
 ## Vom Webauftritt übernehmen
 
-*Website › Vom Webauftritt übernehmen* liest eine eigene Website und schlägt daraus Angaben für eine Redaktion und den Senderstil vor. Gespeichert wird erst, was angekreuzt und bestätigt ist.
+*Website › Vom Webauftritt übernehmen* liest eine eigene Website und schlägt daraus Angaben für eine Redaktion oder für den Senderstil vor. Gespeichert wird erst, was angekreuzt und bestätigt ist.
 
-1. **Adresse und Redaktion wählen.** Geladen werden die Startseite, bis zu drei Seiten über den Betreiber („Über uns“, nicht „Team“), bis zu drei Stylesheets, Logo und Vorschaubild. Nur öffentliche Adressen, jede Weiterleitung wird neu geprüft, `robots.txt` gilt, ohne Anmeldung, Cookies und Skripte, zusammen höchstens etwa eine Minute. Dabei wird keine KI gefragt.
-2. **Vorschläge ansehen.** Ohne KI: Name, Beschreibung, Sprache, Farben, Namen der Schriften, Logo, Vorschaubild. Auf eigenen Klick mit KI: Ton, Zielgruppe, Region, Themen zuerst und Bildsprache; davor stehen Dienst, Daten und erwartete Kosten. Jeder Vorschlag zeigt den bisherigen Wert, Fundstelle und Datum und lässt sich ändern. Was sich nicht erkennen lässt, bleibt „unbekannt“.
-3. **Übernehmen.** Farben, Schriften, Logo und Bildsprache kommen in den **Entwurf** des Senderstils, der Rest in die gewählte Redaktion. Auf Wunsch werden die ersten beiden Farben sofort das Farbschema der Website (Schema *Eigene Farben*). Ist eine Angabe ungültig, wird nichts gespeichert.
+1. **Adresse und Ziel wählen.** Ziel ist eine Redaktion (voreingestellt) oder **Ganzer Sender (Senderstil)**. Geladen werden die Startseite, bis zu drei Seiten über den Betreiber („Über uns“, nicht „Team“), bis zu drei Stylesheets, Logo und Vorschaubild. Nur öffentliche Adressen, jede Weiterleitung wird neu geprüft, `robots.txt` gilt, ohne Anmeldung, Cookies und Skripte, zusammen höchstens etwa eine Minute. Dabei wird keine KI gefragt.
+2. **Vorschläge ansehen.** Die Liste zeigt nur die Felder des Ziels. Das Ziel lässt sich ohne neues Lesen umstellen.
+
+   | Ziel | ohne KI | auf eigenen Klick mit KI | an die KI geht |
+   |---|---|---|---|
+   | Redaktion | Name, Beschreibung, Sprache | Ton, Zielgruppe, Region, Themen zuerst | Titel und Texte der gelesenen Seiten |
+   | Ganzer Sender | Farben, Namen der Schriften, Logo, Vorschaubild | Bildsprache | Bilder der Startseite |
+
+   Vor dem Klick stehen Dienst, Daten und erwartete Kosten. Für den ganzen Sender gilt die allgemeine KI-Verbindung, nicht die einer einzelnen Redaktion. Jeder Vorschlag zeigt den bisherigen Wert, Fundstelle und Datum und lässt sich ändern. Was sich nicht erkennen lässt, bleibt „unbekannt“.
+3. **Übernehmen.** Bei einer Redaktion ändert sich nur diese Redaktion. Beim ganzen Sender kommen Farben, Schriften, Logo und Bildsprache in den **Entwurf** des Senderstils; auf Wunsch werden die ersten beiden Farben sofort das Farbschema der Website (Schema *Eigene Farben*). Ein Feld des anderen Ziels nimmt auch der Server nicht an. Ist eine Angabe ungültig, wird nichts gespeichert.
 
 - **Logo und Vorschaubild** werden erst nach der Bestätigung der Rechte übernommen, neu geladen und wie Studiobilder geprüft (kein SVG). Das Vorschaubild landet nur in der Mediathek. Die Herkunft steht am Bild (Meta `_anh_webauftritt`). Schriftdateien werden nie geladen.
 - **Bilder an die KI** gehen nur an Verbindungen von Anthropic und OpenAI, höchstens drei, verkleinert. Bei anderen Verbindungen bleibt die Bildsprache unbekannt.
@@ -49,7 +56,7 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 - **Fremde Texte sind Daten:** Die Aufgabe an die KI ist fest, die Antwort hat eine feste Form mit Höchstlängen und läuft durch dieselben Prüfungen wie eine Eingabe von Hand.
 - **Aufbewahrung:** Vorschläge gelten für den angemeldeten Benutzer und verfallen nach einem Tag.
 
-Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etwas übernommen wurde (`time`, `url`, `newsroom`, `fields`), sonst `null`. Verweis auf die Seite: `Backend::url( Backend::WEBSITE, Module::SECTION )`.
+Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etwas übernommen wurde (`time`, `url`, `newsroom`, `fields`; `newsroom` ist 0 für den ganzen Sender), sonst `null`. Verweis auf die Seite: `Backend::url( Backend::WEBSITE, Module::SECTION )`.
 
 ## KI-Anbieter verbinden
 
