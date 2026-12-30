@@ -89,7 +89,7 @@ final class Heute extends Controller {
 
 	/**
 	 * Failed jobs and jobs that wait for a reason, with the title of their show. Jobs that wait
-	 * for people, voices, start pictures or own videos say for which, see SendungenFolgen::waits_for().
+	 * for people, voices, start pictures, own videos or the avatar service say for which, see SendungenFolgen::waits_for().
 	 *
 	 * @param Actor                          $actor Who asks.
 	 * @param array<int,array<string,mixed>> $shows Templates by id.

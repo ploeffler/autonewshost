@@ -20,6 +20,7 @@ use Autonewshost\Render\Avatar\Production;
 use Autonewshost\Render\Avatar\Rejected;
 use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
@@ -398,6 +399,61 @@ class ClipsTest extends ClipsCase {
 		$this->assertStringContainsString( 'chosen for Bea', $this->refused( $this->talk( array( 1 => array( 'voice' => 'de_DE-thorsten-medium' ) ), 5 ) ), 'The voice of somebody else.' );
 		$this->assertSame( array( array(), array() ), array( $this->service->videos, $this->service->sounds ) );
 		$this->assertFileDoesNotExist( $this->dir . '/calls.log' );
+	}
+
+	/** Submits a job nobody else can take, and expects that it waits for a setting. */
+	private function waits( RenderJob $job ): string {
+		$this->other->ok = false;
+		try {
+			( new TalkRenderer() )->submit( $job );
+		} catch ( RenderLimit $limit ) {
+			return $limit->getMessage();
+		}
+		$this->fail( 'It does not wait.' );
+	}
+
+	public function test_a_voice_added_later_is_used_for_the_same_approval(): void {
+		foreach ( array( 1, 2 ) as $ignored ) {
+			$this->assertSame( 'missing: avatar service: No voice of the avatar service is chosen for Cem.', $this->waits( $this->talk() ) );
+		}
+		$this->on( 50.0, array( 73 => 'Paid_C' ) );
+		$this->assertSame( 'missing: avatar service: Bea has no picture of their own.', $this->waits( $this->talk( array( 1 => array( 'image_attachment' => 0 ) ) ) ) );
+		$this->assertSame( array( array(), array(), array() ), array( $this->service->videos, $this->service->sounds, $this->folders() ) );
+
+		$remote = ( new TalkRenderer() )->submit( $this->talk() );
+		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
+		$this->assertCount( count( $this->pieces() ), $this->service->videos );
+		$this->assertCount( 1, $this->folders() );
+	}
+
+	public function test_paid_clips_survive_while_a_voice_is_missing(): void {
+		$voices = array( 73 => 'Paid_C' );
+		$this->on( 50.0, $voices );
+		$remote = ( new TalkRenderer() )->submit( $this->talk() );
+		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
+		$ordered = array( count( $this->service->videos ), count( $this->service->sounds ) );
+		( new TalkRenderer() )->cancel( $remote );
+
+		// A new approval of the same words, at first without the voice.
+		$this->on( 50.0, array() );
+		$this->waits( $this->talk( array(), 9 ) );
+		$this->waits( $this->talk( array(), 9 ) );
+		$this->on( 50.0, $voices );
+		$remote = ( new TalkRenderer() )->submit( $this->talk( array(), 9 ) );
+		$this->assertSame( Status::DONE, $this->follow( $remote )->state );
+		$this->assertSame( $ordered, array( count( $this->service->videos ), count( $this->service->sounds ) ), 'Something was paid twice.' );
+	}
+
+	public function test_a_refusal_after_an_order_is_final(): void {
+		$renderer                = new TalkRenderer();
+		$this->service->all_busy = true;
+		$remote                  = $renderer->submit( $this->job( array( self::LONG, self::LONG ) ) );
+		$ordered                 = count( $this->service->videos );
+		$this->assertGreaterThan( 0, $ordered );
+		$renderer->cancel( $remote );
+		$this->on( 40.0 );
+		$this->refused( $this->job( array( self::LONG, self::LONG ) ) );
+		$this->assertCount( $ordered, $this->service->videos );
 	}
 
 	public function test_only_a_service_with_its_own_sound_gets_talks(): void {

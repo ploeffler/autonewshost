@@ -9,7 +9,10 @@ namespace Autonewshost\Render\Avatar;
 
 use Autonewshost\Approval\Status;
 use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Schema;
 use Autonewshost\Render\Core\Availability;
+use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Local\Host;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,6 +37,8 @@ final class Module {
 		add_action( 'anh_episode_unapproved', array( self::class, 'discarded' ) );
 		add_action( 'anh_render_run', array( Remake::class, 'run' ) );
 		add_filter( 'anh_redaktion_areas', array( Clips::class, 'add_area' ) );
+		add_action( 'add_option_' . Config::OPTION, array( self::class, 'wake' ), 10, 0 );
+		add_action( 'update_option_' . Config::OPTION, array( self::class, 'wake' ), 10, 0 );
 		add_action( 'admin_post_' . Page::SERVICE, array( Page::class, 'handle' ) );
 	}
 
@@ -82,6 +87,26 @@ final class Module {
 	 */
 	public static function failed( $episode_id ): void {
 		Production::failed( (int) $episode_id );
+	}
+
+	/**
+	 * The settings have changed: episodes that wait for something in them try again in the next run.
+	 */
+	public static function wake(): void {
+		global $wpdb;
+		$jobs = Schema::table( 'jobs' );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$jobs} SET available_at = %d WHERE type = %s AND status = %s AND available_at > %d AND error LIKE %s",
+				time(),
+				Queue::JOB,
+				Jobs::QUEUED,
+				time(),
+				$wpdb->esc_like( Missing::WAITS ) . '%'
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**

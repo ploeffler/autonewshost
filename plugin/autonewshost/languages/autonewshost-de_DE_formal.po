@@ -12409,6 +12409,30 @@ msgstr "Videos der Sendung ändern"
 msgid "It goes on by itself as soon as they can be used. Or withdraw the approval and take them out of the episode."
 msgstr "Es geht von selbst weiter, sobald sie verwendbar sind. Oder nehmen Sie die Freigabe zurück und nehmen Sie sie aus der Folge."
 
+#. translators: %s: name of a presenter.
+#: assets/redaktion/bausteine.js:374
+#, js-format
+msgid "The video waits, because %s has no voice of their own at the avatar service. An administrator chooses one in the WordPress admin under Connections, “Avatar service: use and limit”."
+msgstr "Das Video wartet, weil %s keine eigene Stimme beim Avatar-Dienst hat. Die Administration wählt sie in der WordPress-Verwaltung unter Verbindungen, „Avatar-Dienst: Nutzung und Grenze“."
+
+#. translators: %s: name of a presenter.
+#: assets/redaktion/bausteine.js:376
+#, js-format
+msgid "The video waits, because %s has no picture of their own. Choose one on their page in the team."
+msgstr "Das Video wartet, weil %s kein eigenes Bild hat. Wählen Sie eines auf der Seite der Person im Team."
+
+#: assets/redaktion/bausteine.js:377
+msgid "The video waits, because the price of the speech is missing. An administrator enters it in the WordPress admin under Connections, “Avatar service: use and limit”."
+msgstr "Das Video wartet, weil der Preis der Sprachausgabe fehlt. Die Administration trägt ihn in der WordPress-Verwaltung unter Verbindungen, „Avatar-Dienst: Nutzung und Grenze“, ein."
+
+#: assets/redaktion/bausteine.js:379
+msgid "The video waits, because the avatar service has no voice or no picture for somebody."
+msgstr "Das Video wartet, weil dem Avatar-Dienst für jemanden die Stimme oder das Bild fehlt."
+
+#: assets/redaktion/bausteine.js:380
+msgid "It goes on by itself after that."
+msgstr "Danach geht es von selbst weiter."
+
 #: assets/redaktion/bausteine.js:376
 msgid "no focus topic is chosen"
 msgstr "kein Schwerpunkt gewählt"
