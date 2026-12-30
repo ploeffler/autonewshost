@@ -56,7 +56,7 @@ Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etw
 Unter **Verbindungen › KI-Anbieter** gibt es je Anbieter eine eigene Art von Verbindung. Was welcher Anbieter kostet und kann, steht im Vergleich [ki-anbieter.md](ki-anbieter.md).
 
 - **Google Gemini** und **OpenRouter** sind vorausgefüllt: Adresse, Modelle und ein Tageslimit von 200 Abrufen stehen schon da, es fehlt nur der Schlüssel. Limit und Modelle lassen sich ändern. ANH spricht Gemini über Googles OpenAI-kompatible Schnittstelle an; Google nennt sie Beta.
-- **Bei OpenRouter anmelden** ersetzt das Einfügen eines Schlüssels: anmelden, zustimmen, zurück in ANH. OpenRouter legt dabei einen Schlüssel an, den ANH verschlüsselt an der Verbindung speichert und nie anzeigt. Die Anmeldung gilt nur für die Person, die sie begonnen hat, zehn Minuten lang und einmal; bricht sie ab, bleibt alles, wie es war. Sie braucht eine Website mit `https`. Ein früherer Schlüssel bleibt bei OpenRouter bestehen, bis Sie ihn dort löschen.
+- **Bei OpenRouter anmelden** ersetzt das Einfügen eines Schlüssels: anmelden, zustimmen, zurück in ANH. OpenRouter legt dabei einen Schlüssel an, den ANH verschlüsselt an der Verbindung speichert und nie anzeigt. Die Anmeldung gilt nur für die Person, die sie begonnen hat, zehn Minuten lang und einmal; bricht sie ab, bleibt alles, wie es war. Sie braucht eine Website mit `https`. Ein früherer Schlüssel bleibt bei OpenRouter bestehen, bis er dort gelöscht wird.
 - **OpenRouter ist ein Vermittler:** Die Texte gehen an OpenRouter und von dort an den Anbieter des gewählten Modells.
 - **Vorhandene Verbindungen** der Art „OpenAI-compatible“ bleiben unverändert, auch wenn sie auf Gemini oder OpenRouter zeigen.
 

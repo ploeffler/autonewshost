@@ -73,8 +73,8 @@ class SecurityTest extends WP_UnitTestCase {
 		$_REQUEST = array();
 		$hooks    = preg_grep( '/^admin_post_anh_/', array_keys( $wp_filter ) );
 		$this->assertGreaterThan( 30, count( $hooks ) );
-		// The provider sends the browser back; its proof is the stored state of the sign-in, see OAuthLinkTest.
-		$hooks = array_diff( $hooks, array( 'admin_post_anh_nd_oauth_return' ) );
+		// The provider sends the browser back; its proof is the stored state of the sign-in, see OAuthLinkTest and OpenRouterSignInTest.
+		$hooks = array_diff( $hooks, array( 'admin_post_anh_nd_oauth_return', 'admin_post_anh_nd_openrouter_return' ) );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			try {
