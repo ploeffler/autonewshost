@@ -158,7 +158,7 @@ final class Page {
 
 		self::open( self::SAVE );
 		echo '<table class="form-table" role="presentation">';
-		self::text( 'name', __( 'Name', 'autonewshost' ), $style['name'], __( 'Name of the station as it may appear in pictures.', 'autonewshost' ) );
+		self::text( 'name', __( 'Name', 'autonewshost' ), $style['name'], __( 'Name of the station as it may appear in pictures.', 'autonewshost' ) . ' ' . __( 'The newsroom also shows it, once the style is applied.', 'autonewshost' ) );
 		echo '<tr><th scope="row">' . esc_html__( 'Colours', 'autonewshost' ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__( 'Colours', 'autonewshost' ) . '</legend><div class="anh-style-colors">';
 		for ( $i = 0; $i < Store::MAX_COLORS; $i++ ) {
 			printf(

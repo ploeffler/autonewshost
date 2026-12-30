@@ -16,6 +16,7 @@ use Autonewshost\Newsroom\Newsroom;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Style\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -139,6 +140,7 @@ final class Page {
 		$newsrooms = array_filter( Repository::all(), static fn( Newsroom $newsroom ): bool => Matrix::allowed( $actor, Capabilities::VIEW, $newsroom->id ) );
 		return array(
 			'title'     => self::title(),
+			'station'   => self::station_name(),
 			'areas'     => $areas,
 			'newsrooms' => array_values(
 				array_map(
@@ -236,11 +238,30 @@ final class Page {
 	}
 
 	/**
+	 * Name of the station: the one of the active station style, without it the title of the
+	 * website, without that the name of the plugin. A draft of the style does not count.
+	 */
+	private static function station_name(): string {
+		$names = array(
+			(string) ( Store::active()['name'] ?? '' ),
+			(string) get_bloginfo( 'name' ),
+		);
+		foreach ( $names as $name ) {
+			// Both are stored with entities; the page and the script escape for themselves.
+			$name = trim( wp_specialchars_decode( $name, ENT_QUOTES ) );
+			if ( '' !== $name ) {
+				return $name;
+			}
+		}
+		return 'autonewshost';
+	}
+
+	/**
 	 * Name of the workspace.
 	 */
 	private static function title(): string {
-		/* translators: %s: name of the website. */
-		return sprintf( __( 'Newsroom of %s', 'autonewshost' ), wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+		/* translators: %s: name of the station. */
+		return sprintf( __( 'Newsroom of %s', 'autonewshost' ), self::station_name() );
 	}
 
 	/**

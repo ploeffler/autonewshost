@@ -172,7 +172,7 @@
 			el(
 				'div',
 				{ className: 'anh-r-side' },
-				el( 'div', { className: 'anh-r-brand' }, 'autonewshost' ),
+				el( 'div', { className: 'anh-r-brand' }, settings.station ),
 				el( Navigation, { current: area } ),
 				settings.website && el( 'a', { className: 'anh-r-website', href: settings.links.home }, __( 'View website', 'autonewshost' ) ),
 				el( Account )

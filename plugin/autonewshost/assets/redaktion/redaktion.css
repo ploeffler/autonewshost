@@ -109,6 +109,9 @@
 	font-size: 19px;
 	font-weight: 800;
 	letter-spacing: -.02em;
+	line-height: 1.25;
+	/* A name of up to 80 characters, also one long word. */
+	overflow-wrap: anywhere;
 }
 
 .anh-r-nav {
@@ -580,8 +583,14 @@
 		padding: 6px 12px;
 	}
 
+	/* One line beside the account; what does not fit is cut off. */
 	.anh-r-brand {
+		flex: 1 1 0;
+		min-width: 30%;
+		overflow: hidden;
 		padding: 0 4px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	/* The link to the website takes the place of the name: both do not fit beside the account. */
