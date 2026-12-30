@@ -301,6 +301,9 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 	 */
 	public static function parse( $data ): array {
 		$message = is_array( $data ) ? ( $data['choices'][0]['message'] ?? null ) : null;
+		if ( ! is_array( $message ) && is_array( $data['error'] ?? null ) ) { // OpenRouter reports some failures with status 200.
+			throw new AiException( esc_html( sprintf( 'HTTP %d %s', (int) ( $data['error']['code'] ?? 0 ), is_string( $data['error']['message'] ?? null ) ? $data['error']['message'] : '' ) ) );
+		}
 		if ( ! is_array( $message ) ) {
 			throw new AiException( esc_html__( 'Empty answer.', 'autonewshost' ) );
 		}

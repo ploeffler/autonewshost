@@ -51,6 +51,31 @@ Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()`
 
 Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etwas übernommen wurde (`time`, `url`, `newsroom`, `fields`), sonst `null`. Verweis auf die Seite: `Backend::url( Backend::WEBSITE, Module::SECTION )`.
 
+## KI-Anbieter verbinden
+
+Unter **Verbindungen › KI-Anbieter** gibt es je Anbieter eine eigene Art von Verbindung. Was welcher Anbieter kostet und kann, steht im Vergleich [ki-anbieter.md](ki-anbieter.md).
+
+- **Google Gemini** und **OpenRouter** sind vorausgefüllt: Adresse, Modelle und ein Tageslimit von 200 Abrufen stehen schon da, es fehlt nur der Schlüssel. Limit und Modelle lassen sich ändern. ANH spricht Gemini über Googles OpenAI-kompatible Schnittstelle an; Google nennt sie Beta.
+- **Bei OpenRouter anmelden** ersetzt das Einfügen eines Schlüssels: anmelden, zustimmen, zurück in ANH. OpenRouter legt dabei einen Schlüssel an, den ANH verschlüsselt an der Verbindung speichert und nie anzeigt. Die Anmeldung gilt nur für die Person, die sie begonnen hat, zehn Minuten lang und einmal; bricht sie ab, bleibt alles, wie es war. Sie braucht eine Website mit `https`. Ein früherer Schlüssel bleibt bei OpenRouter bestehen, bis er dort gelöscht wird.
+- **OpenRouter ist ein Vermittler:** Die Texte gehen an OpenRouter und von dort an den Anbieter des gewählten Modells.
+- **Vorhandene Verbindungen** der Art „OpenAI-compatible“ bleiben unverändert, auch wenn sie auf Gemini oder OpenRouter zeigen.
+
+**Schlüssel und Rechte prüfen** sagt bei OpenHands, Claude, OpenAI, Gemini und OpenRouter in einem Satz, was nicht stimmt. Die Prüfung liest nur und kostet nichts:
+
+| Grund (`code`) | Bedeutung |
+|---|---|
+| `ok` | Schlüssel und Modelle passen |
+| `no_key` | Es ist kein Schlüssel eingetragen |
+| `wrong_kind` | Falsche Art von Schlüssel, etwa von einem anderen Anbieter, aus einem Abo oder zur Verwaltung des Kontos. Ein erkennbar fremder Schlüssel wird nicht verschickt |
+| `rejected` | Der Anbieter lehnt den Schlüssel ab |
+| `no_credit` | Kein Guthaben oder Ausgabengrenze des Schlüssels erreicht |
+| `no_model` | Ein eingestelltes Modell ist nicht verfügbar |
+| `unreachable` | Der Anbieter ist nicht erreichbar oder überlastet |
+
+Ob Guthaben da ist, zeigen Claude, OpenAI und Gemini ohne bezahlten Aufruf meist nicht. Der Satz sagt das dann dazu.
+
+Im Code: `Newsdesk\AI\Base::verify()` liefert `ok`, `code` und `text`, die Gründe stehen in `Newsdesk\AI\KeyCheck`.
+
 ## Verbindungen je Redaktion
 
 Für Telegram, Mastodon, Bluesky und YouTube sind mehrere Verbindungen möglich, also mehrere Bots oder Konten. Jede hat einen Namen und das Feld **Gilt für**: alle Redaktionen oder ausgewählte. Eintragen und zuteilen darf nur die Administration (`manage_options`). Bei der Verbindung für alle steht, welche Redaktionen eine eigene haben. KI-Verbindungen lassen sich zum Schreiben zuteilen, siehe unten. Alle anderen Dienste, auch OpenHands und der Avatar-Dienst, haben weiter eine Verbindung für die ganze Website.

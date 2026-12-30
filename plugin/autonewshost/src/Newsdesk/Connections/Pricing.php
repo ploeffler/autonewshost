@@ -17,21 +17,34 @@ final class Pricing {
 	 * Model name prefix => [input, output] USD per 1M tokens. Longest prefix wins.
 	 */
 	private const TABLE = array(
-		'claude-opus'     => array( 5.0, 25.0 ),
-		'claude-opus-5'   => array( 4.0, 20.0 ),
-		'claude-sonnet-5' => array( 2.0, 10.0 ),
-		'claude-haiku-5'  => array( 0.1, 0.5 ),
-		'claude-fable'    => array( 8.0, 40.0 ),
-		'gpt-6-luna'      => array( 0.1, 0.5 ),
-		'gpt-6.1-terra'   => array( 1.0, 5.0 ),
-		'gpt-6.2-sol'     => array( 2.0, 10.0 ),
-		'gpt-6.3-astra'   => array( 8.0, 40.0 ),
-		'claude-sonnet'   => array( 3.0, 15.0 ),
-		'claude-haiku'    => array( 1.0, 5.0 ),
-		'gpt-5-mini'      => array( 0.25, 2.0 ),
-		'gpt-5'           => array( 1.25, 10.0 ),
-		'gpt-4o-mini'     => array( 0.15, 0.6 ),
-		'gpt-4o'          => array( 2.5, 10.0 ),
+		'claude-opus'            => array( 5.0, 25.0 ),
+		'claude-opus-5'          => array( 4.0, 20.0 ),
+		'claude-sonnet-5'        => array( 2.0, 10.0 ),
+		'claude-haiku-5'         => array( 0.1, 0.5 ),
+		'claude-fable'           => array( 8.0, 40.0 ),
+		'gpt-6-luna'             => array( 0.1, 0.5 ),
+		'gpt-6.1-terra'          => array( 1.0, 5.0 ),
+		'gpt-6.2-sol'            => array( 2.0, 10.0 ),
+		'gpt-6.3-astra'          => array( 8.0, 40.0 ),
+		'claude-sonnet'          => array( 3.0, 15.0 ),
+		'claude-haiku'           => array( 1.0, 5.0 ),
+		'gpt-5-mini'             => array( 0.25, 2.0 ),
+		'gpt-5'                  => array( 1.25, 10.0 ),
+		'gpt-4o-mini'            => array( 0.15, 0.6 ),
+		'gpt-4o'                 => array( 2.5, 10.0 ),
+		// Gemini 3.6 and 3.8 Flash: price from 2027-01-01.
+		'gemini-4-argon'         => array( 4.0, 20.0 ),
+		'gemini-4-carbon'        => array( 4.0, 20.0 ),
+		'gemini-4-neon'          => array( 3.0, 15.0 ),
+		'gemini-4-hydrogen'      => array( 1.5, 7.5 ),
+		'gemini-helium'          => array( 1.5, 7.5 ),
+		'gemini-3.8-flash'       => array( 1.5, 7.5 ),
+		'gemini-3.6-flash'       => array( 1.5, 7.5 ),
+		'gemini-3.5-flash-lite'  => array( 0.3, 2.5 ),
+		'gemini-3.1-flash-lite'  => array( 0.25, 1.5 ),
+		'gemini-3.1-pro-preview' => array( 2.0, 12.0 ),
+		'gemini-3-flash-preview' => array( 0.5, 3.0 ),
+		'gemini-2.5-flash-lite'  => array( 0.1, 0.4 ),
 	);
 
 	/**
@@ -53,8 +66,26 @@ final class Pricing {
 		 */
 		$table = (array) apply_filters( 'anh_nd_model_prices', self::TABLE );
 		$model = strtolower( $model );
-		$best  = null;
-		$len   = 0;
+		$best  = self::longest( $table, $model );
+		if ( null !== $best || ! str_contains( $model, '/' ) ) {
+			return $best;
+		}
+		if ( str_ends_with( $model, ':free' ) ) { // Free model at OpenRouter.
+			return array( 0.0, 0.0 );
+		}
+		return preg_match( '#^~?(?:anthropic|openai|google)/(.+)$#', $model, $m ) ? self::longest( $table, $m[1] ) : null; // OpenRouter passes on the provider's price.
+	}
+
+	/**
+	 * Price pair of the longest prefix that fits.
+	 *
+	 * @param array<string,mixed> $table Prices.
+	 * @param string              $model Model name, lower case.
+	 * @return array{0:float,1:float}|null
+	 */
+	private static function longest( array $table, string $model ): ?array {
+		$best = null;
+		$len  = 0;
 		foreach ( $table as $prefix => $pair ) {
 			if ( str_starts_with( $model, (string) $prefix ) && strlen( (string) $prefix ) > $len && is_array( $pair ) ) {
 				$best = array( (float) $pair[0], (float) $pair[1] );

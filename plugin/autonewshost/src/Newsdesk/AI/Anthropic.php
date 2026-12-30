@@ -147,6 +147,25 @@ final class Anthropic extends Base implements ToolCapable, ImageCapable {
 		return 'standard';
 	}
 
+	/** {@inheritDoc} */
+	public function verify(): array {
+		$key  = $this->setting( 'api_key' );
+		$kind = self::key_kind( $key );
+		if ( 'empty' === $kind ) {
+			return KeyCheck::result( KeyCheck::NO_KEY, self::label() );
+		}
+		if ( 'admin' === $kind ) {
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label(), '', __( 'Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console.', 'autonewshost' ) );
+		}
+		if ( 'subscription' === $kind ) {
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label(), '', __( 'Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console.', 'autonewshost' ) );
+		}
+		if ( KeyCheck::is_foreign( $key, self::id() ) ) {
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label() );
+		}
+		return KeyCheck::models_without_credit( self::label(), $this->models_in_use(), fn( string $model ): array => Http::request( 'GET', self::API . '/v1/models/' . rawurlencode( $model ), $this->headers(), null, 8 ) );
+	}
+
 	/**
 	 * Names of the capabilities a model supports, from the models list.
 	 *
