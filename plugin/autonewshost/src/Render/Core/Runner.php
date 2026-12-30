@@ -302,7 +302,13 @@ final class Runner {
 				throw new RenderException( 'The renderer returned no id.' );
 			}
 		} catch ( RenderLimit $limit ) {
-			State::update( $episode->id, array( 'token_hash' => '' ) );
+			State::update(
+				$episode->id,
+				array(
+					'token_hash'    => '',
+					'waiting_since' => (int) ( $state['waiting_since'] ?? 0 ), // It goes on waiting, but not for ever.
+				)
+			);
 			if ( $breaking ) {
 				self::pass_over( $episode->id, $renderer, $limit->getMessage() );
 				return $this->submit( $job, $episode, $show, $auto, $renderers );

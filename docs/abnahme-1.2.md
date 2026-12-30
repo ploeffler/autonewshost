@@ -99,7 +99,7 @@ Peter, 30.12.2026: „ich teste dann im release. sollte es fehler geben, wird ei
 
 ## Offen
 
-- **Stimmen aus `de_DE-mls-medium`:** Die Sprecher dieses Modells gehen auf dem eigenen Server und in der Hörprobe nicht. In Gesprächen braucht so eine Person eine Stimme des Avatar-Dienstes. Fehlt sie, bleibt die Folge auch nach dem Nachtragen hängen; dann eine neue Folge anlegen (#375).
+- **Stimmen aus `de_DE-mls-medium`:** Die Sprecher dieses Modells gehen auf dem eigenen Server und in der Hörprobe nicht. In Gesprächen braucht so eine Person eine Stimme des Avatar-Dienstes. Fehlt sie, bleibt die Folge in 1.2 auch nach dem Nachtragen hängen; dann eine neue Folge anlegen. Behoben mit 1.2.5 (#375).
 - **Heute:** Aufträge zeigen dort technische Gründe zum Teil auf Englisch, und ein abgelehnter Versand an Telegram steht nur bei der Folge (so schon in 1.1).
 - **Sprechtext:** Eine ausgeschriebene Zahl am Satzanfang beginnt klein („zweihundert Aussteller …“).
 - **Export:** Kleidung, Szenen und Videodateien sind nicht enthalten.

@@ -23,6 +23,7 @@ use Autonewshost\Render\Core\JobFactory;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Script\Segment;
@@ -214,6 +215,53 @@ class StartbilderProductionTest extends StartbilderCase {
 		$this->run_queue();
 		$this->assertStringNotContainsString( 'missing', Jobs::get( $job )['error'] );
 		$this->assertNotSame( array(), $this->service->sounds + $this->service->videos );
+	}
+
+	public function test_a_voice_of_the_service_added_later_lets_the_episode_go_on(): void {
+		$second          = $this->two_people();
+		$voices          = Config::all()['voices'];
+		$this->other->ok = false;
+		Looks::save( $second, Looks::PICTURE, Looks::MOUTH );
+		$this->voices( array( $this->ids['member'] => 'Paid_A' ) );
+		$job = $this->approve();
+		$this->run_queue();
+		$row = Jobs::get( $job );
+		$this->assertSame( array( Jobs::QUEUED, 0, 'missing: avatar service: No voice of the avatar service is chosen for Geheim Second.' ), array( $row['status'], $row['attempts'], $row['error'] ) );
+		$this->assertGreaterThan( time() + 600, $row['available_at'] );
+
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$missing = array(
+			'what' => 'voice',
+			'name' => 'Geheim Second',
+		);
+		$this->assertSame( $missing, array_column( $this->ask( 'GET', '/heute' )['problems'], 'avatar' )[0] );
+		$this->assertSame( $missing, $this->ask( 'GET', '/sendungen/folgen/{episode}' )['work']['avatar'] );
+		$this->assertSame( array( array(), array() ), array( $this->service->sounds, $this->service->videos ) );
+
+		$this->voices( $voices );
+		$this->assertLessThanOrEqual( time(), Jobs::get( $job )['available_at'], 'Saving wakes the job.' );
+		$this->run_queue();
+		$this->assertStringNotContainsString( 'missing', Jobs::get( $job )['error'] );
+		$this->assertContains( $voices[ $second ], array_column( $this->service->sounds, 1 ) );
+	}
+
+	public function test_waiting_for_a_voice_ends_after_a_week(): void {
+		$this->two_people();
+		$this->other->ok = false;
+		$this->voices( array() );
+		$job   = $this->approve();
+		$again = function () use ( $job ): array {
+			$GLOBALS['wpdb']->update( Schema::table( 'jobs' ), array( 'available_at' => 0 ), array( 'id' => $job ) );
+			( new Runner( self::events(), new FakeAi( static fn(): array => array( 'text' => '' ) ) ) )->run();
+			return Jobs::get( $job );
+		};
+		$this->assertSame( Jobs::QUEUED, $again()['status'] );
+		$since = time() - 6 * DAY_IN_SECONDS;
+		State::update( $this->ids['episode'], array( 'waiting_since' => $since ) );
+		$this->assertSame( Jobs::QUEUED, $again()['status'] );
+		$this->assertSame( $since, State::read( $this->ids['episode'] )['waiting_since'] );
+		State::update( $this->ids['episode'], array( 'waiting_since' => $since - 2 * DAY_IN_SECONDS ) );
+		$this->assertSame( Jobs::FAILED, $again()['status'] );
 	}
 
 	public function test_one_episode_can_be_made_with_the_portrait(): void {

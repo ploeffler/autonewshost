@@ -248,7 +248,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `newsroom` filtert auf eine Redaktion. `stories` ist `null`, solange der Nachrichtenteil ruht; `problems` und `tick` sind `null` ohne das Recht auf das Protokoll.
 - `episodes`: `waiting`, `running` und `skipped`, das ist je Sendung die zuletzt ausgefallene Folge der letzten zwei Tage mit dem Grund in `why`.
-- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf. `problems[].videos` nennt eigene Videos, auf die eine Folge wartet: `id`, `title`, `reason`, `message`, `missing`; `refused` sagt, warum kein Weg der Produktion sie zeigen kann.
+- `problems[].needs` sagt, was einer wartenden Folge fehlt. `problems[].start` nennt fehlende Startbilder; `can.pictures` (Bilder nachholen, `anh_manage_shows`) und `can.portrait` (mit dem Porträt produzieren, `anh_approve_episodes`) sagen, was die Person tun darf. `problems[].videos` nennt eigene Videos, auf die eine Folge wartet: `id`, `title`, `reason`, `message`, `missing`; `refused` sagt, warum kein Weg der Produktion sie zeigen kann. `problems[].avatar` nennt, was dem Avatar-Dienst fehlt: `what` (`voice`, `picture`, `price`) und `name` der Person.
 - `setup`: offene Schritte der Einrichtung (`ki`, `quellen`, `sendung`, `folge`), nur für Administratoren und nur, bis die Einrichtung beendet ist, sonst `null`.
 
 ### Meldungen
@@ -271,7 +271,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - Je Abschnitt `speaker` und `speaker_name`, in einer Diskussion auch `claims` (die Aussagen, auf die sich der Beitrag stützt).
 - `/sendungen/folgen/{id}/videos`: `hash` der gezeigten Fassung und `order`, die ganze Folge als Liste. Eine Zahl ist ein vorhandener Abschnitt mit seiner jetzigen Stelle (ab 0), ein Objekt ein Video mit den Feldern wie bei der Sendung ohne `place`; mit `segment` ändert es ein vorhandenes. Gesprochene Abschnitte müssen alle in ihrer Reihenfolge vorkommen, sonst kommt 400. Antwort ist die Folge mit der neuen Fassung.
 - `videos`: was möglich ist wie bei der Sendung, dazu `problems` (jetzt nicht verwendbare Videos mit ihrem `segment`) und `left_out` (Abschnitte, die in der fertigen Tonfassung fehlen, mit dem Grund). In `script.notes` steht, was beim Schreiben entfallen ist (`video_left_out`) oder an anderer Stelle kommt (`video_moved`).
-- `work`: Stand der Arbeit; wartet die Folge, dazu `start` und `can`, `videos` oder `needs` wie unter [Heute](#heute).
+- `work`: Stand der Arbeit; wartet die Folge, dazu `start` und `can`, `videos`, `avatar` oder `needs` wie unter [Heute](#heute).
 - `needs`: was der Folge fehlt. `why`: warum eine Folge ausgefallen ist.
 - `eilmeldung`: `text` (erschienen als Text) und `times` mit `triggered`, `approved`, `published` und `video`; siehe [eilmeldung.md](eilmeldung.md).
 - `freigeben` antwortet auch dann mit 409, wenn eine Moderation der Folge inzwischen deaktiviert ist.
