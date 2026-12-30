@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:31:46+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Latvian (machine translation)\n"
@@ -4248,15 +4248,21 @@ msgstr "Avota meklēšanas vārdi, tā valoda, valsts un atļautie domēni."
 msgid "The test search sends only the word \"news\"."
 msgstr "Testa meklēšana nosūta tikai vārdu “news”."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+#. translators: %s: amount.
+#: src/Newsdesk/Fetch/Drivers/Yep.php:109
+#, php-format
+msgid "Balance %s USD (last known)"
+msgstr "Atlikums: %s USD (pēdējais zināmais)"
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:171
 msgid "Yep rejected the key (HTTP 401)."
 msgstr "Yep noraidīja atslēgu (HTTP 401)."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+#: src/Newsdesk/Fetch/Drivers/Yep.php:173
 msgid "The credit at Yep is too low (HTTP 402)."
 msgstr "Kredīts Yep kontā ir pārāk mazs (HTTP 402)."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+#: src/Newsdesk/Fetch/Drivers/Yep.php:175
 msgid "Too many requests to Yep (HTTP 429). Try again later."
 msgstr "Pārāk daudz pieprasījumu Yep (HTTP 429). Mēģiniet vēlāk vēlreiz."
 

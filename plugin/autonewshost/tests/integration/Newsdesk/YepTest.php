@@ -262,6 +262,14 @@ class YepTest extends WP_Ajax_UnitTestCase {
 			'other'    => array( 500, 'HTTP 500: refused' ),
 		);
 	}
+	public function test_the_balance_is_in_the_language_of_the_site(): void {
+		$c = $this->yep();
+		StatusStore::record_meta( $c->id, array( 'balance' => 4.2 ) );
+		$german = static fn( string $text, string $key ): string => 'Balance %s USD (last known)' === $key ? 'Guthaben %s USD (zuletzt bekannt)' : $text;
+		add_filter( 'gettext_autonewshost', $german, 10, 2 );
+		$this->assertSame( 'Guthaben 4.200 USD (zuletzt bekannt)', ( new Yep() )->status( $c )->account );
+	}
+
 
 	/**
 	 * @dataProvider reasons

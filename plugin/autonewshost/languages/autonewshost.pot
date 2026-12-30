@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:31:46+00:00\n"
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -7164,15 +7164,21 @@ msgstr ""
 msgid "The test search sends only the word \"news\"."
 msgstr ""
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+#. translators: %s: amount.
+#: src/Newsdesk/Fetch/Drivers/Yep.php:109
+#, php-format
+msgid "Balance %s USD (last known)"
+msgstr ""
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:171
 msgid "Yep rejected the key (HTTP 401)."
 msgstr ""
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+#: src/Newsdesk/Fetch/Drivers/Yep.php:173
 msgid "The credit at Yep is too low (HTTP 402)."
 msgstr ""
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+#: src/Newsdesk/Fetch/Drivers/Yep.php:175
 msgid "Too many requests to Yep (HTTP 429). Try again later."
 msgstr ""
 

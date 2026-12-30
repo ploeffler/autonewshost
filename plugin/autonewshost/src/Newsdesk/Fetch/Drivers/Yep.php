@@ -105,7 +105,8 @@ final class Yep implements Driver {
 			Status::UNCHECKED,
 			null,
 			null,
-			is_numeric( $balance ) ? sprintf( 'Balance %.3f USD (last known)', (float) $balance ) : null,
+			/* translators: %s: amount. */
+			is_numeric( $balance ) ? sprintf( __( 'Balance %s USD (last known)', 'autonewshost' ), number_format_i18n( (float) $balance, 3 ) ) : null,
 			null,
 			new Quota( Quota::UNKNOWN, null, null, 'usd', 'own' ),
 			null,

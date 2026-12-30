@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:31:46+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: French (machine translation)\n"
@@ -4237,15 +4237,21 @@ msgstr "Termes de recherche de la source, sa langue, son pays et les domaines au
 msgid "The test search sends only the word \"news\"."
 msgstr "La recherche test n’envoie que le mot « news »."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+#. translators: %s: amount.
+#: src/Newsdesk/Fetch/Drivers/Yep.php:109
+#, php-format
+msgid "Balance %s USD (last known)"
+msgstr "Solde : %s USD (dernière valeur connue)"
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:171
 msgid "Yep rejected the key (HTTP 401)."
 msgstr "Yep a refusé la clé (HTTP 401)."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+#: src/Newsdesk/Fetch/Drivers/Yep.php:173
 msgid "The credit at Yep is too low (HTTP 402)."
 msgstr "Le crédit chez Yep est insuffisant (HTTP 402)."
 
-#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+#: src/Newsdesk/Fetch/Drivers/Yep.php:175
 msgid "Too many requests to Yep (HTTP 429). Try again later."
 msgstr "Trop de requêtes vers Yep (HTTP 429). Réessayez plus tard."
 
