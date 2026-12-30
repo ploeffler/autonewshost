@@ -22,10 +22,13 @@ defined( 'ABSPATH' ) || exit;
 final class OpenAIImage implements Driver {
 
 	public const URL   = 'https://api.openai.com/v1/images/generations';
-	public const MODEL = 'gpt-image-1';
+	public const MODEL = 'gpt-image-2.5-flare';
 
-	/** Price of one 1536x1024 image at low quality in USD (rounded up). */
-	public const PRICE = 0.02;
+	/** Former default, switched off by OpenAI on 2026-10-23. A stored value counts as empty. */
+	private const RETIRED = 'gpt-image-1';
+
+	/** Price of one 1536x1024 image at low quality with the default model in USD (rounded up). */
+	public const PRICE = 0.01;
 
 	/**
 	 * Adds the driver to the connection registry.
@@ -63,6 +66,16 @@ final class OpenAIImage implements Driver {
 		);
 	}
 
+	/**
+	 * Model of a connection: the entered one, or the default.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function model( Connection $c ): string {
+		$model = $c->get( 'model', self::MODEL );
+		return self::RETIRED === $model ? self::MODEL : $model;
+	}
+
 	/** {@inheritDoc} */
 	public static function paid(): bool {
 		return true;
@@ -96,12 +109,18 @@ final class OpenAIImage implements Driver {
 			return new Status( Status::NOT_CONFIGURED, null, false, null, null, null, null, null, null, time() );
 		}
 		$start = microtime( true );
+		$model = self::model( $c );
 		try {
-			Http::json( 'GET', 'https://api.openai.com/v1/models/' . rawurlencode( $c->get( 'model', self::MODEL ) ), $key, array(), 8 );
+			Http::json( 'GET', 'https://api.openai.com/v1/models/' . rawurlencode( $model ), $key, array(), 8 );
 		} catch ( \Throwable $e ) {
-			return new Status( Status::ERROR, null, null, null, null, null, Secrets::mask( $e->getMessage(), $c ), time(), null, time() );
+			$error = $e->getMessage();
+			if ( str_starts_with( $error, 'HTTP 404' ) ) {
+				/* translators: %s: model name. */
+				$error = sprintf( __( 'The model “%s” does not exist (any more). Enter another one in the field “Model” or leave it empty.', 'autonewshost' ), $model );
+			}
+			return new Status( Status::ERROR, null, null, null, null, null, Secrets::mask( $error, $c ), time(), null, time() );
 		}
-		return new Status( Status::OK, true, true, null, $c->get( 'model', self::MODEL ), new Quota( Quota::UNKNOWN, null, null, 'usd', 'own' ), null, null, (int) round( ( microtime( true ) - $start ) * 1000 ), time() );
+		return new Status( Status::OK, true, true, null, $model, new Quota( Quota::UNKNOWN, null, null, 'usd', 'own' ), null, null, (int) round( ( microtime( true ) - $start ) * 1000 ), time() );
 	}
 
 	/**
@@ -112,7 +131,7 @@ final class OpenAIImage implements Driver {
 	 * @return array{b64:string,model:string}
 	 */
 	public static function generate( Connection $c, string $prompt ): array {
-		$model = (string) apply_filters( 'anh_nd_image_model', $c->get( 'model', self::MODEL ) );
+		$model = (string) apply_filters( 'anh_nd_image_model', self::model( $c ) );
 		$data  = Http::json(
 			'POST',
 			self::URL,

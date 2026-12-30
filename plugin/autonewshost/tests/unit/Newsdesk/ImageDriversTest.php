@@ -9,6 +9,7 @@ use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\Image\OpenAIImage;
+use Autonewshost\Newsdesk\Stats\Pictures;
 use Autonewshost\Newsdesk\Publish\Images;
 use PHPUnit\Framework\TestCase;
 
@@ -155,7 +156,7 @@ final class ImageDriversTest extends TestCase {
 		$this->reply( 200, array( 'data' => array( array( 'b64_json' => base64_encode( self::png() ) ) ) ) );
 		$out = $this->generate();
 		$this->assertSame( 'openai-image', $out['provider'] );
-		$this->assertSame( 'gpt-image-1', $out['model'] );
+		$this->assertSame( 'gpt-image-2.5-flare', $out['model'] );
 		$img  = imagecreatefrompng( $out['file'] );
 		$m    = \Autonewshost\Newsdesk\Publish\Image\Badge::margin( imagesx( $img ) ) + 10;
 		$dark = imagecolorsforindex( $img, imagecolorat( $img, $m, $m ) );
@@ -190,6 +191,28 @@ final class ImageDriversTest extends TestCase {
 		$this->assertSame( 'not_configured', ( new Fal() )->status( $c )->state );
 		$this->assertSame( 'not_configured', ( new OpenAIImage() )->status( $c )->state );
 		$this->assertSame( array(), $GLOBALS['anh_nd_http_log'] );
+	}
+
+	public function test_openai_stored_retired_model_counts_as_empty(): void {
+		$c = $this->add( 'openai-image', array( 'key' => 'sk-openai', 'model' => 'gpt-image-1' ) );
+		$this->reply( 200, array( 'data' => array( array( 'b64_json' => 'aGk=' ) ) ) );
+		$this->assertSame( 'gpt-image-2.5-flare', OpenAIImage::generate( $c, 'a street' )['model'] );
+		$this->assertStringContainsString( '"model":"gpt-image-2.5-flare"', $GLOBALS['anh_nd_http_log'][0][2]['body'] );
+		$this->assertArrayHasKey( 'gpt-image-2.5-flare', Pictures::prices()['openai-image'] );
+	}
+
+	public function test_openai_own_model_stays(): void {
+		$c = $this->add( 'openai-image', array( 'key' => 'sk-openai', 'model' => 'gpt-image-2.5-sunburst' ) );
+		$this->assertSame( 'gpt-image-2.5-sunburst', OpenAIImage::model( $c ) );
+	}
+
+	public function test_openai_status_names_a_model_that_does_not_exist(): void {
+		$c = $this->add( 'openai-image', array( 'key' => 'sk-openai', 'model' => 'dall-e-3' ) );
+		$this->reply( 404, array( 'error' => array( 'message' => 'The model does not exist' ) ) );
+		$s = ( new OpenAIImage() )->status( $c );
+		$this->assertSame( 'error', $s->state );
+		$this->assertStringContainsString( '“dall-e-3” does not exist', $s->error );
+		$this->assertStringContainsString( '/v1/models/dall-e-3', $GLOBALS['anh_nd_http_log'][0][1] );
 	}
 
 	public function test_fal_status_reads_the_price(): void {
