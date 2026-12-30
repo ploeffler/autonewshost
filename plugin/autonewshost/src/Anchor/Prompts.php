@@ -10,6 +10,7 @@ namespace Autonewshost\Anchor;
 use Autonewshost\Fal\Loras;
 use Autonewshost\Style\Layers;
 use Autonewshost\Style\Prompt;
+use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -84,16 +85,21 @@ final class Prompts {
 		$fields = array_map( static fn( $text ): string => rtrim( (string) $text, " .,;\t\n" ), $draft['fields'] );
 		if ( self::OUTFIT === $kind ) {
 			$outfit = (string) ( $fields['outfit'] ?? '' );
+			$keep   = self::styled( $draft )
+				// The picture has its style already; naming one would change more than the clothes.
+				? 'Keep everything else exactly as in the source picture: same visual style, face,'
+				: 'Keep everything else exactly as in the source photo: same face,';
 			return 'Change only this person\'s outfit to ' . ( '' === $outfit ? 'a dark blue blazer over a white shirt' : $outfit ) . '. '
 				. ( '' === $outfit || preg_match( self::LAPEL, $outfit ) ? 'Keep the lapel microphone if there is one. ' : '' )
-				. 'Keep everything else exactly as in the source photo: same face, facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting. Photorealistic.';
+				. $keep . ' facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting.' . ( self::styled( $draft ) ? '' : ' Photorealistic.' );
 		}
 		$person = self::person( $draft, $fields );
 		if ( self::LORA === $kind ) {
 			return $person; // What the person looks like is in the LoRA; the fields add to it.
 		}
 		if ( self::PORTRAIT === $kind ) {
-			return 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. ' . $person;
+			return 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. '
+				. ( self::styled( $draft ) ? 'Show the person in the visual style given below, even if the attached picture looks different. ' : '' ) . $person;
 		}
 		$count = (int) ( $fields['panels'] ?? 4 );
 		$count = 3 === $count ? 3 : 4;
@@ -107,7 +113,17 @@ final class Prompts {
 	}
 
 	/**
-	 * The person and the picture around them.
+	 * Whether the person of a draft has a visual style of their own.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	private static function styled( array $draft ): bool {
+		return '' !== Draft::look( $draft )['style'];
+	}
+
+	/**
+	 * The person and the picture around them. With a visual style, light and lens are left to it,
+	 * unless somebody has chosen the light.
 	 *
 	 * @param array<string,mixed>  $draft  Draft.
 	 * @param array<string,string> $fields Fields.
@@ -117,12 +133,16 @@ final class Prompts {
 		$clothing = $fields['clothing'] ?? '';
 		$station  = Layers::of( (int) $draft['newsroom_id'] )[ Prompt::STATION ] ?? array();
 		$place    = empty( $station['imagery'] ) ? 'a modern news desk in a neutral blue newsroom' : 'a news desk in a studio in the visual language described below';
-		$light    = ( $fields['light'] ?? '' ) ?: 'soft studio broadcast lighting';
+		$look     = Draft::look( $draft );
+		$light    = $fields['light'] ?? '';
+		$manner   = self::styled( $draft )
+			? ( '' === $light ? '' : $light . ', ' ) . Styles::word( $look, $look )
+			: ( $light ?: 'soft studio broadcast lighting' ) . ', 85mm lens, ' . Styles::REAL;
 		return 'Medium close-up portrait of a ' . implode( ', ', $looks ) . '. '
 			. ( '' === $clothing ? '' : 'Wearing ' . $clothing . ( preg_match( self::LAPEL, $clothing ) ? ', small black lapel microphone' : '' ) . '. ' )
 			. 'Sitting at ' . $place . ', the background softly out of focus. '
 			. ucfirst( ( $fields['expression'] ?? '' ) ?: 'friendly, confident expression' ) . ', mouth closed, looking directly into the camera, face fully visible and evenly lit. '
-			. ucfirst( $light ) . ', 85mm lens, photorealistic, sharp focus. No text, no logos, no other people.';
+			. ucfirst( $manner ) . ', sharp focus. No text, no logos, no other people.';
 	}
 
 	/**
@@ -160,6 +180,8 @@ final class Prompts {
 			$layers = array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) );
 			$own    = array( 'clothing' => $fields['outfit'] ?? '' );
 		} else {
+			$layers[ Prompt::PERSON ] = array_filter( array( 'style_figure' => Styles::texts( Draft::look( $draft ) )['figure'] ) );
+
 			$own = array(
 				'clothing' => $fields['clothing'] ?? '',
 				'lighting' => $fields['light'] ?? '',

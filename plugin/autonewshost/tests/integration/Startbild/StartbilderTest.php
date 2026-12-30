@@ -10,8 +10,10 @@ use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Startbild\Material;
 use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Pictures;
+use Autonewshost\Startbild\Prompts;
 use Autonewshost\Startbild\Settings;
 use Autonewshost\Style\Store;
 use Autonewshost\Style\Styles;
@@ -402,6 +404,41 @@ class StartbilderTest extends StartbilderCase {
 		$this->assertSame( $fresh, $state() );
 		$this->style( '' );
 		$this->assertSame( $stale, $state() );
+		$this->assertSame( array( array(), array() ), array( $this->requests, $this->orders ), 'Choosing and saving asks fal nothing.' );
+	}
+
+	public function test_the_style_of_a_person_goes_along_into_every_show(): void {
+		$this->fal();
+		$second = Template::save( array( 'title' => 'Second show' ) + Template::get( $this->ids['show'] ) );
+		$member = $this->ids['member'];
+		$show   = static function ( int $id, string $style ): void {
+			Template::save( array( 'style' => $style ) + Template::get( $id ), $id );
+		};
+		$show( $this->ids['show'], 'cinema' );
+		$show( $second, 'flat-graphic' );
+		$all     = Styles::all();
+		$prompt  = static function ( int $id ) use ( $member ): string {
+			$data = Template::get( $id );
+			return Prompts::snapshot( Material::layers( $data, $member ), '', 'desk', 'landscape', Material::word( $data, $member ) )['text'];
+		};
+		$figure  = static fn( string $id ): string => 'Visual style of the person: "' . $all[ $id ]['figure']['text'];
+		$scene   = static fn( string $id ): string => 'Visual style of the scene: "' . $all[ $id ]['scene']['text'];
+		$changed = static fn( array $then, int $id ): array => Material::changed( $then, Material::state( Template::get( $id ), $member, 'desk' ) );
+		$this->assertStringContainsString( $figure( 'flat-graphic' ), $prompt( $second ), 'Without a style of their own, that of the show counts.' );
+		$then    = array_map( static fn( int $id ): array => Material::state( Template::get( $id ), $member, 'desk' ), array( $this->ids['show'], $second ) );
+		$this->put( $member, 'desk', $this->image() );
+
+		$this->ask( 'POST', '/redaktion/mitarbeiter/{member}', array( 'style' => 'wooden-figure' ) );
+		foreach ( array( array( $this->ids['show'], 'cinema' ), array( $second, 'flat-graphic' ) ) as $i => list( $id, $style ) ) {
+			$this->assertStringContainsString( $figure( 'wooden-figure' ), $prompt( $id ) );
+			$this->assertStringNotContainsString( $figure( $style ), $prompt( $id ) );
+			$this->assertStringContainsString( $scene( $style ), $prompt( $id ) );
+			$this->assertStringNotContainsString( $scene( 'wooden-figure' ), $prompt( $id ) );
+			$this->assertSame( array( 'appearance' ), $changed( $then[ $i ], $id ) );
+		}
+		$this->assertSame( 'stale', $this->ask( 'GET', '/startbilder/{show}' )['cells'][0]['state'] );
+		$this->ask( 'POST', '/redaktion/mitarbeiter/{member}', array( 'style' => '' ) );
+		$this->assertSame( 'present', $this->ask( 'GET', '/startbilder/{show}' )['cells'][0]['state'] );
 		$this->assertSame( array( array(), array() ), array( $this->requests, $this->orders ), 'Choosing and saving asks fal nothing.' );
 	}
 

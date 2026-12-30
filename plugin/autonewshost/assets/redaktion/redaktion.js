@@ -1484,6 +1484,36 @@
 		);
 	}
 
+	/* The visual style a presenter takes along into every show. Saving only stores it. */
+	function PersonStyle( { member, onSaved } ) {
+		const choices = useData( '/autonewshost/v1/sendungen/stile' );
+		const [ look, setLook ] = useState( { style: member.style, text: member.style_text } );
+		const before = useRef( member );
+		const changed = before.current.style !== member.style || before.current.style_text !== member.style_text;
+		const action = useAction();
+		const save = () =>
+			action.run( async () => {
+				const saved = await post( STAFF + '/' + member.id, { style: look.style, style_text: look.text } );
+				setLook( { style: saved.style, text: saved.style_text } );
+				onSaved( saved );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+		return el(
+			Section,
+			{ title: __( 'Visual style', 'autonewshost' ), intro: __( 'This person looks like this in every show, whatever style the show has. The surroundings keep the style of the show. Saving orders nothing and costs nothing.', 'autonewshost' ) },
+			el( Loaded, { from: choices }, () => el( api.StylePicker, { choices: choices.data, ...look, none: api.NO_OWN_STYLE, onChange: setLook } ) ),
+			changed && el(
+				'p',
+				{ className: 'anh-r-note', role: 'status' },
+				__( 'The pictures of this person stay as they are, and their start pictures count as outdated. New pictures are made only when you click, and you see the price before.', 'autonewshost' ),
+				HAS_ANCHOR && ' ',
+				HAS_ANCHOR && el( 'a', { href: link( 'anchor', 'person', member.id ) }, __( 'New picture, clothes or test video', 'autonewshost' ) )
+			),
+			action.error && el( Failure, { error: action.error } ),
+			choices.data && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', isBusy: action.busy, onClick: save }, __( 'Save visual style', 'autonewshost' ) ) )
+		);
+	}
+
 	function Member( { id, room } ) {
 		const loaded = useData( STAFF + '/' + id );
 		const choices = useData( BASE + '/auswahl' );
@@ -1516,12 +1546,14 @@
 							[ __( 'Way of speaking', 'autonewshost' ), presenter && member.speaking_style ],
 							[ __( 'Biography', 'autonewshost' ), member.biography ],
 							[ __( 'Description of the looks', 'autonewshost' ), presenter && member.appearance ],
+							[ __( 'Visual style', 'autonewshost' ), presenter && api.styleOfPerson( member ) ],
 							[ __( 'Expression and movement', 'autonewshost' ), presenter && member.motion_prompt ],
 							[ __( 'Responsibilities', 'autonewshost' ), member.duties.join( ', ' ) ],
 						],
 					} ),
 				// Another role has other fields.
 				member.can.edit && el( Details, { key: member.role, member, choices: choices.data, room, onSaved: setChanged } ),
+				member.can.edit && presenter && el( PersonStyle, { member, onSaved: setChanged } ),
 				// From stimme.js.
 				api.VoiceSettings && el( api.VoiceSettings, { member, onSaved: setChanged } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),

@@ -45,6 +45,7 @@ use Autonewshost\Roles\Matrix;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Style\Styles;
 use Autonewshost\Writing\Draft;
 use Autonewshost\Writing\Persons;
 use Autonewshost\Writing\Preview;
@@ -599,6 +600,8 @@ final class Redaktion extends Controller {
 		$data['speaking_style'] = Presenters::speaking_style( $member->id );
 		$data['motion_prompt']  = Repository::motion_prompt( $member->id );
 		$data['weekdays']       = Presenters::weekdays( $member->id );
+		$data                  += Presenters::style( $member->id );
+		$data['style_name']     = array_column( Styles::choices(), 'name', 'id' )[ $data['style'] ] ?? '';
 		$data['avatar']         = Looks::get( $member->id );
 		$data['can']['edit']    = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
 		if ( $data['can']['edit'] && Roles::PRESENTER === $member->role ) {
@@ -677,7 +680,7 @@ final class Redaktion extends Controller {
 
 	/**
 	 * Creates a virtual staff member: `newsroom_id`, `name`, `role`, `biography`, `voice`, `images`,
-	 * `duties`; presenters also `appearance`, `speaking_style` and `weekdays`.
+	 * `duties`; presenters also `appearance`, `speaking_style`, `weekdays`, `style` and `style_text`.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -713,8 +716,11 @@ final class Redaktion extends Controller {
 		if ( is_array( $input['images'] ?? null ) ) {
 			$input['images'] = implode( ',', array_filter( $input['images'], 'is_scalar' ) );
 		}
-		$saved = NewsroomActions::save_staff( $actor, $input, $id );
-		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && array_intersect_key( $input, array_flip( array( 'appearance', 'speaking_style', 'motion_prompt', 'weekdays' ) ) ) ) {
+		// Checked before anything is stored, so that a refused style leaves the other fields as they are.
+		$errors = array();
+		StaffActions::look( $input, Presenters::style( $id ), $errors );
+		$saved = $errors ? NewsroomGuard::invalid( $errors ) : NewsroomActions::save_staff( $actor, $input, $id );
+		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && array_intersect_key( $input, array_flip( array( 'appearance', 'speaking_style', 'motion_prompt', 'weekdays', 'style', 'style_text' ) ) ) ) {
 			$input += array(
 				'appearance' => Presenters::appearance( $saved ),
 				'weekdays'   => Presenters::weekdays( $saved ),

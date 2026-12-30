@@ -534,6 +534,55 @@
 		return el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', href }, children ) );
 	}
 
+	/*
+	 * The visual style of the person. A choice is stored at once; an own style when its text is
+	 * left, because it does not count without one.
+	 */
+	function VisualStyle( { wizard } ) {
+		const { draft, errors, save } = wizard;
+		const choices = useData( '/autonewshost/v1/sendungen/stile' );
+		const [ look, setLook ] = useState( { style: draft.style, text: draft.style_text } );
+		const sent = useRef( look );
+		const store = ( next ) => {
+			const text = next.style === 'own' ? next.text.trim() : '';
+			if ( errors.style || next.style !== sent.current.style || text !== sent.current.text ) {
+				sent.current = { style: next.style, text };
+				save( { style: next.style, style_text: text }, 'style' );
+			}
+		};
+		useEffect( () => {
+			// The error belongs to a choice that is gone; the stored one is shown now.
+			if ( errors.style ) {
+				store( look );
+			}
+		}, [] );
+		return el(
+			'div',
+			{
+				className: 'anh-an-field',
+				onBlur: ( event ) => {
+					if ( ! event.currentTarget.contains( event.relatedTarget ) ) {
+						store( look );
+					}
+				},
+			},
+			choices.error && el( Failure, { error: choices.error, retry: choices.reload } ),
+			choices.data && el( api.StylePicker, {
+				choices: choices.data,
+				...look,
+				none: { ...api.NO_OWN_STYLE, note: __( 'No style of their own: photorealistic here, and in a show the style of the show applies.', 'autonewshost' ) },
+				onChange: ( next ) => {
+					setLook( next );
+					if ( next.style !== 'own' || ( next.style !== look.style && next.text.trim() ) ) {
+						store( next );
+					}
+				},
+			} ),
+			choices.data && el( 'p', { className: 'anh-an-soft' }, __( 'It goes along into every show and applies to new pictures. Pictures that exist stay as they are; new ones are made only when you click, and you see the price before.', 'autonewshost' ) ),
+			errors.style && el( 'p', { className: 'anh-an-error', role: 'alert' }, errors.style )
+		);
+	}
+
 	/* Steps. */
 
 	function Describe( { wizard, href } ) {
@@ -545,6 +594,7 @@
 			el( 'p', { className: 'anh-r-note' }, __( 'Describe an invented person. Do not name or describe a real one, and do not write that somebody should look like a real person.', 'autonewshost' ) ),
 			el( Text, { label: __( 'Name', 'autonewshost' ), help: __( 'An invented name. It does not go into the picture.', 'autonewshost' ), required: true, max: 100, stored: draft.fields.name || '', error: errors.name, onSave: ( value ) => field( 'name', value ) } ),
 			fields.map( ( { name, label, choices } ) => el( Text, { key: name, label, choices, max: draft.limits.field, stored: draft.fields[ name ] || '', error: errors[ name ], onSave: ( value ) => field( name, value ) } ) ),
+			el( VisualStyle, { wizard } ),
 			el( SelectControl, { ...control, label: __( 'Format', 'autonewshost' ), help: __( 'Shape of the finished picture. Landscape suits the studio.', 'autonewshost' ), value: draft.fields.format || 'landscape', options: formats, onChange: ( value ) => field( 'format', value ) } ),
 			el( SelectControl, {
 				...control,
@@ -1196,6 +1246,7 @@
 					[
 						[ __( 'Name', 'autonewshost' ), draft.fields.name ],
 						[ __( 'Voice', 'autonewshost' ), draft.voice || __( 'default', 'autonewshost' ) ],
+						[ __( 'Visual style', 'autonewshost' ), api.styleOfPerson( draft ) ],
 						[ __( 'Expression and movement', 'autonewshost' ), labelOf( motions, draft.motion_prompt ) ],
 						[ __( 'Own clothes in', 'autonewshost' ), dressed.map( ( show ) => show.title ).join( ', ' ) ],
 					].map( ( [ term, text ] ) => el( Fragment, { key: term }, el( 'dt', null, term ), el( 'dd', null, text || '–' ) ) )

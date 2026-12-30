@@ -20,6 +20,7 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Style\Styles;
 use Autonewshost\Writing\Persons;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +36,7 @@ final class StaffActions {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param int                 $id    Staff id.
-	 * @param array<string,mixed> $input voice, appearance, weekdays; speaking_style and motion_prompt (stay if left out).
+	 * @param array<string,mixed> $input voice, appearance, weekdays; speaking_style, motion_prompt, style and style_text (stay if left out).
 	 * @return int|\WP_Error Staff id.
 	 */
 	public static function save_presenter( Actor $actor, int $id, array $input ) {
@@ -57,6 +58,7 @@ final class StaffActions {
 			Persons::errors( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::speaking_style( $id ) ),
 			Persons::errors( __( 'Description of the looks', 'autonewshost' ), $looks, Presenters::appearance( $id ) )
 		);
+		$look     = self::look( $input, Presenters::style( $id ), $errors );
 		if ( $errors ) {
 			return NewsroomGuard::invalid( $errors );
 		}
@@ -73,8 +75,34 @@ final class StaffActions {
 		if ( null !== $motion ) {
 			Repository::save_motion_prompt( $id, $motion );
 		}
+		if ( null !== $look ) {
+			Presenters::save_style( $id, $look['style'], $look['style_text'] );
+		}
 		NewsroomGuard::log( $actor, 'staff', $id, 'presenter_updated' );
 		return $id;
+	}
+
+	/**
+	 * Checks the visual style of a person that was sent.
+	 *
+	 * @param array<string,mixed>                   $input  style and style_text; what is left out stays.
+	 * @param array{style:string,style_text:string} $stored Style so far.
+	 * @param string[]                              $errors Messages; added to.
+	 * @return array{style:string,style_text:string}|null Null if neither was sent.
+	 */
+	public static function look( array $input, array $stored, array &$errors ): ?array {
+		$sent = array_filter( array_intersect_key( $input, $stored ), static fn( $value ): bool => null !== $value );
+		if ( ! $sent ) {
+			return null;
+		}
+		$sent  = array_map( array( NewsroomGuard::class, 'text' ), $sent ) + $stored;
+		$look  = Styles::sanitize( $sent['style'], $sent['style_text'] );
+		$label = __( 'Visual style', 'autonewshost' );
+		if ( $sent['style'] !== $look['style'] ) {
+			$errors[] = Styles::OWN === $sent['style'] ? __( 'Describe your own visual style, or choose another one.', 'autonewshost' ) : __( 'This visual style does not exist.', 'autonewshost' );
+		}
+		array_push( $errors, ...Persons::errors( $label, $look['style_text'], $stored['style_text'] ) );
+		return $look;
 	}
 
 	/**
