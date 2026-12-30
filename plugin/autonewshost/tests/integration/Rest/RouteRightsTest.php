@@ -639,6 +639,14 @@ class RouteRightsTest extends RestCase {
 			),
 			'GET /fal/sammlungen'               => array( '/fal/sammlungen' ),
 			"GET /fal/sammlungen/$id"           => array( '/fal/sammlungen/col-1' ),
+			"POST /fal/sammlungen/$id"          => array(
+				'/fal/sammlungen/col-1',
+				array(
+					'member'    => '{member}',
+					'pictures'  => array( array( 'id' => 'as-1' ) ),
+					'confirmed' => true,
+				),
+			),
 			'POST /fal/studios/(?P<studio>\d+)' => array(
 				'/fal/studios/{studio}',
 				array(

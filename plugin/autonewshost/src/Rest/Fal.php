@@ -44,6 +44,7 @@ final class Fal extends Controller {
 			array( 'POST', '/fal/figuren' . $id, $cap, 'import_character' ),
 			array( 'GET', '/fal/sammlungen', $cap, 'collections' ),
 			array( 'GET', '/fal/sammlungen' . $id, $cap, 'pictures' ),
+			array( 'POST', '/fal/sammlungen' . $id, $cap, 'import_pictures' ),
 			array( 'POST', '/fal/studios/(?P<studio>\d+)', $cap, 'import_picture' ),
 			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)', Capabilities::MANAGE_STUDIO, 'check_library' ),
 			array( 'POST', '/fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})', Capabilities::MANAGE_STUDIO, 'put_entry' ),
@@ -154,6 +155,23 @@ final class Fal extends Controller {
 	}
 
 	/**
+	 * Takes pictures of a collection over for a member; fields as in Takeover::pictures().
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{member:int}|\WP_Error
+	 */
+	public static function import_pictures( Actor $actor, \WP_REST_Request $request ) {
+		$denied = self::deny();
+		if ( $denied ) {
+			return $denied;
+		}
+		$collection = (string) $request->get_url_params()['id'];
+		$saved      = Takeover::pictures( $actor, $collection, self::input( $request ), static fn( array $wanted ) => self::pick( $request, $collection, $wanted ) );
+		return is_wp_error( $saved ) ? $saved : array( 'member' => $saved );
+	}
+
+	/**
 	 * Uses a picture in a studio: confirmed, slot, source, rights, and either collection, cursor
 	 * (of the page it was on) and picture, or attachment (a picture from fal that is here already).
 	 *
@@ -173,33 +191,24 @@ final class Fal extends Controller {
 			$actor,
 			$id,
 			$input,
-			static function () use ( $actor, $request, $input, &$added ) {
+			static function () use ( $actor, $request, $id, $input, &$added ) {
 				$here = absint( NewsroomGuard::text( $input['attachment'] ?? 0 ) );
 				if ( $here ) {
 					return get_post_meta( $here, Importer::META, true ) ? $here : self::missing();
 				}
 				$wanted     = NewsroomGuard::text( $input['picture'] ?? '' );
 				$collection = NewsroomGuard::text( $input['collection'] ?? '' );
-				$page       = self::library( $request, static fn( Library $library ): array => $library->pictures( $collection, NewsroomGuard::text( $input['cursor'] ?? '' ) ) );
-				if ( is_wp_error( $page ) ) {
-					return $page;
+				$found      = self::pick( $request, $collection, array( $wanted => NewsroomGuard::text( $input['cursor'] ?? '' ) ) );
+				if ( is_wp_error( $found ) ) {
+					return $found;
 				}
-				foreach ( $page['items'] as $picture ) {
-					if ( '' !== $wanted && $picture['id'] === $wanted ) {
-						$added = Importer::add(
-							$picture['url'],
-							array(
-								'kind'       => 'collection',
-								'id'         => $wanted,
-								'collection' => $collection,
-							),
-							'' === $picture['title'] ? 'fal' : $picture['title'],
-							$actor->user_id
-						);
-						return $added;
-					}
+				$picture = $found[ $wanted ];
+				$stored  = Takeover::stored( array_column( Studios::get( $id )['media'], 'id' ), $picture['url'] );
+				if ( $stored ) {
+					return $stored;
 				}
-				return self::missing();
+				$added = Importer::add( $picture['url'], Takeover::collection_origin( $collection, $wanted ), Takeover::title( $picture ), $actor->user_id );
+				return $added;
 			}
 		);
 		if ( is_wp_error( $saved ) ) {
@@ -337,6 +346,34 @@ final class Fal extends Controller {
 	 */
 	private static function find( \WP_REST_Request $request ) {
 		return self::library( $request, static fn( Library $library ) => $library->character( (string) $request->get_url_params()['id'] ) ?? self::missing() );
+	}
+
+	/**
+	 * Pictures of a collection by their ids. Asked at fal again, so that no address comes from the browser.
+	 *
+	 * @param \WP_REST_Request     $request    Request.
+	 * @param string               $collection Id of the collection.
+	 * @param array<string,string> $wanted     Id => cursor of the page it was on.
+	 * @return array<string,array<string,mixed>>|\WP_Error In the order of $wanted.
+	 */
+	private static function pick( \WP_REST_Request $request, string $collection, array $wanted ) {
+		$found = array();
+		foreach ( array_unique( $wanted ) as $cursor ) {
+			$page = self::library( $request, static fn( Library $library ): array => $library->pictures( $collection, $cursor ) );
+			if ( is_wp_error( $page ) ) {
+				return $page;
+			}
+			$found += array_column( $page['items'], null, 'id' );
+		}
+		unset( $found[''] );
+		$picked = array();
+		foreach ( array_keys( $wanted ) as $id ) {
+			if ( ! isset( $found[ $id ] ) ) {
+				return self::missing();
+			}
+			$picked[ $id ] = $found[ $id ];
+		}
+		return $picked;
 	}
 
 	/**
