@@ -119,7 +119,7 @@ Einmal täglich läuft das Aufräumen. Eingestellt wird es unter **AutoNewsHost 
 - **Löschen** an einer Folge verwirft eine Folge und ihren gespeicherten Sprechtext. Einen bereits veröffentlichten Beitrag und seine Mediendateien zusätzlich in WordPress löschen.
 - Eigene Videos bleiben, bis sie jemand löscht. Ausschnitte für OpenHands (`uploads/anh-excerpts/`) werden spätestens nach 7 Tagen gelöscht.
 - Sprechtexte und Folgen werden nicht automatisch gelöscht.
-- Deinstallation mit **Beim Deinstallieren des Plugins die Daten entfernen** (unter *AutoNewsHost → Wartung → Deinstallation*) entfernt: die eigenen Tabellen, Rollen und Rechte, alle Optionen (auch Bot-Token und Sprechtexte), Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Folgen-Beiträge, die vom Plugin erzeugten Mediendateien, die hochgeladenen eigenen Videos, die Dienstkonten und die Benutzer-Zuordnungen. Selbst hochgeladene Bilder und eine angelegte Archivseite bleiben. Ohne das Häkchen bleibt alles erhalten.
+- Deinstallation mit **Beim Deinstallieren des Plugins die Daten entfernen** (unter *AutoNewsHost → Wartung → Deinstallation*) entfernt: die eigenen Tabellen, Rollen und Rechte, alle Optionen (auch Bot-Token und Sprechtexte), Redaktionen, Mitarbeiter, Sendungen, Zeitpläne, Folgen-Beiträge, die vom Plugin erzeugten Mediendateien, die hochgeladenen eigenen Videos, die Dienstkonten und die Benutzer-Zuordnungen. Bilder in der Mediathek (selbst hochgeladene, aus fal übernommene oder dort bestellte), die Beiträge und eine angelegte Archivseite bleiben. Ohne das Häkchen bleibt alles erhalten.
 
 ## Export und Sicherung
 

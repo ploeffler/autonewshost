@@ -896,12 +896,12 @@ msgstr "Ton"
 #: src/Episode/Mentions.php:143
 #, php-format
 msgid "In the show at %s"
-msgstr "In der Sendung bei %s"
+msgstr "In der Sendung um %s"
 
 #: src/Episode/Mentions.php:145
 #, php-format
 msgid "In the show of %1$s at %2$s"
-msgstr "In der Sendung vom %1$s bei %2$s"
+msgstr "In der Sendung vom %1$s um %2$s"
 
 #: src/Episode/Mentions.php:197
 msgid "Show at posts in which show they were"
@@ -13499,6 +13499,10 @@ msgid "Eight steps to your first episode. You can skip steps and stop at any tim
 msgstr "Acht Schritte bis zur ersten Folge. Du kannst Schritte überspringen und jederzeit aufhören; Gespeichertes bleibt."
 
 #. translators: %s: name of a step.
+#: assets/redaktion/einrichtung.js:866
+msgid "This server alone shows a still picture. An OpenHands connection or the avatar service makes the presenter move."
+msgstr "Dieser Server allein zeigt ein Standbild. Erst eine OpenHands-Verbindung oder der Avatar-Dienst bewegt die Moderation."
+
 #: assets/redaktion/einrichtung.js:1101
 #, js-format
 msgid "%s, done"

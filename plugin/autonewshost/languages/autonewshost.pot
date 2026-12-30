@@ -14800,6 +14800,10 @@ msgid "Eight steps to your first episode. You can skip steps and stop at any tim
 msgstr ""
 
 #. translators: %s: name of a step.
+#: assets/redaktion/einrichtung.js:866
+msgid "This server alone shows a still picture. An OpenHands connection or the avatar service makes the presenter move."
+msgstr ""
+
 #: assets/redaktion/einrichtung.js:1101
 #, js-format
 msgid "%s, done"
