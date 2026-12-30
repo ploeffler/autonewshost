@@ -26,6 +26,7 @@ final class Module {
 	public static function register(): void {
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		add_action( ImageMaker::HOOK, array( ImageMaker::class, 'run' ) );
+		Shelf\Shelf::register();
 	}
 
 	/**

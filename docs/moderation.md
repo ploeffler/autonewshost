@@ -49,6 +49,8 @@ Jede Moderation hat höchstens eine LoRA; eine neue ersetzt die alte. **LoRA ent
 
 Die Felder und Texte dürfen niemanden Echten nennen oder zum Vorbild nehmen; „sieht aus wie …“ mit einem Namen wird abgelehnt. Jeder Auftrag endet mit „Not resembling any real person.“, auch wenn man den Text selbst geändert hat. Wer ein eigenes Bild hochlädt, bestätigt die Rechte und dass keine reale Person ohne Einwilligung zu sehen ist.
 
+Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet, fragt die Seite der Person, ob sie erfunden oder echt ist. Erst mit der Antwort kommt sie in die Bibliothek von fal, eine echte Person nur mit Einwilligung ([fal.md](fal.md#personen-dauerhaft-bei-fal-ablegen)).
+
 Das Probevideo trägt die sichtbare KI-Kennzeichnung und einen Vermerk in der Datei. Beides lässt sich nicht abschalten. Es erscheint nie öffentlich und liegt nicht in der Mediathek.
 
 ## Tipps für gute Texte

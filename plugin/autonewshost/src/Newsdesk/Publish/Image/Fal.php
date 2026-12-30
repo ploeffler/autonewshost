@@ -26,7 +26,14 @@ final class Fal implements Driver {
 	public const API           = 'https://api.fal.ai/v1/';
 	public const DEFAULT_MODEL = 'fal-ai/flux/schnell';
 	public const DEFAULT_SIZE  = 'landscape_16_9';
-	private const MAX_WAIT     = 60; // Seconds to wait for the image; a slower service must not hold the publishing run.
+
+	/**
+	 * Field that switches on that studios and people are kept in the library of the account.
+	 */
+	public const SHELF    = 'shelf';
+	public const SHELF_ON = 'on';
+
+	private const MAX_WAIT = 60; // Seconds to wait for the image; a slower service must not hold the publishing run.
 
 	/** Megapixels of the size presets. */
 	private const SIZES = array(
@@ -66,9 +73,19 @@ final class Fal implements Driver {
 	/** {@inheritDoc} */
 	public static function fields(): array {
 		return array(
-			'key'   => array( __( 'API key', 'autonewshost' ), 'password', '' ),
-			'model' => array( __( 'Model', 'autonewshost' ), 'text', self::DEFAULT_MODEL ),
-			'size'  => array( __( 'Image size', 'autonewshost' ), 'select', self::DEFAULT_SIZE, self::sizes() ),
+			'key'       => array( __( 'API key', 'autonewshost' ), 'password', '' ),
+			'model'     => array( __( 'Model', 'autonewshost' ), 'text', self::DEFAULT_MODEL ),
+			'size'      => array( __( 'Image size', 'autonewshost' ), 'select', self::DEFAULT_SIZE, self::sizes() ),
+			self::SHELF => array(
+				__( 'Keep studios and people at fal', 'autonewshost' ),
+				'select',
+				'off',
+				array(
+					'off'          => __( 'Off', 'autonewshost' ),
+					self::SHELF_ON => __( 'On', 'autonewshost' ),
+				),
+				__( 'When this is on, Autonewshost keeps every person of all newsrooms as a character in the library of the fal account this key belongs to, with name, looks and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself.', 'autonewshost' ),
+			),
 		);
 	}
 
@@ -94,8 +111,8 @@ final class Fal implements Driver {
 	public static function external_service(): array {
 		return array(
 			'name'        => 'fal.ai (https://queue.fal.run, https://api.fal.ai, https://rest.fal.ai, https://mcp.fal.ai)',
-			'purpose'     => __( 'Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account.', 'autonewshost' ),
-			'data'        => __( 'An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them.', 'autonewshost' ),
+			'purpose'     => __( 'Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms there as characters.', 'autonewshost' ),
+			'data'        => __( 'An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene and, if switched on, of every person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them.', 'autonewshost' ),
 			'terms_url'   => 'https://fal.ai/terms',
 			'privacy_url' => 'https://fal.ai/privacy',
 		);
