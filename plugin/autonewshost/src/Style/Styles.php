@@ -251,7 +251,7 @@ final class Styles {
 			'wooden-figure'         => array(
 				'name' => __( 'Wooden figure, stop motion', 'autonewshost' ),
 				'alt'  => __( 'AI-generated example of the style “Wooden figure, stop motion”: a wooden figure with a microphone by a river with an arched bridge.', 'autonewshost' ),
-				'note' => __( 'Lip movement and motion have not been tested with this style.', 'autonewshost' ),
+				'note' => __( 'This figure has no face: the lips do not move, only the head moves slightly along.', 'autonewshost' ),
 			),
 			'storybook-cartoon'     => array(
 				'name' => __( 'Storybook cartoon', 'autonewshost' ),

@@ -61,7 +61,7 @@ final class Telegram implements Driver {
 		return array(
 			'name'        => 'Telegram',
 			'purpose'     => __( 'Sends finished episodes to the chats of the shows.', 'autonewshost' ),
-			'data'        => __( 'Title, text and media of the episode.', 'autonewshost' ),
+			'data'        => __( 'Title, text and media of the episode.', 'autonewshost' ) . ' ' . __( 'The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups.', 'autonewshost' ),
 			'terms_url'   => 'https://telegram.org/tos',
 			'privacy_url' => 'https://telegram.org/privacy',
 		);

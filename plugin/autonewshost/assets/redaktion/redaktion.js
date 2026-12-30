@@ -1785,7 +1785,7 @@
 	/* The bot that sends for this newsroom, and its chat. Credentials are only in the backend. */
 	function Telegram( { room, onSaved } ) {
 		const { connection, problem, chat, default: fallback, can_edit: edit } = room.telegram;
-		let help = __( 'A channel name such as @name or a numeric chat id. It counts for all shows without a chat of their own.', 'autonewshost' );
+		let help = __( 'A channel name such as @name, a numeric chat id or a link to a post in the channel. It counts for all shows without a chat of their own.', 'autonewshost' );
 		if ( ! chat && connection ) {
 			help +=
 				' ' +

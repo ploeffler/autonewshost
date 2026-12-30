@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Romanian (machine translation)\n"
@@ -75,6 +75,18 @@ msgstr "Nume"
 #: src/Design/WorkspaceLink.php:41 src/Design/WorkspaceLink.php:57 src/Migration/Module.php:138 src/Newsdesk/Breaking/Detector.php:64 src/Newsroom/PostTypes.php:25 src/Redaktion/Areas.php:44 src/Social/Core/Page.php:145 src/Style/Page.php:281 src/Style/Page.php:328 src/Webauftritt/Page.php:244 assets/player-blocks.js:62 assets/redaktion/app.js:97 assets/redaktion/fal.js:211 assets/redaktion/redaktion.js:182 assets/redaktion/redaktion.js:706 assets/redaktion/sendungen.js:475
 msgid "Newsroom"
 msgstr "Redacție"
+
+#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
+msgid "Loading …"
+msgstr "Se încarcă …"
+
+#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
+msgid "Role"
+msgstr "Rol"
+
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
+msgid "Language"
+msgstr "Limbă"
 
 #: src/Episode/Broadcasts.php:281 src/Newsdesk/Publish/Renderer.php:826
 msgid "Text"
@@ -405,6 +417,18 @@ msgstr "personajele și colecțiile pot fi citite"
 msgid "characters and collections cannot be read: the key lacks the right \"Assets\""
 msgstr "personajele și colecțiile nu pot fi citite: cheii îi lipsește dreptul „Assets”"
 
+#. translators: %s: date and time
+#: src/Newsdesk/Admin/ConnectionsPage.php:331
+#, php-format
+msgid "last search on %s"
+msgstr "ultima căutare: %s"
+
+#. translators: %s: name of a provider
+#: src/Newsdesk/Admin/ConnectionsPage.php:334
+#, php-format
+msgid "%s offers no free check. The state appears after the first search."
+msgstr "%s nu oferă o verificare gratuită. Starea apare după prima căutare."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:319 src/Newsdesk/Admin/ConnectionsPage.php:1743
 msgid "No sandbox start left today. Running sessions stay usable."
 msgstr "Nu mai rămâne nicio pornire de sandbox astăzi. Sesiunile active rămân utilizabile."
@@ -469,6 +493,30 @@ msgstr "Cheia și drepturile au fost verificate."
 #: src/Newsdesk/Admin/ConnectionsPage.php:537
 msgid "Connector tested with OpenAI."
 msgstr "Conector testat cu OpenAI."
+
+#. translators: %s: reason
+#: src/Newsdesk/Admin/ConnectionsPage.php:592
+#, php-format
+msgid "Test search: %s"
+msgstr "Căutare de test: %s"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:596
+msgid "Test search: OK. Yep accepts the key."
+msgstr "Căutare de test: OK. Yep acceptă cheia."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:607
+msgid "Test search"
+msgstr "Căutare de test"
+
+#. translators: %s: price, e.g. 0.004 USD
+#: src/Newsdesk/Admin/ConnectionsPage.php:618
+#, php-format
+msgid "Test search (%s)"
+msgstr "Căutare de test (%s)"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:621
+msgid "Makes one paid search with the saved key. It counts against the limit of this connection. \"Check\" never starts a search."
+msgstr "Face o căutare plătită cu cheia salvată. Se ia în calcul la limita acestei conexiuni. „Verifică” nu pornește niciodată o căutare."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:566
 msgid "Connectors checked."
@@ -2130,10 +2178,6 @@ msgstr "Lungime diferită pe limbă"
 msgid "Overrides the length above for posts in that language."
 msgstr "Înlocuiește lungimea de mai sus pentru articolele în acea limbă."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
-msgid "Language"
-msgstr "Limbă"
-
 #: src/Newsdesk/Admin/SettingsPage.php:820
 msgid "– language –"
 msgstr "– limbă –"
@@ -2951,6 +2995,18 @@ msgstr "Conectat, %d modele disponibile."
 msgid "Model as provider/model (empty = account default). A change applies at the next \"Initialize\"; a running base session keeps its model."
 msgstr "Model ca furnizor/model (gol = implicitul contului). O modificare se aplică la următorul „Inițializează”; o sesiune de bază în curs își păstrează modelul."
 
+#: src/Newsdesk/AI/OpenHands.php:98
+msgid "Use for videos"
+msgstr "Folosește pentru videoclipuri"
+
+#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
+msgid "On"
+msgstr "Pornit"
+
+#: src/Newsdesk/AI/OpenHands.php:105
+msgid "As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made."
+msgstr "Cât timp această conexiune este activată, ea realizează și videoclipurile episoadelor, chiar dacă pentru texte se folosește altă conexiune. Dezactivat: episoadele nu ajung niciodată la OpenHands, le realizează altă cale, de exemplu acest server; videoclipurile scurte, pe care le face doar OpenHands, nu se realizează."
+
 #: src/Newsdesk/AI/OpenHands.php:89
 msgid "Tools: let the agent use the connectors set up in OpenHands (applies to the next \"Initialize\")"
 msgstr "Instrumente: lasă agentul să folosească conectorii configurați în OpenHands (se aplică următoarei „Inițializări”)"
@@ -2958,10 +3014,6 @@ msgstr "Instrumente: lasă agentul să folosească conectorii configurați în O
 #: src/Newsdesk/AI/OpenHands.php:93
 msgid "Off (no tools)"
 msgstr "Oprit (fără instrumente)"
-
-#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
-msgid "On"
-msgstr "Pornit"
 
 #: src/Newsdesk/AI/OpenHands.php:98
 msgid "Waiting time for the start of sandbox and anchor conversation"
@@ -3209,6 +3261,12 @@ msgstr "Cheie validă, conversația de ancorare există, sandbox %1$s, sarcina d
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: serverul nu indică nicio adresă pentru sandbox."
 
+#. translators: %s: model, or "the account default"
+#: src/Newsdesk/AI/OpenHandsJobs.php:132
+#, php-format
+msgid "The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands."
+msgstr "Modelul are nevoie de credit pe care contul OpenHands nu îl are (%s). Alegeți un model gratuit la Conexiuni sau încărcați contul la OpenHands."
+
 #: src/Newsdesk/AI/OpenHandsStart.php:107
 msgid "OpenHands: a start is already running. Please wait a moment."
 msgstr "OpenHands: o pornire este deja în curs. Așteptați un moment."
@@ -3290,6 +3348,14 @@ msgstr "Nu a fost introdusă nicio cheie API pentru OpenHands."
 #, php-format
 msgid "Sandbox is in state %s: click \"Initialize again\"."
 msgstr "Sandbox-ul este în starea %s: faceți clic pe „Inițializează din nou”."
+
+#: src/Newsdesk/Api/Jobs.php:367
+msgid "Waiting: too many OpenHands sessions are running."
+msgstr "În așteptare: rulează prea multe sesiuni OpenHands."
+
+#: src/Newsdesk/Api/Jobs.php:775
+msgid "\"Use for videos\" is switched off at the OpenHands connection."
+msgstr "„Folosește pentru videoclipuri” este dezactivat la conexiunea OpenHands."
 
 #: src/Newsdesk/Breaking/Banner.php:120 src/Newsdesk/Breaking/Ticker.php:118
 msgid "Preliminary headline, check in progress"
@@ -3443,6 +3509,10 @@ msgstr "Transformă scenariul unui episod într-un videoclip cu un prezentator c
 msgid "Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements."
 msgstr "Textul rostit, titlul emisiunii, numele, vocea și imaginea prezentatorului virtual. Cu fal.ai: textul rostit sau fișierul audio creat din el, imaginea prezentatorului și o descriere a mișcărilor."
 
+#: src/Newsdesk/Connections/Drivers/Avatar.php:103
+msgid "This provider offers no check."
+msgstr "Acest furnizor nu oferă o verificare."
+
 #: src/Newsdesk/Connections/Drivers/SocialChannel.php:75
 msgid "Publishes posts about approved episodes."
 msgstr "Publică postări despre episoadele aprobate."
@@ -3462,6 +3532,10 @@ msgstr "Trimite episoadele terminate în conversațiile emisiunilor."
 #: src/Newsdesk/Connections/Drivers/Telegram.php:64
 msgid "Title, text and media of the episode."
 msgstr "Titlul, textul și fișierele media ale episodului."
+
+#: src/Newsdesk/Connections/Drivers/Telegram.php:64
+msgid "The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups."
+msgstr "Căutarea canalelor citește evenimentele recente ale botului și păstrează din ele doar numărul, numele și tipul canalelor și grupurilor sale."
 
 #. translators: %s: name of a setting.
 #: src/Newsdesk/Connections/Editor.php:157
@@ -4169,6 +4243,22 @@ msgstr "Căutare de știri pentru surse."
 #: src/Newsdesk/Fetch/Drivers/Yep.php:70
 msgid "Search terms of the source, its language, country and allowed domains."
 msgstr "Termenii de căutare ai sursei, limba, țara și domeniile permise."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:83
+msgid "The test search sends only the word \"news\"."
+msgstr "Căutarea de test trimite doar cuvântul „news”."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+msgid "Yep rejected the key (HTTP 401)."
+msgstr "Yep a respins cheia (HTTP 401)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+msgid "The credit at Yep is too low (HTTP 402)."
+msgstr "Creditul la Yep este prea mic (HTTP 402)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+msgid "Too many requests to Yep (HTTP 429). Try again later."
+msgstr "Prea multe cereri către Yep (HTTP 429). Încercați din nou mai târziu."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5359,6 +5449,10 @@ msgstr "O descriere a imaginii făcută din titlu și rubrică sau cea introdus�
 msgid "If switched on, the start pictures and the names of the shows go there as well."
 msgstr "Dacă este activat, ajung acolo și imaginile de început și numele emisiunilor."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the voice of a presenter at the avatar service, with speed, pitch and mood, goes there as well."
+msgstr "Dacă este activat, ajunge acolo și vocea prezentatorului de la serviciul de avataruri, cu viteză, înălțime și dispoziție."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Creează imaginea IA pentru articolele fără o imagine utilizabilă a sursei."
@@ -6525,10 +6619,6 @@ msgstr "membru al unui consiliu de presă"
 msgid "no press council"
 msgstr "fără consiliu de presă"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
-msgid "Loading …"
-msgstr "Se încarcă …"
-
 #: src/Redaktion/Preparation.php:97 assets/newsdesk/focus-block.js:88
 msgid "Recommended"
 msgstr "Recomandat"
@@ -6921,6 +7011,10 @@ msgstr "Fiabilitate"
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Încarcă textul articolului de pe pagina legată când fluxul are doar teasere"
 
+#: assets/redaktion/meldungen.js:780
+msgid "Close"
+msgstr "Închide"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Țări și instituții"
@@ -6972,10 +7066,6 @@ msgstr "da"
 #: assets/redaktion/meldungen.js:724
 msgid "no"
 msgstr "nu"
-
-#: assets/redaktion/meldungen.js:780
-msgid "Close"
-msgstr "Închide"
 
 #: assets/redaktion/meldungen.js:849
 msgid "Held: the AI cited evidence that does not appear verbatim in the sources."
@@ -7080,10 +7170,6 @@ msgstr "– automat –"
 #: assets/redaktion/redaktion.js:724
 msgid "Breaking feed: every new report from it counts as breaking news"
 msgstr "Flux de ultimă oră: fiecare relatare nouă din el contează ca știre de ultimă oră"
-
-#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
-msgid "Role"
-msgstr "Rol"
 
 #: assets/redaktion/redaktion.js:726
 msgid "CAP alert level for breaking news"

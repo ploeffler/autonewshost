@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Croatian (machine translation)\n"
@@ -75,6 +75,18 @@ msgstr "Naziv"
 #: src/Design/WorkspaceLink.php:41 src/Design/WorkspaceLink.php:57 src/Migration/Module.php:138 src/Newsdesk/Breaking/Detector.php:64 src/Newsroom/PostTypes.php:25 src/Redaktion/Areas.php:44 src/Social/Core/Page.php:145 src/Style/Page.php:281 src/Style/Page.php:328 src/Webauftritt/Page.php:244 assets/player-blocks.js:62 assets/redaktion/app.js:97 assets/redaktion/fal.js:211 assets/redaktion/redaktion.js:182 assets/redaktion/redaktion.js:706 assets/redaktion/sendungen.js:475
 msgid "Newsroom"
 msgstr "Redakcija"
+
+#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
+msgid "Loading …"
+msgstr "Učitavanje …"
+
+#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
+msgid "Role"
+msgstr "Uloga"
+
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
+msgid "Language"
+msgstr "Jezik"
 
 #: src/Episode/Broadcasts.php:281 src/Newsdesk/Publish/Renderer.php:826
 msgid "Text"
@@ -405,6 +417,18 @@ msgstr "likovi i zbirke mogu se čitati"
 msgid "characters and collections cannot be read: the key lacks the right \"Assets\""
 msgstr "likovi i zbirke ne mogu se čitati: ključu nedostaje pravo „Assets”"
 
+#. translators: %s: date and time
+#: src/Newsdesk/Admin/ConnectionsPage.php:331
+#, php-format
+msgid "last search on %s"
+msgstr "zadnja pretraga: %s"
+
+#. translators: %s: name of a provider
+#: src/Newsdesk/Admin/ConnectionsPage.php:334
+#, php-format
+msgid "%s offers no free check. The state appears after the first search."
+msgstr "%s ne nudi besplatnu provjeru. Stanje se prikazuje nakon prve pretrage."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:319 src/Newsdesk/Admin/ConnectionsPage.php:1743
 msgid "No sandbox start left today. Running sessions stay usable."
 msgstr "Danas nema više preostalih pokretanja sandboxa. Aktivne sesije ostaju upotrebljive."
@@ -469,6 +493,30 @@ msgstr "Ključ i prava provjereni."
 #: src/Newsdesk/Admin/ConnectionsPage.php:537
 msgid "Connector tested with OpenAI."
 msgstr "Konektor testiran s OpenAI-jem."
+
+#. translators: %s: reason
+#: src/Newsdesk/Admin/ConnectionsPage.php:592
+#, php-format
+msgid "Test search: %s"
+msgstr "Probna pretraga: %s"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:596
+msgid "Test search: OK. Yep accepts the key."
+msgstr "Probna pretraga: OK. Yep prihvaća ključ."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:607
+msgid "Test search"
+msgstr "Probna pretraga"
+
+#. translators: %s: price, e.g. 0.004 USD
+#: src/Newsdesk/Admin/ConnectionsPage.php:618
+#, php-format
+msgid "Test search (%s)"
+msgstr "Probna pretraga (%s)"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:621
+msgid "Makes one paid search with the saved key. It counts against the limit of this connection. \"Check\" never starts a search."
+msgstr "Obavlja jednu plaćenu pretragu sa spremljenim ključem. Ubraja se u ograničenje ove veze. „Provjeri” nikad ne pokreće pretragu."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:566
 msgid "Connectors checked."
@@ -2130,10 +2178,6 @@ msgstr "Različita duljina po jeziku"
 msgid "Overrides the length above for posts in that language."
 msgstr "Nadjačava gornju duljinu za objave na tom jeziku."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
-msgid "Language"
-msgstr "Jezik"
-
 #: src/Newsdesk/Admin/SettingsPage.php:820
 msgid "– language –"
 msgstr "– jezik –"
@@ -2951,6 +2995,18 @@ msgstr "Povezano, dostupno modela: %d."
 msgid "Model as provider/model (empty = account default). A change applies at the next \"Initialize\"; a running base session keeps its model."
 msgstr "Model kao pružatelj/model (prazno = zadano računa). Promjena vrijedi pri sljedećem „Inicijaliziraj”; pokrenuta osnovna sesija zadržava svoj model."
 
+#: src/Newsdesk/AI/OpenHands.php:98
+msgid "Use for videos"
+msgstr "Koristi za videozapise"
+
+#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
+msgid "On"
+msgstr "Uključeno"
+
+#: src/Newsdesk/AI/OpenHands.php:105
+msgid "As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made."
+msgstr "Dok je ova veza uključena, izrađuje i videozapise epizoda, čak i ako se za tekstove koristi druga veza. Isključeno: epizode nikad ne idu u OpenHands, izrađuje ih drugi put, primjerice ovaj poslužitelj; kratki videozapisi, koje izrađuje samo OpenHands, ne nastaju."
+
 #: src/Newsdesk/AI/OpenHands.php:89
 msgid "Tools: let the agent use the connectors set up in OpenHands (applies to the next \"Initialize\")"
 msgstr "Alati: neka agent koristi konektore postavljene u OpenHandsu (vrijedi od sljedeće „Inicijalizacije”)"
@@ -2958,10 +3014,6 @@ msgstr "Alati: neka agent koristi konektore postavljene u OpenHandsu (vrijedi od
 #: src/Newsdesk/AI/OpenHands.php:93
 msgid "Off (no tools)"
 msgstr "Isključeno (bez alata)"
-
-#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
-msgid "On"
-msgstr "Uključeno"
 
 #: src/Newsdesk/AI/OpenHands.php:98
 msgid "Waiting time for the start of sandbox and anchor conversation"
@@ -3209,6 +3261,12 @@ msgstr "Ključ vrijedi, sidrni razgovor postoji, sandbox %1$s, testni zadatak od
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: poslužitelj ne navodi adresu pješčanika."
 
+#. translators: %s: model, or "the account default"
+#: src/Newsdesk/AI/OpenHandsJobs.php:132
+#, php-format
+msgid "The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands."
+msgstr "Model treba sredstva kojih na računu OpenHands nema (%s). Odaberite besplatan model pod Veze ili nadoplatite račun kod OpenHands."
+
 #: src/Newsdesk/AI/OpenHandsStart.php:107
 msgid "OpenHands: a start is already running. Please wait a moment."
 msgstr "OpenHands: pokretanje je već u tijeku. Pričekajte trenutak."
@@ -3290,6 +3348,14 @@ msgstr "Za OpenHands nije unesen API ključ."
 #, php-format
 msgid "Sandbox is in state %s: click \"Initialize again\"."
 msgstr "Sandbox je u stanju %s: kliknite „Ponovno inicijaliziraj”."
+
+#: src/Newsdesk/Api/Jobs.php:367
+msgid "Waiting: too many OpenHands sessions are running."
+msgstr "Čekanje: radi previše sesija OpenHands."
+
+#: src/Newsdesk/Api/Jobs.php:775
+msgid "\"Use for videos\" is switched off at the OpenHands connection."
+msgstr "„Koristi za videozapise” isključeno je na vezi OpenHands."
 
 #: src/Newsdesk/Breaking/Banner.php:120 src/Newsdesk/Breaking/Ticker.php:118
 msgid "Preliminary headline, check in progress"
@@ -3443,6 +3509,10 @@ msgstr "Pretvara scenarij epizode u video s voditeljem koji govori (prema zadani
 msgid "Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements."
 msgstr "Izgovoreni tekst, naslov emisije, ime, glas i slika virtualnog voditelja. Uz fal.ai: izgovoreni tekst ili zvučna datoteka izrađena iz njega, slika voditelja i opis pokreta."
 
+#: src/Newsdesk/Connections/Drivers/Avatar.php:103
+msgid "This provider offers no check."
+msgstr "Ovaj pružatelj ne nudi provjeru."
+
 #: src/Newsdesk/Connections/Drivers/SocialChannel.php:75
 msgid "Publishes posts about approved episodes."
 msgstr "Objavljuje objave o odobrenim epizodama."
@@ -3462,6 +3532,10 @@ msgstr "Šalje gotove epizode u razgovore emisija."
 #: src/Newsdesk/Connections/Drivers/Telegram.php:64
 msgid "Title, text and media of the episode."
 msgstr "Naslov, tekst i mediji epizode."
+
+#: src/Newsdesk/Connections/Drivers/Telegram.php:64
+msgid "The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups."
+msgstr "Pretraživanje kanala čita nedavne događaje bota i od njih zadržava samo broj, naziv i vrstu njegovih kanala i grupa."
 
 #. translators: %s: name of a setting.
 #: src/Newsdesk/Connections/Editor.php:157
@@ -4169,6 +4243,22 @@ msgstr "Pretraživanje vijesti za izvore."
 #: src/Newsdesk/Fetch/Drivers/Yep.php:70
 msgid "Search terms of the source, its language, country and allowed domains."
 msgstr "Pojmovi za pretraživanje izvora, njegov jezik, zemlja i dopuštene domene."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:83
+msgid "The test search sends only the word \"news\"."
+msgstr "Probno pretraživanje šalje samo riječ „news”."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+msgid "Yep rejected the key (HTTP 401)."
+msgstr "Yep je odbio ključ (HTTP 401)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+msgid "The credit at Yep is too low (HTTP 402)."
+msgstr "Sredstva kod Yepa su preniska (HTTP 402)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+msgid "Too many requests to Yep (HTTP 429). Try again later."
+msgstr "Previše zahtjeva prema Yepu (HTTP 429). Pokušajte ponovno kasnije."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5359,6 +5449,10 @@ msgstr "Opis slike izrađen iz naslova i rubrike ili onaj koji netko unese, sa s
 msgid "If switched on, the start pictures and the names of the shows go there as well."
 msgstr "Ako je uključeno, tamo idu i početne slike i nazivi emisija."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the voice of a presenter at the avatar service, with speed, pitch and mood, goes there as well."
+msgstr "Ako je uključeno, tamo ide i glas voditelja u usluzi avatara s brzinom, visinom i raspoloženjem."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Izrađuje sliku umjetnom inteligencijom za objave bez upotrebljive slike izvora."
@@ -6525,10 +6619,6 @@ msgstr "član novinarskog vijeća"
 msgid "no press council"
 msgstr "bez novinarskog vijeća"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
-msgid "Loading …"
-msgstr "Učitavanje …"
-
 #: src/Redaktion/Preparation.php:97 assets/newsdesk/focus-block.js:88
 msgid "Recommended"
 msgstr "Preporučeno"
@@ -6921,6 +7011,10 @@ msgstr "Pouzdanost"
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Učitaj tekst članka s povezane stranice kad feed ima samo ulomke"
 
+#: assets/redaktion/meldungen.js:780
+msgid "Close"
+msgstr "Zatvori"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Države i ustanove"
@@ -6972,10 +7066,6 @@ msgstr "da"
 #: assets/redaktion/meldungen.js:724
 msgid "no"
 msgstr "ne"
-
-#: assets/redaktion/meldungen.js:780
-msgid "Close"
-msgstr "Zatvori"
 
 #: assets/redaktion/meldungen.js:849
 msgid "Held: the AI cited evidence that does not appear verbatim in the sources."
@@ -7080,10 +7170,6 @@ msgstr "– automatski –"
 #: assets/redaktion/redaktion.js:724
 msgid "Breaking feed: every new report from it counts as breaking news"
 msgstr "Aktualni feed: svako novo izvješće iz njega računa se kao aktualna vijest"
-
-#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
-msgid "Role"
-msgstr "Uloga"
 
 #: assets/redaktion/redaktion.js:726
 msgid "CAP alert level for breaking news"

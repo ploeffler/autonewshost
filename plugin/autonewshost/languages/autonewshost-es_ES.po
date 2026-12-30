@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
+"POT-Creation-Date: 2026-12-30T20:09:28+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Spanish (Spain) (machine translation)\n"
@@ -75,6 +75,18 @@ msgstr "Nombre"
 #: src/Design/WorkspaceLink.php:41 src/Design/WorkspaceLink.php:57 src/Migration/Module.php:138 src/Newsdesk/Breaking/Detector.php:64 src/Newsroom/PostTypes.php:25 src/Redaktion/Areas.php:44 src/Social/Core/Page.php:145 src/Style/Page.php:281 src/Style/Page.php:328 src/Webauftritt/Page.php:244 assets/player-blocks.js:62 assets/redaktion/app.js:97 assets/redaktion/fal.js:211 assets/redaktion/redaktion.js:182 assets/redaktion/redaktion.js:706 assets/redaktion/sendungen.js:475
 msgid "Newsroom"
 msgstr "Redacción"
+
+#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
+msgid "Loading …"
+msgstr "Cargando …"
+
+#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
+msgid "Role"
+msgstr "Rol"
+
+#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
+msgid "Language"
+msgstr "Idioma"
 
 #: src/Episode/Broadcasts.php:281 src/Newsdesk/Publish/Renderer.php:826
 msgid "Text"
@@ -404,6 +416,18 @@ msgstr "los personajes y las colecciones se pueden leer"
 msgid "characters and collections cannot be read: the key lacks the right \"Assets\""
 msgstr "los personajes y las colecciones no se pueden leer: a la clave le falta el derecho «Assets»"
 
+#. translators: %s: date and time
+#: src/Newsdesk/Admin/ConnectionsPage.php:331
+#, php-format
+msgid "last search on %s"
+msgstr "última búsqueda: %s"
+
+#. translators: %s: name of a provider
+#: src/Newsdesk/Admin/ConnectionsPage.php:334
+#, php-format
+msgid "%s offers no free check. The state appears after the first search."
+msgstr "%s no ofrece una comprobación gratuita. El estado aparece tras la primera búsqueda."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:319 src/Newsdesk/Admin/ConnectionsPage.php:1743
 msgid "No sandbox start left today. Running sessions stay usable."
 msgstr "No queda ningún inicio de sandbox hoy. Las sesiones en curso siguen disponibles."
@@ -468,6 +492,30 @@ msgstr "Clave y permisos verificados."
 #: src/Newsdesk/Admin/ConnectionsPage.php:537
 msgid "Connector tested with OpenAI."
 msgstr "Conector probado con OpenAI."
+
+#. translators: %s: reason
+#: src/Newsdesk/Admin/ConnectionsPage.php:592
+#, php-format
+msgid "Test search: %s"
+msgstr "Búsqueda de prueba: %s"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:596
+msgid "Test search: OK. Yep accepts the key."
+msgstr "Búsqueda de prueba: OK. Yep acepta la clave."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:607
+msgid "Test search"
+msgstr "Búsqueda de prueba"
+
+#. translators: %s: price, e.g. 0.004 USD
+#: src/Newsdesk/Admin/ConnectionsPage.php:618
+#, php-format
+msgid "Test search (%s)"
+msgstr "Búsqueda de prueba (%s)"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:621
+msgid "Makes one paid search with the saved key. It counts against the limit of this connection. \"Check\" never starts a search."
+msgstr "Hace una búsqueda de pago con la clave guardada. Cuenta para el límite de esta conexión. «Verificar» nunca inicia una búsqueda."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:566
 msgid "Connectors checked."
@@ -2126,10 +2174,6 @@ msgstr "Longitud distinta por idioma"
 msgid "Overrides the length above for posts in that language."
 msgstr "Sustituye la longitud indicada arriba para las entradas en ese idioma."
 
-#: src/Newsdesk/Admin/SettingsPage.php:820 src/Newsdesk/Frontend/HeaderItems/LanguageSwitcher.php:51 src/Webauftritt/Takeover.php:50 assets/redaktion/auswertung.js:382 assets/redaktion/einrichtung.js:257 assets/redaktion/redaktion.js:232 assets/redaktion/redaktion.js:368 assets/redaktion/redaktion.js:708 assets/redaktion/redaktion.js:1293 assets/redaktion/redaktion.js:1556 assets/redaktion/sendungen.js:472
-msgid "Language"
-msgstr "Idioma"
-
 #: src/Newsdesk/Admin/SettingsPage.php:820
 msgid "– language –"
 msgstr "– idioma –"
@@ -2946,6 +2990,18 @@ msgstr "Conectado, %d modelos disponibles."
 msgid "Model as provider/model (empty = account default). A change applies at the next \"Initialize\"; a running base session keeps its model."
 msgstr "Modelo como proveedor/modelo (vacío = valor predeterminado de la cuenta). Un cambio se aplica en la próxima «Inicializar»; una sesión base en curso conserva su modelo."
 
+#: src/Newsdesk/AI/OpenHands.php:98
+msgid "Use for videos"
+msgstr "Usar para vídeos"
+
+#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
+msgid "On"
+msgstr "Activado"
+
+#: src/Newsdesk/AI/OpenHands.php:105
+msgid "As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made."
+msgstr "Mientras esta conexión esté activada, también crea los vídeos de los episodios, aunque para los textos se use otra conexión. Desactivado: los episodios nunca van a OpenHands, los crea otra vía, como este servidor; los vídeos cortos, que solo hace OpenHands, no se crean."
+
 #: src/Newsdesk/AI/OpenHands.php:89
 msgid "Tools: let the agent use the connectors set up in OpenHands (applies to the next \"Initialize\")"
 msgstr "Herramientas: permitir que el agente use los conectores configurados en OpenHands (se aplica al siguiente «Initialize»)"
@@ -2953,10 +3009,6 @@ msgstr "Herramientas: permitir que el agente use los conectores configurados en 
 #: src/Newsdesk/AI/OpenHands.php:93
 msgid "Off (no tools)"
 msgstr "Desactivado (sin herramientas)"
-
-#: src/Newsdesk/AI/OpenHands.php:94 src/Social/Core/Page.php:157 assets/redaktion/kanaele.js:22
-msgid "On"
-msgstr "Activado"
 
 #: src/Newsdesk/AI/OpenHands.php:98
 msgid "Waiting time for the start of sandbox and anchor conversation"
@@ -3204,6 +3256,12 @@ msgstr "Clave válida, la conversación ancla existe, sandbox %1$s, tarea de pru
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: el servidor no indica ninguna dirección para el entorno aislado."
 
+#. translators: %s: model, or "the account default"
+#: src/Newsdesk/AI/OpenHandsJobs.php:132
+#, php-format
+msgid "The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands."
+msgstr "El modelo necesita saldo que la cuenta de OpenHands no tiene (%s). Elige un modelo gratuito en Conexiones o recarga en OpenHands."
+
 #: src/Newsdesk/AI/OpenHandsStart.php:107
 msgid "OpenHands: a start is already running. Please wait a moment."
 msgstr "OpenHands: ya hay un inicio en curso. Espera un momento."
@@ -3285,6 +3343,14 @@ msgstr "No se ha introducido ninguna clave API para OpenHands."
 #, php-format
 msgid "Sandbox is in state %s: click \"Initialize again\"."
 msgstr "El sandbox está en el estado %s: haga clic en «Inicializar de nuevo»."
+
+#: src/Newsdesk/Api/Jobs.php:367
+msgid "Waiting: too many OpenHands sessions are running."
+msgstr "En espera: hay demasiadas sesiones de OpenHands en marcha."
+
+#: src/Newsdesk/Api/Jobs.php:775
+msgid "\"Use for videos\" is switched off at the OpenHands connection."
+msgstr "«Usar para vídeos» está desactivado en la conexión de OpenHands."
 
 #: src/Newsdesk/Breaking/Banner.php:120 src/Newsdesk/Breaking/Ticker.php:118
 msgid "Preliminary headline, check in progress"
@@ -3438,6 +3504,10 @@ msgstr "Convierte el guion de un episodio en un vídeo con un presentador que ha
 msgid "Spoken text, title of the show, name, voice and picture of the virtual presenter. With fal.ai: spoken text or the sound file made from it, picture of the presenter and a description of the movements."
 msgstr "Texto hablado, título del programa, nombre, voz e imagen del presentador virtual. Con fal.ai: texto hablado o el archivo de sonido creado a partir de él, imagen del presentador y una descripción de los movimientos."
 
+#: src/Newsdesk/Connections/Drivers/Avatar.php:103
+msgid "This provider offers no check."
+msgstr "Este proveedor no ofrece ninguna comprobación."
+
 #: src/Newsdesk/Connections/Drivers/SocialChannel.php:75
 msgid "Publishes posts about approved episodes."
 msgstr "Publica mensajes sobre los episodios aprobados."
@@ -3457,6 +3527,10 @@ msgstr "Envía los episodios terminados a los chats de los programas."
 #: src/Newsdesk/Connections/Drivers/Telegram.php:64
 msgid "Title, text and media of the episode."
 msgstr "Título, texto y medios del episodio."
+
+#: src/Newsdesk/Connections/Drivers/Telegram.php:64
+msgid "The channel search reads the recent events of the bot and keeps only number, name and kind of its channels and groups."
+msgstr "La búsqueda de canales lee los eventos recientes del bot y solo conserva el número, el nombre y el tipo de sus canales y grupos."
 
 #. translators: %s: name of a setting.
 #: src/Newsdesk/Connections/Editor.php:157
@@ -4158,6 +4232,22 @@ msgstr "Búsqueda de noticias para fuentes."
 #: src/Newsdesk/Fetch/Drivers/Yep.php:70
 msgid "Search terms of the source, its language, country and allowed domains."
 msgstr "Términos de búsqueda de la fuente, su idioma, país y dominios permitidos."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:83
+msgid "The test search sends only the word \"news\"."
+msgstr "La búsqueda de prueba solo envía la palabra «news»."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:170
+msgid "Yep rejected the key (HTTP 401)."
+msgstr "Yep ha rechazado la clave (HTTP 401)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:172
+msgid "The credit at Yep is too low (HTTP 402)."
+msgstr "El saldo en Yep es demasiado bajo (HTTP 402)."
+
+#: src/Newsdesk/Fetch/Drivers/Yep.php:174
+msgid "Too many requests to Yep (HTTP 429). Try again later."
+msgstr "Demasiadas solicitudes a Yep (HTTP 429). Inténtalo de nuevo más tarde."
 
 #: src/Newsdesk/Fetch/FullText.php:104
 msgid "text loaded"
@@ -5345,6 +5435,10 @@ msgstr "Una descripción de la imagen hecha a partir del titular y la sección, 
 msgid "If switched on, the start pictures and the names of the shows go there as well."
 msgstr "Si está activado, también van allí las imágenes iniciales y los nombres de los programas."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the voice of a presenter at the avatar service, with speed, pitch and mood, goes there as well."
+msgstr "Si está activado, también va allí la voz del presentador en el servicio de avatares, con velocidad, tono y estado de ánimo."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Crea la imagen de IA para entradas sin una imagen de la fuente utilizable."
@@ -6504,10 +6598,6 @@ msgstr "miembro de un consejo de prensa"
 msgid "no press council"
 msgstr "sin consejo de prensa"
 
-#: src/Redaktion/Page.php:148 assets/redaktion/bausteine.js:136 assets/redaktion/sendungen.js:508 assets/redaktion/sendungen.js:587 assets/redaktion/sendungen.js:752 assets/redaktion/sendungen.js:1405
-msgid "Loading …"
-msgstr "Cargando …"
-
 #: src/Redaktion/Preparation.php:97 assets/newsdesk/focus-block.js:88
 msgid "Recommended"
 msgstr "Recomendado"
@@ -6900,6 +6990,10 @@ msgstr "Fiabilidad"
 msgid "Load the article text from the linked page when the feed only has teasers"
 msgstr "Cargar el texto del artículo desde la página enlazada cuando el feed solo tiene adelantos"
 
+#: assets/redaktion/meldungen.js:780
+msgid "Close"
+msgstr "Cerrar"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Países e instituciones"
@@ -6951,10 +7045,6 @@ msgstr "sí"
 #: assets/redaktion/meldungen.js:724
 msgid "no"
 msgstr "no"
-
-#: assets/redaktion/meldungen.js:780
-msgid "Close"
-msgstr "Cerrar"
 
 #: assets/redaktion/meldungen.js:849
 msgid "Held: the AI cited evidence that does not appear verbatim in the sources."
@@ -7058,10 +7148,6 @@ msgstr "– automática –"
 #: assets/redaktion/redaktion.js:724
 msgid "Breaking feed: every new report from it counts as breaking news"
 msgstr "Feed de última hora: cada noticia nueva suya cuenta como última hora"
-
-#: assets/redaktion/redaktion.js:725 assets/redaktion/redaktion.js:973
-msgid "Role"
-msgstr "Rol"
 
 #: assets/redaktion/redaktion.js:726
 msgid "CAP alert level for breaking news"
