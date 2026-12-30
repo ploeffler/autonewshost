@@ -22,9 +22,16 @@ defined( 'ABSPATH' ) || exit;
 final class Mail {
 
 	/**
-	 * Query argument of the links. The page behind it comes from the interface.
+	 * Query argument of the links. Page answers it.
 	 */
 	public const QUERY = 'anh_einladung';
+
+	/**
+	 * Language of the running in(), empty outside of it.
+	 *
+	 * @var string
+	 */
+	private static string $language = '';
 
 	/**
 	 * Address of a link.
@@ -152,24 +159,47 @@ final class Mail {
 
 	/**
 	 * Runs a callback with the texts of the plugin in another language. The language need not be
-	 * installed in WordPress.
+	 * installed in WordPress. Calls can be nested.
 	 *
 	 * @param string   $language Language code.
 	 * @param callable $callback Callback.
 	 * @return mixed Its result.
 	 */
-	private static function in( string $language, callable $callback ) {
-		$site   = (string) get_locale();
-		$locale = LocaleFallback::resolve( Profile::code( $site ) === $language ? $site : $language, self::translations() );
-		unload_textdomain( 'autonewshost' );
-		if ( '' !== $locale ) {
-			load_textdomain( 'autonewshost', self::folder() . "autonewshost-$locale.mo" );
-		}
+	public static function in( string $language, callable $callback ) {
+		$before = self::$language;
+		self::load( $language );
 		try {
 			return $callback();
 		} finally {
-			unload_textdomain( 'autonewshost' );
+			self::load( $before );
+		}
+	}
+
+	/**
+	 * Locale whose translation a language uses, empty for English.
+	 *
+	 * @param string $language Language code.
+	 */
+	public static function locale( string $language ): string {
+		$site = (string) get_locale();
+		return LocaleFallback::resolve( Profile::code( $site ) === $language ? $site : $language, self::translations() );
+	}
+
+	/**
+	 * Loads the texts of the plugin in a language.
+	 *
+	 * @param string $language Language code, empty for the language of the request.
+	 */
+	private static function load( string $language ): void {
+		self::$language = $language;
+		unload_textdomain( 'autonewshost' );
+		if ( '' === $language ) {
 			Plugin::load_textdomain();
+			return;
+		}
+		$locale = self::locale( $language );
+		if ( '' !== $locale ) {
+			load_textdomain( 'autonewshost', self::folder() . "autonewshost-$locale.mo" );
 		}
 	}
 

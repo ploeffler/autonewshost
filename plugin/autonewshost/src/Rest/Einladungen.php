@@ -75,7 +75,7 @@ final class Einladungen extends Controller {
 				array(
 					'methods'             => 'POST',
 					'permission_callback' => '__return_true', // The secret of the link is checked in Acceptance.
-					'callback'            => static fn( \WP_REST_Request $request ) => self::open_answer( self::$callback( self::input( $request ) ) ),
+					'callback'            => static fn( \WP_REST_Request $request ) => self::speak( self::input( $request ), static fn( array $input ) => self::open_answer( self::$callback( $input ) ) ),
 				)
 			);
 		}
@@ -115,7 +115,7 @@ final class Einladungen extends Controller {
 	 *
 	 * @param Actor            $actor   Who invites.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array<string,mixed>|\WP_Error
+	 * @return array<string,mixed>|\WP_REST_Response|\WP_Error
 	 */
 	public static function invite( Actor $actor, \WP_REST_Request $request ) {
 		return self::sent( $actor, Invitations::invite( $actor, self::id( $request ), self::input( $request ) ) );
@@ -126,7 +126,7 @@ final class Einladungen extends Controller {
 	 *
 	 * @param Actor            $actor   Who sends.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array<string,mixed>|\WP_Error As from invite().
+	 * @return array<string,mixed>|\WP_REST_Response|\WP_Error As from invite().
 	 */
 	public static function resend( Actor $actor, \WP_REST_Request $request ) {
 		return self::sent( $actor, Invitations::resend( $actor, self::id( $request ), self::id( $request, 'invitation' ) ) );
@@ -175,26 +175,53 @@ final class Einladungen extends Controller {
 	}
 
 	/**
+	 * Answers in the language of the page that asks: `language`, else in that of the website.
+	 *
+	 * @param array<string,mixed> $input  Body.
+	 * @param callable            $answer Takes the body.
+	 */
+	private static function speak( array $input, callable $answer ): \WP_REST_Response {
+		$language = NewsroomGuard::text( $input['language'] ?? '' );
+		return in_array( $language, Mail::languages(), true )
+			? Mail::in( $language, static fn(): \WP_REST_Response => $answer( $input ) )
+			: $answer( $input );
+	}
+
+	/**
 	 * Answer to somebody without a login, never kept in a cache.
 	 *
 	 * @param array<string,mixed>|\WP_Error $result Result of Acceptance.
 	 */
 	private static function open_answer( $result ): \WP_REST_Response {
-		if ( is_wp_error( $result ) ) {
-			$errors   = $result->get_error_data();
-			$response = new \WP_REST_Response(
-				array(
-					'code'    => $result->get_error_code(),
-					'message' => $result->get_error_message(),
-					'data'    => array( 'status' => self::STATUS[ $result->get_error_code() ] ?? 400 ) + ( is_array( $errors ) ? array( 'errors' => array_values( $errors ) ) : array() ),
-				),
-				self::STATUS[ $result->get_error_code() ] ?? 400
-			);
-		} else {
-			$response = new \WP_REST_Response( $result );
-		}
+		$response = is_wp_error( $result ) ? self::refused( $result ) : new \WP_REST_Response( $result );
 		$response->header( 'Cache-Control', 'private, no-store' );
 		return $response;
+	}
+
+	/**
+	 * Error as WordPress sends it. `data` has `errors`, all mistakes in the input, `params`, those
+	 * that belong to a field, and `state` for an invitation that has ended.
+	 *
+	 * @param \WP_Error $error Error.
+	 */
+	private static function refused( \WP_Error $error ): \WP_REST_Response {
+		$status = self::STATUS[ $error->get_error_code() ] ?? 400;
+		$more   = $error->get_error_data();
+		$data   = array( 'status' => $status );
+		if ( is_array( $more ) ) {
+			$data['errors'] = array_values( $more );
+			$data['params'] = (object) array_filter( $more, 'is_string', ARRAY_FILTER_USE_KEY );
+		} elseif ( is_string( $more ) ) {
+			$data['state'] = $more;
+		}
+		return new \WP_REST_Response(
+			array(
+				'code'    => $error->get_error_code(),
+				'message' => $error->get_error_message(),
+				'data'    => $data,
+			),
+			$status
+		);
 	}
 
 	/**
@@ -202,9 +229,12 @@ final class Einladungen extends Controller {
 	 *
 	 * @param Actor                         $actor  Who sent it.
 	 * @param array<string,mixed>|\WP_Error $result Result of Invitations.
-	 * @return array<string,mixed>|\WP_Error
+	 * @return array<string,mixed>|\WP_REST_Response|\WP_Error
 	 */
 	private static function sent( Actor $actor, $result ) {
+		if ( is_wp_error( $result ) && NewsroomGuard::INVALID === $result->get_error_code() ) {
+			return self::refused( $result );
+		}
 		return is_wp_error( $result ) ? $result : array(
 			'invitation' => self::row( $actor, $result['invitation'] ),
 			'link'       => $result['link'],

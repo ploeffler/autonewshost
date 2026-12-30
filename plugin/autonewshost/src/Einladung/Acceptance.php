@@ -289,15 +289,15 @@ final class Acceptance {
 		$errors   = array();
 		$illegal  = array_map( 'strtolower', (array) apply_filters( 'illegal_user_logins', array() ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filter of WordPress.
 		if ( '' === $login || ! validate_username( $login ) || sanitize_user( $login, true ) !== $login || mb_strlen( $login ) > 60 || in_array( strtolower( $login ), $illegal, true ) ) {
-			$errors[] = __( 'Choose a user name of letters without accents, digits, spaces and the characters . - _ @, at most 60.', 'autonewshost' );
+			$errors['login'] = __( 'Choose a user name of letters without accents, digits, spaces and the characters . - _ @, at most 60.', 'autonewshost' );
 		} elseif ( username_exists( $login ) || ( is_email( $login ) && 0 !== strcasecmp( $login, $invitation->email ) ) ) {
-			$errors[] = __( 'This user name is not available. Choose another one.', 'autonewshost' );
+			$errors['login'] = __( 'This user name is not available. Choose another one.', 'autonewshost' );
 		}
 		if ( mb_strlen( $password ) < self::PASSWORD_LENGTH || strlen( $password ) > 4096 ) {
 			/* translators: %d: number of characters. */
-			$errors[] = sprintf( __( 'Choose a password with at least %d characters.', 'autonewshost' ), self::PASSWORD_LENGTH );
+			$errors['password'] = sprintf( __( 'Choose a password with at least %d characters.', 'autonewshost' ), self::PASSWORD_LENGTH );
 		} elseif ( str_contains( $password, '\\' ) ) {
-			$errors[] = __( 'The password may not contain the character "\\".', 'autonewshost' );
+			$errors['password'] = __( 'The password may not contain the character "\\".', 'autonewshost' );
 		}
 		return $errors ? NewsroomGuard::invalid( $errors ) : array(
 			'user_login' => $login,
@@ -355,7 +355,7 @@ final class Acceptance {
 			Invitation::EXPIRED  => __( 'This invitation has expired. Ask for it to be sent again.', 'autonewshost' ),
 			Invitation::REPLACED => __( 'This invitation has been replaced by a newer one. Use the link in the newest mail.', 'autonewshost' ),
 		);
-		return new \WP_Error( self::OVER, $messages[ $state ] ?? __( 'This invitation is no longer valid. Ask for a new one.', 'autonewshost' ) );
+		return new \WP_Error( self::OVER, $messages[ $state ] ?? __( 'This invitation is no longer valid. Ask for a new one.', 'autonewshost' ), $state );
 	}
 
 	/**
