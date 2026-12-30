@@ -85,6 +85,28 @@ final class Library {
 	}
 
 	/**
+	 * Characters by their ids. Those the account no longer has are left out.
+	 *
+	 * @param string[] $ids Ids at fal.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function characters_of( array $ids ): array {
+		$found = array_map( fn( string $id ): ?array => $this->one( 'characters', 'character', $id ), array_values( array_unique( $ids ) ) );
+		return array_map( array( self::class, 'character_data' ), array_values( array_filter( $found ) ) );
+	}
+
+	/**
+	 * One collection. Always asks fal, because it decides what is shown first.
+	 *
+	 * @param string $id Id at fal.
+	 * @return array{id:string,type:string,name:string,cover:string,count:int}|null Null if it is gone.
+	 */
+	public function collection( string $id ): ?array {
+		$row = ( new self( $this->connection, true ) )->one( 'collections', 'collection', $id );
+		return $row ? self::collection_data( $row ) : null;
+	}
+
+	/**
 	 * One page of the collections. Those that fal keeps for a character are left out, because
 	 * the characters have their own list.
 	 *
@@ -128,6 +150,27 @@ final class Library {
 			'items'  => $items,
 			'cursor' => empty( $data['has_more'] ) ? '' : self::text( $data, 'next_cursor' ),
 		);
+	}
+
+	/**
+	 * One object that may be gone.
+	 *
+	 * @param string $name Part of the address.
+	 * @param string $key  Field of the answer that holds it.
+	 * @param string $id   Id at fal.
+	 * @return array<string,mixed>|null
+	 * @throws \RuntimeException With a text for people.
+	 */
+	private function one( string $name, string $key, string $id ): ?array {
+		try {
+			$row = $this->get( 'assets/' . $name . '/' . rawurlencode( $id ), array() )[ $key ] ?? null;
+		} catch ( \RuntimeException $e ) {
+			if ( in_array( $e->getCode(), array( 404, 410 ), true ) ) {
+				return null;
+			}
+			throw $e;
+		}
+		return is_array( $row ) ? $row : null;
 	}
 
 	/**
@@ -218,10 +261,10 @@ final class Library {
 	 * @param string                   $path  Path after the version.
 	 * @param array<string,int|string> $query Query.
 	 * @return array<string,mixed>
-	 * @throws \RuntimeException With a text for people.
+	 * @throws \RuntimeException With a text for people; its code is the HTTP status, if there was one.
 	 */
 	private function get( string $path, array $query ): array {
-		$url    = Fal::API . $path . '?' . http_build_query( $query );
+		$url    = Fal::API . $path . ( $query ? '?' . http_build_query( $query ) : '' );
 		$cache  = 'anh_fal_' . md5( $this->connection->id . wp_hash( $this->connection->get( 'key' ) ) . $url );
 		$stored = $this->fresh ? false : get_transient( $cache );
 		if ( is_array( $stored ) ) {
@@ -230,7 +273,8 @@ final class Library {
 		try {
 			$data = Fal::call( 'GET', $url, $this->connection );
 		} catch ( \RuntimeException $e ) {
-			throw new \RuntimeException( self::explain( Secrets::mask( $e->getMessage(), $this->connection ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
+			$status = preg_match( '/^HTTP (\d{3})\b/', $e->getMessage(), $found ) ? (int) $found[1] : 0;
+			throw new \RuntimeException( self::explain( Secrets::mask( $e->getMessage(), $this->connection ) ), $status ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
 		}
 		set_transient( $cache, $data, self::CACHE );
 		return $data;

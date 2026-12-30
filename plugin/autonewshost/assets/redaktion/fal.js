@@ -10,6 +10,9 @@
  *   #/fal/studio/5/background      collections for a slot of studio 5
  *   #/fal/neu                      make a new picture
  *
+ * While people are kept at fal, characters and collections start with those of the newsroom: of
+ * the person, else of the one chosen above. "Show all" leads to the rest of the account.
+ *
  * anhRedaktion.PictureMaker is the control for new pictures, which other areas can use as well:
  *
  *   PictureMaker( { config, templates, prompt, job, onDone( image ) } )
@@ -100,9 +103,9 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		return el( 'section', { className: 'anh-f-part' + ( wide ? ' is-wide' : '' ) }, el( 'h2', null, title ), children );
 	}
 
-	/* A list from fal with a way to skip the short cache: [ answer, reload ]. */
-	function useLibrary( path, values = {} ) {
-		const [ fresh, setFresh ] = useState( 0 );
+	/* A list from fal with a way to skip the short cache, also at the start: [ answer, reload ]. */
+	function useLibrary( path, values = {}, start = false ) {
+		const [ fresh, setFresh ] = useState( () => ( start ? Date.now() : 0 ) );
 		const text = query( { ...values, fresh } );
 		return [ useData( path && REST + path + ( text ? '?' + text : '' ) ), () => setFresh( Date.now() ) ];
 	}
@@ -111,19 +114,45 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		return el( Button, { variant: 'secondary', onClick, isBusy: busy, 'aria-disabled': busy }, children );
 	}
 
+	/* Whose characters and collection come first: { id, name }. */
+	function roomOf( { start, person, newsroom, newsrooms } ) {
+		const id = person ? start.data.people.find( ( item ) => String( item.id ) === person ).newsroom_id : newsroom;
+		return newsrooms.find( ( item ) => item.id === id ) || { id, name: '–' };
+	}
+
+	const roomName = ( newsrooms, id ) => ( newsrooms.find( ( item ) => item.id === id ) || { name: '–' } ).name;
+	const withRoom = ( newsrooms ) => ( item ) => item.name + ' (' + roomName( newsrooms, item.newsroom_id ) + ')';
+
 	/* Characters and the team. */
 
-	function Characters( { base } ) {
+	function Characters( props ) {
+		const { base, start, newsrooms } = props;
+		const { people, shelf } = start.data;
+		const room = roomOf( props );
+		const own = shelf && people.some( ( item ) => item.newsroom_id === room.id && item.entry );
+		const [ all, setAll ] = useState( ! own );
 		const [ page, setPage ] = useState( 1 );
-		const [ list, reload ] = useLibrary( '/figuren', { page } );
+		const [ list, reload ] = useLibrary( all ? '/figuren' : '/redaktionen/' + room.id + '/figuren', all ? { page } : {} );
+		const other = own && el( Button, { variant: 'secondary', onClick: () => setAll( ! all ) }, all ? /* translators: %s: name of a newsroom. */ sprintf( __( 'Only those of “%s”', 'autonewshost' ), room.name ) : __( 'Show all', 'autonewshost' ) );
 		if ( ! list.data ) {
-			return list.error ? el( Failure, { error: list.error, retry: list.reload } ) : el( Loading );
+			return list.error ? el( Fragment, null, el( Failure, { error: list.error, retry: list.reload } ), other && el( 'div', { className: 'anh-f-pages' }, other ) ) : el( Loading );
 		}
 		const { items, more } = list.data;
+		const linked = ( id ) => people.filter( ( item ) => item.entry === id ).map( withRoom( newsrooms ) );
 		return el(
 			Fragment,
 			null,
-			el( 'p', { className: 'anh-r-sub' }, __( 'Choose a saved character to take it over as a person in the team. Its pictures and description are copied; nothing changes at fal.', 'autonewshost' ) ),
+			el(
+				'p',
+				{ className: 'anh-r-sub' },
+				shelf
+					? __( 'Choose a saved character to link it with a person in the team. Its pictures and description are copied, and Autonewshost makes no second entry at fal.', 'autonewshost' )
+					: __( 'Choose a saved character to take it over as a person in the team. Its pictures and description are copied; nothing changes at fal.', 'autonewshost' )
+			),
+			/* translators: %s: name of a newsroom. */
+			! all && el( 'h2', null, sprintf( __( 'Linked with people of “%s”', 'autonewshost' ), room.name ) ),
+			/* translators: %s: name of a newsroom. */
+			shelf && ! own && el( 'p', { className: 'anh-f-soft' }, sprintf( __( 'Nobody in “%s” is linked with a character yet. These are all characters of the account.', 'autonewshost' ), room.name ) ),
 			items.length
 				? el(
 					'ul',
@@ -141,17 +170,20 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 									{ className: 'anh-f-text' },
 									el( 'strong', null, item.name ),
 									/* translators: %d: number of pictures. */
-									el( 'span', { className: 'anh-f-soft' }, sprintf( _n( '%d picture', '%d pictures', item.images.length, 'autonewshost' ), item.images.length ) )
+									el( 'span', { className: 'anh-f-soft' }, sprintf( _n( '%d picture', '%d pictures', item.images.length, 'autonewshost' ), item.images.length ) ),
+									/* translators: %s: names of people. */
+									linked( item.id ).length > 0 && el( 'span', { className: 'anh-f-soft' }, sprintf( __( 'Linked with %s', 'autonewshost' ), linked( item.id ).join( ', ' ) ) )
 								)
 							)
 						)
 					)
 				)
-				: el( 'p', { className: 'anh-r-empty' }, __( 'No characters are saved in this fal account.', 'autonewshost' ) ),
+				: el( 'p', { className: 'anh-r-empty' }, all ? __( 'No characters are saved in this fal account.', 'autonewshost' ) : __( 'These characters are no longer in this fal account.', 'autonewshost' ) ),
 			el(
 				'div',
 				{ className: 'anh-f-pages' },
-				page > 1 && el( Button, { variant: 'secondary', onClick: () => setPage( page - 1 ) }, __( 'Previous', 'autonewshost' ) ),
+				other,
+				all && page > 1 && el( Button, { variant: 'secondary', onClick: () => setPage( page - 1 ) }, __( 'Previous', 'autonewshost' ) ),
 				more && el( Button, { variant: 'secondary', onClick: () => setPage( page + 1 ) }, __( 'Next', 'autonewshost' ) ),
 				el( Reload, { onClick: reload, busy: list.loading }, __( 'Load again', 'autonewshost' ) )
 			)
@@ -181,11 +213,10 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 
 	/* Who gets the pictures. An empty value is a new person. */
 	function PersonSelect( { people, newsrooms, value, onChange } ) {
-		const room = ( id ) => ( newsrooms.find( ( item ) => item.id === id ) || { name: '–' } ).name;
 		return el( SelectControl, {
 			label: __( 'Person', 'autonewshost' ),
 			value,
-			options: [ { value: '', label: __( 'New person', 'autonewshost' ) }, ...people.map( ( item ) => ( { value: String( item.id ), label: item.name + ' (' + room( item.newsroom_id ) + ')' } ) ) ],
+			options: [ { value: '', label: __( 'New person', 'autonewshost' ) }, ...people.map( ( item ) => ( { value: String( item.id ), label: withRoom( newsrooms )( item ) } ) ) ],
 			onChange,
 			__nextHasNoMarginBottom: true,
 			__next40pxDefaultSize: true,
@@ -212,10 +243,42 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 	];
 	const showPerson = ( { member } ) => go( 'redaktion', 'team', member );
 
-	function TakePerson( { character, people, person: wanted, newsroom, newsrooms } ) {
+	/* What the choice means for the entries at fal, said before the click. */
+	function Linking( { character, person, others, newsrooms } ) {
+		let text = __( 'This character becomes the entry of the person at fal; no second one is made.', 'autonewshost' );
+		if ( person && person.entry === character.id ) {
+			/* translators: %s: name of a person. */
+			text = sprintf( __( '%s is linked with this character already.', 'autonewshost' ), person.name );
+		} else if ( person && person.entry ) {
+			/* translators: %s: name of a person. */
+			text = sprintf( __( '%s has another entry at fal. Choose below whether to switch.', 'autonewshost' ), person.name );
+		} else if ( person ) {
+			text += ' ' + __( 'You can link it without choosing pictures.', 'autonewshost' );
+		}
+		return el(
+			Fragment,
+			null,
+			others.length > 0 && el(
+				'p',
+				{ className: 'anh-r-note' },
+				/* translators: %s: names of people. */
+				sprintf( __( 'This character is already linked with %s. If you link it here as well, all of them share one entry at fal, which shows what was saved last.', 'autonewshost' ), others.map( withRoom( newsrooms ) ).join( ', ' ) )
+			),
+			el( 'p', { className: 'anh-f-soft', role: 'status' }, text )
+		);
+	}
+
+	function TakePerson( { character, people, shelf, person: wanted, newsroom, newsrooms } ) {
 		const linked = ( id ) => character.members.find( ( item ) => String( item.id ) === id );
-		const start = wanted || ( character.members.length ? String( character.members[ 0 ].id ) : '' );
-		const open = ( id ) => ( linked( id ) ? linked( id ).changes.new : character.images ).slice( 0, MOST );
+		const entries = people.filter( ( item ) => item.entry === character.id );
+		const known = character.members[ 0 ] || entries[ 0 ];
+		const start = wanted || ( known ? String( known.id ) : '' );
+		const open = ( id ) => {
+			if ( ! linked( id ) && entries.some( ( item ) => String( item.id ) === id ) ) {
+				return []; // The character was made from this person: the pictures are here.
+			}
+			return ( linked( id ) ? linked( id ).changes.new : character.images ).slice( 0, MOST );
+		};
 		const [ target, setTarget ] = useState( start );
 		const [ chosen, setChosen ] = useState( () => open( start ) );
 		const [ first, setFirst ] = useState( () => ( start ? '' : open( '' )[ 0 ] || '' ) );
@@ -237,17 +300,34 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		/* translators: %d: number of a picture. */
 		const label = ( url ) => sprintf( __( 'Picture %d', 'autonewshost' ), character.images.indexOf( url ) + 1 );
 		const describe = ! person || person.presenter;
+		const differs = Boolean( shelf && person && person.entry && person.entry !== character.id );
+		const links = shelf && person && person.entry !== character.id && ! differs;
 
 		const fields = person
 			? [
 				...( person.name !== character.name ? [ { name: 'take_name', type: 'checkbox', /* translators: %s: name of a character. */ label: sprintf( __( 'Change the name to “%s”', 'autonewshost' ), character.name ) } ] : [] ),
 				...( describe && character.description && person.appearance !== character.description ? [ { name: 'take_description', type: 'checkbox', label: __( 'Replace the appearance with the description from fal', 'autonewshost' ), help: character.description } ] : [] ),
+				...( differs ? [ {
+					name: 'entry',
+					type: 'select',
+					label: __( 'Entry at fal', 'autonewshost' ),
+					required: true,
+					options: [
+						{ value: '', label: __( 'Please choose', 'autonewshost' ) },
+						{ value: 'switch', label: __( 'Switch to this character', 'autonewshost' ) },
+						{ value: 'keep', label: __( 'Keep the entry so far and only take over pictures', 'autonewshost' ) },
+					],
+					help: __( 'The entry so far stays at fal unchanged in both cases.', 'autonewshost' ),
+				} ] : [] ),
 				consent,
 			]
 			: [ ...newPerson( newsrooms, __( 'Taken from the description at fal. You can change it.', 'autonewshost' ) ), consent ];
 
 		async function save( values ) {
 			const data = { member: Number( target ), images: chosen, first, confirmed: values.confirmed };
+			if ( differs ) {
+				data.entry = values.entry;
+			}
 			if ( ! person ) {
 				Object.assign( data, { newsroom_id: Number( values.newsroom_id ), name: values.name, appearance: values.appearance } );
 			}
@@ -264,6 +344,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 			Part,
 			{ title: __( 'Take over into the team', 'autonewshost' ), wide: true },
 			el( PersonSelect, { people, newsrooms, value: target, onChange: choose } ),
+			shelf && el( Linking, { character, person, others: entries.filter( ( item ) => item !== person ), newsrooms } ),
 			person && el( 'p', { className: 'anh-f-soft' }, __( 'Pictures are added to those the person has. Name and appearance only change if you tick them.', 'autonewshost' ) ),
 			el(
 				'fieldset',
@@ -291,9 +372,9 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 			el( Form, {
 				key: target,
 				fields,
-				values: { newsroom_id: newsroom || ( newsrooms[ 0 ] || {} ).id, name: character.name, appearance: character.description, confirmed: false },
+				values: { newsroom_id: newsroom || ( newsrooms[ 0 ] || {} ).id, name: character.name, appearance: character.description, entry: '', confirmed: false },
 				onSave: save,
-				submit: __( 'Take over', 'autonewshost' ),
+				submit: links && ! chosen.length ? __( 'Link', 'autonewshost' ) : __( 'Take over', 'autonewshost' ),
 			} )
 		);
 	}
@@ -320,8 +401,9 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 				key: JSON.stringify( [ character.updated, character.images, character.members ] ),
 				character,
 				people: start.data.people,
+				shelf: start.data.shelf,
 				person,
-				newsroom,
+				newsroom: roomOf( { start, person, newsroom, newsrooms } ).id,
 				newsrooms,
 			} )
 		);
@@ -409,7 +491,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		);
 	}
 
-	function Collection( { collection, onBack, ...rest } ) {
+	function Collection( { collection, onBack, back = __( 'All collections', 'autonewshost' ), ...rest } ) {
 		// Cursors of the pages so far; the last one is shown.
 		const [ cursors, setCursors ] = useState( [ '' ] );
 		// Stays while turning pages. Each picture remembers its page, where the server looks for it.
@@ -426,7 +508,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 				setChosen( single ? [ picture ] : [ ...chosen, picture ] );
 			}
 		};
-		const toolbar = el( 'div', { className: 'anh-f-pages' }, el( Button, { variant: 'secondary', onClick: onBack }, __( 'All collections', 'autonewshost' ) ), el( Reload, { onClick: reload, busy: list.loading }, __( 'Load again', 'autonewshost' ) ) );
+		const toolbar = el( 'div', { className: 'anh-f-pages' }, el( Button, { variant: 'secondary', onClick: onBack }, back ), el( Reload, { onClick: reload, busy: list.loading }, __( 'Load again', 'autonewshost' ) ) );
 		let content = el( Loading );
 		if ( list.error ) {
 			content = el( Failure, { error: list.error, retry: list.reload } );
@@ -477,10 +559,36 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		);
 	}
 
+	/* Starts with the collection of the newsroom, if there is one. */
 	function Collections( props ) {
+		const { shelf } = props.start.data;
+		const room = roomOf( props );
+		const [ all, setAll ] = useState( ! shelf );
+		// Not from a cache of the page: the collection may have been deleted at fal.
+		const own = useData( all ? '' : REST + '/redaktionen/' + room.id + '/sammlung' );
+		const showAll = () => setAll( true );
+		if ( all ) {
+			/* translators: %s: name of a newsroom. */
+			return el( AllCollections, { ...props, before: shelf && el( Button, { variant: 'secondary', onClick: () => setAll( false ) }, sprintf( __( 'Only the collection of “%s”', 'autonewshost' ), room.name ) ) } );
+		}
+		if ( ! own.data ) {
+			return own.error ? el( Fragment, null, el( Failure, { error: own.error, retry: own.reload } ), el( 'div', { className: 'anh-f-pages' }, el( Button, { variant: 'secondary', onClick: showAll }, __( 'Show all', 'autonewshost' ) ) ) ) : el( Loading );
+		}
+		if ( own.data.collection ) {
+			return el( Collection, { ...props, collection: own.data.collection, onBack: showAll, back: __( 'Show all', 'autonewshost' ) } );
+		}
+		const note = own.data.gone
+			/* translators: %s: name of a newsroom. */
+			? __( 'The collection of “%s” is no longer at fal. You can assign another one in the profile of the newsroom. These are all collections of the account.', 'autonewshost' )
+			/* translators: %s: name of a newsroom. */
+			: __( '“%s” has no collection at fal yet. These are all collections of the account.', 'autonewshost' );
+		return el( Fragment, null, el( 'p', { className: 'anh-r-note' }, sprintf( note, room.name ) ), el( AllCollections, { ...props, fresh: own.data.gone } ) );
+	}
+
+	function AllCollections( { before, fresh, ...props } ) {
 		const [ page, setPage ] = useState( 1 );
 		const [ open, setOpen ] = useState( null );
-		const [ list, reload ] = useLibrary( open ? '' : '/sammlungen', { page } );
+		const [ list, reload ] = useLibrary( open ? '' : '/sammlungen', { page }, fresh );
 		if ( open ) {
 			return el( Collection, { ...props, collection: open, onBack: () => setOpen( null ) } );
 		}
@@ -514,6 +622,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 			el(
 				'div',
 				{ className: 'anh-f-pages' },
+				before,
 				page > 1 && el( Button, { variant: 'secondary', onClick: () => setPage( page - 1 ) }, __( 'Previous', 'autonewshost' ) ),
 				list.data.more && el( Button, { variant: 'secondary', onClick: () => setPage( page + 1 ) }, __( 'Next', 'autonewshost' ) ),
 				el( Reload, { onClick: reload, busy: list.loading }, __( 'Load again', 'autonewshost' ) )

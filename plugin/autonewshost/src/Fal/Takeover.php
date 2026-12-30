@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
+use Autonewshost\Fal\Shelf\People;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
@@ -254,6 +255,9 @@ final class Takeover {
 		$image  = array();
 		foreach ( $pictures as $key => $picture ) {
 			$attachment = self::stored( $here, $picture['url'] );
+			if ( ! $attachment && $member ) {
+				$attachment = People::picture( $member->id, $picture['url'] ); // It went to fal from here.
+			}
 			if ( ! $attachment ) {
 				$attachment = Importer::add( $picture['url'], $picture['origin'], $picture['title'], $actor->user_id );
 				if ( is_wp_error( $attachment ) ) {
@@ -332,7 +336,7 @@ final class Takeover {
 				}
 			}
 			$now      = array_map( 'md5', $character['images'] );
-			$new      = array_values( array_filter( $character['images'], static fn( string $url ): bool => ! isset( $before['images'][ md5( $url ) ] ) ) );
+			$new      = array_values( array_filter( $character['images'], static fn( string $url ): bool => ! isset( $before['images'][ md5( $url ) ] ) && ! People::picture( $person['id'], $url ) ) );
 			$gone     = count( array_diff( array_keys( $before['images'] ), $now ) );
 			$result[] = $person + array(
 				'taken'   => $before['at'],
