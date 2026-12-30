@@ -7,6 +7,8 @@ Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das P
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
 
+**Guthaben bei OpenHands** ist nur für kostenpflichtige Modelle nötig, deren Name mit `openhands/` beginnt. Kostenlose Modelle, Modelle mit eigenem Schlüssel und ein leeres Modellfeld (Kontostandard) starten immer. Fehlt das Guthaben wirklich, übernimmt sofort der nächste Weg in der Reihenfolge, wenn er die Folge im gewünschten Format erzeugen kann; der Avatar-Dienst, der davor steht, bekommt sie dadurch nicht. Kann der eigene Server nur Ton oder gibt es keinen anderen Weg, wartet die Folge und nennt Modell und Abhilfe. Eigene Renderer melden fehlendes Guthaben mit `Status::NO_CREDIT` als viertem Wert von `Status`.
+
 Vorbereitete **Eilmeldungen** warten nicht: Jeder Weg wird sofort einmal versucht, und wenn keiner kann oder die Frist um ist, erscheint die Folge als Text ([eilmeldung.md](eilmeldung.md)).
 
 Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (ein Satz zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort. Er macht die Folge aus einzelnen Clips und prüft jeden. Für einen misslungenen Clip läuft das Standbild mit demselben Ton; bezahlte Bestellungen wiederholt er nur auf Klick. Einzelheiten: [avatare.md](avatare.md).
@@ -30,7 +32,7 @@ Alle drei Wege setzen [eigene Videos](eigene-videos.md#in-sendungen-und-folgen) 
 Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:
 
 1. **Render-Skripte:** Das ZIP der Release bringt `worker/` mit. Wer aus einem Klon kopiert, legt den Ordner nach `wp-content/plugins/autonewshost/worker`; in einem Klon des Repositorys wird auch `worker/` neben `plugin/` gefunden.
-2. **OpenHands-Verbindung** unter **AutoNewsHost → Verbindungen** anlegen (Server-Adresse, API-Schlüssel), **Initialisieren** ausführen und mit **Prüfen** testen. Solange Factchecker aktiv ist, gilt dessen Verbindung.
+2. **OpenHands-Verbindung** unter **AutoNewsHost → Verbindungen** anlegen (Server-Adresse, API-Schlüssel), **Initialisieren** ausführen und mit **Prüfen** testen. Solange Factchecker aktiv ist, gilt dessen Verbindung. Eine eingeschaltete Verbindung erzeugt auch Videos, selbst wenn für Texte eine andere in Verwendung ist; *Für Videos verwenden* schaltet das an der Verbindung ab. Kurzvideos entstehen dann keine, weil nur OpenHands sie macht.
 3. **Tagesgrenze an dieser Verbindung setzen:** *Limit: Aufrufe pro Tag*. Jeder Erzeugungsauftrag zählt als ein Aufruf, ebenso jeder KI-Aufruf über diese Verbindung. Für OpenHands ist die Grenze nicht Pflicht; ohne sie begrenzt nichts die Zahl der Läufe außer der Zahl freigegebener Folgen. Beispiel zur Orientierung: erwartete Folgen pro Tag plus Reserve für Wiederholungen.
 4. **Werkzeuge der Verbindung:** Die Einstellung *Werkzeuge: den Agenten die in OpenHands eingerichteten Connectors nutzen lassen* wird für die Erzeugung nicht gebraucht; ausgeschaltet lassen, wenn sonst nichts sie braucht.
 5. **Geheimnisse im OpenHands-Konto prüfen:** Die Sandbox gehört zum Konto und kann dort hinterlegte Geheimnisse und Dienste sehen. Der Auftrag untersagt ihre Nutzung, technisch erzwingen lässt sich das nicht. Am besten ein Konto ohne fremde Geheimnisse verwenden.

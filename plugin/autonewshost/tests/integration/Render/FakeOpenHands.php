@@ -31,8 +31,14 @@ class FakeOpenHands implements Jobs {
 
 	public bool $api = true;
 
+	public string $off = '';
+
 	public function exists(): bool {
 		return $this->api;
+	}
+
+	public function videos_off(): string {
+		return $this->off;
 	}
 
 	public function create( array $request ) {

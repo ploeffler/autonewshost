@@ -82,14 +82,8 @@ final class JobFactory {
 				'video'    => OwnVideos::data( $video, (int) $show['newsroom_id'], $script->language ),
 			);
 		}
-		$staff = Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER );
-		/**
-		 * Filters the wanted format of an episode.
-		 *
-		 * @param string              $format "video" (default) or "audio".
-		 * @param array<string,mixed> $show   Show.
-		 */
-		$format = apply_filters( 'anh_render_format', Availability::VIDEO, $show );
+		$staff  = Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER );
+		$format = self::format( $show );
 		/**
 		 * Filters the studio data handed to the renderer.
 		 *
@@ -142,7 +136,7 @@ final class JobFactory {
 			$episode->script_hash,
 			$episode->version,
 			$script->language,
-			Availability::AUDIO === $format ? Availability::AUDIO : Availability::VIDEO,
+			$format,
 			(string) $show['title'],
 			array_values( $segments ),
 			self::person( (array) $presenter ),
@@ -214,5 +208,21 @@ final class JobFactory {
 			}
 		}
 		return $list;
+	}
+
+	/**
+	 * The wanted format of the episodes of a show.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return string Availability::VIDEO or Availability::AUDIO.
+	 */
+	public static function format( array $show ): string {
+		/**
+		 * Filters the wanted format of an episode.
+		 *
+		 * @param string              $format "video" (default) or "audio".
+		 * @param array<string,mixed> $show   Show.
+		 */
+		return Availability::AUDIO === apply_filters( 'anh_render_format', Availability::VIDEO, $show ) ? Availability::AUDIO : Availability::VIDEO;
 	}
 }

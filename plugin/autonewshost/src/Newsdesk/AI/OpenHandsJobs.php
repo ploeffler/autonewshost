@@ -113,14 +113,34 @@ trait OpenHandsJobs {
 	}
 
 	/**
-	 * Whether the account has credit left; own servers and unknown balances count as yes.
+	 * Whether the account can pay for the model: yes if the model costs no credit (see
+	 * costs_credit()) or the balance is unknown. The check of the connection asks the same.
 	 */
 	public function has_credit(): bool {
-		if ( ! str_contains( $this->base(), 'all-hands.dev' ) ) {
+		if ( ! self::costs_credit( $this->connection ) ) {
 			return true;
 		}
 		$credits = $this->credits();
 		return null === $credits || $credits['usd'] > 0;
+	}
+
+	/**
+	 * What is missing and what helps when the account cannot pay for the model.
+	 */
+	public function no_credit_text(): string {
+		/* translators: %s: model, or "the account default" */
+		return sprintf( __( 'The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands.', 'autonewshost' ), self::model_label( trim( $this->setting( 'llm_model' ) ) ) );
+	}
+
+	/**
+	 * Whether the run of a job ended because the account has no credit.
+	 *
+	 * @param mixed  $events Events of job_state().
+	 * @param string $marker Marker of the job.
+	 */
+	public static function ended_without_credit( $events, string $marker ): bool {
+		$event = self::error_after_marker( $events, $marker );
+		return null !== $event && self::is_about_credit( self::error_words( $event ) );
 	}
 
 	/**

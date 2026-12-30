@@ -40,6 +40,7 @@ use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Fallback;
 use Autonewshost\Render\Core\Module as RenderModule;
 use Autonewshost\Render\Core\Queue;
@@ -425,6 +426,16 @@ class BreakingTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'openhands-1' ), $this->renderers[0]->cancelled );
 		$this->assertCount( 1, $this->renderers[0]->jobs );
 		$this->assertCount( 1, $this->renderers[1]->jobs );
+		$this->assertNotNull( Queue::media( $e->id ) );
+	}
+
+	public function test_missing_credit_passes_breaking_news_on_to_anybody_as_before(): void {
+		$this->renderers[0]->state   = Status::WAITING;
+		$this->renderers[0]->cause   = Status::NO_CREDIT;
+		$this->renderers[1]->formats = array( Availability::AUDIO );
+		$e                           = $this->approved( $this->show() );
+		$this->run_renderers( 1, false );
+		$this->assertCount( 1, $this->renderers[1]->jobs, 'Breaking news also comes as sound only.' );
 		$this->assertNotNull( Queue::media( $e->id ) );
 	}
 

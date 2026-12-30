@@ -94,6 +94,16 @@ final class OpenHands extends Base {
 			'base_url'      => array( __( 'Server URL', 'autonewshost' ), 'url', self::CLOUD ),
 			'api_key'       => array( __( 'API key', 'autonewshost' ), 'password', '' ),
 			'llm_model'     => array( __( 'Model as provider/model (empty = account default). A change applies at the next "Initialize"; a running base session keeps its model.', 'autonewshost' ), 'text', '' ),
+			'videos'        => array(
+				__( 'Use for videos', 'autonewshost' ),
+				'select',
+				'1',
+				array(
+					'1' => __( 'On', 'autonewshost' ),
+					'0' => __( 'Off', 'autonewshost' ),
+				),
+				__( 'As long as this connection is switched on, it also makes the videos of episodes, even if another connection is in use for texts. Off: episodes never go to OpenHands, another way makes them, such as this server; short videos, which only OpenHands makes, are not made.', 'autonewshost' ),
+			),
 			'tools'         => array(
 				__( 'Tools: let the agent use the connectors set up in OpenHands (applies to the next "Initialize")', 'autonewshost' ),
 				'select',
@@ -178,6 +188,26 @@ final class OpenHands extends Base {
 		return str_contains( $c->get( 'base_url', self::CLOUD ), 'all-hands.dev' );
 	}
 
+	/**
+	 * Whether the model of a connection is paid with the credit of the OpenHands account. A model
+	 * with an own key needs none, and of the account default nobody knows.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function costs_credit( Connection $c ): bool {
+		$model = trim( $c->get( 'llm_model' ) );
+		return self::is_cloud( $c ) && str_starts_with( $model, 'openhands/' ) && ! in_array( $model, self::FREE_MODELS, true );
+	}
+
+	/**
+	 * Whether a connection may make the videos of episodes; yes, unless somebody switched it off.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function makes_videos( Connection $c ): bool {
+		return '0' !== $c->get( 'videos', '1' );
+	}
+
 	/** {@inheritDoc} */
 	public static function paid(): bool {
 		return false;
@@ -202,8 +232,7 @@ final class OpenHands extends Base {
 	/**
 	 * {@inheritDoc}
 	 *
-	 * The models of an account cannot be read. Missing credit only counts for the paid models of
-	 * OpenHands itself: with an own model key the account needs none.
+	 * The models of an account cannot be read. Missing credit only counts where costs_credit().
 	 */
 	public function verify(): array {
 		$key   = trim( $this->setting( 'api_key' ) );
@@ -226,13 +255,9 @@ final class OpenHands extends Base {
 		if ( KeyCheck::OK !== $code ) {
 			return KeyCheck::result( KeyCheck::NO_MODEL === $code ? KeyCheck::UNREACHABLE : $code, self::label() );
 		}
-		$model = $this->model();
-		if ( $cloud && str_starts_with( $model, 'openhands/' ) && ! in_array( $model, self::FREE_MODELS, true ) ) {
-			$credits = $this->credits();
-			if ( null !== $credits && (float) $credits['usd'] <= 0 ) {
-				/* translators: %s: model */
-				return KeyCheck::result( KeyCheck::NO_CREDIT, self::label(), '', sprintf( __( 'The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands.', 'autonewshost' ), $model ) );
-			}
+		if ( ! $this->has_credit() ) {
+			/* translators: %s: model */
+			return KeyCheck::result( KeyCheck::NO_CREDIT, self::label(), '', sprintf( __( 'The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands.', 'autonewshost' ), $this->model() ) );
 		}
 		return KeyCheck::result( KeyCheck::OK, self::label(), '', __( 'OpenHands accepts the key. Whether the model can be used only shows with the first task.', 'autonewshost' ) );
 	}
@@ -634,9 +659,9 @@ final class OpenHands extends Base {
 	 * @param array<mixed> $event ConversationErrorEvent with `code` and `detail`.
 	 */
 	private static function run_error( array $event ): string {
-		$text  = implode( ' ', array_filter( array( $event['code'] ?? '', $event['detail'] ?? '' ), 'is_string' ) );
+		$text  = self::error_words( $event );
 		$model = self::model_label( (string) self::model_started() );
-		if ( preg_match( '/insufficient|credit|budget|payment|billing|\b402\b/i', $text ) ) {
+		if ( self::is_about_credit( $text ) ) {
 			/* translators: %s: model */
 			$trouble = sprintf( __( 'OpenHands: the model %s costs credit the account does not have. Choose another model, save and press "Rebuild", or top up at OpenHands. The model is never changed by itself.', 'autonewshost' ), $model );
 		} elseif ( preg_match( '/NotFoundError|model.{0,120}(not (found|available|supported|exist)|no longer|invalid|unknown|deprecated)|(invalid|unknown|unsupported) model/is', $text ) ) {
@@ -647,6 +672,24 @@ final class OpenHands extends Base {
 		}
 		update_option( self::OPT_TROUBLE, $trouble, false );
 		return $trouble;
+	}
+
+	/**
+	 * What OpenHands itself says in an error event.
+	 *
+	 * @param array<mixed> $event ConversationErrorEvent with `code` and `detail`.
+	 */
+	private static function error_words( array $event ): string {
+		return implode( ' ', array_filter( array( $event['code'] ?? '', $event['detail'] ?? '' ), 'is_string' ) );
+	}
+
+	/**
+	 * Whether OpenHands refused a run because of the credit of the account.
+	 *
+	 * @param string $text Words of OpenHands.
+	 */
+	private static function is_about_credit( string $text ): bool {
+		return 1 === preg_match( '/insufficient|credit|budget|payment|billing|\b402\b/i', $text );
 	}
 
 	/**

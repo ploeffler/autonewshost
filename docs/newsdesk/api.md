@@ -119,12 +119,13 @@ $job = \Autonewshost\Newsdesk\Api::job_create( array(
 - `output.filename`: Endung `mp3`, `wav`, `ogg`, `m4a`, `mp4`, `webm`, `png`, `jpg`, `webp`, `txt`, `vtt`, `json` oder `zip`. `max_bytes` Standard 200 MB, höchstens 1 GB.
 - `output.delivery`: `auto` (Standard), `upload` oder `pickup`. `auto` nimmt den Upload nur bei einer öffentlich erreichbaren HTTPS-Adresse.
 - `timeout`: 60 bis 7200 Sekunden ab Start.
+- `purpose` (optional): `video` für Videos. Solche Aufträge gehen nur an eine Verbindung, an der *Für Videos verwenden* eingeschaltet ist; sonst kommt der Fehler `anh_nd_videos_off` (409).
 
-**Zustände:** `queued` (wartet, Grund in `note`, höchstens 6 Stunden), `running`, `done`, `failed`, `cancelled`. Antwort: `id, caller, status, created, started, finished, deadline, delivery, filename, progress {percent, message}, note, error, result {attachment_id, url, mime, bytes}`.
+**Zustände:** `queued` (wartet, Grund in `note`, höchstens 6 Stunden), `running`, `done`, `failed`, `cancelled`. Antwort: `id, caller, status, created, started, finished, deadline, delivery, filename, progress {percent, message}, note, hold, error, result {attachment_id, url, mime, bytes}`. `hold` ist `no_credit`, wenn der Auftrag wegen fehlenden Guthabens wartet oder gescheitert ist, sonst leer.
 
 **Weiterkommen:** Ein Auftrag bewegt sich per WP-Cron und bei jeder Abfrage (`Api::job()`). Wo WP-Cron selten läuft, soll der Aufrufer selbst abfragen, etwa jede Minute. Der erste Schritt kann Minuten dauern, weil die Sandbox geweckt wird.
 
-**Ablauf:** Jeder Auftrag bekommt eine eigene Unterhaltung in der Sandbox der Anker-Unterhaltung, verbraucht also keinen weiteren Sandbox-Start. Es gelten die Grenze von 5 laufenden Sitzungen, die Grenzen der Verbindung (jeder Auftrag zählt als ein Aufruf), das Guthaben und die Leerlaufzeit.
+**Ablauf:** Jeder Auftrag bekommt eine eigene Unterhaltung in der Sandbox der Anker-Unterhaltung, verbraucht also keinen weiteren Sandbox-Start. Es gelten die Grenze von 5 laufenden Sitzungen, die Grenzen der Verbindung (jeder Auftrag zählt als ein Aufruf), das Guthaben (nur bei kostenpflichtigen Modellen `openhands/…`) und die Leerlaufzeit.
 
 **Ergebnis:** Entweder lädt die Sandbox die Datei einmalig hoch (`POST /jobs/{id}/result`, Kopfzeile `X-Autonewshost-Token`; das Token gilt nur für diesen Auftrag, bis zu seiner Zeitgrenze, und nur einmal), oder Autonewshost holt sie aus der Sandbox ab. Abgeholt wird auch, wenn der Upload scheitert. Die Datei landet in der Mediathek mit `_anh_nd_job_id` und `_anh_nd_job_caller`.
 
