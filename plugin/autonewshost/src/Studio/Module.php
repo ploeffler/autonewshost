@@ -30,6 +30,7 @@ final class Module {
 		add_filter( 'anh_render_studio', array( self::class, 'render_studio' ), 10, 2 );
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		Fal::register();
+		StudioShelf::register();
 	}
 
 	/**

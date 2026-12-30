@@ -6,8 +6,8 @@
  *   #/szenen/5/desk     one scene: upload, make or remove its picture
  */
 ( function ( wp, api ) {
-	const { createElement: el, Fragment, useEffect, useState } = wp.element;
-	const { Button, SelectControl, TextareaControl } = wp.components;
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { Button, RadioControl, SelectControl, TextareaControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, link, notify, useData } = api;
 
@@ -41,6 +41,18 @@ a.anh-z-tile:hover { border-color: var(--field); }
 .anh-z details > summary::before { content: "+"; flex: none; width: 20px; }
 .anh-z details[open] > summary::before { content: "–"; }
 .anh-z .anh-r-actions .components-button, .anh-z-text .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
+.anh-z-badge { align-self: flex-start; padding: 1px 10px; border-radius: 99px; background: var(--soft, #edf1f5); color: var(--soft-ink, #3a4c5f); font-size: 14px; font-weight: 600; }
+.anh-z-badge.is-ok { background: #d5f2dd; color: #0d4a22; }
+.anh-z-badge.is-warning { background: #ffeec2; color: #5b3f00; }
+.anh-z-badge.is-error { background: #ffe0dd; color: #6f110b; }
+.anh-z-status { display: flex; flex-direction: column; gap: 10px; }
+.anh-z-state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ink-soft); }
+.anh-z-state .anh-z-badge { align-self: center; }
+.anh-z-box { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--soft, #edf1f5); overflow-wrap: anywhere; }
+.anh-z-box ul { margin: 0; padding-left: 20px; }
+.anh-z-box dl { display: grid; gap: 10px; margin: 0; }
+.anh-z-box dt { color: var(--ink-soft); }
+.anh-z-box dd { margin: 0; white-space: pre-line; }
 @media (max-width: 782px) {
 	.anh-z-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 	.anh-z-text { padding: 10px; }
@@ -139,6 +151,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 
 	/* The studio in the library of the fal account. */
 
+	const entryTitle = ( key ) => ( key === 'environment' ? __( 'Environment', 'autonewshost' ) : scenes[ key ][ 0 ] );
 	const entryStates = {
 		none: __( 'Not in the library', 'autonewshost' ),
 		current: __( 'In the library, up to date', 'autonewshost' ),
@@ -217,7 +230,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 				{ className: 'anh-z-grid' },
 				entries.map( ( entry ) => {
 					const [ , label ] = entryActions[ entry.state ] || [];
-					const title = entry.key === 'environment' ? __( 'Environment', 'autonewshost' ) : scenes[ entry.key ][ 0 ];
+					const title = entryTitle( entry.key );
 					return el(
 						'li',
 						{ key: entry.key },
@@ -244,6 +257,175 @@ a.anh-z-tile:hover { border-color: var(--field); }
 				} )
 			),
 			el( 'p', { className: 'anh-z-soft' }, __( 'Updating overwrites name, description and picture of the entry at fal; pictures you added there stay. Autonewshost deletes nothing at fal: if you remove a scene or the studio here, its entry stays there.', 'autonewshost' ) )
+		);
+	}
+
+	/* The same entries, kept without a click while the switch in the fal connection is on. */
+
+	const SHELF_STATES = {
+		'': [ '', __( 'Not at fal yet', 'autonewshost' ) ],
+		stored: [ 'ok', __( 'Kept at fal', 'autonewshost' ) ],
+		pending: [ '', __( 'Is being transferred', 'autonewshost' ) ],
+		failed: [ 'error', __( 'Failed', 'autonewshost' ) ],
+		changed: [ 'warning', __( 'Changed at fal', 'autonewshost' ) ],
+		gone: [ 'warning', __( 'Deleted at fal', 'autonewshost' ) ],
+		held: [ '', __( 'Stays here', 'autonewshost' ) ],
+		kept: [ '', __( 'No picture here any more, the entry stays at fal', 'autonewshost' ) ],
+	};
+	const time = ( seconds ) => wp.date.dateI18n( wp.date.getSettings().formats.datetime, seconds * 1000 );
+
+	function Badge( { state } ) {
+		const [ kind, label ] = SHELF_STATES[ state ] || SHELF_STATES[ '' ];
+		return el( 'span', { className: 'anh-z-badge' + ( kind && ' is-' + kind ) }, label );
+	}
+
+	/* Looks again every few seconds while something is on its way, for two minutes at most. */
+	function useArrival( pending, look ) {
+		const latest = useRef( look );
+		latest.current = look;
+		useEffect( () => {
+			if ( ! pending ) {
+				return undefined;
+			}
+			let left = 24;
+			const timer = window.setInterval( () => {
+				left--;
+				if ( left < 0 ) {
+					window.clearInterval( timer );
+				} else {
+					latest.current();
+				}
+			}, 5000 );
+			return () => window.clearInterval( timer );
+		}, [ pending ] );
+	}
+
+	/* Somebody has changed an entry at fal: which version counts? Another picture needs source and rights. */
+	function Difference( { entry, busy, decide } ) {
+		const { theirs } = entry;
+		const [ asked, setAsked ] = useState( false );
+		const facts = [
+			[ __( 'Name at fal', 'autonewshost' ), theirs.name ],
+			[ __( 'Description at fal', 'autonewshost' ), theirs.description ],
+			[ __( 'Pictures at fal', 'autonewshost' ), String( theirs.pictures ) ],
+		];
+		return el(
+			'div',
+			{ className: 'anh-z-box' },
+			el( 'strong', null, entryTitle( entry.key ) ),
+			el( 'p', null, __( 'Somebody has changed this entry at fal. It is not updated until you choose which version counts.', 'autonewshost' ) ),
+			el( 'dl', null, facts.map( ( [ label, value ] ) => el( 'div', { key: label }, el( 'dt', null, label ), el( 'dd', null, value || '–' ) ) ) ),
+			asked && el( Form, {
+				fields: [
+					{ name: 'source', label: __( 'Source', 'autonewshost' ), required: true },
+					{ name: 'rights', label: __( 'Rights of use', 'autonewshost' ), required: true },
+					{ name: 'confirmed', type: 'checkbox', label: __( 'I may use the picture from fal, and it does not imitate a real person without consent.', 'autonewshost' ) },
+				],
+				values: { source: 'fal.ai', rights: '', confirmed: false },
+				submit: __( 'Use the version of fal', 'autonewshost' ),
+				onSave: ( values ) => decide( 'fal', values ),
+			} ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: asked ? 'secondary' : 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'anh' ).catch( () => {} ) }, __( 'Use the version of Autonewshost', 'autonewshost' ) ),
+				! asked && el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => ( theirs.other ? setAsked( true ) : decide( 'fal' ).catch( () => {} ) ) }, __( 'Use the version of fal', 'autonewshost' ) )
+			)
+		);
+	}
+
+	function Shelf( { studio, reload } ) {
+		const [ shelf, setShelf ] = useState( studio.shelf );
+		const [ busy, setBusy ] = useState( false );
+		const running = useRef( false );
+		const path = '/' + studio.id + '/ablage';
+		const look = async () => {
+			const answer = await wp.apiFetch( { path: REST + path } );
+			if ( answer.shelf && ! running.current ) {
+				setShelf( answer.shelf );
+			}
+		};
+		useEffect( () => setShelf( studio.shelf ), [ studio.shelf ] );
+		useArrival( shelf.state === 'pending', () => look().catch( () => {} ) );
+
+		async function send( to, data ) {
+			if ( running.current ) {
+				return;
+			}
+			running.current = true;
+			setBusy( true );
+			try {
+				setShelf( ( await post( path + to, data ) ).shelf || shelf );
+				if ( data.action === 'fal' ) {
+					notify( __( 'The version of fal is now in the studio.', 'autonewshost' ) );
+					reload();
+				}
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+				running.current = false;
+				look().catch( () => {} ); // The reason may be that the entry has changed once more.
+				throw error;
+			} finally {
+				running.current = false;
+				setBusy( false );
+			}
+		}
+		const decide = ( entry, action, more = {} ) => send( '/' + entry.key, { ...more, action, version: entry.theirs ? entry.theirs.version : '' } );
+		const button = ( label, onClick, more = {} ) => el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => onClick().catch( () => {} ), ...more }, label );
+
+		return el(
+			Part,
+			{ title: __( 'Studio in the fal library', 'autonewshost' ) },
+			el( 'p', { className: 'anh-z-soft' }, __( 'The studio and every scene with a picture are kept as entries in the library of your fal account, for use there. That happens by itself after saving, and saving never waits for it. No model is started.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ role: 'status', className: 'anh-z-status' },
+				el(
+					'p',
+					{ className: 'anh-z-state' },
+					el( Badge, { state: shelf.state } ),
+					/* translators: %s: date and time. */
+					shelf.state === 'stored' && shelf.at > 0 && el( 'span', null, sprintf( __( 'Last compared: %s', 'autonewshost' ), time( shelf.at ) ) ),
+					shelf.entries.some( ( entry ) => entry.linked ) && el( 'a', { href: shelf.link, target: '_blank', rel: 'noreferrer' }, __( 'Open the library at fal', 'autonewshost' ) )
+				),
+				shelf.reason && shelf.state !== 'pending' && el( 'p', { className: 'anh-r-note' + ( shelf.state === 'failed' ? ' is-error' : '' ) }, shelf.reason ),
+				/* translators: %s: date and time. */
+				shelf.state === 'failed' && shelf.again > 0 && el( 'p', { className: 'anh-z-soft' }, sprintf( __( 'Next attempt: %s', 'autonewshost' ), time( shelf.again ) ) )
+			),
+			shelf.state !== 'pending' && shelf.state !== 'held' && el( 'div', { className: 'anh-r-actions' }, button( shelf.state === 'failed' ? __( 'Try again', 'autonewshost' ) : __( 'Compare now', 'autonewshost' ), () => send( '', { action: 'check' } ) ) ),
+			shelf.entries.filter( ( entry ) => entry.theirs && entry.state === 'changed' ).map( ( entry ) => el( Difference, { key: entry.key + entry.theirs.version, entry, busy, decide: ( action, more ) => decide( entry, action, more ) } ) ),
+			shelf.entries.length > 0 && el(
+				'ul',
+				{ className: 'anh-z-grid' },
+				shelf.entries.map( ( entry ) => {
+					const title = entryTitle( entry.key );
+					return el(
+						'li',
+						{ key: entry.key },
+						el(
+							'div',
+							{ className: 'anh-z-tile' },
+							entry.preview ? el( 'img', { src: entry.preview, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-z-none', 'aria-hidden': true }, '–' ),
+							el(
+								'div',
+								{ className: 'anh-z-text' },
+								el( 'strong', null, title ),
+								el( Badge, { state: entry.state } ),
+								entry.reason && el( 'span', null, entry.reason ),
+								el(
+									'details',
+									null,
+									el( 'summary', null, __( 'Name and description', 'autonewshost' ) ),
+									el( 'strong', null, entry.name ),
+									entry.description && el( 'span', { className: 'anh-z-prompt anh-z-soft' }, '\n' + entry.description )
+								),
+								entry.state === 'gone' && button( __( 'Create a new entry at fal', 'autonewshost' ), () => decide( entry, 'new' ), { 'aria-label': __( 'Create a new entry at fal', 'autonewshost' ) + ': ' + title } )
+							)
+						)
+					);
+				} )
+			),
+			el( 'p', { className: 'anh-z-soft' }, __( 'The pictures also go into the collection of every newsroom with a show in this studio. They are stored at fal without an end date, and whoever knows the address of a picture there can load it. Autonewshost deletes nothing at fal.', 'autonewshost' ) )
 		);
 	}
 
@@ -294,7 +476,8 @@ a.anh-z-tile:hover { border-color: var(--field); }
 					} )
 					: el( 'p', { className: 'anh-z-prompt' }, [ studio.environment, studio.style_text ].filter( Boolean ).join( '\n' ) || '–' )
 			),
-			studio.library && el( Library, { studio } )
+			studio.library && el( Library, { studio } ),
+			studio.shelf && el( Shelf, { studio, reload } )
 		);
 	}
 
@@ -306,6 +489,11 @@ a.anh-z-tile:hover { border-color: var(--field); }
 		const [ chosen, setChosen ] = useState( null );
 		const [ asked, setAsked ] = useState( false );
 		const [ busy, setBusy ] = useState( false );
+		const [ stay, setStay ] = useState( 'stay' );
+		const [ left, setLeft ] = useState( false );
+		// The room has an entry as long as one scene has a picture.
+		const last = ! Object.entries( studio.scenes ).some( ( [ key, entry ] ) => key !== scene && entry.id );
+		const kept = [ studio.kept[ scene ], last && studio.kept.environment ].filter( Boolean );
 		const store = ( entry ) => post( '/' + studio.id, { scenes: { [ scene ]: entry } } );
 
 		async function save( { source, rights } ) {
@@ -329,13 +517,31 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			try {
 				await store( { id: 0 } );
 				notify( __( 'Removed.', 'autonewshost' ) );
-				reload();
+				if ( stay === 'remove' ) {
+					setLeft( true );
+				} else {
+					reload();
+				}
 			} catch ( error ) {
 				notify( errorText( error ), 'error' );
 				setBusy( false );
 			}
 		}
 
+		if ( left ) {
+			return el(
+				'div',
+				{ className: 'anh-z-box', role: 'status' },
+				el( 'p', null, __( 'The picture is removed here. Delete these entries at fal yourself:', 'autonewshost' ) ),
+				el( 'ul', null, kept.map( ( name ) => el( 'li', { key: name }, name ) ) ),
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', href: studio.link, target: '_blank', rel: 'noreferrer' }, __( 'Open the library at fal', 'autonewshost' ) ),
+					el( Button, { variant: 'secondary', onClick: reload }, __( 'Done', 'autonewshost' ) )
+				)
+			);
+		}
 		return el(
 			Part,
 			{ title: stored.id ? __( 'Picture in use', 'autonewshost' ) : __( 'Upload a picture', 'autonewshost' ) },
@@ -356,6 +562,15 @@ a.anh-z-tile:hover { border-color: var(--field); }
 				values: chosen ? { source: '', rights: '' } : { source: stored.source, rights: stored.rights },
 				submit: chosen ? __( 'Upload and use', 'autonewshost' ) : __( 'Save', 'autonewshost' ),
 				onSave: save,
+			} ),
+			stored.id > 0 && ! chosen && asked && kept.length > 0 && el( RadioControl, {
+				label: __( 'This scene is also in the library at fal. What about the entry there?', 'autonewshost' ),
+				selected: stay,
+				options: [
+					{ value: 'stay', label: __( 'It stays at fal', 'autonewshost' ) },
+					{ value: 'remove', label: __( 'I delete it at fal myself and want to see its name', 'autonewshost' ) },
+				],
+				onChange: setStay,
 			} ),
 			stored.id > 0 && ! chosen && el(
 				'div',

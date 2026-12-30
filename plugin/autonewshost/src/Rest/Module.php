@@ -33,6 +33,7 @@ final class Module {
 		Startbilder::class,
 		Videos::class,
 		TelegramTests::class,
+		Studioablage::class,
 	);
 
 	/**

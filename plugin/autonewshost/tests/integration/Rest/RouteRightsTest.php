@@ -720,22 +720,29 @@ class RouteRightsTest extends RestCase {
 			$cases
 		) + array(
 			// Scenes: for those who manage the studio, without the fal library.
-			"POST $scene/preis"                         => array(
+			"POST $scene/preis"                          => array(
 				'url'  => "$one/preis",
 				'body' => $view,
 			),
-			"POST $scene/bilder"                        => array(
+			"POST $scene/bilder"                         => array(
 				'url'  => "$one/bilder",
 				'body' => $view,
 			),
 			// Entries in the fal library: the same people, the same studio.
-			'POST /fal/bibliothek/(?P<studio>\d+)'      => array( 'url' => '/fal/bibliothek/{studio}' ),
+			'POST /fal/bibliothek/(?P<studio>\d+)'       => array( 'url' => '/fal/bibliothek/{studio}' ),
 			'POST /fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})' => array(
 				'url'  => '/fal/bibliothek/{studio}/desk',
 				'body' => array( 'action' => 'create' ),
 			),
-			"GET $scene/bilder/(?P<job>[0-9a-f-]{36})"  => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
-			"POST $scene/bilder/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
+			// The same entries, kept by themselves.
+			'GET /sendungen/studios/(?P<id>\d+)/ablage'  => array( 'url' => '/sendungen/studios/{studio}/ablage' ),
+			'POST /sendungen/studios/(?P<id>\d+)/ablage' => array( 'url' => '/sendungen/studios/{studio}/ablage' ),
+			'POST /sendungen/studios/(?P<id>\d+)/ablage/(?P<entry>[a-z]{1,20})' => array(
+				'url'  => '/sendungen/studios/{studio}/ablage/desk',
+				'body' => array( 'action' => 'new' ),
+			),
+			"GET $scene/bilder/(?P<job>[0-9a-f-]{36})"   => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
+			"POST $scene/bilder/(?P<job>[0-9a-f-]{36})"  => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
 		) + self::start_pictures();
 	}
 
@@ -981,6 +988,12 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_ends_with( $path, '/ablage' ) ) {
 			$this->connect_shelf();
+		}
+		if ( str_contains( $path, '/ablage/' ) ) {
+			$this->fal();
+			$this->studio_library( $this->ids['studio'] );
+			$this->connect_shelf();
+			update_post_meta( $this->ids['studio'], '_anh_studio_fal_desk', array( 'fal-7' => array( 'state' => 'gone' ) ) );
 		}
 		if ( str_starts_with( $path, '/fal/bibliothek' ) ) {
 			$this->studio_library( $this->ids['studio'] );

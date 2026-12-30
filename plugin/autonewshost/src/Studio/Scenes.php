@@ -12,6 +12,7 @@ use Autonewshost\Admin\StudioActions;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\Library;
+use Autonewshost\Fal\Shelf\Shelf;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
@@ -53,7 +54,7 @@ final class Scenes {
 	 *
 	 * @param Actor $actor Who asks.
 	 * @param int   $id    Existing studio.
-	 * @return array<string,mixed> `make` and `library` are null if this person cannot change the studio or fal is not connected.
+	 * @return array<string,mixed> `make`, `library` and `shelf` are null if this person cannot change the studio or fal is not connected; of the last two there is one at most.
 	 */
 	public static function data( Actor $actor, int $id ): array {
 		$studio = Repository::get( $id );
@@ -65,7 +66,8 @@ final class Scenes {
 				'viewpoint' => self::VIEWPOINTS[ $scene ],
 			);
 		}
-		$edit = null === StudioActions::deny( $actor, $id );
+		$edit  = null === StudioActions::deny( $actor, $id );
+		$shelf = $edit ? StudioShelf::data( $id ) : null;
 		return array(
 			'id'          => $id,
 			'title'       => $studio['title'],
@@ -86,7 +88,11 @@ final class Scenes {
 				),
 				'jobs'   => ImageMaker::of_context( 'studio', $id ),
 			) : null,
-			'library'     => $edit && self::connected() ? FalEntries::data( self::connection(), $id ) : null,
+			// On a click, or by itself.
+			'library'     => $edit && ! $shelf && self::connected() ? FalEntries::data( self::connection(), $id ) : null,
+			'shelf'       => $shelf,
+			'kept'        => (object) ( $edit ? FalRows::kept( $studio ) : array() ),
+			'link'        => Shelf::LINK,
 		);
 	}
 

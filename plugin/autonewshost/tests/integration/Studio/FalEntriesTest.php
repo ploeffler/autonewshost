@@ -83,14 +83,14 @@ class FalEntriesTest extends RestCase {
 	}
 
 	private function stored( string $key ): array {
-		return (array) get_post_meta( $this->ids['studio'], '_anh_studio_fal_' . $key, true );
+		return (array) ( get_post_meta( $this->ids['studio'], '_anh_studio_fal_' . $key, true )[ $this->connection->id ] ?? array() );
 	}
 
 	/**
 	 * As if the unclear request was long ago.
 	 */
 	private function wait( string $key ): void {
-		update_post_meta( $this->ids['studio'], '_anh_studio_fal_' . $key, array( 'at' => time() - 1000 ) + $this->stored( $key ) );
+		update_post_meta( $this->ids['studio'], '_anh_studio_fal_' . $key, array( $this->connection->id => array( 'at' => time() - 1000 ) + $this->stored( $key ) ) );
 	}
 
 	public function test_room_and_scene_become_entries(): void {
@@ -120,9 +120,9 @@ class FalEntriesTest extends RestCase {
 		$this->assertSame( array( 'environment', 'Blue studio', 'Glass wall' ), array( $room['type'], $room['name'], $room['description'] ) );
 		$this->assertSame( array( 'scene', 'Blue studio – Desk' ), array( $desk['type'], $desk['name'] ) );
 		$this->assertStringContainsString( 'news desk', $desk['description'] );
-		$this->assertSame( array( 'https://v3b.fal.media/files/up2.jpg' ), $desk['referenceImages'] );
+		$this->assertSame( array( 'https://v3b.fal.media/files/up1.jpg' ), $desk['referenceImages'], 'The picture of the room is not sent twice.' );
 		$this->assertNotSame( $room['metadata'], $desk['metadata'] );
-		$this->assertSame( array( 'image/jpeg', file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ) ), $this->uploads['https://v3b.fal.media/files/up2.jpg'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+		$this->assertSame( array( 'image/jpeg', file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ) ), $this->uploads['https://v3b.fal.media/files/up1.jpg'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 		$this->assertSame( '{"expiration_duration_seconds":null}', $this->places[0]['X-Fal-Object-Lifecycle-Preference'] );
 	}
 

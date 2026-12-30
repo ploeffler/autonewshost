@@ -398,7 +398,7 @@ final class Relay {
 	 * What is used of an entry.
 	 *
 	 * @param mixed $row Row of fal.
-	 * @return array{id:string,type:string,metadata:array<string,mixed>,references:array<int,array{asset:string,url:string}>}|null
+	 * @return array{id:string,type:string,name:string,description:string,metadata:array<string,mixed>,references:array<int,array{asset:string,url:string}>}|null
 	 */
 	private static function entry( $row ): ?array {
 		$row = is_array( $row ) && is_array( $row['entity'] ?? null ) ? $row['entity'] : $row;
@@ -415,10 +415,12 @@ final class Relay {
 			}
 		}
 		return array(
-			'id'         => $row['id'],
-			'type'       => is_string( $row['type'] ?? null ) ? $row['type'] : '',
-			'metadata'   => is_array( $row['metadata'] ?? null ) ? $row['metadata'] : array(),
-			'references' => $references,
+			'id'          => $row['id'],
+			'type'        => is_string( $row['type'] ?? null ) ? $row['type'] : '',
+			'name'        => is_string( $row['name'] ?? null ) ? $row['name'] : '',
+			'description' => is_string( $row['description'] ?? null ) ? $row['description'] : '',
+			'metadata'    => is_array( $row['metadata'] ?? null ) ? $row['metadata'] : array(),
+			'references'  => $references,
 		);
 	}
 
