@@ -47,7 +47,7 @@ final class StatsSchemaTest extends TestCase {
 	}
 
 	public function test_schema_eleven_adds_the_durable_evaluation_tables_and_the_report(): void {
-		$this->assertSame( '14', Schema::VERSION );
+		$this->assertSame( '15', Schema::VERSION );
 		Schema::install();
 		$sql = (string) ( $GLOBALS['anh_nd_dbdelta'][0] ?? '' );
 		$this->assertStringContainsString( "geo varchar(60) NOT NULL DEFAULT ''", $sql );
