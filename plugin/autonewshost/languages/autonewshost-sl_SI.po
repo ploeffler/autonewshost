@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T06:09:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Slovenian (machine translation)\n"
@@ -591,6 +591,10 @@ msgstr "Prevzemi zdaj"
 msgid "Nothing rebuilt: please confirm the new sandbox and base session first."
 msgstr "Nič ni bilo ponovno zgrajeno: najprej potrdite nov peskovnik in osnovno sejo."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:771
+msgid "OpenHands is ready."
+msgstr "OpenHands je pripravljen."
+
 #. translators: 1: sandbox id, 2: conversation id
 #: src/Newsdesk/Admin/ConnectionsPage.php:741
 #, php-format
@@ -889,14 +893,6 @@ msgstr "Vklopljeno"
 msgid "Use this connection (switching off keeps the key)"
 msgstr "Uporabljaj to povezavo (ob izklopu se ključ ohrani)"
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
-msgid "saved – leave empty to keep it"
-msgstr "shranjeno – pustite prazno, da ga ohranite"
-
-#: src/Newsdesk/Admin/ConnectionsPage.php:1440
-msgid "Delete the saved key"
-msgstr "Izbriši shranjeni ključ"
-
 #: src/Newsdesk/Admin/ConnectionsPage.php:1464
 msgid "Limit: calls per day"
 msgstr "Omejitev: klici na dan"
@@ -941,6 +937,10 @@ msgstr "Položaj"
 msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Najnižja številka se poskusi prva, druge služijo kot rezerva."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1569 assets/redaktion/redaktion.js:859 assets/redaktion/sendungen.js:285
+msgid "Advanced"
+msgstr "Napredno"
+
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1196 assets/redaktion/sendungen.js:1553 assets/redaktion/sendungen.js:1727 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
@@ -968,9 +968,25 @@ msgstr[3] "Po odstranitvi te povezave %d objav, ki jih je poslala, ne bo več mo
 msgid "Remove this connection"
 msgstr "Odstrani to povezavo"
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
+msgid "saved – leave empty to keep it"
+msgstr "shranjeno – pustite prazno, da ga ohranite"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1440
+msgid "Delete the saved key"
+msgstr "Izbriši shranjeni ključ"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1663
+msgid "Free of charge at the moment. The provider can change that at any time."
+msgstr "Trenutno brezplačno. Ponudnik lahko to kadar koli spremeni."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:1580
 msgid "OpenHands: sandbox and anchor conversation"
 msgstr "OpenHands: peskovnik in sidrni pogovor"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1715
+msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
+msgstr "Vnesite ključ in shranite. Takoj ko ga OpenHands sprejme, se seja pripravi sama."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1583
 msgid "Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests."
@@ -1001,6 +1017,10 @@ msgstr "Zadnji poskus ob %s UTC."
 #, php-format
 msgid "Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run."
 msgstr "Na odgovor se čaka od %s UTC. Med čakanjem se druga naloga ne pošlje; pozni odgovor prevzame naslednje izvajanje."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1765 assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1138 assets/redaktion/redaktion.js:1267 assets/redaktion/redaktion.js:1778 assets/redaktion/szenen.js:395
+msgid "Try again"
+msgstr "Poskusi znova"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1626
 msgid "Initialize"
@@ -2596,6 +2616,14 @@ msgstr "To je skrbniški ključ. Upravlja organizacijo, vendar ne more klicati m
 msgid "This looks like a subscription sign-in token. The plugin needs an API key from the Console."
 msgstr "To je videti kot žeton za prijavo z naročnino. Vtičnik potrebuje ključ API iz konzole Console."
 
+#: src/Newsdesk/AI/Anthropic.php:166
+msgid "Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console."
+msgstr "Napačna vrsta ključa: ključ Admin ne more klicati Claude. V Console ustvarite običajen ključ API."
+
+#: src/Newsdesk/AI/Anthropic.php:169
+msgid "Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console."
+msgstr "Napačna vrsta ključa: ta pripada naročnini Claude. V Console ustvarite ključ API."
+
 #: src/Newsdesk/AI/Anthropic.php:402
 msgid "Claude: empty answer."
 msgstr "Claude: prazen odgovor."
@@ -2738,9 +2766,55 @@ msgstr "Naslov ne pripada nobeni znani storitvi. Preverite, koliko stane."
 msgid "Allowed but not offered by the server: %s"
 msgstr "Dovoljena, vendar jih strežnik ne ponuja: %s"
 
+#: src/Newsdesk/AI/Gemini.php:41
+msgid "Checks and grouping decisions by the Gemini models."
+msgstr "Preverjanja in odločitve o združevanju z modeli Gemini."
+
 #: src/Newsdesk/AI/Http.php:98 src/Newsdesk/AI/OpenHands.php:985
 msgid "The answer contains no valid JSON."
 msgstr "Odgovor ne vsebuje veljavnega JSON."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:67
+#, php-format
+msgid "%s accepts the key and offers the chosen models."
+msgstr "%s sprejme ključ in ponuja izbrane modele."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:72
+#, php-format
+msgid "Wrong kind of key: this is not an API key of %s."
+msgstr "Napačna vrsta ključa: to ni ključ API ponudnika %s."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:75
+#, php-format
+msgid "%s rejects the key: copy it again in full or create a new one."
+msgstr "%s zavrača ključ: znova ga kopirajte v celoti ali ustvarite novega."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:78
+#, php-format
+msgid "The account at %s has no credit left: top it up there."
+msgstr "Račun pri %s nima več dobroimetja: napolnite ga tam."
+
+#. translators: 1: model, 2: provider
+#: src/Newsdesk/AI/KeyCheck.php:81
+#, php-format
+msgid "The key works, but the model %1$s is not available at %2$s: choose another one."
+msgstr "Ključ deluje, vendar model %1$s pri %2$s ni na voljo: izberite drugega."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:84
+#, php-format
+msgid "%s cannot be reached at the moment: try again in a few minutes."
+msgstr "%s trenutno ni dosegljiv: poskusite znova čez nekaj minut."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:158
+#, php-format
+msgid "%s accepts the key and offers the chosen models. Whether the account has credit only shows with the first request."
+msgstr "%s sprejme ključ in ponuja izbrane modele. Ali ima račun dobroimetje, pokaže šele prva zahteva."
 
 #: src/Newsdesk/AI/Ollama.php:30
 msgid "Ollama (local)"
@@ -2785,6 +2859,10 @@ msgstr "Ollama: prazen odgovor."
 #, php-format
 msgid "Ollama is reachable, model %s is loaded."
 msgstr "Ollama je dosegljiva, model %s je naložen."
+
+#: src/Newsdesk/AI/OpenAI.php:66
+msgid "Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI."
+msgstr "Napačna vrsta ključa: ključ Admin upravlja organizacijo. Pri OpenAI ustvarite običajen projektni ključ."
 
 #: src/Newsdesk/AI/OpenAI.php:152 src/Newsdesk/AI/OpenAI.php:173 src/Newsdesk/AI/OpenAICompatible.php:305
 msgid "Empty answer."
@@ -2938,6 +3016,20 @@ msgstr "Preverjanja in odločitve o združevanju z agentom v pogovoru v peskovni
 msgid "Titles and texts of the reports of an event, sent to a sandbox conversation in your account."
 msgstr "Naslovi in besedila poročil o dogodku, poslani v pogovor v peskovniku v vašem računu."
 
+#: src/Newsdesk/AI/OpenHands.php:224
+msgid "OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page."
+msgstr "OpenHands zavrača ključ: to mora biti ključ API iz Settings › API Keys, ne LLM key na isti strani."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:234
+#, php-format
+msgid "The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands."
+msgstr "Ključ deluje, vendar model %s porablja dobroimetje, račun pa ga nima: izberite drug model ali napolnite račun pri OpenHands."
+
+#: src/Newsdesk/AI/OpenHands.php:237
+msgid "OpenHands accepts the key. Whether the model can be used only shows with the first task."
+msgstr "OpenHands sprejme ključ. Ali je model mogoče uporabiti, pokaže šele prva naloga."
+
 #: src/Newsdesk/AI/OpenHands.php:151
 msgid "Key valid. Sandbox and anchor conversation are missing: click \"Initialize\"."
 msgstr "Ključ je veljaven. Manjkata peskovnik in sidrni pogovor: kliknite »Inicializiraj«."
@@ -2959,6 +3051,22 @@ msgstr "OpenHands: danes ni več na voljo nobenega zagona peskovnika. Delujoče 
 #: src/Newsdesk/AI/OpenHands.php:431
 msgid "OpenHands: the sandbox was created without an ID."
 msgstr "OpenHands: peskovnik je bil ustvarjen brez ID."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:641
+#, php-format
+msgid "OpenHands: the model %s costs credit the account does not have. Choose another model, save and press \"Rebuild\", or top up at OpenHands. The model is never changed by itself."
+msgstr "OpenHands: model %s porablja dobroimetje, ki ga račun nima. Izberite drug model, shranite in pritisnite »Ponovno zgradi« ali napolnite račun pri OpenHands. Model se nikoli ne zamenja sam."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:644
+#, php-format
+msgid "OpenHands: the model %s is no longer available. Choose another model, save and press \"Rebuild\". The model is never changed by itself."
+msgstr "OpenHands: model %s ni več na voljo. Izberite drug model, shranite in pritisnite »Ponovno zgradi«. Model se nikoli ne zamenja sam."
+
+#: src/Newsdesk/AI/OpenHands.php:1046
+msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
+msgstr "OpenHands: izvajanje se je končalo z napako (ConversationErrorEvent)."
 
 #. translators: %s: error detail
 #: src/Newsdesk/AI/OpenHands.php:486
@@ -3082,10 +3190,6 @@ msgstr "OpenHands: pošiljanje ni uspelo (HTTP %d)."
 msgid "OpenHands: the answer to an earlier task is still pending (since %s). No second task is sent meanwhile."
 msgstr "OpenHands: odgovor na prejšnjo nalogo še čaka (od %s). Medtem se druga naloga ne pošlje."
 
-#: src/Newsdesk/AI/OpenHands.php:1046
-msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
-msgstr "OpenHands: izvajanje se je končalo z napako (ConversationErrorEvent)."
-
 #. translators: %d: minutes
 #: src/Newsdesk/AI/OpenHands.php:1060
 #, php-format
@@ -3109,6 +3213,50 @@ msgstr "Ključ je veljaven, sidrni pogovor obstaja, peskovnik %1$s, na preizkusn
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: strežnik ne navaja naslova peskovnika."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:107
+msgid "OpenHands: a start is already running. Please wait a moment."
+msgstr "OpenHands: zagon že poteka. Počakajte trenutek."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:126
+msgid "OpenHands is not prepared yet: press \"Initialize\"."
+msgstr "OpenHands še ni pripravljen: pritisnite »Inicializiraj«."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:131
+msgid "OpenHands is being prepared, step 3 of 3: waiting for the first answer of the model."
+msgstr "OpenHands se pripravlja, korak 3 od 3: čakanje na prvi odgovor modela."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:134
+msgid "OpenHands is being prepared, step 2 of 3: the base session starts. This can take a few minutes."
+msgstr "OpenHands se pripravlja, korak 2 od 3: osnovna seja se zaganja. To lahko traja nekaj minut."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:137
+msgid "OpenHands is being prepared, step 1 of 3: creating the sandbox."
+msgstr "OpenHands se pripravlja, korak 1 od 3: ustvarjanje peskovnika."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:179
+msgid "OpenHands: the start was interrupted. Please try again."
+msgstr "OpenHands: zagon je bil prekinjen. Poskusite znova."
+
+#: src/Newsdesk/AI/OpenRouter.php:42
+msgid "Checks and grouping decisions by the models you choose. OpenRouter passes the texts on to the provider of the model."
+msgstr "Preverjanja in odločitve o združevanju z modeli, ki jih izberete. OpenRouter posreduje besedila ponudniku modela."
+
+#: src/Newsdesk/AI/OpenRouter.php:43
+msgid "Titles and texts of the reports of an event and the check instructions. When you sign in, the return address of this site."
+msgstr "Naslovi in besedila novic o dogodku ter navodila za preverjanje. Ob prijavi povratni naslov tega spletnega mesta."
+
+#: src/Newsdesk/AI/OpenRouter.php:68
+msgid "Wrong kind of key: this one manages the OpenRouter account and cannot call models. Create a normal API key."
+msgstr "Napačna vrsta ključa: ta upravlja račun OpenRouter in ne more klicati modelov. Ustvarite običajen ključ API."
+
+#: src/Newsdesk/AI/OpenRouter.php:71
+msgid "The spending limit of this key is used up: raise it at OpenRouter."
+msgstr "Omejitev porabe tega ključa je izčrpana: povečajte jo pri OpenRouter."
+
+#: src/Newsdesk/AI/OpenRouter.php:75
+msgid "The key works, but no credit has ever been bought for this OpenRouter account: top it up there."
+msgstr "Ključ deluje, vendar za ta račun OpenRouter še nikoli ni bilo kupljeno dobroimetje: napolnite ga tam."
 
 #: src/Newsdesk/AI/Tools.php:307
 msgid "Tools are off or not complete: they need https address, token, allowed tools, checks per day, calls per check and a cost limit."
@@ -5057,6 +5205,38 @@ msgstr "Prijava"
 msgid "Sign out and revoke"
 msgstr "Odjavi in prekliči"
 
+#: src/Newsdesk/OAuth/OpenRouter.php:183
+msgid "Signing in at OpenRouter needs a website with https, because the key comes back to this address. You can still enter a key by hand."
+msgstr "Prijava pri OpenRouter zahteva spletno mesto s https, ker se ključ vrne na ta naslov. Ključ lahko še vedno vnesete ročno."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:184
+msgid "The key cannot be stored: this server cannot encrypt it (the PHP extension OpenSSL is missing)."
+msgstr "Ključa ni mogoče shraniti: ta strežnik ga ne more šifrirati (manjka razširitev PHP OpenSSL)."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:188
+msgid "OpenRouter did not hand out a key. Please start again."
+msgstr "OpenRouter ni izdal ključa. Začnite znova."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:230
+msgid "Signed in at OpenRouter. The key is stored encrypted."
+msgstr "Prijavljeni ste pri OpenRouter. Ključ je shranjen šifrirano."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:241
+msgid "Sign in instead of entering a key"
+msgstr "Prijava namesto vnosa ključa"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:248
+msgid "You sign in at OpenRouter and agree there. OpenRouter then creates a key for this site, paid from the credit of your account. A key that is already stored here is replaced; at OpenRouter it stays until you delete it there."
+msgstr "Prijavite se pri OpenRouter in tam podate soglasje. OpenRouter nato ustvari ključ za to spletno mesto, ki se plačuje iz dobroimetja vašega računa. Ključ, ki je tukaj že shranjen, se zamenja; pri OpenRouter ostane, dokler ga tam ne izbrišete."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter"
+msgstr "Prijava pri OpenRouter"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter again"
+msgstr "Ponovna prijava pri OpenRouter"
+
 #. translators: %d: number of posts
 #: src/Newsdesk/Publish/Approvals.php:155
 #, php-format
@@ -5173,13 +5353,21 @@ msgstr "Iskalni izrazi (samo kraj in ustanova), naslov spletnega mesta in naslov
 msgid "Image size"
 msgstr "Velikost slike"
 
-#: src/Newsdesk/Publish/Image/Fal.php:97
-msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account."
-msgstr "Ustvari sliko UI za prispevke brez uporabne slike vira. Na zahtevo skrbnika tudi navede like in zbirke vašega računa fal, preda njihove slike (fal.media) in izdela slike za uredništvo. Uredništvo lahko naroči slike studiev, voditeljev in oddaj ter shrani slike studia v knjižnico vašega računa fal."
+#: src/Newsdesk/Publish/Image/Fal.php:80
+msgid "Keep studios and people at fal"
+msgstr "Hrani studie in osebe pri fal"
 
-#: src/Newsdesk/Publish/Image/Fal.php:98
-msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
-msgstr "Opis slike, izdelan iz naslova in rubrike, ali tisti, ki ga nekdo vnese, skupaj s slikami, izbranimi za predlogo. Za LoRA njena datoteka ali naslov. Za knjižnico slika, ime in opis prizora v studiu; te slike se naložijo brez datuma poteka in odpre jih lahko vsak, ki pozna naslov."
+#: src/Newsdesk/Publish/Image/Fal.php:87
+msgid "When this is on, Autonewshost keeps every person of all newsrooms as a character and every studio with its scenes as entries in the library of the fal account this key belongs to, with name, description and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself."
+msgstr "Ko je to vklopljeno, Autonewshost hrani vsako osebo vseh uredništev kot lik in vsak studio z njegovimi prizori kot vnose v knjižnici računa fal, ki mu pripada ta ključ, z imenom, opisom in slikami, ter slike razvrsti v eno zbirko na uredništvo. To se zgodi zdaj in po vsaki spremembi. Slike resničnih oseb gredo tja samo z njihovim soglasjem. Datoteke nimajo datuma poteka in vsak, ki pozna naslov slike, jo lahko naloži. Ko to izklopite, Autonewshost samo preneha pošiljati: kar je pri fal, izbrišete sami."
+
+#: src/Newsdesk/Publish/Image/Fal.php:114
+msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms and all studios with their scenes there."
+msgstr "Ustvari sliko UI za prispevke brez uporabne slike vira. Na zahtevo skrbnika tudi navede like in zbirke vašega računa fal, preda njihove slike (fal.media) in izdela slike za uredništvo. Uredništvo lahko naroči slike studiev, voditeljev in oddaj ter shrani slike studia v knjižnico vašega računa fal. Če to vklopite v povezavi, tam hrani vse osebe uredništev in vse studie z njihovimi prizori."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
+msgstr "Opis slike, izdelan iz naslova in rubrike, ali tisti, ki ga nekdo vnese, skupaj s slikami, izbranimi za predlogo. Za LoRA njena datoteka ali naslov. Za knjižnico slika, ime in opis prizora v studiu, če je vklopljeno, vsakega studia, vsakega prizora in vsake osebe, ter imena uredništev; te slike se naložijo brez datuma poteka in odpre jih lahko vsak, ki pozna naslov."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
@@ -6746,6 +6934,10 @@ msgstr "Zanesljivost (nastavljena ročno)"
 msgid "Reliability"
 msgstr "Zanesljivost"
 
+#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
+msgid "Load the article text from the linked page when the feed only has teasers"
+msgstr "Naloži besedilo članka s povezane strani, kadar vir vsebuje samo napovednike"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Države in ustanove"
@@ -6874,10 +7066,6 @@ msgstr[3] "%d virov je posodobljenih."
 #: assets/redaktion/redaktion.js:551
 msgid "Addresses"
 msgstr "Naslovi"
-
-#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
-msgid "Load the article text from the linked page when the feed only has teasers"
-msgstr "Naloži besedilo članka s povezane strani, kadar vir vsebuje samo napovednike"
 
 #: assets/redaktion/redaktion.js:610
 msgid "One rule per line: \"pattern: /news/\" (the address must contain it, * matches anything; for the news search these are allowed domains), \"exclude: /tag/\", \"selector: main a\" (tag, .class, #id, descendants) and \"min_title: 30\" (shortest headline in characters)."

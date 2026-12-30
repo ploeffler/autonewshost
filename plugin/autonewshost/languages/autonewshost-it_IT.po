@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T06:09:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Italian (machine translation)\n"
@@ -589,6 +589,10 @@ msgstr "Recupera ora"
 msgid "Nothing rebuilt: please confirm the new sandbox and base session first."
 msgstr "Niente è stato ricostruito: confermare prima il nuovo sandbox e la nuova sessione di base."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:771
+msgid "OpenHands is ready."
+msgstr "OpenHands è pronto."
+
 #. translators: 1: sandbox id, 2: conversation id
 #: src/Newsdesk/Admin/ConnectionsPage.php:741
 #, php-format
@@ -887,14 +891,6 @@ msgstr "Attivata"
 msgid "Use this connection (switching off keeps the key)"
 msgstr "Usare questa connessione (la disattivazione conserva la chiave)"
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
-msgid "saved – leave empty to keep it"
-msgstr "salvata – lasciare vuoto per mantenerla"
-
-#: src/Newsdesk/Admin/ConnectionsPage.php:1440
-msgid "Delete the saved key"
-msgstr "Elimina la chiave salvata"
-
 #: src/Newsdesk/Admin/ConnectionsPage.php:1464
 msgid "Limit: calls per day"
 msgstr "Limite: chiamate al giorno"
@@ -939,6 +935,10 @@ msgstr "Posizione"
 msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Il numero più basso viene provato per primo, gli altri fungono da alternativa."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1569 assets/redaktion/redaktion.js:859 assets/redaktion/sendungen.js:285
+msgid "Advanced"
+msgstr "Avanzate"
+
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1196 assets/redaktion/sendungen.js:1553 assets/redaktion/sendungen.js:1727 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
@@ -964,9 +964,25 @@ msgstr[1] "Dopo la rimozione di questa connessione, %d articoli che ha inviato n
 msgid "Remove this connection"
 msgstr "Rimuovi questa connessione"
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
+msgid "saved – leave empty to keep it"
+msgstr "salvata – lasciare vuoto per mantenerla"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1440
+msgid "Delete the saved key"
+msgstr "Elimina la chiave salvata"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1663
+msgid "Free of charge at the moment. The provider can change that at any time."
+msgstr "Al momento gratuito. Il fornitore può cambiarlo in qualsiasi momento."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:1580
 msgid "OpenHands: sandbox and anchor conversation"
 msgstr "OpenHands: sandbox e conversazione di ancoraggio"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1715
+msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
+msgstr "Inserisci la chiave e salva. Appena OpenHands la accetta, la sessione si prepara da sola."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1583
 msgid "Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests."
@@ -997,6 +1013,10 @@ msgstr "Ultimo tentativo alle %s UTC."
 #, php-format
 msgid "Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run."
 msgstr "Risposta in attesa dalle %s UTC. Finché è in attesa non viene inviata una seconda attività; una risposta tardiva viene raccolta dall'esecuzione successiva."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1765 assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1138 assets/redaktion/redaktion.js:1267 assets/redaktion/redaktion.js:1778 assets/redaktion/szenen.js:395
+msgid "Try again"
+msgstr "Riprova"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1626
 msgid "Initialize"
@@ -2588,6 +2608,14 @@ msgstr "Questa è una chiave di amministrazione. Gestisce l'organizzazione ma no
 msgid "This looks like a subscription sign-in token. The plugin needs an API key from the Console."
 msgstr "Sembra un token di accesso di un abbonamento. Il plugin richiede una chiave API dalla Console."
 
+#: src/Newsdesk/AI/Anthropic.php:166
+msgid "Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console."
+msgstr "Tipo di chiave errato: una chiave Admin non può chiamare Claude. Crea una normale chiave API nella Console."
+
+#: src/Newsdesk/AI/Anthropic.php:169
+msgid "Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console."
+msgstr "Tipo di chiave errato: questa appartiene a un abbonamento Claude. Crea una chiave API nella Console."
+
 #: src/Newsdesk/AI/Anthropic.php:402
 msgid "Claude: empty answer."
 msgstr "Claude: risposta vuota."
@@ -2728,9 +2756,55 @@ msgstr "L'indirizzo non appartiene ad alcun servizio noto. Verificare i costi."
 msgid "Allowed but not offered by the server: %s"
 msgstr "Consentito ma non offerto dal server: %s"
 
+#: src/Newsdesk/AI/Gemini.php:41
+msgid "Checks and grouping decisions by the Gemini models."
+msgstr "Verifiche e decisioni di raggruppamento tramite i modelli Gemini."
+
 #: src/Newsdesk/AI/Http.php:98 src/Newsdesk/AI/OpenHands.php:985
 msgid "The answer contains no valid JSON."
 msgstr "La risposta non contiene JSON valido."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:67
+#, php-format
+msgid "%s accepts the key and offers the chosen models."
+msgstr "%s accetta la chiave e offre i modelli scelti."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:72
+#, php-format
+msgid "Wrong kind of key: this is not an API key of %s."
+msgstr "Tipo di chiave errato: questa non è una chiave API di %s."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:75
+#, php-format
+msgid "%s rejects the key: copy it again in full or create a new one."
+msgstr "%s rifiuta la chiave: copiala di nuovo per intero o creane una nuova."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:78
+#, php-format
+msgid "The account at %s has no credit left: top it up there."
+msgstr "L’account presso %s non ha più credito: ricaricalo lì."
+
+#. translators: 1: model, 2: provider
+#: src/Newsdesk/AI/KeyCheck.php:81
+#, php-format
+msgid "The key works, but the model %1$s is not available at %2$s: choose another one."
+msgstr "La chiave funziona, ma il modello %1$s non è disponibile presso %2$s: scegline un altro."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:84
+#, php-format
+msgid "%s cannot be reached at the moment: try again in a few minutes."
+msgstr "%s non è raggiungibile al momento: riprova tra qualche minuto."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:158
+#, php-format
+msgid "%s accepts the key and offers the chosen models. Whether the account has credit only shows with the first request."
+msgstr "%s accetta la chiave e offre i modelli scelti. Se l’account ha credito si vede solo con la prima richiesta."
 
 #: src/Newsdesk/AI/Ollama.php:30
 msgid "Ollama (local)"
@@ -2775,6 +2849,10 @@ msgstr "Ollama: risposta vuota."
 #, php-format
 msgid "Ollama is reachable, model %s is loaded."
 msgstr "Ollama è raggiungibile, il modello %s è caricato."
+
+#: src/Newsdesk/AI/OpenAI.php:66
+msgid "Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI."
+msgstr "Tipo di chiave errato: una chiave Admin gestisce l’organizzazione. Crea una normale chiave di progetto presso OpenAI."
 
 #: src/Newsdesk/AI/OpenAI.php:152 src/Newsdesk/AI/OpenAI.php:173 src/Newsdesk/AI/OpenAICompatible.php:305
 msgid "Empty answer."
@@ -2928,6 +3006,20 @@ msgstr "Verifiche e decisioni di raggruppamento di un agente in una conversazion
 msgid "Titles and texts of the reports of an event, sent to a sandbox conversation in your account."
 msgstr "Titoli e testi delle segnalazioni di un evento, inviati a una conversazione sandbox nel proprio account."
 
+#: src/Newsdesk/AI/OpenHands.php:224
+msgid "OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page."
+msgstr "OpenHands rifiuta la chiave: serve una chiave API da Settings › API Keys, non la LLM key della stessa pagina."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:234
+#, php-format
+msgid "The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands."
+msgstr "La chiave funziona, ma il modello %s consuma credito e l’account non ne ha: scegli un altro modello o ricarica presso OpenHands."
+
+#: src/Newsdesk/AI/OpenHands.php:237
+msgid "OpenHands accepts the key. Whether the model can be used only shows with the first task."
+msgstr "OpenHands accetta la chiave. Se il modello è utilizzabile si vede solo con la prima attività."
+
 #: src/Newsdesk/AI/OpenHands.php:151
 msgid "Key valid. Sandbox and anchor conversation are missing: click \"Initialize\"."
 msgstr "Chiave valida. Mancano la sandbox e la conversazione di ancoraggio: fare clic su \"Inizializza\"."
@@ -2949,6 +3041,22 @@ msgstr "OpenHands: nessun avvio della sandbox rimasto oggi. Le sessioni in corso
 #: src/Newsdesk/AI/OpenHands.php:431
 msgid "OpenHands: the sandbox was created without an ID."
 msgstr "OpenHands: la sandbox è stata creata senza un ID."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:641
+#, php-format
+msgid "OpenHands: the model %s costs credit the account does not have. Choose another model, save and press \"Rebuild\", or top up at OpenHands. The model is never changed by itself."
+msgstr "OpenHands: il modello %s consuma credito che l’account non ha. Scegli un altro modello, salva e fai clic su «Ricostruisci», oppure ricarica presso OpenHands. Il modello non viene mai cambiato da solo."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:644
+#, php-format
+msgid "OpenHands: the model %s is no longer available. Choose another model, save and press \"Rebuild\". The model is never changed by itself."
+msgstr "OpenHands: il modello %s non è più disponibile. Scegli un altro modello, salva e fai clic su «Ricostruisci». Il modello non viene mai cambiato da solo."
+
+#: src/Newsdesk/AI/OpenHands.php:1046
+msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
+msgstr "OpenHands: l'esecuzione si è conclusa con un errore (ConversationErrorEvent)."
 
 #. translators: %s: error detail
 #: src/Newsdesk/AI/OpenHands.php:486
@@ -3072,10 +3180,6 @@ msgstr "OpenHands: invio non riuscito (HTTP %d)."
 msgid "OpenHands: the answer to an earlier task is still pending (since %s). No second task is sent meanwhile."
 msgstr "OpenHands: la risposta a un'attività precedente è ancora in attesa (dalle %s). Nel frattempo non viene inviata una seconda attività."
 
-#: src/Newsdesk/AI/OpenHands.php:1046
-msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
-msgstr "OpenHands: l'esecuzione si è conclusa con un errore (ConversationErrorEvent)."
-
 #. translators: %d: minutes
 #: src/Newsdesk/AI/OpenHands.php:1060
 #, php-format
@@ -3099,6 +3203,50 @@ msgstr "Chiave valida, conversazione di ancoraggio presente, sandbox %1$s, attiv
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: il server non indica alcun indirizzo per la sandbox."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:107
+msgid "OpenHands: a start is already running. Please wait a moment."
+msgstr "OpenHands: un avvio è già in corso. Attendi un momento."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:126
+msgid "OpenHands is not prepared yet: press \"Initialize\"."
+msgstr "OpenHands non è ancora preparato: fai clic su «Inizializza»."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:131
+msgid "OpenHands is being prepared, step 3 of 3: waiting for the first answer of the model."
+msgstr "OpenHands è in preparazione, passo 3 di 3: in attesa della prima risposta del modello."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:134
+msgid "OpenHands is being prepared, step 2 of 3: the base session starts. This can take a few minutes."
+msgstr "OpenHands è in preparazione, passo 2 di 3: la sessione di base si avvia. Può richiedere alcuni minuti."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:137
+msgid "OpenHands is being prepared, step 1 of 3: creating the sandbox."
+msgstr "OpenHands è in preparazione, passo 1 di 3: creazione del sandbox."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:179
+msgid "OpenHands: the start was interrupted. Please try again."
+msgstr "OpenHands: l’avvio è stato interrotto. Riprova."
+
+#: src/Newsdesk/AI/OpenRouter.php:42
+msgid "Checks and grouping decisions by the models you choose. OpenRouter passes the texts on to the provider of the model."
+msgstr "Verifiche e decisioni di raggruppamento tramite i modelli che scegli. OpenRouter inoltra i testi al fornitore del modello."
+
+#: src/Newsdesk/AI/OpenRouter.php:43
+msgid "Titles and texts of the reports of an event and the check instructions. When you sign in, the return address of this site."
+msgstr "Titoli e testi delle notizie di un evento e le istruzioni di verifica. All’accesso, l’indirizzo di ritorno di questo sito."
+
+#: src/Newsdesk/AI/OpenRouter.php:68
+msgid "Wrong kind of key: this one manages the OpenRouter account and cannot call models. Create a normal API key."
+msgstr "Tipo di chiave errato: questa gestisce l’account OpenRouter e non può chiamare modelli. Crea una normale chiave API."
+
+#: src/Newsdesk/AI/OpenRouter.php:71
+msgid "The spending limit of this key is used up: raise it at OpenRouter."
+msgstr "Il limite di spesa di questa chiave è esaurito: aumentalo presso OpenRouter."
+
+#: src/Newsdesk/AI/OpenRouter.php:75
+msgid "The key works, but no credit has ever been bought for this OpenRouter account: top it up there."
+msgstr "La chiave funziona, ma per questo account OpenRouter non è mai stato acquistato credito: ricaricalo lì."
 
 #: src/Newsdesk/AI/Tools.php:307
 msgid "Tools are off or not complete: they need https address, token, allowed tools, checks per day, calls per check and a cost limit."
@@ -5031,6 +5179,38 @@ msgstr "Accedi"
 msgid "Sign out and revoke"
 msgstr "Esci e revoca"
 
+#: src/Newsdesk/OAuth/OpenRouter.php:183
+msgid "Signing in at OpenRouter needs a website with https, because the key comes back to this address. You can still enter a key by hand."
+msgstr "L’accesso a OpenRouter richiede un sito con https, perché la chiave torna a questo indirizzo. Puoi comunque inserire una chiave a mano."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:184
+msgid "The key cannot be stored: this server cannot encrypt it (the PHP extension OpenSSL is missing)."
+msgstr "La chiave non può essere salvata: questo server non può cifrarla (manca l’estensione PHP OpenSSL)."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:188
+msgid "OpenRouter did not hand out a key. Please start again."
+msgstr "OpenRouter non ha fornito una chiave. Ricomincia."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:230
+msgid "Signed in at OpenRouter. The key is stored encrypted."
+msgstr "Accesso a OpenRouter effettuato. La chiave è salvata in forma cifrata."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:241
+msgid "Sign in instead of entering a key"
+msgstr "Accedere invece di inserire una chiave"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:248
+msgid "You sign in at OpenRouter and agree there. OpenRouter then creates a key for this site, paid from the credit of your account. A key that is already stored here is replaced; at OpenRouter it stays until you delete it there."
+msgstr "Accedi a OpenRouter e dai lì il consenso. OpenRouter crea quindi una chiave per questo sito, pagata con il credito del tuo account. Una chiave già salvata qui viene sostituita; presso OpenRouter resta finché non la elimini lì."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter"
+msgstr "Accedi a OpenRouter"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter again"
+msgstr "Accedi di nuovo a OpenRouter"
+
 #. translators: %d: number of posts
 #: src/Newsdesk/Publish/Approvals.php:155
 #, php-format
@@ -5145,13 +5325,21 @@ msgstr "Termini di ricerca (solo luogo e istituzione), l’indirizzo del sito e 
 msgid "Image size"
 msgstr "Dimensione dell'immagine"
 
-#: src/Newsdesk/Publish/Image/Fal.php:97
-msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account."
-msgstr "Crea l’immagine IA per gli articoli senza un’immagine della fonte utilizzabile. Su richiesta di un amministratore elenca anche i personaggi e le raccolte del tuo account fal, ne consegna le immagini (fal.media) e crea immagini per la redazione. La redazione può ordinare immagini di studi, presentatori e trasmissioni e salvare immagini dello studio nella libreria del tuo account fal."
+#: src/Newsdesk/Publish/Image/Fal.php:80
+msgid "Keep studios and people at fal"
+msgstr "Conserva studi e persone presso fal"
 
-#: src/Newsdesk/Publish/Image/Fal.php:98
-msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
-msgstr "Una descrizione dell’immagine ricavata dal titolo e dalla sezione, o quella che qualcuno inserisce, con le immagini scelte come modello. Per una LoRA il suo file o indirizzo. Per la libreria l’immagine, il nome e la descrizione di una scena dello studio; queste immagini vengono caricate senza data di scadenza e chiunque conosca l’indirizzo può aprirle."
+#: src/Newsdesk/Publish/Image/Fal.php:87
+msgid "When this is on, Autonewshost keeps every person of all newsrooms as a character and every studio with its scenes as entries in the library of the fal account this key belongs to, with name, description and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself."
+msgstr "Se è attivo, Autonewshost conserva ogni persona di tutte le redazioni come personaggio e ogni studio con le sue scene come voci nella libreria dell’account fal a cui appartiene questa chiave, con nome, descrizione e immagini, e mette le immagini in una raccolta per redazione. Questo avviene ora e dopo ogni modifica. Le immagini di persone reali vi vanno solo con il loro consenso. I file non hanno data di scadenza e chiunque conosca l’indirizzo di un’immagine può caricarla. Quando lo disattivi, Autonewshost smette solo di inviare: ciò che si trova presso fal lo elimini tu."
+
+#: src/Newsdesk/Publish/Image/Fal.php:114
+msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms and all studios with their scenes there."
+msgstr "Crea l’immagine IA per gli articoli senza un’immagine della fonte utilizzabile. Su richiesta di un amministratore elenca anche i personaggi e le raccolte del tuo account fal, ne consegna le immagini (fal.media) e crea immagini per la redazione. La redazione può ordinare immagini di studi, presentatori e trasmissioni e salvare immagini dello studio nella libreria del tuo account fal. Se lo attivi nella connessione, vi conserva tutte le persone delle redazioni e tutti gli studi con le loro scene."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
+msgstr "Una descrizione dell’immagine ricavata dal titolo e dalla sezione, o quella che qualcuno inserisce, con le immagini scelte come modello. Per una LoRA il suo file o indirizzo. Per la libreria l’immagine, il nome e la descrizione di una scena dello studio, e se attivato di ogni studio, scena e persona, oltre ai nomi delle redazioni; queste immagini vengono caricate senza data di scadenza e chiunque conosca l’indirizzo può aprirle."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
@@ -6704,6 +6892,10 @@ msgstr "Affidabilità (impostata a mano)"
 msgid "Reliability"
 msgstr "Affidabilità"
 
+#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
+msgid "Load the article text from the linked page when the feed only has teasers"
+msgstr "Carica il testo dell'articolo dalla pagina collegata quando il feed contiene solo anteprime"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Paesi e istituzioni"
@@ -6830,10 +7022,6 @@ msgstr[1] "%d fonti aggiornate."
 #: assets/redaktion/redaktion.js:551
 msgid "Addresses"
 msgstr "Indirizzi"
-
-#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
-msgid "Load the article text from the linked page when the feed only has teasers"
-msgstr "Carica il testo dell'articolo dalla pagina collegata quando il feed contiene solo anteprime"
 
 #: assets/redaktion/redaktion.js:610
 msgid "One rule per line: \"pattern: /news/\" (the address must contain it, * matches anything; for the news search these are allowed domains), \"exclude: /tag/\", \"selector: main a\" (tag, .class, #id, descendants) and \"min_title: 30\" (shortest headline in characters)."

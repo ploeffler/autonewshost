@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T06:09:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (AI), not yet reviewed by a native speaker\n"
 "Language-Team: Latvian (machine translation)\n"
@@ -590,6 +590,10 @@ msgstr "Iegūt tagad"
 msgid "Nothing rebuilt: please confirm the new sandbox and base session first."
 msgstr "Nekas netika pārbūvēts: lūdzu, vispirms apstipriniet jauno smilškasti un bāzes sesiju."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:771
+msgid "OpenHands is ready."
+msgstr "OpenHands ir gatavs."
+
 #. translators: 1: sandbox id, 2: conversation id
 #: src/Newsdesk/Admin/ConnectionsPage.php:741
 #, php-format
@@ -888,14 +892,6 @@ msgstr "Ieslēgts"
 msgid "Use this connection (switching off keeps the key)"
 msgstr "Izmantot šo savienojumu (izslēdzot atslēga tiek saglabāta)"
 
-#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
-msgid "saved – leave empty to keep it"
-msgstr "saglabāta – atstājiet tukšu, lai paturētu"
-
-#: src/Newsdesk/Admin/ConnectionsPage.php:1440
-msgid "Delete the saved key"
-msgstr "Dzēst saglabāto atslēgu"
-
 #: src/Newsdesk/Admin/ConnectionsPage.php:1464
 msgid "Limit: calls per day"
 msgstr "Limits: izsaukumi dienā"
@@ -940,6 +936,10 @@ msgstr "Pozīcija"
 msgid "Lowest number is tried first, the others serve as fallback."
 msgstr "Vispirms tiek izmēģināts mazākais numurs, pārējie kalpo kā rezerve."
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1569 assets/redaktion/redaktion.js:859 assets/redaktion/sendungen.js:285
+msgid "Advanced"
+msgstr "Papildu"
+
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:1517 src/Newsdesk/Admin/HelpPage.php:105 src/Newsdesk/Connectors/Admin.php:458 src/Newsdesk/Connectors/Admin.php:538 src/Social/Core/Page.php:122 assets/redaktion/anchor.js:812 assets/redaktion/bausteine.js:287 assets/redaktion/redaktion.js:102 assets/redaktion/sendungen.js:1196 assets/redaktion/sendungen.js:1553 assets/redaktion/sendungen.js:1727 assets/redaktion/szenen.js:357 assets/redaktion/videos.js:466
 msgid "Save"
@@ -966,9 +966,25 @@ msgstr[2] "Pēc šī savienojuma noņemšanas %d tā nosūtīto ierakstu vairs n
 msgid "Remove this connection"
 msgstr "Noņemt šo savienojumu"
 
+#: src/Newsdesk/Admin/ConnectionsPage.php:1438 src/Newsdesk/Connectors/Admin.php:443
+msgid "saved – leave empty to keep it"
+msgstr "saglabāta – atstājiet tukšu, lai paturētu"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1440
+msgid "Delete the saved key"
+msgstr "Dzēst saglabāto atslēgu"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1663
+msgid "Free of charge at the moment. The provider can change that at any time."
+msgstr "Pašlaik bez maksas. Pakalpojuma sniedzējs to var mainīt jebkurā laikā."
+
 #: src/Newsdesk/Admin/ConnectionsPage.php:1580
 msgid "OpenHands: sandbox and anchor conversation"
 msgstr "OpenHands: smilškaste un enkursaruna"
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1715
+msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
+msgstr "Ievadiet atslēgu un saglabājiet. Tiklīdz OpenHands to pieņem, sesija tiek sagatavota pati."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1583
 msgid "Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests."
@@ -999,6 +1015,10 @@ msgstr "Pēdējais mēģinājums %s UTC."
 #, php-format
 msgid "Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run."
 msgstr "Atbilde tiek gaidīta kopš %s UTC. Kamēr tā tiek gaidīta, otrs uzdevums netiek sūtīts; novēlotu atbildi saņem nākamais palaidiens."
+
+#: src/Newsdesk/Admin/ConnectionsPage.php:1765 assets/redaktion/bausteine.js:155 assets/redaktion/einrichtung.js:1138 assets/redaktion/redaktion.js:1267 assets/redaktion/redaktion.js:1778 assets/redaktion/szenen.js:395
+msgid "Try again"
+msgstr "Mēģināt vēlreiz"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1626
 msgid "Initialize"
@@ -2592,6 +2612,14 @@ msgstr "Šī ir Admin atslēga. Ar to pārvalda organizāciju, bet nevar izsaukt
 msgid "This looks like a subscription sign-in token. The plugin needs an API key from the Console."
 msgstr "Šis izskatās pēc abonementa pierakstīšanās tokena. Spraudnim vajadzīga API atslēga no Console."
 
+#: src/Newsdesk/AI/Anthropic.php:166
+msgid "Wrong kind of key: an Admin key cannot call Claude. Create a normal API key in the Console."
+msgstr "Nepareizs atslēgas veids: ar Admin atslēgu nevar izsaukt Claude. Izveidojiet parastu API atslēgu Console."
+
+#: src/Newsdesk/AI/Anthropic.php:169
+msgid "Wrong kind of key: this belongs to a Claude subscription. Create an API key in the Console."
+msgstr "Nepareizs atslēgas veids: šī pieder Claude abonementam. Izveidojiet API atslēgu Console."
+
 #: src/Newsdesk/AI/Anthropic.php:402
 msgid "Claude: empty answer."
 msgstr "Claude: tukša atbilde."
@@ -2733,9 +2761,55 @@ msgstr "Adrese nepieder nevienam zināmam pakalpojumam. Pārbaudiet, cik tas mak
 msgid "Allowed but not offered by the server: %s"
 msgstr "Atļauti, bet serveris tos nepiedāvā: %s"
 
+#: src/Newsdesk/AI/Gemini.php:41
+msgid "Checks and grouping decisions by the Gemini models."
+msgstr "Pārbaudes un grupēšanas lēmumi ar Gemini modeļiem."
+
 #: src/Newsdesk/AI/Http.php:98 src/Newsdesk/AI/OpenHands.php:985
 msgid "The answer contains no valid JSON."
 msgstr "Atbildē nav derīga JSON."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:67
+#, php-format
+msgid "%s accepts the key and offers the chosen models."
+msgstr "%s pieņem atslēgu un piedāvā izvēlētos modeļus."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:72
+#, php-format
+msgid "Wrong kind of key: this is not an API key of %s."
+msgstr "Nepareizs atslēgas veids: šī nav %s API atslēga."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:75
+#, php-format
+msgid "%s rejects the key: copy it again in full or create a new one."
+msgstr "%s noraida atslēgu: nokopējiet to vēlreiz pilnībā vai izveidojiet jaunu."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:78
+#, php-format
+msgid "The account at %s has no credit left: top it up there."
+msgstr "%s kontā vairs nav kredīta: papildiniet to tur."
+
+#. translators: 1: model, 2: provider
+#: src/Newsdesk/AI/KeyCheck.php:81
+#, php-format
+msgid "The key works, but the model %1$s is not available at %2$s: choose another one."
+msgstr "Atslēga darbojas, bet modelis %1$s nav pieejams (%2$s): izvēlieties citu."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:84
+#, php-format
+msgid "%s cannot be reached at the moment: try again in a few minutes."
+msgstr "%s pašlaik nav sasniedzams: mēģiniet vēlreiz pēc dažām minūtēm."
+
+#. translators: %s: provider
+#: src/Newsdesk/AI/KeyCheck.php:158
+#, php-format
+msgid "%s accepts the key and offers the chosen models. Whether the account has credit only shows with the first request."
+msgstr "%s pieņem atslēgu un piedāvā izvēlētos modeļus. Vai kontā ir kredīts, parādīs tikai pirmais pieprasījums."
 
 #: src/Newsdesk/AI/Ollama.php:30
 msgid "Ollama (local)"
@@ -2780,6 +2854,10 @@ msgstr "Ollama: tukša atbilde."
 #, php-format
 msgid "Ollama is reachable, model %s is loaded."
 msgstr "Ollama ir sasniedzams, modelis %s ir ielādēts."
+
+#: src/Newsdesk/AI/OpenAI.php:66
+msgid "Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI."
+msgstr "Nepareizs atslēgas veids: Admin atslēga pārvalda organizāciju. Izveidojiet parastu projekta atslēgu OpenAI."
 
 #: src/Newsdesk/AI/OpenAI.php:152 src/Newsdesk/AI/OpenAI.php:173 src/Newsdesk/AI/OpenAICompatible.php:305
 msgid "Empty answer."
@@ -2933,6 +3011,20 @@ msgstr "Aģenta veiktas pārbaudes un grupēšanas lēmumi smilškastes sarunā.
 msgid "Titles and texts of the reports of an event, sent to a sandbox conversation in your account."
 msgstr "Notikuma ziņojumu virsraksti un teksti, kas nosūtīti uz smilškastes sarunu jūsu kontā."
 
+#: src/Newsdesk/AI/OpenHands.php:224
+msgid "OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page."
+msgstr "OpenHands noraida atslēgu: tai jābūt API atslēgai no Settings › API Keys, nevis LLM key tajā pašā lapā."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:234
+#, php-format
+msgid "The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands."
+msgstr "Atslēga darbojas, bet modelis %s tērē kredītu, un kontā tā nav: izvēlieties citu modeli vai papildiniet kontu OpenHands."
+
+#: src/Newsdesk/AI/OpenHands.php:237
+msgid "OpenHands accepts the key. Whether the model can be used only shows with the first task."
+msgstr "OpenHands pieņem atslēgu. Vai modeli var izmantot, parādīs tikai pirmais uzdevums."
+
 #: src/Newsdesk/AI/OpenHands.php:151
 msgid "Key valid. Sandbox and anchor conversation are missing: click \"Initialize\"."
 msgstr "Atslēga derīga. Trūkst smilškastes un enkursarunas: noklikšķiniet \"Inicializēt\"."
@@ -2954,6 +3046,22 @@ msgstr "OpenHands: šodien vairs nav atlikusi neviena smilškastes palaišana. D
 #: src/Newsdesk/AI/OpenHands.php:431
 msgid "OpenHands: the sandbox was created without an ID."
 msgstr "OpenHands: smilškaste tika izveidota bez ID."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:641
+#, php-format
+msgid "OpenHands: the model %s costs credit the account does not have. Choose another model, save and press \"Rebuild\", or top up at OpenHands. The model is never changed by itself."
+msgstr "OpenHands: modelis %s tērē kredītu, kura kontā nav. Izvēlieties citu modeli, saglabājiet un nospiediet \"Pārbūvēt\" vai papildiniet kontu OpenHands. Modelis nekad netiek mainīts pats no sevis."
+
+#. translators: %s: model
+#: src/Newsdesk/AI/OpenHands.php:644
+#, php-format
+msgid "OpenHands: the model %s is no longer available. Choose another model, save and press \"Rebuild\". The model is never changed by itself."
+msgstr "OpenHands: modelis %s vairs nav pieejams. Izvēlieties citu modeli, saglabājiet un nospiediet \"Pārbūvēt\". Modelis nekad netiek mainīts pats no sevis."
+
+#: src/Newsdesk/AI/OpenHands.php:1046
+msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
+msgstr "OpenHands: palaidiens beidzās ar kļūdu (ConversationErrorEvent)."
 
 #. translators: %s: error detail
 #: src/Newsdesk/AI/OpenHands.php:486
@@ -3077,10 +3185,6 @@ msgstr "OpenHands: nosūtīšana neizdevās (HTTP %d)."
 msgid "OpenHands: the answer to an earlier task is still pending (since %s). No second task is sent meanwhile."
 msgstr "OpenHands: atbilde uz iepriekšēju uzdevumu vēl tiek gaidīta (kopš %s). Pa to laiku otrs uzdevums netiek sūtīts."
 
-#: src/Newsdesk/AI/OpenHands.php:1046
-msgid "OpenHands: the run ended with an error (ConversationErrorEvent)."
-msgstr "OpenHands: palaidiens beidzās ar kļūdu (ConversationErrorEvent)."
-
 #. translators: %d: minutes
 #: src/Newsdesk/AI/OpenHands.php:1060
 #, php-format
@@ -3104,6 +3208,50 @@ msgstr "Atslēga derīga, enkursaruna pastāv, smilškaste %1$s, uz testa uzdevu
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
 msgstr "OpenHands: serveris nenorāda smilškastes adresi."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:107
+msgid "OpenHands: a start is already running. Please wait a moment."
+msgstr "OpenHands: palaišana jau notiek. Lūdzu, uzgaidiet brīdi."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:126
+msgid "OpenHands is not prepared yet: press \"Initialize\"."
+msgstr "OpenHands vēl nav sagatavots: nospiediet \"Inicializēt\"."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:131
+msgid "OpenHands is being prepared, step 3 of 3: waiting for the first answer of the model."
+msgstr "OpenHands tiek sagatavots, 3. solis no 3: gaida modeļa pirmo atbildi."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:134
+msgid "OpenHands is being prepared, step 2 of 3: the base session starts. This can take a few minutes."
+msgstr "OpenHands tiek sagatavots, 2. solis no 3: sākas pamatsesija. Tas var ilgt dažas minūtes."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:137
+msgid "OpenHands is being prepared, step 1 of 3: creating the sandbox."
+msgstr "OpenHands tiek sagatavots, 1. solis no 3: tiek veidota smilškaste."
+
+#: src/Newsdesk/AI/OpenHandsStart.php:179
+msgid "OpenHands: the start was interrupted. Please try again."
+msgstr "OpenHands: palaišana tika pārtraukta. Mēģiniet vēlreiz."
+
+#: src/Newsdesk/AI/OpenRouter.php:42
+msgid "Checks and grouping decisions by the models you choose. OpenRouter passes the texts on to the provider of the model."
+msgstr "Pārbaudes un grupēšanas lēmumi ar jūsu izvēlētajiem modeļiem. OpenRouter nodod tekstus modeļa nodrošinātājam."
+
+#: src/Newsdesk/AI/OpenRouter.php:43
+msgid "Titles and texts of the reports of an event and the check instructions. When you sign in, the return address of this site."
+msgstr "Notikuma ziņu virsraksti un teksti, kā arī pārbaudes norādījumi. Pierakstoties – šīs vietnes atgriešanās adrese."
+
+#: src/Newsdesk/AI/OpenRouter.php:68
+msgid "Wrong kind of key: this one manages the OpenRouter account and cannot call models. Create a normal API key."
+msgstr "Nepareizs atslēgas veids: šī pārvalda OpenRouter kontu un nevar izsaukt modeļus. Izveidojiet parastu API atslēgu."
+
+#: src/Newsdesk/AI/OpenRouter.php:71
+msgid "The spending limit of this key is used up: raise it at OpenRouter."
+msgstr "Šīs atslēgas tēriņu limits ir izsmelts: palieliniet to OpenRouter."
+
+#: src/Newsdesk/AI/OpenRouter.php:75
+msgid "The key works, but no credit has ever been bought for this OpenRouter account: top it up there."
+msgstr "Atslēga darbojas, bet šim OpenRouter kontam nekad nav pirkts kredīts: papildiniet to tur."
 
 #: src/Newsdesk/AI/Tools.php:307
 msgid "Tools are off or not complete: they need https address, token, allowed tools, checks per day, calls per check and a cost limit."
@@ -5044,6 +5192,38 @@ msgstr "Pierakstīties"
 msgid "Sign out and revoke"
 msgstr "Izrakstīties un atsaukt"
 
+#: src/Newsdesk/OAuth/OpenRouter.php:183
+msgid "Signing in at OpenRouter needs a website with https, because the key comes back to this address. You can still enter a key by hand."
+msgstr "Lai pierakstītos OpenRouter, vajadzīga vietne ar https, jo atslēga atgriežas šajā adresē. Atslēgu joprojām varat ievadīt ar roku."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:184
+msgid "The key cannot be stored: this server cannot encrypt it (the PHP extension OpenSSL is missing)."
+msgstr "Atslēgu nevar saglabāt: šis serveris nevar to šifrēt (trūkst PHP paplašinājuma OpenSSL)."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:188
+msgid "OpenRouter did not hand out a key. Please start again."
+msgstr "OpenRouter neizsniedza atslēgu. Lūdzu, sāciet no jauna."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:230
+msgid "Signed in at OpenRouter. The key is stored encrypted."
+msgstr "Pierakstīšanās OpenRouter izdevās. Atslēga ir saglabāta šifrēta."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:241
+msgid "Sign in instead of entering a key"
+msgstr "Pierakstīšanās atslēgas ievadīšanas vietā"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:248
+msgid "You sign in at OpenRouter and agree there. OpenRouter then creates a key for this site, paid from the credit of your account. A key that is already stored here is replaced; at OpenRouter it stays until you delete it there."
+msgstr "Jūs pierakstāties OpenRouter un tur dodat piekrišanu. Pēc tam OpenRouter izveido šai vietnei atslēgu, ko apmaksā no jūsu konta kredīta. Šeit jau saglabāta atslēga tiek aizstāta; OpenRouter tā paliek, līdz jūs to tur izdzēšat."
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter"
+msgstr "Pierakstīties OpenRouter"
+
+#: src/Newsdesk/OAuth/OpenRouter.php:253
+msgid "Sign in at OpenRouter again"
+msgstr "Vēlreiz pierakstīties OpenRouter"
+
 #. translators: %d: number of posts
 #: src/Newsdesk/Publish/Approvals.php:155
 #, php-format
@@ -5159,13 +5339,21 @@ msgstr "Meklēšanas vārdi (tikai vieta un iestāde), vietnes adrese un saziņa
 msgid "Image size"
 msgstr "Attēla izmērs"
 
-#: src/Newsdesk/Publish/Image/Fal.php:97
-msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account."
-msgstr "Izveido MI attēlu ierakstiem bez izmantojama avota attēla. Pēc administratora pieprasījuma parāda arī jūsu fal konta tēlus un kolekcijas, nodod to attēlus (fal.media) un veido attēlus redakcijai. Redakcija var pasūtīt studiju, vadītāju un raidījumu attēlus un glabāt studijas attēlus jūsu fal konta bibliotēkā."
+#: src/Newsdesk/Publish/Image/Fal.php:80
+msgid "Keep studios and people at fal"
+msgstr "Glabāt studijas un personas fal"
 
-#: src/Newsdesk/Publish/Image/Fal.php:98
-msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
-msgstr "Attēla apraksts, kas izveidots no virsraksta un rubrikas, vai tas, ko kāds ievada, kopā ar paraugam izvēlētajiem attēliem. LoRA gadījumā tās fails vai adrese. Bibliotēkai – studijas ainas attēls, nosaukums un apraksts; šos attēlus augšupielādē bez derīguma termiņa, un ikviens, kas zina adresi, var tos atvērt."
+#: src/Newsdesk/Publish/Image/Fal.php:87
+msgid "When this is on, Autonewshost keeps every person of all newsrooms as a character and every studio with its scenes as entries in the library of the fal account this key belongs to, with name, description and pictures, and puts the pictures into one collection per newsroom. This happens now and after every change. Pictures of real people go there only with their consent. The files get no expiry date, and anyone who knows the address of a picture can load it. When you switch this off, Autonewshost only stops sending: you delete what is at fal yourself."
+msgstr "Kad tas ir ieslēgts, Autonewshost glabā katru visu redakciju personu kā tēlu un katru studiju ar tās ainām kā ierakstus tā fal konta bibliotēkā, kuram pieder šī atslēga, ar nosaukumu, aprakstu un attēliem, un ievieto attēlus vienā kolekcijā katrai redakcijai. Tas notiek tagad un pēc katrām izmaiņām. Īstu personu attēli tur nonāk tikai ar viņu piekrišanu. Failiem nav derīguma termiņa, un ikviens, kas zina attēla adresi, var to ielādēt. Kad to izslēdzat, Autonewshost tikai pārstāj sūtīt: to, kas atrodas fal, jūs izdzēšat pats."
+
+#: src/Newsdesk/Publish/Image/Fal.php:114
+msgid "Makes the AI image for posts without a usable source image. On request of an administrator it also lists the characters and collections of your fal account, hands over their pictures (fal.media) and makes pictures for the newsroom. The newsroom can order pictures of studios, presenters and shows, and store studio pictures in the library of your fal account. If you switch it on in the connection, it keeps all people of the newsrooms and all studios with their scenes there."
+msgstr "Izveido MI attēlu ierakstiem bez izmantojama avota attēla. Pēc administratora pieprasījuma parāda arī jūsu fal konta tēlus un kolekcijas, nodod to attēlus (fal.media) un veido attēlus redakcijai. Redakcija var pasūtīt studiju, vadītāju un raidījumu attēlus un glabāt studijas attēlus jūsu fal konta bibliotēkā. Ja to ieslēdzat savienojumā, tas tur glabā visas redakciju personas un visas studijas ar to ainām."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
+msgstr "Attēla apraksts, kas izveidots no virsraksta un rubrikas, vai tas, ko kāds ievada, kopā ar paraugam izvēlētajiem attēliem. LoRA gadījumā tās fails vai adrese. Bibliotēkai – studijas ainas attēls, nosaukums un apraksts, bet, ja tas ir ieslēgts, katras studijas, ainas un personas, kā arī redakciju nosaukumi; šos attēlus augšupielādē bez derīguma termiņa, un ikviens, kas zina adresi, var tos atvērt."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
@@ -6725,6 +6913,10 @@ msgstr "Uzticamība (iestatīta ar roku)"
 msgid "Reliability"
 msgstr "Uzticamība"
 
+#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
+msgid "Load the article text from the linked page when the feed only has teasers"
+msgstr "Ielādēt raksta tekstu no saistītās lapas, ja plūsmā ir tikai anonsi"
+
 #: assets/redaktion/einrichtung.js:480
 msgid "Countries and institutions"
 msgstr "Valstis un iestādes"
@@ -6852,10 +7044,6 @@ msgstr[2] "Atjaunināti %d avotu."
 #: assets/redaktion/redaktion.js:551
 msgid "Addresses"
 msgstr "Adreses"
-
-#: assets/redaktion/redaktion.js:556 assets/redaktion/redaktion.js:723
-msgid "Load the article text from the linked page when the feed only has teasers"
-msgstr "Ielādēt raksta tekstu no saistītās lapas, ja plūsmā ir tikai anonsi"
 
 #: assets/redaktion/redaktion.js:610
 msgid "One rule per line: \"pattern: /news/\" (the address must contain it, * matches anything; for the news search these are allowed domains), \"exclude: /tag/\", \"selector: main a\" (tag, .class, #id, descendants) and \"min_title: 30\" (shortest headline in characters)."
