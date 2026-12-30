@@ -24,13 +24,13 @@ final class Tier {
 	/**
 	 * Tier of an article.
 	 *
-	 * @param string $origin Text origin: rss, linked_article or meta.
+	 * @param string $origin Text origin: rss, linked_article, external_search or meta.
 	 * @param string $title  Headline.
 	 * @param string $text   Stored text.
 	 */
 	public static function of( string $origin, string $title, string $text ): string {
 		$text = trim( $text );
-		if ( in_array( $origin, array( 'linked_article', 'connector_article' ), true ) && '' !== $text ) {
+		if ( in_array( $origin, array( 'linked_article', 'connector_article', 'external_search' ), true ) && '' !== $text ) {
 			return self::FULL;
 		}
 		if ( 'meta' === $origin && mb_strlen( $text ) >= self::MIN_TEASER_CHARS ) {

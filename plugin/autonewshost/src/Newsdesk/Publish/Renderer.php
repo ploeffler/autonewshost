@@ -44,6 +44,10 @@ final class Renderer {
 		if ( ! empty( $data['previous'] ) ) {
 			$out[] = self::paragraph( '<em>' . esc_html__( 'Continued from:', 'autonewshost' ) . ' <a href="' . esc_url( $data['previous']['url'] ) . '">' . esc_html( $data['previous']['title'] ) . '</a></em>' );
 		}
+		if ( ! empty( $data['single_source'] ) ) {
+			/* translators: %s: date */
+			$out[] = self::paragraph( '<strong>' . esc_html__( 'Single source.', 'autonewshost' ) . '</strong> ' . esc_html( sprintf( __( 'Only one outlet reports this. A counter research on %s found no further report. That does not mean the report is wrong.', 'autonewshost' ), wp_date( 'j.n.Y', (int) $data['single_source'] ) ) ), 'fc-basis-note' );
+		}
 		$notice = Tier::basis_notice( (string) ( $data['basis'] ?? Tier::FULL ) );
 		if ( '' !== $notice ) {
 			$out[] = self::paragraph( '<strong>' . esc_html( $notice ) . '.</strong> ' . esc_html__( 'The sources of this event were only available as teasers or metadata, so the check is limited and these outlets do not count as independent confirmation.', 'autonewshost' ), 'fc-basis-note' );
@@ -834,6 +838,7 @@ final class Renderer {
 				$owners[ $owner ][] = (string) $s['publisher'];
 			}
 			$name   = esc_html( $s['publisher'] ) . ( ! empty( $s['secured'] ) ? ' <span class="fc-secured">' . esc_html__( 'secured', 'autonewshost' ) . '</span>' : '' );
+			$name  .= ! empty( $s['searched'] ) ? ' <span class="fc-searched">' . esc_html__( 'found by web search', 'autonewshost' ) . '</span>' : '';
 			$anchor = self::anchor( $s );
 			if ( ! empty( $anchor['anchor'] ) ) {
 				$name .= ' <span class="fc-anchor" title="' . esc_attr( $anchor['reason'] ) . '">' . esc_html__( 'anchor', 'autonewshost' ) . '</span>';

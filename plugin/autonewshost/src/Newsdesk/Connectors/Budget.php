@@ -2,15 +2,17 @@
 /**
  * Daily counters and limits of the connectors: one set per connector and a total over all of them.
  *
- * Checks and fetching share it: reserve() before work, commit() after it. The external evidence
- * search has its own daily limit per article, a daily price cap over all articles, an allowlist of
- * domains and switches off for the day after repeated failures.
+ * Checks and fetching share it: reserve() before work, commit() after it. The counter research
+ * (external evidence search) has its own daily limit per story, a daily price cap over all stories
+ * and one per newsroom, an allowlist of domains and switches off for the day after repeated
+ * failures.
  *
  * @package Autonewshost
  */
 
 namespace Autonewshost\Newsdesk\Connectors;
 
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Newsdesk\Connections\Currency;
 
 defined( 'ABSPATH' ) || exit;
@@ -374,22 +376,24 @@ final class Budget {
 	 * Whether the evidence search may run for this article: its own daily limit and no off switch.
 	 *
 	 * @param int $article_id Article (Beitrag) id.
+	 * @param int $newsroom   Newsroom whose daily cap counts, 0 for none.
 	 */
-	public static function evidence_allows( int $article_id ): bool {
-		return '' === self::evidence_block( $article_id );
+	public static function evidence_allows( int $article_id, int $newsroom = 0 ): bool {
+		return '' === self::evidence_block( $article_id, $newsroom );
 	}
 
 	/**
 	 * Why the evidence search must not run for this article, as a short code: "" (may run), "article"
-	 * (no article given), "limit" (its daily limit, its price cap or the daily cap over all articles
-	 * is used up) or "errors" (off for today after repeated failures).
+	 * (no article given), "limit" (its daily limit, its price cap, the daily cap over all articles or
+	 * that of the newsroom is used up) or "errors" (off for today after repeated failures).
 	 *
 	 * A limit that is used up is not a failure: the caller returns its fallback (no hits) without a
 	 * request and nothing is counted.
 	 *
 	 * @param int $article_id Article (Beitrag) id.
+	 * @param int $newsroom   Newsroom whose daily cap counts, 0 for none. Its cap of 0 allows nothing.
 	 */
-	public static function evidence_block( int $article_id ): string {
+	public static function evidence_block( int $article_id, int $newsroom = 0 ): string {
 		if ( $article_id <= 0 ) {
 			return 'article';
 		}
@@ -404,8 +408,21 @@ final class Budget {
 		if ( $usd > 0 && self::evidence_cost_today( $article_id ) >= $usd ) {
 			return 'limit';
 		}
+		if ( $newsroom > 0 && self::evidence_newsroom_cost_today( $newsroom ) >= ResearchSettings::daily_cost_usd( $newsroom ) ) {
+			return 'limit';
+		}
 		$daily = self::evidence_daily_cost_limit_usd();
 		return $daily > 0 && self::evidence_cost_total_today() >= $daily ? 'limit' : '';
+	}
+
+	/**
+	 * Cost of the evidence search paid by one newsroom today in US dollars.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	public static function evidence_newsroom_cost_today( int $newsroom ): float {
+		$data = self::today();
+		return (float) ( $data['evidence_newsrooms'][ $newsroom ] ?? 0.0 );
 	}
 
 	/**
@@ -415,10 +432,14 @@ final class Budget {
 	 *
 	 * @param int   $article_id Article (Beitrag) id.
 	 * @param float $estimate   Estimated cost in US dollars.
+	 * @param int   $newsroom   Newsroom whose daily cap counts, 0 for none.
 	 */
-	public static function reserve_evidence( int $article_id, float $estimate = 0.0 ): bool {
+	public static function reserve_evidence( int $article_id, float $estimate = 0.0, int $newsroom = 0 ): bool {
 		$estimate = max( 0.0, $estimate );
-		if ( '' !== self::evidence_block( $article_id ) ) {
+		if ( '' !== self::evidence_block( $article_id, $newsroom ) ) {
+			return false;
+		}
+		if ( $newsroom > 0 && self::evidence_newsroom_cost_today( $newsroom ) + $estimate > ResearchSettings::daily_cost_usd( $newsroom ) ) {
 			return false;
 		}
 		$usd = self::evidence_cost_limit_usd();
@@ -436,6 +457,9 @@ final class Budget {
 			'usd'      => (float) ( $row['usd'] ?? 0 ) + $estimate,
 		);
 		$data['evidence_total_usd']      = (float) ( $data['evidence_total_usd'] ?? 0 ) + $estimate;
+		if ( $newsroom > 0 ) {
+			$data['evidence_newsrooms'][ $newsroom ] = (float) ( $data['evidence_newsrooms'][ $newsroom ] ?? 0 ) + $estimate;
+		}
 		update_option( self::USAGE_OPTION, $data, false );
 		return true;
 	}
@@ -446,8 +470,9 @@ final class Budget {
 	 * @param int   $article_id Article (Beitrag) id.
 	 * @param float $reserved   Estimate given to reserve_evidence().
 	 * @param float $actual     Real cost in US dollars.
+	 * @param int   $newsroom   Newsroom given to reserve_evidence().
 	 */
-	public static function commit_evidence( int $article_id, float $reserved, float $actual ): void {
+	public static function commit_evidence( int $article_id, float $reserved, float $actual, int $newsroom = 0 ): void {
 		$difference = max( 0.0, $actual ) - max( 0.0, $reserved );
 		if ( 0.0 === $difference ) {
 			return;
@@ -459,6 +484,9 @@ final class Budget {
 			'usd'      => max( 0.0, (float) ( $row['usd'] ?? 0 ) + $difference ),
 		);
 		$data['evidence_total_usd']      = max( 0.0, (float) ( $data['evidence_total_usd'] ?? 0 ) + $difference );
+		if ( $newsroom > 0 ) {
+			$data['evidence_newsrooms'][ $newsroom ] = max( 0.0, (float) ( $data['evidence_newsrooms'][ $newsroom ] ?? 0 ) + $difference );
+		}
 		update_option( self::USAGE_OPTION, $data, false );
 	}
 

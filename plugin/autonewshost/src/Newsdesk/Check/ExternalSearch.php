@@ -1,16 +1,13 @@
 <?php
 /**
- * External evidence search for claims the own stock does not cover: the news
- * search of Yep and the article text of Tavily, only through the existing
- * connections and their gates.
+ * News search outside the own stock for the counter research: the search of Yep and the article
+ * text of Tavily, only through the existing connections and their gates.
  *
- * A finding counts only when the plugin has stored the text itself and the quote
- * of the hit is found verbatim in it. robots.txt, paywalls and consent pages are
- * never bypassed, and only sources on the allowlist (Budget::evidence_domains())
- * or the include_domains of the search are quoted. The daily limit per article,
- * the price cap per article, the daily price cap over all articles and the off
- * switch after repeated failures come from Budget: an exhausted limit returns the
- * clear fallback code without a request and without counting anything.
+ * A hit becomes a candidate only when the plugin has fetched the whole text itself. robots.txt,
+ * paywalls and consent pages are never bypassed. Nothing is stored here: whether a candidate
+ * belongs to the story decides CounterResearch. The daily limit per story, the price caps per
+ * newsroom and over all, and the off switch after repeated failures come from Budget: an
+ * exhausted limit returns its code without a request and without counting anything.
  *
  * @package Autonewshost
  */
@@ -18,7 +15,6 @@
 namespace Autonewshost\Newsdesk\Check;
 
 use Autonewshost\Newsdesk\Connectors\Budget;
-use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
 use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
 use Autonewshost\Newsdesk\Fetch\FullText;
@@ -29,15 +25,13 @@ use Autonewshost\Newsdesk\Fetch\Url;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Search for evidence outside the own stock, limited and verified.
+ * Search outside the own stock, limited.
  *
- * The services are replaceable for tests, so no request leaves the machine:
- * "search" receives (query, options) and returns the hits of Providers::search()
- * or null, "fetch" receives (url) and returns the article text or null,
- * "robots" receives (url) and returns whether the page may be fetched, "store"
- * receives the row of an article and returns its id, "load" receives that id and
- * returns the stored row or null. With an injected "search" or "fetch" the
- * availability check of the connections is skipped.
+ * The services are replaceable for tests, so no request leaves the machine: "search" receives
+ * (query, options) and returns the hits of Providers::search() or null, "fetch" receives (url)
+ * and returns the article text or null, "robots" receives (url) and returns whether the page may
+ * be fetched. With an injected "search" or "fetch" the availability check of the connections is
+ * skipped.
  */
 final class ExternalSearch {
 
@@ -47,6 +41,12 @@ final class ExternalSearch {
 	public const ORIGIN = 'external_search';
 
 	/**
+	 * Stance of a quote Anchor::evidence() verified in a stored find. The counter research sets
+	 * no stance itself: the check reads all texts and finds contradictions, too.
+	 */
+	public const STANCE = 'stuetzt';
+
+	/**
 	 * A text shorter than this is a snippet, not an article.
 	 */
 	public const MIN_CHARS = 400;
@@ -54,15 +54,9 @@ final class ExternalSearch {
 	public const MAX_CHARS = 24000;
 
 	/**
-	 * Hits of one search that are stored and checked at most.
+	 * Article texts fetched per story at most.
 	 */
 	public const MAX_RESULTS = 3;
-
-	/**
-	 * Stance of a finding: the search engine proposed the quote for the claim.
-	 * A contradiction cannot be told without the model pass and is never guessed here.
-	 */
-	public const STANCE = 'stuetzt';
 
 	public const FOUND       = 'found';
 	public const NONE        = 'none';
@@ -79,7 +73,7 @@ final class ExternalSearch {
 	/**
 	 * Sets replacement services (tests).
 	 *
-	 * @param array<string,callable>|null $services Keys search, fetch, robots and store, or null for the drivers.
+	 * @param array<string,callable>|null $services Keys search, fetch and robots, or null for the drivers.
 	 */
 	public static function set_services( ?array $services ): void {
 		self::$services = $services;
@@ -93,97 +87,78 @@ final class ExternalSearch {
 	}
 
 	/**
-	 * Whether a claim needs the external search: a checkable fact without a quoted
-	 * piece of evidence from the own stock.
+	 * One search and the article texts of its usable hits.
 	 *
-	 * @param array<string,mixed> $claim Claim with kind, text and evidence (source_id, stance, quote).
+	 * The status is "found" or "none" after a search, "unavailable" without a usable connection
+	 * and the code of Budget::evidence_block() ("article", "limit", "errors") when the search
+	 * must not run; "block" names that code. Only "found", "none" and "error" mean a request
+	 * was made.
+	 *
+	 * @param int                 $key     Story (event) id, the key of the daily limit.
+	 * @param string              $query   Search terms.
+	 * @param array<string,mixed> $options language, country, include_domains, since (timestamp), newsroom
+	 *                                     (id whose daily cap counts), limit (texts fetched), skip
+	 *                                     (callable( url, title, published ): reason or "").
+	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array{url:string,title:string,text:string,published:int}>,protocol:array<int,array<string,mixed>>}
 	 */
-	public static function needs_search( array $claim ): bool {
-		if ( '' === trim( (string) ( $claim['text'] ?? '' ) ) ) {
-			return false;
-		}
-		if ( 'tatsache' !== (string) ( $claim['kind'] ?? 'tatsache' ) ) {
-			return false;
-		}
-		foreach ( (array) ( $claim['evidence'] ?? array() ) as $item ) {
-			if ( ! is_array( $item ) || '' === trim( (string) ( $item['quote'] ?? '' ) ) ) {
-				continue;
-			}
-			if ( in_array( (string) ( $item['stance'] ?? '' ), array( 'stuetzt', 'teilweise', 'widerspricht' ), true ) ) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	/**
-	 * Searches outside evidence for one claim and verifies it against the stored text.
-	 *
-	 * The status is "found" or "none" after a search, "unavailable" without a usable
-	 * connection and the code of Budget::evidence_block() ("article", "limit", "errors")
-	 * when the search must not run; "block" names that code ("" when the search may run).
-	 * Only "found" and "none" mean a request was made.
-	 *
-	 * A hit counts only when its host is on the allowlist and in the include_domains of
-	 * the search, robots.txt allows the page, the fetched text is no paywall or consent
-	 * page, the plugin stored that text itself and Anchor::evidence() finds the quote of
-	 * the hit verbatim in the stored row (the row read back by "load").
-	 *
-	 * @param int                 $article_id Article (Beitrag) id, the key of the daily limit.
-	 * @param string              $claim      Checkable claim.
-	 * @param array<string,mixed> $options    language, country, include_domains, since (timestamp), limit (hits).
-	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,findings:array<int,array<string,mixed>>,evidence:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>}
-	 */
-	public static function find( int $article_id, string $claim, array $options = array() ): array {
-		$claim = trim( $claim );
-		if ( '' === $claim ) {
+	public static function find( int $key, string $query, array $options = array() ): array {
+		$query = trim( $query );
+		if ( '' === $query ) {
 			return self::result( self::NONE, '' );
 		}
-		$block = Budget::evidence_block( $article_id );
+		$newsroom = (int) ( $options['newsroom'] ?? 0 );
+		$block    = Budget::evidence_block( $key, $newsroom );
 		if ( '' !== $block ) {
-			return self::result( $block, $claim, $block );
+			return self::result( $block, $query, $block );
 		}
 		if ( ! self::available() ) {
-			return self::result( self::UNAVAILABLE, $claim );
+			return self::result( self::UNAVAILABLE, $query );
 		}
-		$limit    = min( self::MAX_RESULTS, max( 1, (int) ( $options['limit'] ?? self::MAX_RESULTS ) ) );
+		$limit    = min( self::MAX_RESULTS, max( 0, (int) ( $options['limit'] ?? self::MAX_RESULTS ) ) );
 		$estimate = self::search_cost() + $limit * Tavily::PRICE;
-		if ( ! Budget::reserve_evidence( $article_id, $estimate ) ) {
-			return self::result( 'limit', $claim, 'limit' );
+		if ( ! Budget::reserve_evidence( $key, $estimate, $newsroom ) ) {
+			return self::result( 'limit', $query, 'limit' );
 		}
 		$services = self::services();
-		$query_op = $options;
+		$skip     = $options['skip'] ?? null;
 		$allow    = Budget::evidence_domains();
 		$asked    = Budget::normalize_domains( array_map( 'strval', (array) ( $options['include_domains'] ?? array() ) ) );
-		unset( $query_op['limit'] );
+		$query_op = $options;
+		unset( $query_op['limit'], $query_op['skip'], $query_op['newsroom'] );
 		try {
-			$hits = ( $services['search'] )( mb_substr( $claim, 0, 300 ), $query_op );
+			$hits = ( $services['search'] )( mb_substr( $query, 0, 300 ), $query_op );
 		} catch ( \Throwable $e ) {
 			$hits = null;
 		}
 		if ( ! is_array( $hits ) ) {
 			Budget::record_evidence_error();
-			Budget::commit_evidence( $article_id, $estimate, self::search_cost() );
-			return self::result( self::FAILED, $claim );
+			Budget::commit_evidence( $key, $estimate, self::search_cost(), $newsroom );
+			$result             = self::result( self::FAILED, $query );
+			$result['searched'] = true;
+			$result['cost']     = self::search_cost();
+			return $result;
 		}
 		Budget::record_evidence_success();
-		$result         = self::result( self::NONE, $claim );
+		$result         = self::result( self::NONE, $query );
 		$result['hits'] = count( $hits );
-		$fetches        = 0;
-		foreach ( array_slice( array_values( $hits ), 0, $limit ) as $hit ) {
-			$url   = is_array( $hit ) ? (string) ( $hit['url'] ?? '' ) : '';
-			$title = is_array( $hit ) ? trim( (string) ( $hit['title'] ?? '' ) ) : '';
-			$quote = is_array( $hit ) ? trim( (string) ( $hit['text'] ?? '' ) ) : '';
+		foreach ( array_values( $hits ) as $hit ) {
+			$url       = is_array( $hit ) ? (string) ( $hit['url'] ?? '' ) : '';
+			$title     = is_array( $hit ) ? trim( (string) ( $hit['title'] ?? '' ) ) : '';
+			$published = is_array( $hit ) ? (int) ( $hit['published'] ?? 0 ) : 0;
+			$reason    = '';
 			if ( ! preg_match( '#^https?://#i', $url ) || ! Url::allowed( $url ) ) {
-				$result['protocol'][] = self::step( $url, $title, 'address' );
+				$reason = 'address';
+			} elseif ( ( $allow && ! self::host_allowed( $url, $allow ) ) || ( $asked && ! self::host_allowed( $url, $asked ) ) ) {
+				$reason = 'domain';
+			} elseif ( $skip ) {
+				$reason = (string) $skip( $url, $title, $published );
+			}
+			if ( '' !== $reason ) {
+				$result['protocol'][] = self::step( $url, $title, $reason );
 				continue;
 			}
-			if ( $allow && ! self::host_allowed( $url, $allow ) ) {
-				$result['protocol'][] = self::step( $url, $title, 'domain' );
-				continue;
-			}
-			if ( $asked && ! self::host_allowed( $url, $asked ) ) {
-				$result['protocol'][] = self::step( $url, $title, 'domain' );
+			if ( $result['fetches'] >= $limit ) {
+				$result['protocol'][] = self::step( $url, $title, 'not_fetched' );
 				continue;
 			}
 			try {
@@ -195,7 +170,7 @@ final class ExternalSearch {
 				$result['protocol'][] = self::step( $url, $title, 'robots' );
 				continue;
 			}
-			++$fetches;
+			++$result['fetches'];
 			try {
 				$text = ( $services['fetch'] )( $url );
 			} catch ( \Throwable $e ) {
@@ -217,111 +192,25 @@ final class ExternalSearch {
 				$result['protocol'][] = self::step( $url, $title, $barrier );
 				continue;
 			}
-			if ( '' === $quote ) {
-				$result['protocol'][] = self::step( $url, $title, 'no_quote' );
-				continue;
-			}
-			$source = array(
-				'title' => $title,
-				'text'  => $text,
+			$result['candidates'][] = array(
+				'url'       => $url,
+				'title'     => $title,
+				'text'      => $text,
+				'published' => $published,
 			);
-			if ( ! Checker::quote_found( $quote, $source ) ) {
-				$result['protocol'][] = self::step( $url, $title, 'quote' );
-				continue;
-			}
-			$now    = time();
-			$row    = self::row( $url, $title, $text, (int) ( $hit['published'] ?? 0 ), $now );
-			$stored = (int) ( $services['store'] )( $row );
-			if ( $stored <= 0 ) {
-				$result['protocol'][] = self::step( $url, $title, 'not_stored' );
-				continue;
-			}
-			try {
-				$stored_row = ( $services['load'] )( $stored );
-			} catch ( \Throwable $e ) {
-				$stored_row = null;
-			}
-			if ( ! is_array( $stored_row ) ) {
-				$result['protocol'][] = self::step( $url, $title, 'not_stored' );
-				continue;
-			}
-			$verified = Anchor::evidence( $stored, $quote, $stored_row );
-			if ( null === $verified['evidence'] ) {
-				$result['protocol'][] = self::step( $url, $title, $verified['reason'] );
-				continue;
-			}
-			$result['findings'][] = array(
-				'article_id' => $stored,
-				'url'        => $url,
-				'publisher'  => (string) $row['publisher'],
-				'title'      => $title,
-				'quote'      => $quote,
-				'stance'     => self::STANCE,
-			);
-			$result['evidence'][] = $verified['evidence'];
-			$result['protocol'][] = self::step( $url, $title, self::FOUND );
 		}
-		Budget::commit_evidence( $article_id, $estimate, self::search_cost() + $fetches * Tavily::PRICE );
-		$result['status']   = $result['findings'] ? self::FOUND : self::NONE;
+		$result['cost'] = self::search_cost() + $result['fetches'] * Tavily::PRICE;
+		Budget::commit_evidence( $key, $estimate, $result['cost'], $newsroom );
+		$result['status']   = $result['candidates'] ? self::FOUND : self::NONE;
 		$result['searched'] = true;
 		return $result;
-	}
-
-	/**
-	 * Adds the verified findings of the external search to the claims that need it.
-	 *
-	 * Searching stops as soon as a limit, the off switch or a missing connection blocks it;
-	 * the remaining claims keep their evidence unchanged.
-	 *
-	 * @param int                            $article_id Article (Beitrag) id.
-	 * @param array<int,array<string,mixed>> $claims     Claims with kind, text and evidence.
-	 * @param array<string,mixed>            $options    As for find().
-	 * @return array{claims:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>,searched:int,found:int}
-	 */
-	public static function augment( int $article_id, array $claims, array $options = array() ): array {
-		$protocol = array();
-		$searched = 0;
-		$found    = 0;
-		foreach ( $claims as $index => $claim ) {
-			if ( ! is_array( $claim ) || ! self::needs_search( $claim ) ) {
-				continue;
-			}
-			$result     = self::find( $article_id, (string) ( $claim['text'] ?? '' ), $options );
-			$searched  += $result['searched'] ? 1 : 0;
-			$found     += count( $result['findings'] );
-			$protocol[] = array(
-				'claim'    => (string) ( $claim['text'] ?? '' ),
-				'query'    => $result['query'],
-				'status'   => $result['status'],
-				'block'    => $result['block'],
-				'searched' => $result['searched'],
-				'hits'     => $result['hits'],
-				'findings' => count( $result['findings'] ),
-				'protocol' => $result['protocol'],
-			);
-			if ( $result['evidence'] ) {
-				$claims[ $index ]['evidence'] = array_merge(
-					(array) ( $claim['evidence'] ?? array() ),
-					$result['evidence']
-				);
-			}
-			if ( in_array( $result['status'], array( 'article', 'limit', 'errors', self::UNAVAILABLE ), true ) ) {
-				break;
-			}
-		}
-		return array(
-			'claims'   => $claims,
-			'protocol' => $protocol,
-			'searched' => $searched,
-			'found'    => $found,
-		);
 	}
 
 	/**
 	 * Whether the drivers may run: the real connections need a search and a text connection,
 	 * with injected services the test decides.
 	 */
-	private static function available(): bool {
+	public static function available(): bool {
 		$services = self::$services ?? array();
 		if ( ! isset( $services['search'] ) && ! Providers::available( 'search' ) ) {
 			return false;
@@ -337,7 +226,7 @@ final class ExternalSearch {
 	 * @param string   $url     Address.
 	 * @param string[] $domains Normalized hosts (see Budget::normalize_domains()).
 	 */
-	private static function host_allowed( string $url, array $domains ): bool {
+	public static function host_allowed( string $url, array $domains ): bool {
 		$host = Url::host( $url );
 		if ( '' === $host ) {
 			return false;
@@ -361,7 +250,7 @@ final class ExternalSearch {
 	/**
 	 * Cost of one search with Yep: its default when the answer carries no api_cost.
 	 */
-	private static function search_cost(): float {
+	public static function search_cost(): float {
 		return Yep::cost( array() );
 	}
 
@@ -375,40 +264,8 @@ final class ExternalSearch {
 			'search' => static fn( string $query, array $options ): ?array => Providers::search( $query, $options ),
 			'fetch'  => static fn( string $url ): ?string => Providers::extract( $url ),
 			'robots' => static fn( string $url ): bool => Robots::url_allowed( $url ),
-			'store'  => static fn( array $row ): int => Store::insert_article( $row ),
-			'load'   => static fn( int $id ): ?array => Store::article( $id ),
 		);
 		return array_merge( $defaults, self::$services ?? array() );
-	}
-
-	/**
-	 * Row of an article for the store: the text the plugin fetched itself, no portal source.
-	 *
-	 * @param string $url       Address.
-	 * @param string $title     Headline.
-	 * @param string $text      Stored text.
-	 * @param int    $published Publication time, 0 when unknown.
-	 * @param int    $now       Current time.
-	 * @return array<string,mixed>
-	 */
-	private static function row( string $url, string $title, string $text, int $published, int $now ): array {
-		return array(
-			'uid'              => Url::identity( $url, $title ),
-			'source_id'        => 0,
-			'publisher'        => mb_substr( Url::host( $url ), 0, 190 ),
-			'url'              => $url,
-			'title'            => $title,
-			'rss_text'         => '',
-			'text'             => $text,
-			'text_origin'      => self::ORIGIN,
-			'image_url'        => '',
-			'categories'       => '[]',
-			'fetch_status'     => 'success',
-			'fetch_attempt_at' => $now,
-			'published_at'     => $published > 0 ? min( $published, $now ) : 0,
-			'first_seen_at'    => $now,
-			'updated_at'       => $now,
-		);
 	}
 
 	/**
@@ -416,7 +273,7 @@ final class ExternalSearch {
 	 *
 	 * @param string $url    Address.
 	 * @param string $title  Headline.
-	 * @param string $result Outcome: found, address, domain, robots, fetch_error, no_text, short, paywall, consent_or_login, no_quote, quote, not_stored.
+	 * @param string $result Outcome: address, domain, a reason of "skip", not_fetched, robots, fetch_error, no_text, short, paywall, consent_or_login.
 	 * @return array{url:string,title:string,result:string}
 	 */
 	private static function step( string $url, string $title, string $result ): array {
@@ -433,18 +290,19 @@ final class ExternalSearch {
 	 * @param string $status Status code.
 	 * @param string $query  Search terms.
 	 * @param string $block  Code of Budget::evidence_block(), "" when the search may run.
-	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,findings:array<int,array<string,mixed>>,evidence:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>}
+	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>}
 	 */
 	private static function result( string $status, string $query, string $block = '' ): array {
 		return array(
-			'status'   => $status,
-			'searched' => false,
-			'query'    => $query,
-			'block'    => $block,
-			'hits'     => 0,
-			'findings' => array(),
-			'evidence' => array(),
-			'protocol' => array(),
+			'status'     => $status,
+			'searched'   => false,
+			'query'      => $query,
+			'block'      => $block,
+			'hits'       => 0,
+			'fetches'    => 0,
+			'cost'       => 0.0,
+			'candidates' => array(),
+			'protocol'   => array(),
 		);
 	}
 }

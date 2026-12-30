@@ -80,7 +80,7 @@ final class Yep implements Driver {
 		return array(
 			'name'        => 'Yep (https://platform.yep.com)',
 			'purpose'     => __( 'News search for sources.', 'autonewshost' ),
-			'data'        => __( 'Search terms of the source, its language, country and allowed domains.', 'autonewshost' ) . ' ' . __( 'The test search sends only the word "news".', 'autonewshost' ),
+			'data'        => __( 'Search terms of the source, its language, country and allowed domains. With counter research also headline words, names and numbers of a story.', 'autonewshost' ) . ' ' . __( 'The test search sends only the word "news".', 'autonewshost' ),
 			'terms_url'   => 'https://platform.yep.com/terms-of-service',
 			'privacy_url' => 'https://platform.yep.com/privacy-policy',
 		);

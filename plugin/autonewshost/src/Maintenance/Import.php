@@ -10,6 +10,7 @@ namespace Autonewshost\Maintenance;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
@@ -246,6 +247,12 @@ final class Import {
 			return 0;
 		}
 		Policy::save_newsroom( $saved, (array) ( $entry['policy'] ?? array() ) );
+		if ( $saved && is_array( $entry['research'] ?? null ) ) {
+			// Without the connections the switch stays off; the rest is taken over.
+			if ( is_wp_error( ResearchSettings::save( $saved, $entry['research'] ) ) ) {
+				ResearchSettings::save( $saved, array_diff_key( $entry['research'], array( 'enabled' => 0 ) ) );
+			}
+		}
 		return $saved;
 	}
 
