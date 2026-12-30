@@ -6,7 +6,7 @@ h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
 h2 { margin: 0 0 1rem; font-size: 1.75rem; }
 h3 { margin: 0 0 .35rem; font-size: 1.125rem; }
 a { color: var(--petrol); text-underline-offset: .15em; }
-a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 img { display: block; max-width: 100%; height: auto; }
 code { font-size: .92em; overflow-wrap: anywhere; }
 
@@ -32,6 +32,8 @@ figcaption { margin-top: .5rem; color: var(--leise); font-size: .9375rem; }
 .spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
 .spalten ol, .spalten ul { margin: 0; padding-left: 1.25rem; }
 .spalten li + li { margin-top: .5rem; }
+.zeigen { padding: .3rem .8rem; border: 1px solid var(--petrol); border-radius: .4rem; color: var(--petrol); background: #fff; font: inherit; cursor: pointer; }
+.zeigen[hidden] { display: none; }
 .text { max-width: 44rem; }
 footer { padding-block: 2rem; border-top: 1px solid var(--linie); color: var(--leise); font-size: .9375rem; }
 footer p { margin: 0 0 .5rem; }
