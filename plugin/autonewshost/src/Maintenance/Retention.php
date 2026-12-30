@@ -31,6 +31,12 @@ final class Retention {
 	);
 
 	/**
+	 * Days an invitation that has expired, was accepted or withdrawn is kept, with its address.
+	 * Not a setting.
+	 */
+	public const INVITATION_DAYS = 30;
+
+	/**
 	 * Shortest periods: the schedule and the publisher look back up to seven days, and
 	 * monthly cost limits need two months of usage.
 	 */

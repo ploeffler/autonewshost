@@ -598,11 +598,14 @@ class MaintenanceTest extends WP_UnitTestCase {
 		update_post_meta( $image, '_anh_fal', array( 'id' => 'x' ) );
 		update_post_meta( $image, 'other_note', 'stays' );
 		$account = ServiceAccount::find( $this->newsroom );
+		$invited = Autonewshost\Einladung\Store::create( $this->newsroom, $user, 'invited@example.org', 'editor', '', 'de' );
+		$this->assertSame( 'invited@example.org', get_post_meta( $invited, '_anh_invitation_email', true ) );
 
 		Uninstall::run();
 		wp_cache_flush();
 		global $wpdb;
 		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type LIKE 'anh\\_%'" ) );
+		$this->assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_anh\\_invitation%'" ) );
 		$this->assertNull( get_post( $e['audio'] ) );
 		$this->assertNotNull( get_post( $page ) );
 		$this->assertNotNull( get_post( $image ) );

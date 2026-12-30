@@ -130,6 +130,9 @@ class SecurityTest extends WP_UnitTestCase {
 		$open  = 0;
 		// What the public page "Shows" displays anyway, read-only; see BroadcastsTest for what stays hidden.
 		$public = array( '/autonewshost/v1/public/sendungen', '/autonewshost/v1/public/sendungen/(?P<key>[er][0-9-]+)' );
+		// For an invited person without an account: the secret of the link is the proof, see tests/integration/Einladung.
+		$invited = array( '/autonewshost/v1/einladung/ansehen', '/autonewshost/v1/einladung/code', '/autonewshost/v1/einladung/annehmen' );
+		$links   = 0;
 		foreach ( rest_get_server()->get_routes( 'autonewshost/v1' ) as $route => $handlers ) {
 			// The index of the namespace is WordPress' own.
 			if ( '/autonewshost/v1' === $route ) {
@@ -144,11 +147,18 @@ class SecurityTest extends WP_UnitTestCase {
 					++$open;
 					continue;
 				}
+				if ( in_array( $route, $invited, true ) ) {
+					$this->assertSame( '__return_true', $handler['permission_callback'], $route );
+					$this->assertSame( array( 'POST' => true ), $handler['methods'], $route );
+					++$links;
+					continue;
+				}
 				$this->assertNotSame( '__return_true', $handler['permission_callback'], $route );
 			}
 		}
 		$this->assertSame( count( $public ), $open );
-		$this->assertSame( 2 + $open + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
+		$this->assertSame( count( $invited ), $links );
+		$this->assertSame( 2 + $open + $links + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ), $found );
 	}
 
 	/**

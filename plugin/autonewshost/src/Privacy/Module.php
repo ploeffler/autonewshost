@@ -51,7 +51,7 @@ final class Module {
 			__( 'Legal notice: publish who runs the site (name, address, e-mail), who is responsible for the content and where corrections can be reported. Which details are required depends on your country and on whether you act commercially, for example under section 5 ECG and sections 24 and 25 MedienG in Austria, or section 5 DDG and section 18 MStV in Germany.', 'autonewshost' ),
 			__( 'AI labelling: the plugin labels every episode and post as AI-generated and this cannot be switched off. Do not remove or hide the label with your theme or by editing files. Transparency duties of your own, for example under Article 50 of the EU AI Act, stay with you.', 'autonewshost' ),
 			__( 'Recipients: for every service you switch on, check its terms, whether you need a data processing agreement (usually where it works on your behalf, such as AI, search, picture, OpenHands or avatar services) or whether it is a controller of its own (usually social networks and messengers), and whether data leaves the EU or EEA.', 'autonewshost' ),
-			__( 'Data of your users: the plugin does not add its data to the WordPress tools for exporting and erasing personal data.', 'autonewshost' ),
+			__( 'Data of your users: the WordPress tools for exporting and erasing personal data include the invitations to a newsroom, but no other data of the plugin.', 'autonewshost' ),
 		);
 		$html  = '';
 		foreach ( $hints as $hint ) {
@@ -87,6 +87,7 @@ final class Module {
 			),
 			__( 'Editorial accounts', 'autonewshost' ) => array(
 				__( 'For people who work in the editorial system we store which newsrooms they belong to and which of their actions approved, changed or released an episode or post (user ID and time). Log entries are kept for [number] days; approvals stored with an episode are kept as long as the episode.', 'autonewshost' ),
+				__( '[If used] When we invite somebody to a newsroom, we store the e-mail address, the role, the message and who sent the invitation, and send a mail to this address. The entry is deleted 30 days after the invitation was accepted, withdrawn or has expired.', 'autonewshost' ),
 			),
 		);
 		$html     = '';

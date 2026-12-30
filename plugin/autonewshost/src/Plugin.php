@@ -39,6 +39,7 @@ final class Plugin {
 		Newsroom\Module::register();
 		Show\PostType::register();
 		Roles\Module::register();
+		Einladung\Module::register();
 		Schedule\Module::register();
 		Approval\Module::register();
 		Coverage\Module::register();
