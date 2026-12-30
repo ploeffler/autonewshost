@@ -12,8 +12,10 @@ use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Videos;
+use Autonewshost\Staff\Access;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Studio\Repository as Studios;
 use Autonewshost\Style\Store;
@@ -25,7 +27,8 @@ defined( 'ABSPATH' ) || exit;
  * Retention settings (cleanup and archive), the station style, newsrooms with their virtual staff, studios without
  * their files, schedules, shows and the
  * newsdesk (see NewsdeskData) as one array for a JSON file. The own videos of a show are named, but not in the file. Only the fields named here are written: no keys, tokens or other
- * secrets, no users, no media, no episodes.
+ * secrets, no media, no episodes. Of the people only e-mail address and roles in a newsroom are in it,
+ * and only if an administrator exports.
  */
 final class Export {
 
@@ -135,6 +138,26 @@ final class Export {
 			'active'      => $active,
 			'policy'      => Policy::newsroom( $id ),
 			'staff'       => $staff,
-		);
+		) + ( current_user_can( 'manage_options' ) ? array( 'people' => self::people( $id ) ) : array() );
+	}
+
+	/**
+	 * E-mail address and roles of the people with a role in a newsroom.
+	 *
+	 * @param int $newsroom Newsroom.
+	 * @return array<int,array{email:string,roles:string[]}>
+	 */
+	private static function people( int $newsroom ): array {
+		$people = array();
+		foreach ( Access::members( $newsroom ) as $user ) {
+			$roles = Assignments::roles( (int) $user->ID, $newsroom );
+			if ( $roles && '' !== $user->user_email ) {
+				$people[] = array(
+					'email' => $user->user_email,
+					'roles' => $roles,
+				);
+			}
+		}
+		return $people;
 	}
 }

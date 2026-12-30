@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StaffModule;
 use Autonewshost\Admin\StaffPages;
@@ -263,9 +264,10 @@ class StaffTest extends WP_UnitTestCase {
 		// Nothing changes at the account, so going back to 1.3 gives nobody a role.
 		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $person )->roles ) );
 
-		$input['roles'] = array();
-		StaffActions::save_access( Actor::real( $admin ), $this->newsroom, $input );
-		$this->assertSame( array(), Access::roles( $person, $this->newsroom ) );
+		$input['roles'] = array( 'administrator' );
+		$this->assertWPError( StaffActions::save_access( Actor::real( $admin ), $this->newsroom, $input ), 'Nobody is assigned without a role.' );
+		$this->assertSame( array( 'editor' ), Access::roles( $person, $this->newsroom ) );
+		NewsroomActions::remove_user( Actor::real( $admin ), $this->newsroom, $person );
 		$this->assertFalse( user_can( $person, Capabilities::VIEW ) );
 	}
 }

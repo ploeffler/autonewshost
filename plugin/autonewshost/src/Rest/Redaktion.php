@@ -40,6 +40,7 @@ use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Page as Avatars;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Roles\Grants;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Access;
@@ -92,6 +93,7 @@ final class Redaktion extends Controller {
 			array( 'GET', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'people' ),
 			array( 'POST', $newsroom . '/personen', Capabilities::MANAGE_NEWSROOMS, 'save_person' ),
 			array( 'DELETE', $newsroom . '/personen/(?P<user>\d+)', Capabilities::MANAGE_NEWSROOMS, 'remove_person' ),
+			array( 'POST', $newsroom . '/rollenvergabe', Capabilities::MANAGE_NEWSROOMS, 'delegate_roles' ),
 			array( 'GET', $newsroom . '/schreibhilfe', Capabilities::MANAGE_NEWSROOMS, 'help' ),
 			array( 'POST', $newsroom . '/schreibhilfe/entwurf', Capabilities::MANAGE_NEWSROOMS, 'draft' ),
 			array( 'POST', $newsroom . '/schreibhilfe/vorschau', Capabilities::MANAGE_NEWSROOMS, 'preview' ),
@@ -442,49 +444,53 @@ final class Redaktion extends Controller {
 	}
 
 	/**
-	 * People assigned to a newsroom.
+	 * People assigned to a newsroom with their roles there, the roles the actor can give, why they
+	 * cannot give any (`refusal`), and for administrators whether the editors-in-chief may.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array<int,array<string,mixed>>|\WP_Error
+	 * @return array{people:array<int,array<string,mixed>>,roles:string[],refusal:string,delegated:bool|null}|\WP_Error
 	 */
 	public static function people( Actor $actor, \WP_REST_Request $request ) {
 		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
 		if ( is_wp_error( $room ) ) {
 			return $room;
 		}
-		return array_map(
-			static fn( \WP_User $user ): array => array(
-				'id'             => (int) $user->ID,
-				'name'           => (string) $user->display_name,
-				'login'          => (string) $user->user_login,
-				'roles'          => Access::roles( (int) $user->ID, $room['id'] ),
-				'can_edit_roles' => user_can( $actor->user_id, 'promote_user', $user->ID ),
+		$id = $room['id'];
+		return array(
+			'people'    => array_map(
+				static function ( \WP_User $user ) use ( $actor, $id ): array {
+					$refusal = Grants::refusal( $actor, $id, array(), (int) $user->ID );
+					return array(
+						'id'             => (int) $user->ID,
+						'name'           => (string) $user->display_name,
+						'login'          => (string) $user->user_login,
+						'roles'          => Access::roles( (int) $user->ID, $id ),
+						// Without a role somebody can still have rights from their WordPress account.
+						'access'         => Matrix::user_allowed( (int) $user->ID, Capabilities::VIEW, $id ),
+						'can_edit_roles' => '' === $refusal,
+						'refusal'        => $refusal,
+					);
+				},
+				Access::members( $id )
 			),
-			Access::members( $room['id'] )
+			'roles'     => array_values( array_filter( array_keys( Definitions::all() ), static fn( string $role ): bool => '' === Grants::refusal( $actor, $id, array( $role ) ) ) ),
+			'refusal'   => Grants::refusal( $actor, $id, array() ),
+			'delegated' => user_can( $actor->user_id, 'manage_options' ) ? Grants::delegated( $id ) : null,
 		);
 	}
 
 	/**
-	 * Assigns a person: `login` or `user_id`, and `roles` for this newsroom. Without `roles` somebody
-	 * who is assigned already keeps theirs, and a new person has none.
+	 * Assigns a person or changes their roles: `login` or `user_id`, and `roles` for this newsroom,
+	 * at least one.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array<int,array<string,mixed>>|\WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function save_person( Actor $actor, \WP_REST_Request $request ) {
-		$room = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
-		if ( is_wp_error( $room ) ) {
-			return $room;
-		}
-		$input = self::input( $request );
-		if ( isset( $input['roles'] ) ) {
-			$saved = StaffActions::save_access( $actor, $room['id'], $input );
-		} else {
-			$user  = get_userdata( absint( NewsroomGuard::text( $input['user_id'] ?? 0 ) ) );
-			$saved = NewsroomActions::add_user( $actor, $room['id'], $user ? $user->user_login : sanitize_text_field( NewsroomGuard::text( $input['login'] ?? '' ) ) );
-		}
+		$room  = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		$saved = is_wp_error( $room ) ? $room : StaffActions::save_access( $actor, $room['id'], self::input( $request ) );
 		return is_wp_error( $saved ) ? $saved : self::people( $actor, $request );
 	}
 
@@ -493,12 +499,26 @@ final class Redaktion extends Controller {
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
-	 * @return array<int,array<string,mixed>>|\WP_Error
+	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function remove_person( Actor $actor, \WP_REST_Request $request ) {
 		$room    = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
 		$removed = is_wp_error( $room ) ? $room : NewsroomActions::remove_user( $actor, $room['id'], self::id( $request, 'user' ) );
 		return is_wp_error( $removed ) ? $removed : self::people( $actor, $request );
+	}
+
+	/**
+	 * Whether the editors-in-chief of a newsroom may hand out roles: `active`. Only for administrators.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function delegate_roles( Actor $actor, \WP_REST_Request $request ) {
+		$room   = self::newsroom_for( $actor, self::id( $request ), Capabilities::MANAGE_NEWSROOMS );
+		$active = is_wp_error( $room ) ? $room : self::active( $request );
+		$saved  = is_wp_error( $active ) ? $active : StaffActions::delegate_roles( $actor, $room['id'], $active );
+		return is_wp_error( $saved ) ? $saved : self::people( $actor, $request );
 	}
 
 	/**

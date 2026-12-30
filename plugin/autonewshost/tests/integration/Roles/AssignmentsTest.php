@@ -351,18 +351,15 @@ class AssignmentsTest extends WP_UnitTestCase {
 		$chief = $this->person( array( 'anh_editor_in_chief' ), array( $this->a ) );
 		$user  = $this->person( array( 'anh_editor' ), array( $this->a, $this->b ) );
 		$admin = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$login = get_userdata( $user )->user_login;
 
 		StaffActions::save_access( $admin, $this->a, array( 'user_id' => $user, 'roles' => array( 'approver' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
 		$this->assertSame( array( 'approver' ), Access::roles( $user, $this->a ) );
 		$this->assertSame( array( 'editor' ), Access::roles( $user, $this->b ) );
 
-		$this->assertSame( $user, NewsroomActions::add_user( Actor::real( $chief ), $this->a, $login ) );
-		$this->assertSame( array( 'approver' ), Access::roles( $user, $this->a ), 'Adding somebody again changes nothing.' );
-		NewsroomActions::remove_user( Actor::real( $chief ), $this->a, $user );
+		$this->assertWPError( NewsroomActions::remove_user( Actor::real( $chief ), $this->a, $user ) );
+		Grants::delegate( $this->a, true );
+		$this->assertSame( $user, NewsroomActions::remove_user( Actor::real( $chief ), $this->a, $user ) );
 		$this->assertSame( array( $this->b ), Membership::get( $user ) );
-		NewsroomActions::add_user( Actor::real( $chief ), $this->a, $login );
-		$this->assertSame( array(), Access::roles( $user, $this->a ), 'A newsroom role hands out no rights.' );
 
 		Assignments::set( $chief, $this->b, array( 'observer', 'producer' ) );
 		$new = NewsroomActions::save_newsroom( Actor::real( $chief ), array( 'name' => 'New' ) );

@@ -938,14 +938,16 @@
 					members.length ? el( 'ul', { className: 'anh-red-cards' }, members.map( ( member ) => el( Card, { key: member.id, member } ) ) ) : el( 'p', { className: 'anh-r-empty' }, __( 'Nobody here yet.', 'autonewshost' ) )
 				);
 			} ),
-			room.can.edit && choices.data && el( People, { newsroom, roles: choices.data.access_role } )
+			room.can.edit && choices.data && el( People, { newsroom, room, labels: choices.data.access_role } )
 		);
 	}
 
-	function Person( { person, roles, address, onSaved } ) {
+	/* `roles` are the ones the user can give; `labels` names all of them. */
+	function Person( { person, roles, labels, address, onSaved } ) {
 		const [ chosen, setChosen ] = useState( person.roles );
 		const action = useAction();
-		const names = person.roles.map( ( role ) => roles[ role ] || role ).join( ', ' );
+		const none = person.access ? '' : __( 'no role, no access', 'autonewshost' );
+		const names = person.roles.map( ( role ) => labels[ role ] || role ).join( ', ' ) || none;
 		return el(
 			'li',
 			null,
@@ -954,12 +956,12 @@
 				{ title: person.name + ( names ? ' – ' + names : '' ) },
 				action.error && el( Failure, { error: action.error } ),
 				person.can_edit_roles
-					? el( Checks, { legend: __( 'Roles', 'autonewshost' ), help: __( 'Roles count for the whole website, not only for this newsroom.', 'autonewshost' ), choices: options( roles ), value: chosen, onChange: setChosen } )
-					: el( 'p', { className: 'anh-r-sub' }, __( 'Only people who may change user roles in WordPress can change the roles.', 'autonewshost' ) ),
-				el(
-					'div',
-					{ className: 'anh-r-actions' },
-					person.can_edit_roles &&
+					? el( Checks, { legend: __( 'Roles in this newsroom', 'autonewshost' ), choices: options( roles ), value: chosen, onChange: setChosen } )
+					: el( 'p', { className: 'anh-r-sub' }, person.refusal ),
+				person.can_edit_roles &&
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
 						el(
 							Button,
 							{
@@ -973,19 +975,58 @@
 							},
 							__( 'Save roles', 'autonewshost' )
 						),
-					el( Confirm, {
-						label: __( 'Remove from newsroom', 'autonewshost' ),
-						question: __( 'The user account stays, but has no access to this newsroom any more.', 'autonewshost' ),
-						busy: action.busy,
-						onConfirm: () => action.run( async () => onSaved( await post( address + '/' + person.id, undefined, 'DELETE' ) ) ),
-					} )
-				)
+						el( Confirm, {
+							label: __( 'Remove from newsroom', 'autonewshost' ),
+							question: __( 'The user account stays, but has no access to this newsroom any more.', 'autonewshost' ),
+							busy: action.busy,
+							onConfirm: () => action.run( async () => onSaved( await post( address + '/' + person.id, undefined, 'DELETE' ) ) ),
+						} )
+					)
 			)
 		);
 	}
 
+	function AssignPerson( { roles, address, onSaved } ) {
+		const [ chosen, setChosen ] = useState( [] );
+		return el( Form, {
+			fields: [
+				{
+					name: 'login',
+					label: __( 'User name or e-mail address', 'autonewshost' ),
+					required: true,
+					after: el( Checks, { legend: __( 'Roles in this newsroom', 'autonewshost' ), help: __( 'At least one.', 'autonewshost' ), choices: options( roles ), value: chosen, onChange: setChosen } ),
+				},
+			],
+			submit: __( 'Assign user', 'autonewshost' ),
+			onSave: async ( values ) => onSaved( await post( address, { ...values, roles: chosen } ) ),
+		} );
+	}
+
+	/* Only administrators see it. */
+	function Delegation( { on, newsroom, onSaved } ) {
+		const action = useAction();
+		return el(
+			'div',
+			{ className: 'anh-r-form' },
+			action.error && el( Failure, { error: action.error } ),
+			el( CheckboxControl, {
+				className: 'anh-r-field',
+				label: __( 'Editors-in-chief may assign people and change roles', 'autonewshost' ),
+				help: __( 'Applies to this newsroom, to invitations too. They can only give roles whose rights they have here themselves, and cannot change people with more rights.', 'autonewshost' ),
+				checked: on,
+				disabled: action.busy,
+				onChange: ( active ) =>
+					action.run( async () => {
+						onSaved( await post( BASE + '/' + newsroom + '/rollenvergabe', { active } ) );
+						notify( __( 'Saved.', 'autonewshost' ) );
+					} ),
+				__nextHasNoMarginBottom: true,
+			} )
+		);
+	}
+
 	/* Real people of the newsroom. */
-	function People( { newsroom, roles } ) {
+	function People( { newsroom, room, labels } ) {
 		const address = BASE + '/' + newsroom + '/personen';
 		const loaded = useData( address );
 		const [ changed, setChanged ] = useState( null );
@@ -994,20 +1035,30 @@
 			Section,
 			{ title: __( 'People (optional)', 'autonewshost' ), intro: __( 'Administrators have access to every newsroom and are not listed unless they are assigned.', 'autonewshost' ) },
 			el( Loaded, { from: loaded }, () => {
-				const people = changed || loaded.data;
-				return people.length
-					? el( 'ul', { className: 'anh-red-people' }, people.map( ( person ) => el( Person, { key: person.id + person.roles.join(), person, roles, address, onSaved: setChanged } ) ) )
-					: el( 'p', { className: 'anh-r-empty' }, __( 'Nobody is assigned. The newsroom runs fully virtually.', 'autonewshost' ) );
+				const { people, roles: keys, refusal, delegated } = changed || loaded.data;
+				const roles = Object.fromEntries( keys.map( ( role ) => [ role, labels[ role ] || role ] ) );
+				return el(
+					Fragment,
+					null,
+					delegated !== null && el( Delegation, { on: delegated, newsroom, onSaved: setChanged } ),
+					people.length
+						? el( 'ul', { className: 'anh-red-people' }, people.map( ( person ) => el( Person, { key: person.id + person.roles.join(), person, roles, labels, address, onSaved: setChanged } ) ) )
+						: el( 'p', { className: 'anh-r-empty' }, __( 'Nobody is assigned. The newsroom runs fully virtually.', 'autonewshost' ) ),
+					refusal
+						? el( 'p', { className: 'anh-r-note' }, refusal )
+						: el( AssignPerson, {
+								key: round,
+								roles,
+								address,
+								onSaved: ( data ) => {
+									setChanged( data );
+									setRound( round + 1 );
+								},
+						  } )
+				);
 			} ),
-			el( Form, {
-				key: round,
-				fields: [ { name: 'login', label: __( 'User name or e-mail address', 'autonewshost' ), required: true } ],
-				submit: __( 'Assign user', 'autonewshost' ),
-				onSave: async ( values ) => {
-					setChanged( await post( address, values ) );
-					setRound( round + 1 );
-				},
-			} )
+			// From einladungen.js.
+			api.Invitations && el( api.Invitations, { newsroom, room } )
 		);
 	}
 
@@ -1471,6 +1522,8 @@
 					} ),
 				// Another role has other fields.
 				member.can.edit && el( Details, { key: member.role, member, choices: choices.data, room, onSaved: setChanged } ),
+				// From stimme.js.
+				api.VoiceSettings && el( api.VoiceSettings, { member, onSaved: setChanged } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
 				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && HAS_ANCHOR && el( Section, { title: __( 'LoRA', 'autonewshost' ) }, el( api.anchor.Lora, { member, onSaved: setChanged } ) ),
