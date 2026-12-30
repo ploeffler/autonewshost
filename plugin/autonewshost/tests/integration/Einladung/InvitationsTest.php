@@ -214,14 +214,18 @@ class InvitationsTest extends WP_UnitTestCase {
 		add_filter( 'locale', static fn(): string => 'de_DE' );
 		// The tests run outside the folder of the plugins, where WordPress looks.
 		add_filter( 'lang_dir_for_domain', static fn( $path, string $domain ) => 'autonewshost' === $domain ? ANH_ND_DIR . 'languages/' : $path, 10, 2 );
-		Autonewshost\Newsdesk\Plugin::load_textdomain();
+		// WordPress 6.5 loads the file at once and has only this filter.
+		add_filter( 'load_textdomain_mofile', static fn( $file, string $domain ) => 'autonewshost' === $domain ? ANH_ND_DIR . 'languages/' . basename( $file ) : $file, 10, 2 );
 		unload_textdomain( 'autonewshost', true );
+		unset( $GLOBALS['l10n_unloaded']['autonewshost'] ); // A request begins without it.
+		Autonewshost\Newsdesk\Plugin::load_textdomain();
 		$this->assertSame( 'Redakteur/in', __( 'Editor', 'autonewshost' ) );
 		$answer = $this->invite( array( 'language' => $language ) )->get_data();
 		$german = str_contains( self::mail()->body, 'Deine Rolle: Redakteur/in' );
 		$answer = array( $answer['message'], $answer['invitation']['role_name'], __( 'Editor', 'autonewshost' ) );
 		remove_all_filters( 'locale' );
 		remove_all_filters( 'lang_dir_for_domain' );
+		remove_all_filters( 'load_textdomain_mofile' );
 		unload_textdomain( 'autonewshost' );
 		Autonewshost\Newsdesk\Plugin::load_textdomain();
 		$this->assertSame( 'de' === $language, $german );
