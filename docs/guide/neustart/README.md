@@ -57,7 +57,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 25. Version 1.3 umfasst #297, #302 und #381. Dauerfreigabe für grüne PRs samt Release v1.3, ohne Docker-Images.
 26. #410 und #411 werden mit Version 1.4 behoben, #412 und #414 kommen dazu. 1.4 umfasst damit #324, #330, #331, #410 bis #412 und #414. Zuerst nur geplant, siehe 27.
 27. Version 1.4 wird gebaut. Dauerfreigabe für grüne PRs samt Release v1.4 („automerge bis zum ziel“, „v1.4 veröffentlichen“), ohne Docker-Images.
-28. Version 1.5 ist zum Bauen freigegeben, samt Automerge grüner PRs und Release, ohne Docker-Images (30.12.2026): #326, #425, #434, #436, #446, #448 und #451, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
+28. Version 1.5 ist zum Bauen freigegeben, samt Automerge grüner PRs und Release, ohne Docker-Images (30.12.2026): #326, #425, #434, #436, #446, #448, #451 und #460, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
