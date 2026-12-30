@@ -10,9 +10,14 @@ use Autonewshost\Design\Layouts;
 use Autonewshost\Design\Output;
 use Autonewshost\Design\Palette;
 use Autonewshost\Design\Settings;
+use Autonewshost\Design\Workspace;
+use Autonewshost\Design\WorkspaceLink;
 use Autonewshost\Episode\Broadcasts;
 use Autonewshost\Episode\PostType;
 use Autonewshost\Newsdesk\Frontend\BlocksyPost;
+use Autonewshost\Redaktion\Address;
+use Autonewshost\Redaktion\Page;
+use Autonewshost\Roles\Installer;
 use Autonewshost\Style\Store;
 
 /**
@@ -34,9 +39,13 @@ class DesignTest extends WP_Ajax_UnitTestCase {
 		require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
 		wp_dequeue_style( Output::ASSET );
 		wp_deregister_style( Output::ASSET );
+		delete_option( Installer::OPTION );
+		Installer::maybe_sync();
 	}
 
 	public function tear_down(): void {
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		$GLOBALS['wp_styles']  = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		unset( $GLOBALS['wp_customize'] );
 		parent::tear_down();
 	}
@@ -163,6 +172,152 @@ class DesignTest extends WP_Ajax_UnitTestCase {
 		$this->assertSame( '#cc2244', Output::variables()['--anh-accent'] );
 	}
 
+	/**
+	 * The page of the workspace for a user, 0 for visitors.
+	 */
+	private function workspace( int $user = 0 ): string {
+		$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		$GLOBALS['wp_styles']  = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		wp_set_current_user( $user );
+		ob_start();
+		Page::render( wp_get_current_user() );
+		return (string) ob_get_clean();
+	}
+
+	public function test_workspace_follows_only_when_chosen(): void {
+		$chief      = self::factory()->user->create( array( 'role' => 'anh_editor_in_chief' ) );
+		$subscriber = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		Settings::apply(
+			array(
+				'style'  => 'autonewshost',
+				'scheme' => 'red',
+				'font'   => 'blocksy',
+			)
+		);
+		foreach ( array( 0, $subscriber, $chief ) as $user ) {
+			$html = $this->workspace( $user );
+			$this->assertStringContainsString( '<body class="anh-r">', $html );
+			$this->assertStringNotContainsString( '.anh-r{', $html );
+		}
+		$this->assertStringContainsString( '"website":false', $html );
+
+		Settings::apply( array( 'newsroom' => true ) );
+		foreach ( array( 0, $subscriber, $chief ) as $user ) {
+			$html = $this->workspace( $user );
+			$this->assertStringContainsString( '<body class="anh-r is-website-style">', $html );
+			$this->assertStringContainsString( '--base:#3a0d12;', $html );
+			// After the stylesheet with the usual values.
+			$this->assertGreaterThan( strpos( $html, 'redaktion.css' ), strpos( $html, '.anh-r{--' ) );
+		}
+		$this->assertStringContainsString( '"website":true', $html );
+	}
+
+	public function test_workspace_without_blocksy_has_its_own_scheme(): void {
+		Settings::apply( array( 'newsroom' => true ) );
+		$this->assertSame( array(), Workspace::variables() );
+
+		$this->blocksy();
+		set_theme_mod( Palette::SETTING, self::PALETTE );
+		$this->assertSame( '#192a3d', Workspace::variables()['--base'] );
+
+		// Wrong values in the database.
+		update_option(
+			Settings::OPTION,
+			array(
+				'newsroom' => 1,
+				'scheme'   => 'custom',
+				'base'     => '#000}</style><script>',
+				'accent'   => 'url(//x)',
+				'font'     => '}</style>',
+			)
+		);
+		$css = Workspace::css();
+		$this->assertStringContainsString( '--base:#0b1b2c;', $css );
+		$this->assertDoesNotMatchRegularExpression( '/[<}].|url|--font/', $css );
+	}
+
+	public function test_font_of_the_website_loads_nothing_from_other_servers(): void {
+		Settings::apply(
+			array(
+				'newsroom' => true,
+				'font'     => 'blocksy',
+			)
+		);
+		$face  = static fn( string $src ): array => array(
+			'fontFamily' => 'Hausschrift',
+			'fontWeight' => '400',
+			'fontStyle'  => 'normal',
+			'src'        => array( $src ),
+		);
+		$theme = array(
+			'version'  => 2,
+			'settings' => array(
+				'typography' => array(
+					'fontFamilies' => array(
+						array(
+							'slug'       => 'haus',
+							'name'       => 'Hausschrift',
+							'fontFamily' => 'Hausschrift, serif',
+							'fontFace'   => array( $face( home_url( '/haus.woff2' ) ), $face( 'https://fonts.fremd.test/haus.woff2' ) ),
+						),
+						array(
+							'slug'       => 'other',
+							'name'       => 'Andere',
+							'fontFamily' => 'Andere',
+							'fontFace'   => array( array( 'fontFamily' => 'Andere' ) + $face( home_url( '/andere.woff2' ) ) ),
+						),
+					),
+				),
+			),
+			'styles'   => array( 'typography' => array( 'fontFamily' => 'var(--wp--preset--font-family--haus)' ) ),
+		);
+		add_filter( 'wp_theme_json_data_theme', static fn( $data ) => $data->update_with( $theme ) );
+		WP_Theme_JSON_Resolver::clean_cached_data();
+		wp_cache_flush();
+		$html = $this->workspace();
+		remove_all_filters( 'wp_theme_json_data_theme' );
+		WP_Theme_JSON_Resolver::clean_cached_data();
+		wp_cache_flush();
+		$this->assertStringContainsString( '--font:"Hausschrift", serif, system-ui', $html );
+		$this->assertStringContainsString( '/haus.woff2', $html );
+		$this->assertStringNotContainsString( 'andere.woff2', $html );
+		$this->assertStringNotContainsString( 'fonts.fremd.test', $html );
+
+		$this->blocksy();
+		foreach ( array(
+			'Source Sans 3'    => '"Source Sans 3", system-ui',
+			'System Default'   => '',
+			'ct_font_x'        => '',
+			'x;}</style><b>'   => '',
+			'url(//fremd.test' => '',
+		) as $family => $wanted ) {
+			set_theme_mod( 'rootTypography', array( 'family' => $family ) );
+			$this->assertSame( $wanted, substr( Workspace::variables()['--font'] ?? '', 0, 26 ), $family );
+			$this->assertStringNotContainsString( 'fremd.test', $this->workspace() );
+		}
+	}
+
+	public function test_website_links_to_the_workspace_only_with_access(): void {
+		require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+		// The test case for AJAX pretends to be in wp-admin.
+		set_current_screen( 'front' );
+		$links = static function ( string $role ): array {
+			wp_set_current_user( $role ? self::factory()->user->create( array( 'role' => $role ) ) : 0 );
+			$bar = new WP_Admin_Bar();
+			WorkspaceLink::admin_bar( $bar );
+			ob_start();
+			WorkspaceLink::footer();
+			return array( (bool) $bar->get_node( 'anh-newsroom' ), str_contains( (string) ob_get_clean(), esc_url( Address::url() ) ) );
+		};
+		add_filter( 'show_admin_bar', '__return_false', 99 );
+		$this->assertSame( array( false, false ), $links( '' ) );
+		$this->assertSame( array( false, false ), $links( 'subscriber' ) );
+		$this->assertSame( array( true, true ), $links( 'anh_editor' ) );
+		remove_filter( 'show_admin_bar', '__return_false', 99 );
+		add_filter( 'show_admin_bar', '__return_true', 99 );
+		$this->assertSame( array( true, false ), $links( 'administrator' ) );
+	}
+
 	public function test_customizer_stores_valid_choices(): void {
 		$this->customizer(
 			array(
@@ -180,7 +335,11 @@ class DesignTest extends WP_Ajax_UnitTestCase {
 		$this->assertSame( 'anh_shows', $manager->get_control( Customizer::id( 'episode' ) )->section );
 		$this->assertNotNull( $manager->get_section( 'anh_shows' ) );
 		$this->assertNotNull( $manager->get_setting( Customizer::id( 'newsroom' ) ) );
-		$this->assertNull( $manager->get_control( Customizer::id( 'newsroom' ) ) );
+		$this->assertSame( 'checkbox', $manager->get_control( Customizer::id( 'newsroom' ) )->type );
+		$font = $manager->get_control( Customizer::id( 'font' ) );
+		$this->assertFalse( $font->active() );
+		Settings::apply( array( 'newsroom' => true ) );
+		$this->assertTrue( $font->active() );
 		foreach ( array( 'style', 'episode', 'shows' ) as $key ) {
 			foreach ( $manager->get_control( Customizer::id( $key ) )->choices as $choice ) {
 				$this->assertFileExists( ANH_DIR . 'assets/newsdesk/' . basename( $choice['src'] ) );

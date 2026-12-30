@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Redaktion;
 
+use Autonewshost\Design\Fonts;
+use Autonewshost\Design\Settings;
+use Autonewshost\Design\Workspace;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Newsroom;
@@ -58,9 +61,9 @@ final class Page {
 	<meta name="robots" content="noindex, nofollow">
 	<title><?php echo esc_html( self::title() ); ?></title>
 	<link rel="icon" href="<?php echo esc_url( plugins_url( 'assets/branding/favicon.ico', ANH_FILE ) ); ?>">
-		<?php wp_styles()->do_items( array( self::HANDLE ) ); ?>
+		<?php self::styles(); ?>
 </head>
-<body class="anh-r">
+<body class="anh-r<?php echo Workspace::active() ? ' is-website-style' : ''; ?>">
 		<?php
 		if ( $app ) {
 			self::app( $user );
@@ -73,6 +76,23 @@ final class Page {
 </body>
 </html>
 		<?php
+	}
+
+	/**
+	 * Prints the stylesheets, with the look of the website if that was chosen.
+	 */
+	private static function styles(): void {
+		$css = Workspace::css();
+		if ( '' !== $css ) {
+			wp_styles()->add_data( self::HANDLE, 'after', array( $css ) );
+		}
+		wp_styles()->do_items( array( self::HANDLE ) );
+		if ( Workspace::active() && Settings::THEME === Settings::get()['font'] ) {
+			$faces = Fonts::faces();
+			if ( $faces ) {
+				wp_print_font_faces( $faces );
+			}
+		}
 	}
 
 	/**
@@ -105,6 +125,7 @@ final class Page {
 				)
 			),
 			'can'       => array_values( array_filter( Capabilities::all(), static fn( string $cap ): bool => $user->has_cap( $cap ) ) ),
+			'website'   => Workspace::active(),
 			'user'      => $user->display_name,
 			'links'     => array(
 				'home'     => home_url( '/' ),

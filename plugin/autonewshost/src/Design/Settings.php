@@ -25,7 +25,8 @@ final class Settings {
 	public const AUTONEWSHOST = 'autonewshost';
 
 	/**
-	 * What a new website starts with. `newsroom` is the choice "use in the workspace, too".
+	 * What a new website starts with. `newsroom` is the choice "use in the workspace, too",
+	 * `font` the font there: its own one, or with THEME the one of the website.
 	 */
 	public const DEFAULTS = array(
 		'style'    => self::THEME,
@@ -35,12 +36,13 @@ final class Settings {
 		'episode'  => self::THEME,
 		'shows'    => self::THEME,
 		'newsroom' => false,
+		'font'     => self::AUTONEWSHOST,
 	);
 
 	/**
 	 * All choices, with valid values only.
 	 *
-	 * @return array{style:string,scheme:string,base:string,accent:string,episode:string,shows:string,newsroom:bool}
+	 * @return array{style:string,scheme:string,base:string,accent:string,episode:string,shows:string,newsroom:bool,font:string}
 	 */
 	public static function get(): array {
 		return self::sanitize( get_option( self::OPTION, array() ) );
@@ -64,7 +66,7 @@ final class Settings {
 	 * Valid values for all choices. Anything else becomes the default.
 	 *
 	 * @param mixed $values Input.
-	 * @return array{style:string,scheme:string,base:string,accent:string,episode:string,shows:string,newsroom:bool}
+	 * @return array{style:string,scheme:string,base:string,accent:string,episode:string,shows:string,newsroom:bool,font:string}
 	 */
 	public static function sanitize( $values ): array {
 		$values = is_array( $values ) ? $values : array();
@@ -86,6 +88,8 @@ final class Settings {
 		switch ( $key ) {
 			case 'newsroom':
 				return in_array( $value, array( true, 1, '1' ), true );
+			case 'font':
+				return self::THEME === $value ? self::THEME : self::AUTONEWSHOST;
 			case 'base':
 			case 'accent':
 				return Color::hex( $value, self::DEFAULTS[ $key ] );

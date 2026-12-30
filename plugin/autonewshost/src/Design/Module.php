@@ -21,5 +21,6 @@ final class Module {
 		Customizer::register();
 		Output::register();
 		Layouts::register();
+		WorkspaceLink::register();
 	}
 }

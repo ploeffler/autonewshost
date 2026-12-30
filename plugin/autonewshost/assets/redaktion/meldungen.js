@@ -34,14 +34,14 @@
 .anh-m-filters .components-base-control__label, .anh-m-filters label, .anh-m-fields .components-base-control__label, .anh-m-fields label { font-size: 16px !important; font-weight: 600 !important; text-transform: none !important; }
 .anh-r-list th, .anh-r-list td { overflow-wrap: break-word; }
 .anh-m-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.anh-m-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; background: #e6ebf0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.anh-m-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--soft, #e6ebf0); color: var(--ink); font-size: 14px; font-weight: 600; }
 .anh-m-badge.is-good { background: #d3f1dc; color: #0c4a22; }
 .anh-m-badge.is-warn { background: #ffecc2; color: #5c3d00; }
 .anh-m-badge.is-bad { background: #ffe0dd; color: #6f110b; }
 .anh-m-section { display: flex; flex-direction: column; gap: 14px; }
 .anh-m-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .anh-m-claim { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
-.anh-m-claim.is-hidden { border-style: dashed; background: #f3f6f9; }
+.anh-m-claim.is-hidden { border-style: dashed; background: var(--hover, #f3f6f9); }
 .anh-m-claim h3 { margin: 0; font-size: 17px; line-height: 1.4; }
 .anh-m-claim.is-hidden h3 { color: var(--ink-soft); text-decoration: line-through; }
 .anh-m-soft { color: var(--ink-soft); font-size: 15px; }
@@ -60,7 +60,7 @@
 .anh-m-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
 .anh-m-card h3, .anh-m-card p { margin: 0; }
 .anh-m-card h3 { font-size: 17px; line-height: 1.4; }
-.anh-m-code { margin: 0; padding: 12px; border-radius: 10px; background: #f3f6f9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.anh-m-code { margin: 0; padding: 12px; border-radius: 10px; background: var(--hover, #f3f6f9); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .anh-m-counts { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; }
 .anh-m-counts > div { display: flex; flex-direction: column-reverse; }
 .anh-m-counts dt { color: var(--ink-soft); font-size: 15px; }

@@ -94,13 +94,14 @@ final class Color {
 	 *
 	 * @param string   $color       Colour of the text.
 	 * @param string[] $backgrounds Colours behind it, all light or all dark.
+	 * @param float    $contrast    Lowest contrast.
 	 */
-	public static function readable( string $color, array $backgrounds ): string {
+	public static function readable( string $color, array $backgrounds, float $contrast = self::TEXT ): string {
 		$lowest = static fn( string $shade ): float => min( array_map( static fn( string $background ): float => self::contrast( $shade, $background ), $backgrounds ) );
 		$target = $lowest( '#000000' ) >= $lowest( '#ffffff' ) ? '#000000' : '#ffffff';
 		for ( $step = 0; $step < 50; $step++ ) {
 			$shade = self::mix( $color, $target, $step / 50 );
-			if ( $lowest( $shade ) >= self::TEXT ) {
+			if ( $lowest( $shade ) >= $contrast ) {
 				return $shade;
 			}
 		}
@@ -113,7 +114,7 @@ final class Color {
 	 * @param string $color Colour as #rrggbb.
 	 * @return int[]
 	 */
-	private static function rgb( string $color ): array {
+	public static function rgb( string $color ): array {
 		return array_map( 'hexdec', str_split( substr( $color, 1 ), 2 ) );
 	}
 }

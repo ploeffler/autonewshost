@@ -28,7 +28,11 @@ final class Output {
 	public const STYLE = 'anh-style';
 
 	private const RADIUS = '14px';
-	private const FONT   = 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif';
+
+	/**
+	 * Font of the device, as in the workspace.
+	 */
+	public const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif';
 
 	/**
 	 * Hooks everything.
