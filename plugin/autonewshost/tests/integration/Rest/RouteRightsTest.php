@@ -6,6 +6,7 @@
  */
 
 use Autonewshost\Anchor\TestVideo;
+use Autonewshost\Anchor\Lora;
 use Autonewshost\Anchor\Wizard;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsdesk\Focus\Focus;
@@ -23,6 +24,7 @@ require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
 require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
+require_once dirname( __DIR__ ) . '/Anchor/LoraFiles.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
@@ -31,6 +33,7 @@ class RouteRightsTest extends RestCase {
 
 	use CheckAi;
 	use AnchorAnswers;
+	use LoraFiles;
 	use ClipsState;
 
 	/**
@@ -434,16 +437,17 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function anchor_cases(): array {
-		$base  = '/redaktion/anchor';
-		$one   = "$base/(?P<draft>[0-9a-f-]{36})";
-		$url   = "$base/{draft}";
-		$order = array(
+		$base   = '/redaktion/anchor';
+		$one    = "$base/(?P<draft>[0-9a-f-]{36})";
+		$url    = "$base/{draft}";
+		$member = '/redaktion/mitarbeiter/(?P<id>\d+)/lora';
+		$order  = array(
 			'id'       => '99999999-2222-4333-8444-555555555555',
 			'kind'     => 'portrait',
 			'template' => '{cut}',
 			'usd'      => 0.04,
 		);
-		$cases = array(
+		$cases  = array(
 			"GET $base"                               => array( 'url' => "$base?newsroom={home}" ),
 			"POST $base"                              => array(
 				'url'  => $base,
@@ -478,6 +482,24 @@ class RouteRightsTest extends RestCase {
 				'url'   => "$url/hochladen",
 				'body'  => array( 'confirmed' => true ),
 				'files' => true,
+			),
+			"POST $one/lora"                          => array(
+				'url'  => "$url/lora",
+				'body' => array( 'scale' => 2 ),
+				'lora' => true,
+			),
+			"DELETE $one/lora"                        => array(
+				'url'  => "$url/lora",
+				'lora' => true,
+			),
+			"POST $member"                            => array(
+				'url'  => '/redaktion/mitarbeiter/{member}/lora',
+				'body' => array( 'scale' => 2 ),
+				'lora' => true,
+			),
+			"DELETE $member"                          => array(
+				'url'  => '/redaktion/mitarbeiter/{member}/lora',
+				'lora' => true,
 			),
 			"POST $one/hoerprobe"                     => array( 'url' => "$url/hoerprobe" ),
 			"POST $one/video"                         => array(
@@ -750,6 +772,12 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
+		}
+		if ( ! empty( $case['lora'] ) ) {
+			$this->connect_sources();
+			$actor = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertIsArray( Wizard::save_lora( $actor, $this->ids['draft'], self::fields(), null ) );
+			$this->assertIsArray( Lora::save_member( $actor, Repository::member( $this->ids['member'] ), self::fields(), null ) );
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();

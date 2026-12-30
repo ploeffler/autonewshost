@@ -30,14 +30,14 @@
 .anh-f { display: flex; flex-direction: column; gap: 22px; }
 .anh-f-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .anh-f-tabs a { display: flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 99px; color: var(--ink); font-weight: 600; text-decoration: none; }
-.anh-f-tabs a[aria-current] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.anh-f-tabs a[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--surface, #fff); }
 .anh-f-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .anh-f-grid > li { display: flex; min-width: 0; }
-.anh-f-tile { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.anh-f-tile { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface, #fff); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .anh-f-tile:hover { border-color: var(--field); }
 .anh-f-tile[aria-pressed="true"], .anh-f-tile.is-chosen { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
 .anh-f-tile:focus-within { outline: 3px solid #0a7f99; outline-offset: 2px; }
-.anh-f-tile img, .anh-f-none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #edf1f5; }
+.anh-f-tile img, .anh-f-none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--paper, #edf1f5); }
 .anh-f-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; overflow-wrap: anywhere; }
 .anh-f-text strong { font-weight: 600; }
 .anh-f-soft { color: var(--ink-soft); }
@@ -52,7 +52,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 .anh-f-part .components-select-control select { min-height: 44px; font-size: 16px; }
 .anh-f-part textarea { font-size: 16px; line-height: 1.5; }
 .anh-f-price { font-size: 20px; font-weight: 700; }
-.anh-f-result { max-width: 420px; max-height: 420px; border-radius: 14px; object-fit: contain; align-self: flex-start; background: #edf1f5; }
+.anh-f-result { max-width: 420px; max-height: 420px; border-radius: 14px; object-fit: contain; align-self: flex-start; background: var(--paper, #edf1f5); }
 .anh-f-list { margin: 0; padding-left: 20px; }
 .anh-f-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 @media (max-width: 782px) {

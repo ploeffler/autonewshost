@@ -25,6 +25,7 @@ final class Module {
 	public static function register(): void {
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		add_action( TestVideo::HOOK, array( TestVideo::class, 'run' ) );
+		add_action( 'before_delete_post', array( Lora::class, 'on_delete' ) );
 		// After Render\Avatar\Looks has added the first picture.
 		add_filter( 'anh_render_presenter', array( Outfits::class, 'presenter' ), 30, 3 );
 		add_filter( 'anh_render_co_presenters', array( Outfits::class, 'co_presenters' ), 30, 3 );

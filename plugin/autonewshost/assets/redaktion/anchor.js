@@ -4,10 +4,13 @@
  *   #/anchor                    start a new person, or go on with a draft
  *   #/anchor/person/12          opens the draft of presenter 12
  *   #/anchor/<draft>/<step>     one step: beschreiben, bild, kleidung, stimme, video, fertig
+ *   #/anchor/<draft>/bild/lora  the step for the picture, with the import of a LoRA on top
  *
  * Other areas can link to these addresses, or show the steps themselves:
  *
  *   anhRedaktion.anchor.Wizard( { id, step, href( step ), onDone( member ), onDiscard() } )
+ *
+ *   anhRedaktion.anchor.Lora( { member, onSaved( member ) } )   the LoRA of a presenter
  *
  * Every change is kept in a draft on the server. Only the last click changes the person.
  */
@@ -33,9 +36,9 @@
 .anh-an-soft { color: var(--ink-soft); }
 .anh-an-field { display: flex; flex-direction: column; gap: 8px; }
 .anh-an-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.anh-an-chips button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--field); border-radius: 22px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.anh-an-chips button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--field); border-radius: 22px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .anh-an-chips button:hover { border-color: var(--link); }
-.anh-an-chips button[aria-pressed="true"] { border-color: var(--link); background: #e3f2f5; font-weight: 600; }
+.anh-an-chips button[aria-pressed="true"] { border-color: var(--link); background: var(--active, #e3f2f5); font-weight: 600; }
 .anh-an-error { color: #a5160c; font-weight: 600; }
 .anh-an-price { font-size: 20px; font-weight: 700; }
 .anh-an-full { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -47,15 +50,15 @@
 .anh-an-stage img { display: block; width: 100%; height: auto; border-radius: 10px; }
 .anh-an-panel { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .anh-an-panel:hover { box-shadow: inset 0 0 0 3px #fff; }
-.anh-an-panel span { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 18px; font-weight: 700; line-height: 1; }
+.anh-an-panel span { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: var(--surface, #fff); font-size: 18px; font-weight: 700; line-height: 1; }
 .anh-an-panel[aria-pressed="true"] span { background: var(--accent); color: var(--ink); }
 .anh-an-frame { position: absolute; border: 3px solid var(--accent); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1px var(--ink); cursor: move; touch-action: none; }
 .anh-an-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .anh-an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .anh-an-part > .anh-an-grid { max-width: none; }
-.anh-an-tile { display: flex; flex-direction: column; min-width: 0; height: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.anh-an-tile { display: flex; flex-direction: column; min-width: 0; height: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface, #fff); }
 .anh-an-tile.is-chosen { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
-.anh-an-tile img, .anh-an-none { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #edf1f5; }
+.anh-an-tile img, .anh-an-none { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--paper, #edf1f5); }
 .anh-an-text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px 14px; overflow-wrap: anywhere; }
 .anh-an-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .anh-an-ways > li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
@@ -69,7 +72,7 @@
 .anh-an-facts dd { margin: 0; overflow-wrap: anywhere; }
 .anh-an input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-an .components-base-control__label, .anh-an .components-select-control label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
-.anh-an .components-select-control select, .anh-an input[type="text"] { min-height: 44px !important; font-size: 16px !important; }
+.anh-an .components-select-control select, .anh-an input:is([type="text"], [type="url"], [type="number"]) { min-height: 44px !important; font-size: 16px !important; }
 .anh-an textarea { font-size: 16px; line-height: 1.5; }
 .anh-an .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
 @media (max-width: 782px) {
@@ -167,6 +170,7 @@
 		overview: __( 'Overview', 'autonewshost' ),
 		portrait: __( 'Worked out', 'autonewshost' ),
 		outfit: __( 'Other clothes', 'autonewshost' ),
+		lora: __( 'With the LoRA', 'autonewshost' ),
 		cut: __( 'Cut from the overview', 'autonewshost' ),
 		upload: __( 'Own picture', 'autonewshost' ),
 		member: __( 'Present picture', 'autonewshost' ),
@@ -282,13 +286,13 @@
 					}
 				} ),
 			/* Does something with the stored draft; `part` is the end of its address. Throws on errors. */
-			act: ( part, data ) =>
+			act: ( part, data, method = 'POST' ) =>
 				inTurn( async () => {
 					const open = Object.values( wrong.current ).find( Boolean );
 					if ( open ) {
 						throw new Error( open );
 					}
-					const next = await ( data instanceof window.FormData ? wp.apiFetch( { path: REST + '/' + id + part, method: 'POST', body: data } ) : post( '/' + id + part, data ) );
+					const next = await ( data instanceof window.FormData ? wp.apiFetch( { path: REST + '/' + id + part, method: 'POST', body: data } ) : post( '/' + id + part, data, method ) );
 					if ( next.id === id ) {
 						setDraft( next );
 					}
@@ -413,17 +417,17 @@
 	}
 
 	/* A paid step: its price, and the button that orders it. `depends` asks for the price again. */
-	function Pay( { wizard, kind, template = 0, depends, sentence, button, note } ) {
+	function Pay( { wizard, kind, template = 0, count, depends, sentence, button, note } ) {
 		const [ price, setPrice ] = useState( null );
 		const [ round, setRound ] = useState( 0 );
 		const [ busy, run ] = useClick();
 		const number = useRef( uuid() );
 		const { draft } = wizard;
-		const wanted = JSON.stringify( [ kind, template, depends, round ] );
+		const wanted = JSON.stringify( [ kind, template, count, depends, round ] );
 		useEffect( () => {
 			let stopped = false;
 			setPrice( null );
-			post( '/' + draft.id + '/preis', { kind, template } ).then(
+			post( '/' + draft.id + '/preis', { kind, template, count } ).then(
 				( answer ) => ! stopped && setPrice( answer ),
 				( error ) => ! stopped && setPrice( { usd: null, refusal: errorText( error ) } )
 			);
@@ -436,7 +440,7 @@
 			run( async () => {
 				try {
 					// After a lost answer the same number finds the same order.
-					await wizard.act( kind === 'video' ? '/video' : '/bilder', { id: number.current, kind, template, usd: price.usd } );
+					await wizard.act( kind === 'video' ? '/video' : '/bilder', { id: number.current, kind, template, count, usd: price.usd } );
 					number.current = uuid();
 				} catch ( error ) {
 					setRound( ( value ) => value + 1 );
@@ -462,7 +466,7 @@
 	const PICTURE_PRICE = __( 'This picture costs %s.', 'autonewshost' );
 
 	/* Paid picture of one kind, or how the running order is doing. */
-	function PayPicture( { wizard, kind, template, button, depends } ) {
+	function PayPicture( { wizard, kind, template, count, button, depends, sentence = PICTURE_PRICE } ) {
 		const { draft } = wizard;
 		const [ busy, run ] = useClick();
 		const last = draft.orders.find( ( order ) => order.kind === kind );
@@ -487,7 +491,7 @@
 			null,
 			bad && el( 'p', { className: 'anh-r-note is-error', role: 'status' }, states[ last.state ], last.error && ' ' + last.error ),
 			bad && last.again && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => run( () => wizard.act( '/bilder/' + last.id ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) ),
-			el( Pay, { wizard, kind, template, depends: [ depends, draft.fields.format ], sentence: PICTURE_PRICE, button } )
+			el( Pay, { wizard, kind, template, count, depends: [ depends, draft.fields.format ], sentence, button } )
 		);
 	}
 
@@ -701,22 +705,266 @@
 		);
 	}
 
-	function Picture( { wizard, href } ) {
+	/* LoRA. */
+
+	/* Size of a file in words. */
+	function megabytes( bytes ) {
+		const amount = bytes / 1048576;
+		/* translators: %s: number of megabytes. */
+		return sprintf( __( '%s MB', 'autonewshost' ), amount.toLocaleString( document.documentElement.lang || undefined, { maximumFractionDigits: amount < 10 ? 1 : 0 } ) );
+	}
+
+	/*
+	 * Import of a LoRA, or with `lora` the change of its details. `send( body )` stores it and
+	 * throws on errors.
+	 */
+	function LoraForm( { lora, form, send, onDone } ) {
+		const [ values, setValues ] = useState( {
+			source: 'hub',
+			address: '',
+			base: lora ? lora.base : '',
+			base_name: lora && lora.base === 'other' ? lora.base_name : '',
+			trigger: lora ? lora.trigger : '',
+			scale: String( lora ? lora.scale : 1 ),
+			licence: lora ? lora.licence : '',
+			base_licence: lora ? lora.base_licence : '',
+		} );
+		const [ file, setFile ] = useState( null );
+		const [ confirmed, setConfirmed ] = useState( false );
+		const [ error, setError ] = useState( '' );
+		const [ busy, run ] = useClick();
+		const set = ( change ) => setValues( ( old ) => ( { ...old, ...change } ) );
+		const text = ( name, label, props = {} ) => el( TextControl, { ...control, type: 'text', label, maxLength: 100, value: values[ name ], onChange: ( value ) => set( { [ name ]: value } ), ...props } );
+		const limit = Math.min( form.upload_bytes, form.max_bytes );
+		const tooLarge = values.source === 'file' && file && file.size > limit;
+		const upload = values.source === 'file';
+		const ready = values.base && ( lora || ( confirmed && ( upload ? file && ! tooLarge : values.address.trim() ) ) );
+		const submit = ( event ) => {
+			event.preventDefault();
+			run( async () => {
+				const body = new window.FormData();
+				Object.entries( values ).filter( ( [ name ] ) => ! lora || ! [ 'source', 'address' ].includes( name ) ).forEach( ( [ name, value ] ) => body.append( name, value ) );
+				if ( ! lora ) {
+					body.append( 'confirmed', confirmed ? '1' : '0' );
+					if ( upload ) {
+						body.append( 'file', file );
+					}
+				}
+				setError( '' );
+				try {
+					await send( body );
+				} catch ( failure ) {
+					setError( errorText( failure ) );
+					return;
+				}
+				notify( lora ? __( 'Saved.', 'autonewshost' ) : __( 'The LoRA is imported.', 'autonewshost' ) );
+				onDone();
+			} );
+		};
+		return el(
+			'form',
+			{ className: 'anh-an-fold', onSubmit: submit },
+			! lora && el( SelectControl, {
+				...control,
+				label: __( 'Where the LoRA comes from', 'autonewshost' ),
+				value: values.source,
+				options: [
+					{ value: 'hub', label: __( 'Name at Hugging Face', 'autonewshost' ) },
+					{ value: 'url', label: __( 'Address on the web', 'autonewshost' ) },
+					{ value: 'file', label: __( 'File from this device', 'autonewshost' ) },
+				],
+				onChange: ( source ) => set( { source, address: '' } ),
+			} ),
+			! lora && values.source === 'hub' && text( 'address', __( 'Name at Hugging Face', 'autonewshost' ), { maxLength: 200, placeholder: __( 'owner/name', 'autonewshost' ), help: __( 'Only public repositories. The file is not copied; fal loads it there.', 'autonewshost' ) } ),
+			! lora && values.source === 'url' && text( 'address', __( 'Address of the .safetensors file', 'autonewshost' ), { type: 'url', maxLength: 2000, placeholder: 'https://', help: __( 'Must be reachable without signing in. The file is not copied; fal loads it there.', 'autonewshost' ) } ),
+			! lora && upload && el(
+				'div',
+				{ className: 'anh-an-field' },
+				el( 'input', { type: 'file', accept: '.safetensors', 'aria-label': __( 'LoRA file', 'autonewshost' ), onChange: ( event ) => setFile( event.target.files[ 0 ] || null ) } ),
+				/* translators: %s: size, for example "64 MB". */
+				el( 'p', { className: 'anh-an-soft' }, sprintf( __( 'Only .safetensors, at most %s on this server.', 'autonewshost' ), megabytes( limit ) ) ),
+				/* translators: 1: size of the file, 2: largest size. */
+				tooLarge && el( 'p', { className: 'anh-an-error', role: 'alert' }, sprintf( __( 'The file has %1$s, this server takes at most %2$s. Use a name at Hugging Face or an address instead, or have the limit raised.', 'autonewshost' ), megabytes( file.size ), megabytes( limit ) ) )
+			),
+			el( SelectControl, {
+				...control,
+				label: __( 'Base model', 'autonewshost' ),
+				help: __( 'The model the LoRA was made for. The page of the LoRA names it.', 'autonewshost' ),
+				value: values.base,
+				options: [
+					{ value: '', label: __( 'Please choose', 'autonewshost' ), disabled: true },
+					...Object.entries( form.bases ).map( ( [ value, { label } ] ) => ( { value, label } ) ),
+					{ value: 'other', label: __( 'Another one (not usable yet)', 'autonewshost' ) },
+				],
+				onChange: ( base ) => set( { base, base_licence: form.bases[ base ] ? form.bases[ base ].licence : '' } ),
+			} ),
+			values.base === 'other' && text( 'base_name', __( 'Name of the base model', 'autonewshost' ), { required: true } ),
+			text( 'trigger', __( 'Trigger word', 'autonewshost' ), { help: __( 'The word the LoRA reacts to. ANH puts it in front of every description.', 'autonewshost' ) } ),
+			text( 'scale', __( 'Strength', 'autonewshost' ), { type: 'number', min: 0, max: 4, step: 0.05, help: __( 'From 0 to 4, usually 1.', 'autonewshost' ) } ),
+			text( 'licence', __( 'Licence of the LoRA', 'autonewshost' ), { required: Boolean( lora ) || values.source !== 'hub', help: ! lora && values.source === 'hub' ? __( 'If you leave it empty, ANH takes the one the page names.', 'autonewshost' ) : undefined } ),
+			text( 'base_licence', __( 'Licence of the base model', 'autonewshost' ), { required: true, help: __( 'Check whether both licences allow your use. Some exclude commercial use.', 'autonewshost' ) } ),
+			! lora && el( CheckboxControl, { ...plain, label: __( 'I may use this LoRA. It shows no real person, or that person has agreed.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed } ),
+			! lora && el( 'p', { className: 'anh-an-soft' }, __( 'Your name and the time of this confirmation are stored with the LoRA.', 'autonewshost' ) ),
+			error && el( 'p', { className: 'anh-r-note is-error', role: 'alert' }, error ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'primary', type: 'submit', disabled: ! ready, isBusy: busy, 'aria-disabled': busy }, lora ? __( 'Save', 'autonewshost' ) : __( 'Check and import', 'autonewshost' ) ),
+				onDone.cancel && el( Button, { variant: 'tertiary', onClick: onDone.cancel }, __( 'Cancel', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* The LoRA of a person: what is known about it, import, change and removal. */
+	function LoraPanel( { lora, form, send, remove } ) {
+		const [ mode, setMode ] = useState( '' );
+		const [ busy, run ] = useClick();
+		const close = () => setMode( '' );
+		const done = Object.assign( close, { cancel: lora ? close : undefined } );
+		if ( ! lora || mode === 'import' ) {
+			return el(
+				Fragment,
+				null,
+				el( 'p', { className: 'anh-an-soft' }, __( 'A LoRA is a small file that teaches an image model one invented person, so that new pictures show the same face. Accepted are only .safetensors files, because other formats can hold program code.', 'autonewshost' ) ),
+				lora && el( 'p', { className: 'anh-r-note' }, __( 'The new LoRA takes the place of the present one.', 'autonewshost' ) ),
+				el( LoraForm, { key: 'import', form, send, onDone: done } )
+			);
+		}
+		const suggested = lora.suggestion && lora.suggestion !== lora.base ? form.bases[ lora.suggestion ].label : '';
+		return el(
+			Fragment,
+			null,
+			lora.problem && el( 'p', { className: 'anh-r-note is-error' }, el( 'strong', null, lora.base === 'other' ? __( 'Not usable yet', 'autonewshost' ) : __( 'Not usable', 'autonewshost' ) ), lora.base === 'other' ? __( 'The LoRA is stored, but ANH knows no way to make pictures with this base model at fal. Nothing can be ordered with it.', 'autonewshost' ) : lora.problem ),
+			/* translators: %s: name of a base model. */
+			suggested && el( 'p', { className: 'anh-r-note' }, sprintf( __( 'The file itself points to the base model %s. Check your choice.', 'autonewshost' ), suggested ) ),
+			mode === 'change'
+				? el( LoraForm, { key: 'change', lora, form, send, onDone: done } )
+				: el(
+					Fragment,
+					null,
+					el(
+						'dl',
+						{ className: 'anh-an-facts' },
+						[
+							[ __( 'File', 'autonewshost' ), lora.name + ', ' + megabytes( lora.size ) ],
+							[ __( 'Base model', 'autonewshost' ), lora.base_name ],
+							lora.hint && [ __( 'Stated in the file', 'autonewshost' ), lora.hint ],
+							[ __( 'Trigger word', 'autonewshost' ), lora.trigger ],
+							[ __( 'Strength', 'autonewshost' ), lora.scale.toLocaleString( document.documentElement.lang || undefined ) ],
+							[ __( 'Licence of the LoRA', 'autonewshost' ), lora.licence ],
+							[ __( 'Licence of the base model', 'autonewshost' ), lora.base_licence ],
+							[ __( 'Right of use confirmed', 'autonewshost' ), [ lora.confirmed_by, wp.date.dateI18n( wp.date.getSettings().formats.datetime, lora.confirmed_at * 1000 ) ].filter( Boolean ).join( ', ' ) ],
+						].filter( Boolean ).map( ( [ term, value ] ) => el( Fragment, { key: term }, el( 'dt', null, term ), el( 'dd', null, value || '–' ) ) )
+					),
+					mode === 'remove' && el( 'p', { className: 'anh-r-note' }, __( 'ANH deletes its file and details. A copy at fal stays until it expires there, and pictures you have made stay.', 'autonewshost' ) ),
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						mode === 'remove'
+							? el(
+								Fragment,
+								null,
+								el( Button, { variant: 'primary', isDestructive: true, isBusy: busy, 'aria-disabled': busy, onClick: () => run( async () => {
+									await remove();
+									close();
+								} ) }, __( 'Really remove', 'autonewshost' ) ),
+								el( Button, { variant: 'tertiary', onClick: close }, __( 'Cancel', 'autonewshost' ) )
+							)
+							: el(
+								Fragment,
+								null,
+								el( Button, { variant: 'secondary', onClick: () => setMode( 'change' ) }, __( 'Change the details', 'autonewshost' ) ),
+								el( Button, { variant: 'secondary', onClick: () => setMode( 'import' ) }, __( 'Import another LoRA', 'autonewshost' ) ),
+								el( Button, { variant: 'tertiary', isDestructive: true, onClick: () => setMode( 'remove' ) }, __( 'Remove the LoRA', 'autonewshost' ) )
+							)
+					)
+				)
+		);
+	}
+
+	/* The same on the page of a person; `onSaved` gets the changed person. */
+	function Lora( { member, onSaved } ) {
+		const path = BASE + '/mitarbeiter/' + member.id + '/lora';
+		return el(
+			'div',
+			{ className: 'anh-an' },
+			el( 'style', null, CSS ),
+			el(
+				'div',
+				{ className: 'anh-an-part is-first' },
+				el( LoraPanel, {
+					lora: member.lora,
+					form: member.lora_form,
+					send: async ( body ) => onSaved( await wp.apiFetch( { path, method: 'POST', body } ) ),
+					remove: async () => onSaved( await wp.apiFetch( { path, method: 'DELETE' } ) ),
+				} ),
+				member.lora && ! member.lora.problem && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', href: link( AREA, 'person', member.id ) }, __( 'Make portraits with it', 'autonewshost' ) ) )
+			)
+		);
+	}
+
+	/* Portraits from the LoRA in the assistant. */
+	function LoraPortraits( { wizard, open: opened, first } ) {
 		const { draft } = wizard;
+		const { lora, lora_form: form } = draft;
+		const [ count, setCount ] = useState( 3 );
+		const usable = lora && ! lora.problem;
+		const panel = el( LoraPanel, { lora, form, send: ( body ) => wizard.act( '/lora', body ), remove: () => wizard.act( '/lora', undefined, 'DELETE' ) } );
+		return el(
+			Part,
+			{ title: __( 'Portraits with a LoRA', 'autonewshost' ), first },
+			! lora && ! opened && el( 'details', null, el( 'summary', null, __( 'Import a LoRA', 'autonewshost' ) ), el( 'div', { className: 'anh-an-fold' }, panel ) ),
+			! lora && opened && panel,
+			lora && ! usable && panel,
+			usable && el(
+				Fragment,
+				null,
+				/* translators: 1: name of a file, 2: name of a base model. */
+				el( 'p', { className: 'anh-an-soft' }, sprintf( __( 'Several pictures of the same invented person from %1$s (%2$s). You choose one afterwards.', 'autonewshost' ), lora.name, lora.base_name ) ),
+				el( 'details', null, el( 'summary', null, __( 'Details of the LoRA', 'autonewshost' ) ), el( 'div', { className: 'anh-an-fold' }, panel ) ),
+				el( SelectControl, { ...control, label: __( 'Number of proposals', 'autonewshost' ), value: String( count ), options: [ 2, 3, 4 ].map( ( value ) => ( { value: String( value ), label: String( value ) } ) ), onChange: ( value ) => setCount( Number( value ) ) } ),
+				el( PromptText, { wizard, kind: 'lora' } ),
+				el(
+					'p',
+					{ className: 'anh-r-note' },
+					lora.source === 'file'
+						/* translators: %d: number of hours. */
+						? sprintf( __( 'With the order, ANH uploads the file to the storage of fal, free of charge. Whoever knows its long random address there can load it. ANH shows the address to nobody and asks fal to delete the file after %d hours. Large files take a few minutes.', 'autonewshost' ), form.hours )
+						: __( 'With the order, fal gets the address of the file and loads it from there. fal may keep a copy for a while.', 'autonewshost' )
+				),
+				el( PayPicture, {
+					wizard,
+					kind: 'lora',
+					count,
+					depends: [ lora.base, lora.scale ],
+					/* translators: %s: price. */
+					sentence: __( 'These pictures cost %s together.', 'autonewshost' ),
+					button: __( 'Make the portraits', 'autonewshost' ),
+				} )
+			)
+		);
+	}
+
+	function Picture( { wizard, href, part } ) {
+		const { draft } = wizard;
+		const onTop = Boolean( draft.lora ) || part === 'lora';
+		const portraits = el( LoraPortraits, { key: 'lora', wizard, open: part === 'lora', first: onTop } );
 		const overview = draft.orders.find( ( order ) => order.kind === 'overview' && order.image );
 		const chosen = draft.pictures.find( ( picture ) => picture.id === draft.picture );
 		return el(
 			Fragment,
 			null,
+			onTop && portraits,
 			el(
 				Part,
-				{ title: __( 'Overview with proposals', 'autonewshost' ), first: true },
+				{ title: __( 'Overview with proposals', 'autonewshost' ), first: ! onTop },
 				el( 'p', { className: 'anh-an-soft' }, __( 'One picture shows several invented people at once. That costs less than one picture each.', 'autonewshost' ) ),
 				el( PromptText, { wizard, kind: 'overview' } ),
 				el( PayPicture, { wizard, kind: 'overview', button: overview ? __( 'Make another overview', 'autonewshost' ) : __( 'Make the overview', 'autonewshost' ) } ),
 				el( Upload, { wizard } ),
 				hasArea( 'fal' ) && el( 'p', null, el( 'a', { href: link( 'fal' ) }, __( 'Take over a person from fal', 'autonewshost' ) ) )
 			),
+			! onTop && portraits,
 			overview && el( Overview, { key: overview.id, wizard, order: overview } ),
 			chosen && el(
 				Part,
@@ -726,7 +974,7 @@
 				el( PromptText, { wizard, kind: 'portrait' } ),
 				el( PayPicture, { wizard, kind: 'portrait', template: chosen.id, button: __( 'Work out the picture', 'autonewshost' ) } )
 			),
-			el( Gallery, { wizard, title: __( 'Picture of the person', 'autonewshost' ), kinds: [ 'cut', 'portrait', 'upload', 'member' ] } ),
+			el( Gallery, { wizard, title: __( 'Picture of the person', 'autonewshost' ), kinds: [ 'cut', 'portrait', 'lora', 'upload', 'member' ] } ),
 			chosen && el( Next, { href: href( 'kleidung' ) }, __( 'On to the clothes', 'autonewshost' ) )
 		);
 	}
@@ -1074,10 +1322,10 @@
 	function Start( { newsroom } ) {
 		const drafts = useData( newsroom ? REST + '?newsroom=' + newsroom : '' );
 		const [ busy, run ] = useClick();
-		const start = ( step ) =>
+		const start = ( ...step ) =>
 			run( async () => {
 				const draft = await post( '', { newsroom_id: newsroom } );
-				api.go( AREA, draft.id, step );
+				api.go( AREA, draft.id, ...step );
 			} );
 		const way = ( title, text, button ) => el( 'li', null, el( 'h2', null, title ), el( 'p', { className: 'anh-an-soft' }, text ), button );
 		return el(
@@ -1098,6 +1346,7 @@
 					{ className: 'anh-an-ways' },
 					way( __( 'Describe', 'autonewshost' ), __( 'Choose age, hair, clothes and expression. The AI makes several proposals.', 'autonewshost' ), el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'beschreiben' ) }, __( 'Describe a person', 'autonewshost' ) ) ),
 					way( __( 'Own picture', 'autonewshost' ), __( 'Upload a picture you have the rights to. Works without fal.', 'autonewshost' ), el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'bild' ) }, __( 'Start with a picture', 'autonewshost' ) ) ),
+					way( __( 'With a LoRA', 'autonewshost' ), __( 'You already have an invented person as a LoRA file. The AI makes several portraits with the same face.', 'autonewshost' ), el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'bild', 'lora' ) }, __( 'Start with a LoRA', 'autonewshost' ) ) ),
 					hasArea( 'fal' ) && way( __( 'From fal', 'autonewshost' ), __( 'Take over a character you have saved at fal. You can go on here from the page of the person.', 'autonewshost' ), el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Open the fal library', 'autonewshost' ) ) )
 				)
 			),
@@ -1131,10 +1380,10 @@
 		);
 	}
 
-	api.anchor = { Wizard };
+	api.anchor = { Lora, Wizard };
 
 	api.register( AREA, function ( { newsroom, path } ) {
-		const [ id, step ] = path;
+		const [ id, step, part ] = path;
 		if ( id === 'person' ) {
 			return el( OpenPerson, { key: step, id: step } );
 		}
@@ -1145,6 +1394,7 @@
 			key: id,
 			id,
 			step,
+			part,
 			href: ( target ) => link( AREA, id, target ),
 			onDone: ( member ) => api.go( 'redaktion', 'team', member ),
 			onDiscard: () => api.go( AREA ),
