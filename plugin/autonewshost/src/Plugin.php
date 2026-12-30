@@ -46,6 +46,7 @@ final class Plugin {
 		Studio\Module::register();
 		Staff\Module::register();
 		Style\Module::register();
+		Webauftritt\Module::register();
 		Render\Avatar\Module::register();
 		Startbild\Module::register();
 		// Components that come later register themselves with a class of this name.

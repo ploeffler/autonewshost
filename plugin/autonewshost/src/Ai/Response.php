@@ -21,11 +21,13 @@ final class Response {
 	 * @param string              $connection Connection that answered.
 	 * @param string              $provider   Its driver.
 	 * @param float               $usd        Cost in US dollars, 0 if unknown.
+	 * @param bool                $images     Whether the pictures of the task were looked at.
 	 */
 	public function __construct(
 		public readonly array $data,
 		public readonly string $connection = '',
 		public readonly string $provider = '',
-		public readonly float $usd = 0.0
+		public readonly float $usd = 0.0,
+		public readonly bool $images = false
 	) {}
 }

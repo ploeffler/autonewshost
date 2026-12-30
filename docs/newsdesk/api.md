@@ -78,8 +78,9 @@ Volltexte der Quellen gibt die Schnittstelle nicht heraus.
 | `system` | Anweisungen |
 | `schema` | JSON-Schema der Antwort. Für OpenAI-artige Dienste streng: `additionalProperties: false`, alle Eigenschaften in `required`. Ohne Angabe: `{"text": string}`. |
 | `tier` | `routine`, `check` (Standard) oder `hard`: wählt das Modell der Verbindung |
+| `images` | höchstens 4 Bilder als Liste aus `{type, data}`: `image/jpeg`, `image/png` oder `image/webp` und der Inhalt in Base64 (je höchstens 3 000 000 Zeichen). Nur Verbindungen von Anthropic und OpenAI sehen sie an; andere, und Modelle, die Bilder ablehnen, bekommen nur den Text. |
 
-Antwort: `{data, connection, provider, usage: {calls, usd, tokens}}`. Gefragt wird zuerst die aktive Verbindung, dann die anderen KI-Verbindungen mit dem Zweck „Prüfung“ in ihrer Reihenfolge. Es gelten deren Grenzen; ein kostenpflichtiger Dienst läuft nur mit Grenze. Schlüssel verlassen Autonewshost nie. Die Antwort ist ungeprüfte Modellausgabe.
+Antwort: `{data, connection, provider, usage: {calls, usd, tokens}}`, mit `images` dazu `images: true`, wenn die Bilder angesehen wurden. Gefragt wird zuerst die aktive Verbindung, dann die anderen KI-Verbindungen mit dem Zweck „Prüfung“ in ihrer Reihenfolge. Es gelten deren Grenzen; ein kostenpflichtiger Dienst läuft nur mit Grenze. Schlüssel verlassen Autonewshost nie. Die Antwort ist ungeprüfte Modellausgabe.
 
 Verbrauch je Aufrufer: `Api::usage( $days )`, `GET /usage?days=30` und unter „Kosten“.
 

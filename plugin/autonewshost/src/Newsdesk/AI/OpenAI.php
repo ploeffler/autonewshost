@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * OpenAI provider: the compatible client with OpenAI's fixed endpoint.
  */
-final class OpenAI extends OpenAICompatible implements ToolCapable {
+final class OpenAI extends OpenAICompatible implements ToolCapable, ImageCapable {
 
 	public const MCP_KIND = 'openai_mcp';
 
@@ -36,6 +36,11 @@ final class OpenAI extends OpenAICompatible implements ToolCapable {
 			'model_routine' => array( __( 'Model for routine tasks (grouping borderline cases, names)', 'autonewshost' ), 'text', 'gpt-6-luna' ),
 			'model_hard'    => array( __( 'Model for hard cases (second look at conflicts and held checks)', 'autonewshost' ), 'text', 'gpt-6.2-sol' ),
 		) + Tools::fields();
+	}
+
+	/** {@inheritDoc} */
+	public function complete_with_images( string $system, string $user, array $schema, array $images ): array {
+		return $this->ask( $system, $user, $schema, $images );
 	}
 
 	/** {@inheritDoc} */
