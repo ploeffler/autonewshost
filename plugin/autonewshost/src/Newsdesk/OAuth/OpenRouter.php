@@ -227,7 +227,7 @@ final class OpenRouter {
 			ConnectionsPage::back( false, self::error_text( $r['error'] ), $r['id'] ?? '' );
 			return;
 		}
-		ConnectionsPage::back( true, __( 'Signed in at OpenRouter. The key is stored encrypted.', 'autonewshost' ), $r['id'] );
+		ConnectionsPage::back_checked( __( 'Signed in at OpenRouter. The key is stored encrypted.', 'autonewshost' ), $r['id'] );
 	}
 
 	/**
@@ -250,7 +250,7 @@ final class OpenRouter {
 			<input type="hidden" name="action" value="<?php echo esc_attr( self::START ); ?>">
 			<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">
 			<?php wp_nonce_field( self::START ); ?>
-			<?php submit_button( '' === $c->get( 'api_key' ) ? __( 'Sign in at OpenRouter', 'autonewshost' ) : __( 'Sign in at OpenRouter again', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+			<?php submit_button( '' === $c->get( 'api_key' ) ? __( 'Sign in at OpenRouter', 'autonewshost' ) : __( 'Sign in at OpenRouter again', 'autonewshost' ), '' === $c->get( 'api_key' ) ? 'primary' : 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
 	}

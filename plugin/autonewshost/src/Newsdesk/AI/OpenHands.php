@@ -13,6 +13,7 @@
 namespace Autonewshost\Newsdesk\AI;
 
 use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
 use Autonewshost\Newsdesk\Connections\Status;
 
@@ -53,8 +54,14 @@ final class OpenHands extends Base {
 	private const START_MIN = 60;
 	private const IDLE_MIN  = 60;
 	private const IDLE_MAX  = 1800;
-	/** Models OpenHands Cloud offers free of charge for now (documentation, 2026-12-29). */
-	public const FREE_MODELS = array( 'openhands/deepseek-v4-flash', 'openhands/deepseek-v4.1-flash' );
+	/** Address of OpenHands Cloud. */
+	public const CLOUD = 'https://app.all-hands.dev';
+	/** Model a new connection to OpenHands Cloud starts with. */
+	public const FREE_MODEL = 'openhands/deepseek-v4.1-flash';
+	/** Models OpenHands Cloud offers free of charge for now; ProviderFactsTest compares them with data/ki-anbieter.json. */
+	public const FREE_MODELS = array( self::FREE_MODEL, 'openhands/deepseek-v4-flash' );
+	/** What the last run of the base session showed about its model, see trouble(). */
+	public const OPT_TROUBLE = 'anh_nd_openhands_trouble';
 	/** Seconds one call of the wake-up at run start may take; it runs before the stages. */
 	private const WAKE_TIMEOUT = 10;
 
@@ -84,7 +91,7 @@ final class OpenHands extends Base {
 	/** {@inheritDoc} */
 	public static function fields(): array {
 		return array(
-			'base_url'      => array( __( 'Server URL', 'autonewshost' ), 'url', 'https://app.all-hands.dev' ),
+			'base_url'      => array( __( 'Server URL', 'autonewshost' ), 'url', self::CLOUD ),
 			'api_key'       => array( __( 'API key', 'autonewshost' ), 'password', '' ),
 			'llm_model'     => array( __( 'Model as provider/model (empty = account default). A change applies at the next "Initialize"; a running base session keeps its model.', 'autonewshost' ), 'text', '' ),
 			'tools'         => array(
@@ -119,6 +126,56 @@ final class OpenHands extends Base {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Fields hardly anybody needs: an own server, tools and waiting times.
+	 *
+	 * @return string[]
+	 */
+	public static function advanced_fields(): array {
+		return array( 'base_url', 'tools', 'start_timeout', 'idle_timeout' );
+	}
+
+	/**
+	 * Settings a new connection starts with, see Editor::create(): its address is OpenHands Cloud,
+	 * so the free model is chosen. Stored, so that a later version never changes it.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function default_settings(): array {
+		return array( 'llm_model' => self::FREE_MODEL );
+	}
+
+	/**
+	 * Calls per day a new connection starts with, see Editor::create().
+	 */
+	public static function default_limit_calls(): int {
+		return Repository::adopted_call_limit();
+	}
+
+	/**
+	 * Drops a free model of OpenHands Cloud when the connection moves to an own server, which
+	 * does not have it. See Editor::apply().
+	 *
+	 * @param Connection           $before   Connection before the change.
+	 * @param array<string,string> $settings New settings.
+	 * @return array<string,string>
+	 */
+	public static function settle( Connection $before, array $settings ): array {
+		if ( self::is_cloud( $before ) && ! self::is_cloud( $before->with_settings( $settings ) ) && in_array( $settings['llm_model'] ?? '', self::FREE_MODELS, true ) ) {
+			unset( $settings['llm_model'] );
+		}
+		return $settings;
+	}
+
+	/**
+	 * Whether a connection uses OpenHands Cloud and not an own server.
+	 *
+	 * @param Connection $c Connection.
+	 */
+	public static function is_cloud( Connection $c ): bool {
+		return str_contains( $c->get( 'base_url', self::CLOUD ), 'all-hands.dev' );
 	}
 
 	/** {@inheritDoc} */
@@ -173,7 +230,8 @@ final class OpenHands extends Base {
 		if ( $cloud && str_starts_with( $model, 'openhands/' ) && ! in_array( $model, self::FREE_MODELS, true ) ) {
 			$credits = $this->credits();
 			if ( null !== $credits && (float) $credits['usd'] <= 0 ) {
-				return KeyCheck::result( KeyCheck::NO_CREDIT, self::label() );
+				/* translators: %s: model */
+				return KeyCheck::result( KeyCheck::NO_CREDIT, self::label(), '', sprintf( __( 'The key works, but the model %s costs credit and the account has none: choose another model or top up at OpenHands.', 'autonewshost' ), $model ) );
 			}
 		}
 		return KeyCheck::result( KeyCheck::OK, self::label(), '', __( 'OpenHands accepts the key. Whether the model can be used only shows with the first task.', 'autonewshost' ) );
@@ -449,12 +507,29 @@ final class OpenHands extends Base {
 	}
 
 	/**
-	 * Creates the sandbox and the anchor conversation and stores their ids.
+	 * Creates the sandbox and the anchor conversation and stores their ids. Waits until it runs;
+	 * OpenHandsStart does the same in short steps.
 	 *
 	 * @return array{sandbox_id:string,conversation_id:string}
 	 * @throws AiException On failure.
 	 */
 	public function initialize(): array {
+		$sandbox_id      = $this->create_sandbox();
+		$conversation_id = $this->await_start( $this->start_anchor( $sandbox_id ) );
+		$this->adopt( $sandbox_id, $conversation_id );
+		return array(
+			'sandbox_id'      => $sandbox_id,
+			'conversation_id' => $conversation_id,
+		);
+	}
+
+	/**
+	 * Creates a sandbox, unless too many sessions run or no start is left today.
+	 *
+	 * @return string Its id.
+	 * @throws AiException On failure.
+	 */
+	public function create_sandbox(): string {
 		$running = $this->running_sessions();
 		if ( null !== $running && $running >= self::MAX_RUNNING ) {
 			/* translators: 1: number of running sessions, 2: limit */
@@ -470,7 +545,17 @@ final class OpenHands extends Base {
 			throw new AiException( esc_html__( 'OpenHands: the sandbox was created without an ID.', 'autonewshost' ) );
 		}
 		self::count_start();
+		return $sandbox_id;
+	}
 
+	/**
+	 * Asks for the anchor conversation on a sandbox.
+	 *
+	 * @param string $sandbox_id Sandbox.
+	 * @return array<mixed> Start task, see read_start().
+	 * @throws AiException On failure.
+	 */
+	public function start_anchor( string $sandbox_id ): array {
 		$body  = array(
 			'sandbox_id'      => $sandbox_id,
 			'initial_message' => array(
@@ -487,21 +572,89 @@ final class OpenHands extends Base {
 		if ( '' !== $model ) {
 			$body['llm_model'] = $model;
 		}
-		$start           = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
-		$conversation_id = $this->await_start( is_array( $start ) ? $start : array() );
+		$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
+		return is_array( $start ) ? $start : array();
+	}
 
+	/**
+	 * State of a start task.
+	 *
+	 * @param string $task_id Start task.
+	 * @return array<mixed>
+	 * @throws AiException On network errors.
+	 */
+	public function read_start( string $task_id ): array {
+		$tasks = Http::ok( 'GET', $this->base() . '/api/v1/app-conversations/start-tasks?ids=' . rawurlencode( $task_id ), $this->headers(), null, 30 );
+		return is_array( $tasks ) && isset( $tasks[0] ) && is_array( $tasks[0] ) ? $tasks[0] : ( is_array( $tasks ) ? $tasks : array() );
+	}
+
+	/**
+	 * Makes a conversation the anchor.
+	 *
+	 * @param string $sandbox_id      Sandbox.
+	 * @param string $conversation_id Conversation.
+	 * @throws AiException On network errors, after the ids are stored.
+	 */
+	public function adopt( string $sandbox_id, string $conversation_id ): void {
 		update_option( self::OPT_SANDBOX, $sandbox_id, false );
 		update_option( self::OPT_CONVERSATION, $conversation_id, false );
 		update_option( self::OPT_ALLOWED, self::signature( $this->allowed_connectors() ), false );
-		update_option( self::OPT_MODEL, $model, false );
+		update_option( self::OPT_MODEL, trim( (string) $this->setting( 'llm_model' ) ), false );
 		self::save_pending( null );
+		delete_option( self::OPT_TROUBLE );
 		$conversation = $this->conversation( $conversation_id );
 		update_option( self::OPT_UI_URL, (string) ( $conversation['conversation_ui_url'] ?? '' ), false );
+	}
 
-		return array(
-			'sandbox_id'      => $sandbox_id,
-			'conversation_id' => $conversation_id,
-		);
+	/**
+	 * How the first run of the anchor ended.
+	 *
+	 * @param string $conversation_id Conversation.
+	 * @return string|null Null while it runs, empty once the model has answered, else what went wrong.
+	 * @throws AiException On network errors.
+	 */
+	public function anchor_error( string $conversation_id ): ?string {
+		$items = self::ordered( Http::ok( 'GET', $this->base() . '/api/v1/conversation/' . rawurlencode( $conversation_id ) . '/events/search?limit=100', $this->headers(), null, 30 ) );
+		foreach ( $items as $event ) {
+			if ( 'ConversationErrorEvent' === ( $event['kind'] ?? '' ) ) {
+				return self::run_error( $event );
+			}
+			if ( 'agent' === ( $event['source'] ?? '' ) && 'MessageEvent' === ( $event['kind'] ?? 'MessageEvent' ) && '' !== trim( self::event_text( $event ) ) ) {
+				return '';
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Sentence for an error of the base session. If its model is gone or costs credit the account
+	 * does not have, that is remembered until there is another session or an answer. The model is
+	 * never changed here.
+	 *
+	 * @param array<mixed> $event ConversationErrorEvent with `code` and `detail`.
+	 */
+	private static function run_error( array $event ): string {
+		$text  = implode( ' ', array_filter( array( $event['code'] ?? '', $event['detail'] ?? '' ), 'is_string' ) );
+		$model = self::model_label( (string) self::model_started() );
+		if ( preg_match( '/insufficient|credit|budget|payment|billing|\b402\b/i', $text ) ) {
+			/* translators: %s: model */
+			$trouble = sprintf( __( 'OpenHands: the model %s costs credit the account does not have. Choose another model, save and press "Rebuild", or top up at OpenHands. The model is never changed by itself.', 'autonewshost' ), $model );
+		} elseif ( preg_match( '/NotFoundError|model.{0,120}(not (found|available|supported|exist)|no longer|invalid|unknown|deprecated)|(invalid|unknown|unsupported) model/is', $text ) ) {
+			/* translators: %s: model */
+			$trouble = sprintf( __( 'OpenHands: the model %s is no longer available. Choose another model, save and press "Rebuild". The model is never changed by itself.', 'autonewshost' ), $model );
+		} else {
+			return __( 'OpenHands: the run ended with an error (ConversationErrorEvent).', 'autonewshost' );
+		}
+		update_option( self::OPT_TROUBLE, $trouble, false );
+		return $trouble;
+	}
+
+	/**
+	 * Why the model of the base session cannot be used, empty as long as nothing is known.
+	 */
+	public static function trouble(): string {
+		$trouble = get_option( self::OPT_TROUBLE, '' );
+		return is_string( $trouble ) ? $trouble : '';
 	}
 
 	/**
@@ -519,17 +672,26 @@ final class OpenHands extends Base {
 			if ( '' !== $id ) {
 				return $id;
 			}
-			$status = strtoupper( (string) ( $task['status'] ?? '' ) );
-			if ( in_array( $status, array( 'ERROR', 'FAILED' ), true ) ) {
-				/* translators: %s: error detail */
-				throw new AiException( esc_html( sprintf( __( 'OpenHands: start failed. %s', 'autonewshost' ), $task['detail'] ?? '' ) ) );
-			}
-			if ( self::now() > $deadline || empty( $start['id'] ) ) {
-				throw new AiException( esc_html__( 'OpenHands: the anchor conversation does not start.', 'autonewshost' ) );
-			}
+			self::check_start( $task, self::now() > $deadline || empty( $start['id'] ) );
 			self::pause( 3 );
-			$tasks = Http::ok( 'GET', $this->base() . '/api/v1/app-conversations/start-tasks?ids=' . rawurlencode( (string) $start['id'] ), $this->headers(), null, 30 );
-			$task  = is_array( $tasks ) && isset( $tasks[0] ) && is_array( $tasks[0] ) ? $tasks[0] : ( is_array( $tasks ) ? $tasks : array() );
+			$task = $this->read_start( (string) $start['id'] );
+		}
+	}
+
+	/**
+	 * Stops when a start without a conversation failed or takes too long.
+	 *
+	 * @param array<mixed> $task Start response or task.
+	 * @param bool         $over No more waiting.
+	 * @throws AiException In both cases.
+	 */
+	public static function check_start( array $task, bool $over ): void {
+		if ( in_array( strtoupper( (string) ( $task['status'] ?? '' ) ), array( 'ERROR', 'FAILED' ), true ) ) {
+			/* translators: %s: error detail */
+			throw new AiException( esc_html( sprintf( __( 'OpenHands: start failed. %s', 'autonewshost' ), is_string( $task['detail'] ?? null ) ? $task['detail'] : '' ) ) );
+		}
+		if ( $over ) {
+			throw new AiException( esc_html__( 'OpenHands: the anchor conversation does not start.', 'autonewshost' ) );
 		}
 	}
 
@@ -866,7 +1028,7 @@ final class OpenHands extends Base {
 	/**
 	 * Current time (replaceable in tests).
 	 */
-	private static function now(): int {
+	public static function now(): int {
 		return null !== self::$clock ? (int) ( self::$clock )() : time();
 	}
 
@@ -875,7 +1037,7 @@ final class OpenHands extends Base {
 	 *
 	 * @param int $seconds Seconds.
 	 */
-	private static function pause( int $seconds ): void {
+	public static function pause( int $seconds ): void {
 		if ( null !== self::$sleeper ) {
 			( self::$sleeper )( $seconds );
 			return;
@@ -886,7 +1048,7 @@ final class OpenHands extends Base {
 	/**
 	 * Waiting time for the start of sandbox and anchor, in seconds.
 	 */
-	private function start_timeout(): int {
+	public function start_timeout(): int {
 		return max( self::START_MIN, min( 900, (int) $this->setting( 'start_timeout' ) ) );
 	}
 
@@ -1080,13 +1242,15 @@ final class OpenHands extends Base {
 				$pending['activity'] = $now;
 				self::save_pending( $pending );
 			}
-			if ( self::has_error_after_marker( $events, $marker ) ) {
+			$failed = self::error_after_marker( $events, $marker );
+			if ( null !== $failed ) {
 				self::save_pending( null );
-				throw new AiException( esc_html__( 'OpenHands: the run ended with an error (ConversationErrorEvent).', 'autonewshost' ) );
+				throw new AiException( esc_html( self::run_error( $failed ) ) );
 			}
 			$replies = self::replies_after_marker( $events, $marker );
 			foreach ( array_reverse( $replies ) as $reply ) {
 				if ( null !== Http::try_json( $reply ) ) {
+					delete_option( self::OPT_TROUBLE ); // The model works.
 					return $reply;
 				}
 			}
@@ -1253,17 +1417,25 @@ final class OpenHands extends Base {
 	 * @param string $marker Marker.
 	 */
 	public static function has_error_after_marker( $events, string $marker ): bool {
+		return null !== self::error_after_marker( $events, $marker );
+	}
+
+	/**
+	 * The error event that ended the run after the marker, if any.
+	 *
+	 * @param mixed  $events Response of events/search.
+	 * @param string $marker Marker.
+	 * @return array<mixed>|null
+	 */
+	private static function error_after_marker( $events, string $marker ): ?array {
 		$items = self::ordered( $events );
 		$start = self::marker_index( $items, $marker );
-		if ( $start < 0 ) {
-			return false;
-		}
-		foreach ( array_slice( $items, $start + 1 ) as $event ) {
+		foreach ( $start < 0 ? array() : array_slice( $items, $start + 1 ) as $event ) {
 			if ( 'ConversationErrorEvent' === ( $event['kind'] ?? '' ) ) {
-				return true;
+				return $event;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	/**

@@ -55,8 +55,14 @@ Im Code: `Autonewshost\Webauftritt\Module::last()` sagt, ob und wann zuletzt etw
 
 Unter **Verbindungen › KI-Anbieter** gibt es je Anbieter eine eigene Art von Verbindung. Was welcher Anbieter kostet und kann, steht im Vergleich [ki-anbieter.md](ki-anbieter.md).
 
-- **Google Gemini** und **OpenRouter** sind vorausgefüllt: Adresse, Modelle und ein Tageslimit von 200 Abrufen stehen schon da, es fehlt nur der Schlüssel. Limit und Modelle lassen sich ändern. ANH spricht Gemini über Googles OpenAI-kompatible Schnittstelle an; Google nennt sie Beta.
-- **Bei OpenRouter anmelden** ersetzt das Einfügen eines Schlüssels: anmelden, zustimmen, zurück in ANH. OpenRouter legt dabei einen Schlüssel an, den ANH verschlüsselt an der Verbindung speichert und nie anzeigt. Die Anmeldung gilt nur für die Person, die sie begonnen hat, zehn Minuten lang und einmal; bricht sie ab, bleibt alles, wie es war. Sie braucht eine Website mit `https`. Ein früherer Schlüssel bleibt bei OpenRouter bestehen, bis er dort gelöscht wird.
+Am einfachsten geht es über den Schritt **KI-Verbindung** der Einrichtung: Je Anbieter gibt es eine Karte mit Stand, Kosten und dem, was man vorher braucht, und hinter **Schlüssel holen** eine Anleitung in fünf Schritten. Sie öffnet hier genau die passende Verbindung und legt sie an, falls es sie nicht gibt; ein Hinweis oben führt zurück. Der Schlüssel wird nur hier eingetragen.
+
+- **Beim Speichern** prüft ANH den Schlüssel von selbst und schreibt das Ergebnis in einem Satz an die Verbindung. Hat die Verbindung in Verwendung nie einen Schlüssel bekommen, tritt die neue an ihre Stelle, sobald deren Schlüssel angenommen ist. Sonst bleibt die Auswahl, wie sie ist.
+- **Neue Verbindungen** zu OpenHands, Claude, OpenAI, Gemini und OpenRouter sind vorausgefüllt: Modelle und ein Tageslimit von 200 Aufrufen stehen schon da, es fehlt nur der Schlüssel. Limit und Modelle lassen sich ändern. Vorhandene Verbindungen bleiben unverändert.
+- **OpenHands** beginnt mit einem Modell, das derzeit kostenlos ist; der Anbieter kann das jederzeit ändern. Ist der Schlüssel angenommen und gibt es noch keine Sitzung, bereitet ANH sie von selbst vor und zeigt den Fortschritt in drei Schritten. Neu laden oder doppelt klicken startet keine zweite. Bricht der Start ab, geht es mit **Noch einmal versuchen** weiter. **Neu aufbauen** braucht weiter die Bestätigung. Ein eigener Server, Werkzeuge und Wartezeiten stehen unter **Erweitert**.
+- **Modell weg oder kostenpflichtig:** Meldet OpenHands, dass es das Modell nicht mehr gibt oder dass Guthaben fehlt, steht das an der Verbindung und auf der Karte, mit der Bitte, ein anderes zu wählen. ANH wechselt das Modell nie von selbst.
+- **Google Gemini:** Für Websites mit Besuchern in der EU ist die bezahlte Stufe gedacht. ANH spricht Gemini über Googles OpenAI-kompatible Schnittstelle an; Google nennt sie Beta.
+- **Bei OpenRouter anmelden** ist dort der Hauptknopf und ersetzt das Einfügen eines Schlüssels: anmelden, zustimmen, zurück in ANH. OpenRouter legt dabei einen Schlüssel an, den ANH verschlüsselt an der Verbindung speichert und nie anzeigt. Die Anmeldung gilt nur für die Person, die sie begonnen hat, zehn Minuten lang und einmal; bricht sie ab, bleibt alles, wie es war. Sie braucht eine Website mit `https`. Ein früherer Schlüssel bleibt bei OpenRouter bestehen, bis er dort gelöscht wird.
 - **OpenRouter ist ein Vermittler:** Die Texte gehen an OpenRouter und von dort an den Anbieter des gewählten Modells.
 - **Vorhandene Verbindungen** der Art „OpenAI-compatible“ bleiben unverändert, auch wenn sie auf Gemini oder OpenRouter zeigen.
 
@@ -74,7 +80,7 @@ Unter **Verbindungen › KI-Anbieter** gibt es je Anbieter eine eigene Art von V
 
 Ob Guthaben da ist, zeigen Claude, OpenAI und Gemini ohne bezahlten Aufruf meist nicht. Der Satz sagt das dann dazu.
 
-Im Code: `Newsdesk\AI\Base::verify()` liefert `ok`, `code` und `text`, die Gründe stehen in `Newsdesk\AI\KeyCheck`.
+Im Code: `Newsdesk\AI\Base::verify()` liefert `ok`, `code` und `text`, die Gründe stehen in `Newsdesk\AI\KeyCheck`. `Newsdesk\AI\Verdict` führt die Prüfung beim Speichern aus und merkt sich das Ergebnis, `Newsdesk\AI\OpenHandsStart` den Stand des ersten Starts. Die Karten baut `Redaktion\ProviderCards` aus `data/ki-anbieter.json`.
 
 ## Verbindungen je Redaktion
 

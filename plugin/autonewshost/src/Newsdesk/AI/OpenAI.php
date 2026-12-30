@@ -8,6 +8,7 @@
 namespace Autonewshost\Newsdesk\AI;
 
 use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,6 +27,13 @@ final class OpenAI extends OpenAICompatible implements ToolCapable, ImageCapable
 	/** {@inheritDoc} */
 	public static function label(): string {
 		return 'OpenAI';
+	}
+
+	/**
+	 * Calls per day a new connection starts with, see Editor::create().
+	 */
+	public static function default_limit_calls(): int {
+		return Repository::adopted_call_limit();
 	}
 
 	/** {@inheritDoc} */
