@@ -11,6 +11,7 @@ use Autonewshost\Fal\Importer;
 use Autonewshost\Fal\RelayError;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Mirror\Vault;
+use Autonewshost\Render\Avatar\Fitting;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -21,9 +22,16 @@ defined( 'ABSPATH' ) || exit;
 final class Pictures {
 
 	/**
-	 * What is known about an attachment: connection id => encrypted url, file, asset and placed.
+	 * What is known about an attachment: connection id => encrypted url, fit, file, asset
+	 * and placed. `fit` is the address of a version every video model takes, if the picture itself is
+	 * too large for some or of another kind.
 	 */
 	public const META = '_anh_fal_address';
+
+	/**
+	 * Seconds to wait for a picture when looking whether it is there.
+	 */
+	private const LOOK = 10;
 
 	/**
 	 * Address of a picture at fal. Uploads it if the picture or the connection is new.
@@ -42,15 +50,69 @@ final class Pictures {
 	}
 
 	/**
+	 * Address of a picture in a form every video model takes. It is the picture itself if possible.
+	 *
+	 * @param int        $attachment Attachment.
+	 * @param Connection $c          Connection.
+	 * @param bool       $check      Whether to look if a known address can still be loaded; if not,
+	 *                               the picture is uploaded again.
+	 * @throws RelayError If the upload fails.
+	 */
+	public static function fitting( int $attachment, Connection $c, bool $check = false ): string {
+		$type  = Fitting::type( (string) get_attached_file( $attachment ) );
+		$field = '' !== $type && get_post_mime_type( $attachment ) === $type ? 'url' : 'fit';
+		$known = self::read( $attachment, $c );
+		if ( '' !== $known[ $field ] && ( ! $check || self::reachable( $known[ $field ] ) ) ) {
+			return $known[ $field ];
+		}
+		if ( '' !== $known[ $field ] ) {
+			// Noted before the upload, so that a failure does not bring the dead address back. The
+			// new file is another picture of the library, so it is put into the collections again.
+			$known = array(
+				$field   => '',
+				'asset'  => '',
+				'placed' => array(),
+			) + $known;
+			self::write( $attachment, $c, $known );
+		}
+		$provider        = Shelf::provider( $c );
+		$known[ $field ] = 'url' === $field ? $provider->upload( $attachment ) : $provider->upload_fitting( $attachment );
+		self::write( $attachment, $c, $known );
+		return $known[ $field ];
+	}
+
+	/**
+	 * Whether a picture can be loaded. Asks for its first byte only.
+	 *
+	 * @param string $url Address.
+	 */
+	private static function reachable( string $url ): bool {
+		if ( ! Importer::allowed( $url ) ) {
+			return false;
+		}
+		$answer = wp_safe_remote_get(
+			$url,
+			array(
+				'timeout'             => self::LOOK,
+				'redirection'         => 0,
+				'limit_response_size' => 1024,
+				'headers'             => array( 'Range' => 'bytes=0-0' ),
+			)
+		);
+		return in_array( (int) wp_remote_retrieve_response_code( $answer ), array( 200, 206 ), true );
+	}
+
+	/**
 	 * Puts a picture into a collection. Does nothing if Autonewshost has put it there before.
 	 *
 	 * @param int        $attachment Attachment.
 	 * @param Connection $c          Connection.
 	 * @param string     $collection Id of the collection.
+	 * @param bool       $fitting    Whether the version for videos will do, see fitting().
 	 * @throws RelayError If it fails.
 	 */
-	public static function place( int $attachment, Connection $c, string $collection ): void {
-		$url   = self::address( $attachment, $c );
+	public static function place( int $attachment, Connection $c, string $collection, bool $fitting = false ): void {
+		$url   = $fitting ? self::fitting( $attachment, $c ) : self::address( $attachment, $c );
 		$known = self::read( $attachment, $c );
 		if ( in_array( $collection, $known['placed'], true ) ) {
 			return;
@@ -79,6 +141,7 @@ final class Pictures {
 				$c,
 				array(
 					'url'   => '',
+					'fit'   => '',
 					'asset' => '',
 				) + $known
 			);
@@ -121,7 +184,7 @@ final class Pictures {
 	 *
 	 * @param int        $attachment Attachment.
 	 * @param Connection $c          Connection.
-	 * @return array{url:string,file:string,asset:string,placed:string[]}
+	 * @return array{url:string,fit:string,file:string,asset:string,placed:string[]}
 	 */
 	private static function read( int $attachment, Connection $c ): array {
 		$all   = get_post_meta( $attachment, self::META, true );
@@ -129,6 +192,7 @@ final class Pictures {
 		$file  = self::file( $attachment );
 		$empty = array(
 			'url'    => '',
+			'fit'    => '',
 			'file'   => $file,
 			'asset'  => '',
 			'placed' => array(),

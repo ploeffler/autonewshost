@@ -13,7 +13,6 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
 use Autonewshost\Newsroom\Repository;
-use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\RenderJob;
@@ -101,17 +100,17 @@ final class Production {
 	}
 
 	/**
-	 * Files of the start pictures for the clips of a job.
+	 * Start pictures for the clips of a job.
 	 *
 	 * @param RenderJob $job Job.
-	 * @return (\Closure(int,string):string)|null Gets staff id and scene, returns the file or an empty
-	 *                                            text; null if the clips start with the portraits.
+	 * @return (\Closure(int,string):int)|null Gets staff id and scene, returns the attachment or 0;
+	 *                                         null if the clips start with the portraits.
 	 */
-	public static function files( RenderJob $job ): ?\Closure {
+	public static function images( RenderJob $job ): ?\Closure {
 		if ( ! Settings::uses( $job->show_id, Settings::LANDSCAPE ) || self::with_portrait( $job->episode_id ) ) {
 			return null;
 		}
-		return static fn( int $person, string $scene ): string => Looks::picture( Pictures::picture( $job->show_id, $person, $scene ) );
+		return static fn( int $person, string $scene ): int => Pictures::picture( $job->show_id, $person, $scene );
 	}
 
 	/**

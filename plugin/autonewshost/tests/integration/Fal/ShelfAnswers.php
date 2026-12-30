@@ -168,6 +168,16 @@ trait ShelfAnswers {
 				)
 			);
 		}
+		if ( str_ends_with( $parts['host'], 'fal.run' ) ) {
+			$order = 'https://queue.fal.run/x/requests/' . count( $this->sent );
+			return self::shelf_answer(
+				200,
+				array(
+					'status_url'   => $order . '/status',
+					'response_url' => $order,
+				)
+			);
+		}
 		if ( str_ends_with( $parts['host'], 'fal.media' ) ) {
 			ob_start();
 			imagepng( imagecreatetruecolor( 40, 30 ) );
