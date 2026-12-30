@@ -36,7 +36,7 @@
 .anh-f-tile { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface, #fff); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .anh-f-tile:hover { border-color: var(--field); }
 .anh-f-tile[aria-pressed="true"], .anh-f-tile.is-chosen { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
-.anh-f-tile:focus-within { outline: 3px solid #0a7f99; outline-offset: 2px; }
+.anh-f-tile:focus-within { outline: 3px solid var(--focus, #0a7f99); outline-offset: 2px; }
 .anh-f-tile img, .anh-f-none { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--paper, #edf1f5); }
 .anh-f-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; overflow-wrap: anywhere; }
 .anh-f-text strong { font-weight: 600; }

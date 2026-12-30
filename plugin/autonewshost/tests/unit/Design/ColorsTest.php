@@ -172,7 +172,7 @@ final class ColorsTest extends TestCase {
 	 */
 	public static function workspace_files(): array {
 		$files = array();
-		foreach ( array( 'redaktion.css', 'bereich-redaktion.css', 'app.js', 'bausteine.js', 'einrichtung.js', 'meldungen.js', 'auswertung.js', 'kanaele.js' ) as $file ) {
+		foreach ( array( 'redaktion.css', 'bereich-redaktion.css', 'app.js', 'bausteine.js', 'einrichtung.js', 'meldungen.js', 'auswertung.js', 'kanaele.js', 'anchor.js', 'clips.js', 'fal.js', 'heute.js', 'redaktion.js', 'schreibhilfe.js', 'startbilder.js', 'szenen.js', 'sendungen.js' ) as $file ) {
 			$files[ $file ] = array( $file );
 		}
 		return $files;
@@ -209,7 +209,17 @@ final class ColorsTest extends TestCase {
 			// Number of open tasks.
 			'#ff5449',
 			'#0b1b2c',
+			// Errors and warnings of the clips and presenters, states of the start pictures.
+			'#a5160c',
+			'#8c1d13',
+			'#7a4b00',
+			'#c77700',
+			'#1d7a3e',
 		);
+		if ( 'sendungen.js' === $file ) {
+			// Colours a new studio starts with. They belong to the video, not to the workspace.
+			array_push( $fixed, '#13243a', '#19b9b0' );
+		}
 		$this->assertSame( array(), array_values( array_diff( $found[0], $fixed ) ) );
 	}
 

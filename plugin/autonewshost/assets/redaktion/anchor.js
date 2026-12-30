@@ -51,7 +51,7 @@
 .anh-an-panel { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .anh-an-panel:hover { box-shadow: inset 0 0 0 3px #fff; }
 .anh-an-panel span { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); color: var(--surface, #fff); font-size: 18px; font-weight: 700; line-height: 1; }
-.anh-an-panel[aria-pressed="true"] span { background: var(--accent); color: var(--ink); }
+.anh-an-panel[aria-pressed="true"] span { background: var(--accent); color: var(--on-accent, #0b1b2c); }
 .anh-an-frame { position: absolute; border: 3px solid var(--accent); box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1px var(--ink); cursor: move; touch-action: none; }
 .anh-an-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .anh-an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -64,7 +64,7 @@
 .anh-an-ways > li { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
 .anh-an-part > .anh-an-ways { max-width: none; }
 .anh-an-look { display: block; max-width: 420px; width: 100%; height: auto; border-radius: 14px; }
-.anh-an video { display: block; width: 100%; max-width: 640px; max-height: 70vh; border-radius: 14px; background: #000; }
+.anh-an video { display: block; width: 100%; max-width: 640px; max-height: 70vh; border-radius: 14px; background: var(--base, #000); }
 .anh-an-show { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .anh-an-show img, .anh-an-show .anh-an-none { width: 96px; border-radius: 8px; }
 .anh-an-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; }
