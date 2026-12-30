@@ -1,0 +1,701 @@
+/*
+ * Area "Start pictures" of the newsroom workspace.
+ *
+ *   #/startbilder/12                  all start pictures of show 12
+ *   #/startbilder/12/71-desk-portrait one picture: take, correct, make anew, upload
+ */
+( function ( wp, api ) {
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { Button, CheckboxControl, TextControl } = wp.components;
+	const { __, _n, sprintf } = wp.i18n;
+	const { Failure, Form, Header, Loading, link, notify, useData } = api;
+
+	const AREA = 'startbilder';
+	const REST = '/autonewshost/v1/startbilder/';
+	const POLL = 4000;
+	const PAUSE = 400;
+
+	const CSS = `
+.anh-b { display: flex; flex-direction: column; gap: 24px; }
+.anh-b-part { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
+.anh-b-part > * { max-width: 760px; }
+.anh-b-part > .anh-b-grid, .anh-b-part > .anh-b-pair { max-width: none; }
+.anh-b-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.anh-b-grid > li { display: flex; min-width: 0; }
+.anh-b-tile { flex: 1; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface, #fff); }
+.anh-r a.anh-b-tile { color: var(--ink); text-decoration: none; }
+a.anh-b-tile:hover { border-color: var(--field); }
+.anh-b-tile img, .anh-b-none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--paper, #edf1f5); }
+.anh-b-none { display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+.anh-b-text { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; overflow-wrap: anywhere; }
+.anh-b-soft { color: var(--ink-soft); }
+.anh-b-state { font-weight: 600; }
+.anh-b-state::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #8a94a0; }
+.anh-b-state.is-present::before { background: #1d7a3e; }
+.anh-b-state.is-stale::before, .anh-b-state.is-review::before { background: #c77700; }
+.anh-b-state.is-working::before { background: #1f6feb; }
+.anh-b-state.is-failed::before, .anh-b-state.is-missing::before { background: #a3160d; }
+.anh-b-pair { display: flex; flex-wrap: wrap; gap: 20px; }
+.anh-b-figure { flex: 1 1 320px; max-width: 760px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.anh-b-figure.is-portrait { flex: 0 1 300px; }
+.anh-b-frame { position: relative; }
+.anh-b-frame img { display: block; width: 100%; border-radius: 14px; background: var(--paper, #edf1f5); }
+.anh-b-frame.is-portrait::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed #fff; box-shadow: 0 -1px 0 #0b1b2c; }
+.anh-b-price { font-size: 20px; font-weight: 700; }
+.anh-b-write { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.anh-b-write label { font-size: 15px; font-weight: 600; }
+.anh-b-write textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; }
+.anh-b-choices { margin: 0; padding: 4px; list-style: none; border: 1px solid var(--field); border-radius: 10px; background: var(--surface, #fff); }
+.anh-b-choices li { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.anh-b-choices li[aria-selected="true"] { background: var(--active, #e3edf7); }
+.anh-b-readable { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.anh-b-readable mark { padding: 1px 6px; border-radius: 6px; background: #cfeff5; color: #064a5a; font-weight: 600; }
+.anh-b-readable mark.is-unknown { background: #ffe0dd; color: #6f110b; }
+.anh-b-prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.anh-b details > summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
+.anh-b details > summary::before { content: "+"; width: 20px; }
+.anh-b details[open] > summary::before { content: "–"; }
+.anh-b input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
+.anh-b .components-base-control__label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
+.anh-b input[type="text"] { min-height: 44px; font-size: 16px; }
+.anh-b .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
+@media (max-width: 782px) {
+	.anh-b-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+	.anh-b-text { padding: 10px; }
+}
+`;
+
+	/* The same names as in the area "Studio scenes". */
+	const scenes = {
+		total: __( 'Wide view', 'autonewshost' ),
+		desk: __( 'Desk', 'autonewshost' ),
+		screen: __( 'Desk with screen', 'autonewshost' ),
+		pair: __( 'Desk for two', 'autonewshost' ),
+		talk: __( 'Conversation', 'autonewshost' ),
+		round: __( 'Discussion round', 'autonewshost' ),
+		close: __( 'Close view', 'autonewshost' ),
+		breaking: __( 'Breaking news', 'autonewshost' ),
+	};
+	const shapes = { landscape: '16:9', portrait: '9:16' };
+	const states = {
+		present: __( 'Ready', 'autonewshost' ),
+		missing: __( 'Missing', 'autonewshost' ),
+		stale: __( 'Outdated', 'autonewshost' ),
+		working: __( 'In progress', 'autonewshost' ),
+		review: __( 'New picture to look at', 'autonewshost' ),
+		failed: __( 'Failed', 'autonewshost' ),
+	};
+	/* What has changed since a picture was made. */
+	const reasons = {
+		picture: __( 'the picture of the person', 'autonewshost' ),
+		outfit: __( 'the outfit for this show', 'autonewshost' ),
+		scene: __( 'the picture of the scene', 'autonewshost' ),
+		appearance: __( 'the description of the person', 'autonewshost' ),
+		studio: __( 'the description of the studio', 'autonewshost' ),
+		style: __( 'the style of the station', 'autonewshost' ),
+	};
+	const steps = {
+		queued: __( 'The order waits for the next background run.', 'autonewshost' ),
+		sending: __( 'The order is being sent to fal.', 'autonewshost' ),
+		running: __( 'fal is working on the picture.', 'autonewshost' ),
+		ready: __( 'The picture is ready and will be stored.', 'autonewshost' ),
+		storing: __( 'The picture is being stored.', 'autonewshost' ),
+		done: __( 'The picture is ready and will be stored.', 'autonewshost' ),
+		failed: __( 'There is no picture.', 'autonewshost' ),
+		unclear: __( 'It is unclear whether fal took the order. It counts as paid and is not sent again. Look at your fal account before you order once more.', 'autonewshost' ),
+	};
+
+	/* Helpers. */
+
+	const post = ( path, data = {} ) => wp.apiFetch( { path: REST + path, method: 'POST', data } );
+	const errorText = ( error ) => ( error && error.message ) || __( 'Something went wrong.', 'autonewshost' );
+	/* translators: %s: amount of money. */
+	const dollars = ( amount ) => sprintf( __( '%s US dollars', 'autonewshost' ), amount.toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 } ) );
+	const label = ( cell ) => scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
+	const cellPath = ( show, cell ) => show.id + '/bilder/' + cell.key;
+
+	/* Number of an order. crypto.randomUUID() is missing on sites without https. */
+	function uuid() {
+		const bytes = window.crypto.getRandomValues( new Uint8Array( 16 ) );
+		bytes[ 6 ] = ( bytes[ 6 ] % 16 ) + 64;
+		bytes[ 8 ] = ( bytes[ 8 ] % 64 ) + 128;
+		return Array.from( bytes, ( byte, index ) => ( [ 4, 6, 8, 10 ].includes( index ) ? '-' : '' ) + byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	}
+
+	/* An order that nobody can repeat without looking at it first. */
+	const stuck = ( cell ) => Boolean( cell.order ) && ( cell.order.again || cell.order.state === 'unclear' );
+	/* What the button for all missing pictures orders. */
+	const wanted = ( cell ) => ! cell.image && ! cell.next && cell.state !== 'working' && ! stuck( cell );
+	const possible = ( cell ) => cell.person_picture && cell.studio_picture.id > 0;
+
+	function Part( { title, children } ) {
+		return el( 'section', { className: 'anh-b-part' }, el( 'h2', null, title ), children );
+	}
+
+	/* One click at a time; run( work ) shows what went wrong and says whether it worked. */
+	function useBusy() {
+		const [ busy, setBusy ] = useState( false );
+		async function run( work ) {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			try {
+				await work();
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+			}
+			setBusy( false );
+		}
+		return [ busy, run ];
+	}
+
+	/* A button that does not take a second click while it works. */
+	function Act( { busy, onClick, children, ...props } ) {
+		return el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, ...props, onClick: () => busy || onClick() }, children );
+	}
+
+	/*
+	 * Price of pictures and the button that orders them. The price is asked for again whenever
+	 * `asked` changes; numbers of the orders stay, so that a lost answer does not order twice.
+	 */
+	function Order( { show, cells, fix, text, before, disabled, onChange, asked = '' } ) {
+		const keys = cells.map( ( cell ) => cell.key );
+		const [ round, setRound ] = useState( 0 );
+		const subject = JSON.stringify( [ keys, fix, asked, round ] );
+		const [ found, setFound ] = useState( {} );
+		const [ numbers, setNumbers ] = useState( () => Object.fromEntries( keys.map( ( key ) => [ key, uuid() ] ) ) );
+		const [ busy, run ] = useBusy();
+		const price = found.subject === subject ? found : null;
+		useEffect( () => {
+			let stopped = false;
+			const finish = ( answer ) => ! stopped && setFound( { ...answer, subject } );
+			post( show.id + '/preis', { cells: keys, fix } ).then( finish, ( error ) => finish( { usd: null, refusal: errorText( error ) } ) );
+			return () => {
+				stopped = true;
+			};
+		}, [ subject ] );
+
+		const ready = price && price.usd !== null && ! price.refusal;
+		const order = () => run( async () => {
+			if ( before ) {
+				await before();
+			}
+			const orders = Object.fromEntries( keys.map( ( key ) => [ key, numbers[ key ] || uuid() ] ) );
+			setNumbers( orders );
+			try {
+				onChange( await post( show.id + '/bilder', { orders, usd: price.usd, fix } ) );
+				setNumbers( {} );
+			} catch ( error ) {
+				setRound( round + 1 );
+				if ( error && error.data && error.data.status ) {
+					// The server has answered: some may have been ordered, the rest needs new numbers.
+					setNumbers( {} );
+					onChange( await wp.apiFetch( { path: REST + show.id } ) );
+				}
+				throw error;
+			}
+		} );
+		const sum = price && price.usd !== null && (
+			keys.length > 1
+				/* translators: 1: number of pictures, 2: price of all. */
+				? sprintf( __( '%1$d pictures cost %2$s together.', 'autonewshost' ), keys.length, dollars( price.usd ) )
+				/* translators: %s: price. */
+				: sprintf( __( 'This picture costs %s.', 'autonewshost' ), dollars( price.usd ) )
+		);
+		return el(
+			Fragment,
+			null,
+			el(
+				'div',
+				{ role: 'status' },
+				! price && el( 'p', { className: 'anh-b-soft' }, __( 'Asking for the price …', 'autonewshost' ) ),
+				sum && el( 'p', { className: 'anh-b-price' }, sum ),
+				price && price.refusal && el( 'p', { className: 'anh-r-note is-error' }, price.refusal )
+			),
+			el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, disabled: ! ready || disabled, onClick: order }, text ) )
+		);
+	}
+
+	/* The list. */
+
+	function Settings( { show, onChange } ) {
+		const { settings } = show;
+		return el(
+			Part,
+			{ title: __( 'Settings', 'autonewshost' ) },
+			el( Form, {
+				key: JSON.stringify( [ settings.on, settings.landscape, settings.portrait, settings.limit ] ),
+				fields: [
+					{ name: 'on', type: 'checkbox', label: __( 'Use start pictures in this show', 'autonewshost' ), help: __( 'If one is missing, the video waits. Episodes are made with the avatar service only.', 'autonewshost' ) },
+					{ name: 'landscape', type: 'checkbox', label: __( '16:9 for the episodes', 'autonewshost' ) },
+					{ name: 'portrait', type: 'checkbox', label: __( '9:16 for short videos', 'autonewshost' ), help: __( 'The picture fills the background, the person in it does not move. Without one a short video looks as before. Whether face and studio come out the same in both formats has not been tried yet, so compare them.', 'autonewshost' ) },
+					/* translators: %s: amount of money. */
+					...( show.can.limit ? [ { name: 'limit', type: 'number', min: 0, step: '0.01', label: __( 'Limit per month in US dollars', 'autonewshost' ), help: sprintf( __( 'Only for the start pictures of this show. This month: %s.', 'autonewshost' ), dollars( settings.spent ) ) } ] : [] ),
+				],
+				values: { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit },
+				onSave: async ( values ) => onChange( await post( String( show.id ), values ) ),
+			} ),
+			/* translators: 1: amount spent, 2: limit. */
+			! show.can.limit && el( 'p', { className: 'anh-b-soft' }, sprintf( __( 'This month: %1$s of %2$s.', 'autonewshost' ), dollars( settings.spent ), dollars( settings.limit ) ) )
+		);
+	}
+
+	function NoFal() {
+		return el( 'p', null, __( 'There is no connection to fal. An administrator can set one up; uploading works without it.', 'autonewshost' ) );
+	}
+
+	function Missing( { show, onChange } ) {
+		const cells = show.cells.filter( wanted );
+		const able = cells.filter( possible );
+		const fresh = show.cells.filter( ( cell ) => cell.state === 'review' );
+		const [ busy, run ] = useBusy();
+		const takeAll = () => run( async () => {
+			for ( const cell of fresh ) {
+				onChange( await post( cellPath( show, cell ), { action: 'take', image: cell.next.id } ) );
+			}
+			notify( __( 'Taken.', 'autonewshost' ) );
+		} );
+		return el(
+			Fragment,
+			null,
+			fresh.length > 0 && el(
+				Part,
+				{ title: __( 'New pictures', 'autonewshost' ) },
+				/* translators: %d: number of pictures. */
+				el( 'p', null, sprintf( _n( '%d new picture waits. It is used only after you take it.', '%d new pictures wait. They are used only after you take them.', fresh.length, 'autonewshost' ), fresh.length ) ),
+				el( 'div', { className: 'anh-r-actions' }, el( Act, { busy, onClick: takeAll }, __( 'Take all new pictures', 'autonewshost' ) ) )
+			),
+			cells.length > 0 && el(
+				Part,
+				{ title: __( 'Make what is missing', 'autonewshost' ) },
+				/* translators: %d: number of pictures. */
+				el( 'p', null, sprintf( _n( '%d picture is missing.', '%d pictures are missing.', cells.length, 'autonewshost' ), cells.length ) ),
+				! show.fal && el( NoFal ),
+				show.fal && able.length < cells.length && el(
+					'p',
+					{ className: 'anh-r-note' },
+					show.cells.some( ( cell ) => ! cell.studio_picture.id )
+						? __( 'The studio of this show has no picture yet. Without one no start picture can be made.', 'autonewshost' )
+						: __( 'Some people have no picture yet. Theirs are left out.', 'autonewshost' ),
+					show.studio.id > 0 && show.can.studio && ! show.cells[ 0 ].studio_picture.id && el( 'a', { href: link( 'szenen', show.studio.id ) }, __( 'To the scenes of the studio', 'autonewshost' ) )
+				),
+				show.fal && able.length > 0 && el( Order, {
+					key: able.map( ( cell ) => cell.key ).join(),
+					show,
+					cells: able,
+					asked: String( show.settings.limit ),
+					/* translators: %d: number of pictures. */
+					text: sprintf( _n( 'Make %d missing picture', 'Make %d missing pictures', able.length, 'autonewshost' ), able.length ),
+					onChange,
+				} )
+			)
+		);
+	}
+
+	function State( { cell } ) {
+		return el(
+			Fragment,
+			null,
+			el( 'span', { className: 'anh-b-state is-' + cell.state }, states[ cell.state ] ),
+			/* translators: %s: list of what has changed. */
+			cell.changed.length > 0 && el( 'span', { className: 'anh-b-soft' }, sprintf( __( 'Changed since then: %s', 'autonewshost' ), cell.changed.map( ( part ) => reasons[ part ] ).join( ', ' ) ) )
+		);
+	}
+
+	function Tile( { show, cell } ) {
+		const picture = cell.next || cell.image;
+		return el(
+			'li',
+			null,
+			el(
+				'a',
+				{ className: 'anh-b-tile', href: link( AREA, show.id, cell.key ) },
+				picture ? el( 'img', { src: picture.preview || picture.url, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-b-none', 'aria-hidden': true }, '–' ),
+				el( 'span', { className: 'anh-b-text' }, el( 'strong', null, label( cell ) ), el( State, { cell } ) )
+			)
+		);
+	}
+
+	function ListPage( { show, onChange } ) {
+		return el(
+			Fragment,
+			null,
+			el( Header, {
+				/* translators: %s: name of a show. */
+				title: sprintf( __( 'Start pictures of “%s”', 'autonewshost' ), show.title ),
+				intro: __( 'A start picture shows a person in a scene of the studio. The clips of an episode begin with it. During production no picture is ever made.', 'autonewshost' ),
+				back: { href: link( 'sendungen', show.id ), label: __( 'Back to the show', 'autonewshost' ) },
+			} ),
+			/* translators: %d: number of episodes. */
+			show.waiting > 0 && el( 'p', { className: 'anh-r-note is-error' }, sprintf( _n( '%d episode waits for start pictures.', '%d episodes wait for start pictures.', show.waiting, 'autonewshost' ), show.waiting ) ),
+			show.settings.on && ! show.service && el( 'p', { className: 'anh-r-note' }, __( 'The avatar service is not set up. Until then only short videos use start pictures.', 'autonewshost' ) ),
+			! show.settings.on && el( 'p', { className: 'anh-r-note' }, __( 'Start pictures are switched off for this show. You can prepare them here first and then switch them on.', 'autonewshost' ) ),
+			show.cells.length === 0 && el( 'p', { className: 'anh-r-empty' }, __( 'No start pictures are needed, because the newsroom has no presenter for this show yet.', 'autonewshost' ) ),
+			el( Missing, { show, onChange } ),
+			show.people.map( ( person ) =>
+				el(
+					Part,
+					{ key: person.id, title: person.name },
+					! person.picture.id && el( 'p', { className: 'anh-b-soft' }, __( 'This person has no picture yet. Upload start pictures of your own, or add a picture in the team first.', 'autonewshost' ) ),
+					el( 'ul', { className: 'anh-b-grid' }, show.cells.filter( ( cell ) => cell.person === person.id ).map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
+				)
+			),
+			el( Settings, { show, onChange } )
+		);
+	}
+
+	/* One picture. */
+
+	function Figure( { cell, picture, title, children } ) {
+		const portrait = cell.format === 'portrait';
+		return el(
+			'figure',
+			{ className: 'anh-b-figure' + ( portrait ? ' is-portrait' : '' ) },
+			el( 'figcaption', null, el( 'strong', null, title ) ),
+			el( 'div', { className: 'anh-b-frame' + ( portrait ? ' is-portrait' : '' ) }, el( 'img', { src: picture.preview || picture.url, alt: title } ) ),
+			children
+		);
+	}
+
+	function Pictures( { show, cell, onChange } ) {
+		const [ busy, run ] = useBusy();
+		const decide = ( action, text ) => run( async () => {
+			onChange( await post( cellPath( show, cell ), { action, image: cell.next.id } ) );
+			notify( text );
+		} );
+		return el(
+			Fragment,
+			null,
+			( cell.next || cell.image ) && el(
+				'div',
+				{ className: 'anh-b-pair' },
+				cell.next && el(
+					Figure,
+					{ cell, picture: cell.next, title: __( 'New picture', 'autonewshost' ) },
+					el(
+						'div',
+						{ className: 'anh-r-actions' },
+						el( Act, { variant: 'primary', busy, onClick: () => decide( 'take', __( 'Taken.', 'autonewshost' ) ) }, __( 'Take this picture', 'autonewshost' ) ),
+						el( Act, { busy, onClick: () => decide( 'drop', __( 'Put aside. It stays in the media library.', 'autonewshost' ) ) }, __( 'Do not take it', 'autonewshost' ) )
+					)
+				),
+				cell.image && el( Figure, { cell, picture: cell.image, title: __( 'Picture in use', 'autonewshost' ) } )
+			),
+			cell.format === 'portrait' && ( cell.next || cell.image ) && el( 'p', { className: 'anh-b-soft' }, __( 'The whole face must be below the dashed line, because headline and subtitles are above it. Otherwise correct the picture before you take it.', 'autonewshost' ) )
+		);
+	}
+
+	function Progress( { show, cell, onChange } ) {
+		const [ busy, run ] = useBusy();
+		const { order } = cell;
+		const bad = cell.state === 'failed';
+		return el(
+			Part,
+			{ title: __( 'Order', 'autonewshost' ) },
+			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, steps[ order.state ], order.error && ' ' + order.error ),
+			el( 'p', { className: 'anh-b-soft' }, dollars( order.usd ) ),
+			order.again && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, onClick: () => run( async () => onChange( await post( cellPath( show, cell ), { action: 'again' } ) ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) )
+		);
+	}
+
+	function Correct( { show, cell, onChange } ) {
+		const [ text, setText ] = useState( '' );
+		const [ asked, setAsked ] = useState( '' );
+		const change = text.trim();
+		return el(
+			Part,
+			{ title: __( 'Correct with a sentence', 'autonewshost' ) },
+			el( TextControl, {
+				label: __( 'What should change?', 'autonewshost' ),
+				help: __( 'For example: put both hands on the desk. Everything else stays. English works best.', 'autonewshost' ),
+				value: text,
+				maxLength: 300,
+				onChange: setText,
+				__nextHasNoMarginBottom: true,
+				__next40pxDefaultSize: true,
+			} ),
+			change && change === asked
+				? el( Order, { key: change, show, cells: [ cell ], fix: change, text: __( 'Order the correction', 'autonewshost' ), onChange } )
+				: el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', disabled: ! change, onClick: () => setAsked( change ) }, __( 'Show the price', 'autonewshost' ) ) )
+		);
+	}
+
+	/* Text with building blocks. Typing @ opens the list; the buttons below do the same. */
+	function Text( { show, cell, value, onChange, onChoosing } ) {
+		const field = useRef();
+		const caret = useRef( null );
+		const [ typed, setTyped ] = useState( null ); // Where the @ is and what stands behind it.
+		const [ active, setActive ] = useState( 0 );
+		const person = show.people.find( ( item ) => item.id === cell.person );
+		const blocks = [
+			[ 'person', __( 'Person', 'autonewshost' ), person ? person.name : '' ],
+			[ 'studio', __( 'Studio', 'autonewshost' ), show.studio.title ],
+			[ 'scene', __( 'Scene', 'autonewshost' ), scenes[ cell.scene ] ],
+		];
+		const found = typed ? blocks.filter( ( [ name, title ] ) => ! typed.text || name.startsWith( typed.text ) || title.toLowerCase().startsWith( typed.text ) ) : [];
+		const id = 'anh-b-text';
+		const choosing = found.length > 0;
+		useEffect( () => onChoosing( choosing ), [ choosing ] );
+
+		useEffect( () => {
+			if ( caret.current !== null ) {
+				field.current.focus();
+				field.current.setSelectionRange( caret.current, caret.current );
+				caret.current = null;
+			}
+		} );
+
+		function look() {
+			const { selectionStart: end, value: text } = field.current;
+			const before = text.slice( 0, end ).match( /(?:^|[^\p{L}\p{N}_.])@([\p{L}\p{N}_]*)$/u );
+			setTyped( before ? { from: end - before[ 1 ].length - 1, to: end, text: before[ 1 ].toLowerCase() } : null );
+			setActive( 0 );
+		}
+
+		function insert( name, place ) {
+			const { from, to } = place || { from: field.current.selectionStart, to: field.current.selectionEnd };
+			const start = value.slice( 0, from );
+			const word = ( place || ! start || /\s$/.test( start ) ? '' : ' ' ) + '@' + name;
+			const rest = value.slice( to );
+			const text = start + word + ( /^[\p{L}\p{N}_]/u.test( rest ) || ! rest ? ' ' : '' ) + rest;
+			caret.current = from + word.length + ( rest && ! /^[\p{L}\p{N}_]/u.test( rest ) ? 0 : 1 );
+			setTyped( null );
+			onChange( text );
+		}
+
+		function onKeyDown( event ) {
+			if ( ! found.length ) {
+				return;
+			}
+			if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) {
+				event.preventDefault();
+				setActive( ( active + ( event.key === 'ArrowDown' ? 1 : found.length - 1 ) ) % found.length );
+			} else if ( event.key === 'Enter' || event.key === 'Tab' ) {
+				event.preventDefault();
+				insert( found[ active ][ 0 ], typed );
+			} else if ( event.key === 'Escape' ) {
+				event.preventDefault();
+				setTyped( null );
+			}
+		}
+
+		return el(
+			'div',
+			{ className: 'anh-b-write' },
+			el( 'label', { htmlFor: id }, __( 'Description', 'autonewshost' ) ),
+			el( 'textarea', {
+				id,
+				ref: field,
+				rows: 4,
+				maxLength: 1000,
+				value,
+				role: 'combobox',
+				'aria-autocomplete': 'list',
+				'aria-expanded': found.length > 0,
+				'aria-controls': id + '-list',
+				'aria-activedescendant': found.length ? id + '-' + found[ active ][ 0 ] : undefined,
+				'aria-describedby': id + '-help',
+				onChange: ( event ) => {
+					onChange( event.target.value );
+					look();
+				},
+				onClick: look,
+				onKeyDown,
+				onBlur: () => setTyped( null ),
+			} ),
+			el(
+				'ul',
+				{ id: id + '-list', className: 'anh-b-choices', role: 'listbox', 'aria-label': __( 'Building blocks', 'autonewshost' ), hidden: ! found.length },
+				found.map( ( [ name, title, now ], index ) =>
+					el(
+						'li',
+						{
+							key: name,
+							id: id + '-' + name,
+							role: 'option',
+							'aria-selected': index === active,
+							// Before the field loses the focus.
+							onMouseDown: ( event ) => {
+								event.preventDefault();
+								insert( name, typed );
+							},
+						},
+						el( 'strong', null, '@' + name ),
+						el( 'span', { className: 'anh-b-soft' }, now ? title + ': ' + now : title )
+					)
+				)
+			),
+			el( 'p', { id: id + '-help', className: 'anh-b-soft' }, __( 'Type @ to insert person, studio or scene. Style and bans of the station are added. English works best.', 'autonewshost' ) ),
+			/* translators: %s: name of a building block. */
+			el( 'div', { className: 'anh-r-actions' }, blocks.map( ( [ name, title ] ) => el( Button, { key: name, variant: 'secondary', 'aria-label': sprintf( __( 'Insert: %s', 'autonewshost' ), title ), onClick: () => insert( name ) }, '@' + name ) ) )
+		);
+	}
+
+	function Readable( { show, cell, preview, choosing } ) {
+		const person = show.people.find( ( item ) => item.id === cell.person );
+		const words = { person: person ? person.name : '', studio: show.studio.title, scene: scenes[ cell.scene ] };
+		return el(
+			Fragment,
+			null,
+			el( 'p', { className: 'anh-b-readable' }, preview.pieces.map( ( { text, block }, index ) => ( block ? el( 'mark', { key: index, className: block === '?' ? 'is-unknown' : '' }, words[ block ] || text ) : text ) ) ),
+			/* translators: %s: building blocks such as @room. */
+			! choosing && preview.unknown.length > 0 && el( 'p', { className: 'anh-r-note is-error', role: 'alert' }, sprintf( __( 'Unknown: %s. Nothing can be ordered with it.', 'autonewshost' ), preview.unknown.join( ', ' ) ) ),
+			el(
+				'details',
+				null,
+				/* translators: 1: number of characters, 2: highest number of characters. */
+				el( 'summary', null, sprintf( __( 'What fal gets (%1$d of %2$d characters)', 'autonewshost' ), preview.length, preview.max ) ),
+				el( 'p', { className: 'anh-b-prompt anh-b-soft' }, preview.prompt )
+			)
+		);
+	}
+
+	function Make( { show, cell, onChange } ) {
+		const stored = cell.text || show.usual;
+		const [ text, setText ] = useState( stored );
+		const [ preview, setPreview ] = useState( null );
+		const [ choosing, setChoosing ] = useState( false );
+		const [ busy, run ] = useBusy();
+		const path = cellPath( show, cell );
+		useEffect( () => {
+			let stopped = false;
+			const timer = setTimeout( () => {
+				post( path + '/vorschau', { text } ).then( ( answer ) => ! stopped && setPreview( { ...answer, of: text } ), () => {} );
+			}, preview ? PAUSE : 0 );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ text ] );
+		const save = async () => onChange( await post( path, { text } ) );
+		const changed = text !== stored;
+		return el(
+			Part,
+			{ title: cell.image || cell.next ? __( 'Make it anew', 'autonewshost' ) : __( 'Make the picture', 'autonewshost' ) },
+			el( Text, { show, cell, value: text, onChange: setText, onChoosing: setChoosing } ),
+			preview && el( Readable, { show, cell, preview, choosing } ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Act, {
+					busy,
+					disabled: ! changed,
+					onClick: () => run( async () => {
+						await save();
+						notify( __( 'Saved.', 'autonewshost' ) );
+					} ),
+				}, __( 'Save the description', 'autonewshost' ) ),
+				stored !== show.usual && el( Button, { variant: 'tertiary', onClick: () => setText( show.usual ) }, __( 'Back to the usual text', 'autonewshost' ) )
+			),
+			show.fal
+				? el( Order, {
+					show,
+					cells: [ cell ],
+					asked: stored,
+					before: changed ? save : null,
+					disabled: ! preview || preview.of !== text || preview.unknown.length > 0 || preview.length > preview.max,
+					text: __( 'Order this picture', 'autonewshost' ),
+					onChange,
+				} )
+				: el( NoFal )
+		);
+	}
+
+	function Upload( { show, cell, onChange } ) {
+		const [ chosen, setChosen ] = useState( null );
+		const [ confirmed, setConfirmed ] = useState( false );
+		const [ busy, run ] = useBusy();
+		const send = () => run( async () => {
+			const body = new window.FormData();
+			body.append( 'file', chosen );
+			body.append( 'confirmed', '1' );
+			onChange( await wp.apiFetch( { path: REST + cellPath( show, cell ) + '/datei', method: 'POST', body } ) );
+		} );
+		return el(
+			Part,
+			{ title: __( 'Upload your own picture', 'autonewshost' ) },
+			el( 'p', { className: 'anh-b-soft' }, cell.format === 'portrait' ? __( 'Upright in 9:16, at least 720 × 1280, as JPEG, PNG or WebP. The face belongs into the lower half.', 'autonewshost' ) : __( 'Landscape in 16:9, at least 1280 × 720, as JPEG, PNG or WebP.', 'autonewshost' ) ),
+			el( 'input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': __( 'Choose a picture', 'autonewshost' ), onChange: ( event ) => setChosen( event.target.files[ 0 ] || null ) } ),
+			chosen && el( CheckboxControl, { label: __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
+			chosen && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, disabled: ! confirmed, onClick: send }, __( 'Upload', 'autonewshost' ) ) )
+		);
+	}
+
+	function PicturePage( { show, cell, onChange } ) {
+		const person = show.people.find( ( item ) => item.id === cell.person );
+		const working = cell.state === 'working';
+		const props = { show, cell, onChange };
+		return el(
+			Fragment,
+			null,
+			el( Header, {
+				title: person.name + ': ' + label( cell ),
+				/* translators: %s: name of a show. */
+				back: { href: link( AREA, show.id ), label: sprintf( __( 'All start pictures of “%s”', 'autonewshost' ), show.title ) },
+			} ),
+			el( 'p', { className: 'anh-b-text', style: { padding: 0 } }, el( State, { cell } ) ),
+			cell.changed.length > 0 && el( 'p', { className: 'anh-b-soft' }, __( 'The picture stays in use until you take another one.', 'autonewshost' ) ),
+			el( Pictures, props ),
+			cell.order && el( Progress, props ),
+			! working && show.fal && cell.person_picture && ( cell.next || cell.image ) && el( Correct, { ...props, key: ( cell.next || cell.image ).id } ),
+			! working && el( Make, { ...props, key: 'make-' + cell.key } ),
+			! working && el( Upload, { ...props, key: 'upload-' + ( cell.next ? cell.next.id : 0 ) } )
+		);
+	}
+
+	function Pages( { id, name } ) {
+		const loaded = useData( REST + encodeURIComponent( id ) );
+		const [ show, setShow ] = useState( null );
+		useEffect( () => {
+			if ( loaded.data ) {
+				setShow( loaded.data );
+			}
+		}, [ loaded.data ] );
+		const working = Boolean( show ) && show.cells.some( ( cell ) => cell.state === 'working' );
+		useEffect( () => {
+			if ( ! working ) {
+				return undefined;
+			}
+			let stopped = false;
+			let timer;
+			const look = async () => {
+				try {
+					const next = document.hidden ? null : await wp.apiFetch( { path: REST + id } );
+					if ( next && ! stopped ) {
+						setShow( next );
+					}
+				} catch ( error ) {
+					// The next look may succeed.
+				}
+				if ( ! stopped ) {
+					timer = setTimeout( look, POLL );
+				}
+			};
+			timer = setTimeout( look, POLL );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ working, id ] );
+		if ( loaded.error && ! show ) {
+			return el( Failure, { error: loaded.error, retry: loaded.reload } );
+		}
+		if ( ! show ) {
+			return el( Loading );
+		}
+		const cell = name && show.cells.find( ( item ) => item.key === name );
+		return cell ? el( PicturePage, { key: name, show, cell, onChange: setShow } ) : el( ListPage, { show, onChange: setShow } );
+	}
+
+	api.register( AREA, function ( { path } ) {
+		return el(
+			'div',
+			{ className: 'anh-b' },
+			el( 'style', null, CSS ),
+			path[ 0 ]
+				? el( Pages, { key: path[ 0 ], id: path[ 0 ], name: path[ 1 ] } )
+				: el( Fragment, null, el( Header, { title: __( 'Start pictures', 'autonewshost' ), intro: __( 'Open a show to see its start pictures.', 'autonewshost' ) } ), el( 'p', null, el( 'a', { href: link( 'sendungen' ) }, __( 'All shows', 'autonewshost' ) ) ) )
+		);
+	} );
+}( window.wp, window.anhRedaktion ) );

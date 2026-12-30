@@ -6,7 +6,9 @@
  */
 
 use Autonewshost\Anchor\TestVideo;
+use Autonewshost\Anchor\Lora;
 use Autonewshost\Anchor\Wizard;
+use Autonewshost\Data\Jobs;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Proposals;
@@ -16,13 +18,17 @@ use Autonewshost\Newsdesk\Keywords\Tags;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Core\Queue;
 use Autonewshost\Rest\Module;
 use Autonewshost\Roles\Definitions;
+use Autonewshost\Startbild\Production;
+use Autonewshost\Studio\Repository as Studios;
 
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
 require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
+require_once dirname( __DIR__ ) . '/Anchor/LoraFiles.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
@@ -31,6 +37,7 @@ class RouteRightsTest extends RestCase {
 
 	use CheckAi;
 	use AnchorAnswers;
+	use LoraFiles;
 	use ClipsState;
 
 	/**
@@ -435,16 +442,17 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function anchor_cases(): array {
-		$base  = '/redaktion/anchor';
-		$one   = "$base/(?P<draft>[0-9a-f-]{36})";
-		$url   = "$base/{draft}";
-		$order = array(
+		$base   = '/redaktion/anchor';
+		$one    = "$base/(?P<draft>[0-9a-f-]{36})";
+		$url    = "$base/{draft}";
+		$member = '/redaktion/mitarbeiter/(?P<id>\d+)/lora';
+		$order  = array(
 			'id'       => '99999999-2222-4333-8444-555555555555',
 			'kind'     => 'portrait',
 			'template' => '{cut}',
 			'usd'      => 0.04,
 		);
-		$cases = array(
+		$cases  = array(
 			"GET $base"                               => array( 'url' => "$base?newsroom={home}" ),
 			"POST $base"                              => array(
 				'url'  => $base,
@@ -479,6 +487,24 @@ class RouteRightsTest extends RestCase {
 				'url'   => "$url/hochladen",
 				'body'  => array( 'confirmed' => true ),
 				'files' => true,
+			),
+			"POST $one/lora"                          => array(
+				'url'  => "$url/lora",
+				'body' => array( 'scale' => 2 ),
+				'lora' => true,
+			),
+			"DELETE $one/lora"                        => array(
+				'url'  => "$url/lora",
+				'lora' => true,
+			),
+			"POST $member"                            => array(
+				'url'  => '/redaktion/mitarbeiter/{member}/lora',
+				'body' => array( 'scale' => 2 ),
+				'lora' => true,
+			),
+			"DELETE $member"                          => array(
+				'url'  => '/redaktion/mitarbeiter/{member}/lora',
+				'lora' => true,
 			),
 			"POST $one/hoerprobe"                     => array( 'url' => "$url/hoerprobe" ),
 			"POST $one/video"                         => array(
@@ -632,7 +658,91 @@ class RouteRightsTest extends RestCase {
 			),
 			"GET $scene/bilder/(?P<job>[0-9a-f-]{36})"  => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
 			"POST $scene/bilder/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
+		) + self::start_pictures();
+	}
+
+	/**
+	 * Start pictures of the show; prepare() adds the order, whose keys are names of pictures.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function start_pictures(): array {
+		$show = '/startbilder/(?P<id>\d+)';
+		$cell = $show . '/bilder/(?P<cell>\d+-[a-z]+-(?:landscape|portrait))';
+		$one  = '/startbilder/{show}/bilder/{member}-desk-landscape';
+		return array(
+			'GET /startbilder'                     => array(
+				'url'     => '/startbilder',
+				'foreign' => 200, // Says nothing about a newsroom.
+			),
+			"GET $show"                            => array( 'url' => '/startbilder/{show}' ),
+			"POST $show"                           => array(
+				'url'  => '/startbilder/{show}',
+				'body' => array( 'on' => true ),
+			),
+			"POST $show/preis"                     => array(
+				'url'  => '/startbilder/{show}/preis',
+				'body' => array(),
+			),
+			"POST $show/bilder"                    => array(
+				'url'  => '/startbilder/{show}/bilder',
+				'body' => array( 'usd' => 0.04 ),
+			),
+			"POST $cell"                           => array(
+				'url'  => $one,
+				'body' => array( 'text' => '@person' ),
+			),
+			"POST $cell/vorschau"                  => array(
+				'url'  => "$one/vorschau",
+				'body' => array( 'text' => '@person' ),
+			),
+			"POST $cell/datei"                     => array(
+				'url'   => "$one/datei",
+				'body'  => array( 'confirmed' => true ),
+				'files' => true,
+			),
+			'POST /startbilder/folgen/(?P<id>\d+)' => array(
+				'url'      => '/startbilder/folgen/{episode}',
+				'approved' => true,
+			),
 		);
+	}
+
+	/**
+	 * Pictures of presenter and studio, and an episode that waits for a start picture.
+	 *
+	 * @param array<string,mixed> $spec Entry of cases().
+	 * @return array<string,mixed> The case with what is ordered.
+	 */
+	private function start( array $spec ): array {
+		$this->fal();
+		$file = get_temp_dir() . 'anh-start.png';
+		imagepng( imagecreatetruecolor( 40, 30 ), $file );
+		$image = (int) self::factory()->attachment->create_upload_object( $file );
+		wp_delete_file( $file );
+		$key = $this->ids['member'] . '-desk-landscape';
+		if ( isset( $spec['body'] ) ) {
+			$spec['body'] += array(
+				'cells'  => array( $key ),
+				'orders' => array( $key => '33333333-2222-4333-8444-555555555555' ),
+			);
+		}
+		Repository::save_staff(
+			array(
+				'id'     => $this->ids['member'],
+				'images' => array( $image ),
+			)
+		);
+		$scene = array(
+			'id'     => $image,
+			'source' => 'own',
+			'rights' => 'own',
+		);
+		Studios::save( array( 'scenes' => array( 'desk' => $scene ) ) + Studios::get( $this->ids['studio'] ), $this->ids['studio'] );
+		$job = Jobs::enqueue( Queue::JOB, array(), array( 'episode_id' => $this->ids['episode'] ) );
+		$GLOBALS['wpdb']->update( Autonewshost\Data\Schema::table( 'jobs' ), array( 'error' => Production::WAITS . ': x' ), array( 'id' => $job ) );
+		update_option( 'anh_ep_startbild_' . $this->ids['episode'], array( 'missing' => array( $key ) ) );
+		return $spec;
 	}
 
 	/**
@@ -749,8 +859,17 @@ class RouteRightsTest extends RestCase {
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
 		}
+		if ( str_starts_with( $path, '/startbilder/' ) ) {
+			$case = $this->start( $case );
+		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
+		}
+		if ( ! empty( $case['lora'] ) ) {
+			$this->connect_sources();
+			$actor = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertIsArray( Wizard::save_lora( $actor, $this->ids['draft'], self::fields(), null ) );
+			$this->assertIsArray( Lora::save_member( $actor, Repository::member( $this->ids['member'] ), self::fields(), null ) );
 		}
 		if ( ! empty( $case['ai'] ) ) {
 			$this->connect_ai();
@@ -853,7 +972,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_unknown_objects_are_not_found(): void {
 		self::login( 'administrator' );
-		foreach ( array( '/meldungen/999999', '/meldungen/folgen/999999', '/meldungen/folgen/999999/meldungen', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
+		foreach ( array( '/meldungen/999999', '/meldungen/folgen/999999', '/meldungen/folgen/999999/meldungen', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/startbilder/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}

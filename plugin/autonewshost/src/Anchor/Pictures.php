@@ -56,14 +56,12 @@ final class Pictures {
 	 * All pictures a draft may use, newest first.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array<int,string> Attachment => overview, portrait, outfit, cut, upload or member.
+	 * @return array<int,string> Attachment => overview, portrait, outfit, lora, cut, upload or member.
 	 */
 	public static function all( array $draft ): array {
 		$all = $draft['pictures'];
 		foreach ( $draft['orders'] as $order ) {
-			if ( $order['image'] ) {
-				$all[ $order['image'] ] = $order['kind'];
-			}
+			$all = array_fill_keys( self::made( $order ), $order['kind'] ) + $all;
 		}
 		foreach ( Repository::member( $draft['member_id'] )->images ?? array() as $image ) {
 			$all += array( $image => 'member' );
@@ -71,6 +69,16 @@ final class Pictures {
 		$all = array_filter( $all, 'wp_attachment_is_image', ARRAY_FILTER_USE_KEY );
 		krsort( $all );
 		return $all;
+	}
+
+	/**
+	 * Finished pictures of an order. Only one with a LoRA can have several.
+	 *
+	 * @param array<string,mixed> $order Order.
+	 * @return int[]
+	 */
+	private static function made( array $order ): array {
+		return ( $order['images'] ?? array() ) ?: array_filter( array( $order['image'] ) );
 	}
 
 	/**
@@ -86,11 +94,11 @@ final class Pictures {
 			if ( $order['image'] ) {
 				continue;
 			}
-			$job   = ImageMaker::poll( $id );
-			$image = (int) ( $job['image']['id'] ?? 0 );
-			$image = $image || $job ? $image : ImageMaker::stored( $id );
-			if ( $image ) {
-				$done[ $id ] = $image;
+			$job = ImageMaker::poll( $id );
+			// While some of several are missing, the order is not finished.
+			$images = $job ? array_column( ImageMaker::DONE === $job['state'] ? $job['images'] : array(), 'id' ) : ImageMaker::stored_all( $id );
+			if ( $images ) {
+				$done[ $id ] = $images;
 			} elseif ( ! $job && $order['at'] < time() - self::LOST ) {
 				$lost[ $id ] = true;
 			}
@@ -102,9 +110,10 @@ final class Pictures {
 			$draft['id'],
 			static function ( array $draft ) use ( $done, $lost ): array {
 				$draft['orders'] = array_diff_key( $draft['orders'], $lost );
-				foreach ( $done as $id => $image ) {
+				foreach ( $done as $id => $images ) {
 					if ( isset( $draft['orders'][ $id ] ) ) {
-						$draft['orders'][ $id ]['image'] = $image;
+						$draft['orders'][ $id ]['image']  = $images[0];
+						$draft['orders'][ $id ]['images'] = $images;
 					}
 				}
 				return $draft;
@@ -117,7 +126,7 @@ final class Pictures {
 	 * Orders of a draft for the workspace, newest first.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array<int,array<string,mixed>> id, kind, panels, grid, state, open, error, again, usd, image (attachment).
+	 * @return array<int,array<string,mixed>> id, kind, panels, grid, state, open, error, again, usd, image and images (attachments).
 	 */
 	public static function orders( array $draft ): array {
 		$orders = array();
@@ -130,6 +139,7 @@ final class Pictures {
 				'grid'   => Prompts::grid( $order['panels'] ),
 				'at'     => $order['at'],
 				'image'  => $order['image'],
+				'images' => self::made( $order ),
 				'state'  => $order['image'] ? ImageMaker::DONE : ( $job['state'] ?? ImageMaker::QUEUED ),
 				'open'   => ! $order['image'] && ( ! $job || $job['open'] ),
 				'error'  => $job['error'] ?? '',
@@ -144,7 +154,7 @@ final class Pictures {
 	 * Price of a picture. Free, and nothing is ordered.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @param array<string,mixed> $input kind, template (attachment).
+	 * @param array<string,mixed> $input kind, template (attachment), with a LoRA count instead of template.
 	 * @return array{usd:float|null,refusal:string}|\WP_Error
 	 */
 	public static function price( array $draft, array $input ) {
@@ -378,7 +388,7 @@ final class Pictures {
 	 * Checks an order and builds its request.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @param array<string,mixed> $input kind, template.
+	 * @param array<string,mixed> $input kind, template or count.
 	 * @return array{kind:string,panels:int,request:array<string,mixed>,style:array<string,mixed>}|\WP_Error
 	 */
 	private static function request( array $draft, array $input ) {
@@ -390,7 +400,12 @@ final class Pictures {
 			return NewsroomGuard::invalid( array( __( 'There is no fal connection with a key that is switched on.', 'autonewshost' ) ) );
 		}
 		$template = 0;
-		if ( Prompts::OVERVIEW !== $kind ) {
+		$lora     = Prompts::LORA === $kind ? Lora::of_draft( $draft ) : '';
+		if ( Prompts::LORA === $kind ) {
+			if ( '' === $lora ) {
+				return NewsroomGuard::invalid( array( __( 'Import a LoRA for this person first.', 'autonewshost' ) ) );
+			}
+		} elseif ( Prompts::OVERVIEW !== $kind ) {
 			$template = absint( NewsroomGuard::text( $input['template'] ?? 0 ) );
 			if ( ! isset( self::all( $draft )[ $template ] ) ) {
 				return NewsroomGuard::invalid( array( __( 'Choose a picture of this draft first.', 'autonewshost' ) ) );
@@ -418,7 +433,10 @@ final class Pictures {
 				'model'     => self::MODEL,
 				'format'    => $format,
 				'templates' => $template ? array( $template ) : array(),
-			),
+			) + ( '' === $lora ? array() : array(
+				'lora'  => $lora,
+				'count' => absint( NewsroomGuard::text( $input['count'] ?? 0 ) ),
+			) ),
 			'style'   => $style,
 		);
 	}

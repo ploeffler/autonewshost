@@ -1,0 +1,275 @@
+<?php
+/**
+ * Start pictures on the way to the video: waiting, going on, and what the clips begin with.
+ *
+ * @package Autonewshost
+ */
+
+use Autonewshost\Ai\FakeAi;
+use Autonewshost\Approval\Episode;
+use Autonewshost\Approval\Store as EpisodeStore;
+use Autonewshost\Data\Episodes;
+use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Schema;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Reel\Factory as ReelFactory;
+use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Pieces;
+use Autonewshost\Render\Avatar\TalkRenderer;
+use Autonewshost\Render\Core\JobFactory;
+use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\Runner;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\Process;
+use Autonewshost\Script\Segment;
+use Autonewshost\Show\Template;
+use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Production;
+use Autonewshost\Startbild\Settings;
+
+require_once __DIR__ . '/StartbilderCase.php';
+require_once dirname( __DIR__ ) . '/Rest/WritingHelp.php';
+require_once dirname( __DIR__ ) . '/Render/MockRenderer.php';
+require_once dirname( __DIR__ ) . '/Render/MockSoundDriver.php';
+
+class StartbilderProductionTest extends StartbilderCase {
+
+	use WritingHelp;
+
+	private MockSoundDriver $service;
+
+	private MockRenderer $other;
+
+	private bool $clips = true;
+
+	public function set_up(): void {
+		parent::set_up();
+		if ( ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'ffmpeg with drawtext is not installed.' );
+		}
+		$this->install_piper( 'de_DE-thorsten-medium', 'de_DE-kerstin-low' );
+		$this->service = new MockSoundDriver();
+		$this->other   = new MockRenderer();
+		add_filter( 'anh_avatar_drivers', fn(): array => array( $this->service ) );
+		add_filter( 'anh_renderers', fn(): array => $this->clips ? array( new TalkRenderer(), $this->other ) : array( $this->other ), 99 );
+		$this->voices( array( $this->ids['member'] => 'Paid_A' ) );
+		Looks::save( $this->ids['member'], Looks::PICTURE, Looks::MOUTH );
+		update_option( Speaker::PREFIX . $this->ids['episode'], array( 'id' => $this->ids['member'] ) );
+	}
+
+	/** @param array<int,string> $voices Voice of the service by person. */
+	private function voices( array $voices ): void {
+		$this->assertTrue(
+			Config::save(
+				true,
+				'mock-sound',
+				'secret-key',
+				50.0,
+				0.0,
+				false,
+				array(
+					'model'        => MockSoundDriver::MODEL,
+					'prices'       => array( MockSoundDriver::MODEL => 6.0 ),
+					'usd_per_1000' => 0.1,
+					'voices'       => $voices,
+				)
+			)
+		);
+	}
+
+	private function switch_on( bool $portrait = false ): void {
+		Settings::save(
+			$this->ids['show'],
+			array(
+				'on'       => true,
+				'portrait' => $portrait,
+			)
+		);
+	}
+
+	/** Approves the episode and gives its job. */
+	private function approve(): int {
+		$GLOBALS['wpdb']->update(
+			Schema::table( 'episodes' ),
+			array(
+				'status'      => 'approved',
+				'approved_at' => time(),
+			),
+			array( 'id' => $this->ids['episode'] )
+		);
+		return Queue::add( $this->ids['episode'] );
+	}
+
+	private function run_queue(): void {
+		for ( $i = 0; $i < 3; $i++ ) {
+			// What only waits for the service is due again; what waits for a person is not.
+			$GLOBALS['wpdb']->query( 'UPDATE ' . Schema::table( 'jobs' ) . " SET available_at = 0 WHERE status = 'queued' AND error = ''" ); // phpcs:ignore WordPress.DB
+			( new Runner( self::events(), new FakeAi( static fn(): array => array( 'text' => '' ) ) ) )->run();
+		}
+	}
+
+	private function build( bool $start = true ): RenderJob {
+		return ( new JobFactory( self::events() ) )->build( 3, Episode::load( $this->ids['episode'] ), Template::get( $this->ids['show'] ), false, start: $start );
+	}
+
+	/** Replaces who speaks: the first person the frame, the second the stories. */
+	private function two_people(): int {
+		$second = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->ids['home'],
+				'role'        => 'presenter',
+				'name'        => 'Geheim Second',
+				'voice'       => 'de_DE-kerstin-low',
+				'images'      => array( $this->image() ),
+			)
+		);
+		$this->voices(
+			array(
+				$this->ids['member'] => 'Paid_A',
+				$second              => 'Paid_B',
+			)
+		);
+		$id     = $this->ids['episode'];
+		$script = Episode::load( $id )->script;
+		$script = $script->with_segments( array_map( fn( Segment $s ): Segment => $s->spoken_by( 'story' === $s->type ? $second : $this->ids['member'] ), $script->segments ) );
+		EpisodeStore::write( $id, array( 'script' => $script->to_array() ) );
+		Episodes::set_script( $id, $script->hash() );
+		update_option(
+			Speaker::PREFIX . $id,
+			array(
+				'id'       => $this->ids['member'],
+				'speakers' => array(
+					$this->ids['member'] => array(),
+					$second              => array(),
+				),
+			)
+		);
+		return $second;
+	}
+
+	/** A job as it is sent. */
+	private static function sent( RenderJob $job ): string {
+		return (string) wp_json_encode( $job->to_array() );
+	}
+
+	/** Scenes in which a person speaks in the job. */
+	private function scenes( RenderJob $job ): array {
+		return array_values( array_unique( array_column( $job->segments, 'scene' ) ) );
+	}
+
+	public function test_a_missing_picture_lets_the_video_wait_and_says_which_one(): void {
+		$this->switch_on();
+		$scenes = $this->scenes( $this->build( false ) );
+		$job    = $this->approve();
+		$this->run_queue();
+		$row = Jobs::get( $job );
+		$this->assertSame( Jobs::QUEUED, $row['status'] );
+		$this->assertStringStartsWith( 'missing: start pictures: Geheim Presenter (desk, 16:9)', $row['error'] );
+		$this->assertSame( array( array(), array(), array() ), array( $this->service->sounds, $this->service->videos, $this->other->jobs ), 'Nothing is ordered and nobody else takes over.' );
+		$this->assertNotNull( Episode::load( $this->ids['episode'] )->script, 'The text is there.' );
+
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$problem = array_values( array_filter( $this->ask( 'GET', '/heute' )['problems'], static fn( array $p ): bool => isset( $p['start'] ) ) )[0];
+		$this->assertSame( $scenes, array_column( $problem['start'], 'scene' ) );
+		$this->assertSame( array( 'Geheim Presenter', 'landscape' ), array( $problem['start'][0]['name'], $problem['start'][0]['format'] ) );
+		$this->assertSame(
+			array(
+				'pictures' => true,
+				'portrait' => true,
+			),
+			$problem['can']
+		);
+		$this->assertSame( 1, $this->ask( 'GET', '/startbilder/{show}' )['waiting'] );
+		$this->assertTrue( $this->ask( 'GET', '/sendungen/{show}' )['startbilder']['waits'] );
+
+		// The first way: add the pictures. The last one wakes the job.
+		foreach ( $scenes as $scene ) {
+			$path = '/startbilder/{show}/bilder/{member}-' . $scene . '-landscape';
+			$data = $this->ask( 'POST', "$path/datei", array( 'confirmed' => true ), 200, self::picture() );
+			$this->ask(
+				'POST',
+				$path,
+				array(
+					'action' => 'take',
+					'image'  => self::column( $data, 'next' )[ "$scene-landscape" ]['id'],
+				)
+			);
+		}
+		$this->run_queue();
+		$this->assertStringNotContainsString( 'missing', Jobs::get( $job )['error'] );
+		$this->assertNotSame( array(), $this->service->sounds + $this->service->videos );
+	}
+
+	public function test_one_episode_can_be_made_with_the_portrait(): void {
+		$this->switch_on();
+		$job = $this->approve();
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$this->ask( 'POST', '/startbilder/folgen/{episode}', array(), 400 );
+		$this->run_queue();
+		$this->ask( 'POST', '/startbilder/folgen/{episode}', array() );
+		$this->assertLessThanOrEqual( time(), Jobs::get( $job )['available_at'] );
+		$this->run_queue();
+		$this->assertNotSame( array(), $this->service->sounds + $this->service->videos );
+		$faces = array_unique( array_column( array_column( Pieces::of( $this->build(), $this->service, new Host(), new Process() ), 'clip' ), 'picture' ) );
+		$this->assertSame( array( get_attached_file( $this->ids['face'] ) ), $faces );
+		$this->assertTrue( Settings::get( $this->ids['show'] )['on'], 'Only this episode.' );
+		Production::finish( $this->ids['episode'] );
+		$this->assertFalse( get_option( 'anh_ep_startbild_' . $this->ids['episode'] ) );
+	}
+
+	public function test_shows_without_start_pictures_and_other_renderers_do_not_change(): void {
+		$before = self::sent( $this->build( false ) );
+		$this->assertSame( $before, self::sent( $this->build() ) );
+		$faces = array_unique( array_column( array_column( Pieces::of( $this->build(), $this->service, new Host(), new Process() ), 'clip' ), 'picture' ) );
+		$this->assertSame( array( get_attached_file( $this->ids['face'] ) ), $faces );
+		$this->switch_on();
+		$this->clips = false;
+		$this->assertSame( $before, self::sent( $this->build() ), 'No other renderer uses start pictures, so none waits for them.' );
+	}
+
+	public function test_every_clip_of_two_people_begins_with_its_own_picture(): void {
+		$second = $this->two_people();
+		$this->switch_on();
+		$whole = $this->build( false );
+		$files = array();
+		foreach ( $whole->segments as $segment ) {
+			$person = $segment['presenter'] ? $second : $this->ids['member'];
+			$name   = $person . '-' . $segment['scene'];
+			if ( ! isset( $files[ $name ] ) ) {
+				$image          = $this->image();
+				$files[ $name ] = get_attached_file( $image );
+				$this->put( $person, $segment['scene'], $image );
+			}
+		}
+		$this->assertGreaterThan( 1, count( $files ) );
+		$pieces = Pieces::of( $this->build(), $this->service, new Host(), new Process() );
+		$people = array();
+		foreach ( $pieces as $piece ) {
+			$this->assertSame( $files[ $piece['person'] . '-' . $whole->segments[ $piece['block'] ]['scene'] ], $piece['clip']['picture'] );
+			$people[ $piece['person'] ] = true;
+		}
+		$this->assertCount( 2, $people );
+	}
+
+	public function test_a_picture_in_9_16_fills_the_short_video_and_nobody_stands_in_front(): void {
+		$episode = Episode::load( $this->ids['episode'] );
+		$make    = static fn( array $show ): RenderJob => ( new ReelFactory( self::events() ) )->build( 3, $episode, $show, false, 1 );
+		$show    = Template::get( $this->ids['show'] );
+		$plain   = $make( $show )->to_array();
+		$this->switch_on( true );
+		$this->assertSame( wp_json_encode( $plain ), self::sent( $make( $show ) ), 'Without a picture it stays as it was, and it does not wait.' );
+		$scene = current( array_filter( $this->build( false )->segments, static fn( array $s ): bool => 'story' === $s['type'] ) )['scene'];
+		$image = $this->image( 90, 160 );
+		$this->put( $this->ids['member'], $scene, $image, 'portrait' );
+		$job = $make( $show );
+		$this->assertSame( $image, $job->studio['media']['background']['attachment_id'] );
+		$this->assertSame( 'top', $job->studio['subtitle_position'] );
+		$this->assertArrayNotHasKey( 'scenes', $job->studio );
+		$this->assertArrayNotHasKey( 'scene', $job->segments[0] );
+		$this->assertSame( array( 'name', 'voice' ), array_keys( $job->presenter ) );
+		$this->assertSame( $plain['disclosure'], $job->to_array()['disclosure'], 'The AI disclosure stays.' );
+		$this->assertSame( $plain['segments'][0]['text'], $job->segments[0]['text'] );
+	}
+}

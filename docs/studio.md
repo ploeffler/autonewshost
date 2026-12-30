@@ -28,6 +28,25 @@ Ein Studio kann mehrere Bilder desselben Raums haben. Eine **Szene** zeigt das *
 
 **Export und Import** (Wartung) nehmen Studios mit Farben, Anordnung, Umgebung, Stil und den Blickwinkeln der Szenen mit, aber keine Dateien. Ein vorhandenes Studio mit demselben Namen wird überschrieben und behält seine Bilder.
 
+## Startbilder
+
+Ein **Startbild** zeigt eine Person der Sendung in einer Szene des Studios. Damit beginnen die Clips des Avatar-Dienstes statt mit dem Porträt. Verwaltet werden Startbilder je Sendung im Bereich **Startbilder** (`#/startbilder/<Sendung>`, verlinkt auf der Sendungsseite), mit dem Recht `anh_manage_shows`.
+
+- **Einschalten** je Sendung. Vorhandene Sendungen bleiben aus und verhalten sich wie bisher; bei neuen ist es vorgeschlagen, wenn der Avatar-Dienst eingerichtet ist.
+- **Welche Bilder:** jede Person, die nach der Moderationswahl der Sendung auf Sendung sein kann, in jeder Szene, in der sie dort spricht. 16:9 ist vorausgewählt, 9:16 (für Kurzvideos) wird angeboten.
+- **Zustände:** fertig, fehlt, veraltet, in Arbeit, neues Bild zum Ansehen, fehlgeschlagen. „Fehlendes erzeugen“ zeigt Anzahl und Gesamtpreis und bestellt entweder alle oder keines: Der Preis darf seit der Anzeige nicht gestiegen sein, und jede Grenze muss für alle reichen.
+- **Je Bild:** übernehmen oder weglegen, mit einem Satz korrigieren, neu erzeugen oder ein eigenes hochladen. Ein neues Bild ersetzt das alte erst nach „Übernehmen“. Ohne fal geht alles mit eigenen Bildern.
+- **Vorlagen** sind das Bild der Person (Outfit dieser Sendung, sonst das erste Bild) und das Szenenbild (sonst `desk`, sonst der Hintergrund des Studios). Ohne eines davon wird nichts bestellt.
+- **Beschreibung mit Bausteinen:** `@person`, `@studio` und `@scene` (auch `@szene`) ersetzt Autonewshost selbst. Stil und Verbote des Senders kommen immer dazu. Ein unbekannter Baustein wird gemeldet, dann wird nichts bestellt.
+- **Veraltet** wird ein Bild, wenn sich Bild oder Outfit der Person, das Szenenbild, die Beschreibung von Person oder Studio oder der Stil des Senders ändert. Der Grund steht dabei. Es bleibt in Verwendung, neu erzeugt wird nur auf Klick.
+- **Kosten:** Es gelten die Grenzen aus [fal.md](fal.md) und dazu eine Monatsgrenze je Sendung (Vorgabe 5 US-Dollar).
+
+**In der Produktion** entsteht nie ein Bild. Fehlt eines, wartet das Video (Auftrag mit dem Grund `missing: start pictures: …`), bevor beim Dienst etwas bestellt wird; der Text der Folge entsteht trotzdem. „Heute“ nennt Person, Szene und Format und bietet zwei Wege: Bilder nachholen oder diese Folge mit dem Porträt produzieren. Wie bei jedem Wartegrund gibt der Auftrag nach sieben Tagen auf. Andere Renderer verwenden keine Startbilder und warten nicht darauf.
+
+**Kurzvideos:** Gibt es zu Person und Szene der Meldung ein Bild in 9:16, füllt es den Hintergrund. Die Person darin steht still. Damit nichts das Gesicht verdeckt, liegt es in der unteren Bildhälfte, und die Untertitel stehen oben. Ohne Bild sieht das Kurzvideo aus wie bisher; es wartet nie.
+
+Für andere Teile des Plugins liefert `Startbild\Pictures::find( $show, $scene, $format )` Person, Bild und Zustand, ohne Bild den Zustand `missing`.
+
 ## Übergabe an die Renderer
 
 `RenderJob.studio` enthält `id`, `background_color`, `accent_color`, `station_name`, `logo_mode` (`plugin`, `own`, `none`), `presenter_position`, `source_position`, `subtitle_position` und `media` (je Platz `attachment_id`, `source`, `rights`). Für OpenHands legt `Studio\RenderData::bundle()` die Dateien neben `job.json` und nennt sie dort als `station.logo` bzw. `studio.background`, `studio.intro`, `studio.outro`, `studio.jingle`.
@@ -40,6 +59,7 @@ Hat das Studio Szenen, kommt `scenes` dazu (je Schlüssel `attachment_id`, `sour
 |---|---|---|
 | Farben, Sendername, Logo, Hintergrund | ja | ja |
 | Szenen | ja, je Block | nein, immer der Hintergrund |
+| Startbilder | nein, nur bei Kurzvideos (9:16) | nein, nur beim Avatar-Dienst und bei Kurzvideos (9:16) |
 | Platz des Moderators | links, Mitte, rechts (Querformat; im Hochformat immer Mitte) | entfällt, kein Moderator im Bild |
 | Platz der Quellen | unten links, oben links | entfällt, keine Quellen im Bild |
 | Platz der Untertitel | Kurzvideos: eingebrannt oben oder unten; Folgen: Position in der VTT-Datei | Position in der VTT-Datei |

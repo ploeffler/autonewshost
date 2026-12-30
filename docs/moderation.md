@@ -25,6 +25,16 @@ Ohne fal bleiben eigenes Bild und Stimme.
 
 Bis dahin ist alles ein **Entwurf**. Man kann die Seite jederzeit schließen und unter **Anchor erstellen** weitermachen. Je Redaktion sind 20 Entwürfe möglich. **Entwurf verwerfen** löscht das Probevideo; Bilder bleiben in der Mediathek.
 
+## Mit einer LoRA beginnen
+
+Wer eine erfundene Person schon als LoRA-Datei hat, beginnt auf der Startseite des Assistenten mit **Mit einer LoRA beginnen** oder importiert sie bei einer vorhandenen Moderation im Abschnitt **LoRA**.
+
+1. **Importieren:** Name bei Hugging Face, Adresse oder Datei, dazu Basismodell, Auslösewort, Stärke und beide Lizenzen. Ohne Bestätigung des Nutzungsrechts wird nichts gespeichert.
+2. **Porträts erstellen:** Im Schritt **Bild** entstehen zwei bis vier Vorschläge in einem Auftrag. Der gezeigte Preis gilt für alle zusammen. Die Beschreibung kommt aus den Feldern und dem Senderstil, das Auslösewort stellt ANH voran.
+3. **Wählen:** Danach geht es weiter wie sonst. Bis zum letzten Schritt ändert sich an der Person nichts.
+
+Jede Moderation hat höchstens eine LoRA; eine neue ersetzt die alte. **LoRA entfernen** und das Löschen der Person entfernen auch die Datei bei ANH, das Verwerfen eines Entwurfs nur die einer neuen Person. Übernommene Bilder bleiben. Unbekannte Basismodelle werden gespeichert, sind aber **noch nicht nutzbar**. Einzelheiten zu Dateien, Basismodellen und dem Speicher von fal: [fal.md](fal.md#lora-einer-person).
+
 ## Was es kostet
 
 - Jeder bezahlte Schritt zeigt vorher seinen Preis und braucht einen eigenen Klick. Ist der Preis unbekannt oder inzwischen höher, keine Grenze gesetzt oder eine erreicht, wird nichts bestellt.
@@ -49,7 +59,8 @@ Das Probevideo trägt die sichtbare KI-Kennzeichnung und einen Vermerk in der Da
 
 ## Für die Entwicklung
 
-- Klassen in `src/Anchor/`: `Wizard` (Rechte und Ablauf), `Draft`, `Prompts`, `Pictures`, `TestVideo`, `Outfits`. Routen unter `/redaktion/anchor`.
+- Klassen in `src/Anchor/`: `Wizard` (Rechte und Ablauf), `Draft`, `Prompts`, `Pictures`, `TestVideo`, `Outfits`, `Lora`. Routen unter `/redaktion/anchor`.
 - **`anh_motion_prompt`** am Teammitglied: Ausdruck und Bewegung beim Sprechen, höchstens 600 Zeichen. Lesen mit `Newsroom\Repository::motion_prompt( $id )`.
 - **`_anh_outfits`** am Teammitglied: Sendung => Anhang. `Outfits` setzt es über `anh_render_presenter` und `anh_render_co_presenters` mit Priorität 30 in den Auftrag, nach `Looks`.
-- Wiederverwenden: Verweis auf `#/anchor`, `#/anchor/person/<id>`, oder die Schritte selbst mit `anhRedaktion.anchor.Wizard( { id, step, href, onDone, onDiscard, header } )`.
+- **`_anh_lora`** am Teammitglied: Nummer der LoRA. Die Angaben stehen in der Option `anh_lora_<nummer>`, siehe `Fal\Loras`.
+- Wiederverwenden: `anhRedaktion.anchor.Lora( { member, onSaved } )` zeigt die LoRA einer Person. Verweis auf `#/anchor`, `#/anchor/person/<id>`, oder die Schritte selbst mit `anhRedaktion.anchor.Wizard( { id, step, href, onDone, onDiscard, header } )`.
