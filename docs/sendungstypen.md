@@ -1,0 +1,36 @@
+# Sendungstypen: Themensendung, Presseschau, Fachgespräch, Diskussion
+
+Der Sendungstyp legt fest, wie eine Folge aufgebaut ist, wie lang sie wird und wie viele Personen sprechen. Man wählt ihn beim Anlegen einer Sendung; Länge und Zahl der Meldungen lassen sich danach je Sendung ändern. Diese Seite beschreibt die vier Typen, die mehr tun, als Meldungen der Reihe nach vorzulesen.
+
+| Sendungstyp | Wofür | Personen | Länge | Meldungen |
+|---|---|---|---|---|
+| **Themensendung** | ein Schwerpunkt im Überblick | 1 bis 2 | 8 Min. | bis 5 |
+| **Presseschau** | was Medien gleich und was sie verschieden berichten | 1 bis 2 | 5 Min. | bis 4 |
+| **Fachgespräch** | eine Meldung mit Fragen und Antworten erklären | 2 | 6 Min. | bis 2 |
+| **Virtuelle Diskussion** | belegte, gegensätzliche Positionen gegenüberstellen | 3 bis 4 | 10 Min. | 1 |
+
+## Was sie brauchen
+
+- **Themensendung:** einen Schwerpunkt, den man in der Sendung wählt. Gesucht wird in den Meldungen der letzten sieben Tage. Ohne Schwerpunkt oder ohne passende Meldung entfällt die Folge.
+- **Presseschau:** Meldungen, über die mindestens zwei Medien berichten.
+- **Fachgespräch:** zwei aktive Moderationsfiguren mit verschiedenen Stimmen.
+- **Virtuelle Diskussion:** drei oder vier aktive Moderationsfiguren mit verschiedenen Stimmen und eine Meldung der letzten sieben Tage, zu der Medien mindestens zwei verschiedene Positionen im Wortlaut vertreten. Ein Schwerpunkt ist möglich, aber nicht nötig. Was amtlich bestätigt oder mehrfach unabhängig belegt ist, gilt nicht als Streitfrage.
+
+**Sprachen:** Deutsch, Englisch, Französisch, Spanisch und Italienisch.
+
+**Fehlt etwas,** nennt „Heute“ den Grund. Gibt es keine passende Meldung, entfällt die Folge. Fehlt einem Fachgespräch oder einer Diskussion eine Person oder eine eigene Stimme, wartet die Folge darauf; kommt sie nicht, entfällt die Folge.
+
+**Erzeugung:** Folgen mit mehreren Personen entstehen über OpenHands oder den Avatar-Dienst fal.ai, nicht auf dem eigenen Server allein ([renderer.md](renderer.md#mehrere-sprecher)).
+
+## Was gesagt wird
+
+- **Themensendung:** zuerst, was belegt ist, dann, was umstritten oder offen ist, zuletzt Termine, die in den Meldungen stehen.
+- **Presseschau:** je Meldung erst, worin die Medien übereinstimmen, dann, worin sie sich unterscheiden.
+- **Fachgespräch:** Die erste Person fragt, die zweite antwortet. Zu Beginn wird gesagt, dass beide virtuell sind.
+- **Virtuelle Diskussion:** Die Gesprächsleitung nennt den Stand der Fakten und fragt nach höchstens drei strittigen Aussagen. Die übrigen geben je eine Position wieder und nennen die Medien, die sie vertreten. Am Ende steht eine Zusammenfassung. Zu Beginn wird gesagt, dass alle Personen virtuell sind und das Gespräch von einer KI stammt.
+
+Für alle gilt: Umstrittene Aussagen kommen im Wortlaut der Meldung vor und werden als umstritten bezeichnet. Die KI formuliert nur, was die Meldungen hergeben, und jeder ihrer Texte wird mit ihnen verglichen. In der Diskussion spricht niemand für sich selbst oder als reale Person; eigene Argumente der KI gibt es nicht. Die KI-Kennzeichnung lässt sich nicht abschalten ([ki-kennzeichnung.md](ki-kennzeichnung.md)).
+
+## Freigabe und Kosten
+
+Neue Diskussionen verlangen ab Werk die Freigabe durch einen Menschen und nehmen auch umstrittene Meldungen auf; beides lässt sich in der Sendung ändern. Gespräche und Diskussionen brauchen mehr KI-Aufrufe als eine Nachrichtensendung. Es gelten dieselben Grenzen der Sendung.

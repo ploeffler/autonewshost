@@ -147,6 +147,11 @@
 			script_story: __( 'Writing the stories', 'autonewshost' ),
 			approval_review: __( 'Second virtual review', 'autonewshost' ),
 			episode: __( 'Rendering', 'autonewshost' ),
+			speech: __( 'Voices of the presenters', 'autonewshost' ),
+			fal_image: __( 'Pictures from fal', 'autonewshost' ),
+			anchor_test: __( 'Test videos of presenters', 'autonewshost' ),
+			writing_help: __( 'Writing help', 'autonewshost' ),
+			website_style: __( 'Style from the website', 'autonewshost' ),
 		};
 		if ( ! data.total.length ) {
 			return el( Section, { title: __( 'Costs of the shows', 'autonewshost' ) }, el( 'p', { className: 'anh-r-empty' }, __( 'No calls in this period.', 'autonewshost' ) ) );

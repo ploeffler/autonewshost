@@ -16,6 +16,7 @@ Geprüft ohne Fund:
 
 - **Formulare und AJAX:** jeder Handler verlangt Nonce und Recht. `SecurityTest` ruft auch die Formulare des Nachrichtenteils ohne Nonce auf.
 - **REST:** jeder Weg hat eine Rechteprüfung, dazu die Redaktion des Gegenstands. Ohne Anmeldung offen ist im Nachrichtenteil nur die Rückgabe von Dateiaufträgen; sie verlangt ein Token, das nur als Prüfsumme gespeichert ist und einmal gilt.
+- **Öffentliche Lesewege (seit 1.2):** `/public/sendungen` und `/public/sendungen/{key}` sind ohne Anmeldung offen. Sie nehmen nur `GET` an, prüfen jeden Parameter gegen ein festes Muster und liefern das HTML, das auch die Seite „Sendungen“ zeigt: nur veröffentlichte Folgen ohne Passwort und freigegebene Kurzvideos, nichts Internes. Zurückgezogene Folgen und ihre Kurzvideos fehlen; `BroadcastsTest` prüft beides.
 - **Ausgehende Aufrufe:** Adressen von Quellen, Bildern und Konnektoren laufen über `wp_safe_remote_*` oder eine eigene Prüfung auf öffentliche Adressen; MCP und OAuth nur mit `https` und ohne Weiterleitung.
 - **Geheimnisse:** Schlüssel der Verbindungen liegen verschlüsselt, keine Antwort gibt sie aus. XML wird ohne Netzzugriff gelesen, SQL läuft über `$wpdb->prepare`.
 - **Ausgaben:** Die Skripte des Redaktionssystems setzen kein ungeprüftes HTML ein; JSON-LD maskiert spitze Klammern.
