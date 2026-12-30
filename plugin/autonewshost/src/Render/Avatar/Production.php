@@ -587,6 +587,10 @@ final class Production {
 			}
 			$piece['clip']['step']  = $this->has_sound( $piece ) ? Clip::SPOKEN : Clip::NEW;
 			$piece['clip']['order'] = '';
+			// Somebody may have replaced the start picture meanwhile; the clip belongs to the old one.
+			if ( ! is_file( $piece['clip']['picture'] ) && ! empty( $piece['picture'] ) && is_file( $this->dir() . '/' . $piece['picture'] ) ) {
+				$piece['clip']['picture'] = $this->dir() . '/' . $piece['picture'];
+			}
 
 			$this->state['pieces'][ $i ] = array(
 				'state'     => Pieces::OPEN,

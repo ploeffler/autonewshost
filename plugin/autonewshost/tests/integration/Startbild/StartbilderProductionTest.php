@@ -14,8 +14,10 @@ use Autonewshost\Data\Schema;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Reel\Factory as ReelFactory;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Pieces;
+use Autonewshost\Render\Avatar\Production as Clips;
 use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Core\JobFactory;
 use Autonewshost\Render\Core\Queue;
@@ -251,6 +253,65 @@ class StartbilderProductionTest extends StartbilderCase {
 			$people[ $piece['person'] ] = true;
 		}
 		$this->assertCount( 2, $people );
+	}
+
+	public function test_a_substitute_and_a_new_clip_keep_the_picture_of_their_scene(): void {
+		$second = $this->two_people();
+		$this->switch_on();
+		$files = array();
+		foreach ( $this->build( false )->segments as $segment ) {
+			$person = $segment['presenter'] ? $second : $this->ids['member'];
+			$name   = $person . '-' . $segment['scene'];
+			if ( ! isset( $files[ $name ] ) ) {
+				$path = get_temp_dir() . 'anh-start-' . $name . '.png';
+				$made = imagecreatetruecolor( 160, 90 );
+				imagefill( $made, 0, 0, imagecolorallocate( $made, 60 + 60 * count( $files ), 200 - 60 * count( $files ), 120 ) );
+				imagepng( $made, $path );
+				$image          = (int) self::factory()->attachment->create_upload_object( $path );
+				$files[ $name ] = get_attached_file( $image );
+				$this->put( $person, $segment['scene'], $image );
+				wp_delete_file( $path );
+			}
+		}
+		$pieces = Pieces::of( $this->build(), $this->service, new Host(), new Process() );
+		$bad    = array_search( $second, array_column( $pieces, 'person' ), true );
+		$start  = $pieces[ $bad ]['clip']['picture'];
+		$hash   = md5_file( $start );
+		$this->assertContains( $start, $files );
+		$this->assertCount( count( $files ), array_unique( array_map( 'md5_file', $files ) ) );
+		$this->service->before = function ( $request ) use ( $start ): void {
+			if ( $start === $request->start_picture && ! $this->service->faults ) {
+				$this->service->faults[ 'video-' . ( count( $this->service->videos ) + 1 ) ] = 'black';
+			}
+		};
+
+		$id = $this->ids['episode'];
+		$this->approve();
+		for ( $i = 0; $i < 6; $i++ ) {
+			$GLOBALS['wpdb']->query( 'UPDATE ' . Schema::table( 'jobs' ) . " SET available_at = 0 WHERE status = 'queued'" ); // phpcs:ignore WordPress.DB
+			$this->run_queue();
+		}
+		$old = Queue::media( $id );
+		$this->assertNotNull( $old, (string) wp_json_encode( Clips::read( $id ) ) );
+		$piece = Clips::read( $id )['pieces'][ $bad ];
+		$this->assertSame( 'check', $piece['still'] );
+		$folder = Folder::root() . '/' . Clips::read( $id )['folder'];
+		$this->assertSame( $hash, md5_file( $folder . '/' . $piece['picture'] ), 'The still picture is the one of this person and scene.' );
+
+		// The start picture is replaced and deleted before somebody clicks.
+		wp_delete_file( $start );
+		$seen                  = '';
+		$this->service->before = static function ( $request ) use ( &$seen ): void {
+			$seen = md5_file( $request->start_picture );
+		};
+		$orders                = count( $this->service->videos );
+		Clips::ask_again( $id, $bad, 0, 10000000 );
+		$this->run_queue();
+		$this->run_queue();
+		$this->assertSame( $hash, $seen );
+		$this->assertCount( $orders + 1, $this->service->videos );
+		$this->assertSame( '', Clips::read( $id )['pieces'][ $bad ]['still'] );
+		$this->assertNotSame( $old['checksum'], Queue::media( $id )['checksum'] );
 	}
 
 	public function test_a_picture_in_9_16_fills_the_short_video_and_nobody_stands_in_front(): void {
