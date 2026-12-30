@@ -24,6 +24,7 @@ use Autonewshost\Roles\Definitions;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Studio\Repository as Studios;
 
+require_once dirname( __DIR__ ) . '/Fal/RelayAnswers.php';
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
@@ -39,6 +40,7 @@ class RouteRightsTest extends RestCase {
 	use AnchorAnswers;
 	use LoraFiles;
 	use ClipsState;
+	use RelayAnswers;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -656,6 +658,12 @@ class RouteRightsTest extends RestCase {
 				'url'  => "$one/bilder",
 				'body' => $view,
 			),
+			// Entries in the fal library: the same people, the same studio.
+			'POST /fal/bibliothek/(?P<studio>\d+)'      => array( 'url' => '/fal/bibliothek/{studio}' ),
+			'POST /fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})' => array(
+				'url'  => '/fal/bibliothek/{studio}/desk',
+				'body' => array( 'action' => 'create' ),
+			),
 			"GET $scene/bilder/(?P<job>[0-9a-f-]{36})"  => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
 			"POST $scene/bilder/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$one/bilder/22222222-2222-4333-8444-555555555555" ),
 		) + self::start_pictures();
@@ -858,6 +866,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
+		}
+		if ( str_starts_with( $path, '/fal/bibliothek' ) ) {
+			$this->studio_library( $this->ids['studio'] );
 		}
 		if ( str_starts_with( $path, '/startbilder/' ) ) {
 			$case = $this->start( $case );

@@ -41,6 +41,22 @@ Kosten zählen, sobald fal den Auftrag angenommen hat, auch wenn dort danach kei
 
 Im Bereich **Studioszenen** (siehe [studio.md](studio.md#szenen)) kann auch die Redaktion Bilder bestellen, wenn sie das Studio verwalten darf. Sie sieht dort weder die Figuren und Sammlungen des Kontos noch die Grenzen, nur den Preis und den Grund, falls etwas nicht geht. Es gelten dieselben Grenzen, die die Administration festlegt.
 
+## Studio in der fal-Bibliothek
+
+Unter `#/szenen/<Studio>` steht mit einer fal-Verbindung der Abschnitt **Studio in der fal-Bibliothek**. Dort werden auf Klick Einträge in der Bibliothek („Assets“) des fal-Kontos angelegt: die Umgebung des Studios (Bild der Totale, sonst des Pults) als `environment`, jede Szene mit Bild als `scene`. Das darf, wer das Studio verwalten darf (`anh_manage_studio`). Von dem Konto sieht diese Person nur den Namen, nicht seine Inhalte. Es wird kein Modell gestartet.
+
+1. **Verbindung zur Bibliothek prüfen** liest nur: ob fal den Schlüssel annimmt, ob die Funktionen noch so aussehen, wie ANH sie kennt, und welche Einträge dieses Studios es gibt. Passt etwas nicht, steht dort der Grund, und die Knöpfe zum Anlegen fehlen. Die Prüfung gilt einen Tag und nur für diesen Schlüssel.
+2. **Bei fal anlegen** überträgt Bild, Name und Beschreibung. Sie stehen vorher am Eintrag, ebenso das Konto. Namen und vorgegebene Blickwinkel sind englisch.
+3. **Bei fal aktualisieren** erscheint, wenn sich Bild, Name oder Beschreibung bei ANH geändert hat. Es überschreibt diese Angaben bei fal; dort ergänzte Bilder bleiben.
+
+- **ANH bleibt die Quelle.** Studios und Folgen brauchen die Einträge nicht, und nichts wird zurückgelesen. Fällt fal aus, ändert sich am Studio nichts.
+- **Nichts doppelt:** Jeder Eintrag trägt in seinen Metadaten eine zufällige Markierung (`autonewshost`). Kommt auf das Anlegen keine klare Antwort, steht dort **unklar**, und ANH legt nichts noch einmal an. Erst die Prüfung sucht nach der Markierung; findet sie nach drei Minuten nichts, geht das Anlegen wieder.
+- **Nur eigene Einträge:** Geändert wird ein Eintrag nur, wenn Kennung, Art und Markierung passen. Ein fremder Eintrag mit demselben Namen bleibt unberührt.
+- **ANH löscht bei fal nichts.** Wer eine Szene oder das Studio entfernt, muss den Eintrag bei fal selbst löschen. Wurde er dort gelöscht, bietet ANH an, ihn neu anzulegen.
+- **Haltbarkeit:** Ein Eintrag hält seine Bilddatei nicht am Leben. ANH lädt das Bild deshalb mit der Angabe „kein Ablauf“ hoch (`expiration_duration_seconds: null`). Nach der Dokumentation von fal bleibt es dann, bis jemand es löscht; eine Zusage auf Dauer ist das nicht. **Wer die Adresse des Bilds kennt, kann es laden**, sofern im fal-Konto nichts anderes eingestellt ist. ANH zeigt sie nicht und speichert sie verschlüsselt.
+
+**Technischer Weg:** Die öffentliche API von fal kann nur Figuren anlegen. ANH spricht deshalb mit dem MCP-Server `https://mcp.fal.ai/mcp-relay`, angemeldet mit dem Schlüssel der Verbindung (`Fal\Relay`). Dieser Server könnte auch Modelle starten und löschen; ANH sendet nur `list_entities`, `get_entity`, `create_entity` und `update_entity`. fal beschreibt dort vor allem die Anmeldung im Browser und nennt den Schlüssel nur an einer Stelle. Geprüft am 30.12.2026 ohne gültigen Schlüssel: Der Server verlangt eine Anmeldung, nimmt die Form `Key …` an und lehnt einen falschen Schlüssel beim Lesen der Bibliothek mit 401 ab.
+
 ## Moderation erstellen
 
 Im Assistenten **Anchor erstellen** (siehe [moderation.md](moderation.md)) bestellt, wer das Personal der Redaktion verwalten darf, Bilder einer erfundenen Person. Figuren, Sammlungen und Grenzen des Kontos bleiben auch dort der Administration vorbehalten.
@@ -74,7 +90,7 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 ## Was das Plugin mit fal tut und nicht tut
 
-- Es ändert und löscht bei fal nichts. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag. Die Übernahme startet kein Modell.
+- Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
 - Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** und **Erneut holen** fragen sofort neu.

@@ -1,0 +1,454 @@
+<?php
+/**
+ * Reads and writes environments and scenes in the library of the fal account.
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Fal;
+
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Secrets;
+
+defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
+
+/**
+ * The public interface of fal only knows characters, so this speaks MCP over HTTP with the server
+ * fal offers for assistants, signed in with the key of the connection. That server can also start
+ * models and delete; only the operations listed here are ever sent.
+ *
+ * Every method throws a RelayError.
+ */
+final class Relay {
+
+	public const URL = 'https://mcp.fal.ai/mcp-relay';
+
+	private const VERSION = '2025-06-18';
+	private const TIMEOUT = 60;
+	private const ROWS    = 100;
+	private const PAGES   = 50;
+
+	/**
+	 * Kinds of entries used here.
+	 */
+	public const TYPES = array( 'environment', 'scene' );
+
+	/**
+	 * Permitted operations by tool, with the fields sent.
+	 */
+	private const OPERATIONS = array(
+		'library_search' => array(
+			'list_entities' => array( 'types', 'limit', 'offset' ),
+			'get_entity'    => array( 'id' ),
+		),
+		'library_create' => array(
+			'create_entity' => array( 'type', 'name', 'description', 'referenceImages', 'metadata' ),
+		),
+		'library_update' => array(
+			'update_entity' => array( 'id', 'name', 'description', 'referenceImages', 'coverImageUrl' ),
+		),
+	);
+
+	/**
+	 * Number of the last request.
+	 *
+	 * @var int
+	 */
+	private int $number = 0;
+
+	/**
+	 * Session given by the server, if it gives one.
+	 *
+	 * @var string
+	 */
+	private string $session = '';
+
+	/**
+	 * Whether this server was greeted and its tools are as expected.
+	 *
+	 * @var bool
+	 */
+	private bool $ready = false;
+
+	/**
+	 * Name of the account, once fal has said it.
+	 *
+	 * @var string
+	 */
+	private string $account = '';
+
+	/**
+	 * Creates the client.
+	 *
+	 * @param Connection $connection Connection with a key.
+	 */
+	public function __construct( private readonly Connection $connection ) {
+	}
+
+	/**
+	 * Name of the account the key belongs to; empty until fal has answered a request with it.
+	 */
+	public function account(): string {
+		return $this->account;
+	}
+
+	/**
+	 * Greets the server and compares its tools with what is needed here. Reads only.
+	 *
+	 * @throws RelayError If a tool is missing or was changed.
+	 */
+	public function prepare(): void {
+		if ( $this->ready ) {
+			return;
+		}
+		$this->request(
+			'initialize',
+			array(
+				'protocolVersion' => self::VERSION,
+				'capabilities'    => new \stdClass(),
+				'clientInfo'      => array(
+					'name'    => 'autonewshost',
+					'version' => '1',
+				),
+			)
+		);
+		$this->send( array( 'method' => 'notifications/initialized' ) );
+		$tools  = array();
+		$cursor = '';
+		for ( $page = 0; $page < 10; $page++ ) {
+			$answer = $this->request( 'tools/list', '' === $cursor ? array() : array( 'cursor' => $cursor ) );
+			foreach ( (array) ( $answer['tools'] ?? array() ) as $tool ) {
+				if ( is_array( $tool ) && is_string( $tool['name'] ?? null ) ) {
+					$tools[ $tool['name'] ] = $tool['inputSchema'] ?? null;
+				}
+			}
+			$cursor = is_string( $answer['nextCursor'] ?? null ) ? $answer['nextCursor'] : '';
+			if ( '' === $cursor ) {
+				break;
+			}
+		}
+		foreach ( self::OPERATIONS as $tool => $operations ) {
+			foreach ( $operations as $operation => $fields ) {
+				if ( ! self::fits( $tools[ $tool ] ?? null, $operation, $fields ) ) {
+					/* translators: %s: name of a function at fal. */
+					throw new RelayError( sprintf( __( 'fal has changed or removed the access to its library (%s). Nothing is sent until Autonewshost supports the new form.', 'autonewshost' ), $tool . ': ' . $operation ) );
+				}
+			}
+		}
+		$this->ready = true;
+	}
+
+	/**
+	 * All environments and scenes of the account.
+	 *
+	 * @return array{items:array<string,array<string,mixed>>,complete:bool} Entries by id.
+	 * @throws RelayError If fal gives no usable answer.
+	 */
+	public function entries(): array {
+		$items = array();
+		for ( $page = 0; $page < self::PAGES; $page++ ) {
+			$data = $this->call(
+				'library_search',
+				'list_entities',
+				array(
+					'types'  => self::TYPES,
+					'limit'  => self::ROWS,
+					'offset' => $page * self::ROWS,
+				)
+			);
+			$rows = array_is_list( $data ) ? $data : ( $data['items'] ?? $data['entities'] ?? null );
+			if ( ! is_array( $rows ) ) {
+				throw self::unexpected( false );
+			}
+			foreach ( $rows as $row ) {
+				$entry = self::entry( $row );
+				if ( ! $entry ) {
+					throw self::unexpected( false );
+				}
+				$items[ $entry['id'] ] = $entry;
+			}
+			if ( count( $rows ) < self::ROWS ) {
+				return array(
+					'items'    => $items,
+					'complete' => true,
+				);
+			}
+		}
+		return array(
+			'items'    => $items,
+			'complete' => false,
+		);
+	}
+
+	/**
+	 * One entry.
+	 *
+	 * @param string $id Id at fal.
+	 * @return array<string,mixed>|null Null if the account has no such entry.
+	 * @throws RelayError If fal gives no usable answer.
+	 */
+	public function find( string $id ): ?array {
+		try {
+			$entry = self::entry( $this->call( 'library_search', 'get_entity', array( 'id' => $id ) ) );
+		} catch ( RelayError $e ) {
+			if ( 404 === $e->status ) {
+				return null;
+			}
+			throw $e;
+		}
+		if ( ! $entry ) {
+			throw self::unexpected( false );
+		}
+		return $entry;
+	}
+
+	/**
+	 * Creates an entry. Never call it again after an unclear error without looking first.
+	 *
+	 * @param array<string,mixed> $fields type, name, description, referenceImages, metadata.
+	 * @return array<string,mixed> Entry.
+	 * @throws RelayError If it fails or the result is unclear.
+	 */
+	public function create( array $fields ): array {
+		$entry = self::entry( $this->call( 'library_create', 'create_entity', $fields ) );
+		if ( ! $entry ) {
+			throw self::unexpected( true );
+		}
+		return $entry;
+	}
+
+	/**
+	 * Changes an entry. Fields that are left out stay as they are.
+	 *
+	 * @param string              $id     Id at fal.
+	 * @param array<string,mixed> $fields name, description, referenceImages, coverImageUrl.
+	 * @return array<string,mixed> Entry.
+	 * @throws RelayError If it fails or the result is unclear.
+	 */
+	public function update( string $id, array $fields ): array {
+		$entry = self::entry( $this->call( 'library_update', 'update_entity', array( 'id' => $id ) + $fields ) );
+		if ( ! $entry ) {
+			throw self::unexpected( true );
+		}
+		return $entry;
+	}
+
+	/**
+	 * Whether a tool offers an operation with these fields, and asks for no others.
+	 *
+	 * @param mixed    $schema    Input schema of the tool.
+	 * @param string   $operation Operation.
+	 * @param string[] $fields    Fields sent.
+	 */
+	private static function fits( $schema, string $operation, array $fields ): bool {
+		$request = is_array( $schema ) ? ( $schema['properties']['request'] ?? null ) : null;
+		if ( ! is_array( $request ) || array_diff( (array) ( $schema['required'] ?? array() ), array( 'request' ) ) ) {
+			return false;
+		}
+		foreach ( (array) ( $request['anyOf'] ?? $request['oneOf'] ?? array( $request ) ) as $form ) {
+			$known = is_array( $form ) ? ( $form['properties'] ?? null ) : null;
+			if ( ! is_array( $known ) || ! in_array( $operation, (array) ( $known['operation']['const'] ?? $known['operation']['enum'] ?? array() ), true ) ) {
+				continue;
+			}
+			$types = $known['type']['enum'] ?? $known['types']['items']['enum'] ?? self::TYPES;
+			return ! array_diff( $fields, array_keys( $known ) )
+				&& ! array_diff( (array) ( $form['required'] ?? array() ), $fields, array( 'operation' ) )
+				&& ! array_diff( self::TYPES, (array) $types );
+		}
+		return false;
+	}
+
+	/**
+	 * Calls one of the permitted operations.
+	 *
+	 * @param string              $tool      Tool.
+	 * @param string              $operation Operation.
+	 * @param array<string,mixed> $fields    Fields.
+	 * @return array<int|string,mixed> Data of the answer.
+	 * @throws RelayError If it fails.
+	 */
+	private function call( string $tool, string $operation, array $fields ): array {
+		if ( array_diff( array_keys( $fields ), self::OPERATIONS[ $tool ][ $operation ] ?? array() ) ) {
+			throw new RelayError( 'fal.ai: this request is not permitted.' );
+		}
+		$this->prepare();
+		$result = $this->request(
+			'tools/call',
+			array(
+				'name'      => $tool,
+				'arguments' => array( 'request' => array( 'operation' => $operation ) + $fields ),
+			)
+		);
+		$data   = is_array( $result['structuredContent'] ?? null ) ? $result['structuredContent'] : null;
+		foreach ( (array) ( $result['content'] ?? array() ) as $part ) {
+			$text = is_array( $part ) && is_string( $part['text'] ?? null ) ? $part['text'] : '';
+			if ( preg_match( '/^fal account: (.+) \([^()]*\)\.?$/m', $text, $found ) ) {
+				$this->account = sanitize_text_field( $found[1] );
+			}
+			$decoded = json_decode( $text, true );
+			$data    = $data ?? ( is_array( $decoded ) ? $decoded : null );
+		}
+		if ( ! empty( $result['isError'] ) ) {
+			$status = (int) ( $data['http_status'] ?? 0 );
+			throw $this->error( $status, is_string( $data['error'] ?? null ) ? $data['error'] : '' );
+		}
+		if ( null === $data ) {
+			throw self::unexpected( true );
+		}
+		return $data;
+	}
+
+	/**
+	 * Sends a request and returns its result.
+	 *
+	 * @param string              $method Method of the protocol.
+	 * @param array<string,mixed> $params Parameters.
+	 * @return array<string,mixed>
+	 * @throws RelayError If it fails.
+	 */
+	private function request( string $method, array $params ): array {
+		$id     = ++$this->number;
+		$answer = $this->send(
+			array(
+				'id'     => $id,
+				'method' => $method,
+				'params' => $params ? $params : new \stdClass(),
+			)
+		);
+		foreach ( self::messages( $answer ) as $message ) {
+			if ( ( $message['id'] ?? null ) !== $id ) {
+				continue;
+			}
+			if ( is_array( $message['error'] ?? null ) ) {
+				// Wrong method or parameters: fal has not started anything.
+				$refused = in_array( (int) ( $message['error']['code'] ?? 0 ), array( -32600, -32601, -32602 ), true );
+				throw $this->error( $refused ? 400 : 0, is_string( $message['error']['message'] ?? null ) ? $message['error']['message'] : '' );
+			}
+			if ( is_array( $message['result'] ?? null ) ) {
+				return $message['result'];
+			}
+		}
+		throw self::unexpected( true );
+	}
+
+	/**
+	 * Sends one message.
+	 *
+	 * @param array<string,mixed> $message Message without the version of JSON-RPC.
+	 * @return array<string,mixed> Answer of WordPress.
+	 * @throws RelayError If there is no successful answer.
+	 */
+	private function send( array $message ): array {
+		$headers = array(
+			'Authorization' => 'Key ' . $this->connection->get( 'key' ),
+			'Content-Type'  => 'application/json',
+			'Accept'        => 'application/json, text/event-stream',
+		);
+		if ( 'initialize' !== $message['method'] ) {
+			$headers['MCP-Protocol-Version'] = self::VERSION;
+		}
+		if ( '' !== $this->session ) {
+			$headers['Mcp-Session-Id'] = $this->session;
+		}
+		$answer = wp_safe_remote_post(
+			self::URL,
+			array(
+				'timeout'     => self::TIMEOUT,
+				'redirection' => 0,
+				'headers'     => $headers,
+				'body'        => (string) wp_json_encode( array( 'jsonrpc' => '2.0' ) + $message ),
+			)
+		);
+		if ( is_wp_error( $answer ) ) {
+			throw new RelayError( __( 'There is no connection to fal at the moment.', 'autonewshost' ), 0, true );
+		}
+		$code = (int) wp_remote_retrieve_response_code( $answer );
+		if ( $code < 200 || $code > 299 ) {
+			throw $this->error( $code, '' );
+		}
+		$session = wp_remote_retrieve_header( $answer, 'mcp-session-id' );
+		if ( is_string( $session ) && preg_match( '/^[\x21-\x7E]{1,200}$/', $session ) ) {
+			$this->session = $session;
+		}
+		return $answer;
+	}
+
+	/**
+	 * Messages of an answer, which is JSON or an event stream.
+	 *
+	 * @param array<string,mixed> $answer Answer of WordPress.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function messages( array $answer ): array {
+		$body   = wp_remote_retrieve_body( $answer );
+		$bodies = array( $body );
+		if ( ! is_array( json_decode( $body, true ) ) ) {
+			$bodies = array();
+			foreach ( (array) preg_split( '/(?:\r\n|\r|\n){2,}/', $body ) as $event ) {
+				preg_match_all( '/^data: ?(.*)$/m', str_replace( array( "\r\n", "\r" ), "\n", (string) $event ), $lines );
+				$bodies[] = implode( "\n", $lines[1] );
+			}
+		}
+		return array_values( array_filter( array_map( static fn( string $text ) => json_decode( $text, true ), $bodies ), 'is_array' ) );
+	}
+
+	/**
+	 * What is used of an entry.
+	 *
+	 * @param mixed $row Row of fal.
+	 * @return array{id:string,type:string,metadata:array<string,mixed>,references:array<int,array{asset:string,url:string}>}|null
+	 */
+	private static function entry( $row ): ?array {
+		$row = is_array( $row ) && is_array( $row['entity'] ?? null ) ? $row['entity'] : $row;
+		if ( ! is_array( $row ) || ! is_string( $row['id'] ?? null ) || ! preg_match( '/^[A-Za-z0-9_-]{1,200}$/', $row['id'] ) ) {
+			return null;
+		}
+		$references = array();
+		foreach ( (array) ( $row['references'] ?? array() ) as $reference ) {
+			if ( is_array( $reference ) ) {
+				$references[] = array(
+					'asset' => is_string( $reference['assetRecordId'] ?? null ) ? $reference['assetRecordId'] : '',
+					'url'   => is_string( $reference['url'] ?? null ) ? $reference['url'] : '',
+				);
+			}
+		}
+		return array(
+			'id'         => $row['id'],
+			'type'       => is_string( $row['type'] ?? null ) ? $row['type'] : '',
+			'metadata'   => is_array( $row['metadata'] ?? null ) ? $row['metadata'] : array(),
+			'references' => $references,
+		);
+	}
+
+	/**
+	 * Explains an error of fal.
+	 *
+	 * @param int    $status HTTP status, 0 if unknown.
+	 * @param string $text   Message of fal.
+	 */
+	private function error( int $status, string $text ): RelayError {
+		$text    = mb_substr( sanitize_text_field( Secrets::mask( $text, $this->connection ) ), 0, 200 );
+		$details = trim( ( $status ? 'HTTP ' . $status : '' ) . ( '' === $text ? '' : ' ' . $text ) );
+		if ( 401 === $status || 403 === $status ) {
+			/* translators: %s: error message of the service. */
+			$message = sprintf( __( 'fal refuses access to its library with this key (%s). The account may have no "Assets" yet, or the key has too few rights. An administrator can check both.', 'autonewshost' ), $details );
+		} elseif ( 429 === $status ) {
+			$message = __( 'fal gets too many requests at the moment. Try again in a minute.', 'autonewshost' );
+		} else {
+			/* translators: %s: error message of the service. */
+			$message = sprintf( __( 'fal does not answer as expected (%s).', 'autonewshost' ), '' === $details ? '–' : $details );
+		}
+		return new RelayError( $message, $status, $status < 400 || 408 === $status || $status > 499 );
+	}
+
+	/**
+	 * The error for an answer in an unknown form.
+	 *
+	 * @param bool $unclear Whether something may have been written.
+	 */
+	private static function unexpected( bool $unclear ): RelayError {
+		return new RelayError( __( 'fal has answered in a form Autonewshost does not know.', 'autonewshost' ), 0, $unclear );
+	}
+}
