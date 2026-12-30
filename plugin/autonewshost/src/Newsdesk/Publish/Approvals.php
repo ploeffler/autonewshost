@@ -10,6 +10,8 @@
 
 namespace Autonewshost\Newsdesk\Publish;
 
+use Autonewshost\Roles\Assignments;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -105,7 +107,7 @@ final class Approvals {
 		if ( '' === $path || ! $user || 'manual' !== Rights::mode( Rights::config(), $path ) ) {
 			return $caps;
 		}
-		if ( Rights::allowed( Rights::config(), 'publish', $path, (array) $user->roles, false ) ) {
+		if ( Rights::allowed( Rights::config(), 'publish', $path, Assignments::wp_roles( $user ), false ) ) {
 			return array( 'edit_posts' );
 		}
 		return $caps;
@@ -181,7 +183,7 @@ final class Approvals {
 	private static function approvers( string $path ): array {
 		$out = array();
 		foreach ( get_users( array( 'number' => 500 ) ) as $user ) {
-			if ( user_can( $user, 'publish_posts' ) && Rights::allowed( Rights::config(), 'publish', $path, (array) $user->roles, user_can( $user, 'manage_options' ) ) ) {
+			if ( user_can( $user, 'publish_posts' ) && Rights::allowed( Rights::config(), 'publish', $path, Assignments::wp_roles( $user ), user_can( $user, 'manage_options' ) ) ) {
 				$out[] = $user;
 			}
 		}

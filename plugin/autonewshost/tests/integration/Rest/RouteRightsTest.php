@@ -20,6 +20,7 @@ use Autonewshost\Newsroom\Membership;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Rest\Module;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
@@ -1090,6 +1091,23 @@ class RouteRightsTest extends RestCase {
 		$response = $this->send( $method, $case );
 		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
 		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ) );
+	}
+
+	/**
+	 * The role counts only in the newsroom it was given for.
+	 *
+	 * @dataProvider routes
+	 */
+	public function test_with_a_lower_role_here_than_elsewhere( string $method, string $path, string $cap ): void {
+		$case = $this->prepare( $method, $path );
+		$user = self::login( 'subscriber' );
+		$low  = in_array( $cap, Definitions::capabilities( 'observer' ), true ) ? array() : array( 'observer' );
+		Assignments::set( $user, $this->ids['general'], array( substr( self::role_with( $cap ), 4 ) ) );
+		Assignments::set( $user, $this->ids['home'], $low );
+		Assignments::set( $user, $this->ids['empty'], $low );
+		$this->assertTrue( current_user_can( $cap ) || str_starts_with( $path, '/fal' ), 'The right itself exists.' );
+		$response = $this->send( $method, $case );
+		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
 	}
 
 	/**

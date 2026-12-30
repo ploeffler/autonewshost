@@ -30,6 +30,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Schedule\Schedule;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\PostType;
@@ -327,6 +328,14 @@ class ApprovalTest extends WP_UnitTestCase {
 		$second   = $this->written( $show, time() + 60 );
 		$this->engine()->decide( $second );
 		$this->assertSame( array( $second->id => array( $approver->user_id ) ), $told );
+
+		// A role that exists only in the newsroom counts, and one that was taken away does not.
+		$new = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		Assignments::set( $new, $this->newsroom, array( 'approver' ) );
+		Assignments::set( $approver->user_id, $this->newsroom, array() );
+		$third = $this->written( $show, time() + 120 );
+		$this->engine()->decide( $third );
+		$this->assertSame( array( $new ), $told[ $third->id ] );
 	}
 
 	public function test_a_newsroom_can_ask_for_a_person_also_only_for_breaking_news(): void {

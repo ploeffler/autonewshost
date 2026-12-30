@@ -18,6 +18,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\StaffId;
+use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
@@ -248,7 +249,7 @@ class StaffTest extends WP_UnitTestCase {
 		);
 		$chief  = Actor::real( $this->user( 'anh_editor_in_chief' ) );
 		$this->assertWPError( StaffActions::save_access( $chief, $this->newsroom, $input ) );
-		$this->assertSame( array(), Access::roles( $person ) );
+		$this->assertSame( array(), Access::roles( $person, $this->newsroom ) );
 
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		if ( is_multisite() ) {
@@ -256,11 +257,15 @@ class StaffTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( $person, StaffActions::save_access( Actor::real( $admin ), $this->newsroom, $input ) );
 		$this->assertTrue( Membership::has( $person, $this->newsroom ) );
-		$this->assertSame( array( 'editor' ), Access::roles( $person ) );
-		$this->assertSame( array( 'subscriber', 'anh_editor' ), array_values( get_userdata( $person )->roles ) );
+		$this->assertSame( array( 'editor' ), Access::roles( $person, $this->newsroom ) );
+		$this->assertContains( $person, wp_list_pluck( Access::members( $this->newsroom ), 'ID' ) );
+		$this->assertTrue( user_can( $person, Capabilities::EDIT_SCRIPTS ) );
+		// Nothing changes at the account, so going back to 1.3 gives nobody a role.
+		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $person )->roles ) );
 
 		$input['roles'] = array();
 		StaffActions::save_access( Actor::real( $admin ), $this->newsroom, $input );
-		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $person )->roles ) );
+		$this->assertSame( array(), Access::roles( $person, $this->newsroom ) );
+		$this->assertFalse( user_can( $person, Capabilities::VIEW ) );
 	}
 }

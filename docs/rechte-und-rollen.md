@@ -1,8 +1,8 @@
 # Rechte, Rollen und Freigabe
 
-## WordPress-Rollen
+## Rollen
 
-Das Plugin legt für Menschen diese Rollen an (Namen mit „Autonewshost: “ davor). Administratoren erhalten alle Rechte und Zugang zu jeder Redaktion.
+Menschen haben **je Redaktion** ihre Rollen: Dieselbe Person kann in einer Redaktion freigeben und in einer anderen nur ansehen. Administratoren haben alle Rechte in jeder Redaktion.
 
 | Rolle | Darf |
 |---|---|
@@ -22,9 +22,23 @@ Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_new
 
 ## Zuordnung zu Redaktionen
 
-Eine Rolle gilt nur in den Redaktionen, denen eine Person zugeordnet ist: **Redaktion → Team → Menschen (optional)**, Benutzername oder E-Mail-Adresse.
+Unter **Redaktion → Team → Menschen (optional)** wird eine Person mit Benutzername oder E-Mail-Adresse zugeordnet und bekommt dort ihre Rollen für diese Redaktion. Rollen vergeben geht nur mit dem WordPress-Recht, Benutzerrollen zu ändern (in der Regel Administratoren); eine Redaktionsrolle allein kann keine Rechte vergeben. Wer ohne dieses Recht jemanden zuordnet, ordnet ohne Rolle zu.
 
-Dort lassen sich auch die Autonewshost-Rollen der Person setzen; sie gelten für die ganze Website. Das geht nur mit dem WordPress-Recht, Benutzerrollen zu ändern (in der Regel Administratoren); eine Redaktionsrolle allein kann keine Rechte vergeben. Andere WordPress-Rollen bleiben unberührt.
+- **Letzte Rolle entzogen oder aus der Redaktion entfernt:** Der Zugang zu dieser Redaktion endet sofort.
+- **Was zu keiner Redaktion gehört** (etwa Zeitpläne ohne Sendung oder *Wartung*): Hier zählt, was jemand in irgendeiner Redaktion darf.
+- **Neue Redaktion:** Wer sie anlegt, hat dort die Rolle, die das erlaubt.
+- **Rechte je Ressort** (**AutoNewsHost → Website**) kennen keine Redaktion. Dort zählt eine Rolle, wenn jemand sie in irgendeiner Redaktion hat.
+- **Rechte aus anderen Quellen**, also `anh_…`-Rechte einer eigenen WordPress-Rolle oder direkt am Konto, gelten in jeder Redaktion, der die Person zugeordnet ist. Ein am Konto ausdrücklich verweigertes Recht bleibt verweigert.
+
+### WordPress-Rollen „Autonewshost: …“
+
+Bis Version 1.3 standen die Rollen am WordPress-Konto und galten in allen Redaktionen der Person. Seit 1.4 stehen sie je Redaktion. Das Update übernimmt sie von selbst: Jede Person bekommt in jeder ihrer Redaktionen, auch in deaktivierten, die Rollen, die sie hatte. Niemand hat danach mehr oder weniger Rechte. Wer eine Rolle, aber keine Redaktion hatte, behält sie für das, was zu keiner Redaktion gehört, bis ihm eine Rolle in einer Redaktion gegeben wird.
+
+- Die alten WordPress-Rollen bleiben am Konto stehen, geben aber keine Rechte mehr. Eine solche Rolle unter **Benutzer** zu vergeben, ändert für übernommene Personen nichts; Rollen werden unter **Redaktion → Team** vergeben.
+- Wird eine solche Rolle unter **Benutzer** entzogen, endet sie in allen Redaktionen.
+- **Zurück auf 1.3:** Dann gelten wieder die WordPress-Rollen und die Zuordnungen von damals, ohne die inzwischen entzogenen. Niemand hat mehr als vor dem Update; neue Zuordnungen und Rollen fehlen dort. Nach einem erneuten Update auf 1.4 gelten wieder die Rollen aus 1.4.
+
+Für Entwickler: `Autonewshost\Roles\Assignments` liest und schreibt die Rollen, `Matrix::allowed()` prüft ein Recht in einer Redaktion, und `current_user_can( 'anh_…' )` fragt ohne Redaktion.
 
 ## Virtuelle Mitarbeiter
 

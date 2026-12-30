@@ -458,7 +458,7 @@ final class Redaktion extends Controller {
 				'id'             => (int) $user->ID,
 				'name'           => (string) $user->display_name,
 				'login'          => (string) $user->user_login,
-				'roles'          => Access::roles( (int) $user->ID ),
+				'roles'          => Access::roles( (int) $user->ID, $room['id'] ),
 				'can_edit_roles' => user_can( $actor->user_id, 'promote_user', $user->ID ),
 			),
 			Access::members( $room['id'] )
@@ -466,7 +466,8 @@ final class Redaktion extends Controller {
 	}
 
 	/**
-	 * Assigns a person: `login` or `user_id`, and `roles`. Without `roles` the person keeps theirs.
+	 * Assigns a person: `login` or `user_id`, and `roles` for this newsroom. Without `roles` somebody
+	 * who is assigned already keeps theirs, and a new person has none.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.

@@ -7,7 +7,6 @@
 
 namespace Autonewshost\Episode;
 
-use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -90,6 +89,6 @@ final class PostType {
 		}
 		$newsroom = (int) get_post_meta( (int) $args[0], self::NEWSROOM, true );
 		$needed   = 'delete_post' === $cap ? Capabilities::DELETE_EPISODES : Capabilities::PUBLISH_EPISODES;
-		return $newsroom && Matrix::allowed( Actor::real( $user_id ), $needed, $newsroom ) ? $caps : array( 'do_not_allow' );
+		return $newsroom && Matrix::user_allowed( $user_id, $needed, $newsroom ) ? $caps : array( 'do_not_allow' );
 	}
 }

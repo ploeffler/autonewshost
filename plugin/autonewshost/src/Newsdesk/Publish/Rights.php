@@ -10,12 +10,13 @@
 namespace Autonewshost\Newsdesk\Publish;
 
 use Autonewshost\Admin\Backend;
-
+use Autonewshost\Roles\Assignments;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Section rights and default pages.
+ * Section rights and default pages. Sections know no newsroom: a role of the plugin counts if
+ * the person holds it in any newsroom, see Assignments::wp_roles().
  */
 final class Rights {
 
@@ -183,7 +184,7 @@ final class Rights {
 	 */
 	public static function can( string $action, string $path ): bool {
 		$user = wp_get_current_user();
-		return self::allowed( self::config(), $action, $path, (array) $user->roles, current_user_can( 'manage_options' ) );
+		return self::allowed( self::config(), $action, $path, Assignments::wp_roles( $user ), current_user_can( 'manage_options' ) );
 	}
 
 	/**

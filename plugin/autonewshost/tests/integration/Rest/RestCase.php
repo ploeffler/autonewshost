@@ -20,6 +20,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Publish\Telegram\Config as TelegramConfig;
 use Autonewshost\Publish\Telegram\Ledger;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Selector;
@@ -369,6 +370,7 @@ abstract class RestCase extends WP_UnitTestCase {
 	protected static function login( string $role, int ...$newsrooms ): int {
 		$user = self::factory()->user->create( array( 'role' => $role ) );
 		Membership::set( $user, $newsrooms );
+		Assignments::convert( $user );
 		wp_set_current_user( $user );
 		return $user;
 	}
