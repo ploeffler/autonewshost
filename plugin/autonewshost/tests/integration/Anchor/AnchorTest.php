@@ -5,7 +5,7 @@
  * @package Autonewshost
  */
 
-// phpcs:disable WordPress.WP.AlternativeFunctions -- local test files.
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec -- local test files.
 
 use Autonewshost\Anchor\Draft;
 use Autonewshost\Anchor\Module;
