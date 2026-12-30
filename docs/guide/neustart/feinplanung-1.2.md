@@ -1,6 +1,6 @@
 # Feinplanung 1.2
 
-Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 16 und der Fix F-A (#338) sind gemergt, Welle 17 ist startklar (Abschnitt 7).
+Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 17 und der Fix F-A (#338) sind gemergt, Welle 18 ist startklar (Abschnitt 7). Sie ist die letzte.
 
 **Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
 
@@ -17,7 +17,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Teil | Zeilen | Einzelheiten |
 |---|---|---|
-| Sendungstypen, mehrere Moderatoren, virtuelle Diskussion, eigenes Video als Baustein (#112) | S-A bis S-F | [`sendungstypen.md`](sendungstypen.md); S-F in Abschnitt 4 |
+| Sendungstypen, mehrere Moderatoren, virtuelle Diskussion, eigenes Video als Baustein (#112) | S-A bis S-G | [`sendungstypen.md`](sendungstypen.md); S-F und S-G in Abschnitt 4 |
 | Start-Assistent, „Vom Webauftritt übernehmen“ (#125) | V-A bis V-E | [`start-assistent.md`](start-assistent.md) |
 | Zugänge je Redaktion | Z-A, Z-B, Z-C | [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md) |
 | Avatar-Importe (LoRA, fal) | I-A bis I-C | [`avatar-importe.md`](avatar-importe.md) |
@@ -25,9 +25,9 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
 | Fix: Sendungen finden keine Meldungen | F-A | Issue #338, Auftrag als Kommentar dort |
-| Abschluss | X-A | Abschnitt 4 |
+| Abschluss | X-A, X-B | Abschnitt 4 |
 
-**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind mit 1.2 zum Bauen freigegeben.
+**Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeilen S-F und S-G und #125 als Zeile V-E. Auch sie sind mit 1.2 zum Bauen freigegeben.
 
 **Nicht in 1.2:** Agent SDK von fal, frei gebaute Studios mit Kameras, Licht und Plätzen (#91). #91 wird durch N-D nur zum Teil erfüllt und bleibt offen.
 
@@ -41,8 +41,8 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | gemergt am 30.12.2026 |
 | Fix | F-A (#338) | M | gemergt am 30.12.2026 |
 | 16 | N-E, N-G, I-B, M-D, Z-C | L, L, L, M, M | gemergt am 30.12.2026 |
-| 17 | N-F, N-H, V-E, dann V-D | L, M, L, L | Welle 16 gemergt; V-D nach V-E |
-| 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme und behobenem #338 |
+| 17 | N-F, N-H, V-E, dann V-D | L, M, L, L | gemergt am 30.12.2026 |
+| 18 | S-F und X-B, dann S-G, dann X-A, dann R-A | L, M, L, L, S | Welle 17 gemergt; S-G nach S-F; X-A nach S-G und X-B; R-A nach bestandener Gesamtabnahme und behobenem #338 |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
 
@@ -55,7 +55,7 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 - N-C kommt vor I-B: Der LoRA-Import nutzt dieselbe Auswahl von Porträts.
 - N-G kommt nach N-B: Geprüft und ersetzt werden einzelne Clips, die es erst dann gibt.
 - N-H kommt nach N-D und N-E, weil sie dieselben Studio-Dateien ändert und deren Szenenbilder überträgt.
-- S-F kommt nach allen anderen Bauzeilen, weil sie Sprechtext, Sendung und Rendern zugleich ändert und so mit keiner Zeile dieselben Dateien teilt.
+- S-F und S-G kommen nach allen anderen Bauzeilen, weil S-G Sprechtext, Sendung und Rendern zugleich ändert. X-B läuft neben S-F, weil sie nur Anleitungen, Bezeichnungen und Farben ändert.
 - V-E kommt nach N-A, V-A und V-B, weil sie deren Felder ausfüllt, und vor V-D, das vom Assistenten ins Backend zu V-E verlinkt.
 - V-D kommt fast zuletzt, weil der Assistent nur zusammensetzt, was die anderen Zeilen gebaut haben.
 
@@ -65,13 +65,13 @@ Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt v
 
 | Bereich | Reihenfolge der Eigner |
 |---|---|
-| Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E, S-F |
-| Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-F |
-| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, N-F, S-F |
+| Sprechtext (`src/Script/`) | S-B, V-A, S-D, S-E, S-G |
+| Sendungstypen und Sendung (`src/Show/`) | S-B, S-D, S-E, N-E, N-F, S-G |
+| Rendern (`src/Render/`, `worker/anh_render/`) | S-A (nur Stimmen), S-C, I-C, N-B, N-G, N-F, S-G |
 | Verbindungen (`src/Newsdesk/Connections/`) | Z-A, I-A, Z-B (ohne `Drivers/Avatar.php`, das gehört I-C), Z-C |
 | Studio (`src/Studio/`) | I-A, N-D, N-E, N-H |
-| Worker (`worker/`) | in Welle 14 nur N-D, in Welle 15 nur N-B, in Welle 17 nur N-F |
-| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, N-F, S-F |
+| Worker (`worker/`) | in Welle 14 nur N-D, in Welle 15 nur N-B, in Welle 17 nur N-F, in Welle 18 nur S-G |
+| Folgenseite und Player (`src/Episode/`, `assets/player*`) | S-B, M-A, M-C, N-F, S-G |
 | Stil des Redaktionssystems (`assets/redaktion/*.css`) | jede Zeile nur für ihre Seite; in Welle 16 allein M-D |
 | Personen im Team (`src/Newsroom/`, Teamseite) | V-A, V-B, N-C, I-B |
 
@@ -154,8 +154,16 @@ M · Abhängig: N-D, N-E · Entscheidung Peter, 29.12.2026: „Ja, auch bei fal�
 - ANH löscht bei fal nichts und ändert nur Einträge, die es selbst angelegt hat.
 - **Abnahme:** Ein zweiter Klick legt keinen doppelten Eintrag an (Test). Ein Fehler bei fal lässt das Studio unverändert (Test). Peter sieht eine Szene in seiner fal-Bibliothek.
 
-### S-F Eigenes Video als Baustein einer Sendung
-L · Abhängig: S-D, S-E, N-B, N-G, N-F · Grundlage: #112
+### S-F Eigene Videos hochladen, prüfen und freigeben
+L · Abhängig: Welle 17 · Issue #365, Grundlage #112
+
+- **Ziel:** Eigene Videos liegen je Redaktion in einer gesperrten Ablage, sind geprüft und freigegeben. Zeile S-G setzt sie in Sendungen ein.
+- **Prüfung ohne FFmpeg:** Das Docker-Image enthält keines. Format, Dauer, Auflösung und Ton liest WordPress; ist FFmpeg da, wird zusätzlich probeweise dekodiert.
+- **Nicht in der Mediathek:** Deren Dateien sind öffentlich abrufbar. Die Vorschau verlangt Anmeldung und Recht.
+- **Abnahme:** Defekte und falsch benannte Dateien werden abgelehnt (Test). Ohne Anmeldung ist kein Original abrufbar (Test). Geänderte Datei oder Rechteangabe hebt die Freigabe auf (Test).
+
+### S-G Eigenes Video als Baustein in Sendung und Folge
+L · Abhängig: S-F · Issue #367, Grundlage #112
 
 - **Ziel:** Ein hochgeladenes Video läuft als eigener Abschnitt in einer Sendung, an beliebiger Stelle und auch mehrmals. Einsetzbar fest in der Sendung oder nur in einer Folge. Ein Avatar ist dafür nicht nötig.
 - **Angaben:** Titel, Beschreibung, Quelle und Nutzungsrecht (Pflicht, wie bei Studiodateien), auf Wunsch Untertitel. Einstellbar sind Anfang und Ende, Ton an oder aus, Lautstärke und Einpassung mit Rand oder Zuschnitt.
@@ -170,13 +178,19 @@ S · Abhängig: nichts · Inhalt und Abnahme: #289
 
 - **Ziel:** `/redaktion/` geht auf einem neuen Stack ohne Handgriff. Vorhandene Installationen auf „Einfach“ werden einmal umgestellt, eigene Einstellungen bleiben.
 
-### X-A Abschluss
-M · Abhängig: alle übrigen Zeilen
+### X-B Nacharbeiten vor der Gesamtabnahme
+M · Abhängig: Welle 17 · Issue #366
 
-- **Ziel:** Übersetzungen, Anleitungen, Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6. Dazu gehört `docs/rest.md`, das die übrigen Zeilen nicht ändern. Tag und Veröffentlichung macht R-A.
+- **Ziel:** Erledigt, was die gemergten Zeilen vorgemerkt haben und den Code von S-F und S-G nicht berührt: `docs/rest.md`, Datenschutz, `readme.txt`, Anleitung zu den Sendungstypen, Bezeichnungen in der Kostenauswertung, feste Farben in den Skripten.
+- **Abnahme:** Jeder Weg im Code steht in `docs/rest.md`. Jeder Kostenzweck hat eine Bezeichnung (Test).
+
+### X-A Abschluss
+L · Abhängig: alle übrigen Bauzeilen · Issue #368
+
+- **Ziel:** Übersetzungen, Rest der Anleitungen, Entwurf der Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6 mit Bericht `docs/abnahme-1.2.md`. Tag und Veröffentlichung macht R-A.
 
 ### R-A Release v1.2
-S · Abhängig: X-A, Gesamtabnahme bestanden, #338 behoben
+S · Abhängig: X-A, Gesamtabnahme bestanden, #338 behoben · Issue #369
 
 - **Ziel:** v1.2 ist auf GitHub veröffentlicht, die Docker-Images dazu ebenso.
 - Die Version heißt überall `1.2`, damit der Tag `v1.2` heißt. Ablauf in [`docs/release.md`](../../release.md): Der Merge des Versions-PR ist die Veröffentlichung. Danach die Images mit Tag `v1.2` und `latest`.
@@ -199,7 +213,7 @@ Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit
 | Bleiben Gesicht und Studio beim Wechsel von 16:9 auf 9:16 gleich? | ein Startbild in beiden Formaten | N-E |
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
 | Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | Vorgabe: nur ffmpeg; an guten und schlechten Testclips messen, was nicht sicher trennt, wird nur angezeigt | N-G |
-| Wie groß und wie lang darf ein eigenes Video sein, damit es über OpenHands und auf dem eigenen Server verarbeitet wird? | mit Testdateien messen | S-F |
+| Wie groß und wie lang darf ein eigenes Video sein, damit es über OpenHands und auf dem eigenen Server verarbeitet wird? | mit Testdateien messen; Vorschlag zum Start: 100 MB und 5 Minuten Ausschnitt | S-F |
 | Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
 | Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
 
@@ -234,7 +248,7 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 | 15 | S-E | N-B | N-C | M-C | M-B |
 | 16 | N-E | N-G | I-B | M-D | Z-C |
 | 17 | N-F | V-E, dann V-D | N-H | – | – |
-| 18 | S-F, dann X-A, dann R-A | – | – | – | – |
+| 18 | S-F, dann S-G, dann X-A, dann R-A | X-B | – | – | – |
 
 Bei „dann“ beginnt die nächste Zeile in einem neuen Thread, sobald die vorige gemergt ist.
 
@@ -273,7 +287,7 @@ Für spätere Zeilen:
 - **Gründe:** Ein neuer Wert in `Selection\Reason` braucht auch einen Text in `meldungen.js` samt den drei deutschen JSON-Dateien.
 - **Tests:** Die WP-Tests der CI haben kein ffmpeg; Ersatz ist `tests/integration/Anchor/fake-ffmpeg.php`.
 - **V-D** kann `anhRedaktion.anchor.Wizard` und `Design\Settings::apply()` benutzen.
-- **X-A** übernimmt: Bezeichnungen für `writing_help`, `fal_image` und `anchor_test` in der Auswertung, `uploads/anh-clips` beim Deinstallieren, `docs/datenschutz.md`, `docs/rest.md`, und führt den Test der KI-Kennzeichnung im Probevideo lokal mit ffmpeg aus.
+- **X-A** (jetzt aufgeteilt auf X-B, S-F und X-A) übernimmt: Bezeichnungen für `writing_help`, `fal_image` und `anchor_test` in der Auswertung, `uploads/anh-clips` beim Deinstallieren, `docs/datenschutz.md`, `docs/rest.md`, und führt den Test der KI-Kennzeichnung im Probevideo lokal mit ffmpeg aus.
 - **Übergaben** stehen als Kommentare an den Issues #332 bis #336.
 
 ### Fix F-A: gemergt
@@ -294,28 +308,36 @@ Für spätere Zeilen:
 - **LoRA:** FLUX.2 ist erst bestellbar, wenn fal dafür Preise im Voraus nennt.
 - **Übergaben** stehen als Kommentare an den Issues #344 bis #348.
 
-### Welle 17: startklar
+### Welle 17: gemergt
 
-Abgeglichen mit `main` (`dac83c2`). N-F, N-H und V-E beginnen sofort, V-D nach dem Merge von V-E.
+N-F (#356, PR #363), N-H (#357, PR #361), V-E (#358, PR #362), V-D (#359, PR #364). Offen sind Handprüfungen von Peter, spätestens bei X-A: eine echte Eilmeldung, die Verbindung zur fal-Bibliothek mit einer Szene, die eigene Website im Webauftritt und eine frische Installation bis zur ersten Folge.
+
+Für spätere Zeilen:
+
+- **fal-Bibliothek:** fal nimmt für diesen Weg Schlüssel an. Ob die Rechte des vorhandenen Schlüssels reichen, zeigt erst Peters Prüfung.
+- **Folge ohne Mediendatei** gibt es nur für Eilsendungen (`Show\Breaking`).
+- **Neue Installation** erkennt ANH an der Option `anh_setup_new`, gesetzt nur bei der ersten Aktivierung.
+- **Übergaben** stehen als Kommentare an den Issues #356 bis #359.
+
+### Welle 18: startklar
+
+Abgeglichen mit `main` (`f6a4631`). S-F und X-B beginnen sofort, S-G nach dem Merge von S-F, X-A nach S-G und X-B, R-A zuletzt.
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
-| N-F | #356 | `src/Staff/`, `src/Startbild/`, `src/Show/`, `src/Approval/`, `src/Schedule/`, `src/Render/`, `src/Episode/`, `src/Reel/`, `src/Publish/`, `src/Social/`, `src/Stats/`, `src/Usage/`, `src/Maintenance/Withdrawal.php`, `src/Rest/Sendungen.php`, `src/Rest/SendungenFolgen.php`, `src/Rest/Startbilder.php`, `sendungen.js`, `startbilder.js`, `worker/`, `docs/eilmeldung.md` (neu), `docs/avatare.md`, `docs/renderer.md`, `docs/worker.md` | beliebig |
-| N-H | #357 | `src/Fal/`, `src/Studio/`, `src/Rest/Fal.php`, `szenen.js`, `docs/fal.md`, `docs/studio.md` | beliebig |
-| V-E | #358 | `src/Webauftritt/` (neu), `src/Admin/Backend.php`, `src/Style/`, `src/Design/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/AI/`, `src/Newsdesk/Api.php`, `src/Newsdesk/Api/`, `src/Ai/`, `src/Writing/`, `src/Plugin.php`, `uninstall.php`, `assets/style/`, `docs/backend.md`, `docs/datenschutz.md` | vor V-D |
-| V-D | #359 | `src/Redaktion/` ohne `Page.php`, `src/Rest/Heute.php`, `autonewshost.php` und `src/Newsdesk/Module.php` (nur Aktivierung), nach V-E `src/Admin/Backend.php` und `src/Webauftritt/` (nur Rückweg), `einrichtung.js`, `heute.js`, `bausteine.js`, `docs/installation.md` | nach V-E |
-
-Skripte ohne Pfad liegen in `assets/redaktion/`.
-
-**Schnittstelle:** V-E stellt den Abschnitt `webauftritt` im Reiter „Website“ bereit und sagt, ob etwas übernommen wurde. V-D verlinkt dorthin und baut den Rückweg.
+| S-F | #365 | `src/Video/` (neu), `src/Rest/Videos.php` (neu), `videos.js` (neu), `src/Plugin.php`, `uninstall.php`, `src/Maintenance/Uninstall.php`, `src/Studio/` und `sendungen.js` nur für den Link, `docs/eigene-videos.md` (neu) | vor S-G |
+| X-B | #366 | `docs/rest.md`, `docs/README.md`, `docs/datenschutz.md`, `docs/sicherheitspruefung.md`, `docs/newsdesk/api.md`, Anleitung zu den Sendungstypen (neu), `readme.txt` ohne Version, `src/Newsdesk/Publish/Image/Fal.php`, `auswertung.js`, `anchor.js`, `fal.js`, `szenen.js`, `clips.js`, `startbilder.js`, `meldungen.js`, `einrichtung.js` | beliebig vor X-A |
+| S-G | #367 | `src/Script/`, `src/Show/`, `src/Approval/`, `src/Render/`, `src/Episode/`, `src/Reel/`, `src/Video/`, `worker/`, `sendungen.js`, `heute.js` und weitere, siehe Issue | nach S-F |
+| X-A | #368 | `languages/`, `docs/`, `readme.txt` ohne Version, `docs/abnahme-1.2.md` (neu), kleine Korrekturen | nach S-G und X-B |
+| R-A | #369 | Versionsnummern, Änderungsliste, Doku zur Version | nur bei offenem Tor |
 
 **Ergebnis des Abgleichs**
 
-- **N-F** wird L: Eine Folge ohne Mediendatei lässt sich heute nicht veröffentlichen, und wartende Aufträge laufen bis zu sieben Tage.
-- **N-H** braucht keinen zusätzlichen Dienst. Offen ist nur, ob die Anmeldung mit Schlüssel im Betrieb trägt.
-- **V-E** wird L: Die KI-Schicht nimmt noch keine Bilder an; das braucht die Auswertung der Bildsprache.
-- **V-D** wird L: Schritte „Deine Redaktion“ und „Video“, Selbstöffnen und Datenübernahme kommen dazu.
+- **#112 wird geteilt** in S-F und S-G: Alle drei Wege zum Video bauen auf einer durchgehenden Tonspur auf, und jeder Block hat bisher Text. Ablage und Einbau zusammen wären für einen PR zu groß.
+- **X-B ist neu** und nutzt die Zeit, in der S-F und S-G laufen. X-A wird L: rund 500 PHP-Texte und 870 Skripttexte fehlen in den Übersetzungsdateien, die Skripttexte sind auf Deutsch schon übersetzt.
+- **Deinstallation:** `anh_setup_new` und `anh_setup_closed` werden schon mit allen `anh_`-Optionen entfernt. Offen ist nur `uploads/anh-clips` (S-F).
+- **R-A:** Workflow und Updater kommen mit der Version `1.2` zurecht. Das Tor steht im Issue: X-A gemergt, #338 von Peter bestätigt, CI grün.
 
 ### Vor jeder weiteren Welle
 
-Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern.
+Die Planung gleicht die Zeilen mit dem gemergten Stand ab, legt die Dateieigner fest und legt dann die Issues an. Issues auf Vorrat gibt es nicht, weil sich die Dateien bis dahin ändern. In Welle 18 sind sie für alle fünf Zeilen angelegt, weil danach keine Welle mehr folgt; S-G liest vor dem Start die Übergabe von S-F.
