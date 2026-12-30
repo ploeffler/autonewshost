@@ -24,6 +24,7 @@ use Autonewshost\Roles\Definitions;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Video\Library;
 
 require_once dirname( __DIR__ ) . '/Fal/RelayAnswers.php';
 require_once __DIR__ . '/RestCase.php';
@@ -31,6 +32,7 @@ require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
 require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
 require_once dirname( __DIR__ ) . '/Anchor/LoraFiles.php';
+require_once dirname( __DIR__ ) . '/Video/VideoFiles.php';
 
 /**
  * CASES has one entry for each route; a route without an entry fails.
@@ -42,6 +44,7 @@ class RouteRightsTest extends RestCase {
 	use LoraFiles;
 	use ClipsState;
 	use RelayAnswers;
+	use VideoFiles;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -402,7 +405,7 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::fal_cases() + self::writing_cases() + self::anchor_cases();
+		) + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos();
 	}
 
 	/**
@@ -726,6 +729,48 @@ class RouteRightsTest extends RestCase {
 	}
 
 	/**
+	 * Own videos of the newsroom; prepare() stores one with subtitles.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function own_videos(): array {
+		$one     = '/videos/(?P<id>\d+)';
+		$version = $one . '/fassungen/(?P<version>\d+)';
+		return array(
+			'GET /videos'             => array( 'url' => '/videos?newsroom={home}' ),
+			'POST /videos'            => array(
+				'url'   => '/videos',
+				'body'  => array(
+					'newsroom' => '{home}',
+					'title'    => 'Test',
+					'source'   => 'Own',
+					'rights'   => 'Own',
+				),
+				'video' => true,
+			),
+			"GET $one"                => array( 'url' => '/videos/{video}' ),
+			"POST $one"               => array(
+				'url'  => '/videos/{video}',
+				'body' => array( 'title' => 'New' ),
+			),
+			"DELETE $one"             => array( 'url' => '/videos/{video}' ),
+			"POST $one/fassungen"     => array(
+				'url'   => '/videos/{video}/fassungen',
+				'video' => true,
+			),
+			"POST $one/freigabe"      => array(
+				'url'  => '/videos/{video}/freigabe',
+				'body' => array(
+					'decision' => 'approved',
+					'seal'     => '{seal}',
+				),
+			),
+			"GET $version/datei"      => array( 'url' => '/videos/{video}/fassungen/1/datei' ),
+			"GET $version/untertitel" => array( 'url' => '/videos/{video}/fassungen/1/untertitel' ),
+		);
+	}
+
+	/**
 	 * Pictures of presenter and studio, and an episode that waits for a start picture.
 	 *
 	 * @param array<string,mixed> $spec Entry of cases().
@@ -823,7 +868,7 @@ class RouteRightsTest extends RestCase {
 	 * @param array<string,mixed> $spec Entry of cases().
 	 */
 	private function send( string $method, array $spec ): WP_REST_Response {
-		return $this->call( $method, $spec['url'], $spec['body'] ?? ( 'POST' === $method ? array() : null ), empty( $spec['files'] ) ? array() : self::picture() );
+		return $this->call( $method, $spec['url'], $spec['body'] ?? ( 'POST' === $method ? array() : null ), ! empty( $spec['video'] ) ? array( 'file' => self::upload() ) : ( empty( $spec['files'] ) ? array() : self::picture() ) );
 	}
 
 	/**
@@ -881,6 +926,10 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/startbilder/' ) ) {
 			$case = $this->start( $case );
+		}
+		if ( str_starts_with( $path, '/videos' ) ) {
+			$this->ids['video'] = $this->own_video( $this->ids['home'], array( 'subtitles' => self::upload_text( "1\n00:00:00,000 --> 00:00:01,000\nGeheim\n", 'a.srt' ) ) );
+			$this->ids['seal']  = Library::seal( Library::get( $this->ids['video'] )['versions'][1] );
 		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();

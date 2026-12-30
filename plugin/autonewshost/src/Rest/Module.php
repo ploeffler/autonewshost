@@ -31,6 +31,7 @@ final class Module {
 		Kanaele::class,
 		Clips::class,
 		Startbilder::class,
+		Videos::class,
 	);
 
 	/**
