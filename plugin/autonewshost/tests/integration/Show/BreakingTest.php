@@ -71,6 +71,7 @@ use Autonewshost\Usage\Budget;
 
 require_once dirname( __DIR__ ) . '/Render/MockRenderer.php';
 require_once dirname( __DIR__ ) . '/Render/MockAvatarDriver.php';
+require_once dirname( __DIR__ ) . '/Render/MockExpressiveDriver.php';
 require_once dirname( __DIR__ ) . '/Social/Core/MockChannel.php';
 
 /**
@@ -731,5 +732,60 @@ class BreakingTest extends WP_UnitTestCase {
 		$this->assertSame( 0, Readiness::of( Template::get( $show ) )['checks'][1]['id'] );
 		$this->assertSame( array(), $this->calls );
 		$this->assertSame( array(), $this->renderers[0]->jobs );
+	}
+
+	/** Stores the settings of the avatar service with one that takes speed and mood. */
+	private function speaking( array $settings, float $price = 0.1, string $voice = 'alex' ): array {
+		$driver = new MockExpressiveDriver();
+		add_filter( 'anh_avatar_drivers', static fn(): array => array( $driver ) );
+		Config::save(
+			true,
+			$driver->id(),
+			'secret-key',
+			100.0,
+			1.0,
+			false,
+			array(
+				'model'          => (string) array_key_first( $driver->models() ),
+				'prices'         => array_fill_keys( array_keys( $driver->models() ), 1.0 ),
+				'usd_per_1000'   => $price,
+				'voices'         => array_filter( array( $this->first => $voice ) ),
+				'voice_settings' => array( $this->first => $settings ),
+			)
+		);
+		return Template::get( $this->show() );
+	}
+
+	public function test_a_voice_of_the_service_is_needed_if_it_is_to_speak(): void {
+		$voice = (string) array_key_first( ( new MockExpressiveDriver() )->speech()['voices'] );
+		$wants = array( 'prefer' => true );
+		$this->assertNotContains( Readiness::VOICE, Readiness::lacks( $this->first, $this->speaking( array(), 0.1, '' ) ), 'The server speaks.' );
+		$this->assertContains( Readiness::VOICE, Readiness::lacks( $this->first, $this->speaking( $wants, 0.1, '' ) ) );
+		$this->assertContains( Readiness::VOICE, Readiness::lacks( $this->first, $this->speaking( $wants, 0.0, $voice ) ) );
+		$this->assertNotContains( Readiness::VOICE, Readiness::lacks( $this->first, $this->speaking( $wants, 0.1, $voice ) ) );
+	}
+
+	public function test_slow_speech_raises_the_estimate(): void {
+		$voice = (string) array_key_first( ( new MockExpressiveDriver() )->speech()['voices'] );
+		$usd   = function ( array $settings ) use ( $voice ): float {
+			$checks = array_column( Readiness::of( $this->speaking( $settings, 0.0001, $voice ) )['checks'], null, 'key' );
+			return $checks['costs']['usd'];
+		};
+		$plain = $usd( array() );
+		$slow  = $usd(
+			array(
+				'speed'  => 0.5,
+				'prefer' => true,
+			)
+		);
+		$fast  = $usd(
+			array(
+				'speed'  => 2.0,
+				'prefer' => true,
+			)
+		);
+		$this->assertGreaterThan( 0, $plain );
+		$this->assertEqualsWithDelta( 2 * $plain, $slow, 0.02 );
+		$this->assertSame( $plain, $fast );
 	}
 }

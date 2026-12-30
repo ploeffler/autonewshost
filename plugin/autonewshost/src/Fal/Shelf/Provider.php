@@ -107,6 +107,16 @@ interface Provider {
 	public function create_collection( string $name, string $description, string $within = '' ): array;
 
 	/**
+	 * Changes the description of a collection.
+	 *
+	 * @param string $id          Id at the service.
+	 * @param string $description Description.
+	 * @return array{id:string,name:string,description:string,own:bool}
+	 * @throws RelayError If it fails or the outcome is unclear.
+	 */
+	public function describe_collection( string $id, string $description ): array;
+
+	/**
 	 * Makes an uploaded picture a picture of the library, in a collection. Asked twice, it stays one.
 	 *
 	 * @param string $url        Address at the service.

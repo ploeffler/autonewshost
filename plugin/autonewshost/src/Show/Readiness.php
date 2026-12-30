@@ -20,11 +20,14 @@ use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\OpenHands\Renderer as OpenHands;
 use Autonewshost\Selection\Length;
 use Autonewshost\Staff\Presenters;
@@ -63,7 +66,11 @@ final class Readiness {
 		if ( ! $starts && ! self::has_picture( $id, (int) $show['id'] ) ) {
 			$lacks[] = self::PICTURE;
 		}
-		if ( ! Voices::allowed( self::language( $show ), (string) $member?->voice ) && ! self::has_paid_voice( $id ) ) {
+		// Whoever is to speak with the voice of the service does not speak with that of this server.
+		$voiced = self::with_clips() && PersonVoice::of( $id )['prefer']
+			? PersonVoice::SERVICE === PersonVoice::speaker( $id, Config::driver(), false )
+			: Voices::allowed( self::language( $show ), (string) $member?->voice ) || self::has_paid_voice( $id );
+		if ( ! $voiced ) {
 			$lacks[] = self::VOICE;
 		}
 		return $lacks;
@@ -142,7 +149,7 @@ final class Readiness {
 		$seconds = max( (int) $show['length'], Length::of_frame( $format ) );
 		$config  = Config::all();
 		$sound   = Config::driver() instanceof SoundDriver;
-		$usd     = $seconds / 60 * ( $sound ? Config::price( Config::model() ) : (float) $config['usd_per_minute'] );
+		$usd     = $seconds / 60 * ( $sound ? Config::price( Config::model() ) * self::slowness( $show ) : (float) $config['usd_per_minute'] );
 		if ( $sound ) {
 			// Should this server not speak, the service has to.
 			$usd += $seconds / 60 * Pieces::CHARS_PER_MINUTE * (float) $config['usd_per_1000'] / 1000;
@@ -159,6 +166,27 @@ final class Readiness {
 			'usd'    => round( $usd, 2 ),
 			'reason' => $reason,
 		);
+	}
+
+	/**
+	 * How many times longer than usual the videos get, because the service speaks slowly for
+	 * somebody who can be on air. The slowest one counts, and it is never less than 1.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 */
+	private static function slowness( array $show ): float {
+		$driver  = Config::driver();
+		$process = new Process();
+		$speeds  = array( 1.0 );
+		$server  = null;
+		foreach ( array_unique( array( ...self::people( $show ), ...array_keys( Needs::people( $show ) ) ) ) as $id ) {
+			$speed = PersonVoice::for_order( $id, $driver )['speed'] ?? 1.0;
+			if ( $speed < 1 ) {
+				$server ??= PersonVoice::server_speaks( new Host( $process ), $process );
+				$speeds[] = PersonVoice::here( $id, $server ) ? 1.0 : $speed;
+			}
+		}
+		return 1 / min( $speeds );
 	}
 
 	/**

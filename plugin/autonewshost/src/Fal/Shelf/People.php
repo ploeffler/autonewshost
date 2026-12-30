@@ -27,6 +27,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The entry at fal is read before every change. If it is not as Autonewshost left it, nothing is
  * changed until somebody has chosen which version counts. Nothing is ever deleted at fal.
+ *
+ * The voice of the person (class Voice) is transferred here as well, because the queue has one
+ * handler per kind of post. Both have their own state, and neither waits for the other.
  */
 final class People implements Handler {
 
@@ -70,6 +73,13 @@ final class People implements Handler {
 	private const PATIENCE = 5;
 
 	/**
+	 * What failed in the last run of process(): `voice` and `character`, by staff id.
+	 *
+	 * @var array<int,array<string,RelayError>>
+	 */
+	private static array $errors = array();
+
+	/**
 	 * Hooks everything that can change what a character shows.
 	 */
 	public static function register(): void {
@@ -92,13 +102,49 @@ final class People implements Handler {
 		}
 	}
 
-	/** {@inheritDoc} */
+	/**
+	 * State of the character, or that of the voice if only that is at fal.
+	 *
+	 * @param int        $id Staff id.
+	 * @param Connection $c  Connection.
+	 */
 	public static function state( int $id, Connection $c ): string {
-		return self::read( $id, $c )['state'];
+		$state = self::read( $id, $c )['state'];
+		$voice = Voice::state( $id, $c );
+		return '' === $voice || in_array( $state, array( Shelf::STORED, Shelf::CHANGED, Shelf::GONE ), true ) ? $state : $voice;
 	}
 
 	/** {@inheritDoc} */
 	public static function process( int $id, Connection $c ): void {
+		self::$errors = array();
+		$errors       = array();
+		// The voice first: it is one short text, the pictures can take long.
+		foreach ( array(
+			'voice'     => array( Voice::class, 'process' ),
+			'character' => array( self::class, 'character' ),
+		) as $part => $transfer ) {
+			try {
+				$transfer( $id, $c );
+			} catch ( RelayError $e ) {
+				$errors[ $part ] = $e;
+			}
+		}
+		if ( $errors ) {
+			self::$errors = array( $id => $errors );
+			// The queue tries again if that can help one of them.
+			$open = array_filter( $errors, static fn( RelayError $e ): bool => ! Queue::is_final( $e ) );
+			throw reset( $open ) ?: reset( $errors );
+		}
+	}
+
+	/**
+	 * Brings the character of a person up to date.
+	 *
+	 * @param int        $id Staff id.
+	 * @param Connection $c  Connection.
+	 * @throws RelayError If it fails.
+	 */
+	private static function character( int $id, Connection $c ): void {
 		$member = Repository::member( $id );
 		if ( ! $member ) {
 			return;
@@ -173,7 +219,16 @@ final class People implements Handler {
 
 	/** {@inheritDoc} */
 	public static function failed( int $id, Connection $c, string $reason, int $again ): void {
-		self::write( $id, $c, array( 'again' => $again ) + self::at_rest( Shelf::FAILED, $reason ) + self::read( $id, $c ) );
+		$errors       = self::$errors[ $id ] ?? array();
+		self::$errors = array();
+		// Without an error the run broke off, and nobody knows where.
+		if ( ! $errors || isset( $errors['character'] ) ) {
+			$text = isset( $errors['character'] ) ? $errors['character']->getMessage() : $reason;
+			self::write( $id, $c, array( 'again' => $again ) + self::at_rest( Shelf::FAILED, $text ) + self::read( $id, $c ) );
+		}
+		if ( ! $errors || isset( $errors['voice'] ) ) {
+			Voice::failed( $id, $c, isset( $errors['voice'] ) ? $errors['voice']->getMessage() : $reason, $again );
+		}
 	}
 
 	/**
@@ -249,6 +304,7 @@ final class People implements Handler {
 
 	/**
 	 * Takes a character over and makes it the entry of the person, so that no second one is made.
+	 * If another person is the same character, their voice comes along for somebody without one.
 	 * While the shelf is off it is only taken over. Nothing is changed at fal here.
 	 *
 	 * @param Actor               $actor     Who acts.
@@ -298,6 +354,7 @@ final class People implements Handler {
 				delete_post_meta( $saved, self::CHOICE );
 				NewsroomGuard::log( $actor, 'staff', $saved, 'fal_linked' );
 			}
+			Voice::adopt( $actor, $saved, $c );
 			Queue::add( $saved );
 			return $saved;
 		} finally {
@@ -369,6 +426,10 @@ final class People implements Handler {
 	public static function kept( int $newsroom ): array {
 		$names = array();
 		foreach ( Repository::staff( $newsroom, null, false ) as $member ) {
+			if ( Voice::kept( $member->id ) ) {
+				$names[] = $member->name;
+				continue;
+			}
 			$all = get_post_meta( $member->id, self::META, true );
 			foreach ( is_array( $all ) ? $all : array() as $known ) {
 				if ( '' !== (string) ( $known['id'] ?? '' ) && Shelf::GONE !== ( $known['state'] ?? '' ) ) {

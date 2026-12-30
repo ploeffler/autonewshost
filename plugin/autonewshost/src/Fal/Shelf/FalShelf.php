@@ -141,6 +141,11 @@ final class FalShelf implements Provider {
 	}
 
 	/** {@inheritDoc} */
+	public function describe_collection( string $id, string $description ): array {
+		return self::to_collection( $this->request( 'PATCH', 'assets/collections/' . rawurlencode( $id ), array( 'description' => $description ) ) );
+	}
+
+	/** {@inheritDoc} */
 	public function register( string $url, string $collection ): string {
 		$answer = $this->request(
 			'POST',

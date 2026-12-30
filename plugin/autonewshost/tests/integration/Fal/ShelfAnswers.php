@@ -36,6 +36,13 @@ trait ShelfAnswers {
 	protected array $placed = array();
 
 	/**
+	 * Earlier sound orders of the account, as fal answers them.
+	 *
+	 * @var array<int,array<string,mixed>>
+	 */
+	protected array $orders = array();
+
+	/**
 	 * Every request to fal: method, address, body and headers.
 	 *
 	 * @var array<int,array{method:string,url:string,body:mixed,headers:array<string,string>}>
@@ -184,6 +191,19 @@ trait ShelfAnswers {
 			return self::shelf_answer( 200, (string) ob_get_clean() );
 		}
 		wp_parse_str( $parts['query'] ?? '', $query );
+		if ( '/v1/models/requests/by-endpoint' === $parts['path'] ) {
+			$from = (int) ( $query['cursor'] ?? 0 );
+			$to   = $from + (int) $query['limit'];
+			$more = $to < count( $this->orders );
+			return self::shelf_answer(
+				200,
+				array(
+					'items'       => array_slice( $this->orders, $from, $to - $from ),
+					'has_more'    => $more,
+					'next_cursor' => $more ? (string) $to : null,
+				)
+			);
+		}
 		$path = explode( '/', trim( substr( $parts['path'], strlen( '/v1/assets/' ) ), '/' ) );
 		$page = static fn( array $rows ): array => array_slice( array_values( $rows ), (int) ( $query['offset'] ?? 0 ), (int) ( $query['limit'] ?? 20 ) );
 		switch ( $method . ' ' . $path[0] . ( isset( $path[1] ) ? '/' : '' ) . ( $path[2] ?? '' ) ) {
@@ -213,6 +233,11 @@ trait ShelfAnswers {
 					'type' => 'manual',
 				) + $body;
 				return self::shelf_found( 'collection', $this->rooms[ $id ], 201 );
+			case 'PATCH collections/':
+				if ( isset( $this->rooms[ $path[1] ] ) ) {
+					$this->rooms[ $path[1] ] = $body + $this->rooms[ $path[1] ];
+				}
+				return self::shelf_found( 'collection', $this->rooms[ $path[1] ] ?? null );
 			case 'POST uploads':
 				$this->placed[ $body['collection_id'] ][] = $body['url'];
 				return self::shelf_answer(

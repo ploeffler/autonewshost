@@ -405,6 +405,23 @@ class RouteRightsTest extends RestCase {
 				'url'  => "$staff/{member}/herkunft",
 				'body' => array( 'kind' => 'invented' ),
 			),
+			"GET $staff/$id/stimme"                      => array( 'url' => "$staff/{member}/stimme" ),
+			"POST $staff/$id/stimme"                     => array(
+				'url'  => "$staff/{member}/stimme",
+				'body' => array( 'voice' => 'Calm_Woman' ),
+			),
+			"POST $staff/$id/stimme/ablage"              => array(
+				'url'  => "$staff/{member}/stimme/ablage",
+				'body' => array( 'action' => 'check' ),
+			),
+			"POST $staff/$id/stimme/einwilligung"        => array(
+				'url'  => "$staff/{member}/stimme/einwilligung",
+				'body' => array( 'consent' => true ),
+			),
+			"GET $staff/$id/stimme/auftraege"            => array(
+				'url'  => "$staff/{member}/stimme/auftraege",
+				'role' => 'administrator',
+			),
 			"POST $staff/$id/bild"                       => array(
 				'url'   => "$staff/{member}/bild",
 				'files' => true,
@@ -1030,6 +1047,11 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_ends_with( $path, '/ablage' ) ) {
 			$this->connect_shelf();
+		}
+		if ( str_contains( $path, '/stimme' ) ) {
+			$this->connect_shelf();
+			update_option( Autonewshost\Render\Avatar\Config::OPTION, array( 'driver' => 'fal' ) );
+			update_post_meta( $this->ids['member'], '_anh_person_statement', array( 'kind' => 'real' ) );
 		}
 		if ( str_contains( $path, '/ablage/' ) ) {
 			$this->fal();

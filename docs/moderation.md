@@ -16,14 +16,14 @@ Ohne fal bleiben eigenes Bild und Stimme.
 
 Die Administration kann statt eines neuen Bilds auch **Aus fal wählen**: eine gespeicherte Figur oder Bilder aus einer Sammlung ([fal.md](fal.md#bilder-aus-sammlungen)). Sie gehen direkt an eine neue oder vorhandene Person im Team, nicht in den Entwurf. Von der Seite der Person aus geht es mit **Neues Bild, Kleidung oder Probevideo** weiter.
 
-Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet, stehen dort zuerst die Figuren, die mit Personen der Redaktion verknüpft sind, und die Bilder aus der Sammlung der Redaktion. **Alle anzeigen** führt zum ganzen Konto. Eine gewählte Figur wird mit der Person **verknüpft**, auch ohne neue Bilder: Sie ist danach der Eintrag der Person bei fal, und ANH legt keinen zweiten an. Hat die Person schon einen anderen Eintrag, fragt ANH, ob gewechselt wird; der bisherige bleibt bei fal abgelegt. Name, Aussehen und Bilder der Person gehen danach an die verknüpfte Figur. Weichen Name oder Aussehen ab, fragt ANH vorher auf der Seite der Person, welche Fassung gilt.
+Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet, stehen dort zuerst die Figuren, die mit Personen der Redaktion verknüpft sind, und die Bilder aus der Sammlung der Redaktion. **Alle anzeigen** führt zum ganzen Konto. Eine gewählte Figur wird mit der Person **verknüpft**, auch ohne neue Bilder: Sie ist danach der Eintrag der Person bei fal, und ANH legt keinen zweiten an. Hat die Person schon einen anderen Eintrag, fragt ANH, ob gewechselt wird; der bisherige bleibt bei fal abgelegt. Name, Aussehen und Bilder der Person gehen danach an die verknüpfte Figur. Weichen Name oder Aussehen ab, fragt ANH vorher auf der Seite der Person, welche Fassung gilt. Ist die Figur schon eine Person in einer anderen Redaktion, kommt deren Stimme des Avatar-Dienstes mit, wenn die Person noch keine hat ([fal.md](fal.md#stimme-einer-person)).
 
 ## Die Schritte
 
 1. **Beschreiben:** Name, Alter, Person, Haare, Kleidung, Ausstrahlung, Licht und Format. Zu jedem Feld gibt es Vorschläge zum Anklicken, eigene Worte gehen auch.
 2. **Bild:** Ein Auftrag liefert **ein** Übersichtsbild mit drei oder vier Vorschlägen. Ein Klick auf die Nummer setzt den Rahmen, der kostenlos ausgeschnitten wird. Sind die Vorschläge nicht sauber getrennt, lässt sich der Rahmen verschieben. Danach kann man die Person als eigenes, großes Bild **ausarbeiten** lassen. Stattdessen geht ein eigenes Bild.
 3. **Kleidung:** Aus dem gewählten Bild entsteht eines mit anderer Kleidung, das Gesicht bleibt. Je Sendung lässt sich ein anderes Bild wählen. Ohne Auswahl gilt das Bild der Person, ebenso, wenn das gewählte Bild gelöscht wurde.
-4. **Stimme:** dieselbe Auswahl wie auf der Teamseite, mit Hörprobe. Die Stimme des Avatar-Dienstes ändert nur die Administration; sie spricht nur, wenn der Server nicht selbst sprechen kann.
+4. **Stimme:** dieselbe Auswahl wie auf der Teamseite, mit Hörprobe. Die Stimme des Avatar-Dienstes ändert nur, wer die Einstellungen ändern darf. Sie spricht, wenn der Server nicht selbst sprechen kann oder wenn sie für die Person eingeschaltet ist. Tempo, Tonlage, Stimmung und diesen Schalter gibt es nach dem Übernehmen auf der Seite der Person ([avatare.md](avatare.md#stimme-je-person)).
 5. **Probevideo:** Der Text **Ausdruck und Bewegung** bestimmt, wie die Person beim Sprechen wirkt. Das Video dauert 5 bis 10 Sekunden.
 6. **Übernehmen:** Erst dieser Klick legt die Person an oder ändert sie. Danach auf der Seite der Person prüfen, ob der Mund richtig sitzt; das zählt für Videos ohne Avatar-Dienst.
 
@@ -51,7 +51,7 @@ Jede Moderation hat höchstens eine LoRA; eine neue ersetzt die alte. **LoRA ent
 
 Die Felder und Texte dürfen niemanden Echten nennen oder zum Vorbild nehmen; „sieht aus wie …“ mit einem Namen wird abgelehnt. Jeder Auftrag endet mit „Not resembling any real person.“, auch wenn man den Text selbst geändert hat. Wer ein eigenes Bild hochlädt, bestätigt die Rechte und dass keine reale Person ohne Einwilligung zu sehen ist.
 
-Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet, fragt die Seite der Person, ob sie erfunden oder echt ist. Erst mit der Antwort kommt sie in die Bibliothek von fal, eine echte Person nur mit Einwilligung ([fal.md](fal.md#personen-dauerhaft-bei-fal-ablegen)).
+Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet, fragt die Seite der Person, ob sie erfunden oder echt ist. Erst mit der Antwort kommt sie in die Bibliothek von fal, eine echte Person nur mit Einwilligung, für die Stimme mit einer eigenen ([fal.md](fal.md#personen-dauerhaft-bei-fal-ablegen)).
 
 Das Probevideo trägt die sichtbare KI-Kennzeichnung und einen Vermerk in der Datei. Beides lässt sich nicht abschalten. Es erscheint nie öffentlich und liegt nicht in der Mediathek.
 

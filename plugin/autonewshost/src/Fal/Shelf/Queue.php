@@ -143,6 +143,15 @@ final class Queue {
 	}
 
 	/**
+	 * Whether an error stays the same however often one tries.
+	 *
+	 * @param RelayError $e Error.
+	 */
+	public static function is_final( RelayError $e ): bool {
+		return in_array( $e->status, self::FINAL, true );
+	}
+
+	/**
 	 * Transfers one post.
 	 *
 	 * @param int    $id         Post.
@@ -175,7 +184,7 @@ final class Queue {
 				delete_post_meta( $id, self::TRIES );
 			}
 		} catch ( RelayError $e ) {
-			$delay = in_array( $e->status, self::FINAL, true ) ? 0 : ( self::DELAYS[ $tries - 1 ] ?? 0 );
+			$delay = self::is_final( $e ) ? 0 : ( self::DELAYS[ $tries - 1 ] ?? 0 );
 			$again = $delay ? time() + $delay : 0;
 			$handler::failed( $id, $c, $e->getMessage(), $again );
 			// Only if it was not saved again in the meantime.
