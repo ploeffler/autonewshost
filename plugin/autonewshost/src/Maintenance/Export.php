@@ -117,6 +117,7 @@ final class Export {
 				'biography'      => (string) get_post_field( 'post_content', $member->id ),
 				'voice'          => (string) get_post_meta( $member->id, Repository::META_VOICE, true ),
 				'speaking_style' => Presenters::speaking_style( $member->id ),
+				'motion_prompt'  => Repository::motion_prompt( $member->id ),
 				'duties'         => (array) ( get_post_meta( $member->id, Repository::META_DUTIES, true ) ?: array() ),
 				'active'         => $member->active,
 			);

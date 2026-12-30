@@ -592,18 +592,19 @@ final class ImageMaker {
 	}
 
 	/**
-	 * The picture of a job that was interrupted right after storing it, else 0.
+	 * The stored picture of an order, else 0. Works also after the job itself is forgotten, and
+	 * for one that was interrupted right after storing it.
 	 *
 	 * @param string $id Job id.
 	 */
-	private static function stored( string $id ): int {
+	public static function stored( string $id ): int {
 		$found = get_posts(
 			array(
 				'post_type'   => 'attachment',
 				'post_status' => 'inherit',
 				'numberposts' => 1,
 				'fields'      => 'ids',
-				'meta_key'    => self::PREFIX . 'id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Once per picture, in the background.
+				'meta_key'    => self::PREFIX . 'id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Rare: once per picture, and for drafts whose job is forgotten.
 				'meta_value'  => $id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 			)
 		);

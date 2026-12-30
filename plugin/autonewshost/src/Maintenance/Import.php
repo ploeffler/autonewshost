@@ -249,6 +249,9 @@ final class Import {
 		if ( $saved && isset( $entry['speaking_style'] ) ) {
 			Presenters::save_speaking_style( $saved, self::text( $entry['speaking_style'] ) );
 		}
+		if ( $saved && isset( $entry['motion_prompt'] ) ) {
+			Repository::save_motion_prompt( $saved, self::text( $entry['motion_prompt'] ) );
+		}
 		return (bool) $saved;
 	}
 

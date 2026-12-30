@@ -1,0 +1,185 @@
+<?php
+/**
+ * Prompts of the assistant "Create anchor".
+ *
+ * @package Autonewshost
+ */
+
+namespace Autonewshost\Anchor;
+
+use Autonewshost\Style\Layers;
+use Autonewshost\Style\Prompt;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds the texts for the three kinds of pictures from the fields of a draft. A person can
+ * replace each text; the style of the station and the ban on real people are added anyway.
+ */
+final class Prompts {
+
+	/** One picture with several proposals. */
+	public const OVERVIEW = 'overview';
+
+	/** One proposal worked out as a picture of its own. */
+	public const PORTRAIT = 'portrait';
+
+	/** The same person in other clothes. */
+	public const OUTFIT = 'outfit';
+
+	public const KINDS = array( self::OVERVIEW, self::PORTRAIT, self::OUTFIT );
+
+	/**
+	 * Fields that describe the person.
+	 */
+	public const FIELDS = array( 'age', 'looks', 'hair', 'clothing', 'expression', 'light', 'outfit' );
+
+	/**
+	 * Longest text of a field, and of a whole prompt of one's own.
+	 */
+	public const MAX_FIELD  = 200;
+	public const MAX_PROMPT = 2000;
+
+	/**
+	 * Added to every prompt, also to changed ones.
+	 */
+	public const INVENTED = 'The person is invented. Not resembling any real person.';
+
+	/**
+	 * What the proposals differ in; everything else comes from the fields.
+	 */
+	private const PROPOSALS = array(
+		'a narrow face with fine features',
+		'a round face with soft features',
+		'an angular face with strong eyebrows',
+		'an oval face with freckles',
+	);
+
+	/**
+	 * Clothes with a lapel. On others a small microphone looks like a logo.
+	 */
+	private const LAPEL = '/blazer|jacket|suit\b|tuxedo|sakko|anzug|jackett|kostüm/iu';
+
+	/**
+	 * Columns and rows of an overview.
+	 *
+	 * @param int $panels 3 or 4.
+	 * @return array{0:int,1:int}
+	 */
+	public static function grid( int $panels ): array {
+		return 3 === $panels ? array( 3, 1 ) : array( 2, 2 );
+	}
+
+	/**
+	 * The text for one kind of picture, as built from the fields.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @param string              $kind  One of KINDS.
+	 */
+	public static function built( array $draft, string $kind ): string {
+		$fields = array_map( static fn( $text ): string => rtrim( (string) $text, " .,;\t\n" ), $draft['fields'] );
+		if ( self::OUTFIT === $kind ) {
+			$outfit = (string) ( $fields['outfit'] ?? '' );
+			return 'Change only this person\'s outfit to ' . ( '' === $outfit ? 'a dark blue blazer over a white shirt' : $outfit ) . '. '
+				. ( '' === $outfit || preg_match( self::LAPEL, $outfit ) ? 'Keep the lapel microphone if there is one. ' : '' )
+				. 'Keep everything else exactly as in the source photo: same face, facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting. Photorealistic.';
+		}
+		$person = self::person( $draft, $fields );
+		if ( self::PORTRAIT === $kind ) {
+			return 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. ' . $person;
+		}
+		$count = (int) ( $fields['panels'] ?? 4 );
+		$count = 3 === $count ? 3 : 4;
+		$list  = array();
+		foreach ( array_slice( self::PROPOSALS, 0, $count ) as $i => $proposal ) {
+			$list[] = ( $i + 1 ) . ') ' . $proposal;
+		}
+		return 'One image divided into ' . $count . ' equal panels in a clean grid with thin plain borders, ' . ( 3 === $count ? 'side by side in one row' : 'two rows of two' ) . '. '
+			. 'Each panel shows a different proposal, a different person with: ' . implode( '; ', $list ) . '. '
+			. 'Same camera height and framing in every panel. No text, no numbers, no logos. In every panel: ' . $person;
+	}
+
+	/**
+	 * The person and the picture around them.
+	 *
+	 * @param array<string,mixed>  $draft  Draft.
+	 * @param array<string,string> $fields Fields.
+	 */
+	private static function person( array $draft, array $fields ): string {
+		$looks    = array_filter( array( 'fictional news anchor', $fields['age'] ?? '', $fields['looks'] ?? '', $fields['hair'] ?? '' ) );
+		$clothing = $fields['clothing'] ?? '';
+		$station  = Layers::of( (int) $draft['newsroom_id'] )[ Prompt::STATION ] ?? array();
+		$place    = empty( $station['imagery'] ) ? 'a modern news desk in a neutral blue newsroom' : 'a news desk in a studio in the visual language described below';
+		$light    = ( $fields['light'] ?? '' ) ?: 'soft studio broadcast lighting';
+		return 'Medium close-up portrait of a ' . implode( ', ', $looks ) . '. '
+			. ( '' === $clothing ? '' : 'Wearing ' . $clothing . ( preg_match( self::LAPEL, $clothing ) ? ', small black lapel microphone' : '' ) . '. ' )
+			. 'Sitting at ' . $place . ', the background softly out of focus. '
+			. ucfirst( ( $fields['expression'] ?? '' ) ?: 'friendly, confident expression' ) . ', mouth closed, looking directly into the camera, face fully visible and evenly lit. '
+			. ucfirst( $light ) . ', 85mm lens, photorealistic, sharp focus. No text, no logos, no other people.';
+	}
+
+	/**
+	 * The description of the looks to store with the person, from the fields.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	public static function appearance( array $draft ): string {
+		return implode( ', ', array_filter( array_map( static fn( string $field ): string => trim( (string) ( $draft['fields'][ $field ] ?? '' ) ), array( 'age', 'looks', 'hair', 'clothing' ) ) ) );
+	}
+
+	/**
+	 * The text of a draft for one kind: the person's own one, else the built one.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @param string              $kind  One of KINDS.
+	 */
+	public static function text( array $draft, string $kind ): string {
+		$own = (string) ( $draft['prompts'][ $kind ] ?? '' );
+		return '' === $own ? self::built( $draft, $kind ) : $own;
+	}
+
+	/**
+	 * The whole prompt with its parts, to be stored with the picture.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @param string              $kind  One of KINDS.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	public static function snapshot( array $draft, string $kind ): array {
+		$fields = $draft['fields'];
+		$layers = Layers::of( (int) $draft['newsroom_id'] );
+		if ( self::OUTFIT === $kind ) {
+			// Everything but the clothes stays as in the picture, so the rest of the style must not change it.
+			$layers = array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) );
+			$own    = array( 'clothing' => $fields['outfit'] ?? '' );
+		} else {
+			$own = array(
+				'clothing' => $fields['clothing'] ?? '',
+				'lighting' => $fields['light'] ?? '',
+				'framing'  => 'medium close-up of one person at the desk',
+			);
+		}
+		$style = Prompt::snapshot( array_filter( $layers ) + array( Prompt::EPISODE => array_filter( $own ) ) );
+		array_unshift( $style['parts'], self::part( 'task', self::text( $draft, $kind ) ) );
+		$style['parts'][] = self::part( 'invented', self::INVENTED );
+		$style['text']    = implode( "\n", array_column( $style['parts'], 'line' ) );
+		return $style;
+	}
+
+	/**
+	 * One part of the plugin.
+	 *
+	 * @param string $field Name.
+	 * @param string $text  Text.
+	 * @return array{level:string,field:string,text:string,line:string,replaces:string[]}
+	 */
+	private static function part( string $field, string $text ): array {
+		return array(
+			'level'    => Prompt::PLUGIN,
+			'field'    => $field,
+			'text'     => $text,
+			'line'     => $text,
+			'replaces' => array(),
+		);
+	}
+}

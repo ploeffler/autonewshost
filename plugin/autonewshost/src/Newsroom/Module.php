@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsroom;
 
+use Autonewshost\Anchor\Module as Anchor;
 use Autonewshost\Writing\Module as Writing;
 
 defined( 'ABSPATH' ) || exit;
@@ -17,11 +18,12 @@ defined( 'ABSPATH' ) || exit;
 final class Module {
 
 	/**
-	 * Post types, the default newsroom and the help to describe it.
+	 * Post types, the default newsroom, the help to describe it and the assistant for presenters.
 	 */
 	public static function register(): void {
 		add_action( 'init', array( PostTypes::class, 'register' ) );
 		add_action( 'init', array( Seeder::class, 'maybe_seed' ), 20 );
 		Writing::register();
+		Anchor::register();
 	}
 }

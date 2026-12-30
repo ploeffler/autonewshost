@@ -31,7 +31,7 @@ final class StaffActions {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param int                 $id    Staff id.
-	 * @param array<string,mixed> $input voice, appearance, weekdays, speaking_style (stays if left out).
+	 * @param array<string,mixed> $input voice, appearance, weekdays; speaking_style and motion_prompt (stay if left out).
 	 * @return int|\WP_Error Staff id.
 	 */
 	public static function save_presenter( Actor $actor, int $id, array $input ) {
@@ -44,9 +44,12 @@ final class StaffActions {
 			return $denied;
 		}
 		$speaking = isset( $input['speaking_style'] ) ? NewsroomGuard::text( $input['speaking_style'] ) : null;
+		$motion   = isset( $input['motion_prompt'] ) ? NewsroomGuard::text( $input['motion_prompt'] ) : null;
 		$looks    = NewsroomGuard::text( $input['appearance'] ?? '' );
 		$errors   = array_merge(
 			NewsroomActions::too_long( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::MAX_SPEAKING ),
+			NewsroomActions::too_long( __( 'Expression and movement', 'autonewshost' ), (string) $motion, Repository::MAX_MOTION ),
+			Persons::errors( __( 'Expression and movement', 'autonewshost' ), (string) $motion, Repository::motion_prompt( $id ) ),
 			Persons::errors( __( 'Way of speaking', 'autonewshost' ), (string) $speaking, Presenters::speaking_style( $id ) ),
 			Persons::errors( __( 'Description of the looks', 'autonewshost' ), $looks, Presenters::appearance( $id ) )
 		);
@@ -62,6 +65,9 @@ final class StaffActions {
 		Presenters::save( $id, $looks, (array) ( $input['weekdays'] ?? array() ) );
 		if ( null !== $speaking ) {
 			Presenters::save_speaking_style( $id, $speaking );
+		}
+		if ( null !== $motion ) {
+			Repository::save_motion_prompt( $id, $motion );
 		}
 		NewsroomGuard::log( $actor, 'staff', $id, 'presenter_updated' );
 		return $id;

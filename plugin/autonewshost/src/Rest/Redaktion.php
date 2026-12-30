@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomActions;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Admin\StaffActions;
+use Autonewshost\Anchor\Wizard;
 use Autonewshost\Approval\Policy;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsdesk\Admin\ConnectionsPage;
@@ -65,6 +66,8 @@ final class Redaktion extends Controller {
 	public static function routes(): array {
 		$newsroom = '/redaktion/(?P<id>\d+)';
 		$staff    = '/redaktion/mitarbeiter';
+		$anchors  = '/redaktion/anchor';
+		$anchor   = $anchors . '/(?P<draft>[0-9a-f-]{36})';
 		return array(
 			array( 'GET', '/redaktion', Capabilities::VIEW, 'index' ),
 			array( 'GET', '/redaktion/auswahl', Capabilities::VIEW, 'choices' ),
@@ -93,6 +96,20 @@ final class Redaktion extends Controller {
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/entwurf', Capabilities::MANAGE_STAFF, 'member_draft' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/vorschau', Capabilities::MANAGE_STAFF, 'member_preview' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/schreibhilfe/hoerprobe', Capabilities::MANAGE_STAFF, 'member_sample' ),
+			array( 'GET', $anchors, Capabilities::MANAGE_STAFF, 'anchors' ),
+			array( 'POST', $anchors, Capabilities::MANAGE_STAFF, 'start_anchor' ),
+			array( 'GET', $anchor, Capabilities::MANAGE_STAFF, 'anchor' ),
+			array( 'POST', $anchor, Capabilities::MANAGE_STAFF, 'save_anchor' ),
+			array( 'DELETE', $anchor, Capabilities::MANAGE_STAFF, 'discard_anchor' ),
+			array( 'POST', $anchor . '/preis', Capabilities::MANAGE_STAFF, 'price_anchor' ),
+			array( 'POST', $anchor . '/bilder', Capabilities::MANAGE_STAFF, 'order_anchor' ),
+			array( 'POST', $anchor . '/bilder/(?P<job>[0-9a-f-]{36})', Capabilities::MANAGE_STAFF, 'fetch_anchor' ),
+			array( 'POST', $anchor . '/ausschnitt', Capabilities::MANAGE_STAFF, 'cut_anchor' ),
+			array( 'POST', $anchor . '/hochladen', Capabilities::MANAGE_STAFF, 'upload_anchor' ),
+			array( 'POST', $anchor . '/hoerprobe', Capabilities::MANAGE_STAFF, 'speak_anchor' ),
+			array( 'POST', $anchor . '/video', Capabilities::MANAGE_STAFF, 'film_anchor' ),
+			array( 'GET', $anchor . '/video', Capabilities::MANAGE_STAFF, 'anchor_video' ),
+			array( 'POST', $anchor . '/uebernehmen', Capabilities::MANAGE_STAFF, 'adopt_anchor' ),
 		);
 	}
 
@@ -469,6 +486,7 @@ final class Redaktion extends Controller {
 		}
 		$data['appearance']     = Presenters::appearance( $member->id );
 		$data['speaking_style'] = Presenters::speaking_style( $member->id );
+		$data['motion_prompt']  = Repository::motion_prompt( $member->id );
 		$data['weekdays']       = Presenters::weekdays( $member->id );
 		$data['avatar']         = Looks::get( $member->id );
 		$data['can']['edit']    = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
@@ -514,7 +532,7 @@ final class Redaktion extends Controller {
 			$input['images'] = implode( ',', array_filter( $input['images'], 'is_scalar' ) );
 		}
 		$saved = NewsroomActions::save_staff( $actor, $input, $id );
-		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && array_intersect_key( $input, array_flip( array( 'appearance', 'speaking_style', 'weekdays' ) ) ) ) {
+		if ( ! is_wp_error( $saved ) && Roles::PRESENTER === Repository::member( $saved )->role && array_intersect_key( $input, array_flip( array( 'appearance', 'speaking_style', 'motion_prompt', 'weekdays' ) ) ) ) {
 			$input += array(
 				'appearance' => Presenters::appearance( $saved ),
 				'weekdays'   => Presenters::weekdays( $saved ),
@@ -569,18 +587,13 @@ final class Redaktion extends Controller {
 		require_once ABSPATH . 'wp-admin/includes/file.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 		require_once ABSPATH . 'wp-admin/includes/image.php';
-		$file = $request->get_file_params()['file'] ?? null;
-		if ( ! is_array( $file ) || ! is_string( $file['tmp_name'] ?? null ) || UPLOAD_ERR_OK !== (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
-			return NewsroomGuard::invalid( array( __( 'The picture did not arrive. It may be too large.', 'autonewshost' ) ) );
-		}
-		$name = sanitize_file_name( NewsroomGuard::text( $file['name'] ?? '' ) );
-		$type = wp_check_filetype_and_ext( $file['tmp_name'], $name, self::IMAGES );
-		if ( ! $type['type'] || ! wp_getimagesize( $file['tmp_name'] ) ) {
-			return NewsroomGuard::invalid( array( __( 'Choose a picture in the format JPEG, PNG or WebP.', 'autonewshost' ) ) );
+		$file = self::picture_file( $request );
+		if ( is_wp_error( $file ) ) {
+			return $file;
 		}
 		$image = media_handle_sideload(
 			array(
-				'name'     => $type['proper_filename'] ? $type['proper_filename'] : $name,
+				'name'     => $file['name'],
 				'tmp_name' => $file['tmp_name'],
 				'size'     => (int) filesize( $file['tmp_name'] ),
 				'error'    => UPLOAD_ERR_OK,
@@ -597,6 +610,192 @@ final class Redaktion extends Controller {
 			wp_delete_attachment( $image, true );
 		}
 		return $saved;
+	}
+
+	/**
+	 * The uploaded picture, checked by its content.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{name:string,tmp_name:string}|\WP_Error
+	 */
+	private static function picture_file( \WP_REST_Request $request ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		$file = $request->get_file_params()['file'] ?? null;
+		if ( ! is_array( $file ) || ! is_string( $file['tmp_name'] ?? null ) || UPLOAD_ERR_OK !== (int) ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+			return NewsroomGuard::invalid( array( __( 'The picture did not arrive. It may be too large.', 'autonewshost' ) ) );
+		}
+		$name = sanitize_file_name( NewsroomGuard::text( $file['name'] ?? '' ) );
+		$type = wp_check_filetype_and_ext( $file['tmp_name'], $name, self::IMAGES );
+		if ( ! $type['type'] || ! wp_getimagesize( $file['tmp_name'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'Choose a picture in the format JPEG, PNG or WebP.', 'autonewshost' ) ) );
+		}
+		return array(
+			'name'     => $type['proper_filename'] ? $type['proper_filename'] : $name,
+			'tmp_name' => $file['tmp_name'],
+		);
+	}
+
+	/**
+	 * Id of a draft from the path, which the body cannot overrule.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	private static function draft_id( \WP_REST_Request $request ): string {
+		return (string) ( $request->get_url_params()['draft'] ?? '' );
+	}
+
+	/**
+	 * Drafts of the assistant for presenters. Filter: newsroom, required.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function anchors( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::drafts( $actor, absint( self::filter( $request, 'newsroom' ) ) );
+	}
+
+	/**
+	 * Starts a draft, or opens the one of a person.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function start_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::start( $actor, self::input( $request ) );
+	}
+
+	/**
+	 * One draft.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::show( $actor, self::draft_id( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Saves a draft.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function save_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::save( $actor, self::draft_id( $request ), self::input( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Throws a draft away.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function discard_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::discard( $actor, self::draft_id( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Price of the next picture or of the test video.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function price_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::price( $actor, self::draft_id( $request ), self::input( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Orders a picture.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function order_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::order( $actor, self::draft_id( $request ), self::input( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Fetches the picture of a failed order again, free of charge.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function fetch_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::fetch_picture( $actor, self::draft_id( $request ), (string) ( $request->get_url_params()['job'] ?? '' ) ) ?? self::missing();
+	}
+
+	/**
+	 * Cuts a proposal out of an overview.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function cut_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::cut( $actor, self::draft_id( $request ), self::input( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Adds an own picture, form field "file", with the confirmation in "confirmed".
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function upload_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::upload( $actor, self::draft_id( $request ), rest_sanitize_boolean( NewsroomGuard::text( self::input( $request )['confirmed'] ?? '' ) ), static fn() => self::picture_file( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Reads the test text in the voice of the draft.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function speak_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::sample( $actor, self::draft_id( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Orders the test video.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function film_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::film( $actor, self::draft_id( $request ), self::input( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * The finished test video.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function anchor_video( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::video( $actor, self::draft_id( $request ) ) ?? self::missing();
+	}
+
+	/**
+	 * Creates or changes the person from the draft.
+	 *
+	 * @param Actor            $actor   Who acts.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function adopt_anchor( Actor $actor, \WP_REST_Request $request ) {
+		return Wizard::adopt( $actor, self::draft_id( $request ) ) ?? self::missing();
 	}
 
 	/**

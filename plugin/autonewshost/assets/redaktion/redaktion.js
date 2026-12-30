@@ -857,6 +857,7 @@
 	const hasArea = ( key ) => window.anhRedaktionSettings.areas.some( ( area ) => area.key === key );
 	const HAS_FAL = hasArea( 'fal' );
 	const HAS_CHANNELS = hasArea( 'kanaele' );
+	const HAS_ANCHOR = hasArea( 'anchor' );
 
 	function Team( { newsroom, room } ) {
 		const staff = useData( query( STAFF, { newsroom, per_page: 100 } ) );
@@ -868,6 +869,7 @@
 				Header,
 				{ title: __( 'Team', 'autonewshost' ), intro: __( 'Virtual staff fill every role, so the newsroom also runs without people.', 'autonewshost' ) },
 				room.can.staff && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Import from fal', 'autonewshost' ) ),
+				room.can.staff && HAS_ANCHOR && el( Button, { variant: 'secondary', href: link( 'anchor' ) }, __( 'Create anchor', 'autonewshost' ) ),
 				room.can.staff && el( Button, { variant: 'primary', href: link( 'redaktion', 'team', 'neu' ) }, __( 'Add member', 'autonewshost' ) )
 			),
 			el( Loaded, { from: [ staff, choices ] }, () => {
@@ -977,12 +979,23 @@
 		};
 	}
 
+	// The assistant "Create anchor" offers the same voices.
+	api.voiceField = voiceField;
+
 	function AddMember( { newsroom, room } ) {
 		const choices = useData( BASE + '/auswahl' );
 		return el(
 			Fragment,
 			null,
 			el( Header, { title: __( 'Add member', 'autonewshost' ), intro: __( 'Pictures, looks and days on air follow in the next step.', 'autonewshost' ), back: { href: link( 'redaktion', 'team' ), label: __( 'Team', 'autonewshost' ) } } ),
+			HAS_ANCHOR &&
+				el(
+					'p',
+					{ className: 'anh-r-note' },
+					__( 'For a presenter with picture, voice and test video there is an assistant:', 'autonewshost' ),
+					' ',
+					el( 'a', { href: link( 'anchor' ) }, __( 'Create anchor', 'autonewshost' ) )
+				),
 			el( Loaded, { from: choices }, () =>
 				el( Form, {
 					fields: [ { name: 'name', label: __( 'Name', 'autonewshost' ), required: true }, roleField( choices.data ), voiceField( choices.data, room ) ],
@@ -1142,7 +1155,7 @@
 			voice: member.voice,
 			biography: member.biography,
 			duties: member.duties.join( '\n' ),
-			...( presenter ? { appearance: member.appearance, speaking_style: member.speaking_style } : {} ),
+			...( presenter ? { appearance: member.appearance, speaking_style: member.speaking_style, motion_prompt: member.motion_prompt } : {} ),
 		} );
 		const onChange = ( change ) => setValues( ( before ) => ( { ...before, ...change } ) );
 		const address = STAFF + '/' + member.id + '/schreibhilfe';
@@ -1186,6 +1199,13 @@
 						help: __( 'Used for new pictures, not for texts. Do not describe a real person.', 'autonewshost' ),
 						after: el( Help, { area: 'looks', address, state, values, onChange } ),
 					},
+					presenter && {
+						name: 'motion_prompt',
+						label: __( 'Expression and movement', 'autonewshost' ),
+						type: 'textarea',
+						rows: 3,
+						help: __( 'How this person acts while speaking in videos of the avatar service. In English, at most 600 characters. Do not describe a real person.', 'autonewshost' ),
+					},
 					{ name: 'duties', label: __( 'Responsibilities', 'autonewshost' ), type: 'textarea', rows: 3, help: __( 'One per line.', 'autonewshost' ) },
 				].filter( Boolean ),
 				values,
@@ -1209,6 +1229,7 @@
 				el(
 					Header,
 					{ title: member.name, intro: member.role_label, back: { href: link( 'redaktion', 'team' ), label: __( 'Team', 'autonewshost' ) } },
+					member.can.edit && presenter && HAS_ANCHOR && el( Button, { variant: 'secondary', href: link( 'anchor', 'person', id ) }, __( 'New picture, clothes or test video', 'autonewshost' ) ),
 					member.can.edit &&
 						el(
 							Button,
@@ -1226,6 +1247,7 @@
 							[ __( 'Way of speaking', 'autonewshost' ), presenter && member.speaking_style ],
 							[ __( 'Biography', 'autonewshost' ), member.biography ],
 							[ __( 'Description of the looks', 'autonewshost' ), presenter && member.appearance ],
+							[ __( 'Expression and movement', 'autonewshost' ), presenter && member.motion_prompt ],
 							[ __( 'Responsibilities', 'autonewshost' ), member.duties.join( ', ' ) ],
 						],
 					} ),
