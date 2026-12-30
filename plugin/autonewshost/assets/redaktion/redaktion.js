@@ -462,6 +462,16 @@
 				/* translators: %d: number of sources. */
 				result.inactive > 0 && ' ' + sprintf( _n( '%d of them is inactive.', '%d of them are inactive.', result.inactive, 'autonewshost' ), result.inactive )
 			),
+			result.sections &&
+				result.sections.length > 0 &&
+				el(
+					'p',
+					null,
+					/* translators: %s: names of sections. */
+					sprintf( __( 'The website does not have these sections of the sources: %s. If sections are ticked in the profile, tick these too, otherwise their stories do not go on air.', 'autonewshost' ), result.sections.join( ' · ' ) ),
+					' ',
+					el( 'a', { href: link( 'redaktion', 'profil' ) }, __( 'Open the profile', 'autonewshost' ) )
+				),
 			skipped( __( 'Already there', 'autonewshost' ), result.taken ),
 			skipped( __( 'No feed found', 'autonewshost' ), result.failed ),
 			el( 'a', { href: link( 'redaktion', 'quellen' ) }, __( 'Show sources', 'autonewshost' ) )
@@ -701,7 +711,7 @@
 				name: 'section',
 				label: __( 'Fixed section', 'autonewshost' ),
 				type: 'select',
-				options: [ { value: '', label: __( '– automatic –', 'autonewshost' ) }, ...choices.sections.map( ( value ) => ( { value, label: value } ) ) ],
+				options: [ { value: '', label: __( '– automatic –', 'autonewshost' ) }, ...[ ...choices.sections, ...( source.section && ! choices.sections.includes( source.section ) ? [ source.section ] : [] ) ].map( ( value ) => ( { value, label: value } ) ) ],
 			},
 			{ name: 'active', label: __( 'Fetch this source', 'autonewshost' ), type: 'checkbox' },
 		];
@@ -1317,12 +1327,52 @@
 		);
 	}
 
-	/* Main sections as checkboxes; stored ones the website does not know any more stay in the list. */
-	function sectionChoices( paths, stored ) {
+	/*
+	 * Main sections as checkboxes: those of the website, and apart from them those that only sources and
+	 * stories of the newsroom have. Stored ones that nobody knows any more stay in the first list.
+	 */
+	function sectionChoices( paths, used, stored ) {
 		const names = paths.filter( ( path ) => ! path.includes( ' > ' ) );
-		const same = ( a, b ) => a.toLowerCase() === b.toLowerCase();
-		const value = stored.map( ( name ) => names.find( ( entry ) => same( entry, name ) ) || name );
-		return { value, choices: [ ...new Set( [ ...names, ...value ] ) ].map( ( name ) => ( { value: name, label: name } ) ) };
+		const plain = ( name ) => name.trim().replace( /\s+/g, ' ' ).toLowerCase();
+		const all = [ ...names, ...used.map( ( entry ) => entry.name ) ];
+		const value = [ ...new Set( stored.map( ( name ) => all.find( ( entry ) => plain( entry ) === plain( name ) ) || name ) ) ];
+		const foreign = used.filter( ( entry ) => ! names.includes( entry.name ) );
+		const choice = ( name ) => {
+			const { sources = 0, stories = 0 } = used.find( ( entry ) => entry.name === name ) || {};
+			const counts = [
+				/* translators: %d: number of sources. */
+				sources > 0 && sprintf( _n( '%d source', '%d sources', sources, 'autonewshost' ), sources ),
+				/* translators: %d: number of stories. */
+				stories > 0 && sprintf( _n( '%d story', '%d stories', stories, 'autonewshost' ), stories ),
+			].filter( Boolean );
+			return { value: name, label: counts.length ? name + ' (' + counts.join( ', ' ) + ')' : name };
+		};
+		return {
+			value,
+			choices: [ ...new Set( [ ...names, ...value.filter( ( name ) => ! foreign.some( ( entry ) => entry.name === name ) ) ] ) ].map( choice ),
+			foreign: foreign.map( ( entry ) => choice( entry.name ) ),
+		};
+	}
+
+	/* Sources whose stories do not go on air, because their section is not ticked. */
+	function MissingSections( { used, value, onChange } ) {
+		const missing = value.length ? used.filter( ( entry ) => entry.sources > 0 && ! value.includes( entry.name ) ) : [];
+		const sources = missing.reduce( ( sum, entry ) => sum + entry.sources, 0 );
+		return (
+			sources > 0 &&
+			el(
+				'div',
+				{ className: 'anh-r-note', role: 'status' },
+				el(
+					'p',
+					null,
+					/* translators: 1: number of sources, 2: names of sections. */
+					sprintf( _n( '%1$d source has a section that is not ticked. Its stories do not go on air: %2$s.', '%1$d sources have sections that are not ticked. Their stories do not go on air: %2$s.', sources, 'autonewshost' ), sources, missing.map( ( entry ) => entry.name + ' (' + entry.sources + ')' ).join( ' · ' ) )
+				),
+				el( Button, { variant: 'secondary', onClick: () => onChange( [ ...value, ...missing.map( ( entry ) => entry.name ) ] ) }, __( 'Tick all of them', 'autonewshost' ) ),
+				el( 'p', null, __( 'This counts only after saving.', 'autonewshost' ) )
+			)
+		);
 	}
 
 	const KNOWLEDGE = {
@@ -1357,8 +1407,8 @@
 		];
 	}
 
-	function ProfileForm( { room, choices, paths, onSaved } ) {
-		const known = sectionChoices( paths, room.ressorts );
+	function ProfileForm( { room, choices, paths, used, onSaved } ) {
+		const known = sectionChoices( paths, used, room.ressorts );
 		const [ sections, setSections ] = useState( known.value );
 		const fields = styleFields( room.style );
 		const names = fields.map( ( field ) => field.name );
@@ -1399,6 +1449,15 @@
 					value: sections,
 					onChange: setSections,
 				} ),
+			known.foreign.length > 0 &&
+				el( Checks, {
+					legend: __( 'Sections from your sources', 'autonewshost' ),
+					help: __( 'The list of the website does not have them, but your sources or stories do.', 'autonewshost' ),
+					choices: known.foreign,
+					value: sections,
+					onChange: setSections,
+				} ),
+			el( MissingSections, { used, value: sections, onChange: setSections } ),
 			el( OpenForm, {
 				fields: [
 					{ name: 'name', label: __( 'Name', 'autonewshost' ), required: true },
@@ -1461,7 +1520,7 @@
 
 	function Profile( { room, rooms, reloadRooms } ) {
 		const choices = useData( BASE + '/auswahl' );
-		const labels = useData( SOURCES + '/auswahl' );
+		const labels = useData( query( SOURCES + '/auswahl', { newsroom: room.id } ) );
 		const action = useAction();
 		const resting = rooms.filter( ( entry ) => ! entry.active && entry.can.edit );
 		const state = ( id, active ) => action.run( async () => {
@@ -1470,6 +1529,7 @@
 		} );
 		// While the newsdesk rests there are no sections to choose from, everything else still works.
 		const paths = labels.data ? labels.data.sections : [];
+		const used = labels.data ? labels.data.used_sections : [];
 		return el(
 			Fragment,
 			null,
@@ -1494,7 +1554,7 @@
 					],
 				} ),
 			room.can.edit &&
-				( labels.loading && ! labels.data ? el( Loading ) : el( Loaded, { from: choices }, () => el( ProfileForm, { room, choices: choices.data, paths, onSaved: reloadRooms } ) ) ),
+				( labels.loading && ! labels.data ? el( Loading ) : el( Loaded, { from: choices }, () => el( ProfileForm, { room, choices: choices.data, paths, used, onSaved: reloadRooms } ) ) ),
 			room.can.release &&
 				el(
 					More,

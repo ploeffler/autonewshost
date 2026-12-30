@@ -96,17 +96,19 @@ final class Importer {
 	 * @param int                 $newsroom Newsroom id.
 	 * @param array<string,mixed> $input    `file` (content, OPML or JSON), `urls` (text), `folder` (name),
 	 *                                      `fulltext`, `overwrite`; unslashed.
-	 * @return array{created:int,updated:int,taken:string[],failed:string[]} taken: addresses another
-	 *         source has; failed: addresses without a feed.
+	 * @return array{created:int,updated:int,taken:string[],failed:string[],sections:string[]} taken: addresses
+	 *         another source has; failed: addresses without a feed; sections: main sections of the new
+	 *         and updated sources that the website does not have.
 	 */
 	public static function import( int $newsroom, array $input ): array {
 		$folder   = sanitize_text_field( NewsroomGuard::text( $input['folder'] ?? '' ) );
 		$fulltext = ! empty( $input['fulltext'] );
 		$result   = array(
-			'created' => 0,
-			'updated' => 0,
-			'taken'   => array(),
-			'failed'  => array(),
+			'created'  => 0,
+			'updated'  => 0,
+			'taken'    => array(),
+			'failed'   => array(),
+			'sections' => array(),
 		);
 		$file     = substr( NewsroomGuard::text( $input['file'] ?? '' ), 0, self::MAX_BYTES );
 		foreach ( '' === $file ? array() : Exporter::parse( $file ) as $entry ) {
@@ -125,8 +127,10 @@ final class Importer {
 				$result['taken'][] = $entry['feed_url'];
 			} else {
 				++$result[ $done ];
+				$result['sections'][] = SourceSections::foreign( (string) ( $entry['settings']['section'] ?? '' ) );
 			}
 		}
+		$result['sections'] = array_values( array_unique( array_filter( $result['sections'], 'strlen' ) ) );
 		foreach ( Discovery::urls( sanitize_textarea_field( NewsroomGuard::text( $input['urls'] ?? '' ) ) ) as $url ) {
 			$feeds = self::discover( $url );
 			if ( ! $feeds ) {

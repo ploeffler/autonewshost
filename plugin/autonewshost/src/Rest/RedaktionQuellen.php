@@ -23,6 +23,7 @@ use Autonewshost\Newsdesk\Sources\Folders;
 use Autonewshost\Newsdesk\Sources\Importer;
 use Autonewshost\Newsdesk\Sources\SourceList;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
+use Autonewshost\Newsdesk\Sources\SourceSections;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 
@@ -166,7 +167,8 @@ final class RedaktionQuellen extends Controller {
 
 	/**
 	 * Labels for the choices of the form, the folders, and the countries and languages of the
-	 * sources there are. Filter: newsroom, for the latter two.
+	 * sources there are. Filter: newsroom, for the latter two; with it `used_sections` has the
+	 * sections its sources and stories really have, which `sections` need not contain.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -194,6 +196,7 @@ final class RedaktionQuellen extends Controller {
 			'countries'     => self::values( 'anh_nd_country', $chosen ? array( $chosen ) : $rooms ),
 			'languages'     => self::values( 'anh_nd_language', $chosen ? array( $chosen ) : $rooms ),
 			'sections'      => Categories::paths( Categories::tree_with_fallback() ),
+			'used_sections' => $chosen ? SourceSections::used( $chosen ) : array(),
 			'role'          => SourcePostType::role_options(),
 			'cap_severity'  => SourcePostType::cap_severity_options(),
 			'reliability'   => SourcePostType::reliability_options(),

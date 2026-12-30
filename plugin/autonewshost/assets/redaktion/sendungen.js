@@ -12,7 +12,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, link, go, notify, useData } = api;
+	const { Failure, Form, Header, List, Loading, Skipped, link, go, notify, skipReason, useData } = api;
 
 	const AREA = 'sendungen';
 	const REST = '/autonewshost/v1/sendungen';
@@ -125,25 +125,12 @@ audio.anh-s-media { background: none; }
 		position: __( 'Position from the sources', 'autonewshost' ),
 		summary: __( 'Summary', 'autonewshost' ),
 	};
-	// Why an episode waits, and why there was none.
+	// Why an episode waits.
 	const missing = {
 		/* translators: %d: number of presenters, at least 2. */
 		presenters: __( 'This show needs %d active presenters. The work goes on as soon as the newsroom has them.', 'autonewshost' ),
 		/* translators: %d: number of voices, at least 2. */
 		voices: __( 'This show needs %d different voices. The work goes on as soon as each of its presenters has their own.', 'autonewshost' ),
-	};
-	const reasons = {
-		no_focus: __( 'no focus topic is chosen', 'autonewshost' ),
-		no_story_focus: __( 'no usable story on the focus topic', 'autonewshost' ),
-		no_story_media: __( 'no usable story that several media report on', 'autonewshost' ),
-		no_story_positions: __( 'no usable story on which media take different positions', 'autonewshost' ),
-		no_story: __( 'no usable story', 'autonewshost' ),
-		no_text: __( 'too little checked material for a text', 'autonewshost' ),
-		type_language: __( 'this show type does not know the language of the show yet', 'autonewshost' ),
-		/* translators: %d: number of presenters, at least 2. */
-		'missing: presenters': __( 'there were not %d active presenters', 'autonewshost' ),
-		/* translators: %d: number of voices, at least 2. */
-		'missing: voices': __( 'there were not %d different voices', 'autonewshost' ),
 	};
 	const actions = {
 		requested: __( 'Requested', 'autonewshost' ),
@@ -895,9 +882,9 @@ audio.anh-s-media { background: none; }
 
 	/* An entry of the log. Skipped episodes tell why. */
 	function logText( { action, details }, needs ) {
-		const reason = action === 'skipped' && reasons[ ( details || {} ).reason ];
+		const reason = action === 'skipped' && skipReason( ( details || {} ).reason, needs );
 		/* translators: %s: reason why an episode was skipped. */
-		return reason ? sprintf( __( 'Skipped: %s', 'autonewshost' ), sprintf( reason, needs ) ) : actions[ action ] || action;
+		return reason ? sprintf( __( 'Skipped: %s', 'autonewshost' ), reason ) : actions[ action ] || action;
 	}
 
 	function RuleList( { rules } ) {
@@ -1112,6 +1099,7 @@ audio.anh-s-media { background: none; }
 				data.can.delete && el( Careful, { name: 'delete', busy, label: __( 'Delete', 'autonewshost' ), question: __( 'Delete for good', 'autonewshost' ), onClick: () => decide( 'delete', '', __( 'Episode deleted.', 'autonewshost' ), 'DELETE' ) } )
 			),
 			text && el( 'p', { className: 'anh-r-note' + ( ( data.work || {} ).status === 'failed' ? ' is-error' : '' ), role: 'status' }, text ),
+			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
 			data.media &&
 				el( data.media.mime.startsWith( 'audio/' ) ? 'audio' : 'video', { className: 'anh-s-media', src: data.media.url, controls: true, preload: 'metadata', 'aria-label': __( 'Episode', 'autonewshost' ) } ),
 			data.rules.length > 0 &&

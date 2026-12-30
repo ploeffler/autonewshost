@@ -16,6 +16,7 @@ use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Rules;
 use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
+use Autonewshost\Coverage\Summary;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
 use Autonewshost\Newsroom\Actor;
@@ -139,7 +140,8 @@ final class SendungenFolgen extends Controller {
 	}
 
 	/**
-	 * One episode with script, rules and log. `needs`: how many people it cannot do without.
+	 * One episode with script, rules and log. `needs`: how many people it cannot do without;
+	 * `why`: why it was skipped, null for any other episode.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -162,6 +164,7 @@ final class SendungenFolgen extends Controller {
 			'media'    => self::media( $episode->id ),
 			'work'     => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
 			'needs'    => Presenters::needed( $show, $episode->script ),
+			'why'      => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
 			'level'    => Policy::level( $show, $episode->breaking ),
 			'script'   => $episode->script ? array(
 				'language' => $episode->script->language,
