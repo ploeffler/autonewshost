@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Startbild;
 
+use Autonewshost\Fal\Shelf\Shows;
 use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
@@ -25,6 +26,7 @@ final class Module {
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		add_action( 'anh_episode_rendered', array( Production::class, 'finish' ) );
 		add_action( 'anh_episode_unapproved', array( Production::class, 'discarded' ) );
+		Shows::register();
 	}
 
 	/**

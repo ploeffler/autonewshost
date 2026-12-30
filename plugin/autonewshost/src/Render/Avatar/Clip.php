@@ -92,7 +92,8 @@ final class Clip {
 	 *                                   paid_voice: voice of the service, may be empty; title: of
 	 *                                   the show; overlay: disclosure; motion: directions for
 	 *                                   Motion::prompt(), optional; local: false if this server
-	 *                                   must not speak it, optional.
+	 *                                   must not speak it, optional; attachment and person: where
+	 *                                   the picture comes from and who is in it, optional.
 	 * @return array<string,mixed>
 	 */
 	public static function create( array $order ): array {
@@ -343,7 +344,9 @@ final class Clip {
 			$clip['seconds'],
 			$clip['picture'],
 			Motion::prompt( $clip['language'], (string) ( $clip['motion'] ?? '' ) ),
-			$clip['model']
+			$clip['model'],
+			(int) ( $clip['attachment'] ?? 0 ),
+			(int) ( $clip['person'] ?? 0 )
 		);
 		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
 		self::clean( $clip );

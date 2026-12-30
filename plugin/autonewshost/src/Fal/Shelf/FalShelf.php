@@ -13,6 +13,9 @@ use Autonewshost\Fal\RelayError;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Render\Avatar\FalDriver;
+use Autonewshost\Render\Avatar\Fitting;
+use Autonewshost\Render\Core\RenderException;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -39,6 +42,18 @@ final class FalShelf implements Provider {
 	/** {@inheritDoc} */
 	public function upload( int $attachment ): string {
 		return PictureUpload::send( $attachment, $this->connection );
+	}
+
+	/** {@inheritDoc} */
+	public function upload_fitting( int $attachment ): string {
+		try {
+			list( $bytes, $type ) = Fitting::content( (string) get_attached_file( $attachment ) );
+			return FalDriver::store( $bytes, $type, 'image/png' === $type ? 'picture.png' : 'picture.jpg', $this->connection->get( 'key' ), null );
+		} catch ( RenderException $e ) {
+			$detail = (string) preg_replace( '#https?://\S+#i', '…', Secrets::mask( $e->getMessage(), $this->connection ) );
+			/* translators: %s: error message of the service. */
+			throw new RelayError( sprintf( __( 'The picture could not be uploaded to fal (%s). No entry was made or changed.', 'autonewshost' ), $detail ) );
+		}
 	}
 
 	/** {@inheritDoc} */
@@ -111,7 +126,7 @@ final class FalShelf implements Provider {
 	}
 
 	/** {@inheritDoc} */
-	public function create_collection( string $name, string $description ): array {
+	public function create_collection( string $name, string $description, string $within = '' ): array {
 		return self::to_collection(
 			$this->request(
 				'POST',
@@ -119,7 +134,7 @@ final class FalShelf implements Provider {
 				array(
 					'name'        => $name,
 					'description' => $description,
-				),
+				) + ( '' === $within ? array() : array( 'parent_collection_id' => $within ) ),
 				$description
 			)
 		);

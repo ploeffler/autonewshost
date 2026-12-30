@@ -10,7 +10,8 @@ namespace Autonewshost\Render\Avatar;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Everything that leaves this site for the service, nothing else.
+ * Everything that leaves this site for the service, nothing else. Only $attachment and $person
+ * stay here: they tell where the start picture comes from.
  */
 final class Request {
 
@@ -31,6 +32,8 @@ final class Request {
 	 * @param string $start_picture File of the picture the video starts with.
 	 * @param string $motion        Prompt for movement and expression, see Motion.
 	 * @param string $model         One of SoundDriver::models().
+	 * @param int    $attachment    Attachment of the start picture, 0 if unknown.
+	 * @param int    $person        Staff id of who is in it, 0 if unknown.
 	 */
 	public function __construct(
 		public readonly string $text,
@@ -44,6 +47,8 @@ final class Request {
 		public readonly float $seconds = 0.0,
 		public readonly string $start_picture = '',
 		public readonly string $motion = '',
-		public readonly string $model = ''
+		public readonly string $model = '',
+		public readonly int $attachment = 0,
+		public readonly int $person = 0
 	) {}
 }
