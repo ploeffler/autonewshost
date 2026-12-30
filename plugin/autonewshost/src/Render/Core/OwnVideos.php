@@ -151,14 +151,14 @@ final class OwnVideos {
 	/**
 	 * The statements of a renderer with the right types; one is needed for each video.
 	 *
-	 * @param mixed     $list     Entries from shown() or left_out().
+	 * @param mixed     $entries  Entries from shown() or left_out().
 	 * @param Segment[] $segments Blocks of the script.
 	 * @return array<int,array<string,mixed>>
 	 * @throws RenderException If one is missing, so that no video is left out unnoticed.
 	 */
-	public static function checked( $list, array $segments ): array {
+	public static function checked( $entries, array $segments ): array {
 		$found = array();
-		foreach ( is_array( $list ) ? $list : array() as $entry ) {
+		foreach ( is_array( $entries ) ? $entries : array() as $entry ) {
 			$at = is_array( $entry ) ? (int) ( $entry['segment'] ?? -1 ) : -1;
 			if ( ! isset( $segments[ $at ] ) || ! $segments[ $at ]->is_video() ) {
 				continue;
