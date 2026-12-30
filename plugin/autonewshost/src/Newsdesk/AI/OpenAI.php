@@ -44,6 +44,23 @@ final class OpenAI extends OpenAICompatible implements ToolCapable, ImageCapable
 	}
 
 	/** {@inheritDoc} */
+	public function verify(): array {
+		$key  = $this->setting( 'api_key' );
+		$kind = self::key_kind( $key );
+		if ( 'empty' === $kind ) {
+			return KeyCheck::result( KeyCheck::NO_KEY, self::label() );
+		}
+		if ( KeyCheck::is_foreign( $key, self::id() ) ) {
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label() );
+		}
+		$result = KeyCheck::models_without_credit( self::label(), $this->models_in_use(), fn( string $model ): array => Http::request( 'GET', $this->base() . '/models/' . rawurlencode( $model ), $this->headers(), null, 8 ) );
+		if ( 'admin' === $kind && KeyCheck::REJECTED === $result['code'] ) { // OpenAI decides, see inspect().
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label(), '', __( 'Wrong kind of key: an Admin key manages the organization. Create a normal project key at OpenAI.', 'autonewshost' ) );
+		}
+		return $result;
+	}
+
+	/** {@inheritDoc} */
 	public function tools_ready(): bool {
 		return Tools::ready( $this->connection );
 	}

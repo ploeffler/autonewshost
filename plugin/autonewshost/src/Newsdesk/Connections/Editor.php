@@ -15,8 +15,8 @@ use Autonewshost\Newsdesk\Mirror\Vault;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The caller checks right and nonce. A driver may add two static methods:
- * accepts( $field, $value ) refuses a value of the wrong form, targets() names the fields
+ * The caller checks right and nonce. A driver may add three static methods:
+ * default_limit_calls() gives new connections a daily limit, accepts( $field, $value ) refuses a value of the wrong form, targets() names the fields
  * that say where secrets are sent.
  */
 final class Editor {
@@ -178,7 +178,8 @@ final class Editor {
 			return null;
 		}
 		$label = '' !== trim( $label ) ? trim( $label ) : $class::label();
-		return new Connection( '', $driver, $label, true, 'ai' === $class::type() ? Base::PURPOSES : array( $class::type() ) );
+		$calls = method_exists( $class, 'default_limit_calls' ) ? (int) $class::default_limit_calls() : 0;
+		return new Connection( '', $driver, $label, true, 'ai' === $class::type() ? Base::PURPOSES : array( $class::type() ), array(), $calls > 0 ? $calls : null );
 	}
 
 	/**

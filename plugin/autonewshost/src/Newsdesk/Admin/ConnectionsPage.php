@@ -14,9 +14,11 @@ use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\AI\Anthropic;
 use Autonewshost\Newsdesk\AI\Checks;
 use Autonewshost\Newsdesk\AI\Connectors;
+use Autonewshost\Newsdesk\AI\Gemini;
 use Autonewshost\Newsdesk\AI\OpenAI;
 use Autonewshost\Newsdesk\AI\OpenAICompatible;
 use Autonewshost\Newsdesk\AI\OpenHands;
+use Autonewshost\Newsdesk\AI\OpenRouter;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\AI\TokenLog;
 use Autonewshost\Newsdesk\AI\Warmup;
@@ -41,6 +43,7 @@ use Autonewshost\Newsdesk\Mirror\Queue;
 use Autonewshost\Newsdesk\Mirror\Reconcile;
 use Autonewshost\Newsdesk\Mirror\Vault;
 use Autonewshost\Newsdesk\Mirror\WpStore;
+use Autonewshost\Newsdesk\OAuth\OpenRouter as OpenRouterSignIn;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 
 defined( 'ABSPATH' ) || exit;
@@ -60,6 +63,7 @@ final class ConnectionsPage {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'wp_ajax_anh_nd_connection_status', array( self::class, 'ajax_status' ) );
+		OpenRouterSignIn::register();
 		\Autonewshost\Newsdesk\Connectors\Admin::register();
 	}
 
@@ -392,7 +396,7 @@ final class ConnectionsPage {
 	 * @param string $text Message.
 	 * @param string $tab  Connection to show.
 	 */
-	private static function back( bool $ok, string $text, string $tab = '' ): void {
+	public static function back( bool $ok, string $text, string $tab = '' ): void {
 		set_transient(
 			self::NOTICE,
 			array(
@@ -517,8 +521,19 @@ final class ConnectionsPage {
 		if ( ! $c || ! self::has_rights_check( $c->driver ) ) {
 			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
 		}
-		$provider = Anthropic::id() === $c->driver ? new Anthropic( $c ) : ( OpenHands::id() === $c->driver ? new OpenHands( $c ) : ( OpenAI::id() === $c->driver ? new OpenAI( $c ) : new OpenAICompatible( $c ) ) );
-		Checks::put( $c->id, 'rights', $provider->inspect() );
+		$class    = array(
+			Anthropic::id()  => Anthropic::class,
+			OpenHands::id()  => OpenHands::class,
+			OpenAI::id()     => OpenAI::class,
+			Gemini::id()     => Gemini::class,
+			OpenRouter::id() => OpenRouter::class,
+		)[ $c->driver ] ?? OpenAICompatible::class;
+		$provider = new $class( $c );
+		$result   = $provider->inspect();
+		if ( OpenAICompatible::id() !== $c->driver ) { // An own server has neither credit nor kinds of keys.
+			$result['verdict'] = $provider->verify();
+		}
+		Checks::put( $c->id, 'rights', $result );
 		self::back( true, __( 'Key and rights checked.', 'autonewshost' ), $c->id );
 	}
 
@@ -1536,6 +1551,9 @@ final class ConnectionsPage {
 				self::render_health( $c );
 				self::render_openhands( $c );
 			}
+			if ( OpenRouter::id() === $c->driver ) {
+				OpenRouterSignIn::render_box( $c );
+			}
 			if ( self::has_rights_check( $c->driver ) ) {
 				self::render_rights( $c );
 			}
@@ -1783,7 +1801,7 @@ final class ConnectionsPage {
 	 * @param string $driver Driver id.
 	 */
 	private static function has_rights_check( string $driver ): bool {
-		return in_array( $driver, array( Anthropic::id(), OpenAI::id(), OpenAICompatible::id(), OpenHands::id() ), true );
+		return in_array( $driver, array( Anthropic::id(), OpenAI::id(), Gemini::id(), OpenRouter::id(), OpenAICompatible::id(), OpenHands::id() ), true );
 	}
 
 	/**
@@ -1970,6 +1988,10 @@ final class ConnectionsPage {
 	 */
 	public static function rights_lines( array $r ): array {
 		$provider = (string) ( $r['provider'] ?? '' );
+		$verdict  = is_array( $r['verdict'] ?? null ) ? $r['verdict'] : null;
+		if ( $verdict && ( empty( $verdict['ok'] ) || in_array( $provider, array( Gemini::id(), OpenRouter::id() ), true ) ) ) {
+			return array( array( empty( $verdict['ok'] ) ? 'bad' : 'ok', (string) ( $verdict['text'] ?? '' ) ) ); // One sentence says it.
+		}
 		if ( 'openhands' === $provider ) {
 			return self::openhands_rights_lines( $r );
 		}

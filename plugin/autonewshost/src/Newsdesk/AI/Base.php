@@ -160,6 +160,35 @@ abstract class Base implements Provider, Driver {
 	}
 
 	/**
+	 * The different models of all task tiers, the one for checks first.
+	 *
+	 * @return string[]
+	 */
+	protected function models_in_use(): array {
+		$models = array_map( fn( string $tier ): string => $this->for_tier( $tier )->model(), array( 'check', 'routine', 'hard' ) );
+		return array_values( array_unique( array_filter( $models, static fn( string $model ): bool => '' !== $model ) ) );
+	}
+
+	/**
+	 * Free check of the key: a reason (see KeyCheck) and one sentence. Reads only, uses no tokens.
+	 * Never throws; the sentence never holds the key.
+	 *
+	 * @return array{ok:bool,code:string,text:string}
+	 */
+	public function verify(): array {
+		$status = $this->status( $this->connection );
+		$code   = KeyCheck::UNREACHABLE;
+		if ( Status::OK === $status->state ) {
+			$code = KeyCheck::OK;
+		} elseif ( Status::NOT_CONFIGURED === $status->state ) {
+			$code = KeyCheck::NO_KEY;
+		} elseif ( false === $status->key_valid ) {
+			$code = KeyCheck::REJECTED;
+		}
+		return KeyCheck::result( $code, static::label(), '', KeyCheck::OK === $code ? '' : (string) $status->error );
+	}
+
+	/**
 	 * Old 1.6 settings of this driver (options anh_nd_ai_{id}_{field}) as a connection,
 	 * or null when the driver was never configured. The connection that was active in 1.6
 	 * and costs money gets the one-time adoption limit.

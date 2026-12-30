@@ -53,7 +53,7 @@ final class Registry {
 	 */
 	public static function providers(): array {
 		$list = array();
-		foreach ( array( Ollama::class, OpenHands::class, Anthropic::class, OpenAI::class, OpenAICompatible::class ) as $class ) {
+		foreach ( array( Ollama::class, OpenHands::class, Anthropic::class, OpenAI::class, Gemini::class, OpenRouter::class, OpenAICompatible::class ) as $class ) {
 			$list[ $class::id() ] = $class;
 		}
 		/**

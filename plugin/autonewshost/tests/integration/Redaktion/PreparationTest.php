@@ -123,7 +123,7 @@ class PreparationTest extends RestCase {
 
 	public function test_a_plan_shows_exactly_what_it_needs(): void {
 		$text     = array(
-			'ai'      => array( 'ollama', 'openhands', 'anthropic', 'openai', 'openai_compatible', 'limit' ),
+			'ai'      => array( 'ollama', 'openhands', 'anthropic', 'openai', 'gemini', 'openrouter', 'openai_compatible', 'limit' ),
 			'content' => array( 'content' ),
 			'website' => array( 'cron', 'legal' ),
 		);
@@ -157,13 +157,13 @@ class PreparationTest extends RestCase {
 	}
 
 	public function test_one_way_to_check_and_write_is_enough(): void {
-		$ways = array( 'ollama', 'openhands', 'anthropic', 'openai', 'openai_compatible' );
+		$ways = array( 'ollama', 'openhands', 'anthropic', 'openai', 'gemini', 'openrouter', 'openai_compatible' );
 		$this->assertSame( array( 'open' ), array_values( array_unique( array_intersect_key( $this->states(), array_flip( $ways ) ) ) ) );
 		self::connect( 'openhands', array( 'api_key' => self::SECRET ) );
 		$states = $this->states();
 		$this->assertSame( 'done', $states['openhands'] );
 		$this->assertSame( 'done', $states['video'], 'The same connection renders videos.' );
-		foreach ( array( 'ollama', 'anthropic', 'openai', 'openai_compatible' ) as $way ) {
+		foreach ( array( 'ollama', 'anthropic', 'openai', 'gemini', 'openrouter', 'openai_compatible' ) as $way ) {
 			$this->assertSame( 'optional', $states[ $way ], $way );
 		}
 		$this->assertSame( 'open', $states['social-bluesky'], 'Another group.' );

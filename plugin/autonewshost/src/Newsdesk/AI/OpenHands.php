@@ -53,6 +53,8 @@ final class OpenHands extends Base {
 	private const START_MIN = 60;
 	private const IDLE_MIN  = 60;
 	private const IDLE_MAX  = 1800;
+	/** Models OpenHands Cloud offers free of charge for now (documentation, 2026-12-29). */
+	public const FREE_MODELS = array( 'openhands/deepseek-v4-flash', 'openhands/deepseek-v4.1-flash' );
 	/** Seconds one call of the wake-up at run start may take; it runs before the stages. */
 	private const WAKE_TIMEOUT = 10;
 
@@ -138,6 +140,43 @@ final class OpenHands extends Base {
 	/** {@inheritDoc} */
 	public static function legacy(): ?Connection {
 		return self::legacy_connection();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * The models of an account cannot be read. Missing credit only counts for the paid models of
+	 * OpenHands itself: with an own model key the account needs none.
+	 */
+	public function verify(): array {
+		$key   = trim( $this->setting( 'api_key' ) );
+		$cloud = str_contains( $this->base(), 'all-hands.dev' );
+		if ( '' === $key ) {
+			return KeyCheck::result( KeyCheck::NO_KEY, self::label() );
+		}
+		if ( $cloud && KeyCheck::is_foreign( $key, self::id() ) ) {
+			return KeyCheck::result( KeyCheck::WRONG_KIND, self::label() );
+		}
+		try {
+			list( $status, $data ) = Http::request( 'GET', $this->base() . '/api/v1/users/me', $this->headers(), null, 8 );
+		} catch ( AiException $e ) {
+			return KeyCheck::result( KeyCheck::UNREACHABLE, self::label() );
+		}
+		$code = KeyCheck::reason( $status, $data );
+		if ( KeyCheck::REJECTED === $code && $cloud ) {
+			return KeyCheck::result( $code, self::label(), '', __( 'OpenHands rejects the key: it must be an API key from Settings › API Keys, not the LLM key on the same page.', 'autonewshost' ) );
+		}
+		if ( KeyCheck::OK !== $code ) {
+			return KeyCheck::result( KeyCheck::NO_MODEL === $code ? KeyCheck::UNREACHABLE : $code, self::label() );
+		}
+		$model = $this->model();
+		if ( $cloud && str_starts_with( $model, 'openhands/' ) && ! in_array( $model, self::FREE_MODELS, true ) ) {
+			$credits = $this->credits();
+			if ( null !== $credits && (float) $credits['usd'] <= 0 ) {
+				return KeyCheck::result( KeyCheck::NO_CREDIT, self::label() );
+			}
+		}
+		return KeyCheck::result( KeyCheck::OK, self::label(), '', __( 'OpenHands accepts the key. Whether the model can be used only shows with the first task.', 'autonewshost' ) );
 	}
 
 	/** {@inheritDoc} */
