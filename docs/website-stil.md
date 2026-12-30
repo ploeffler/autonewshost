@@ -8,6 +8,8 @@ Im Customizer (**Design → Customizer → Autonewshost**) lässt sich wählen, 
 |---|---|---|
 | Stil und Farben | **Stil:** Wie Blocksy, Autonewshost | Formen, Abstände und Schrift. „Autonewshost“ entspricht dem Redaktionssystem. |
 | Stil und Farben | **Farbschema:** Autonewshost, Aus Blocksy, Rot, Grün, Violett, Neutral, Farben des Senders, Eigene Farben | Farben von Text, Links, Flächen, Linien und Kennzeichen |
+| Stil und Farben | **Auch in der Redaktion verwenden:** aus, ein | Das Redaktionssystem übernimmt das Farbschema, siehe [unten](#redaktionssystem) |
+| Stil und Farben | **Schrift in der Redaktion:** Autonewshost, Schrift der Website | erscheint nur, wenn der Schalter darüber an ist |
 | Startseite, Einzelbeitrag | Blocksy oder Autonewshost | Aufbau der Seite, siehe [blocksy-startseite.md](newsdesk/blocksy-startseite.md) und [blocksy-einzelseite.md](newsdesk/blocksy-einzelseite.md) |
 | Sendungen | **Folgenseite:** wie Blocksy, oder Kapitel neben dem Player | Aufbau der Folgenseite |
 | Sendungen | **Seite „Sendungen“:** wie Blocksy, oder volle Breite ohne Seitenleiste | Aufbau der Seite mit dem Block „Sendungen“ |
@@ -19,6 +21,17 @@ Im Customizer (**Design → Customizer → Autonewshost**) lässt sich wählen, 
 - **Eigene Farben:** Ist eine Farbe für Text zu hell oder zu dunkel, warnt der Customizer, und für Text gilt eine passende Abstufung (Kontrast mindestens 4,5 : 1).
 - **Immer gleich** bleiben die Farben der Bewertungen und das Rot der Eilmeldung. Die KI-Kennzeichnung bleibt in jedem Stil sichtbar.
 - Eine dunkle Fassung gibt es nicht. Mit einem gewählten Farbschema bleiben die Farben auch auf Geräten mit dunkler Einstellung hell.
+
+## Redaktionssystem
+
+Ohne den Schalter **Auch in der Redaktion verwenden** sieht `/redaktion/` aus wie bisher, auch wenn die Website ein Farbschema hat. Mit ihm gilt das gewählte Farbschema für alle Bereiche, die Anmeldung und die Seite ohne Zugang. Die Vorschau des Customizers zeigt nur die Website; nach dem Veröffentlichen das Redaktionssystem neu laden.
+
+- **„Aus Blocksy“** nimmt die Palette des Themes, auch beim Stil „Wie Blocksy“. In anderen Themes gilt das Schema „Autonewshost“, also das bisherige Aussehen.
+- **Dunkle Website:** Der Grund bleibt hell. Nur Navigation, Akzent und Links folgen.
+- **Lesbarkeit:** Text hat überall mindestens 4,5 : 1, Rahmen von Feldern und der Akzent in der Navigation mindestens 3 : 1. Reicht eine Farbe nicht, gilt eine passende Abstufung.
+- **Immer gleich** bleiben die Farben für belegt, umstritten, falsch, Warnung und Fehler.
+- **Schrift der Website:** Sie kommt aus Blocksys Typografie bzw. aus `theme.json`. Von fremden Servern wird nichts geladen, auch nicht von Google Fonts. Schriftdateien aus dem Theme oder der Schriftbibliothek von WordPress werden mitgeladen; sonst erscheint die Schrift nur auf Geräten, auf denen sie installiert ist, und überall sonst die Systemschrift.
+- **Hin und zurück:** Ist der Schalter an, steht der Link „Website ansehen“ sichtbar in der Navigation (am Handy oben links anstelle des Namens), sonst wie bisher im Kontomenü. Auf der Website sehen nur Angemeldete mit Zugang den Link „Redaktion“: in der Werkzeugleiste oder, ohne diese, unten links.
 
 ## Kopfzeile, Fußzeile und übrige Website
 
@@ -63,9 +76,29 @@ Alle Bausteine verwenden dieselben CSS-Variablen. `Design\Output` schreibt sie a
 
 Am `body` stehen die Klassen `anh-colors` (Variablen sind gesetzt), `anh-style` (Stil „Autonewshost“) und bei einer dunklen Blocksy-Palette `is-dark-theme`.
 
+## Variablen des Redaktionssystems
+
+`Design\Workspace` schreibt sie an `.anh-r`, solange der Schalter an ist. Neue Farben in `assets/redaktion/` stehen immer als `var(--name, bisheriger Wert)`; feste Farben gibt es nur für Bewertungen, Warnungen und Fehler (`ColorsTest` prüft das). `redaktion.css` selbst setzt nur `--ink`, `--ink-soft`, `--line`, `--field`, `--link` und `--accent`. Die übrigen haben dort keinen Wert, damit bei ausgeschaltetem Schalter der Ersatzwert jeder Stelle gilt.
+
+| Variable | Verwendung | Bisheriger Wert |
+|---|---|---|
+| `--ink`, `--ink-soft` | Text, Nebentext | `#0b1b2c`, `#4b5d70` |
+| `--line`, `--field` | feine Linien, Rahmen von Feldern | `#d5dde5`, `#7d8d9d` |
+| `--link`, `--focus` | Links und Schaltflächen, Fokusrahmen | `#07647a`, `#0a7f99` |
+| `--paper` | Seitengrund | `#fff` |
+| `--surface` | Karten | `#fff` |
+| `--active`, `--active-ink` | gewählte Zeile und Hinweis, Text darauf | `#cfeff5`, `#064a5a` |
+| `--soft`, `--soft-ink` | leicht abgesetzte Fläche, Text darauf | `#edf1f5`, `#3a4c5f` |
+| `--hover` | Zeile unter dem Mauszeiger | `#f3f6f9` |
+| `--base`, `--on-base` | Navigation und gefüllte Flächen, Text darauf (immer weiß) | `#0b1b2c`, `#fff` |
+| `--accent`, `--on-accent` | Akzent, Text darauf | `#1fd0ea`, `#0b1b2c` |
+| `--side-ink`, `--side-line` | Text und Linie in der Navigation | `#d5dfe9`, `#2b435c` |
+| `--side-hover`, `--side-menu-hover` | Eintrag der Navigation und des Kontomenüs unter dem Mauszeiger | `#17304a`, `#24435f` |
+| `--font` | Schrift | Systemschrift |
+
 ## Für Entwickler
 
-- Alle Auswahlen stehen in der Option `anh_design`: `style`, `scheme`, `base`, `accent`, `episode`, `shows`, `newsroom`. `Design\Settings::get()` liefert sie geprüft; unbekannte Werte werden zur Voreinstellung.
+- Alle Auswahlen stehen in der Option `anh_design`: `style`, `scheme`, `base`, `accent`, `episode`, `shows`, `newsroom`, `font`. `Design\Settings::get()` liefert sie geprüft; unbekannte Werte werden zur Voreinstellung.
 - `Design\Settings::apply( array( 'style' => 'autonewshost', 'scheme' => 'autonewshost' ) )` setzt die genannten Werte und gibt den vorigen Stand zurück. Derselbe Aufruf mit diesem Stand macht die Änderung rückgängig. Recht und Nonce prüft der Aufrufer.
 - `Design\Output::variables()` liefert die Variablen mit Werten, leer ohne Auswahl.
-- `newsroom` ist die Wahl „Auch in der Redaktion verwenden“ (Voreinstellung: aus). Sie wird gespeichert, hat aber noch keine Wirkung und erscheint deshalb nicht im Customizer.
+- `newsroom` ist die Wahl „Auch in der Redaktion verwenden“ (Voreinstellung: aus), `font` die Schrift dort: `autonewshost` (Voreinstellung) oder `blocksy` für die Schrift der Website, in jedem Theme.

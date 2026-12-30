@@ -84,7 +84,7 @@
 			el(
 				'div',
 				null,
-				el( 'a', { href: links.home }, __( 'View website', 'autonewshost' ) ),
+				! settings.website && el( 'a', { href: links.home }, __( 'View website', 'autonewshost' ) ),
 				links.admin && el( 'a', { href: links.admin }, __( 'WordPress admin', 'autonewshost' ) ),
 				el( 'a', { href: links.password }, __( 'Change password', 'autonewshost' ) ),
 				el( 'a', { href: links.logout }, __( 'Log out', 'autonewshost' ) )
@@ -174,6 +174,7 @@
 				{ className: 'anh-r-side' },
 				el( 'div', { className: 'anh-r-brand' }, 'autonewshost' ),
 				el( Navigation, { current: area } ),
+				settings.website && el( 'a', { className: 'anh-r-website', href: settings.links.home }, __( 'View website', 'autonewshost' ) ),
 				el( Account )
 			),
 			el(

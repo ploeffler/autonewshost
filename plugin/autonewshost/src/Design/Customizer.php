@@ -59,7 +59,6 @@ final class Customizer {
 			)
 		);
 		foreach ( array_keys( Settings::DEFAULTS ) as $key ) {
-			// `newsroom` has no control until the workspace can follow the scheme.
 			$customizer->add_setting(
 				self::id( $key ),
 				array(
@@ -102,6 +101,29 @@ final class Customizer {
 				)
 			);
 		}
+		$customizer->add_control(
+			self::id( 'newsroom' ),
+			array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Use in the newsroom, too', 'autonewshost' ),
+				'description' => __( 'The newsroom workspace takes over the colour scheme. Its pages stay light, and the colours of ratings, warnings and errors stay the same. Reload the newsroom after publishing.', 'autonewshost' ),
+				'section'     => self::SECTION,
+			)
+		);
+		$customizer->add_control(
+			self::id( 'font' ),
+			array(
+				'type'            => 'radio',
+				'label'           => __( 'Font in the newsroom', 'autonewshost' ),
+				'description'     => __( 'Fonts are never loaded from other servers. If the website does that, the newsroom shows the font only on devices where it is installed.', 'autonewshost' ),
+				'section'         => self::SECTION,
+				'choices'         => array(
+					Settings::AUTONEWSHOST => __( 'Autonewshost', 'autonewshost' ),
+					Settings::THEME        => __( 'Font of the website', 'autonewshost' ),
+				),
+				'active_callback' => array( Workspace::class, 'active' ),
+			)
+		);
 		if ( Palette::available() ) {
 			$customizer->add_setting(
 				self::backup_id(),
