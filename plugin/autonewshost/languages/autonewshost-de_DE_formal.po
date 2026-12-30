@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: ploeffler\n"
 "Language-Team: Deutsch\n"
@@ -7028,6 +7028,10 @@ msgstr "Macht das KI-Bild für Beiträge ohne brauchbares Quellenbild. Auf Wunsc
 msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
 msgstr "Eine Bildbeschreibung aus Überschrift und Ressort oder die, die jemand eingibt, samt den als Vorlage gewählten Bildern. Für eine LoRA deren Datei oder Adresse. Für die Bibliothek Bild, Name und Beschreibung einer Studioszene, wenn eingeschaltet jedes Studios, jeder Szene und jeder Person, und die Namen der Redaktionen; diese Bilder werden ohne Ablaufdatum hochgeladen, und wer die Adresse kennt, kann sie öffnen."
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the start pictures and the names of the shows go there as well."
+msgstr "Wenn eingeschaltet, gehen auch die Startbilder und die Namen der Sendungen dorthin."
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr "Erzeugt das KI-Bild für Beiträge ohne brauchbares Quellenbild."
@@ -8932,7 +8936,7 @@ msgstr "Schlüssel im WordPress-Backend eintragen"
 msgid "All providers"
 msgstr "Alle Anbieter"
 
-#: src/Redaktion/ProviderCards.php:109 src/Redaktion/ProviderCards.php:276
+#: src/Redaktion/ProviderCards.php:109 src/Redaktion/ProviderCards.php:280
 msgid "not confirmed"
 msgstr "nicht bestätigt"
 
@@ -9047,113 +9051,121 @@ msgstr "Voreingestelltes Modell: %s."
 msgid "You need no subscription."
 msgstr "Sie brauchen kein Abo."
 
-#. translators: 1: subscription, 2: amount in US dollars
 #: src/Redaktion/ProviderCards.php:249
+msgid "standard seat"
+msgstr "Standard-Platz"
+
+#: src/Redaktion/ProviderCards.php:250
+msgid "premium seat"
+msgstr "Premium-Platz"
+
+#. translators: 1: subscription, 2: amount in US dollars
+#: src/Redaktion/ProviderCards.php:253
 #, php-format
 msgid "%1$s: %2$s USD"
 msgstr "%1$s: %2$s USD"
 
 #. translators: %s: subscriptions with amounts
-#: src/Redaktion/ProviderCards.php:251
+#: src/Redaktion/ProviderCards.php:255
 #, php-format
 msgid "You need no subscription, and most do not replace the credit. These include some for the API every month, which has to be linked at the provider first (%s)."
 msgstr "Sie brauchen kein Abo, und die meisten ersetzen das Guthaben nicht. Diese enthalten jeden Monat etwas für die API, das man beim Anbieter erst verknüpfen muss (%s)."
 
-#: src/Redaktion/ProviderCards.php:254
+#: src/Redaktion/ProviderCards.php:258
 msgid "The provider allows the use in all EU countries."
 msgstr "Der Anbieter erlaubt die Nutzung in allen EU-Ländern."
 
-#: src/Redaktion/ProviderCards.php:255
+#: src/Redaktion/ProviderCards.php:259
 msgid "For a website with visitors in the EU, the EEA, Switzerland or the United Kingdom only the paid tier is allowed."
 msgstr "Für eine Website mit Besuchern in der EU, im EWR, in der Schweiz oder im Vereinigten Königreich ist nur die bezahlte Stufe erlaubt."
 
-#: src/Redaktion/ProviderCards.php:256
+#: src/Redaktion/ProviderCards.php:260
 msgid "Processing only in Europe costs extra."
 msgstr "Verarbeitung nur in Europa kostet extra."
 
-#: src/Redaktion/ProviderCards.php:258
+#: src/Redaktion/ProviderCards.php:262
 msgid "We found nothing about rules for the EU."
 msgstr "Zu Regeln für die EU haben wir nichts gefunden."
 
-#: src/Redaktion/ProviderCards.php:278
+#: src/Redaktion/ProviderCards.php:282
 msgid "Create an API key there. Do not take the “LLM key” on the same page."
 msgstr "Erstellen Sie dort einen API-Schlüssel. Nehmen Sie nicht den „LLM Key“ auf derselben Seite."
 
-#: src/Redaktion/ProviderCards.php:278
+#: src/Redaktion/ProviderCards.php:282
 msgid "Create an API key there."
 msgstr "Erstellen Sie dort einen API-Schlüssel."
 
-#: src/Redaktion/ProviderCards.php:279
+#: src/Redaktion/ProviderCards.php:283
 msgid "Call it “AutoNewsHost”, so that you recognise it later. Copy it right away: many providers show it in full only once."
 msgstr "Nennen Sie ihn „AutoNewsHost“, damit Sie ihn später wiedererkennen. Kopieren Sie ihn gleich: Viele Anbieter zeigen ihn nur einmal vollständig."
 
-#: src/Redaktion/ProviderCards.php:281
+#: src/Redaktion/ProviderCards.php:285
 msgid "The button opens this provider in the WordPress admin. Paste the key there and save. AutoNewsHost checks it at once and says in one sentence whether it works."
 msgstr "Die Schaltfläche öffnet diesen Anbieter im WordPress-Backend. Fügen Sie den Schlüssel dort ein und speichern Sie. AutoNewsHost prüft ihn sofort und sagt in einem Satz, ob er funktioniert."
 
-#: src/Redaktion/ProviderCards.php:283
+#: src/Redaktion/ProviderCards.php:287
 msgid "You can skip this step: with “Sign in at OpenRouter” in the WordPress admin the key is created by itself."
 msgstr "Diesen Schritt können Sie überspringen: Mit „Bei OpenRouter anmelden“ im WordPress-Backend entsteht der Schlüssel von selbst."
 
-#: src/Redaktion/ProviderCards.php:284
+#: src/Redaktion/ProviderCards.php:288
 msgid "The button opens OpenRouter in the WordPress admin. Press “Sign in at OpenRouter” there, or paste your key and save. AutoNewsHost checks it at once and says in one sentence whether it works."
 msgstr "Die Schaltfläche öffnet OpenRouter im WordPress-Backend. Klicken Sie dort auf „Bei OpenRouter anmelden“, oder fügen Sie Ihren Schlüssel ein und speichern Sie. AutoNewsHost prüft ihn sofort und sagt in einem Satz, ob er funktioniert."
 
-#: src/Redaktion/ProviderCards.php:287
+#: src/Redaktion/ProviderCards.php:291
 msgid "Then AutoNewsHost prepares OpenHands by itself. That takes a few minutes, and the page shows how far it is."
 msgstr "Danach bereitet AutoNewsHost OpenHands von selbst vor. Das dauert einige Minuten, und die Seite zeigt, wie weit es ist."
 
-#: src/Redaktion/ProviderCards.php:289
+#: src/Redaktion/ProviderCards.php:293
 msgid "Enter the key only there, never in a chat or an e-mail."
 msgstr "Tragen Sie den Schlüssel nur dort ein, nie in einem Chat oder einer E-Mail."
 
-#: src/Redaktion/ProviderCards.php:293
+#: src/Redaktion/ProviderCards.php:297
 msgid "Create an account"
 msgstr "Konto anlegen"
 
 #. translators: %s: provider
-#: src/Redaktion/ProviderCards.php:295
+#: src/Redaktion/ProviderCards.php:299
 #, php-format
 msgid "Open the page of %s and create an account, or sign in if you have one."
 msgstr "Öffnen Sie die Seite von %s und legen Sie ein Konto an, oder melden Sie sich an, wenn Sie eines haben."
 
 #. translators: %s: provider
-#: src/Redaktion/ProviderCards.php:298
+#: src/Redaktion/ProviderCards.php:302
 #, php-format
 msgid "Open %s"
 msgstr "%s öffnen"
 
-#: src/Redaktion/ProviderCards.php:300
+#: src/Redaktion/ProviderCards.php:304
 msgid "Top up credit"
 msgstr "Guthaben aufladen"
 
-#: src/Redaktion/ProviderCards.php:300
+#: src/Redaktion/ProviderCards.php:304
 msgid "Open the page for the credit"
 msgstr "Seite für das Guthaben öffnen"
 
-#: src/Redaktion/ProviderCards.php:301
+#: src/Redaktion/ProviderCards.php:305
 msgid "Create a key"
 msgstr "Schlüssel erstellen"
 
-#: src/Redaktion/ProviderCards.php:301
+#: src/Redaktion/ProviderCards.php:305
 msgid "Open the page for the keys"
 msgstr "Seite für die Schlüssel öffnen"
 
-#: src/Redaktion/ProviderCards.php:302
+#: src/Redaktion/ProviderCards.php:306
 msgid "Paste the key"
 msgstr "Schlüssel einfügen"
 
-#: src/Redaktion/ProviderCards.php:304
+#: src/Redaktion/ProviderCards.php:308
 msgid "Check the daily limit"
 msgstr "Tageslimit prüfen"
 
 #. translators: %d: number of calls
-#: src/Redaktion/ProviderCards.php:307
+#: src/Redaktion/ProviderCards.php:311
 #, php-format
 msgid "A new connection makes at most %d calls a day. You can change that on the same page."
 msgstr "Eine neue Verbindung macht höchstens %d Aufrufe am Tag. Das können Sie auf derselben Seite ändern."
 
-#: src/Redaktion/ProviderCards.php:308
+#: src/Redaktion/ProviderCards.php:312
 msgid "A link at the top of the page brings you back here."
 msgstr "Ein Link oben auf der Seite bringt Sie hierher zurück."
 

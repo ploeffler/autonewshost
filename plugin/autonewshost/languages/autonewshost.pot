@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
@@ -7945,6 +7945,10 @@ msgstr ""
 msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
 msgstr ""
 
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the start pictures and the names of the shows go there as well."
+msgstr ""
+
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
 msgstr ""
@@ -9942,7 +9946,7 @@ msgid "All providers"
 msgstr ""
 
 #: src/Redaktion/ProviderCards.php:109
-#: src/Redaktion/ProviderCards.php:276
+#: src/Redaktion/ProviderCards.php:280
 msgid "not confirmed"
 msgstr ""
 
@@ -10057,113 +10061,121 @@ msgstr ""
 msgid "You need no subscription."
 msgstr ""
 
-#. translators: 1: subscription, 2: amount in US dollars
 #: src/Redaktion/ProviderCards.php:249
+msgid "standard seat"
+msgstr ""
+
+#: src/Redaktion/ProviderCards.php:250
+msgid "premium seat"
+msgstr ""
+
+#. translators: 1: subscription, 2: amount in US dollars
+#: src/Redaktion/ProviderCards.php:253
 #, php-format
 msgid "%1$s: %2$s USD"
 msgstr ""
 
 #. translators: %s: subscriptions with amounts
-#: src/Redaktion/ProviderCards.php:251
+#: src/Redaktion/ProviderCards.php:255
 #, php-format
 msgid "You need no subscription, and most do not replace the credit. These include some for the API every month, which has to be linked at the provider first (%s)."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:254
+#: src/Redaktion/ProviderCards.php:258
 msgid "The provider allows the use in all EU countries."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:255
+#: src/Redaktion/ProviderCards.php:259
 msgid "For a website with visitors in the EU, the EEA, Switzerland or the United Kingdom only the paid tier is allowed."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:256
+#: src/Redaktion/ProviderCards.php:260
 msgid "Processing only in Europe costs extra."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:258
+#: src/Redaktion/ProviderCards.php:262
 msgid "We found nothing about rules for the EU."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:278
+#: src/Redaktion/ProviderCards.php:282
 msgid "Create an API key there. Do not take the “LLM key” on the same page."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:278
+#: src/Redaktion/ProviderCards.php:282
 msgid "Create an API key there."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:279
+#: src/Redaktion/ProviderCards.php:283
 msgid "Call it “AutoNewsHost”, so that you recognise it later. Copy it right away: many providers show it in full only once."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:281
+#: src/Redaktion/ProviderCards.php:285
 msgid "The button opens this provider in the WordPress admin. Paste the key there and save. AutoNewsHost checks it at once and says in one sentence whether it works."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:283
+#: src/Redaktion/ProviderCards.php:287
 msgid "You can skip this step: with “Sign in at OpenRouter” in the WordPress admin the key is created by itself."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:284
+#: src/Redaktion/ProviderCards.php:288
 msgid "The button opens OpenRouter in the WordPress admin. Press “Sign in at OpenRouter” there, or paste your key and save. AutoNewsHost checks it at once and says in one sentence whether it works."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:287
+#: src/Redaktion/ProviderCards.php:291
 msgid "Then AutoNewsHost prepares OpenHands by itself. That takes a few minutes, and the page shows how far it is."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:289
+#: src/Redaktion/ProviderCards.php:293
 msgid "Enter the key only there, never in a chat or an e-mail."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:293
+#: src/Redaktion/ProviderCards.php:297
 msgid "Create an account"
 msgstr ""
 
 #. translators: %s: provider
-#: src/Redaktion/ProviderCards.php:295
+#: src/Redaktion/ProviderCards.php:299
 #, php-format
 msgid "Open the page of %s and create an account, or sign in if you have one."
 msgstr ""
 
 #. translators: %s: provider
-#: src/Redaktion/ProviderCards.php:298
+#: src/Redaktion/ProviderCards.php:302
 #, php-format
 msgid "Open %s"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:300
+#: src/Redaktion/ProviderCards.php:304
 msgid "Top up credit"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:300
+#: src/Redaktion/ProviderCards.php:304
 msgid "Open the page for the credit"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:301
+#: src/Redaktion/ProviderCards.php:305
 msgid "Create a key"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:301
+#: src/Redaktion/ProviderCards.php:305
 msgid "Open the page for the keys"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:302
+#: src/Redaktion/ProviderCards.php:306
 msgid "Paste the key"
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:304
+#: src/Redaktion/ProviderCards.php:308
 msgid "Check the daily limit"
 msgstr ""
 
 #. translators: %d: number of calls
-#: src/Redaktion/ProviderCards.php:307
+#: src/Redaktion/ProviderCards.php:311
 #, php-format
 msgid "A new connection makes at most %d calls a day. You can change that on the same page."
 msgstr ""
 
-#: src/Redaktion/ProviderCards.php:308
+#: src/Redaktion/ProviderCards.php:312
 msgid "A link at the top of the page brings you back here."
 msgstr ""
 

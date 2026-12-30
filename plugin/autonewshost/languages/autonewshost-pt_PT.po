@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Autonewshost 1.2.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
-"POT-Creation-Date: 2026-12-30T12:52:06+00:00\n"
+"POT-Creation-Date: 2026-12-30T13:03:27+00:00\n"
 "PO-Revision-Date: 2026-12-30T00:00:00+00:00\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "Language-Team: Portuguese (machine translation)\n"
@@ -5340,6 +5340,10 @@ msgstr "Cria a imagem de IA para artigos sem uma imagem da fonte utilizável. A 
 #: src/Newsdesk/Publish/Image/Fal.php:115
 msgid "An image description made from the headline and section, or the one someone enters, with the pictures chosen as a template. For a LoRA its file or address. For the library the picture, name and description of a studio scene, if switched on of every studio, scene and person, and the names of the newsrooms; these pictures are uploaded without an expiry date, and anyone who knows the address can open them."
 msgstr "Uma descrição da imagem feita a partir do título e da secção, ou a que alguém introduzir, com as imagens escolhidas como modelo. Para uma LoRA, o ficheiro ou endereço dela. Para a biblioteca, a imagem, o nome e a descrição de uma cena de estúdio, e se ativado de cada estúdio, cena e pessoa, bem como os nomes das redações; estas imagens são carregadas sem data de validade e qualquer pessoa que conheça o endereço pode abri-las."
+
+#: src/Newsdesk/Publish/Image/Fal.php:115
+msgid "If switched on, the start pictures and the names of the shows go there as well."
+msgstr "Se ativado, também são enviadas para lá as imagens iniciais e os nomes dos programas."
 
 #: src/Newsdesk/Publish/Image/OpenAIImage.php:75
 msgid "Makes the AI image for posts without a usable source image."
