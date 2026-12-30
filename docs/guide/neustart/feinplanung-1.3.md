@@ -25,11 +25,11 @@ Zu 1.3 gehört, was Peter dafür vorgesehen hat; die Issues tragen „1.3“ im 
 
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
-| 19 | K-A (#388), K-C (#389), L-A (#390) | M, L, L | sofort |
-| 20 | K-B, K-D, L-B, L-C, L-D | M, L, L, M, M | Welle 19 gemergt |
+| 19 | K-A (#388), K-C (#389), L-A (#390) | M, L, L | gemergt am 30.12.2026 (PR #392, #393, #394) |
+| 20 | K-B (#395), K-D (#396), L-B (#397), L-C (#398), L-D (#399) | M, L, L, M, M | sofort, Welle 19 ist gemergt |
 | 21 | X-A, dann R-A | L, S | Welle 20 gemergt; R-A nach bestandener Gesamtabnahme |
 
-Die Issues der Wellen 20 und 21 entstehen vor deren Start, abgeglichen mit dem dann aktuellen `main`.
+Die Issues der Welle 21 entstehen vor deren Start. Weicht ein Issue vom Plan ab, gilt das Issue.
 
 **Warum diese Reihenfolge**
 
@@ -45,14 +45,18 @@ Die Issues der Wellen 20 und 21 entstehen vor deren Start, abgeglichen mit dem d
 | `.github/workflows/` | – | K-B (nur die neue Datei) |
 | `src/Newsdesk/AI/`, `src/Newsdesk/OAuth/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `docs/backend.md` | K-C | K-D |
 | `src/Redaktion/`, `assets/redaktion/einrichtung.js` | – | K-D |
-| `src/Fal/` | L-A | L-D (ohne `Shelf/`; Änderungen dort meldet, wer sie braucht) |
-| `src/Newsdesk/Publish/Image/Fal.php`, `src/Newsroom/`, `src/Rest/Redaktion.php`, `assets/redaktion/redaktion.js` | L-A | L-D |
+| `src/Rest/Module.php` | – | L-B |
+| `START.md` (nur die Aufzählung der Workflows) | – | K-B |
+| `src/Fal/` | L-A | L-D; davon `Relay.php`, `PictureUpload.php` L-B und in `Shelf/` `Provider.php`, `FalShelf.php`, `Pictures.php` und neue Klassen L-C |
+| `src/Newsroom/`, `src/Rest/Redaktion.php`, `assets/redaktion/redaktion.js`, `bereich-redaktion.css`, `docs/moderation.md` | L-A | L-D |
+| `src/Newsdesk/Publish/Image/Fal.php` | L-A | L-B |
 | `src/Plugin.php`, `uninstall.php`, `src/Maintenance/` | L-A | L-B |
 | `src/Studio/`, `assets/redaktion/szenen.js`, `docs/studio.md` | – | L-B |
 | `src/Render/`, `src/Startbild/`, `docs/avatare.md` | – | L-C |
 | `src/Rest/Fal.php`, `assets/redaktion/fal.js` | – | L-D |
-| `docs/fal.md` | L-A | L-D; L-B und L-C nennen ihren Text im PR |
-| `docs/README.md`, `docs/installation.md` | K-A | – |
+| `docs/fal.md` | L-A | L-B; L-C und L-D nennen ihren Text im PR, X-A trägt ihn nach |
+| `docs/README.md`, `docs/installation.md` | K-A | K-D (nur `docs/installation.md`) |
+| `src/Newsdesk/Connections/Editor.php`, `assets/redaktion/redaktion.css` | K-C (nur `Editor.php`) | K-D |
 
 `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A. Die Zeilen nennen neue REST-Wege, PHP-Texte und Sätze zum Datenschutz im PR unter „Doku“; die drei deutschen JSON-Dateien ihrer eigenen Skripte ergänzen sie sofort, weil `TranslationTest` sie verlangt.
 
@@ -74,7 +78,7 @@ L · Welle 19 · Auftrag: #390
 - **Ziel:** Schalter je fal-Verbindung, Hintergrundablage mit Stand, eine Figur je Person, eine Sammlung je Redaktion, jedes Bild nur einmal hochgeladen.
 
 ### K-B Wöchentliche Prüfung der Angaben
-M · Welle 20 · Abhängig: K-A · Grundlage: #302
+M · Welle 20 · Auftrag: #395 · Abhängig: K-A · Grundlage: #302
 
 - **Ziel:** eine geplante Action vergleicht die offiziellen Seiten mit der Datei. Nichts geändert: keine Spur. Geändert: genau ein PR, ein offener wird ergänzt. Grobe Änderung nach der von Peter bestätigten Liste: zusätzlich genau ein Issue „Neues Release nötig“.
 - **Feste Regeln je Seite, kein KI-Modell, kein Secret.** Seite nicht erreichbar oder nicht eindeutig: alter Wert bleibt und gilt als „nicht bestätigt“. Texte fremder Seiten sind nur Daten.
@@ -84,7 +88,7 @@ M · Welle 20 · Abhängig: K-A · Grundlage: #302
 - **Abnahme:** Testlauf mit geänderten Beispielwerten ergibt genau einen PR und bei grober Änderung genau ein Issue; ein zweiter Lauf verdoppelt nichts (Tests ohne Netz).
 
 ### K-D Karten und Anleitung im Start-Assistenten
-L · Welle 20 · Abhängig: K-A, K-C · Grundlage: #297
+L · Welle 20 · Auftrag: #396 · Abhängig: K-A, K-C · Grundlage: #297
 
 - **Ziel:** Der Schritt „KI-Verbindung“ zeigt fünf Karten in zwei Gruppen, „Schneller Einstieg“ (OpenHands) und „Für den Dauerbetrieb“ (Claude, OpenAI, Gemini, OpenRouter), je mit Kosten, Abdeckung und Status aus der Datendatei.
 - „Schlüssel holen“ öffnet eine Anleitung in fünf Schritten. Eingefügt wird der Schlüssel im Backend unter „Verbindungen“ auf genau dieser Karte; danach führt es zurück. Im Assistenten erscheint nie ein Schlüssel.
@@ -94,15 +98,15 @@ L · Welle 20 · Abhängig: K-A, K-C · Grundlage: #297
 - **Abnahme:** Von jeder Karte führt der Weg zu einer grünen Verbindung und zurück (Tests mit nachgestellten Antworten). Kein Schlüssel in Assistent, Antworten oder Protokollen (Test).
 
 ### L-B Studios und Szenen ablegen
-L · Welle 20 · Abhängig: L-A · Grundlage: #381 Punkte 2, 5, 6
+L · Welle 20 · Auftrag: #397 · Abhängig: L-A · Grundlage: #381 Punkte 2, 5, 6
 
 - **Ziel:** Umgebung und Szenen werden beim Speichern abgelegt statt auf Klick. `Studio\FalEntries` benutzt die Grundlage aus L-A; vorhandene Einträge aus 1.2 bleiben verknüpft.
-- Bilder liegen in der Sammlung der Redaktion, je Sendung in einer Untersammlung. „Bei fal geändert“ fragt wie bei Personen. Löschen eines Studios fragt, der Eintrag bleibt in der Vorauswahl.
+- Bilder liegen in der Sammlung der Redaktion; die Untersammlung je Sendung legt L-C für Startbilder an. „Bei fal geändert“ fragt wie bei Personen. Löschen eines Studios fragt, der Eintrag bleibt in der Vorauswahl.
 - Der Weg über den MCP-Server von fal ist mit gültigem Schlüssel noch nicht geprüft (#357). Nimmt fal ihn nicht an, zeigt der Stand den Grund, und Personen, Video und Auswahl gehen trotzdem.
 - **Abnahme:** Speichern ohne weiteren Klick, kein doppelter Eintrag, Ausfall ändert am Studio nichts (Tests).
 
 ### L-C Beim Video verwenden
-M · Welle 20 · Abhängig: L-A · Grundlage: #381 Punkt 4
+M · Welle 20 · Auftrag: #398 · Abhängig: L-A · Grundlage: #381 Punkt 4
 
 - **Ziel:** `FalDriver` nimmt für Startbild und Referenz die Adresse des abgelegten Bilds statt eines neuen Uploads. Neu übertragen werden nur geänderte Bilder und der Ton des Clips.
 - Startbilder (Person im Studio) haben je Person, Szene und Format einen festen Platz und liegen bei fal in der Sammlung der Sendung.
@@ -110,7 +114,7 @@ M · Welle 20 · Abhängig: L-A · Grundlage: #381 Punkt 4
 - **Abnahme:** Zwei Clips derselben Person im selben Studio übertragen die Bilder höchstens einmal; fehlt der Eintrag, entsteht das Video trotzdem; kein Clip wird doppelt bezahlt (Tests).
 
 ### L-D „Aus fal wählen“ mit Sammlung und Verknüpfung
-M · Welle 20 · Abhängig: L-A · Grundlage: #381 Punkte 3 und 7
+M · Welle 20 · Auftrag: #399 · Abhängig: L-A · Grundlage: #381 Punkte 3 und 7
 
 - **Ziel:** „Aus fal wählen“ öffnet zuerst die Sammlung der Redaktion, „Alle anzeigen“ hebt den Filter auf. Gibt es sie nicht mehr, steht dort ein Hinweis und die ganze Auswahl.
 - Vorhandene Figur wählen heißt verknüpfen: ANH merkt sich den Eintrag und legt keinen zweiten an. Bei Figuren filtert ANH nach den eigenen Verknüpfungen, weil fal dafür keinen Filter hat; übrige stehen unter „Alle anzeigen“.
