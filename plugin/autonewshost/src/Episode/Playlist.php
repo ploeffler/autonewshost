@@ -128,7 +128,7 @@ final class Playlist {
 	 * @param int $post_id  Episode post.
 	 * @param int $event_id Story of a reel, 0 for the episode itself.
 	 * @return array<string,mixed>|null Keys key, reel, post_id, episode_id, record (for
-	 *                                  View::player()), title, time (Unix), seconds, video, label.
+	 *                                  View::player()), title, time (Unix), seconds, video, text, label.
 	 *                                  Null if visitors must not see it.
 	 */
 	public static function entry( int $post_id, int $event_id = 0 ): ?array {
@@ -157,11 +157,13 @@ final class Playlist {
 				'time'  => (int) ( Reels::state( $episode_id, $event_id )['done_at'] ?? 0 ) ?: $entry['time'],
 			) + $entry;
 		}
-		$meta = wp_get_attachment_metadata( (int) $record['media']['attachment_id'] );
+		$text = Record::is_text( $record );
+		$meta = $text ? array() : wp_get_attachment_metadata( (int) $record['media']['attachment_id'] );
 		return $entry + array(
 			'record'  => $record,
 			'seconds' => (int) ( $meta['length'] ?? 0 ),
-			'video'   => str_starts_with( (string) $record['media']['mime'], 'video/' ),
+			'video'   => ! $text && str_starts_with( (string) $record['media']['mime'], 'video/' ),
+			'text'    => $text,
 			'label'   => Record::disclosure( $record ),
 		);
 	}

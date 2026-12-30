@@ -13,6 +13,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Scenes;
 use Autonewshost\Source\EventSource;
@@ -148,7 +149,8 @@ final class JobFactory {
 			),
 			$url,
 			$token,
-			$others
+			$others,
+			Breaking::applies( $show ) ? Breaking::label( $script->language ) : ''
 		);
 	}
 

@@ -24,15 +24,25 @@ final class Record {
 	 *
 	 * @param int $post_id Post.
 	 * @return array<string,mixed> Keys episode_id, script_hash, auto_approved, language, media,
-	 *                             stories, transcript, speakers (see Publisher::speakers()).
+	 *                             stories, transcript, speakers (see Publisher::speakers()); `text`
+	 *                             if breaking news came out before its media, see is_text().
 	 */
 	public static function get( int $post_id ): array {
 		$data = get_post_meta( $post_id, PostType::RECORD, true );
-		return is_array( $data ) && ! empty( $data['episode_id'] ) && ! empty( $data['media']['attachment_id'] ) ? $data : array();
+		return is_array( $data ) && ! empty( $data['episode_id'] ) && ( ! empty( $data['media']['attachment_id'] ) || self::is_text( $data ) ) ? $data : array();
 	}
 
 	/**
-	 * Whether the approval behind the record still stands and the media exist.
+	 * Whether an episode was published as text and has no media yet.
+	 *
+	 * @param array<string,mixed> $record Result of get().
+	 */
+	public static function is_text( array $record ): bool {
+		return ! empty( $record['text'] ) && empty( $record['media']['attachment_id'] );
+	}
+
+	/**
+	 * Whether the approval behind the record still stands and the media exist, if it is no text.
 	 *
 	 * @param array<string,mixed> $record Result of get().
 	 */
@@ -42,7 +52,7 @@ final class Record {
 		}
 		$row = Episodes::get( (int) $record['episode_id'] );
 		return $row && Status::APPROVED === $row['status'] && $row['script_hash'] === $record['script_hash']
-			&& (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] ) !== '';
+			&& ( self::is_text( $record ) || (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] ) !== '' );
 	}
 
 	/**
@@ -52,8 +62,10 @@ final class Record {
 	 * @return array<string,mixed> Result of Label::for().
 	 */
 	public static function disclosure( array $record ): array {
+		// The words for episodes speak of voice and presenters, which a text does not have.
+		$kind = self::is_text( $record ) ? Label::KIND_POST : Label::KIND_EPISODE;
 		return Label::for(
-			'reel' === ( $record['kind'] ?? '' ) ? Label::KIND_REEL : Label::KIND_EPISODE,
+			'reel' === ( $record['kind'] ?? '' ) ? Label::KIND_REEL : $kind,
 			array(
 				'language'      => (string) ( $record['language'] ?? '' ),
 				'auto_approved' => ! empty( $record['auto_approved'] ),

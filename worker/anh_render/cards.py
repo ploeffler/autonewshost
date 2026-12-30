@@ -21,6 +21,8 @@ SOURCES_LABEL = {
 INK = "#f4f7fc"
 PANEL = (11, 19, 34, 225)
 MARGIN = 48
+# Red of the insert and the opener of breaking news; white on it has a contrast of more than 6:1.
+ALERT = "#b3121d"
 
 
 def font_path(bold=False):
@@ -319,10 +321,13 @@ def text_layer(job, segment, size):
         logo = ImageOps.contain(_open(job.logo), (180, 90))
         layer.alpha_composite(logo, (width - logo.width - 30, 30))
         logo_width = logo.width + 30
+    station_left = MARGIN
+    if job.breaking:
+        station_left = _breaking(draw, job.breaking) + 20
     if job.station:
-        font, lines, _ = fit(draw, job.station, width - 2 * MARGIN - logo_width, 40, 28, 18)
-        draw.text((MARGIN, 40), lines[0], font=font, fill=INK)
-        draw.rectangle((MARGIN, 84, MARGIN + 140, 90), fill=job.accent_color)
+        font, lines, _ = fit(draw, job.station, width - MARGIN - station_left - logo_width, 40, 28, 18)
+        draw.text((station_left, 40), lines[0], font=font, fill=INK)
+        draw.rectangle((station_left, 84, station_left + 140, 90), fill=job.accent_color)
 
     left, right = MARGIN, width - MARGIN
     top, bottom = (170, round(height * 0.5)) if portrait else (170, 540)
@@ -344,18 +349,53 @@ def text_layer(job, segment, size):
     return layer
 
 
-def badge_layer(size, text):
-    """The disclosure label alone, for pictures that are not drawn here."""
+def badge_layer(size, text, breaking=""):
+    """The disclosure label, and the insert of breaking news, for pictures that are not drawn here."""
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
-    _badge(ImageDraw.Draw(layer), size, text)
+    draw = ImageDraw.Draw(layer)
+    _badge(draw, size, text)
+    if breaking:
+        _breaking(draw, breaking)
     return layer
 
 
-def insert(path, size, text, frames, growth=0.08):
+def _breaking(draw, text):
+    """The insert of breaking news, top left in the row of the station; returns its right edge."""
+    font = _font(26, True)
+    right = MARGIN + 28 + round(draw.textlength(text, font=font))
+    draw.rounded_rectangle((MARGIN, 34, right, 78), radius=6, fill=ALERT)
+    draw.text((MARGIN + 14, 56), text, font=font, fill="#ffffff", anchor="lm")
+    return right
+
+
+def opener(job, size):
+    """The picture before breaking news begins: the word, the title and the disclosure label."""
+    width, height = size
+    image = Image.new("RGBA", size, ALERT)
+    draw = ImageDraw.Draw(image)
+    # The longest word stays in one piece, also in portrait.
+    largest = 112
+    while largest > 40 and max(draw.textlength(word, font=_font(largest, True)) for word in job.breaking.split()) > width - 2 * MARGIN:
+        largest -= 4
+    font, lines, step = fit(draw, job.breaking, width - 2 * MARGIN, height // 3, largest, 40)
+    top = round(height * 0.45) - len(lines) * step // 2
+    for row, line in enumerate(lines):
+        draw.text((width // 2, top + row * step), line, font=font, fill="#ffffff", anchor="ma")
+    if job.title:
+        below = top + len(lines) * step + 24
+        draw.rectangle((width // 2 - 70, below, width // 2 + 70, below + 6), fill="#ffffff")
+        font, lines, step = fit(draw, job.title, width - 2 * MARGIN, height // 5, 40, 22)
+        for row, line in enumerate(lines):
+            draw.text((width // 2, below + 30 + row * step), line, font=font, fill="#ffffff", anchor="ma")
+    _badge(draw, size, job.disclosure["overlay"])
+    return image.convert("RGB")
+
+
+def insert(path, size, text, frames, growth=0.08, breaking=""):
     """Yields ``frames`` pictures of a scene that slowly comes nearer, each with the disclosure label."""
     # Larger than shown, so that the slow movement stays smooth.
     scene = ImageOps.fit(_open(path).convert("RGB"), (size[0] * 2, size[1] * 2))
-    badge = badge_layer(size, text)
+    badge = badge_layer(size, text, breaking)
     for number in range(frames):
         zoom = 1 + growth * number / frames
         width, height = scene.width / zoom, scene.height / zoom

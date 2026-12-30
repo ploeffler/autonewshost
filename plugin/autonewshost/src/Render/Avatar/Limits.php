@@ -8,10 +8,13 @@
 namespace Autonewshost\Render\Avatar;
 
 use Autonewshost\Approval\Policy;
+use Autonewshost\Data\Schema;
 use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Show\Breaking;
+use Autonewshost\Show\Template;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +38,7 @@ final class Limits {
 		$micro   = static fn( float $usd ): int => (int) round( $usd * 1000000 );
 		$monthly = Budget::monthly( $show );
 		$limits  = array(
-			array( 'daily limit of the avatar service', self::daily(), AvatarRenderer::spent() ),
+			array( 'daily limit of the avatar service', ...self::day( $show ) ),
 			array( 'daily limit of the show', $micro( (float) Policy::show( $show )['max_cost_usd'] ), Budget::spent( $show, Budget::day_start() ) ),
 		);
 		if ( null !== $monthly ) {
@@ -70,5 +73,38 @@ final class Limits {
 	 */
 	public static function daily(): int {
 		return (int) round( (float) Config::all()['max_day_usd'] * 1000000 );
+	}
+
+	/**
+	 * Daily limit and today's costs as they count for a show, in millionths of a US dollar. What
+	 * is held back for breaking news is out of reach for everything else, and breaking news
+	 * uses it up first. So all together never exceed the daily limit.
+	 *
+	 * @param int $show Show the order is for, 0 for none.
+	 * @return array{0:int,1:int} Limit and costs.
+	 */
+	public static function day( int $show ): array {
+		$limit   = self::daily();
+		$spent   = AvatarRenderer::spent();
+		$reserve = min( $limit, max( 0, (int) round( (float) Config::all()['reserve_usd'] * 1000000 ) ) );
+		if ( ! $reserve || ( $show && Breaking::applies( Template::get( $show ) ) ) ) {
+			return array( $limit, $spent );
+		}
+		return array( $limit - $reserve, $spent - min( $reserve, self::spent_on_breaking() ) );
+	}
+
+	/**
+	 * What today's orders for breaking news cost, in millionths of a US dollar.
+	 */
+	private static function spent_on_breaking(): int {
+		$shows = Breaking::shows();
+		if ( ! $shows ) {
+			return 0;
+		}
+		global $wpdb;
+		$table  = Schema::table( 'usage' );
+		$places = implode( ', ', array_fill( 0, count( $shows ), '%d' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- own table; one placeholder for each show.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT SUM(cost_micro) FROM {$table} WHERE call_type = %s AND created_at >= %d AND show_id IN ({$places})", AvatarRenderer::CALL, Budget::day_start(), ...$shows ) );
 	}
 }

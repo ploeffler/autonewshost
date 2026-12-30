@@ -277,4 +277,41 @@ class AvatarTest extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertFalse( Config::all()['enabled'] );
 	}
+
+	public function test_breaking_news_gets_opener_and_insert(): void {
+		$this->driver->video = $this->video();
+		$this->on();
+		$renderer = new AvatarRenderer();
+		$seconds  = static fn( string $path ): float => (float) shell_exec( 'ffprobe -v error -show_entries format=duration -of csv=p=0 ' . escapeshellarg( $path ) );
+		$results  = array();
+		foreach ( array( '', 'Eilmeldung' ) as $words ) {
+			$remote        = $renderer->submit( new RenderJob( ...array_merge( get_object_vars( $this->job() ), array( 'breaking' => $words ) ) ) );
+			$results[]     = $renderer->fetch( $remote );
+			$this->files[] = end( $results )->path;
+		}
+		$this->assertEqualsWithDelta( $seconds( $results[0]->path ) + 1.6, $seconds( $results[1]->path ), 0.1 );
+		$this->assertStringStartsWith( "WEBVTT\n\n00:00:01.600 -->", $results[1]->subtitles );
+		$probe = shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $results[1]->path ) );
+		$this->assertStringContainsString( $this->job()->disclosure['description'], (string) $probe );
+	}
+
+	public function test_other_episodes_leave_the_reserve_alone(): void {
+		// The stand-in for ffmpeg: this also has to hold where none is installed.
+		$program = get_temp_dir() . 'anh-ffmpeg-' . wp_generate_password( 8, false );
+		copy( dirname( __DIR__ ) . '/Anchor/fake-ffmpeg.php', $program );
+		chmod( $program, 0755 );
+		$this->files[] = $program;
+		add_filter( 'anh_ffmpeg_path', static fn(): string => $program );
+		add_filter( 'anh_render_font', static fn(): string => __FILE__ );
+		Config::save( true, 'mock', self::KEY, 5.0, 1.0, false, array( 'reserve_usd' => 5.0 ) );
+		$renderer = new AvatarRenderer();
+		$this->assertTrue( $renderer->available()->ok );
+		$this->expectException( RenderException::class );
+		$this->expectExceptionMessage( 'held back for breaking news' );
+		try {
+			$renderer->submit( $this->job() );
+		} finally {
+			$this->assertSame( array(), $this->driver->requests );
+		}
+	}
 }

@@ -133,6 +133,8 @@ class Job:
     outro: Path | None = None
     jingle: Path | None = None
     scenes: dict = field(default_factory=dict)
+    # Words of the insert and the opener of breaking news; empty for all other shows.
+    breaking: str = ""
 
     def background_of(self, segment):
         """The picture behind a segment, or None for the background colour.
@@ -378,6 +380,7 @@ def parse(data, base):
         outro=_asset(studio.get("outro"), "studio.outro", base, _CLIP, "MP4 or WebM", MAX_CLIP_BYTES),
         jingle=_asset(studio.get("jingle"), "studio.jingle", base, _JINGLE, "MP3, M4A, WAV or Ogg"),
         scenes=_scenes(studio.get("scenes"), base),
+        breaking=_text(data.get("breaking"), "breaking", 40),
     )
 
 
