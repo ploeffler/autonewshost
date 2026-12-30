@@ -7,11 +7,11 @@ Aus dem freigegebenen Sprechtext entstehen Ton oder Video mit Untertiteln. Das P
 
 Ist ein Weg nicht verfügbar, wird der nächste genommen. Nach zwei Fehlversuchen wird ein Weg für diese Freigabe nicht mehr benutzt. Sind beide ausgeschöpft, oder wartet eine Folge länger als 7 Tage, gilt sie als gescheitert; eine erneute Freigabe beginnt von vorn.
 
-Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (Ton zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort; bezahlte Bestellungen wiederholt er nicht. Einzelheiten: [avatare.md](avatare.md).
+Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (ein Satz zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort. Er macht die Folge aus einzelnen Clips; bezahlte Bestellungen wiederholt er nur auf Klick. Einzelheiten: [avatare.md](avatare.md).
 
 ## Mehrere Sprecher
 
-Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine eigene Stimme geben: heute **openhands**. **local** und der Avatar-Dienst bekommen sie nicht. Ist kein passender Weg verfügbar, wartet die Folge, und der Auftrag nennt den Grund (`local: only makes episodes with one speaker`).
+Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine eigene Stimme geben: heute **openhands** und der Avatar-Dienst, wenn sein Treiber fertigen Ton annimmt (fal.ai). **local** bekommt sie nicht. Ist kein passender Weg verfügbar, wartet die Folge, und der Auftrag nennt den Grund (`local: only makes episodes with one speaker`).
 
 - **Stimmen:** Jede Person spricht mit der Stimme, die bei ihr eingetragen ist. Fehlt sie, ist sie für die Sprache nicht freigegeben oder hat sie schon jemand anderer in der Folge, vergibt ANH für diesen Auftrag eine andere freigegebene Stimme der Sprache; gespeichert wird das nicht. Reichen die Stimmen der Sprache nicht für alle, spricht eine Stimme alles, und das Protokoll der Folge hält es fest (`render_one_voice`).
 - **Kurzvideos** spricht die Person, die die Meldung in der Folge spricht, mit derselben Stimme.

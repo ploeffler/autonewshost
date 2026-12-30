@@ -496,6 +496,25 @@ class RenderTest extends WP_UnitTestCase {
 		$this->assertSame( '', $this->job( $e )['remote_id'] );
 	}
 
+	public function test_the_time_limit_starts_again_when_the_work_gets_on(): void {
+		$mock            = new MockRenderer();
+		$mock->state     = Status::RUNNING;
+		$this->renderers = array( $mock );
+		$e               = $this->approved();
+		$this->runner()->run();
+		State::update(
+			$e->id,
+			array(
+				'submitted_at' => time() - Runner::timeout() - 1,
+				'progress'     => 49,
+			)
+		);
+		$this->later();
+		$this->runner()->run();
+		$this->assertSame( array(), $mock->cancelled );
+		$this->assertGreaterThan( time() - 60, State::read( $e->id )['submitted_at'] );
+	}
+
 	public static function revocations(): array {
 		return array( array( 'show' ), array( 'newsroom' ), array( 'withdrawn' ) );
 	}

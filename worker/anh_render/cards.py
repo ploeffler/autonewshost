@@ -221,6 +221,88 @@ def _name_tag(draw, job, segment, size):
     draw.text((middle, bottom - 20), lines[0], font=font, fill=INK, anchor="mm")
 
 
+def _sources(draw, job, segment, font, width):
+    """At most two lines that name the sources of a segment."""
+    word = SOURCES_LABEL.get(job.language, SOURCES_LABEL["en"])[len(segment.sources) > 1]
+    return wrap(draw, word + ": " + ", ".join(segment.sources), font, width)[:2]
+
+
+def _panel(layer, draw, job, segment, area, several, beside, logo_width):
+    """Picture, headline and sources of a segment."""
+    left, top, right, bottom = area
+    width, height = size = layer.size
+    portrait = height > width
+    # Several presenters fill the lower part.
+    sources_on_top = bool(segment.sources) and (several or job.source_position == "top_left")
+    if sources_on_top:
+        top = max(top, 180 if beside == "center" and several else 210)
+    if job.reel and job.subtitle_position == "top":
+        top = max(top, 340)
+    title = segment.headline or job.title
+    if segment.image:
+        picture_height = 100 if beside == "center" else (bottom - top) // 2 + (80 if portrait else 40)
+        picture = ImageOps.contain(_open(segment.image), (right - left, picture_height))
+        # Never into the station name.
+        edge = max(104, top - 40)
+        layer.alpha_composite(picture, (left, edge))
+        top = edge + picture.height + 20
+    if title:
+        font, lines, step = fit(draw, title, right - left - 64, max(34, bottom - top - 56))
+        panel_bottom = top + len(lines) * step + 56
+        draw.rounded_rectangle((left, top, right, panel_bottom), radius=18, fill=PANEL)
+        draw.rectangle((left, top, left + 12, panel_bottom), fill=job.accent_color)
+        for row, line in enumerate(lines):
+            draw.text((left + 36, top + 28 + row * step), line, font=font, fill=INK)
+
+    box = badge_box(size, job.disclosure["overlay"])[0]
+    if segment.sources:
+        font = _font(22)
+        end = width - MARGIN
+        if sources_on_top:
+            end -= logo_width
+        elif beside == "center":
+            end = (width - presenter_box(size, "center")[0]) // 2 - 16
+        elif beside == "right" and job.presenters[segment.presenter].figure:
+            end = right
+        lines = _sources(draw, job, segment, font, end - left)
+        for row, line in enumerate(lines):
+            y = 104 + row * 30 if sources_on_top else box[1] - 16 - (len(lines) - row) * 30
+            draw.text((left, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
+
+
+def _screen_band(layer, draw, job, segment, sides, several, beside):
+    """Headline and sources in front of the large screen of a studio: one low band, so that the screen stays free.
+
+    Where the screen of an uploaded picture is, nobody knows. So the band only keeps clear of the
+    people, of the place of the subtitles and of the disclosure label, and brings its own ground.
+    """
+    width, height = layer.size
+    left, right = sides
+    if several and beside:
+        bottom = height - round(height * 0.46) - 8
+    elif beside == "center":
+        bottom = height - presenter_box(layer.size, "center")[1] - 8
+    else:
+        bottom = round(height * 0.82)
+    title = segment.headline or job.title
+    font, lines, step = fit(draw, title, right - left - 64, 72 if beside == "center" else 106, 36) if title else (None, [], 0)
+    small = _font(22)
+    sources = _sources(draw, job, segment, small, right - left - 64) if segment.sources else []
+    top = bottom - 24 - len(lines) * step - len(sources) * 30
+    if segment.image:
+        room = min(100 if beside == "center" else 225, top - 16 - 104)
+        layer.alpha_composite(ImageOps.contain(_open(segment.image), (right - left, room)), (left, 104))
+    if not lines and not sources:
+        return
+    longest = max([draw.textlength(line, font=font) for line in lines] + [draw.textlength(line, font=small) for line in sources])
+    draw.rounded_rectangle((left, top, left + 64 + round(longest), bottom), radius=18, fill=PANEL)
+    draw.rectangle((left, top, left + 12, bottom), fill=job.accent_color)
+    for row, line in enumerate(lines):
+        draw.text((left + 36, top + 10 + row * step), line, font=font, fill=INK)
+    for row, line in enumerate(sources):
+        draw.text((left + 36, top + 12 + len(lines) * step + row * 30), line, font=small, fill=INK)
+
+
 def text_layer(job, segment, size):
     """Everything in front of the presenter, the disclosure label included."""
     width, height = size
@@ -251,43 +333,10 @@ def text_layer(job, segment, size):
         left = round(width * 0.38)
     elif beside == "center":
         top, bottom = 130, 330
-    # Several presenters fill the lower part.
-    sources_on_top = bool(segment.sources) and (several or job.source_position == "top_left")
-    if sources_on_top:
-        top = max(top, 180 if beside == "center" and several else 210)
-    if job.reel and job.subtitle_position == "top":
-        top = max(top, 340)
-    title = segment.headline or job.title
-    if segment.image:
-        picture_height = 100 if beside == "center" else (bottom - top) // 2 + (80 if portrait else 40)
-        picture = ImageOps.contain(_open(segment.image), (right - left, picture_height))
-        # Never into the station name.
-        edge = max(104, top - 40)
-        layer.alpha_composite(picture, (left, edge))
-        top = edge + picture.height + 20
-    if title:
-        font, lines, step = fit(draw, title, right - left - 64, max(34, bottom - top - 56))
-        panel_bottom = top + len(lines) * step + 56
-        draw.rounded_rectangle((left, top, right, panel_bottom), radius=18, fill=PANEL)
-        draw.rectangle((left, top, left + 12, panel_bottom), fill=job.accent_color)
-        for row, line in enumerate(lines):
-            draw.text((left + 36, top + 28 + row * step), line, font=font, fill=INK)
-
-    box = badge_box(size, job.disclosure["overlay"])[0]
-    if segment.sources:
-        word = SOURCES_LABEL.get(job.language, SOURCES_LABEL["en"])[len(segment.sources) > 1]
-        font = _font(22)
-        end = width - MARGIN
-        if sources_on_top:
-            end -= logo_width
-        elif beside == "center":
-            end = (width - presenter_box(size, "center")[0]) // 2 - 16
-        elif beside == "right" and look.figure:
-            end = right
-        lines = wrap(draw, word + ": " + ", ".join(segment.sources), font, end - left)[:2]
-        for row, line in enumerate(lines):
-            y = 104 + row * 30 if sources_on_top else box[1] - 16 - (len(lines) - row) * 30
-            draw.text((left, y), line, font=font, fill=INK, stroke_width=2, stroke_fill="#0b1322")
+    if segment.scene == "screen" and job.scenes.get("screen") and not portrait:
+        _screen_band(layer, draw, job, segment, (left, right), several, beside)
+    else:
+        _panel(layer, draw, job, segment, (left, top, right, bottom), several, beside, logo_width)
 
     if several:
         _name_tag(draw, job, segment, size)
@@ -300,6 +349,20 @@ def badge_layer(size, text):
     layer = Image.new("RGBA", size, (0, 0, 0, 0))
     _badge(ImageDraw.Draw(layer), size, text)
     return layer
+
+
+def insert(path, size, text, frames, growth=0.08):
+    """Yields ``frames`` pictures of a scene that slowly comes nearer, each with the disclosure label."""
+    # Larger than shown, so that the slow movement stays smooth.
+    scene = ImageOps.fit(_open(path).convert("RGB"), (size[0] * 2, size[1] * 2))
+    badge = badge_layer(size, text)
+    for number in range(frames):
+        zoom = 1 + growth * number / frames
+        width, height = scene.width / zoom, scene.height / zoom
+        left, top = (scene.width - width) / 2, (scene.height - height) / 2
+        image = scene.resize(size, Image.Resampling.BICUBIC, box=(left, top, left + width, top + height)).convert("RGBA")
+        image.alpha_composite(badge)
+        yield image.convert("RGB")
 
 
 def _badge(draw, size, text):

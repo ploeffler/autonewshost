@@ -54,6 +54,8 @@ SUBTITLE_POSITIONS = ("bottom", "top")
 SCENES = ("total", "desk", "screen", "pair", "talk", "round", "close", "breaking")
 # Stands in for a scene without a picture, before the background does.
 FALLBACK_SCENE = "desk"
+# Scenes that may lie over the beginning of a block, as Studio\RenderData::INSERTS of the plugin.
+INSERTS = ("total", "talk", "round")
 MAX_CLIP_BYTES = 50 * 1024 * 1024
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
@@ -100,6 +102,7 @@ class Segment:
     image: Path | None
     presenter: int = 0
     scene: str = ""
+    insert: str = ""
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,10 @@ class Job:
         if not segment.scene:
             return self.background
         return self.scenes.get(segment.scene) or self.scenes.get(FALLBACK_SCENE) or self.background
+
+    def insert_of(self, segment):
+        """The picture over the beginning of a segment. Nothing stands in for a missing one."""
+        return self.scenes.get(segment.insert)
 
 
 def _object(value, name):
@@ -333,6 +340,8 @@ def parse(data, base):
             image=_asset(entry.get("image"), f"segment {number}: image", base),
             presenter=_number(entry.get("presenter", 0), f"segment {number}: presenter"),
             scene=_choice(entry.get("scene"), f"segment {number}: scene", ("",) + SCENES),
+            # Only an ornament, so an unknown one is left out.
+            insert=entry.get("insert") if entry.get("insert") in INSERTS else "",
         ))
         if segments[-1].presenter >= len(presenters):
             raise RenderError(f"segment {number}: there is no such presenter.")
