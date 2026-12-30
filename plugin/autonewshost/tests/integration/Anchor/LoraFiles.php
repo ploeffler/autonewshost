@@ -80,9 +80,9 @@ trait LoraFiles {
 		if ( ! str_contains( $url, '93.184.216.34' ) && ! str_contains( $url, 'huggingface.co' ) ) {
 			return $response;
 		}
-		$range         = $args['headers']['Range'] ?? '';
+		$range             = $args['headers']['Range'] ?? '';
 		$this->looked_at[] = trim( "$url $range" );
-		$file          = $this->files[ $url ] ?? null;
+		$file              = $this->files[ $url ] ?? null;
 		if ( null === $file ) {
 			return self::http( array( 404, 'Not found' ) );
 		}

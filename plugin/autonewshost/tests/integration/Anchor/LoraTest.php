@@ -114,7 +114,17 @@ class LoraTest extends RestCase {
 		$this->assertSame( '', $check( self::lora( array() ) )['hint'] );
 		$this->assertSame( 'zimage', $check( self::lora( array( 'modelspec.architecture' => '<b>zimage</b>' ) ) )['hint'] );
 		// A head that does not fit into the first piece.
-		$this->assertSame( 'flux1', $check( self::lora( array( 'ss_base_model_version' => 'flux1', 'tags' => str_repeat( 'a', 300000 ) ) ) )['hint'] );
+		$this->assertSame(
+			'flux1',
+			$check(
+				self::lora(
+					array(
+						'ss_base_model_version' => 'flux1',
+						'tags'                  => str_repeat( 'a', 300000 ),
+					)
+				)
+			)['hint']
+		);
 		$this->assertNotSame( $check( self::lora() )['print'], $check( self::lora( array( 'a' => 'b' ) ) )['print'] );
 
 		$block = '{"a":{"dtype":"F16","shape":[4],"data_offsets":[0,64]}}';
@@ -220,9 +230,9 @@ class LoraTest extends RestCase {
 	}
 
 	public function test_finds_the_file_of_a_repository(): void {
-		$sha  = str_repeat( 'ab', 20 );
-		$api  = 'https://huggingface.co/api/models/anna/anchor';
-		$repo = array(
+		$sha                                   = str_repeat( 'ab', 20 );
+		$api                                   = 'https://huggingface.co/api/models/anna/anchor';
+		$repo                                  = array(
 			'sha'      => $sha,
 			'gated'    => false,
 			'siblings' => array( array( 'rfilename' => 'README.md' ), array( 'rfilename' => 'sub/anna v1.safetensors' ) ),
@@ -231,11 +241,21 @@ class LoraTest extends RestCase {
 				'base_model' => array( 'black-forest-labs/FLUX.1-dev' ),
 			),
 		);
-		$file = "https://huggingface.co/anna/anchor/resolve/$sha/sub/anna%20v1.safetensors";
-		$this->files[ $api ]  = (string) wp_json_encode( $repo );
-		$this->files[ $file ] = self::$good . '?sig=1';
+		$file                                  = "https://huggingface.co/anna/anchor/resolve/$sha/sub/anna%20v1.safetensors";
+		$this->files[ $api ]                   = (string) wp_json_encode( $repo );
+		$this->files[ $file ]                  = self::$good . '?sig=1';
 		$this->files[ self::$good . '?sig=1' ] = self::lora( array() );
-		$data = $this->ask( 'POST', self::MEMBER, self::fields( array( 'source' => 'hub', 'address' => 'anna/anchor', 'licence' => '' ) ) );
+		$data                                  = $this->ask(
+			'POST',
+			self::MEMBER,
+			self::fields(
+				array(
+					'source'  => 'hub',
+					'address' => 'anna/anchor',
+					'licence' => '',
+				)
+			)
+		);
 		$this->assertSame( array( 'anna/anchor', 'apache-2.0', 'black-forest-labs/FLUX.1-dev', 'flux-1' ), array( $data['lora']['name'], $data['lora']['licence'], $data['lora']['hint'], $data['lora']['suggestion'] ) );
 		$this->ask( 'DELETE', self::MEMBER );
 
@@ -244,7 +264,10 @@ class LoraTest extends RestCase {
 		$this->ask( 'POST', self::MEMBER, self::fields( array( 'address' => str_replace( '/resolve/', '/blob/', $file ) ) ) );
 		$this->ask( 'DELETE', self::MEMBER );
 
-		$hub                 = array( 'source' => 'hub', 'address' => 'anna/anchor' );
+		$hub                 = array(
+			'source'  => 'hub',
+			'address' => 'anna/anchor',
+		);
 		$this->files[ $api ] = (string) wp_json_encode( array( 'gated' => 'manual' ) + $repo );
 		$this->refused( $hub, 'no public repository' );
 		$repo['siblings'][]  = array( 'rfilename' => 'other.safetensors' );
@@ -262,7 +285,7 @@ class LoraTest extends RestCase {
 		$this->assertSame( array(), $this->looked_at );
 		foreach ( array( 'https://127.0.0.1/a.safetensors', 'https://192.168.1.1/', 'http://93.184.216.34/files/plain' ) as $target ) {
 			$this->files[ self::$good ] = $target;
-			$this->looked_at                = array();
+			$this->looked_at            = array();
 			$this->refused( array(), 'not public' );
 			$this->assertCount( 1, $this->looked_at );
 		}
@@ -279,7 +302,14 @@ class LoraTest extends RestCase {
 		$before = Repository::member( $this->ids['member'] )->images;
 		$url    = $this->open();
 		$this->several( 3 );
-		$price = $this->ask( 'POST', "$url/preis", array( 'kind' => 'lora', 'count' => 3 ) );
+		$price = $this->ask(
+			'POST',
+			"$url/preis",
+			array(
+				'kind'  => 'lora',
+				'count' => 3,
+			)
+		);
 		$this->assertSame( array( 0.04, '' ), array( $price['usd'], $price['refusal'] ) );
 		$this->assertSame( array(), $this->orders );
 
@@ -288,7 +318,19 @@ class LoraTest extends RestCase {
 		$this->assertCount( 1, $this->orders );
 		$sent = $this->orders[0];
 		$this->assertContains( 'POST https://queue.fal.run/fal-ai/flux-lora', $this->requests );
-		$this->assertSame( array( 3, 'landscape_16_9', array( array( 'path' => self::$good, 'scale' => 0.8 ) ) ), array( $sent['num_images'], $sent['image_size'], $sent['loras'] ) );
+		$this->assertSame(
+			array(
+				3,
+				'landscape_16_9',
+				array(
+					array(
+						'path'  => self::$good,
+						'scale' => 0.8,
+					),
+				),
+			),
+			array( $sent['num_images'], $sent['image_size'], $sent['loras'] )
+		);
 		$this->assertStringStartsWith( "ANHTOK\n", $sent['prompt'] );
 		$this->assertStringEndsWith( 'The person is invented. Not resembling any real person.', $sent['prompt'] );
 		$this->assertSame( array( 40000 ), self::costs() );
@@ -318,12 +360,17 @@ class LoraTest extends RestCase {
 		$this->ask( 'POST', self::MEMBER, self::fields() );
 		$url = $this->open();
 		$this->several( 4, array( false, true, false, false ) );
-		$bad                                = 0;
+		$bad                               = 0;
 		$this->answers['files/lora-3.png'] = static function () use ( &$bad ): array {
 			return ++$bad < 6 ? array( 500, '' ) : array( 200, self::png() );
 		};
-		$id = wp_generate_uuid4();
-		$this->order( array( 'id' => $id, 'count' => 4 ) );
+		$id                                = wp_generate_uuid4();
+		$this->order(
+			array(
+				'id'    => $id,
+				'count' => 4,
+			)
+		);
 		$this->work( 6 );
 		$draft = $this->ask( 'GET', $url );
 		$this->assertSame( array( 'failed', true, array() ), array( $draft['orders'][0]['state'], $draft['orders'][0]['again'], $draft['orders'][0]['images'] ) );
@@ -344,7 +391,14 @@ class LoraTest extends RestCase {
 		$this->order( array( 'count' => 5 ), 400 );
 		$this->order( array( 'usd' => 0.03 ), 400 );
 		$this->answers['pricing/estimate'] = array( 400, array( 'detail' => 'does not support request estimates yet' ) );
-		$price                             = $this->ask( 'POST', "$url/preis", array( 'kind' => 'lora', 'count' => 2 ) );
+		$price                             = $this->ask(
+			'POST',
+			"$url/preis",
+			array(
+				'kind'  => 'lora',
+				'count' => 2,
+			)
+		);
 		$this->assertNull( $price['usd'] );
 		$this->assertStringContainsString( 'does not tell the price', $price['refusal'] );
 		$this->order( array(), 400 );
@@ -358,11 +412,29 @@ class LoraTest extends RestCase {
 	public function test_an_unknown_base_model_is_stored_but_not_used(): void {
 		$this->refused( array( 'base' => 'other' ), 'base model' );
 		$this->refused( array( 'base' => 'sdxl' ), 'base model' );
-		$data = $this->ask( 'POST', self::MEMBER, self::fields( array( 'base' => 'other', 'base_name' => 'SDXL 1.0', 'base_licence' => 'OpenRAIL++' ) ) );
+		$data = $this->ask(
+			'POST',
+			self::MEMBER,
+			self::fields(
+				array(
+					'base'         => 'other',
+					'base_name'    => 'SDXL 1.0',
+					'base_licence' => 'OpenRAIL++',
+				)
+			)
+		);
 		$this->assertStringStartsWith( 'Not usable yet', $data['lora']['problem'] );
 		$this->assertSame( 'SDXL 1.0', $data['lora']['base_name'] );
 		$url = $this->open();
-		$this->ask( 'POST', "$url/preis", array( 'kind' => 'lora', 'count' => 2 ), 400 );
+		$this->ask(
+			'POST',
+			"$url/preis",
+			array(
+				'kind'  => 'lora',
+				'count' => 2,
+			),
+			400
+		);
 		$this->order( array(), 400 );
 		$this->assertSame( array(), $this->orders );
 		// The head only suggests; the person decides.
@@ -388,7 +460,7 @@ class LoraTest extends RestCase {
 		$url                 = self::$good . '?token=geheim';
 		$this->files[ $url ] = self::lora();
 		$this->ask( 'POST', self::MEMBER, self::fields( array( 'address' => $url ) ) );
-		$draft                                       = $this->open();
+		$draft = $this->open();
 		$this->answers['queue.fal.run/fal-ai/flux-lora'] = array( 422, array( 'detail' => "Could not load $url now" ) );
 		$this->order();
 		$this->work();
@@ -401,7 +473,7 @@ class LoraTest extends RestCase {
 	public function test_an_uploaded_file_goes_to_fal_in_pieces_with_the_first_order(): void {
 		$file = self::lora( array( 'ss_base_model_version' => 'flux1' ), 11000000 );
 		$this->ask( 'POST', self::MEMBER, self::fields( array( 'source' => 'file' ) ), 200, $this->upload( $file ) );
-		$headers                         = array();
+		$headers                               = array();
 		$this->answers['https://rest.fal.ai/'] = array(
 			200,
 			array(
@@ -436,7 +508,18 @@ class LoraTest extends RestCase {
 		$second = 'PUT https://v3b.fal.media/files/part/2?sig=1';
 		$this->assertSame( hash( 'sha256', $file ), hash( 'sha256', $this->sent[ $first ] . $this->sent[ $second ] ) );
 		$this->assertSame(
-			array( 'parts' => array( array( 'partNumber' => 1, 'etag' => 'e10485760' ), array( 'partNumber' => 2, 'etag' => 'e' . ( strlen( $file ) - 10485760 ) ) ) ),
+			array(
+				'parts' => array(
+					array(
+						'partNumber' => 1,
+						'etag'       => 'e10485760',
+					),
+					array(
+						'partNumber' => 2,
+						'etag'       => 'e' . ( strlen( $file ) - 10485760 ),
+					),
+				),
+			),
 			json_decode( $this->sent['POST https://v3b.fal.media/files/part/complete?sig=1'], true )
 		);
 		foreach ( $headers as list( $address, $sent ) ) {
@@ -486,7 +569,14 @@ class LoraTest extends RestCase {
 		);
 		$this->work();
 		$picture = $this->ask( 'GET', $url )['pictures'][0]['id'];
-		$this->ask( 'POST', $url, array( 'picture' => $picture, 'fields' => array( 'name' => 'Anna Muster' ) ) );
+		$this->ask(
+			'POST',
+			$url,
+			array(
+				'picture' => $picture,
+				'fields'  => array( 'name' => 'Anna Muster' ),
+			)
+		);
 		$member = $this->ask( 'POST', "$url/uebernehmen" )['member_id'];
 		$data   = $this->ask( 'GET', "/redaktion/mitarbeiter/$member" );
 		$this->assertSame( 'ANHTOK', $data['lora']['trigger'] );
