@@ -106,7 +106,7 @@ class SecurityTest extends WP_UnitTestCase {
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', fn(): array => array( $this, 'wp_die_handler' ) );
 		$hooks = preg_grep( '/^wp_ajax_anh_/', array_keys( $wp_filter ) );
-		$this->assertCount( 5, $hooks );
+		$this->assertCount( 6, $hooks );
 		foreach ( $hooks as $hook ) {
 			$stopped = false;
 			ob_start();

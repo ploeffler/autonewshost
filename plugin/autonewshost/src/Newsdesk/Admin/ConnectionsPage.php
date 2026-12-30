@@ -832,7 +832,7 @@ final class ConnectionsPage {
 		if ( ! $c ) {
 			wp_send_json_error( null, 404 );
 		}
-		$force   = ! empty( $_POST['force'] );
+		$force = ! empty( $_POST['force'] );
 		// While OpenHands is being prepared, the check would only say that there is no session yet.
 		$waits   = OpenHands::id() === $c->driver && OpenHandsStart::view()['running'];
 		$status  = $waits ? StatusStore::get( $c->id ) : Editor::check( $c, $force );

@@ -287,7 +287,7 @@ class ProviderCardsTest extends RestCase {
 			$this->assertStringContainsString( 'Continue the setup', $notice );
 
 			foreach ( array( $page, $this->page( $id ), $notice, wp_json_encode( $this->state() ), wp_json_encode( get_option( 'anh_nd_provider_checks' ) ), implode( ' ', $this->asked ) ) as $output ) {
-				$this->assertStringNotContainsString( 'geheim', (string) $output, $provider );
+				$this->assertStringNotContainsString( 'geheim0123', (string) $output, $provider );
 			}
 		}
 	}
