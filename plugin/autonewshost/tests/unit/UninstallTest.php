@@ -5,6 +5,8 @@
  * @package Autonewshost
  */
 
+// phpcs:disable WordPress.WP.AlternativeFunctions -- test files.
+
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
@@ -64,7 +66,13 @@ final class UninstallTest extends TestCase {
 				$this->queries[] = $sql;
 			}
 		};
-		Functions\when( 'wp_upload_dir' )->justReturn( array( 'basedir' => '/nowhere' ) );
+		$uploads         = sys_get_temp_dir() . '/anh-uninstall-' . uniqid();
+		mkdir( $uploads . '/anh-lora', 0777, true );
+		file_put_contents( $uploads . '/anh-lora/person.safetensors', 'x' );
+		file_put_contents( $uploads . '/anh-lora/.htaccess', 'x' );
+		file_put_contents( $uploads . '/other.txt', 'x' );
+		Functions\when( 'wp_upload_dir' )->justReturn( array( 'basedir' => $uploads ) );
+		Functions\when( 'wp_delete_file' )->alias( 'unlink' );
 		Functions\when( 'wp_roles' )->justReturn( (object) array( 'roles' => array() ) );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_roles_synced' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_settings' );
@@ -85,6 +93,10 @@ final class UninstallTest extends TestCase {
 		);
 		Functions\expect( 'wp_unschedule_hook' )->once()->with( 'anh_maintenance' );
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
+		$this->assertDirectoryDoesNotExist( $uploads . '/anh-lora' );
+		$this->assertFileExists( $uploads . '/other.txt' );
+		unlink( $uploads . '/other.txt' );
+		rmdir( $uploads );
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_jobs', $GLOBALS['wpdb']->queries );
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_nd_articles', $GLOBALS['wpdb']->queries );
 		$this->assertCount( 5, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_(?!nd_)/', $GLOBALS['wpdb']->queries ) );

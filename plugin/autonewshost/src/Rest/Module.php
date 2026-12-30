@@ -30,6 +30,7 @@ final class Module {
 		Fal::class,
 		Kanaele::class,
 		Clips::class,
+		Startbilder::class,
 	);
 
 	/**

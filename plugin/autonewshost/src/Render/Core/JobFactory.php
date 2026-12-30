@@ -17,6 +17,7 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Scenes;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Production as StartPictures;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,9 +42,10 @@ final class JobFactory {
 	 * @param bool                $auto    Whether no person approved it.
 	 * @param string              $url     Upload address.
 	 * @param string              $token   Upload token.
-	 * @throws RenderLimit If a talk or discussion has to wait for people or voices.
+	 * @param bool                $start   Whether missing start pictures make it wait. A short video does not need them.
+	 * @throws RenderLimit If a talk or discussion has to wait for people or voices, or an episode for start pictures.
 	 */
-	public function build( int $job_id, Episode $episode, array $show, bool $auto, string $url = '', string $token = '' ): RenderJob {
+	public function build( int $job_id, Episode $episode, array $show, bool $auto, string $url = '', string $token = '', bool $start = true ): RenderJob {
 		$script  = $episode->script;
 		$missing = Speaker::missing( $episode );
 		if ( '' !== $missing ) {
@@ -117,6 +119,10 @@ final class JobFactory {
 		foreach ( array_slice( $cast, 1 ) as $i => $person ) {
 			// The blocks name their speaker by position, so nobody may be added or left out.
 			$others[] = self::person( (array) ( $changed[ $i ] ?? array() ) + $person );
+		}
+		if ( $start && Availability::AUDIO !== $format ) {
+			// Who presents is certain only now, after the filters.
+			StartPictures::check( $episode, $show, $segments, $cast ? array_column( $cast, 'id' ) : array( (int) ( Speaker::stored( $episode->id )['id'] ?? 0 ) ) );
 		}
 
 		return new RenderJob(
