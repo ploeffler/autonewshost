@@ -398,6 +398,82 @@ final class SelectorTest extends TestCase {
 		$this->assertSame( array( 1 => 'newsroom' ), self::reasons( $result ) );
 	}
 
+	public function test_a_discussion_needs_two_positions_on_a_claim(): void {
+		$claim   = static fn( int $event, string $stance, string $verdict = '', string $rating = 'contradictory' ): Claim => new Claim(
+			0,
+			$event,
+			text: 'Eine Aussage.',
+			rating: $rating,
+			evidence: array(
+				array(
+					'source_id' => 10 * $event,
+					'stance'    => 'stuetzt',
+					'quote'     => 'Ja.',
+				),
+				array(
+					'source_id' => 10 * $event + 1,
+					'stance'    => $stance,
+					'quote'     => 'Nein.',
+				),
+			),
+			editorial_verdict: $verdict
+		);
+		$events  = array();
+		$sources = array();
+		foreach ( range( 1, 6 ) as $id ) {
+			// Three days are not too old for a discussion.
+			$events[]       = self::event(
+				$id,
+				array(
+					'rating'  => 'contradictory',
+					'last_at' => self::NOW - 3 * 86400 - $id,
+				)
+			);
+			$sources[ $id ] = array( new SourceRef( 10 * $id, 'A', url: 'https://a.example/1' ), new SourceRef( 10 * $id + 1, 'B', url: 'https://b.example/1' ) );
+		}
+		$claims = array(
+			1 => array( $claim( 1, 'stuetzt' ) ),
+			2 => array( $claim( 2, 'widerspricht', 'falsch' ) ),
+			3 => array( $claim( 3, 'widerspricht', '', 'official' ) ),
+			4 => array( $claim( 4, 'widerspricht' ) ),
+			5 => array( $claim( 5, 'teilweise' ) ),
+		);
+		$show   = self::show(
+			array(
+				'format'                => 'discussion',
+				'include_contradictory' => true,
+				'max_items'             => 5,
+			)
+		);
+		$result = self::select( $show, $events, array(), $claims, $sources );
+		$this->assertSame( array( 4 ), self::ids( $result ), 'One story, whatever another format allowed.' );
+		$this->assertEquals(
+			array(
+				1 => 'no_positions',
+				2 => 'editorial_false',
+				3 => 'no_positions',
+				5 => 'max_items',
+				6 => 'no_positions',
+			),
+			self::reasons( $result )
+		);
+
+		$this->assertSame( array( 5 ), self::ids( self::select( array( 'blocked_sources' => array( 'nobody.example' ) ) + $show, array( $events[4] ), array(), $claims, $sources ) ) );
+		$this->assertSame( array(), self::ids( self::select( array( 'blocked_sources' => array( 'b.example' ) ) + $show, $events, array(), $claims, $sources ) ), 'A blocked medium has no position.' );
+		$this->assertSame( array(), self::ids( self::select( array( 'include_contradictory' => false ) + $show, $events, array(), $claims, $sources ) ) );
+	}
+
+	public function test_a_discussion_can_have_a_focus_topic(): void {
+		$event  = self::event( 1 );
+		$source = new ArrayEventSource( array( $event ) );
+		$codes  = array();
+		foreach ( array( '', 'verkehr' ) as $focus ) {
+			$selector = new Selector( $source, static fn(): array => array(), static fn() => null, static fn(): bool => false );
+			$codes[]  = self::reasons( $selector->select( self::show( array( 'format' => 'discussion', 'focus' => $focus ) ), new DateTimeImmutable( '@' . self::NOW ) ) )[1]; // phpcs:ignore WordPress.Arrays
+		}
+		$this->assertSame( array( 'no_positions', 'focus' ), $codes );
+	}
+
 	public function test_unknown_format_selects_nothing(): void {
 		$selection = self::select( self::show( array( 'format' => 'nope' ) ), self::thirty() );
 		$this->assertSame( array(), $selection->items );

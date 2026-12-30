@@ -1,0 +1,264 @@
+/*
+ * The chosen colour scheme and the style "Autonewshost" on the website. Loaded only when one of
+ * them is chosen (Design\Output). The variables are listed in docs/website-stil.md.
+ *   body.anh-colors  the colour variables are set
+ *   body.anh-style   shapes, spacing and font of the workspace, too
+ * Wherever a text gets a colour, the same element or its parent gets the background, so the text
+ * can be read on every theme.
+ */
+
+/* Colours */
+body.anh-colors :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .fc-focus-list, .anh-page > article, .anh-broadcasts, .anh-episode, .anh-episodes, .fc-side:not(.fc-header-ampel)) {
+	--fc-line: var(--anh-line);
+	--fc-radius: var(--anh-radius, 6px);
+	--theme-heading-color: var(--anh-text);
+	--theme-text-color: var(--anh-text);
+	--theme-link-initial-color: var(--anh-link);
+	--theme-link-hover-color: var(--anh-text);
+	--theme-border-color: var(--anh-line);
+	background: var(--anh-background);
+	color: var(--anh-text);
+}
+/* A little of the background around the outermost part, so that text does not touch its edge. */
+body.anh-colors :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .anh-page > article, .anh-broadcasts, .anh-episode, .anh-episodes):not(:is(.fc-single, .anh-page > article, .anh-broadcasts, .anh-episode, .fc-focus-home, .fc-report) *) {
+	border-radius: 2px;
+	box-shadow: 0 0 0 12px var(--anh-background);
+}
+body.anh-colors :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .fc-focus-list, .anh-page > article, .anh-broadcasts, .anh-episode, .anh-episodes) :is(h1, h2, h3, h4) {
+	color: inherit;
+}
+body.anh-colors :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .fc-focus-list, .anh-broadcasts, .anh-episode, .anh-episodes, .fc-side:not(.fc-header-ampel)) a:not(:where(.anh-entry, .fc-ref, .wp-element-button, .wp-block-button__link)) {
+	color: var(--anh-link);
+}
+body.anh-colors :is(.fc-feed-card__title, .fc-feed-list li, .fc-focus-list__item) > a {
+	color: var(--anh-text);
+}
+/* Muted text gets its own colour; the opacity of the theme-neutral look would make it too light. */
+body.anh-colors :is(.fc-feed-card__sub, .fc-feed-card__meta, .fc-feed-list__sub, .fc-feed-list__meta, .fc-single-post__meta, .fc-focus-meta, .fc-focus-lead, .fc-side-hint, .fc-accordion__meta, .fc-accordion__rating, .anh-episodes time) {
+	color: var(--anh-muted);
+	opacity: 1;
+}
+body.anh-colors .anh-episode .anh-disclosure {
+	background: var(--anh-active);
+	color: var(--anh-text);
+}
+/* This note may stand in the text of the theme. */
+body.anh-colors .anh-in-show a.anh-jump {
+	background: var(--anh-background);
+	color: var(--anh-link);
+}
+
+/* Cards of the start page as Blocksy draws them */
+body.anh-colors .entries > .entry-card {
+	--theme-heading-color: var(--anh-text);
+	--theme-text-color: var(--anh-text);
+	--theme-link-initial-color: var(--anh-text);
+	--theme-link-hover-color: var(--anh-link);
+	background: var(--anh-background);
+	color: var(--anh-text);
+}
+body.anh-colors .entries > .entry-card :is(.entry-title, .entry-title a, .entry-excerpt) {
+	color: var(--anh-text);
+}
+body.anh-colors .entries > .entry-card .entry-meta {
+	--theme-text-color: var(--anh-muted);
+	--theme-link-initial-color: var(--anh-muted);
+	color: var(--anh-muted);
+}
+
+/* Elements of the header */
+body.anh-colors .fc-header-search__submit {
+	border-color: var(--anh-base);
+	background: var(--anh-base);
+	color: var(--anh-on-base);
+}
+body.anh-colors :is(.fc-header-focus__nav, .fc-language__list) {
+	background: var(--anh-background);
+	color: var(--anh-text);
+}
+body.anh-colors :is(.fc-header-focus__nav, .fc-language__list) a {
+	color: var(--anh-link);
+}
+body.anh-colors .fc-header-focus__count {
+	color: var(--anh-muted);
+}
+
+/* Style "Autonewshost" */
+body.anh-style :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .fc-focus-list, .anh-page, .anh-broadcasts, .anh-episode, .anh-episodes, .fc-side, .fc-header-search, .fc-header-focus, .fc-language, .entry-card),
+body.anh-style .fc-header-search :is(input, select, button) {
+	--theme-font-family: var(--anh-font);
+	font-family: var(--anh-font);
+}
+body.anh-style :is(.fc-feed, .fc-single, .fc-how, .fc-report, .fc-events, .fc-focus-home, .fc-focus-list, .anh-page, .anh-broadcasts, .anh-episode, .anh-episodes, .fc-side, .entry-card) :is(h1, h2, h3, h4) {
+	font-family: inherit;
+	font-weight: 800;
+	letter-spacing: -.02em;
+	line-height: 1.2;
+}
+body.anh-style :is(.fc-single-post__title, .anh-page-title) {
+	font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.4rem);
+	line-height: 1.15;
+}
+body.anh-style :is(.anh-episode, .anh-broadcasts, .fc-report) h2 {
+	font-size: 1.3em;
+}
+body.anh-style .anh-broadcasts .anh-broadcasts-title {
+	font-size: 1.7em;
+}
+body.anh-style .fc-single {
+	padding-block: 2.5em;
+}
+body.anh-style :is(.fc-how, .anh-episode, .fc-evidence) summary {
+	min-height: 44px;
+	padding-block: .6em;
+	font-weight: 700;
+}
+
+/* Cards */
+body.anh-style :is(.fc-feed-card, .entries > .entry-card) {
+	overflow: hidden;
+	border: 1px solid var(--anh-line);
+	border-radius: var(--anh-radius);
+	background: var(--anh-background);
+	box-shadow: none;
+}
+body.anh-style .fc-feed-card {
+	padding-bottom: 1.1em;
+}
+body.anh-style .fc-feed-card > :is(h3, p) {
+	margin-inline: 1.1rem;
+}
+body.anh-style .fc-feed-card__title {
+	margin-block: .9em .4em;
+	font-size: 1.15em;
+	hyphens: auto;
+	overflow-wrap: anywhere;
+}
+/* The whole picture, so that the mark of AI pictures in its corner is never cut off. */
+body.anh-style .fc-feed-card__img {
+	aspect-ratio: 16 / 9;
+	background: var(--anh-base);
+}
+body.anh-style .fc-feed-row--four .fc-feed-card {
+	align-content: start;
+	padding: 1em;
+}
+body.anh-style .fc-feed-row--four .fc-feed-card > :is(h3, p) {
+	margin-inline: 0;
+}
+body.anh-style .fc-feed-row--four .fc-feed-card__title {
+	margin-top: 0;
+}
+body.anh-style .fc-feed-row--four .fc-feed-card__img {
+	border-radius: calc(var(--anh-radius) / 2);
+}
+body.anh-style .fc-feed-row--four .fc-feed-card__meta {
+	margin-top: .8em;
+}
+body.anh-style .fc-feed-list {
+	padding: .4em 1.4em;
+}
+body.anh-style :is(.fc-feed-card__title, .fc-feed-list li, .fc-focus-list__item) > a {
+	text-decoration: none;
+}
+body.anh-style :is(.fc-feed-card__title, .fc-feed-list li, .fc-focus-list__item) > a:is(:hover, :focus-visible) {
+	text-decoration: underline;
+}
+body.anh-style .fc-feed-list__title {
+	font-weight: 700;
+}
+body.anh-style .fc-overview {
+	overflow: hidden;
+	border: 1px solid var(--anh-line);
+	border-radius: var(--anh-radius);
+}
+body.anh-style .fc-overview > div {
+	margin: 0 -1px -1px 0;
+}
+
+/* Marks */
+body.anh-style :is(.fc-badge, .fc-secured, .fc-feed-card__auto, .fc-feed-list__auto, .anh-jump, .anh-entry-label) {
+	display: inline-block;
+	padding: .1em .75em;
+	border-radius: 99px;
+	font-weight: 600;
+}
+body.anh-style :is(.fc-feed-card__auto, .fc-feed-list__auto, .anh-entry-label) {
+	background: var(--anh-surface);
+	color: var(--anh-text);
+}
+body.anh-style .anh-entry-text > .anh-entry-label {
+	display: inline-block;
+	margin-top: .3em;
+	border: 1px solid var(--anh-line);
+	background: var(--anh-background);
+}
+body.anh-style.anh-colors .anh-in-show a.anh-jump {
+	margin: 0 .3em .3em 0;
+	background: var(--anh-active);
+	color: var(--anh-text);
+	text-decoration: none;
+}
+body.anh-style.anh-colors .anh-in-show a.anh-jump:hover {
+	text-decoration: underline;
+}
+body.anh-style .anh-episode .anh-disclosure {
+	padding: .75em 1em;
+	border: 0;
+	border-radius: 12px;
+}
+
+/* Player and lists */
+body.anh-style .anh-episode video.anh-media {
+	border-radius: var(--anh-radius);
+}
+body.anh-style .anh-chapters li {
+	margin: 0;
+	padding: .65em 0;
+	border-top: 1px solid var(--anh-line);
+}
+body.anh-style .anh-chapters a.anh-chapter {
+	display: flex;
+	font-weight: 600;
+	text-decoration: none;
+}
+body.anh-style .anh-chapters a.anh-chapter:hover {
+	text-decoration: underline;
+}
+body.anh-style .anh-chapters .anh-time {
+	flex: none;
+	color: var(--anh-muted);
+	font-weight: 400;
+}
+body.anh-style .anh-page-episode .anh-chapters {
+	padding: 1.1em 1.3em .5em;
+	border: 1px solid var(--anh-line);
+	border-radius: var(--anh-radius);
+}
+body.anh-style .anh-chapters h2 {
+	margin-block: 0 .5em;
+}
+body.anh-style .anh-episodes {
+	margin-inline: 0;
+	padding: 0;
+	list-style: none;
+}
+body.anh-style .anh-episodes li {
+	padding: .75em 0;
+	border-top: 1px solid var(--anh-line);
+}
+body.anh-style .anh-episodes a {
+	font-weight: 700;
+}
+
+/* Elements of the header */
+body.anh-style .fc-header-search :is(input, select, button) {
+	min-height: 44px;
+	border-radius: 10px;
+}
+body.anh-style .fc-header-search button {
+	font-weight: 600;
+}
+body.anh-style .fc-language__list {
+	border-radius: 12px;
+}

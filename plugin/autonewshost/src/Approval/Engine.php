@@ -29,6 +29,7 @@ use Autonewshost\Script\Editor;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Template;
+use Autonewshost\Source\Claim;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Staff\Speaker;
 
@@ -479,15 +480,35 @@ final class Engine {
 			if ( 'story' !== $segment->type ) {
 				continue;
 			}
-			$event     = $this->source->event( $segment->event_id );
+			$event    = $this->source->event( $segment->event_id );
+			$claims   = $this->source->claims( $segment->event_id );
+			$media    = array_column( $this->source->sources( $segment->event_id ), 'publisher', 'id' );
+			$material = array(
+				'title'   => $event?->heading() ?? '',
+				'summary' => $event?->summary ?? '',
+				'claims'  => array_map( static fn( $c ): string => $c->text, $claims ),
+				'media'   => array_values( $media ),
+			);
+			if ( $segment->claims ) {
+				// A block of a discussion says who holds what, so the reviewer sees that too.
+				$material['claims'] = array_map(
+					static fn( Claim $c ): array => array(
+						'claim'    => $c->text,
+						'evidence' => array_map(
+							static fn( array $e ): array => array(
+								'medium' => $media[ $e['source_id'] ] ?? '',
+								'stance' => $e['stance'],
+								'quote'  => $e['quote'],
+							),
+							$c->evidence
+						),
+					),
+					array_values( array_filter( $claims, static fn( Claim $c ): bool => in_array( Segment::claim_key( $c ), $segment->claims, true ) ) )
+				);
+			}
 			$stories[] = array(
 				'spoken'   => $segment->text,
-				'material' => array(
-					'title'   => $event?->heading() ?? '',
-					'summary' => $event?->summary ?? '',
-					'claims'  => array_map( static fn( $c ): string => $c->text, $this->source->claims( $segment->event_id ) ),
-					'media'   => array_map( static fn( $s ): string => $s->publisher, $this->source->sources( $segment->event_id ) ),
-				),
+				'material' => $material,
 			);
 		}
 		$request = new Request(

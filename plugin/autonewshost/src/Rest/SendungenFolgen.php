@@ -29,7 +29,9 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Editor;
+use Autonewshost\Script\Segment;
 use Autonewshost\Source\Provider;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Speaker;
 use Autonewshost\Usage\Report;
 
@@ -137,7 +139,7 @@ final class SendungenFolgen extends Controller {
 	}
 
 	/**
-	 * One episode with script, rules and log.
+	 * One episode with script, rules and log. `needs`: how many people it cannot do without.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -159,6 +161,7 @@ final class SendungenFolgen extends Controller {
 			'seconds'  => $episode->seconds,
 			'media'    => self::media( $episode->id ),
 			'work'     => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
+			'needs'    => Presenters::needed( $show, $episode->script ),
 			'level'    => Policy::level( $show, $episode->breaking ),
 			'script'   => $episode->script ? array(
 				'language' => $episode->script->language,
@@ -198,8 +201,8 @@ final class SendungenFolgen extends Controller {
 	}
 
 	/**
-	 * Blocks of a script, each with its speaker (empty if the episode has one presenter) and
-	 * the sentences that must stay when it is changed.
+	 * Blocks of a script, each with its speaker (empty if the episode has one presenter), the
+	 * claims it rests on (only in a discussion) and the sentences that must stay when it is changed.
 	 *
 	 * @param Episode $episode Episode with script.
 	 * @return array<int,array<string,mixed>>
@@ -207,8 +210,16 @@ final class SendungenFolgen extends Controller {
 	private static function segments( Episode $episode ): array {
 		$list  = array();
 		$names = Speaker::names( $episode );
+		$texts = array();
 		foreach ( $episode->script->segments as $index => $segment ) {
-			$list[] = get_object_vars( $segment ) + array(
+			if ( $segment->claims && ! isset( $texts[ $segment->event_id ] ) ) {
+				$texts[ $segment->event_id ] = array();
+				foreach ( Provider::get()?->claims( $segment->event_id ) ?? array() as $claim ) {
+					$texts[ $segment->event_id ][ Segment::claim_key( $claim ) ] = $claim->text;
+				}
+			}
+			$claims = array_values( array_intersect_key( $texts[ $segment->event_id ] ?? array(), array_flip( $segment->claims ) ) );
+			$list[] = array( 'claims' => $claims ) + get_object_vars( $segment ) + array(
 				'speaker_name' => $names[ $segment->speaker ] ?? '',
 				'fixed'        => array_values( array_filter( Editor::fixed( $episode->script, $index ) ) ),
 			);

@@ -4,13 +4,14 @@
  * are mixed from the current text colour. Every colour is a custom
  * property, so a theme can override it, e.g.
  *   .fc-report, .fc-events { --fc-supports: #0057b8; }
+ * The --anh-* variables come from the chosen colour scheme (docs/website-stil.md).
  */
 .fc-report,
 .fc-events {
-	--fc-line: color-mix(in srgb, currentColor 18%, transparent);
+	--fc-line: var(--anh-line, color-mix(in srgb, currentColor 18%, transparent));
 	--fc-line-strong: currentColor;
-	--fc-muted: color-mix(in srgb, currentColor 68%, transparent);
-	--fc-soft: color-mix(in srgb, currentColor 5%, transparent);
+	--fc-muted: var(--anh-muted, color-mix(in srgb, currentColor 68%, transparent));
+	--fc-soft: var(--anh-surface, color-mix(in srgb, currentColor 5%, transparent));
 	--fc-supports: #1d5bbf;
 	--fc-contradicts: #a83a12;
 	--fc-multiple: #1d5bbf;
@@ -29,12 +30,13 @@
 	--fc-seg-4: #c4d6f5;
 	--fc-on-dark: #ffffff;
 	--fc-on-light: #14213d;
-	--fc-radius: 6px;
+	--fc-radius: var(--anh-radius, 6px);
 }
 
+/* A colour scheme of Autonewshost (body class anh-colors) has a light background on every device. */
 @media (prefers-color-scheme: dark) {
-	:root:not(.is-light-theme) .fc-report,
-	:root:not(.is-light-theme) .fc-events {
+	:root:not(.is-light-theme) :where(body:not(.anh-colors)) .fc-report,
+	:root:not(.is-light-theme) :where(body:not(.anh-colors)) .fc-events {
 		--fc-supports: #9cbff7;
 		--fc-contradicts: #f5a283;
 		--fc-multiple: #9cbff7;
@@ -569,8 +571,8 @@
 
 /* Sidebar building blocks of the single view (rating, sources, basis, state, topics). */
 .fc-side {
-	--fc-line: color-mix(in srgb, currentColor 18%, transparent);
-	--fc-muted: color-mix(in srgb, currentColor 68%, transparent);
+	--fc-line: var(--anh-line, color-mix(in srgb, currentColor 18%, transparent));
+	--fc-muted: var(--anh-muted, color-mix(in srgb, currentColor 68%, transparent));
 	--fc-multiple: #1d5bbf;
 	--fc-multiple-bg: #e7effb;
 	--fc-official: #0a6b58;
@@ -586,7 +588,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-	.fc-side {
+	:where(body:not(.anh-colors)) .fc-side {
 		--fc-multiple: #9cc0f5;
 		--fc-multiple-bg: #1c2b46;
 		--fc-official: #7fd6c0;
@@ -707,7 +709,7 @@
 	display: block;
 	max-width: 100%;
 	height: auto;
-	border-radius: 6px;
+	border-radius: var(--anh-radius, 6px);
 	margin-bottom: .75em;
 }
 .fc-focus-meta {
@@ -1085,7 +1087,7 @@
 	display: block;
 	max-width: 100%;
 	height: auto;
-	border-radius: 6px;
+	border-radius: var(--anh-radius, 6px);
 }
 
 .fc-single-post__text {

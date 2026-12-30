@@ -64,6 +64,21 @@ final class Comparison {
 	}
 
 	/**
+	 * The side a stance stands for.
+	 *
+	 * @param string $stance Stance as stored with the evidence.
+	 * @return string for, partly, against or empty.
+	 */
+	public static function side( string $stance ): string {
+		foreach ( array( 'for' => self::FOR, 'partly' => self::PARTLY, 'against' => self::AGAINST ) as $side => $stances ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+			if ( in_array( $stance, $stances, true ) ) {
+				return $side;
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Media with one of some stances towards a claim, each once.
 	 *
 	 * @param Claim             $claim   Claim.

@@ -1,0 +1,39 @@
+{
+	"id": "discussion",
+	"title": "Virtual discussion",
+	"kind": "regular",
+	"duration": {
+		"target": 600,
+		"min": 30,
+		"max": 1200
+	},
+	"max_items": 1,
+	"presenters": {
+		"min": 3,
+		"max": 4
+	},
+	"focus": "optional",
+	"positions": 2,
+	"defaults": {
+		"approval": "human_required",
+		"include_contradictory": true
+	},
+	"segments": [
+		{
+			"type": "intro",
+			"insert": "total"
+		},
+		{
+			"type": "stories",
+			"roles": [
+				"facts",
+				"round",
+				"position",
+				"summary"
+			]
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

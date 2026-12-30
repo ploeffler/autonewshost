@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
 use Autonewshost\Approval\Store;
 use Autonewshost\Newsdesk\Publish\Stories;
@@ -15,6 +16,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Schedule\Health;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Staff\Presenters;
 use Autonewshost\Usage\Report;
 
 defined( 'ABSPATH' ) || exit;
@@ -77,14 +79,21 @@ final class Heute extends Controller {
 	}
 
 	/**
-	 * Failed jobs and jobs that wait for a reason, with the title of their show.
+	 * Failed jobs and jobs that wait for a reason, with the title of their show. Jobs that wait
+	 * for people or voices say how many (`needs`).
 	 *
 	 * @param array<int,array<string,mixed>> $shows Templates by id.
 	 * @return array<int,array<string,mixed>>
 	 */
 	private static function problems( array $shows ): array {
 		return array_map(
-			static fn( array $job ): array => $job + array( 'show' => (string) ( $shows[ $job['show_id'] ]['title'] ?? '' ) ),
+			static function ( array $job ) use ( $shows ): array {
+				$show = $shows[ $job['show_id'] ] ?? array();
+				$job += array( 'show' => (string) ( $show['title'] ?? '' ) );
+				return str_starts_with( $job['error'], 'missing: ' )
+					? $job + array( 'needs' => Presenters::needed( $show, Episode::load( $job['episode_id'] )?->script ) )
+					: $job;
+			},
 			Report::problems( array_keys( $shows ), self::ROWS )
 		);
 	}

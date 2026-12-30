@@ -35,17 +35,34 @@ final class FormatsTest extends TestCase {
 		$this->assertSame( 'breaking', Formats::load()['breaking']['kind'] );
 	}
 
+	public function test_fields_of_a_discussion_are_checked(): void {
+		$format = Formats::load()['discussion'];
+		foreach ( array(
+			array( 'focus' => 'maybe' ),
+			array( 'positions' => '2' ),
+			array( 'defaults' => array( 'unknown' => 1 ) ),
+			array( 'segments' => array_merge( array( array( 'type' => 'intro', 'insert' => 'desk' ) ), $format['segments'] ) ), // phpcs:ignore WordPress.Arrays
+		) as $wrong ) {
+			$this->assertCount( 1, Formats::validate_format( $wrong + $format ) );
+		}
+		$this->assertFalse( Formats::has_focus( $format, '' ) );
+		$this->assertTrue( Formats::has_focus( $format, 'verkehr' ) );
+		$this->assertTrue( Formats::has_focus( Formats::load()['theme'], '' ) );
+		$this->assertFalse( Formats::has_focus( Formats::load()['main'], 'verkehr' ) );
+	}
+
 	public function test_number_of_presenters(): void {
 		$formats = Formats::load();
 		$this->assertSame(
 			array(
-				'breaking' => 1,
-				'main'     => 2,
-				'press'    => 2,
-				'short'    => 1,
-				'talk'     => 2,
-				'theme'    => 2,
-				'weekly'   => 2,
+				'breaking'   => 1,
+				'discussion' => 4,
+				'main'       => 2,
+				'press'      => 2,
+				'short'      => 1,
+				'talk'       => 2,
+				'theme'      => 2,
+				'weekly'     => 2,
 			),
 			array_map( static fn( array $format ): int => Formats::presenters( $format )['max'], $formats )
 		);

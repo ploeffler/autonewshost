@@ -88,20 +88,23 @@ final class Sendungen extends Controller {
 
 	/**
 	 * Formats a show can have, with the lengths and numbers of presenters they allow. `focus`:
-	 * the show needs a focus topic; `roles`: the blocks a story is told in.
+	 * the show needs a focus topic; `focus_optional`: it can have one; `positions`: how many
+	 * positions media have to take on a claim; `roles`: the blocks a story is told in.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function formats(): array {
 		return array_map(
 			static fn( array $format ): array => array(
-				'id'         => $format['id'],
-				'label'      => Formats::label( $format ),
-				'duration'   => $format['duration'],
-				'max_items'  => $format['max_items'],
-				'presenters' => Formats::presenters( $format ),
-				'focus'      => ! empty( $format['focus'] ),
-				'roles'      => Formats::roles( $format ),
+				'id'             => $format['id'],
+				'label'          => Formats::label( $format ),
+				'duration'       => $format['duration'],
+				'max_items'      => $format['max_items'],
+				'presenters'     => Formats::presenters( $format ),
+				'focus'          => Formats::has_focus( $format, '' ),
+				'focus_optional' => 'optional' === ( $format['focus'] ?? false ),
+				'positions'      => (int) ( $format['positions'] ?? 0 ),
+				'roles'          => Formats::roles( $format ),
 			),
 			array_values( Formats::load() )
 		);
@@ -210,15 +213,17 @@ final class Sendungen extends Controller {
 	}
 
 	/**
-	 * Creates a show: fields of Template::defaults() without studio and schedule.
+	 * Creates a show: fields of Template::defaults() without studio and schedule. What is left
+	 * out is as the format has it.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function create( Actor $actor, \WP_REST_Request $request ) {
-		$defaults = Template::defaults();
-		return self::done( $actor, ShowActions::save( $actor, self::form( self::input( $request ), $defaults ) ) );
+		$input    = self::input( $request );
+		$defaults = Template::defaults_for( sanitize_key( NewsroomGuard::text( $input['format'] ?? '' ) ) );
+		return self::done( $actor, ShowActions::save( $actor, self::form( $input, $defaults ) ) );
 	}
 
 	/**

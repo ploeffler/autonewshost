@@ -119,7 +119,8 @@ final class Writer {
 				continue;
 			}
 			try {
-				$wording = $this->wording( $style, $speakers, count( $stories ), in_array( 'answer', $roles, true ) );
+				// One request words what several people say in a discussion, so it has no style of one of them.
+				$wording = $this->wording( $style, in_array( 'position', $roles, true ) ? array() : $speakers, count( $stories ), in_array( 'answer', $roles, true ) );
 				$core    = $roles
 					? ( new RoleWriter( $this->source, $this->gateway ) )->write( $item, $roles, $show, $language, $wording, $notes )
 					: $this->core( $item, $show, $language, $wording, $notes );
@@ -159,7 +160,9 @@ final class Writer {
 		);
 
 		$segments = array();
-		$talk     = in_array( 'question', $roles, true );
+		$talk     = array_intersect( array( 'question', 'position' ), $roles );
+		$virtual  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'all_virtual' : 'virtual' ] : '';
+		$closing  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'closing_all' : 'closing' ] : $texts['closing'];
 		foreach ( $types as $position => $type ) {
 			// The first block carries the disclosure, whatever it is.
 			$disclosure = 0 === $position ? $label['spoken'] : '';
@@ -171,7 +174,8 @@ final class Writer {
 						self::join(
 							$greeting,
 							$disclosure,
-							$talk ? $phrases['virtual'] : '',
+							$virtual,
+							in_array( 'position', $roles, true ) ? $phrases['only_sources'] : '',
 							empty( $format['focus'] ) || '' === $focus ? '' : sprintf( $phrases['focus'], rtrim( $focus, '.' ) )
 						)
 					);
@@ -189,7 +193,7 @@ final class Writer {
 					array_push( $segments, ...self::blocks( $stories, $format['segments'][ $position ]['roles'] ?? array(), $texts['transitions'], $phrases ) );
 					break;
 				case 'outro':
-					$segments[] = new Segment( 'outro', self::join( $talk ? $phrases['closing'] : $texts['closing'], $label['spoken'], $talk ? $phrases['virtual'] : '', $own( 'sign_off', $texts['sign_off'] ) ) );
+					$segments[] = new Segment( 'outro', self::join( $closing, $label['spoken'], $virtual, $own( 'sign_off', $texts['sign_off'] ) ) );
 					break;
 			}
 		}
@@ -239,7 +243,8 @@ final class Writer {
 
 	/**
 	 * Several speakers take turns story by story; the first one speaks everything else. No
-	 * words are added for the change. In a talk the first one asks and the second one answers.
+	 * words are added for the change. In a talk the first one asks and the second one answers; the
+	 * blocks of a discussion already have their speakers.
 	 *
 	 * @param Segment[] $segments Blocks in order.
 	 * @param int[]     $speakers Staff ids.
@@ -251,6 +256,9 @@ final class Writer {
 		}
 		$stories = array();
 		foreach ( $segments as $i => $segment ) {
+			if ( $segment->speaker ) {
+				continue;
+			}
 			$turn = 0;
 			if ( 'answer' === $segment->role ) {
 				$turn = 1;

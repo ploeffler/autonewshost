@@ -14,7 +14,8 @@
 	},
 	"segments": [
 		{
-			"type": "intro"
+			"type": "intro",
+			"insert": "total"
 		},
 		{
 			"type": "headlines"

@@ -134,6 +134,41 @@ final class NewTypesTest extends TestCase {
 		);
 	}
 
+	/**
+	 * Script and hash of the types of S-D, worded by the AI and not.
+	 *
+	 * @return array<string,array{hash:string,script:array<string,mixed>}>
+	 */
+	private function scripts(): array {
+		$result = array();
+		$silent = array(
+			'core'    => '',
+			'outlook' => '',
+			'turns'   => array(),
+		);
+		foreach ( array( 'theme', 'press', 'talk' ) as $format ) {
+			foreach ( array( 'ai' => array(), 'source' => $silent ) as $name => $change ) { // phpcs:ignore WordPress.Arrays
+				$script = $this->write( $format, $this->ai( $change ) );
+
+				$result[ $format . ' ' . $name ] = array(
+					'hash'   => $script->hash(),
+					'script' => $script->to_array(),
+				);
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * The file talk-types.json was written by the code from before the discussion. A difference
+	 * means that approved episodes of existing shows would change.
+	 */
+	public function test_scripts_and_hashes_are_as_before_the_discussion(): void {
+		$before = json_decode( file_get_contents( __DIR__ . '/talk-types.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$this->assertCount( 6, $before );
+		$this->assertSame( $before, $this->scripts() );
+	}
+
 	private static function text( Script $script, string $role ): string {
 		return implode( ' ', array_map( static fn( Segment $s ): string => $s->role === $role ? $s->text : '', $script->segments ) );
 	}

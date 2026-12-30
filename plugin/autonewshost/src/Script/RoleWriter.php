@@ -1,6 +1,6 @@
 <?php
 /**
- * Writes the stories of topic shows, press reviews and talks.
+ * Writes the stories of topic shows, press reviews, talks and discussions.
  *
  * @package Autonewshost
  */
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
  * A story becomes several blocks, each with a role (Segment::ROLES). What is disputed, open or
  * different between the media comes from the claims word for word, with a fixed phrase that says
  * so. The AI only words what is established, dates that the material names, and a talk; every
- * answer passes Guard.
+ * answer passes Guard. A discussion is written by Discussion.
  */
 final class RoleWriter {
 
@@ -33,6 +33,15 @@ final class RoleWriter {
 	private const MAX_CLAIMS = 3;
 	private const MAX_TEXT   = 1500;
 	private const TURNS      = array( 2, 4 );
+
+	/**
+	 * Ratings of claims that are open, with the phrase that says so.
+	 */
+	public const OPEN = array(
+		'contradictory' => 'disputed',
+		'single'        => 'single',
+		'unverifiable'  => 'unverifiable',
+	);
 
 	/**
 	 * Constructor.
@@ -65,7 +74,12 @@ final class RoleWriter {
 		};
 		// Claims may only be read out as they are in the language of the show.
 		$verbatim = '' === $event->language || $event->language === $language;
-		if ( in_array( 'question', $roles, true ) ) {
+		if ( in_array( 'position', $roles, true ) ) {
+			// Facts, claims and summary are read out as they are.
+			$blocks = $verbatim
+				? ( new Discussion( $material, $this->unblocked( $event->id, $item->blocked_source_ids ), $language, $ask ) )->blocks( count( (array) ( $show['speakers'] ?? array() ) ) - 1 )
+				: 'no_text_in_language';
+		} elseif ( in_array( 'question', $roles, true ) ) {
 			$blocks = $this->talk( $material, $language, $verbatim, $ask );
 		} elseif ( in_array( 'agreement', $roles, true ) ) {
 			$blocks = $this->press( $material, $item->blocked_source_ids, $language, $verbatim, $ask );
@@ -82,8 +96,9 @@ final class RoleWriter {
 		// A question names no sources; the first answer does.
 		$source = 'question' === $blocks[ $first ][0] ? $first + 1 : $first;
 		$result = array();
-		foreach ( $blocks as $i => list( $role, $text, $origin ) ) {
-			$result[] = new Segment(
+		foreach ( $blocks as $i => $block ) {
+			list( $role, $text, $origin ) = $block;
+			$result[]                     = new Segment(
 				'story',
 				Writer::join(
 					$i === $first ? $lead : '',
@@ -93,11 +108,23 @@ final class RoleWriter {
 				),
 				$event->id,
 				$origin,
-				0,
-				$role
+				isset( $block[3] ) ? (int) $show['speakers'][ $block[3] ] : 0,
+				$role,
+				$block[4] ?? array()
 			);
 		}
 		return $result;
+	}
+
+	/**
+	 * Reports of an event without blocked ones.
+	 *
+	 * @param int   $event_id Event.
+	 * @param int[] $blocked  Ids of blocked reports.
+	 * @return SourceRef[]
+	 */
+	private function unblocked( int $event_id, array $blocked ): array {
+		return array_filter( $this->source->sources( $event_id ), static fn( SourceRef $s ): bool => ! in_array( $s->id, $blocked, true ) );
 	}
 
 	/**
@@ -145,18 +172,13 @@ final class RoleWriter {
 	 * @param Claim[] $claims   Claims.
 	 * @param string  $language Language.
 	 */
-	private static function open( array $claims, string $language ): string {
+	public static function open( array $claims, string $language ): string {
 		$phrases = Phrases::texts( $language );
-		$keys    = array(
-			'contradictory' => 'disputed',
-			'single'        => 'single',
-			'unverifiable'  => 'unverifiable',
-		);
-		$claims  = array_filter( $claims, static fn( Claim $c ): bool => isset( $keys[ $c->rating ] ) && '' !== self::spoken( $c->text, $language ) );
+		$claims  = array_filter( $claims, static fn( Claim $c ): bool => isset( self::OPEN[ $c->rating ] ) && '' !== self::spoken( $c->text, $language ) );
 		return implode(
 			' ',
 			array_map(
-				static fn( Claim $c ): string => sprintf( $phrases[ $keys[ $c->rating ] ], self::spoken( $c->text, $language ) ),
+				static fn( Claim $c ): string => sprintf( $phrases[ self::OPEN[ $c->rating ] ], self::spoken( $c->text, $language ) ),
 				array_slice( $claims, 0, self::MAX_CLAIMS )
 			)
 		);
@@ -209,8 +231,7 @@ final class RoleWriter {
 	 */
 	private function press( Material $material, array $blocked, string $language, bool $verbatim, callable $ask ): array|string {
 		$phrases = Phrases::texts( $language );
-		$sources = array_filter( $this->source->sources( $material->event->id ), static fn( SourceRef $s ): bool => ! in_array( $s->id, $blocked, true ) );
-		$found   = Comparison::of( array_merge( $material->claims, $material->disputed ), $sources );
+		$found   = Comparison::of( array_merge( $material->claims, $material->disputed ), $this->unblocked( $material->event->id, $blocked ) );
 		if ( ! $found->agreed && ! $found->differ ) {
 			return 'nothing_to_compare';
 		}
@@ -408,7 +429,7 @@ final class RoleWriter {
 	 * @param string $language Language.
 	 * @return string[]
 	 */
-	private static function check( string $text, string $basis, string $language ): array {
+	public static function check( string $text, string $basis, string $language ): array {
 		if ( '' === self::spoken( $text, $language ) ) {
 			return array( 'empty answer' );
 		}
@@ -460,7 +481,7 @@ final class RoleWriter {
 	 * @param string $text     Text.
 	 * @param string $language Language.
 	 */
-	private static function spoken( string $text, string $language ): string {
+	public static function spoken( string $text, string $language ): string {
 		return Writer::sentence( Normalizer::speakable( $text, $language ) );
 	}
 }
