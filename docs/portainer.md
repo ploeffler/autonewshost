@@ -86,7 +86,7 @@ Prüfen, wie in der CI: `docker/test/test-stack.sh fresh` und `docker/test/test-
 
 ## Images veröffentlichen
 
-**Nur mit ausdrücklicher Freigabe von Peter.** Auf GitHub **Actions → Docker-Images → Run workflow** mit einem Tag, etwa `test` oder `v1.1.0`; `latest` nur für Releases ankreuzen. Veröffentlicht sind `v1.1.0` (zugleich `latest`) und `test`; beide Pakete sind öffentlich.
+**Nur mit ausdrücklicher Freigabe von Peter.** Auf GitHub **Actions → Docker-Images → Run workflow** mit einem Tag, etwa `test` oder `v1.2`; `latest` nur für Releases ankreuzen. Veröffentlicht sind `v1.2` (zugleich `latest`), `v1.1.0` und `test`; beide Pakete sind öffentlich.
 
 ## Grenzen
 

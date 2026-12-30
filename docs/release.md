@@ -15,10 +15,10 @@ Beide enthalten `worker/` (Skripte ohne Tests und Beispiele), aber keine Tests, 
 
 **Nur mit ausdrücklicher Freigabe von Peter.** Die Dauerfreigabe für grüne PRs umfasst das nicht.
 
-1. Version ohne Zusatz (z. B. `1.0.0`) an vier Stellen setzen: Plugin-Kopf, `ANH_VERSION`, `Stable tag` und ein Changelog-Abschnitt `= 1.0.0 =` in `readme.txt`. Ein Unit-Test prüft, dass sie übereinstimmen.
-2. **Der Merge dieses PR nach `main` ist die Veröffentlichung:** `.github/workflows/release.yml` legt den Tag `vX.Y.Z` und die Release mit beiden ZIPs an.
+1. Version ohne Zusatz, zweistellig (z. B. `1.2`, nicht `1.2.0`) oder dreistellig für Korrekturen (z. B. `1.2.1`), an vier Stellen setzen: Plugin-Kopf, `ANH_VERSION`, `Stable tag` und ein Changelog-Abschnitt `= 1.2 =` in `readme.txt`. Ein Unit-Test prüft, dass sie übereinstimmen.
+2. **Der Merge dieses PR nach `main` ist die Veröffentlichung:** `.github/workflows/release.yml` legt den Tag (`v1.2` bzw. `v1.2.1`) und die Release mit beiden ZIPs an.
 
-Versionen mit Zusatz (`-dev`) erzeugen nie eine Release. In Pull Requests baut und prüft der Workflow nur die ZIPs. Docker-Images entstehen dabei nicht, sie sind ein [eigener Schritt](portainer.md#images-veröffentlichen).
+Versionen mit Zusatz (`-dev`) erzeugen nie eine Release. In Pull Requests baut und prüft der Workflow nur die ZIPs. Docker-Images entstehen dabei nicht, sie sind ein [eigener Schritt](portainer.md#images-veröffentlichen): zu zweistelligen Releases immer, zu dreistelligen nicht (Entscheidung Peter, 29.12.2026).
 
 ## Updates
 

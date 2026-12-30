@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -117,6 +117,19 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.2 =
+* New kinds of shows: press review, themed show, expert talk and a virtual discussion that only repeats documented positions; several presenters with their own voices.
+* Avatar service: episodes from single clips, checked automatically; faulty clips are replaced. Start pictures in 16:9 and 9:16.
+* fal: take over figures, studios and LoRA files, create an anchor step by step, studio scenes.
+* Breaking news can be prepared with a deputy and falls back to sound or text.
+* Own videos can be uploaded, approved and shown in episodes with source and label.
+* Several newsrooms with their own Telegram bots, social media accounts and AI connection for writing.
+* Page "Shows" with a playlist; posts name the show they were in; Autonewshost style and colour schemes for Blocksy, optionally for the editorial system.
+* Setup in eight steps with a preparation list; suggestions from the existing website, taken over only after confirmation.
+* New sources load the article text by default; the choice is shown when sources are added.
+* Complete German translation.
+* The database is updated automatically; existing shows, channels and designs keep working as before.
 
 = 1.1.0 =
 * Collecting, checking and publishing of reports is part of the plugin; Cross-Source Fact Check is no longer required and its data can be taken over.

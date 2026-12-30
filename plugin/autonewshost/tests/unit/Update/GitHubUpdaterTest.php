@@ -8,9 +8,21 @@
 namespace Autonewshost\Tests\Update;
 
 use Autonewshost\Update\GitHubUpdater;
+use Brain\Monkey;
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
 final class GitHubUpdaterTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Monkey\setUp();
+	}
+
+	protected function tearDown(): void {
+		Monkey\tearDown();
+		parent::tearDown();
+	}
 
 	private function release( array $data = array() ): array {
 		return $data + array(
@@ -46,5 +58,35 @@ final class GitHubUpdaterTest extends TestCase {
 		$this->assertSame( 'rate_limit', GitHubUpdater::interpret( 403, '0', null )['error'] );
 		$this->assertSame( 'unreachable', GitHubUpdater::interpret( 500, '', null )['error'] );
 		$this->assertSame( '', GitHubUpdater::interpret( 200, '', $this->release() )['error'] );
+	}
+
+	/**
+	 * Two-part versions such as 1.2 sort between 1.1.0 and 1.2.1.
+	 *
+	 * @dataProvider versions
+	 */
+	public function test_two_part_versions_are_offered( string $installed, string $tag, bool $offered ): void {
+		$file = 'autonewshost/autonewshost.php';
+		Functions\when( 'plugin_basename' )->justReturn( $file );
+		Functions\when( 'get_site_transient' )->justReturn( GitHubUpdater::parse_release( $this->release( array( 'tag_name' => $tag ) ) ) );
+		$transient = GitHubUpdater::inject_update(
+			(object) array(
+				'checked'   => array( $file => $installed ),
+				'response'  => array(),
+				'no_update' => array(),
+			)
+		);
+		$this->assertSame( $offered, isset( $transient->response[ $file ] ) );
+		$this->assertSame( ! $offered, isset( $transient->no_update[ $file ] ) );
+	}
+
+	public static function versions(): array {
+		return array(
+			'1.1.0 to 1.2'          => array( '1.1.0', 'v1.2', true ),
+			'test build to 1.2'     => array( '1.1.99', 'v1.2', true ),
+			'1.2 is up to date'     => array( '1.2', 'v1.2', false ),
+			'1.2 to 1.2.1'          => array( '1.2', 'v1.2.1', true ),
+			'no way back from 1.2.1' => array( '1.2.1', 'v1.2', false ),
+		);
 	}
 }

@@ -3,7 +3,7 @@
  * Plugin Name:       Autonewshost
  * Plugin URI:        https://github.com/ploeffler/autonewshost
  * Description:       Collects and checks news across sources and turns the checked events into news shows.
- * Version:           1.1.0
+ * Version:           1.2
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            ploeffler
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ANH_VERSION', '1.1.0' );
+define( 'ANH_VERSION', '1.2' );
 define( 'ANH_FILE', __FILE__ );
 define( 'ANH_DIR', plugin_dir_path( __FILE__ ) );
 // Newsdesk (src/Newsdesk/). Never define FACTCHECKER_*: that would make Cross-Source Fact Check look active.
