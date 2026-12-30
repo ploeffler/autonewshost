@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2
+Stable tag: 1.2.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -117,6 +117,13 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.2.5 =
+* "Test Telegram" next to every field for a Telegram chat: checks the chat before saving and says what to do next.
+* Pictures from fal for people too, from characters and collections, with a visible entry on the pages of people and studios and in the newsroom.
+* An episode that waits for a missing voice, picture or price of the avatar service continues once it is added, and the reason is shown. Clips that are already paid for are kept.
+* Episodes that had already failed for this reason in 1.2 do not recover on their own: withdraw the approval and approve again.
+* An episode that cannot be made because of a limit ends after 7 days, breaking news after one day.
 
 = 1.2 =
 * New kinds of shows: press review, themed show, expert talk and a virtual discussion that only repeats documented positions; several presenters with their own voices.
