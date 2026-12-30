@@ -11,8 +11,6 @@ final class ExternalSearchTest extends TestCase {
 	private array $searches = array();
 	private array $fetches  = array();
 	private array $robots   = array();
-	private array $stored   = array();
-	private array $loads    = array();
 
 	protected function setUp(): void {
 		$this->reset_harness();
@@ -24,15 +22,13 @@ final class ExternalSearchTest extends TestCase {
 		$this->searches = array();
 		$this->fetches  = array();
 		$this->robots   = array();
-		$this->stored   = array();
-		$this->loads    = array();
 	}
 
 	protected function tearDown(): void {
 		ExternalSearch::reset_services();
 	}
 
-	private function services( $hits = array(), ?string $text = null, bool $robots = true, int $stored = 42, ?callable $load = null ): void {
+	private function services( $hits = array(), ?string $text = null, bool $robots = true ): void {
 		ExternalSearch::set_services(
 			array(
 				'search' => function ( string $query, array $options ) use ( $hits ) {
@@ -46,15 +42,6 @@ final class ExternalSearchTest extends TestCase {
 				'robots' => function ( string $url ) use ( $robots ) {
 					$this->robots[] = $url;
 					return $robots;
-				},
-				'store'  => function ( array $row ) use ( $stored ) {
-					$this->stored[] = $row;
-					return $stored;
-				},
-				'load'   => $load ?? function ( int $id ): ?array {
-					$this->loads[] = $id;
-					$row            = $this->stored ? $this->stored[ count( $this->stored ) - 1 ] : array();
-					return $row + array( 'id' => $id );
 				},
 			)
 		);
@@ -70,39 +57,6 @@ final class ExternalSearchTest extends TestCase {
 			'title'     => 'Zug entgleist',
 			'text'      => $quote,
 			'published' => $published,
-		);
-	}
-
-	public function test_only_facts_without_quoted_evidence_need_a_search(): void {
-		$this->assertTrue( ExternalSearch::needs_search( array( 'kind' => 'tatsache', 'text' => 'Der Zug entgleiste.', 'evidence' => array() ) ) );
-		$this->assertTrue(
-			ExternalSearch::needs_search(
-				array(
-					'kind'     => 'tatsache',
-					'text'     => 'Der Zug entgleiste.',
-					'evidence' => array( array( 'stance' => 'neutral', 'quote' => 'Belegzitat' ) ),
-				)
-			)
-		);
-		$this->assertTrue(
-			ExternalSearch::needs_search(
-				array(
-					'kind'     => 'tatsache',
-					'text'     => 'Der Zug entgleiste.',
-					'evidence' => array( array( 'stance' => 'stuetzt', 'quote' => '   ' ) ),
-				)
-			)
-		);
-		$this->assertFalse( ExternalSearch::needs_search( array( 'kind' => 'meinung', 'text' => 'Der Zug entgleiste.', 'evidence' => array() ) ) );
-		$this->assertFalse( ExternalSearch::needs_search( array( 'kind' => 'tatsache', 'text' => '   ', 'evidence' => array() ) ) );
-		$this->assertFalse(
-			ExternalSearch::needs_search(
-				array(
-					'kind'     => 'tatsache',
-					'text'     => 'Der Zug entgleiste.',
-					'evidence' => array( array( 'stance' => 'stuetzt', 'quote' => 'Belegzitat' ) ),
-				)
-			)
 		);
 	}
 
@@ -211,65 +165,54 @@ final class ExternalSearchTest extends TestCase {
 		$this->assertSame( 3, Budget::evidence_errors() );
 	}
 
-	public function test_verified_finding_is_stored_and_returned_as_evidence(): void {
-		$quote = 'Der Zug entgleiste am Bahnhof.';
-		$this->services( array( self::hit() ), self::article_text( $quote ) );
+	public function test_a_hit_with_its_whole_text_is_a_candidate(): void {
+		$this->services( array( self::hit() ), self::article_text() );
 
-		$result = ExternalSearch::find( self::ARTICLE, $quote, array( 'language' => 'de', 'limit' => 3 ) );
+		$result = ExternalSearch::find( self::ARTICLE, 'Zug entgleist Bahnhof', array( 'language' => 'de', 'limit' => 3 ) );
 
 		$this->assertSame( ExternalSearch::FOUND, $result['status'] );
 		$this->assertTrue( $result['searched'] );
 		$this->assertSame( 1, $result['hits'] );
-		$this->assertCount( 1, $result['findings'] );
-		$this->assertSame( 42, $result['findings'][0]['article_id'] );
-		$this->assertSame( 'https://news.example/artikel', $result['findings'][0]['url'] );
-		$this->assertSame( 'stuetzt', $result['findings'][0]['stance'] );
-		$this->assertSame( $quote, $result['findings'][0]['quote'] );
+		$this->assertSame( 1, $result['fetches'] );
 		$this->assertSame(
 			array(
 				array(
-					'source_id' => 42,
-					'stance'    => 'stuetzt',
-					'quote'     => $quote,
+					'url'       => 'https://news.example/artikel',
+					'title'     => 'Zug entgleist',
+					'text'      => self::article_text(),
+					'published' => 1700000000,
 				),
 			),
-			$result['evidence']
+			$result['candidates']
 		);
-		$this->assertSame( 'found', $result['protocol'][0]['result'] );
-
-		$this->assertSame( $quote, $this->searches[0][0] );
+		$this->assertSame( 'Zug entgleist Bahnhof', $this->searches[0][0] );
 		$this->assertArrayNotHasKey( 'limit', $this->searches[0][1] );
 		$this->assertSame( 'de', $this->searches[0][1]['language'] );
 		$this->assertSame( array( 'https://news.example/artikel' ), $this->fetches );
-		$this->assertSame( array( 42 ), $this->loads, 'the stored row is read back before it counts as evidence' );
-
-		$this->assertCount( 1, $this->stored );
-		$row = $this->stored[0];
-		$this->assertSame( ExternalSearch::ORIGIN, $row['text_origin'] );
-		$this->assertSame( 0, $row['source_id'] );
-		$this->assertSame( 'news.example', $row['publisher'] );
-		$this->assertSame( 'https://news.example/artikel', $row['url'] );
-		$this->assertSame( self::article_text( $quote ), $row['text'] );
-		$this->assertSame( 'success', $row['fetch_status'] );
-		$this->assertNotEmpty( $row['uid'] );
-		$this->assertLessThanOrEqual( time(), $row['published_at'] );
-
 		$this->assertSame( 1, Budget::evidence_searches_today( self::ARTICLE ) );
-		$this->assertGreaterThan( 0, Budget::evidence_cost_today( self::ARTICLE ) );
+		$this->assertEqualsWithDelta( $result['cost'], Budget::evidence_cost_today( self::ARTICLE ), 0.000001 );
 		$this->assertGreaterThan( 0, Budget::evidence_cost_total_today() );
 	}
 
-	public function test_quote_not_in_the_stored_text_is_no_finding(): void {
-		$this->services( array( self::hit( 'https://news.example/artikel', 'Ein ganz anderer Satz.' ) ), self::article_text() );
+	public function test_skipped_hits_are_not_fetched_and_do_not_use_up_the_limit(): void {
+		$hits = array(
+			self::hit( 'https://skip.example/1' ),
+			self::hit( 'https://news.example/2' ),
+		);
+		$this->services( $hits, self::article_text() );
 
-		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
+		$result = ExternalSearch::find(
+			self::ARTICLE,
+			'Zug',
+			array(
+				'limit' => 1,
+				'skip'  => static fn( string $url ): string => str_contains( $url, 'skip' ) ? 'same_medium' : '',
+			)
+		);
 
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertTrue( $result['searched'] );
-		$this->assertSame( array(), $result['findings'] );
-		$this->assertSame( array(), $result['evidence'] );
-		$this->assertSame( 'quote', $result['protocol'][0]['result'] );
-		$this->assertSame( array(), $this->stored );
+		$this->assertSame( array( 'https://news.example/2' ), $this->fetches );
+		$this->assertSame( 'same_medium', $result['protocol'][0]['result'] );
+		$this->assertCount( 1, $result['candidates'] );
 	}
 
 	public function test_robots_block_stops_before_the_fetch(): void {
@@ -281,7 +224,7 @@ final class ExternalSearchTest extends TestCase {
 		$this->assertTrue( $result['searched'] );
 		$this->assertSame( 'robots', $result['protocol'][0]['result'] );
 		$this->assertSame( array(), $this->fetches );
-		$this->assertSame( array(), $this->stored );
+		$this->assertSame( array(), $result['candidates'] );
 	}
 
 	public function test_private_or_invalid_address_is_skipped_before_robots(): void {
@@ -317,112 +260,8 @@ final class ExternalSearchTest extends TestCase {
 			$this->assertSame( ExternalSearch::NONE, $result['status'], $label );
 			$this->assertTrue( $result['searched'], $label );
 			$this->assertSame( $case[1], $result['protocol'][0]['result'], $label );
-			$this->assertSame( array(), $this->stored, $label );
+			$this->assertSame( array(), $result['candidates'], $label );
 		}
-	}
-
-	public function test_hit_without_quote_yields_no_finding(): void {
-		$this->services( array( self::hit( 'https://news.example/artikel', '' ) ), self::article_text() );
-
-		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertSame( 'no_quote', $result['protocol'][0]['result'] );
-		$this->assertSame( array(), $this->stored );
-	}
-
-	public function test_unstored_text_is_no_finding(): void {
-		$this->services( array( self::hit() ), self::article_text(), true, 0 );
-
-		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertSame( 'not_stored', $result['protocol'][0]['result'] );
-		$this->assertCount( 1, $this->stored );
-		$this->assertSame( array(), $result['findings'] );
-	}
-
-	public function test_quote_missing_from_the_stored_row_is_no_finding(): void {
-		$quote = 'Der Zug entgleiste am Bahnhof.';
-		$this->services(
-			array( self::hit() ),
-			self::article_text( $quote ),
-			true,
-			42,
-			function ( int $id ): array {
-				$this->loads[] = $id;
-				return array(
-					'id'          => $id,
-					'title'       => 'Zug entgleist',
-					'text'        => self::article_text( 'Im gespeicherten Text steht ein anderer Satz.' ),
-					'text_origin' => ExternalSearch::ORIGIN,
-				);
-			}
-		);
-
-		$result = ExternalSearch::find( self::ARTICLE, $quote );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertTrue( $result['searched'] );
-		$this->assertSame( array(), $result['findings'] );
-		$this->assertSame( array(), $result['evidence'] );
-		$this->assertSame( 'quote', $result['protocol'][0]['result'] );
-		$this->assertSame( array( 42 ), $this->loads );
-	}
-
-	public function test_text_the_plugin_did_not_store_itself_is_no_finding(): void {
-		$quote = 'Der Zug entgleiste am Bahnhof.';
-		$this->services(
-			array( self::hit() ),
-			self::article_text( $quote ),
-			true,
-			42,
-			static fn( int $id ): array => array(
-				'id'          => $id,
-				'title'       => 'Zug entgleist',
-				'text'        => self::article_text( $quote ),
-				'text_origin' => 'rss',
-			)
-		);
-
-		$result = ExternalSearch::find( self::ARTICLE, $quote );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertSame( 'not_stored', $result['protocol'][0]['result'] );
-		$this->assertSame( array(), $result['findings'] );
-	}
-
-	public function test_a_missing_stored_row_is_no_finding(): void {
-		$quote = 'Der Zug entgleiste am Bahnhof.';
-		$this->services( array( self::hit() ), self::article_text( $quote ), true, 42, static fn( int $id ): ?array => null );
-
-		$result = ExternalSearch::find( self::ARTICLE, $quote );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertSame( 'not_stored', $result['protocol'][0]['result'] );
-		$this->assertSame( array(), $result['evidence'] );
-	}
-
-	public function test_a_stored_paywall_text_is_no_finding(): void {
-		$quote = 'Der Zug entgleiste am Bahnhof.';
-		$this->services(
-			array( self::hit() ),
-			self::article_text( $quote ),
-			true,
-			42,
-			static fn( int $id ): array => array(
-				'id'          => $id,
-				'title'       => 'Zug entgleist',
-				'text'        => self::article_text( $quote . ' Jetzt abonnieren und weiterlesen.' ),
-				'text_origin' => ExternalSearch::ORIGIN,
-			)
-		);
-
-		$result = ExternalSearch::find( self::ARTICLE, $quote );
-
-		$this->assertSame( ExternalSearch::NONE, $result['status'] );
-		$this->assertSame( 'paywall', $result['protocol'][0]['result'] );
-		$this->assertSame( array(), $result['evidence'] );
 	}
 
 	public function test_failed_search_counts_an_error_and_returns_the_error_code(): void {
@@ -431,13 +270,13 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
 		$this->assertSame( ExternalSearch::FAILED, $result['status'] );
-		$this->assertFalse( $result['searched'] );
+		$this->assertTrue( $result['searched'], 'a request went out and costs' );
 		$this->assertSame( 0, $result['hits'] );
 		$this->assertSame( array(), $this->fetches );
 		$this->assertSame( 1, Budget::evidence_errors() );
 	}
 
-	public function test_at_most_three_hits_are_stored_and_checked(): void {
+	public function test_at_most_three_texts_are_fetched(): void {
 		$hits = array();
 		for ( $i = 1; $i <= 5; $i++ ) {
 			$hits[] = self::hit( 'https://news.example/' . $i );
@@ -447,9 +286,9 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
 		$this->assertSame( 5, $result['hits'] );
-		$this->assertCount( ExternalSearch::MAX_RESULTS, $result['findings'] );
+		$this->assertCount( ExternalSearch::MAX_RESULTS, $result['candidates'] );
 		$this->assertCount( ExternalSearch::MAX_RESULTS, $this->fetches );
-		$this->assertCount( ExternalSearch::MAX_RESULTS, $this->stored );
+		$this->assertSame( 'not_fetched', $result['protocol'][0]['result'] );
 	}
 
 	public function test_option_limit_lowers_the_number_of_hits(): void {
@@ -463,67 +302,8 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.', array( 'limit' => 2 ) );
 
 		$this->assertSame( 3, $result['hits'] );
-		$this->assertCount( 2, $result['findings'] );
+		$this->assertCount( 2, $result['candidates'] );
 		$this->assertCount( 2, $this->fetches );
-	}
-
-	public function test_augment_extends_only_the_claims_that_need_a_search(): void {
-		$claims = array(
-			array( 'kind' => 'meinung', 'text' => 'Das wird teuer.', 'evidence' => array() ),
-			array(
-				'kind'     => 'tatsache',
-				'text'     => 'Belegte Aussage.',
-				'evidence' => array( array( 'stance' => 'stuetzt', 'quote' => 'Belegzitat' ) ),
-			),
-			array(
-				'kind'     => 'tatsache',
-				'text'     => 'Der Zug entgleiste am Bahnhof.',
-				'evidence' => array( array( 'stance' => 'neutral', 'quote' => '' ) ),
-			),
-		);
-		$this->services( array( self::hit() ), self::article_text() );
-
-		$result = ExternalSearch::augment( self::ARTICLE, $claims );
-
-		$this->assertSame( 1, $result['searched'] );
-		$this->assertSame( 1, $result['found'] );
-		$this->assertCount( 1, $result['protocol'] );
-		$this->assertSame( 'Der Zug entgleiste am Bahnhof.', $result['protocol'][0]['claim'] );
-		$this->assertSame( ExternalSearch::FOUND, $result['protocol'][0]['status'] );
-		$this->assertTrue( $result['protocol'][0]['searched'] );
-		$this->assertSame( 1, $result['protocol'][0]['hits'] );
-		$this->assertSame( 1, $result['protocol'][0]['findings'] );
-
-		$this->assertSame( $claims[0], $result['claims'][0] );
-		$this->assertSame( $claims[1], $result['claims'][1] );
-		$this->assertCount( 2, $result['claims'][2]['evidence'] );
-		$this->assertSame( 'neutral', $result['claims'][2]['evidence'][0]['stance'] );
-		$this->assertSame( 'stuetzt', $result['claims'][2]['evidence'][1]['stance'] );
-		$this->assertSame( 42, $result['claims'][2]['evidence'][1]['source_id'] );
-	}
-
-	public function test_augment_stops_at_the_limit_and_keeps_the_rest_unchanged(): void {
-		Budget::set_evidence_limit( 1, '' );
-		$claims = array(
-			array( 'kind' => 'tatsache', 'text' => 'Der Zug entgleiste am Bahnhof.', 'evidence' => array() ),
-			array( 'kind' => 'tatsache', 'text' => 'Die Straße war zwei Stunden gesperrt.', 'evidence' => array() ),
-		);
-		$this->services( array( self::hit() ), self::article_text() );
-
-		$result = ExternalSearch::augment( self::ARTICLE, $claims );
-
-		$this->assertSame( 1, $result['searched'] );
-		$this->assertSame( 1, $result['found'] );
-		$this->assertCount( 2, $result['protocol'] );
-		$this->assertSame( ExternalSearch::FOUND, $result['protocol'][0]['status'] );
-		$this->assertSame( 'Der Zug entgleiste am Bahnhof.', $result['protocol'][0]['query'] );
-		$this->assertSame( '', $result['protocol'][0]['block'] );
-		$this->assertSame( 'limit', $result['protocol'][1]['status'] );
-		$this->assertSame( 'Die Straße war zwei Stunden gesperrt.', $result['protocol'][1]['query'] );
-		$this->assertSame( 'limit', $result['protocol'][1]['block'] );
-		$this->assertFalse( $result['protocol'][1]['searched'] );
-		$this->assertCount( 1, $this->searches );
-		$this->assertSame( array(), $result['claims'][1]['evidence'] );
 	}
 
 	public function test_allowlist_skips_hits_from_other_domains(): void {
@@ -540,8 +320,8 @@ final class ExternalSearchTest extends TestCase {
 
 		$this->assertSame( ExternalSearch::FOUND, $result['status'] );
 		$this->assertSame( array( 'https://news.example/artikel' ), $this->fetches );
-		$this->assertSame( 'domain', $result['protocol'][1]['result'] );
-		$this->assertSame( 'https://other.example/artikel', $result['protocol'][1]['url'] );
+		$this->assertSame( 'domain', $result['protocol'][0]['result'] );
+		$this->assertSame( 'https://other.example/artikel', $result['protocol'][0]['url'] );
 	}
 
 	public function test_allowlist_accepts_subdomains_but_not_lookalikes(): void {
@@ -557,8 +337,7 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
 		$this->assertSame( array( 'https://news.example.com/artikel' ), $this->fetches );
-		$this->assertSame( 'found', $result['protocol'][0]['result'] );
-		$this->assertSame( 'domain', $result['protocol'][1]['result'] );
+		$this->assertSame( 'domain', $result['protocol'][0]['result'] );
 	}
 
 	public function test_wildcard_allowlist_matches_subdomains_only(): void {
@@ -574,7 +353,7 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
 		$this->assertSame( array( 'https://news.example.org/artikel' ), $this->fetches );
-		$this->assertSame( 'domain', $result['protocol'][1]['result'] );
+		$this->assertSame( 'domain', $result['protocol'][0]['result'] );
 	}
 
 	public function test_include_domains_of_the_search_limit_the_checked_hits(): void {
@@ -589,7 +368,7 @@ final class ExternalSearchTest extends TestCase {
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.', array( 'include_domains' => array( 'news.example' ) ) );
 
 		$this->assertSame( array( 'https://news.example/artikel' ), $this->fetches );
-		$this->assertSame( 'domain', $result['protocol'][1]['result'] );
+		$this->assertSame( 'domain', $result['protocol'][0]['result'] );
 		$this->assertSame( array( 'news.example' ), $this->searches[0][1]['include_domains'] );
 	}
 
@@ -636,7 +415,6 @@ final class ExternalSearchTest extends TestCase {
 					throw new \RuntimeException( 'service down' );
 				},
 				'robots' => static fn( string $url ): bool => true,
-				'store'  => static fn( array $row ): int => 42,
 			)
 		);
 
@@ -646,22 +424,6 @@ final class ExternalSearchTest extends TestCase {
 		$this->assertTrue( $result['searched'] );
 		$this->assertSame( 'fetch_error', $result['protocol'][0]['result'] );
 		$this->assertSame( 1, Budget::evidence_errors() );
-		$this->assertSame( array(), $this->stored );
-	}
-
-	public function test_augment_stops_when_no_connection_is_available(): void {
-		ExternalSearch::set_services( array( 'robots' => static fn( string $url ): bool => true ) );
-		$claims = array(
-			array( 'kind' => 'tatsache', 'text' => 'Der Zug entgleiste am Bahnhof.', 'evidence' => array() ),
-			array( 'kind' => 'tatsache', 'text' => 'Die Straße war zwei Stunden gesperrt.', 'evidence' => array() ),
-		);
-
-		$result = ExternalSearch::augment( self::ARTICLE, $claims );
-
-		$this->assertSame( 0, $result['searched'] );
-		$this->assertSame( 0, $result['found'] );
-		$this->assertCount( 1, $result['protocol'] );
-		$this->assertSame( ExternalSearch::UNAVAILABLE, $result['protocol'][0]['status'] );
-		$this->assertSame( array(), $this->searches );
+		$this->assertSame( array(), $result['candidates'] );
 	}
 }

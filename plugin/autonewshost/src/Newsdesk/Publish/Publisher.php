@@ -116,10 +116,12 @@ final class Publisher {
 		 * @param array $event Event.
 		 */
 		$count = (int) apply_filters( 'anh_nd_source_counts_in_section', (int) $event['publisher_count'], $event );
-		if ( $count < $min && ! $official && ! $breaking ) {
+		// A single source without a find of the counter research, wanted as a draft by its newsroom.
+		$single = ! empty( $event['single_draft'] );
+		if ( $count < $min && ! $official && ! $breaking && ! $single ) {
 			return 'skip';
 		}
-		if ( ! $official && ! $breaking && isset( $event['full_media'] ) && ! self::basis_enough( (string) ( $event['basis_setting'] ?? 'any' ), (int) $event['full_media'], (int) $event['publisher_count'] ) ) {
+		if ( ! $official && ! $breaking && ! $single && isset( $event['full_media'] ) && ! self::basis_enough( (string) ( $event['basis_setting'] ?? 'any' ), (int) $event['full_media'], (int) $event['publisher_count'] ) ) {
 			return 'skip'; // Not enough full texts yet; the event moves up in the text queue.
 		}
 		$checked = 'checked' === ( $event['status'] ?? '' ) && '' !== (string) ( $event['rating'] ?? '' );
@@ -302,6 +304,7 @@ final class Publisher {
 				'publisher' => $a['publisher'],
 				'title'     => $a['title'],
 				'url'       => $a['url'],
+				'searched'  => 'external_search' === ( $a['text_origin'] ?? '' ),
 				'time'      => $time ? wp_date( 'j.n.Y H:i', $time ) : '',
 			);
 		}
@@ -349,6 +352,7 @@ final class Publisher {
 			}
 		}
 		$data = array(
+			'single_source' => \Autonewshost\Newsdesk\Check\CounterResearch::nothing_found( $event ),
 			'summary'       => (string) $event->summary,
 			'headline_long' => (string) ( $details['headline_long'] ?? '' ),
 			'body'          => (string) ( $details['body'] ?? '' ),
@@ -408,6 +412,7 @@ final class Publisher {
 			$financing       = $id ? (string) get_post_meta( $id, 'anh_nd_financing', true ) : '';
 			$sources[ $key ] = array(
 				'key'       => $key,
+				'searched'  => 'external_search' === ( $row['text_origin'] ?? '' ),
 				'publisher' => (string) $row['publisher'],
 				'owner'     => $id ? trim( (string) get_post_meta( $id, 'anh_nd_owner', true ) ) : '',
 				'financing' => '' !== $financing ? ( SourcePostType::financing_options()[ $financing ] ?? $financing ) : '',
@@ -543,8 +548,10 @@ final class Publisher {
 		$hash     = self::content_hash( $content, $event, $data );
 		$state    = self::post_state( $post_id );
 		$breaking = self::breaking_until( $event ) > time();
+		$single   = ! $breaking && (int) $event->publisher_count < self::threshold() && \Autonewshost\Newsdesk\Check\CounterResearch::draft_allowed( $event );
 		$action   = self::decide(
 			array(
+				'single_draft'  => $single,
 				'breaking'      => $breaking,
 				'full_media'    => $data['full_media'],
 				'basis_setting' => self::basis_setting(),
@@ -587,7 +594,8 @@ final class Publisher {
 			}
 			$result = wp_update_post( wp_slash( $postarr ), true );
 		} else {
-			$postarr['post_status'] = Approvals::status_for( 'draft' === self::mode() ? 'draft' : 'publish', implode( Categories::SEPARATOR, $data['section_path'] ), $breaking );
+			// A story only one medium reports is never published without a person.
+			$postarr['post_status'] = $single ? 'draft' : Approvals::status_for( 'draft' === self::mode() ? 'draft' : 'publish', implode( Categories::SEPARATOR, $data['section_path'] ), $breaking );
 			$postarr['post_author'] = self::author();
 			$result                 = wp_insert_post( wp_slash( $postarr ), true );
 		}

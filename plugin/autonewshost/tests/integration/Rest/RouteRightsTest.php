@@ -86,6 +86,12 @@ class RouteRightsTest extends RestCase {
 		return array(
 			'GET /heute'                                 => $list( '/heute' ),
 
+			"GET $room/gegenrecherche"                   => array( 'url' => '/redaktion/{home}/gegenrecherche' ),
+			"POST $room/gegenrecherche"                  => array(
+				'url'  => '/redaktion/{home}/gegenrecherche',
+				'body' => array( 'block' => array( 'bad.example' ) ),
+			),
+
 			'GET /meldungen'                             => $list( '/meldungen' ),
 			"GET $story"                                 => array( 'url' => '/meldungen/{story}' ),
 			"POST $story/aussagen/(?P<key>[0-9a-f]{64})" => array(

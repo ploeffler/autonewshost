@@ -36,6 +36,8 @@ final class CheckStage {
 	 * Hooks the stage.
 	 */
 	public static function register(): void {
+		// Counter research first, so that what it finds is checked in the same run.
+		add_action( 'anh_nd_stage_check', array( CounterResearch::class, 'run' ), 5, 0 );
 		add_action( 'anh_nd_stage_check', array( self::class, 'run' ) );
 	}
 
@@ -157,7 +159,8 @@ final class CheckStage {
 	public static function sources( int $event_id ): array {
 		$by_publisher = array();
 		foreach ( Store::event_articles( $event_id ) as $article ) {
-			$article['secured']                    = SourcePostType::is_secured( (int) $article['source_id'] );
+			$article['secured']                    = SourcePostType::is_secured( (int) $article['source_id'] )
+				|| ( ExternalSearch::ORIGIN === (string) ( $article['text_origin'] ?? '' ) && CounterResearch::secured_address( (string) $article['url'] ) );
 			$article['tier']                       = Tier::of( (string) ( $article['text_origin'] ?? 'rss' ), (string) $article['title'], (string) ( $article['text'] ?? '' ) );
 			$by_publisher[ $article['publisher'] ] = $article;
 		}
