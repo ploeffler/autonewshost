@@ -12,8 +12,8 @@ use Autonewshost\Newsdesk\Module as Newsdesk;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * An area of the workspace without an entry in the navigation, for administrators only:
- * the fal account can hold characters of other projects.
+ * An area of the workspace for administrators only, reached from the area "Newsroom": the
+ * fal account can hold characters of other projects.
  */
 final class Module {
 
@@ -29,14 +29,15 @@ final class Module {
 	}
 
 	/**
-	 * Adds the area while the newsdesk runs, because the fal connection belongs to it.
+	 * Adds the area while the newsdesk runs and has a fal connection. Every way to the area in the
+	 * workspace depends on it, so without a connection there is none.
 	 *
 	 * @param mixed $areas Areas by key.
 	 * @return array<string,array{title:string,capability:string,nav:bool}>
 	 */
 	public static function add_area( $areas ): array {
 		$areas = (array) $areas;
-		if ( Newsdesk::running() ) {
+		if ( Newsdesk::running() && Library::connection() ) {
 			$areas[ self::AREA ] = array(
 				'title'      => __( 'Pictures from fal', 'autonewshost' ),
 				'capability' => self::CAPABILITY,

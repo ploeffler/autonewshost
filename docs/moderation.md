@@ -14,6 +14,8 @@ Der Assistent **Anchor erstellen** führt in sechs Schritten von einer Beschreib
 
 Ohne fal bleiben eigenes Bild und Stimme.
 
+Die Administration kann statt eines neuen Bilds auch **Aus fal wählen**: eine gespeicherte Figur oder Bilder aus einer Sammlung ([fal.md](fal.md#bilder-aus-sammlungen)). Sie gehen direkt an eine neue oder vorhandene Person im Team, nicht in den Entwurf. Von der Seite der Person aus geht es mit **Neues Bild, Kleidung oder Probevideo** weiter.
+
 ## Die Schritte
 
 1. **Beschreiben:** Name, Alter, Person, Haare, Kleidung, Ausstrahlung, Licht und Format. Zu jedem Feld gibt es Vorschläge zum Anklicken, eigene Worte gehen auch.

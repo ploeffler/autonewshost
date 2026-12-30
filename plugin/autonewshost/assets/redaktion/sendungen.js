@@ -66,6 +66,11 @@ audio.anh-s-media { background: none; }
 .anh-s-slot input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-s-slot .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
 .anh-s-slot input[type="text"] { min-height: 44px; font-size: 16px; }
+.anh-s-look { display: flex; flex-wrap: wrap; gap: 14px; }
+.anh-s-look figure { flex: 1 1 0; min-width: 0; max-width: 220px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.anh-s-look img, .anh-s-look span { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: contain; background: var(--base, #0b1b2c); color: #fff; }
+.anh-s-look figcaption { font-weight: 600; }
+.anh-s-look .components-button { justify-content: center; min-height: 44px; height: auto; white-space: normal; }
 .anh-s-filter { max-width: 340px; }
 .anh-s-filter input { min-height: 44px !important; font-size: 16px !important; }
 @media (max-width: 782px) {
@@ -745,6 +750,9 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	// Pictures of the fal account, for administrators and only with a connection.
+	const HAS_FAL = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' );
+
 	function Studio( { show, onShow } ) {
 		const studios = useData( REST + '/studios?per_page=100' );
 		const title = __( 'Studio', 'autonewshost' );
@@ -779,6 +787,7 @@ audio.anh-s-media { background: none; }
 					'div',
 					{ className: 'anh-r-actions' },
 					studio && el( Button, { variant: 'secondary', href: link( AREA, 'studios', studio.id, show.id ) }, __( 'Edit this studio', 'autonewshost' ) ),
+					studio && studio.can.edit && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal', 'studio', studio.id, 'background' ) }, __( 'Choose from fal', 'autonewshost' ) ),
 					el( Button, { variant: 'secondary', href: link( AREA, 'studios', 'neu', show.id ) }, __( 'Add studio', 'autonewshost' ) )
 				)
 		);
@@ -1670,6 +1679,26 @@ audio.anh-s-media { background: none; }
 
 	/* One studio. */
 
+	/* What the studio looks like now, with the way to the pictures of the fal account. */
+	function StudioPictures( { studio } ) {
+		return el(
+			'div',
+			{ className: 'anh-s-look' },
+			[ 'background', 'logo' ].map( ( slot ) => {
+				const [ label ] = slots[ slot ];
+				const { url } = studio.files[ slot ];
+				return el(
+					'figure',
+					{ key: slot },
+					url ? el( 'img', { src: url, alt: '' } ) : el( 'span', { style: { background: studio.background_color } }, __( 'No picture', 'autonewshost' ) ),
+					el( 'figcaption', null, label ),
+					/* translators: %s: name of the media. */
+					el( Button, { variant: 'secondary', href: link( 'fal', 'studio', studio.id, slot ), 'aria-label': sprintf( __( 'Choose from fal: %s', 'autonewshost' ), label ) }, __( 'Choose from fal', 'autonewshost' ) )
+				);
+			} )
+		);
+	}
+
 	function Slot( { studio, slot, onStudio } ) {
 		const [ label, accept ] = slots[ slot ];
 		const stored = studio.media[ slot ];
@@ -1712,9 +1741,8 @@ audio.anh-s-media { background: none; }
 			file.url && accept.startsWith( 'image' ) && el( 'img', { src: file.url, alt: '' } ),
 			file.url && ! accept.startsWith( 'image' ) && el( 'a', { href: file.url }, file.name ),
 			studio.can.edit && el( 'input', { key: round, type: 'file', accept, 'aria-label': sprintf( /* translators: %s: name of the media. */ __( 'Choose: %s', 'autonewshost' ), label ), onChange: ( event ) => setChosen( event.target.files[ 0 ] || null ) } ),
-			// Pictures of the fal account, for administrators.
-			studio.can.edit && [ 'background', 'logo' ].includes( slot ) && window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' ) &&
-				el( 'a', { href: link( 'fal', 'studio', studio.id, slot ) }, sprintf( /* translators: %s: name of the media. */ __( 'Get from fal: %s', 'autonewshost' ), label ) ),
+			studio.can.edit && [ 'background', 'logo' ].includes( slot ) && HAS_FAL &&
+				el( 'a', { href: link( 'fal', 'studio', studio.id, slot ) }, sprintf( /* translators: %s: name of the media. */ __( 'Choose from fal: %s', 'autonewshost' ), label ) ),
 			studio.can.edit && ( chosen || stored.id > 0 ) &&
 				el(
 					Fragment,
@@ -1815,6 +1843,7 @@ audio.anh-s-media { background: none; }
 					}, __( 'Studio moved to the trash.', 'autonewshost' ) ),
 				} )
 			),
+			! isNew && ! disabled && HAS_FAL && el( StudioPictures, { studio } ),
 			disabled && el( 'p', { className: 'anh-r-note' }, __( 'You cannot change this studio, because you lack the right or another newsroom uses it.', 'autonewshost' ) ),
 			disabled
 				? el( 'ul', { className: 'anh-s-list' }, fields.map( ( field ) => el( 'li', { key: field.name }, field.label + ': ' + ( field.options ? field.options.find( ( option ) => option.value === values[ field.name ] ).label : values[ field.name ] || '–' ) ) ) )

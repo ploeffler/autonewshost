@@ -1,6 +1,15 @@
 # Figuren und Bilder aus fal
 
-Wer im eigenen Konto bei [fal.ai](https://fal.ai) Figuren gespeichert oder Bilder in Sammlungen gelegt hat, kann sie ins Redaktionssystem übernehmen und dort neue Bilder erzeugen. Der Bereich **Bilder aus fal** hat keinen Eintrag in der Navigation. Er ist über die Studioseite (**Aus fal holen** bei Hintergrund und Logo) oder die Adresse `#/fal` erreichbar.
+Wer im eigenen Konto bei [fal.ai](https://fal.ai) Figuren gespeichert oder Bilder in Sammlungen gelegt hat, kann sie ins Redaktionssystem übernehmen und dort neue Bilder erzeugen. Der Bereich **Bilder aus fal** steht unter **Redaktion** neben **Team**. **Aus fal wählen** führt außerdem dorthin von:
+
+| Stelle | Danach |
+|---|---|
+| Seite einer Person, bei den Bildern | Die Person ist vorgewählt, nach der Übernahme geht es zurück zu ihr |
+| Studioseite, oben unter Hintergrund und Logo | Studio und Platz sind vorgewählt, danach zurück zum Studio |
+| Sendung, Abschnitt **Studio** | Das Studio der Sendung ist vorgewählt |
+| **Team**, **Mitglied hinzufügen** und **Anchor erstellen** | Eine neue Person oder eine aus der Liste |
+
+Ohne eingeschaltete fal-Verbindung mit Schlüssel gibt es keinen dieser Einstiege.
 
 **Nur die Administration** (WordPress-Recht `manage_options`) kann den Bereich öffnen, weil in einem fal-Konto oft Figuren verschiedener Projekte liegen. Übernommene Bilder gehören danach zur gewählten Redaktion und lassen sich dort wie jedes andere Bild verwenden.
 
@@ -17,11 +26,19 @@ Eine eingeschaltete Verbindung vom Typ **fal.ai** unter **AutoNewsHost → Verbi
 
 Bei einer vorhandenen Person kommen die Bilder dazu. Name und Aussehen ändern sich nur, wenn man sie ankreuzt; Stimme, Sendetage und alles andere bleiben.
 
-**Erneut holen** zeigt, was sich bei fal seit der Übernahme geändert hat. Von selbst wird nichts überschrieben.
+**Neu laden** auf der Seite der Figur zeigt, was sich bei fal seit der Übernahme geändert hat. Von selbst wird nichts überschrieben.
 
-## Bild ins Studio übernehmen
+## Bilder aus Sammlungen
 
-Es erscheinen nur Bilder, die bei fal in einer **Sammlung** liegen. Eine gespeicherte Szene muss man dort also zuerst in eine Sammlung legen. Zu jedem Bild sind Quelle und Nutzungsrecht Pflicht. Ein Bild, das das Studio an diesem Platz schon verwendet, wird ersetzt und bleibt in der Mediathek.
+Unter **Sammlungen** erscheinen nur Bilder, die bei fal in einer **Sammlung** liegen. Eine gespeicherte Szene oder ein Porträt muss man dort also zuerst in eine Sammlung legen. Man sieht die Sammlung zuerst an, wählt Bilder und entscheidet dann: **Für eine Person** oder **Für ein Studio**. Videos aus Sammlungen erscheinen nicht.
+
+**Für eine Person:** bis zu 8 Bilder auf einmal, auch von mehreren Seiten der Sammlung, dazu das erste Bild. Bei einer vorhandenen Person kommen die Bilder dazu; Name, Stimme und alles andere bleiben. Eine neue Person braucht Redaktion und Name. Nutzungsrecht und Einwilligung sind wie bei Figuren zu bestätigen.
+
+**Für ein Studio:** immer ein Bild. Dazu sind Quelle und Nutzungsrecht Pflicht. Ein Bild, das das Studio an diesem Platz schon verwendet, wird ersetzt und bleibt in der Mediathek.
+
+## Herkunft
+
+Am Bild in der Mediathek steht, woher es kommt: Figur oder Sammlung, die Kennung bei fal, die Adresse und die Zeit (Metafeld `_anh_fal`). An der Person steht, welche Figur und welche Bilder übernommen wurden (`_anh_fal_character`). Wählt man für dieselbe Person oder dasselbe Studio ein Bild noch einmal, verwendet ANH die vorhandene Kopie.
 
 ## Neues Bild erzeugen
 
@@ -93,7 +110,7 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 - Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Die Übernahme startet kein Modell.
 - Bilder lädt der Server nur über `https` von `fal.media` und dessen Subdomains, auch nach einer Weiterleitung. Erlaubt sind JPEG, PNG und WebP bis 20 MB; geprüft wird der Inhalt, nicht der Name. Bilder über 2048 Pixel Kantenlänge werden verkleinert.
 - Die Bilder werden kopiert. Verschwindet die Figur oder das Konto, bleibt im Plugin alles erhalten.
-- Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** und **Erneut holen** fragen sofort neu.
+- Listen aus fal werden fünf Minuten zwischengespeichert; **Neu laden** fragt sofort neu.
 - Der Schlüssel verlässt den Server nur in Richtung fal.
 
 Welche Daten an fal gehen: [datenschutz.md](datenschutz.md).

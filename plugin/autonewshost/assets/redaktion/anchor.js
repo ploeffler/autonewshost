@@ -962,7 +962,7 @@
 				el( PromptText, { wizard, kind: 'overview' } ),
 				el( PayPicture, { wizard, kind: 'overview', button: overview ? __( 'Make another overview', 'autonewshost' ) : __( 'Make the overview', 'autonewshost' ) } ),
 				el( Upload, { wizard } ),
-				hasArea( 'fal' ) && el( 'p', null, el( 'a', { href: link( 'fal' ) }, __( 'Take over a person from fal', 'autonewshost' ) ) )
+				hasArea( 'fal' ) && el( 'p', null, el( 'a', { href: draft.member ? link( 'fal', 'person', draft.member.id ) : link( 'fal' ) }, __( 'Choose from fal', 'autonewshost' ) ) )
 			),
 			! onTop && portraits,
 			overview && el( Overview, { key: overview.id, wizard, order: overview } ),
@@ -1347,7 +1347,7 @@
 					way( __( 'Describe', 'autonewshost' ), __( 'Choose age, hair, clothes and expression. The AI makes several proposals.', 'autonewshost' ), el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'beschreiben' ) }, __( 'Describe a person', 'autonewshost' ) ) ),
 					way( __( 'Own picture', 'autonewshost' ), __( 'Upload a picture you have the rights to. Works without fal.', 'autonewshost' ), el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'bild' ) }, __( 'Start with a picture', 'autonewshost' ) ) ),
 					way( __( 'With a LoRA', 'autonewshost' ), __( 'You already have an invented person as a LoRA file. The AI makes several portraits with the same face.', 'autonewshost' ), el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => start( 'bild', 'lora' ) }, __( 'Start with a LoRA', 'autonewshost' ) ) ),
-					hasArea( 'fal' ) && way( __( 'From fal', 'autonewshost' ), __( 'Take over a character you have saved at fal. You can go on here from the page of the person.', 'autonewshost' ), el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Open the fal library', 'autonewshost' ) ) )
+					hasArea( 'fal' ) && way( __( 'From fal', 'autonewshost' ), __( 'Take over a character or pictures of a collection. You can go on here from the page of the person.', 'autonewshost' ), el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Choose from fal', 'autonewshost' ) ) )
 				)
 			),
 			drafts.error && el( Failure, { error: drafts.error, retry: drafts.reload } ),

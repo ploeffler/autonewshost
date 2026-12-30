@@ -6,6 +6,7 @@
  */
 
 use Autonewshost\Fal\Importer;
+use Autonewshost\Fal\Takeover;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Redaktion\Areas;
@@ -42,6 +43,23 @@ class FalTakeoverTest extends RestCase {
 				'images'      => self::urls( 'a', 'b' ),
 				'first'       => self::urls( 'b' )[0],
 				'confirmed'   => true,
+			)
+		);
+	}
+
+	private function take_from_collection( array $input = array() ): WP_REST_Response {
+		return $this->call(
+			'POST',
+			'/fal/sammlungen/col-1',
+			$input + array(
+				'member'    => $this->ids['member'],
+				'pictures'  => array(
+					array(
+						'id'     => 'as-1',
+						'cursor' => '',
+					),
+				),
+				'confirmed' => true,
 			)
 		);
 	}
@@ -176,6 +194,126 @@ class FalTakeoverTest extends RestCase {
 		$this->assertFileExists( get_attached_file( $studio['media']['background']['id'] ) );
 	}
 
+	public function test_pictures_of_a_collection_are_added_to_a_person_and_nothing_else_changes(): void {
+		$id     = (int) $this->ids['member'];
+		$before = Repository::member( $id );
+		$look   = Presenters::appearance( $id );
+		// On the second page there is another picture.
+		$this->answers = array(
+			'cursor=page-2' => array( 200, array( 'assets' => array( self::asset( 'as-9', 'image', self::urls( 's9' )[0] ) ) ) ),
+		);
+		$response      = $this->take_from_collection(
+			array(
+				'name'       => 'Neuer Name',
+				'appearance' => 'Neu',
+				'first'      => 'as-9',
+				'pictures'   => array(
+					array( 'id' => 'as-1' ),
+					array(
+						'id'     => 'as-9',
+						'cursor' => 'page-2',
+					),
+				),
+			)
+		);
+		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$this->assertSame( $id, $response->get_data()['member'] );
+		$after = Repository::member( $id );
+		$this->assertCount( count( $before->images ) + 2, $after->images );
+		$this->assertSame( array( $before->name, $before->voice, $before->role, $before->biography, $before->duties, $look ), array( $after->name, $after->voice, $after->role, $after->biography, $after->duties, Presenters::appearance( $id ) ) );
+
+		// The origin stays with the pictures and the person.
+		$origin = get_post_meta( $after->images[0], Importer::META, true );
+		$this->assertSame( array( 'collection', 'as-9', 'col-1', self::urls( 's9' )[0] ), array( $origin['kind'], $origin['id'], $origin['collection'], $origin['url'] ), 'the chosen first picture' );
+		$pictures = get_post_meta( $id, Takeover::META, true )['pictures'];
+		$this->assertSame( $after->images[0], $pictures['as-9'] );
+		$this->assertContains( $pictures['as-1'], $after->images );
+
+		// Fal is gone.
+		$this->answers = array( 'fal' => array( 404, '' ) );
+		foreach ( Connections::all() as $connection ) {
+			Connections::delete( $connection->id );
+		}
+		foreach ( Repository::member( $id )->images as $image ) {
+			$this->assertFileExists( get_attached_file( $image ) );
+		}
+		$this->assertSame( array(), $this->orders, 'starts no model' );
+	}
+
+	public function test_the_same_picture_is_not_stored_twice(): void {
+		$this->take_from_collection();
+		$images = Repository::member( $this->ids['member'] )->images;
+		$this->assertSame( 200, $this->take_from_collection()->get_status() );
+		$this->assertSame( $images, Repository::member( $this->ids['member'] )->images );
+		$this->assertSame( 1, self::pictures() );
+
+		$this->use_in_studio();
+		$this->assertSame( 200, $this->use_in_studio( array( 'slot' => 'logo' ) )->get_status() );
+		$media = Studios::get( $this->ids['studio'] )['media'];
+		$this->assertSame( $media['background']['id'], $media['logo']['id'] );
+		$this->assertSame( 2, self::pictures(), 'one for the person, one for the studio' );
+	}
+
+	public function test_character_and_collection_of_one_person_do_not_overwrite_each_other(): void {
+		$id = $this->take()->get_data()['member'];
+		$this->assertSame( 200, $this->take_from_collection( array( 'member' => $id ) )->get_status() );
+		$member = $this->call( 'GET', '/fal/figuren/char-1' )->get_data()['members'][0];
+		$this->assertSame( array( $id, self::urls( 'c' ), 0 ), array( $member['id'], $member['changes']['new'], $member['changes']['gone'] ) );
+		$this->call(
+			'POST',
+			'/fal/figuren/char-1',
+			array(
+				'member'    => $id,
+				'images'    => self::urls( 'c' ),
+				'confirmed' => true,
+			)
+		);
+		$this->assertSame( array( 'as-1' ), array_keys( get_post_meta( $id, Takeover::META, true )['pictures'] ) );
+		$this->assertCount( 4, Repository::member( $id )->images );
+	}
+
+	public function test_a_picture_of_a_collection_becomes_a_new_presenter(): void {
+		$response = $this->take_from_collection(
+			array(
+				'member'      => 0,
+				'newsroom_id' => $this->ids['home'],
+				'name'        => 'Lio',
+				'appearance'  => 'Locken',
+			)
+		);
+		$this->assertSame( 200, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$member = Repository::member( $response->get_data()['member'] );
+		$this->assertSame( array( 'Lio', 'presenter', 'Locken', 1 ), array( $member->name, $member->role, Presenters::appearance( $member->id ), count( $member->images ) ) );
+	}
+
+	public function test_wrong_choices_from_a_collection_load_nothing(): void {
+		$before = Repository::member( $this->ids['member'] )->images;
+		$many   = array_map( static fn( int $n ): array => array( 'id' => "as-$n" ), range( 1, 9 ) );
+		$this->assert_error( 400, 'Confirm', $this->take_from_collection( array( 'confirmed' => false ) ) );
+		$this->assert_error( 400, 'at least one', $this->take_from_collection( array( 'pictures' => array() ) ) );
+		$this->assert_error( 400, 'at most 8', $this->take_from_collection( array( 'pictures' => $many ) ) );
+		$this->assert_error(
+			400,
+			'needs a name',
+			$this->take_from_collection(
+				array(
+					'member'      => 0,
+					'newsroom_id' => $this->ids['home'],
+				)
+			)
+		);
+		$this->assert_error( 400, 'does not exist', $this->take_from_collection( array( 'member' => 999999 ) ) );
+		$this->assertSame( array(), $this->requests, 'fal is not even asked' );
+		// A video, a picture of another server, an unknown one: all or nothing.
+		foreach ( array( 'as-2', 'as-3', 'as-7' ) as $id ) {
+			$this->assertSame( 404, $this->take_from_collection( array( 'pictures' => array( array( 'id' => 'as-1' ), array( 'id' => $id ) ) ) )->get_status() );
+		}
+		$this->answers = array( 'files/s1.png' => array( 404, '' ) );
+		$this->assert_error( 400, 'HTTP 404', $this->take_from_collection() );
+		$this->assertSame( 0, self::pictures() );
+		$this->assertSame( $before, Repository::member( $this->ids['member'] )->images );
+	}
+
 	public function test_a_logo_from_fal_is_switched_on(): void {
 		$this->assertSame( 200, $this->use_in_studio( array( 'slot' => 'logo' ) )->get_status() );
 		$this->assertSame( 'own', Studios::get( $this->ids['studio'] )['logo_mode'] );
@@ -303,17 +441,22 @@ class FalTakeoverTest extends RestCase {
 		$this->assertArrayNotHasKey( 'fal', Areas::of_user( get_current_user_id() ) );
 		$this->assertSame( 403, $this->call( 'GET', '/fal/figuren' )->get_status() );
 		$this->assertSame( 403, $this->take()->get_status() );
+		$this->assertSame( 403, $this->take_from_collection()->get_status() );
 		self::login( 'anh_editor_in_chief', $this->ids['home'] );
 		$this->assertSame( 403, $this->take()->get_status() );
+		$this->assertSame( 403, $this->take_from_collection()->get_status() );
 		$this->assertSame( 403, $this->use_in_studio()->get_status() );
 		$this->assertSame( array(), $this->requests );
 	}
 
-	public function test_without_a_connection_the_area_says_so(): void {
+	public function test_without_a_connection_there_is_no_way_in_and_every_route_refuses(): void {
 		foreach ( Connections::all() as $connection ) {
 			Connections::delete( $connection->id );
 		}
 		$this->assertFalse( $this->call( 'GET', '/fal' )->get_data()['connected'] );
+		$this->assertArrayNotHasKey( 'fal', Areas::of_user( get_current_user_id() ) );
 		$this->assert_error( 503, 'no fal connection', $this->call( 'GET', '/fal/figuren' ) );
+		$this->assert_error( 503, 'no fal connection', $this->take_from_collection() );
+		$this->assert_error( 503, 'no fal connection', $this->use_in_studio() );
 	}
 }

@@ -195,6 +195,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/fal/figuren/{id}` | Administrator |
 | `GET` | `/fal/sammlungen` | Administrator |
 | `GET` | `/fal/sammlungen/{id}` | Administrator |
+| `POST` | `/fal/sammlungen/{id}` | Administrator |
 | `POST` | `/fal/studios/{studio}` | Administrator |
 | `POST` | `/fal/grenzen` | Administrator |
 | `POST` | `/fal/preis` | Administrator |
@@ -327,6 +328,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - Alle Wege unter `/fal` außer `/fal/bibliothek` sind Administratoren vorbehalten. Ohne fal-Verbindung kommt 503. Ablauf und Grenzen: [fal.md](fal.md).
 - `/fal/figuren` und `/fal/sammlungen`: `page`, und `fresh` liest an der Zwischenspeicherung vorbei; `/fal/sammlungen/{id}` blättert mit `cursor`. `POST /fal/figuren/{id}` übernimmt eine Figur und antwortet mit `member`.
+- `POST /fal/sammlungen/{id}` übernimmt Bilder für eine Person: `pictures` (höchstens 8, je `id` und `cursor` der Seite, auf der das Bild stand), `first` (`id` des ersten Bilds), `confirmed` und `member`. Mit `member` 0 entsteht eine neue Person aus `newsroom_id`, `name` und `appearance`; bei einer vorhandenen werden diese Felder nicht beachtet. Antwort: `member`.
 - `/fal/studios/{studio}`: `slot`, `source`, `rights`, `confirmed` und entweder `collection`, `cursor`, `picture` oder `attachment`.
 - `/fal/grenzen`: `day` und `month`. `/fal/preis`: `model`, `format`, `templates`; Antwort `usd` und `refusal`. `/fal/bilder`: dazu `id` (UUID), `prompt` und `usd`.
 - `/fal/bibliothek/{studio}` prüft nur und liest. `…/{entry}` (`environment` oder eine Szene) mit `action` `create` oder `update` überträgt Bild, Name und Beschreibung.
