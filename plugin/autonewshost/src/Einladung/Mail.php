@@ -9,8 +9,8 @@ namespace Autonewshost\Einladung;
 
 use Autonewshost\Newsdesk\Lang\LocaleFallback;
 use Autonewshost\Newsdesk\Lang\Profile;
+use Autonewshost\Newsdesk\Plugin;
 use Autonewshost\Newsroom\Roles;
-use Autonewshost\Plugin;
 use Autonewshost\Roles\Definitions;
 
 defined( 'ABSPATH' ) || exit;

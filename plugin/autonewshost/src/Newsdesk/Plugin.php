@@ -105,6 +105,9 @@ final class Plugin {
 	 */
 	public static function load_textdomain(): void {
 		load_plugin_textdomain( 'autonewshost', false, dirname( plugin_basename( ANH_ND_FILE ) ) . '/languages' );
+		// After unload_textdomain() WordPress loads nothing by itself any more, so going back to the
+		// language of the site would leave the rest of the request in English.
+		unset( $GLOBALS['l10n_unloaded']['autonewshost'] );
 	}
 
 	/**
