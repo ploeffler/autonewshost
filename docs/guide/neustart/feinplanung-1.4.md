@@ -1,6 +1,6 @@
 # Feinplanung 1.4
 
-**Stand:** Plan, noch nicht zum Bauen freigegeben. Entschieden (Peter, 30.12.2026): „410 und 411 mit 1.4 fixen“ und auf der Karte zu 1.4 „Erst nur planen“. Danach gilt:
+**Stand:** Plan, noch nicht zum Bauen freigegeben. Entschieden (Peter, 30.12.2026): „410 und 411 mit 1.4 fixen“, zu #412 „412 auch“, und auf der Karte zu 1.4 „Erst nur planen“. Danach gilt:
 
 - Kein Code-Thread startet, bevor Peter den Bau freigibt.
 - Jeder Merge und das Release v1.4 brauchen seine Freigabe; die Dauerfreigabe aus 1.3 ist ausgelaufen.
@@ -14,6 +14,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 |---|---|---|
 | Prüfung des Avatar-Dienstes zeigt „OK“ oder „Fehler“ | #410 | P-A |
 | Prüfung von Yep behält das letzte echte Ergebnis, Knopf „Testsuche“ | #411 | P-B |
+| Telegram-Kanal wählen oder Link einfügen | #412 | T-A |
 | Rolle je Redaktion statt für die ganze Website | #331 | Q-A, Q-B |
 | Einladungslinks für Rollen | #330 | E-A, E-B |
 | Darstellungsstile an Sendung und Person | #324 | D-A, D-B, D-C |
@@ -26,7 +27,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
 | 22 | P-A, P-B, Q-A, D-A | S, M, L, M | Peter den Bau freigibt |
-| 23 | Q-B, E-A, D-B | M, L, M | Welle 22 gemergt |
+| 23 | Q-B, E-A, D-B, T-A | M, L, M, M | Welle 22 gemergt |
 | 24 | E-B, D-C | M, M | Welle 23 gemergt |
 | 25 | X-A, dann R-A | L, S | Welle 24 gemergt; R-A nach bestandener Gesamtabnahme und Peters Release-Freigabe |
 
@@ -34,6 +35,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 - P-A und P-B hängen von nichts ab. Sie stehen in der ersten Welle, damit die Fehler früh behoben auf `main` liegen.
 - Q-A kommt vor allem, was Rollen vergibt: Q-B und E-A schreiben in denselben neuen Speicher.
+- T-A kommt nach Q-A, weil die Liste der Kanäle je Redaktion nach Rechten gefiltert wird, und nach P-B, weil sie beim Löschen einer Verbindung aufräumt.
 - D-A legt Bibliothek, Felder und Prompt an; D-B und D-C bauen nur noch darauf auf.
 - Q-B, E-B und D-C ändern alle den Reiter „Team“ (`assets/redaktion/redaktion.js`). Darum Q-B in Welle 23, und in Welle 24 gehört die Datei nur D-C; E-B arbeitet in einer eigenen Datei, deren Einbindung Q-B vorbereitet.
 
@@ -42,14 +44,16 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Bereich | Welle 22 | Welle 23 | Welle 24 |
 |---|---|---|---|
 | `src/Newsdesk/Connections/Drivers/Avatar.php`, `src/Render/Avatar/FalDriver.php`, `docs/avatare.md` | P-A | – | – |
-| übriges `src/Newsdesk/Connections/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `assets/newsdesk/admin-connections.js` | P-B | – | – |
-| `src/Roles/`, `src/Newsroom/Membership.php`, `src/Staff/Access.php`, `src/Approval/`, `src/Redaktion/Areas.php`, `src/Newsdesk/Publish/Rights.php`, `src/Maintenance/Uninstall.php` | Q-A | – | – |
+| übriges `src/Newsdesk/Connections/`, `src/Newsdesk/Fetch/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `assets/newsdesk/admin-connections.js` | P-B | T-A (nur `Connections/Repository.php`) | – |
+| `src/Roles/`, `src/Newsroom/Membership.php`, `src/Staff/Access.php`, `src/Approval/`, `src/Redaktion/Areas.php`, `src/Newsdesk/Publish/Rights.php` | Q-A | – | – |
+| `src/Maintenance/Uninstall.php` | Q-A | E-A; T-A nennt ihre Option im PR, E-A trägt sie ein | – |
 | `src/Rest/Redaktion.php`, `src/Admin/StaffActions.php`, `src/Admin/NewsroomActions.php`, `assets/redaktion/redaktion.js`, `docs/rechte-und-rollen.md` | Q-A (nur PHP) | Q-B | D-C, nicht `NewsroomActions.php` und `rechte-und-rollen.md` |
 | `src/Maintenance/Export.php`, `Import.php` | D-A (Stil) | Q-B (Rollen) | – |
 | `src/Einladung/`, `src/Rest/Einladungen.php` (neu) | – | E-A | E-B |
 | `src/Plugin.php`, `src/Rest/Module.php` | Q-A | E-A | – |
 | `src/Redaktion/Page.php` | Q-A | Q-B | E-B |
 | `assets/redaktion/einladungen.js` (neu) | – | Q-B (leer eingebunden) | E-B |
+| `src/Publish/Telegram/`, `src/Rest/TelegramTests.php`, `assets/redaktion/telegram-test.js`, `docs/installation.md` | – | T-A | – |
 | `src/Style/`, `src/Show/Template.php`, `src/Staff/Presenters.php`, `data/stile.json`, Beispielbilder | D-A | – | – |
 | `src/Startbild/`, `src/Studio/`, `src/Rest/Sendungen.php`, `src/Rest/SendungenPlanung.php`, `src/Admin/ShowActions.php`, `assets/redaktion/sendungen.js`, `startbilder.js`, `szenen.js` | – | D-B | – |
 | `assets/redaktion/stile.js` (neu, Auswahl mit Bildern) | – | D-B | D-C |
@@ -108,6 +112,15 @@ L · Welle 23 · Abhängig: Q-A · Grundlage: #330 „Absicherung“
 - Abgelaufene Einladungen samt Adresse löscht die Wartung nach 30 Tagen; Datenschutz-Export und Deinstallation kennen sie. Den Schalter aus Q-B liest E-A nur; solange er fehlt, gilt „aus“.
 - **Abnahme:** benutzter, abgelaufener, widerrufener und veränderter Link werden abgelehnt; ohne Recht keine Einladung, auch nicht über REST (Tests).
 
+### T-A Telegram-Kanal wählen oder Link einfügen
+M · Welle 23 · Abhängig: P-B, Q-A · Auftrag: #412
+
+- **Ziel:** An allen drei Feldern (Standard, Redaktion, Sendung) gehen öffentlicher Link und Beitragslink; „Kanäle suchen“ zeigt, wovon der Bot erfahren hat.
+- Alle drei Felder benutzen schon das Bauteil `telegram-test.js`. Suche und Hinweise kommen dort hinein, `redaktion.js` und `sendungen.js` bleiben unberührt. Umgewandelt wird auf dem Server, vor `Config::is_chat()`, damit REST und „Telegram testen“ dasselbe annehmen.
+- **Grenze von `getUpdates`:** Ohne `offset` liefert Telegram höchstens die 100 ältesten offenen Ereignisse. Bei einem Bot mit vielen Ereignissen fehlt der neue Kanal dann; der Hinweis nennt dafür den Beitragslink. Bestätigt wird nie etwas, auch nicht über ein negatives `offset`.
+- Die Liste richtet sich nach dem Bot, der an diesem Feld gilt. Kanäle des gemeinsamen Bots sieht nur, wer Einstellungen verwalten darf.
+- **Abnahme:** wie in #412. Den Versuch mit einem echten Bot und privaten Kanal macht Peter im Release.
+
 ### E-B Einladungen: Oberfläche
 M · Welle 24 · Abhängig: E-A, Q-B · Grundlage: #330 „Ablauf“
 
@@ -158,18 +171,19 @@ S · Welle 25 · Abhängig: X-A, Gesamtabnahme, Freigabe von Peter für genau di
 ## 6. Gesamtabnahme
 
 - Avatar-Dienst und Yep zeigen mit nachgestellten Antworten „OK“ oder den Grund; Öffnen der Seite und „Alle prüfen“ kosten nichts.
+- Ein Beitragslink aus einem privaten Telegram-Kanal wird an allen drei Feldern zur richtigen ID; die Suche löscht nie einen Webhook und zeigt keine Kanäle anderer Redaktionen.
 - Eine Seite mit 1.3 hat nach dem Update für jede Person dieselben Rechte. Danach kann dieselbe Person in Redaktion A freigeben und in B nur ansehen.
 - Eine eingeladene Person ohne Konto landet in genau einer Redaktion mit genau einer Rolle.
 - Eine Sendung mit Stil liefert Prompts mit diesem Stil, eine Person mit eigenem behält ihn; ohne Auswahl ist alles wie in 1.3.
-- Echte Konten (fal, Yep) und den E-Mail-Versand prüft Peter im Release; Fehler werden neue Issues.
+- Echte Konten (fal, Yep, Telegram) und den E-Mail-Versand prüft Peter im Release; Fehler werden neue Issues.
 
 ## 7. Verteilung
 
 | Welle | ANH-CODE | ANH-CODE-2 | ANH-CODE-3 | ANH-CODE-4 | ANH-CODE-5 |
 |---|---|---|---|---|---|
 | 22 | P-A | P-B | Q-A | D-A | – |
-| 23 | Q-B | E-A | D-B | – | – |
+| 23 | Q-B | E-A | D-B | T-A | – |
 | 24 | E-B | D-C | – | – | – |
 | 25 | X-A, dann R-A | – | – | – | – |
 
-Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A und P-B sind #410 und #411 die Aufträge; die übrigen Issues entstehen vor dem Start ihrer Welle. Weicht ein Issue vom Plan ab, gilt das Issue.
+Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Für P-A, P-B und T-A sind #410, #411 und #412 die Aufträge; die übrigen Issues entstehen vor dem Start ihrer Welle. Weicht ein Issue vom Plan ab, gilt das Issue.
