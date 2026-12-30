@@ -1,13 +1,13 @@
 # Feinplanung 1.2
 
-Stand 29.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 14 sind gemergt, Welle 15 ist startklar (Abschnitt 7).
+Stand 30.12.2026. Version 1.1.0 ist veröffentlicht. Der Bau von 1.2 ist freigegeben. Die Wellen 12 bis 15 sind gemergt. Zuerst kommt der Fix F-A (#338), danach Welle 16 (Abschnitt 7).
 
 **Entschieden (Peter, 29.12.2026):** „danach feinplanen mit max 5 codern in claude, kein mischbetrieb / automerge bis ziel / v1.2 veröffentlichen“ und „bei diesen releases docker immer bauen, nur bei dreistelligen nicht“. Danach gilt:
 
 - Gebaut wird mit höchstens fünf Code-Threads gleichzeitig, nur in Claude.
 - ANH-MERGE mergt grüne PRs ohne Einzelfreigabe, bis v1.2 veröffentlicht ist oder Peter widerruft.
 - Am Ende stehen das Release v1.2 und die Docker-Images dazu (Zeile R-A). Bei dreistelligen Versionen wie 1.2.1 entstehen keine Images.
-- **Das Veröffentlichen wartet** (Peter, 30.12.2026): „vor dem veröffentlichen noch warten, es kommt vlt noch ein fix“. Bauen und Mergen laufen weiter; R-A beginnt erst, wenn Peter es neu freigibt.
+- **Freigabe zum Veröffentlichen mit Bedingung** (Peter, 30.12.2026): „Wenn 338 gefixed ist, dann ist 1.2 frei“. Damit endet sein Halt vom selben Tag, sobald #338 behoben ist. Umfang, Wellen und Gesamtabnahme bleiben; R-A folgt danach.
 
 Alle hier genannten Teile gehören verbindlich zu Version 1.2. Verbindlich ist der Umfang. Zuschnitt, Reihenfolge und Einzelheiten sind Planung; was noch entschieden werden muss, steht in Abschnitt 5.
 
@@ -24,6 +24,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Videos mit News-Anchor und Studio, Qualitätskontrolle (#49) | N-A bis N-H | Issues #288 und #49, Zuschnitt in Abschnitt 4 |
 | Seiten für Videos, Nachrichten und Sendungsinhalte, Stil in Blocksy | M-A bis M-D | [`sendungsseiten.md`](sendungsseiten.md) |
 | Permalinks im Docker-Image | P-A | Issue #289 |
+| Fix: Sendungen finden keine Meldungen | F-A | Issue #338, Auftrag als Kommentar dort |
 | Abschluss | X-A | Abschnitt 4 |
 
 **Nachgetragen (Peter, 29.12.2026):** #49 als Zeile N-G, #112 als Zeile S-F und #125 als Zeile V-E. Auch sie sind mit 1.2 zum Bauen freigegeben.
@@ -37,10 +38,11 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 12 | S-A, S-B, Z-A, V-C, P-A | M, L, L, M, S | gemergt am 29.12.2026 |
 | 13 | S-C, V-A, I-A, N-A, M-A | L, L, L, L, L | gemergt am 29.12.2026 |
 | 14 | S-D, V-B, I-C, N-D, Z-B | L, L, L, L, L | gemergt am 30.12.2026 |
-| 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | Welle 14 gemergt |
-| 16 | N-E, N-G, I-B, M-D, Z-C | L, M, L, M, M | Welle 15 gemergt; Z-C nur nach Entscheidung 2 |
+| 15 | S-E, N-B, N-C, M-B, M-C | L, L, L, M, L | gemergt am 30.12.2026 |
+| Fix | F-A (#338) | – | Welle 15 gemergt; läuft allein |
+| 16 | N-E, N-G, I-B, M-D, Z-C | L, L, L, M, M | F-A gemergt, weil beide dieselben Dateien ändern |
 | 17 | N-F, N-H, V-E, dann V-D | M, M, M, M | Welle 16 gemergt; V-D nach V-E |
-| 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme und neuer Freigabe von Peter |
+| 18 | S-F, dann X-A, dann R-A | L, M, S | Welle 17 gemergt; R-A nach bestandener Gesamtabnahme und behobenem #338 |
 
 Innerhalb einer Welle laufen die Zeilen parallel, höchstens fünf. P-A hängt von nichts ab.
 
@@ -122,7 +124,9 @@ L · Abhängig: N-B, N-C, N-D, S-D
 - **Ziel:** Beim Anlegen von Person und Sendung entstehen alle Startbilder je Person, Szene und Format (16:9 vorausgewählt, 9:16 angeboten). Eine Prüfliste zeigt Fehlendes mit Kosten, „Fehlendes erzeugen“ holt es nach.
 - Prompt-Feld mit `@` für Person, Studio und Szene. ANH ersetzt die Bausteine selbst.
 - Geänderte Beschreibungen markieren Bilder als veraltet; neu erzeugt wird nur auf Klick.
-- **Abnahme:** Fehlt ein Startbild, beginnt keine Videoproduktion, und ANH sagt, was fehlt (Test). Text- und Tonausgabe gehen trotzdem.
+- Startbilder werden je Sendung eingeschaltet; vorhandene Sendungen bleiben unverändert.
+- 9:16 dient in Kurzvideos als stehendes Hintergrundbild; Avatar-Videos im Hochformat gehören nicht dazu.
+- **Abnahme:** Fehlt bei eingeschalteten Startbildern ein Bild, beginnt keine Videoproduktion, und ANH sagt, was fehlt (Test). Text- und Tonausgabe gehen trotzdem.
 
 ### N-F Eilmeldung vorbereiten
 M · Abhängig: N-E
@@ -131,13 +135,13 @@ M · Abhängig: N-E
 - **Abnahme:** Das Auslösen erzeugt kein neues Bild (Test). Fällt der Videodienst aus, erscheint die freigegebene Eilmeldung als Text oder Ton (Test). Faktenprüfung und Freigabe bleiben gleich.
 
 ### N-G Qualitätskontrolle für Avatar-Clips
-M · Abhängig: N-B · Grundlage: #49
+L · Abhängig: N-B · Grundlage: #49
 
 - **Ziel:** Jeder fertige Clip wird vor dem Zusammenschnitt automatisch geprüft: Gesicht stabil, kein Flackern, keine Fehler am Mund, Lippen und Ton passen zusammen. Dazu dienen Stichproben aus Einzelbildern und der Versatz zwischen Bild und Ton.
-- Fällt ein Clip durch, wird nur er neu erzeugt, höchstens einmal und nur innerhalb der Kostengrenze (Entscheidung 9). Danach gilt der Ersatz: derselbe Abschnitt mit Standbild oder einfacher Mundbewegung.
+- Fällt ein Clip durch, gilt sofort der Ersatz: derselbe Abschnitt mit Standbild und Ton. Neu erzeugt und bezahlt wird nur auf Klick mit Preis und innerhalb der Kostengrenze (Entscheidung 9), auch noch einige Tage nach Fertigstellung.
 - Das Redaktionssystem zeigt je Clip Ergebnis, Grund und Einzelbilder. Schwellen sind einstellbar.
 - Kann ein Merkmal nicht gemessen werden, steht dort „nicht geprüft“, nie „bestanden“. Die Kontrolle ersetzt keine Freigabe und keine Faktenprüfung.
-- **Abnahme:** Ein absichtlich fehlerhafter Clip wird erkannt und ersetzt (Test). Ein guter Clip wird nicht neu bezahlt (Test). Ist die Kostengrenze erreicht, entsteht die Folge mit dem Ersatz (Test).
+- **Abnahme:** Ein absichtlich fehlerhafter Clip wird erkannt und ersetzt (Test). Ohne Klick wird kein Clip ein zweites Mal bezahlt (Test). Ist die Kostengrenze erreicht, entsteht die Folge mit dem Ersatz (Test).
 
 ### N-H Szenen auch bei fal anlegen
 M · Abhängig: N-D, N-E · Entscheidung Peter, 29.12.2026: „Ja, auch bei fal“
@@ -170,22 +174,18 @@ M · Abhängig: alle übrigen Zeilen
 - **Ziel:** Übersetzungen, Anleitungen, Änderungsliste und Durchlauf der Abnahme aus Abschnitt 6. Dazu gehört `docs/rest.md`, das die übrigen Zeilen nicht ändern. Tag und Veröffentlichung macht R-A.
 
 ### R-A Release v1.2
-S · Abhängig: X-A, Gesamtabnahme bestanden, neue Freigabe von Peter
+S · Abhängig: X-A, Gesamtabnahme bestanden, #338 behoben
 
 - **Ziel:** v1.2 ist auf GitHub veröffentlicht, die Docker-Images dazu ebenso.
 - Die Version heißt überall `1.2`, damit der Tag `v1.2` heißt. Ablauf in [`docs/release.md`](../../release.md): Der Merge des Versions-PR ist die Veröffentlichung. Danach die Images mit Tag `v1.2` und `latest`.
-- Freigegeben von Peter am 29.12.2026, am 30.12.2026 angehalten (Kopf dieses Plans). Weil der Merge des Versions-PR die Veröffentlichung ist, gilt die Dauerfreigabe zum Mergen für ihn nicht. Nicht umfasst ist WordPress.org.
+- Freigegeben von Peter am 29.12.2026; die Bedingung vom 30.12.2026 steht im Kopf dieses Plans. Weil der Merge des Versions-PR die Veröffentlichung ist, gilt die Dauerfreigabe zum Mergen für ihn nicht. Nicht umfasst ist WordPress.org.
 - **Abnahme:** Eine Seite mit 1.1.0 bekommt 1.2 als Update angeboten. Ein frischer Stack und ein Umstieg laufen mit den veröffentlichten Images.
 
 ## 5. Offene Entscheidungen
 
-**Von Peter zu entscheiden**
+**Von Peter zu entscheiden:** Von den nummerierten Fragen ist keine mehr offen. Ob neue Quellen den ganzen Artikeltext laden, klärt er für F-A.
 
-| Nr. | Frage | Vorschlag | Spätestens vor |
-|---|---|---|---|
-| 2 | Eigene KI-Verbindung zum Schreiben je Redaktion (Z-C)? | erst bauen, wenn eine Redaktion getrennt abrechnen muss | Welle 16 |
-| 4 | Einzelheiten zu Einrichtung und Eilmeldung aus #288: Prüfliste, Formate, feste Person mit Vertretung, eigene Kostengrenze, Ausweichen auf Text oder Ton | wie in #288 beschrieben | Welle 16 |
-| 9 | Darf ANH einen durchgefallenen Clip von selbst einmal neu erzeugen, also noch einmal bezahlen? | ja, einmal je Clip und nur innerhalb der Kostengrenze der Sendung | Welle 16 |
+Erledigt am 30.12.2026: Nr. 2: **ja**, eine eigene KI-Verbindung zum Schreiben je Redaktion wird gebaut (Z-C). Nr. 4: **ja**, Einrichtung und Eilmeldung wie in #288 (N-E, N-F). Nr. 9: **nein, nur auf Klick**; ANH bezahlt einen durchgefallenen Clip nie von selbst neu (N-G).
 
 Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit v1.2) und Nr. 6 (Dauerfreigabe bis v1.2). Nr. 3: Peter gab einen Vergleich bis 5 USD frei; er kostete nach Listenpreis rund 2,30 USD. Danach wählte er **HeyGen Avatar 6 Turbo** als Standardmodell. Weitere bezahlte Aufrufe sind damit nicht freigegeben. Nr. 5: **ja**, Szenen erscheinen auch bei fal als echte Szenen (Zeile N-H, nach Welle 14). Nr. 7: **nein**, was nicht in der Sendung war, sieht nur die Redaktion. Nr. 8: **ja**, der Start-Assistent schlägt neuen Installationen den Autonewshost-Stil vor (M-C, V-D); bestehende Seiten bleiben unverändert. Ergebnis des Vergleichs: [`avatar-importe.md`](avatar-importe.md), Abschnitt 6.
 
@@ -196,7 +196,7 @@ Erledigt am 29.12.2026: Nr. 1 (P-A läuft in Welle 12, die Images erscheinen mit
 | Bleiben Gesicht und Stimme über mehrere Clips gleich, und welcher Übergang fällt am wenigsten auf? | zwei bis drei Clips; im Vergleich vom 29.12.2026 nicht geprüft, braucht eine eigene Kostenfreigabe | N-B |
 | Bleiben Gesicht und Studio beim Wechsel von 16:9 auf 9:16 gleich? | ein Startbild in beiden Formaten | N-E |
 | Wie lange dauert eine Eilmeldung vom Auslösen bis zum Video? | messen, sobald N-B läuft | N-F |
-| Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | freie Werkzeuge an guten und schlechten Testclips vergleichen | N-G |
+| Womit lassen sich Gesicht, Flackern und Lippen ohne Grafikkarte messen, und ist die Lizenz geeignet? | Vorgabe: nur ffmpeg; an guten und schlechten Testclips messen, was nicht sicher trennt, wird nur angezeigt | N-G |
 | Wie groß und wie lang darf ein eigenes Video sein, damit es über OpenHands und auf dem eigenen Server verarbeitet wird? | mit Testdateien messen | S-F |
 | Welche Nutzungsrechte gelten für Ergebnisse je Modell? | Bedingungen lesen, bevor ein Modell angeboten wird | I-B, I-C |
 | Lässt sich die Farbpalette von Blocksy über eine stabile Schnittstelle setzen? | im Code des Themes nachsehen | M-C |
@@ -218,7 +218,7 @@ Scheitert der Versuch mit mehreren Clips, bleibt der Avatar-Dienst auf kurze Bei
 - `/redaktion/` geht auf einem frischen Docker-Stack sofort.
 - Eine Seite mit 1.1.0 läuft nach dem Update unverändert weiter.
 
-Release v1.2 und die zugehörigen Docker-Images hat Peter am 29.12.2026 freigegeben und am 30.12.2026 angehalten. Sie folgen erst, wenn diese Abnahme bestanden ist und Peter neu freigibt. WordPress.org, Löschen, Secrets, Variablen, Schutzregeln und Hosting brauchen weiter je eine eigene Freigabe.
+Release v1.2 und die zugehörigen Docker-Images hat Peter am 29.12.2026 freigegeben. Sie folgen, wenn diese Abnahme bestanden und #338 behoben ist (Peter, 30.12.2026). WordPress.org, Löschen, Secrets, Variablen, Schutzregeln und Hosting brauchen weiter je eine eigene Freigabe.
 
 ## 7. Verteilung auf fünf Code-Threads
 
@@ -230,7 +230,7 @@ Je Zeile ein eigener Thread, ein Issue, ein Branch, ein PR. Die Spalte nennt nur
 | 13 | S-C | I-A | V-A | N-A | M-A |
 | 14 | S-D | Z-B | V-B | N-D | I-C |
 | 15 | S-E | N-B | N-C | M-C | M-B |
-| 16 | N-E | N-G | I-B | M-D | Z-C, nur nach Entscheidung 2 |
+| 16 | N-E | N-G | I-B | M-D | Z-C |
 | 17 | N-F | V-E, dann V-D | N-H | – | – |
 | 18 | S-F, dann X-A, dann R-A | – | – | – | – |
 
@@ -261,17 +261,34 @@ Für spätere Zeilen:
 - **Bezeichnungen in der Auswertung** (`writing_help`, `fal_image` und weitere Zwecke) ergänzt X-A gesammelt.
 - **Übergaben** stehen als Kommentare an den Issues #317 bis #321.
 
-### Welle 15: startklar
+### Welle 15: gemergt
 
-Abgeglichen mit `main` (`3c0eeb6`).
+S-E (#332, PR #341), N-B (#333, PR #342), N-C (#334, PR #343), M-C (#335, PR #340), M-B (#336, PR #339). Offen sind Handprüfungen von Peter, spätestens bei X-A: eine Diskussion mit echter KI, eine bezahlte Folge aus mehreren Clips, einmal „Anchor erstellen“ mit echtem fal-Konto, der Customizer auf der eigenen Website und die Seite „Meldungen“ zu einer echten Folge.
+
+Für spätere Zeilen:
+
+- **Schnittstellen aus Welle 15:** Feld `insert` je Block, Aktion `anh_selection_made`, Feld `anh_motion_prompt`, Bereich `#/clips/<Folge>`. Sie bleiben unverändert.
+- **Gründe:** Ein neuer Wert in `Selection\Reason` braucht auch einen Text in `meldungen.js` samt den drei deutschen JSON-Dateien.
+- **Tests:** Die WP-Tests der CI haben kein ffmpeg; Ersatz ist `tests/integration/Anchor/fake-ffmpeg.php`.
+- **V-D** kann `anhRedaktion.anchor.Wizard` und `Design\Settings::apply()` benutzen.
+- **X-A** übernimmt: Bezeichnungen für `writing_help`, `fal_image` und `anchor_test` in der Auswertung, `uploads/anh-clips` beim Deinstallieren, `docs/datenschutz.md`, `docs/rest.md`, und führt den Test der KI-Kennzeichnung im Probevideo lokal mit ffmpeg aus.
+- **Übergaben** stehen als Kommentare an den Issues #332 bis #336.
+
+### Fix F-A vor Welle 16
+
+#338: Sendungen finden keine Meldungen, weil die Ressorts importierter Quellen im Profil nicht wählbar sind. Rolle ANH-CODE. Berührt unter anderem `src/Newsdesk/Sources/`, `src/Rest/`, `src/Redaktion/SetupRest.php`, `src/Coverage/`, `redaktion.js`, `sendungen.js`, `heute.js` und `einrichtung.js`; deshalb beginnt Welle 16 erst nach dem Merge.
+
+### Welle 16: vorbereitet, Start nach F-A
+
+Abgeglichen mit `main` (`8854d7b`). Die Dateien von F-A liest jede Zeile vor Beginn neu.
 
 | Zeile | Issue | Ändert | Merge |
 |---|---|---|---|
-| S-E | #332 | `assets/show-formats/`, `src/Show/`, `src/Script/`, `src/Selection/`, `src/Staff/`, `src/Approval/`, `src/Usage/Forecast.php`, `src/Render/Core/JobFactory.php`, `src/Admin/ShowActions.php`, `src/Rest/Sendungen.php`, `src/Rest/SendungenFolgen.php`, `src/Rest/Heute.php`, `src/Redaktion/SetupRest.php`, `sendungen.js`, `einrichtung.js`, `heute.js` | beliebig |
-| N-B | #333 | `src/Render/` ohne `Core/JobFactory.php`, `src/Studio/RenderData.php`, `src/Rest/Clips.php` (neu), `src/Rest/Module.php`, `clips.js` (neu), `worker/`, `docs/avatare.md`, `docs/renderer.md`, `docs/worker.md` | beliebig |
-| N-C | #334 | `src/Anchor/` (neu), `src/Newsroom/`, `src/Fal/`, `src/Rest/Redaktion.php`, `src/Rest/Fal.php`, `src/Admin/StaffActions.php`, `src/Maintenance/`, `anchor.js` (neu), `redaktion.js`, `fal.js`, `bereich-redaktion.css`, `docs/fal.md`, `docs/moderation.md` (neu) | beliebig |
-| M-C | #335 | `src/Design/` (neu), `src/Newsdesk/Plugin.php`, `src/Newsdesk/Frontend/`, `src/Newsdesk/Display/`, `src/Newsdesk/Breaking/Ticker.php` und `Banner.php`, `src/Newsdesk/Help/View.php`, `src/Episode/`, `blocks/`, `assets/player*`, `assets/broadcasts*`, `assets/newsdesk/`, `docs/website-stil.md` (neu) | beliebig |
-| M-B | #336 | `src/Coverage/` (neu), `src/Rest/Meldungen.php`, `src/Reel/`, `src/Plugin.php` (nur Anmeldung), `uninstall.php`, `meldungen.js`, `redaktion.css`, `docs/reels.md` | beliebig |
+| N-E | #344 | `src/Startbild/` (neu), `src/Rest/Startbilder.php` (neu), `src/Rest/Module.php` und `src/Plugin.php` (nur Anmeldung), `src/Show/`, `src/Studio/`, `src/Reel/Factory.php`, `src/Render/Avatar/Pieces.php`, `src/Render/Core/JobFactory.php`, `src/Rest/Sendungen.php`, `src/Rest/Heute.php`, `uninstall.php`, `startbilder.js` (neu), `sendungen.js`, `szenen.js`, `heute.js`, `docs/studio.md` | beliebig |
+| N-G | #345 | `src/Render/` ohne `Avatar/Pieces.php` und `Core/JobFactory.php`, `src/Rest/Clips.php`, `clips.js`, `docs/avatare.md`, `docs/renderer.md` | beliebig |
+| I-B | #346 | `src/Fal/`, `src/Anchor/`, `src/Newsroom/`, `src/Rest/Fal.php`, `src/Rest/Redaktion.php`, `anchor.js`, `fal.js`, `redaktion.js`, `docs/fal.md`, `docs/moderation.md` | beliebig |
+| M-D | #347 | `src/Design/`, `src/Redaktion/Page.php`, `redaktion.css`, `bereich-redaktion.css`, `app.js`, `bausteine.js`, `einrichtung.js`, `meldungen.js`, `auswertung.js`, `kanaele.js`, `docs/website-stil.md` | beliebig |
+| Z-C | #348 | `src/Ai/`, `src/Writing/`, `src/Newsdesk/Api.php`, `src/Newsdesk/Api/`, `src/Newsdesk/AI/`, `src/Newsdesk/Connections/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `schreibhilfe.js`, `docs/backend.md`; einzelne Aufrufe in `src/Script/`, `src/Approval/`, `src/Episode/`, `src/Rest/SendungenFolgen.php` | beliebig |
 
 Skripte und Stile ohne Pfad liegen in `assets/redaktion/`.
 
@@ -279,19 +296,16 @@ Skripte und Stile ohne Pfad liegen in `assets/redaktion/`.
 
 | Name | Setzt | Benutzt | Bedeutung |
 |---|---|---|---|
-| Feld `insert` je Block im Render-Auftrag (`total`, `talk`, `round`) | S-E | N-B | Zwischenbild über dem Anfang des Blocks; Ton und Zeiten bleiben |
-| Aktion `anh_selection_made` (Folge, Auswahl, Sendung) | S-E | M-B | Gründe, warum eine Meldung nicht in der Sendung war |
-| Feld `anh_motion_prompt` am Teammitglied | N-C | N-B | Ausdruck und Bewegung im Video |
-| Öffentliche Methoden von `Render\Avatar\Clip` | N-B, unverändert | N-C | Probevideo |
-| Bereich `clips` | N-B | S-E | Link auf der Folgenseite |
-
-Jede Seite funktioniert auch, solange die andere noch nicht gemergt ist.
+| Variablen `--surface`, `--paper`, `--active` | M-D | N-E, N-G, I-B, Z-C | Farben in eigenen Skripten als `var(--name, bisheriger Wert)` |
+| Bereich `startbilder` | N-E | I-B | Link von der Person |
+| Öffentliche Methoden von `Fal\ImageMaker` | I-B, unverändert | N-E | Startbilder erzeugen |
+| Stand eines Clips in `Render\Avatar\Production` | N-G | – | Prüfung und Ersatz, ohne `Pieces.php` zu ändern |
 
 **Ergebnis des Abgleichs**
 
-- **Gründe:** Die Auswahl kennt den Grund für jede ausgelassene Meldung, speichert ihn aber nicht. Das ergänzen S-E und M-B; für ältere Folgen steht „Grund nicht gespeichert“.
-- **Clips:** Bezahltes wiederholt ANH vorerst nur auf Klick. Ob es das von selbst darf, ist Entscheidung 9 vor Welle 16.
-- **Kurzvideos:** Der Abstand gilt noch je Kanal statt je Konto; das ändert M-B.
+- **N-G** wird von M zu L: Der Ersatz und das spätere Neuerzeugen brauchen einen zweiten Schnitt der fertigen Folge.
+- **LoRA:** fal bietet Bildmodelle mit LoRA für FLUX.1 und FLUX.2 an. Eine eigene Datei muss dafür in den Speicher von fal; das geschieht erst nach einem Hinweis.
+- **Szene „Großer Bildschirm“:** Die Überschneidung mit der Schlagzeile hat N-B behoben.
 
 ### Vor jeder weiteren Welle
 
