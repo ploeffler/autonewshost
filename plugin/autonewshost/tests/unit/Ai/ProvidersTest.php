@@ -15,6 +15,8 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
+// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- local test files.
+
 final class ProvidersTest extends TestCase {
 
 	private const ROOT = __DIR__ . '/../../../../..';
@@ -221,7 +223,6 @@ final class ProvidersTest extends TestCase {
 	 * @return array{int,string} Exit code and output.
 	 */
 	private function script( string $options ): array {
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Runs the script of this repository.
 		exec( 'python3 ' . escapeshellarg( self::ROOT . '/bin/ki-anbieter.py' ) . " $options 2>&1", $lines, $code );
 		return array( $code, implode( "\n", $lines ) );
 	}
