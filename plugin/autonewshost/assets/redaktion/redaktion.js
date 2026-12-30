@@ -1827,7 +1827,7 @@
 					],
 					onChange: setStay,
 				} ),
-			el( Confirm, {
+			el( 'div', { className: 'anh-r-actions' }, el( Confirm, {
 				label: __( 'Delete newsroom', 'autonewshost' ),
 				question: __( 'Delete this newsroom and its virtual staff for good? Its sources go to the default newsroom.', 'autonewshost' ),
 				busy: action.busy,
@@ -1840,7 +1840,7 @@
 							leave();
 						}
 					} ),
-			} )
+			} ) )
 		);
 	}
 

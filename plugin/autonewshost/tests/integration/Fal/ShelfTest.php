@@ -373,6 +373,28 @@ class ShelfTest extends RestCase {
 		$this->assertSame( 'https://v3.fal.media/files/new.png', get_post_meta( $member['images'][0], Importer::META, true )['url'] );
 	}
 
+	public function test_a_save_right_after_taking_over_is_transferred_too(): void {
+		$this->keep();
+		$this->people['char-new-1']['description'] = 'Red hair';
+		$this->decide( 'check' );
+		$this->transfer();
+		$this->decide( 'fal', array( 'confirmed' => true ) );
+		$this->save( array( 'name' => 'Geheim Renamed' ) );
+		$this->transfer();
+		$this->assertSame( array( 'Geheim Renamed', 'Red hair' ), array( $this->only_character()['name'], $this->only_character()['description'] ) );
+	}
+
+	public function test_a_taken_over_picture_removed_here_before_stays_at_fal(): void {
+		$this->connect_shelf( 'off' );
+		$this->ids['member'] = $this->take_over( 'home' );
+		$this->save( array( 'images' => array( self::image( 'green' ) ) ) );
+		$this->say( 'invented' );
+		$this->connect_shelf();
+		$this->transfer();
+		$this->assertCount( 3, $this->people['char-1']['reference_images'] );
+		$this->assertSame( 'stored', $this->shelf()['state'] );
+	}
+
 	public function test_a_character_deleted_at_fal_comes_back_only_on_request(): void {
 		$this->keep();
 		$this->people = array();

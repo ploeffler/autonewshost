@@ -36,7 +36,8 @@ final class People implements Handler {
 	public const META = '_anh_fal_shelf';
 
 	/**
-	 * What somebody has chosen and the queue has not carried out yet: action and version.
+	 * What somebody has chosen and the queue has not carried out yet: action, version and
+	 * hash of the person at that moment.
 	 */
 	private const CHOICE = '_anh_fal_shelf_choice';
 
@@ -134,11 +135,12 @@ final class People implements Handler {
 			$known = array(
 				'remote' => $version,
 				'trying' => '',
-				'refs'   => $known['refs'] + self::taken( $id )['refs'],
+				// A picture taken over and removed here before is no longer ours to remove there.
+				'refs'   => $known['refs'] + array_intersect_key( self::taken( $id )['refs'], $wanted['pictures'] ),
 				'theirs' => array(),
 			) + $known;
 			if ( self::THEIRS === $chosen ) {
-				$known['sent'] = $wanted['hash']; // They are here now; only what is changed from now on goes there.
+				$known['sent'] = $choice['hash']; // It is here now; only what was changed since then goes there.
 			} elseif ( self::OURS === $chosen ) {
 				$known['sent'] = '';
 			}
@@ -225,6 +227,7 @@ final class People implements Handler {
 				array(
 					'action'  => $action,
 					'version' => $version,
+					'hash'    => self::wanted( Repository::member( $member->id ) )['hash'],
 				)
 			);
 			NewsroomGuard::log( $actor, 'staff', $member->id, 'fal_shelf_' . $action );
