@@ -121,8 +121,13 @@ final class Auswertung extends Controller {
 		}
 		list( $shows, $ids )    = $scope;
 		list( $period, $since ) = self::period( $request, 'month' );
-		$by_show                = Report::usage( 'show_id', $since, $ids );
-		$total                  = array();
+
+		// What belongs to a newsroom but to no show, such as the writing help.
+		$newsrooms = array_keys( self::newsrooms( $actor, Capabilities::VIEW_COSTS ) );
+		$chosen    = (int) self::filter( $request, 'newsroom' );
+		$newsrooms = $chosen ? array_intersect( $newsrooms, array( $chosen ) ) : $newsrooms;
+		$by_show   = Report::usage( 'show_id', $since, $ids, $newsrooms );
+		$total     = array();
 		foreach ( $by_show as $row ) {
 			$sum = $total[ $row['currency'] ] ?? array(
 				'currency'   => $row['currency'],
@@ -145,8 +150,8 @@ final class Auswertung extends Controller {
 			'since'      => $since,
 			'total'      => array_values( $total ),
 			'by_show'    => $by_show,
-			'by_episode' => Report::usage( 'episode_id', $since, $ids ),
-			'by_purpose' => Report::usage( 'purpose', $since, $ids ),
+			'by_episode' => Report::usage( 'episode_id', $since, $ids, $newsrooms ),
+			'by_purpose' => Report::usage( 'purpose', $since, $ids, $newsrooms ),
 			'forecast'   => $forecast,
 			'site'       => null === $ids,
 			'timezone'   => wp_timezone_string(),

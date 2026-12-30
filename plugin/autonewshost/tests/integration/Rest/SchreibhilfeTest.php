@@ -8,6 +8,8 @@
 use Autonewshost\Ai\GatewayException;
 use Autonewshost\Ai\LimitReached;
 use Autonewshost\Ai\Request;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Publish\Categories;
 use Autonewshost\Newsdesk\AI\Registry;
@@ -167,6 +169,60 @@ class SchreibhilfeTest extends RestCase {
 		$this->assertSame( 0, $this->asked );
 		foreach ( array( 'geheimer-schluessel-123', 'secret-model', 'Secret connection' ) as $secret ) {
 			$this->assertStringNotContainsString( $secret, (string) wp_json_encode( array( $state, $error ) ) );
+		}
+	}
+
+	public function test_the_newsroom_sees_name_and_state_of_its_own_connection_only(): void {
+		$this->connect_ai();
+		$this->assertNull( $this->get( 200, 'GET', self::ROOM )['ai']['own'] );
+		$save = static fn( string $name, int $newsroom, int $limit = 5 ): Connection => Connections::save(
+			new Connection(
+				'',
+				'openai_compatible',
+				$name,
+				true,
+				array( 'check' ),
+				array(
+					'base_url' => 'https://ai.example.org/v1',
+					'api_key'  => 'geheimer-schluessel-123',
+					'model'    => 'secret-model',
+				),
+				$limit,
+				newsrooms: array( $newsroom )
+			)
+		);
+		$save( 'Of the others', $this->ids['general'] );
+		$this->assertNull( $this->get( 200, 'GET', self::ROOM )['ai']['own'] );
+
+		$own    = $save( 'Writing desk', $this->ids['home'] );
+		$states = array( $this->get( 200, 'GET', self::ROOM ), $this->get( 200, 'GET', self::MEMBER ) );
+		foreach ( $states as $state ) {
+			$this->assertTrue( $state['ai']['ready'] );
+			$this->assertSame(
+				array(
+					'name'   => 'Writing desk',
+					'failed' => false,
+				),
+				$state['ai']['own']
+			);
+		}
+
+		$this->broken = true;
+		$states[]     = $this->get( 503, 'POST', self::ROOM . '/entwurf', self::answers( 'tone', array( 'address' => 'Du' ) ) );
+		$this->assertSame( 1, $this->asked, 'The shared one is not asked' );
+		$states[] = $this->get( 200, 'GET', self::ROOM );
+		$this->assertTrue( end( $states )['ai']['own']['failed'] );
+
+		for ( $i = 1; $i < 5; $i++ ) {
+			Usage::record( $own );
+		}
+		$states[] = $this->get( 200, 'GET', self::ROOM );
+		$this->assertFalse( end( $states )['ai']['ready'] );
+		$this->assertStringContainsString( 'Limit reached', end( $states )['ai']['problem'] );
+		$states[] = $this->get( 503, 'POST', self::ROOM . '/vorschau', array() );
+		$this->assertSame( 1, $this->asked );
+		foreach ( array( 'geheimer-schluessel-123', 'secret-model', 'ai.example.org', 'Secret connection', 'Of the others' ) as $secret ) {
+			$this->assertStringNotContainsString( $secret, (string) wp_json_encode( $states, JSON_UNESCAPED_SLASHES ) );
 		}
 	}
 

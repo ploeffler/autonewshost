@@ -110,6 +110,21 @@
 	/* Why there is no AI. */
 	const missing = ( ai ) => ai.problem || __( 'No AI connection is set up. An administrator does that in the backend under Connections.', 'autonewshost' );
 
+	/* Name and state of the AI connection this newsroom has of its own; nothing for the shared ones. */
+	function Own( { ai } ) {
+		if ( ! ai || ! ai.own ) {
+			return null;
+		}
+		let state = __( 'ready', 'autonewshost' );
+		if ( ! ai.ready ) {
+			state = __( 'not usable now', 'autonewshost' );
+		} else if ( ai.own.failed ) {
+			state = __( 'the last check failed', 'autonewshost' );
+		}
+		/* translators: 1: name of a connection, 2: its state. */
+		return el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'Own AI connection of this newsroom: %1$s (%2$s)', 'autonewshost' ), ai.own.name, state ) );
+	}
+
 	/* Runs one request at a time; gives false if it did not work or the page is gone. */
 	function useRequest() {
 		const [ busy, setBusy ] = useState( false );
@@ -250,6 +265,7 @@
 					} )
 				),
 				state.error && el( Failure, { error: state.error, retry: state.reload } ),
+				el( Own, { ai } ),
 				ai &&
 					( ai.ready
 						? el(
@@ -375,6 +391,7 @@
 			{ className: 'anh-red-preview', role: 'group', 'aria-label': __( 'Preview', 'autonewshost' ) },
 			el( 'strong', null, __( 'Preview', 'autonewshost' ) ),
 			el( 'p', { className: 'anh-r-sub' }, __( 'Compares the saved and the new version with the same invented story. Nothing is saved.', 'autonewshost' ) ),
+			el( Own, { ai } ),
 			ai && ! ai.ready && el( 'p', { className: 'anh-r-note' }, missing( ai ) ),
 			ai &&
 				ai.ready &&

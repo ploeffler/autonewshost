@@ -484,6 +484,9 @@ final class ConnectionsPage {
 		if ( ! $c || ! isset( Registry::providers()[ $c->driver ] ) ) {
 			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
 		}
+		if ( Services::only_writes( $c ) ) {
+			self::back( false, __( 'This connection only writes for single newsrooms. Let it apply to all newsrooms first.', 'autonewshost' ), $id );
+		}
 		Registry::set_active( $id );
 		self::back( true, __( 'This connection is now in use.', 'autonewshost' ), $id );
 	}
@@ -1210,7 +1213,8 @@ final class ConnectionsPage {
 		$ids   = array_map( static fn( Connection $c ): string => $c->id, $conns );
 		$sel   = in_array( $tab, $ids, true ) ? $tab : ( $ids[0] ?? '' );
 		if ( 'ai' === $type ) {
-			$sel = in_array( $tab, $ids, true ) ? $tab : Registry::active_connection_id();
+			$active = Registry::active_connection_id();
+			$sel    = in_array( $tab, $ids, true ) || ! in_array( $active, $ids, true ) ? $sel : $active;
 		}
 		?>
 		<?php if ( in_array( $type, array( 'search', 'fetch' ), true ) ) : ?>
@@ -1267,6 +1271,15 @@ final class ConnectionsPage {
 	 */
 	private static function scope_text( Connection $c ): string {
 		$names = array_column( array_intersect_key( NewsroomGuard::newsrooms(), array_flip( $c->newsrooms ?? array() ) ), 'name' );
+		if ( Services::can_write( $c->driver ) ) {
+			if ( null !== $c->newsrooms ) {
+				/* translators: %s: names of newsrooms. */
+				return $names ? sprintf( __( 'Only writes, for: %s', 'autonewshost' ), implode( ', ', $names ) ) : __( 'Applies to no newsroom, not in use', 'autonewshost' );
+			}
+			$own = array_filter( NewsroomGuard::newsrooms(), static fn( int $id ): bool => null !== Registry::writer( $id ), ARRAY_FILTER_USE_KEY );
+			/* translators: %s: names of newsrooms. */
+			return $own ? sprintf( __( 'Checks for all newsrooms, writes for all except %s', 'autonewshost' ), implode( ', ', array_column( $own, 'name' ) ) ) : __( 'Checks and writes for all newsrooms', 'autonewshost' );
+		}
 		if ( null === $c->newsrooms ) {
 			$own = array_filter( NewsroomGuard::newsrooms(), static fn( int $id ): bool => Services::for_newsroom( $c->driver, $id )?->id !== $c->id, ARRAY_FILTER_USE_KEY );
 			/* translators: %s: names of newsrooms. */
@@ -1284,11 +1297,13 @@ final class ConnectionsPage {
 	 * @param Connection $c Connection.
 	 */
 	private static function render_scope( Connection $c ): void {
-		$shared = Services::find( $c->driver );
+		$ai     = Services::can_write( $c->driver );
+		$in_use = $ai && Registry::active_connection_id() === $c->id;
+		$shared = $ai ? null : Services::find( $c->driver ); // There can be several AI connections for all.
 		$shared = $shared && $shared->id !== $c->id ? $shared->label : '';
 		$others = array();
 		foreach ( Repository::all() as $other ) {
-			if ( $other->driver === $c->driver && $other->id !== $c->id ) {
+			if ( $other->id !== $c->id && ( $ai ? Services::only_writes( $other ) : $other->driver === $c->driver ) ) {
 				$others += array_fill_keys( $other->newsrooms ?? array(), $other->label );
 			}
 		}
@@ -1300,17 +1315,26 @@ final class ConnectionsPage {
 			<td>
 				<fieldset>
 					<legend class="screen-reader-text"><?php esc_html_e( 'Applies to', 'autonewshost' ); ?></legend>
-					<label><input type="radio" name="scope" value="all" <?php checked( null === $c->newsrooms ); ?> <?php disabled( '' !== $shared ); ?>> <?php esc_html_e( 'All newsrooms without a connection of their own', 'autonewshost' ); ?>
+					<label><input type="radio" name="scope" value="all" <?php checked( null === $c->newsrooms ); ?> <?php disabled( '' !== $shared ); ?>> <?php echo $ai ? esc_html__( 'All newsrooms: checking, and writing for those without a connection of their own', 'autonewshost' ) : esc_html__( 'All newsrooms without a connection of their own', 'autonewshost' ); ?>
 						<?php echo '' !== $shared ? '<span class="description">(' . esc_html( sprintf( $taken, $shared ) ) . ')</span>' : ''; ?></label><br>
-					<label><input type="radio" name="scope" value="some" <?php checked( null !== $c->newsrooms ); ?>> <?php esc_html_e( 'Only these newsrooms:', 'autonewshost' ); ?></label>
+					<label><input type="radio" name="scope" value="some" <?php checked( null !== $c->newsrooms ); ?> <?php disabled( $in_use ); ?>> <?php echo $ai ? esc_html__( 'Only for writing, for these newsrooms:', 'autonewshost' ) : esc_html__( 'Only these newsrooms:', 'autonewshost' ); ?></label>
 					<ul style="margin:.5em 0 0 1.8em">
 						<?php foreach ( NewsroomGuard::newsrooms() as $id => $room ) : ?>
-							<li><label><input type="checkbox" name="newsrooms[]" value="<?php echo esc_attr( (string) $id ); ?>" <?php checked( in_array( $id, $c->newsrooms ?? array(), true ) ); ?> <?php disabled( isset( $others[ $id ] ) ); ?>> <?php echo esc_html( $room['name'] ); ?>
+							<li><label><input type="checkbox" name="newsrooms[]" value="<?php echo esc_attr( (string) $id ); ?>" <?php checked( in_array( $id, $c->newsrooms ?? array(), true ) ); ?> <?php disabled( $in_use || isset( $others[ $id ] ) ); ?>> <?php echo esc_html( $room['name'] ); ?>
 								<?php echo isset( $others[ $id ] ) ? '<span class="description">(' . esc_html( sprintf( $taken, $others[ $id ] ) ) . ')</span>' : ''; ?></label></li>
 						<?php endforeach; ?>
 					</ul>
 				</fieldset>
-				<p class="description"><?php esc_html_e( 'If the connection of a newsroom is switched off or fails, nothing is sent through another one.', 'autonewshost' ); ?></p>
+				<?php if ( $in_use ) : ?>
+					<p class="description"><?php esc_html_e( 'This connection is in use for checking, so it cannot be for single newsrooms. Put another connection in use first.', 'autonewshost' ); ?></p>
+				<?php endif; ?>
+				<p class="description">
+					<?php
+					echo $ai
+						? esc_html__( 'A connection for single newsrooms writes the spoken texts and the drafts of the writing help. It is never used to check, group, translate or sort stories; that always happens for all newsrooms together. If it is switched off, fails or reaches its limit, the episodes of these newsrooms wait. Nothing is written through another connection.', 'autonewshost' )
+						: esc_html__( 'If the connection of a newsroom is switched off or fails, nothing is sent through another one.', 'autonewshost' );
+					?>
+				</p>
 			</td>
 		</tr>
 		<?php
@@ -1494,7 +1518,7 @@ final class ConnectionsPage {
 				<button type="button" class="button fc-check" data-id="<?php echo esc_attr( $c->id ); ?>"><?php esc_html_e( 'Check', 'autonewshost' ); ?></button>
 			</form>
 
-			<?php if ( $is_ai ) : ?>
+			<?php if ( $is_ai && ! Services::only_writes( $c ) ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline">
 					<input type="hidden" name="action" value="anh_nd_connection_activate">
 					<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">

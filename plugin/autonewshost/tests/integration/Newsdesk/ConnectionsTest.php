@@ -465,8 +465,9 @@ class ConnectionsTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Editor::apply( $some, array( 'scope' => 'some' ) )->newsrooms );
 		$this->assertNull( Editor::apply( $some, array( 'scope' => 'all' ) )->newsrooms );
 		$this->assertSame( array( $sport ), Editor::apply( $some, array() )->newsrooms );
-		$ai = new Connection( '', 'anthropic' );
-		$this->assertNull( Editor::apply( $ai, array( 'scope' => 'some', 'newsrooms' => array( $sport ) ) )->newsrooms ); // phpcs:ignore WordPress.Arrays
+		foreach ( array( 'anthropic' => array( $sport ), 'openhands' => null, 'avatar' => null ) as $driver => $expected ) { // phpcs:ignore WordPress.Arrays
+			$this->assertSame( $expected, Editor::apply( new Connection( '', $driver ), array( 'scope' => 'some', 'newsrooms' => array( $sport ) ) )->newsrooms, $driver ); // phpcs:ignore WordPress.Arrays
+		}
 	}
 
 	public function test_the_page_says_how_many_posts_cannot_be_deleted_afterwards(): void {
