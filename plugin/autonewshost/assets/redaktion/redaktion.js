@@ -175,14 +175,30 @@
 		return el( 'span', { className: 'anh-red-badge is-' + kind }, children );
 	}
 
+	/* Pictures from fal and the channels are areas of their own; without them there is no link. */
+	const hasArea = ( key ) => window.anhRedaktionSettings.areas.some( ( area ) => area.key === key );
+	const HAS_FAL = hasArea( 'fal' );
+	const HAS_CHANNELS = hasArea( 'kanaele' );
+	const HAS_ANCHOR = hasArea( 'anchor' );
+	const HAS_START = hasArea( 'startbilder' );
+
 	function Tabs( { current } ) {
-		const tabs = { quellen: __( 'Sources', 'autonewshost' ), team: __( 'Team', 'autonewshost' ), profil: __( 'Profile', 'autonewshost' ) };
+		const tabs = [
+			[ 'quellen', __( 'Sources', 'autonewshost' ) ],
+			[ 'team', __( 'Team', 'autonewshost' ) ],
+			// An area of its own, next to the team because its pictures are for people and studios.
+			...( HAS_FAL ? [ [ 'fal', __( 'Pictures from fal', 'autonewshost' ), link( 'fal' ) ] ] : [] ),
+			[ 'profil', __( 'Profile', 'autonewshost' ) ],
+		];
 		return el(
 			'nav',
 			{ className: 'anh-red-tabs', 'aria-label': __( 'Newsroom', 'autonewshost' ) },
-			Object.keys( tabs ).map( ( key ) => el( 'a', { key, href: link( 'redaktion', key ), 'aria-current': key === current ? 'page' : undefined }, tabs[ key ] ) )
+			tabs.map( ( [ key, label, href = link( 'redaktion', key ) ] ) => el( 'a', { key, href, 'aria-current': key === current ? 'page' : undefined }, label ) )
 		);
 	}
+
+	// The area "Pictures from fal" shows the same tabs.
+	api.NewsroomTabs = Tabs;
 
 	/* Sources */
 
@@ -895,13 +911,6 @@
 		);
 	}
 
-	/* Imports from fal and the channels are areas of their own; without them there is no link. */
-	const hasArea = ( key ) => window.anhRedaktionSettings.areas.some( ( area ) => area.key === key );
-	const HAS_FAL = hasArea( 'fal' );
-	const HAS_CHANNELS = hasArea( 'kanaele' );
-	const HAS_ANCHOR = hasArea( 'anchor' );
-	const HAS_START = hasArea( 'startbilder' );
-
 	function Team( { newsroom, room } ) {
 		const staff = useData( query( STAFF, { newsroom, per_page: 100 } ) );
 		const choices = useData( BASE + '/auswahl' );
@@ -911,7 +920,7 @@
 			el(
 				Header,
 				{ title: __( 'Team', 'autonewshost' ), intro: __( 'Virtual staff fill every role, so the newsroom also runs without people.', 'autonewshost' ) },
-				room.can.staff && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Import from fal', 'autonewshost' ) ),
+				room.can.staff && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal' ) }, __( 'Choose from fal', 'autonewshost' ) ),
 				room.can.staff && HAS_ANCHOR && el( Button, { variant: 'secondary', href: link( 'anchor' ) }, __( 'Create anchor', 'autonewshost' ) ),
 				room.can.staff && el( Button, { variant: 'primary', href: link( 'redaktion', 'team', 'neu' ) }, __( 'Add member', 'autonewshost' ) )
 			),
@@ -1039,6 +1048,14 @@
 					' ',
 					el( 'a', { href: link( 'anchor' ) }, __( 'Create anchor', 'autonewshost' ) )
 				),
+			HAS_FAL &&
+				el(
+					'p',
+					{ className: 'anh-r-note' },
+					__( 'With a character or pictures from your fal account:', 'autonewshost' ),
+					' ',
+					el( 'a', { href: link( 'fal' ) }, __( 'Choose from fal', 'autonewshost' ) )
+				),
 			el( Loaded, { from: choices }, () =>
 				el( Form, {
 					fields: [ { name: 'name', label: __( 'Name', 'autonewshost' ), required: true }, roleField( choices.data ), voiceField( choices.data, room ) ],
@@ -1092,7 +1109,7 @@
 					)
 				),
 			el( 'input', { ref: input, type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true, 'aria-label': __( 'Add picture', 'autonewshost' ), onChange: upload } ),
-			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => input.current.click() }, __( 'Add picture', 'autonewshost' ) ) )
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: action.busy, onClick: () => input.current.click() }, __( 'Add picture', 'autonewshost' ) ), HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal', 'person', member.id ) }, __( 'Choose from fal', 'autonewshost' ) ) )
 		);
 	}
 
