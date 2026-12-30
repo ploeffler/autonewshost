@@ -8,6 +8,7 @@
 namespace Autonewshost\Staff;
 
 use Autonewshost\Approval\Episode;
+use Autonewshost\Episode\Record;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,7 +45,8 @@ final class Module {
 	 */
 	public static function player( $html, array $record ): string {
 		$html = (string) $html;
-		$line = Speaker::line( $record );
+		// Nobody presents an episode that is only a text.
+		$line = Record::is_text( $record ) ? '' : Speaker::line( $record );
 		if ( '' === $line ) {
 			return $html;
 		}

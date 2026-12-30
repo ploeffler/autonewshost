@@ -15,6 +15,9 @@ use Autonewshost\Approval\Rules;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
+use Autonewshost\Render\Avatar\TalkRenderer;
+use Autonewshost\Render\Local\LocalRenderer;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
@@ -95,7 +98,9 @@ final class Runner {
 				try {
 					$this->process( $job );
 				} catch ( RenderLimit $limit ) {
-					$this->wait( $job, $limit->getMessage() );
+					if ( ! $this->pass_on( $job, $limit->getMessage() ) ) {
+						$this->wait( $job, $limit->getMessage() );
+					}
 				} catch ( \Throwable $error ) {
 					$this->failed_attempt( $job, $error->getMessage() ? $error->getMessage() : get_class( $error ) );
 				}
@@ -136,7 +141,7 @@ final class Runner {
 			return;
 		}
 
-		$renderers = Renderers::all( $show );
+		$renderers = self::order( $episode, $show );
 		$remote    = (string) $job['remote_id'];
 		if ( '' === $remote ) {
 			$submitted = $this->submit( $job, $episode, $show, $row['auto_approved'], $renderers );
@@ -156,6 +161,8 @@ final class Runner {
 	/**
 	 * Hands a job to the first renderer that can take it.
 	 *
+	 * Breaking news never waits here: whoever cannot take the job now is passed over.
+	 *
 	 * @param array<string,mixed>    $job       Job.
 	 * @param Episode                $episode   Episode.
 	 * @param array<string,mixed>    $show      Show.
@@ -163,21 +170,33 @@ final class Runner {
 	 * @param array<string,Renderer> $renderers Renderers.
 	 * @return array{0:Renderer,1:string}|null Null if nothing was submitted.
 	 * @throws RenderException If the renderer refuses the job.
+	 * @throws RenderLimit     If the job has to wait.
 	 */
 	private function submit( array $job, Episode $episode, array $show, bool $auto, array $renderers ): ?array {
+		$breaking = Breaking::applies( $show );
 		foreach ( Rules::limits( $episode->show_id ) as $limit ) {
 			// The number of episodes was already checked at the approval.
 			if ( 'cost' === $limit->rule && ! $limit->ok ) {
-				if ( time() - (int) $job['created_at'] > self::MAX_WAITING ) {
+				if ( $breaking && ( $renderers[ LocalRenderer::ID ] ?? null )?->available()->ok ) {
+					// This server costs nothing.
+					$renderers = array( LocalRenderer::ID => $renderers[ LocalRenderer::ID ] );
+					continue;
+				}
+				if ( time() - (int) $job['created_at'] > self::patience( $breaking ) ) {
 					$this->give_up( $job, 'Waited too long. limit: cost' );
 					return null;
+				}
+				if ( $breaking ) {
+					Fallback::now( $episode->id, 'limit: cost' );
 				}
 				$tomorrow = ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->getTimestamp();
 				Jobs::defer( $job['id'], $job['claim_token'], $tomorrow, 'limit: cost' );
 				return null;
 			}
 		}
-		$tries    = (array) ( State::read( $episode->id )['tries'] ?? array() );
+		$state    = State::read( $episode->id );
+		$tries    = (array) ( $state['tries'] ?? array() );
+		$passed   = (array) ( $state['passed'] ?? array() );
 		$renderer = null;
 		$usable   = 0;
 		$failed   = 0;
@@ -192,6 +211,11 @@ final class Runner {
 				continue;
 			}
 			++$usable;
+			if ( isset( $passed[ $id ] ) ) {
+				// First, as Startbild\Production finds waiting episodes by the beginning.
+				array_unshift( $reasons, $passed[ $id ] );
+				continue;
+			}
 			$available = $candidate->available();
 			if ( $available->ok ) {
 				$renderer = $candidate;
@@ -208,11 +232,20 @@ final class Runner {
 			return null;
 		}
 
-		$now     = time();
-		$upload  = $renderer instanceof UploadRenderer;
-		$secret  = $upload ? wp_generate_password( 48, false ) : '';
-		$url     = $upload ? rest_url( Upload::NAMESPACE . '/job/' . $job['id'] . '/result' ) : '';
-		$prepare = ( new JobFactory( $this->source ) )->build( $job['id'], $episode, $show, $auto, $url, $secret );
+		$now    = time();
+		$upload = $renderer instanceof UploadRenderer;
+		$secret = $upload ? wp_generate_password( 48, false ) : '';
+		$url    = $upload ? rest_url( Upload::NAMESPACE . '/job/' . $job['id'] . '/result' ) : '';
+		try {
+			// Breaking news: only the avatar service needs start pictures, the others do without.
+			$prepare = ( new JobFactory( $this->source ) )->build( $job['id'], $episode, $show, $auto, $url, $secret, ! $breaking || $renderer instanceof TalkRenderer );
+		} catch ( RenderLimit $limit ) {
+			if ( ! $breaking ) {
+				throw $limit;
+			}
+			self::pass_over( $episode->id, $renderer, $limit->getMessage() );
+			return $this->submit( $job, $episode, $show, $auto, $renderers );
+		}
 		if ( $prepare->co_presenters && count( array_unique( array_column( $prepare->people(), 'voice' ) ) ) < 2 ) {
 			Log::add( 'episode', $episode->id, 'render_one_voice', Log::VIRTUAL, 0, array( 'speakers' => count( $prepare->people() ) ) );
 		}
@@ -236,6 +269,10 @@ final class Runner {
 			}
 		} catch ( RenderLimit $limit ) {
 			State::update( $episode->id, array( 'token_hash' => '' ) );
+			if ( $breaking ) {
+				self::pass_over( $episode->id, $renderer, $limit->getMessage() );
+				return $this->submit( $job, $episode, $show, $auto, $renderers );
+			}
 			throw $limit;
 		} catch ( \Throwable $error ) {
 			State::update( $episode->id, array( 'token_hash' => '' ) );
@@ -251,6 +288,95 @@ final class Runner {
 			return null;
 		}
 		return array( $renderer, $remote );
+	}
+
+	/**
+	 * The renderers for an episode, the preferred one first. For breaking news those who have
+	 * failed already come last, so that every way is tried once before one is tried again.
+	 *
+	 * @param Episode|null        $episode Episode.
+	 * @param array<string,mixed> $show    Show.
+	 * @return array<string,Renderer>
+	 */
+	public static function order( ?Episode $episode, array $show ): array {
+		$renderers = Renderers::all( $show );
+		if ( $episode && Breaking::applies( $show ) ) {
+			$tries = (array) ( State::read( $episode->id )['tries'] ?? array() );
+			uksort( $renderers, static fn( string $a, string $b ): int => ( $tries[ $a ] ?? 0 ) <=> ( $tries[ $b ] ?? 0 ) );
+		}
+		return $renderers;
+	}
+
+	/**
+	 * Whether a renderer that has not been tried yet could take an episode right now.
+	 *
+	 * @param Episode|null        $episode Episode.
+	 * @param array<string,mixed> $show    Show.
+	 * @param string              $but     Renderer that does not count.
+	 */
+	private static function another( ?Episode $episode, array $show, string $but = '' ): bool {
+		$state = $episode ? State::read( $episode->id ) : array();
+		foreach ( Renderers::all( $show ) as $id => $renderer ) {
+			if ( $id !== $but && empty( $state['tries'][ $id ] ) && ! isset( $state['passed'][ $id ] ) && self::suits( $renderer, $episode ) && $renderer->available()->ok ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Notes that a renderer has to wait and another one makes the episode.
+	 *
+	 * @param int      $episode_id Episode.
+	 * @param Renderer $renderer   Renderer.
+	 * @param string   $reason     What it waits for.
+	 */
+	private static function pass_over( int $episode_id, Renderer $renderer, string $reason ): void {
+		$passed = (array) ( State::read( $episode_id )['passed'] ?? array() );
+		State::update(
+			$episode_id,
+			array(
+				'status' => State::QUEUED,
+				'passed' => array( $renderer->id() => self::short( $reason ) ) + $passed,
+			)
+		);
+		Log::add( 'episode', $episode_id, 'render_passed_on', Log::VIRTUAL, 0, array( 'renderer' => $renderer->id(), 'reason' => self::short( $reason ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+	}
+
+	/**
+	 * Breaking news: takes the job away from a renderer that has to wait, if another one can
+	 * make the episode right now. What was paid is not ordered again (Avatar\Production::refuse()).
+	 *
+	 * @param array<string,mixed> $job    Job.
+	 * @param string              $reason What it waits for.
+	 * @return bool False if the job has to wait.
+	 */
+	private function pass_on( array $job, string $reason ): bool {
+		$episode_id = (int) $job['episode_id'];
+		$state      = State::read( $episode_id );
+		$episode    = Fallback::applies( $episode_id ) ? Episode::load( $episode_id ) : null;
+		$show       = $episode ? Template::get( $episode->show_id ) : array();
+		$renderer   = $show ? Renderers::all( $show )[ (string) ( $state['renderer'] ?? '' ) ] ?? null : null;
+		if ( ! $renderer || ! self::another( $episode, $show, $renderer->id() ) ) {
+			return false;
+		}
+		$remote = (string) ( Jobs::get( (int) $job['id'] )['remote_id'] ?? '' );
+		if ( '' !== $remote ) {
+			$renderer->cancel( $remote );
+		}
+		self::pass_over( $episode_id, $renderer, $reason );
+		State::update( $episode_id, array( 'token_hash' => '' ) );
+		Jobs::fail( $job['id'], $job['claim_token'], self::short( $reason ), 0 );
+		return true;
+	}
+
+	/**
+	 * Seconds after which waiting ends.
+	 *
+	 * @param bool $breaking Whether it is breaking news, which gets stale sooner.
+	 */
+	private static function patience( bool $breaking ): int {
+		return $breaking ? DAY_IN_SECONDS : self::MAX_WAITING;
 	}
 
 	/**
@@ -295,8 +421,15 @@ final class Runner {
 		$state = State::read( $episode_id );
 		$now   = time();
 		if ( Status::WAITING === $status->state ) {
+			if ( $this->pass_on( $job, $status->message ) ) {
+				return;
+			}
+			$breaking = Fallback::applies( $episode_id );
+			if ( $breaking ) {
+				Fallback::now( $episode_id, self::short( $status->message ) );
+			}
 			$since = (int) ( $state['waiting_since'] ?? 0 );
-			if ( $since && $now - $since > self::MAX_WAITING ) {
+			if ( $since && $now - $since > self::patience( $breaking ) ) {
 				$renderer->cancel( $remote );
 				$this->give_up( $job, 'Waited too long. ' . $status->message );
 				return;
@@ -339,9 +472,15 @@ final class Runner {
 	private function wait( array $job, string $reason ): void {
 		$episode_id = (int) $job['episode_id'];
 		$since      = (int) ( State::read( $episode_id )['waiting_since'] ?? 0 );
-		if ( $since && time() - $since > self::MAX_WAITING ) {
+		$breaking   = Fallback::applies( $episode_id );
+		if ( $since && time() - $since > self::patience( $breaking ) ) {
 			$this->give_up( $job, 'Waited too long. ' . $reason );
 			return;
+		}
+		if ( $breaking ) {
+			Fallback::now( $episode_id, self::short( $reason ) );
+			// The next attempt asks everybody again.
+			State::update( $episode_id, array( 'passed' => array() ) );
 		}
 		State::update( $episode_id, array( 'waiting_since' => $since ? $since : time() ) );
 		Jobs::defer( $job['id'], $job['claim_token'], time() + self::WAIT, self::short( $reason ) );
@@ -384,7 +523,15 @@ final class Runner {
 			$this->give_up( $job, $reason );
 			return;
 		}
-		Jobs::fail( $job['id'], $job['claim_token'], self::short( $reason ), self::RETRY );
+		$retry = self::RETRY;
+		if ( Breaking::applies( $show ) ) {
+			if ( self::another( $episode, $show ) ) {
+				$retry = 0;
+			} else {
+				Fallback::now( $episode_id, self::short( $reason ) );
+			}
+		}
+		Jobs::fail( $job['id'], $job['claim_token'], self::short( $reason ), $retry );
 	}
 
 	/**
@@ -406,6 +553,9 @@ final class Runner {
 			)
 		);
 		Log::add( 'episode', $episode_id, 'render_failed', Log::VIRTUAL, 0, array( 'error' => $reason ) );
+		if ( Fallback::applies( $episode_id ) ) {
+			Fallback::now( $episode_id, $reason );
+		}
 		/**
 		 * Fires when an approved episode cannot be rendered.
 		 *

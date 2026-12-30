@@ -11,9 +11,11 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\I18n\Voices;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Script\Discussion;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
+use Autonewshost\Show\Breaking;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,7 +46,9 @@ final class Speaker {
 			return self::assign_all( $episode, $show );
 		}
 		$stored = self::stored( $episode->id );
-		$member = ( $stored['hash'] ?? '' ) === $episode->script_hash ? Repository::member( (int) $stored['id'] ) : null;
+		// Breaking news keeps its presenter when the text is changed by hand.
+		$same   = $stored && ( ( $stored['hash'] ?? '' ) === $episode->script_hash || Breaking::applies( $show ) );
+		$member = $same ? Repository::member( (int) $stored['id'] ) : null;
 		if ( ! $member || ! $member->active ) {
 			$member = Presenters::choose( $episode->show_id, $show, $episode->planned_at ?? time() );
 			if ( $member ) {
@@ -58,6 +62,34 @@ final class Speaker {
 				'voice' => '',
 			);
 		}
+		self::store( $episode, $member );
+		return array(
+			'name'  => $member->name,
+			'voice' => $member->voice,
+		);
+	}
+
+	/**
+	 * Fixes the presenter of an episode before it is handed over.
+	 *
+	 * @param Episode $episode Episode with script.
+	 * @param int     $id      Staff id.
+	 */
+	public static function keep( Episode $episode, int $id ): void {
+		$member = Repository::member( $id );
+		if ( $member ) {
+			update_post_meta( $episode->show_id, Presenters::META_LAST, $id );
+			self::store( $episode, $member );
+		}
+	}
+
+	/**
+	 * Stores the single presenter of an episode.
+	 *
+	 * @param Episode     $episode Episode with script.
+	 * @param StaffMember $member  Presenter.
+	 */
+	private static function store( Episode $episode, StaffMember $member ): void {
 		update_option(
 			self::PREFIX . $episode->id,
 			array(
@@ -67,10 +99,6 @@ final class Speaker {
 				'newsroom' => (string) ( Repository::find( $member->newsroom_id )?->name ),
 			),
 			false
-		);
-		return array(
-			'name'  => $member->name,
-			'voice' => $member->voice,
 		);
 	}
 

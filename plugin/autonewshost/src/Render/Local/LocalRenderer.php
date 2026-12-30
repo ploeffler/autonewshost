@@ -190,12 +190,16 @@ final class LocalRenderer implements Renderer {
 			'title'   => (string) ( $job['title'] ?? '' ),
 			'comment' => (string) ( $label['description'] ?? '' ),
 		);
+		$breaking = (string) ( $job['breaking'] ?? '' );
 		$offset   = 0.0;
 		if ( $video ) {
 			$info    = Wav::info( $dir . '/audio.wav' );
 			$seconds = $info['bytes'] / ( $info['rate'] * $info['channels'] * 2 );
-			$file    = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout, $this->look( $dir, $studio ) );
-			$offset  = $this->frame( $dir, $studio, $metadata, $timeout );
+			$file    = $this->composer->video( $dir, (string) ( $job['title'] ?? '' ), (string) ( $label['overlay'] ?? '' ), $metadata, $seconds, $timeout, $this->look( $dir, $studio ), $breaking );
+			if ( '' !== $breaking ) {
+				$this->composer->opener( $dir, 'opener.mp4', array( 1280, 720 ), $breaking, $metadata['title'], (string) ( $label['overlay'] ?? '' ), true, $timeout );
+			}
+			$offset = $this->frame( $dir, $studio, $metadata, $timeout, '' !== $breaking );
 		} elseif ( $features['mp3'] ) {
 			$file = $this->composer->mp3( $dir, $metadata, $timeout );
 		} else {
@@ -281,17 +285,18 @@ final class LocalRenderer implements Renderer {
 	}
 
 	/**
-	 * Puts intro and outro around media.mp4.
+	 * Puts intro and outro, and the opener of breaking news, around media.mp4.
 	 *
 	 * @param string               $dir      Folder.
 	 * @param array<string,mixed>  $studio   Studio of the job.
 	 * @param array<string,string> $metadata Tags of the file.
 	 * @param int                  $timeout  Seconds for ffmpeg.
-	 * @return float Length of the intro, which moves the subtitles.
+	 * @param bool                 $opener   Whether there is an opener.mp4.
+	 * @return float Length of what comes before, which moves the subtitles.
 	 */
-	private function frame( string $dir, array $studio, array $metadata, int $timeout ): float {
-		$videos  = array( 'main.mp4' );
-		$seconds = 0.0;
+	private function frame( string $dir, array $studio, array $metadata, int $timeout, bool $opener ): float {
+		$videos  = $opener ? array( 'opener.mp4', 'main.mp4' ) : array( 'main.mp4' );
+		$seconds = $opener ? Composer::OPENER_SECONDS : 0.0;
 		foreach ( array( 'intro', 'outro' ) as $slot ) {
 			$name = $this->take( $dir, $studio, $slot );
 			if ( '' === $name ) {
@@ -304,7 +309,7 @@ final class LocalRenderer implements Renderer {
 			}
 			if ( 'intro' === $slot ) {
 				array_unshift( $videos, $slot . '.mp4' );
-				$seconds = $length;
+				$seconds += $length;
 			} else {
 				$videos[] = $slot . '.mp4';
 			}

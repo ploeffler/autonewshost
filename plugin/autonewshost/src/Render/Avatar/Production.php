@@ -154,6 +154,7 @@ final class Production {
 			'refused'    => '',
 			'disclosure' => $job->disclosure,
 			'title'      => $job->title,
+			'breaking'   => $job->breaking,
 			'several'    => count( $job->people() ) > 1,
 			'folder'     => '' === ( $old['folder'] ?? '' ) ? Folder::name() : $old['folder'],
 			'estimated'  => false,
@@ -530,11 +531,21 @@ final class Production {
 		$this->prepare( INF );
 		$dir     = $this->dir();
 		$numbers = array_keys( $this->state['pieces'] );
-		Wav::join( array_map( static fn( int $i ): string => $dir . '/voice-' . $i . '.wav', $numbers ), $dir . '/audio.wav', 0.0 );
+		$voices  = array_map( static fn( int $i ): string => $dir . '/voice-' . $i . '.wav', $numbers );
+		$parts   = array_map( static fn( int $i ): string => 'part-' . $i . '.mp4', $numbers );
+
 		$disclosure = (array) $this->state['disclosure'];
+		if ( '' !== $this->breaking() ) {
+			$size = $this->state['canvas'] ?? self::size( $this->state );
+			$this->composer()->opener( $dir, 'opener.mp4', $size, $this->breaking(), (string) $this->state['title'], (string) ( $disclosure['overlay'] ?? '' ), false, 300 );
+			$this->composer()->silence( $dir, 'opener.wav', 300 );
+			array_unshift( $parts, 'opener.mp4' );
+			array_unshift( $voices, $dir . '/opener.wav' );
+		}
+		Wav::join( $voices, $dir . '/audio.wav', 0.0 );
 		$this->composer()->cut(
 			$dir,
-			array_map( static fn( int $i ): string => 'part-' . $i . '.mp4', $numbers ),
+			$parts,
 			'audio.wav',
 			array_map( 'strval', (array) ( $disclosure['metadata'] ?? array() ) ) + array(
 				'title'   => (string) $this->state['title'],
@@ -1002,6 +1013,13 @@ final class Production {
 	}
 
 	/**
+	 * Words of the insert and the opener for breaking news, else empty.
+	 */
+	private function breaking(): string {
+		return (string) ( $this->state['breaking'] ?? '' );
+	}
+
+	/**
 	 * Brings all clips to the same size, speed and loudness. What is made is kept.
 	 *
 	 * @param float $end When to stop starting new work.
@@ -1017,7 +1035,7 @@ final class Production {
 			$time  += $piece['length'];
 			$frames = max( 1, (int) round( $time * Composer::FPS ) - $from );
 			$video  = empty( $piece['still'] ) ? $piece['video'] : $piece['picture'];
-			$cut    = $video . ':' . $size[0] . 'x' . $size[1] . ':' . $frames;
+			$cut    = $video . ':' . $size[0] . 'x' . $size[1] . ':' . $frames . ( '' === $this->breaking() ? '' : ':' . $this->breaking() );
 			$dir    = $this->dir();
 			if ( $cut === $piece['cut'] && is_file( $dir . '/part-' . $i . '.mp4' ) && is_file( $dir . '/voice-' . $i . '.wav' ) ) {
 				continue;
@@ -1039,7 +1057,8 @@ final class Production {
 				// As worker/anh_render/disclosure.py names a presenter, in the language of the disclosure.
 				'' === $piece['name'] ? '' : sprintf( 'de' === ( $this->state['disclosure']['language'] ?? '' ) ? '%s (virtuell)' : '%s (virtual)', $piece['name'] ),
 				$pictures,
-				900
+				900,
+				$this->breaking()
 			);
 
 			$pictures = $this->pictures( $piece, $frames );
@@ -1120,7 +1139,7 @@ final class Production {
 	 */
 	private function subtitles(): string {
 		$spoken = array();
-		$start  = 0.0;
+		$start  = '' === $this->breaking() ? 0.0 : Composer::OPENER_SECONDS;
 		$last   = null;
 		foreach ( $this->state['pieces'] as $piece ) {
 			$clip  = $piece['clip'];

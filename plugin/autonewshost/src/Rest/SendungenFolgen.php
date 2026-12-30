@@ -19,6 +19,7 @@ use Autonewshost\Approval\Store;
 use Autonewshost\Coverage\Summary;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Log;
+use Autonewshost\Episode\Record;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Distribution;
 use Autonewshost\Reel\Order as ReelOrder;
@@ -31,6 +32,7 @@ use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Segment;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Speaker;
@@ -141,7 +143,8 @@ final class SendungenFolgen extends Controller {
 
 	/**
 	 * One episode with script, rules and log. `needs`: how many people it cannot do without;
-	 * `why`: why it was skipped, null for any other episode.
+	 * `why`: why it was skipped, null for any other episode; `eilmeldung`: whether it is out as
+	 * text and how long everything took, null for shows that do not stay ready for breaking news.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -158,21 +161,22 @@ final class SendungenFolgen extends Controller {
 		$newsroom               = (int) $show['newsroom_id'];
 		$approve                = Matrix::allowed( $actor, Capabilities::APPROVE_EPISODES, $newsroom );
 		return self::summaries( array( $episode->id ), array( $episode->show_id => $show ) )[0] + array(
-			'hash'     => $episode->script_hash,
-			'breaking' => $episode->breaking,
-			'seconds'  => $episode->seconds,
-			'media'    => self::media( $episode->id ),
-			'work'     => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
-			'needs'    => Presenters::needed( $show, $episode->script ),
-			'why'      => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
-			'level'    => Policy::level( $show, $episode->breaking ),
-			'script'   => $episode->script ? array(
+			'hash'       => $episode->script_hash,
+			'breaking'   => $episode->breaking,
+			'seconds'    => $episode->seconds,
+			'media'      => self::media( $episode->id ),
+			'work'       => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $episode ) : null,
+			'needs'      => Presenters::needed( $show, $episode->script ),
+			'why'        => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
+			'level'      => Policy::level( $show, $episode->breaking ),
+			'eilmeldung' => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
+			'script'     => $episode->script ? array(
 				'language' => $episode->script->language,
 				'segments' => self::segments( $episode ),
 				'skipped'  => $episode->script->skipped,
 				'notes'    => $episode->script->notes,
 			) : null,
-			'rules'    => $source && $episode->script ? array_map(
+			'rules'      => $source && $episode->script ? array_map(
 				static fn( object $check ): array => array(
 					'rule'   => $check->rule,
 					'label'  => $labels[ $check->rule ] ?? $check->rule,
@@ -181,7 +185,7 @@ final class SendungenFolgen extends Controller {
 				),
 				( new Rules( $source ) )->check( $episode, $show )
 			) : array(),
-			'log'      => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
+			'log'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? array_map(
 				static fn( array $row ): array => array(
 					'at'         => (int) $row['created_at'],
 					'action'     => (string) $row['action'],
@@ -191,7 +195,7 @@ final class SendungenFolgen extends Controller {
 				),
 				Log::of( 'episode', $episode->id )
 			) : null,
-			'can'      => array(
+			'can'        => array(
 				'approve'  => $approve && $episode->script && in_array( $episode->status, array( Status::DRAFT, Status::PENDING, Status::REJECTED ), true ),
 				'reject'   => $approve && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true ),
 				'withdraw' => $approve && Status::APPROVED === $episode->status,
@@ -200,6 +204,36 @@ final class SendungenFolgen extends Controller {
 				'send'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ),
 				'reel'     => Status::APPROVED === $episode->status && Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $newsroom ),
 			),
+		);
+	}
+
+	/**
+	 * Breaking news: whether the episode is out as text, and the times that matter.
+	 *
+	 * @param Episode $episode Episode.
+	 * @return array{text:bool,times:array{triggered:int,approved:int,published:int,video:int}} 0 for what has not happened.
+	 */
+	private static function breaking( Episode $episode ): array {
+		$row   = Episodes::get( $episode->id );
+		$times = array(
+			'triggered' => 0,
+			'approved'  => Status::APPROVED === $row['status'] ? $row['approved_at'] : 0,
+			'published' => 0,
+			'video'     => 0,
+		);
+		foreach ( Log::of( 'episode', $episode->id ) as $entry ) {
+			$at = (int) $entry['created_at'];
+			if ( 'triggered' === $entry['action'] ) {
+				$times['triggered'] = (int) ( $entry['details']['at'] ?? $at );
+			} elseif ( $times['approved'] && $at >= $times['approved'] && in_array( $entry['action'], array( 'published', 'telegram_sent', 'social_published' ), true ) ) {
+				$times['published'] = $times['published'] ? $times['published'] : $at;
+			} elseif ( $times['approved'] && $at >= $times['approved'] && 'rendered' === $entry['action'] ) {
+				$times['video'] = $times['video'] ? $times['video'] : $at;
+			}
+		}
+		return array(
+			'text'  => Record::is_text( Record::get( $row['post_id'] ) ),
+			'times' => $times,
 		);
 	}
 

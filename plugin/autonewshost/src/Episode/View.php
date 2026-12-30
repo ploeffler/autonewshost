@@ -19,7 +19,8 @@ defined( 'ABSPATH' ) || exit;
 final class View {
 
 	/**
-	 * The player of a record.
+	 * The player of a record. An episode that is only a text (Record::is_text()) shows its words
+	 * in the place of the media.
 	 *
 	 * @param array<string,mixed> $record  Result of Record::get().
 	 * @param int                 $post_id Episode post, for the poster.
@@ -27,32 +28,20 @@ final class View {
 	 *                                     links to their posts instead of the chapters).
 	 */
 	public static function player( array $record, int $post_id = 0, array $options = array() ): string {
-		$url = (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] );
-		if ( '' === $url ) {
+		$text = Record::is_text( $record );
+		$url  = $text ? '' : (string) wp_get_attachment_url( (int) $record['media']['attachment_id'] );
+		if ( '' === $url && ! $text ) {
 			return '';
 		}
 		$label = Record::disclosure( $record );
-		$video = str_starts_with( (string) $record['media']['mime'], 'video/' );
 		$id    = (string) ( $options['id'] ?? 'anh-episode-' . (int) $record['episode_id'] );
-		$tag   = $video ? 'video' : 'audio';
 		wp_enqueue_style( Blocks::STYLE );
 		wp_enqueue_script( Blocks::SCRIPT );
 
 		$html  = '<div class="anh-episode" id="' . esc_attr( $id ) . '">';
 		$html .= '<p class="anh-disclosure"><strong>' . esc_html( $label['overlay'] ) . '</strong> ' . esc_html( $label['description'] ) . '</p>';
-		$html .= '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline poster="' . esc_url( PreviewImage::url( $post_id ) ) . '"' : '' )
-			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
-		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
 		$turns = self::turns( $record );
-		// The words of a reel are part of its picture.
-		$reel  = 'reel' === ( $record['kind'] ?? '' );
-		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ), $turns );
-		if ( '' !== $track ) {
-			$html .= '<track kind="captions"' . ( $reel ? '' : ' default' ) . ' srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
-		}
-		$html .= '</' . $tag . '>';
-		$html .= '<p class="anh-media-link"><a href="' . esc_url( $url ) . '">'
-			. esc_html( $video ? __( 'Open the video file', 'autonewshost' ) : __( 'Open the audio file', 'autonewshost' ) ) . '</a></p>';
+		$html .= $text ? '<div class="anh-text">' . self::transcript( $record, $turns ) . '</div>' : self::media( $record, $post_id, $url, $turns );
 
 		$chapters = '';
 		$sources  = '';
@@ -74,14 +63,9 @@ final class View {
 			$heading = $contents ? __( 'In this show', 'autonewshost' ) : __( 'Chapters', 'autonewshost' );
 			$html   .= '<nav class="anh-chapters" aria-label="' . esc_attr( $heading ) . '"><h2>' . esc_html( $heading ) . '</h2><ol>' . $chapters . '</ol></nav>';
 		}
-		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
+		$transcript = $text ? '' : self::transcript( $record, $turns );
 		if ( '' !== $transcript ) {
-			$html .= '<details class="anh-transcript"><summary>' . esc_html__( 'Transcript', 'autonewshost' ) . '</summary>';
-			foreach ( preg_split( '/\n{2,}/', $transcript ) as $i => $paragraph ) {
-				$name  = isset( $turns[ $i ] ) ? '<strong>' . esc_html( $turns[ $i ]['name'] ) . ':</strong> ' : '';
-				$html .= '<p>' . $name . esc_html( $paragraph ) . '</p>';
-			}
-			$html .= '</details>';
+			$html .= '<details class="anh-transcript"><summary>' . esc_html__( 'Transcript', 'autonewshost' ) . '</summary>' . $transcript . '</details>';
 		}
 		if ( '' !== $sources ) {
 			// On the page "Shows" the playlist follows, so the long list is folded up.
@@ -97,6 +81,47 @@ final class View {
 		 * @param int                 $post_id Episode post, 0 if unknown.
 		 */
 		return (string) apply_filters( 'anh_episode_player', $html . '</div>', $record, $post_id );
+	}
+
+	/**
+	 * The media element with its subtitles and a link to the file.
+	 *
+	 * @param array<string,mixed>                             $record  Record.
+	 * @param int                                             $post_id Episode post, for the poster.
+	 * @param string                                          $url     Media file.
+	 * @param array<int,array{name:string,start:float|null}> $turns   Result of turns().
+	 */
+	private static function media( array $record, int $post_id, string $url, array $turns ): string {
+		$video = str_starts_with( (string) $record['media']['mime'], 'video/' );
+		$tag   = $video ? 'video' : 'audio';
+		$html  = '<' . $tag . ' class="anh-media" controls preload="metadata"' . ( $video ? ' playsinline poster="' . esc_url( PreviewImage::url( $post_id ) ) . '"' : '' )
+			. ' aria-label="' . esc_attr__( 'Episode player', 'autonewshost' ) . '">';
+		$html .= '<source src="' . esc_url( $url ) . '" type="' . esc_attr( (string) $record['media']['mime'] ) . '">';
+		// The words of a reel are part of its picture.
+		$reel  = 'reel' === ( $record['kind'] ?? '' );
+		$track = self::track_url( (int) ( $record['media']['subtitles_id'] ?? 0 ), $turns );
+		if ( '' !== $track ) {
+			$html .= '<track kind="captions"' . ( $reel ? '' : ' default' ) . ' srclang="' . esc_attr( Language::of( (string) ( $record['language'] ?? '' ) ) ) . '" label="' . esc_attr__( 'Subtitles', 'autonewshost' ) . '" src="' . $track . '">';
+		}
+		$html .= '</' . $tag . '>';
+		return $html . '<p class="anh-media-link"><a href="' . esc_url( $url ) . '">'
+			. esc_html( $video ? __( 'Open the video file', 'autonewshost' ) : __( 'Open the audio file', 'autonewshost' ) ) . '</a></p>';
+	}
+
+	/**
+	 * What is said, in paragraphs.
+	 *
+	 * @param array<string,mixed>                             $record Record.
+	 * @param array<int,array{name:string,start:float|null}> $turns  Result of turns().
+	 */
+	private static function transcript( array $record, array $turns ): string {
+		$transcript = trim( (string) ( $record['transcript'] ?? '' ) );
+		$html       = '';
+		foreach ( '' === $transcript ? array() : preg_split( '/\n{2,}/', $transcript ) as $i => $paragraph ) {
+			$name  = isset( $turns[ $i ] ) ? '<strong>' . esc_html( $turns[ $i ]['name'] ) . ':</strong> ' : '';
+			$html .= '<p>' . $name . esc_html( $paragraph ) . '</p>';
+		}
+		return $html;
 	}
 
 	/**

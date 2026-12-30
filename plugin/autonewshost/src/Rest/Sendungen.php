@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Admin\Backend;
 use Autonewshost\Admin\CostsActions;
 use Autonewshost\Admin\EpisodeActions;
 use Autonewshost\Admin\NewsroomGuard;
@@ -24,10 +25,13 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
+use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Focus;
 use Autonewshost\Show\Formats;
+use Autonewshost\Show\Readiness;
 use Autonewshost\Show\Template;
 use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Rotation;
 use Autonewshost\Startbild\Actions as StartActions;
 use Autonewshost\Startbild\Settings as StartSettings;
 use Autonewshost\Studio\Station;
@@ -56,6 +60,7 @@ final class Sendungen extends Controller {
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
 			array( 'POST', $show . '/status', Capabilities::MANAGE_SHOWS, 'status' ),
 			array( 'POST', $show . '/moderation', Capabilities::MANAGE_SHOWS, 'presenters' ),
+			array( 'POST', $show . '/eilmeldung', Capabilities::MANAGE_SHOWS, 'breaking' ),
 			array( 'POST', $show . '/freigaberegeln', Capabilities::MANAGE_SHOWS, 'release_rules' ),
 			array( 'POST', $show . '/grenzen', Capabilities::VIEW_COSTS, 'limits' ),
 			array( 'POST', $show . '/zeitplan', Capabilities::MANAGE_SCHEDULE, 'schedule' ),
@@ -298,6 +303,84 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Breaking news: `on` (whether the show stays ready), `minutes` until the text is published,
+	 * `person` and `deputy` (staff ids, 0 for none). What is left out stays.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function breaking( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		if ( ! Breaking::is_kind( $show ) ) {
+			return NewsroomGuard::invalid( array( __( 'Only shows with a format for breaking news can stay ready.', 'autonewshost' ) ) );
+		}
+		$id      = (int) $show['id'];
+		$people  = Readiness::people( $show );
+		$input   = self::switches( self::input( $request ), array( 'on' ) ) + Breaking::get( $id ) + array(
+			'person' => $people[0] ?? 0,
+			'deputy' => $people[1] ?? 0,
+		);
+		$minutes = NewsroomGuard::text( $input['minutes'] );
+		if ( ! ctype_digit( $minutes ) || (int) $minutes < 1 || (int) $minutes > Breaking::LONGEST ) {
+			/* translators: %d: highest number of minutes. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The deadline is a number of minutes from 1 to %d.', 'autonewshost' ), Breaking::LONGEST ) ) );
+		}
+		$chosen = array_map( static fn( string $key ): int => absint( NewsroomGuard::text( $input[ $key ] ) ), array( 'person', 'deputy' ) );
+		if ( $input['on'] && ! $chosen[0] ) {
+			return NewsroomGuard::invalid( array( __( 'Choose who presents breaking news.', 'autonewshost' ) ) );
+		}
+		if ( $chosen[0] === $chosen[1] && $chosen[0] ) {
+			return NewsroomGuard::invalid( array( __( 'The deputy has to be somebody else.', 'autonewshost' ) ) );
+		}
+		$chosen = array_values( array_filter( $chosen ) );
+		if ( $chosen !== $people ) {
+			$saved = StaffActions::save_show(
+				$actor,
+				$id,
+				array(
+					'presenters' => $chosen,
+					'mode'       => Rotation::FIXED,
+				)
+			);
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+		}
+		Breaking::save( $id, (bool) $input['on'], (int) $minutes );
+		NewsroomGuard::log( $actor, 'show', $id, 'breaking_updated' );
+		return self::done( $actor, $id );
+	}
+
+	/**
+	 * Whether a breaking news show could go on air now, null for all other shows.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Show.
+	 * @return array<string,mixed>|null Settings, person, deputy, Readiness::of() and the address of the avatar service
+	 *                                  for those who may set it up.
+	 */
+	private static function readiness( Actor $actor, array $show ): ?array {
+		if ( ! Breaking::is_kind( $show ) ) {
+			return null;
+		}
+		$people = Readiness::people( $show );
+		$state  = Readiness::of( $show );
+		if ( ! Matrix::allowed( $actor, Capabilities::VIEW_COSTS, (int) $show['newsroom_id'] ) ) {
+			// Whether it is enough may be seen by everybody, amounts and limits not.
+			$state['checks'] = array_map( static fn( array $check ): array => 'costs' === $check['key'] ? array_intersect_key( $check, array_flip( array( 'key', 'ok' ) ) ) : $check, $state['checks'] );
+		}
+		return array_intersect_key( Breaking::get( (int) $show['id'] ), array_flip( array( 'on', 'minutes' ) ) ) + $state + array(
+			'person'  => $people[0] ?? 0,
+			'deputy'  => $people[1] ?? 0,
+			'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',
+		);
+	}
+
+	/**
 	 * Rules for the release: fields of Policy::SHOW_DEFAULTS.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -431,6 +514,9 @@ final class Sendungen extends Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function full( Actor $actor, array $show ): array {
-		return self::data( $actor, $show ) + array( 'startbilder' => StartActions::summary( $show ) );
+		return self::data( $actor, $show ) + array(
+			'startbilder' => StartActions::summary( $show ),
+			'eilmeldung'  => self::readiness( $actor, $show ),
+		);
 	}
 }

@@ -18,7 +18,6 @@ use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
-use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\SeveralSpeakers;
 use Autonewshost\Render\Core\State;
@@ -82,10 +81,11 @@ final class Production {
 	 * @param array<string,mixed> $show    Show.
 	 */
 	private static function by_clips( Episode $episode, array $show ): bool {
-		$tries   = (array) ( State::read( $episode->id )['tries'] ?? array() );
+		$state   = State::read( $episode->id );
+		$tries   = (array) ( $state['tries'] ?? array() );
 		$several = count( $episode->script?->speakers() ?? array() ) > 1;
-		foreach ( Renderers::all( $show ) as $id => $renderer ) {
-			if ( ( $tries[ $id ] ?? 0 ) < Runner::ATTEMPTS_PER_RENDERER && ( ! $several || $renderer instanceof SeveralSpeakers ) && $renderer->available()->ok ) {
+		foreach ( Runner::order( $episode, $show ) as $id => $renderer ) {
+			if ( ! isset( $state['passed'][ $id ] ) && ( $tries[ $id ] ?? 0 ) < Runner::ATTEMPTS_PER_RENDERER && ( ! $several || $renderer instanceof SeveralSpeakers ) && $renderer->available()->ok ) {
 				return $renderer instanceof TalkRenderer;
 			}
 		}

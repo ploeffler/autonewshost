@@ -302,4 +302,42 @@ class LocalRendererTest extends WP_UnitTestCase {
 		$this->assertSame( Status::FAILED, $renderer->poll( '../voices' )->state );
 		$this->assertFileExists( $this->dir . '/voices/de_DE-thorsten-medium.onnx' );
 	}
+
+	/** Average colour of a part of a frame. */
+	private function color( string $video, float $second, string $crop ): array {
+		$bytes = (string) shell_exec( sprintf( '%s -v error -ss %F -i %s -frames:v 1 -vf "crop=%s,scale=1:1:flags=area" -f rawvideo -pix_fmt rgb24 -', escapeshellarg( $this->ffmpeg ), $second, escapeshellarg( $video ), $crop ) );
+		return array_values( (array) unpack( 'C3', $bytes ) );
+	}
+
+	public function test_breaking_news_gets_opener_and_insert_and_audio_neither(): void {
+		if ( '' === $this->ffmpeg || ! ( new Host() )->features()['video'] ) {
+			$this->markTestSkipped( 'No ffmpeg with drawtext, libx264 and a font.' );
+		}
+		$studio   = array( 'media' => array( 'intro' => $this->media_item( 'intro.mp4', 'video/mp4', array( '-f', 'lavfi', '-i', 'color=c=blue:s=320x240:d=1', '-pix_fmt', 'yuv420p' ) ) ) );
+		$renderer = new LocalRenderer();
+		$made     = array();
+		foreach ( array( '', "Eilmeldung ':%{pts}" ) as $words ) {
+			$job    = new RenderJob( ...array_merge( get_object_vars( $this->job() ), array( 'breaking' => $words, 'studio' => $words ? $studio : array() ) ) ); // phpcs:ignore WordPress.Arrays
+			$remote = $renderer->submit( $job );
+			$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+			$made[] = $renderer->fetch( $remote );
+		}
+		list( $plain, $result ) = $made;
+		// Intro of the studio, opener, episode.
+		$this->assertStringStartsWith( "WEBVTT\n\n00:00:02.600 -->", $result->subtitles );
+		list( $red, $green ) = $this->color( $result->path, 1.8, '1200:60:40:20' );
+		$this->assertGreaterThan( 150, $red );
+		$this->assertLessThan( 60, $green );
+		$label = '40:20:60:44';
+		$this->assertGreaterThan( 100, $this->color( $result->path, 3.2, $label )[0] - $this->color( $plain->path, 0.6, $label )[0] );
+		$this->assertStringContainsString( $job->disclosure['short'], (string) file_get_contents( $result->path ) );
+		wp_delete_file( $plain->path );
+		wp_delete_file( $result->path );
+
+		$remote = $renderer->submit( new RenderJob( ...array_merge( get_object_vars( $this->job( Availability::AUDIO ) ), array( 'breaking' => 'Eilmeldung' ) ) ) );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$this->assertStringStartsWith( "WEBVTT\n\n00:00:00.000 -->", $result->subtitles );
+		wp_delete_file( $result->path );
+	}
 }

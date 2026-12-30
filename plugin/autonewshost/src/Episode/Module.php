@@ -27,6 +27,7 @@ final class Module {
 			add_action( 'init', array( self::class, 'init' ) );
 		}
 		add_action( 'anh_episode_rendered', array( self::class, 'on_rendered' ) );
+		add_action( 'anh_episode_as_text', array( self::class, 'schedule' ), 10, 0 );
 		add_action( 'anh_ticked', array( self::class, 'schedule' ), 10, 0 );
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 0 );
 

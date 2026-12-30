@@ -27,6 +27,9 @@ def checksum(path):
     return digest.hexdigest()
 
 
+# Seconds of the opener of breaking news.
+OPENER_SECONDS = 1.6
+
 # Seconds a scene lies over the beginning of a block, and the shortest block that gets one.
 INSERT_SECONDS = 2.5
 INSERT_BLOCK = 2.0
@@ -44,7 +47,7 @@ def _with_insert(job, work, index, pictures, durations):
     frames = min(round(INSERT_SECONDS * media.FPS), int(length * media.FPS))
     shown = []
     try:
-        for number, image in enumerate(cards.insert(path, cards.SIZES[job.orientation], job.disclosure["overlay"], frames)):
+        for number, image in enumerate(cards.insert(path, cards.SIZES[job.orientation], job.disclosure["overlay"], frames, breaking=job.breaking)):
             shown.append(work / f"insert-{index:03d}-{number:03d}.png")
             image.save(shown[-1], compress_level=1)
     except RenderError:
@@ -117,6 +120,44 @@ def _held(durations, lead):
     return [durations[0] + lead] + durations[1:]
 
 
+def _with_opener(job, work, pictures, durations, lead):
+    """All pictures: the opener of breaking news, then those of the episode."""
+    if not lead or not job.breaking:
+        return pictures, _held(durations, lead)
+    opener = work / "opener.png"
+    cards.opener(job, cards.SIZES[job.orientation]).save(opener)
+    return [opener] + pictures, [OPENER_SECONDS] + _held(durations, lead - OPENER_SECONDS)
+
+
+def _silence(like, target):
+    """The sound of the opener in the format of the speech file ``like``; join_audio() adds its gap."""
+    with wave.open(str(like), "rb") as speech:
+        shape = speech.getparams()
+    with wave.open(str(target), "wb") as out:
+        out.setnchannels(shape.nchannels)
+        out.setsampwidth(shape.sampwidth)
+        out.setframerate(shape.framerate)
+        samples = round((OPENER_SECONDS - media.GAP_SECONDS) * shape.framerate)
+        out.writeframes(bytes(samples * shape.nchannels * shape.sampwidth))
+    return target
+
+
+def _joined(job, work, parts, jingle, audio):
+    """``(times, lead)``: joins the sound; ``lead`` is what comes before the first word."""
+    first = []
+    if job.breaking and job.format == "video":
+        first.append(_silence(parts[0], work / "opener.wav"))
+    if jingle:
+        first.append(jingle)
+    times = media.join_audio(first + parts, audio)
+    if job.reel and first and times[-1][2] > reel.MAX_SECONDS:
+        # A short video that is full does without the opener; the insert stays.
+        first = []
+        times = media.join_audio(parts, audio)
+    lead = times[len(first) - 1][2] if first else 0.0
+    return times[len(first):], lead
+
+
 def _studio_sound(job, work, parts, skipped):
     """The jingle as a WAV like the speech, or None."""
     if not job.jingle or job.reel:
@@ -160,7 +201,7 @@ def _video(job, work, parts, times, cues, audio, target, metadata, lead=0.0):
                 pictures, durations = reel.pictures(job, work, parts, times, cues, True)
             else:
                 pictures, durations = _animated(job, work, parts, times)
-            media.video(pictures, _held(durations, lead), audio, target, metadata)
+            media.video(*_with_opener(job, work, pictures, durations, lead), audio, target, metadata)
             return {"status": "animated"}
         except Exception as error:  # fall back to the still picture
             state = "still"
@@ -169,7 +210,7 @@ def _video(job, work, parts, times, cues, audio, target, metadata, lead=0.0):
         pictures, durations = reel.pictures(job, work, parts, times, cues, False)
     else:
         pictures, durations = _stills(job, work, times)
-    media.video(pictures, _held(durations, lead), audio, target, metadata)
+    media.video(*_with_opener(job, work, pictures, durations, lead), audio, target, metadata)
     return {"status": state, "reason": reason} if reason else {"status": state}
 
 
@@ -223,8 +264,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         audio = work / "audio.wav"
         skipped = []
         jingle = _studio_sound(job, work, parts, skipped)
-        times = media.join_audio(([jingle] if jingle else []) + parts, audio)
-        lead = times.pop(0)[2] if jingle else 0.0
+        times, lead = _joined(job, work, parts, jingle, audio)
         width = 42
         if job.reel:
             times = reel.fit_length(audio, times)
@@ -292,7 +332,8 @@ def render(job, out, synthesize=None, progress=None, voices=None):
     if len(job.voices) > 1:
         result["voices"] = [voice.id for voice in job.voices]
     if not job.reel and (job.intro or job.outro or job.jingle):
-        result["studio"] = {"intro": round(intro, 3), "jingle": round(lead, 3), "outro": round(outro, 3), "skipped": skipped}
+        opener = OPENER_SECONDS if lead and job.breaking else 0.0
+        result["studio"] = {"intro": round(intro, 3), "jingle": round(lead - opener, 3), "outro": round(outro, 3), "skipped": skipped}
     write_json(out / "result.json", result)
     report(100, "Done")
     return result

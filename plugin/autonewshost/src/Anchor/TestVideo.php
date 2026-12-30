@@ -18,6 +18,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Clip;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\RenderException;
@@ -199,7 +200,8 @@ final class TestVideo {
 	 * @param int $micro Millionths of a US dollar.
 	 */
 	private static function over_limit( int $micro ): string {
-		if ( AvatarRenderer::spent() + $micro > (int) round( (float) Config::all()['max_day_usd'] * 1000000 ) ) {
+		list( $limit, $spent ) = Limits::day( 0 );
+		if ( $spent + $micro > $limit ) {
 			return __( 'The daily limit of the avatar service would be exceeded.', 'autonewshost' );
 		}
 		$borrowed = Config::borrowed();

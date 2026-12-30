@@ -160,7 +160,8 @@
 						say( 'data-anh-added', titleOf( find( fresh[ 0 ] ) ) );
 					}
 					if ( ! stage.querySelector( '.anh-media' ) && data.keys.length ) {
-						load( data.keys.filter( function ( key ) {
+						/* A text stays: its video may be there now. */
+						load( stage.querySelector( '.anh-text' ) && data.keys.indexOf( current ) > -1 ? current : data.keys.filter( function ( key ) {
 							return key.charAt( 0 ) === 'e';
 						} )[ 0 ] || data.keys[ 0 ], null, '', true );
 					}

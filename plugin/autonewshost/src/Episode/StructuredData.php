@@ -31,7 +31,7 @@ final class StructuredData {
 	}
 
 	/**
-	 * The data of a post, empty if it cannot be played.
+	 * The data of a post, empty if visitors cannot see the episode.
 	 *
 	 * @param int $post_id Post.
 	 * @return array<string,mixed>
@@ -42,8 +42,22 @@ final class StructuredData {
 			return array();
 		}
 		$label = Record::disclosure( $record );
-		$id    = (int) $record['media']['attachment_id'];
-		$data  = array(
+		if ( Record::is_text( $record ) ) {
+			return array(
+				'@context'      => 'https://schema.org',
+				'@type'         => 'NewsArticle',
+				'headline'      => wp_strip_all_tags( get_the_title( $post_id ) ),
+				'description'   => $label['description'],
+				'articleBody'   => (string) $record['transcript'],
+				'datePublished' => (string) get_post_time( 'c', false, $post_id ),
+				'inLanguage'    => Language::of( (string) ( $record['language'] ?? '' ) ),
+				'url'           => (string) get_permalink( $post_id ),
+				'creditText'    => $label['short'],
+				'image'         => PreviewImage::url( $post_id ),
+			);
+		}
+		$id   = (int) $record['media']['attachment_id'];
+		$data = array(
 			'@context'       => 'https://schema.org',
 			'@type'          => str_starts_with( (string) $record['media']['mime'], 'video/' ) ? 'VideoObject' : 'AudioObject',
 			'name'           => wp_strip_all_tags( get_the_title( $post_id ) ),
@@ -55,7 +69,7 @@ final class StructuredData {
 			'url'            => (string) get_permalink( $post_id ),
 			'creditText'     => $label['short'],
 		);
-		$meta  = wp_get_attachment_metadata( $id );
+		$meta = wp_get_attachment_metadata( $id );
 		if ( ! empty( $meta['length'] ) ) {
 			$data['duration'] = 'PT' . (int) $meta['length'] . 'S';
 		}

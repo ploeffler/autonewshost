@@ -148,9 +148,13 @@ final class Rss {
 			return '';
 		}
 		$record = Record::get( $post->ID );
-		$id     = (int) $record['media']['attachment_id'];
-		$mime   = (string) $record['media']['mime'];
-		$url    = (string) wp_get_attachment_url( $id );
+		if ( Record::is_text( $record ) ) {
+			// Players need a file. The episode appears here as soon as its media are finished.
+			return '';
+		}
+		$id   = (int) $record['media']['attachment_id'];
+		$mime = (string) $record['media']['mime'];
+		$url  = (string) wp_get_attachment_url( $id );
 		if ( '' === $url || ( self::VIDEO === $kind && ! str_starts_with( $mime, 'video/' ) ) ) {
 			return '';
 		}

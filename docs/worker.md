@@ -32,6 +32,7 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `presenter` | nein | `name`, `voice` (Piper-Stimme, bei Modellen mit mehreren Sprechern mit Nummer wie `de_DE-mls-medium#148`; leer oder andere Sprache = Standard der Sprache), `speaker` (Nummer, falls nicht in `voice`), `length_scale` (0,5 bis 2), `image`, `figure`, `mouth`, `eyes` (siehe „Avatar und Lippenbewegung“) |
 | `co_presenters[]` | nein | bis zu 4 weitere Personen mit denselben Feldern wie `presenter`, siehe „Mehrere Personen“ |
 | `station` | nein | `name`, `logo` |
+| `breaking` | nein | Wörter der Einblendung für Eilmeldungen, höchstens 40 Zeichen; setzt sie oben links in jedes Bild und stellt einen Vorspann von 1,6 Sekunden davor (nach dem Intro). Bei `audio` ohne Wirkung; ein Kurzvideo, das sonst zu lang würde, bekommt keinen Vorspann |
 | `studio` | nein | `background` (Bild), `scenes` (Bilder je `scene`, zum Beispiel `{"desk": "pult.png"}`; fehlt eines, gilt `desk`, dann `background`, dann die Farbe), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
 
 Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`, ebenso die Dateien des Studios; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
