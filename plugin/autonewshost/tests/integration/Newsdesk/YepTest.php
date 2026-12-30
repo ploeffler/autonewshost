@@ -47,6 +47,9 @@ class YepTest extends WP_Ajax_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		ConnectionsPage::register(); // The plugin does this only in the backend.
+		foreach ( array( 'core', 'plugins', 'themes' ) as $what ) {
+			remove_action( 'admin_init', '_maybe_update_' . $what ); // Would ask WordPress.org for updates.
+		}
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		add_filter(
 			'pre_http_request',
