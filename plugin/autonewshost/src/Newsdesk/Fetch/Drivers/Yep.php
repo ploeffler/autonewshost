@@ -16,11 +16,17 @@ use Autonewshost\Newsdesk\Connections\StatusStore;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Yep has no free account endpoint; the balance of the last real answer is shown as "last known".
+ * Yep has no free account endpoint; the balance of the last real answer is shown as "last known",
+ * and the state is that of the last real search.
  */
 final class Yep implements Driver {
 
 	public const URL = 'https://platform.yep.com/api/search';
+
+	/**
+	 * Price in USD of one search with up to 20 results in the default mode "balanced".
+	 */
+	public const PRICE = 0.004;
 
 	/**
 	 * Adds the driver to the connection registry.
@@ -60,6 +66,13 @@ final class Yep implements Driver {
 	/** {@inheritDoc} */
 	public static function paid(): bool {
 		return true;
+	}
+
+	/**
+	 * Yep documents nothing that says something about a key except the paid search.
+	 */
+	public static function has_check(): bool {
+		return false;
 	}
 
 	/** {@inheritDoc} */
@@ -109,6 +122,7 @@ final class Yep implements Driver {
 	 * @param string              $query   Search terms.
 	 * @param array<string,mixed> $options language, country, include_domains, since (timestamp).
 	 * @return array<string,mixed> Decoded answer.
+	 * @throws \RuntimeException When Yep gives no answer.
 	 */
 	public static function search( Connection $c, string $query, array $options ): array {
 		$body = array(
@@ -123,7 +137,11 @@ final class Yep implements Driver {
 		if ( ! empty( $options['include_domains'] ) ) {
 			$body['include_domains'] = array_values( (array) $options['include_domains'] );
 		}
-		$data = Http::json( 'POST', self::URL, $c->get( 'key' ), $body );
+		try {
+			$data = Http::json( 'POST', self::URL, $c->get( 'key' ), $body );
+		} catch ( \RuntimeException $e ) {
+			throw new \RuntimeException( self::reason( $e->getMessage() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, masked and escaped on output.
+		}
 		$left = $data['balance']['after'] ?? null;
 		if ( is_numeric( $left ) ) {
 			StatusStore::record_meta( $c->id, array( 'balance' => (float) $left ) );
@@ -132,11 +150,29 @@ final class Yep implements Driver {
 	}
 
 	/**
-	 * Cost of an answer in USD (from "api_cost"), 0.001 when absent.
+	 * Cost of an answer in USD (from "api_cost"), PRICE when absent.
 	 *
 	 * @param array<string,mixed> $data Decoded answer.
 	 */
 	public static function cost( array $data ): float {
-		return is_numeric( $data['api_cost']['cost'] ?? null ) ? (float) $data['api_cost']['cost'] : 0.001;
+		return is_numeric( $data['api_cost']['cost'] ?? null ) ? (float) $data['api_cost']['cost'] : self::PRICE;
+	}
+
+	/**
+	 * What a failed request means, for the answers an administrator can do something about.
+	 *
+	 * @param string $message Message of Http::json().
+	 */
+	private static function reason( string $message ): string {
+		preg_match( '/^HTTP (\d{3})\b/', $message, $m );
+		switch ( $m[1] ?? '' ) {
+			case '401':
+				return __( 'Yep rejected the key (HTTP 401).', 'autonewshost' );
+			case '402':
+				return __( 'The credit at Yep is too low (HTTP 402).', 'autonewshost' );
+			case '429':
+				return __( 'Too many requests to Yep (HTTP 429). Try again later.', 'autonewshost' );
+		}
+		return $message;
 	}
 }

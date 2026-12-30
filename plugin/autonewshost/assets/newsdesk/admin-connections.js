@@ -247,6 +247,20 @@
 		} );
 	} );
 
+	/* A paid action: a double click must not send it twice. */
+	each( document.querySelectorAll( 'form[data-fc-once]' ), function ( form ) {
+		var sent = false;
+		form.addEventListener( 'submit', function ( e ) {
+			if ( sent ) {
+				e.preventDefault();
+			}
+			sent = true;
+		} );
+		window.addEventListener( 'pageshow', function () {
+			sent = false;
+		} );
+	} );
+
 	each( document.querySelectorAll( '.fc-check' ), function ( button ) {
 		button.addEventListener( 'click', function () {
 			button.disabled = true;

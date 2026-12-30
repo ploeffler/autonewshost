@@ -38,6 +38,8 @@ use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
+use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
+use Autonewshost\Newsdesk\Fetch\Providers;
 use Autonewshost\Newsdesk\Mirror\Display;
 use Autonewshost\Newsdesk\Mirror\Pickup;
 use Autonewshost\Newsdesk\Mirror\Puller;
@@ -61,7 +63,7 @@ final class ConnectionsPage {
 	 * Registers menu, actions, the status request and the assets.
 	 */
 	public static function register(): void {
-		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'mirror' ) as $action ) {
+		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'wp_ajax_anh_nd_connection_status', array( self::class, 'ajax_status' ) );
@@ -323,6 +325,15 @@ final class ConnectionsPage {
 		if ( null !== $code ) {
 			$blocked = Gate::reason_text( $code, $c );
 		}
+		if ( $c->enabled && 'no_key' !== $code && ! Editor::has_check( $c->driver ) ) {
+			if ( $s && null !== $s->called_at ) {
+				/* translators: %s: date and time */
+				$bits[] = sprintf( __( 'last search on %s', 'autonewshost' ), self::time( $s->called_at ) );
+			} elseif ( Status::UNCHECKED === $state ) {
+				/* translators: %s: name of a provider */
+				$bits[] = sprintf( __( '%s offers no free check. The state appears after the first search.', 'autonewshost' ), Repository::drivers()[ $c->driver ]::label() );
+			}
+		}
 		if ( '' === $blocked && null !== $starts && (int) $starts['remaining'] <= 0 ) {
 			$blocked = __( 'No sandbox start left today. Running sessions stay usable.', 'autonewshost' );
 		}
@@ -562,6 +573,53 @@ final class ConnectionsPage {
 		$result = ( new OpenAI( $c ) )->probe();
 		Checks::put( $c->id, OpenAI::MCP_KIND, $result );
 		self::back( 'ok' === $result['status'], __( 'Connector tested with OpenAI.', 'autonewshost' ), $c->id );
+	}
+
+	/**
+	 * "Test search" (costs one search): the only way to see whether a key of Yep works.
+	 */
+	public static function action_test_search(): void {
+		self::guard( 'anh_nd_connection_test_search' );
+		$c = Repository::get( self::posted_id() );
+		if ( ! $c || Yep::id() !== $c->driver ) {
+			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
+			return;
+		}
+		try {
+			Providers::test_search( $c );
+		} catch ( \Throwable $e ) {
+			/* translators: %s: reason */
+			self::back( false, sprintf( __( 'Test search: %s', 'autonewshost' ), Secrets::mask( $e->getMessage(), $c ) ), $c->id );
+			return;
+		}
+		Editor::check( $c, true ); // Free: takes over the balance from the answer.
+		self::back( true, __( 'Test search: OK. Yep accepts the key.', 'autonewshost' ), $c->id );
+	}
+
+	/**
+	 * Result of the last search and the button "Test search".
+	 *
+	 * @param Connection          $c   Connection of Yep.
+	 * @param array<string,mixed> $row Result of row_data().
+	 */
+	private static function render_test_search( Connection $c, array $row ): void {
+		?>
+		<h4><?php esc_html_e( 'Test search', 'autonewshost' ); ?></h4>
+		<p data-fc-conn="<?php echo esc_attr( $c->id ); ?>">
+			<span class="fc-state fc-state-<?php echo esc_attr( $row['state'] ); ?>" data-fc="state"><span aria-hidden="true"><?php echo esc_html( $row['symbol'] ); ?></span> <?php echo esc_html( $row['label'] ); ?></span>
+			<span data-fc="detail"><?php echo esc_html( $row['detail'] ); ?></span>
+		</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline" data-fc-once>
+			<input type="hidden" name="action" value="anh_nd_connection_test_search">
+			<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">
+			<?php wp_nonce_field( 'anh_nd_connection_test_search' ); ?>
+			<?php
+			/* translators: %s: price, e.g. 0.004 USD */
+			submit_button( sprintf( __( 'Test search (%s)', 'autonewshost' ), self::num( Yep::PRICE, 3 ) . "\u{a0}USD" ), 'secondary', 'submit', false );
+			?>
+		</form>
+		<p class="description"><?php esc_html_e( 'Makes one paid search with the saved key. It counts against the limit of this connection. "Check" never starts a search.', 'autonewshost' ); ?></p>
+		<?php
 	}
 
 	/**
@@ -1603,6 +1661,9 @@ final class ConnectionsPage {
 			}
 			if ( self::has_rights_check( $c->driver ) ) {
 				self::render_rights( $c );
+			}
+			if ( Yep::id() === $c->driver ) {
+				self::render_test_search( $c, $row );
 			}
 			if ( in_array( $c->driver, array( Display::id(), Puller::id() ), true ) ) {
 				self::render_mirror( $c );

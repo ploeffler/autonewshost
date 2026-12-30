@@ -30,6 +30,7 @@ final class Status {
 	 * @param int|null   $error_at   Time of the error.
 	 * @param int|null   $latency_ms Response time.
 	 * @param int        $checked_at Time of the check.
+	 * @param int|null   $called_at  Time of the real call the state comes from, null if it comes from a check.
 	 */
 	public function __construct(
 		public readonly string $state = self::UNCHECKED,
@@ -41,7 +42,8 @@ final class Status {
 		public readonly ?string $error = null,
 		public readonly ?int $error_at = null,
 		public readonly ?int $latency_ms = null,
-		public readonly int $checked_at = 0
+		public readonly int $checked_at = 0,
+		public readonly ?int $called_at = null
 	) {}
 
 	/**
@@ -61,6 +63,7 @@ final class Status {
 			'error_at'   => $this->error_at,
 			'latency_ms' => $this->latency_ms,
 			'checked_at' => $this->checked_at,
+			'called_at'  => $this->called_at,
 		);
 	}
 
@@ -80,7 +83,8 @@ final class Status {
 			isset( $a['error'] ) ? (string) $a['error'] : null,
 			isset( $a['error_at'] ) ? (int) $a['error_at'] : null,
 			isset( $a['latency_ms'] ) ? (int) $a['latency_ms'] : null,
-			(int) ( $a['checked_at'] ?? 0 )
+			(int) ( $a['checked_at'] ?? 0 ),
+			isset( $a['called_at'] ) ? (int) $a['called_at'] : null
 		);
 	}
 }

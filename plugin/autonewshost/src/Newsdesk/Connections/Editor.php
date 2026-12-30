@@ -18,7 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * The caller checks right and nonce. A driver may add static methods: default_limit_calls() gives
  * new connections a daily limit, default_settings() values for some fields, settle( $before, $settings )
  * adjusts new settings, accepts( $field, $value ) refuses a value of the wrong form, targets() names the fields
- * that say where secrets are sent.
+ * that say where secrets are sent, has_check() is false if the provider offers no free check: then
+ * the result of the last real call stays.
  */
 final class Editor {
 
@@ -206,8 +207,22 @@ final class Editor {
 			if ( null !== $row['error'] ) {
 				$row['error'] = Secrets::mask( (string) $row['error'], $c );
 			}
-			StatusStore::put( $c->id, Status::from_array( $row ) );
+			if ( Status::UNCHECKED === $status->state && ! self::has_check( $c->driver ) ) {
+				StatusStore::refresh( $c->id, Status::from_array( $row ) );
+			} else {
+				StatusStore::put( $c->id, Status::from_array( $row ) );
+			}
 		}
 		return StatusStore::get( $c->id );
+	}
+
+	/**
+	 * Whether the provider of a connection offers a free check.
+	 *
+	 * @param string $driver Driver id.
+	 */
+	public static function has_check( string $driver ): bool {
+		$class = Repository::drivers()[ $driver ] ?? null;
+		return ! $class || ! method_exists( $class, 'has_check' ) || $class::has_check();
 	}
 }
