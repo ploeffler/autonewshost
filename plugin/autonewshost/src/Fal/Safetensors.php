@@ -21,8 +21,12 @@ final class Safetensors {
 	 */
 	public const MAX_BYTES = 1073741824;
 
+	/**
+	 * Bytes that are read first; nearly every head fits.
+	 */
+	public const FIRST = 262144;
+
 	private const MAX_HEAD = 4194304;
-	private const FIRST    = 262144;
 
 	/**
 	 * Entries of the head that can name the base model.

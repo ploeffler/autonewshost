@@ -42,8 +42,11 @@ final class LoraSource {
 			return self::error( __( 'Enter the name at Hugging Face as owner/name.', 'autonewshost' ) );
 		}
 		$response = self::get( self::HUB . 'api/models/' . $name, array(), 2097152 );
-		$data     = is_wp_error( $response ) ? null : json_decode( wp_remote_retrieve_body( $response ), true );
-		$version  = is_array( $data ) ? (string) ( $data['sha'] ?? '' ) : '';
+		if ( is_wp_error( $response ) && ! preg_match( '/HTTP 40[134]/', $response->get_error_message() ) ) {
+			return $response; // Too many requests, for example, say nothing about the repository.
+		}
+		$data    = is_wp_error( $response ) ? null : json_decode( wp_remote_retrieve_body( $response ), true );
+		$version = is_array( $data ) ? (string) ( $data['sha'] ?? '' ) : '';
 		if ( ! preg_match( '/^[0-9a-f]{40}$/D', $version ) || ! empty( $data['private'] ) || ! empty( $data['gated'] ) ) {
 			return self::error( __( 'Hugging Face shows no public repository of this name. Private and gated ones do not work; upload the file instead.', 'autonewshost' ) );
 		}
@@ -94,13 +97,14 @@ final class LoraSource {
 	 * @return array{print:string,hint:string,size:int}|\WP_Error
 	 */
 	public static function look( string $url ) {
-		$size = self::size( $url );
+		$first = self::start( $url, Safetensors::FIRST );
+		$size  = is_wp_error( $first ) ? $first : self::size( $first );
 		if ( is_wp_error( $size ) ) {
 			return $size;
 		}
 		$found = Safetensors::inspect(
-			static function ( int $bytes ) use ( $url ) {
-				$response = self::get( $url, array( 'Range' => 'bytes=0-' . ( $bytes - 1 ) ), $bytes );
+			static function ( int $bytes ) use ( $url, $first ) {
+				$response = $bytes > Safetensors::FIRST ? self::start( $url, $bytes ) : $first;
 				return is_wp_error( $response ) ? $response : substr( wp_remote_retrieve_body( $response ), 0, $bytes );
 			},
 			$size
@@ -109,16 +113,23 @@ final class LoraSource {
 	}
 
 	/**
-	 * Size of a file elsewhere.
+	 * Loads the first bytes of a file.
 	 *
-	 * @param string $url Address.
+	 * @param string $url   Address.
+	 * @param int    $bytes Number of bytes.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function start( string $url, int $bytes ) {
+		return self::get( $url, array( 'Range' => 'bytes=0-' . ( $bytes - 1 ) ), $bytes );
+	}
+
+	/**
+	 * Size of the whole file.
+	 *
+	 * @param array<string,mixed> $response Answer from start().
 	 * @return int|\WP_Error
 	 */
-	private static function size( string $url ) {
-		$response = self::get( $url, array( 'Range' => 'bytes=0-7' ), 8 );
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
+	private static function size( array $response ) {
 		$range = (string) wp_remote_retrieve_header( $response, 'content-range' );
 		$whole = 206 === (int) wp_remote_retrieve_response_code( $response ) ? ( preg_match( '#/(\d+)$#D', $range, $m ) ? $m[1] : '' ) : (string) wp_remote_retrieve_header( $response, 'content-length' );
 		return ctype_digit( $whole ) ? (int) $whole : self::error( __( 'The server does not tell how large the file is, so it cannot be checked. Upload the file instead.', 'autonewshost' ) );

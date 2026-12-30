@@ -223,7 +223,7 @@ class LoraTest extends RestCase {
 		$this->assertSame( 'anna.safetensors (93.184.216.34)', $data['lora']['name'] );
 		$this->assertSame( strlen( $this->files[ $url ] ), $data['lora']['size'] );
 		$this->assertSame( 'flux-2', $data['lora']['suggestion'] );
-		$this->assertSame( array( "$url bytes=0-7", "$url bytes=0-262143" ), $this->looked_at );
+		$this->assertSame( array( "$url bytes=0-262143" ), $this->looked_at );
 		$this->assertSame( array(), self::kept() );
 		// The address can hold a token.
 		$this->assertStringNotContainsString( 'geheim', (string) wp_json_encode( get_option( 'anh_lora_' . Lora::of_member( $this->ids['member'] ) ) ) );
@@ -275,6 +275,8 @@ class LoraTest extends RestCase {
 		$this->refused( $hub, 'several' );
 		$this->files[ $api ] = (string) wp_json_encode( array( 'siblings' => array( array( 'rfilename' => 'model.ckpt' ) ) ) + $repo );
 		$this->refused( $hub, 'no .safetensors file' );
+		$this->files[ $api ] = '429';
+		$this->refused( $hub, 'HTTP 429' );
 		$this->refused( array( 'address' => 'anna/../../x' ) + $hub, 'owner/name' );
 	}
 

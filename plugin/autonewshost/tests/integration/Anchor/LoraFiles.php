@@ -86,6 +86,9 @@ trait LoraFiles {
 		if ( null === $file ) {
 			return self::http( array( 404, 'Not found' ) );
 		}
+		if ( '429' === $file ) {
+			return self::http( array( 429, '' ) );
+		}
 		if ( str_starts_with( $file, 'http' ) || str_starts_with( $file, '/' ) ) {
 			return self::http( array( 302, '', array( 'location' => $file ) ) );
 		}
