@@ -16,6 +16,7 @@ use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Style\Store;
 use Autonewshost\Usage\Budget;
 
@@ -24,6 +25,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Callers check rights, then: estimate(), submit() with an id of their own, poll() until the
  * state is done, failed or unclear.
+ *
+ * Price, order and result go over MCP first, see McpJobs. A job that fal reports as free counts
+ * with nothing against the limits, but only once it has said so.
  *
  * A job is one option. Its state only changes with a compare-and-set, and it is set to
  * "sending" before the paid request leaves. A job that is found in this state later was
@@ -221,19 +225,21 @@ final class ImageMaker {
 	 *
 	 * @param array<string,mixed> $request model, format, templates (attachments), and for submit() prompt;
 	 *                                     instead of model and templates also lora (id) and count.
-	 * @return array{usd:float|null,refusal:string}|\WP_Error `refusal` says why it cannot be made.
+	 * @return array{usd:float|null,refusal:string,free?:true}|\WP_Error `refusal` says why it cannot
+	 *         be made. `free` is there if fal will probably not charge it.
 	 */
 	public static function estimate( array $request ) {
 		$request = self::request( $request );
 		if ( is_wp_error( $request ) ) {
 			return $request;
 		}
-		$c   = Library::connection();
-		$usd = $c ? self::price( $c, $request ) : null;
+		$c    = Library::connection();
+		$free = false;
+		$usd  = $c ? self::price( $c, $request, $free ) : null;
 		return array(
 			'usd'     => $usd,
 			'refusal' => self::refusal( $c, $usd ),
-		);
+		) + ( $free ? array( 'free' => true ) : array() );
 	}
 
 	/**
@@ -480,10 +486,20 @@ final class ImageMaker {
 			return $job;
 		}
 		$body = array( 'prompt' => $request['prompt'] ) + self::options( $request, $pictures, $path ?? '' );
+		$id   = $job['id'];
+		$usd  = $job['usd'];
 		try {
 			$answer = Gate::call(
 				$c,
-				static function ( Connection $c ) use ( $request, $body ): array {
+				static function ( Connection $c ) use ( $request, $body, $id, $usd ): array {
+					try {
+						$order = self::send_mcp( $c, self::endpoint( $request ), $body, $id, $usd );
+						if ( $order ) {
+							return $order;
+						}
+					} catch ( RelayError $e ) {
+						return array( 'unclear' => $e->getMessage() );
+					}
 					try {
 						return Fal::call( 'POST', Fal::QUEUE . self::endpoint( $request ), $c, $body );
 					} catch ( \RuntimeException $e ) {
@@ -510,7 +526,7 @@ final class ImageMaker {
 		} catch ( \RuntimeException $e ) {
 			return self::unclear( $job, $e->getMessage() );
 		}
-		self::count( $job );
+		$row = self::count( $job );
 		return self::change(
 			$job,
 			array(
@@ -518,8 +534,56 @@ final class ImageMaker {
 				'since'        => time(),
 				'status_url'   => $status_url,
 				'response_url' => $response_url,
+				'request_id'   => (string) ( $answer['request_id'] ?? '' ),
+				'counted'      => $row,
 			)
 		);
+	}
+
+	/**
+	 * Orders over MCP, if it can be done there.
+	 *
+	 * @param Connection          $c        Connection.
+	 * @param string              $endpoint Endpoint.
+	 * @param array<string,mixed> $body     Input.
+	 * @param string              $id       Job.
+	 * @param float               $usd      Price.
+	 * @return array<string,string>|null Null if fal has certainly not taken it, so the queue may.
+	 * @throws RelayError If nobody knows.
+	 */
+	private static function send_mcp( Connection $c, string $endpoint, array $body, string $id, float $usd ): ?array {
+		$mcp = new McpJobs( $c );
+		if ( ! $mcp->ready() ) {
+			return null;
+		}
+		if ( isset( $body['image_urls'] ) ) {
+			// Pictures inside the request are too large for MCP: they wait in the storage of fal for a day.
+			try {
+				$body['image_urls'] = array_map( static fn( string $data ): string => self::hold( $data, $c->get( 'key' ) ), $body['image_urls'] );
+			} catch ( \Throwable $e ) {
+				return null;
+			}
+		}
+		try {
+			return $mcp->submit( $endpoint, $body, $id, $usd );
+		} catch ( RelayError $e ) {
+			if ( $e->unclear ) {
+				throw $e;
+			}
+			return null;
+		}
+	}
+
+	/**
+	 * Puts a data address into the storage of fal.
+	 *
+	 * @param string $data Data address of a picture.
+	 * @param string $key  Key.
+	 * @throws \Autonewshost\Render\Core\RenderException If it fails.
+	 */
+	private static function hold( string $data, string $key ): string {
+		list( $type, $bytes ) = explode( ';base64,', substr( $data, 5 ), 2 ) + array( '', '' );
+		return FalDriver::store( (string) base64_decode( $bytes ), $type, 'template.' . substr( (string) strrchr( $type, '/' ), 1 ), $key ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- A data address made here.
 	}
 
 	/**
@@ -534,14 +598,20 @@ final class ImageMaker {
 			return self::fail( $job, __( 'There is no fal connection with a key that is switched on.', 'autonewshost' ) );
 		}
 		$tries = $job['tries'];
+		$read  = ( new McpJobs( $c ) )->read( self::order_of( $job ) );
 		try {
-			$status = Fal::call( 'GET', $job['status_url'], $c );
-			if ( 'COMPLETED' === ( $status['status'] ?? '' ) ) {
+			if ( $read ? null !== $read['result'] : 'COMPLETED' === ( Fal::call( 'GET', $job['status_url'], $c )['status'] ?? '' ) ) {
 				++$tries; // From here on an error is one of the result.
-				$data = Fal::call( 'GET', $job['response_url'], $c );
+				$data = $read['result'] ?? Fal::call( 'GET', $job['response_url'], $c );
 				$urls = isset( $job['request']['lora'] ) ? self::addresses( $data ) : array( Fal::parse_image_url( $data ) );
 				if ( ! $urls || array_filter( $urls, static fn( string $url ): bool => ! Importer::allowed( $url ) ) ) {
 					return self::fail( $job, __( 'fal finished without a picture.', 'autonewshost' ) );
+				}
+				if ( ! empty( $read['free'] ) ) {
+					$job = self::release( $job, $c );
+					if ( ! $job ) {
+						return null;
+					}
 				}
 				return self::change(
 					$job,
@@ -563,6 +633,38 @@ final class ImageMaker {
 			return self::fail( $job, __( 'fal has not finished in time. The picture can be fetched later.', 'autonewshost' ) );
 		}
 		return self::change( $job, array( 'tries' => $tries ) );
+	}
+
+	/**
+	 * The order of a job as McpJobs knows it.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 * @return array<string,string>
+	 */
+	private static function order_of( array $job ): array {
+		return array(
+			'endpoint_id'  => self::endpoint( $job['request'] ),
+			'request_id'   => (string) ( $job['request_id'] ?? '' ),
+			'status_url'   => $job['status_url'],
+			'response_url' => $job['response_url'],
+		);
+	}
+
+	/**
+	 * Takes the cost of a job that fal did not charge out of the limits.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 * @param Connection          $c   Connection.
+	 * @return array<string,mixed>|null
+	 */
+	private static function release( array $job, Connection $c ): ?array {
+		$changed = self::change( $job, array( 'usd' => 0.0 ) );
+		if ( $changed ) {
+			global $wpdb;
+			$wpdb->update( Schema::table( 'usage' ), array( 'cost_micro' => 0 ), array( 'id' => (int) ( $job['counted'] ?? 0 ) ) );
+			ConnectionUsage::release( $c, $job['usd'] );
+		}
+		return $changed;
 	}
 
 	/**
@@ -718,9 +820,10 @@ final class ImageMaker {
 	 * Records the cost of a job.
 	 *
 	 * @param array<string,mixed> $job Job.
+	 * @return int Record.
 	 */
-	private static function count( array $job ): void {
-		Usage::add(
+	private static function count( array $job ): int {
+		return Usage::add(
 			'image',
 			array(
 				'purpose'    => self::PURPOSE,
@@ -841,10 +944,16 @@ final class ImageMaker {
 	 *
 	 * @param Connection          $c       Connection.
 	 * @param array<string,mixed> $request Checked request.
+	 * @param bool                $free    Set if fal will probably not charge it.
 	 * @return float|null Null if fal does not tell it exactly.
 	 */
-	private static function price( Connection $c, array $request ): ?float {
+	private static function price( Connection $c, array $request, bool &$free = false ): ?float {
 		$input = array( 'prompt' => 'picture' ) + self::options( $request, array_fill( 0, count( $request['templates'] ), self::EXAMPLE ), self::EXAMPLE_LORA );
+		$told  = ( new McpJobs( $c ) )->price( self::endpoint( $request ), $input );
+		if ( $told ) {
+			$free = $told['free'];
+			return $told['usd'];
+		}
 		try {
 			$data = Fal::call(
 				'POST',

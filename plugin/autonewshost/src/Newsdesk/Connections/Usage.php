@@ -98,6 +98,25 @@ final class Usage {
 	}
 
 	/**
+	 * Takes back today's cost of a call that the service did not charge. The call stays counted.
+	 *
+	 * @param Connection $c   Connection.
+	 * @param float      $usd Cost in USD.
+	 */
+	public static function release( Connection $c, float $usd ): void {
+		$today = gmdate( 'Y-m-d' );
+		$data  = (array) get_option( self::OPTION, array() );
+		if ( ( $data['day'] ?? '' ) !== $today || ! isset( $data[ $c->id ] ) ) {
+			return;
+		}
+		$row                              = self::row( (array) $data[ $c->id ] );
+		$row['usd']                       = max( 0.0, $row['usd'] - max( 0.0, $usd ) );
+		$data[ $c->id ]                   = $row;
+		$data['days'][ $today ][ $c->id ] = $row;
+		update_option( self::OPTION, $data, false );
+	}
+
+	/**
 	 * Sums per connection over the last $days days (today included).
 	 *
 	 * @param int $days 1, 7 or 30.

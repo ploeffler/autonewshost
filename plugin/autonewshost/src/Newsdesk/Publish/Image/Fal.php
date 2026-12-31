@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Newsdesk\Publish\Image;
 
+use Autonewshost\Fal\McpJobs;
+use Autonewshost\Fal\RelayError;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Driver;
 use Autonewshost\Newsdesk\Connections\Quota;
@@ -18,7 +20,8 @@ use Autonewshost\Newsdesk\Fetch\Drivers\Http;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Queue API: submit, poll the status address, read the result, return the image address.
+ * Orders over MCP, else through the queue (see McpJobs): submit, wait, read the result, return the
+ * image address.
  */
 final class Fal implements Driver {
 
@@ -231,40 +234,53 @@ final class Fal implements Driver {
 	 *
 	 * @param Connection $c      Connection.
 	 * @param string     $prompt Prompt.
-	 * @return array{url:string,model:string}
+	 * @return array{url:string,model:string,free:bool} `free` if fal did not charge it.
 	 * @throws \RuntimeException On errors, timeouts and answers without an image.
 	 */
 	public static function generate( Connection $c, string $prompt ): array {
-		$model      = self::model( $c );
-		$size       = isset( self::SIZES[ $c->get( 'size', self::DEFAULT_SIZE ) ] ) ? $c->get( 'size', self::DEFAULT_SIZE ) : self::DEFAULT_SIZE;
-		$job        = self::call(
-			'POST',
-			self::QUEUE . $model,
-			$c,
-			array(
-				'prompt'     => $prompt,
-				'image_size' => $size,
-				'num_images' => 1,
-			)
+		$model = self::model( $c );
+		$size  = isset( self::SIZES[ $c->get( 'size', self::DEFAULT_SIZE ) ] ) ? $c->get( 'size', self::DEFAULT_SIZE ) : self::DEFAULT_SIZE;
+		$input = array(
+			'prompt'     => $prompt,
+			'image_size' => $size,
+			'num_images' => 1,
 		);
+		$mcp   = new McpJobs( $c );
+		$order = null;
+		if ( $mcp->ready() ) {
+			try {
+				$order = $mcp->submit( $model, $input, wp_generate_uuid4(), (float) self::estimate( $c ) );
+			} catch ( RelayError $e ) {
+				// fal may have it: never a second order.
+				if ( $e->unclear ) {
+					throw $e;
+				}
+			}
+		}
+		$job        = $order ?? self::call( 'POST', self::QUEUE . $model, $c, $input );
 		$status_url = self::own_url( (string) ( $job['status_url'] ?? '' ) );
 		$result_url = self::own_url( (string) ( $job['response_url'] ?? '' ) );
 		$deadline   = time() + self::MAX_WAIT;
 		$state      = (string) ( $job['status'] ?? '' );
+		$read       = null;
 		while ( 'COMPLETED' !== $state ) {
 			if ( time() > $deadline ) {
 				throw new \RuntimeException( 'fal.ai: timeout' );
 			}
 			sleep( 2 );
-			$state = (string) ( self::call( 'GET', $status_url, $c )['status'] ?? '' );
+			$read  = $order ? $mcp->read( $order ) : null;
+			$state = $read
+				? ( null === $read['result'] ? '' : 'COMPLETED' )
+				: (string) ( self::call( 'GET', $status_url, $c )['status'] ?? '' );
 		}
-		$url = self::parse_image_url( self::call( 'GET', $result_url, $c ) );
+		$url = self::parse_image_url( $read['result'] ?? self::call( 'GET', $result_url, $c ) );
 		if ( '' === $url ) {
 			throw new \RuntimeException( 'fal.ai: no image in the answer' );
 		}
 		return array(
 			'url'   => $url,
 			'model' => $model,
+			'free'  => ! empty( $read['free'] ),
 		);
 	}
 

@@ -15,9 +15,9 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
 
 /**
- * The way into the library of fal: MCP over HTTP with the server fal offers for assistants, signed
- * in with the key of the connection. That server can also start models, delete and take entries out
- * of collections; only the operations listed here are ever sent.
+ * The way into fal over MCP, with the server fal offers for assistants, signed in with the key of
+ * the connection: the library, and the tools McpJobs orders with. That server can also delete and
+ * take entries out of collections; only the tools and operations listed here are ever sent.
  *
  * Every method throws a RelayError.
  */
@@ -67,6 +67,23 @@ final class Relay {
 	);
 
 	/**
+	 * Tools for orders, with the fields that may be sent. See McpJobs.
+	 */
+	private const JOBS = array(
+		'estimate_cost'          => array( 'endpoint_id', 'input' ),
+		'submit_jobs'            => array( 'requests', 'max_cost_usd' ),
+		'get_submission'         => array( 'submission_key' ),
+		'wait_for_jobs'          => array( 'jobs', 'timeout_seconds' ),
+		'cancel_job'             => array( 'endpoint_id', 'request_id', 'cancel_url' ),
+		'search_request_history' => array( 'endpoint_ids', 'include_payloads', 'limit', 'cursor' ),
+	);
+
+	/**
+	 * Fields of one order in submit_jobs.
+	 */
+	private const ORDER = array( 'index', 'endpoint_id', 'input', 'submission_key' );
+
+	/**
 	 * Number of the last request.
 	 *
 	 * @var int
@@ -109,6 +126,13 @@ final class Relay {
 	private string $account = '';
 
 	/**
+	 * Whether the server was greeted and its tools are listed.
+	 *
+	 * @var bool
+	 */
+	private bool $greeted = false;
+
+	/**
 	 * Creates the client.
 	 *
 	 * @param Connection $connection Connection with a key.
@@ -137,6 +161,14 @@ final class Relay {
 		}
 		try {
 			$this->greet();
+			foreach ( self::STUDIOS as $tool => $operations ) {
+				foreach ( $operations as $operation ) {
+					if ( ! self::fits( $this->tools[ $tool ] ?? null, $operation, self::OPERATIONS[ $tool ][ $operation ], self::TYPES ) ) {
+						throw self::changed( $tool, $operation );
+					}
+				}
+			}
+			$this->ready = true;
 		} catch ( RelayError $e ) {
 			$this->refusal = $e;
 			throw $e;
@@ -144,11 +176,52 @@ final class Relay {
 	}
 
 	/**
+	 * Whether a tool for orders is there and takes what would be sent. Reads only.
+	 *
+	 * @param string   $tool   Tool.
+	 * @param string[] $fields Fields that would be sent.
+	 * @throws RelayError If not; nothing was sent then.
+	 */
+	public function offers( string $tool, array $fields ): void {
+		try {
+			$this->greet();
+		} catch ( RelayError $e ) {
+			throw new RelayError( $e->getMessage(), $e->status, false, true );
+		}
+		$schema = $this->tools[ $tool ] ?? null;
+		$known  = is_array( $schema ) ? (array) ( $schema['properties'] ?? array() ) : array();
+		$fit    = $known && ! array_diff( $fields, self::JOBS[ $tool ] ?? array() ) && ! array_diff( $fields, array_keys( $known ) ) && ! array_diff( (array) ( $schema['required'] ?? array() ), $fields );
+		if ( $fit && 'submit_jobs' === $tool ) {
+			$item = (array) ( $known['requests']['items']['properties'] ?? array() );
+			$fit  = ! array_diff( self::ORDER, array_keys( $item ) ) && ! array_diff( (array) ( $known['requests']['items']['required'] ?? array() ), self::ORDER );
+		}
+		if ( ! $fit ) {
+			throw self::changed( $tool, 'arguments' );
+		}
+	}
+
+	/**
+	 * Calls one of the tools for orders.
+	 *
+	 * @param string              $tool   Tool.
+	 * @param array<string,mixed> $fields Arguments.
+	 * @return array<int|string,mixed> Data of the answer.
+	 * @throws RelayError If it fails; `unsent` if the tool was never called.
+	 */
+	public function tool( string $tool, array $fields ): array {
+		$this->offers( $tool, array_keys( $fields ) );
+		return $this->answer( $tool, $fields );
+	}
+
+	/**
 	 * The first requests of a connection.
 	 *
-	 * @throws RelayError If a tool is missing or was changed.
+	 * @throws RelayError If there is no usable answer.
 	 */
 	private function greet(): void {
+		if ( $this->greeted ) {
+			return;
+		}
 		$this->request(
 			'initialize',
 			array(
@@ -175,15 +248,8 @@ final class Relay {
 				break;
 			}
 		}
-		foreach ( self::STUDIOS as $tool => $operations ) {
-			foreach ( $operations as $operation ) {
-				if ( ! self::fits( $tools[ $tool ] ?? null, $operation, self::OPERATIONS[ $tool ][ $operation ], self::TYPES ) ) {
-					throw self::changed( $tool, $operation );
-				}
-			}
-		}
-		$this->tools = $tools;
-		$this->ready = true;
+		$this->tools   = $tools;
+		$this->greeted = true;
 	}
 
 	/**
@@ -334,11 +400,23 @@ final class Relay {
 		if ( ! self::fits( $this->tools[ $tool ] ?? null, $operation, array_keys( $fields ), $types ) ) {
 			throw self::changed( $tool, $operation );
 		}
+		return $this->answer( $tool, array( 'request' => array( 'operation' => $operation ) + $fields ) );
+	}
+
+	/**
+	 * Sends a call and reads what the tool says.
+	 *
+	 * @param string              $tool      Tool.
+	 * @param array<string,mixed> $arguments Arguments.
+	 * @return array<int|string,mixed>
+	 * @throws RelayError If it fails.
+	 */
+	private function answer( string $tool, array $arguments ): array {
 		$result = $this->request(
 			'tools/call',
 			array(
 				'name'      => $tool,
-				'arguments' => array( 'request' => array( 'operation' => $operation ) + $fields ),
+				'arguments' => $arguments,
 			)
 		);
 		$data   = is_array( $result['structuredContent'] ?? null ) ? $result['structuredContent'] : null;
