@@ -17,6 +17,7 @@ use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
+use Autonewshost\Newsdesk\Connectors\ToolList;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,8 +44,7 @@ final class Tools {
 	 * @return string[]
 	 */
 	public static function allowed( string $names_text ): array {
-		$names = preg_split( '/[\s,;]+/', $names_text ) ?: array();
-		return array_values( array_unique( array_filter( array_map( static fn( string $n ): string => (string) preg_replace( '/[^A-Za-z0-9_.\-]/', '', $n ), $names ) ) ) );
+		return ToolList::names( $names_text );
 	}
 
 	/**

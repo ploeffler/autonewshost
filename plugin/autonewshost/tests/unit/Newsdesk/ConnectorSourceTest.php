@@ -243,9 +243,9 @@ final class ConnectorSourceTest extends TestCase {
 	}
 
 	public function test_a_tool_the_server_does_not_offer_is_named_and_not_used(): void {
-		$k = $this->connector( array( 'tools' => 'web_search' ) );
+		$k = $this->connector( array( 'tools' => 'tavily_search' ) );
 		$this->assertNull( ConnectorSource::search( 'q' ) );
-		$this->assertStringContainsString( 'does not offer the tool web_search', Failures::of( $k->id )['reason'] );
+		$this->assertStringContainsString( 'does not offer the tool tavily_search', Failures::of( $k->id )['reason'] );
 		$this->assertFalse( ConnectorSource::available( 'search' ) );
 		$this->assertSame( array(), $this->calls );
 		$this->assertSame( 0, Budget::used_today( $k ) );

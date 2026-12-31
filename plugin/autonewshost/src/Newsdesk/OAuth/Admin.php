@@ -111,6 +111,12 @@ final class Admin {
 			self::back( false, self::error_text( (string) $r['error'] ) );
 			return;
 		}
+		/**
+		 * Fires after a connector was signed in.
+		 *
+		 * @param string $id Connector id.
+		 */
+		do_action( 'anh_nd_oauth_signed_in', (string) ( $r['id'] ?? '' ) );
 		self::back( true, __( 'Signed in.', 'autonewshost' ) );
 	}
 

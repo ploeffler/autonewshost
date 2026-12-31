@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Transport {
 
-	public const MAX_BYTES = 1048576;
+	public const MAX_BYTES = 4194304;
 
 	/**
 	 * Server address.
