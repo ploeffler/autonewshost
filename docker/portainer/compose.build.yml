@@ -12,5 +12,8 @@ services:
     build:
       context: ../..
       dockerfile: docker/Dockerfile
+      args:
+        # Weitere Stimmen zu Deutsch und Englisch, z. B. ANH_VOICES="fr es"
+        ANH_VOICES: ${ANH_VOICES:-}
   cron: *local
   anh-cron: *local

@@ -18,6 +18,7 @@ finish() {
 	local code=$?
 	[ "$code" = 0 ] || "${new[@]}" logs --tail 60 || true
 	"${new[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+	docker network rm "$COMPOSE_PROJECT_NAME-offline" >/dev/null 2>&1 || true
 	rm -rf "$tmp"
 	exit "$code"
 }
@@ -52,6 +53,43 @@ restart() { # Dienste neu starten und die Einrichtung abwarten
 	before=$(starts)
 	"${new[@]}" restart "$@" 2>/dev/null
 	until_ok 'Neustart fertig' 120 started_after "$before"
+}
+
+# FFmpeg, Schrift, Piper und Stimmen im Image, und eigene Pfade aus wp-config.php gehen vor.
+render() {
+	local service
+	for service in wordpress anh-cron; do
+		"${new[@]}" exec -T "$service" sh -ec '
+			ffmpeg -hide_banner -filters | grep -qw drawtext
+			for codec in libx264 aac libmp3lame; do ffmpeg -hide_banner -encoders | grep -qw "$codec"; done
+			test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+			piper --help >/dev/null
+			for voice in de_DE-thorsten-medium en_US-joe-medium; do test -f "/opt/anh-render/voices/$voice.onnx" -a -f "/opt/anh-render/voices/$voice.onnx.json"; done
+		' >/dev/null || fail "Programme, Schrift und Stimmen in $service"
+		ok "Programme, Schrift und Stimmen in $service"
+		same "Weg local in $service" "$("${new[@]}" exec -T "$service" wp eval '$r = new Autonewshost\Render\Local\LocalRenderer(); $a = $r->available(); echo $a->reason, implode( ",", $a->formats );')" video,audio
+	done
+
+	# Ohne Netzzugriff: WordPress hängt für die Probe nur in einem Netz ohne Ausgang, neben der Datenbank.
+	local web db net="$COMPOSE_PROJECT_NAME-offline" default="${COMPOSE_PROJECT_NAME}_default"
+	web=$("${new[@]}" ps -q wordpress)
+	db=$("${new[@]}" ps -q db)
+	docker network create --internal "$net" >/dev/null
+	docker network connect --alias db "$net" "$db"
+	docker network connect "$net" "$web"
+	docker network disconnect "$default" "$web"
+	"${new[@]}" exec -T wordpress curl -sS -m 5 https://huggingface.co >/dev/null 2>&1 && fail 'Netz für die Probe getrennt'
+	"${new[@]}" cp test/probe-local.php wordpress:/tmp/probe-local.php >/dev/null 2>&1
+	wp eval-file /tmp/probe-local.php >"$tmp/probe" 2>&1 || { cat "$tmp/probe"; fail 'Probefolgen ohne Netz'; }
+	ok 'Probefolgen Deutsch und Englisch ohne Netz, einmal ganz abgespielt'
+	docker network connect --alias wordpress "$default" "$web"
+	docker network disconnect "$net" "$web"
+	docker network disconnect "$net" "$db"
+	docker network rm "$net" >/dev/null
+
+	wp config set ANH_PIPER_VOICES /tmp/eigene-stimmen >/dev/null
+	same 'eigener Pfad in wp-config.php gilt' "$(wp eval 'echo ( new Autonewshost\Render\Local\Host() )->voices_dir();' 2>&1)" /tmp/eigene-stimmen
+	wp config delete ANH_PIPER_VOICES >/dev/null
 }
 
 fresh() {
@@ -101,6 +139,8 @@ fresh() {
 	wp option update permalink_structure '' >/dev/null
 	restart wordpress
 	same 'bewusste Rückstellung auf „Einfach“ bleibt' "$(wp option get permalink_structure)" ''
+
+	render
 }
 
 upgrade() {
@@ -170,6 +210,8 @@ upgrade() {
 	ok '.htaccess bei eigener Struktur unverändert'
 	"${new[@]}" exec -T wordpress test -e /var/www/html/wp-content/.anh-stack-permalinks || fail 'Merkzeichen gesetzt'
 	ok 'Merkzeichen auch ohne Umstellung gesetzt'
+
+	render
 }
 
 case $mode in

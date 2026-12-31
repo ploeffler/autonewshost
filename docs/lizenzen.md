@@ -160,3 +160,9 @@ Ausgangsmodell `en_US-hifi_tts_92-medium`: von Grund auf trainiert auf [Hi-Fi TT
 | `en_US-bryce-medium`, `en_US-john-medium`, `en_US-kristin-medium`, `en_US-norman-medium`, `en_US-ljspeech-*`, `en_GB-cori-high` | laut Modellkarte gemeinfrei, Training extern beschrieben; Herkunft nicht weiter geprüft |
 | `en_GB-northern_english_male-medium`, `en_GB-southern_english_female-medium` | Datensatz CC BY-SA 4.0; Folgen der Weitergabe unter gleichen Bedingungen nicht geklärt |
 | `en_US-sam-medium`, `en_US-reza_ibrahim-medium`, `en_GB-cori-medium`, `en_GB-alba-medium`, `en_GB-aru-medium`, `en_GB-vctk-medium`, `en_US-hifi_tts_92-medium`, `en_US-libritts-high` | laut Modellkarte frei (Apache-2.0, CC0 bzw. CC BY 4.0); nicht gebraucht und nicht weiter geprüft |
+
+## 7. Docker-Image (ab 1.6)
+
+`docker/Dockerfile` installiert aus den Paketquellen von Debian `ffmpeg` (mit libx264, damit GPL) und `fonts-dejavu-core` (freie Bitstream-Vera/DejaVu-Lizenz). `worker/install.py` legt Piper und seine Pakete unter `/opt/anh-render/venv` ab (Versionen und Lizenzen: Abschnitt 6, Piper unter GPL-3.0-or-later) und die Stimmen unter `/opt/anh-render/voices`; eingebaut sind nur die freigegebenen Stimmen aus Abschnitt 6. Das Plugin ruft FFmpeg und Piper als eigene Prozesse auf. Die Lizenztexte liegen im Image unter `/usr/share/doc/<Paket>/copyright` bzw. in den `*.dist-info`-Ordnern der Python-Pakete.
+
+**Offen vor dem nächsten veröffentlichten Image (2.0):** Wer das Image weitergibt, gibt GPL-Programme als Binärdateien weiter. Vorher klären, wie die Quelltexte genau der enthaltenen Paketversionen angeboten und welche Hinweise mitgegeben werden. Das gilt ebenso für Piper (samt espeak-ng-Daten), für die Namensnennungen der Stimmen und für die Bestandteile des Basisimages. Selbst gebaute Images, die niemand weitergibt, sind davon nicht betroffen. Keine Rechtsberatung.
