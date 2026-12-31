@@ -60,13 +60,37 @@ final class Installer {
 				$admin->add_cap( $cap );
 			}
 		}
+		if ( empty( $state['research'] ) ) {
+			self::grant_research( $slugs );
+		}
 		update_option(
 			self::OPTION,
 			array(
-				'hash'  => $hash,
-				'roles' => $slugs,
+				'hash'     => $hash,
+				'roles'    => $slugs,
+				'research' => true,
 			)
 		);
+	}
+
+	/**
+	 * Once: whoever may check stories by a role of their own or directly at the account may
+	 * start the counter research too.
+	 *
+	 * @param string[] $own Role slugs of the plugin; their definition decides.
+	 */
+	private static function grant_research( array $own ): void {
+		foreach ( array_diff( array_keys( wp_roles()->roles ), $own ) as $slug ) {
+			$role = get_role( (string) $slug );
+			if ( $role && ! empty( $role->capabilities[ Capabilities::REVIEW_SCRIPTS ] ) ) {
+				$role->add_cap( Capabilities::COUNTER_RESEARCH );
+			}
+		}
+		foreach ( get_users( array( 'capability' => Capabilities::REVIEW_SCRIPTS ) ) as $user ) {
+			if ( ! empty( $user->caps[ Capabilities::REVIEW_SCRIPTS ] ) && ! isset( $user->caps[ Capabilities::COUNTER_RESEARCH ] ) ) {
+				$user->add_cap( Capabilities::COUNTER_RESEARCH );
+			}
+		}
 	}
 
 	/**

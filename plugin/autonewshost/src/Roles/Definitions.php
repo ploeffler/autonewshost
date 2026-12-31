@@ -89,6 +89,7 @@ final class Definitions {
 				Capabilities::VIEW_LOG,
 				Capabilities::MANAGE_STUDIO,
 				Capabilities::MANAGE_MEDIA,
+				Capabilities::COUNTER_RESEARCH,
 			),
 			StaffRoles::EDITOR          => array(
 				Capabilities::VIEW,
@@ -99,11 +100,13 @@ final class Definitions {
 				Capabilities::TRIGGER_BREAKING,
 				Capabilities::VIEW_LOG,
 				Capabilities::MANAGE_MEDIA,
+				Capabilities::COUNTER_RESEARCH,
 			),
 			StaffRoles::SCRIPT_EDITOR   => array(
 				Capabilities::VIEW,
 				Capabilities::EDIT_SCRIPTS,
 				Capabilities::REVIEW_SCRIPTS,
+				Capabilities::COUNTER_RESEARCH,
 			),
 			StaffRoles::PRODUCER        => array(
 				Capabilities::VIEW,
@@ -128,6 +131,11 @@ final class Definitions {
 				Capabilities::VIEW_COSTS,
 				Capabilities::MANAGE_DISTRIBUTION,
 				Capabilities::VIEW_LOG,
+			),
+			// Searches for further reports; judges, edits and releases nothing.
+			StaffRoles::DEEP_SEARCH     => array(
+				Capabilities::VIEW,
+				Capabilities::COUNTER_RESEARCH,
 			),
 		);
 		$roles = array();

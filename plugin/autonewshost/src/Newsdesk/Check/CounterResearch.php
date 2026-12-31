@@ -328,6 +328,16 @@ final class CounterResearch {
 					'details'     => (string) wp_json_encode( $record ),
 				)
 			);
+
+			/**
+			 * Fires when a story was looked at.
+			 *
+			 * @param int                 $event_id Story.
+			 * @param int                 $newsroom Newsroom that pays.
+			 * @param string              $status   found, none, waiting or error.
+			 * @param array<string,mixed> $record   Record as stored.
+			 */
+			do_action( 'anh_research_done', $event_id, $newsroom, $status, $record );
 			return self::outcome( $status, $reason, '' !== $record['query'] );
 		};
 

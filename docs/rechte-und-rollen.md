@@ -6,19 +6,28 @@ Menschen haben **je Redaktion** ihre Rollen: Dieselbe Person kann in einer Redak
 
 | Rolle | Darf |
 |---|---|
-| Chefredaktion | alles Redaktionelle: Redaktionen, Team, Quellen, Schwerpunkte, Sendungen und Zeiten, Studios, Sprechtexte, Prüfung, Eilmeldungen, Freigeben, Veröffentlichen, Löschen, Protokoll, Kosten |
-| Redakteur/in | Sendungen und Zeiten, Sprechtexte, Aussagen beurteilen und neu prüfen lassen, Eilmeldungen, Bilder, Protokoll |
-| Skriptredaktion | Sprechtexte ändern, Aussagen beurteilen und neu prüfen lassen |
+| Chefredaktion | alles Redaktionelle: Redaktionen, Team, Quellen, Schwerpunkte, Sendungen und Zeiten, Studios, Sprechtexte, Prüfung, Eilmeldungen, Freigeben, Veröffentlichen, Löschen, Protokoll, Kosten, Gegenrecherche starten |
+| Redakteur/in | Sendungen und Zeiten, Sprechtexte, Aussagen beurteilen und neu prüfen lassen, Eilmeldungen, Bilder, Protokoll, Gegenrecherche starten |
+| Skriptredaktion | Sprechtexte ändern, Aussagen beurteilen und neu prüfen lassen, Gegenrecherche starten |
 | Produktion | Folgen anfordern, Studios, Bilder, Protokoll |
 | Freigabe | Folgen und Beiträge freigeben und ablehnen, Freigabe zurückziehen |
 | Beobachter/in | ansehen, Protokoll |
 | Betrieb | Folgen anfordern, Protokoll, Kosten; im Backend *Wartung*, Avatar-Grenze, Telegram, Feeds und Social-Media-Kanäle. Zugangsdaten trägt nur ein Administrator unter *Verbindungen* ein. Die Adresse des externen Takts sieht nur, wer auch das Recht für Zeitpläne hat |
+| Deep-Search | ansehen, Gegenrecherche starten; keine Aussagen beurteilen, keine Texte ändern, nichts freigeben |
 
 Ansehen dürfen alle Rollen.
 
 Gearbeitet wird im Redaktionssystem unter `/redaktion/`; welcher Weg welches Recht verlangt, steht in [rest.md](rest.md). Ins WordPress-Backend kommen von diesen Rollen nur Betrieb und wer sonst Inhalte der Website bearbeiten darf; alle anderen landen nach der Anmeldung im Redaktionssystem. **Verbindungen** und die meisten übrigen Abschnitte unter **AutoNewsHost** verlangen das WordPress-Recht `manage_options` ([backend.md](backend.md)). Zugangsdaten in Feed-Adressen sieht nur, wer die Quelle ändern darf. Virtuelle Mitarbeiter brauchen die Skriptrechte für Freigabe und zweite Prüfung. Die Rollen lassen sich mit dem Filter `anh_roles` ändern.
 
-Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_newsrooms`, `anh_manage_staff`, `anh_manage_shows`, `anh_edit_scripts`, `anh_review_scripts`, `anh_approve_episodes`, `anh_publish_episodes`, `anh_delete_episodes`, `anh_manage_schedule`, `anh_trigger_breaking`, `anh_run_jobs`, `anh_view_costs`, `anh_manage_distribution`, `anh_view_log`, `anh_manage_studio`, `anh_manage_media`.
+Die vergebenen Rechte heißen `anh_view`, `anh_manage_settings`, `anh_manage_newsrooms`, `anh_manage_staff`, `anh_manage_shows`, `anh_edit_scripts`, `anh_review_scripts`, `anh_approve_episodes`, `anh_publish_episodes`, `anh_delete_episodes`, `anh_manage_schedule`, `anh_trigger_breaking`, `anh_run_jobs`, `anh_view_costs`, `anh_manage_distribution`, `anh_view_log`, `anh_manage_studio`, `anh_manage_media`, `anh_counter_research`.
+
+### Gegenrecherche und die Rolle „Deep-Search“
+
+- Gesucht wird nur, wenn eine Redaktion **Einzelmeldungen gegenprüfen** unter **Redaktion → Profil → Gegenrecherche** einschaltet. Sie bekommt dabei ein virtuelles Teammitglied mit der Rolle *Deep-Search*, falls sie noch keines hat. Name und Beschreibung lassen sich im Team ändern. Neue Redaktionen haben von sich aus keines.
+- Ist dieses Mitglied deaktiviert, wartet die Gegenrecherche, auch die von Hand gestartete. Die Einstellung nennt den Grund.
+- An der Meldung stehen Suchwörter, Treffer, Gründe, Kosten und wer gesucht hat, mit dem Hinweis „virtuell“; das Protokoll hält beides fest.
+- **Gegenrecherche starten** verlangt das Recht `anh_counter_research` in einer Redaktion der Meldung, die den Schalter an hat. Rechte je Ressort für das Prüfen gelten auch hier. Das Update auf 1.5 gibt das Recht allen, die bisher `anh_review_scripts` hatten.
+- Einen Entwurf, zu dem niemand sonst berichtet, gibt nur ein Mensch frei, kein virtuelles Teammitglied.
 
 ## Zuordnung zu Redaktionen
 
@@ -55,7 +64,7 @@ Für Entwickler: `Autonewshost\Roles\Assignments` liest und schreibt die Rollen,
 
 ## Virtuelle Mitarbeiter
 
-Sie haben eine Rolle in ihrer Redaktion (dazu *Moderation* ohne Rechte) und handeln über ein internes Dienstkonto je Redaktion. Dieses Konto hat keine WordPress-Rolle und kein nutzbares Passwort; Anmeldung, Passwort-Reset und Anwendungspasswörter sind gesperrt, auch solange der Nachrichtenteil ruht.
+Sie haben eine Rolle in ihrer Redaktion (dazu *Moderation* ohne Rechte und *Deep-Search* nur für die Gegenrecherche) und handeln über ein internes Dienstkonto je Redaktion. Dieses Konto hat keine WordPress-Rolle und kein nutzbares Passwort; Anmeldung, Passwort-Reset und Anwendungspasswörter sind gesperrt, auch solange der Nachrichtenteil ruht.
 
 ## Moderation
 

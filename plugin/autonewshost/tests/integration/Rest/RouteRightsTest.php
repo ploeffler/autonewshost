@@ -103,6 +103,7 @@ class RouteRightsTest extends RestCase {
 				'url' => '/meldungen/{story}/pruefung',
 				'ai'  => true,
 			),
+			"POST $story/gegenrecherche"                 => array( 'url' => '/meldungen/{story}/gegenrecherche' ),
 			"GET $story/bild"                            => array( 'url' => '/meldungen/{story}/bild' ),
 			"POST $story/bild"                           => array( 'url' => '/meldungen/{story}/bild' ),
 			"POST $story/freigabe"                       => array( 'url' => '/meldungen/{story}/freigabe' ),
@@ -1047,6 +1048,10 @@ class RouteRightsTest extends RestCase {
 		$this->assertNotNull( $case, "No case for $method $path." );
 		if ( str_starts_with( $path, '/meldungen/schwerpunkte/' ) ) {
 			$this->focus( ! empty( $case['run'] ) );
+		}
+		if ( str_starts_with( $path, '/meldungen/' ) && str_ends_with( $path, '/gegenrecherche' ) ) {
+			// Without a connection for the search it only notes that it waits.
+			update_post_meta( $this->ids['home'], Autonewshost\Newsdesk\Check\ResearchSettings::META, array( 'enabled' => true ) );
 		}
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();

@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Data\Log;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Check\CounterResearch;
 use Autonewshost\Newsdesk\Check\ExternalSearch;
@@ -16,7 +17,10 @@ use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Fetch\Url;
 use Autonewshost\Newsdesk\Grouping\Grouper;
+use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\DeepSearch;
 use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Newsroom\Seeder;
 
@@ -397,6 +401,72 @@ class CounterResearchTest extends WP_UnitTestCase {
 		CounterResearch::run();
 		$this->assertSame( array(), $this->searches );
 		$this->assertSame( 'actor', CounterResearch::record( $this->event )['reason'] );
+	}
+
+	public function test_the_search_runs_and_is_logged_under_the_virtual_member(): void {
+		$this->switch_on();
+		$this->hit( 'https://other.example.net/bridge', self::OTHER );
+
+		do_action( 'anh_nd_stage_check' );
+
+		$member = DeepSearch::member( $this->newsroom );
+		$this->assertSame(
+			array(
+				'id'   => $member->id,
+				'name' => $member->name,
+			),
+			CounterResearch::record( $this->event )['actor']
+		);
+		$rows = array_values( array_filter( Log::of( 'event', $this->event ), static fn( array $row ): bool => 'counter_research' === $row['action'] ) );
+		$this->assertCount( 1, $rows );
+		$this->assertSame( Log::VIRTUAL, $rows[0]['actor_type'] );
+		$this->assertSame( $member->id, (int) $rows[0]['actor_id'] );
+	}
+
+	public function test_without_an_active_member_nothing_is_searched(): void {
+		$this->switch_on();
+		Newsrooms::set_active( DeepSearch::member( $this->newsroom )->id, false );
+		$this->hit( 'https://other.example.net/bridge', self::OTHER );
+
+		do_action( 'anh_nd_stage_check' );
+
+		$this->assertSame( array(), $this->searches );
+		$this->assertSame( DeepSearch::MISSING, CounterResearch::record( $this->event )['reason'] );
+	}
+
+	public function test_a_person_starts_it_by_hand_and_sees_terms_hits_and_cost(): void {
+		$user = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user );
+		$this->switch_on();
+		$this->hit( 'https://other.example.net/bridge', self::OTHER );
+		$this->hit( 'https://www.facebook.com/talheim', self::OTHER );
+
+		$request = new WP_REST_Request( 'GET', "/autonewshost/v1/meldungen/{$this->event}" );
+		$before  = rest_do_request( $request )->get_data()['research'];
+		$this->assertTrue( $before['can'] );
+		$this->assertSame( '', $before['status'] );
+		$this->assertStringContainsString( '≈', $before['estimate'] );
+
+		$data = rest_do_request( new WP_REST_Request( 'POST', "/autonewshost/v1/meldungen/{$this->event}/gegenrecherche" ) )->get_data();
+
+		$research = $data['research'];
+		$this->assertSame( CounterResearch::FOUND, $research['status'] );
+		$this->assertTrue( $research['manual'] );
+		$this->assertSame( DeepSearch::member( $this->newsroom )->name, $research['searcher'] );
+		$this->assertNotSame( '', $research['query'] );
+		$this->assertNotSame( '', $research['cost'] );
+		$this->assertSame( 'social', array_column( $research['protocol'], 'result', 'url' )['https://www.facebook.com/talheim'] );
+		$this->assertSame( array( false, true ), array_column( $data['reports'], 'found' ) );
+		$this->assertSame( 'multiple', $data['rating'] );
+		$this->assertContains( 'counter_research_started', array_column( Log::of( 'event', $this->event ), 'action' ) );
+	}
+
+	public function test_without_the_switch_the_story_shows_nothing_and_nobody_starts_it(): void {
+		$editor = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$this->assertFalse( Desk::may_research( $editor, $this->event() ) );
+		$this->assertWPError( Desk::research( $editor, $this->event ) );
+		$this->assertSame( array(), $this->searches );
 	}
 
 	public function test_the_settings_keep_clean_lists(): void {

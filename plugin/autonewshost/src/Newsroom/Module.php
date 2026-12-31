@@ -23,6 +23,7 @@ final class Module {
 	public static function register(): void {
 		add_action( 'init', array( PostTypes::class, 'register' ) );
 		add_action( 'init', array( Seeder::class, 'maybe_seed' ), 20 );
+		DeepSearch::register();
 		Writing::register();
 		Anchor::register();
 	}

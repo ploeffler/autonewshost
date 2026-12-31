@@ -47,7 +47,7 @@ class NewsroomTest extends WP_UnitTestCase {
 		$this->assertCount( 1, Repository::all() );
 		$newsroom = Repository::find( 'allgemein' );
 		$this->assertNotNull( $newsroom );
-		$this->assertCount( count( Roles::all() ), Repository::staff( $newsroom->id, null, false ) );
+		$this->assertCount( count( Roles::standard() ), Repository::staff( $newsroom->id, null, false ) );
 	}
 
 	/**
@@ -64,7 +64,7 @@ class NewsroomTest extends WP_UnitTestCase {
 	 */
 	public function test_every_role_has_a_virtual_member(): void {
 		$id = Repository::find( 'allgemein' )->id;
-		foreach ( array_keys( Roles::all() ) as $role ) {
+		foreach ( array_keys( Roles::standard() ) as $role ) {
 			$this->assertNotEmpty( Repository::staff( $id, $role ), $role );
 		}
 	}

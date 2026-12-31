@@ -55,7 +55,7 @@ final class Seeder {
 			return false;
 		}
 		$complete = true;
-		foreach ( array_keys( Roles::all() ) as $role ) {
+		foreach ( array_keys( Roles::standard() ) as $role ) {
 			if ( Repository::staff( $id, $role, false ) ) {
 				continue;
 			}
@@ -78,7 +78,7 @@ final class Seeder {
 	 */
 	public static function definition(): array {
 		$staff = array();
-		foreach ( Roles::all() as $role => $label ) {
+		foreach ( Roles::standard() as $role => $label ) {
 			/* translators: %s: role, e.g. "Editor". */
 			$staff[ $role ] = array( 'name' => sprintf( __( 'Virtual staff: %s', 'autonewshost' ), $label ) );
 		}
