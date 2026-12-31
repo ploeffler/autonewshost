@@ -111,7 +111,12 @@ class SandboxTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_voice_of_the_service_goes_into_the_sandbox(): void {
-		$service = new MockSoundDriver();
+		// Delivers a WAV file, so that the test needs no ffmpeg.
+		$service = new class() extends MockSoundDriver {
+			public function download( string $remote, string $key, string $path ): void {
+				file_put_contents( $path, 'RIFF' . pack( 'V', 16036 ) . 'WAVEfmt ' . pack( 'VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16 ) . 'data' . pack( 'V', 16000 ) . str_repeat( "\0", 16000 ) );
+			}
+		};
 		add_filter( 'anh_avatar_drivers', static fn(): array => array( $service ) );
 		add_filter( 'pre_http_request', static fn() => new WP_Error( 'offline' ) );
 		$episode = $this->approved();
