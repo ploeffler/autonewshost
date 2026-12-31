@@ -99,7 +99,7 @@ final class Scenes {
 					return self::ROUND;
 				}
 				// A greeting that two people share has two blocks.
-				if ( 'intro' !== $segment->type || $opened ) {
+				if ( 'intro' !== $segment->type || Segment::STATION === $segment->role || $opened ) {
 					return '';
 				}
 				$opened = true;

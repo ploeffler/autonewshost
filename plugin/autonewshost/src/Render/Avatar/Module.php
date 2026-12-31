@@ -30,6 +30,7 @@ final class Module {
 		add_filter( 'anh_render_presenter', array( Looks::class, 'presenter' ), 20, 3 );
 		add_filter( 'anh_render_co_presenters', array( Looks::class, 'co_presenters' ) );
 		add_filter( 'anh_openhands_request', array( Looks::class, 'openhands' ) );
+		add_action( 'update_post_meta', array( Looks::class, 'pin' ), 10, 3 );
 		add_filter( 'anh_renderers', array( self::class, 'renderers' ) );
 		add_filter( 'anh_renderer_order', array( self::class, 'order' ), 10, 2 );
 		add_action( 'anh_episode_rendered', array( self::class, 'finish' ) );
@@ -43,6 +44,15 @@ final class Module {
 	}
 
 	/**
+	 * Whether the avatar service can be used: it is set up and this server can put its videos
+	 * together. A used up limit or an outage does not count. While it is so, nobody has to mark
+	 * the mouth of a person.
+	 */
+	public static function ready(): bool {
+		return '' === Config::missing() && ( new Host() )->features()['video'];
+	}
+
+	/**
 	 * Filter `anh_renderers`. A renderer that is not set up is not added at all, so that it
 	 * never keeps a job waiting after all others have failed.
 	 *
@@ -51,7 +61,7 @@ final class Module {
 	 */
 	public static function renderers( $renderers ): array {
 		$renderers = is_array( $renderers ) ? $renderers : array();
-		if ( '' === Config::missing() && ( new Host() )->features()['video'] ) {
+		if ( self::ready() ) {
 			$renderers[] = Config::driver() instanceof SoundDriver ? new TalkRenderer() : new AvatarRenderer();
 		}
 		return $renderers;

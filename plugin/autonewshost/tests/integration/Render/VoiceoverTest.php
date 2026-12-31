@@ -50,6 +50,15 @@ class VoiceoverTest extends ClipsCase {
 		return array( $status, $result->subtitles );
 	}
 
+	/** @return array{state:string,reason:string,files:array<int,string>} */
+	private function finished( array $job ): array {
+		$most = 5;
+		do {
+			$answer = ( new Voiceover() )->of( $job );
+		} while ( Voiceover::WAITING === $answer['state'] && --$most > 0 );
+		return $answer;
+	}
+
 	public function test_this_server_speaks_with_the_voice_of_the_service(): void {
 		list( $status, $subtitles ) = $this->local();
 		$this->assertSame( Status::DONE, $status->state, $status->message );
@@ -88,6 +97,24 @@ class VoiceoverTest extends ClipsCase {
 		$this->assertSame( Status::DONE, $this->local()[0]->state );
 		$this->assertSame( array(), $this->service->sounds );
 		$this->assertArrayNotHasKey( 'piper', State::read( self::EPISODE ) );
+	}
+
+	public function test_the_announcement_is_spoken_with_the_voice_of_the_station(): void {
+		$job = array( 'show_id' => self::SHOW ) + $this->job()->to_array();
+
+		$job['segments'][0]['station_voice'] = 'Paid_B';
+		$this->assertSame( Voiceover::READY, $this->finished( $job )['state'] );
+		$this->assertSame( array( 'Paid_B', 'Paid_A' ), array_column( array_values( $this->service->sounds ), 1 ) );
+	}
+
+	public function test_a_voice_of_the_station_the_service_lacks_leaves_it_to_piper(): void {
+		$job = array( 'show_id' => self::SHOW ) + $this->job()->to_array();
+
+		$job['segments'][0]['station_voice'] = 'eleven:Nobody';
+		$answer                              = ( new Voiceover() )->of( $job );
+		$this->assertSame( Voiceover::PIPER, $answer['state'] );
+		$this->assertStringContainsString( 'voice of the station', $answer['reason'] );
+		$this->assertSame( array(), $this->service->sounds );
 	}
 
 	public function test_openhands_gets_sound_files_and_no_key(): void {

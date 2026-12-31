@@ -29,6 +29,11 @@ final class Template {
 		'official' => 3,
 	);
 
+	/**
+	 * Longest text of one announcement of the station.
+	 */
+	public const ANNOUNCEMENT_LENGTH = 300;
+
 	public const APPROVALS = array( 'auto', 'auto_rules', 'human_draft', 'human_required' );
 
 	public const CHANNELS = array( 'website', 'feed', 'telegram', 'social' );
@@ -68,6 +73,10 @@ final class Template {
 			'channels'              => array( 'website' ),
 			'style'                 => '',
 			'style_text'            => '',
+			// Announcement of the station before and after each episode, off unless chosen.
+			'announcement'          => false,
+			'announcement_opening'  => '',
+			'announcement_closing'  => '',
 		);
 	}
 
@@ -177,7 +186,10 @@ final class Template {
 		foreach ( array( 'format', 'commentary', 'together', 'min_rating', 'approval' ) as $key ) {
 			$data[ $key ] = sanitize_key( self::text( $in[ $key ] ) );
 		}
-		foreach ( array( 'include_contradictory', 'include_unverifiable' ) as $key ) {
+		foreach ( array( 'announcement_opening', 'announcement_closing' ) as $key ) {
+			$data[ $key ] = trim( mb_substr( sanitize_text_field( self::text( $in[ $key ] ) ), 0, self::ANNOUNCEMENT_LENGTH ) );
+		}
+		foreach ( array( 'include_contradictory', 'include_unverifiable', 'announcement' ) as $key ) {
 			$data[ $key ] = filter_var( $in[ $key ], FILTER_VALIDATE_BOOLEAN );
 		}
 		$data['focus']           = sanitize_title( self::text( $in['focus'] ) );

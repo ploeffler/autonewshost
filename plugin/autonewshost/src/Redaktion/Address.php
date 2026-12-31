@@ -24,8 +24,16 @@ final class Address {
 	 * @param string $path Place in the workspace, such as "meldungen/12".
 	 */
 	public static function url( string $path = '' ): string {
-		$url = self::pretty() ? home_url( '/' . self::SLUG . '/' ) : add_query_arg( self::QUERY, '1', home_url( '/' ) );
+		$url = self::pretty() ? self::scope() : add_query_arg( self::QUERY, '1', home_url( '/' ) );
 		return $url . ( '' === $path ? '' : '#/' . $path );
+	}
+
+	/**
+	 * The part of the site the installed app covers. With the second form it is the whole site,
+	 * because a scope cannot carry a query.
+	 */
+	public static function scope(): string {
+		return self::pretty() ? home_url( '/' . self::SLUG . '/' ) : home_url( '/' );
 	}
 
 	/**

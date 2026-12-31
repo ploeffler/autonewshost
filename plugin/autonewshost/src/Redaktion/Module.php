@@ -57,6 +57,10 @@ final class Module {
 	 * @return mixed
 	 */
 	public static function serve( $parse ) {
+		if ( Manifest::requested() ) {
+			Manifest::send();
+			exit;
+		}
 		if ( ! Address::requested() ) {
 			return $parse;
 		}

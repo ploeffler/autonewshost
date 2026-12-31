@@ -20,6 +20,7 @@ use Autonewshost\Show\Scenes;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Staff\Speaker;
 use Autonewshost\Startbild\Production as StartPictures;
+use Autonewshost\Style\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,6 +67,13 @@ final class JobFactory {
 			$script->segments,
 			Scenes::inserts( $script->segments, $type )
 		);
+		// The service speaks the announcement with the voice of the station.
+		$voice = Store::active()['voice'];
+		foreach ( $script->segments as $i => $segment ) {
+			if ( Segment::STATION === $segment->role && '' !== $voice ) {
+				$segments[ $i ]['station_voice'] = $voice;
+			}
+		}
 		if ( $cast ) {
 			$places   = array_flip( array_column( $cast, 'id' ) );
 			$segments = array_map(

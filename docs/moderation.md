@@ -25,7 +25,7 @@ Ist in der fal-Verbindung **Studios und Personen bei fal ablegen** eingeschaltet
 3. **Kleidung:** Aus dem gewählten Bild entsteht eines mit anderer Kleidung, das Gesicht bleibt. Je Sendung lässt sich ein anderes Bild wählen. Ohne Auswahl gilt das Bild der Person, ebenso, wenn das gewählte Bild gelöscht wurde.
 4. **Stimme:** dieselbe Auswahl wie auf der Teamseite, mit Hörprobe. Die Stimme des Avatar-Dienstes ändert nur, wer die Einstellungen ändern darf. Sie spricht, wenn der Server nicht selbst sprechen kann oder wenn sie für die Person eingeschaltet ist. Tempo, Tonlage, Stimmung und diesen Schalter gibt es nach dem Übernehmen auf der Seite der Person ([avatare.md](avatare.md#stimme-je-person)).
 5. **Probevideo:** Der Text **Ausdruck und Bewegung** bestimmt, wie die Person beim Sprechen wirkt. Das Video dauert 5 bis 10 Sekunden.
-6. **Übernehmen:** Erst dieser Klick legt die Person an oder ändert sie. Danach auf der Seite der Person prüfen, ob der Mund richtig sitzt; das zählt für Videos ohne Avatar-Dienst.
+6. **Übernehmen:** Erst dieser Klick legt die Person an oder ändert sie. Ist der Avatar-Dienst nicht einsatzbereit, danach auf der Seite der Person prüfen, ob der Mund richtig sitzt. Fehlen Seitenansicht oder ganze Figur, lassen sie sich im Schritt „Bild“ als Übersichtsbild bestellen und ausschneiden (siehe [Digitale Figur](avatare.md#digitale-figur-mehrere-bilder-bei-minimax-h3-max)).
 
 Bis dahin ist alles ein **Entwurf**. Man kann die Seite jederzeit schließen und unter **Anchor erstellen** weitermachen. Je Redaktion sind 20 Entwürfe möglich. **Entwurf verwerfen** löscht das Probevideo; Bilder bleiben in der Mediathek.
 

@@ -81,7 +81,9 @@ final class Clips {
 				'seconds' => round( $piece['length'] > 0 ? $piece['length'] : Pieces::estimate( $piece['clip'] ), 1 ),
 				'exact'   => $piece['length'] > 0,
 				'paid'    => $piece['paid'] / 1000000,
-				'error'   => $piece['error'],
+				'error'   => '' === $piece['error'] && ! empty( $piece['clip']['left_out'] )
+					? __( 'A picture of the digital figure was left out: it is missing, has an unusable shape, could not be sent, or the consent is missing.', 'autonewshost' )
+					: $piece['error'],
 				'round'   => $piece['round'],
 				'price'   => $make && ! isset( $asked[ $i ] ) && self::may_ask( $state, $piece ) ? self::price( $make, $i ) : null,
 				'still'   => $still,

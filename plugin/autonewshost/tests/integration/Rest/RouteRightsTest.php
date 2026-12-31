@@ -459,6 +459,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => "$staff/{member}/aussehen",
 				'body' => array( 'look' => 'kim' ),
 			),
+			"POST $staff/$id/figur"                      => array(
+				'url'  => "$staff/{member}/figur",
+				'body' => array( 'front' => 0 ),
+			),
 			"POST $staff/$id/ablage"                     => array(
 				'url'  => "$staff/{member}/ablage",
 				'body' => array( 'action' => 'check' ),

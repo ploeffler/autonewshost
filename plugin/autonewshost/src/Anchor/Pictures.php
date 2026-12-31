@@ -14,6 +14,7 @@ use Autonewshost\Fal\Library;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Style\Store;
 
@@ -56,7 +57,7 @@ final class Pictures {
 	 * All pictures a draft may use, newest first.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array<int,string> Attachment => overview, portrait, outfit, lora, cut, upload or member.
+	 * @return array<int,string> Attachment => overview, portrait, outfit, lora, views, cut, upload or member.
 	 */
 	public static function all( array $draft ): array {
 		$all = $draft['pictures'];
@@ -267,7 +268,7 @@ final class Pictures {
 	public static function cut( Actor $actor, array $draft, array $input ) {
 		$order = $draft['orders'][ NewsroomGuard::text( $input['order'] ?? '' ) ] ?? null;
 		$file  = $order && $order['image'] ? (string) get_attached_file( $order['image'] ) : '';
-		if ( ! $order || Prompts::OVERVIEW !== $order['kind'] || ! is_file( $file ) ) {
+		if ( ! $order || ! Prompts::is_sheet( $order['kind'] ) || ! is_file( $file ) ) {
 			return NewsroomGuard::invalid( array( __( 'This overview does not exist any more.', 'autonewshost' ) ) );
 		}
 		$share = array();
@@ -311,7 +312,11 @@ final class Pictures {
 				Store::keep( $image, (int) ( $meta['style_version'] ?? 0 ) );
 			}
 		}
-		return self::added( $draft, $image, self::CUT );
+		if ( Prompts::VIEWS !== $order['kind'] ) {
+			return self::added( $draft, $image, self::CUT );
+		}
+		$role = NewsroomGuard::text( $input['role'] ?? '' );
+		return self::added( $draft, $image, self::CUT, in_array( $role, Figure::ROLES, true ) ? $role : Figure::FRONT );
 	}
 
 	/**
@@ -365,14 +370,20 @@ final class Pictures {
 	 * @param array<string,mixed> $draft Draft.
 	 * @param int                 $image Attachment.
 	 * @param string              $kind  CUT or UPLOAD.
+	 * @param string              $role  Role in the digital figure; then the picture of the person stays.
 	 * @return array<string,mixed>|\WP_Error Draft.
 	 */
-	private static function added( array $draft, int $image, string $kind ) {
+	private static function added( array $draft, int $image, string $kind, string $role = '' ) {
 		$changed = Draft::change(
 			$draft['id'],
-			static function ( array $draft ) use ( $image, $kind ): array {
+			static function ( array $draft ) use ( $image, $kind, $role ): array {
 				$draft['pictures'][ $image ] = $kind;
-				$draft['picture']            = $image;
+				if ( '' === $role ) {
+					$draft['picture'] = $image;
+				} else {
+					$draft['figure']          = Draft::figure( $draft );
+					$draft['figure'][ $role ] = $image;
+				}
 				return $draft;
 			}
 		);
@@ -425,9 +436,12 @@ final class Pictures {
 		if ( Prompts::OUTFIT === $kind ) {
 			$format = self::format_of( $template );
 		}
+		if ( Prompts::VIEWS === $kind ) {
+			$format = 'landscape';
+		}
 		return array(
 			'kind'    => $kind,
-			'panels'  => Prompts::OVERVIEW === $kind ? $panels : 0,
+			'panels'  => Prompts::OVERVIEW === $kind ? $panels : ( Prompts::VIEWS === $kind ? 3 : 0 ),
 			'request' => array(
 				'prompt'    => $style['text'],
 				'model'     => self::MODEL,

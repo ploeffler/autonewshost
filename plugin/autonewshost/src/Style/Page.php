@@ -12,6 +12,9 @@ use Autonewshost\Admin\NewsroomNotice;
 use Autonewshost\Data\Log;
 use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Render\Avatar\Config as AvatarConfig;
+use Autonewshost\Render\Avatar\SoundDriver;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Studio\Repository as Studios;
 
 defined( 'ABSPATH' ) || exit;
@@ -176,11 +179,32 @@ final class Page {
 		self::area( 'imagery', __( 'Visual language', 'autonewshost' ), $style['imagery'], __( 'For example: calm, bright rooms, natural light, real materials.', 'autonewshost' ) );
 		self::area( 'rules', __( 'Basic rules', 'autonewshost' ), $style['rules'], __( 'For example: plenty of space around people, one accent colour per picture.', 'autonewshost' ) );
 		self::area( 'bans', __( 'Bans', 'autonewshost' ), $style['bans'], __( 'One per line. They always apply, whatever a newsroom, show, studio or person says.', 'autonewshost' ) );
+		self::voice( (string) $style['voice'] );
 		echo '</table><p class="submit">';
 		submit_button( __( 'Apply', 'autonewshost' ), 'primary', 'apply', false );
 		echo ' ';
 		submit_button( __( 'Save draft', 'autonewshost' ), 'secondary', 'draft', false );
 		echo '</p></form>';
+	}
+
+	/**
+	 * Row for the voice of the station. Without a voice service the stored choice is kept.
+	 *
+	 * @param string $chosen Voice.
+	 */
+	private static function voice( string $chosen ): void {
+		$driver = AvatarConfig::driver();
+		$voices = Voiceover::ready() && $driver instanceof SoundDriver ? $driver->speech()['voices'] : array();
+		echo '<tr><th scope="row"><label for="anh-style-voice">' . esc_html__( 'Voice of the station', 'autonewshost' ) . '</label></th><td>';
+		if ( ! $voices ) {
+			echo '<input type="hidden" name="style[voice]" value="' . esc_attr( $chosen ) . '"><p class="description">' . esc_html__( 'Voices are offered once a voice service is set up and switched on. Until then this server speaks the announcement.', 'autonewshost' ) . '</p></td></tr>';
+			return;
+		}
+		echo '<select id="anh-style-voice" name="style[voice]" aria-describedby="anh-style-voice-hint"><option value="">' . esc_html__( 'No voice of its own', 'autonewshost' ) . '</option>';
+		foreach ( $voices as $voice => $name ) {
+			echo '<option value="' . esc_attr( (string) $voice ) . '"' . selected( $chosen, $voice, false ) . '>' . esc_html( $name ) . '</option>';
+		}
+		echo '</select><p class="description" id="anh-style-voice-hint">' . esc_html__( 'It speaks the announcement of the shows that have it switched on, and every text it speaks costs money. The voice of a presenter is not changed by it. Do not choose a voice that imitates a real person.', 'autonewshost' ) . '</p></td></tr>';
 	}
 
 	/**
