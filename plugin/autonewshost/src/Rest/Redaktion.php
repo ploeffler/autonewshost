@@ -640,7 +640,7 @@ final class Redaktion extends Controller {
 		$paid   = (string) ( AvatarConfig::all()['voices'][ $member->id ] ?? '' );
 		$voice  = $driver instanceof SoundDriver ? (string) ( $driver->speech()['voices'][ $paid ] ?? '' ) : '';
 		return array(
-			'roles'    => (object) $roles,
+			'roles'    => $roles,
 			'model'    => (string) ( $model['label'] ?? '' ),
 			'all'      => Figure::capacity( $model ) > 1,
 			'ready'    => AvatarModule::ready(),
