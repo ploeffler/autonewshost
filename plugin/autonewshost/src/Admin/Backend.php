@@ -106,6 +106,7 @@ final class Backend {
 		}
 		$connections['avatar-service']    = self::section( __( 'Avatar service: use and limit', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( Avatar\Page::class, 'render' ) );
 		$connections['sandbox-anthropic'] = self::section( __( 'Videos in the Anthropic sandbox (untried)', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( \Autonewshost\Render\Sandbox\AnthropicPage::class, 'render' ) );
+		$connections['sandbox-openai']    = self::section( __( 'Videos in the OpenAI sandbox (untried)', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( \Autonewshost\Render\Sandbox\OpenAiPage::class, 'render' ) );
 
 		$website = $settings( self::WEBSITE );
 		if ( $newsdesk ) {
