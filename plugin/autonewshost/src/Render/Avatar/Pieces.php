@@ -65,12 +65,14 @@ final class Pieces {
 		if ( ! $model ) {
 			throw new RenderException( 'The model of the avatar service does not exist any more.' );
 		}
+		$shared = $starts ? Pair::blocks( $job, array_column( $people, 'id' ) ) : array();
 		$pieces = array();
 		foreach ( $job->segments as $block => $segment ) {
 			if ( ! empty( $segment['video'] ) ) {
 				continue; // An own video costs nothing here, see Production::plan().
 			}
 			$person = $people[ count( $people ) > 1 ? (int) ( $segment['presenter'] ?? 0 ) : 0 ] ?? $people[0];
+			$both   = (int) ( $shared[ $block ] ?? 0 );
 			$insert = (string) ( $segment['insert'] ?? '' );
 			if ( $starts && $person['id'] ) {
 				$scene                = (string) ( $segment['scene'] ?? '' );
@@ -82,26 +84,42 @@ final class Pieces {
 				}
 			}
 			$insert = in_array( $insert, RenderData::INSERTS, true ) ? RenderData::scene_file( $job->studio, $insert ) : '';
+			$left   = $both && min( array_column( $people, 'id' ) ) === $person['id'];
+			$names  = array_column( $people, 'presenter', 'id' );
+			ksort( $names );
 			foreach ( self::split( Text::sentences( (string) $segment['text'] ), $model, false !== $person['local'], self::speed( $person ) ) as $sentences ) {
+				$order = array(
+					'sentences' => $sentences,
+					'language'  => $job->language,
+					'model'     => Config::model(),
+					'title'     => $job->title,
+					'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
+					'person'    => $person['id'],
+				) + array_diff_key( $person, array( 'id' => 0 ) );
+				$clip  = Clip::create( $order + ( $both ? array() : Figure::for_clip( $model, $person['id'], $person['picture'] ) ) );
+				if ( $both ) {
+					// The picture shows two, so the clip belongs to neither of them alone.
+					$turn = array( 'side' => $left ? 0 : 1 ) + $clip;
+					$clip = Pair::clip(
+						array(
+							'person'     => 0,
+							'attachment' => $both,
+							'picture'    => Looks::picture( $both ),
+							'motion'     => '',
+						) + $clip,
+						array( $turn )
+					);
+				}
 				$pieces[] = self::piece(
 					array(
 						'block'    => (int) $block,
 						'type'     => (string) ( $segment['type'] ?? '' ),
 						'event_id' => (int) ( $segment['event_id'] ?? 0 ),
-						'person'   => $person['id'],
-						'name'     => $person['presenter'],
+						'person'   => $both ? 0 : $person['id'],
+						'name'     => $both ? implode( ' + ', $names ) : $person['presenter'],
 						'pictures' => array_filter( array( 'insert' => $insert ) ),
-					),
-					Clip::create(
-						array(
-							'sentences' => $sentences,
-							'language'  => $job->language,
-							'model'     => Config::model(),
-							'title'     => $job->title,
-							'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
-							'person'    => $person['id'],
-						) + array_diff_key( $person, array( 'id' => 0 ) ) + Figure::for_clip( $model, $person['id'], $person['picture'] )
-					)
+					) + ( $both ? array( 'names' => array_values( $names ) ) : array() ),
+					$clip
 				);
 				$insert   = '';
 			}
@@ -111,6 +129,9 @@ final class Pieces {
 			if ( empty( $segment['video'] ) && ! empty( $job->segments[ $block - 1 ]['video'] ) ) {
 				$after[ $block ] = true;
 			}
+		}
+		if ( $shared ) {
+			$pieces = Pair::merge( $pieces, (int) ( $model['max_seconds'] * self::SHARE * self::CHARS_PER_MINUTE / 60 ) );
 		}
 		return self::cover( $pieces, $after );
 	}
@@ -148,7 +169,16 @@ final class Pieces {
 	 */
 	public static function halve( array $piece ): ?array {
 		$sentences = $piece['clip']['sentences'];
-		if ( count( $sentences ) < 2 ) {
+		$turns     = $piece['clip']['turns'] ?? array();
+		if ( count( $turns ) > 1 ) {
+			// Between two voices; what is spoken already stays.
+			$at = intdiv( count( $turns ) + 1, 2 );
+			return array(
+				self::part( $piece, Pair::clip( $piece['clip'], array_slice( $turns, 0, $at ) ), $piece['pictures'] ),
+				self::part( $piece, Pair::clip( $piece['clip'], array_slice( $turns, $at ) ), array_diff_key( $piece['pictures'], array( 'insert' => '' ) ) ),
+			);
+		}
+		if ( count( $sentences ) < 2 || ( $turns && false === $piece['clip']['local'] ) ) {
 			return null;
 		}
 		$half = array_sum( array_map( 'mb_strlen', $sentences ) ) / 2;
@@ -159,13 +189,30 @@ final class Pieces {
 			$sum += mb_strlen( $sentences[ $at ] );
 			++$at;
 		} while ( $at < $last && $sum + mb_strlen( $sentences[ $at ] ) / 2 < $half );
-		$make   = static function ( array $part, array $pictures ) use ( $piece ): array {
-			$about = array_intersect_key( $piece, array_flip( array( 'block', 'type', 'event_id', 'person', 'name' ) ) );
-			$order = array_diff_key( $piece['clip'], array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via', 'left_out' ) ) );
-			return self::piece( array( 'pictures' => $pictures ) + $about, Clip::create( array( 'sentences' => $part ) + $order ) );
+		$make   = static function ( array $part, array $pictures ) use ( $piece, $turns ): array {
+			$clip = array( 'sentences' => $part ) + $piece['clip'];
+			if ( $turns ) {
+				$turn = array( 'sentences' => $part ) + array_diff_key( $turns[0], array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via' ) ) );
+				$clip = Pair::clip( $clip, array( Clip::create( $turn ) ) );
+			}
+			return self::part( $piece, $clip, $pictures );
 		};
 		$second = array_diff_key( $piece['pictures'], array( 'insert' => '' ) );
 		return array( $make( array_slice( $sentences, 0, $at ), $piece['pictures'] ), $make( array_slice( $sentences, $at ), $second ) );
+	}
+
+	/**
+	 * One of the two pieces a piece is split into.
+	 *
+	 * @param array<string,mixed>  $piece    Piece.
+	 * @param array<string,mixed>  $clip     Its new clip.
+	 * @param array<string,string> $pictures Its pictures.
+	 * @return array<string,mixed>
+	 */
+	private static function part( array $piece, array $clip, array $pictures ): array {
+		$about = array_intersect_key( $piece, array_flip( array( 'block', 'type', 'event_id', 'person', 'name', 'names' ) ) );
+		$order = array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via', 'left_out', 'spans', 'orders', 'split' ) ) );
+		return self::piece( array( 'pictures' => $pictures ) + $about, Clip::create( $order ) );
 	}
 
 	/**
@@ -202,7 +249,17 @@ final class Pieces {
 	 * @param array<string,mixed> $clip Clip.
 	 */
 	public static function mark( array $clip ): string {
-		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via', 'title', 'attachment', 'person', 'left_out' ) ) ) ) );
+		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via', 'title', 'attachment', 'person', 'left_out', 'spans', 'orders', 'split', 'turns' ) ) ) + self::turn_marks( $clip ) ) );
+	}
+
+	/**
+	 * What makes the turns of a clip with two presenters what they are; nothing for others.
+	 *
+	 * @param array<string,mixed> $clip Clip.
+	 * @return array<string,string[]>
+	 */
+	private static function turn_marks( array $clip ): array {
+		return empty( $clip['turns'] ) ? array() : array( 'turns' => array_map( array( self::class, 'mark' ), $clip['turns'] ) );
 	}
 
 	/**
