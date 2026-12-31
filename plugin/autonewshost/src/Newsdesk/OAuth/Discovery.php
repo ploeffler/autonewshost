@@ -70,7 +70,7 @@ final class Discovery {
 	 * Checks authorization server metadata: https endpoints and S256 support.
 	 *
 	 * @param array<mixed> $meta Decoded metadata.
-	 * @return array{issuer:string,authorization_endpoint:string,token_endpoint:string,registration_endpoint:string,revocation_endpoint:string,scopes:string[]}|null Null when the server cannot be used.
+	 * @return array{issuer:string,authorization_endpoint:string,token_endpoint:string,registration_endpoint:string,revocation_endpoint:string,client_id_metadata:bool,iss_in_answer:bool,scopes:string[]}|null Null when the server cannot be used.
 	 */
 	public static function parse_server( array $meta ): ?array {
 		$out = array();
@@ -89,7 +89,9 @@ final class Discovery {
 			$value       = (string) ( $meta[ $key ] ?? '' );
 			$out[ $key ] = str_starts_with( $value, 'https://' ) ? $value : '';
 		}
-		$out['scopes'] = array_values( array_filter( array_map( 'strval', (array) ( $meta['scopes_supported'] ?? array() ) ) ) );
+		$out['client_id_metadata'] = true === ( $meta['client_id_metadata_document_supported'] ?? false );
+		$out['iss_in_answer']      = true === ( $meta['authorization_response_iss_parameter_supported'] ?? false );
+		$out['scopes']             = array_values( array_filter( array_map( 'strval', (array) ( $meta['scopes_supported'] ?? array() ) ) ) );
 		return $out;
 	}
 
@@ -109,7 +111,7 @@ final class Discovery {
 	 *
 	 * @param string   $resource_url Address of the MCP server.
 	 * @param callable $get          fn( string $url ): ?array — decoded JSON of an https GET or null.
-	 * @return array{issuer:string,authorization_endpoint:string,token_endpoint:string,registration_endpoint:string,revocation_endpoint:string,scopes:string[]}|null
+	 * @return array{issuer:string,authorization_endpoint:string,token_endpoint:string,registration_endpoint:string,revocation_endpoint:string,client_id_metadata:bool,iss_in_answer:bool,scopes:string[]}|null
 	 */
 	public static function run( string $resource_url, callable $get ): ?array {
 		$issuers = array();

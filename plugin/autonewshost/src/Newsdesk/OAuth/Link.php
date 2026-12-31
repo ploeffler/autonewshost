@@ -42,16 +42,25 @@ final class Link {
 	private $form;
 
 	/**
+	 * Whether the sign-in server can read this site: fn(): bool.
+	 *
+	 * @var callable
+	 */
+	private $is_public;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param callable|null $get  Discovery GET.
-	 * @param callable|null $json Registration POST.
-	 * @param callable|null $form Token POST.
+	 * @param callable|null $get       Discovery GET.
+	 * @param callable|null $json      Registration POST.
+	 * @param callable|null $form      Token POST.
+	 * @param callable|null $is_public Whether the sign-in server can read this site.
 	 */
-	public function __construct( ?callable $get = null, ?callable $json = null, ?callable $form = null ) {
-		$this->get  = $get ?? array( Session::class, 'wp_get' );
-		$this->json = $json ?? array( Session::class, 'wp_json' );
-		$this->form = $form ?? array( Session::class, 'wp_post' );
+	public function __construct( ?callable $get = null, ?callable $json = null, ?callable $form = null, ?callable $is_public = null ) {
+		$this->get       = $get ?? array( Session::class, 'wp_get' );
+		$this->json      = $json ?? array( Session::class, 'wp_json' );
+		$this->form      = $form ?? array( Session::class, 'wp_post' );
+		$this->is_public = $is_public ?? array( ClientFile::class, 'is_public' );
 	}
 
 	/**
@@ -79,12 +88,15 @@ final class Link {
 
 	/**
 	 * Begins a sign-in: finds the endpoints, registers the client when needed and returns the address for the browser.
+	 * A server that registers nothing but reads a sign-in file gets the file of this site, or the shared one
+	 * when the server cannot read this site (see ClientFile).
 	 *
 	 * @param Connector $k       Connector.
 	 * @param int       $user_id Admin who signs in.
+	 * @param bool      $shared  Use the shared file although the site looks public.
 	 * @return array{url:string}|array{error:string} error: discovery, registration or address.
 	 */
-	public function begin( Connector $k, int $user_id ): array {
+	public function begin( Connector $k, int $user_id, bool $shared = false ): array {
 		if ( 'https' !== strtolower( (string) wp_parse_url( $k->url, PHP_URL_SCHEME ) ) ) {
 			return array( 'error' => 'address' );
 		}
@@ -99,7 +111,13 @@ final class Link {
 			$client = '';
 		}
 		$redirect = self::redirect_uri();
-		if ( '' === $client ) {
+		$file     = ClientFile::applies( $server );
+		$shared   = $file && ( $shared || ! ( $this->is_public )() );
+		if ( $file ) {
+			// Chosen anew each time: the site may have become public or private since the last sign-in.
+			$client   = $shared ? ClientFile::SHARED : ClientFile::own_url();
+			$redirect = $shared ? ClientFile::SHARED_RETURN : $redirect;
+		} elseif ( '' === $client ) {
 			if ( '' === $server['registration_endpoint'] ) {
 				return array( 'error' => 'registration' );
 			}
@@ -109,9 +127,12 @@ final class Link {
 				return array( 'error' => 'registration' );
 			}
 		}
-		Store::save_client( $k->id, $server, $client );
+		// A stored token belongs to its client: it keeps it until the new sign-in succeeds.
+		if ( ! $known['token'] || $client === $known['client_id'] ) {
+			Store::save_client( $k->id, $server, $client );
+		}
 		$verifier = Pkce::verifier();
-		$state    = Pkce::state();
+		$state    = $shared ? ClientFile::shared_state( Pkce::state() ) : Pkce::state();
 		set_transient(
 			self::pending_key( $state ),
 			array(
@@ -119,10 +140,13 @@ final class Link {
 				'verifier' => $verifier,
 				'user'     => $user_id,
 				'url'      => $k->url,
+				'server'   => $server,
+				'client'   => $client,
+				'redirect' => $redirect,
 			),
 			self::PENDING_SECONDS
 		);
-		return array( 'url' => Flow::authorization_url( $server['authorization_endpoint'], $client, $redirect, Pkce::challenge( $verifier ), $state, '', $k->url ) );
+		return array( 'url' => Flow::authorization_url( $server['authorization_endpoint'], $client, $redirect, Pkce::challenge( $verifier ), $state, $file ? ClientFile::scope( $k->url ) : '', $k->url ) );
 	}
 
 	/**
@@ -140,20 +164,29 @@ final class Link {
 			return array( 'error' => 'state' );
 		}
 		delete_transient( self::pending_key( $state ) ); // One use only.
+		$server = (array) $pending['server'];
+		// RFC 9207, for sign-ins with a file: the answer must come from the server that was asked, before anything in it counts.
+		if ( ClientFile::applies( $server ) ) {
+			$iss = (string) ( $query['iss'] ?? '' );
+			if ( '' !== $iss ? $iss !== $server['issuer'] : ! empty( $server['iss_in_answer'] ) ) {
+				return array( 'error' => 'issuer' );
+			}
+		}
 		$read = Flow::callback( $query, $state );
 		if ( isset( $read['error'] ) ) {
 			return $read;
 		}
-		$known = Store::get( (string) $pending['id'] );
-		$ep    = (string) ( $known['server']['token_endpoint'] ?? '' );
-		if ( '' === $ep || '' === $known['client_id'] ) {
+		$ep     = (string) ( $server['token_endpoint'] ?? '' );
+		$client = (string) $pending['client'];
+		if ( '' === $ep || '' === $client ) {
 			return array( 'error' => 'token' );
 		}
-		$answer = ( $this->form )( $ep, Flow::code_request( $read['code'], (string) $pending['verifier'], $known['client_id'], self::redirect_uri(), (string) $pending['url'] ) );
+		$answer = ( $this->form )( $ep, Flow::code_request( $read['code'], (string) $pending['verifier'], $client, (string) $pending['redirect'], (string) $pending['url'] ) );
 		$token  = 200 === (int) $answer['status'] ? Flow::token( (array) $answer['data'], $now ) : null;
 		if ( ! $token ) {
 			return array( 'error' => 'token' );
 		}
+		Store::save_client( (string) $pending['id'], $server, $client );
 		Store::save_token( (string) $pending['id'], $token );
 		return array( 'id' => (string) $pending['id'] );
 	}

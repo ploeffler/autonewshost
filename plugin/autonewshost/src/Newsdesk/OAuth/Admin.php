@@ -39,6 +39,7 @@ final class Admin {
 			'address'       => __( 'The connector address must use https.', 'autonewshost' ),
 			'discovery'     => __( 'The server does not offer a sign-in the plugin can use (it needs https and PKCE).', 'autonewshost' ),
 			'registration'  => __( 'The sign-in server did not accept the registration of this site.', 'autonewshost' ),
+			'issuer'        => __( 'The answer did not come from the sign-in server that was asked. Please start again.', 'autonewshost' ),
 			'state'         => __( 'The sign-in expired or does not belong to this session. Please start again.', 'autonewshost' ),
 			'access_denied' => __( 'The sign-in was cancelled at the provider.', 'autonewshost' ),
 			'token'         => __( 'The provider did not hand out a token.', 'autonewshost' ),
@@ -89,7 +90,7 @@ final class Admin {
 			self::back( false, __( 'Connector not found.', 'autonewshost' ) );
 			return;
 		}
-		$r = ( new Link() )->begin( $k, get_current_user_id() );
+		$r = ( new Link() )->begin( $k, get_current_user_id(), ! empty( $_POST['shared'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran.
 		if ( isset( $r['error'] ) ) {
 			self::back( false, self::error_text( $r['error'] ) );
 			return;
@@ -154,7 +155,9 @@ final class Admin {
 			'renew'      => __( 'Signed in; the access is renewed automatically on the next use.', 'autonewshost' ),
 			'again'      => __( 'Sign in again: the access ran out or was withdrawn.', 'autonewshost' ),
 		);
-		$token  = Store::get( $k->id )['token'];
+		$stored = Store::get( $k->id );
+		$token  = $stored['token'];
+		$file   = ClientFile::applies( $stored['server'] ) || ClientFile::is_elevenlabs( $k->url );
 		echo '<h4>' . esc_html__( 'Sign-in (OAuth)', 'autonewshost' ) . '</h4><p>' . esc_html( $labels[ $status ] );
 		if ( $token && $token->expires_at > 0 ) {
 			/* translators: %s: date and time */
@@ -165,6 +168,13 @@ final class Admin {
 			echo '<div class="notice notice-warning inline"><p>⚠ ' . esc_html__( 'The return address of this site is not public. The sign-in only works if the browser you use can open it (for example on the same network).', 'autonewshost' ) . '</p></div>';
 		}
 		echo '<p class="description">' . esc_html__( 'The plugin asks the server of the connector for its sign-in, registers itself there and sends you to the provider. Tokens are stored encrypted. Without a limit and an allow-list the connector stays off.', 'autonewshost' ) . ' ' . esc_html( sprintf( /* translators: %s: return address */ __( 'Return address: %s', 'autonewshost' ), Link::redirect_uri() ) ) . '</p>';
+		$public = $file && ClientFile::is_public();
+		if ( $file ) {
+			/* translators: %s: address of the return page */
+			$shared_text = sprintf( __( 'This provider reads a public sign-in file instead of registering the site. A website it cannot reach from the internet uses the file and the return page of autonewshost (%s): the provider sends your browser there, and you continue to your website with one click.', 'autonewshost' ), ClientFile::SHARED_RETURN );
+			/* translators: %s: address of the sign-in file */
+			echo '<p class="description">' . esc_html( $public ? sprintf( __( 'This provider reads a public sign-in file instead of registering the site. This website serves it at %s.', 'autonewshost' ), ClientFile::own_url() ) : $shared_text ) . '</p>';
+		}
 		foreach ( array(
 			'anh_nd_oauth_start'   => 'signed_in' === $status || 'renew' === $status ? __( 'Sign in again', 'autonewshost' ) : __( 'Sign in', 'autonewshost' ),
 			'anh_nd_oauth_signout' => __( 'Sign out and revoke', 'autonewshost' ),
@@ -174,6 +184,9 @@ final class Admin {
 			}
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="fc-inline"><input type="hidden" name="action" value="' . esc_attr( $action ) . '"><input type="hidden" name="id" value="' . esc_attr( $k->id ) . '">';
 			wp_nonce_field( $action );
+			if ( 'anh_nd_oauth_start' === $action && $public ) {
+				echo '<p><label><input type="checkbox" name="shared" value="1"> ' . esc_html__( 'The provider cannot reach this website (for example, it is behind a firewall): use the return page of autonewshost.', 'autonewshost' ) . '</label></p>';
+			}
 			submit_button( $label, 'secondary', 'submit', false );
 			echo '</form> ';
 		}
