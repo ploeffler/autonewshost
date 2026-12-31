@@ -48,7 +48,7 @@ Requirements:
 
 The collecting and checking came from the plugin Cross-Source Fact Check. That plugin is not required. If it is still active, this part of Autonewshost rests; its data can be taken over under AutoNewsHost > Maintenance > Migration.
 
-The interface is in English and German; the news part and the new texts also exist in 22 more languages, machine translated. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
+The interface is in English and German; the news part, including its new texts, also exists in 22 more languages, machine translated, while texts outside the news part stay English there. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
 
 == External services ==
 
@@ -153,7 +153,7 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 * Avatar service: a smaller picture size per model with its own price and a cut at 720p or more; LTX-2.3 Distilled as a further, untested model, HeyGen stays the default.
 * `/redaktion/` can be installed as an app, with its own symbol; an animated symbol shows while an order runs.
 * REST interface: `GET /oauth/client` (the sign-in file), `POST /sendungen/folgen/{id}/video-neu`, `POST /sendungen/folgen/{id}/gegenpositionen`, `POST /redaktion/mitarbeiter/{id}/figur` and `POST /newsdesk/connectors/{id}/tools`, plus new fields for shows (`together`, `announcement`, `station_voice`, `makes`), episodes (`voice_note`, `can.retry`), stories (`research.detail`) and presenters (`figure`, `lips_by_service`).
-* Translations: German complete; the news part and all new texts of 1.6 are also there in 22 more languages. Those files name themselves machine translated and are not checked by native speakers yet; what is missing falls back to English.
+* Translations: German complete; the news part, including its 89 new texts of 1.6, is also there in 22 more languages, the texts outside the news part stay English there. Those files name themselves machine translated and are not checked by native speakers yet; what is missing falls back to English.
 * Documentation up to date: REST interface, privacy page and this readme.
 * Not yet checked against the real services: the sandboxes at Anthropic and OpenAI (both off by default), the video with two people, the model LTX-2.3 Distilled, the tool names at ElevenLabs, the announcement with the voice of the station at a live service, and the second image service with a real order. The paid trials and Peter's hand checks follow after the release.
 

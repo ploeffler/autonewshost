@@ -6,8 +6,8 @@ Stand 31.12.2026, `main` mit allen Zeilen der Wellen 31 bis 38 (Basis `d711e44`,
 
 Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 und der Erweiterung GD; die WP-Testsuite lief nicht (kein `WP_TESTS_DIR` eingerichtet, siehe unten).
 
-- **Prüfbericht:** `bin/verify.sh` (Lint, Unit-Tests), vollständige Ausgabe im PR.
-- **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt (5.413 Einträge), alle 25 Sprachen nachgezogen, die 89 neuen Texte des Nachrichtenteils in die 22 maschinellen Sprachen übersetzt, `.mo` und die 750 JSON-Dateien der Skripte neu gebaut; die Übersetzungstests der Unit-Suite prüfen Vollständigkeit und Kopfzeilen.
+- **Prüfbericht:** `bin/verify.sh` mit eingerichteter WP-Testsuite (Lint, Unit-Tests, WP-Testsuite), vollständige Ausgabe im PR.
+- **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt (5.317 Texte, davon 297 neu in 1.6), alle 25 Sprachen nachgezogen, die 89 neuen Texte des Nachrichtenteils in die 22 maschinellen Sprachen übersetzt, `.mo` und die 750 JSON-Dateien der Skripte neu gebaut; die Übersetzungstests der Unit-Suite prüfen Vollständigkeit und Kopfzeilen.
 - **Doku gegen den Code:** `docs/rest.md` wurde gegen die in `src/Rest/` und `src/Newsdesk/` angemeldeten Wege abgeglichen, `docs/datenschutz.md` und `readme.txt` gegen die neuen Wege und Dienste der Wellen 31 bis 38.
 
 **Nicht geprüft wurden echte Dienste.** Kein Aufruf ging an Anthropic, OpenAI, ElevenLabs, fal, eine Suche, einen Avatar-Dienst, Telegram, OpenHands oder ein Newsletter-Plugin; es entstanden keine Kosten. Docker-Images gibt es in 1.6 nicht (Entscheidung Peter, 31.12.2026, Karte „Automerge samt Release“), also auch keinen Durchlauf des Stapels.
@@ -18,8 +18,8 @@ Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 
 |---|---|
 | Lint (PHPCS) | grün, 1.008 Dateien ohne Befund |
 | Unit-Tests | grün: 498 Tests mit 106.043 Zusicherungen (Hauptsuite) und 1.794 Tests mit 17.176 Zusicherungen (Nachrichtenteil samt Übersetzungstests), eine Warnung aus einer Testvorgabe (`publisher_count` fehlt dort, seit 1.5 unverändert) |
-| WP-Testsuite | in dieser Umgebung nicht gelaufen (`WP_TESTS_DIR` nicht gesetzt); die CI führt sie aus |
-| Übersetzungen: `.pot` 5.413 Einträge, 25 Sprachen, 750 JSON-Dateien | Deutsch vollständig; die 22 maschinellen Sprachen mit allen Texten des Nachrichtenteils, darunter die 89 neuen Texte aus 1.6. Texte außerhalb des Nachrichtenteils bleiben dort englisch, wie in 1.5 |
+| WP-Testsuite | grün: 2.907 Tests mit 26.537 Zusicherungen, 7 übersprungen (WordPress 7.2, MariaDB 11.8, mit FFmpeg), dazu die Suite des Nachrichtenteils mit 27 Tests und 327 Zusicherungen |
+| Übersetzungen: `.pot` 5.317 Texte (297 neu), 25 Sprachen, 750 JSON-Dateien | Deutsch vollständig (5.317 Texte, keine Lücke); die 22 maschinellen Sprachen haben den ganzen Nachrichtenteil samt seinen 89 neuen Texten aus 1.6. Die 208 neuen Texte außerhalb des Nachrichtenteils bleiben dort englisch, wie schon in 1.5 |
 | `docs/rest.md` gegen `src/Rest/` und `src/Newsdesk/` | alle in 1.6 neuen Wege eingetragen: `GET /oauth/client`, `POST /sendungen/folgen/{id}/video-neu`, `POST /sendungen/folgen/{id}/gegenpositionen`, `POST /redaktion/mitarbeiter/{id}/figur`, `POST /newsdesk/connectors/{id}/tools`; dazu die neuen Felder an Sendung, Folge, Meldung und Person |
 | `readme.txt` und `docs/datenschutz.md` | neue Dienste und Datenflüsse eingetragen: Anthropic-Sandbox, OpenAI-Sandbox, ElevenLabs samt Anmeldedatei und Rücksprungseite, Senderstimme und Senderansage, Figur bei H3 Max, Stimme von fal auf allen Videowegen, Yep ohne Land |
 | Verhalten ohne neue Schalter | wie 1.5, außer: mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme (kostet je Folge); beide Sandbox-Wege sind ab Werk aus |
@@ -115,7 +115,7 @@ Diese Liste ist keine Bedingung für das Release (Peter, 31.12.2026: „wenn gr�
 
 ## Offen
 
-- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst.
+- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst. Sie decken den Nachrichtenteil ab; die 208 neuen Texte außerhalb (Einrichtung, Redaktionsoberfläche, Kosten) stehen dort noch englisch und fallen auf Englisch zurück. Eine Übersetzung dieser Texte braucht einen bezahlten Übersetzungsdienst und gehört nicht zu X-A.
 - **Version:** R-A setzt `Stable tag`, Plugin-Kopf und `ANH_VERSION` mit dem Versions-PR auf 1.6. In diesem PR stehen sie noch auf 1.5.
 - **Unerprobte Wege:** siehe oben; die Kennzeichnung entfällt erst nach dem jeweiligen Versuch.
 - **Docker-Image:** I-A ändert `docker.yml`, löst es aber nicht aus; ein Image gibt es zu 1.6 nicht. Vor einem Image zu 2.0 sind die Lizenzpflichten zu klären.
