@@ -425,6 +425,7 @@
 		no_story: __( 'no usable story', 'autonewshost' ),
 		no_text: __( 'too little checked material for a text', 'autonewshost' ),
 		type_language: __( 'this show type does not know the language of the show yet', 'autonewshost' ),
+		no_ai: __( 'the AI did not answer for two days', 'autonewshost' ),
 		/* translators: %d: number of presenters, at least 2. */
 		'missing: presenters': __( 'there were not %d active presenters', 'autonewshost' ),
 		/* translators: %d: number of voices, at least 2. */

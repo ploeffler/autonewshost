@@ -200,6 +200,8 @@ audio.anh-s-media { background: none; }
 		avatar: __( 'Video from the avatar service', 'autonewshost' ),
 		openhands: __( 'Video with drawn figure or picture (OpenHands)', 'autonewshost' ),
 		local: __( 'Video with a still picture (this server)', 'autonewshost' ),
+		'sandbox-anthropic': __( 'Video from the Anthropic sandbox (untested)', 'autonewshost' ),
+		'sandbox-openai': __( 'Video from the OpenAI sandbox (untested)', 'autonewshost' ),
 	};
 	const reasons = {
 		'The avatar service is switched off.': __( 'The avatar service is switched off.', 'autonewshost' ),
@@ -671,6 +673,22 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* Who writes and who makes the video of the next episode. */
+	function WhoMakes( { makes } ) {
+		if ( ! makes ) {
+			return null;
+		}
+		const texts = makes.texts.join( ', ' ) || __( 'no AI', 'autonewshost' );
+		const video = ways[ makes.video ] || makes.video || __( 'no video', 'autonewshost' );
+		return el(
+			'p',
+			{ className: 'anh-s-soft' },
+			/* translators: 1: names of AI services, 2: way the video is made. */
+			sprintf( __( 'Text: %1$s. Video: %2$s.', 'autonewshost' ), texts, video ),
+			makes.settings && el( Fragment, null, ' ', el( 'a', { href: makes.settings }, __( 'Change under Connections', 'autonewshost' ) ) )
+		);
+	}
+
 	/* Breaking news: whether an episode could be made right now, and what happens if not. */
 	function Breaking( { show, onShow } ) {
 		const { on, minutes, person, deputy, ready, checks, ways: chain, service } = show.eilmeldung;
@@ -1087,6 +1105,7 @@ audio.anh-s-media { background: none; }
 						__( 'Make an episode now', 'autonewshost' )
 					)
 			),
+			show.can.produce && el( WhoMakes, { makes: show.makes } ),
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
 			el( Times, props ),
@@ -1395,6 +1414,10 @@ audio.anh-s-media { background: none; }
 			if ( waits( error, episode.needs ) ) {
 				return waits( error, episode.needs );
 			}
+			if ( error.startsWith( 'ai not available: ' ) ) {
+				/* translators: %s: name of the AI connection, for administrators with its error. */
+				return sprintf( __( 'The AI cannot write the text: %s. The work goes on as soon as it answers, for two days at most.', 'autonewshost' ), error.slice( 18 ) );
+			}
 			if ( error.endsWith( ' not available' ) ) {
 				return __( 'The AI connection is not available or its limit is reached. The work goes on as soon as it answers.', 'autonewshost' );
 			}
@@ -1692,6 +1715,7 @@ audio.anh-s-media { background: none; }
 			),
 			waiting && el( 'div', { className: 'anh-r-note', role: 'status' }, el( Waits, { job: waiting, reload: episode.reload } ) ),
 			text && ! waiting && el( Working, { running: working && ! ( data.status === 'planned' && work.error ), error: work.status === 'failed' }, text ),
+			data.can.retry && el( 'p', null, el( Action, { name: 'retry', busy, onClick: () => decide( 'retry', '/video-neu', __( 'The video is being made again.', 'autonewshost' ) ) }, __( 'Try the video again', 'autonewshost' ) ) ),
 			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
 			/* translators: %s: reason. */
 			data.voice_note && el( 'p', { className: 'anh-r-note' }, sprintf( __( 'The voice service did not speak, Piper does: %s', 'autonewshost' ), data.voice_note ) ),

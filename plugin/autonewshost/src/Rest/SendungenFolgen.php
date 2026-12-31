@@ -70,6 +70,7 @@ final class SendungenFolgen extends Controller {
 			array( 'POST', $episode . '/freigeben', Capabilities::APPROVE_EPISODES, 'approve' ),
 			array( 'POST', $episode . '/ablehnen', Capabilities::APPROVE_EPISODES, 'reject' ),
 			array( 'POST', $episode . '/zuruecknehmen', Capabilities::APPROVE_EPISODES, 'withdraw' ),
+			array( 'POST', $episode . '/video-neu', Capabilities::APPROVE_EPISODES, 'retry_video' ),
 			array( 'DELETE', $episode, Capabilities::DELETE_EPISODES, 'delete' ),
 			array( 'POST', $episode . '/sprechtext', Capabilities::EDIT_SCRIPTS, 'edit' ),
 			array( 'POST', $episode . '/videos', Capabilities::EDIT_SCRIPTS, 'videos' ),
@@ -218,6 +219,7 @@ final class SendungenFolgen extends Controller {
 				'approve'  => $approve && $episode->script && in_array( $episode->status, array( Status::DRAFT, Status::PENDING, Status::REJECTED ), true ),
 				'reject'   => $approve && in_array( $episode->status, array( Status::PLANNED, Status::DRAFT, Status::PENDING, Status::APPROVED ), true ),
 				'withdraw' => $approve && Status::APPROVED === $episode->status,
+				'retry'    => $approve && self::video_failed( $episode ),
 				'delete'   => Status::DISCARDED !== $episode->status && Matrix::allowed( $actor, Capabilities::DELETE_EPISODES, $newsroom ),
 				'edit'     => $episode->script && in_array( $episode->status, Status::EDITABLE, true ) && Matrix::allowed( $actor, Capabilities::EDIT_SCRIPTS, $newsroom ),
 				'send'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ),
@@ -328,8 +330,23 @@ final class SendungenFolgen extends Controller {
 		}
 		return $work ? array(
 			'status' => (string) ( $work['status'] ?? '' ),
-			'error'  => (string) ( $work['error'] ?? '' ),
+			'error'  => self::for_viewer( (string) ( $work['error'] ?? '' ) ),
 		) + ( $jobs ? self::waits_for( $actor, $work, $show ) : array() ) : null;
+	}
+
+	/**
+	 * Why the AI did not write, names only for others than administrators: what the service
+	 * answered may name accounts, models or addresses.
+	 *
+	 * @param string $error Error of a job, for the AI "ai not available: Name: answer | Name: answer".
+	 */
+	private static function for_viewer( string $error ): string {
+		$start = 'ai not available: ';
+		if ( ! str_starts_with( $error, $start ) || current_user_can( 'manage_options' ) ) {
+			return $error;
+		}
+		$names = array_map( static fn( string $one ): string => trim( (string) strtok( $one, ':' ) ), explode( ' | ', substr( $error, strlen( $start ) ) ) );
+		return $start . implode( ', ', array_unique( $names ) );
 	}
 
 	/**
@@ -440,6 +457,37 @@ final class SendungenFolgen extends Controller {
 	 */
 	public static function delete( Actor $actor, \WP_REST_Request $request ) {
 		return self::decide( $actor, $request, 'delete', Capabilities::DELETE_EPISODES );
+	}
+
+	/**
+	 * Tries a video again that could not be made: `hash`. Every way is asked anew.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function retry_video( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::APPROVE_EPISODES );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$episode = $found[0];
+		if ( (string) ( self::input( $request )['hash'] ?? '' ) !== $episode->script_hash || ! self::video_failed( $episode ) || ! Queue::retry( $episode->id ) ) {
+			return new \WP_Error( self::UNAVAILABLE, __( 'There is no failed video to try again. Load the page again.', 'autonewshost' ) );
+		}
+		return self::show( $actor, $request );
+	}
+
+	/**
+	 * Whether the video of the current approval could not be made.
+	 *
+	 * @param Episode $episode Episode.
+	 */
+	private static function video_failed( Episode $episode ): bool {
+		$row   = Episodes::get( $episode->id );
+		$state = State::read( $episode->id );
+		return Status::APPROVED === $episode->status && $row && State::FAILED === ( $state['status'] ?? '' )
+			&& State::key( $row['script_hash'], $row['approved_at'] ) === ( $state['key'] ?? '' );
 	}
 
 	/**

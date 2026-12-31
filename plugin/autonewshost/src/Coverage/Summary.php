@@ -29,7 +29,7 @@ final class Summary {
 	/**
 	 * Skipped before or without a look at the stories; an older record explains nothing then.
 	 */
-	private const OTHER_CAUSES = array( 'missing: ', 'limit: ', 'no_focus' );
+	private const OTHER_CAUSES = array( 'missing: ', 'limit: ', 'no_focus', 'no_ai' );
 
 	/**
 	 * Numbers of a record.
