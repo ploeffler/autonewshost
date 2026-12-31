@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsdesk\Check\ResearchSettings;
+use Autonewshost\Newsletter\Settings as Newsletter;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
 use Autonewshost\Roles\Assignments;
@@ -139,6 +140,7 @@ final class Export {
 			'active'      => $active,
 			'policy'      => Policy::newsroom( $id ),
 			'research'    => ResearchSettings::get( $id ),
+			'newsletter'  => array_diff_key( Newsletter::get( $id ), array( 'since' => 0 ) ),
 			'staff'       => $staff,
 		) + ( current_user_can( 'manage_options' ) ? array( 'people' => self::people( $id ) ) : array() );
 	}

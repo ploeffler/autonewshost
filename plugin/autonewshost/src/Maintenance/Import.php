@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsdesk\Check\ResearchSettings;
+use Autonewshost\Newsletter\Settings as Newsletter;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
@@ -92,6 +93,10 @@ final class Import {
 			}
 			// After the team: switching the research on may add a member who is missing.
 			self::research( $id, $entry );
+			// Switched on here: no edition is made for a time before the import.
+			if ( is_array( $entry['newsletter'] ?? null ) ) {
+				Newsletter::save( $id, array_diff_key( $entry['newsletter'], array( 'since' => 0 ) ) );
+			}
 			foreach ( self::entries( $entry, 'people' ) as $person ) {
 				$email = sanitize_email( self::text( $person['email'] ?? '' ) );
 				$user  = $people && '' !== $email ? get_user_by( 'email', $email ) : false;

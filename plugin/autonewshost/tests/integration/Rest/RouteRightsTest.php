@@ -89,6 +89,17 @@ class RouteRightsTest extends RestCase {
 		return array(
 			'GET /heute'                                 => $list( '/heute' ),
 
+			"GET $room/newsletter"                       => array( 'url' => '/redaktion/{home}/newsletter' ),
+			"POST $room/newsletter"                      => array( 'url' => '/redaktion/{home}/newsletter' ),
+			"POST $room/newsletter/(?P<edition>\d+)/freigeben" => array(
+				'url'        => '/redaktion/{home}/newsletter/{edition}/freigeben',
+				'body'       => array( 'version' => '{version}' ),
+				'newsletter' => true,
+			),
+			"POST $room/newsletter/(?P<edition>\d+)/verwerfen" => array(
+				'url'        => '/redaktion/{home}/newsletter/{edition}/verwerfen',
+				'newsletter' => true,
+			),
 			"GET $room/gegenrecherche"                   => array( 'url' => '/redaktion/{home}/gegenrecherche' ),
 			"POST $room/gegenrecherche"                  => array(
 				'url'  => '/redaktion/{home}/gegenrecherche',
@@ -121,6 +132,16 @@ class RouteRightsTest extends RestCase {
 			"GET $story_clip/untertitel"                 => array(
 				'url'  => '/redaktion/{home}/meldungen/1/clip/untertitel',
 				'clip' => 'file',
+			),
+			"POST $story_clip/freigeben"                 => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/freigeben',
+				'body' => array( 'video' => '{video}' ),
+				'clip' => 'releasable',
+			),
+			"POST $story_clip/zuruecknehmen"             => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/zuruecknehmen',
+				'body' => array(),
+				'clip' => 'released',
 			),
 			'GET /meldungen'                             => $list( '/meldungen' ),
 			"GET $story"                                 => array( 'url' => '/meldungen/{story}' ),
@@ -1186,14 +1207,51 @@ class RouteRightsTest extends RestCase {
 			$this->clip_newsroom();
 			if ( 'file' === $case['clip'] ) {
 				$this->clip_finished();
+			} elseif ( 'releasable' === $case['clip'] ) {
+				$this->clip_releasable();
+			} elseif ( 'released' === $case['clip'] ) {
+				$this->clip_releasable();
+				$admin = Autonewshost\Newsroom\Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+				$this->assertTrue( Autonewshost\Clip\Release::release( $admin, $this->ids['home'], 1, $this->ids['video'], array() ) );
 			} else {
 				$this->clip_written();
 			}
+		}
+		if ( ! empty( $case['newsletter'] ) ) {
+			$this->waiting_edition();
 		}
 		if ( ! empty( $case['failed'] ) ) {
 			$this->failed_message();
 		}
 		return $case;
+	}
+
+	/**
+	 * A newsletter edition of "home" that waits for its release.
+	 */
+	private function waiting_edition(): void {
+		$edition = self::factory()->post->create(
+			array(
+				'post_type'    => Autonewshost\Newsletter\Editions::POST_TYPE,
+				'post_status'  => 'draft',
+				'post_parent'  => $this->ids['home'],
+				'post_title'   => 'Geheim Edition',
+				'post_content' => '<p>Geheim</p>',
+			)
+		);
+		update_post_meta( $edition, Autonewshost\Newsletter\Editions::META_STATE, Autonewshost\Newsletter\Editions::WAITING );
+		update_post_meta(
+			$edition,
+			Autonewshost\Newsletter\Editions::META_DATA,
+			array(
+				'language' => 'de',
+				'events'   => array(),
+				'episodes' => array(),
+				'slot'     => time(),
+			)
+		);
+		$this->ids['edition'] = $edition;
+		$this->ids['version'] = Autonewshost\Newsletter\Editions::data( get_post( $edition ) )['version'];
 	}
 
 	public function test_all_routes_are_registered_and_no_case_is_left_over(): void {

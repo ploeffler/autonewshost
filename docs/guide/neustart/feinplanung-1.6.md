@@ -17,6 +17,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Senderstil mit Referenzbildern und Senderstimme | #444 | T-A, T-B |
 | Zwei Moderatoren gemeinsam im Bild | #463 | Z-A bis Z-C |
 | Ganze digitale Figur beim Video | #465 | F-A |
+| Moderation „eingeblendet“ oder „in der Szene“, mit Platz | #482 | M-A |
 | Abschluss und Release | – | X-A, R-A |
 
 ## 2. Wellen
@@ -29,7 +30,7 @@ Die Nummern schließen an 1.5 an.
 | 32 | P-A, E-B, T-A, Z-A, V-B | S, L, M, M, M | Welle 31 gemergt |
 | 33 | T-B, Z-B, V-C, F-A | M, L, M, M | Welle 32 gemergt |
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
-| 35 | V-E | M | Welle 34 gemergt |
+| 35 | V-E, M-A | M, M | Welle 34 gemergt |
 | 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme und Peters Freigabe |
 
 **Warum diese Reihenfolge**
@@ -37,6 +38,7 @@ Die Nummern schließen an 1.5 an.
 - S-A berührt viele Skripte der Redaktion und läuft deshalb zuerst.
 - E-B braucht die Anmeldung aus E-A.
 - V-C und V-D bauen auf der gemeinsamen Schicht V-B auf. V-E ändert `Render/Avatar/` und kommt nach Z-C.
+- M-A ändert `src/Startbild/` und `sendungen.js` und kommt deshalb nach Z-B und K-B. Teil B von #460 (#481) muss vorher gemergt sein.
 - F-A und Z-C ändern beide `Render/Avatar/` und laufen nacheinander.
 - K-A, Z-A, T-B und K-B ändern `Script/` und liegen in verschiedenen Wellen.
 
@@ -45,8 +47,8 @@ Die Nummern schließen an 1.5 an.
 | Bereich | 31 | 32 | 33 | 34 | 35 |
 |---|---|---|---|---|---|
 | `assets/redaktion/` (mehrere Skripte ohne `sendungen.js`, `redaktion.css`) | S-A | – | – | – | – |
-| `assets/redaktion/sendungen.js`, `src/Rest/Sendungen*.php` | K-A | Z-A | T-B | K-B | – |
-| `assets/redaktion/startbilder.js`, `src/Startbild/` | S-A | – | Z-B | – | – |
+| `assets/redaktion/sendungen.js`, `src/Rest/Sendungen*.php` | K-A | Z-A | T-B | K-B | M-A |
+| `assets/redaktion/startbilder.js`, `src/Startbild/`, `src/Rest/Startbilder.php` | S-A (nur Skript) | – | Z-B | – | M-A |
 | `assets/redaktion/app.js`, `src/Redaktion/` | – | P-A | – | – | – |
 | `assets/redaktion/redaktion.js`, `src/Newsroom/` | – | – | F-A | – | – |
 | `src/Script/`, `src/Show/`, `assets/show-formats/` | K-A | Z-A | T-B | K-B | – |
@@ -119,6 +121,9 @@ L · Welle 34 · #463, Teil C. Gemeinsames Bild an das heutige Standardmodell, b
 ### F-A Ganze digitale Figur
 M · Welle 33 · #465, Vorschlag A bis C. Das Startbild entsteht wie heute aus einem Bild der Person. Fehlen Seitenansicht oder ganze Figur, bietet der Assistent auf Klick ein Übersichtsbild an, mit Preis vorher (Entscheidung 6).
 
+### M-A Moderation im Bild
+M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendung, Platz in der Szene als Vorgabe und je Startbild, klarer Name für den Platz der eingeblendeten Figur. „In der Szene“ nur beim Avatar-Dienst; Renderer und `worker/` bleiben unverändert.
+
 ### X-A Abschluss
 L · Welle 36 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
@@ -131,7 +136,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 
 | Wer | Zeilen | Warum |
 |---|---|---|
-| OpenHands | S-A, P-A, V-A, T-A, Z-B, K-B, X-A | klar umrissene Dateien und Prüfungen |
+| OpenHands | S-A, P-A, V-A, T-A, Z-B, K-B, M-A, X-A | klar umrissene Dateien und Prüfungen |
 | Claude | I-A | Workflow und Image |
 | Claude | E-A, E-B | Anmeldung, Veröffentlichung, Kosten |
 | Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
@@ -149,6 +154,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | 5 | Welche Sandbox beim zweiten Videoweg (#432)? | Anthropic und OpenAI. |
 | 6 | Fehlende Ansichten der Figur erzeugen (#465)? | Ja, auf Klick mit Preis. |
 | 7 | Länge und Moderatoren bei „Kommentar und Analyse“ (#16)? | 4 Minuten, 1 bis 2 Personen. |
+| 8 | Moderation „in der Szene“ (#482): In welche Version, und für welche Videowege? | „1.6, nur Avatar-Dienst“, zusätzlich zu Entscheidung 1. |
 
 ## 7. Vor und während des Baus von Peter nötig
 
@@ -162,8 +168,9 @@ Jeweils einzeln, erst wenn es so weit ist:
 | Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
 | Zweiter Versuch mit zwei Stimmen | Z-C |
 | Probefolgen ansehen (#463, #465) | Gesamtabnahme |
+| Freiwillig: bezahlter Versuch, ob das Bildmodell den Platz in der Szene trifft (#482) | M-A |
 
 ## 8. Gesamtabnahme
 
 - Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten.
-- Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470 und #472, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
+- Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472 und #482, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
