@@ -249,6 +249,28 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 **Entfernen** löscht die Datei und die Angaben bei ANH. Eine Kopie bei fal bleibt bis zu ihrem Ablauf, fertige Bilder bleiben ebenfalls.
 
+## fal als Konnektor eines KI-Anbieters
+
+Unter **AutoNewsHost → Verbindungen → Konnektoren** lässt sich **fal.ai** hinzufügen und einer KI-Verbindung zuordnen. Er meldet sich mit dem Schlüssel der fal-Verbindung an (der ersten eingeschalteten mit Schlüssel), eine eigene Anmeldung braucht er nicht. Ohne fal-Verbindung gelten wie bisher die Anmeldung im Browser oder ein eigenes Token; eine gespeicherte Anmeldung wird nicht gelöscht.
+
+**Der Schlüssel geht an den KI-Anbieter**, dem der Konnektor zugeordnet ist. Der Anbieter ruft fal selbst auf und bekommt nur die erlaubten Werkzeuge genannt. Bei Ollama und OpenAI-kompatiblen Anbietern ruft ANH fal selbst auf, der Schlüssel verlässt ANH dort nur in Richtung fal.
+
+| KI-Anbieter | Anmeldung bei fal | Bezahlte Werkzeuge |
+|---|---|---|
+| Ollama, OpenAI-kompatible (auch OpenRouter) | `Authorization: Key …` von ANH | mit Schalter |
+| OpenAI | `Authorization: Key …`, als eigene Kopfzeile im Auftrag | nie |
+| Claude (Anthropic) | nur `Bearer …` möglich; ob fal den Schlüssel so annimmt, ist **nicht geprüft**. Lehnt fal ab, läuft die Prüfung ohne Werkzeuge. | nie |
+| OpenHands | hat seine eigenen Server und Zugänge; ANH nennt nur die erlaubten Werkzeuge | nie |
+| Gemini | keine Konnektoren | – |
+
+**Werkzeuge.** Bei einem Konnektor, dessen Adresse zu fal gehört, geht nur hinaus, was auf der Liste der erlaubten Werkzeuge steht **und** ANH kennt:
+
+- ohne Schalter: `search_models`, `get_model_schema`, `get_pricing`, `estimate_cost`, `search_docs`, `recommend_model`, `library_search`, `check_job`, `get_job_result`, `check_account_status`;
+- zusätzlich mit dem Schalter **Paid and changing tools** (nur Administration): `library_create`, `upload_file`, `run_model`, `submit_job`;
+- nie: alles andere, auch `library_update`, weil dasselbe Werkzeug Einträge löschen kann.
+
+**Bezahlte Läufe** (`run_model`, `submit_job`) starten nur dort, wo ANH den Aufruf selbst sendet, und nur, wenn für [Bilder aus fal](#neues-bild-erzeugen) eine Tages- und eine Monatsgrenze gesetzt ist. Vor jedem Lauf zählt der **höchste Preis je Lauf** des Konnektors gegen diese Grenzen, die Tagesgrenze des Konnektors und die Gesamtgrenze. Den wirklichen Preis kennt ANH dabei nicht; er kann höher oder niedriger sein.
+
 ## Was das Plugin mit fal tut und nicht tut
 
 - Es löscht bei fal nichts und ändert nur Einträge der Bibliothek, die es selbst angelegt hat, und Figuren, die als Person übernommen wurden, wenn der Schalter an ist. Hochgeladen werden Vorlagenbilder und eigene LoRA-Dateien, nur mit einem Auftrag, und Studiobilder für die Bibliothek, nur auf Klick. Ist der Schalter **Studios und Personen bei fal ablegen** an, gehen die Bilder der Personen und Studios, die Startbilder und die Angaben zur Stimme von selbst dorthin. Die Übernahme startet kein Modell.

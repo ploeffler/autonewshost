@@ -31,11 +31,18 @@ final class Transport {
 	private string $url;
 
 	/**
-	 * Bearer token (never put into messages).
+	 * Token (never put into messages).
 	 *
 	 * @var string
 	 */
 	private string $token;
+
+	/**
+	 * Word before the token, "Bearer" or "Key".
+	 *
+	 * @var string
+	 */
+	private string $scheme;
 
 	/**
 	 * Seconds per call.
@@ -58,10 +65,12 @@ final class Transport {
 	 * @param string $token   Bearer token, may be empty.
 	 * @param int    $timeout Seconds per call (1 to 120).
 	 * @param bool   $resolve Check the host's DNS addresses too.
+	 * @param string $scheme  Word before the token.
 	 */
-	public function __construct( string $url, string $token = '', int $timeout = 30, bool $resolve = true ) {
+	public function __construct( string $url, string $token = '', int $timeout = 30, bool $resolve = true, string $scheme = 'Bearer' ) {
 		$this->url     = trim( $url );
 		$this->token   = $token;
+		$this->scheme  = 'Key' === $scheme ? 'Key' : 'Bearer';
 		$this->timeout = max( 1, min( 120, $timeout ) );
 		$this->resolve = $resolve;
 	}
@@ -98,7 +107,7 @@ final class Transport {
 			$extra
 		);
 		if ( '' !== $this->token ) {
-			$headers['Authorization'] = 'Bearer ' . $this->token;
+			$headers['Authorization'] = $this->scheme . ' ' . $this->token;
 		}
 		$response = wp_remote_request(
 			$this->url,

@@ -91,7 +91,9 @@ final class Connectors {
 	 * @return array<string,mixed> Server entry (see lines()).
 	 */
 	public static function inspect_connector( Connector $k ): array {
-		$entry = self::inspect_server( '' !== $k->name ? $k->name : 'tools', trim( $k->url ), $k->token, $k->allowed(), $k->per_day, $k->enabled );
+		$auth  = $k->credential();
+		$names = array_merge( $k->allowed(), $k->paid() );
+		$entry = self::inspect_server( '' !== $k->name ? $k->name : 'tools', trim( $k->url ), $auth['token'], $names, $k->per_day, $k->enabled, $auth['scheme'] );
 		if ( ! $k->enabled ) {
 			$entry['warnings'][] = 'off';
 		}
@@ -109,7 +111,7 @@ final class Connectors {
 	 * @return array<string,mixed>
 	 */
 	public static function inspect_connector_offline( Connector $k ): array {
-		$allowed = $k->allowed();
+		$allowed = array_merge( $k->allowed(), $k->paid() );
 		$entry   = array(
 			'name'     => $k->name,
 			'host'     => (string) wp_parse_url( $k->url, PHP_URL_HOST ),
@@ -166,9 +168,10 @@ final class Connectors {
 	 * @param string[] $allowed Allowed tools.
 	 * @param int      $per_day Checks per day.
 	 * @param bool     $enabled Switched on (a server that is off is not listed, only described).
+	 * @param string   $scheme  Word before the token, "Bearer" or "Key".
 	 * @return array<string,mixed>
 	 */
-	private static function inspect_server( string $name, string $url, string $token, array $allowed, int $per_day, bool $enabled ): array {
+	private static function inspect_server( string $name, string $url, string $token, array $allowed, int $per_day, bool $enabled, string $scheme = 'Bearer' ): array {
 		$service  = self::service_for_url( $url );
 		$warnings = array();
 		if ( '' === $service ) {
@@ -204,7 +207,7 @@ final class Connectors {
 		} elseif ( '' === $token ) {
 			$server['status'] = 'no_token';
 		} else {
-			$listed           = self::list_tools( $url, $token );
+			$listed           = self::list_tools( $url, $token, $scheme );
 			$server['status'] = $listed['status'];
 			if ( null !== $listed['tools'] ) {
 				$server['tools']   = count( $listed['tools'] );
@@ -221,12 +224,13 @@ final class Connectors {
 	 * Asks an MCP server for its tool names (initialize, then tools/list; free of charge).
 	 *
 	 * @param string     $url   Server address.
-	 * @param string     $token Bearer token.
+	 * @param string     $token  Token.
+	 * @param string     $scheme Word before the token, "Bearer" or "Key".
 	 * @return array{status:string,tools:?array<int,string>}
 	 */
-	public static function list_tools( string $url, string $token ): array {
+	public static function list_tools( string $url, string $token, string $scheme = 'Bearer' ): array {
 		$headers = array(
-			'Authorization' => 'Bearer ' . $token,
+			'Authorization' => $scheme . ' ' . $token,
 			'Accept'        => 'application/json, text/event-stream',
 		);
 		try {

@@ -133,7 +133,9 @@ final class Repository {
 		foreach ( self::assigned_ids( $conn ) as $id ) {
 			$c = self::get( $id );
 			if ( $c ) {
-				$out[] = \Autonewshost\Newsdesk\OAuth\Link::resolve( $c ); // Carries the signed-in access token; for use only, never saved.
+				// Carries the signed-in access token; for use only, never saved. A fal connector with the key of the
+				// fal connection needs no sign-in, see Connector::credential().
+				$out[] = FalConnector::connection( $c ) ? $c : \Autonewshost\Newsdesk\OAuth\Link::resolve( $c );
 			}
 		}
 		return $out;
