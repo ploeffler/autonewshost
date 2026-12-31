@@ -7,7 +7,7 @@
 	const { createElement: el, Fragment, useEffect, useState } = wp.element;
 	const { Button } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Header, Loading, link, notify, useData } = api;
+	const { Failure, Header, Loading, Running, link, notify, useData } = api;
 
 	const REST = '/autonewshost/v1/clips/';
 	const POLL = 15000;
@@ -227,7 +227,12 @@
 			el(
 				'div',
 				{ className: 'anh-c-side' },
-				el( 'p', { className: 'anh-c-state' + ( [ 'failed', 'rejected' ].includes( clip.state ) ? ' is-error' : '' ) }, states[ clip.state ] || clip.state ),
+				el(
+					'p',
+					{ className: 'anh-c-state' + ( [ 'failed', 'rejected' ].includes( clip.state ) ? ' is-error' : '' ) },
+					[ 'speaking', 'filming' ].includes( clip.state ) && el( Running ),
+					states[ clip.state ] || clip.state
+				),
 				clip.person && el( 'p', null, clip.person ),
 				/* translators: %s: number of seconds. */
 				el( 'p', null, sprintf( clip.exact ? __( '%s seconds', 'autonewshost' ) : __( 'about %s seconds', 'autonewshost' ), seconds ) ),

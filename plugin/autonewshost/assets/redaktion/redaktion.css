@@ -342,6 +342,36 @@
 	color: #6f110b;
 }
 
+/*
+ * A small symbol in front of the text of a hint field while a job runs in the background: it stays next to
+ * the text in a narrow window and it stands still while the browser is asked to reduce movement.
+ */
+.anh-r .anh-r-running {
+	flex: none;
+	margin: 0 0.5em 0 0;
+	vertical-align: middle;
+}
+
+.anh-r-note.is-working {
+	flex-wrap: nowrap;
+}
+
+.anh-r-note.is-working .anh-r-running {
+	margin: 0;
+}
+
+.anh-r-note.is-working > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.anh-r .components-spinner,
+	.anh-r .components-spinner * {
+		animation: none !important;
+	}
+}
+
 .anh-r-list {
 	width: 100%;
 	border-collapse: collapse;

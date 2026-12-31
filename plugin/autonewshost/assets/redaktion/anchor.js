@@ -18,7 +18,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, RangeControl, SelectControl, TextareaControl, TextControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
-	const { Failure, Header, Loading, link, notify, useData } = api;
+	const { Failure, Header, Loading, Working, isWorking, link, notify, useData } = api;
 
 	const AREA = 'anchor';
 	const BASE = '/autonewshost/v1/redaktion';
@@ -475,13 +475,13 @@
 			return el( 'p', { className: 'anh-r-note' }, __( 'There is no connection to fal. An administrator can set one up; an own picture works without it.', 'autonewshost' ) );
 		}
 		if ( running && running !== last ) {
-			return el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'Another picture is being made. You can order the next one when it is ready.', 'autonewshost' ) );
+			return el( Working, { running: true }, __( 'Another picture is being made. You can order the next one when it is ready.', 'autonewshost' ) );
 		}
 		if ( running ) {
 			return el(
 				Fragment,
 				null,
-				el( 'p', { className: 'anh-r-note', role: 'status' }, states[ running.state ] || states.running ),
+				el( Working, { running: isWorking( running.state ) }, states[ running.state ] || states.running ),
 				el( 'p', { className: 'anh-an-soft' }, dollars( running.usd ) + '. ' + __( 'You can leave this page. The order goes on and is not paid again.', 'autonewshost' ) )
 			);
 		}
@@ -1194,7 +1194,7 @@
 			el(
 				Part,
 				{ title: __( 'Test video', 'autonewshost' ) },
-				running && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'The test video is being made. That can take several minutes. You can leave this page; nothing is paid again.', 'autonewshost' ) ),
+				running && el( Working, { running: true }, __( 'The test video is being made. That can take several minutes. You can leave this page; nothing is paid again.', 'autonewshost' ) ),
 				video && video.state === 'failed' && el( 'p', { className: 'anh-r-note is-error', role: 'status' }, __( 'There is no test video.', 'autonewshost' ), video.error && ' ' + video.error ),
 				video && video.state === 'failed' && video.usd > 0 && el( 'p', { className: 'anh-an-soft' }, /* translators: %s: price. */ sprintf( __( 'It counts as paid with %s.', 'autonewshost' ), dollars( video.usd ) ) ),
 				video && video.again && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => run( () => wizard.act( '/video', { again: true } ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) ),
@@ -1261,7 +1261,7 @@
 					onSave: ( value ) => save( { appearance: value }, 'appearance' ),
 				} ),
 				missing.map( ( [ step, text ] ) => el( 'p', { key: step, className: 'anh-r-note' }, el( 'a', { href: href( step ) }, text ) ) ),
-				busyWork && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'A picture or the test video is still being made. Wait until it is ready.', 'autonewshost' ) ),
+				busyWork && el( Working, { running: true }, __( 'A picture or the test video is still being made. Wait until it is ready.', 'autonewshost' ) ),
 				/* translators: %s: name of a person. */
 				el( 'p', { className: 'anh-an-soft' }, draft.member ? sprintf( __( 'Until now nothing has changed for %s. Old pictures stay on the person.', 'autonewshost' ), draft.member.name ) : __( 'Until now this person is only a draft. After this step the person belongs to the team and can present shows.', 'autonewshost' ) ),
 				el( 'p', { className: 'anh-an-soft' }, __( 'Check the position of the mouth on the page of the person afterwards. It counts for videos without the avatar service.', 'autonewshost' ) ),

@@ -18,6 +18,8 @@
  *   notify( text, 'error' )    message at the top; status 'success' (default), 'info', 'warning', 'error'
  *   useData( path )            GET of a REST path: { data, total, pages, loading, error, reload }
  *   Header, List, Form, Loading, Failure   components, described below
+ *   Working( { running } ), Running         a hint field with the symbol for work in the background
+ *   isWorking( state )                     whether an order at fal is still being worked on
  *   TelegramTest                           button below a field for a Telegram chat, in telegram-test.js
  *   Omitted, Skipped                       why a selection or an episode had no story
  *   Waits( { job, reload } )               what an episode waits for: start pictures, own videos or the avatar service
@@ -135,6 +137,29 @@
 
 	function Loading() {
 		return el( 'p', { className: 'anh-r-loading', role: 'status' }, el( Spinner ), __( 'Loading …', 'autonewshost' ) );
+	}
+
+	/* States of an order at fal that are still being worked on in the background. */
+	const OPEN_STATES = [ 'queued', 'sending', 'running', 'ready', 'storing' ];
+	const isWorking = ( state ) => OPEN_STATES.includes( state );
+
+	/* The symbol for work in the background. It is decoration and stays out of what a screen reader reads. */
+	function Running() {
+		return el( Spinner, { className: 'anh-r-running', 'aria-hidden': 'true' } );
+	}
+
+	/*
+	 * Working( { running, error, className } ): the hint field with the text as children and, while the job
+	 * runs in the background, the animated symbol in front of it. The text is the only content of the status
+	 * region, so a screen reader reads it again only when the text itself changes, not with every look.
+	 */
+	function Working( { running, error, className, children } ) {
+		return el(
+			'p',
+			{ className: [ 'anh-r-note', error && 'is-error', running && 'is-working', className ].filter( Boolean ).join( ' ' ), role: 'status' },
+			running && el( Running ),
+			el( 'span', null, children )
+		);
 	}
 
 	/* Failure( { error, retry } ): what went wrong, with a way on. */
@@ -539,6 +564,9 @@
 		Omitted,
 		Skipped,
 		Waits,
+		Working,
+		Running,
+		isWorking,
 		TelegramTest: window.anhTelegramTest,
 		skipReason,
 		ARTICLE_TEXT,

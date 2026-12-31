@@ -11,7 +11,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, SelectControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { ARTICLE_TEXT, Failure, Form, Header, Loading, Omitted, go, link, notify, useData } = api;
+	const { ARTICLE_TEXT, Failure, Form, Header, Loading, Omitted, Running, go, link, notify, useData } = api;
 	const AREA = 'einrichtung';
 	const BASE = '/autonewshost/v1';
 
@@ -1101,6 +1101,8 @@
 			! data.sources && el( 'a', { key: 'quellen', href: link( AREA, 'quellen' ) }, __( 'Sources', 'autonewshost' ) ),
 		].filter( Boolean );
 
+		// The symbol only while the newsdesk really works, not while it only waits for the next look.
+		const working = Boolean( progress.running ) || writing;
 		let status = __( 'Fetching the sources, checking the reports and writing the episode takes a few minutes.', 'autonewshost' );
 		if ( writing ) {
 			status = __( 'The episode is being written. This takes a minute or two and goes on if you leave this page.', 'autonewshost' );
@@ -1121,8 +1123,8 @@
 			Fragment,
 			null,
 			open.length > 0 && el( 'p', { className: 'anh-r-note is-error' }, __( 'Still missing:', 'autonewshost' ), ...open ),
-			el( 'p', { role: 'status' }, status ),
-			waiting && el( Loading ),
+			el( 'p', { role: 'status' }, working && el( Running ), status ),
+			waiting && ! working && el( Loading ),
 			! waiting && progress.selection && ( ran || episode ) && el( 'div', { className: 'anh-r-note' }, el( Omitted, { selection: progress.selection, show, newsroom } ) ),
 			failure && el( Failure, { error: failure } ),
 			( since > 0 || writing ) &&
