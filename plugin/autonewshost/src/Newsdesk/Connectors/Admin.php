@@ -16,6 +16,7 @@ use Autonewshost\Admin\Backend;
 use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Fetch\Failures;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,7 +32,7 @@ final class Admin {
 	 * Registers the form actions.
 	 */
 	public static function register(): void {
-		foreach ( array( 'add', 'save', 'delete', 'check', 'total', 'adopt' ) as $action ) {
+		foreach ( array( 'add', 'save', 'delete', 'check', 'total', 'adopt', 'unblock' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connector_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		\Autonewshost\Newsdesk\OAuth\Admin::register();
@@ -132,6 +133,14 @@ final class Admin {
 		}
 		if ( $def && ! empty( $def['require_run_cap'] ) && (float) str_replace( ',', '.', $k->run_cap ) <= 0 ) {
 			$lines[] = __( 'This service costs money per run: a highest price per run is required.', 'autonewshost' );
+		}
+		$failure = Failures::of( $k->id );
+		if ( $failure ) {
+			/* translators: 1: date and time, 2: reason. */
+			$lines[] = sprintf( __( 'Last failure on %1$s: %2$s', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) ( $failure['at'] ?? 0 ) ), (string) ( $failure['reason'] ?? '' ) );
+		}
+		if ( 'tavily' === $k->service && $k->listed() && ! preg_grep( '/(^|[_.-])map$/i', $k->listed() ) ) {
+			$lines[] = __( 'Without the tool tavily_map on the list, this connector finds no article addresses of a front page.', 'autonewshost' );
 		}
 		$dropped = array_diff( $k->listed(), $k->allowed(), $k->paid() );
 		if ( $dropped ) {
@@ -272,6 +281,7 @@ final class Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() ran; apply_post() sanitizes every field.
 		Repository::save( self::apply_post( $k, wp_unslash( $_POST ) ) );
 		Checks::forget( 'connector:' . $k->id );
+		self::changed( $k->id );
 		self::back( true, __( 'Saved.', 'autonewshost' ), $k->id );
 	}
 
@@ -328,6 +338,26 @@ final class Admin {
 	}
 
 	/**
+	 * A connector was saved: its old failure no longer says anything, and a search that was switched
+	 * off after failures may try again.
+	 *
+	 * @param string $id Connector id.
+	 */
+	public static function changed( string $id ): void {
+		Failures::forget( $id );
+		Budget::record_evidence_success();
+	}
+
+	/**
+	 * "Switch on again": lifts the block of the counter research after failures.
+	 */
+	public static function action_unblock(): void {
+		self::guard( 'anh_nd_connector_unblock' );
+		Budget::record_evidence_success();
+		self::back( true, __( 'The search of the counter research is switched on again.', 'autonewshost' ) );
+	}
+
+	/**
 	 * Saves the total limit over all connectors.
 	 */
 	public static function action_total(): void {
@@ -366,6 +396,7 @@ final class Admin {
 		$sel = self::selected_id( $all, $tab );
 		?>
 		<p class="description"><?php esc_html_e( 'A connector is a tool server (MCP) an AI provider may use while it checks an event, for example to search the web. Each connector has its own token, a list of allowed tools and limits, and is assigned to the AI connections that may use it (in the tab of the connection, at most three). Findings of connectors are only hints: evidence counts only from texts the plugin has stored. The token is sent to the AI provider the connector is assigned to. Without all limits a connector does not run.', 'autonewshost' ); ?></p>
+		<?php self::render_block(); ?>
 		<?php if ( ! $all ) : ?>
 			<p><?php esc_html_e( 'No connector yet.', 'autonewshost' ); ?></p>
 		<?php else : ?>
@@ -384,6 +415,32 @@ final class Admin {
 		<?php endif; ?>
 		<?php self::render_add(); ?>
 		<?php self::render_total(); ?>
+		<?php
+	}
+
+	/**
+	 * Notice with the button while the counter research is switched off after failures.
+	 */
+	private static function render_block(): void {
+		if ( ! Budget::evidence_off() ) {
+			return;
+		}
+		$reason = Budget::evidence_reason();
+		?>
+		<div class="notice notice-warning inline">
+			<p>
+				<?php
+				/* translators: %s: date and time. */
+				echo esc_html( sprintf( __( 'The search of the counter research is switched off after several failures in a row, for all newsrooms, until %s. Limits and costs of today stay counted.', 'autonewshost' ), wp_date( 'Y-m-d H:i', Budget::evidence_off_until() ) ) );
+				echo '' === $reason ? '' : '<br>' . esc_html( $reason );
+				?>
+			</p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="anh_nd_connector_unblock">
+				<?php wp_nonce_field( 'anh_nd_connector_unblock' ); ?>
+				<p><?php submit_button( __( 'Switch on again', 'autonewshost' ), 'secondary', 'submit', false ); ?></p>
+			</form>
+		</div>
 		<?php
 	}
 

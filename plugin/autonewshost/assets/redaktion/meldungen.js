@@ -846,7 +846,7 @@
 	};
 
 	function researchText( research ) {
-		const reason = RESEARCH_REASONS[ research.reason ] || '';
+		const reason = [ RESEARCH_REASONS[ research.reason ], research.detail ].filter( Boolean ).join( ' ' );
 		const texts = {
 			/* translators: %s: time. */
 			found: sprintf( __( 'Counter research on %s: further reports found.', 'autonewshost' ), when( research.at ) ),

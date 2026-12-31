@@ -12,7 +12,9 @@ namespace Autonewshost\Newsdesk\Fetch;
 
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Connections\LimitException;
 use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Fetch\Drivers\Apify;
 use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
 use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
@@ -64,10 +66,15 @@ final class Providers {
 	 */
 	private static function run( Connection $c, callable $callback, ?float $estimate, ?callable $actual = null ) {
 		try {
-			return Gate::call( $c, $callback, $estimate, $actual );
+			$result = Gate::call( $c, $callback, $estimate, $actual );
+		} catch ( LimitException $e ) {
+			return null; // Nothing was asked.
 		} catch ( \Throwable $e ) {
+			Failures::note( $c->id, $c->label, Secrets::mask( $e->getMessage(), $c ) );
 			return null;
 		}
+		Failures::success( $c->id );
+		return $result;
 	}
 
 	/**
@@ -75,9 +82,11 @@ final class Providers {
 	 *
 	 * @param string              $query   Search terms.
 	 * @param array<string,mixed> $options language, country, include_domains, since (timestamp).
-	 * @return array<int,array{url:string,title:string,text:string,published:int}>|null Null when unavailable or failed.
+	 * @return array<int,array{url:string,title:string,text:string,published:int}>|null Empty when a service
+	 *         answered without a hit, null when unavailable or failed. The reasons are in Failures.
 	 */
 	public static function search( string $query, array $options = array() ): ?array {
+		Failures::begin();
 		$domains = (array) ( $options['include_domains'] ?? array() );
 		$found   = ConnectorSource::search( $query, $options );
 		if ( $found ) {
@@ -96,7 +105,7 @@ final class Providers {
 				return self::within( self::parse_search( $data ), $domains );
 			}
 		}
-		return null;
+		return $found;
 	}
 
 	/**
@@ -200,13 +209,17 @@ final class Providers {
 	}
 
 	/**
-	 * Article addresses of a site from the first connection that can map.
+	 * Article addresses of a site: first from a connector, then from the direct connection as the replacement.
 	 *
 	 * @param string $url   Front page.
 	 * @param int    $limit Most addresses.
 	 * @return string[]|null
 	 */
 	public static function map( string $url, int $limit = 40 ): ?array {
+		$urls = ConnectorSource::map( $url, $limit );
+		if ( $urls ) {
+			return $urls;
+		}
 		foreach ( self::usable( 'fetch' ) as $c ) {
 			if ( Tavily::id() !== $c->driver ) {
 				continue;
@@ -239,12 +252,14 @@ final class Providers {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
+			// Yep puts the values of a hit under "fields".
+			$row   = is_array( $row['fields'] ?? null ) ? $row['fields'] : $row;
 			$url   = (string) ( $row['url'] ?? $row['link'] ?? '' );
 			$title = trim( wp_strip_all_tags( (string) ( $row['title'] ?? '' ) ) );
 			if ( ! preg_match( '#^https?://#i', $url ) || '' === $title ) {
 				continue;
 			}
-			$date        = $row['published_date'] ?? $row['published'] ?? $row['date'] ?? $row['published_at'] ?? '';
+			$date        = $row['publish_time'] ?? $row['published_date'] ?? $row['published'] ?? $row['date'] ?? $row['published_at'] ?? '';
 			$out[ $url ] = array(
 				'url'       => $url,
 				'title'     => mb_substr( $title, 0, 300 ),

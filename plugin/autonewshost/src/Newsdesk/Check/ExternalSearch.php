@@ -17,6 +17,7 @@ namespace Autonewshost\Newsdesk\Check;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
 use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
+use Autonewshost\Newsdesk\Fetch\Failures;
 use Autonewshost\Newsdesk\Fetch\FullText;
 use Autonewshost\Newsdesk\Fetch\Providers;
 use Autonewshost\Newsdesk\Fetch\Robots;
@@ -99,7 +100,7 @@ final class ExternalSearch {
 	 * @param array<string,mixed> $options language, country, include_domains, since (timestamp), newsroom
 	 *                                     (id whose daily cap counts), limit (texts fetched), skip
 	 *                                     (callable( url, title, published ): reason or "").
-	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array{url:string,title:string,text:string,published:int}>,protocol:array<int,array<string,mixed>>}
+	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array{url:string,title:string,text:string,published:int}>,protocol:array<int,array<string,mixed>>,failure:string}
 	 */
 	public static function find( int $key, string $query, array $options = array() ): array {
 		$query = trim( $query );
@@ -119,11 +120,12 @@ final class ExternalSearch {
 		if ( ! Budget::reserve_evidence( $key, $estimate, $newsroom ) ) {
 			return self::result( 'limit', $query, 'limit' );
 		}
-		$services = self::services();
-		$skip     = $options['skip'] ?? null;
-		$allow    = Budget::evidence_domains();
-		$asked    = Budget::normalize_domains( array_map( 'strval', (array) ( $options['include_domains'] ?? array() ) ) );
-		$query_op = $options;
+		$services       = self::services();
+		$services_given = self::$services ?? array();
+		$skip           = $options['skip'] ?? null;
+		$allow          = Budget::evidence_domains();
+		$asked          = Budget::normalize_domains( array_map( 'strval', (array) ( $options['include_domains'] ?? array() ) ) );
+		$query_op       = $options;
 		unset( $query_op['limit'], $query_op['skip'], $query_op['newsroom'] );
 		try {
 			$hits = ( $services['search'] )( mb_substr( $query, 0, 300 ), $query_op );
@@ -131,9 +133,18 @@ final class ExternalSearch {
 			$hits = null;
 		}
 		if ( ! is_array( $hits ) ) {
-			Budget::record_evidence_error();
+			$failure = isset( $services_given['search'] ) ? '' : Failures::current();
+			// No service could be asked at all, e.g. a tool the server does not offer: that is no failed search.
+			if ( ! isset( $services_given['search'] ) && ! self::available() ) {
+				Budget::commit_evidence( $key, $estimate, 0.0, $newsroom );
+				$result            = self::result( self::UNAVAILABLE, $query );
+				$result['failure'] = $failure;
+				return $result;
+			}
+			Budget::record_evidence_error( $failure );
 			Budget::commit_evidence( $key, $estimate, self::search_cost(), $newsroom );
 			$result             = self::result( self::FAILED, $query );
+			$result['failure']  = $failure;
 			$result['searched'] = true;
 			$result['cost']     = self::search_cost();
 			return $result;
@@ -290,7 +301,7 @@ final class ExternalSearch {
 	 * @param string $status Status code.
 	 * @param string $query  Search terms.
 	 * @param string $block  Code of Budget::evidence_block(), "" when the search may run.
-	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>}
+	 * @return array{status:string,searched:bool,query:string,block:string,hits:int,fetches:int,cost:float,candidates:array<int,array<string,mixed>>,protocol:array<int,array<string,mixed>>,failure:string}
 	 */
 	private static function result( string $status, string $query, string $block = '' ): array {
 		return array(
@@ -303,6 +314,7 @@ final class ExternalSearch {
 			'cost'       => 0.0,
 			'candidates' => array(),
 			'protocol'   => array(),
+			'failure'    => '',
 		);
 	}
 }

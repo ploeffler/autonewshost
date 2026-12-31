@@ -403,6 +403,7 @@ final class CounterResearch {
 				if ( $number ) {
 					break;
 				}
+				$record['failure'] = $found['failure'];
 				return $save( self::WAITING, $found['status'] );
 			}
 			$record['query']    = $number ? $record['query'] : $found['query'];
@@ -414,6 +415,7 @@ final class CounterResearch {
 				if ( $number ) {
 					break;
 				}
+				$record['failure'] = $found['failure'];
 				return $save( self::ERROR, 'search' );
 			}
 			foreach ( $found['candidates'] as $candidate ) {

@@ -325,9 +325,9 @@ final class ConnectionsPageTest extends TestCase {
 	public function test_direct_search_and_fetch_connections_are_named_as_replacement(): void {
 		\Autonewshost\Newsdesk\Fetch\Providers::register();
 		foreach ( array( 'search', 'fetch' ) as $section ) {
-			$this->assertStringContainsString( 'are the replacement', $this->page( array( 'section' => $section ) ), $section );
+			$this->assertStringContainsString( 'only the replacement', $this->page( array( 'section' => $section ) ), $section );
 		}
-		$this->assertStringNotContainsString( 'are the replacement', $this->page( array( 'section' => 'ai' ) ) );
+		$this->assertStringNotContainsString( 'only the replacement', $this->page( array( 'section' => 'ai' ) ) );
 	}
 
 	public function test_currency_and_group_sections_show_only_their_own_content(): void {

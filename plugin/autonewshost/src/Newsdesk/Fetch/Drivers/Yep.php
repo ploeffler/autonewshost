@@ -21,12 +21,20 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Yep implements Driver {
 
-	public const URL = 'https://platform.yep.com/api/search';
+	public const URL = 'https://platform.yep.com/api/v1/search';
 
 	/**
-	 * Price in USD of one search with up to 20 results in the default mode "balanced".
+	 * Price in USD of one completed search in the mode "balanced" ($1 per 1,000); a failed one is free.
 	 */
-	public const PRICE = 0.004;
+	public const PRICE = 0.001;
+
+	/**
+	 * Fields every hit is asked to return. Yep returns none of them without being asked.
+	 */
+	public const SELECT = array( 'url', 'title', 'description', 'publish_time' );
+
+	public const MAX_QUERY   = 512;
+	public const MAX_DOMAINS = 50;
 
 	/**
 	 * Adds the driver to the connection registry.
@@ -80,7 +88,7 @@ final class Yep implements Driver {
 		return array(
 			'name'        => 'Yep (https://platform.yep.com)',
 			'purpose'     => __( 'News search for sources.', 'autonewshost' ),
-			'data'        => __( 'Search terms of the source, its language, country and allowed domains. With counter research also headline words, names and numbers of a story.', 'autonewshost' ) . ' ' . __( 'The test search sends only the word "news".', 'autonewshost' ),
+			'data'        => __( 'Search terms of the source, its language, its time window and allowed domains. With counter research also headline words, names and numbers of a story.', 'autonewshost' ) . ' ' . __( 'The test search sends only the word "news".', 'autonewshost' ),
 			'terms_url'   => 'https://platform.yep.com/terms-of-service',
 			'privacy_url' => 'https://platform.yep.com/privacy-policy',
 		);
@@ -121,33 +129,54 @@ final class Yep implements Driver {
 	 *
 	 * @param Connection          $c       Connection.
 	 * @param string              $query   Search terms.
-	 * @param array<string,mixed> $options language, country, include_domains, since (timestamp).
+	 * @param array<string,mixed> $options language, include_domains, since (timestamp). The country is
+	 *                                     left out: Yep knows it only as a filter, which would drop every
+	 *                                     page without a location.
 	 * @return array<string,mixed> Decoded answer.
 	 * @throws \RuntimeException When Yep gives no answer.
 	 */
 	public static function search( Connection $c, string $query, array $options ): array {
-		$body = array(
-			'query'                => $query,
-			'start_published_date' => gmdate( 'Y-m-d', (int) ( $options['since'] ?? time() - 3 * DAY_IN_SECONDS ) ),
-		);
-		foreach ( array( 'language', 'country' ) as $key ) {
-			if ( ! empty( $options[ $key ] ) ) {
-				$body[ $key ] = (string) $options[ $key ];
-			}
-		}
-		if ( ! empty( $options['include_domains'] ) ) {
-			$body['include_domains'] = array_values( (array) $options['include_domains'] );
-		}
 		try {
-			$data = Http::json( 'POST', self::URL, $c->get( 'key' ), $body );
+			$data = Http::json( 'POST', self::URL, $c->get( 'key' ), self::body( $query, $options ) );
 		} catch ( \RuntimeException $e ) {
 			throw new \RuntimeException( self::reason( $e->getMessage() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, masked and escaped on output.
 		}
+		// The balance is no longer documented: an answer without one removes the old amount.
 		$left = $data['balance']['after'] ?? null;
-		if ( is_numeric( $left ) ) {
-			StatusStore::record_meta( $c->id, array( 'balance' => (float) $left ) );
+		if ( is_numeric( $left ) || isset( StatusStore::meta( $c->id )['balance'] ) ) {
+			StatusStore::record_meta( $c->id, array( 'balance' => is_numeric( $left ) ? (float) $left : null ) );
 		}
 		return $data;
+	}
+
+	/**
+	 * Request body. Yep rejects every field it does not document.
+	 *
+	 * @param string              $query   Search terms.
+	 * @param array<string,mixed> $options As for search().
+	 * @return array<string,mixed>
+	 */
+	public static function body( string $query, array $options ): array {
+		$body = array(
+			'query'  => mb_substr( $query, 0, self::MAX_QUERY ),
+			'filter' => '@publish_time >= "' . gmdate( 'Y-m-d', (int) ( $options['since'] ?? time() - 3 * DAY_IN_SECONDS ) ) . '"',
+			'select' => self::SELECT,
+		);
+		// Two lower case letters or nothing: "de-AT" becomes "de".
+		if ( preg_match( '/^([a-z]{2})(?:[-_]|$)/', strtolower( trim( (string) ( $options['language'] ?? '' ) ) ), $m ) ) {
+			$body['lang'] = $m[1];
+		}
+		$domains = array();
+		foreach ( (array) ( $options['include_domains'] ?? array() ) as $domain ) {
+			$domain = (string) preg_replace( '#^[a-z][a-z0-9+.-]*://#i', '', trim( (string) $domain ) );
+			if ( '' !== $domain ) {
+				$domains[ $domain ] = $domain;
+			}
+		}
+		if ( $domains ) {
+			$body['include_domains'] = array_slice( array_values( $domains ), 0, self::MAX_DOMAINS );
+		}
+		return $body;
 	}
 
 	/**
@@ -167,6 +196,9 @@ final class Yep implements Driver {
 	private static function reason( string $message ): string {
 		preg_match( '/^HTTP (\d{3})\b/', $message, $m );
 		switch ( $m[1] ?? '' ) {
+			case '400':
+				/* translators: %s: rejected fields and hints of Yep. */
+				return sprintf( __( 'Yep refused the request (HTTP 400): %s', 'autonewshost' ), trim( substr( $message, 9 ), ': ' ) );
 			case '401':
 				return __( 'Yep rejected the key (HTTP 401).', 'autonewshost' );
 			case '402':

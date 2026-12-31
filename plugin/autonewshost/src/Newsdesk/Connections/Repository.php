@@ -128,6 +128,11 @@ final class Repository {
 			$all[] = $c;
 		}
 		self::write( $all );
+		// A corrected search or text connection lifts the block after failures.
+		if ( array_intersect( $c->purposes, array( 'search', 'fetch' ) ) ) {
+			\Autonewshost\Newsdesk\Fetch\Failures::forget( $c->id );
+			\Autonewshost\Newsdesk\Connectors\Budget::record_evidence_success();
+		}
 		return $c;
 	}
 
@@ -145,6 +150,7 @@ final class Repository {
 		}
 		self::write( array_values( array_filter( self::all(), static fn( Connection $c ): bool => $c->id !== $id ) ) );
 		Usage::forget( $id );
+		\Autonewshost\Newsdesk\Fetch\Failures::forget( $id );
 		\Autonewshost\Newsdesk\AI\TokenLog::forget( $id );
 		StatusStore::forget( $id );
 		FoundChats::forget( $id );

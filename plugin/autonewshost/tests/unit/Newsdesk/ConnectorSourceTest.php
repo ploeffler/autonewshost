@@ -7,6 +7,9 @@ use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\Repository;
 use Autonewshost\Newsdesk\Fetch\ConnectorSource;
+use Autonewshost\Newsdesk\Fetch\Failures;
+use Autonewshost\Newsdesk\OAuth\Store;
+use Autonewshost\Newsdesk\OAuth\Token;
 use Autonewshost\Newsdesk\Fetch\Providers;
 use Autonewshost\Newsdesk\Fetch\Tier;
 use Autonewshost\Newsdesk\Mcp\Client;
@@ -49,6 +52,7 @@ final class ConnectorSourceTest extends TestCase {
 				return array( 200, array( 'result' => array( 'tools' => array(
 					array( 'name' => 'tavily-search', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'query' => array( 'type' => 'string' ), 'max_results' => array( 'type' => 'integer' ), 'include_domains' => array( 'type' => 'array' ) ) ) ),
 					array( 'name' => 'tavily-extract', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'urls' => array( 'type' => 'array' ) ) ) ),
+					array( 'name' => 'tavily_map', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'url' => array( 'type' => 'string' ), 'limit' => array( 'type' => 'integer' ) ) ) ),
 				) ) ) );
 			}
 			if ( 'tools/call' === $m ) {
@@ -186,6 +190,76 @@ final class ConnectorSourceTest extends TestCase {
 		$GLOBALS['anh_nd_ai_http'] = static fn(): array => array( 503, '' );
 		$this->assertNull( ConnectorSource::search( 'q' ) );
 		$this->assertNull( ConnectorSource::extract( 'https://news.example/a-b' ) );
+	}
+
+	private function sign_in( Connector $k, string $access, int $expires, string $refresh = 'refresh-1' ): void {
+		Store::save_client(
+			$k->id,
+			array(
+				'token_endpoint'         => 'https://auth.example/token',
+				'authorization_endpoint' => 'https://auth.example/authorize',
+			),
+			'client-1'
+		);
+		Store::save_token( $k->id, new Token( $access, $refresh, $expires ) );
+	}
+
+	public function test_a_signed_in_connector_without_own_token_is_used(): void {
+		$k = $this->connector( array( 'token' => '' ) );
+		$this->assertFalse( ConnectorSource::available( 'search' ) );
+		$this->sign_in( $k, 'signed-access-token', time() + 3600 );
+		$tokens = array();
+		ConnectorSource::set_client_factory(
+			static function ( string $url, string $token ) use ( &$tokens ): Client {
+				$tokens[] = $token;
+				return new Client( new Transport( $url, $token, 5, false ) );
+			}
+		);
+		$this->assertTrue( ConnectorSource::available( 'search' ) );
+		$this->assertTrue( ConnectorSource::available( 'fetch' ) );
+		$this->assertSame( array(), $GLOBALS['anh_nd_ai_calls'], 'available() asks nobody' );
+		$this->answers['tavily-search'] = "Title: One\nURL: https://news.example/a";
+		$this->assertCount( 1, ConnectorSource::search( 'q' ) );
+		$this->assertSame( array( 'signed-access-token' ), $tokens );
+		$this->assertSame( '', Repository::get( $k->id )->token, 'the access token is not stored at the connector' );
+	}
+
+	public function test_a_sign_in_that_cannot_be_renewed_says_so(): void {
+		$k = $this->connector( array( 'token' => '' ) );
+		$this->sign_in( $k, 'old', time() - 10, '' );
+		$this->assertNull( ConnectorSource::search( 'q' ) );
+		$this->assertStringContainsString( 'Sign in again', Failures::of( $k->id )['reason'] );
+		$this->assertStringContainsString( 'Tavily: ', Failures::current() );
+		$this->assertSame( array(), $this->calls );
+	}
+
+	public function test_no_hit_is_an_answer_and_not_a_failure(): void {
+		$this->connector();
+		$this->answers['tavily-search'] = 'Detailed Results:';
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->assertSame( array(), Providers::search( 'q' ) );
+		}
+		$this->assertSame( '', Failures::current() );
+	}
+
+	public function test_a_tool_the_server_does_not_offer_is_named_and_not_used(): void {
+		$k = $this->connector( array( 'tools' => 'web_search' ) );
+		$this->assertNull( ConnectorSource::search( 'q' ) );
+		$this->assertStringContainsString( 'does not offer the tool web_search', Failures::of( $k->id )['reason'] );
+		$this->assertFalse( ConnectorSource::available( 'search' ) );
+		$this->assertSame( array(), $this->calls );
+		$this->assertSame( 0, Budget::used_today( $k ) );
+		Repository::save( $k->with( array( 'tools' => 'tavily-search' ) ) );
+		$this->assertTrue( ConnectorSource::available( 'search' ) );
+	}
+
+	public function test_the_map_tool_finds_the_article_addresses(): void {
+		$this->connector( array( 'tools' => 'tavily-search, tavily_map' ) );
+		$this->answers['tavily_map'] = "Site Map Results:\nBase URL: https://news.example/\nMapped Pages:\n\n[1] URL: https://news.example/a\n[2] URL: https://news.example/b\n[3] URL: http://127.0.0.1/x";
+		$this->assertTrue( ConnectorSource::available( 'map' ) );
+		$this->assertSame( array( 'https://news.example/a', 'https://news.example/b' ), Providers::map( 'https://news.example/', 5 ) );
+		$this->assertSame( array( 'url' => 'https://news.example/', 'limit' => 5 ), $this->calls[0]['arguments'] );
+		$this->assertSame( array( 'https://e.org/a' ), ConnectorSource::parse_map( (string) json_encode( array( 'results' => array( 'https://e.org/a' ) ) ) ) );
 	}
 
 	public function test_markdown_links_are_search_hits(): void {

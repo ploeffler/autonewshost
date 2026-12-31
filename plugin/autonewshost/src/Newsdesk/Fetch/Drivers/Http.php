@@ -49,12 +49,31 @@ final class Http {
 		$data = json_decode( $text, true );
 		if ( $code < 200 || $code >= 300 ) {
 			$detail = is_array( $data ) ? self::detail( $data['error']['message'] ?? $data['error'] ?? $data['detail'] ?? $data['message'] ?? '' ) : '';
-			throw new \RuntimeException( 'HTTP ' . $code . ( '' === $detail ? '' : ': ' . mb_substr( $detail, 0, 200 ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			$detail = mb_substr( $detail, 0, 200 );
+			// Which fields were rejected and how to put them right (Yep).
+			$issues = is_array( $data ) ? self::issues( $data['validation']['issues'] ?? null ) : '';
+			$detail = trim( ( '' === $issues ? '' : mb_substr( $issues, 0, 300 ) . ' - ' ) . $detail, ' -' );
+			throw new \RuntimeException( 'HTTP ' . $code . ( '' === $detail ? '' : ': ' . $detail ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		if ( ! is_array( $data ) ) {
 			throw new \RuntimeException( 'Invalid answer' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		return $data;
+	}
+
+	/**
+	 * Field and hint of each entry of a validation report.
+	 *
+	 * @param mixed $issues List of the answer.
+	 */
+	private static function issues( $issues ): string {
+		$texts = array();
+		foreach ( is_array( $issues ) ? $issues : array() as $issue ) {
+			if ( is_array( $issue ) && is_string( $issue['path'] ?? null ) ) {
+				$texts[] = trim( $issue['path'] . ': ' . ( is_string( $issue['suggestion'] ?? null ) ? $issue['suggestion'] : '' ), ' :' );
+			}
+		}
+		return implode( '; ', $texts );
 	}
 
 	/**

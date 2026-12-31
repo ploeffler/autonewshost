@@ -20,6 +20,7 @@ use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Check\ExternalSearch;
 use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Connections\Currency;
+use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Page as FocusPage;
@@ -267,6 +268,8 @@ final class Meldungen extends Controller {
 			'reason'   => (string) ( $record['reason'] ?? '' ),
 			'at'       => (int) ( $record['updated_at'] ?? 0 ),
 			'manual'   => ! empty( $record['manual'] ),
+			// Which service failed why; for a switched off search also until when.
+			'detail'   => self::research_detail( $record ),
 			// Always a virtual member.
 			'searcher' => (string) ( $record['actor']['name'] ?? '' ),
 			'query'    => (string) ( $record['query'] ?? '' ),
@@ -278,6 +281,25 @@ final class Meldungen extends Controller {
 			'estimate' => Currency::format_usd( CounterResearch::estimate_usd() ),
 			'can'      => $on && 'official' !== (string) $event->rating && Desk::may_research( $actor, $event ),
 		);
+	}
+
+	/**
+	 * What the reason of a counter research does not say: the failed service, and for a switched off
+	 * search its end and who can lift it earlier.
+	 *
+	 * @param array<string,mixed> $record Record of the search.
+	 */
+	private static function research_detail( array $record ): string {
+		if ( 'errors' !== ( $record['reason'] ?? '' ) ) {
+			return (string) ( $record['failure'] ?? '' );
+		}
+		if ( ! Budget::evidence_off() ) {
+			return __( 'The search has been switched on again since.', 'autonewshost' );
+		}
+		$reason = Budget::evidence_reason();
+		/* translators: %s: date and time. */
+		$until = sprintf( __( 'It starts again on %s. An administrator can switch it on earlier under Connections, section Connectors.', 'autonewshost' ), wp_date( 'Y-m-d H:i', Budget::evidence_off_until() ) );
+		return trim( $reason . ( '' === $reason ? '' : ' - ' ) . $until );
 	}
 
 	/**
