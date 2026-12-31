@@ -1,5 +1,7 @@
 # Feinplanung 1.5
 
+**Abgeschlossen:** Alle Wellen (26 bis 30) sind gemergt, Version 1.5 ist seit dem 31.12.2026 veröffentlicht. Die Dauerfreigabe bis v1.5 ist damit ausgelaufen. Was jetzt gilt, steht in [Stand und Entscheidungen](README.md). Der Text darunter ist der Planungsstand vor dem Release.
+
 **Stand:** **zum Bauen freigegeben** (Entscheidung Peter, 30.12.2026, Karte „Automerge samt Release“): Plan mergen, bauen, grüne PRs ohne Rückfrage mergen und v1.5 nach bestandener Gesamtabnahme veröffentlichen, ohne Docker-Images. Die Freigabe endet mit dem Release v1.5 (`../arbeitsregeln.md`, Abschnitt 6). Bezahlte Aufrufe, Änderungen an `seite/` und andere unumkehrbare Schritte sind nicht umfasst. Auftrag zur Planung: „v1.5 feinplanen“, „fragen einzeln hintereinander als karten bitte“.
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md) und [1.2](feinplanung-1.2.md) (Abschnitt 3) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `0905445` (v1.4). Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Coder gleichzeitig, bis Welle 27 nur in Claude, ab Welle 28 im Mischbetrieb (Abschnitt 2), keine Docker-Images (erst wieder zu 2.0).

@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.4
+Stable tag: 1.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,7 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 * OpenAI pictures: the default model is `gpt-image-2.5-flare`; a saved `gpt-image-1` is switched once, and the status check names a model that is switched off.
 * Translations: German complete; the news part and all new texts are also there in 22 more languages. Those files name themselves machine translated and are not yet checked by native speakers; what is missing falls back to English.
 * Documentation up to date: REST interface, privacy page and this readme.
+* Not yet checked against the real services: fal over MCP (pictures, sound, videos), counter research with a real search, clips with a real avatar order and channel, start pictures and scenes from existing pictures at fal, and the newsletter hand-over on a live site.
 
 = 1.4 =
 * Visual styles: 14 styles with example pictures, or your own words, for a show and for a single person.

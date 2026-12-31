@@ -9,7 +9,8 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`feinplanung-1.2.md`](feinplanung-1.2.md): Version 1.2, Umfang, Wellen 12 bis 18, Verteilung auf fünf Code-Threads und offene Entscheidungen
 - [`feinplanung-1.3.md`](feinplanung-1.3.md): Version 1.3, Umfang, Wellen 19 bis 21 und Verteilung auf fünf Code-Threads
 - [`feinplanung-1.4.md`](feinplanung-1.4.md): Version 1.4, Umfang, Wellen 22 bis 25 und offene Entscheidungen
-- [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, zum Bauen freigegeben
+- [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, abgeschlossen
+- [`feinplanung-1.6.md`](feinplanung-1.6.md): Version 1.6, Umfang und Wellen ab 31, zum Bauen freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -59,6 +60,7 @@ Stand: 30.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 27. Version 1.4 wird gebaut. Dauerfreigabe für grüne PRs samt Release v1.4 („automerge bis zum ziel“, „v1.4 veröffentlichen“), ohne Docker-Images.
 28. Version 1.5 ist zum Bauen freigegeben, samt Automerge grüner PRs und Release, ohne Docker-Images (30.12.2026): #326, #425, #434, #436, #446, #448, #451 und #460, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
 29. Ab Welle 28 von Version 1.5 wird wieder im Mischbetrieb gearbeitet: Standard-Zeilen setzt OpenHands um, der Rest bleibt bei Claude (31.12.2026, „die nächsten wellen schon im mischbetrieb“). Das ersetzt „kein Mischbetrieb“ aus 7.
+30. Nach dem Release v1.5 folgt Version 1.6 samt Automerge grüner PRs und Release, ohne Docker-Images (31.12.2026: „Nach 1.5 gleich 1.6 veröffentlichen“). Bezahlte Probeläufe, `seite/` und Löschen brauchen weiter Peters eigenes Ja.
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
@@ -70,3 +72,4 @@ Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 - Version 1.2.5 ist seit dem 30.12.2026 veröffentlicht (Entscheidung 24), ohne Docker-Images. Handprüfungen mit echten Diensten macht Peter im Release.
 - Version 1.3 (Wellen 19 bis 21) ist seit dem 30.12.2026 veröffentlicht (Entscheidung 25), ohne Docker-Images: [Feinplanung 1.3](feinplanung-1.3.md), [Gesamtabnahme](../../abnahme-1.3.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues. Die Dauerfreigabe zum Mergen ist damit ausgelaufen.
 - Version 1.4 (Wellen 22 bis 25) ist seit dem 30.12.2026 veröffentlicht (Entscheidungen 26 und 27), ohne Docker-Images: [Feinplanung 1.4](feinplanung-1.4.md), [Gesamtabnahme](../../abnahme-1.4.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues. Die Dauerfreigabe zum Mergen ist damit ausgelaufen.
+- Version 1.5 (Wellen 26 bis 30) ist seit dem 31.12.2026 veröffentlicht (Entscheidungen 28 und 29), ohne Docker-Images: [Feinplanung 1.5](feinplanung-1.5.md), [Gesamtabnahme](../../abnahme-1.5.md). Handprüfungen mit echten Diensten macht Peter im Release; Fehler werden neue Issues. Die Dauerfreigabe bis v1.5 ist damit ausgelaufen; jetzt gilt die bis v1.6 (Entscheidung 30).
