@@ -133,6 +133,16 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/redaktion/{home}/meldungen/1/clip/untertitel',
 				'clip' => 'file',
 			),
+			"POST $story_clip/freigeben"                 => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/freigeben',
+				'body' => array( 'video' => '{video}' ),
+				'clip' => 'releasable',
+			),
+			"POST $story_clip/zuruecknehmen"             => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/zuruecknehmen',
+				'body' => array(),
+				'clip' => 'released',
+			),
 			'GET /meldungen'                             => $list( '/meldungen' ),
 			"GET $story"                                 => array( 'url' => '/meldungen/{story}' ),
 			"POST $story/aussagen/(?P<key>[0-9a-f]{64})" => array(
@@ -1168,6 +1178,12 @@ class RouteRightsTest extends RestCase {
 			$this->clip_newsroom();
 			if ( 'file' === $case['clip'] ) {
 				$this->clip_finished();
+			} elseif ( 'releasable' === $case['clip'] ) {
+				$this->clip_releasable();
+			} elseif ( 'released' === $case['clip'] ) {
+				$this->clip_releasable();
+				$admin = Autonewshost\Newsroom\Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+				$this->assertTrue( Autonewshost\Clip\Release::release( $admin, $this->ids['home'], 1, $this->ids['video'], array() ) );
 			} else {
 				$this->clip_written();
 			}

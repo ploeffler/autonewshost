@@ -130,6 +130,9 @@ class SecurityTest extends WP_UnitTestCase {
 		$open  = 0;
 		// What the public page "Shows" displays anyway, read-only; see BroadcastsTest for what stays hidden.
 		$public = array( '/autonewshost/v1/public/sendungen', '/autonewshost/v1/public/sendungen/(?P<key>[er][0-9-]+)' );
+		// The files of a released clip in a published post, see tests/integration/Clip/ReleaseTest.
+		$clips  = array( '/autonewshost/v1/meldungsclip/(?P<newsroom>\d+)/(?P<id>\d+)/video', '/autonewshost/v1/meldungsclip/(?P<newsroom>\d+)/(?P<id>\d+)/untertitel' );
+		$public = array_merge( $public, $clips );
 		// For an invited person without an account: the secret of the link is the proof, see tests/integration/Einladung.
 		$invited = array( '/autonewshost/v1/einladung/ansehen', '/autonewshost/v1/einladung/code', '/autonewshost/v1/einladung/annehmen' );
 		$links   = 0;

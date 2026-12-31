@@ -10,19 +10,23 @@ namespace Autonewshost\Rest;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Clip\Actions;
 use Autonewshost\Clip\Files;
+use Autonewshost\Clip\Outlets;
+use Autonewshost\Clip\Release;
 use Autonewshost\Clip\Settings;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Matrix;
 use Autonewshost\Video\Stream;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Looking needs the right to see the newsroom, making a clip the right to manage media, the
- * choices of the newsroom the right to manage newsrooms. Nothing here publishes anything.
+ * choices of the newsroom the right to manage newsrooms, publishing and taking back the right to
+ * approve episodes. Visitors only get the video and subtitles of a released, current clip.
  */
 final class Meldungsclip extends Controller {
 
@@ -43,7 +47,49 @@ final class Meldungsclip extends Controller {
 			array( 'POST', $clip . '/bestellen', Capabilities::MANAGE_MEDIA, 'order' ),
 			array( 'GET', $clip . '/datei', Capabilities::VIEW, 'video' ),
 			array( 'GET', $clip . '/untertitel', Capabilities::VIEW, 'subtitles' ),
+			array( 'POST', $clip . '/freigeben', Capabilities::APPROVE_EPISODES, 'release' ),
+			array( 'POST', $clip . '/zuruecknehmen', Capabilities::APPROVE_EPISODES, 'withdraw' ),
 		);
+	}
+
+	/**
+	 * Registers also the routes for visitors.
+	 */
+	public static function register_routes(): void {
+		parent::register_routes();
+		foreach ( array(
+			'video'      => array( Files::VIDEO, 'video/mp4' ),
+			'untertitel' => array( Files::SUBTITLES, 'text/vtt; charset=utf-8' ),
+		) as $end => list( $file, $mime ) ) {
+			register_rest_route(
+				self::BASE,
+				'/meldungsclip/(?P<newsroom>\d+)/(?P<id>\d+)/' . $end,
+				array(
+					'methods'             => 'GET',
+					'permission_callback' => '__return_true', // Release::public_file() decides.
+					'callback'            => static fn( \WP_REST_Request $request ) => self::open( $request, $file, $mime ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * A file of a released clip, for anybody.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @param string           $file    File.
+	 * @param string           $mime    Type.
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	private static function open( \WP_REST_Request $request, string $file, string $mime ) {
+		$path = Release::public_file( self::id( $request, 'newsroom' ), self::id( $request ), $file );
+		if ( '' === $path ) {
+			return new \WP_Error( self::MISSING, __( 'Not found.', 'autonewshost' ), array( 'status' => 404 ) );
+		}
+		$response = Stream::answer( $path, $mime, (string) $request->get_header( 'range' ) );
+		// A correction has to reach everybody at once.
+		$response->header( 'Cache-Control', 'no-cache, private' );
+		return $response;
 	}
 
 	/**
@@ -87,7 +133,82 @@ final class Meldungsclip extends Controller {
 	 */
 	public static function show( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::clip( $actor, $request, Capabilities::VIEW );
-		return is_wp_error( $found ) ? $found : $found[0]->state( $found[1], $found[2] );
+		return is_wp_error( $found ) ? $found : self::window( $actor, $found, $found[0]->state( $found[1], $found[2] ) );
+	}
+
+	/**
+	 * Releases the video the person has seen: `video`, its id, and `channels` to send it to.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function release( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::publishing( $actor, $request );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$input = self::input( $request );
+		$done  = Release::release( $actor, $found[1], $found[2], sanitize_key( NewsroomGuard::text( $input['video'] ?? '' ) ), (array) ( $input['channels'] ?? array() ) );
+		return is_wp_error( $done ) ? $done : self::window( $actor, $found, $found[0]->state( $found[1], $found[2] ) );
+	}
+
+	/**
+	 * Takes the clip out of the post and off the channels.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function withdraw( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::publishing( $actor, $request );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		$done = Release::withdraw( $actor, $found[1], $found[2] );
+		return is_wp_error( $done ) ? $done : self::window( $actor, $found, $found[0]->state( $found[1], $found[2] ) );
+	}
+
+	/**
+	 * Newsroom and story for publishing; on the newsdesk the right to publish in its section
+	 * holds as for the post.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array{0:Actions,1:int,2:int}|\WP_Error
+	 */
+	private static function publishing( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::clip( $actor, $request, Capabilities::APPROVE_EPISODES );
+		if ( is_wp_error( $found ) || self::newsdesk_error() || ! Store::event( $found[2] ) ) {
+			return $found;
+		}
+		return Desk::section_allows( $actor, 'publish', Desk::path( Store::event( $found[2] ) ) )
+			? $found : new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You may not publish in this section.', 'autonewshost' ) );
+	}
+
+	/**
+	 * The state of the window with what this person may do.
+	 *
+	 * @param Actor                          $actor Who asks.
+	 * @param array{0:Actions,1:int,2:int}   $found Newsroom and story.
+	 * @param array<string,mixed>|\WP_Error $state Result of Actions::state().
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function window( Actor $actor, array $found, $state ) {
+		if ( is_wp_error( $state ) ) {
+			return $state;
+		}
+		$approve = Matrix::allowed( $actor, Capabilities::APPROVE_EPISODES, $found[1] );
+		return $state + array(
+			'can'      => array(
+				'make'     => Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $found[1] ),
+				'release'  => $approve,
+				'settings' => Matrix::allowed( $actor, Capabilities::MANAGE_NEWSROOMS, $found[1] ),
+			),
+			'post'     => (bool) Release::post_of( $found[2] ),
+			'channels' => $approve ? Outlets::available( $found[1] ) : array(),
+			'settings' => Settings::get( $found[1] ),
+		);
 	}
 
 	/**
@@ -99,7 +220,7 @@ final class Meldungsclip extends Controller {
 	 */
 	public static function write( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::clip( $actor, $request, Capabilities::MANAGE_MEDIA );
-		return is_wp_error( $found ) ? $found : $found[0]->write( $actor, $found[1], $found[2], self::input( $request ) );
+		return is_wp_error( $found ) ? $found : self::window( $actor, $found, $found[0]->write( $actor, $found[1], $found[2], self::input( $request ) ) );
 	}
 
 	/**
@@ -111,7 +232,7 @@ final class Meldungsclip extends Controller {
 	 */
 	public static function change( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::clip( $actor, $request, Capabilities::MANAGE_MEDIA );
-		return is_wp_error( $found ) ? $found : $found[0]->change( $actor, $found[1], $found[2], self::input( $request ) );
+		return is_wp_error( $found ) ? $found : self::window( $actor, $found, $found[0]->change( $actor, $found[1], $found[2], self::input( $request ) ) );
 	}
 
 	/**
@@ -123,7 +244,7 @@ final class Meldungsclip extends Controller {
 	 */
 	public static function order( Actor $actor, \WP_REST_Request $request ) {
 		$found = self::clip( $actor, $request, Capabilities::MANAGE_MEDIA );
-		return is_wp_error( $found ) ? $found : $found[0]->order( $actor, $found[1], $found[2], self::input( $request ) );
+		return is_wp_error( $found ) ? $found : self::window( $actor, $found, $found[0]->order( $actor, $found[1], $found[2], self::input( $request ) ) );
 	}
 
 	/**
