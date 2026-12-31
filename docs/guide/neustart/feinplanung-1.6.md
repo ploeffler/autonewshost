@@ -91,7 +91,7 @@ M · Welle 31 · #432, Schritte 1 und 2 · KI-Kennzeichnung bleibt Pflicht, `aut
 M · Welle 32 · #432, Schritt 4. Dateien hinein, fester Befehl, Stand, Ergebnis, Abbruch, Aufräumen; Grenze je Folge und je Tag.
 
 ### V-C Treiber Anthropic · V-D Treiber OpenAI
-M · Wellen 33 und 34 · #432, Schritte 5 und 7 (Entscheidung 5: beide). Standard aus. **V-C wartet nicht auf den bezahlten Versuch** (Peter, 31.12.2026: „Den sanbox-versuch von anthropic später durchführen“, „(Guthaben kommt erst in ein paar Tagen- mit 1.6 nicht darauf warten)“). Der Treiber entsteht nach Dokumentation mit nachgestellter API, ist ab Werk aus und in der Oberfläche, der Doku und der Änderungsliste als **unerprobt** gekennzeichnet. Der freigegebene Versuch (höchstens 1 USD) folgt, sobald Guthaben da ist, notfalls nach dem Release; erst danach entfällt die Kennzeichnung. **Vor V-D** gilt weiter: ein bezahlter Versuch mit höchstens 1 USD und eigenem Ja von Peter.
+M · Wellen 33 und 34 · #432, Schritte 5 und 7 (Entscheidung 5: beide). Standard aus. **V-C wartet nicht auf den bezahlten Versuch** (Peter, 31.12.2026: „Den sanbox-versuch von anthropic später durchführen“, „(Guthaben kommt erst in ein paar Tagen- mit 1.6 nicht darauf warten)“). Der Treiber entsteht nach Dokumentation mit nachgestellter API, ist ab Werk aus und in der Oberfläche, der Doku und der Änderungsliste als **unerprobt** gekennzeichnet. Der freigegebene Versuch (höchstens 1 USD) folgt, sobald Guthaben da ist, notfalls nach dem Release; erst danach entfällt die Kennzeichnung. **V-D ebenso** (Peter, 31.12.2026, Karte „Ja, auch unerprobt“): ab Werk aus, unerprobt, der Versuch mit höchstens 1 USD und eigenem Ja folgt später.
 
 ### V-E FFmpeg-Arbeit in der Sandbox
 L · Welle 35 · #432, Schritt 6 und Abschnitt „Ohne FFmpeg auf dem eigenen Server“ (Entscheidung 9). Ohne passendes FFmpeg laufen Kennzeichnung, Metadaten und Schnitte in der Sandbox, für Avatar-Folgen und für das Probevideo einer Person. Braucht V-B und mindestens einen Treiber.
@@ -186,7 +186,7 @@ Jeweils einzeln, erst wenn es so weit ist:
 |---|---|
 | Anmeldedatei und Rücksprungseite veröffentlichen | E-A |
 | Bezahlter Versuch Anthropic, höchstens 1 USD (freigegeben; sobald Guthaben da ist, hält nichts auf) | – |
-| Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
+| Bezahlter Versuch OpenAI, höchstens 1 USD (später, hält nichts auf) | – |
 | Zweiter Versuch mit zwei Stimmen (später, hält nichts auf) | – |
 | Probefolgen ansehen (#463, #465) | Gesamtabnahme |
 | Freiwillig: erste bezahlte Folge mit fal-Stimme auf OpenHands oder eigenem Server | TO-A |
