@@ -6,8 +6,8 @@ Menschen haben **je Redaktion** ihre Rollen: Dieselbe Person kann in einer Redak
 
 | Rolle | Darf |
 |---|---|
-| Chefredaktion | alles Redaktionelle: Redaktionen, Team, Quellen, Schwerpunkte, Sendungen und Zeiten, Studios, Sprechtexte, Prüfung, Eilmeldungen, Freigeben, Veröffentlichen, Löschen, Protokoll, Kosten, Gegenrecherche starten |
-| Redakteur/in | Sendungen und Zeiten, Sprechtexte, Aussagen beurteilen und neu prüfen lassen, Eilmeldungen, Bilder, Protokoll, Gegenrecherche starten |
+| Chefredaktion | alles Redaktionelle: Redaktionen, Team, Quellen, Schwerpunkte, Sendungen und Zeiten, Studios, Sprechtexte, Prüfung, Eilmeldungen, Freigeben, Veröffentlichen, Löschen, Protokoll, Kosten, Gegenrecherche starten, [Newsletter](newsletter.md) betreuen |
+| Redakteur/in | Sendungen und Zeiten, Sprechtexte, Aussagen beurteilen und neu prüfen lassen, Eilmeldungen, Bilder, Protokoll, Gegenrecherche starten, [Newsletter](newsletter.md) betreuen |
 | Skriptredaktion | Sprechtexte ändern, Aussagen beurteilen und neu prüfen lassen, Gegenrecherche starten |
 | Produktion | Folgen anfordern, Studios, Bilder, Protokoll |
 | Freigabe | Folgen und Beiträge freigeben und ablehnen, Freigabe zurückziehen |

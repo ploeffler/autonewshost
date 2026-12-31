@@ -34,6 +34,7 @@ final class Capabilities {
 	public const MANAGE_STUDIO       = 'anh_manage_studio';
 	public const MANAGE_MEDIA        = 'anh_manage_media';
 	public const COUNTER_RESEARCH    = 'anh_counter_research';
+	public const MANAGE_NEWSLETTER   = 'anh_manage_newsletter';
 
 	/**
 	 * Meta capability, checked with a newsroom id:
@@ -67,6 +68,7 @@ final class Capabilities {
 			self::MANAGE_STUDIO,
 			self::MANAGE_MEDIA,
 			self::COUNTER_RESEARCH,
+			self::MANAGE_NEWSLETTER,
 		);
 	}
 }

@@ -451,3 +451,17 @@
 .anh-red-versions audio {
 	width: 100%;
 }
+
+.anh-red-editions {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.anh-red-more .anh-red-letter {
+	display: block;
+	overflow-wrap: anywhere;
+}

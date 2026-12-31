@@ -233,8 +233,9 @@ final class Redaktion extends Controller {
 				$actor,
 				$id,
 				array(
-					'edit'  => Capabilities::MANAGE_NEWSROOMS,
-					'staff' => Capabilities::MANAGE_STAFF,
+					'edit'       => Capabilities::MANAGE_NEWSROOMS,
+					'staff'      => Capabilities::MANAGE_STAFF,
+					'newsletter' => Capabilities::MANAGE_NEWSLETTER,
 				)
 			),
 		);

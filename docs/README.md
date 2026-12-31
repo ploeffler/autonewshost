@@ -33,6 +33,7 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
 - [Kurzvideos (Reels)](reels.md)
 - [Clip aus einer Meldung](clips-meldung.md)
+- [Newsletter](newsletter.md)
 
 Der Ordner `guide/` enthält die [Arbeitsregeln](guide/arbeitsregeln.md) und die [Pläne](guide/neustart/README.md). Seine übrigen Seiten beschreiben die frühere Python-Anwendung (`legacy/`), gelten **nicht** für das Plugin und tragen oben einen Hinweis darauf; Übersicht: [Wegweiser](guide/index.md).
 
