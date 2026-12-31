@@ -348,13 +348,15 @@ trait ShelfAnswers {
 	 */
 	private static function shelf_entity( array $row ): array {
 		return array(
-			'id'            => $row['id'],
-			'type'          => 'character',
-			'handle'        => $row['character_identifier'] ?? '',
-			'name'          => $row['name'] ?? '',
-			'description'   => $row['description'] ?? '',
-			'coverImageUrl' => $row['cover_image_url'] ?? null,
-			'references'    => array_map(
+			'id'           => $row['id'],
+			'type'         => 'character',
+			'handle'       => $row['character_identifier'] ?? '',
+			'name'         => $row['name'] ?? '',
+			'description'  => $row['description'] ?? '',
+			// As the real account answers: no field of its own for the cover.
+			'metadata'     => array_filter( array( 'coverImageUrl' => $row['cover_image_url'] ?? null ) ),
+			'thumbnailUrl' => $row['cover_image_url'] ?? null,
+			'references'   => array_map(
 				static fn( string $url ): array => array(
 					'assetRecordId' => 'vec-' . md5( $url ),
 					'url'           => $url,

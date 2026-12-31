@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Fal;
 
+use Autonewshost\Fal\Shelf\McpShelf;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
@@ -385,7 +386,7 @@ final class Library {
 		}
 		return self::character_data(
 			array(
-				'cover_image_url'  => self::text( $row, 'coverImageUrl' ),
+				'cover_image_url'  => McpShelf::cover_of( $row ),
 				'reference_images' => $images,
 				'updated_at'       => self::text( $row, 'updatedAt' ),
 			) + $row

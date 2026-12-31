@@ -159,6 +159,22 @@ class ShelfTest extends RestCase {
 		}
 	}
 
+	public function test_the_cover_is_found_where_fal_puts_it(): void {
+		$url = 'https://v3.fal.media/files/cover.png';
+		$this->assertSame(
+			$url,
+			\Autonewshost\Fal\Shelf\McpShelf::cover_of(
+				array(
+					'metadata'     => array( 'coverImageUrl' => $url ),
+					'thumbnailUrl' => 'https://v3.fal.media/files/other.png',
+				)
+			)
+		);
+		$this->assertSame( $url, \Autonewshost\Fal\Shelf\McpShelf::cover_of( array( 'thumbnailUrl' => $url ) ) );
+		$this->assertSame( $url, \Autonewshost\Fal\Shelf\McpShelf::cover_of( array( 'coverImageUrl' => $url ) ) );
+		$this->assertSame( '', \Autonewshost\Fal\Shelf\McpShelf::cover_of( array( 'metadata' => 'x' ) ) );
+	}
+
 	public function test_what_was_kept_over_the_public_api_stays_the_only_entry(): void {
 		$gone = $this->mcp( static fn(): array => self::shelf_answer( 404, '' ) );
 		$this->keep();
