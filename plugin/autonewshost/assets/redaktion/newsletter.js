@@ -47,6 +47,13 @@
 			setBusy( false );
 		}
 		const toggle = ( name, label, help ) => el( CheckboxControl, { label, help, checked: values[ name ], onChange: set( name ), __nextHasNoMarginBottom: true } );
+		const plugins = Object.entries( data.plugins || {} ).map( ( [ value, label ] ) => ( { value, label } ) );
+		const lists = ( data.lists || {} )[ values.plugin ] || [];
+		function choose( plugin ) {
+			const offered = ( data.lists || {} )[ plugin ] || [];
+			const keep = offered.some( ( entry ) => entry.id === values.list );
+			setValues( ( old ) => ( { ...old, plugin, list: keep ? old.list : offered[ 0 ]?.id || '' } ) );
+		}
 		return el(
 			'form',
 			{ className: 'anh-r-form', onSubmit: save },
@@ -64,6 +71,25 @@
 			el( TextControl, { ...control, label: __( 'Most stories', 'autonewshost' ), type: 'number', min: 1, max: 30, value: String( values.max_stories ), onChange: set( 'max_stories' ) } ),
 			el( TextControl, { ...control, label: __( 'Fewest stories', 'autonewshost' ), type: 'number', min: 1, max: 30, value: String( values.min_stories ), onChange: set( 'min_stories' ), help: __( 'With fewer published stories there is no edition that week.', 'autonewshost' ) } ),
 			toggle( 'virtual', __( 'Virtual staff may release', 'autonewshost' ), __( 'An editor-in-chief or editor of the virtual team releases at once, without a person reading it.', 'autonewshost' ) ),
+			el( SelectControl, {
+				...control,
+				label: __( 'Newsletter plugin', 'autonewshost' ),
+				value: values.plugin,
+				options: [ { value: '', label: __( 'None', 'autonewshost' ) }, ...plugins ],
+				onChange: choose,
+				help: __( 'After the release the edition goes to this plugin as a draft.', 'autonewshost' ),
+			} ),
+			plugins.length === 0 && el( 'p', { className: 'anh-r-note' }, __( 'No newsletter plugin is active. Activate MailPoet, Newsletter or FluentCRM.', 'autonewshost' ) ),
+			values.plugin && lists.length > 0 &&
+				el( SelectControl, {
+					...control,
+					label: __( 'List', 'autonewshost' ),
+					value: values.list,
+					options: lists.map( ( entry ) => ( { value: entry.id, label: entry.name } ) ),
+					onChange: set( 'list' ),
+				} ),
+			values.plugin && lists.length === 0 && el( 'p', { className: 'anh-r-note' }, __( 'The plugin has no list yet. Make one there first.', 'autonewshost' ) ),
+			values.plugin && toggle( 'send', __( 'Send at once', 'autonewshost' ), __( 'The plugin sends the edition as soon as it is released. Without this switch it stays a draft there.', 'autonewshost' ) ),
 			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: busy, 'aria-disabled': busy }, __( 'Save', 'autonewshost' ) ) )
 		);
 	}
@@ -73,6 +99,19 @@
 		released: __( 'Released', 'autonewshost' ),
 		discarded: __( 'Discarded', 'autonewshost' ),
 	};
+
+	/* What became of the hand-over of an edition to the chosen newsletter plugin. */
+	function handed( handover ) {
+		if ( ! handover.ok ) {
+			/* translators: 1: name of the newsletter plugin, 2: reason. */
+			return sprintf( __( 'The hand-over to %1$s failed: %2$s', 'autonewshost' ), handover.label, handover.error );
+		}
+		const list = handover.list_name || handover.list || __( 'no list', 'autonewshost' );
+		/* translators: 1: name of the newsletter plugin, 2: name of the list. */
+		return handover.send
+			? sprintf( __( 'Handed over to %1$s, list %2$s, and set to send.', 'autonewshost' ), handover.label, list )
+			: sprintf( __( 'Handed over to %1$s, list %2$s.', 'autonewshost' ), handover.label, list );
+	}
 
 	function Edition( { edition, address, onDone, onStale } ) {
 		const [ busy, setBusy ] = useState( '' );
@@ -106,6 +145,7 @@
 					'div',
 					null,
 					el( 'div', { className: 'anh-red-letter', dangerouslySetInnerHTML: { __html: edition.html } } ),
+					edition.handover && el( 'p', { className: 'anh-r-note' }, handed( edition.handover ) ),
 					el(
 						'div',
 						{ className: 'anh-r-actions' },

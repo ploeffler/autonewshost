@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Lang\Target;
 use Autonewshost\Newsletter\Editions;
 use Autonewshost\Newsletter\Feed;
+use Autonewshost\Newsletter\Handover;
 use Autonewshost\Newsletter\Settings;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
@@ -148,9 +149,24 @@ final class Newsletter extends Controller {
 		return array(
 			'settings'  => array_diff_key( Settings::get( $id ), array( 'since' => 0 ) ),
 			'languages' => array_keys( Target::locales() ),
-			'editions'  => array_map( array( Editions::class, 'data' ), Editions::recent( $id ) ),
+			'plugins'   => Handover::available(),
+			'lists'     => Handover::lists(),
+			'editions'  => self::editions( $id ),
 			'skipped'   => Editions::skipped( $id ),
 			'feed'      => Feed::url( $id ),
+		);
+	}
+
+	/**
+	 * The editions of a newsroom with what became of their hand-over.
+	 *
+	 * @param int $id Newsroom id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function editions( int $id ): array {
+		return array_map(
+			static fn( \WP_Post $post ): array => Editions::data( $post ) + array( 'handover' => Handover::state( (int) $post->ID ) ),
+			Editions::recent( $id )
 		);
 	}
 }
