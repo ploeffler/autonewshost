@@ -39,6 +39,13 @@ class Host {
 	}
 
 	/**
+	 * Path of Python 3, empty if there is none. The render scripts of worker/ run with it.
+	 */
+	public function python(): string {
+		return $this->program( 'python3', 'ANH_PYTHON', 'anh_python_path' );
+	}
+
+	/**
 	 * Folder with the Piper voices (<name>.onnx and <name>.onnx.json).
 	 */
 	public function voices_dir(): string {
