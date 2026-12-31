@@ -631,7 +631,7 @@
 	}
 
 	/* Figure or own picture. The picture is stored at once, everything else with the form. */
-	function Portrait( { member, look, onMember } ) {
+	function Portrait( { member, look, byService, onMember } ) {
 		const input = useRef( null );
 		const [ busy, setBusy ] = useState( false );
 		const [ error, setError ] = useState( null );
@@ -663,7 +663,7 @@
 					'div',
 					{ className: 'anh-r-actions' },
 					el( Button, { variant: 'secondary', isBusy: busy, onClick: () => input.current.click() }, __( 'Add picture', 'autonewshost' ) ),
-					picture && el( Button, { variant: 'tertiary', href: link( 'redaktion', 'team', member.id ) }, __( 'Set the position of the mouth', 'autonewshost' ) )
+					picture && ! byService && el( Button, { variant: 'tertiary', href: link( 'redaktion', 'team', member.id ) }, __( 'Set the position of the mouth', 'autonewshost' ) )
 				)
 			)
 		);
@@ -694,7 +694,7 @@
 			}
 			await post( path, fields );
 			if ( look !== member.avatar.look ) {
-				await post( path + '/aussehen', { look, mouth: member.avatar.mouth } );
+				await post( path + '/aussehen', { look } );
 			}
 			go( AREA, ...next );
 		}
@@ -721,8 +721,8 @@
 						...choices.figures.map( ( figure ) => ( { value: figure, label: sprintf( __( 'Figure "%s"', 'autonewshost' ), figure.charAt( 0 ).toUpperCase() + figure.slice( 1 ) ) } ) ),
 						{ value: 'picture', label: __( 'Own picture', 'autonewshost' ) },
 					],
-					help: __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' ),
-					after: el( Portrait, { member, look: values.look, onMember: setMember } ),
+					help: choices.lips_by_service ? __( 'The avatar service moves the lips.', 'autonewshost' ) : __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' ),
+					after: el( Portrait, { member, look: values.look, byService: choices.lips_by_service, onMember: setMember } ),
 				},
 				{
 					name: 'appearance',
@@ -969,7 +969,7 @@
 			null,
 			el( 'p', null, __( 'You can go on without video: the text of the first episode is written all the same. An episode appears on the website as soon as there is sound or a video for it.', 'autonewshost' ) ),
 			el( Loaded, { from: [ video ] }, () => {
-				const { way, audio, figure, avatar, urls } = video.data;
+				const { way, audio, figure, avatar, lips, urls } = video.data;
 				let rendering = WAYS[ way ];
 				if ( ! way ) {
 					rendering = audio
@@ -980,8 +980,9 @@
 				const moves = figure && way !== 'local';
 				let presenter = __( 'So far there is only a still picture. A figure is free of charge.', 'autonewshost' );
 				if ( figure ) {
+					const usual = lips ? __( 'The avatar service moves the lips.', 'autonewshost' ) : __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' );
 					presenter = moves
-						? __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' )
+						? usual
 						: __( 'This server alone shows a still picture. An OpenHands connection or the avatar service makes the presenter move.', 'autonewshost' );
 				}
 				const pictures = state.show && hasArea( 'startbilder' );

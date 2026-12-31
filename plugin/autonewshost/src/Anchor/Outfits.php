@@ -91,7 +91,11 @@ final class Outfits {
 		if ( $image && '' !== Looks::picture( $image ) ) {
 			unset( $person['figure'] );
 			$person['image_attachment'] = $image;
-			$person['mouth']            = Looks::get( $id )['mouth'];
+			$mouth                      = Looks::mouth_for_job( $id );
+			unset( $person['mouth'] );
+			if ( $mouth ) {
+				$person['mouth'] = $mouth;
+			}
 		}
 		return $person;
 	}

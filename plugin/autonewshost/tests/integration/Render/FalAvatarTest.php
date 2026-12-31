@@ -10,6 +10,7 @@
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Schema;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Fal\Shelf\Statement;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Services;
@@ -21,10 +22,12 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Render\Avatar\Page;
 use Autonewshost\Render\Avatar\PersonVoice;
+use Autonewshost\Render\Avatar\Production;
 use Autonewshost\Render\Avatar\Quality;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
@@ -378,6 +381,108 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$probe = shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
 		$this->assertStringContainsString( $job->disclosure['description'], (string) $probe );
 		unlink( $result->path );
+	}
+
+	/** A real presenter with a main picture and three further views, as a figure. */
+	private function figure( bool $marked = true, string $kind = 'invented', bool $consent = false ): array {
+		$newsroom = (int) Repository::save_newsroom( array( 'name' => 'Studio' ) );
+		$images   = array();
+		foreach ( range( 0, 3 ) as $i ) {
+			$images[] = (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		}
+		$id = Repository::save_staff(
+			array(
+				'newsroom_id' => $newsroom,
+				'name'        => 'Alex Beispiel',
+				'role'        => Roles::PRESENTER,
+				'images'      => $images,
+			)
+		);
+		update_option( Speaker::PREFIX . 7, array( 'id' => $id ) );
+		update_post_meta( $id, 'anh_appearance', 'in their 40s, short "grey" hair' );
+		update_post_meta(
+			$id,
+			Statement::META,
+			array(
+				'kind'    => $kind,
+				'consent' => $consent,
+			)
+		);
+		if ( $marked ) {
+			Figure::save(
+				$id,
+				array(
+					'front' => $images[1],
+					'side'  => $images[2],
+					'full'  => $images[3],
+				)
+			);
+		}
+		$this->image = $images[0];
+		return array( $id, $images );
+	}
+
+	/** @return array<string,mixed> Body of the one video order. */
+	private function video_order( string $model ): array {
+		$this->on( $model );
+		( new AvatarRenderer() )->submit( $this->job() );
+		$orders = $this->orders();
+		$this->assertCount( 1, $orders );
+		return $orders[0][1];
+	}
+
+	public function test_the_whole_figure_goes_to_h3_with_its_roles_and_price(): void {
+		$this->figure();
+		$body = $this->video_order( FalDriver::H3 );
+		$this->assertCount( 4, $body['reference_image_urls'] );
+		$this->assertSame( $body['image_url'], $body['reference_image_urls'][0] );
+		$this->assertStringContainsString( 'Image 2 shows the face from the front, Image 3 shows the face from the side, Image 4 shows the whole figure.', $body['prompt'] );
+		$this->assertStringContainsString( 'clothes, desk, studio and framing are those of Image 1', $body['prompt'] );
+		$this->assertStringContainsString( 'The person: in their 40s, short grey hair.', $body['prompt'] );
+		$this->assertStringContainsString( 'The mouth stays fully visible', $body['prompt'] );
+		// canola.jpg is 4:3: frame 768, four references of 1376, 4096 included.
+		$extra   = (int) ceil( ( 768 + 4 * 1376 - 4096 ) * 20 );
+		$seconds = $body['duration'];
+		$this->assertSame( array( array( 'episode', (int) ceil( $seconds * 4.8 / 60 * 1000000 - 1e-6 ) + $extra ) ), self::costs() );
+	}
+
+	public function test_a_model_for_one_picture_gets_one(): void {
+		$this->figure();
+		$body = $this->video_order( FalDriver::HEYGEN );
+		$this->assertSame( array( 'image_url', 'audio_url', 'motion_prompt', 'resolution' ), array_keys( $body ) );
+		$this->assertStringNotContainsString( 'Image 2', $body['motion_prompt'] );
+		$this->assertCount( 2, array_filter( $this->requests, static fn( array $r ): bool => 'PUT' === $r['method'] ) );
+	}
+
+	public function test_without_marks_the_order_is_as_before(): void {
+		$this->figure( false );
+		$body = $this->video_order( FalDriver::H3 );
+		$this->assertSame( array( $body['image_url'] ), $body['reference_image_urls'] );
+		$this->assertStringNotContainsString( 'Image 1 is the start picture', $body['prompt'] );
+		$this->assertStringNotContainsString( 'The person:', $body['prompt'] );
+		$this->assertSame( (int) ceil( $body['duration'] * 4.8 / 60 * 1000000 - 1e-6 ), self::costs()[0][1] );
+	}
+
+	public function test_no_picture_of_a_real_person_without_consent(): void {
+		$this->figure( kind: 'real' );
+		$body = $this->video_order( FalDriver::H3 );
+		$this->assertCount( 1, $body['reference_image_urls'] );
+		$this->assertStringNotContainsString( 'Image 2', $body['prompt'] );
+		$this->assertCount( 2, array_filter( $this->requests, static fn( array $r ): bool => 'PUT' === $r['method'] ) );
+	}
+
+	public function test_the_surcharge_counts_in_the_limit(): void {
+		global $wpdb;
+		$this->figure();
+		$this->video_order( FalDriver::H3 );
+		$cost = self::costs()[0][1];
+		Production::forget( 7 );
+		$wpdb->query( 'DELETE FROM ' . Schema::table( 'usage' ) ); // phpcs:ignore WordPress.DB
+		$this->requests = array();
+		// One millionth of a dollar less than video and surcharge together.
+		$this->on( FalDriver::H3, ( $cost - 1 ) / 1000000 );
+		$this->refused( $this->job() );
+		$this->assertSame( array(), $this->orders() );
 	}
 
 	public function test_the_service_speaks_if_this_server_cannot(): void {

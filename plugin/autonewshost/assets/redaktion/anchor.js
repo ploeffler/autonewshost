@@ -611,7 +611,7 @@
 	}
 
 	/* The overview with numbers to click, and the frame that will be cut out. */
-	function Overview( { wizard, order } ) {
+	function Overview( { wizard, order, role } ) {
 		const { draft } = wizard;
 		const [ columns, rows ] = order.grid;
 		const [ rect, setRect ] = useState( null );
@@ -619,6 +619,7 @@
 		const [ busy, run ] = useClick();
 		const stage = useRef( null );
 		const drag = useRef( null );
+		const panelRole = useRef( 'front' );
 		const picture = draft.pictures.find( ( { id } ) => id === order.image );
 		if ( ! picture ) {
 			return null;
@@ -634,6 +635,7 @@
 		const choose = ( index ) => {
 			const { x, y, width, height } = area( index );
 			setPanel( index );
+			panelRole.current = [ 'front', 'side', 'full' ][ index ];
 			// A little inside, so that the line between the proposals stays out.
 			setRect( { x: x + width * 0.015, y: y + height * 0.015, width: width * 0.97, height: height * 0.97 } );
 		};
@@ -641,7 +643,7 @@
 			el( RangeControl, { ...control, label, min, max: 100, step: 0.5, value: Math.round( rect[ name ] * 1000 ) / 10, onChange: ( value ) => move( { [ name ]: value / 100 } ) } );
 		return el(
 			Part,
-			{ title: __( 'Choose a proposal', 'autonewshost' ) },
+			{ title: role ? __( 'Cut out a view', 'autonewshost' ) : __( 'Choose a proposal', 'autonewshost' ) },
 			el(
 				'div',
 				{ className: 'anh-an-stage', ref: stage },
@@ -684,7 +686,7 @@
 					},
 				} )
 			),
-			! rect && el( 'p', { className: 'anh-an-soft' }, __( 'Click the number of the person you like. Cutting out is free of charge.', 'autonewshost' ) ),
+			! rect && el( 'p', { className: 'anh-an-soft' }, role ? __( 'Click 1 for the front, 2 for the side, 3 for the whole figure. Cutting out is free of charge.', 'autonewshost' ) : __( 'Click the number of the person you like. Cutting out is free of charge.', 'autonewshost' ) ),
 			rect && el( 'p', { className: 'anh-an-soft' }, __( 'If the proposals are not cleanly separated, move the frame before you cut.', 'autonewshost' ) ),
 			rect && el(
 				'details',
@@ -703,11 +705,11 @@
 						'aria-disabled': busy,
 						onClick: () =>
 							run( async () => {
-								await wizard.act( '/ausschnitt', { order: order.id, ...rect } );
-								notify( __( 'Cut out and chosen.', 'autonewshost' ) );
+								await wizard.act( '/ausschnitt', { order: order.id, ...rect, ...( role ? { role: panelRole.current } : {} ) } );
+								notify( role ? __( 'Cut out and marked for the digital figure.', 'autonewshost' ) : __( 'Cut out and chosen.', 'autonewshost' ) );
 							} ),
 					},
-					__( 'Cut out and choose', 'autonewshost' )
+					role ? __( 'Cut out and mark', 'autonewshost' ) : __( 'Cut out and choose', 'autonewshost' )
 				)
 			)
 		);
@@ -995,6 +997,31 @@
 		);
 	}
 
+	/* Side view and whole figure, offered while one of them is missing. */
+	function Views( { wizard, template } ) {
+		const { draft } = wizard;
+		const sheet = draft.orders.find( ( order ) => order.kind === 'views' && order.image );
+		const missing = ! draft.figure.side || ! draft.figure.full;
+		const marked = [
+			[ 'front', __( 'Face from the front', 'autonewshost' ) ],
+			[ 'side', __( 'Face from the side', 'autonewshost' ) ],
+			[ 'full', __( 'Whole figure', 'autonewshost' ) ],
+		].filter( ( [ role ] ) => draft.figure[ role ] );
+		return el(
+			Fragment,
+			null,
+			el(
+				Part,
+				{ title: __( 'Digital figure: more views', 'autonewshost' ) },
+				el( 'p', { className: 'anh-an-soft' }, __( 'Some video models can use more than one picture of a person. One overview shows the face from the front and from the side and the whole figure. You can go on without it.', 'autonewshost' ) ),
+				marked.length > 0 && el( 'p', null, __( 'Marked:', 'autonewshost' ) + ' ' + marked.map( ( [ , label ] ) => label ).join( ', ' ) ),
+				( missing || draft.orders.some( ( order ) => order.kind === 'views' && order.open ) ) && el( PromptText, { wizard, kind: 'views' } ),
+				( missing || draft.orders.some( ( order ) => order.kind === 'views' && order.open ) ) && el( PayPicture, { wizard, kind: 'views', template, button: __( 'Make the views', 'autonewshost' ) } )
+			),
+			sheet && el( Overview, { key: sheet.id, wizard, order: sheet, role: true } )
+		);
+	}
+
 	function Picture( { wizard, href, part } ) {
 		const { draft } = wizard;
 		const onTop = Boolean( draft.lora ) || part === 'lora';
@@ -1025,6 +1052,7 @@
 				el( PayPicture, { wizard, kind: 'portrait', template: chosen.id, button: __( 'Work out the picture', 'autonewshost' ) } )
 			),
 			el( Gallery, { wizard, title: __( 'Picture of the person', 'autonewshost' ), kinds: [ 'cut', 'portrait', 'lora', 'upload', 'member' ] } ),
+			chosen && el( Views, { wizard, template: chosen.id } ),
 			chosen && el( Next, { href: href( 'kleidung' ) }, __( 'On to the clothes', 'autonewshost' ) )
 		);
 	}
@@ -1035,7 +1063,7 @@
 		if ( ! chosen ) {
 			return el( Part, { first: true }, el( 'p', null, __( 'Choose a picture first.', 'autonewshost' ) ), el( Next, { href: href( 'bild' ) }, __( 'Back to the picture', 'autonewshost' ) ) );
 		}
-		const usable = draft.pictures.filter( ( picture ) => picture.kind !== 'overview' );
+		const usable = draft.pictures.filter( ( picture ) => picture.kind !== 'overview' && picture.kind !== 'views' );
 		const store = ( show, picture ) => save( { shows: { ...Object.fromEntries( draft.shows.filter( ( entry ) => entry.picture ).map( ( entry ) => [ entry.id, entry.picture ] ) ), [ show ]: Number( picture ) } } );
 		return el(
 			Fragment,
@@ -1266,7 +1294,7 @@
 				busyWork && el( Working, { running: true }, __( 'A picture or the test video is still being made. Wait until it is ready.', 'autonewshost' ) ),
 				/* translators: %s: name of a person. */
 				el( 'p', { className: 'anh-an-soft' }, draft.member ? sprintf( __( 'Until now nothing has changed for %s. Old pictures stay on the person.', 'autonewshost' ), draft.member.name ) : __( 'Until now this person is only a draft. After this step the person belongs to the team and can present shows.', 'autonewshost' ) ),
-				el( 'p', { className: 'anh-an-soft' }, __( 'Check the position of the mouth on the page of the person afterwards. It counts for videos without the avatar service.', 'autonewshost' ) ),
+				! draft.lips_by_service && el( 'p', { className: 'anh-an-soft' }, __( 'Check the position of the mouth on the page of the person afterwards. It counts for videos without the avatar service.', 'autonewshost' ) ),
 				el(
 					'div',
 					{ className: 'anh-r-actions' },

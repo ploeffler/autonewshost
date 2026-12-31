@@ -19,6 +19,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Redaktion\Areas;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Staff\Presenters;
@@ -255,6 +256,27 @@ class AnchorTest extends RestCase {
 		$after = Repository::member( $member );
 		$this->assertSame( array( 'berta', array( $first['picture'] ), array( 'Evening' ) ), array( $after->voice, $after->images, $after->duties ) );
 		$this->assertSame( self::MOTION, Repository::motion_prompt( $member ) );
+	}
+
+	public function test_cut_out_views_become_the_digital_figure(): void {
+		$picture = $this->with_picture()['picture'];
+		$this->made( 'views', $picture );
+		$draft = $this->cut( array( 'role' => 'side' ) );
+		$side  = $draft['figure']->side;
+		$this->assertGreaterThan( 0, $side );
+		$this->assertSame( $picture, $draft['picture'], 'The start picture stays.' );
+		$this->ask(
+			'POST',
+			'',
+			array(
+				'fields' => array( 'name' => 'Nora Fiktiv' ),
+				'voice'  => 'de_DE-thorsten-medium',
+			)
+		);
+		$saved = $this->ask( 'POST', '/uebernehmen' )['member_id'];
+		$this->assertSame( array( 'side' => $side ), Figure::of( $saved ) );
+		$this->assertContains( $side, Repository::member( $saved )->images );
+		$this->assertSame( $picture, Repository::member( $saved )->images[0] );
 	}
 
 	public function test_without_fal_own_picture_and_voice_remain(): void {
@@ -670,6 +692,7 @@ class AnchorTest extends RestCase {
 		'portrait' => 'Use the person in the attached picture: same face, facial features, hair and clothing. Make one new, complete picture of this person alone, without borders or panels. ' . self::PHOTO,
 		'outfit'   => 'Change only this person\'s outfit to a dark blue blazer over a white shirt. Keep the lapel microphone if there is one. Keep everything else exactly as in the source photo: same face, facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting. Photorealistic.',
 		'lora'     => self::PHOTO,
+		'views'    => 'One image divided into 3 equal panels side by side in one row with thin plain borders. Every panel shows exactly the same person as in the attached picture: same face, hair, clothes, build and visual style. 1) head and shoulders from the front; 2) head and shoulders from the side, in profile; 3) the whole figure standing, from head to feet, facing the camera. Plain neutral background, the same light in every panel, mouth closed. No text, no numbers, no logos, no other people.',
 	);
 
 	/** Whole prompts of the open draft by kind. */
@@ -729,7 +752,7 @@ class AnchorTest extends RestCase {
 				}
 				$this->assertStringContainsString( '"Flags"', $prompt, $kind );
 				$this->assertStringEndsWith( 'Not resembling any real person.', $prompt, $kind );
-				$this->assertSame( 'outfit' === $kind ? 0 : 1, substr_count( $prompt, 'Visual style of the person: "' . $figure . '"' ), $kind );
+				$this->assertSame( in_array( $kind, array( 'outfit', 'views' ), true ) ? 0 : 1, substr_count( $prompt, 'Visual style of the person: "' . $figure . '"' ), $kind );
 				$this->assertStringNotContainsString( 'Visual style of the scene', $prompt, $kind );
 			}
 			$this->assertStringStartsWith( self::DESK . ucfirst( $word ) . ', sharp focus. No text, no logos, no other people.' . "\n", $prompts['lora'] );
@@ -737,6 +760,7 @@ class AnchorTest extends RestCase {
 			$this->assertStringContainsString( 'exactly as in the source picture: same visual style, face', $prompts['outfit'] );
 		}
 		$this->assertStringNotContainsString( 'Paper collage', $prompts['outfit'], 'Only the clothes change.' );
+		$this->assertStringNotContainsString( 'Paper collage', $prompts['views'], 'The views keep the style of the picture.' );
 		// Light somebody has chosen stays, and so does a text of one's own.
 		$this->assertStringContainsString( 'Soft studio broadcast lighting, custom style, sharp focus', $this->prompts( array( 'fields' => array( 'light' => 'soft studio broadcast lighting' ) ) )['lora'] );
 		$own = $this->ask( 'POST', '', array( 'prompts' => array( 'portrait' => 'My photorealistic portrait' ) ) )['prompts']['portrait'];

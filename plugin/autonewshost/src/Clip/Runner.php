@@ -333,7 +333,10 @@ final class Runner {
 			$speaker['figure'] = $choice['look'];
 		} elseif ( Looks::PICTURE === $choice['look'] && '' !== Looks::picture( (int) ( $member->images[0] ?? 0 ) ) ) {
 			$speaker['image_attachment'] = (int) $member->images[0];
-			$speaker['mouth']            = $choice['mouth'];
+			$mouth                       = Looks::mouth_for_job( $person );
+			if ( $mouth ) {
+				$speaker['mouth'] = $mouth;
+			}
 		}
 		$job     = new RenderJob(
 			$job_id,

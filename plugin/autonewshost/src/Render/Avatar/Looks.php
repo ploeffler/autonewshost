@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Post meta `_anh_avatar` of a staff member: a figure of the render scripts, or the first
- * picture of the member with the place of the mouth. Nothing set means no avatar.
+ * picture of the member with the place of the mouth. `image` names the picture the mouth was
+ * marked in. Nothing set means no avatar.
  * Callers of save() check capability and nonce.
  */
 final class Looks {
@@ -49,8 +50,7 @@ final class Looks {
 	 * @return array{look:string,mouth:array<string,float>}
 	 */
 	public static function get( int $id ): array {
-		$meta = $id > 0 ? get_post_meta( $id, self::META, true ) : array();
-		$meta = is_array( $meta ) ? $meta : array();
+		$meta = self::stored( $id );
 		$look = (string) ( $meta['look'] ?? '' );
 		return array(
 			'look'  => self::PICTURE === $look || in_array( $look, self::FIGURES, true ) ? $look : '',
@@ -59,43 +59,113 @@ final class Looks {
 	}
 
 	/**
-	 * Place of the mouth in a picture, null if it is not the one it was set for.
+	 * Place of the mouth as somebody marked it for the current first picture, null if nobody
+	 * did. An entry without the number of its picture, from before version 1.6, counts unless it
+	 * is the start value.
+	 *
+	 * @param int $id Staff id.
+	 * @return array<string,float>|null
+	 */
+	public static function marked( int $id ): ?array {
+		$meta  = self::stored( $id );
+		$mouth = self::mouth( $meta['mouth'] ?? null );
+		if ( ! $mouth ) {
+			return null;
+		}
+		if ( ! isset( $meta['image'] ) ) {
+			return self::MOUTH === $mouth ? null : $mouth;
+		}
+		return $meta['image'] > 0 && self::first( $id ) === (int) $meta['image'] ? $mouth : null;
+	}
+
+	/**
+	 * Place of the mouth for a video this plugin does not order at the avatar service. While the
+	 * service is ready nobody can mark it, so a guessed place gives a still picture.
+	 *
+	 * @param int $id Staff id.
+	 * @return array<string,float>|null
+	 */
+	public static function mouth_for_job( int $id ): ?array {
+		return Module::ready() ? self::marked( $id ) : self::get( $id )['mouth'];
+	}
+
+	/**
+	 * Place of the mouth in a picture, null if it is not the one it was marked in.
 	 *
 	 * @param int    $id      Staff id.
 	 * @param string $picture File.
 	 * @return array<string,float>|null
 	 */
 	public static function mouth_in( int $id, string $picture ): ?array {
-		$choice = self::get( $id );
-		$member = self::PICTURE === $choice['look'] ? Repository::member( $id ) : null;
-		return $member && '' !== $picture && self::picture( (int) ( $member->images[0] ?? 0 ) ) === $picture ? $choice['mouth'] : null;
+		$mouth = self::PICTURE === self::get( $id )['look'] ? self::marked( $id ) : null;
+		return $mouth && '' !== $picture && self::picture( self::first( $id ) ) === $picture ? $mouth : null;
 	}
 
 	/**
 	 * Stores the choice of a member.
 	 *
-	 * @param int                 $id    Staff id.
-	 * @param string              $look  "", a figure or self::PICTURE.
-	 * @param array<string,mixed> $mouth x, y, width, height.
+	 * @param int                      $id    Staff id.
+	 * @param string                   $look  "", a figure or self::PICTURE.
+	 * @param array<string,mixed>|null $mouth x, y, width, height, marked in the first picture;
+	 *                                        null keeps what is stored.
 	 * @return bool False, and nothing is stored, if a value is not usable.
 	 */
-	public static function save( int $id, string $look, array $mouth ): bool {
+	public static function save( int $id, string $look, ?array $mouth = null ): bool {
 		if ( '' !== $look && self::PICTURE !== $look && ! in_array( $look, self::FIGURES, true ) ) {
 			return false;
 		}
-		$checked = self::mouth( $mouth );
-		if ( self::PICTURE === $look && ! $checked ) {
+		$checked = null === $mouth ? null : self::mouth( $mouth );
+		if ( self::PICTURE === $look && null !== $mouth && ! $checked ) {
 			return false;
 		}
+		$kept = array_intersect_key( self::stored( $id ), array_flip( array( 'mouth', 'image' ) ) );
 		update_post_meta(
 			$id,
 			self::META,
-			array(
-				'look'  => $look,
-				'mouth' => $checked ?? self::MOUTH,
-			)
+			array( 'look' => $look ) + ( $checked ? array(
+				'mouth' => $checked,
+				'image' => self::first( $id ),
+			) : $kept )
 		);
 		return true;
+	}
+
+	/**
+	 * Action `update_post_meta`: before the pictures of a member change, an entry from before
+	 * version 1.6 gets the number of the picture its mouth belongs to.
+	 *
+	 * @param mixed $meta_id Unused.
+	 * @param mixed $id      Post.
+	 * @param mixed $key     Meta key.
+	 */
+	public static function pin( $meta_id, $id, $key ): void {
+		if ( Repository::META_IMAGES !== $key ) {
+			return;
+		}
+		$meta = self::stored( (int) $id );
+		if ( ! isset( $meta['image'] ) && self::marked( (int) $id ) ) {
+			update_post_meta( (int) $id, self::META, array( 'image' => self::first( (int) $id ) ) + $meta );
+		}
+	}
+
+	/**
+	 * The entry as it is stored.
+	 *
+	 * @param int $id Staff id.
+	 * @return array<string,mixed>
+	 */
+	private static function stored( int $id ): array {
+		$meta = $id > 0 ? get_post_meta( $id, self::META, true ) : array();
+		return is_array( $meta ) ? $meta : array();
+	}
+
+	/**
+	 * First picture of a member, 0 if there is none.
+	 *
+	 * @param int $id Staff id.
+	 */
+	private static function first( int $id ): int {
+		return (int) ( Repository::member( $id )->images[0] ?? 0 );
 	}
 
 	/**
@@ -139,7 +209,10 @@ final class Looks {
 			$image = (int) ( Repository::member( $id )->images[0] ?? 0 );
 			if ( '' !== self::picture( $image ) ) {
 				$presenter['image_attachment'] = $image;
-				$presenter['mouth']            = $choice['mouth'];
+				$mouth                         = self::mouth_for_job( $id );
+				if ( $mouth ) {
+					$presenter['mouth'] = $mouth;
+				}
 			}
 		}
 		return $presenter;

@@ -36,7 +36,11 @@ use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Publish\Telegram\Route;
+use Autonewshost\Render\Avatar\Config as AvatarConfig;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\SoundDriver;
+use Autonewshost\Render\Avatar\Module as AvatarModule;
 use Autonewshost\Render\Avatar\Page as Avatars;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
@@ -105,6 +109,7 @@ final class Redaktion extends Controller {
 			array( 'POST', $staff . '/(?P<id>\d+)', Capabilities::MANAGE_STAFF, 'update_member' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/status', Capabilities::MANAGE_STAFF, 'member_status' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/aussehen', Capabilities::MANAGE_STAFF, 'member_look' ),
+			array( 'POST', $staff . '/(?P<id>\d+)/figur', Capabilities::MANAGE_STAFF, 'member_figure' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/bild', Capabilities::MANAGE_STAFF, 'add_image' ),
 			array( 'POST', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'save_lora' ),
 			array( 'DELETE', $staff . '/(?P<id>\d+)/lora', Capabilities::MANAGE_STAFF, 'remove_lora' ),
@@ -157,11 +162,13 @@ final class Redaktion extends Controller {
 			$access[ $key ] = $roles[ $key ] ?? $role['name'];
 		}
 		return array(
-			'role'        => $roles,
-			'access_role' => $access,
-			'figures'     => Looks::FIGURES,
+			'role'            => $roles,
+			'access_role'     => $access,
+			'figures'         => Looks::FIGURES,
+			// Only yes or no, also for who may not see the settings of the service.
+			'lips_by_service' => AvatarModule::ready(),
 			// By language, the default of each one first.
-			'voices'      => Voices::all(),
+			'voices'          => Voices::all(),
 		);
 	}
 
@@ -604,7 +611,10 @@ final class Redaktion extends Controller {
 		$data                  += Presenters::style( $member->id );
 		$data['style_name']     = array_column( Styles::choices(), 'name', 'id' )[ $data['style'] ] ?? '';
 		$data['avatar']         = Looks::get( $member->id );
-		$data['can']['edit']    = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
+		if ( Roles::PRESENTER === $member->role ) {
+			$data['figure'] = self::figure_data( $member );
+		}
+		$data['can']['edit'] = null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, $member->newsroom_id );
 		if ( $data['can']['edit'] && Roles::PRESENTER === $member->role ) {
 			$data['lora']      = Loras::describe( Lora::of_member( $member->id ) );
 			$data['lora_form'] = Loras::form();
@@ -614,6 +624,50 @@ final class Redaktion extends Controller {
 		}
 		$data['shows'] = Roles::PRESENTER === $member->role ? self::member_shows( $member ) : array();
 		return $data;
+	}
+
+	/**
+	 * The digital figure of a presenter: the marked pictures, the voice, and what the chosen
+	 * video model uses of it.
+	 *
+	 * @param StaffMember $member Presenter.
+	 * @return array{roles:object,model:string,all:bool,ready:bool,voice:string,left_out:int}
+	 */
+	private static function figure_data( StaffMember $member ): array {
+		$driver = AvatarConfig::driver();
+		$model  = $driver instanceof SoundDriver ? ( $driver->models()[ AvatarConfig::model() ] ?? array() ) : array();
+		$roles  = Figure::of( $member->id );
+		$paid   = (string) ( AvatarConfig::all()['voices'][ $member->id ] ?? '' );
+		$voice  = $driver instanceof SoundDriver ? (string) ( $driver->speech()['voices'][ $paid ] ?? '' ) : '';
+		return array(
+			'roles'    => $roles,
+			'model'    => (string) ( $model['label'] ?? '' ),
+			'all'      => Figure::capacity( $model ) > 1,
+			'ready'    => AvatarModule::ready(),
+			'voice'    => '' !== $voice ? $voice : $member->voice,
+			'left_out' => count( $roles ) - count( Figure::usable( $member->id, $roles ) ),
+		);
+	}
+
+	/**
+	 * Marks the pictures of the digital figure: `front`, `side` and `full`, each a picture of the
+	 * presenter or 0.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function member_figure( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		if ( Roles::PRESENTER !== $member->role ) {
+			return NewsroomGuard::invalid( array( __( 'This presenter does not exist.', 'autonewshost' ) ) );
+		}
+		Figure::save( $member->id, self::input( $request ) );
+		NewsroomGuard::log( $actor, 'staff', $member->id, 'figure_updated' );
+		return self::member_data( $actor, $member );
 	}
 
 	/**
@@ -756,7 +810,7 @@ final class Redaktion extends Controller {
 	 */
 	public static function member_look( Actor $actor, \WP_REST_Request $request ) {
 		$member = self::member_for( $actor, self::id( $request ), Capabilities::MANAGE_STAFF );
-		$saved  = is_wp_error( $member ) ? $member : Avatars::save_look( $actor, $member->id, self::input( $request ) + Looks::get( $member->id ) );
+		$saved  = is_wp_error( $member ) ? $member : Avatars::save_look( $actor, $member->id, self::input( $request ) + array( 'look' => Looks::get( $member->id )['look'] ) );
 		return is_wp_error( $saved ) ? $saved : self::member_data( $actor, $member );
 	}
 

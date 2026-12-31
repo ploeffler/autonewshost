@@ -32,7 +32,19 @@ final class Prompts {
 	/** Proposals from the LoRA of the person, each a picture of its own. */
 	public const LORA = 'lora';
 
-	public const KINDS = array( self::OVERVIEW, self::PORTRAIT, self::OUTFIT, self::LORA );
+	/** One picture with further views of the chosen person, for the digital figure. */
+	public const VIEWS = 'views';
+
+	public const KINDS = array( self::OVERVIEW, self::PORTRAIT, self::OUTFIT, self::LORA, self::VIEWS );
+
+	/**
+	 * Whether a picture of this kind shows several panels and is never a person on its own.
+	 *
+	 * @param string $kind Kind.
+	 */
+	public static function is_sheet( string $kind ): bool {
+		return in_array( $kind, array( self::OVERVIEW, self::VIEWS ), true );
+	}
 
 	/**
 	 * Fields that describe the person.
@@ -92,6 +104,12 @@ final class Prompts {
 			return 'Change only this person\'s outfit to ' . ( '' === $outfit ? 'a dark blue blazer over a white shirt' : $outfit ) . '. '
 				. ( '' === $outfit || preg_match( self::LAPEL, $outfit ) ? 'Keep the lapel microphone if there is one. ' : '' )
 				. $keep . ' facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting.' . ( self::styled( $draft ) ? '' : ' Photorealistic.' );
+		}
+		if ( self::VIEWS === $kind ) {
+			return 'One image divided into 3 equal panels side by side in one row with thin plain borders. '
+				. 'Every panel shows exactly the same person as in the attached picture: same face, hair, clothes, build and visual style. '
+				. '1) head and shoulders from the front; 2) head and shoulders from the side, in profile; 3) the whole figure standing, from head to feet, facing the camera. '
+				. 'Plain neutral background, the same light in every panel, mouth closed. No text, no numbers, no logos, no other people.';
 		}
 		$person = self::person( $draft, $fields );
 		if ( self::LORA === $kind ) {
@@ -175,10 +193,10 @@ final class Prompts {
 	public static function snapshot( array $draft, string $kind ): array {
 		$fields = $draft['fields'];
 		$layers = Layers::of( (int) $draft['newsroom_id'] );
-		if ( self::OUTFIT === $kind ) {
+		if ( self::VIEWS === $kind || self::OUTFIT === $kind ) {
 			// Everything but the clothes stays as in the picture, so the rest of the style must not change it.
 			$layers = array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) );
-			$own    = array( 'clothing' => $fields['outfit'] ?? '' );
+			$own    = self::OUTFIT === $kind ? array( 'clothing' => $fields['outfit'] ?? '' ) : array();
 		} else {
 			$layers[ Prompt::PERSON ] = array_filter( array( 'style_figure' => Styles::texts( Draft::look( $draft ) )['figure'] ) );
 

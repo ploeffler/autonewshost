@@ -10,6 +10,7 @@ namespace Autonewshost\Clip;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Avatar\Clip as Piece;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Motion;
 use Autonewshost\Render\Avatar\PersonVoice;
@@ -143,6 +144,16 @@ final class Way {
 	}
 
 	/**
+	 * The entry of the chosen model, empty if the service has none.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function model(): array {
+		$driver = Config::driver();
+		return $driver instanceof SoundDriver ? ( $driver->models()[ Config::model() ] ?? array() ) : array();
+	}
+
+	/**
 	 * The order of the sound and video at the avatar service, without the price.
 	 *
 	 * @param array<string,mixed> $record  Record.
@@ -161,7 +172,7 @@ final class Way {
 				'overlay'    => $record['overlay'],
 				'attachment' => $picture['attachment'],
 				'person'     => (int) $record['person'],
-			) + $voice
+			) + $voice + Figure::for_clip( self::model(), (int) $record['person'], $picture['path'] )
 		);
 	}
 

@@ -182,7 +182,8 @@ final class Page {
 		if ( $denied ) {
 			return $denied;
 		}
-		$mouth = is_array( $input['mouth'] ?? null ) ? $input['mouth'] : array();
+		// Without a mouth the stored one stays.
+		$mouth = isset( $input['mouth'] ) ? (array) $input['mouth'] : null;
 		if ( ! Looks::save( $id, NewsroomGuard::text( $input['look'] ?? '' ), $mouth ) ) {
 			return NewsroomGuard::invalid( array( __( 'The mouth is given as shares of the picture between 0 and 1: width below 0.5, height below 0.2.', 'autonewshost' ) ) );
 		}
@@ -421,7 +422,8 @@ final class Page {
 			'face'    => __( 'Face: at least percent match with the start picture', 'autonewshost' ),
 		);
 		echo '<tr><th scope="row">' . esc_html__( 'Check of each clip', 'autonewshost' ) . '</th><td><p class="description">'
-			. esc_html__( 'Every clip is measured on this server before the episode is cut. If it is beyond a limit set to “Replace”, the still picture of the person is shown instead, with the same sound. Nothing is ordered again without a click. Lips and face are only measured if the clip starts with the picture whose mouth is marked.', 'autonewshost' ) . '</p>';
+			. esc_html__( 'Every clip is measured on this server before the episode is cut. If it is beyond a limit set to “Replace”, the still picture of the person is shown instead, with the same sound. Nothing is ordered again without a click. Lips and face are only measured if the clip starts with the picture whose mouth is marked.', 'autonewshost' ) . ' '
+			. esc_html__( 'While the avatar service is in use the mouth cannot be marked. Without a mark for the current first picture, lips and face show as not checked.', 'autonewshost' ) . '</p>';
 		foreach ( Quality::settings() as $name => $setting ) {
 			$field = 'anh-av-quality-' . $name;
 			$limit = round( $setting['limit'] * ( Quality::FEATURES[ $name ][3] ? 100 : 1 ), 2 );
