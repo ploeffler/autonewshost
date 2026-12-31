@@ -32,6 +32,12 @@ final class Segment {
 	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer', 'facts', 'round', 'position', 'summary', 'analysis', 'comment', 'counter' );
 
 	/**
+	 * Role of the announcement of the station before and after the episode. Not one of ROLES:
+	 * it is no block of a story and no format asks for it.
+	 */
+	public const STATION = 'station';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string   $type     intro, alert, headlines, story, recap, outro or VIDEO.
@@ -39,7 +45,7 @@ final class Segment {
 	 * @param int      $event_id Event of a story, 0 otherwise.
 	 * @param string   $origin   Who worded it: template, ai, source (wording of the material) or person (changed by hand).
 	 * @param int      $speaker  Staff id of who speaks it, 0 if the episode has one presenter.
-	 * @param string   $role     One of ROLES, empty for a story in one block and for all other types.
+	 * @param string   $role     One of ROLES or STATION, empty for a story in one block and for all other types.
 	 * @param string[] $claims   Claims a block of a discussion rests on, see claim_key().
 	 * @param array    $video    Only for VIDEO: which one and how it is shown, see OwnVideo::data().
 	 */

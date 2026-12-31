@@ -20,6 +20,7 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Wav;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Style\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -73,6 +74,16 @@ final class Voiceover {
 	}
 
 	/**
+	 * Name of the voice of the station as the service offers it, empty if the style has none
+	 * or the service cannot speak it.
+	 */
+	public static function station_voice_name(): string {
+		$driver = Config::driver();
+		$voice  = (string) Store::active()['voice'];
+		return self::ready() && $driver instanceof SoundDriver ? (string) ( $driver->speech()['voices'][ $voice ] ?? '' ) : '';
+	}
+
+	/**
 	 * Takes the sound of a job as far as it gets now.
 	 *
 	 * @param array<string,mixed> $job job.json with "show_id".
@@ -119,13 +130,22 @@ final class Voiceover {
 			if ( '' === $text ) {
 				continue;
 			}
-			$number = (int) ( $segment['presenter'] ?? 0 );
-			$person = self::person( $job, $people, $number );
-			$voice  = self::voice_of( $person );
-			if ( '' === $voice ) {
-				return $give_up( 'No voice of the avatar service is chosen for ' . (string) ( $people[ $number ]['name'] ?? 'the presenter' ) . '.' );
+			$number  = (int) ( $segment['presenter'] ?? 0 );
+			$station = (string) ( $segment['station_voice'] ?? '' );
+			if ( '' !== $station ) {
+				if ( ! isset( $driver->speech()['voices'][ $station ] ) ) {
+					return $give_up( 'The service does not have the voice of the station.' );
+				}
+				$voice    = $station;
+				$settings = array();
+			} else {
+				$person = self::person( $job, $people, $number );
+				$voice  = self::voice_of( $person );
+				if ( '' === $voice ) {
+					return $give_up( 'No voice of the avatar service is chosen for ' . (string) ( $people[ $number ]['name'] ?? 'the presenter' ) . '.' );
+				}
+				$settings = PersonVoice::for_order( $person, $driver );
 			}
-			$settings            = PersonVoice::for_order( $person, $driver );
 			$hash                = sha1( $voice . '|' . wp_json_encode( $settings ) . '|' . $job['language'] . '|' . $text );
 			$wanted[ $hash ]     = array(
 				'text'     => $text,

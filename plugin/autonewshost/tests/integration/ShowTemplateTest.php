@@ -35,6 +35,30 @@ class ShowTemplateTest extends WP_UnitTestCase {
 		$this->assertSame( 'Evening', Template::get( $id )['title'] );
 	}
 
+	public function test_the_announcement_is_off_unless_chosen_and_stays_short(): void {
+		$id   = Template::save(
+			array(
+				'title'       => 'Morning',
+				'newsroom_id' => 5,
+			)
+		);
+		$show = Template::get( $id );
+		$this->assertFalse( $show['announcement'] );
+		$this->assertSame( '', $show['announcement_opening'] );
+
+		Template::save(
+			array(
+				'announcement'         => '1',
+				'announcement_opening' => " <b>Radio</b>\nBeispiel " . str_repeat( 'x', 400 ),
+			) + $show,
+			$id
+		);
+		$show = Template::get( $id );
+		$this->assertTrue( $show['announcement'] );
+		$this->assertStringStartsWith( 'Radio Beispiel xx', $show['announcement_opening'] );
+		$this->assertSame( Template::ANNOUNCEMENT_LENGTH, mb_strlen( $show['announcement_opening'] ) );
+	}
+
 	public function test_invalid_template_is_not_stored(): void {
 		$result = Template::save( array( 'title' => 'No newsroom' ) );
 		$this->assertWPError( $result );

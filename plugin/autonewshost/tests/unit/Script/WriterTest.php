@@ -153,6 +153,37 @@ final class WriterTest extends TestCase {
 		$this->assertSame( 7, $ai->requests[0]->show_id );
 	}
 
+	public function test_the_station_is_announced_before_and_after_the_episode_only_when_switched_on(): void {
+		$event = $this->event();
+		$write = fn( array $show ): Script => $this->writer( array( $event ), new FakeAi( array( 'text' => 'In Graz brannte eine Lagerhalle.' ) ) )->write( $this->selection( array( $event ) ), $this->show( $show ) );
+		$texts = array(
+			'announcement_opening' => 'Sie hören Radio Beispiel',
+			'announcement_closing' => 'Das war Radio Beispiel.',
+		);
+
+		$plain = $write( array() );
+		$off   = $write( $texts );
+		$this->assertSame( $plain->to_array(), $off->to_array(), 'Without the switch nothing changes.' );
+
+		$on       = $write( $texts + array( 'announcement' => true ) );
+		$segments = $on->segments;
+		$this->assertCount( count( $plain->segments ) + 2, $segments );
+		$this->assertSame( array_column( $plain->to_array()['segments'], 'text' ), array_column( array_slice( $on->to_array()['segments'], 1, -1 ), 'text' ) );
+		$this->assertSame( array( 'intro', 'station' ), array( $segments[0]->type, $segments[0]->role ) );
+		$this->assertStringStartsWith( 'Sie hören Radio Beispiel. ', $segments[0]->text );
+		$this->assertStringContainsString( 'mit KI-Unterstützung', $segments[0]->text, 'The disclosure holds for the announcement.' );
+		$last = end( $segments );
+		$this->assertSame( array( 'outro', 'station', 'Das war Radio Beispiel.' ), array( $last->type, $last->role, $last->text ) );
+
+		$opening_only = $write(
+			array(
+				'announcement'         => true,
+				'announcement_opening' => 'Hier ist Radio Beispiel.',
+			)
+		);
+		$this->assertCount( count( $plain->segments ) + 1, $opening_only->segments );
+	}
+
 	public function test_breaking_format_starts_with_alert_and_disclosure(): void {
 		$event  = $this->event();
 		$ai     = new FakeAi( array( 'text' => 'In Graz brannte eine Lagerhalle.' ) );

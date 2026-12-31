@@ -139,6 +139,7 @@ audio.anh-s-media { background: none; }
 		analysis: __( 'Analysis', 'autonewshost' ),
 		comment: __( 'Commentary of a person', 'autonewshost' ),
 		counter: __( 'Counter positions', 'autonewshost' ),
+		station: __( 'Station announcement', 'autonewshost' ),
 	};
 	// Why an episode waits.
 	const missing = {
@@ -813,6 +814,33 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* The announcement of the station before and after each episode. */
+	function Announcement( { show, onShow } ) {
+		const { announcement: on, announcement_opening: opening, announcement_closing: closing, station_voice: voice } = show;
+		return el(
+			Part,
+			{ title: __( 'Station announcement', 'autonewshost' ), state: on ? __( 'Switched on', 'autonewshost' ) : __( 'Switched off', 'autonewshost' ) },
+			el(
+				'p',
+				{ className: 'anh-s-soft' },
+				voice
+					/* translators: %s: name of a voice. */
+					? sprintf( __( 'The voice of the station speaks it: %s.', 'autonewshost' ), voice )
+					: __( 'Without a voice of the service for the station the presenter speaks it. Without a voice service this server speaks it. A voice for the station is chosen in the station style.', 'autonewshost' )
+			),
+			el( 'p', { className: 'anh-s-soft' }, __( 'A video of the avatar service shows and speaks the announcement with the presenter. The AI disclosure is part of the opening announcement.', 'autonewshost' ) ),
+			show.can.edit && el( Edit, {
+				values: { announcement: on, announcement_opening: opening, announcement_closing: closing },
+				fields: [
+					{ name: 'announcement', label: __( 'Announce the station before and after each episode', 'autonewshost' ), type: 'checkbox', help: __( 'It applies to episodes written from now on.', 'autonewshost' ) },
+					{ name: 'announcement_opening', label: __( 'Text at the beginning', 'autonewshost' ), type: 'textarea', help: __( 'Short, at most 300 characters. Empty: nothing at this end.', 'autonewshost' ) },
+					{ name: 'announcement_closing', label: __( 'Text at the end', 'autonewshost' ), type: 'textarea' },
+				],
+				onSave: async ( values ) => onShow( await post( '/' + show.id, { ...values, announcement: Boolean( values.announcement ) } ) ),
+			} )
+		);
+	}
+
 	/* The visual style of new pictures. Saving only stores it. */
 	function VisualStyle( { show, onShow } ) {
 		const { data: choices, error, reload } = useData( REST + '/stile' );
@@ -1064,6 +1092,7 @@ audio.anh-s-media { background: none; }
 			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
 			show.videos && HAS_VIDEOS && el( OwnVideos, props ),
 			el( Studio, props ),
+			el( Announcement, props ),
 			el( VisualStyle, props ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
 			el( Release, props ),
