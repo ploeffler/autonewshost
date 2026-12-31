@@ -123,7 +123,7 @@ final class Pictures {
 				return array(
 					'person' => $one,
 					'image'  => $image,
-					'state'  => Material::changed( (array) $cell['state'], Material::state( $show, $one, $scene ) ) ? self::STALE : self::PRESENT,
+					'state'  => Material::changed( (array) $cell['state'], Material::state( $show, $one, $scene, $cell ) ) ? self::STALE : self::PRESENT,
 				);
 			}
 		}

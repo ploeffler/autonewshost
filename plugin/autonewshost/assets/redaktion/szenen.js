@@ -686,6 +686,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 		const [ prompt, setPrompt ] = useState( stored.prompt || stored.viewpoint );
 		const [ model, setModel ] = useState( models[ 0 ].id );
 		const [ template, setTemplate ] = useState( '' );
+		const [ nodesk, setNodesk ] = useState( false );
 		const [ price, setPrice ] = useState( null );
 		const [ busy, setBusy ] = useState( false );
 		const templates = [
@@ -693,7 +694,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			...Object.keys( scenes ).filter( ( key ) => studio.scenes[ key ].file.url ).map( ( key ) => ( { value: key, label: scenes[ key ][ 0 ] } ) ),
 		];
 		const takes = models.find( ( item ) => item.id === model ).template && templates.length > 0;
-		const wanted = JSON.stringify( { scene, model, template: takes ? template : '', show: studio.show ? studio.show.id : 0 } );
+		const wanted = JSON.stringify( { scene, model, template: takes ? template : '', show: studio.show ? studio.show.id : 0, nodesk } );
 
 		useEffect( () => {
 			if ( job ) {
@@ -717,7 +718,8 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			}
 			setBusy( true );
 			try {
-				if ( prompt !== ( stored.prompt || stored.viewpoint ) ) {
+				// The viewpoint of the scene stays that with the desk.
+				if ( ! nodesk && prompt !== ( stored.prompt || stored.viewpoint ) ) {
 					await post( '/' + studio.id, { scenes: { [ scene ]: { prompt } } } );
 				}
 				// After a lost answer the same number finds the same order.
@@ -750,6 +752,18 @@ a.anh-z-tile:hover { border-color: var(--field); }
 						Fragment,
 						null,
 						el( StyleNote, { studio } ),
+						stored.deskless && el( RadioControl, {
+							label: __( 'Version', 'autonewshost' ),
+							selected: nodesk ? 'nodesk' : 'desk',
+							options: [
+								{ value: 'desk', label: __( 'With the news desk', 'autonewshost' ) },
+								{ value: 'nodesk', label: __( 'Without a desk', 'autonewshost' ) },
+							],
+							onChange: ( value ) => {
+								setNodesk( value === 'nodesk' );
+								setPrompt( value === 'nodesk' ? stored.deskless : stored.prompt || stored.viewpoint );
+							},
+						} ),
 						el( TextareaControl, { label: __( 'Viewpoint', 'autonewshost' ), help: __( 'What the camera shows. English works best. Style of the station, environment and style of the studio are added. Do not describe people.', 'autonewshost' ), rows: 4, maxLength: 1000, value: prompt, onChange: setPrompt, __nextHasNoMarginBottom: true } ),
 						el( SelectControl, { ...select, label: __( 'Model', 'autonewshost' ), value: model, onChange: setModel, options: models.map( ( item ) => ( { value: item.id, label: item.label } ) ) } ),
 						takes && el( SelectControl, {

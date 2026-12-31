@@ -70,7 +70,7 @@ final class Startbilder extends Controller {
 	}
 
 	/**
-	 * Settings: `on`, `landscape`, `portrait`, `limit` (US dollars per month).
+	 * Settings: `on`, `landscape`, `portrait`, `limit` (US dollars per month), `pose`, `own`, `nodesk`, `room`.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -104,7 +104,7 @@ final class Startbilder extends Controller {
 	}
 
 	/**
-	 * Changes one picture: `text`, or `action` take or drop with `image`, or again.
+	 * Changes one picture: `text`, `pose`, `own`, `nodesk`, `room`, or `action` take or drop with `image`, or again.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -123,13 +123,13 @@ final class Startbilder extends Controller {
 				if ( 'again' === $action ) {
 					return Actions::again( (int) $show['id'], $cell );
 				}
-				return Actions::write( $show, $cell, NewsroomGuard::text( $input['text'] ?? '' ) );
+				return Actions::write( $show, $cell, $input );
 			}
 		);
 	}
 
 	/**
-	 * What becomes of a `text`. Nothing is stored.
+	 * What becomes of a `text` and a choice of pose and room. Nothing is stored.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -141,7 +141,7 @@ final class Startbilder extends Controller {
 			return $show;
 		}
 		$cell = self::cell( $request );
-		return in_array( $cell, Needs::of( $show ), true ) ? Actions::preview( $show, $cell, NewsroomGuard::text( self::input( $request )['text'] ?? '' ) ) : self::missing();
+		return in_array( $cell, Needs::of( $show ), true ) ? Actions::preview( $show, $cell, self::input( $request ) ) : self::missing();
 	}
 
 	/**

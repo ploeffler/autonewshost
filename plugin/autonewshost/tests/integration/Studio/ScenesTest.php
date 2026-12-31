@@ -301,6 +301,31 @@ class ScenesTest extends RestCase {
 		$this->assertStringNotContainsString( 'fal-secret', (string) wp_json_encode( $data ) );
 	}
 
+	public function test_a_scene_can_be_made_without_the_desk(): void {
+		$this->connect_fal();
+		ImageMaker::save_limits( '1', '10' );
+		$this->editor();
+		$this->save( array( 'scenes' => array( 'total' => self::entry( $this->upload() ) ) ) );
+		$data = $this->call( 'GET', '/sendungen/studios/{studio}/szenen' )->get_data();
+		$this->assertStringNotContainsString( 'desk', $data['scenes']['desk']['deskless'] );
+		$this->assertSame( '', $data['scenes']['talk']['deskless'] );
+		$this->assertSame(
+			'queued',
+			$this->order(
+				array(
+					'template' => 'total',
+					'nodesk'   => true,
+					'prompt'   => '',
+				)
+			)->get_data()['state']
+		);
+		ImageMaker::run( self::ID );
+		$prompt = $this->orders[0]['prompt'];
+		$this->assertStringContainsString( 'There is no desk and no table', $prompt );
+		$this->assertStringContainsString( 'all furniture except desks and tables', $prompt );
+		$this->assertStringNotContainsString( 'Keep its room, furniture, materials', $prompt );
+	}
+
 	// The visual style of the show.
 
 	/** A show that uses the studio of the fixtures. */
