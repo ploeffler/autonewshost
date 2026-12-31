@@ -70,3 +70,14 @@ Das Probevideo trägt die sichtbare KI-Kennzeichnung und einen Vermerk in der Da
 - **`_anh_outfits`** am Teammitglied: Sendung => Anhang. `Outfits` setzt es über `anh_render_presenter` und `anh_render_co_presenters` mit Priorität 30 in den Auftrag, nach `Looks`.
 - **`_anh_lora`** am Teammitglied: Nummer der LoRA. Die Angaben stehen in der Option `anh_lora_<nummer>`, siehe `Fal\Loras`.
 - Wiederverwenden: `anhRedaktion.anchor.Lora( { member, onSaved } )` zeigt die LoRA einer Person. Verweis auf `#/anchor`, `#/anchor/person/<id>`, oder die Schritte selbst mit `anhRedaktion.anchor.Wizard( { id, step, href, onDone, onDiscard, header } )`.
+
+## Wenn die Inhaltsprüfung ablehnt
+
+fal und manche Modelle prüfen Bild, Text und Ton selbst. Lehnen sie ab, antwortet fal mit HTTP 422 und `content_policy_violation` ([Fehler bei fal](https://fal.ai/docs/documentation/model-apis/errors#content_policy_violation)). ANH schaltet diese Prüfung nicht ab und umgeht sie nicht.
+
+- **Endgültig:** Das Ergebnis wird nicht erneut abgeholt, es gibt kein **Erneut abholen**, und nichts wird von selbst neu bestellt.
+- **Wer abgelehnt hat:** Bei `model_moderated` nennt die Meldung das Modell, sonst fal.ai. Gründe nennt sie, soweit fal welche liefert. Dazu steht die Auftragsnummer bei fal, etwa für eine Rückfrage beim Dienst.
+- **Was man tun kann:** Bild oder Text ändern, ein anderes Modell einstellen oder beim Dienst nachfragen. Beim Probevideo weist ANH darauf hin, solange Bild, Text, Stimme, Bewegung und Modell unverändert sind.
+- **Kosten:** Wurde der Auftrag angenommen und erst danach abgelehnt, rechnet ANH den Preis vorsichtshalber an, auch an den Grenzen. Ob fal ihn berechnet, steht in der Abrechnung bei fal. Wird schon die Bestellung abgelehnt, zählt nichts.
+
+Das gilt für Probevideo, Folgen, Clips zu einer Meldung, Sprachausgabe und Bilder über fal.

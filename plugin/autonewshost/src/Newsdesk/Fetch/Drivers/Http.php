@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Newsdesk\Fetch\Drivers;
 
+use Autonewshost\Render\Avatar\Flagged;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -24,7 +26,8 @@ final class Http {
 	 * @param int                 $timeout Seconds.
 	 * @param string              $scheme  Authorization scheme (Bearer, or Key for fal.ai).
 	 * @return array<string,mixed> Decoded JSON (an empty array for an empty answer).
-	 * @throws \RuntimeException On network errors, non-2xx answers and invalid JSON.
+	 * @throws \RuntimeException On network errors, non-2xx answers and invalid JSON; Flagged if a
+	 *                            content check has refused the request.
 	 */
 	public static function json( string $method, string $url, string $key, array $body = array(), int $timeout = 25, string $scheme = 'Bearer' ): array {
 		$args = array(
@@ -51,9 +54,14 @@ final class Http {
 			$detail = is_array( $data ) ? self::detail( $data['error']['message'] ?? $data['error'] ?? $data['detail'] ?? $data['message'] ?? '' ) : '';
 			$detail = mb_substr( $detail, 0, 200 );
 			// Which fields were rejected and how to put them right (Yep).
-			$issues = is_array( $data ) ? self::issues( $data['validation']['issues'] ?? null ) : '';
-			$detail = trim( ( '' === $issues ? '' : mb_substr( $issues, 0, 300 ) . ' - ' ) . $detail, ' -' );
-			throw new \RuntimeException( 'HTTP ' . $code . ( '' === $detail ? '' : ': ' . $detail ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			$issues  = is_array( $data ) ? self::issues( $data['validation']['issues'] ?? null ) : '';
+			$detail  = trim( ( '' === $issues ? '' : mb_substr( $issues, 0, 300 ) . ' - ' ) . $detail, ' -' );
+			$message = 'HTTP ' . $code . ( '' === $detail ? '' : ': ' . $detail );
+			$flagged = is_array( $data ) ? Flagged::categories_of( $data['detail'] ?? null ) : null;
+			if ( null !== $flagged ) {
+				throw new Flagged( $message, $flagged ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			}
+			throw new \RuntimeException( $message ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 		if ( ! is_array( $data ) ) {
 			throw new \RuntimeException( 'Invalid answer' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped

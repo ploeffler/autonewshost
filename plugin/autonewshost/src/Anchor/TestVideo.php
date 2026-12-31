@@ -22,6 +22,7 @@ use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\Pieces;
+use Autonewshost\Render\Avatar\Refused;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\RenderException;
@@ -383,7 +384,7 @@ final class TestVideo {
 	 * State for the workspace; starts the background work again if it got lost.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array{order:string,state:string,error:string,again:bool,usd:float,via:array<string,string>,current:bool}|null
+	 * @return array{order:string,state:string,error:string,again:bool,usd:float,via:array<string,string>,current:bool,refused:bool,unchanged:bool}|null
 	 */
 	public static function describe( array $draft ): ?array {
 		$state = self::state( $draft['id'] );
@@ -393,16 +394,21 @@ final class TestVideo {
 		if ( self::RUNNING === $state['state'] ) {
 			self::schedule( $draft['id'], 0 );
 		}
+		$current = self::made_from( $draft ) === $state['made'];
+		$refused = ! empty( $state['refused'] );
 		return array(
-			'order'   => $state['order'],
-			'state'   => $state['state'],
-			'error'   => $state['error'],
-			'again'   => $state['again'],
-			'usd'     => $state['spent'] / 1000000,
+			'order'     => $state['order'],
+			'state'     => $state['state'],
+			'error'     => $state['error'],
+			'again'     => $state['again'],
+			'usd'       => ( $state['spent'] + (int) ( $state['sandbox_micro'] ?? 0 ) ) / 1000000,
 			// How sound and video were ordered: speech/episode => mcp or queue.
-			'via'     => $state['clip']['via'] ?? array(),
+			'via'       => $state['clip']['via'] ?? array(),
 			// Whether it shows the draft as it is now.
-			'current' => self::made_from( $draft ) === $state['made'],
+			'current'   => $current,
+			// Refused by a content check, and whether the next order would be the same.
+			'refused'   => $refused,
+			'unchanged' => $refused && $current && Config::model() === ( $state['clip']['model'] ?? '' ),
 		);
 	}
 
@@ -518,6 +524,9 @@ final class TestVideo {
 		} catch ( RenderLimit $limit ) {
 			$status = null; // The speech of this server is busy.
 		} catch ( \Throwable $error ) {
+			if ( $error instanceof Refused || $error->getPrevious() instanceof Refused ) {
+				return self::refused( $state, self::mask( $error->getMessage(), $key ) );
+			}
 			// Once the service works on it, a missing answer does not mean that there is no video.
 			return self::fail( $state, self::mask( $error->getMessage(), $key ), Clip::FILMING === $state['clip']['step'] );
 		}
@@ -598,7 +607,9 @@ final class TestVideo {
 				$recorder = new Recorder();
 				self::label( $dir, $state['language'], new RemoteHost(), $recorder );
 				$state['sandbox'] = Editor::start( $sandbox, $recorder, 'out.mp4', 0, 0, 0, self::LABELLING, self::PURPOSE );
-				$state['since']   = time();
+				// Shown with the price of the video; every run counts.
+				$state['sandbox_micro'] = (int) ( $state['sandbox_micro'] ?? 0 ) + Editor::ceiling( $sandbox );
+				$state['since']         = time();
 				self::store( $state );
 				return 10;
 			}
@@ -610,6 +621,8 @@ final class TestVideo {
 		} catch ( RenderLimit $limit ) {
 			// Another order or a limit of the sandbox; it is tried again until the time is over.
 			return $state['since'] < time() - self::PATIENCE ? self::fail( $state, self::mask( $limit->getMessage(), $key ), true ) : 60;
+		} catch ( Refused $refused ) {
+			return self::refused( $state, self::mask( $refused->getMessage(), $key ) );
 		} catch ( \Throwable $error ) {
 			++$state['tries'];
 			if ( $state['tries'] >= self::TRIES ) {
@@ -744,6 +757,17 @@ final class TestVideo {
 		$state['again'] = $again && Clip::FILMING === $state['clip']['step'];
 		self::store( $state );
 		return 0;
+	}
+
+	/**
+	 * A content check has refused the order: it ends at once and is not fetched again.
+	 *
+	 * @param array<string,mixed> $state State.
+	 * @param string              $error Text without the key.
+	 * @return int Always 0.
+	 */
+	private static function refused( array $state, string $error ): int {
+		return self::fail( array( 'refused' => true ) + $state, $error, false );
 	}
 
 	// Storing.

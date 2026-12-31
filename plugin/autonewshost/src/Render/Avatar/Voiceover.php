@@ -245,6 +245,9 @@ final class Voiceover {
 						'step' => 'done',
 						'file' => $hash . '.wav',
 					);
+				} catch ( Refused $refused ) {
+					// The item stays on order, so it is not ordered again.
+					return $give_up( $refused->getMessage() . ' ' . Refused::cost() );
 				} catch ( \Throwable $error ) {
 					// It is paid, so fetching it is tried again.
 					++$state['items'][ $hash ]['misses'];

@@ -897,6 +897,9 @@ final class Production {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
 			$size = $this->sandbox() ? self::dimensions( $path ) : $this->composer()->size( $this->dir(), $name, 60 );
+		} catch ( Refused $refused ) {
+			$this->remove( $name );
+			throw new RenderException( $refused->getMessage() . ' ' . Refused::cost() );
 		} catch ( \Throwable $error ) {
 			$this->remove( $name );
 			$misses = ( $piece['misses'] ?? 0 ) + 1;

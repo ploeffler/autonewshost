@@ -16,6 +16,7 @@ use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Clip as Piece;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Refused;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Bundle;
 use Autonewshost\Render\Core\Media;
@@ -219,6 +220,8 @@ final class Runner {
 			try {
 				Config::driver()->download( $piece['order'], Config::key(), $dir . '/raw.mp4' ); // @phpstan-ignore-line -- checked by missing().
 				$vtt = ( new Cutter( $this->host, $this->process ) )->cut( $dir, $record, (float) $piece['seconds'], (array) $piece['times'] );
+			} catch ( Refused $refused ) {
+				throw new RenderException( $refused->getMessage() . ' ' . Refused::cost() );
 			} catch ( \Throwable $error ) {
 				// The video is paid, so getting it is tried again.
 				$misses = (int) Record::get( $newsroom, $event )['misses'] + 1;

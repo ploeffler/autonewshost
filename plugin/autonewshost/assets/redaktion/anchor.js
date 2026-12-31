@@ -1225,7 +1225,7 @@
 				{ title: __( 'Test video', 'autonewshost' ) },
 				running && el( Working, { running: true }, __( 'The test video is being made. That can take several minutes. You can leave this page; nothing is paid again.', 'autonewshost' ) ),
 				video && video.state === 'failed' && el( 'p', { className: 'anh-r-note is-error', role: 'status' }, __( 'There is no test video.', 'autonewshost' ), video.error && ' ' + video.error ),
-				video && video.state === 'failed' && video.usd > 0 && el( 'p', { className: 'anh-an-soft' }, /* translators: %s: price. */ sprintf( __( 'It counts as paid with %s.', 'autonewshost' ), dollars( video.usd ) ) ),
+				video && video.state === 'failed' && video.usd > 0 && el( 'p', { className: 'anh-an-soft' }, /* translators: %s: price. */ sprintf( video.refused ? __( 'ANH counts %s to be safe. Whether fal charges it is shown in the billing at fal.', 'autonewshost' ) : __( 'It counts as paid with %s.', 'autonewshost' ), dollars( video.usd ) ) ),
 				video && video.again && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => run( () => wizard.act( '/video', { again: true } ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) ),
 				video && video.state === 'done' && el( Film, { draft } ),
 				video && video.state === 'done' && el(
@@ -1239,6 +1239,7 @@
 				video && video.via && Object.keys( video.via ).length > 0 && el( 'p', { className: 'anh-an-soft' }, 'fal.ai: ' + [ video.via.speech, video.via.episode ].filter( Boolean ).map( ( via ) => ( via === 'mcp' ? 'MCP' : 'queue.fal.run' ) ).join( ' / ' ) ),
 				// Otherwise a paid video would speak with another voice unnoticed.
 				! running && draft.voice && ! draft.sample && el( 'p', { className: 'anh-r-note' }, __( 'This server cannot speak with the chosen voice. The test video uses the default voice of the language or the voice of the avatar service.', 'autonewshost' ) ),
+				video && video.unchanged && el( 'p', { className: 'anh-r-note' }, __( 'Picture, text, voice, movement and model are the same as with the refused order. It would probably be refused again.', 'autonewshost' ) ),
 				! running && el( Pay, {
 					wizard,
 					kind: 'video',
