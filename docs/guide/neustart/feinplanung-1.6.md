@@ -166,7 +166,7 @@ M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendun
 Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hängen?“. Die Issues sind die Auftragsbeschreibung.
 
 - N-A (M, Welle 36): #524, #526, #523. Land bei Yep weglassen (Planung: ein Filter schlösse Seiten ohne Ortsangabe aus). Die echte Testsuche klickt Peter selbst.
-- N-B (L, Welle 37): #516, nach N-A. Die Namen der Werkzeuge bei ElevenLabs sind vor dem Release zu klären, sonst bestellt der Bilddienst nichts.
+- N-B (L, Welle 37): #516, nach N-A. Die Namen der Werkzeuge bei ElevenLabs prüft Peter erst nach dem Release („ich teste nach dem release“, 31.12.2026); das hält nichts auf. Bis dahin ist offen, ob der ElevenLabs-Bilddienst bestellt; X-A nennt das als nicht geprüft.
 - N-C (S, Welle 36): #528.
 - N-D (M, Welle 37): #529 und #535, eine gemeinsame Stelle für den Hinweis im Verlauf.
 - N-E (L, Welle 37): #533. Entschieden (Peter, 31.12.2026, Karte „Ja, abschalten mit Hinweis“): Das stille Ausweichen auf OpenHands bei Texten ist auch bei bestehenden Installationen aus; der Fehler wird angezeigt, je Verbindung wieder einschaltbar.
