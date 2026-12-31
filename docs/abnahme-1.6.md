@@ -104,6 +104,15 @@ Diese Liste ist keine Bedingung für das Release (Peter, 31.12.2026: „wenn gr�
 
 **Aus früheren Versionen:** siehe [abnahme-1.5.md](abnahme-1.5.md).
 
+## Bekannte Grenzen
+
+- **Senderstimme nur ohne Avatar-Dienst:** Senderstimme und Ansage sprechen auf dem eigenen Server und bei OpenHands. Im Video des Avatar-Dienstes spricht die Moderation mit ihrer eigenen Stimme (T-B, #518).
+- **Stimmen bei fal:** die Ansicht „Stimme bei fal wählen“ listet nur MiniMax-Aufträge (#513).
+- **Testvideo im Assistenten:** es zeigt die Figur nicht (#520).
+- **Kurzvideo aus einem Kommentar-Abschnitt:** entsteht nicht, weil die Kennzeichnung im Bild eines Kurzfilms fehlt (K-B, #531).
+- **H3 Max Lip Sync:** nicht gebaut und nicht entschieden (N-G, #550).
+- **Kostenschätzung der Sendung:** enthält den Aufpreis der Figur nicht; die Grenzen rechnen ihn mit (#520).
+
 ## Offen
 
 - **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst.
