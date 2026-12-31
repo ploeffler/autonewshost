@@ -13,6 +13,7 @@ use Autonewshost\Script\Segment;
 use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Scenes;
+use Autonewshost\Show\Together;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Rotation;
 
@@ -121,7 +122,7 @@ final class Needs {
 			// The deputy can take over on any day.
 			$first += array_fill_keys( $choice['ids'], true );
 		}
-		$scenes = self::scenes( $format, $count > 1 && $others );
+		$scenes = self::scenes( $format, $count > 1 && $others, Together::applies( $show, $format, $count ) );
 		$people = array();
 		foreach ( array_keys( $days ) as $id ) {
 			$seen = array_merge( isset( $first[ $id ] ) ? $scenes['first'] : array(), isset( $others[ $id ] ) ? $scenes['others'] : array() );
@@ -137,9 +138,10 @@ final class Needs {
 	 *
 	 * @param array<string,mixed> $format  Format from Formats::load().
 	 * @param bool                $several Whether several people speak.
+	 * @param bool                $shared  Whether two share greeting and sign-off.
 	 * @return array{first:string[],others:string[]} For the first presenter and for the others.
 	 */
-	private static function scenes( array $format, bool $several ): array {
+	private static function scenes( array $format, bool $several, bool $shared ): array {
 		$roles  = Formats::roles( $format );
 		$found  = array(
 			'first'  => array(),
@@ -161,7 +163,7 @@ final class Needs {
 				if ( ! in_array( $what, self::OTHERS, true ) ) {
 					$found['first'][] = $scene;
 				}
-				if ( ! in_array( $what, self::FIRST, true ) ) {
+				if ( ! in_array( $what, self::FIRST, true ) || ( $shared && ( 'intro' === $what || 'outro' === $what ) ) ) {
 					$found['others'][] = $scene;
 				}
 			}

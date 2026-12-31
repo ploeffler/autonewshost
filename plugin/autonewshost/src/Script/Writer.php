@@ -20,6 +20,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Selection\Item;
 use Autonewshost\Selection\Selection;
 use Autonewshost\Show\Formats;
+use Autonewshost\Show\Together;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\EventSource;
@@ -152,22 +153,21 @@ final class Writer {
 			return new Script( Script::EMPTY, $language, $auto, array(), $skipped, $notes );
 		}
 
-		$texts    = Profile::texts( $language );
-		$label    = Label::for(
+		$texts   = Profile::texts( $language );
+		$label   = Label::for(
 			Label::KIND_EPISODE,
 			array(
 				'language'      => $language,
 				'auto_approved' => $auto,
 			)
 		);
-		$own      = static fn( string $key, string $fallback ): string => self::sentence(
+		$own     = static fn( string $key, string $fallback ): string => self::sentence(
 			Normalizer::speakable( (string) ( $style[ $key ] ?? '' ), $language )
 		) ?: $fallback;
-		$station  = Normalizer::speakable( (string) ( $show['station_name'] ?? $style['station_name'] ?? '' ), $language );
-		$greeting = self::join(
-			$own( 'greeting', $texts['greeting'] ),
-			'' === $station ? '' : sprintf( $texts['station'], rtrim( $station, '.' ) )
-		);
+		$station = Normalizer::speakable( (string) ( $show['station_name'] ?? $style['station_name'] ?? '' ), $language );
+		$hello   = $own( 'greeting', $texts['greeting'] );
+		$named   = '' === $station ? '' : sprintf( $texts['station'], rtrim( $station, '.' ) );
+		$joint   = Together::applies( $show, $format, count( $speakers ) );
 
 		$segments = array();
 		$opening  = '' === $kind ? '' : Commentary::announcement( $kind, $author, false, $language );
@@ -179,16 +179,20 @@ final class Writer {
 			$disclosure = 0 === $position ? $label['spoken'] : '';
 			switch ( $type ) {
 				case 'intro':
-					$focus      = Normalizer::speakable( (string) ( $show['focus_name'] ?? '' ), $language );
-					$segments[] = new Segment(
-						'intro',
-						self::join(
-							$greeting,
-							$disclosure,
-							$virtual,
-							$opening,
-							in_array( 'position', $roles, true ) ? $phrases['only_sources'] : '',
-							empty( $format['focus'] ) || '' === $focus ? '' : sprintf( $phrases['focus'], rtrim( $focus, '.' ) )
+					$focus = Normalizer::speakable( (string) ( $show['focus_name'] ?? '' ), $language );
+					$focus = empty( $format['focus'] ) || '' === $focus ? '' : sprintf( $phrases['focus'], rtrim( $focus, '.' ) );
+					$only  = in_array( 'position', $roles, true ) ? $phrases['only_sources'] : '';
+					// The second presenter takes over after what has to stand in the first block.
+					$second = $joint ? self::join( $named, $focus ) : '';
+					array_push(
+						$segments,
+						...self::pair(
+							'intro',
+							'' === $second
+								? self::join( $hello, $named, $disclosure, $virtual, $opening, $only, $focus )
+								: self::join( $hello, $disclosure, $virtual, $opening, $only ),
+							$second,
+							$speakers
 						)
 					);
 					break;
@@ -206,9 +210,18 @@ final class Writer {
 					break;
 				case 'outro':
 					// A commentary says what it was right after the disclosure.
-					$segments[] = '' === $kind
-						? new Segment( 'outro', self::join( $closing, $label['spoken'], $virtual, $own( 'sign_off', $texts['sign_off'] ) ) )
-						: new Segment( 'outro', self::join( $label['spoken'], Commentary::announcement( $kind, $author, true, $language ), $own( 'sign_off', $texts['sign_off'] ) ) );
+					if ( '' !== $kind ) {
+						$segments[] = new Segment( 'outro', self::join( $label['spoken'], Commentary::announcement( $kind, $author, true, $language ), $own( 'sign_off', $texts['sign_off'] ) ) );
+						break;
+					}
+					$end = self::join( $label['spoken'], $virtual, $own( 'sign_off', $texts['sign_off'] ) );
+					// The second presenter has the last word, with all that has to stand in the last block.
+					array_push(
+						$segments,
+						...( $joint && '' !== $closing
+							? self::pair( 'outro', $closing, $end, $speakers )
+							: array( new Segment( 'outro', self::join( $closing, $end ) ) ) )
+					);
 					break;
 			}
 		}
@@ -224,6 +237,22 @@ final class Writer {
 		$script = new Script( Script::READY, $language, $auto, $segments, $skipped, $notes );
 		Gate::assert( $script->payload() );
 		return $script;
+	}
+
+	/**
+	 * Greeting or sign-off: one block, or one for each of two presenters who share it.
+	 *
+	 * @param string $type     intro or outro.
+	 * @param string $first    Text of the block, or of the first one.
+	 * @param string $second   Text of the second block, empty if there is none.
+	 * @param int[]  $speakers Staff ids, two if there is a second block.
+	 * @return Segment[]
+	 */
+	private static function pair( string $type, string $first, string $second, array $speakers ): array {
+		$block = new Segment( $type, $first );
+		return '' === $second
+			? array( $block )
+			: array( $block->spoken_by( $speakers[0] ), ( new Segment( $type, $second ) )->spoken_by( $speakers[1] ) );
 	}
 
 	/**
@@ -257,7 +286,8 @@ final class Writer {
 	}
 
 	/**
-	 * Several speakers take turns story by story; the first one speaks everything else. No
+	 * Several speakers take turns story by story; the first one speaks everything else that
+	 * has no speaker yet. No
 	 * words are added for the change. In a talk the first one asks and the second one answers; the
 	 * blocks of a discussion already have their speakers.
 	 *

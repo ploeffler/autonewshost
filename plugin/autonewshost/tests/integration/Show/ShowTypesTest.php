@@ -35,6 +35,10 @@ use Autonewshost\Roles\Installer;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Together;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Rotation;
+use Autonewshost\Startbild\Needs;
 use Autonewshost\Show\Videos;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
@@ -259,6 +263,60 @@ class ShowTypesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( self::TITLES[ $story ], $reel['segments'][0]['text'] );
 		$this->assertStringNotContainsString( '?', $reel['segments'][0]['text'] );
 		$this->assertSame( array( 'close', $data['co_presenters'][0]['name'] ), array( $reel['segments'][0]['scene'], $reel['presenter']['name'] ) );
+	}
+
+	public function test_a_talk_together_shares_greeting_and_sign_off(): void {
+		// The second presenter's part of the greeting is the name of the station.
+		Repository::save_newsroom(
+			array(
+				'id'    => $this->newsroom,
+				'style' => array( 'station_name' => 'Radio Beispiel' ),
+			)
+		);
+		$second    = $this->second();
+		$first     = Repository::staff( $this->newsroom, Roles::PRESENTER )[0]->id;
+		$show      = $this->show( 'talk', array( 'together' => Together::ENDS ) );
+		list( $e ) = $this->produce( $show );
+		$this->assertSame( 'approved', $e->status );
+		$this->assertSame( array(), array_filter( ( new Rules( $this->source() ) )->check( $e, Template::get( $show ) ), static fn( object $c ): bool => ! $c->ok ) );
+
+		$segments = $e->script->segments;
+		$this->assertSame( array( 'intro', 'intro' ), array_column( array_map( static fn( $s ) => $s->to_array(), array_slice( $segments, 0, 2 ) ), 'type' ) );
+		$this->assertSame( array( 'outro', 'outro' ), array_column( array_map( static fn( $s ) => $s->to_array(), array_slice( $segments, -2 ) ), 'type' ) );
+		$this->assertSame( array( $first, $second ), array( $segments[0]->speaker, $segments[1]->speaker ) );
+		$this->assertSame( $second, end( $segments )->speaker );
+		$this->assertSame( array( 'talk', 'talk', 'close' ), array_slice( array_column( $this->job( $e )['segments'], 'scene' ), 0, 3 ) );
+
+		// Both speak in the scene of greeting and sign-off, so both need a start picture there.
+		foreach ( Needs::people( Template::get( $show ) ) as $scenes ) {
+			$this->assertContains( 'talk', $scenes );
+		}
+	}
+
+	public function test_only_a_shared_greeting_asks_the_second_person_for_its_picture(): void {
+		$second = $this->second();
+		$pairs  = static fn( int $show ): bool => in_array( 'pair', Needs::people( Template::get( $show ) )[ $second ] ?? array(), true );
+		$change = array( 'format' => 'main' );
+		$this->assertFalse( $pairs( $this->two( $change ) ) );
+		$this->assertTrue( $pairs( $this->two( array( 'together' => Together::ENDS ) + $change ) ) );
+	}
+
+	private function two( array $change ): int {
+		$show = $this->show( 'main', $change );
+		Presenters::save_show( $show, array(), Rotation::FIXED, 2 );
+		return $show;
+	}
+
+	public function test_an_unknown_way_of_presenting_is_refused(): void {
+		$saved = Template::save(
+			array(
+				'title'       => 'Neu',
+				'newsroom_id' => $this->newsroom,
+				'together'    => 'both',
+			)
+		);
+		$this->assertWPError( $saved );
+		$this->assertSame( Together::ALTERNATE, Template::get( $this->show( 'main' ) )['together'] );
 	}
 
 	public function test_own_videos_leave_the_talk_as_it_is(): void {
