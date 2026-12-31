@@ -32,6 +32,10 @@ use Autonewshost\Roles\Installer;
 use Autonewshost\Schedule\Schedule;
 use Autonewshost\Show\PostType;
 use Autonewshost\Show\Template;
+use Autonewshost\Show\Together;
+use Autonewshost\Newsroom\Roles;
+use Autonewshost\Staff\Presenters;
+use Autonewshost\Staff\Rotation;
 use Autonewshost\Social\Text\Builder;
 use Autonewshost\Source\ArrayEventSource;
 use Autonewshost\Source\Claim;
@@ -87,6 +91,31 @@ class AnalysisTest extends WP_UnitTestCase {
 			wp_delete_attachment( $id, true );
 		}
 		parent::tear_down();
+	}
+
+	public function test_two_presenters_keep_the_disclosure_of_a_commentary(): void {
+		Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => Roles::PRESENTER,
+				'name'        => 'Zweite Stimme',
+			)
+		);
+		// The second presenter's part of the greeting is the name of the station.
+		Repository::save_newsroom(
+			array(
+				'id'    => $this->newsroom,
+				'style' => array( 'station_name' => 'Radio Beispiel' ),
+			)
+		);
+		$show = $this->show( array( 'together' => Together::ENDS ) );
+		Presenters::save_show( $show, array(), Rotation::FIXED, 2 );
+		$episode = $this->produce( $show );
+
+		$types = array_count_values( array_column( $episode->script->to_array()['segments'], 'type' ) );
+		$this->assertSame( array( 2, 1 ), array( $types['intro'], $types['outro'] ) );
+		$checks = ( new Rules( $this->source() ) )->check( $episode, Template::get( $show ) );
+		$this->assertNotContains( 'disclosure', array_column( array_filter( $checks, static fn( object $c ): bool => ! $c->ok ), 'rule' ) );
 	}
 
 	private function source(): ArrayEventSource {

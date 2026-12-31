@@ -12,7 +12,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, RadioControl, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, Skipped, StylePicker, TelegramTest, Waits, link, go, notify, skipReason, useData } = api;
+	const { Failure, Form, Header, List, Loading, Running, Skipped, StylePicker, TelegramTest, Waits, Working, link, go, notify, skipReason, useData } = api;
 
 	const AREA = 'sendungen';
 	const REST = '/autonewshost/v1/sendungen';
@@ -652,6 +652,17 @@ audio.anh-s-media { background: none; }
 				// Deactivated presenters are not listed, but stay chosen.
 				onSave: async ( values ) =>
 					onShow( await post( '/' + show.id + '/moderation', { mode: values.mode, count: Number( values.count ), presenters: [ ...ticked( 'p', ids, values ), ...show.presenters.ids.filter( ( id ) => ! ids.includes( id ) ) ] } ) ),
+			} ),
+			show.can.edit && count === 2 && ! discussion && el( Edit, {
+				values: { together: show.together },
+				fields: [ {
+					name: 'together',
+					label: __( 'Two presenters in the picture', 'autonewshost' ),
+					type: 'select',
+					options: options( { alternate: __( 'In turns', 'autonewshost' ), ends: __( 'Together for greeting and sign-off', 'autonewshost' ), always: __( 'Together throughout', 'autonewshost' ) } ),
+					help: __( 'With one of the two “together” choices, both presenters share the greeting and the sign-off.', 'autonewshost' ),
+				} ],
+				onSave: async ( values ) => onShow( await post( '/' + show.id, values ) ),
 			} )
 		);
 	}
@@ -1401,7 +1412,7 @@ audio.anh-s-media { background: none; }
 			Fragment,
 			null,
 			reel.video && el( 'video', { className: 'anh-s-media anh-s-reel', src: reel.video, controls: true, preload: 'metadata', 'aria-label': __( 'Reel', 'autonewshost' ) } ),
-			making && el( 'p', { className: 'anh-s-soft' }, __( 'The reel is being made.', 'autonewshost' ), reel.error ? ' ' + reel.error : '' ),
+			making && el( 'p', { className: 'anh-s-soft' }, el( Running ), __( 'The reel is being made.', 'autonewshost' ), reel.error ? ' ' + reel.error : '' ),
 			/* translators: %s: error message. */
 			reel.status === 'failed' && el( 'p', { className: 'anh-s-bad' }, sprintf( __( 'The reel could not be made: %s', 'autonewshost' ), reel.error ) ),
 			may && ! reel.video && ! making && el( 'div', { className: 'anh-r-actions' }, el( Action, { name: 'reel' + reel.event_id, busy, onClick: onMake }, __( 'Make reel', 'autonewshost' ) ) )
@@ -1633,7 +1644,7 @@ audio.anh-s-media { background: none; }
 				data.can.delete && el( Careful, { name: 'delete', busy, label: __( 'Delete', 'autonewshost' ), question: __( 'Delete for good', 'autonewshost' ), onClick: () => decide( 'delete', '', __( 'Episode deleted.', 'autonewshost' ), 'DELETE' ) } )
 			),
 			waiting && el( 'div', { className: 'anh-r-note', role: 'status' }, el( Waits, { job: waiting, reload: episode.reload } ) ),
-			text && ! waiting && el( 'p', { className: 'anh-r-note' + ( ( data.work || {} ).status === 'failed' ? ' is-error' : '' ), role: 'status' }, text ),
+			text && ! waiting && el( Working, { running: working && ! ( data.status === 'planned' && work.error ), error: work.status === 'failed' }, text ),
 			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
 			/* translators: %s: reason. */
 			data.voice_note && el( 'p', { className: 'anh-r-note' }, sprintf( __( 'The voice service did not speak, Piper does: %s', 'autonewshost' ), data.voice_note ) ),
