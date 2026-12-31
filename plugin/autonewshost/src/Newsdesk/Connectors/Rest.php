@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * written, never read. The sign-in (OAuth) and the check of the tools stay on the page.
  *
  * Body of POST and PATCH: label, enabled, url (own connector only), name, tools, per_day,
- * max_calls, cost_limit, run_cap, token (null removes it). What is missing stays as it is.
+ * max_calls, cost_limit, run_cap, extended (fal: paid and changing tools), token (null removes it). What is missing stays as it is.
  */
 final class Rest {
 
@@ -140,6 +140,7 @@ final class Rest {
 		$post = array(
 			'label'       => Connections::text( $body['label'] ?? $k->label ),
 			'enabled'     => ! empty( $body['enabled'] ?? $k->enabled ),
+			'extended'    => ! empty( $body['extended'] ?? $k->extended ),
 			'clear_token' => array_key_exists( 'token', $body ) && null === $body['token'],
 			'f'           => array( 'token' => Connections::text( $body['token'] ?? '' ) ),
 		);

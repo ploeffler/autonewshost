@@ -375,6 +375,9 @@ final class Anthropic extends Base implements ToolCapable, ImageCapable {
 				'tools'       => array(),
 			);
 			foreach ( $tools as $server ) {
+				if ( ! $server['tools'] ) {
+					continue; // Only paid tools: those never run on the side of the provider.
+				}
 				$extra['mcp_servers'][] = array(
 					'type'                => 'url',
 					'url'                 => $server['url'],

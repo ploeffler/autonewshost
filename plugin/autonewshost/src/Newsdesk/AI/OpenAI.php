@@ -121,11 +121,16 @@ final class OpenAI extends OpenAICompatible implements ToolCapable, ImageCapable
 		);
 		$max_calls = 0;
 		foreach ( $servers as $server ) {
+			if ( ! $server['tools'] ) {
+				continue; // Only paid tools: those never run on the side of the provider.
+			}
+			// The field "authorization" is always sent as "Bearer"; a key of fal needs its own header.
+			$auth            = 'Key' === ( $server['scheme'] ?? '' ) ? array( 'headers' => array( 'Authorization' => 'Key ' . $server['token'] ) ) : array( 'authorization' => $server['token'] );
 			$body['tools'][] = array(
-				'type'             => 'mcp',
-				'server_label'     => $server['name'],
-				'server_url'       => $server['url'],
-				'authorization'    => $server['token'],
+				'type'         => 'mcp',
+				'server_label' => $server['name'],
+				'server_url'   => $server['url'],
+			) + $auth + array(
 				'allowed_tools'    => $server['tools'],
 				'require_approval' => 'never',
 			);
