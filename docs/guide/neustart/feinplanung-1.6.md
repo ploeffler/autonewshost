@@ -1,0 +1,169 @@
+# Feinplanung 1.6
+
+**Stand:** Planung, **nicht zum Bauen freigegeben** (Auftrag Peter, 31.12.2026: „in claude die feinplanung für v1.6 machen lassen“, „fragen einzeln nacheinander mit karte“). Weder Bau noch Merge noch Release sind freigegeben. Gebaut wird erst nach dem Release v1.5 und nach Peters Freigabe.
+
+Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md), [1.2](feinplanung-1.2.md) (Abschnitt 3) und [1.5](feinplanung-1.5.md) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `74387d9` (vor dem Release v1.5). Vor dem Bau jeder Welle die Pfade erneut prüfen. Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Coder gleichzeitig, im Mischbetrieb, keine Docker-Images (erst wieder zu 2.0).
+
+## 1. Umfang
+
+| Teil | Issue | Zeilen |
+|---|---|---|
+| Animiertes Symbol, solange ein Auftrag läuft | #470 | S-A |
+| `/redaktion/` als installierbare App | #305 | P-A |
+| FFmpeg und Piper im Docker-Image | #472 | I-A |
+| Zweiter Weg für Videos: eigenes Skript, Sandbox bei Anthropic und OpenAI | #432 | V-A bis V-E |
+| Sendungstyp „Kommentar und Analyse“ | #16 | K-A, K-B |
+| ElevenLabs als Bilddienst | #435 | E-A, E-B |
+| Senderstil mit Referenzbildern und Senderstimme | #444 | T-A, T-B |
+| Zwei Moderatoren gemeinsam im Bild | #463 | Z-A bis Z-C |
+| Ganze digitale Figur beim Video | #465 | F-A |
+| Abschluss und Release | – | X-A, R-A |
+
+## 2. Wellen
+
+Die Nummern schließen an 1.5 an.
+
+| Welle | Zeilen | Größen | Start, wenn |
+|---|---|---|---|
+| 31 | S-A, I-A, V-A, E-A, K-A | S, M, M, M, L | v1.5 veröffentlicht, Bau freigegeben, dieser Plan gemergt |
+| 32 | P-A, E-B, T-A, Z-A, V-B | S, L, M, M, M | Welle 31 gemergt |
+| 33 | T-B, Z-B, V-C, F-A | M, L, M, M | Welle 32 gemergt |
+| 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
+| 35 | V-E | M | Welle 34 gemergt |
+| 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme und Peters Freigabe |
+
+**Warum diese Reihenfolge**
+
+- S-A berührt viele Skripte der Redaktion und läuft deshalb zuerst.
+- E-B braucht die Anmeldung aus E-A.
+- V-C und V-D bauen auf der gemeinsamen Schicht V-B auf. V-E ändert `Render/Avatar/` und kommt nach Z-C.
+- F-A und Z-C ändern beide `Render/Avatar/` und laufen nacheinander.
+- K-A, Z-A, T-B und K-B ändern `Script/` und liegen in verschiedenen Wellen.
+
+## 3. Dateieigner
+
+| Bereich | 31 | 32 | 33 | 34 | 35 |
+|---|---|---|---|---|---|
+| `assets/redaktion/` (mehrere Skripte ohne `sendungen.js`, `redaktion.css`) | S-A | – | – | – | – |
+| `assets/redaktion/sendungen.js`, `src/Rest/Sendungen*.php` | K-A | Z-A | T-B | K-B | – |
+| `assets/redaktion/startbilder.js`, `src/Startbild/` | S-A | – | Z-B | – | – |
+| `assets/redaktion/app.js`, `src/Redaktion/` | – | P-A | – | – | – |
+| `assets/redaktion/redaktion.js`, `src/Newsroom/` | – | – | F-A | – | – |
+| `src/Script/`, `src/Show/`, `assets/show-formats/` | K-A | Z-A | T-B | K-B | – |
+| `src/Newsdesk/OAuth/`, `seite/` | E-A | – | – | – | – |
+| `src/Newsdesk/Publish/`, `src/Stats/` | – | E-B | – | – | – |
+| `src/Style/`, `src/Fal/` | – | T-A | T-B (`Style/`) | – | – |
+| `src/Render/Avatar/` | – | – | F-A | Z-C | V-E |
+| `src/Render/Local/`, `worker/` | V-A | – | – | Z-C (`worker/`) | – |
+| `src/Render/Sandbox/` (neu), `src/Render/OpenHands/Package.php` | – | V-B | V-C | V-D | V-E |
+| `docker/`, `.github/workflows/docker.yml` | I-A | – | – | – | – |
+
+`.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A; die Zeilen nennen ihre Texte im PR unter „Doku“ und ergänzen die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
+
+## 4. Zeilen
+
+Die Issues sind die Auftragsbeschreibung. Hier steht nur, was dazukommt oder abweicht.
+
+### S-A Symbol für laufende Aufträge
+S · Welle 31 · #470, wie dort beschrieben, samt den weiteren Stellen aus Punkt 3. `sendungen.js` gehört in Welle 31 K-A; das Symbol dort ergänzt Z-A.
+
+### P-A Redaktion als App
+S · Welle 32 · #305. Manifest, Symbole 192 und 512 Pixel und für iPhones, „Als App installieren“ im Kontomenü. Kein Service Worker, keine Offline-Seite.
+
+### I-A FFmpeg und Piper im Image
+M · Welle 31 · #472, wie dort vorgeschlagen (Deutsch und Englisch eingebaut). `docker.yml` wird geändert, aber nicht ausgelöst. Vor einem Image zu 2.0 sind die Lizenzpflichten zu klären.
+
+### V-A Kurzform der Eingabe, eigenes Skript auf dem Server
+M · Welle 31 · #432, Schritte 1 und 2 · KI-Kennzeichnung bleibt Pflicht, `auto_approved` wird nie geraten.
+
+### V-B Gemeinsame Schicht „Sandbox-Auftrag“
+M · Welle 32 · #432, Schritt 4. Dateien hinein, fester Befehl, Stand, Ergebnis, Abbruch, Aufräumen; Grenze je Folge und je Tag.
+
+### V-C Treiber Anthropic · V-D Treiber OpenAI
+M · Wellen 33 und 34 · #432, Schritte 5 und 7 (Entscheidung 5: beide). Standard aus. **Vor jeder der zwei Zeilen** ein bezahlter Versuch mit höchstens 1 USD je Lauf und eigenem Ja von Peter; scheitert er, meldet die Zeile das, statt zu bauen.
+
+### V-E Schnitt der Avatar-Clips in der Sandbox
+M · Welle 35 · #432, Schritt 6, wenn der Server kein FFmpeg hat.
+
+### K-A Sendungstyp „Kommentar und Analyse“
+L · Welle 31 · #16. Eigener Katalog, Regeln 1 bis 3 und 5 bis 7, Gegenpositionen aus den eigenen Quellen und auf Klick über die Gegenrecherche aus #451 (Regel 8). Vorgabe 4 Minuten, 1 bis 2 Moderatoren, je Sendung änderbar (Entscheidung 7).
+
+### K-B Kommentar als Abschnitt in anderen Sendungen
+M · Welle 34 · #16, Regel 4.
+
+### E-A Anmeldung bei ElevenLabs
+M · Welle 31 · #435 (Entscheidung 2). ElevenLabs registriert keine Anwendungen, sondern liest eine öffentlich abrufbare Anmeldedatei (nachgeprüft am 31.12.2026: `client_id_metadata_document_supported`, keine `registration_endpoint`).
+
+- Öffentlich erreichbare Websites liefern die Datei selbst aus.
+- Private Websites verwenden **eine** gemeinsame Datei und eine Rücksprungseite auf unserer GitHub-Pages-Seite (`seite/`), die zur eigenen Website weiterleitet. Die Seite zeigt das Ziel an und leitet erst nach einem Klick weiter; ohne den Prüfwert der Website ist der Code wertlos (PKCE).
+- **Zuerst erproben**, ob ElevenLabs beide Wege annimmt (kostet nichts). Dafür müssen die Dateien veröffentlicht sein: eigenes Ja von Peter. Lehnt ElevenLabs ab, geht die Frage zurück an Peter.
+
+### E-B ElevenLabs-Bilder und genau ein Bilddienst
+L · Welle 32 · #435, Umsetzung 1 bis 8 samt „Kontingent und freie Bilder“.
+
+### T-A Referenzbilder im Senderstil
+M · Welle 32 · #444, Teil A. Höchstens vier Bilder, nur für den Sender, nicht für die KI-Bilder zu Meldungen.
+
+### T-B Senderansage mit Senderstimme
+M · Welle 33 · #444, Teil B (Entscheidung 4): kurze Ansage am Anfang und am Ende, Text frei, je Sendung einschaltbar, voreingestellt aus. Die Stimme gilt für den Sender; die KI-Kennzeichnung gilt auch für die Ansage. Ohne Schalter bleiben Sprechtext und Ton unverändert.
+
+### Z-A Einstellung und Doppelmoderation im Text
+M · Welle 32 · #463, Teil A (Entscheidung 3): „abwechselnd“ (voreingestellt), „gemeinsam bei Begrüßung und Schluss“, „durchgehend gemeinsam“, auch im Fachgespräch. Ergänzt in `sendungen.js` das Symbol aus S-A.
+
+### Z-B Gemeinsames Startbild
+L · Welle 33 · #463, Teil B.
+
+### Z-C Video mit zwei Personen
+L · Welle 34 · #463, Teil C. Gemeinsames Bild an das heutige Standardmodell, beide Stimmen in einer Tonspur; Rückfall: zwei Clips zusammengesetzt. **Vorher** ein zweiter kleiner Versuch (zwei ähnliche Stimmen, mehrere Wechsel) mit eigenem Ja von Peter.
+
+### F-A Ganze digitale Figur
+M · Welle 33 · #465, Vorschlag A bis C. Das Startbild entsteht wie heute aus einem Bild der Person. Fehlen Seitenansicht oder ganze Figur, bietet der Assistent auf Klick ein Übersichtsbild an, mit Preis vorher (Entscheidung 6).
+
+### X-A Abschluss
+L · Welle 36 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
+
+### R-A Release v1.6
+S · Welle 36 · Nur mit Peters Freigabe.
+
+## 5. Ausführung im Mischbetrieb
+
+Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), Abschnitt 1. Für jede OpenHands-Zeile braucht der Wecker ein eigenes offenes Issue.
+
+| Wer | Zeilen | Warum |
+|---|---|---|
+| OpenHands | S-A, P-A, V-A, T-A, Z-B, K-B, X-A | klar umrissene Dateien und Prüfungen |
+| Claude | I-A | Workflow und Image |
+| Claude | E-A, E-B | Anmeldung, Veröffentlichung, Kosten |
+| Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
+| Claude | V-B bis V-E, Z-C, F-A | Schlüssel und Kosten |
+| Claude | R-A | Release |
+
+## 6. Entscheidungen (Peter, 31.12.2026, Karten)
+
+| Nr. | Frage | Antwort |
+|---|---|---|
+| 1 | Was kommt in Version 1.6? | „Dazu die App (#305)“: die acht vorgemerkten Issues und #305. |
+| 2 | Wie meldet sich ANH bei ElevenLabs an (#435)? | Anmeldedatei auch im Heimnetz. |
+| 3 | Wann sind zwei Moderatoren gemeinsam im Bild (#463)? | Auch durchgehend. |
+| 4 | Wo spricht die Senderstimme (#444)? | Ansage am Anfang und Ende. |
+| 5 | Welche Sandbox beim zweiten Videoweg (#432)? | Anthropic und OpenAI. |
+| 6 | Fehlende Ansichten der Figur erzeugen (#465)? | Ja, auf Klick mit Preis. |
+| 7 | Länge und Moderatoren bei „Kommentar und Analyse“ (#16)? | 4 Minuten, 1 bis 2 Personen. |
+
+## 7. Vor und während des Baus von Peter nötig
+
+Jeweils einzeln, erst wenn es so weit ist:
+
+| Was | Vor Zeile |
+|---|---|
+| Freigabe für Bau, Merge und Release | Welle 31 |
+| Anmeldedatei und Rücksprungseite veröffentlichen | E-A |
+| Bezahlter Versuch Anthropic, höchstens 1 USD | V-C |
+| Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
+| Zweiter Versuch mit zwei Stimmen | Z-C |
+| Probefolgen ansehen (#463, #465) | Gesamtabnahme |
+
+## 8. Gesamtabnahme
+
+- Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten.
+- Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470 und #472, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
