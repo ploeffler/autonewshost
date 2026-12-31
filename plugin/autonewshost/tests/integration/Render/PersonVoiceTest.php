@@ -11,9 +11,11 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\PersonVoice;
+use Autonewshost\Render\Avatar\Rejected;
 use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
@@ -37,6 +39,7 @@ class PersonVoiceTest extends ClipsCase {
 	public function set_up(): void {
 		parent::set_up();
 		$this->service = new MockExpressiveDriver();
+		$this->voiced();
 	}
 
 	/** Stores settings of people as the page does. */
@@ -97,8 +100,6 @@ class PersonVoiceTest extends ClipsCase {
 		$this->assertSame( $clip, $this->clips( $this->job() )[0], 'The usual values are no settings.' );
 		$this->set( array( 71 => self::CHANGED ) );
 		$this->assertNotSame( Pieces::mark( $clip ), Pieces::mark( $this->clips( $this->job() )[0] ) );
-		$this->set( array( 71 => array( 'prefer' => true ) ) );
-		$this->assertNotSame( Pieces::mark( $clip ), Pieces::mark( $this->clips( $this->job() )[0] ) );
 	}
 
 	public function test_the_settings_arrive_in_the_order(): void {
@@ -122,14 +123,15 @@ class PersonVoiceTest extends ClipsCase {
 		$this->assertSame( array( 'pitch' => 2 ), $this->clips( $this->job() )[0]['voice_settings'] );
 	}
 
-	public function test_this_server_speaks_unless_the_switch_is_on(): void {
+	public function test_whoever_has_a_voice_speaks_with_the_service(): void {
+		$this->voiced( array() );
 		$this->set( array( 71 => self::CHANGED ) );
 		$this->assertSame( array(), $this->sounds( $this->job() ) );
 		$this->assertFileExists( $this->dir . '/calls.log' );
 		wp_delete_file( $this->dir . '/calls.log' );
 
 		// Another approval of the same words sounds different now, so it is made again and paid.
-		$this->set( array( 71 => self::CHANGED + array( 'prefer' => true ) ) );
+		$this->voiced();
 		$sounds = $this->sounds( $this->job( job: 4 ) );
 		$this->assertNotSame( array(), $sounds );
 		$this->assertSame( self::CHANGED, $sounds[0][2] );
@@ -137,20 +139,19 @@ class PersonVoiceTest extends ClipsCase {
 		$this->assertContains( 'speech', array_column( self::costs(), 0 ) );
 	}
 
-	public function test_if_this_server_fails_the_service_still_steps_in(): void {
-		file_put_contents( $this->dir . '/piper', "#!/bin/sh\nexit 1\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-		$this->set( array( 71 => self::CHANGED ) );
-		$this->assertSame( self::CHANGED, $this->sounds( $this->job() )[0][2] );
+	public function test_if_the_service_refuses_this_server_stands_in_and_says_so(): void {
+		$this->service->mute = new Rejected( 'No credit left.' );
+		$this->assertSame( array(), $this->sounds( $this->job() ) );
+		$this->assertFileExists( $this->dir . '/calls.log' );
+		$this->assertNotSame( array(), $this->service->videos );
+		$this->assertStringContainsString( 'No credit left.', (string) State::read( self::EPISODE )['piper'] );
+		$this->assertNotContains( 'speech', array_column( self::costs(), 0 ) );
 	}
 
-	public function test_the_switch_without_voice_or_price_stops_everything_before_an_order(): void {
-		$this->set( array( 71 => array( 'prefer' => true ) ), array( 'voices' => array() ) );
-		$this->assertStringContainsString( 'No voice of the avatar service', $this->refused( $this->job() ) );
-		$this->on();
-		$this->set( array( 71 => array( 'prefer' => true ) ), array( 'usd_per_1000' => 0.0 ) );
-		$this->assertStringContainsString( 'price of the speech', $this->refused( $this->job( job: 4 ) ) );
-		$this->assertSame( array( array(), array() ), array( $this->service->videos, $this->service->sounds ) );
-		$this->assertFileDoesNotExist( $this->dir . '/calls.log' );
+	public function test_without_a_price_of_the_speech_this_server_speaks(): void {
+		$this->set( array(), array( 'usd_per_1000' => 0.0 ) );
+		$this->assertSame( array(), $this->sounds( $this->job() ) );
+		$this->assertFileExists( $this->dir . '/calls.log' );
 	}
 
 	public function test_the_limit_counts_for_the_preferred_voice(): void {
@@ -161,8 +162,7 @@ class PersonVoiceTest extends ClipsCase {
 	}
 
 	public function test_in_a_talk_one_speaks_here_and_one_at_the_service(): void {
-		$this->on( 50.0, array( 71 => 'Paid_A', 72 => 'Paid_B' ) ); // phpcs:ignore WordPress.Arrays
-		$this->set( array( 72 => array( 'prefer' => true ) ) );
+		$this->on( 50.0, array( 72 => 'Paid_B' ) );
 		$sounds = $this->sounds( $this->talk() );
 		$this->assertSame( array( 'Paid_B' ), array_values( array_unique( array_column( $sounds, 1 ) ) ) );
 		$voices = array_map( static fn( string $line ): string => basename( json_decode( $line, true )[0][1], '.onnx' ), file( $this->dir . '/calls.log' ) );
@@ -170,13 +170,10 @@ class PersonVoiceTest extends ClipsCase {
 	}
 
 	public function test_nobody_in_a_talk_gets_the_voice_of_somebody_else(): void {
-		$both = array( 71 => 'Paid_A', 72 => 'Paid_A' ); // phpcs:ignore WordPress.Arrays
-		$this->on( 50.0, $both );
-		$this->assertSame( array( 'Paid_A', 'Paid_A', 'Paid_A' ), array_column( $this->clips( $this->talk() ), 'paid_voice' ), 'As in version 1.3.' );
-		$this->set( array( 72 => array( 'prefer' => true ) ) );
+		$this->on( 50.0, array( 71 => 'Paid_A', 72 => 'Paid_A' ) ); // phpcs:ignore WordPress.Arrays
 		$clips = $this->clips( $this->talk() );
-		$this->assertSame( array( '', 'Paid_A', '' ), array_column( $clips, 'paid_voice' ), 'Should this server fail, Alex does not speak as Bea.' );
-		$this->set( array_fill_keys( array( 71, 72 ), array( 'prefer' => true ) ) );
+		$this->assertSame( array( 'Paid_A', '', 'Paid_A' ), array_column( $clips, 'paid_voice' ), 'Alex speaks first and keeps the voice.' );
+		$this->without_piper();
 		$this->assertStringContainsString( 'chosen for Bea', $this->refused( $this->talk() ) );
 	}
 
@@ -248,10 +245,8 @@ class PersonVoiceTest extends ClipsCase {
 
 	public function test_who_speaks(): void {
 		$ask = fn( bool $server ): string => PersonVoice::speaker( 71, $this->service, $server );
-		$this->assertSame( array( 'server', 'service' ), array( $ask( true ), $ask( false ) ) );
-		$this->set( array( 71 => array( 'prefer' => true ) ) );
-		$this->assertSame( 'service', $ask( true ) );
-		$this->set( array( 71 => array( 'prefer' => true ) ), array( 'voices' => array() ) );
-		$this->assertSame( array( 'nobody', 'nobody' ), array( $ask( true ), $ask( false ) ) );
+		$this->assertSame( array( 'service', 'service' ), array( $ask( true ), $ask( false ) ) );
+		$this->set( array(), array( 'voices' => array() ) );
+		$this->assertSame( array( 'server', 'nobody' ), array( $ask( true ), $ask( false ) ) );
 	}
 }

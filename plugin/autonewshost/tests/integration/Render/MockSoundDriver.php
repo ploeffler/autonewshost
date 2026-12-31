@@ -39,6 +39,9 @@ class MockSoundDriver implements SoundDriver {
 	/** @var array<string,string> Videos that are no good: black, frozen, flicker, short, other (sound), late (sound) or silent. */
 	public array $faults = array();
 
+	/** Thrown by every order of a sound. */
+	public ?\Throwable $mute = null;
+
 	/** Thrown by the next order of a video. */
 	public ?\Throwable $refuses = null;
 
@@ -91,6 +94,9 @@ class MockSoundDriver implements SoundDriver {
 	}
 
 	public function speak( string $text, string $language, string $voice, string $key ): string {
+		if ( $this->mute ) {
+			throw $this->mute;
+		}
 		$id                  = 'sound-' . ( count( $this->sounds ) + 1 );
 		$this->sounds[ $id ] = array( $text, $voice );
 		return $id;

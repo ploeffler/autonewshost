@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Studio\RenderData;
@@ -133,6 +134,8 @@ final class Scripts {
 		// The media of the studio and the own videos travel next to job.json, as in the sandbox.
 		list( $data, $files ) = RenderData::bundle( $job );
 		list( $data, $files ) = $this->own_videos( $data, $files, (int) ( $job['show_id'] ?? 0 ) );
+		$sounds               = array_filter( array_map( static fn( array $segment ): string => (string) ( $segment['audio'] ?? '' ), (array) ( $data['segments'] ?? array() ) ) );
+		list( $data, $files ) = Voiceover::attach( $data, $files, $sounds );
 		if ( false === file_put_contents( $dir . '/job.json', (string) wp_json_encode( $data ) ) ) {
 			throw new RenderException( 'The temporary folder cannot be written.' );
 		}

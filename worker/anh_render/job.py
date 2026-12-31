@@ -39,6 +39,8 @@ MORE_VOICES = {
 
 MAX_JOB_BYTES = 2 * 1024 * 1024
 MAX_ASSET_BYTES = 20 * 1024 * 1024
+# The finished sound of one segment, from a voice service; Piper is not asked then.
+MAX_AUDIO_BYTES = 100 * 1024 * 1024
 # A dialogue has many short turns; the length of the text has its own limit.
 MAX_SEGMENTS = 200
 MAX_TEXT = 5000
@@ -66,6 +68,7 @@ MAX_VOLUME = 150
 MAX_CUES = 2000
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
+_AUDIO = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.wav", re.I)
 _CLIP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp4|webm)", re.I)
 _JINGLE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(mp3|m4a|wav|ogg)", re.I)
 # "#17" is a speaker of a model with several.
@@ -110,6 +113,8 @@ class Segment:
     presenter: int = 0
     scene: str = ""
     insert: str = ""
+    # The finished sound of the text, 16 bit PCM WAV; None: Piper speaks it.
+    audio: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -417,6 +422,7 @@ def parse(data, base):
             scene=_choice(entry.get("scene"), f"segment {number}: scene", ("",) + SCENES),
             # Only an ornament, so an unknown one is left out.
             insert=entry.get("insert") if entry.get("insert") in INSERTS else "",
+            audio=_asset(entry.get("audio"), f"segment {number}: audio", base, _AUDIO, "WAV", MAX_AUDIO_BYTES),
         ))
         if segments[-1].presenter >= len(presenters):
             raise RenderError(f"segment {number}: there is no such presenter.")

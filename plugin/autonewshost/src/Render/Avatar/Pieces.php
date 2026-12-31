@@ -259,6 +259,10 @@ final class Pieces {
 			// own, so another one must not stand in unnoticed.
 			$here  = PersonVoice::here( $id, $server );
 			$local = $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) );
+			// Two people never share a voice of the service; this server then speaks for the second.
+			if ( ! $local && $server && ! $here && isset( $used[ $paid ] ) ) {
+				$local = true;
+			}
 			if ( ! $local ) {
 				if ( ! isset( $driver->speech()['voices'][ $paid ] ) || isset( $used[ $paid ] ) ) {
 					throw new Missing( Missing::VOICE, $name, 'No voice of the avatar service is chosen for ' . $name . '.' );

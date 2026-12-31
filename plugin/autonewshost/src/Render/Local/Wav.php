@@ -69,6 +69,33 @@ final class Wav {
 	}
 
 	/**
+	 * Makes a WAV file from raw 16 bit PCM of one channel.
+	 *
+	 * @param string $source Raw samples.
+	 * @param string $target File to write.
+	 * @param int    $rate   Samples per second.
+	 * @throws RenderException If there are none or the file cannot be written.
+	 */
+	public static function from_pcm( string $source, string $target, int $rate ): void {
+		clearstatcache( true, $source );
+		$length = is_file( $source ) ? (int) filesize( $source ) & ~1 : 0;
+		$in     = $length ? fopen( $source, 'rb' ) : false;
+		$out    = $in ? fopen( $target, 'wb' ) : false;
+		$copied = false;
+		if ( $out ) {
+			fwrite( $out, 'RIFF' . pack( 'V', 36 + $length ) . 'WAVEfmt ' . pack( 'VvvVVvv', 16, 1, 1, $rate, $rate * 2, 2, 16 ) . 'data' . pack( 'V', $length ) );
+			$copied = stream_copy_to_stream( $in, $out, $length );
+			fclose( $out );
+		}
+		if ( $in ) {
+			fclose( $in );
+		}
+		if ( $copied !== $length || ! $length ) {
+			throw new RenderException( 'The speech of the service cannot be read.' );
+		}
+	}
+
+	/**
 	 * Writes all parts into one file, each followed by a pause.
 	 *
 	 * @param string[] $parts  Files.

@@ -1370,6 +1370,9 @@ final class Production {
 				$this->change( $i, array( 'paid' => $this->state['pieces'][ $i ]['paid'] + $cost ) );
 			},
 			function ( array $clip ) use ( $i ): void {
+				if ( ! empty( $clip['piper'] ) ) {
+					Voiceover::note( (int) $this->state['remote'], (string) $clip['piper'] );
+				}
 				$this->change( $i, array( 'clip' => $clip ) );
 			},
 			$this->host,

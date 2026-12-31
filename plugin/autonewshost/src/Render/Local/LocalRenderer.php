@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\Render\Avatar\Production;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
@@ -28,6 +30,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * With ffmpeg, x264, drawtext and a font the result is a video with a still picture,
  * otherwise audio (MP3, or WAV without ffmpeg). The subtitles are a VTT file.
+ *
+ * A set up avatar service speaks each block (Avatar\Voiceover) before anything is built; Piper
+ * stands in if it cannot.
  *
  * Of the studio it takes colours, station name, logo, background, jingle, the place of
  * the subtitles and, in a video, intro and outro. It draws neither presenter nor
@@ -78,7 +83,7 @@ final class LocalRenderer implements ShowsVideos {
 
 	public function available(): Availability {
 		$reason = $this->speech->unavailable_reason();
-		if ( '' !== $reason ) {
+		if ( '' !== $reason && ! Voiceover::ready() ) {
 			return new Availability( false, $reason, array() );
 		}
 		$formats = $this->host->features()['video'] ? array( Availability::VIDEO, Availability::AUDIO ) : array( Availability::AUDIO );
@@ -116,6 +121,16 @@ final class LocalRenderer implements ShowsVideos {
 		}
 		touch( $dir );
 		$job = $this->work->job( $dir );
+		// Once Piper has begun, the episode stays with it.
+		if ( ! is_file( $dir . '/speech-00000.wav' ) ) {
+			$voice = ( new Voiceover( $this->host ) )->of( $job );
+			if ( Voiceover::WAITING === $voice['state'] ) {
+				return new Status( Status::RUNNING, 1, 'speaking' );
+			}
+			foreach ( $voice['files'] as $segment => $file ) {
+				$job['segments'][ $segment ]['audio'] = $file;
+			}
+		}
 		// The render scripts get one attempt; whatever happens, the way of this server goes on below.
 		$by_scripts = $this->through_scripts( $dir, $job );
 		if ( $by_scripts instanceof Status ) {
@@ -131,11 +146,18 @@ final class LocalRenderer implements ShowsVideos {
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( $budget + self::SENTENCE_TIMEOUT + 8 * $mixing ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
 		}
-		$end   = microtime( true ) + $budget;
-		$parts = array();
-		$new   = 0;
-		foreach ( $sentences as $number => $sentence ) {
-			$part = sprintf( '%s/speech-%05d.wav', $dir, $number );
+		$end    = microtime( true ) + $budget;
+		$parts  = array();
+		$groups = array();
+		$new    = 0;
+		foreach ( $this->units( $job ) as $number => $unit ) {
+			$groups[] = $unit['sentences'];
+			if ( '' !== $unit['audio'] ) {
+				$parts[] = $unit['audio'];
+				continue;
+			}
+			$sentence = $unit['sentences'][0];
+			$part     = sprintf( '%s/speech-%05d.wav', $dir, $number );
 			if ( ! is_file( $part ) ) {
 				// At least one sentence per run, or it would never end.
 				if ( $new && microtime( true ) >= $end ) {
@@ -162,7 +184,7 @@ final class LocalRenderer implements ShowsVideos {
 			}
 		}
 
-		$this->compose( $dir, $job, $sentences, $parts, $mixing, $videos );
+		$this->compose( $dir, $job, $sentences, $parts, $groups, $mixing, $videos );
 		return new Status( Status::DONE, 100 );
 	}
 
@@ -236,6 +258,34 @@ final class LocalRenderer implements ShowsVideos {
 			array_push( $all, ...Text::sentences( (string) ( $segment['text'] ?? '' ) ) );
 		}
 		return $all;
+	}
+
+	/**
+	 * What is spoken in one piece: a sentence, or a whole block with the sound of the service.
+	 *
+	 * @param array<string,mixed> $job job.json, blocks with "audio": path of their sound.
+	 * @return array<int,array{sentences:string[],audio:string}>
+	 */
+	private function units( array $job ): array {
+		$units = array();
+		foreach ( (array) ( $job['segments'] ?? array() ) as $segment ) {
+			$sentences = Text::sentences( (string) ( $segment['text'] ?? '' ) );
+			$audio     = (string) ( $segment['audio'] ?? '' );
+			if ( '' !== $audio && $sentences ) {
+				$units[] = array(
+					'sentences' => $sentences,
+					'audio'     => $audio,
+				);
+				continue;
+			}
+			foreach ( $sentences as $sentence ) {
+				$units[] = array(
+					'sentences' => array( $sentence ),
+					'audio'     => '',
+				);
+			}
+		}
+		return $units;
 	}
 
 	/**
@@ -341,11 +391,12 @@ final class LocalRenderer implements ShowsVideos {
 	 * @param string              $dir       Folder.
 	 * @param array<string,mixed> $job       job.json.
 	 * @param string[]            $sentences Sentences.
-	 * @param string[]            $parts     Their WAV files.
+	 * @param string[]            $parts     WAV files of the speech.
+	 * @param array<int,string[]> $groups    Sentences in each of them.
 	 * @param int                 $timeout   Seconds for ffmpeg.
 	 * @param array{shown:array<int,array<string,mixed>>,left_out:array<int,array<string,mixed>>} $videos Result of videos().
 	 */
-	private function compose( string $dir, array $job, array $sentences, array $parts, int $timeout, array $videos ): void {
+	private function compose( string $dir, array $job, array $sentences, array $parts, array $groups, int $timeout, array $videos ): void {
 		$studio   = (array) ( $job['studio'] ?? array() );
 		$label    = (array) ( $job['disclosure'] ?? array() );
 		$features = $this->host->features();
@@ -355,6 +406,17 @@ final class LocalRenderer implements ShowsVideos {
 		if ( $jingle ) {
 			array_shift( $times );
 		}
+		// A block spoken in one piece: each sentence gets its share of the time by its length.
+		$each = array();
+		foreach ( $times as $number => $time ) {
+			foreach ( Production::share( $groups[ $number ], $time['end'] - $time['start'] ) as $share ) {
+				$each[] = array(
+					'start' => $time['start'] + $share['start'],
+					'end'   => $time['start'] + $share['end'],
+				);
+			}
+		}
+		$times    = $each;
 		$metadata = array_map( 'strval', (array) ( $label['metadata'] ?? array() ) ) + array(
 			'title'   => (string) ( $job['title'] ?? '' ),
 			'comment' => (string) ( $label['description'] ?? '' ),

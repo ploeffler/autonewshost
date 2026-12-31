@@ -232,7 +232,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 						FalDriver::H3     => 4.8,
 					),
 					'usd_per_1000' => 0.1,
-					'voices'       => array( self::SPEAKS => self::VOICE ),
+					'voices'       => array(),
 				)
 			)
 		);
@@ -240,6 +240,11 @@ class FalAvatarTest extends WP_UnitTestCase {
 
 	private function without_piper(): void {
 		add_filter( 'anh_piper_path', '__return_empty_string', 20 );
+	}
+
+	/** @return array<string,mixed> A voice of the service for the presenter: then the service speaks. */
+	private static function voiced(): array {
+		return array( 'voices' => array( self::SPEAKS => self::VOICE ) );
 	}
 
 	private function job( string $story = 'Die Brücke ist offen. Das teilte die Stadt mit.', int $job = 3, bool $picture = true ): RenderJob {
@@ -377,7 +382,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 
 	public function test_the_service_speaks_if_this_server_cannot(): void {
 		$this->without_piper();
-		$this->on();
+		$this->on( change: self::voiced() );
 		$this->slow_speech();
 		$job      = $this->job();
 		$text     = implode( ' ', array_column( $job->segments, 'text' ) );
@@ -425,9 +430,9 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$driver->speak_as( 'Hallo.', 'de', self::VOICE, array( 'pitch' => 5 ), self::KEY );
 		$orders = $this->orders();
 		$this->assertSame(
-			'{"prompt":"Hallo.","language_boost":"German","voice_setting":{"voice_id":"' . self::VOICE . '","speed":1,"emotion":"neutral"},"audio_setting":{"format":"mp3"},"output_format":"url"}',
+			'{"prompt":"Hallo.","language_boost":"German","voice_setting":{"voice_id":"' . self::VOICE . '","speed":1,"emotion":"neutral"},"audio_setting":{"format":"pcm","sample_rate":24000,"channel":1},"output_format":"url"}',
 			wp_json_encode( $orders[0][1] ),
-			'The order of version 1.3.'
+			'As in version 1.3, the sound now as PCM.'
 		);
 		$this->assertSame(
 			array(
@@ -441,13 +446,30 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertSame( $usual + array( 'pitch' => 5 ), $orders[2][1]['voice_setting'] );
 	}
 
+	public function test_elevenlabs_voices_are_ordered_at_their_own_model(): void {
+		$driver = new FalDriver();
+		$this->assertArrayHasKey( 'eleven:Aria', $driver->speech()['voices'] );
+		$driver->speak( 'Hallo.', 'de', 'eleven:Aria', self::KEY );
+		$orders = $this->orders();
+		$this->assertSame( FalDriver::ELEVEN, $orders[0][0] );
+		$this->assertSame(
+			array(
+				'text'          => 'Hallo.',
+				'voice'         => 'Aria',
+				'language_code' => 'de',
+				'output_format' => 'pcm_24000',
+			),
+			$orders[0][1]
+		);
+	}
+
 	public function test_without_a_voice_picture_or_price_nothing_is_ordered(): void {
 		$this->without_piper();
 		$this->on( FalDriver::HEYGEN, 5.0, array( 'voices' => array() ) );
 		$this->assertStringContainsString( 'No voice', $this->refused( $this->job() ) );
-		$this->on();
+		$this->on( change: self::voiced() );
 		$this->assertStringContainsString( 'no picture', $this->refused( $this->job( job: 4, picture: false ) ) );
-		$this->on( FalDriver::HEYGEN, 5.0, array( 'usd_per_1000' => 0.0 ) );
+		$this->on( FalDriver::HEYGEN, 5.0, array( 'usd_per_1000' => 0.0 ) + self::voiced() );
 		$this->assertStringContainsString( 'price of the speech', $this->refused( $this->job( job: 5 ) ) );
 		foreach ( array( array( 0.0, 3.0 ), array( 5.0, 0.0 ) ) as list( $limit, $price ) ) {
 			$this->on( FalDriver::HEYGEN, $limit, array( 'prices' => array( FalDriver::HEYGEN => $price ) ) );
@@ -489,6 +511,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertFileDoesNotExist( $this->dir . '/calls.log' );
 		// Refused by the length of the sound: the voice of the service is slower than thought.
 		$this->without_piper();
+		$this->on( FalDriver::H3, change: self::voiced() );
 		$this->slow_speech();
 		$this->answers['s.mp3'] = fn(): array => array( 200, $this->media( 'mp3', 16 ) );
 		$renderer               = new AvatarRenderer();
@@ -503,7 +526,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 
 	public function test_a_failed_sound_is_not_ordered_again(): void {
 		$this->without_piper();
-		$this->on();
+		$this->on( change: self::voiced() );
 		$this->slow_speech(
 			array(
 				200,
@@ -700,7 +723,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'unknown', Config::all()['prices'] );
 
 		// Settings of the voice, and who speaks.
-		$this->assertStringContainsString( 'Speaks now: this server', $this->page() );
+		$this->assertStringContainsString( 'Speaks now: fal.ai, paid', $this->page() );
 		$voice = array(
 			'speed'   => '1,2',
 			'pitch'   => '-2',
@@ -716,7 +739,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$this->assertSame( array( self::VOICE, 1.2, -2, 'happy', true ), array_values( PersonVoice::of( $member->id ) ) );
 		$html = $this->page();
 		$this->assertStringContainsString( 'name="voice_settings[' . $member->id . '][speed]" value="1.2"', $html );
-		$this->assertMatchesRegularExpression( '/\[prefer\]" value="1" +checked/', $html );
+		$this->assertStringNotContainsString( '[prefer]', $html );
 		$this->assertStringContainsString( 'Speaks now: fal.ai, paid', $html );
 		$this->assertTrue( Page::save_service( Actor::current(), array( 'voice_settings' => array( $member->id => array( 'prefer' => '0' ) ) ) + $input + $sound ) );
 		$this->assertFalse( PersonVoice::of( $member->id )['prefer'] );

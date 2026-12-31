@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import wave
 from array import array
 from pathlib import Path
@@ -107,6 +108,18 @@ def engines(voices, directory=None):
     return found
 
 
+def take(source, path):
+    """Copies the finished sound of a segment, which has to be a 16 bit PCM WAV file."""
+    try:
+        with wave.open(str(source), "rb") as sound:
+            usable = sound.getsampwidth() == 2 and sound.getnframes() > 0
+    except (OSError, EOFError, wave.Error) as error:
+        raise RenderError(f"{source.name} is not a WAV file.") from error
+    if not usable:
+        raise RenderError(f"{source.name} has no 16 bit sound.")
+    shutil.copyfile(source, path)
+
+
 def _loudness(paths):
     """RMS of the spoken frames of one voice."""
     levels = [level for path in paths for level in subtitles.frame_levels(path)[0]]
@@ -126,7 +139,7 @@ def match(groups):
     ``groups`` holds the speech files of each voice. Turning down never distorts.
     """
     groups = [paths for paths in groups if paths]
-    if len(groups) < 2:
+    if not groups:
         return
     shape = _shape(groups[0][0])
     for path in (path for paths in groups for path in paths):
@@ -134,6 +147,8 @@ def match(groups):
             converted = path.with_name(path.stem + "-converted.wav")
             media.run(["-i", str(path), "-ac", str(shape[0]), "-ar", str(shape[2]), "-c:a", f"pcm_s{8 * shape[1]}le", str(converted)])
             converted.replace(path)
+    if len(groups) < 2:
+        return
     levels = [_loudness(paths) for paths in groups]
     if shape[1] != 2 or not all(levels):
         return

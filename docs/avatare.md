@@ -28,7 +28,7 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 
 1. Unter **Verbindungen → Avatar-Dienst** den Anbieter *fal.ai* wählen. Bleibt der Schlüssel leer, gilt der Schlüssel der eingeschalteten fal-Verbindung; dann zählen die Kosten auch dort, und deren Grenze gilt zusätzlich. Die Seite nennt den benutzten Schlüssel.
 2. Unter **Verbindungen → Avatar-Dienst: Nutzung und Grenze** Modell, Preise und Tagesgrenze prüfen und speichern. Die Preise sind mit den Listenpreisen vorbelegt und änderbar. Maßgeblich ist, was gespeichert ist.
-3. Hat der Server kein Piper: je Moderation eine Stimme des Dienstes wählen. Ohne gewählte Stimme wird nichts bestellt. Tempo, Tonlage, Stimmung und wer spricht: [Stimme je Person](#stimme-je-person).
+3. Je Moderation, die mit fal sprechen soll, eine Stimme des Dienstes wählen. Ohne gewählte Stimme spricht Piper; hat der Server keines, wird nichts bestellt. Tempo, Tonlage, Stimmung und wer spricht: [Stimme je Person](#stimme-je-person).
 4. Je Moderation unter *Erscheinungsbild in Videos* **Eigenes Bild** wählen. Dieses Bild ist das Startbild; ohne es wird nichts bestellt. In Folgen mit mehreren Personen braucht jede, die spricht, ein eigenes Bild und eine eigene Stimme. Fehlt bei einer etwas, wird für die ganze Folge nichts bestellt, und der nächste Weg übernimmt.
 
 **Prüfen** (Verbindungen → Avatar-Dienst) liest bei fal den Preis des eingestellten Modells. Das kostet nichts, startet kein Modell und lädt nichts hoch.
@@ -43,12 +43,13 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 | **Kling AI Avatar v2 Standard** (erste Alternative) | 3,372 USD | 100 s, vorsichtiger Wert: fal nennt keine Grenze, Kling selbst [300 s und 5 MB](https://kling.ai/document-api/api/video/avatar.md) | [„Commercial use permitted (Partner)“](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/standard) |
 | **MiniMax H3 Max** | 4,80 USD (768P) | 15 s laut fal | [„Commercial use“](https://fal.ai/models/minimax/h3-max/reference-to-video) |
 | Sprache: **MiniMax Speech 2.8 HD** | 0,10 USD je 1000 Zeichen | 10.000 Zeichen | [„Commercial use“, „Partner“](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd) |
+| Sprache: **ElevenLabs Eleven v4** (über fal) | 0,08 USD je 1000 Zeichen (gelesen am 31.12.2026) | 5.000 Zeichen | siehe [Modellseite](https://fal.ai/models/elevenlabs/tts/eleven-v4) |
 
 Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich jederzeit ändern. Jedes Modell hat eigene Bedingungen; maßgeblich sind die Modellseite und die [Nutzungsbedingungen von fal](https://fal.ai/legal/terms-of-service) (Abschnitt 14 zu Modellen Dritter). Das ist keine Rechtsberatung.
 
 ### Ablauf und Kosten bei fal.ai
 
-- **Zuerst der Ton:** Piper auf dem eigenen Server, sonst die Sprachausgabe von fal. Ist für die Person der Schalter an, spricht immer fal ([Stimme je Person](#stimme-je-person)). Scheitert Piper und ist eine Stimme des Dienstes gewählt, spricht der Dienst.
+- **Zuerst der Ton:** die Stimme des Dienstes, wenn der Dienst eingerichtet ist und für die Person eine gewählt ist. Gibt er keinen Ton (Ausfall, Grenze, Guthaben, Ablehnung), springt Piper ein, und die Folge sagt es ([Stimme auf allen Videowegen](#stimme-auf-allen-videowegen)). Ohne gewählte Stimme spricht Piper.
 - **Dann der Preis:** Aus der Länge des Tons (auf ganze Sekunden aufgerundet) ergeben sich die Kosten, bevor das Video bestellt wird. Geprüft werden die Tagesgrenze des Dienstes sowie Tages- und Monatsgrenze der Sendung. Passt die Folge heute nicht mehr, wartet sie. Ist sie allein teurer als eine Grenze, übernimmt der nächste Weg. Auch der bezahlte Ton zählt.
 - **Fehlt eine Einstellung** (Stimme des Dienstes, eigenes Bild oder Preis der Sprachausgabe), wird nichts bestellt, und der nächste Weg übernimmt. Gibt es keinen, wartet die Folge höchstens 7 Tage; „Heute“ nennt den Grund. Nach dem Speichern der Einstellungen des Dienstes läuft sie mit dem nächsten Hintergrundlauf weiter, nach einer Änderung an der Person spätestens nach 15 Minuten. Fertige Clips einer früheren Freigabe bleiben dabei erhalten.
 - **Zu lang:** Ein Block, der länger ist als beim Modell erlaubt, wird an Satzgrenzen geteilt, nie mitten im Satz. Passt ein einzelner Satz nicht, wird gar nichts bestellt, und der nächste Weg übernimmt.
@@ -71,14 +72,25 @@ Auf der Seite der Person unter **Redaktion → Team** und für alle zusammen auf
 Werte und Grenzen laut [fal](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd/api), gelesen am 30.12.2026. Sie gelten nur für die Stimme des Dienstes, nicht für Piper. Ohne Angaben klingt jede Stimme wie bisher.
 
 - **Langsamer heißt teurer:** Bei halbem Tempo dauert der Ton etwa doppelt so lange, und das Video kostet entsprechend mehr. Schätzung und Aufteilung in Clips berücksichtigen das Tempo.
-- **Schalter „Diese Stimme verwenden, auch wenn der Server selbst sprechen kann“:** ab Werk aus. Ist er an, spricht für diese Person der Dienst, obwohl Piper da ist. Dann kostet jeder gesprochene Text den Preis der Sprachausgabe, zusätzlich zum Video. Alle Grenzen gelten wie sonst. Fehlt die Stimme oder ihr Preis, wird nichts bestellt; Piper springt nicht still ein.
-- **Wer spricht**, steht bei jeder Person: dieser Server, der Dienst oder niemand, weil etwas fehlt. In einem Gespräch darf eine Person mit Piper und die andere über den Dienst sprechen. Scheitert Piper dabei, spricht niemand mit der Stimme, die für eine andere Person eingeschaltet ist.
+- **Kosten:** Jeder Text, den der Dienst spricht, kostet den Preis der Sprachausgabe (ein Preis für MiniMax und ElevenLabs, der gespeicherte), zusätzlich zum Video. Alle Tages- und Monatsgrenzen gelten.
+- **ElevenLabs-Stimmen** (in der Liste mit „(ElevenLabs)“) kennen kein Tempo, keine Tonlage und keine Stimmung.
+- **Wer spricht**, steht bei jeder Person: dieser Server, der Dienst oder niemand, weil etwas fehlt. Im Weg über den Avatar-Dienst darf in einem Gespräch eine Person mit Piper und die andere über den Dienst sprechen.
 - **Begonnene Folgen** behalten die Stimme, mit der sie geplant wurden. Nach einer Änderung gelten fertige Clips bei einer neuen Freigabe als andere Clips und werden neu bestellt, auch wenn Piper sie gesprochen hat.
-- **Testvideo** im Assistenten „Anchor erstellen“: Es verwendet Angaben und Schalter der Person ebenso. Der Assistent ändert sie nicht.
+- **Testvideo** im Assistenten „Anchor erstellen“: Es verwendet die Angaben der Person ebenso. Der Assistent ändert sie nicht.
 
 - **Bereitschaft einer Eilsendung:** Soll der Dienst sprechen und fehlt Stimme oder Preis, steht dort, dass die Stimme fehlt. Die geschätzten Kosten berücksichtigen langsames Sprechen; schnelles senkt sie vorsichtshalber nicht.
 
 Einstellen darf das nur, wer die Einstellungen verwalten darf. Alle anderen in der Redaktion sehen auf der Seite der Person, wer spricht. Stimme und Angaben lassen sich bei fal ablegen und von dort übernehmen, siehe [fal.md](fal.md#stimme-einer-person).
+
+### Stimme auf allen Videowegen
+
+Die Stimme des Dienstes gilt für alle Videowege und reinen Tonfassungen: Avatar-Dienst, eigener Server und OpenHands. Das Bild entsteht wie bisher dort, wo es entsteht.
+
+- **Voraussetzung:** Der Dienst ist eingeschaltet und vollständig eingerichtet (Datenschutz bestätigt, Schlüssel, Grenze, Preis je Minute und Preis der Sprachausgabe), und für jede Person, die spricht, ist eine Stimme gewählt. Ist der Dienst nicht eingeschaltet, bleibt alles wie bisher.
+- **Vor dem Rendern** bestellt die Website den Ton je Textblock. An die Sandbox von OpenHands gehen nur fertige WAV-Dateien, nie ein Schlüssel. Untertitel und Kapitel richten sich nach der Länge der Dateien; die Sätze eines Blocks teilen sich seine Zeit nach ihrer Länge.
+- **Ersatz:** Fehlt eine Stimme, ist eine Grenze erreicht, lehnt fal ab oder fällt aus, spricht Piper die **ganze** Folge (im Weg über den Avatar-Dienst den einzelnen Clip). Die Folge nennt den Grund.
+- **Unklare Bestellung** (Verbindung beim Bestellen abgebrochen): zählt als bezahlt, wird nicht wiederholt, Piper spricht.
+- Fertiger Ton wird unter Text und Stimme aufbewahrt (14 Tage) und bei einer neuen Freigabe und auf den anderen Wegen wiederverwendet.
 
 ### Bei fal abgelegte Bilder verwenden
 
