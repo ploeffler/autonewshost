@@ -33,6 +33,7 @@ require_once dirname( __DIR__ ) . '/Fal/RelayAnswers.php';
 require_once __DIR__ . '/RestCase.php';
 require_once __DIR__ . '/CheckAi.php';
 require_once __DIR__ . '/ClipsState.php';
+require_once dirname( __DIR__ ) . '/Clip/ClipSetup.php';
 require_once dirname( __DIR__ ) . '/Anchor/AnchorAnswers.php';
 require_once dirname( __DIR__ ) . '/Anchor/LoraFiles.php';
 require_once dirname( __DIR__ ) . '/Fal/ShelfAnswers.php';
@@ -50,6 +51,7 @@ class RouteRightsTest extends RestCase {
 	use RelayAnswers;
 	use ShelfAnswers;
 	use VideoFiles;
+	use ClipSetup;
 
 	/**
 	 * Roles in the order in which one with the right is looked for.
@@ -77,6 +79,7 @@ class RouteRightsTest extends RestCase {
 			'foreign' => 200,
 		);
 		$story     = "/meldungen/$id";
+		$story_clip = '/redaktion/(?P<newsroom>\d+)/meldungen/(?P<id>\d+)/clip';
 		$topic     = '/meldungen/schwerpunkte';
 		$show      = "/sendungen/$id";
 		$folge     = "/sendungen/folgen/$id";
@@ -92,6 +95,33 @@ class RouteRightsTest extends RestCase {
 				'body' => array( 'block' => array( 'bad.example' ) ),
 			),
 
+			'GET /redaktion/(?P<newsroom>\d+)/clip'     => array( 'url' => '/redaktion/{home}/clip' ),
+			'POST /redaktion/(?P<newsroom>\d+)/clip'    => array(
+				'url'  => '/redaktion/{home}/clip',
+				'body' => array( 'seconds' => 12 ),
+			),
+			"GET $story_clip"                            => array( 'url' => '/redaktion/{home}/meldungen/1/clip' ),
+			"POST $story_clip/text"                      => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/text',
+				'clip' => 'written',
+			),
+			"POST $story_clip/sprechtext"                => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/sprechtext',
+				'clip' => 'written',
+			),
+			"POST $story_clip/bestellen"                 => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/bestellen',
+				'body' => array( 'quote' => '{quote}' ),
+				'clip' => 'written',
+			),
+			"GET $story_clip/datei"                      => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/datei',
+				'clip' => 'file',
+			),
+			"GET $story_clip/untertitel"                 => array(
+				'url'  => '/redaktion/{home}/meldungen/1/clip/untertitel',
+				'clip' => 'file',
+			),
 			'GET /meldungen'                             => $list( '/meldungen' ),
 			"GET $story"                                 => array( 'url' => '/meldungen/{story}' ),
 			"POST $story/aussagen/(?P<key>[0-9a-f]{64})" => array(
@@ -1118,6 +1148,14 @@ class RouteRightsTest extends RestCase {
 				array( 'id' => $this->ids['episode'] )
 			);
 		}
+		if ( ! empty( $case['clip'] ) ) {
+			$this->clip_newsroom();
+			if ( 'file' === $case['clip'] ) {
+				$this->clip_finished();
+			} else {
+				$this->clip_written();
+			}
+		}
 		if ( ! empty( $case['failed'] ) ) {
 			$this->failed_message();
 		}
@@ -1148,6 +1186,11 @@ class RouteRightsTest extends RestCase {
 			$this->assertSame( 'anh_invitation_unknown', $response->get_data()['code'], $url );
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
+	}
+
+	public function tear_down(): void {
+		$this->remove_clip_files();
+		parent::tear_down();
 	}
 
 	/**

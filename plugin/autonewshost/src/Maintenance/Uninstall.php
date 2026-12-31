@@ -38,6 +38,7 @@ final class Uninstall {
 		}
 		self::remove_videos();
 		self::remove_clips();
+		self::remove_story_clips();
 		$posts = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type LIKE %s", $wpdb->esc_like( 'anh_' ) . '%' ) );
 		foreach ( array_filter( array_map( 'intval', $posts ) ) as $id ) {
 			wp_delete_post( $id, true );
@@ -118,6 +119,28 @@ final class Uninstall {
 			if ( $folder === $default ) {
 				self::remove_if_empty( $folder );
 			}
+		}
+	}
+
+	/**
+	 * Clips of single stories; the place is that of Clip\Files.
+	 */
+	private static function remove_story_clips(): void {
+		$default = wp_upload_dir( null, false )['basedir'] . '/anh-meldungsclips';
+		$root    = rtrim( (string) apply_filters( 'anh_meldung_clips_dir', $default ), '/' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- documented in Clip\Files.
+		if ( ! is_dir( $root ) || is_link( $root ) ) {
+			return;
+		}
+		foreach ( (array) scandir( $root ) as $name ) {
+			$clip = $root . '/' . $name;
+			if ( preg_match( '/^[a-f0-9]{32}$/D', (string) $name ) && is_dir( $clip ) && ! is_link( $clip ) ) {
+				self::remove_files( $clip, '/./' );
+				self::remove_if_empty( $clip );
+			}
+		}
+		self::remove_files( $root, '/^(?:index\.html|\.htaccess)$/D' );
+		if ( $root === $default ) {
+			self::remove_if_empty( $root );
 		}
 	}
 
