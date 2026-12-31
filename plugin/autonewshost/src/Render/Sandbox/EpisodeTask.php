@@ -8,6 +8,7 @@
 namespace Autonewshost\Render\Sandbox;
 
 use Autonewshost\I18n\Voices;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\Runner;
@@ -53,13 +54,15 @@ final class EpisodeTask {
 	/**
 	 * The task of a job.
 	 *
-	 * @param RenderJob $job Job.
-	 * @param int       $max Largest result of the provider.
+	 * @param RenderJob         $job    Job.
+	 * @param int               $max    Largest result of the provider.
+	 * @param array<int,string> $sounds Sound of the service by position of the block, may be empty.
 	 * @throws \Autonewshost\Render\Core\RenderException If a file is missing.
 	 */
-	public function build( RenderJob $job, int $max ): Task {
+	public function build( RenderJob $job, int $max, array $sounds = array() ): Task {
 		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
 		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
+		list( $data, $media ) = Voiceover::attach( $data, $media, $sounds );
 
 		$files = array(
 			array(

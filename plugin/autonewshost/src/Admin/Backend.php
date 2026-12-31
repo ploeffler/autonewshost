@@ -104,7 +104,8 @@ final class Backend {
 				'quality' => self::section( __( 'AI check quality', 'autonewshost' ), $admin, array( AiFigures::class, 'render_quality' ) ),
 			);
 		}
-		$connections['avatar-service'] = self::section( __( 'Avatar service: use and limit', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( Avatar\Page::class, 'render' ) );
+		$connections['avatar-service']    = self::section( __( 'Avatar service: use and limit', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( Avatar\Page::class, 'render' ) );
+		$connections['sandbox-anthropic'] = self::section( __( 'Videos in the Anthropic sandbox (untried)', 'autonewshost' ), Capabilities::MANAGE_SETTINGS, array( \Autonewshost\Render\Sandbox\AnthropicPage::class, 'render' ) );
 
 		$website = $settings( self::WEBSITE );
 		if ( $newsdesk ) {
