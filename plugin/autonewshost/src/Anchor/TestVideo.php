@@ -349,7 +349,7 @@ final class TestVideo {
 	 * State for the workspace; starts the background work again if it got lost.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array{order:string,state:string,error:string,again:bool,usd:float,current:bool}|null
+	 * @return array{order:string,state:string,error:string,again:bool,usd:float,via:array<string,string>,current:bool}|null
 	 */
 	public static function describe( array $draft ): ?array {
 		$state = self::state( $draft['id'] );
@@ -365,6 +365,8 @@ final class TestVideo {
 			'error'   => $state['error'],
 			'again'   => $state['again'],
 			'usd'     => $state['spent'] / 1000000,
+			// How sound and video were ordered: speech/episode => mcp or queue.
+			'via'     => $state['clip']['via'] ?? array(),
 			// Whether it shows the draft as it is now.
 			'current' => self::made_from( $draft ) === $state['made'],
 		);

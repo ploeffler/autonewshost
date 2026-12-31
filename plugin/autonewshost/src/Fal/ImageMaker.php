@@ -322,7 +322,7 @@ final class ImageMaker {
 	 * State of a job for the workspace; starts the background work again if it got lost.
 	 *
 	 * @param string $id Job id.
-	 * @return array{id:string,state:string,open:bool,context:array<string,mixed>,prompt:string,model:string,usd:float,error:string,again:bool,image:array{id:int,name:string,url:string}|null,images:array<int,array{id:int,name:string,url:string}>}|null
+	 * @return array{id:string,state:string,open:bool,context:array<string,mixed>,prompt:string,model:string,usd:float,via:string,error:string,again:bool,image:array{id:int,name:string,url:string}|null,images:array<int,array{id:int,name:string,url:string}>}|null
 	 */
 	public static function poll( string $id ): ?array {
 		$job = self::job( $id );
@@ -341,6 +341,8 @@ final class ImageMaker {
 			'prompt'  => $job['request']['prompt'],
 			'model'   => self::model( $job['request'] )['label'] ?? $job['request']['model'],
 			'usd'     => $job['usd'],
+			// How it was ordered, empty before fal has it: mcp or queue.
+			'via'     => $job['via'] ?? '',
 			'error'   => $job['error'],
 			'again'   => self::FAILED === $job['state'] && '' !== $job['response_url'],
 			'image'   => $job['attachment'] ? Importer::describe( $job['attachment'] ) : null,
@@ -495,13 +497,13 @@ final class ImageMaker {
 					try {
 						$order = self::send_mcp( $c, self::endpoint( $request ), $body, $id, $usd );
 						if ( $order ) {
-							return $order;
+							return $order + array( 'via' => 'mcp' );
 						}
 					} catch ( RelayError $e ) {
 						return array( 'unclear' => $e->getMessage() );
 					}
 					try {
-						return Fal::call( 'POST', Fal::QUEUE . self::endpoint( $request ), $c, $body );
+						return Fal::call( 'POST', Fal::QUEUE . self::endpoint( $request ), $c, $body ) + array( 'via' => 'queue' );
 					} catch ( \RuntimeException $e ) {
 						// A refused request costs nothing. After any other error fal may have taken it.
 						if ( preg_match( '/^HTTP 4(?!08)\d\d\b/', $e->getMessage() ) ) {
@@ -536,6 +538,7 @@ final class ImageMaker {
 				'response_url' => $response_url,
 				'request_id'   => (string) ( $answer['request_id'] ?? '' ),
 				'counted'      => $row,
+				'via'          => $answer['via'],
 			)
 		);
 	}
