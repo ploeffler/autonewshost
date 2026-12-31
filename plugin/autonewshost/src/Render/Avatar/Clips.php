@@ -16,6 +16,7 @@ use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Render\Sandbox\Editor;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -85,7 +86,7 @@ final class Clips {
 					? __( 'A picture of the digital figure was left out: it is missing, has an unusable shape, could not be sent, or the consent is missing.', 'autonewshost' )
 					: $piece['error'],
 				'round'   => $piece['round'],
-				'price'   => $make && ! isset( $asked[ $i ] ) && self::may_ask( $state, $piece ) ? self::price( $make, $i ) : null,
+				'price'   => $make && ! isset( $asked[ $i ] ) && self::may_ask( $state, $piece ) ? self::shown( $make, $state, $i ) : null,
 				'still'   => $still,
 				'check'   => self::check( $piece ),
 				'frames'  => count( $piece['frames'] ?? array() ),
@@ -139,11 +140,12 @@ final class Clips {
 		if ( ! $piece || ! $make ) {
 			return new \WP_Error( self::CLOSED, __( 'This clip cannot be made again: the episode is not in work at the avatar service.', 'autonewshost' ) );
 		}
-		$now = self::price( $make, $number - 1 );
+		$now = self::shown( $make, $state, $number - 1 );
 		if ( ! self::may_ask( $state, $piece ) || $round !== $piece['round'] || isset( Production::clicks( $episode_id )[ $number - 1 ] ) || null === $now || abs( $now - $price ) > 0.000001 ) {
 			return new \WP_Error( self::STALE, __( 'The clip or its price has changed. Please look at it again.', 'autonewshost' ) );
 		}
-		$micro = (int) round( $now * 1000000 );
+		// The sandbox has its own limit; only the price at the avatar service counts here.
+		$micro = (int) round( (float) self::price( $make, $number - 1 ) * 1000000 );
 		try {
 			Limits::check( $micro, (int) $state['show_id'] );
 		} catch ( \RuntimeException $error ) {
@@ -247,6 +249,20 @@ final class Clips {
 			Clip::FILMING  => 'filming',
 		);
 		return $steps[ $piece['clip']['step'] ] ?? Pieces::OPEN;
+	}
+
+	/**
+	 * The price a person sees: after the episode is finished, a new clip also needs a new cut,
+	 * which without FFmpeg here is a run of the sandbox.
+	 *
+	 * @param Production          $make  Episode.
+	 * @param array<string,mixed> $state State.
+	 * @param int                 $i     Clip.
+	 */
+	private static function shown( Production $make, array $state, int $i ): ?float {
+		$price  = self::price( $make, $i );
+		$driver = null === $price || empty( $state['finished'] ) ? null : Editor::driver( new Host() );
+		return $driver ? $price + Editor::ceiling( $driver ) / 1000000 : $price;
 	}
 
 	/**

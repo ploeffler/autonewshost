@@ -288,15 +288,16 @@ Was die Datei selbst über ihr Basismodell sagt, ist nur ein Hinweis. ANH änder
 
 Unter **AutoNewsHost → Verbindungen → Konnektoren** lässt sich **fal.ai** hinzufügen und einer KI-Verbindung zuordnen. Er meldet sich mit dem Schlüssel der fal-Verbindung an (der ersten eingeschalteten mit Schlüssel), eine eigene Anmeldung braucht er nicht. Ohne fal-Verbindung gelten wie bisher die Anmeldung im Browser oder ein eigenes Token; eine gespeicherte Anmeldung wird nicht gelöscht.
 
-**Der Schlüssel geht an den KI-Anbieter**, dem der Konnektor zugeordnet ist. Der Anbieter ruft fal selbst auf und bekommt nur die erlaubten Werkzeuge genannt. Bei Ollama und OpenAI-kompatiblen Anbietern ruft ANH fal selbst auf, der Schlüssel verlässt ANH dort nur in Richtung fal.
+**Der Schlüssel geht an den KI-Anbieter**, dem der Konnektor zugeordnet ist. Der Anbieter ruft fal selbst auf und bekommt nur die erlaubten Werkzeuge genannt. Bei Ollama, Gemini und OpenAI-kompatiblen Anbietern ruft ANH fal selbst auf, der Schlüssel verlässt ANH dort nur in Richtung fal.
 
 | KI-Anbieter | Anmeldung bei fal | Bezahlte Werkzeuge |
 |---|---|---|
-| Ollama, OpenAI-kompatible (auch OpenRouter) | `Authorization: Key …` von ANH | mit Schalter |
+| Ollama, OpenAI-kompatible, Gemini, OpenRouter | `Authorization: Key …` von ANH | mit Schalter |
 | OpenAI | `Authorization: Key …`, als eigene Kopfzeile im Auftrag | nie |
 | Claude (Anthropic) | nur `Bearer …` möglich; ob fal den Schlüssel so annimmt, ist **nicht geprüft**. Lehnt fal ab, läuft die Prüfung ohne Werkzeuge. | nie |
 | OpenHands | hat seine eigenen Server und Zugänge; ANH nennt nur die erlaubten Werkzeuge | nie |
-| Gemini | keine Konnektoren | – |
+
+**Werkzeuge abrufen.** Der Knopf am Konnektor (gilt für jeden Konnektor, nicht nur für fal) liest die Werkzeugliste vom Server, kostenlos und ohne Modellaufruf; nach einem neuen Token und nach einer Anmeldung geschieht das von selbst. Beim ersten Abruf werden alle Werkzeuge angekreuzt (bei fal ohne die gesperrten); eine selbst eingetragene Auswahl bleibt, ein späterer Abruf ändert nichts an ihr.
 
 **Werkzeuge.** Bei einem Konnektor, dessen Adresse zu fal gehört, geht nur hinaus, was auf der Liste der erlaubten Werkzeuge steht **und** ANH kennt:
 

@@ -30,11 +30,17 @@ final class Repository {
 	private const SEALED = '_sealed';
 
 	/**
+	 * Entry of MIGRATED_OPTION once the default tool lists of before 1.6 have been replaced.
+	 */
+	private const PRESETS = '_presets16';
+
+	/**
 	 * Hooks the one-time migration (after the connections were adopted).
 	 */
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'migrate' ), 100 );
 		add_action( 'init', array( self::class, 'seal_stored' ), 101 );
+		add_action( 'init', array( self::class, 'replace_old_presets' ), 102 );
 		Rest::register();
 	}
 
@@ -103,6 +109,7 @@ final class Repository {
 		\Autonewshost\Newsdesk\OAuth\Store::forget( $id );
 		Budget::forget( $id );
 		\Autonewshost\Newsdesk\Fetch\Failures::forget( $id );
+		ToolList::forget( $id );
 		foreach ( Connections::all() as $conn ) {
 			$ids = self::assigned_ids( $conn );
 			if ( in_array( $id, $ids, true ) ) {
@@ -218,6 +225,28 @@ final class Repository {
 			self::write( $all );
 		}
 		$done[] = self::SEALED;
+		update_option( self::MIGRATED_OPTION, $done, false );
+	}
+
+	/**
+	 * Once: a connector whose tools are still exactly a former default of its service gets today's default.
+	 * A list somebody changed stays; its warnings name what the server no longer offers.
+	 */
+	public static function replace_old_presets(): void {
+		$done = (array) get_option( self::MIGRATED_OPTION, array() );
+		if ( in_array( self::PRESETS, $done, true ) ) {
+			return;
+		}
+		foreach ( self::all() as $c ) {
+			$def = Catalog::get( $c->service );
+			foreach ( (array) ( $def['old_tools'] ?? array() ) as $old ) {
+				if ( ToolList::same( $c->listed(), (array) $old ) ) {
+					self::save( $c->with( array( 'tools' => implode( ',', (array) $def['tools'] ) ) ) );
+					break;
+				}
+			}
+		}
+		$done[] = self::PRESETS;
 		update_option( self::MIGRATED_OPTION, $done, false );
 	}
 

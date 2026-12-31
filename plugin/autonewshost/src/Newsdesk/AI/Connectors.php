@@ -13,6 +13,9 @@ namespace Autonewshost\Newsdesk\AI;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
+use Autonewshost\Newsdesk\Connectors\ToolList;
+use Autonewshost\Newsdesk\Mcp\Client;
+use Autonewshost\Newsdesk\Mcp\Tool;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,12 +33,13 @@ final class Connectors {
 	 */
 	public static function services(): array {
 		$map = array(
-			'apify.com'  => 'Apify',
-			'tavily.com' => 'Tavily',
-			'fal.ai'     => 'fal.ai',
-			'fal.run'    => 'fal.ai',
-			'yep.com'    => 'Yep',
-			'openai.com' => 'OpenAI',
+			'apify.com'     => 'Apify',
+			'tavily.com'    => 'Tavily',
+			'fal.ai'        => 'fal.ai',
+			'fal.run'       => 'fal.ai',
+			'yep.com'       => 'Yep',
+			'openai.com'    => 'OpenAI',
+			'elevenlabs.io' => 'ElevenLabs',
 		);
 		$ext = apply_filters( 'anh_nd_connector_services', $map );
 		return is_array( $ext ) ? $ext : $map;
@@ -105,22 +109,24 @@ final class Connectors {
 	}
 
 	/**
-	 * Like inspect_connector() without any network call: only what the settings say.
+	 * Like inspect_connector() without any network call: the settings and the last fetched tool list.
 	 *
 	 * @param Connector $k Connector.
 	 * @return array<string,mixed>
 	 */
 	public static function inspect_connector_offline( Connector $k ): array {
 		$allowed = array_merge( $k->allowed(), $k->paid() );
+		$offered = ToolList::offered( $k );
 		$entry   = array(
 			'name'     => $k->name,
 			'host'     => (string) wp_parse_url( $k->url, PHP_URL_HOST ),
 			'service'  => self::service_for_url( $k->url ),
 			'allowed'  => count( $allowed ),
 			'per_day'  => $k->per_day,
-			'tools'    => null,
-			'missing'  => array(),
-			'write'    => self::write_tools( $allowed ),
+			'tools'    => null === $offered ? null : count( $offered ),
+			'usable'   => null === $offered ? null : count( array_intersect( $allowed, $offered ) ),
+			'missing'  => null === $offered ? array() : array_values( array_diff( $allowed, $offered ) ),
+			'write'    => null === $offered ? self::write_tools( $allowed ) : ToolList::risky( $k, array_intersect( $allowed, $offered ) ),
 			'status'   => 'unknown',
 			'warnings' => array(),
 		);
@@ -136,7 +142,25 @@ final class Connectors {
 		if ( $entry['write'] ) {
 			$entry['warnings'][] = 'write_tools';
 		}
+		if ( $entry['missing'] ) {
+			$entry['warnings'][] = 'missing_tools';
+		}
 		return $entry;
+	}
+
+	/**
+	 * At most five names, and how many more there are.
+	 *
+	 * @param string[] $names Names.
+	 */
+	public static function short_list( array $names ): string {
+		$names = array_values( $names );
+		$text  = implode( ', ', array_slice( $names, 0, 5 ) );
+		if ( count( $names ) > 5 ) {
+			/* translators: 1: five names of tools, 2: number of further tools. */
+			$text = sprintf( __( '%1$s and %2$d more', 'autonewshost' ), $text, count( $names ) - 5 );
+		}
+		return $text;
 	}
 
 	/**
@@ -183,10 +207,6 @@ final class Connectors {
 		if ( $per_day < 1 ) {
 			$warnings[] = 'no_limit';
 		}
-		$write = self::write_tools( $allowed );
-		if ( $write ) {
-			$warnings[] = 'write_tools';
-		}
 		$server = array(
 			'name'     => $name,
 			'host'     => (string) wp_parse_url( $url, PHP_URL_HOST ),
@@ -194,8 +214,9 @@ final class Connectors {
 			'allowed'  => count( $allowed ),
 			'per_day'  => $per_day,
 			'tools'    => null,
+			'usable'   => null,
 			'missing'  => array(),
-			'write'    => $write,
+			'write'    => self::write_tools( $allowed ),
 			'status'   => 'unknown',
 			'warnings' => $warnings,
 		);
@@ -211,118 +232,40 @@ final class Connectors {
 			$server['status'] = $listed['status'];
 			if ( null !== $listed['tools'] ) {
 				$server['tools']   = count( $listed['tools'] );
+				$server['usable']  = count( array_intersect( $allowed, $listed['tools'] ) );
 				$server['missing'] = array_values( array_diff( $allowed, $listed['tools'] ) );
+				$server['write']   = self::write_tools( array_values( array_intersect( $allowed, $listed['tools'] ) ) );
 				if ( $server['missing'] ) {
 					$server['warnings'][] = 'missing_tools';
 				}
 			}
 		}
+		if ( $server['write'] ) {
+			$server['warnings'][] = 'write_tools';
+		}
 		return $server;
 	}
 
 	/**
-	 * Asks an MCP server for its tool names (initialize, then tools/list; free of charge).
+	 * Asks an MCP server for its tool names, the same way as during work (all pages, free of charge).
 	 *
-	 * @param string     $url   Server address.
-	 * @param string     $token  Token.
-	 * @param string     $scheme Word before the token, "Bearer" or "Key".
+	 * @param string $url    Server address.
+	 * @param string $token  Token.
+	 * @param string $scheme Word before the token, "Bearer" or "Key".
 	 * @return array{status:string,tools:?array<int,string>}
 	 */
 	public static function list_tools( string $url, string $token, string $scheme = 'Bearer' ): array {
-		$headers = array(
-			'Authorization' => $scheme . ' ' . $token,
-			'Accept'        => 'application/json, text/event-stream',
-		);
 		try {
-			$init = self::rpc(
-				$url,
-				$headers,
-				array(
-					'jsonrpc' => '2.0',
-					'id'      => 1,
-					'method'  => 'initialize',
-					'params'  => array(
-						'protocolVersion' => '2025-03-26',
-						'capabilities'    => new \stdClass(),
-						'clientInfo'      => array(
-							'name'    => 'autonewshost',
-							'version' => '1',
-						),
-					),
-				)
-			);
-			if ( in_array( $init['status'], array( 401, 403 ), true ) ) {
-				return array(
-					'status' => 'rejected',
-					'tools'  => null,
-				);
-			}
-			if ( '' !== $init['session'] ) {
-				$headers['Mcp-Session-Id'] = $init['session'];
-			}
-			if ( $init['status'] >= 200 && $init['status'] < 300 ) {
-				self::rpc(
-					$url,
-					$headers,
-					array(
-						'jsonrpc' => '2.0',
-						'method'  => 'notifications/initialized',
-					)
-				);
-			}
-			$list = self::rpc(
-				$url,
-				$headers,
-				array(
-					'jsonrpc' => '2.0',
-					'id'      => 2,
-					'method'  => 'tools/list',
-				)
-			);
+			$tools = Client::for_server( $url, $token, 30, $scheme )->list_tools();
 		} catch ( AiException $e ) {
-			unset( $e );
 			return array(
-				'status' => 'unreachable',
-				'tools'  => null,
-			);
-		}
-		if ( in_array( $list['status'], array( 401, 403 ), true ) ) {
-			return array(
-				'status' => 'rejected',
-				'tools'  => null,
-			);
-		}
-		$names = self::tool_names( $list['data'] );
-		if ( $list['status'] < 200 || $list['status'] >= 300 || null === $names ) {
-			return array(
-				'status' => 'unusable',
+				'status' => ToolList::status_of( $e ),
 				'tools'  => null,
 			);
 		}
 		return array(
-			'status' => $names ? 'ok' : 'empty',
-			'tools'  => $names,
-		);
-	}
-
-	/**
-	 * One JSON-RPC post. The answer may be plain JSON or a server-sent event.
-	 *
-	 * @param string              $url     Address.
-	 * @param array<string,string> $headers Headers.
-	 * @param array<string,mixed> $payload Message.
-	 * @return array{status:int,data:mixed,session:string}
-	 * @throws AiException On network errors.
-	 */
-	private static function rpc( string $url, array $headers, array $payload ): array {
-		list( $status, $data, $received, $raw ) = Http::request_full( 'POST', $url, $headers, $payload, 30 );
-		if ( ! is_array( $data ) && '' !== $raw ) {
-			$data = self::from_event_stream( $raw );
-		}
-		return array(
-			'status'  => $status,
-			'data'    => $data,
-			'session' => (string) ( $received['mcp-session-id'] ?? '' ),
+			'status' => $tools ? 'ok' : 'empty',
+			'tools'  => array_map( static fn( Tool $t ): string => $t->name, $tools ),
 		);
 	}
 
@@ -436,7 +379,7 @@ final class Connectors {
 		}
 		foreach ( (array) $r['servers'] as $s ) {
 			$service = '' !== (string) $s['service'] ? (string) $s['service'] : __( 'unknown', 'autonewshost' );
-			$tools   = null === ( $s['tools'] ?? null ) ? '' : ' (' . sprintf( /* translators: %d: number of tools */ _n( '%d tool', '%d tools', (int) $s['tools'], 'autonewshost' ), (int) $s['tools'] ) . ')';
+			$tools   = null === ( $s['tools'] ?? null ) ? '' : ' (' . self::count_text( $s ) . ')';
 			$host    = '' !== (string) ( $s['host'] ?? '' ) ? ' · ' . $s['host'] : '';
 			$kind    = in_array( $s['status'], array( 'ok', 'reported' ), true ) ? 'ok' : 'info';
 			if ( in_array( $s['status'], array( 'rejected', 'unreachable', 'unusable', 'not_https', 'no_token' ), true ) ) {
@@ -462,9 +405,23 @@ final class Connectors {
 		$parts = array();
 		foreach ( (array) $r['servers'] as $s ) {
 			$name    = '' !== (string) $s['service'] ? (string) $s['service'] : (string) $s['name'];
-			$parts[] = $name . ( null !== ( $s['tools'] ?? null ) ? ' (' . (int) $s['tools'] . ')' : '' );
+			$parts[] = $name . ( null !== ( $s['tools'] ?? null ) ? ' (' . ( null !== ( $s['usable'] ?? null ) ? self::count_text( $s ) : (int) $s['tools'] ) . ')' : '' );
 		}
 		return implode( ', ', $parts );
+	}
+
+	/**
+	 * "2 of 15 tools allowed", or only the number when nothing is known about the permission.
+	 *
+	 * @param array<string,mixed> $s Server entry.
+	 */
+	private static function count_text( array $s ): string {
+		if ( null === ( $s['usable'] ?? null ) ) {
+			/* translators: %d: number of tools */
+			return sprintf( _n( '%d tool', '%d tools', (int) $s['tools'], 'autonewshost' ), (int) $s['tools'] );
+		}
+		/* translators: 1: number of allowed tools, 2: number of tools the server offers. */
+		return sprintf( __( '%1$d of %2$d tools allowed', 'autonewshost' ), (int) $s['usable'], (int) $s['tools'] );
 	}
 
 	/**
@@ -510,12 +467,12 @@ final class Connectors {
 				return __( 'This connector is switched off.', 'autonewshost' );
 			case 'write_tools':
 				/* translators: %s: tool names */
-				return sprintf( __( 'These allowed tools look as if they change data (delete, create, update, send): %s. Allow read-only tools only.', 'autonewshost' ), implode( ', ', (array) ( $s['write'] ?? array() ) ) );
+				return sprintf( __( 'Allowed tools that can change or delete data or cost money: %s', 'autonewshost' ), self::short_list( (array) ( $s['write'] ?? array() ) ) );
 			case 'unknown_service':
 				return __( 'The address belongs to no known service. Check what it costs.', 'autonewshost' );
 			case 'missing_tools':
 				/* translators: %s: tool names */
-				return sprintf( __( 'Allowed but not offered by the server: %s', 'autonewshost' ), implode( ', ', (array) ( $s['missing'] ?? array() ) ) );
+				return sprintf( __( 'Allowed but not offered by the server: %s', 'autonewshost' ), self::short_list( (array) ( $s['missing'] ?? array() ) ) );
 		}
 		return $code;
 	}

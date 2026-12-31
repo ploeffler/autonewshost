@@ -36,13 +36,31 @@ final class Tool {
 	public array $schema;
 
 	/**
+	 * What the server says about reading only (annotation readOnlyHint), null without it. A hint only.
+	 *
+	 * @var bool|null
+	 */
+	public ?bool $read_only;
+
+	/**
+	 * What the server says about destroying data (annotation destructiveHint), null without it. A hint only.
+	 *
+	 * @var bool|null
+	 */
+	public ?bool $destructive;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string              $name        Name.
 	 * @param string              $description Description.
 	 * @param array<string,mixed> $schema      Input schema.
+	 * @param bool|null           $read_only   Hint of the server.
+	 * @param bool|null           $destructive Hint of the server.
 	 */
-	public function __construct( string $name, string $description = '', array $schema = array() ) {
+	public function __construct( string $name, string $description = '', array $schema = array(), ?bool $read_only = null, ?bool $destructive = null ) {
+		$this->read_only   = $read_only;
+		$this->destructive = $destructive;
 		$this->name        = $name;
 		$this->description = $description;
 		$this->schema      = $schema ? $schema : array(
@@ -61,6 +79,13 @@ final class Tool {
 			return null;
 		}
 		$schema = isset( $entry['inputSchema'] ) && is_array( $entry['inputSchema'] ) ? $entry['inputSchema'] : array();
-		return new self( (string) $entry['name'], (string) ( $entry['description'] ?? '' ), $schema );
+		$hints  = isset( $entry['annotations'] ) && is_array( $entry['annotations'] ) ? $entry['annotations'] : array();
+		return new self(
+			(string) $entry['name'],
+			(string) ( $entry['description'] ?? '' ),
+			$schema,
+			isset( $hints['readOnlyHint'] ) ? (bool) $hints['readOnlyHint'] : null,
+			isset( $hints['destructiveHint'] ) ? (bool) $hints['destructiveHint'] : null
+		);
 	}
 }

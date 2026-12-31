@@ -57,6 +57,13 @@ trait JobAnswers {
 	protected bool $free_result = false;
 
 	/**
+	 * What wait_for_jobs says of the job instead of a result.
+	 *
+	 * @var array<string,mixed>|null
+	 */
+	protected ?array $job_state = null;
+
+	/**
 	 * What estimate_cost says about free use.
 	 *
 	 * @var array<string,mixed>|null
@@ -192,7 +199,7 @@ trait JobAnswers {
 			),
 			'wait_for_jobs'          => array(
 				'jobs' => array(
-					array(
+					$this->job_state ?? array(
 						'index'  => 0,
 						'status' => 'completed',
 						'free'   => $this->free_result,

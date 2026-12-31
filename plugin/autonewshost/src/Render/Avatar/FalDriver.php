@@ -331,6 +331,10 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		}
 		try {
 			$answer = Fal::call( 'POST', Fal::QUEUE . $endpoint, self::account( $key ), $body );
+		} catch ( Flagged $flagged ) {
+			// Refused before it was taken: nothing is paid.
+			$refused = Refused::from( $flagged, self::name( $endpoint ) );
+			throw new Rejected( $refused->getMessage(), 0, $refused );
 		} catch ( \RuntimeException $error ) {
 			// A refused request costs nothing. After any other error fal may have taken it.
 			if ( preg_match( '/^HTTP 4(?!08)\d\d\b/', $error->getMessage() ) ) {
@@ -338,7 +342,10 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			}
 			throw new RenderException( 'fal.ai: ' . $error->getMessage() );
 		}
-		$order = array( 'via' => 'queue' );
+		$order = array(
+			'via'         => 'queue',
+			'endpoint_id' => $endpoint,
+		);
 		foreach ( array( 'status_url', 'response_url', 'cancel_url' ) as $name ) {
 			$url            = (string) ( $answer[ $name ] ?? '' );
 			$order[ $name ] = 'cancel_url' === $name && '' === $url ? '' : Fal::own_url( $url );
@@ -358,7 +365,28 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		}
 		// A failed order is completed as well.
 		$error = $answer['error'] ?? '';
-		return empty( $error ) ? new Status( Status::DONE, 100 ) : new Status( Status::FAILED, 0, 'fal.ai: ' . ( is_string( $error ) ? $error : (string) wp_json_encode( $error ) ) );
+		// download() says why if a content check has refused the order.
+		if ( empty( $error ) || $this->flagged( $remote, $key ) ) {
+			return new Status( Status::DONE, 100 );
+		}
+		return new Status( Status::FAILED, 0, 'fal.ai: ' . ( is_string( $error ) ? $error : (string) wp_json_encode( $error ) ) );
+	}
+
+	/**
+	 * Whether the result of a failed order says that a content check has refused it. Free.
+	 *
+	 * @param string $remote Result of order().
+	 * @param string $key    Key.
+	 */
+	private function flagged( string $remote, string $key ): bool {
+		try {
+			Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
+		} catch ( Flagged $flagged ) {
+			return true;
+		} catch ( \RuntimeException $error ) {
+			return false;
+		}
+		return false;
 	}
 
 	public function was_free( string $remote ): bool {
@@ -370,8 +398,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		if ( ! empty( $read['free'] ) ) {
 			$this->free[ self::address( $remote, 'request_id' ) ] = true;
 		}
-		$result = $read['result'] ?? Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
-		$url    = (string) ( $result['video']['url'] ?? $result['audio']['url'] ?? '' );
+		try {
+			$result = $read['result'] ?? Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
+		} catch ( Flagged $flagged ) {
+			$number = preg_match( '~/requests/([A-Za-z0-9_-]+)~', self::address( $remote, 'response_url' ), $found ) ? $found[1] : '';
+			throw Refused::from( $flagged, self::name( self::address( $remote, 'endpoint_id' ) ), $number );
+		}
+		$url = (string) ( $result['video']['url'] ?? $result['audio']['url'] ?? '' );
 		// Redirects are followed by hand, so that each address is checked.
 		for ( $hop = 0; $hop <= self::MAX_REDIRECTS; $hop++ ) {
 			if ( ! Importer::allowed( $url ) ) {
@@ -419,6 +452,15 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 				)
 			);
 		}
+	}
+
+	/**
+	 * Name of a model for people.
+	 *
+	 * @param string $endpoint Endpoint.
+	 */
+	private static function name( string $endpoint ): string {
+		return self::MODELS[ $endpoint ]['label'] ?? $endpoint;
 	}
 
 	/**

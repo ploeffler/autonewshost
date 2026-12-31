@@ -17,6 +17,7 @@ final class ConnectorsTest extends TestCase {
 
 	protected function setUp(): void {
 		anh_nd_test_reset();
+		\Autonewshost\Newsdesk\Mcp\Client::$resolve = false; // No DNS for example hosts.
 		$GLOBALS['anh_nd_ai_calls'] = array();
 		Registry::register();
 	}
@@ -89,8 +90,8 @@ final class ConnectorsTest extends TestCase {
 		$this->assertSame( 3, $s['tools'] );
 		$this->assertSame( array(), $s['warnings'] );
 		$this->assertStringContainsString( 'Apify', Connectors::summary( $r ) );
-		$this->assertSame( 'Apify (3)', Connectors::summary( $r ) );
-		$this->assertStringContainsString( '3 tools', Connectors::lines( $r )[0][1] );
+		$this->assertSame( 'Apify (2 of 3 tools allowed)', Connectors::summary( $r ) );
+		$this->assertStringContainsString( '2 of 3 tools allowed', Connectors::lines( $r )[0][1] );
 		foreach ( $GLOBALS['anh_nd_ai_calls'] as $call ) {
 			$this->assertStringContainsString( 'Bearer apify_api_TOKEN', $call['args']['headers']['Authorization'] );
 		}
@@ -283,6 +284,6 @@ final class ConnectorsTest extends TestCase {
 		$c = \Autonewshost\Newsdesk\Connectors\Repository::assign( $this->claude( array( 'mcp_enabled' => '0' ) ), array( $a->id, $t->id ) );
 		$r = Connectors::inspect_tools( $c );
 		$this->assertSame( array( 'Apify', 'Tavily' ), array_column( $r['servers'], 'service' ) );
-		$this->assertSame( 'Apify (1), Tavily (1)', Connectors::summary( $r ) );
+		$this->assertSame( 'Apify (1 of 1 tools allowed), Tavily (1 of 1 tools allowed)', Connectors::summary( $r ) );
 	}
 }

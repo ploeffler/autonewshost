@@ -16,7 +16,7 @@ final class Catalog {
 
 	/**
 	 * Services by key. Each entry: name, url (https, may be empty = operator enters it), auth (bearer, or oauth = needs the sign-in of the OAuth connections, until then it stays off), require_run_cap (a price cap is mandatory),
-	 * tools (default allow-list), run_cap (US dollars, 0 = none), run_cap_rule (how the price cap is told
+	 * tools (allow-list until the tools are fetched), old_tools (former default lists, replaced on update), uses (tool names for search, fetch and map; without the key the operator chooses), offer (false = not offered for new connectors), run_cap (US dollars, 0 = none), run_cap_rule (how the price cap is told
 	 * to the model), external (purpose, data, terms_url, privacy_url).
 	 *
 	 * @return array<string,array<string,mixed>>
@@ -27,7 +27,12 @@ final class Catalog {
 				'name'         => 'Apify',
 				'url'          => 'https://mcp.apify.com',
 				'auth'         => 'bearer',
-				'tools'        => array( 'apify--rag-web-browser' ),
+				'tools'        => array( 'apify--web-search', 'apify--web-fetch' ),
+				'old_tools'    => array( array( 'apify--rag-web-browser' ) ),
+				'uses'         => array(
+					'search' => array( 'apify--web-search', 'apify--rag-web-browser' ),
+					'fetch'  => array( 'apify--web-fetch', 'apify--rag-web-browser' ),
+				),
 				'run_cap'      => 0.5,
 				'run_cap_rule' => 'apify_max_total_charge',
 				'external'     => array(
@@ -42,6 +47,12 @@ final class Catalog {
 				'url'          => 'https://mcp.tavily.com/mcp/',
 				'auth'         => 'bearer',
 				'tools'        => array( 'tavily_search', 'tavily_extract', 'tavily_map' ),
+				'old_tools'    => array( array( 'tavily-search', 'tavily-extract' ), array( 'tavily-search', 'tavily-extract', 'tavily_map' ) ),
+				'uses'         => array(
+					'search' => array( 'tavily_search', 'tavily-search' ),
+					'fetch'  => array( 'tavily_extract', 'tavily-extract' ),
+					'map'    => array( 'tavily_map', 'tavily-map' ),
+				),
 				'run_cap'      => 0.0,
 				'run_cap_rule' => '',
 				'external'     => array(
@@ -57,10 +68,11 @@ final class Catalog {
 				'auth'         => 'oauth',
 				// Only tools that read and cost nothing; images are ordered by the image connection with its own checks.
 				'tools'        => array( 'creative_list_voices', 'creative_get_flow_node_types', 'creative_get_model_guide', 'creative_get_model_schema', 'account_get_usage' ),
+				'uses'         => array(), // Never used for the web search or page text.
 				'run_cap'      => 0.0,
 				'run_cap_rule' => '',
 				'external'     => array(
-					'purpose'     => __( 'Signs in with your ElevenLabs account for the image service, and lets an AI provider look up voices and models. Tools that cost credits are off by default.', 'autonewshost' ),
+					'purpose'     => __( 'Signs in with your ElevenLabs account for the image service, and lets an AI provider look up voices and models. After the tools are fetched, all of them are ticked, also those that cost credits; the cost limits do not count credits.', 'autonewshost' ),
 					'data'        => __( 'For images an image description made from the headline and section; for an AI provider the search terms it sends to the connector.', 'autonewshost' ),
 					'terms_url'   => 'https://elevenlabs.io/terms-of-use',
 					'privacy_url' => 'https://elevenlabs.io/privacy-policy',
@@ -70,7 +82,9 @@ final class Catalog {
 				'name'            => 'fal.ai',
 				'url'             => 'https://mcp.fal.ai/mcp-relay',
 				'auth'            => 'oauth',
-				'tools'           => array( 'search_models', 'get_model_schema', 'get_pricing', 'search_docs', 'recommend_model' ),
+				'tools'           => array( 'search_models', 'get_model_schema', 'estimate_cost', 'search_docs', 'recommend_model' ),
+				'old_tools'       => array( array( 'search_models', 'get_model_schema', 'get_pricing', 'search_docs', 'recommend_model' ) ),
+				'uses'            => array(), // fal searches its own models and library, never the web.
 				'run_cap'         => 0.5,
 				'run_cap_rule'    => 'price_before_run',
 				'require_run_cap' => true,
@@ -83,6 +97,7 @@ final class Catalog {
 			),
 			'yep'        => array(
 				'name'         => 'Yep',
+				'offer'        => false, // Yep names no MCP server: no new connector of this kind, saved ones stay.
 				'url'          => '',
 				'auth'         => 'bearer',
 				'tools'        => array(),
@@ -103,6 +118,15 @@ final class Catalog {
 		 */
 		$filtered = apply_filters( 'anh_nd_connector_catalog', $list );
 		return is_array( $filtered ) ? $filtered : $list;
+	}
+
+	/**
+	 * The services a new connector can be made of.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function offered(): array {
+		return array_filter( self::services(), static fn( array $def ): bool => false !== ( $def['offer'] ?? true ) );
 	}
 
 	/**
