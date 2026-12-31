@@ -317,6 +317,12 @@ final class Preparation {
 				'needs' => $key,
 				'link'  => 'https://fal.ai/dashboard/keys',
 			),
+			'elevenlabs-image'              => array(
+				'needs'   => __( 'An ElevenLabs account; you sign in under Connectors.', 'autonewshost' ),
+				'link'    => 'https://elevenlabs.io/app',
+				'cost'    => __( 'Costs credits of your ElevenLabs plan.', 'autonewshost' ),
+				'keyless' => true,
+			),
 			Services::AVATAR                => array(
 				'needs' => __( 'An API key of fal.ai; a fal connection that is there already is enough. Also a picture of the presenter, and FFmpeg on this server.', 'autonewshost' ),
 				'link'  => 'https://fal.ai/dashboard/keys',

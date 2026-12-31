@@ -65,6 +65,7 @@ class McpJobsTest extends RestCase {
 		$this->assertSame( array( 'estimate_cost', 'submit_jobs', 'wait_for_jobs' ), array_values( array_unique( $this->tools_called ) ) );
 		$this->assertSame( array(), preg_grep( '#(queue\.fal\.run|pricing)#', $this->requests ) );
 		$this->assertSame( self::ID, $this->submitted[0]['submission_key'] );
+		$this->assertSame( 'mcp', ImageMaker::poll( self::ID )['via'] );
 		$this->assertSame( 'fal-ai/nano-banana', $this->submitted[0]['endpoint_id'] );
 		$this->assertEqualsWithDelta( 0.04, ImageMaker::spent()['day'], 1e-9, 'unknown whether free: it counts' );
 		$this->assertEqualsWithDelta( 0.04, ConnectionUsage::today( $this->fal )['usd'], 1e-9 );
@@ -114,6 +115,7 @@ class McpJobsTest extends RestCase {
 	public function test_an_order_fal_has_certainly_not_taken_goes_through_the_queue(): void {
 		$this->job_trouble['submit_jobs'] = 'rejected';
 		$this->assertSame( 'done', $this->order() );
+		$this->assertSame( 'queue', ImageMaker::poll( self::ID )['via'] );
 		$this->assertCount( 1, $this->paid_queue() );
 		$this->assertEqualsWithDelta( 0.04, ImageMaker::spent()['day'], 1e-9 );
 	}
@@ -143,6 +145,7 @@ class McpJobsTest extends RestCase {
 		$driver = new FalDriver();
 		$order  = $driver->speak( 'Hallo', 'de', 'Wise_Woman', self::KEY );
 		$this->assertSame( 'r-1', json_decode( $order, true )['request_id'] );
+		$this->assertSame( 'mcp', json_decode( $order, true )['via'] );
 		$this->assertSame( Status::DONE, $driver->poll( $order, self::KEY )->state );
 		$this->result      = array( 'audio' => array( 'url' => 'https://v3.fal.media/files/a.mp3' ) );
 		$this->free_result = true;

@@ -25,15 +25,16 @@ Adressen: `admin.php?page=autonewshost&tab=<Reiter>&section=<Abschnitt>`. Im Cod
 
 ## Senderstil
 
-*Website › Senderstil* beschreibt, wie Bilder und Videos des Senders aussehen: Name, zwei bis fünf Farben, Schriften (nur Namen), Logo, Bildsprache, Grundregeln und Verbote. Alle Felder sind freiwillig, und nach einem Update ist nichts eingestellt. Der Stil ändert nur das Aussehen; geprüfte Inhalte, Bewertungen und die KI-Kennzeichnung bleiben davon unberührt.
+*Website › Senderstil* beschreibt, wie Bilder und Videos des Senders aussehen: Name, zwei bis fünf Farben, Schriften (nur Namen), Logo, bis zu vier Referenzbilder, Bildsprache, Grundregeln und Verbote. Alle Felder sind freiwillig, und nach einem Update ist nichts eingestellt. Der Stil ändert nur das Aussehen; geprüfte Inhalte, Bewertungen und die KI-Kennzeichnung bleiben davon unberührt.
 
 - **Entwurf und Versionen:** „Entwurf speichern“ ändert noch keinen Prompt. „Übernehmen“ prüft die Angaben und legt eine neue Version an, die ab dann gilt. Eine Version ändert sich nie. Wer zu einer früheren zurückgeht, bekommt eine neue Version mit deren Inhalt. Alles leeren und übernehmen schaltet den Stil ab.
 - **Aufbewahrung:** Es bleiben die letzten 20 Versionen und darüber hinaus alle, mit denen eine Folge oder ein Bild entstanden ist.
 - **Prompt:** Er entsteht aus Sender, Redaktion (Beschreibung), Sendung (Titel), Studio (Farben), Person (Aussehen) und Folge. Sagen mehrere Ebenen etwas zu Umgebung, Kleidung, Licht, Farben, Stimmung oder Bildausschnitt, gilt die speziellere. Die Verbote des Senders stehen immer im Prompt. Die Farben eines Studios zählen erst, wenn sie von denen des Standardstudios abweichen.
-- **Was nicht hineinkommt:** alles, was nicht in der festen Liste steht, also etwa Biografien, Namen von Personen, Zugangsdaten und das Logo.
+- **Was nicht hineinkommt:** alles, was nicht in der festen Liste steht, also etwa Biografien, Namen von Personen, Zugangsdaten und das Logo. Auch die Referenzbilder kommen nicht in den Prompt; sie gehen als Vorlagen an den Bilddienst.
+- **Referenzbilder:** bis zu vier Bilder aus der Mediathek, die den Stil zeigen, nicht den Inhalt. Sie gehören zur Version wie die anderen Felder. Bildaufträge (Szene eines Studios, Startbild, Bild einer Person, neues Bild im Bereich fal) schicken sie mit, wenn das Modell Vorlagen annimmt; Vorlagen aus Person und Studio haben Vorrang, wenn die Höchstzahl erreicht ist. Die KI-Bilder zu Meldungen bekommen sie nicht. Ein Bild, das inzwischen in der Mediathek gelöscht wurde, wird übergangen, damit kein Auftrag daran scheitert. Das Formular weist darauf hin, dass nur Bilder mit eigenen Rechten verwendet werden dürfen, weil sie an den gewählten Dienst gehen.
 - **Vorschau:** Redaktion, Sendung und Person wählen; der Prompt erscheint mit der Herkunft jedes Teils. Dabei geht nichts nach außen.
 
-Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()` setzt sie zusammen, `Prompt::snapshot()` liefert Text, Herkunft und Version zum Speichern am Ergebnis. Wer einen Schnappschuss speichert, meldet das mit `Store::keep()`, damit die Version erhalten bleibt. Neue Felder kommen nur über die Liste in `Prompt::FIELDS` in einen Prompt.
+Im Code: `Autonewshost\Style\Layers::of()` liest die Ebenen, `Prompt::compose()` setzt sie zusammen, `Prompt::snapshot()` liefert Text, Herkunft und Version zum Speichern am Ergebnis. Wer einen Schnappschuss speichert, meldet das mit `Store::keep()`, damit die Version erhalten bleibt. Neue Felder kommen nur über die Liste in `Prompt::FIELDS` in einen Prompt; die Referenzbilder stehen deshalb nicht dort, sondern in `Store::pictures()`. Das Feld `images` ist eine Liste von Anhängen und zählt zur Version; die Sicherung lässt es weg, weil Kennungen auf einer anderen Website nichts bedeuten.
 
 ## Vom Webauftritt übernehmen
 

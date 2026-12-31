@@ -57,7 +57,7 @@ final class ConnectorCoreTest extends TestCase {
 	}
 
 	public function test_catalog_lists_curated_services_and_can_be_extended(): void {
-		$this->assertSame( array( 'apify', 'tavily', 'fal', 'yep' ), array_keys( Catalog::services() ) );
+		$this->assertSame( array( 'apify', 'tavily', 'elevenlabs', 'fal', 'yep' ), array_keys( Catalog::services() ) );
 		$this->assertSame( 'https://mcp.apify.com', Catalog::get( 'apify' )['url'] );
 		$this->assertNull( Catalog::get( 'custom' ) );
 		add_filter( 'anh_nd_connector_catalog', static fn( array $l ): array => $l + array( 'example' => array( 'name' => 'Example', 'url' => 'https://mcp.example.org' ) ) );

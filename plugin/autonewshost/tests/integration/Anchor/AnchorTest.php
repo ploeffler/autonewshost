@@ -460,6 +460,7 @@ class AnchorTest extends RestCase {
 		$this->assertSame( $costs[0][1], AvatarRenderer::spent() );
 		$this->assertEqualsWithDelta( $costs[0][1] / 1000000, Autonewshost\Newsdesk\Connections\Usage::today( Config::borrowed() )['usd'], 0.000001 );
 
+		$this->assertSame( array( 'episode' => 'queue' ), $this->ask( 'GET' )['video']['via'], 'This server speaks: only the video is ordered.' );
 		$video = $this->ask( 'GET', '/video' );
 		$bytes = base64_decode( $video['data'] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
@@ -617,6 +618,7 @@ class AnchorTest extends RestCase {
 		$this->assertEquals( array( 'voice_id' => 'Calm_Woman' ) + $settings, $this->orders[0]['voice_setting'] );
 		$this->assertCount( 1, self::video_costs() );
 		$this->assertTrue( $this->ask( 'GET' )['video']['current'] );
+		$this->assertSame( array( 'speech' => 'queue' ), $this->ask( 'GET' )['video']['via'] );
 		TestVideo::run( $this->draft );
 		$this->assertCount( 1, $this->orders, 'No video without a sound, and no other voice.' );
 		$store( array( $member => array( 'prefer' => true ) ) );

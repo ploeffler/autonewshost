@@ -435,8 +435,13 @@ final class Clip {
 		if ( '' === $order ) {
 			throw new RenderException( 'The avatar service returned no id.' );
 		}
-		$clip['step']   = $after;
-		$clip['order']  = $order;
+		$clip['step']  = $after;
+		$clip['order'] = $order;
+		// How the service was asked, if it says so. The next order replaces the handle, not this.
+		$via = json_decode( $order, true )['via'] ?? '';
+		if ( $via ) {
+			$clip['via'][ $kind ] = $via;
+		}
 		$clip['misses'] = 0;
 		return $this->keep( $clip );
 	}

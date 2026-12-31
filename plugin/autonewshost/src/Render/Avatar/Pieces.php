@@ -161,7 +161,7 @@ final class Pieces {
 		} while ( $at < $last && $sum + mb_strlen( $sentences[ $at ] ) / 2 < $half );
 		$make   = static function ( array $part, array $pictures ) use ( $piece ): array {
 			$about = array_intersect_key( $piece, array_flip( array( 'block', 'type', 'event_id', 'person', 'name' ) ) );
-			$order = array_diff_key( $piece['clip'], array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses' ) ) );
+			$order = array_diff_key( $piece['clip'], array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via' ) ) );
 			return self::piece( array( 'pictures' => $pictures ) + $about, Clip::create( array( 'sentences' => $part ) + $order ) );
 		};
 		$second = array_diff_key( $piece['pictures'], array( 'insert' => '' ) );
@@ -202,7 +202,7 @@ final class Pieces {
 	 * @param array<string,mixed> $clip Clip.
 	 */
 	public static function mark( array $clip ): string {
-		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'title', 'attachment', 'person' ) ) ) ) );
+		return md5( (string) wp_json_encode( array_diff_key( $clip, array_flip( array( 'step', 'order', 'file', 'seconds', 'times', 'misses', 'via', 'title', 'attachment', 'person' ) ) ) ) );
 	}
 
 	/**

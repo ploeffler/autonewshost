@@ -303,7 +303,7 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		$mcp = McpJobs::with_key( $key );
 		if ( $mcp->ready() ) {
 			try {
-				return (string) wp_json_encode( $mcp->submit( $endpoint, $body, wp_generate_uuid4(), $usd ) );
+				return (string) wp_json_encode( $mcp->submit( $endpoint, $body, wp_generate_uuid4(), $usd ) + array( 'via' => 'mcp' ) );
 			} catch ( RelayError $error ) {
 				// fal may have it: never a second order. Else the queue may take it.
 				if ( $error->unclear ) {
@@ -320,7 +320,7 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			}
 			throw new RenderException( 'fal.ai: ' . $error->getMessage() );
 		}
-		$order = array();
+		$order = array( 'via' => 'queue' );
 		foreach ( array( 'status_url', 'response_url', 'cancel_url' ) as $name ) {
 			$url            = (string) ( $answer[ $name ] ?? '' );
 			$order[ $name ] = 'cancel_url' === $name && '' === $url ? '' : Fal::own_url( $url );

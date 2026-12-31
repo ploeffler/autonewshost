@@ -32,6 +32,7 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Gesamtabnahme für Version 1.1: Ergebnisse, Handprüfungen, Offenes](abnahme-1.1.md)
 - [Gesamtabnahme für Version 1.0: Ergebnisse, Handprüfungen, Offenes](abnahme-1.0.md)
 - [Render-Skriptpaket](worker.md) und [Lizenzen](lizenzen.md)
+- [Videos in der Sandbox eines Anbieters](sandbox.md): gemeinsame Schicht für die kommenden Treiber
 - [Kurzvideos (Reels)](reels.md)
 - [Clip aus einer Meldung](clips-meldung.md)
 - [Newsletter](newsletter.md)

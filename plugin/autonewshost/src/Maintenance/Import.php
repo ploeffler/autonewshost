@@ -331,7 +331,10 @@ final class Import {
 	 * @return array<string,mixed> For Store::publish().
 	 */
 	private static function style( array $entry ): array {
-		return array( 'logo' => Store::active()['logo'] ) + $entry;
+		return array(
+			'logo'   => Store::active()['logo'],
+			'images' => array(),
+		) + $entry;
 	}
 
 	/**
