@@ -9,7 +9,7 @@ Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in die
 Grundlage der Arbeit:
 
 - [Stand und Entscheidungen](docs/guide/neustart/README.md): was gilt und was veröffentlicht ist, mit Links zu allen Plänen. Vor jeder neuen Arbeit lesen
-- [`feinplanung-1.5.md`](docs/guide/neustart/feinplanung-1.5.md): die letzte abgeschlossene Feinplanung; [`feinplanung-1.6.md`](docs/guide/neustart/feinplanung-1.6.md): die laufende Feinplanung; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
+- [`feinplanung-1.6.md`](docs/guide/neustart/feinplanung-1.6.md): die letzte abgeschlossene Feinplanung; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
 - [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): daraus gelten weiter die „Gemeinsamen Regeln für jede Zeile“
 - [Dokumentation des Plugins](docs/README.md)
 
@@ -45,7 +45,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread = ein Issue = ein Branch = ein PR.** Der Koordinator startet je Welle bis zu fünf Code-Threads plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Bis v1.6 veröffentlicht ist, gilt eine Dauerfreigabe für grüne PRs der Feinplanung 1.6, ohne Einzelfreigabe (Entscheidung Peter, 31.12.2026); sie umfasst auch das Release v1.6. Danach braucht jeder Merge wieder seine Freigabe. Rote PRs, bezahlte Probeläufe, Änderungen an `seite/`, Löschen und andere unumkehrbare Schritte wie weitere Tags und Releases sind nicht umfasst. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Es gilt keine Dauerfreigabe: Jeder Merge braucht Peters Freigabe (die letzte galt bis zum Release v1.6). Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
@@ -55,7 +55,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 3. Umsetzen. Nur Dateien des Auftrags ändern; gemeinsame Dateien nur, wenn die Zeile ihr Eigner ist. Fremde, nicht committete Arbeit nie verwerfen, stashen oder überschreiben. Sicherheitsregeln der Feinplanung beachten (bereinigen, escapen, Nonce plus Capability, `$wpdb->prepare`, keine Schlüssel im Plugin, KI-Kennzeichnung nie abschaltbar).
 4. **Prüfen:** `bin/verify.sh` (Lint plus Tests; die WP-Testsuite läuft mit, wenn `WP_TESTS_DIR` gesetzt ist); gezielt `composer test -- --filter <Name>` in `plugin/autonewshost`. Was nicht läuft, steht im PR als „nicht gelaufen“. Actions in Workflows immer auf Commit-SHA pinnen.
 5. **PR** gegen `main`, Titel und Beschreibung auf Deutsch, nach der Vorlage `.github/pull_request_template.md`. Naheliegende Einzelheiten als „Entscheidung:“ im PR, Zweifelsfälle als Liste für Peter, nicht still entscheiden.
-6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE im Rahmen der Dauerfreigabe bis v1.6, sonst nur nach Einzelfreigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
+6. **Merge** nicht selbst: den PR an die Koordination bzw. den Merge-Thread melden. Gemergt wird von ANH-MERGE nur nach Freigabe von Peter, als Merge-Commit (nicht squashen, nicht rebasen), Branch nicht löschen, sondern Peter zur Bereinigung nennen. Ein Check rot: Ursache beheben, erneut pushen; nach zwei erfolglosen Versuchen Peter informieren.
 7. Nach dem Merge: `in-arbeit:code` und Rollen-Label entfernen, Issue schließen bzw. Zeile abhaken.
 
 ## Zugang und Schreibzugriff
