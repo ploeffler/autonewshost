@@ -20,6 +20,7 @@ use Autonewshost\Episode\Record;
 use Autonewshost\Maintenance\Cleanup;
 use Autonewshost\Maintenance\Export;
 use Autonewshost\Maintenance\Import;
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Maintenance\Module;
 use Autonewshost\Maintenance\Retention;
 use Autonewshost\Maintenance\Uninstall;
@@ -282,6 +283,36 @@ class MaintenanceTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'user_pass', $json );
 		$this->assertStringNotContainsString( 'autonewshost.invalid', $json );
 		$this->assertStringContainsString( '"Morning"', $json );
+	}
+
+	public function test_import_applies_the_counter_research_after_the_team(): void {
+		$team = null;
+		$seen = static function ( $meta_id, $post_id, $key ) use ( &$team ): void {
+			if ( ResearchSettings::META === $key ) {
+				$team = count( Repository::staff( (int) $post_id, null, false ) );
+			}
+		};
+		add_action( 'added_post_meta', $seen, 10, 3 );
+		add_action( 'updated_post_meta', $seen, 10, 3 );
+		$file = array(
+			'format'    => Export::FORMAT,
+			'version'   => Export::VERSION,
+			'newsrooms' => array(
+				array(
+					'ref'      => 1,
+					'name'     => 'Recherche',
+					'research' => array( 'daily_cost' => '1' ),
+					'staff'    => array(
+						array(
+							'name' => 'Rita',
+							'role' => 'presenter',
+						),
+					),
+				),
+			),
+		);
+		$this->assertIsArray( Import::from_json( (string) wp_json_encode( $file ) ) );
+		$this->assertSame( 1, $team );
 	}
 
 	public function test_import_restores_and_does_not_duplicate(): void {

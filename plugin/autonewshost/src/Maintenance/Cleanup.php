@@ -41,6 +41,7 @@ final class Cleanup {
 
 		Withdrawal::retry();
 		Invitations::clean( $now, Retention::INVITATION_DAYS );
+		ClipCleanup::run();
 		return array(
 			'jobs'  => $keep['jobs_days'] ? Jobs::purge_finished_before( $old( $keep['jobs_days'] ) ) : 0,
 			'log'   => $keep['log_days'] ? Log::purge_before( $old( $keep['log_days'] ) ) : 0,

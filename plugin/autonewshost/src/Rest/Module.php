@@ -37,6 +37,7 @@ final class Module {
 		Einladungen::class,
 		Stimme::class,
 		Gegenrecherche::class,
+		Meldungsclip::class,
 	);
 
 	/**
