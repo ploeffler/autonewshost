@@ -492,7 +492,7 @@ final class Production {
 			$clip = $this->state['pieces'][ $i ]['clip'];
 			$this->fail( $i, $reason );
 			if ( Clip::FILMING === $clip['step'] ) {
-				$this->driver->cancel( $clip['order'], $this->key );
+				$this->clip( $i )->cancel( $clip );
 			}
 		}
 		$this->substitute();
@@ -559,8 +559,21 @@ final class Production {
 	public function price( int $number ): int {
 		$piece  = $this->state['pieces'][ $number ];
 		$spoken = $this->has_sound( $piece );
-		$price  = $this->clip( $number )->price( $piece['clip'], $spoken ? $piece['clip']['seconds'] : max( $piece['length'], Pieces::estimate( $piece['clip'] ) ) );
+		$clip   = $this->again_as( $piece );
+		$price  = $this->clip( $number )->price( $clip, $spoken ? $piece['clip']['seconds'] : max( $piece['length'], Pieces::estimate( $piece['clip'] ) ) );
 		return $price['video'] + ( $spoken || $this->speaks_here( $piece ) ? 0 : $price['sound'] );
+	}
+
+	/**
+	 * How a clip is made if it is ordered now. A clip with two presenters that was made and is
+	 * ordered again may have moved the wrong mouth, so it is made in two halves, see class Pair.
+	 *
+	 * @param array<string,mixed> $piece Piece.
+	 * @return array<string,mixed> Its clip.
+	 */
+	private function again_as( array $piece ): array {
+		$split = ! empty( $piece['clip']['turns'] ) && Pieces::DONE === $piece['state'];
+		return $split ? array( 'split' => true ) + $piece['clip'] : $piece['clip'];
 	}
 
 	/**
@@ -705,8 +718,10 @@ final class Production {
 				|| ( ! empty( $this->state['finished'] ) && empty( $piece['still'] ) ) ) {
 				continue;
 			}
-			$piece['clip']['step']  = $this->has_sound( $piece ) ? Clip::SPOKEN : Clip::NEW;
-			$piece['clip']['order'] = '';
+			$piece['clip']           = $this->again_as( $piece );
+			$piece['clip']['orders'] = array();
+			$piece['clip']['step']   = $this->has_sound( $piece ) ? Clip::SPOKEN : Clip::NEW;
+			$piece['clip']['order']  = '';
 			// Somebody may have replaced the start picture meanwhile; the clip belongs to the old one.
 			if ( ! is_file( $piece['clip']['picture'] ) && ! empty( $piece['picture'] ) && is_file( $this->dir() . '/' . $piece['picture'] ) ) {
 				$piece['clip']['picture'] = $this->dir() . '/' . $piece['picture'];
@@ -763,14 +778,12 @@ final class Production {
 		$name  = 'video-' . $i . '-' . strtolower( wp_generate_password( 8, false ) ) . '.mp4';
 		$path  = $this->dir() . '/' . $name;
 		try {
-			$this->driver->download( $piece['clip']['order'], $this->key, $path );
+			$this->clip( $i )->fetch( $piece['clip'], $path );
 			clearstatcache( true, $path );
 			if ( ! is_file( $path ) || filesize( $path ) < 1 || filesize( $path ) > Media::max_bytes() ) {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
 			$size = $this->composer()->size( $this->dir(), $name, 60 );
-			$clip = $this->clip( $i );
-			$clip->settle( $piece['clip']['order'], Clip::VIDEO, $clip->price( $piece['clip'], $piece['clip']['seconds'] )['video'] );
 		} catch ( \Throwable $error ) {
 			$this->remove( $name );
 			$misses = ( $piece['misses'] ?? 0 ) + 1;
@@ -974,11 +987,13 @@ final class Production {
 		$model = $this->driver->models()[ $clip['model'] ] ?? null;
 		if ( $model && $clip['seconds'] > $model['max_seconds'] ) {
 			// Only the speech of this server knows the times of the sentences, and only that is free.
+			// A clip of two is split between the voices, which keeps what is spoken.
 			$halves = $clip['times'] ? Pieces::halve( $piece ) : null;
 			if ( ! $halves ) {
 				throw new RenderException( sprintf( 'The text takes %d seconds, %s gets at most %d.', (int) ceil( $clip['seconds'] ), $model['label'], $model['max_seconds'] ) );
 			}
-			Clip::clean( $clip );
+			// The sounds of the single voices go on in the halves.
+			Clip::clean( array( 'file' => $clip['file'] ) );
 			array_splice( $this->state['pieces'], $i, 1, $halves );
 			$this->state['pieces'] = Pieces::cover( $this->state['pieces'] );
 			$this->save();
@@ -1072,6 +1087,7 @@ final class Production {
 		$step  = $piece['clip']['step'];
 		if ( ! $refused && in_array( $step, array( Clip::ASKING, Clip::SPEAKING, Clip::SENDING, Clip::FILMING ), true ) ) {
 			$this->fail( $i, $message );
+			$this->stop_half( $i );
 			return;
 		}
 		$piece['clip']['step'] = array(
@@ -1087,6 +1103,19 @@ final class Production {
 		}
 		if ( $piece['tries'] >= self::TRIES ) {
 			$this->fail( $i, $message );
+			$this->stop_half( $i );
+		}
+	}
+
+	/**
+	 * Stops the one half of a split clip that is on order if the other one cannot be made.
+	 *
+	 * @param int $i Clip.
+	 */
+	private function stop_half( int $i ): void {
+		$clip = $this->state['pieces'][ $i ]['clip'];
+		if ( ! empty( $clip['split'] ) && ! empty( $clip['orders'] ) ) {
+			$this->clip( $i )->cancel( array( 'step' => Clip::FILMING ) + $clip );
 		}
 	}
 
@@ -1166,7 +1195,8 @@ final class Production {
 				$frames,
 				(string) ( $this->state['disclosure']['overlay'] ?? '' ),
 				// As worker/anh_render/disclosure.py names a presenter, in the language of the disclosure.
-				'' === $piece['name'] ? '' : sprintf( 'de' === ( $this->state['disclosure']['language'] ?? '' ) ? '%s (virtuell)' : '%s (virtual)', $piece['name'] ),
+				// With two in the picture the left one is named first.
+				implode( ' · ', array_map( fn( string $name ): string => sprintf( 'de' === ( $this->state['disclosure']['language'] ?? '' ) ? '%s (virtuell)' : '%s (virtual)', $name ), array_filter( $piece['names'] ?? array( $piece['name'] ) ) ) ),
 				$pictures,
 				900,
 				$this->breaking()
@@ -1273,9 +1303,11 @@ final class Production {
 			function ( int $i, array $piece ) use ( &$spoken, &$start, &$last ): void {
 				$clip  = $piece['clip'];
 				$times = $clip['times'] ? $clip['times'] : self::share( $clip['sentences'], $piece['length'] );
+				$turns = Pair::speakers( $clip );
 				foreach ( $clip['sentences'] as $number => $sentence ) {
-					$speaker  = $this->state['several'] && $piece['person'] !== $last ? $piece['name'] . ': ' : '';
-					$last     = $piece['person'];
+					$who      = $turns[ $number ] ?? $piece;
+					$speaker  = $this->state['several'] && $who['person'] !== $last ? $who['name'] . ': ' : '';
+					$last     = $who['person'];
 					$spoken[] = array(
 						'start' => $start + $times[ $number ]['start'],
 						'end'   => $start + $times[ $number ]['end'],

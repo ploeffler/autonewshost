@@ -20,6 +20,7 @@ final class Module {
 	public static function register(): void {
 		add_filter( 'anh_sandbox_drivers', array( self::class, 'drivers' ) );
 		add_action( 'admin_post_' . AnthropicPage::ACTION, array( AnthropicPage::class, 'handle' ) );
+		add_action( 'admin_post_' . OpenAiPage::ACTION, array( OpenAiPage::class, 'handle' ) );
 		add_filter( 'anh_renderers', array( self::class, 'renderers' ) );
 		add_action( 'anh_episode_rendered', array( self::class, 'delivered' ) );
 		add_action( 'anh_render_run', array( self::class, 'sweep' ), 10, 0 );
@@ -34,6 +35,7 @@ final class Module {
 	public static function drivers( $drivers ): array {
 		$drivers   = is_array( $drivers ) ? $drivers : array();
 		$drivers[] = new Anthropic();
+		$drivers[] = new OpenAi();
 		return $drivers;
 	}
 

@@ -664,7 +664,7 @@ audio.anh-s-media { background: none; }
 					label: __( 'Two presenters in the picture', 'autonewshost' ),
 					type: 'select',
 					options: options( { alternate: __( 'In turns', 'autonewshost' ), ends: __( 'Together for greeting and sign-off', 'autonewshost' ), always: __( 'Together throughout', 'autonewshost' ) } ),
-					help: __( 'With one of the two “together” choices, both presenters share the greeting and the sign-off.', 'autonewshost' ),
+					help: __( 'With one of the two “together” choices, both presenters share the greeting and the sign-off.', 'autonewshost' ) + ' ' + __( 'The video with both in one picture (avatar service) is still untested.', 'autonewshost' ),
 				} ],
 				onSave: async ( values ) => onShow( await post( '/' + show.id, values ) ),
 			} )

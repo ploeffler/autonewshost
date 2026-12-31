@@ -124,7 +124,8 @@ final class Clip {
 			@set_time_limit( 900 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
 		}
 		if ( self::SENDING === $clip['step'] ) {
-			$this->interrupted( self::VIDEO, $this->video_price( $clip, $clip['seconds'] ) );
+			// Of a split clip only the order on its way is not counted yet.
+			$this->interrupted( self::VIDEO, intdiv( $this->video_price( $clip, $clip['seconds'] ), empty( $clip['split'] ) ? 1 : 2 ) );
 		}
 		$clip = $this->sound( $clip );
 		if ( self::SPOKEN === $clip['step'] ) {
@@ -141,6 +142,9 @@ final class Clip {
 	 * @throws RenderLimit|RenderException As advance().
 	 */
 	public function sound( array $clip ): array {
+		if ( ! empty( $clip['turns'] ) ) {
+			return $this->turns( $clip );
+		}
 		try {
 			if ( self::ASKING === $clip['step'] ) {
 				$this->interrupted( self::SOUND, $this->sound_price( $clip ) );
@@ -155,6 +159,56 @@ final class Clip {
 			return $this->stand_in( $clip, $error );
 		}
 		return $clip;
+	}
+
+	/**
+	 * The sound of a clip with two presenters: one turn after the other, then all in one file.
+	 * Each turn is a clip of its own up to its sound, so it is ordered once and stays.
+	 *
+	 * @param array<string,mixed> $clip Piece with turns.
+	 * @return array<string,mixed>
+	 * @throws RenderException|RenderLimit As advance().
+	 */
+	private function turns( array $clip ): array {
+		if ( self::SPOKEN === $clip['step'] && is_file( $clip['file'] ) ) {
+			return $clip;
+		}
+		if ( ! in_array( $clip['step'], array( self::NEW, self::ASKING, self::SPEAKING, self::SPOKEN ), true ) ) {
+			return $clip;
+		}
+		foreach ( $clip['turns'] as $i => $turn ) {
+			if ( self::SPOKEN === $turn['step'] && is_file( $turn['file'] ) ) {
+				continue;
+			}
+			if ( self::SPOKEN === $turn['step'] ) {
+				$turn['step'] = self::NEW;
+			}
+			$whole = $clip;
+			$save  = function ( array $turn ) use ( &$whole, $i ): void {
+				$whole['turns'][ $i ] = $turn;
+				$whole['step']        = in_array( $turn['step'], array( self::ASKING, self::SPEAKING ), true ) ? $turn['step'] : self::NEW;
+				if ( ! empty( $turn['piper'] ) ) {
+					$whole['piper'] = $turn['piper'];
+				}
+				( $this->save )( $whole );
+			};
+			$part  = new self( $this->driver, $this->key, $this->prices, $this->check, $this->count, $save, $this->host, $this->process );
+			$turn  = $part->sound( $turn );
+			$save( $turn );
+			$clip = $whole;
+			if ( self::SPOKEN !== $turn['step'] ) {
+				return $clip;
+			}
+		}
+		$file            = self::file();
+		$joined          = Pair::join( $clip, $file, $this->host, $this->process );
+		$clip['times']   = $joined['times'];
+		$clip['spans']   = $joined['spans'];
+		$clip['file']    = $file;
+		$clip['seconds'] = $joined['seconds'];
+		$clip['step']    = self::SPOKEN;
+		$clip['misses']  = 0;
+		return $this->keep( $clip );
 	}
 
 	/**
@@ -190,8 +244,12 @@ final class Clip {
 	 * @return array{sound:int,video:int} The price of the sound is that of the service.
 	 */
 	public function price( array $clip, float $seconds ): array {
+		$sound = 0;
+		foreach ( $clip['turns'] ?? array() as $turn ) {
+			$sound += false === $turn['local'] ? $this->sound_price( $turn ) : 0;
+		}
 		return array(
-			'sound' => $this->sound_price( $clip ),
+			'sound' => empty( $clip['turns'] ) ? $this->sound_price( $clip ) : $sound,
 			'video' => $this->video_price( $clip, $seconds ),
 		);
 	}
@@ -238,13 +296,50 @@ final class Clip {
 	}
 
 	/**
+	 * Writes the finished video of a piece into a file and takes free orders out of the limits.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @param string              $path MP4 to write.
+	 * @throws \Throwable If it cannot be fetched.
+	 */
+	public function fetch( array $clip, string $path ): void {
+		if ( empty( $clip['split'] ) ) {
+			$this->driver->download( $clip['order'], $this->key, $path );
+			$this->settle( $clip['order'], self::VIDEO, $this->video_price( $clip, $clip['seconds'] ) );
+			return;
+		}
+		$videos = array( $path . '.left.mp4', $path . '.right.mp4' );
+		try {
+			foreach ( $clip['orders'] as $side => $order ) {
+				$this->driver->download( $order, $this->key, $videos[ $side ] );
+			}
+			Pair::side_by_side( $clip, $videos, $path, $this->host, $this->process );
+		} finally {
+			array_map( 'wp_delete_file', array_filter( $videos, 'is_file' ) );
+		}
+		foreach ( $clip['orders'] as $order ) {
+			$this->settle( $order, self::VIDEO, intdiv( $this->video_price( $clip, $clip['seconds'] ), 2 ) );
+		}
+	}
+
+	/**
 	 * Stops what the service is working on, and removes the sound.
 	 *
 	 * @param array<string,mixed> $clip Piece.
 	 */
 	public function cancel( array $clip ): void {
 		self::clean( $clip );
-		if ( in_array( $clip['step'], array( self::SPEAKING, self::FILMING ), true ) ) {
+		if ( in_array( $clip['step'], array( self::SENDING, self::FILMING ), true ) && ! empty( $clip['split'] ) ) {
+			foreach ( $clip['orders'] ?? array() as $order ) {
+				$this->driver->cancel( $order, $this->key );
+			}
+		} elseif ( self::SPEAKING === $clip['step'] && ! empty( $clip['turns'] ) ) {
+			foreach ( $clip['turns'] as $turn ) {
+				if ( self::SPEAKING === $turn['step'] ) {
+					$this->driver->cancel( $turn['order'], $this->key );
+				}
+			}
+		} elseif ( in_array( $clip['step'], array( self::SPEAKING, self::FILMING ), true ) ) {
 			$this->driver->cancel( $clip['order'], $this->key );
 		}
 	}
@@ -255,6 +350,7 @@ final class Clip {
 	 * @param array<string,mixed> $clip Piece.
 	 */
 	public static function clean( array $clip ): void {
+		array_map( array( self::class, 'clean' ), $clip['turns'] ?? array() );
 		$file = (string) ( $clip['file'] ?? '' );
 		if ( str_starts_with( basename( $file ), self::FILES ) && is_file( $file ) ) {
 			wp_delete_file( $file );
@@ -387,6 +483,9 @@ final class Clip {
 			throw new RenderException( 'The sound is too short for a video.' );
 		}
 		$cost = $this->video_price( $clip, $clip['seconds'] );
+		if ( ! empty( $clip['split'] ) ) {
+			return $this->film_halves( $clip, intdiv( $cost, 2 ) );
+		}
 		( $this->check )( $cost );
 		$request = new Request(
 			implode( ' ', $clip['sentences'] ),
@@ -399,13 +498,55 @@ final class Clip {
 			$clip['file'],
 			$clip['seconds'],
 			$clip['picture'],
-			Motion::prompt( $clip['language'], (string) ( $clip['motion'] ?? '' ) ),
+			empty( $clip['turns'] ) ? Motion::prompt( $clip['language'], (string) ( $clip['motion'] ?? '' ) ) : Pair::prompt( $clip ),
 			$clip['model'],
 			(int) ( $clip['attachment'] ?? 0 ),
 			(int) ( $clip['person'] ?? 0 ),
 			...self::figure( $clip )
 		);
 		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
+		self::clean( $clip );
+		return $clip;
+	}
+
+	/**
+	 * Orders one video for each half of the picture. An order that has left is noted at once, so
+	 * a second try orders only what is missing.
+	 *
+	 * @param array<string,mixed> $clip Piece with turns.
+	 * @param int                 $cost Price of one of the two.
+	 * @return array<string,mixed>
+	 * @throws RenderException|RenderLimit As advance().
+	 */
+	private function film_halves( array $clip, int $cost ): array {
+		$clip['orders'] ??= array();
+		( $this->check )( $cost * ( 2 - count( $clip['orders'] ) ) );
+		foreach ( array( 0, 1 ) as $side ) {
+			if ( isset( $clip['orders'][ $side ] ) ) {
+				continue;
+			}
+			$half    = Pair::half( $clip, $side, $this->host, $this->process );
+			$request = new Request(
+				implode( ' ', array_merge( array(), ...array_column( array_filter( $clip['turns'], static fn( array $turn ): bool => $turn['side'] === $side ), 'sentences' ) ) ),
+				$clip['language'],
+				$clip['title'],
+				$clip['presenter'],
+				$clip['voice'],
+				$half['picture'],
+				$clip['overlay'],
+				$half['sound'],
+				$clip['seconds'],
+				$half['picture'],
+				Motion::prompt( $clip['language'] ),
+				$clip['model']
+			);
+			$clip    = $this->pay( $clip, self::SENDING, self::SENDING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
+
+			$clip['orders'][ $side ] = $clip['order'];
+			$this->keep( $clip );
+		}
+		$clip['step'] = self::FILMING;
+		$clip         = $this->keep( $clip );
 		self::clean( $clip );
 		return $clip;
 	}
@@ -478,6 +619,16 @@ final class Clip {
 	 */
 	private function ask( array &$clip ): ?Status {
 		try {
+			if ( self::FILMING === $clip['step'] && ! empty( $clip['split'] ) ) {
+				// One half alone is no video: failed if one has failed, done if both are.
+				foreach ( $clip['orders'] as $order ) {
+					$status = $this->driver->poll( $order, $this->key );
+					if ( Status::DONE !== $status->state ) {
+						break;
+					}
+				}
+				return $status;
+			}
 			$status = $this->driver->poll( $clip['order'], $this->key );
 		} catch ( \Throwable $error ) {
 			$clip = $this->missed( $clip, $error );
@@ -529,13 +680,14 @@ final class Clip {
 	}
 
 	/**
-	 * Price of the video; services count whole seconds.
+	 * Price of the video; services count whole seconds. A split clip is two videos.
 	 *
 	 * @param array<string,mixed> $clip    Piece.
 	 * @param float               $seconds Length.
 	 */
 	private function video_price( array $clip, float $seconds ): int {
-		return (int) ceil( ceil( $seconds ) * (float) $this->prices['usd_per_minute'] / 60 * 1000000 - 1e-6 ) + (int) ( $clip['extra_micro'] ?? 0 );
+		$one = (int) ceil( ceil( $seconds ) * (float) $this->prices['usd_per_minute'] / 60 * 1000000 - 1e-6 ) + (int) ( $clip['extra_micro'] ?? 0 );
+		return empty( $clip['split'] ) ? $one : 2 * $one;
 	}
 
 	/**
