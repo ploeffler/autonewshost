@@ -294,11 +294,11 @@ final class Looks {
 		foreach ( $people as $number => $person ) {
 			$found[ $number ] = is_array( $person ) ? self::person( $person, (int) $number, $files ) : $person;
 		}
-		if ( $found ) {
+		if ( $found && isset( $job['presenter'] ) ) {
 			$job['presenter'] = $found[0];
-			if ( isset( $job['co_presenters'] ) ) {
-				$job['co_presenters'] = array_slice( $found, 1 );
-			}
+		}
+		if ( $found && isset( $job['co_presenters'] ) ) {
+			$job['co_presenters'] = array_slice( $found, 1 );
 		}
 		return array( $job, $files );
 	}
@@ -334,7 +334,7 @@ final class Looks {
 			if ( isset( $person['figure'] ) || isset( $person['image'] ) ) {
 				continue;
 			}
-			$id = (int) ( $person['id'] ?? ( 0 === $number ? $speaker : 0 ) );
+			$id      = (int) ( $person['id'] ?? ( 0 === $number ? $speaker : 0 ) );
 			$found[] = array(
 				'name' => $name,
 				'why'  => $id ? self::why( $id ) : self::WHY_NONE,

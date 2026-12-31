@@ -7,7 +7,10 @@
 
 // phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.DiscouragedPHPFunctions -- local test files.
 
+use Autonewshost\Data\Installer as DataInstaller;
+use Autonewshost\Data\Log;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
@@ -89,6 +92,23 @@ class ScriptsTest extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * The job of one presenter who has their own picture.
+	 *
+	 * @param int $image Attachment.
+	 * @return array<string,mixed>
+	 */
+	private function job_with_picture( int $image ): array {
+		$job               = $this->job();
+		$job['episode_id'] = 31;
+		$job['presenter']   = array(
+			'name'             => 'Anna',
+			'voice'            => '',
+			'image_attachment' => $image,
+		);
+		return $job;
+	}
+
 	private function scripts( ?Process $process = null, ?string $sources = null ): Scripts {
 		$process = $process ?? new Process();
 		return new Scripts( $process, new Host( $process ), $sources ?? $this->sources );
@@ -135,38 +155,31 @@ class ScriptsTest extends WP_UnitTestCase {
 	public function test_the_own_picture_of_the_moderation_goes_next_to_the_job(): void {
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 		$path  = (string) get_attached_file( $image );
-		$job   = $this->job();
-		$job['episode_id'] = 31;
-		$job['presenter']  = array(
-			'name'             => 'Anna',
-			'voice'            => '',
-			'image_attachment' => $image,
-		);
+		$job   = $this->job_with_picture( $image );
 		$this->scripts()->render( $this->work, $job, 30 );
-
 		$written = json_decode( (string) file_get_contents( $this->work . '/job.json' ), true );
 		$this->assertSame( 'presenter.jpg', $written['presenter']['image'], 'The scripts read a file name, not an attachment.' );
 		$this->assertArrayNotHasKey( 'image_attachment', $written['presenter'] );
 		$this->assertFileExists( $this->work . '/presenter.jpg' );
-		$this->assertSame( file_get_contents( $path ), file_get_contents( $this->work . '/presenter.jpg' ) );
+		$this->assertSame( (string) file_get_contents( $path ), (string) file_get_contents( $this->work . '/presenter.jpg' ) );
 		wp_delete_file( $path );
 	}
 
 	public function test_the_history_of_the_episode_says_who_the_video_cannot_show(): void {
-		$newsroom              = \Autonewshost\Newsroom\Repository::find( 'allgemein' )->id;
-		$member                = \Autonewshost\Newsroom\Repository::staff( $newsroom, \Autonewshost\Newsroom\Roles::PRESENTER )[0];
-		$job                   = $this->job();
-		$job['episode_id']     = 31;
-		update_option( \Autonewshost\Staff\Speaker::PREFIX . 31, array( 'id' => $member->id ) );
+		DataInstaller::maybe_upgrade();
+		$job = array( 'episode_id' => 31 ) + $this->job();
 		$this->scripts()->render( $this->work, $job, 30 );
-
 		$this->assertSame(
-			array( array( 'name' => 'Anna', 'why' => 'none' ) ),
-			\Autonewshost\Render\Avatar\Looks::noted( 31 ),
+			array(
+				array(
+					'name' => 'Anna',
+					'why'  => 'none',
+				),
+			),
+			Looks::noted( 31 ),
 			'No figure and no own picture: the history says so.'
 		);
-		$this->assertContains( 'render_moderation', array_column( \Autonewshost\Data\Log::of( 'episode', 31 ), 'action' ) );
-		delete_option( \Autonewshost\Staff\Speaker::PREFIX . 31 );
+		$this->assertContains( Looks::LOG, array_column( Log::of( 'episode', 31 ), 'action' ) );
 	}
 
 	public function test_the_scripts_run_in_the_folder_of_the_job_with_the_voices(): void {

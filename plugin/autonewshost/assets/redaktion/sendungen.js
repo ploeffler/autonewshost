@@ -2201,7 +2201,7 @@ audio.anh-s-media { background: none; }
 				: el(
 					Part,
 					{ title: __( 'Files', 'autonewshost' ), state: Object.keys( slots ).filter( ( slot ) => studio.media[ slot ].id ).map( ( slot ) => slots[ slot ][ 0 ] ).join( ', ' ) || __( 'No files', 'autonewshost' ) },
-					el( 'p', { className: 'anh-s-soft' }, __( 'With OpenHands everything is used. This server shows the presenter only with the render scripts of worker/ (with their own picture or as a figure), otherwise neither presenter nor sources, and the history of the episode says so. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-s-soft' }, __( 'With OpenHands everything is used. This server shows the presenter only with the render scripts from worker/ (with their own picture or as a figure); without them neither presenter nor sources, and the history of the episode says so. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) ),
 					Object.keys( slots ).map( ( slot ) => el( Slot, { key: slot, studio, slot, onStudio: setSaved } ) )
 				)
 		);
