@@ -25,6 +25,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Reparaturseite zeigt Fortschritt und 0 Ergebnisse (bisher 1.6.1) | #528 | N-C |
 | Moderation im Video: eigenes Bild, fehlendes Erscheinungsbild (bisher 1.6.1) | #529, #535 | N-D |
 | Kein stilles Ausweichen auf OpenHands (bisher 1.6.1) | #533 | N-E |
+| Abgelehntes Video (Inhaltsprüfung) verständlich melden (bisher 1.6.1) | #538 | N-F |
 | Abschluss und Release | – | X-A, R-A |
 
 ## 2. Wellen
@@ -39,7 +40,7 @@ Die Nummern schließen an 1.5 an.
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
 | 35 | V-E, M-A | L, M | Welle 34 gemergt |
 | 36 | N-A, N-C | M, S | sofort, neben Welle 35 (eigene Dateien) |
-| 37 | N-B, N-D, N-E | L, M, L | Wellen 35 und 36 gemergt |
+| 37 | N-B, N-D, N-E, N-F | L, M, L, M | Wellen 35 und 36 gemergt |
 | 38 | X-A, dann R-A | L, S | Welle 37 gemergt; R-A nach bestandener Gesamtabnahme und erst, wenn Peter den Halt aufhebt |
 
 **Warum diese Reihenfolge**
@@ -78,10 +79,11 @@ Wellen 36 und 37 (Pfade unter `src/`):
 | Zeile | Dateien |
 |---|---|
 | N-A | `Newsdesk/Fetch/`, `Newsdesk/Connectors/`, `Newsdesk/Connections/`, `tests/faktencheck/` |
-| N-B | `Newsdesk/Connectors/`, `Newsdesk/AI/`, `Newsdesk/Mcp/`, `Newsdesk/Fetch/`, `Newsdesk/Publish/Image/ElevenLabs.php`, `Fal/` (nur Konnektorliste) |
+| N-B | `Newsdesk/Connectors/`, `Newsdesk/AI/`, `Newsdesk/Mcp/`, `Newsdesk/Fetch/` (ohne `Drivers/Http.php`), `Newsdesk/Publish/Image/ElevenLabs.php`, `Fal/` (nur Konnektorliste) |
 | N-C | `Newsdesk/Publish/Repair.php`, `StoryRepair.php`, `Newsdesk/Admin/SettingsPage.php`, `assets/newsdesk/admin-repair.js`, `admin.css` |
 | N-D | `worker/`, `Render/Local/`, `Render/Avatar/Looks.php`, Sendungs- und Teamseite |
 | N-E | `Render/Core/`, `Newsdesk/Api/`, `Newsdesk/Connections/`, `Approval/` |
+| N-F | `Newsdesk/Fetch/Drivers/Http.php`, `Anchor/`, `Clip/`, `Render/Avatar/` (ohne `Looks.php`), `docs/moderation.md`, `docs/avatare.md` |
 
 `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A; die Zeilen nennen ihre Texte im PR unter „Doku“ und ergänzen die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
 
@@ -167,6 +169,9 @@ Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hän
 - N-D (M, Welle 37): #529 und #535, eine gemeinsame Stelle für den Hinweis im Verlauf.
 - N-E (L, Welle 37): #533. Entschieden (Peter, 31.12.2026, Karte „Ja, abschalten mit Hinweis“): Das stille Ausweichen auf OpenHands bei Texten ist auch bei bestehenden Installationen aus; der Fehler wird angezeigt, je Verbindung wieder einschaltbar.
 
+### N-F Abgelehntes Video verständlich melden
+M · Welle 37 · #538 (Peter, 31.12.2026: „538 bitte auch noch“). Nach V-E und N-A, weil beide dieselben Dateien ändern. Die Inhaltsprüfung wird nicht gelockert, nichts wird von selbst neu bestellt.
+
 ### X-A Abschluss
 L · Welle 38 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
@@ -186,7 +191,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
 | Claude | V-B bis V-E, Z-C, F-A | Schlüssel und Kosten |
 | OpenHands | N-C, N-D | klar umrissene Dateien und Prüfungen |
-| Claude | N-A, N-B, N-E | Zugänge und Kosten |
+| Claude | N-A, N-B, N-E, N-F | Zugänge und Kosten |
 | Claude | R-A | Release |
 
 ## 6. Entscheidungen (Peter, 31.12.2026, Karten)
@@ -224,6 +229,6 @@ Jeweils einzeln, erst wenn es so weit ist:
 
 - Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten. **Ausnahme:** Mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme, das kostet je Folge.
 - Die Abnahmepunkte aus #498.
-- Die Abnahmepunkte aus #516, #523, #524, #526, #528, #529, #533 und #535.
+- Die Abnahmepunkte aus #516, #523, #524, #526, #528, #529, #533, #535 und #538.
 - Ein unerprobter Sandbox-Treiber ist ab Werk aus und als „unerprobt“ gekennzeichnet; X-A nennt ihn im Abnahmebericht.
 - Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472, #482 und #492, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
