@@ -4,7 +4,7 @@ Stand 31.12.2026, `main` mit allen Zeilen der Wellen 31 bis 38 (Basis `d711e44`,
 
 ## So wurde geprüft
 
-Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 und der Erweiterung GD; die WP-Testsuite lief nicht (kein `WP_TESTS_DIR` eingerichtet, siehe unten).
+Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 (GD, ZIP, FFmpeg) und einer eigenen WordPress-Testinstallation mit MariaDB 11.8.
 
 - **Prüfbericht:** `bin/verify.sh` mit eingerichteter WP-Testsuite (Lint, Unit-Tests, WP-Testsuite), vollständige Ausgabe im PR.
 - **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt (5.317 Texte, davon 297 neu in 1.6), alle 25 Sprachen nachgezogen, die 89 neuen Texte des Nachrichtenteils in die 22 maschinellen Sprachen übersetzt, `.mo` und die 750 JSON-Dateien der Skripte neu gebaut; die Übersetzungstests der Unit-Suite prüfen Vollständigkeit und Kopfzeilen.
