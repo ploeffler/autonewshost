@@ -48,6 +48,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/meldungen/{id}/aussagen/{key}` | `anh_review_scripts` |
 | `GET` | `/meldungen/{id}/pruefung` | `anh_view` |
 | `POST` | `/meldungen/{id}/pruefung` | `anh_review_scripts` |
+| `POST` | `/meldungen/{id}/gegenrecherche` | `anh_counter_research` |
 | `GET` | `/meldungen/{id}/bild` | `anh_manage_media` |
 | `POST` | `/meldungen/{id}/bild` | `anh_manage_media` |
 | `POST` | `/meldungen/{id}/freigabe` | `anh_approve_episodes` |
@@ -104,6 +105,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/studios/{id}/szenen/bilder` | `anh_manage_studio` |
 | `GET` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
 | `POST` | `/sendungen/studios/{id}/szenen/bilder/{job}` | `anh_manage_studio` |
+| `GET` | `/sendungen/studios/{id}/szenen/vorhanden` | `anh_manage_studio` |
+| `POST` | `/sendungen/studios/{id}/szenen/wahl` | `anh_manage_studio` |
 | `GET` | `/sendungen/studios/{id}/ablage` | `anh_manage_studio` |
 | `POST` | `/sendungen/studios/{id}/ablage` | `anh_manage_studio` |
 | `POST` | `/sendungen/studios/{id}/ablage/{entry}` | `anh_manage_studio` |
@@ -127,6 +130,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/startbilder/{id}/bilder/{cell}` | `anh_manage_shows` |
 | `POST` | `/startbilder/{id}/bilder/{cell}/vorschau` | `anh_manage_shows` |
 | `POST` | `/startbilder/{id}/bilder/{cell}/datei` | `anh_manage_shows` |
+| `GET` | `/startbilder/{id}/vorhanden` | `anh_manage_shows` |
+| `POST` | `/startbilder/{id}/bilder/{cell}/wahl` | `anh_manage_shows` |
 | `POST` | `/startbilder/folgen/{id}` | `anh_approve_episodes` |
 | `GET` | `/videos` | `anh_view` |
 | `POST` | `/videos` | `anh_manage_studio` |
@@ -147,6 +152,22 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/{id}` | `anh_manage_newsrooms` |
 | `DELETE` | `/redaktion/{id}` | `anh_manage_newsrooms` |
 | `POST` | `/redaktion/{id}/status` | `anh_manage_newsrooms` |
+| `GET` | `/redaktion/{id}/gegenrecherche` | `anh_view` |
+| `POST` | `/redaktion/{id}/gegenrecherche` | `anh_manage_newsrooms` |
+| `GET` | `/redaktion/{id}/newsletter` | `anh_manage_newsletter` |
+| `POST` | `/redaktion/{id}/newsletter` | `anh_manage_newsletter` |
+| `POST` | `/redaktion/{id}/newsletter/{edition}/freigeben` | `anh_manage_newsletter` |
+| `POST` | `/redaktion/{id}/newsletter/{edition}/verwerfen` | `anh_manage_newsletter` |
+| `GET` | `/redaktion/{id}/clip` | `anh_view` |
+| `POST` | `/redaktion/{id}/clip` | `anh_manage_newsrooms` |
+| `GET` | `/redaktion/{id}/meldungen/{story}/clip` | `anh_view` |
+| `POST` | `/redaktion/{id}/meldungen/{story}/clip/text` | `anh_manage_media` |
+| `POST` | `/redaktion/{id}/meldungen/{story}/clip/sprechtext` | `anh_manage_media` |
+| `POST` | `/redaktion/{id}/meldungen/{story}/clip/bestellen` | `anh_manage_media` |
+| `GET` | `/redaktion/{id}/meldungen/{story}/clip/datei` | `anh_view` |
+| `GET` | `/redaktion/{id}/meldungen/{story}/clip/untertitel` | `anh_view` |
+| `POST` | `/redaktion/{id}/meldungen/{story}/clip/freigeben` | `anh_approve_episodes` |
+| `POST` | `/redaktion/{id}/meldungen/{story}/clip/zuruecknehmen` | `anh_approve_episodes` |
 | `POST` | `/redaktion/{id}/freigaberegeln` | `anh_manage_newsrooms` |
 | `GET` | `/redaktion/{id}/ablage` | Administrator |
 | `POST` | `/redaktion/{id}/ablage` | Administrator |
@@ -271,11 +292,14 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/einladung/ansehen` | Geheimnis des Einladungslinks als `secret` |
 | `POST` | `/einladung/code` | wie oben |
 | `POST` | `/einladung/annehmen` | wie oben |
+| `GET` | `/meldungsclip/{newsroom}/{id}/video` | öffentlich, nur ein freigegebener, aktueller Clip |
+| `GET` | `/meldungsclip/{newsroom}/{id}/untertitel` | wie oben |
 
 - **`/public/sendungen`** liefert den Inhalt des Bausteins **Sendungen mit Wiedergabeliste**: `keys` (Kennungen der Einträge) und fertige HTML-Teile. Parameter: `newsroom`, `show`, `limit` (1 bis 50, Vorgabe 10), `reels` (Vorgabe `true`), `lang` und `locale`. `/public/sendungen/{key}` liefert `key`, `title` und `html` (Player) eines Eintrags; mit `uid` bekommen die Elemente eigene Kennungen. Es erscheint nur, was auch die Seite zeigt: veröffentlichte Folgen ohne Passwort und freigegebene Kurzvideos. Gibt es den Eintrag nicht mehr, kommt 404. Die Antwort darf kurz zwischengespeichert werden.
 - **`/tick`** stößt fällige Aufträge an und antwortet mit `jobs` und `complete`. Höchstens ein Lauf alle 20 Sekunden, sonst 429.
 - **`/job/{id}/result`** nimmt das Ergebnis eines Render-Auftrags als ZIP im Formularfeld `file` an.
 - **`/einladung/…`** stehen hinter der Annahmeseite. Das Geheimnis gehört in den Inhalt der Anfrage, nie in die Adresse; siehe [Einladungen](#einladungen).
+- **`/meldungsclip/{newsroom}/{id}/…`** liefern Video und Untertitel eines Clips an der Meldung, ohne Anmeldung, aber nur solange er freigegeben und aktuell ist. Sie antworten ohne Zwischenspeicher, damit eine Korrektur alle sofort erreicht, und nehmen `Range` für Teilstücke. Siehe [clips-meldung.md](clips-meldung.md).
 
 ## Felder je Bereich
 
@@ -292,6 +316,25 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - `GET /meldungen/{id}`: `episodes` nennt die Folgen, in denen die Meldung vorkommt (`id`, `show`, `time`, `start` in Sekunden, `url`).
 - `/meldungen/folgen/{id}` beschreibt, was einer Folge zur Auswahl stand: `episode`, `counts` (`in`, `held`, `out`), `recorded`, `cut`, `gone`, `days`. `…/meldungen` listet die Meldungen mit `state`, `reason` und `detail`; Filter sind `state`, `media` (`several`, `single`) und `search`.
+- `POST /meldungen/{id}/gegenrecherche` startet die Gegenrecherche von Hand und antwortet mit der Meldung wie `GET`. Sie braucht das Recht `anh_counter_research` in ihrer Redaktion, eine eingerichtete Suche und einen freien Platz im Tageslimit; sonst kommt 409, und die Meldung bleibt, wie sie ist.
+
+### Gegenrecherche
+
+- `GET /redaktion/{id}/gegenrecherche`: `enabled`, `drafts` (auch Entwürfe durchsuchen), `allow` und `block` (erlaubte und gesperrte Domains, je eine Liste), `daily_cost` (Grenze der Redaktion je Tag, in der Währung der Website), dazu `unavailable` (Grund, warum sie sich nicht einschalten lässt, leer wenn nicht), `total_daily_cost` und `currency` (Grenze der ganzen Website), `researcher` (`name`, `active` der virtuellen Person, die sucht, sonst `null`) und `can.edit`.
+- `POST /redaktion/{id}/gegenrecherche` nimmt dieselben Felder; ein fehlendes bleibt, wie es ist. Antwort ist der neue Stand. Ohne Verbindung für die Suche und für Artikeltexte nennt `unavailable` den Grund.
+
+### Newsletter
+
+- `GET /redaktion/{id}/newsletter`: `settings` (`enabled`, `weekday` 1 bis 7, `time`, `language`, `max_stories`, `min_stories`, `virtual`, `plugin`, `list`, `send`), `languages` (mögliche Sprachen), `plugins` (gefragte Newsletter-Plugins mit `active`), `lists` (ihre Listen), `editions` (die letzten Ausgaben mit `handover`), `skipped` (Wochen ohne Ausgabe) und `feed` (Adresse des Feeds).
+- `POST /redaktion/{id}/newsletter` nimmt dieselben Felder; ein fehlendes bleibt, wie es ist. Antwort ist der neue Stand.
+- `POST …/newsletter/{edition}/freigeben` verlangt `version`, die Fassung, die gelesen wurde; ist sie nicht mehr die aktuelle, kommt 409. `…/verwerfen` braucht kein Feld. Beide antworten mit dem Stand der Redaktion. Siehe [newsletter.md](newsletter.md).
+
+### Clip einer Meldung
+
+- `GET /redaktion/{id}/clip`: Vorgaben der Redaktion für Clips: `person`, `studio`, `format`, `seconds`, `daily_usd`. `POST` nimmt dieselben Felder; ein fehlendes bleibt, wie es ist. Siehe [clips-meldung.md](clips-meldung.md).
+- `GET /redaktion/{id}/meldungen/{story}/clip`: `locked` (Grund, warum nichts geht, leer wenn nicht), `defaults`, `choices` (`people`, `studios`, `formats`, `seconds`), `clip` (`text`, `length`, `too_long`, `stale_text`, `quote`, `video`, `release`, `posts`) oder `null`, `reels`, `post` (ob es einen Beitrag gibt), `channels` (mögliche Kanäle, nur mit dem Recht zum Freigeben), `settings` und `can` (`make`, `release`, `settings`).
+- `…/clip/text` schreibt den Text neu und nennt den Preis dafür; Felder sind `person`, `studio`, `format` und `seconds`. `…/clip/sprechtext` nimmt einen geänderten Text (`core`) samt Wahl an und prüft ihn gegen die Meldung; Wörter und Zahlen ohne Beleg kommen als 400 zurück. `…/clip/bestellen` bestellt das gezeigte Angebot: `quote` (Kennung des Angebots) und `again` (noch einmal bestellen, obwohl es einen Clip dazu gibt oder er gescheitert ist). Alle drei antworten mit dem Fenster wie `GET`.
+- `…/clip/datei` und `…/clip/untertitel` liefern Video und Untertitel mit Anmeldung; `…/clip/freigeben` nimmt `video` (Kennung der gesehenen Fassung) und `channels`, `…/clip/zuruecknehmen` nimmt den Clip aus dem Beitrag und von den Kanälen. Beide antworten mit dem Fenster.
 
 ### Sendungen
 
@@ -330,14 +373,19 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `…/szenen/preis`: `scene`, `prompt` (Blickwinkel), `model`, `template` (Schlüssel einer Szene, `background` oder leer). `…/szenen/bilder` bestellt; dazu `id` (selbst gewählte UUID) und `usd` (der gezeigte Preis). `GET …/bilder/{job}` liest den Stand, `POST` holt ein fertiges Bild kostenlos noch einmal ab. Ins Studio kommt ein Bild erst mit dem Speichern des Studios.
 
 - Mit `show` (Nummer einer Sendung, die dieses Studio benutzt) gilt für neue Bilder der Darstellungsstil dieser Sendung: bei `GET …/szenen` in der Abfrage, bei `…/szenen/preis` und `…/szenen/bilder` im Inhalt. Die Antwort nennt sie in `show` (`id`, `title`, `style`, `style_name`, `style_text`), sonst `null`.
+- `GET …/szenen/vorhanden`: was eine Quelle an Bildern für eine Szene anbietet. Abfrage: `picker` (`studio`, `mediathek` oder `fal`) und `search`. Die Mediathek nur mit dem WordPress-Recht `upload_files`, `fal` nur für Administratoren. Nichts wird gespeichert.
+- `POST …/szenen/wahl`: nimmt ein vorhandenes Bild für eine Szene. `scene`, `picker` (`studio` oder `mediathek`), `id` (Anhang), `source` und `rights` (dürfen fehlen, wo das Bild sie kennt), dazu `show` für den Stil. Antwort sind die Szenen wie `GET …/szenen`. Ins Studio kommt das Bild erst mit dem Speichern des Studios.
 
 ### Startbilder
 
 - `GET /startbilder` ohne Nummer liefert nur den Vorschlag für neue Sendungen (`suggested`).
 - `GET /startbilder/{id}`: `settings` (`on`, `landscape`, `portrait`, `limit`, `spent`), `service`, `fal`, `studio`, `people`, `cells`, `waiting`, `can`. Eine Zelle heißt `{Person}-{Szene}-{landscape|portrait}` und hat in `state` einen dieser Werte: `missing`, `present`, `stale` (mit Grund in `changed`), `working`, `failed`, `review`.
-- `POST /startbilder/{id}`: `on`, `landscape`, `portrait`, `limit` (US-Dollar im Monat; nur mit dem Recht auf Kosten).
+- `POST /startbilder/{id}`: `on`, `landscape`, `portrait`, `limit` (US-Dollar im Monat; nur mit dem Recht auf Kosten), dazu `pose`, `own`, `nodesk` und `room` für die Haltung und den Raum.
 - `…/preis`: `cells`, bei einer Korrektur `fix`; Antwort `count`, `usd`, `refusal` (warum nicht bestellt werden kann). `…/bilder`: `orders` (Zelle → selbst gewählte UUID), `usd`, `fix`.
-- `…/bilder/{cell}`: `text` ändert die Beschreibung, `action` ist `take` oder `drop` (mit `image`) oder `again`. `…/vorschau` baut aus `text` den ganzen Auftragstext und nennt unbekannte Bausteine in `unknown`. `…/datei`: Formular mit `file` und `confirmed`.
+- `…/bilder/{cell}`: `text` ändert die Beschreibung, `pose` die Haltung, `action` ist `take` oder `drop` (mit `image`) oder `again`. `…/vorschau` baut aus `text` und der Wahl von Haltung und Raum den ganzen Auftragstext und nennt unbekannte Bausteine in `unknown`. `…/datei`: Formular mit `file` und `confirmed`.
+- Haltung (`pose`): `scene` (die Haltung der Szene), `standing`, `beside`, `chair`, `close`, `own` (mit `own`, höchstens 200 Zeichen) oder `picture` (aus einem Bild, mit `pose_image` und `pose_source`). `picture` gilt nur für eine Zelle, nicht für die ganze Sendung, und `pose_source` ist `startbilder`, `studio` oder `mediathek`. `nodesk` lässt Pult und Tisch weg. Siehe [sendungstypen.md](sendungstypen.md).
+- `GET /startbilder/{id}/vorhanden`: was eine Quelle für eine Zelle anbietet. Abfrage: `cell`, `source` (`startbilder`, `studio`, `mediathek`, `fal`; die Mediathek nur mit dem Recht `upload_files`, `fal` nur für Administratoren) und `search`. Nichts wird gespeichert und nichts bestellt.
+- `POST /startbilder/{id}/bilder/{cell}/wahl`: nimmt ein vorhandenes Bild. `source` wie oben mit `id` (Anhang) oder, für `fal`, `picture` (Kennung bei fal) und `cursor` (die Seite, auf der es stand), dazu `confirmed`, dass das Bild verwendet werden darf und die gezeigte Person einverstanden ist. Ein gewähltes Bild gilt erst mit dem Übernehmen; das bisherige bleibt bis dahin, und gelöscht wird nichts.
 - `POST /startbilder/folgen/{id}` lässt diese eine Folge mit dem Porträt produzieren.
 
 ### Clips
