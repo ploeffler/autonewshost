@@ -34,7 +34,7 @@ final class Settings {
 	 * Settings of a show.
 	 *
 	 * @param int $show Show.
-	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float}
+	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float,pose:string,own:string,nodesk:bool,room:string} The last four: see Poses.
 	 */
 	public static function get( int $show ): array {
 		$meta = $show > 0 ? get_post_meta( $show, self::META, true ) : array();
@@ -44,6 +44,10 @@ final class Settings {
 			self::LANDSCAPE => (bool) ( $meta[ self::LANDSCAPE ] ?? true ),
 			self::PORTRAIT  => (bool) ( $meta[ self::PORTRAIT ] ?? false ),
 			'limit'         => max( 0.0, (float) ( $meta['limit'] ?? self::LIMIT ) ),
+			'pose'          => (string) ( $meta['pose'] ?? Poses::SCENE ),
+			'own'           => (string) ( $meta['own'] ?? '' ),
+			'nodesk'        => ! empty( $meta['nodesk'] ),
+			'room'          => (string) ( $meta['room'] ?? '' ),
 		);
 	}
 
@@ -55,7 +59,7 @@ final class Settings {
 	 */
 	public static function save( int $show, array $values ): void {
 		$stored = self::get( $show );
-		update_post_meta( $show, self::META, array_intersect_key( $values, $stored ) + $stored );
+		update_post_meta( $show, self::META, wp_slash( array_intersect_key( $values, $stored ) + $stored ) );
 	}
 
 	/**

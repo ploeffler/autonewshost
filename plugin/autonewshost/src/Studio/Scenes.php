@@ -49,6 +49,21 @@ final class Scenes {
 		'breaking' => 'Medium shot of the news desk from the front at eye level, with stronger contrast and red accent light, urgent but orderly.',
 	);
 
+	/**
+	 * The same viewpoints without a news desk, for the scenes that have one.
+	 */
+	public const DESKLESS = array(
+		'total'    => 'Wide shot of the whole empty studio from the front, slightly raised camera: screens, free floor and lighting rig are visible.',
+		'desk'     => 'Medium shot of the studio from the front at eye level, with free floor in the middle and a calm wall behind it, so that one presenter can stand in front.',
+		'screen'   => 'Medium shot of the studio from a slight angle, with one large screen on the wall and free floor beside it. The screen shows a soft abstract glow only.',
+		'pair'     => 'Medium shot of the studio from the front at eye level, with free floor for two presenters side by side.',
+		'breaking' => 'Medium shot of the studio from the front at eye level, with free floor, stronger contrast and red accent light, urgent but orderly.',
+	);
+
+	private const NO_DESK          = 'There is no desk and no table in the picture, even if a text below or an attached picture has one.';
+	private const TEMPLATE_NO_DESK = 'The attached picture shows the same studio. Keep its room, materials, colours and light and all furniture except desks and tables, which are left out; the viewpoint of the camera changes.';
+	private const RESTYLE_NO_DESK  = 'The attached picture shows the same studio. Keep its room and materials and all furniture except desks and tables recognisable as far as the visual style of the scene given below allows, and show all of it in that style, even if the attached picture looks different. The viewpoint of the camera changes too.';
+
 	private const TASK     = '%s picture of an empty television news studio, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
 	private const TEMPLATE = 'The attached picture shows the same studio. Keep its room, furniture, materials, colours and light; only the viewpoint of the camera changes.';
 
@@ -77,6 +92,7 @@ final class Scenes {
 				'file'      => self::file( $entry['id'] ),
 				'origin'    => self::origin( $entry['id'] ),
 				'viewpoint' => self::VIEWPOINTS[ $scene ],
+				'deskless'  => self::DESKLESS[ $scene ] ?? '',
 			);
 		}
 		$edit  = null === StudioActions::deny( $actor, $id );
@@ -121,7 +137,8 @@ final class Scenes {
 	 *
 	 * @param Actor               $actor Who asks.
 	 * @param int                 $id    Existing studio.
-	 * @param array<string,mixed> $input scene, prompt (viewpoint), model, template (key of a scene, "background" or empty), show (whose visual style applies).
+	 * @param array<string,mixed> $input scene, prompt (viewpoint), model, template (key of a scene, "background" or empty), show (whose visual style applies),
+	 *                                   nodesk (version without a news desk, for the scenes in DESKLESS).
 	 * @return array{usd:float|null,refusal:string}|\WP_Error
 	 */
 	public static function price( Actor $actor, int $id, array $input ) {
@@ -248,7 +265,9 @@ final class Scenes {
 			}
 		}
 		$viewpoint = trim( sanitize_textarea_field( NewsroomGuard::text( $input['prompt'] ?? '' ) ) );
-		$style     = self::prompt( $id, '' === $viewpoint ? self::VIEWPOINTS[ $scene ] : $viewpoint, $picture > 0, $show );
+		$nodesk    = isset( self::DESKLESS[ $scene ] ) && filter_var( $input['nodesk'] ?? false, FILTER_VALIDATE_BOOLEAN );
+		$usual     = $nodesk ? self::DESKLESS[ $scene ] : self::VIEWPOINTS[ $scene ];
+		$style     = self::prompt( $id, '' === $viewpoint ? $usual : $viewpoint, $picture > 0, $show, $nodesk );
 		if ( mb_strlen( $style['text'] ) > ImageMaker::MAX_PROMPT ) {
 			/* translators: 1: number of characters, 2: highest number of characters. */
 			return NewsroomGuard::invalid( array( sprintf( __( 'Station style, studio texts and viewpoint are too long together: %1$d of at most %2$d characters. Shorten one of them.', 'autonewshost' ), mb_strlen( $style['text'] ), ImageMaker::MAX_PROMPT ) ) );
@@ -272,16 +291,21 @@ final class Scenes {
 	 * @param string              $viewpoint What the camera sees.
 	 * @param bool                $template  Whether a picture is sent along.
 	 * @param array<string,mixed> $show      Show whose visual style applies, empty for none.
+	 * @param bool                $nodesk    Whether desk and table are left out.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function prompt( int $id, string $viewpoint, bool $template, array $show ): array {
+	private static function prompt( int $id, string $viewpoint, bool $template, array $show, bool $nodesk ): array {
 		$layers = Layers::studio( $id, (int) ( $show['id'] ?? 0 ) );
 		$style  = Prompt::snapshot( $layers + array( Prompt::EPISODE => array( 'framing' => $viewpoint ) ) );
 		// Only the scene counts: a style with another word for the person would describe somebody.
 		$word = Styles::all()[ $show['style'] ?? '' ]['scene']['word'] ?? Styles::word( $show );
 		$task = sprintf( self::TASK, ucfirst( $word ) );
 		if ( $template ) {
-			$task .= ' ' . ( isset( $layers[ Prompt::SHOW ] ) ? self::RESTYLE : self::TEMPLATE );
+			$keep  = $nodesk ? array( self::TEMPLATE_NO_DESK, self::RESTYLE_NO_DESK ) : array( self::TEMPLATE, self::RESTYLE );
+			$task .= ' ' . $keep[ isset( $layers[ Prompt::SHOW ] ) ? 1 : 0 ];
+		}
+		if ( $nodesk ) {
+			$task .= ' ' . self::NO_DESK;
 		}
 		array_unshift(
 			$style['parts'],

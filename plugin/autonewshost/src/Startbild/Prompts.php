@@ -53,9 +53,16 @@ final class Prompts {
 	private const KEEP = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
 
 	/**
+	 * For a pose without a desk: the one thing of the studio that may go.
+	 */
+	private const KEEP_NO_DESK = 'Keep face, hair and outfit exactly as in image 1. Keep room, colours and light of the studio as in image 2, and its furniture with one exception: leave out every desk and table, even if image 2 shows one. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	/**
 	 * The same with a visual style: the images say who and what is shown, the style how.
 	 */
 	private const RESTYLE = 'Show the person and the studio in the visual style given for each of them below, even if image 1 or image 2 looks different. As far as that style allows, the person stays recognisable by the facial features, hair and outfit of image 1, and the studio by the room and furniture of image 2. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+
+	private const RESTYLE_NO_DESK = 'Show the person and the studio in the visual style given for each of them below, even if image 1 or image 2 looks different. As far as that style allows, the person stays recognisable by the facial features, hair and outfit of image 1, and the studio by the room and furniture of image 2, with one exception: leave out every desk and table, even if image 2 shows one. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
 
 	private const ALWAYS   = 'Exactly one person. No text, no logos, no other people.';
 	private const PORTRAIT = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
@@ -76,6 +83,15 @@ final class Prompts {
 	public static function unknown( string $text ): array {
 		preg_match_all( self::BLOCK, $text, $found );
 		return array_values( array_unique( array_map( static fn( string $name ): string => '@' . $name, array_filter( $found[1], static fn( string $name ): bool => null === self::block( $name ) ) ) ) );
+	}
+
+	/**
+	 * Whether a text has the building block for scene and pose.
+	 *
+	 * @param string $text Text.
+	 */
+	public static function uses_scene( string $text ): bool {
+		return in_array( 'scene', array_column( self::pieces( $text ), 'block' ), true );
 	}
 
 	/**
@@ -110,17 +126,21 @@ final class Prompts {
 	 * @param string                            $scene  Scene.
 	 * @param string                            $format One of Settings::FORMATS.
 	 * @param string                            $word   Result of Material::word().
+	 * @param array{text:string,nodesk:bool}|null $pose  Result of Poses::words(), null for the pose of the scene.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL ): array {
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
+		$text  = '' === $text ? self::TEXT : $text;
+		$pose  = $pose && self::uses_scene( $text ) ? $pose : null;
 		$words = array(
 			'person' => 'the person from image 1',
 			'studio' => 'the studio from image 2',
-			'scene'  => self::POSES[ $scene ] ?? self::POSES['desk'],
+			'scene'  => $pose['text'] ?? self::POSES[ $scene ] ?? self::POSES['desk'],
 		);
-		$text  = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( '' === $text ? self::TEXT : $text ) ) );
+		$text  = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text ) ) );
+		$keep  = empty( $pose['nodesk'] ) ? array( self::KEEP, self::RESTYLE ) : array( self::KEEP_NO_DESK, self::RESTYLE_NO_DESK );
 		$fixed = array(
-			'task' => sprintf( self::TASK, $word, self::styled( $layers ) ? self::RESTYLE : self::KEEP ),
+			'task' => sprintf( self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] ),
 			'text' => $text,
 		);
 		if ( Settings::PORTRAIT === $format ) {

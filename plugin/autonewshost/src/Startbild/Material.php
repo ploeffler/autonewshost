@@ -100,20 +100,28 @@ final class Material {
 	 * @param array<string,mixed> $show   Show.
 	 * @param int                 $person Staff id.
 	 * @param string              $scene  Scene.
-	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string,look:string} `look`: visual style of the show, empty for none.
+	 * @param array<string,mixed> $cell   Entry of the picture, for its own pose, room and description.
+	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string,look:string,pose:string,room:string}
+	 *         `look`: visual style of the show, empty for none. `scene`: picture of the room. `pose`, `room`:
+	 *         empty for those of the scene.
 	 */
-	public static function state( array $show, int $person, string $scene ): array {
+	public static function state( array $show, int $person, string $scene, array $cell = array() ): array {
+		$choice = Poses::of( Settings::get( (int) $show['id'] ), $scene, $cell );
+		$usual  = self::scene( (int) $show['studio_id'], $scene );
+		$room   = '' === $choice['room'] ? $usual : Poses::rooms( (int) $show['studio_id'] )[ $choice['room'] ] ?? $usual;
 		$layers = self::layers( $show, $person );
 		$look   = self::person( $person, (int) $show['id'] );
 		$print  = static fn( string $level ): string => md5( (string) wp_json_encode( array_diff_key( $layers[ $level ] ?? array(), array( 'version' => 0 ) ) ) );
 		return array(
 			'picture'    => $look['image'],
 			'outfit'     => $look['outfit'],
-			'scene'      => self::scene( (int) $show['studio_id'], $scene ),
+			'scene'      => $room,
 			'appearance' => $print( Prompt::PERSON ),
 			'studio'     => $print( Prompt::STUDIO ),
 			'style'      => $print( Prompt::STATION ),
 			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
+			'pose'       => Poses::mark( $choice, (string) ( $cell['text'] ?? '' ) ),
+			'room'       => $room === $usual ? '' : $choice['room'],
 		);
 	}
 
@@ -129,7 +137,11 @@ final class Material {
 		if ( ( $then['picture'] ?? 0 ) !== $now['picture'] ) {
 			$changed[] = ( $then['outfit'] ?? 0 ) === $now['outfit'] ? 'picture' : 'outfit';
 		}
-		foreach ( array( 'scene', 'appearance', 'studio', 'style' ) as $part ) {
+		$room = array( (string) ( $then['room'] ?? '' ), (string) ( $now['room'] ?? '' ) );
+		if ( ( $then['scene'] ?? null ) !== $now['scene'] || $room[0] !== $room[1] ) {
+			$changed[] = array( '', '' ) === $room ? 'scene' : 'room';
+		}
+		foreach ( array( 'appearance', 'studio', 'style' ) as $part ) {
 			if ( ( $then[ $part ] ?? null ) !== $now[ $part ] ) {
 				$changed[] = $part;
 			}
@@ -137,6 +149,9 @@ final class Material {
 		// Pictures from before there were visual styles do not have this part.
 		if ( ( $then['look'] ?? '' ) !== $now['look'] ) {
 			$changed[] = 'look';
+		}
+		if ( ( $then['pose'] ?? '' ) !== ( $now['pose'] ?? '' ) ) {
+			$changed[] = 'pose';
 		}
 		return $changed;
 	}

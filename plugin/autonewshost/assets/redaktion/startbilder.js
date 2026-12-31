@@ -6,7 +6,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, CheckboxControl, TextControl } = wp.components;
+	const { Button, CheckboxControl, SelectControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Failure, Form, Header, Loading, link, notify, useData } = api;
 
@@ -58,6 +58,9 @@ a.anh-b-tile:hover { border-color: var(--field); }
 .anh-b input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-b .components-base-control__label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
 .anh-b input[type="text"] { min-height: 44px; font-size: 16px; }
+.anh-b .components-select-control label { font-size: 15px !important; font-weight: 600 !important; text-transform: none !important; }
+.anh-b .components-select-control select { min-height: 44px !important; font-size: 16px !important; }
+.anh-b-room { display: block; width: 240px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 10px; background: var(--paper, #edf1f5); }
 .anh-b .anh-r-actions .components-button { height: auto; max-width: 100%; white-space: normal; text-align: left; }
 @media (max-width: 782px) {
 	.anh-b-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -77,6 +80,34 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		breaking: __( 'Breaking news', 'autonewshost' ),
 	};
 	const shapes = { landscape: '16:9', portrait: '9:16' };
+	/* Poses a person can choose; "scene" is the one that belongs to the scene. */
+	const poses = {
+		scene: __( 'As the scene', 'autonewshost' ),
+		standing: __( 'Standing, without a desk', 'autonewshost' ),
+		beside: __( 'Standing next to the screen', 'autonewshost' ),
+		chair: __( 'Seated in an armchair, without a table', 'autonewshost' ),
+		close: __( 'Close-up', 'autonewshost' ),
+		own: __( 'Own pose', 'autonewshost' ),
+	};
+	const poseNotes = {
+		scene: __( 'The pose that belongs to the scene, in most scenes seated at the desk.', 'autonewshost' ),
+		standing: __( 'Half figure down to about the hips, free floor.', 'autonewshost' ),
+		beside: __( 'Turned slightly, the screen stays visible.', 'autonewshost' ),
+		chair: __( 'As in a conversation, for one person.', 'autonewshost' ),
+		close: __( 'Head and shoulders, studio out of focus.', 'autonewshost' ),
+		own: __( 'In a few words of your own.', 'autonewshost' ),
+	};
+	/* Scenes the pose and room of the show are for. */
+	const withDesk = [ 'total', 'desk', 'screen', 'pair', 'breaking' ];
+	const roomName = ( slot ) => ( slot === 'background' ? __( 'Background of the studio', 'autonewshost' ) : sprintf( /* translators: %s: name of a scene. */ __( 'Picture of the scene “%s”', 'autonewshost' ), scenes[ slot ] ) );
+	/* What a picture is made with: its own choice, else that of the show. */
+	function applies( show, cell, own ) {
+		const desk = withDesk.includes( cell.scene );
+		const from = own.pose ? own : show.settings;
+		const pose = own.pose || ( desk ? show.settings.pose : 'scene' );
+		const room = own.room || ( desk ? show.settings.room : '' );
+		return { pose: pose === 'own' && ! from.own ? 'scene' : pose, own: from.own, room: room === 'scene' ? '' : room };
+	}
 	const states = {
 		present: __( 'Ready', 'autonewshost' ),
 		missing: __( 'Missing', 'autonewshost' ),
@@ -94,6 +125,8 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		studio: __( 'the description of the studio', 'autonewshost' ),
 		style: __( 'the style of the station', 'autonewshost' ),
 		look: __( 'the visual style of the show', 'autonewshost' ),
+		pose: __( 'the pose', 'autonewshost' ),
+		room: __( 'the picture of the room', 'autonewshost' ),
 	};
 	const steps = {
 		queued: __( 'The order waits for the next background run.', 'autonewshost' ),
@@ -220,22 +253,41 @@ a.anh-b-tile:hover { border-color: var(--field); }
 
 	/* The list. */
 
+	/* Rooms to choose from. A stored choice stays in the list, also when its picture is gone. */
+	function roomOptions( show, chosen ) {
+		const slots = show.rooms.map( ( room ) => room.slot );
+		if ( chosen && chosen !== 'scene' && ! slots.includes( chosen ) ) {
+			slots.push( chosen );
+		}
+		return slots.map( ( slot ) => ( { value: slot, label: roomName( slot ) } ) );
+	}
+
 	function Settings( { show, onChange } ) {
 		const { settings } = show;
+		const stored = { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit, pose: settings.pose, own: settings.own, nodesk: settings.nodesk, room: settings.room };
+		const [ values, setValues ] = useState( stored );
+		const key = JSON.stringify( stored );
+		useEffect( () => setValues( stored ), [ key ] );
 		return el(
 			Part,
 			{ title: __( 'Settings', 'autonewshost' ) },
 			el( Form, {
-				key: JSON.stringify( [ settings.on, settings.landscape, settings.portrait, settings.limit ] ),
 				fields: [
 					{ name: 'on', type: 'checkbox', label: __( 'Use start pictures in this show', 'autonewshost' ), help: __( 'If one is missing, the video waits. Episodes are made with the avatar service only.', 'autonewshost' ) },
 					{ name: 'landscape', type: 'checkbox', label: __( '16:9 for the episodes', 'autonewshost' ) },
 					{ name: 'portrait', type: 'checkbox', label: __( '9:16 for short videos', 'autonewshost' ), help: __( 'The picture fills the background, the person in it does not move. Without one a short video looks as before. Whether face and studio come out the same in both formats has not been tried yet, so compare them.', 'autonewshost' ) },
+					{ name: 'pose', type: 'select', label: __( 'Pose', 'autonewshost' ), help: __( 'For the wide view, the desk scenes and breaking news. Each picture can have its own.', 'autonewshost' ) + ' ' + poseNotes[ values.pose ], options: Object.entries( poses ).map( ( [ value, label ] ) => ( { value, label } ) ) },
+					...( values.pose === 'own' ? [
+						{ name: 'own', label: __( 'Own pose', 'autonewshost' ), help: __( 'For example: leaning on a railing, arms relaxed. English works best.', 'autonewshost' ) },
+						{ name: 'nodesk', type: 'checkbox', label: __( 'Leave out desk and table', 'autonewshost' ) },
+					] : [] ),
+					{ name: 'room', type: 'select', label: __( 'Picture of the room', 'autonewshost' ), help: __( 'For the same scenes. A picture without a desk is more reliable than leaving the desk out. The studio does not change.', 'autonewshost' ), options: [ { value: '', label: __( 'The picture of each scene', 'autonewshost' ) }, ...roomOptions( show, values.room ) ] },
 					/* translators: %s: amount of money. */
 					...( show.can.limit ? [ { name: 'limit', type: 'number', min: 0, step: '0.01', label: __( 'Limit per month in US dollars', 'autonewshost' ), help: sprintf( __( 'Only for the start pictures of this show. This month: %s.', 'autonewshost' ), dollars( settings.spent ) ) } ] : [] ),
 				],
-				values: { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit },
-				onSave: async ( values ) => onChange( await post( String( show.id ), values ) ),
+				values,
+				onChange: ( changed ) => setValues( ( before ) => ( { ...before, ...changed } ) ),
+				onSave: async ( all ) => onChange( await post( String( show.id ), all ) ),
 			} ),
 			/* translators: 1: amount spent, 2: limit. */
 			! show.can.limit && el( 'p', { className: 'anh-b-soft' }, sprintf( __( 'This month: %1$s of %2$s.', 'autonewshost' ), dollars( settings.spent ), dollars( settings.limit ) ) )
@@ -533,9 +585,10 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		);
 	}
 
-	function Readable( { show, cell, preview, choosing } ) {
+	function Readable( { show, cell, choice, preview, choosing } ) {
 		const person = show.people.find( ( item ) => item.id === cell.person );
-		const words = { person: person ? person.name : '', studio: show.studio.title, scene: scenes[ cell.scene ] };
+		const pose = choice.pose === 'scene' ? '' : ( choice.pose === 'own' ? choice.own : poses[ choice.pose ] );
+		const words = { person: person ? person.name : '', studio: show.studio.title, scene: pose || scenes[ cell.scene ] };
 		return el(
 			Fragment,
 			null,
@@ -552,50 +605,104 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		);
 	}
 
+	/* Pose and picture of the room of one picture. */
+	function Choice( { show, cell, draft, unused, onChange } ) {
+		const desk = withDesk.includes( cell.scene );
+		const usual = desk ? show.settings.pose : 'scene';
+		const now = applies( show, cell, draft );
+		// The chosen picture, else that of the scene by the rule of the renderers.
+		const picture = [ now.room, cell.scene, 'desk', 'background' ].map( ( slot ) => show.rooms.find( ( item ) => item.slot === slot ) ).find( Boolean );
+		const select = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
+		return el(
+			Fragment,
+			null,
+			el( SelectControl, {
+				...select,
+				label: __( 'Pose', 'autonewshost' ),
+				help: poseNotes[ now.pose ],
+				value: draft.pose,
+				options: [
+					/* translators: %s: name of a pose. */
+					{ value: '', label: sprintf( __( 'As in the show: %s', 'autonewshost' ), poses[ usual ] ) },
+					...Object.entries( poses ).map( ( [ value, label ] ) => ( { value, label } ) ),
+				],
+				onChange: ( pose ) => onChange( { pose } ),
+			} ),
+			draft.pose === 'own' && el( TextControl, { label: __( 'Own pose', 'autonewshost' ), help: __( 'For example: leaning on a railing, arms relaxed. English works best.', 'autonewshost' ), value: draft.own, maxLength: 200, onChange: ( own ) => onChange( { own } ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
+			draft.pose === 'own' && el( CheckboxControl, { label: __( 'Leave out desk and table', 'autonewshost' ), checked: draft.nodesk, onChange: ( nodesk ) => onChange( { nodesk } ), __nextHasNoMarginBottom: true } ),
+			unused && now.pose !== 'scene' && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'The description has no @scene, so the chosen pose has no effect.', 'autonewshost' ) ),
+			el( SelectControl, {
+				...select,
+				label: __( 'Picture of the room', 'autonewshost' ),
+				help: __( 'A picture without a desk is more reliable than leaving the desk out. The studio does not change.', 'autonewshost' ),
+				value: draft.room,
+				options: [
+					/* translators: %s: name of a picture. */
+					{ value: '', label: sprintf( __( 'As in the show: %s', 'autonewshost' ), desk && show.settings.room ? roomName( show.settings.room ) : roomName( cell.scene ) ) },
+					...( ( desk && show.settings.room ) || draft.room === 'scene' ? [ { value: 'scene', label: roomName( cell.scene ) } ] : [] ),
+					...roomOptions( show, draft.room ).filter( ( option ) => option.value !== cell.scene ),
+				],
+				onChange: ( value ) => onChange( { room: value } ),
+			} ),
+			picture && el( 'img', { className: 'anh-b-room', src: picture.preview, alt: __( 'Picture of the room', 'autonewshost' ) } )
+		);
+	}
+
 	function Make( { show, cell, onChange } ) {
-		const stored = cell.text || show.usual;
-		const [ text, setText ] = useState( stored );
+		const stored = {
+			text: cell.text || show.usual,
+			pose: cell.pose,
+			own: cell.own,
+			nodesk: cell.nodesk,
+			room: cell.room,
+		};
+		const [ draft, setDraft ] = useState( stored );
 		const [ preview, setPreview ] = useState( null );
 		const [ choosing, setChoosing ] = useState( false );
 		const [ busy, run ] = useBusy();
 		const path = cellPath( show, cell );
+		const { text } = draft;
+		const asked = JSON.stringify( [ draft, show.settings.pose, show.settings.own, show.settings.nodesk, show.settings.room ] );
+		const change = ( changed ) => setDraft( ( before ) => ( { ...before, ...changed } ) );
 		useEffect( () => {
 			let stopped = false;
 			const timer = setTimeout( () => {
-				post( path + '/vorschau', { text } ).then( ( answer ) => ! stopped && setPreview( { ...answer, of: text } ), () => {} );
+				post( path + '/vorschau', draft ).then( ( answer ) => ! stopped && setPreview( { ...answer, of: asked } ), () => {} );
 			}, preview ? PAUSE : 0 );
 			return () => {
 				stopped = true;
 				clearTimeout( timer );
 			};
-		}, [ text ] );
-		const save = async () => onChange( await post( path, { text } ) );
-		const changed = text !== stored;
+		}, [ asked ] );
+		const save = async () => onChange( await post( path, draft ) );
+		const changed = JSON.stringify( draft ) !== JSON.stringify( stored );
+		const lacks = draft.pose === 'own' && ! draft.own.trim();
 		return el(
 			Part,
 			{ title: cell.image || cell.next ? __( 'Make it anew', 'autonewshost' ) : __( 'Make the picture', 'autonewshost' ) },
-			el( Text, { show, cell, value: text, onChange: setText, onChoosing: setChoosing } ),
-			preview && el( Readable, { show, cell, preview, choosing } ),
+			el( Choice, { show, cell, draft, unused: Boolean( preview ) && ! preview.pieces.some( ( piece ) => piece.block === 'scene' ), onChange: change } ),
+			el( Text, { show, cell, value: text, onChange: ( value ) => change( { text: value } ), onChoosing: setChoosing } ),
+			preview && el( Readable, { show, cell, choice: applies( show, cell, draft ), preview, choosing } ),
 			el(
 				'div',
 				{ className: 'anh-r-actions' },
 				el( Act, {
 					busy,
-					disabled: ! changed,
+					disabled: ! changed || lacks,
 					onClick: () => run( async () => {
 						await save();
 						notify( __( 'Saved.', 'autonewshost' ) );
 					} ),
 				}, __( 'Save the description', 'autonewshost' ) ),
-				stored !== show.usual && el( Button, { variant: 'tertiary', onClick: () => setText( show.usual ) }, __( 'Back to the usual text', 'autonewshost' ) )
+				text !== show.usual && el( Button, { variant: 'tertiary', onClick: () => change( { text: show.usual } ) }, __( 'Back to the usual text', 'autonewshost' ) )
 			),
 			show.fal
 				? el( Order, {
 					show,
 					cells: [ cell ],
-					asked: stored,
+					asked: JSON.stringify( stored ),
 					before: changed ? save : null,
-					disabled: ! preview || preview.of !== text || preview.unknown.length > 0 || preview.length > preview.max,
+					disabled: lacks || ! preview || preview.of !== asked || preview.unknown.length > 0 || preview.length > preview.max,
 					text: __( 'Order this picture', 'autonewshost' ),
 					onChange,
 				} )
