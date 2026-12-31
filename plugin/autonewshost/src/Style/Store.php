@@ -32,6 +32,11 @@ final class Store {
 	public const MAX_COLORS = 5;
 
 	/**
+	 * Most reference pictures a style may have.
+	 */
+	public const MAX_IMAGES = 4;
+
+	/**
 	 * Longest value of the text fields.
 	 */
 	public const LENGTHS = array(
@@ -43,14 +48,14 @@ final class Store {
 	);
 
 	/**
-	 * Kinds of file for the logo.
+	 * Kinds of file for the logo and the reference pictures.
 	 */
-	public const LOGO_TYPES = array( 'image/png', 'image/jpeg', 'image/webp' );
+	public const PICTURE_TYPES = array( 'image/png', 'image/jpeg', 'image/webp' );
 
 	/**
 	 * A style without any setting.
 	 *
-	 * @return array{name:string,colors:string[],fonts:string,logo:int,imagery:string,rules:string,bans:string}
+	 * @return array{name:string,colors:string[],fonts:string,logo:int,images:int[],imagery:string,rules:string,bans:string}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -58,6 +63,7 @@ final class Store {
 			'colors'  => array(),
 			'fonts'   => '',
 			'logo'    => 0,
+			'images'  => array(),
 			'imagery' => '',
 			'rules'   => '',
 			'bans'    => '',
@@ -209,6 +215,14 @@ final class Store {
 		}
 		$style['colors'] = array_slice( $colors, 0, self::MAX_COLORS + 1 );
 		$style['logo']   = is_scalar( $input['logo'] ?? null ) ? max( 0, (int) $input['logo'] ) : 0;
+		$images          = array();
+		foreach ( is_array( $input['images'] ?? null ) ? $input['images'] : array() as $image ) {
+			$image = is_scalar( $image ) ? absint( $image ) : 0;
+			if ( $image && ! in_array( $image, $images, true ) ) {
+				$images[] = $image;
+			}
+		}
+		$style['images'] = array_slice( $images, 0, self::MAX_IMAGES + 1 );
 		return $style;
 	}
 
@@ -226,10 +240,46 @@ final class Store {
 		if ( $count && ( $count < self::MIN_COLORS || $count > self::MAX_COLORS ) ) {
 			$errors[] = __( 'Enter two to five different colours, or none.', 'autonewshost' );
 		}
-		if ( $style['logo'] && ( 'attachment' !== get_post_type( $style['logo'] ) || ! in_array( (string) get_post_mime_type( $style['logo'] ), self::LOGO_TYPES, true ) ) ) {
+		if ( $style['logo'] && ! self::picture( $style['logo'] ) ) {
 			$errors[] = __( 'The logo must be a PNG, JPEG or WebP picture from the media library.', 'autonewshost' );
 		}
+		if ( count( $style['images'] ) > self::MAX_IMAGES ) {
+			/* translators: %d: highest number of pictures. */
+			$errors[] = sprintf( __( 'Choose at most %d reference pictures.', 'autonewshost' ), self::MAX_IMAGES );
+		}
+		if ( array_filter( $style['images'], static fn( int $image ): bool => ! self::picture( $image ) ) ) {
+			$errors[] = __( 'The reference pictures must be PNG, JPEG or WebP pictures from the media library.', 'autonewshost' );
+		}
 		return $errors ? new \WP_Error( 'anh_style_invalid', implode( ' ', $errors ), $errors ) : null;
+	}
+
+	/**
+	 * Whether an attachment is a picture of a kind the services take.
+	 *
+	 * @param int $id Attachment.
+	 */
+	private static function picture( int $id ): bool {
+		return 'attachment' === get_post_type( $id ) && in_array( (string) get_post_mime_type( $id ), self::PICTURE_TYPES, true );
+	}
+
+	/**
+	 * The reference pictures of the active style, for a picture order. A picture that is gone is
+	 * left out, so that an order never fails on it.
+	 *
+	 * @param int $most How many at most.
+	 * @return int[] Attachments.
+	 */
+	public static function pictures( int $most = self::MAX_IMAGES ): array {
+		$pictures = array();
+		foreach ( self::active()['images'] as $image ) {
+			if ( count( $pictures ) >= $most ) {
+				break;
+			}
+			if ( self::picture( $image ) ) {
+				$pictures[] = (int) $image;
+			}
+		}
+		return $pictures;
 	}
 
 	/**

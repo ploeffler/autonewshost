@@ -195,6 +195,65 @@ class StyleTest extends WP_UnitTestCase {
 		$this->assertSame( array_merge( $numbers, array( $last + 1 ) ), array_keys( Store::versions() ) );
 	}
 
+	public function test_reference_pictures_belong_to_the_version_and_come_back(): void {
+		$first  = self::factory()->attachment->create( array( 'post_mime_type' => 'image/png' ) );
+		$second = self::factory()->attachment->create( array( 'post_mime_type' => 'image/jpeg' ) );
+		$this->assertSame(
+			1,
+			Store::publish(
+				array(
+					'name'   => 'One',
+					'images' => array( $first, $second, $first ),
+				)
+			)
+		);
+		$this->assertSame( array( $first, $second ), Store::active()['images'], 'Each picture counts once.' );
+		$this->assertSame( array( $first, $second ), Store::pictures() );
+		$this->assertSame( array( $first ), Store::pictures( 1 ) );
+
+		Store::publish( array( 'name' => 'Two' ) );
+		$this->assertSame( array(), Store::pictures() );
+
+		$this->assertSame( 3, Store::restore( 1 ) );
+		$this->assertSame( array( $first, $second ), Store::pictures(), 'Going back brings the pictures with it.' );
+	}
+
+	public function test_at_most_four_reference_pictures_of_the_right_kind(): void {
+		$images = array();
+		for ( $i = 0; $i < 5; $i++ ) {
+			$images[] = self::factory()->attachment->create( array( 'post_mime_type' => 'image/webp' ) );
+		}
+		$pdf = self::factory()->attachment->create( array( 'post_mime_type' => 'application/pdf' ) );
+		foreach ( array(
+			array( 'images' => $images ),
+			array( 'images' => array( self::factory()->post->create() ) ),
+			array( 'images' => array( $pdf ) ),
+			array( 'images' => array( 999999 ) ),
+		) as $wrong ) {
+			$this->assertWPError( Store::publish( $wrong ) );
+			$this->assertWPError( Store::save_draft( $wrong ) );
+		}
+		$this->assertSame( 0, Store::active_version() );
+		$this->assertSame( 1, Store::publish( array( 'images' => array_slice( $images, 0, 4 ) ) ) );
+		$this->assertSame( array_slice( $images, 0, 4 ), Store::pictures() );
+	}
+
+	public function test_a_reference_picture_that_is_gone_is_left_out(): void {
+		$kept = self::factory()->attachment->create( array( 'post_mime_type' => 'image/png' ) );
+		$gone = self::factory()->attachment->create( array( 'post_mime_type' => 'image/png' ) );
+		Store::publish( array( 'images' => array( $kept, $gone ) ) );
+		wp_delete_attachment( $gone, true );
+		$this->assertSame( array( $kept ), Store::pictures(), 'An order must not fail on a picture that is gone.' );
+	}
+
+	public function test_the_form_offers_four_reference_pictures(): void {
+		$this->login();
+		$html = self::open();
+		$this->assertSame( Store::MAX_IMAGES, substr_count( $html, 'name="style[images][]"' ) );
+		$this->assertStringContainsString( 'Reference pictures', $html );
+		$this->assertStringContainsString( 'whose rights you hold', $html );
+	}
+
 	public function test_input_is_cleaned_and_checked(): void {
 		$long = str_repeat( 'ü', 3000 );
 		$this->assertSame(

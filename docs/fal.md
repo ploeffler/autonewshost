@@ -44,7 +44,7 @@ Am Bild in der Mediathek steht, woher es kommt: Figur oder Sammlung, die Kennung
 
 - **Grenzen zuerst:** Ohne Tages- *und* Monatsgrenze in US-Dollar wird nichts erzeugt. Die Grenze der fal-Verbindung gilt zusätzlich. Tag und Monat richten sich nach der Zeitzone der Website, die Grenze der Verbindung zählt nach UTC.
 - **Preis vor dem Klick:** fal rechnet den Preis kostenlos aus. Nennt fal keinen genauen Preis oder antwortet nicht, wird das Bild nicht erzeugt.
-- **Vorlagenbilder** nimmt nur ein Modell an, dessen Preis fal auch mit Vorlagen im Voraus nennt (derzeit Nano Banana). Zur Auswahl stehen die letzten Bilder aus fal.
+- **Vorlagenbilder** nimmt nur ein Modell an, dessen Preis fal auch mit Vorlagen im Voraus nennt (derzeit Nano Banana). Zur Auswahl stehen die letzten Bilder aus fal. Dazu kommen die Referenzbilder des Senderstils, siehe [Senderstil bei fal](#senderstil-bei-fal).
 - **Im Hintergrund:** Der Auftrag läuft über WP-Cron, die Seite darf geschlossen werden. Mit `DISABLE_WP_CRON` braucht es den Cron-Aufruf aus der [Installation](installation.md).
 - Der Auftragstext, das Modell und der Preis stehen am fertigen Bild (Metafeld `_anh_fal`), die Kosten in der Nutzungstabelle mit dem Zweck `fal_image`.
 
@@ -209,6 +209,7 @@ Für die Dateien gilt dasselbe wie bei Studios: kein Ablauf, und **wer die Adres
 | `Rooms::collection( $newsroom, $connection )` | Kennung der Sammlung einer Redaktion |
 | `Shows` | Sammlung je Sendung mit ihren Startbildern |
 | `Voice` | Sammlung je Person mit ihrer Stimme; `People` ruft sie auf |
+| `StationStyle` | Der Senderstil als Eintrag `style`; er entsteht von selbst, siehe [Senderstil bei fal](#senderstil-bei-fal) |
 
 Was ANH sich merkt: `_anh_fal_shelf` an Person, Redaktion und Sendung, `_anh_fal_shelf_voice` und `_anh_person_statement` an der Person und `_anh_fal_address` am Bild (verschlüsselt).
 
@@ -238,6 +239,18 @@ ANH löscht bei fal nichts. Wer ein Studio oder das Bild einer Szene entfernt, w
 Einträge für Studios gehen nur über den MCP-Server, siehe [Weg in die Bibliothek](#weg-in-die-bibliothek). Lehnt fal den Schlüssel dort ab, steht der Grund am Studio, und ANH versucht es erst nach **Noch einmal versuchen** oder dem nächsten Speichern wieder. Die Bilder in den Sammlungen, die Personen und die Videos haben einen anderen Weg und sind davon nicht betroffen.
 
 Was ANH sich merkt: `_anh_fal_shelf` und `_anh_studio_fal_<Eintrag>` am Studio, je Verbindung. Zuständig ist `Studio\StudioShelf`, für die Einträge `Studio\FalEntries`.
+
+## Senderstil bei fal
+
+Derselbe Schalter hält auch die Referenzbilder des Senderstils bei fal aktuell, als einen Eintrag der Art `style`. ANH bleibt die Quelle; der Eintrag ist eine Kopie der aktiven Version. Zuständig ist `Fal\StationStyle`.
+
+- **Auslöser:** Eine neue Version des Senderstils („Übernehmen“), eine geänderte Auswahl von Referenzbildern, oder der tägliche Abgleich.
+- **Ein Stil je Sender:** Der Eintrag trägt eine zufällige Markierung in der Beschreibung, und was gesendet wird, ist vorher notiert. Auch nach einer unklaren Antwort entsteht kein zweiter Eintrag: ANH sucht zuerst nach der Markierung. Eine geänderte Version ändert den vorhandenen Eintrag.
+- **Nur mit Bildern:** Ohne Referenzbilder legt ANH nichts an. Wer die Bilder entfernt, behält den Eintrag bei fal, denn ANH löscht dort nichts; er zeigt dann die letzte Fassung mit Bildern.
+- **Was übertragen wird:** die Bilder (einmal hochgeladen, wie alle Bilder) und eine Beschreibung mit der Nummer der Version. Farben, Regeln und Verbote bleiben im Auftragstext, dafür braucht es keinen Eintrag bei fal.
+- **Bei fal gelöscht:** ANH legt beim nächsten Abgleich einen neuen Eintrag an.
+- **Ohne Schalter** oder wenn fal den Schlüssel ablehnt, bleibt der Senderstil hier; der Grund steht in `anh_fal_station_style` und der nächste Abgleich versucht es wieder.
+- **Nicht sichtbar:** Einen Stand wie bei Studios zeigt ANH für den Senderstil nicht an.
 
 ## Moderation erstellen
 

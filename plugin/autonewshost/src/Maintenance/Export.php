@@ -95,7 +95,7 @@ final class Export {
 			'exported_at'    => gmdate( 'c' ),
 			'retention'      => Retention::all(),
 			'archive_days'   => Archive::days(),
-			'station_style'  => Store::active_version() ? array_diff_key( Store::active(), array( 'logo' => 0 ) ) : null,
+			'station_style'  => Store::active_version() ? array_diff_key( Store::active(), array_fill_keys( array( 'logo', 'images' ), 0 ) ) : null,
 			'newsrooms'      => $newsrooms,
 			'studios'        => $studios,
 			'schedules'      => $schedules,
