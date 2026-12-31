@@ -131,7 +131,7 @@ M · Welle 32 · #463, Teil A (Entscheidung 3): „abwechselnd“ (voreingestell
 L · Welle 33 · #463, Teil B.
 
 ### Z-C Video mit zwei Personen
-L · Welle 34 · #463, Teil C. Gemeinsames Bild an das heutige Standardmodell, beide Stimmen in einer Tonspur; Rückfall: zwei Clips zusammengesetzt. **Vorher** ein zweiter kleiner Versuch (zwei ähnliche Stimmen, mehrere Wechsel) mit eigenem Ja von Peter.
+L · Welle 34 · #463, Teil C. Gemeinsames Bild an das heutige Standardmodell, beide Stimmen in einer Tonspur; Rückfall: zwei Clips zusammengesetzt. **Ohne vorherigen Versuch** (Peter, 31.12.2026): Der Weg geht als **unerprobt** gekennzeichnet in 1.6 mit; der zweite kleine Versuch (zwei ähnliche Stimmen, mehrere Wechsel) folgt später mit eigenem Ja von Peter. Er läuft nur bei Sendungen mit „gemeinsam“ (ab Werk „abwechselnd“).
 
 ### F-A Ganze digitale Figur
 M · Welle 33 · #465, Vorschlag A bis C. Das Startbild entsteht wie heute aus einem Bild der Person. Fehlen Seitenansicht oder ganze Figur, bietet der Assistent auf Klick ein Übersichtsbild an, mit Preis vorher (Entscheidung 6).
@@ -187,7 +187,7 @@ Jeweils einzeln, erst wenn es so weit ist:
 | Anmeldedatei und Rücksprungseite veröffentlichen | E-A |
 | Bezahlter Versuch Anthropic, höchstens 1 USD (freigegeben; sobald Guthaben da ist, hält nichts auf) | – |
 | Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
-| Zweiter Versuch mit zwei Stimmen | Z-C |
+| Zweiter Versuch mit zwei Stimmen (später, hält nichts auf) | – |
 | Probefolgen ansehen (#463, #465) | Gesamtabnahme |
 | Freiwillig: erste bezahlte Folge mit fal-Stimme auf OpenHands oder eigenem Server | TO-A |
 | Freiwillig: bezahlter Versuch, ob das Bildmodell den Platz in der Szene trifft (#482) | M-A |
