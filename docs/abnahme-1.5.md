@@ -36,14 +36,34 @@ Die Zeilen der Wellen 26 bis 29, wie sie in der Feinplanung 1.5 stehen:
 - **L-A, L-B** (#326): Newsletter als Wochenrückblick mit Freigabe, Seite und Feed, Übergabe an MailPoet, Newsletter oder FluentCRM.
 - **P-A, P-B** (#460): Haltung je Sendung und je Bild, Raumbild, Startbild und Studioszene aus einem vorhandenen Bild, Haltung aus einem Bild.
 
+## Nachtrag R-A: Update von 1.4 und Oberfläche im Browser
+
+31.12.2026, in einer lokalen Testinstallation (WordPress 7.2, PHP 8.3, MariaDB, deutsch), im Netz abgeschottet: fal, Suche, KI, GitHub und Kanäle waren nachgestellt, Mails wurden abgefangen. Die Newsletter-Plugins waren die echten kostenlosen Fassungen (Newsletter 9.6.2, FluentCRM 3.3.7, MailPoet 5.48.0).
+
+| Prüfung | Ergebnis |
+|---|---|
+| Update vom veröffentlichten 1.4 über den Updater des Plugins | 1.5 wird angeboten und installiert; danach laufen die Zeitaufgaben, Sendungen, Studio, Personen und Verbindungen sind da, keine PHP-Fehler aus dem Plugin beim Update |
+| Rechte vor und nach dem Update (24 Personen, je Redaktion) | gleich bis auf die neuen Rechte `anh_counter_research` und `anh_manage_newsletter` |
+| Gegenrecherche | Schalter, Rückfrage, Start von Hand, gefundener Bericht an der Meldung |
+| Clip einer Meldung | Sprechtext, Freigabe mit Rückfrage, Video im Beitrag, Zurückziehen angeboten; das fertige Video war eingesetzt, nicht bestellt |
+| Newsletter | Plugin-Wahl für alle drei, Ausgabe freigeben, Seite und Feed, Übergabe an FluentCRM mit Liste und Vermerk an der Ausgabe |
+| Vorhandene Bilder und Pose | Szene aus der Mediathek übernommen, Startbild aus der Mediathek gewählt, Pose „Aus einem Bild“ |
+| Rechner (1280) und Handy (390) | keine Skriptfehler und kein seitlicher Überlauf auf den Seiten des Durchgangs |
+
+**Gefunden und behoben:** Meldungen ohne veröffentlichten Beitrag zeigten im Abschnitt „Clip zu dieser Meldung“ die Fehlermeldung „Nicht gefunden.“. Der Abschnitt erscheint jetzt nur noch bei Meldungen mit veröffentlichtem Beitrag.
+
+**Gefunden, offen (nur Optik):** Auf der Seite eines Startbilds ist die Auswahl vorhandener Bilder ungestaltet (Aufzählungspunkt, grauer Standardknopf).
+
+Screenshots liegen in den Projektdateien unter `anh/r-a-1.5/`.
+
 ## Nicht geprüft (nicht live)
 
 - **fal über MCP:** keine echte Bibliothek, kein echtes Bild, kein Ton und kein Video. Die Grenzen vor jedem Auftrag, das Verhalten bei Zeitüberschreitung und die Umstellung laufender Aufträge beim Update sind nur gegen nachgestellte Antworten geprüft.
 - **Gegenrecherche:** keine echte Suche, keine echten Artikeltexte, damit auch keine Messung, wie oft ein zweites Medium gefunden wird.
 - **Clip:** kein echter Avatar-Auftrag, keine echte Veröffentlichung auf einem Kanal.
-- **Newsletter:** keine Übergabe an ein echtes MailPoet, Newsletter oder FluentCRM; die drei Wege sind nur gegen nachgestellte Antworten geprüft.
+- **Newsletter:** die Übergabe an MailPoet, Newsletter und FluentCRM wurde laut PR #489 (Zeile L-B) in einer Testinstallation mit den echten kostenlosen Plugins geprüft, nicht nur gegen nachgestellte Antworten. Offen bleibt: keine Prüfung auf Peters Installation und keine Mail an fremde Adressen.
 - **Startbilder und Szenen aus vorhandenen Bildern:** kein echter Auftrag bei fal, auch nicht mit einer Haltung aus einem Bild; ob das Modell die zusätzliche Vorlage annimmt und was sie kostet, ist offen.
-- **Oberfläche im Browser:** nicht durchgeklickt, keine Prüfung auf Skriptfehler oder schmale Bildschirme.
+- **Oberfläche im Browser:** von X-A nicht durchgeklickt; nachgeholt von R-A, siehe [unten](#nachtrag-r-a-update-von-14-und-oberfläche-im-browser).
 - **Safari, Polylang und WPML, Multisite, andere Themes:** nicht geprüft; PHP 8.1 und WordPress 6.5 laufen in der CI.
 
 ## Von Hand zu prüfen (Peter)
@@ -72,6 +92,6 @@ Diese Liste ist keine Bedingung für das Release (Peter, 31.12.2026: „für pr�
 ## Offen
 
 - **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst.
-- **Version:** `Stable tag`, Plugin-Kopf und `ANH_VERSION` stehen weiter auf 1.4; R-A setzt sie mit dem Versions-PR auf 1.5, samt neu erzeugtem `.pot` (die Kopfzeile nennt die Version).
+- **Version:** R-A setzt `Stable tag`, Plugin-Kopf und `ANH_VERSION` mit dem Versions-PR auf 1.5.
 - **Haltung aus einem Bild:** ob das Modell die zusätzliche Vorlage annimmt und was sie kostet, ist nicht nachgeprüft (siehe oben).
 - **Aus früheren Versionen:** was in [abnahme-1.4.md](abnahme-1.4.md) unter „Offen“ steht und nicht als behoben gekennzeichnet ist, gilt weiter.
