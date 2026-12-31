@@ -11,12 +11,13 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Animiertes Symbol, solange ein Auftrag läuft | #470 | S-A |
 | `/redaktion/` als installierbare App | #305 | P-A |
 | FFmpeg und Piper im Docker-Image | #472 | I-A |
-| Zweiter Weg für Videos: eigenes Skript, Sandbox bei Anthropic und OpenAI | #432 | V-A bis V-E |
+| Zweiter Weg für Videos: eigenes Skript, Sandbox bei Anthropic und OpenAI, auch für Websites ohne FFmpeg | #432 | V-A bis V-E |
 | Sendungstyp „Kommentar und Analyse“ | #16 | K-A, K-B |
 | ElevenLabs als Bilddienst | #435 | E-A, E-B |
 | Senderstil mit Referenzbildern und Senderstimme | #444 | T-A, T-B |
 | Zwei Moderatoren gemeinsam im Bild | #463 | Z-A bis Z-C |
 | Ganze digitale Figur beim Video | #465 | F-A |
+| Mund-Einstellungen beim Avatar-Dienst ausblenden (nachgeplant am 31.12.2026) | #492 | F-A |
 | Moderation „eingeblendet“ oder „in der Szene“, mit Platz | #482 | M-A |
 | Abschluss und Release | – | X-A, R-A |
 
@@ -28,9 +29,9 @@ Die Nummern schließen an 1.5 an.
 |---|---|---|---|
 | 31 | S-A, I-A, V-A, E-A, K-A | S, M, M, M, L | v1.5 veröffentlicht, Bau freigegeben, dieser Plan gemergt |
 | 32 | P-A, E-B, T-A, Z-A, V-B | S, L, M, M, M | Welle 31 gemergt |
-| 33 | T-B, Z-B, V-C, F-A | M, L, M, M | Welle 32 gemergt |
+| 33 | T-B, Z-B, V-C, F-A | M, L, M, L | Welle 32 gemergt |
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
-| 35 | V-E, M-A | M, M | Welle 34 gemergt |
+| 35 | V-E, M-A | L, M | Welle 34 gemergt |
 | 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme und Peters Freigabe |
 
 **Warum diese Reihenfolge**
@@ -51,12 +52,14 @@ Die Nummern schließen an 1.5 an.
 | `assets/redaktion/startbilder.js`, `src/Startbild/`, `src/Rest/Startbilder.php` | S-A (nur Skript) | – | Z-B | – | M-A |
 | `assets/redaktion/app.js`, `src/Redaktion/` | – | P-A | – | – | – |
 | `assets/redaktion/redaktion.js`, `src/Newsroom/` | – | – | F-A | – | – |
+| `assets/redaktion/einrichtung.js`, `anchor.js`, `src/Redaktion/SetupSteps.php`, `src/Rest/Redaktion.php` | S-A (nur Skripte) | – | F-A | – | – |
+| `src/Anchor/`, `src/Clip/` | – | – | F-A | – | V-E |
 | `src/Script/`, `src/Show/`, `assets/show-formats/` | K-A | Z-A | T-B | K-B | – |
 | `src/Newsdesk/OAuth/`, `seite/` | E-A | – | – | – | – |
 | `src/Newsdesk/Publish/`, `src/Stats/` | – | E-B | – | – | – |
 | `src/Style/`, `src/Fal/` | – | T-A | T-B (`Style/`) | – | – |
 | `src/Render/Avatar/` | – | – | F-A | Z-C | V-E |
-| `src/Render/Local/`, `worker/` | V-A | – | – | Z-C (`worker/`) | – |
+| `src/Render/Local/`, `worker/` | V-A | – | – | Z-C (`worker/`) | V-E (`Local/Composer.php`) |
 | `src/Render/Sandbox/` (neu), `src/Render/OpenHands/Package.php` | – | V-B | V-C | V-D | V-E |
 | `docker/`, `.github/workflows/docker.yml` | I-A | – | – | – | – |
 
@@ -84,8 +87,14 @@ M · Welle 32 · #432, Schritt 4. Dateien hinein, fester Befehl, Stand, Ergebnis
 ### V-C Treiber Anthropic · V-D Treiber OpenAI
 M · Wellen 33 und 34 · #432, Schritte 5 und 7 (Entscheidung 5: beide). Standard aus. **Vor jeder der zwei Zeilen** ein bezahlter Versuch mit höchstens 1 USD je Lauf und eigenem Ja von Peter; scheitert er, meldet die Zeile das, statt zu bauen.
 
-### V-E Schnitt der Avatar-Clips in der Sandbox
-M · Welle 35 · #432, Schritt 6, wenn der Server kein FFmpeg hat.
+### V-E FFmpeg-Arbeit in der Sandbox
+L · Welle 35 · #432, Schritt 6 und Abschnitt „Ohne FFmpeg auf dem eigenen Server“ (Entscheidung 9). Ohne passendes FFmpeg laufen Kennzeichnung, Metadaten und Schnitte in der Sandbox, für Avatar-Folgen und für das Probevideo einer Person. Braucht V-B und mindestens einen Treiber.
+
+- Vor dem Bau prüfen, ob die Umwandlung des Tons vor der Videobestellung ohne FFmpeg geht, ebenso, ob der Clip zu einer Meldung (#425) denselben Weg braucht.
+- Nie ein Video ohne Kennzeichnung zeigen oder speichern; wie das Plugin das ohne FFmpeg prüft, legt die Zeile vor dem Bau fest.
+- Die Sandbox zählt im gezeigten Höchstpreis und in den Grenzen.
+- „Einsatzbereit“ beim Avatar-Dienst schließt dann die Sandbox ein, damit die Anzeige aus #492 folgt.
+- `ffmpeg-skill` ist nur vermerkt, nicht entschieden.
 
 ### K-A Sendungstyp „Kommentar und Analyse“
 L · Welle 31 · #16. Eigener Katalog, Regeln 1 bis 3 und 5 bis 7, Gegenpositionen aus den eigenen Quellen und auf Klick über die Gegenrecherche aus #451 (Regel 8). Vorgabe 4 Minuten, 1 bis 2 Moderatoren, je Sendung änderbar (Entscheidung 7).
@@ -121,6 +130,8 @@ L · Welle 34 · #463, Teil C. Gemeinsames Bild an das heutige Standardmodell, b
 ### F-A Ganze digitale Figur
 M · Welle 33 · #465, Vorschlag A bis C. Das Startbild entsteht wie heute aus einem Bild der Person. Fehlen Seitenansicht oder ganze Figur, bietet der Assistent auf Klick ein Übersichtsbild an, mit Preis vorher (Entscheidung 6).
 
+Dieselbe Zeile setzt #492 um, Vorschlag A bis D: Ist der Avatar-Dienst einsatzbereit, entfallen die Mund-Einstellungen. Gespeicherte Werte bleiben. Springt OpenHands ein und wurde der Mund nie eingestellt, erscheint ein Standbild. „Einsatzbereit“ kommt aus einer gemeinsamen Funktion, die V-E erweitern kann.
+
 ### M-A Moderation im Bild
 M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendung, Platz in der Szene als Vorgabe und je Startbild, klarer Name für den Platz der eingeblendeten Figur. „In der Szene“ nur beim Avatar-Dienst; Renderer und `worker/` bleiben unverändert.
 
@@ -155,6 +166,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | 6 | Fehlende Ansichten der Figur erzeugen (#465)? | Ja, auf Klick mit Preis. |
 | 7 | Länge und Moderatoren bei „Kommentar und Analyse“ (#16)? | 4 Minuten, 1 bis 2 Personen. |
 | 8 | Moderation „in der Szene“ (#482): In welche Version, und für welche Videowege? | „1.6, nur Avatar-Dienst“, zusätzlich zu Entscheidung 1. |
+| 9 | #432 und #492 in 1.6? (Nachricht, keine Karte) | „bitte 432 und 492 mitnehmen nach 1.6“. |
 
 ## 7. Vor und während des Baus von Peter nötig
 
@@ -173,4 +185,4 @@ Jeweils einzeln, erst wenn es so weit ist:
 ## 8. Gesamtabnahme
 
 - Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten.
-- Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472 und #482, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
+- Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472, #482 und #492, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
