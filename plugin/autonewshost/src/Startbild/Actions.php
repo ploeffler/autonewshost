@@ -16,7 +16,6 @@ use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Avatar\Config;
-use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -37,7 +36,7 @@ final class Actions {
 	 * have them.
 	 */
 	public static function suggested(): bool {
-		return '' === Config::missing() && Config::driver() instanceof SoundDriver;
+		return InPicture::possible();
 	}
 
 	/**
@@ -101,16 +100,23 @@ final class Actions {
 	 * How far the pictures of a show are, for its page.
 	 *
 	 * @param array<string,mixed> $show Show.
-	 * @return array{on:bool,total:int,ready:int,stale:int,waits:bool} `waits`: whether episodes would
-	 *         wait, because the avatar service makes them and one in 16:9 is missing.
+	 * @return array{on:bool,total:int,ready:int,stale:int,waits:bool,in_picture:string,possible:bool,missing:string,ways:array<int,array<string,mixed>>}
+	 *         `waits`: whether episodes would wait, because the avatar service makes them and one in
+	 *         16:9 is missing. `in_picture`: InPicture::SCENE or EMBEDDED. `possible`: whether the
+	 *         avatar service is set up. `missing`: what it still lacks. `ways`: what each video way
+	 *         makes of the moderation.
 	 */
 	public static function summary( array $show ): array {
 		$summary = array(
-			'on'    => Settings::get( (int) $show['id'] )['on'],
-			'total' => 0,
-			'ready' => 0,
-			'stale' => 0,
-			'waits' => false,
+			'on'         => Settings::get( (int) $show['id'] )['on'],
+			'total'      => 0,
+			'ready'      => 0,
+			'stale'      => 0,
+			'waits'      => false,
+			'in_picture' => InPicture::of( (int) $show['id'] ),
+			'possible'   => InPicture::possible(),
+			'missing'    => InPicture::missing(),
+			'ways'       => InPicture::ways( $show ),
 		);
 		if ( $summary['on'] ) {
 			$cells = Pictures::all( (int) $show['id'] )['cells'];
@@ -139,8 +145,8 @@ final class Actions {
 	 */
 	private static function state_of( array $show, array $parts, array $cell ): array {
 		return $parts['partner'] > 0
-			? Material::pair_state( $show, $parts['person'], $parts['partner'], $parts['scene'], $cell )
-			: Material::state( $show, $parts['person'], $parts['scene'], $cell );
+			? Material::pair_state( $show, $parts['person'], $parts['partner'], $parts['scene'], $cell, $parts['format'] )
+			: Material::state( $show, $parts['person'], $parts['scene'], $cell, $parts['format'] );
 	}
 
 	/**
@@ -202,6 +208,7 @@ final class Actions {
 			'own'            => (string) ( $cell['own'] ?? '' ),
 			'nodesk'         => ! empty( $cell['nodesk'] ),
 			'room'           => (string) ( $cell['room'] ?? '' ),
+			'place'          => (string) ( $cell['place'] ?? '' ),
 			'pose_image'     => (int) ( $cell['pose_image'] ?? 0 ),
 			'pose_source'    => (string) ( $cell['pose_source'] ?? '' ),
 			'pose_picture'   => empty( $cell['pose_image'] ) ? null : self::file( (int) $cell['pose_image'] ),
@@ -229,7 +236,7 @@ final class Actions {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $show  Show.
-	 * @param array<string,mixed> $input on, landscape, portrait, limit, pose, own, nodesk, room; what is left out stays.
+	 * @param array<string,mixed> $input on, landscape, portrait, limit, pose, own, nodesk, room, place; what is left out stays.
 	 * @return true|\WP_Error
 	 */
 	public static function save( Actor $actor, array $show, array $input ) {
@@ -251,7 +258,11 @@ final class Actions {
 		if ( is_wp_error( $choice ) ) {
 			return $choice;
 		}
-		$values += $choice;
+		$place = Places::check( $input, true );
+		if ( is_wp_error( $place ) ) {
+			return $place;
+		}
+		$values += $choice + $place;
 		$next    = $values + Settings::get( $id );
 		if ( $next['on'] && ! $next[ Settings::LANDSCAPE ] && ! $next[ Settings::PORTRAIT ] ) {
 			return NewsroomGuard::invalid( array( __( 'Choose at least one format.', 'autonewshost' ) ) );
@@ -260,6 +271,44 @@ final class Actions {
 		NewsroomGuard::log( $actor, 'show', $id, 'start_pictures_saved', $values );
 		Production::wake( $id );
 		return true;
+	}
+
+	/**
+	 * Where the moderation stands in the picture: in front of the studio (as before) or in the
+	 * scene, which is the switch of the start pictures in 16:9 and nothing else. Existing pictures
+	 * stay, and 9:16 stays as it was.
+	 *
+	 * @param Actor               $actor Who acts.
+	 * @param array<string,mixed> $show  Show.
+	 * @param array<string,mixed> $input `picture`: InPicture::EMBEDDED or SCENE.
+	 * @return int|\WP_Error Id of the show.
+	 */
+	public static function in_picture( Actor $actor, array $show, array $input ) {
+		$id     = (int) $show['id'];
+		$chosen = sanitize_key( is_string( $input['picture'] ?? null ) ? NewsroomGuard::text( $input['picture'] ) : '' );
+		if ( ! in_array( $chosen, InPicture::CHOICES, true ) ) {
+			return NewsroomGuard::invalid( array( __( 'Choose whether the moderation stands in front of the studio or in the scene.', 'autonewshost' ) ) );
+		}
+		$settings = Settings::get( $id );
+		if ( InPicture::SCENE === $chosen ) {
+			if ( ! InPicture::possible() ) {
+				/* translators: %s: reason why the avatar service cannot be used. */
+				return NewsroomGuard::invalid( array( sprintf( __( 'Nobody can be in the scene: %s', 'autonewshost' ), InPicture::missing() ) ) );
+			}
+			$values = array(
+				'on'                => true,
+				Settings::LANDSCAPE => true,
+			);
+		} else {
+			$values = array( Settings::LANDSCAPE => false );
+			if ( ! $settings[ Settings::PORTRAIT ] ) {
+				$values['on'] = false;
+			}
+		}
+		Settings::save( $id, $values );
+		NewsroomGuard::log( $actor, 'show', $id, 'start_pictures_saved', $values );
+		Production::wake( $id );
+		return $id;
 	}
 
 	/**
@@ -442,7 +491,7 @@ final class Actions {
 	 * @param array<string,mixed> $show  Show.
 	 * @param string              $key   Name of the picture.
 	 * @param array<string,mixed> $input `text` (empty for the usual one), `pose`, `own`, `nodesk`, `room`,
-	 *                                   `pose_image` with `pose_source`. A choice that is left out stays;
+	 *                                   `place`, `pose_image` with `pose_source`. A choice that is left out stays;
 	 *                                   without any choice the text is set.
 	 * @return true|\WP_Error
 	 */
@@ -481,6 +530,11 @@ final class Actions {
 		if ( is_wp_error( $values ) ) {
 			return $values;
 		}
+		$place = Places::check( $input, false );
+		if ( is_wp_error( $place ) ) {
+			return $place;
+		}
+		$values += $place;
 		if ( isset( $input['text'] ) || ! $values ) {
 			$text = self::text( NewsroomGuard::text( $input['text'] ?? '' ) );
 			if ( mb_strlen( $text ) > Prompts::MAX_TEXT ) {
@@ -513,7 +567,7 @@ final class Actions {
 		$text  = self::text( NewsroomGuard::text( $input['text'] ?? '' ) );
 		$text  = '' === $text ? ( $pair ? Prompts::TEXT_PAIR : Prompts::TEXT ) : $text;
 		$cell  = Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array();
-		foreach ( array( 'pose', 'own', 'nodesk', 'room', 'pose_image' ) as $field ) {
+		foreach ( array( 'pose', 'own', 'nodesk', 'room', 'place', 'pose_image' ) as $field ) {
 			if ( ! isset( $input[ $field ] ) ) {
 				continue;
 			}
@@ -529,9 +583,10 @@ final class Actions {
 		if ( $pose ) {
 			$pose['picture'] = Poses::picture_for( $pose, ...self::templates( $show, $parts, $state ) );
 		}
+		$place  = Places::of( Settings::get( (int) $show['id'] ), $parts['scene'], $cell );
 		$prompt = $pair
 			? Prompts::pair_snapshot( Material::pair_layers( $show, $parts['person'], $parts['partner'] ), $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )['text']
-			: Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose )['text'];
+			: Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place )['text'];
 		return array(
 			'pieces'  => Prompts::pieces( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
 			'unknown' => Prompts::unknown( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
@@ -739,9 +794,10 @@ final class Actions {
 				if ( $pose ) {
 					$pose['picture'] = Poses::picture_for( $pose, ...$used );
 				}
+				$place     = Places::of( Settings::get( $id ), $parts['scene'], $cell );
 				$style     = $pair
 					? Prompts::pair_snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )
-					: Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose );
+					: Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place );
 				$templates = $used;
 				if ( ! empty( $pose['picture'] ) ) {
 					$templates[] = (int) $pose['picture'];

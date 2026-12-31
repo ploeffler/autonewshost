@@ -66,6 +66,16 @@ audio.anh-s-media { background: none; }
 .anh-s-slot input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-s-slot .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
 .anh-s-slot input[type="text"] { min-height: 44px; font-size: 16px; }
+.anh-s-ways { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; border: 0; }
+.anh-s-ways legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.anh-s-way { flex: 1 1 240px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.anh-s-way.is-chosen { border-color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+.anh-s-way.is-off { opacity: .55; cursor: not-allowed; }
+.anh-s-way input { width: 20px; height: 20px; margin: 0; }
+.anh-s-way svg { display: block; width: 100%; height: auto; }
+.anh-s-way span { font-size: 14px; }
+.anh-s-inpicture { display: flex; flex-direction: column; gap: 12px; }
+.anh-s-inpicture h3 { margin: 0; font-size: 16px; }
 .anh-s-look { display: flex; flex-wrap: wrap; gap: 14px; }
 .anh-s-look figure { flex: 1 1 0; min-width: 0; max-width: 220px; display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .anh-s-look img, .anh-s-look span { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; object-fit: contain; background: var(--paper, #edf1f5); color: var(--ink-soft); }
@@ -214,6 +224,7 @@ audio.anh-s-media { background: none; }
 		'OpenHands is not set up and initialized under Connections.': __( 'OpenHands is not set up and initialized under Connections.', 'autonewshost' ),
 		'Piper is not installed.': __( 'Piper is not installed.', 'autonewshost' ),
 		'No Piper voice is installed.': __( 'No Piper voice is installed.', 'autonewshost' ),
+		'This server cannot put videos together: ffmpeg with drawtext, libx264 and aac is missing.': __( 'This server cannot put videos together: ffmpeg with drawtext, libx264 and aac is missing.', 'autonewshost' ),
 	};
 	const slots = {
 		background: [ __( 'Background', 'autonewshost' ), 'image/png,image/jpeg,image/webp' ],
@@ -274,6 +285,114 @@ audio.anh-s-media { background: none; }
 			null,
 			el( Action, { ...props, variant: 'primary', destructive: true }, question ),
 			el( Button, { variant: 'tertiary', onClick: () => setAsked( false ) }, __( 'Cancel', 'autonewshost' ) )
+		);
+	}
+
+	/* A small sketch of a video: the studio picture, and the person in front of it or in it. */
+	function Sketch( { scene } ) {
+		return el(
+			'svg',
+			{ viewBox: '0 0 160 90', 'aria-hidden': 'true', focusable: 'false' },
+			el( 'rect', { x: 1, y: 1, width: 158, height: 88, rx: 8, fill: 'var(--paper, #edf1f5)', stroke: 'var(--line, #d0d7de)' } ),
+			el( 'rect', { x: 12, y: 12, width: 136, height: 66, rx: 4, fill: 'var(--active, #f3f6f9)' } ),
+			...(
+				scene
+					? [
+						el( 'rect', { key: 'floor', x: 12, y: 66, width: 136, height: 12, fill: 'var(--line, #d0d7de)' } ),
+						el( 'circle', { key: 'head', cx: 80, cy: 34, r: 9, fill: '#13243a' } ),
+						el( 'rect', { key: 'body', x: 68, y: 45, width: 24, height: 21, rx: 6, fill: '#13243a' } ),
+					]
+					: [
+						el( 'rect', { key: 'band', x: 12, y: 66, width: 136, height: 12, fill: 'var(--line, #d0d7de)' } ),
+						el( 'circle', { key: 'head', cx: 80, cy: 42, r: 10, fill: '#19b9b0' } ),
+						el( 'rect', { key: 'body', x: 66, y: 54, width: 28, height: 26, rx: 8, fill: '#19b9b0' } ),
+					]
+			)
+		);
+	}
+
+	/* One of the two ways, with its sketch and what it needs. */
+	function Way( { mode, title, text, reason, chosen, disabled, onChoose } ) {
+		const id = 'anh-in-picture-' + mode;
+		return el(
+			'label',
+			{ className: 'anh-s-way' + ( chosen ? ' is-chosen' : '' ) + ( disabled ? ' is-off' : '' ), htmlFor: id },
+			el( 'input', { id, type: 'radio', name: 'anh-in-picture', value: mode, checked: chosen, disabled, onChange: () => onChoose( mode ) } ),
+			el( Sketch, { scene: 'scene' === mode } ),
+			el( 'strong', null, title ),
+			el( 'span', { className: 'anh-s-soft' }, text ),
+			reason && el( 'span', { className: 'anh-s-soft' }, reason )
+		);
+	}
+
+	/* Where the moderation stands, and what each way of making the video does with it. */
+	function InPicture( { show, onShow } ) {
+		const pictures = show.startbilder;
+		const chosen = 'scene' === pictures.in_picture ? 'scene' : 'embedded';
+		const [ busy, run ] = useAction();
+		const names = { avatar: __( 'Avatar service', 'autonewshost' ), openhands: 'OpenHands', local: __( 'This server', 'autonewshost' ) };
+		const shows = {
+			scene: __( 'The person sits or stands in the studio.', 'autonewshost' ),
+			portrait: __( 'The portrait of the person fills the picture, without the studio.', 'autonewshost' ),
+			embedded: __( 'The figure stands in front of the studio picture.', 'autonewshost' ),
+			nobody: __( 'No person is in the picture.', 'autonewshost' ),
+		};
+		// The reasons come from the server in English; the ones this page knows are translated here.
+		const why = ( reason ) => reasons[ reason ] || reason;
+		const off = ! show.can.edit || Boolean( busy );
+		const choose = ( picture ) => run( 'picture', async () => onShow( await post( '/' + show.id + '/moderation-im-bild', { picture } ) ), __( 'Saved.', 'autonewshost' ) );
+		return el(
+			'div',
+			{ className: 'anh-s-inpicture' },
+			el( 'p', { className: 'anh-s-soft' }, __( 'Where the person who moderates stands in the video. The AI disclosure stays in the picture either way.', 'autonewshost' ) ),
+			el(
+				'fieldset',
+				{ className: 'anh-s-ways', disabled: off },
+				el( 'legend', null, __( 'The moderation', 'autonewshost' ) ),
+				el( Way, {
+					mode: 'embedded',
+					title: __( 'Embedded', 'autonewshost' ),
+					text: __( 'The figure stands in front of the studio picture. Every way of making the video can do this.', 'autonewshost' ),
+					chosen: 'embedded' === chosen,
+					disabled: off,
+					onChoose: choose,
+				} ),
+				el( Way, {
+					mode: 'scene',
+					title: __( 'In the scene', 'autonewshost' ),
+					text: __( 'The person sits or stands in the studio, with the light and the shadow of the room. Needs the avatar service and a start picture for each person in 16:9.', 'autonewshost' ),
+					reason: pictures.possible ? '' : why( pictures.missing ),
+					chosen: 'scene' === chosen,
+					disabled: off || ! pictures.possible,
+					onChoose: choose,
+				} )
+			),
+			! show.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'Only people who may change this show can choose this.', 'autonewshost' ) ),
+			! pictures.possible && el(
+				'p',
+				{ className: 'anh-s-soft' },
+				__( 'The avatar service is not set up, so “In the scene” cannot work yet.', 'autonewshost' ),
+				pictures.service ? el( 'a', { href: pictures.service }, __( 'To the connection of the avatar service', 'autonewshost' ) ) : null
+			),
+			pictures.ways.length > 0 && el( 'h3', null, __( 'What the videos show', 'autonewshost' ) ),
+			pictures.ways.length > 0 && el(
+				'ul',
+				{ className: 'anh-s-checks' },
+				pictures.ways.map( ( way ) => el(
+					'li',
+					{ key: way.id },
+					el( 'strong', null, names[ way.id ] || way.id ),
+					el( 'span', null, shows[ way.shows ] || '' ),
+					way.reason && el( 'span', { className: 'anh-s-soft' }, why( way.reason ) )
+				) )
+			),
+			pictures.ways.length > 0 && el( 'p', { className: 'anh-s-soft' }, __( 'If one way fails, the next one that is set up takes the episode and shows the moderation as it can.', 'autonewshost' ) ),
+			HAS_START && el(
+				'p',
+				{ className: 'anh-s-soft' },
+				__( 'Start pictures are made once and cost money: the price stands before you click.', 'autonewshost' ),
+				el( 'a', { href: link( 'startbilder', show.id ) }, __( 'To the start pictures', 'autonewshost' ) )
+			)
 		);
 	}
 
@@ -1095,6 +1214,14 @@ audio.anh-s-media { background: none; }
 			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
 			show.videos && HAS_VIDEOS && el( OwnVideos, props ),
 			el( Studio, props ),
+			show.startbilder && el(
+				Part,
+				{
+					title: __( 'Moderation in the picture', 'autonewshost' ),
+					state: 'scene' === show.startbilder.in_picture ? __( 'In the scene', 'autonewshost' ) : __( 'Embedded', 'autonewshost' ),
+				},
+				el( InPicture, props )
+			),
 			el( Announcement, props ),
 			el( VisualStyle, props ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
@@ -1979,10 +2106,11 @@ audio.anh-s-media { background: none; }
 				},
 				{
 					name: 'presenter_position',
-					label: __( 'Place of the presenter', 'autonewshost' ),
+					label: __( 'Place of the embedded figure', 'autonewshost' ),
 					type: 'select',
 					disabled,
 					options: options( { left: __( 'Left', 'autonewshost' ), center: __( 'Centre', 'autonewshost' ), right: __( 'Right', 'autonewshost' ) } ),
+					help: __( 'Only for the way “Embedded”: where the figure stands in front of the studio picture. Where the moderation stands in the scene is chosen in the show.', 'autonewshost' ),
 				},
 				{
 					name: 'source_position',

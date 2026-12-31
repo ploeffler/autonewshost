@@ -513,7 +513,9 @@ final class SettingsPage {
 				'action' => \Autonewshost\Newsdesk\Publish\Repair::AJAX_ACTION,
 				'nonce'  => wp_create_nonce( \Autonewshost\Newsdesk\Publish\Repair::ACTION ),
 				'i18n'   => array(
-					'failed' => __( 'The preview failed. Reload the page and try again.', 'autonewshost' ),
+					'failed'        => __( 'The preview failed. Reload the page and try again.', 'autonewshost' ),
+					'running'       => __( 'Preview running …', 'autonewshost' ),
+					'summaryFailed' => __( 'Preview failed', 'autonewshost' ),
 				),
 			)
 		);
