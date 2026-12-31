@@ -39,6 +39,9 @@ final class Jobs {
 	/** Value of `hold`: the account has no credit for the model. */
 	public const NO_CREDIT = 'no_credit';
 
+	/** Value of `hold` of a failed job: nothing was heard from it. */
+	public const NO_ANSWER = 'no_answer';
+
 	/** Value of `purpose` in a request: videos, which a connection can be switched off for. */
 	public const VIDEO = 'video';
 
@@ -352,7 +355,7 @@ final class Jobs {
 	 */
 	private static function start( array $job ): array {
 		if ( time() - (int) $job['created'] > self::QUEUE_HOURS * 3600 ) {
-			return self::finish( $job, self::FAILED, 'The job could not be started in time. ' . $job['note'], (string) ( $job['hold'] ?? '' ) );
+			return self::finish( $job, self::FAILED, 'The job could not be started in time. ' . $job['note'], (string) ( $job['hold'] ?? '' ) ?: self::NO_ANSWER );
 		}
 		$video = ! empty( $job['video'] );
 		$c     = self::connection( $video );
@@ -442,7 +445,7 @@ final class Jobs {
 		}
 		$overdue = time() > (int) $job['deadline'];
 		if ( empty( $job['conversation'] ) ) {
-			return $overdue ? self::finish( $job, self::FAILED, 'The conversation of the job was never started.' ) : $job;
+			return $overdue ? self::finish( $job, self::FAILED, 'The conversation of the job was never started.', self::NO_ANSWER ) : $job;
 		}
 		$driver = new OpenHands( $c );
 		try {
@@ -477,7 +480,7 @@ final class Jobs {
 				return self::finish( $job, self::FAILED, 'OpenHands: the run ended with an error.' );
 			}
 			if ( $overdue || time() - (int) $job['activity'] > max( 300, (int) $c->get( 'idle_timeout', '600' ) ) ) {
-				$job = self::finish( $job, self::FAILED, $overdue ? 'The time limit of the job is over.' : 'No sign of life from the job.' );
+				$job = self::finish( $job, self::FAILED, $overdue ? 'The time limit of the job is over.' : 'No sign of life from the job.', self::NO_ANSWER );
 				self::interrupt( $job );
 				return $job;
 			}
@@ -486,7 +489,7 @@ final class Jobs {
 			}
 		} catch ( AiException $e ) {
 			if ( $overdue ) {
-				return self::finish( $job, self::FAILED, Secrets::mask( $e->getMessage(), $c ) );
+				return self::finish( $job, self::FAILED, Secrets::mask( $e->getMessage(), $c ), self::NO_ANSWER );
 			}
 			$job['note'] = Secrets::mask( $e->getMessage(), $c );
 		}
@@ -648,7 +651,7 @@ final class Jobs {
 	 * @param array<string,mixed> $job    Job.
 	 * @param string              $status Final status.
 	 * @param string              $error  Reason of a failure.
-	 * @param string              $hold   NO_CREDIT if that was the reason.
+	 * @param string              $hold   NO_CREDIT or NO_ANSWER if that was the reason.
 	 * @return array<string,mixed>
 	 */
 	private static function finish( array $job, string $status, string $error, string $hold = '' ): array {

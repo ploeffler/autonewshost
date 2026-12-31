@@ -56,6 +56,7 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	private const LIMIT        = array( 'anh_nd_limit', 'factchecker_limit' );
 	private const NO_OPENHANDS = array( 'anh_nd_no_openhands', 'factchecker_no_openhands' );
 	private const NO_CREDIT    = 'no_credit'; // Value of `hold`; Cross-Source Fact Check has none.
+	private const NO_ANSWER    = 'no_answer'; // Likewise.
 	private const JOB_FIELDS   = array( '_anh_nd_job_id', '_fc_job_id' );
 
 	private const CHECK   = Package::UNPACK . ' && python3 setup/anh-render.py doctor';
@@ -222,7 +223,11 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		}
 		$progress = (int) ( $job['progress']['percent'] ?? 0 );
 		$message  = (string) ( $job['progress']['message'] ?? '' );
-		$cause    = self::NO_CREDIT === ( $job['hold'] ?? '' ) ? Status::NO_CREDIT : '';
+		$cause    = match ( $job['hold'] ?? '' ) {
+			self::NO_CREDIT => Status::NO_CREDIT,
+			self::NO_ANSWER => Status::NO_ANSWER,
+			default         => '',
+		};
 		switch ( (string) ( $job['status'] ?? '' ) ) {
 			case 'queued':
 				// The newsdesk leaves a note when a limit or the account holds the job back.

@@ -60,6 +60,9 @@ final class Editor {
 			$settings = self::drop_moved_secrets( $c, $class, $settings, $post );
 			$settings = method_exists( $class, 'settle' ) ? $class::settle( $c, $settings ) : $settings;
 		}
+		if ( $class && 'ai' === $class::type() && isset( $post['fallback_shown'] ) ) { // A form without the box changes nothing.
+			$settings[ StandIn::SETTING ] = empty( $post['fallback'] ) ? '0' : '1';
+		}
 		if ( $class && 'ai' === $class::type() ) { // Connectors of an AI connection (at most three, default none).
 			$settings = ConnectorRepository::assign( $c->with_settings( $settings ), \Autonewshost\Newsdesk\Connectors\Admin::posted_assignment( $post ) )->settings;
 		}

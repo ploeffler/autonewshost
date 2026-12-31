@@ -18,6 +18,7 @@ use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Render\Avatar\TalkRenderer;
 use Autonewshost\Render\Local\LocalRenderer;
+use Autonewshost\Render\OpenHands\Renderer as OpenHandsRenderer;
 use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
@@ -227,7 +228,7 @@ final class Runner {
 		$tries    = (array) ( $state['tries'] ?? array() );
 		$passed   = (array) ( $state['passed'] ?? array() );
 		$renderer = null;
-		$usable   = 0;
+		$waitable = false; // Somebody who has not failed may still do it.
 		$failed   = 0;
 		$reasons  = array();
 		// For breaking news anybody takes over, else only who may do so for missing credit.
@@ -241,13 +242,14 @@ final class Runner {
 				$reasons[] = $id . ( self::speaks( $candidate, $episode ) ? ': cannot show own videos' : ': only makes episodes with one speaker' );
 				continue;
 			}
-			++$usable;
 			$refused = self::refuses( $candidate, $episode );
 			if ( '' !== $refused ) {
+				$waitable = true;
 				array_unshift( $reasons, Videos::WAITS . ': ' . $id . ': ' . $refused );
 				continue;
 			}
 			if ( isset( $passed[ $id ] ) ) {
+				$waitable = true;
 				// First, as Startbild\Production finds waiting episodes by the beginning.
 				array_unshift( $reasons, $passed[ $id ] );
 				continue;
@@ -263,8 +265,9 @@ final class Runner {
 			$reasons[] = $id . ': ' . $available->reason;
 		}
 		if ( ! $renderer ) {
-			if ( $failed && ! $usable ) {
-				$this->give_up( $job, 'All renderers have failed.' );
+			// After a failure nobody waits days for a way that is not there.
+			if ( $failed && ! $waitable ) {
+				$this->give_up( $job, trim( 'All renderers have failed. ' . ( $state['error'] ?? '' ) ) );
 			} else {
 				$this->wait( $job, $reasons ? implode( '; ', $reasons ) : 'No renderer is set up.' );
 			}
@@ -510,7 +513,12 @@ final class Runner {
 			if ( Status::NO_CREDIT === $status->cause && ! Fallback::applies( $episode_id ) && $this->pass_on( $job, $status->message, true ) ) {
 				return;
 			}
-			throw new RenderException( $status->message ? $status->message : 'The renderer reports a failure.' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
+			$reason = $status->message ? $status->message : 'The renderer reports a failure.';
+			if ( Status::NO_ANSWER === $status->cause ) {
+				$this->failed_attempt( $job, $reason, true );
+				return;
+			}
+			throw new RenderException( $reason ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
 		}
 		$state = State::read( $episode_id );
 		$now   = time();
@@ -545,7 +553,8 @@ final class Runner {
 		$grown = $progress > (int) ( $state['progress'] ?? 0 ) && ! $renderer instanceof UploadRenderer;
 		if ( ! $grown && $now - (int) ( $state['submitted_at'] ?? 0 ) > self::timeout() ) {
 			$renderer->cancel( $remote );
-			throw new RenderException( 'The time limit is over.' );
+			$this->failed_attempt( $job, 'The time limit is over.', OpenHandsRenderer::ID === $renderer->id() );
+			return;
 		}
 		State::update(
 			$episode_id,
@@ -585,12 +594,14 @@ final class Runner {
 	}
 
 	/**
-	 * Counts a failure against the renderer; gives up when none is left.
+	 * Counts a failure against the renderer; gives up when none is left that could work now.
 	 *
-	 * @param array<string,mixed> $job    Job.
-	 * @param string              $reason Why.
+	 * @param array<string,mixed> $job       Job.
+	 * @param string              $reason    Why.
+	 * @param bool                $no_answer Whether the renderer never answered: it is not asked again
+	 *                                       if this server can make the episode instead, which costs nothing.
 	 */
-	private function failed_attempt( array $job, string $reason ): void {
+	private function failed_attempt( array $job, string $reason, bool $no_answer = false ): void {
 		$episode_id = (int) $job['episode_id'];
 		$state      = State::read( $episode_id );
 		if ( State::DONE === ( $state['status'] ?? '' ) ) {
@@ -604,9 +615,14 @@ final class Runner {
 		}
 		$show    = Template::get( (int) ( Episodes::get( $episode_id )['show_id'] ?? 0 ) );
 		$episode = Episode::load( $episode_id );
-		$left    = array_filter(
+		$handed  = $no_answer && '' !== $renderer && self::free_way( $episode, $show, $renderer, $tries );
+		if ( $handed ) {
+			$tries[ $renderer ] = self::ATTEMPTS_PER_RENDERER;
+			Log::add( 'episode', $episode_id, 'render_passed_on', Log::VIRTUAL, 0, array( 'renderer' => $renderer, 'reason' => self::short( $reason ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		}
+		$left = array_filter(
 			Renderers::all( $show ),
-			static fn( Renderer $r ): bool => ( $tries[ $r->id() ] ?? 0 ) < self::ATTEMPTS_PER_RENDERER && self::suits( $r, $episode )
+			static fn( Renderer $r ): bool => ( $tries[ $r->id() ] ?? 0 ) < self::ATTEMPTS_PER_RENDERER && self::suits( $r, $episode ) && $r->available()->ok
 		);
 		State::update(
 			$episode_id,
@@ -621,7 +637,7 @@ final class Runner {
 			$this->give_up( $job, $reason );
 			return;
 		}
-		$retry = self::RETRY;
+		$retry = $handed ? 0 : self::RETRY;
 		if ( Breaking::applies( $show ) ) {
 			if ( self::another( $episode, $show ) ) {
 				$retry = 0;
@@ -633,7 +649,25 @@ final class Runner {
 	}
 
 	/**
-	 * No further attempt. A new approval starts over.
+	 * Whether this server, which costs nothing, can take over from a renderer in the wanted format.
+	 *
+	 * @param Episode|null        $episode Episode.
+	 * @param array<string,mixed> $show    Show.
+	 * @param string              $from    Renderer that does not answer.
+	 * @param array<string,int>   $tries   Failures by renderer.
+	 */
+	private static function free_way( ?Episode $episode, array $show, string $from, array $tries ): bool {
+		$local = Renderers::all( $show )[ LocalRenderer::ID ] ?? null;
+		if ( ! $local || LocalRenderer::ID === $from || ( $tries[ LocalRenderer::ID ] ?? 0 ) >= self::ATTEMPTS_PER_RENDERER
+			|| ! self::suits( $local, $episode ) || '' !== self::refuses( $local, $episode ) ) {
+			return false;
+		}
+		$available = $local->available();
+		return $available->ok && in_array( JobFactory::format( $show ), $available->formats, true );
+	}
+
+	/**
+	 * No further attempt. A new approval or Queue::retry() starts over.
 	 *
 	 * @param array<string,mixed> $job    Job.
 	 * @param string              $reason Why.

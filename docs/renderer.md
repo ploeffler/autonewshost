@@ -27,6 +27,13 @@ Alle drei Wege setzen [eigene Videos](eigene-videos.md#in-sendungen-und-folgen) 
 
 **Eigene Renderer** (Filter `anh_renderers`) bekommen Folgen mit eigenen Videos nur, wenn sie `Render\Core\ShowsVideos` implementieren. Der Block hat dann `type` `video`, keinen Text und die Angaben in `video`; `Render\Core\OwnVideos` liefert die Datei dazu. Im `Result` steht je Video `segment` mit `start` und `end` oder mit `left_out` (`silent`, `no_ffmpeg`). Fehlt eine Angabe, gilt das Ergebnis als Fehler.
 
+## Reihenfolge, Weitergabe und Ersatz bei Texten
+
+- **Reihenfolge der Videowege:** unter **AutoNewsHost → Verbindungen**, Übersicht, *Reihenfolge der Wege zum Video*. Ab Werk zuerst OpenHands, dann der eigene Server, dann die übrigen. Ein eingerichteter Avatar-Dienst steht immer davor. Wer einen bezahlten Weg nach vorn stellt, bezahlt ihn für jedes Video.
+- **OpenHands antwortet nicht:** Kann der eigene Server das Video im gewünschten Format machen, übernimmt er schon nach dem ersten Versuch. Ein bezahlter Weg rückt dadurch nicht vor.
+- **Kein Weg mehr:** Ist nach einem Fehlschlag kein anderer Weg verfügbar, gilt das Video sofort als gescheitert, mit Grund.
+- **Texte:** Scheitert die Verbindung in Verwendung, fragt das Plugin die übrigen KI-Verbindungen nur, wenn an ihnen *Als Ersatz für Texte verwenden* angehakt ist. Bei OpenHands ist der Haken ab Werk und nach dem Update aus, bei den anderen an. Nach zwei Tagen ohne Antwort wird die Folge nicht mehr geschrieben.
+
 ## Vor dem ersten echten OpenHands-Lauf
 
 Ein Lauf verbraucht Kontingent bzw. Geld im OpenHands-Konto. Vorher:

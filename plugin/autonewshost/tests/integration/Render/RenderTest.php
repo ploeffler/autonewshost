@@ -27,6 +27,7 @@ use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\Renderer;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Result;
@@ -212,6 +213,62 @@ class RenderTest extends WP_UnitTestCase {
 		$this->assertNull( Queue::media( $e->id ) );
 		Queue::catch_up();
 		$this->assertSame( Jobs::FAILED, $this->job( $e )['status'] );
+	}
+
+	public function test_this_server_takes_over_after_one_attempt_without_an_answer(): void {
+		$first           = new MockRenderer( 'openhands' );
+		$first->state    = Status::FAILED;
+		$first->cause    = Status::NO_ANSWER;
+		$second          = new MockRenderer( 'local' );
+		$this->renderers = array( $first, $second );
+		$e               = $this->approved();
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->later();
+			$this->runner()->run();
+		}
+		$this->assertSame( array( 1, 1 ), array( count( $first->jobs ), count( $second->jobs ) ) );
+		$this->assertNotNull( Queue::media( $e->id ) );
+	}
+
+	public function test_without_an_answer_a_paid_way_does_not_move_up(): void {
+		$first           = new MockRenderer( 'openhands' );
+		$first->state    = Status::FAILED;
+		$first->cause    = Status::NO_ANSWER;
+		$paid            = new MockRenderer( 'sandbox-openai' );
+		$this->renderers = array( $first, $paid );
+		$this->approved();
+		for ( $i = 0; $i < 2; $i++ ) {
+			$this->later();
+			$this->runner()->run();
+		}
+		$this->assertSame( array( 2, 0 ), array( count( $first->jobs ), count( $paid->jobs ) ) );
+	}
+
+	public function test_without_another_way_the_video_fails_at_once_and_can_be_tried_again(): void {
+		$first           = new MockRenderer( 'openhands' );
+		$first->state    = Status::FAILED;
+		$gone            = new MockRenderer( 'local' );
+		$gone->ok        = false;
+		$this->renderers = array( $first, $gone );
+		$e               = $this->approved();
+		$this->assertSame( 0, Queue::retry( $e->id ) );
+		for ( $i = 0; $i < 2; $i++ ) {
+			$this->later();
+			$this->runner()->run();
+		}
+		$this->assertSame( array( State::FAILED, 2 ), array( State::read( $e->id )['status'], count( $first->jobs ) ) );
+		$this->assertNotSame( '', State::read( $e->id )['error'] );
+
+		$first->state = Status::DONE;
+		$this->assertGreaterThan( 0, Queue::retry( $e->id ) );
+		$this->runner()->run();
+		$this->assertNotNull( Queue::media( $e->id ) );
+	}
+
+	public function test_the_chosen_order_of_the_ways_counts(): void {
+		update_option( Renderers::ORDER_OPTION, array( 'local', 'openhands' ) );
+		$this->renderers = array( new MockRenderer( 'openhands' ), new MockRenderer( 'local' ) );
+		$this->assertSame( array( 'local', 'openhands' ), array_keys( Renderers::all() ) );
 	}
 
 	public function test_refused_submit_falls_back(): void {

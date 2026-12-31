@@ -17,8 +17,10 @@ use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Api;
 use Autonewshost\Newsdesk\Api\Ai;
 use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Editor;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Services;
+use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository as Newsrooms;
@@ -212,7 +214,8 @@ class WritingConnectionsTest extends WP_UnitTestCase {
 	}
 
 	private function assert_waits( array $episode, array $job ): void {
-		$this->assertSame( array( 'planned', 'queued', 'ai not available', 0 ), array( $episode['status'], $job['status'], $job['error'], $job['attempts'] ) );
+		$this->assertSame( array( 'planned', 'queued', 0 ), array( $episode['status'], $job['status'], $job['attempts'] ) );
+		$this->assertStringStartsWith( 'ai not available', $job['error'] );
 		$this->assertGreaterThan( time(), $job['available_at'] );
 	}
 
@@ -293,6 +296,45 @@ class WritingConnectionsTest extends WP_UnitTestCase {
 		$this->assertNull( Registry::writer( $this->home ) );
 		$this->assertNull( Registry::writer( 0 ) );
 		$this->assertSame( array(), Repository::get( $none->id )->newsrooms );
+	}
+
+	public function test_openhands_stands_in_for_texts_only_when_told_to(): void {
+		$used  = $this->connection( 'shared' );
+		$agent = Repository::save( new Connection( '', 'openhands', 'Agent', true, array( 'check' ), array( 'api_key' => 'key-of-agent' ), 50 ) );
+		Registry::set_active( $used->id );
+		$ids = static fn(): array => array_map( static fn( Connection $c ): string => $c->id, Ai::connections() );
+		$this->assertSame( array( $used->id ), $ids() );
+
+		$this->broken = array( 'shared' );
+		$result       = Api::ai( array( 'caller' => 'test', 'prompt' => 'x' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertWPError( $result );
+		$this->assertStringContainsString( 'Shared', $result->get_error_message() );
+		$this->assertStringNotContainsString( 'key-of-shared', $result->get_error_message() );
+		$job = $this->produce( $this->sport )[ $this->sport ][1];
+		$this->assertStringStartsWith( 'ai not available: Shared:', $job['error'] );
+
+		// A form without the box changes nothing, the ticked box decides.
+		$this->assertSame( '', Editor::apply( $agent, array( 'enabled' => '1' ) )->get( StandIn::SETTING ) );
+		$on = Repository::save( Editor::apply( $agent, array( 'enabled' => '1', 'fallback_shown' => '1', 'fallback' => '1' ) ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( array( $used->id, $on->id ), $ids() );
+		$off = Editor::apply( $used, array( 'enabled' => '1', 'fallback_shown' => '1' ) ); // phpcs:ignore WordPress.Arrays
+		$this->assertSame( '0', $off->get( StandIn::SETTING ) );
+
+		// The one in use is asked whatever the box says.
+		Registry::set_active( $agent->id );
+		$this->assertSame( $agent->id, $ids()[0] );
+	}
+
+	public function test_writing_ends_after_two_days(): void {
+		$this->connection( 'shared' );
+		$this->broken = array( 'shared' );
+		$show         = $this->show( $this->sport );
+		$episode      = Episodes::create( $show, time() );
+		$job          = Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $episode ) );
+		global $wpdb;
+		$wpdb->update( Schema::table( 'jobs' ), array( 'created_at' => time() - 3 * DAY_IN_SECONDS ), array( 'id' => $job ) ); // phpcs:ignore WordPress.DB
+		( new Producer( self::source(), new NewsdeskAi() ) )->run();
+		$this->assertSame( array( 'skipped', 'done' ), array( Episodes::get( $episode )['status'], Jobs::get( $job )['status'] ) );
 	}
 
 	public function test_a_key_from_before_the_connections_is_not_used_for_checking(): void {

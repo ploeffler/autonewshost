@@ -26,12 +26,18 @@ final class Status {
 	public const NO_CREDIT = 'no_credit';
 
 	/**
+	 * Cause of "failed": the renderer never answered. A free way then takes over after the
+	 * first attempt, see Runner::failed_attempt().
+	 */
+	public const NO_ANSWER = 'no_answer';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $state    One of the constants; "waiting" means held back by a usage limit.
 	 * @param int    $progress 0 to 100.
 	 * @param string $message  Short note, never secrets.
-	 * @param string $cause    self::NO_CREDIT or empty.
+	 * @param string $cause    self::NO_CREDIT, self::NO_ANSWER or empty.
 	 */
 	public function __construct(
 		public readonly string $state,

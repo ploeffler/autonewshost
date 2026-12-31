@@ -34,13 +34,34 @@ final class Queue {
 	 * @return int Job id, 0 if there is nothing to do.
 	 */
 	public static function add( int $episode_id ): int {
+		return self::enqueue( $episode_id, 0 );
+	}
+
+	/**
+	 * Starts over for an approval whose video could not be made: everybody is asked again.
+	 *
+	 * @param int $episode_id Episode.
+	 * @return int Job id, 0 if there is nothing to do.
+	 */
+	public static function retry( int $episode_id ): int {
+		$state = State::read( $episode_id );
+		return State::FAILED === ( $state['status'] ?? '' ) ? self::enqueue( $episode_id, 1 + (int) ( $state['round'] ?? 0 ) ) : 0;
+	}
+
+	/**
+	 * See add() and retry().
+	 *
+	 * @param int $episode_id Episode.
+	 * @param int $round      0, or the number of the new start.
+	 */
+	private static function enqueue( int $episode_id, int $round ): int {
 		$row = Episodes::get( $episode_id );
 		if ( ! $row || Status::APPROVED !== $row['status'] || '' === $row['script_hash'] ) {
 			return 0;
 		}
 		$key   = State::key( $row['script_hash'], $row['approved_at'] );
 		$state = State::read( $episode_id );
-		if ( ( $state['key'] ?? '' ) === $key ) {
+		if ( ! $round && ( $state['key'] ?? '' ) === $key ) {
 			return (int) ( $state['job_id'] ?? 0 );
 		}
 		$job_id = Jobs::enqueue(
@@ -52,7 +73,7 @@ final class Queue {
 			),
 			array(
 				'episode_id'   => $episode_id,
-				'dedupe_key'   => 'render:' . $episode_id . ':' . $key,
+				'dedupe_key'   => 'render:' . $episode_id . ':' . $key . ( $round ? ':' . $round : '' ),
 				// The runner decides when to give up; this only bounds lost workers.
 				'max_attempts' => 10,
 			)
@@ -64,7 +85,7 @@ final class Queue {
 					'key'    => $key,
 					'status' => State::QUEUED,
 					'job_id' => $job_id,
-				)
+				) + ( $round ? array( 'round' => $round ) : array() )
 			);
 		}
 		return $job_id;
