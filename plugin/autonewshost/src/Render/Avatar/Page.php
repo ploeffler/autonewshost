@@ -15,6 +15,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Sandbox\Editor;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
@@ -214,6 +215,9 @@ final class Page {
 		$config  = Config::all();
 		$drivers = Config::drivers();
 		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Data protection: when the service is on, the whole spoken text, the title of the show, the name and voice of the virtual presenter and, if set, their picture are sent to the chosen provider. fal.ai gets the spoken text or a sound file made from it, the picture of the presenter and a description of the movements; it passes them to the company behind the chosen model. Anyone who knows the address of an uploaded file can open it until fal deletes it after a day. Check its terms and your contract for processing data before you switch it on. The AI disclosure is always put into the video.', 'autonewshost' ) . '</p></div>';
+		if ( Editor::driver( new Host() ) ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'FFmpeg is missing on this server, so a sandbox cuts the videos and puts the AI disclosure into them. This way is still untested.', 'autonewshost' ) . '</p></div>';
+		}
 		if ( ! $drivers ) {
 			echo '<p>' . esc_html__( 'No driver of an avatar service is installed.', 'autonewshost' ) . '</p>';
 			return;

@@ -14,6 +14,7 @@ use Autonewshost\Data\Schema;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Local\Host;
+use Autonewshost\Render\Sandbox\Editor;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,12 +45,16 @@ final class Module {
 	}
 
 	/**
-	 * Whether the avatar service can be used: it is set up and this server can put its videos
-	 * together. A used up limit or an outage does not count. While it is so, nobody has to mark
+	 * Whether the avatar service can be used: it is set up, and its videos can be put together
+	 * here or, without FFmpeg on this server, in a sandbox. A used up limit or an outage does not count. While it is so, nobody has to mark
 	 * the mouth of a person.
 	 */
 	public static function ready(): bool {
-		return '' === Config::missing() && ( new Host() )->features()['video'];
+		if ( '' !== Config::missing() ) {
+			return false;
+		}
+		$host = new Host();
+		return Config::driver() instanceof SoundDriver ? Editor::usable( $host ) : $host->features()['video'];
 	}
 
 	/**

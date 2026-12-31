@@ -20,6 +20,11 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
 use Autonewshost\Render\Local\Wav;
+use Autonewshost\Render\Sandbox\Editor;
+use Autonewshost\Render\Sandbox\Proof;
+use Autonewshost\Render\Sandbox\Recorder;
+use Autonewshost\Render\Sandbox\RemoteHost;
+use Autonewshost\Render\Sandbox\Sandbox;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -54,6 +59,10 @@ defined( 'ABSPATH' ) || exit;
  * Own videos of the script are no pieces: they are free, nobody checks or orders them, and they
  * do not count for progress or price. They are in `inserts`, by number of the block: video
  * (OwnVideos::data()), source (copy in the folder) and cut (what was made of it).
+ *
+ * Without FFmpeg on this server, the cut runs in a sandbox (class Editor): assemble() orders and
+ * follows it, cut() takes and checks the video. `assembly` then holds of (what it was made of),
+ * handle and plan. Clips are not checked there; class Measure needs FFmpeg here.
  */
 final class Production {
 
@@ -77,6 +86,11 @@ final class Production {
 	 * Unanswered downloads in a row until a clip counts as lost.
 	 */
 	private const MISSES = 10;
+
+	/**
+	 * Longest run of the sandbox, in seconds.
+	 */
+	private const ASSEMBLY = 1800;
 
 	/**
 	 * How long a failed clip waits for a click if others are finished and there is another way.
@@ -127,6 +141,13 @@ final class Production {
 	 * Beginning of the names of own videos in the folder.
 	 */
 	private const SOURCE = 'source-';
+
+	/**
+	 * Notes the calls for the sandbox while it is set; else ffmpeg runs here.
+	 *
+	 * @var Recorder|null
+	 */
+	private ?Recorder $recorder = null;
 
 	/**
 	 * Constructor.
@@ -336,6 +357,10 @@ final class Production {
 	 * @param int $episode_id Episode.
 	 */
 	public static function forget( int $episode_id ): void {
+		$handle = (string) ( self::read( $episode_id )['assembly']['handle'] ?? '' );
+		if ( '' !== $handle ) {
+			( new Sandbox() )->cancel( $handle );
+		}
 		self::tidy( self::read( $episode_id ) );
 		self::keep( $episode_id, 0 );
 		delete_option( AvatarRenderer::PREFIX . $episode_id );
@@ -439,6 +464,9 @@ final class Production {
 	 * @param string $problem Why, empty if it is published.
 	 */
 	public function delivered( string $problem = '' ): void {
+		if ( '' === $problem ) {
+			$this->drop_assembly();
+		}
 		$this->state['misses']  = '' === $problem ? 0 : ( $this->state['misses'] ?? 0 ) + 1;
 		$this->state['message'] = $this->mask( $problem );
 		if ( '' === $problem || $this->state['misses'] >= self::TRIES ) {
@@ -622,11 +650,56 @@ final class Production {
 		if ( $this->open_ones() ) {
 			return new Status( Status::RUNNING, $this->progress(), 'clips' );
 		}
+		// The sandbox does all of the cut in one go, see assemble().
+		if ( $this->sandbox() ) {
+			return new Status( Status::DONE, 100 );
+		}
 		try {
 			return $this->prepare( $end ) ? new Status( Status::DONE, 100 ) : new Status( Status::RUNNING, $this->progress(), 'cut' );
 		} catch ( RenderException $error ) {
 			return new Status( Status::FAILED, 0, $this->mask( $error->getMessage() ) );
 		}
+	}
+
+	/**
+	 * With all clips there: orders the cut in the sandbox and tells how far it is. With FFmpeg
+	 * on this server there is nothing to do, cut() makes the video at once.
+	 *
+	 * @return Status DONE when cut() can be called.
+	 */
+	public function assemble(): Status {
+		$driver   = $this->sandbox();
+		$assembly = $this->state['assembly'] ?? array();
+		if ( ! $driver ) {
+			return new Status( Status::DONE, 100 );
+		}
+		if ( $assembly && $assembly['of'] !== $this->made_of() ) {
+			( new Sandbox() )->cancel( $assembly['handle'] );
+			$assembly = array();
+		}
+		if ( $assembly ) {
+			$status = ( new Sandbox() )->state( $assembly['handle'] );
+			if ( Status::FAILED === $status->state ) {
+				// The next attempt orders the cut again, never a clip.
+				$this->drop_assembly();
+				return new Status( Status::FAILED, 0, $this->mask( $status->message ) );
+			}
+			return Status::DONE === $status->state ? $status : new Status( Status::RUNNING, 90, 'cut' );
+		}
+		try {
+			$this->recorder = new Recorder();
+			$this->join();
+			$order = Editor::start( $driver, $this->recorder, 'media.mp4', (int) $this->state['show_id'], (int) $this->state['remote'], (int) $this->state['job_id'], self::ASSEMBLY, 'episode' );
+		} catch ( RenderLimit $limit ) {
+			return new Status( Status::WAITING, 90, $this->mask( $limit->getMessage() ) );
+		} catch ( RenderException $error ) {
+			return new Status( Status::FAILED, 0, $this->mask( $error->getMessage() ) );
+		} finally {
+			$this->recorder = null;
+		}
+		$this->state['assembly'] = $order + array( 'of' => $this->made_of() );
+		$this->save();
+		return new Status( Status::RUNNING, 90, 'cut' );
 	}
 
 	/**
@@ -641,6 +714,42 @@ final class Production {
 				throw new RenderException( 'Not all clips are finished.' );
 			}
 		}
+		if ( $this->sandbox() ) {
+			$this->take_assembly();
+		} else {
+			$this->join();
+		}
+		return array( $this->dir() . '/media.mp4', ...$this->subtitles() );
+	}
+
+	/**
+	 * Puts the video of the sandbox into the folder, if it carries the disclosure.
+	 *
+	 * @throws RenderException If there is none that does.
+	 */
+	private function take_assembly(): void {
+		$assembly = $this->state['assembly'] ?? array();
+		if ( ! $assembly || $assembly['of'] !== $this->made_of() ) {
+			throw new RenderException( 'The cut in the sandbox is not there.' );
+		}
+		$zip        = ( new Sandbox() )->fetch( $assembly['handle'] );
+		$disclosure = (array) $this->state['disclosure'];
+		try {
+			Proof::video( $zip, $assembly['plan'], (string) ( $disclosure['overlay'] ?? '' ), (string) ( $disclosure['description'] ?? '' ), $this->dir() . '/media.mp4' );
+		} catch ( RenderException $error ) {
+			$this->drop_assembly();
+			throw $error;
+		} finally {
+			wp_delete_file( $zip );
+		}
+	}
+
+	/**
+	 * Cuts the video, or notes the calls for it in the recorder.
+	 *
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	private function join(): void {
 		$this->prepare( INF );
 		$dir    = $this->dir();
 		$voices = array();
@@ -664,7 +773,11 @@ final class Production {
 			array_unshift( $parts, 'opener.mp4' );
 			array_unshift( $voices, $dir . '/opener.wav' );
 		}
-		Wav::join( $voices, $dir . '/audio.wav', 0.0 );
+		if ( $this->recorder ) {
+			$this->composer()->sounds( $dir, array_map( 'basename', $voices ), 'audio.wav', 600 );
+		} else {
+			Wav::join( $voices, $dir . '/audio.wav', 0.0 );
+		}
 		$this->composer()->cut(
 			$dir,
 			$parts,
@@ -675,7 +788,6 @@ final class Production {
 			),
 			600
 		);
-		return array( $dir . '/media.mp4', ...$this->subtitles() );
 	}
 
 	/**
@@ -683,6 +795,7 @@ final class Production {
 	 */
 	public function cancel(): void {
 		$reason = 'The order was cancelled.';
+		$this->drop_assembly();
 		foreach ( $this->state['pieces'] as $i => $piece ) {
 			if ( Pieces::OPEN === $piece['state'] && in_array( $piece['clip']['step'], array( Clip::SPEAKING, Clip::FILMING ), true ) ) {
 				$this->fail( $i, $reason );
@@ -783,7 +896,7 @@ final class Production {
 			if ( ! is_file( $path ) || filesize( $path ) < 1 || filesize( $path ) > Media::max_bytes() ) {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
-			$size = $this->composer()->size( $this->dir(), $name, 60 );
+			$size = $this->sandbox() ? self::dimensions( $path ) : $this->composer()->size( $this->dir(), $name, 60 );
 		} catch ( \Throwable $error ) {
 			$this->remove( $name );
 			$misses = ( $piece['misses'] ?? 0 ) + 1;
@@ -804,6 +917,23 @@ final class Production {
 				'misses' => 0,
 			) + self::UNCHECKED
 		);
+	}
+
+	/**
+	 * Size of a video from its header, without FFmpeg. Fails if the file is no video.
+	 *
+	 * @param string $path MP4.
+	 * @return array{0:int,1:int}
+	 * @throws RenderException If it has no picture.
+	 */
+	private static function dimensions( string $path ): array {
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		$data = wp_read_video_metadata( $path );
+		$size = array( (int) ( $data['width'] ?? 0 ), (int) ( $data['height'] ?? 0 ) );
+		if ( ! $size[0] || ! $size[1] ) {
+			throw new RenderException( 'The clip has no picture.' );
+		}
+		return $size;
 	}
 
 	/**
@@ -1031,6 +1161,11 @@ final class Production {
 		$open = $this->open( Clip::SPOKEN );
 		if ( ! $this->state['checked'] && $open ) {
 			Limits::check( (int) array_sum( array_map( array( $this, 'price' ), $open ) ), (int) $this->state['show_id'], count( $open ) );
+			// No video is paid that could not get its disclosure.
+			$driver = $this->sandbox();
+			if ( $driver ) {
+				Editor::check( $driver, (int) $this->state['show_id'], (int) $this->state['remote'] );
+			}
 			$this->state['checked'] = true;
 			$this->save();
 		}
@@ -1535,7 +1670,36 @@ final class Production {
 	 * Cutting tools.
 	 */
 	private function composer(): Composer {
-		return new Composer( $this->host, $this->process );
+		return $this->recorder ? new Composer( new RemoteHost(), $this->recorder ) : new Composer( $this->host, $this->process );
+	}
+
+	/**
+	 * The sandbox provider that does the cut, null if it is done here or nobody can.
+	 */
+	private function sandbox(): ?\Autonewshost\Render\Sandbox\Driver {
+		return Editor::driver( $this->host );
+	}
+
+	/**
+	 * What the video of the sandbox is made of, to tell whether it is still the right one.
+	 */
+	private function made_of(): string {
+		$parts = array_map(
+			static fn( array $piece ): array => array( $piece['video'], $piece['still'] ?? '', $piece['picture'] ?? '', $piece['length'] ),
+			$this->state['pieces']
+		);
+		return md5( (string) wp_json_encode( array( $parts, array_column( $this->state['inserts'] ?? array(), 'source' ) ) ) );
+	}
+
+	/**
+	 * Forgets the order of the cut and removes it at the provider.
+	 */
+	private function drop_assembly(): void {
+		if ( ! empty( $this->state['assembly'] ) ) {
+			( new Sandbox() )->cancel( $this->state['assembly']['handle'] );
+			unset( $this->state['assembly'] );
+			$this->save();
+		}
 	}
 
 	/**

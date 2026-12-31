@@ -9,6 +9,7 @@ namespace Autonewshost\Render\Local;
 
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Sandbox\Recorder;
 use Autonewshost\Script\OwnVideo;
 
 defined( 'ABSPATH' ) || exit;
@@ -441,16 +442,35 @@ final class Composer {
 	 */
 	public function voice( string $dir, string $name, string $target, float $seconds, int $timeout ): void {
 		$input = array( '-f', str_ends_with( $name, '.wav' ) ? 'wav' : 'mov', '-i', $name, '-map', '0:a:0' );
-		$gain  = self::gain( $this->loudness( $dir, $input, $timeout ), self::LOUDNESS );
+		$gain  = $this->volume( $dir, $input, self::LOUDNESS, 0.0, $timeout );
 		$this->ffmpeg(
 			$dir,
 			array_merge(
 				$input,
-				array( '-af', sprintf( 'volume=%.2FdB,aresample=48000,aformat=channel_layouts=mono,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, (int) round( $seconds * 48000 ) ) ),
+				array( '-af', sprintf( 'volume=%sdB,aresample=48000,aformat=channel_layouts=mono,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, (int) round( $seconds * 48000 ) ) ),
 				array( '-c:a', 'pcm_s16le', $target )
 			),
 			$timeout
 		);
+	}
+
+	/**
+	 * The change of volume in dB that makes a sound as loud as wanted. A Recorder cannot
+	 * measure, so the script in the sandbox does it after the call that writes the values.
+	 *
+	 * @param string   $dir     Folder.
+	 * @param string[] $input   Input arguments with the map of the sound.
+	 * @param float    $target  Wanted loudness.
+	 * @param float    $extra   dB on top.
+	 * @param int      $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	private function volume( string $dir, array $input, float $target, float $extra, int $timeout ): string {
+		if ( $this->process instanceof Recorder ) {
+			$this->loudness( $dir, $input, $timeout );
+			return sprintf( '{gain:%.2F:%.2F}', $target, $extra );
+		}
+		return sprintf( '%.2F', self::gain( $this->loudness( $dir, $input, $timeout ), $target ) + $extra );
 	}
 
 	/**
@@ -463,6 +483,9 @@ final class Composer {
 	 */
 	private function loudness( string $dir, array $input, int $timeout ): float {
 		$this->ffmpeg( $dir, array_merge( $input, array( '-af', 'ebur128=metadata=1,ametadata=mode=print:key=lavfi.r128.I:file=loudness.txt', '-f', 'null', '-' ) ), $timeout );
+		if ( $this->process instanceof Recorder ) {
+			return -70.0;
+		}
 		preg_match_all( '/r128\.I=(-?[\d.]+)/', (string) file_get_contents( $dir . '/loudness.txt' ), $found );
 		return $found[1] ? (float) end( $found[1] ) : -70.0;
 	}
@@ -537,13 +560,13 @@ final class Composer {
 			return;
 		}
 		$input = array_merge( $input, array( '-map', '0:a:0' ) );
-		$gain  = self::gain( $this->loudness( $dir, $input, $timeout ), $speech ?? self::LOUDNESS ) + 20 * log10( $video['volume'] / 100 );
+		$gain  = $this->volume( $dir, $input, $speech ?? self::LOUDNESS, 20 * log10( $video['volume'] / 100 ), $timeout );
 		$this->ffmpeg(
 			$dir,
 			array_merge(
 				$input,
 				// A sound that begins later than the picture stays where it is.
-				array( '-af', sprintf( 'aresample=48000:async=1:first_pts=0,volume=%.2FdB,aformat=channel_layouts=%s,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, $layout, intdiv( $frames * 48000, self::FPS ) ) ),
+				array( '-af', sprintf( 'aresample=48000:async=1:first_pts=0,volume=%sdB,aformat=channel_layouts=%s,alimiter=limit=0.9:level=disabled,apad,atrim=end_sample=%d', $gain, $layout, intdiv( $frames * 48000, self::FPS ) ) ),
 				$end
 			),
 			$timeout
@@ -717,6 +740,21 @@ final class Composer {
 			),
 			$timeout
 		);
+	}
+
+	/**
+	 * Joins WAV files of the same format without a gap. For the sandbox; on this server
+	 * Wav::join() does it.
+	 *
+	 * @param string   $dir     Folder.
+	 * @param string[] $parts   Names in $dir, in order.
+	 * @param string   $target  WAV to write in $dir.
+	 * @param int      $timeout Seconds.
+	 * @throws RenderException If ffmpeg fails.
+	 */
+	public function sounds( string $dir, array $parts, string $target, int $timeout ): void {
+		file_put_contents( $dir . '/sounds.txt', implode( '', array_map( static fn( string $part ): string => "file '$part'\n", $parts ) ) );
+		$this->ffmpeg( $dir, array( '-f', 'concat', '-i', 'sounds.txt', '-c', 'copy', $target ), $timeout );
 	}
 
 	/**
