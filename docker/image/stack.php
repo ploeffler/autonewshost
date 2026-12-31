@@ -27,5 +27,12 @@ if ( 'https' === ( $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '' ) ) {
 	define( 'WP_SITEURL', $url );
 } )();
 
+// Die Stimmen von Piper liegen im Image; ffmpeg und piper findet das Plugin selbst. Als Filter statt
+// als Konstante: So gilt ein eigenes ANH_PIPER_VOICES aus wp-config.php, auch wenn es weiter unten steht.
+$GLOBALS['wp_filter']['anh_piper_voices_dir'][10][] = array(
+	'function'      => static fn( string $folder ): string => defined( 'ANH_PIPER_VOICES' ) ? $folder : '/opt/anh-render/voices',
+	'accepted_args' => 1,
+);
+
 // Fällige Ereignisse startet nur der Dienst anh-cron.
 define( 'DISABLE_WP_CRON', true );

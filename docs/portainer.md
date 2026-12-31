@@ -82,7 +82,11 @@ docker compose -f docker/portainer/docker-compose.yml -f docker/portainer/compos
 
 In Portainer: **Add stack → Repository**, Adresse `https://github.com/ploeffler/autonewshost`, *Compose path* `docker/portainer/docker-compose.yml`, unter *Additional paths* `docker/portainer/compose.build.yml`.
 
-Prüfen, wie in der CI: `docker/test/test-stack.sh fresh` und `docker/test/test-stack.sh upgrade` (nach dem Bauen von `autonewshost:local` und `autonewshost-caddy:local`).
+Im Image sind Deutsch und Englisch als Stimmen. Weitere Standardstimmen ([sprachen.md](sprachen.md)) beim Bauen über die Umgebungsvariable `ANH_VOICES`, etwa `ANH_VOICES="fr es"`.
+
+Mit FFmpeg und Piper im Image kann das Plugin selbst sprechen, schneiden und prüfen (Weg „local“, [renderer.md](renderer.md)): Fallen die Wege davor aus, entsteht ein einfaches Video mit Standbild auf dem eigenen Server, wo die Folge bisher gewartet hat. Sprachausgabe und Schnitt belasten dann den Docker-Host. Eigene Videos werden beim Hochladen einmal ganz abgespielt, und ein eingerichteter Avatar-Dienst wird benutzt, weil sich die KI-Kennzeichnung ins Bild schreiben lässt. Dessen Aufrufe kosten beim Anbieter Geld ([avatare.md](avatare.md)).
+
+Prüfen: `docker/test/test-stack.sh fresh` und `docker/test/test-stack.sh upgrade` (nach dem Bauen von `autonewshost:local` und `autonewshost-caddy:local`).
 
 ## Images veröffentlichen
 
@@ -91,5 +95,6 @@ Prüfen, wie in der CI: `docker/test/test-stack.sh fresh` und `docker/test/test-
 ## Grenzen
 
 - Ein lokales Sprachmodell ist nicht enthalten.
-- Piper und FFmpeg sind nicht im Image: Ton und Video entstehen über die OpenHands-Verbindung ([renderer.md](renderer.md)).
+- FFmpeg und Piper sind ab Version 1.6 im Image. Veröffentlichte Images gibt es erst wieder zu 2.0: Bis dahin bringt sie nur [selbst bauen](#images-selbst-bauen) mit, ein Update des Plugins nicht.
+- Folgen mit mehreren Sprechenden macht der Weg „local“ nicht.
 - Geprüft mit Docker Compose und lokalem Zertifikat, nicht in Portainer selbst und nicht mit Let's Encrypt.

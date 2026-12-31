@@ -25,7 +25,7 @@ Beim Hochladen wird jede Datei geprüft, bevor sie gespeichert wird:
 1. **Ohne FFmpeg** liest WordPress Format, Bild- und Tonspuren, Länge, Bildgröße und Bildrate aus der Datei. Inhalt und Endung müssen zusammenpassen, und die Datei muss vollständig sein.
 2. **Mit FFmpeg** auf dem Server wird das Video zusätzlich einmal ganz abgespielt, mit festem Leseverfahren je Endung, ohne Netz und mit Grenzen für Zeit (45 Sekunden) und Speicher.
 
-Was sich nicht feststellen lässt, steht als **nicht geprüft** mit dem Grund auf der Seite des Videos. Das Docker-Image enthält kein FFmpeg; dort bleibt „Einmal ganz abgespielt“ immer ungeprüft. Dann das Video vor der Freigabe ganz ansehen.
+Was sich nicht feststellen lässt, steht als **nicht geprüft** mit dem Grund auf der Seite des Videos. Das Docker-Image bringt FFmpeg ab Version 1.6 mit (bis Version 2.0 nur selbst gebaut, [portainer.md](portainer.md#images-selbst-bauen)). Bleibt „Einmal ganz abgespielt“ ungeprüft, das Video vor der Freigabe ganz ansehen.
 
 ## Freigabe und Fassungen
 
