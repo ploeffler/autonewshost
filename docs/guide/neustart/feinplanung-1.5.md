@@ -2,7 +2,7 @@
 
 **Stand:** **zum Bauen freigegeben** (Entscheidung Peter, 30.12.2026, Karte „Automerge samt Release“): Plan mergen, bauen, grüne PRs ohne Rückfrage mergen und v1.5 nach bestandener Gesamtabnahme veröffentlichen, ohne Docker-Images. Die Freigabe endet mit dem Release v1.5 (`../arbeitsregeln.md`, Abschnitt 6). Bezahlte Aufrufe, Änderungen an `seite/` und andere unumkehrbare Schritte sind nicht umfasst. Auftrag zur Planung: „v1.5 feinplanen“, „fragen einzeln hintereinander als karten bitte“.
 
-Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md) und [1.2](feinplanung-1.2.md) (Abschnitt 3) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `0905445` (v1.4). Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Code-Threads gleichzeitig, nur in Claude, keine Docker-Images (erst wieder zu 2.0).
+Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md) und [1.2](feinplanung-1.2.md) (Abschnitt 3) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `0905445` (v1.4). Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Coder gleichzeitig, bis Welle 27 nur in Claude, ab Welle 28 im Mischbetrieb (Abschnitt 2), keine Docker-Images (erst wieder zu 2.0).
 
 ## 1. Umfang
 
@@ -29,6 +29,17 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 28 | C-B, L-A, P-B | M, L, L | Welle 27 gemergt |
 | 29 | L-B | M | Welle 28 gemergt |
 | 30 | X-A, dann R-A | L, S | Welle 29 gemergt; R-A nach bestandener Gesamtabnahme |
+
+**Ausführung ab Welle 28** (Entscheidung Peter, 31.12.2026: „die nächsten wellen schon im mischbetrieb“; Regeln: `../arbeitsregeln.md`, Abschnitt 1). Die Zuteilung ist ein Vorschlag der Planung.
+
+| Zeile | Wer | Warum |
+|---|---|---|
+| P-B | OpenHands | Umfang und Prüfungen stehen in #460 |
+| L-B | OpenHands | klar umrissene Anbindung an drei Plugins |
+| X-A | OpenHands | Übersetzungen, Doku, Abnahmetests |
+| C-B | Claude | Freigabe und Veröffentlichung |
+| L-A | Claude | neue Rechte, Freigabe, öffentliche Ausgabe |
+| R-A | Claude | Release |
 
 **Warum diese Reihenfolge**
 
@@ -163,12 +174,14 @@ S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener G
 | 9 | Soll das Release v1.5 auf das Startbild-Issue (#460) warten? | Ja, das ist das Issue. Es kommt in 1.5, veröffentlicht wird erst, wenn P-A und P-B gebaut sind. |
 | 10 | Reicht die Liste der Posen (#460)? | „ja, plus pose aus einem bild aus der collection übernehmen“. |
 | 11 | Aus welchen Quellen darf man vorhandene Bilder wählen, auch für die Pose? | Wie vorgeschlagen: Startbilder der Person, Studiobilder, Mediathek mit Hochladerecht, fal nur Administration. |
+| 12 | Wie wird weitergebaut? (Nachricht, keine Karte) | „die nächsten wellen schon im mischbetrieb“. |
 
 ## 6. Noch offen
 
 | Was | Wer | Wirkt auf |
 |---|---|---|
 | Jeder bezahlte Lauf (Probelauf D-A, erster echter Lauf F-B), je einzeln | Peter | D-A, F-B |
+| Wer startet und überwacht die OpenHands-Unterhaltungen? | Peter | P-B, L-B, X-A |
 
 **Geklärt (30.12.2026, installierte 1.4 mit Peters Konto):** fal nimmt den Schlüssel über MCP an. Nach einem hochgeladenen Szenenbild standen Umgebung und Totale auf „Bei fal abgelegt“. Daneben meldete das Studio eine Zeitüberschreitung nach 30 Sekunden; nach den Zeitgrenzen im Code stammt sie eher von der öffentlichen Schnittstelle (`Fal\Shelf\FalShelf`) als von MCP, das ist nicht nachgeprüft. F-A sieht sich das mit an. Die Werkzeuge für Videos, Ton und Bilder sind damit noch nicht geprüft.
 
