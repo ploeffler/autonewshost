@@ -32,6 +32,7 @@ final class Module {
 		}
 		add_action( self::HOOK, array( self::class, 'run' ), 10, 0 );
 		add_action( 'deleted_post', array( Editions::class, 'newsroom_deleted' ), 10, 2 );
+		Handover::register();
 	}
 
 	/**

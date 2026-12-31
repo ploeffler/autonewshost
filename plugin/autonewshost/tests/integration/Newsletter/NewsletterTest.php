@@ -10,11 +10,15 @@ use Autonewshost\Maintenance\Import;
 use Autonewshost\Newsdesk\Data\Schema;
 use Autonewshost\Newsletter\Editions;
 use Autonewshost\Newsletter\Feed;
+use Autonewshost\Newsletter\Handover;
+use Autonewshost\Newsletter\Handover\Outcome;
+use Autonewshost\Newsletter\Handover\Target;
 use Autonewshost\Newsletter\Module;
 use Autonewshost\Newsletter\Settings;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 
+require_once __DIR__ . '/ProbeTarget.php';
 require_once dirname( __DIR__ ) . '/Rest/RestCase.php';
 
 /**
@@ -92,6 +96,17 @@ final class NewsletterTest extends RestCase {
 		$stored          = Settings::get( $this->ids['home'] );
 		$stored['since'] = time() - HOUR_IN_SECONDS;
 		update_post_meta( $this->ids['home'], Settings::META, $stored );
+	}
+
+	/**
+	 * Releases an edition through the route, as an editor of the newsroom does.
+	 *
+	 * @param int $id Edition id.
+	 */
+	private function release( int $id ): void {
+		$version = Editions::data( get_post( $id ) )['version'];
+		self::login( 'anh_editor', $this->ids['home'] );
+		$this->assertSame( 200, $this->call( 'POST', self::PATH . "/$id/freigeben", array( 'version' => $version ) )->get_status() );
 	}
 
 	private function make(): int {
@@ -284,5 +299,131 @@ final class NewsletterTest extends RestCase {
 		$this->assertTrue( $settings['enabled'] );
 		$this->assertSame( 7, $settings['max_stories'] );
 		$this->assertGreaterThanOrEqual( time() - 60, $settings['since'] );
+	}
+
+	public function test_nothing_is_handed_over_without_a_chosen_plugin(): void {
+		$this->published( 'One' );
+		$this->published( 'Two' );
+		$probe = $this->probe();
+		$this->enable();
+		$id = $this->make();
+		$this->release( $id );
+		$this->assertSame( 0, $probe->calls );
+		$this->assertNull( Handover::state( $id ) );
+	}
+
+	public function test_a_released_edition_goes_to_the_chosen_plugin_once(): void {
+		$probe = $this->probe();
+		$this->published( 'One' );
+		$this->published( 'Two' );
+		$this->enable(
+			array(
+				'plugin' => 'probe',
+				'list'   => '7',
+				'send'   => true,
+			)
+		);
+		$id = $this->make();
+		$this->release( $id );
+		$this->assertSame( 1, $probe->calls );
+		$this->assertSame( '7', $probe->list );
+		$this->assertTrue( $probe->send );
+		$this->assertStringContainsString( 'Der Inhalt wurde von Software erzeugt', $probe->html );
+		$state = Handover::state( $id );
+		$this->assertTrue( $state['ok'] );
+		$this->assertSame( 'probe', $state['plugin'] );
+		$this->assertSame( 'Newsletter of the probe', $state['label'] );
+		$this->assertSame( 'List 7', $state['list_name'] );
+		$this->assertSame( 'remote-1', $state['remote_id'] );
+		do_action( 'anh_newsletter_released', $id, $this->ids['home'] );
+		$this->assertSame( 1, $probe->calls, 'An edition is handed over at most once.' );
+	}
+
+	public function test_a_refusal_is_kept_and_does_not_stop_the_release(): void {
+		$probe = $this->probe( false );
+		$this->published( 'One' );
+		$this->published( 'Two' );
+		$this->enable(
+			array(
+				'plugin' => 'probe',
+				'list'   => '7',
+			)
+		);
+		$id = $this->make();
+		$this->release( $id );
+		$this->assertSame( Editions::RELEASED, Editions::data( get_post( $id ) )['state'] );
+		$this->assertSame( 1, $probe->calls, 'The failed attempt is not repeated.' );
+		$state = Handover::state( $id );
+		$this->assertFalse( $state['ok'] );
+		$this->assertStringContainsString( 'nicht aktiv', $state['error'] );
+		do_action( 'anh_newsletter_released', $id, $this->ids['home'] );
+		$this->assertSame( 1, $probe->calls );
+	}
+
+	public function test_settings_take_only_known_plugins_and_forget_the_list_without_one(): void {
+		$this->probe();
+		Settings::save(
+			$this->ids['home'],
+			array(
+				'plugin' => 'unknown',
+				'list'   => '7',
+				'send'   => true,
+			)
+		);
+		$settings = Settings::get( $this->ids['home'] );
+		$this->assertSame( '', $settings['plugin'] );
+		$this->assertSame( '', $settings['list'] );
+		$this->assertFalse( $settings['send'] );
+		Settings::save(
+			$this->ids['home'],
+			array(
+				'plugin' => 'probe',
+				'list'   => 'a b;7',
+				'send'   => 'true',
+			)
+		);
+		$settings = Settings::get( $this->ids['home'] );
+		$this->assertSame( 'probe', $settings['plugin'] );
+		$this->assertSame( 'ab7', $settings['list'] );
+		$this->assertTrue( $settings['send'] );
+	}
+
+	public function test_workspace_offers_only_active_plugins(): void {
+		$this->probe();
+		$quiet = $this->probe( true, false, 'quiet' );
+		self::login( 'anh_editor', $this->ids['home'] );
+		$data = $this->call( 'GET', self::PATH )->get_data();
+		$this->assertSame( array( 'probe' => 'Newsletter of the probe' ), $data['plugins'] );
+		$this->assertSame(
+			array(
+				'probe' => array(
+					array(
+						'id'   => '7',
+						'name' => 'List 7',
+					),
+				),
+			),
+			$data['lists']
+		);
+		$this->assertSame( 0, $quiet->calls );
+	}
+
+	/**
+	 * A target that only counts, active and with one list unless told otherwise.
+	 *
+	 * @param bool   $ok        Whether it takes the edition.
+	 * @param bool   $installed Whether its plugin is active.
+	 * @param string $id        Key of the target.
+	 */
+	private function probe( bool $ok = true, bool $installed = true, string $id = 'probe' ): ProbeTarget {
+		$probe = new ProbeTarget( $ok, $installed, $id );
+		add_filter(
+			'anh_newsletter_handover_targets',
+			static function ( array $targets ) use ( $probe ): array {
+				$targets[ $probe->id() ] = $probe;
+				return $targets;
+			}
+		);
+		return $probe;
 	}
 }
