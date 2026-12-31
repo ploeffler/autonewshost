@@ -1364,15 +1364,15 @@
 							__nextHasNoMarginBottom: true,
 							__next40pxDefaultSize: true,
 						} ),
-						chosen && el( 'img', { className: 'anh-r-portrait', src: chosen.url, alt: label } )
+						chosen && el( 'img', { className: 'anh-r-portrait', src: chosen.url, alt: label, style: { maxWidth: '12rem' } } )
 					);
 				} )
 			),
-			figure.left_out > 0 && el( 'p', { className: 'anh-r-note is-error' }, __( 'A marked picture stays here: the consent of the real person to the transfer to fal is missing, or its shape is unusable.', 'autonewshost' ) ),
+			figure.left_out > 0 && el( 'p', { className: 'anh-r-note is-error' }, __( 'A marked picture is not sent to fal. Either the statement whether the person is invented or real is missing, or the consent of a real person, or the shape of the picture is unusable.', 'autonewshost' ) ),
 			el( Facts, {
 				rows: [
-					[ __( 'Description of the looks', 'autonewshost' ), member.appearance || __( 'None', 'autonewshost' ) ],
-					[ __( 'Voice', 'autonewshost' ), figure.voice || __( 'None', 'autonewshost' ) ],
+					[ __( 'Description of the looks', 'autonewshost' ), member.appearance || __( 'Not entered', 'autonewshost' ) ],
+					[ __( 'Voice', 'autonewshost' ), figure.voice || __( 'Not entered', 'autonewshost' ) ],
 					[ __( 'State at fal', 'autonewshost' ), member.shelf && ( SHELF_STATES[ member.shelf.state ] || SHELF_STATES[ '' ] )[ 1 ] ],
 				],
 			} ),
