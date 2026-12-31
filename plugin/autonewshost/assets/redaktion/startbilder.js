@@ -102,6 +102,22 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	};
 	/* Scenes the pose and room of the show are for. */
 	const withDesk = [ 'total', 'desk', 'screen', 'pair', 'breaking' ];
+	/* Where the person sits or stands; "scene" is the place that belongs to the scene. */
+	const places = {
+		scene: __( 'As the scene', 'autonewshost' ),
+		left: __( 'Left', 'autonewshost' ),
+		center: __( 'Centre', 'autonewshost' ),
+		right: __( 'Right', 'autonewshost' ),
+	};
+	const placeNotes = {
+		scene: __( 'The place that belongs to the scene.', 'autonewshost' ),
+		left: __( 'On the left half of the picture, seen from the viewer.', 'autonewshost' ),
+		center: __( 'In the middle of the picture, seen from the viewer. In the scene with the screen this replaces “a little to the side”.', 'autonewshost' ),
+		right: __( 'On the right half of the picture, seen from the viewer.', 'autonewshost' ),
+	};
+	/* Scenes the place of the show is for. 9:16 has no place, and two presenters keep their fixed places. */
+	const withPlace = [ 'total', 'desk', 'screen', 'breaking' ];
+	const placeable = ( cell ) => withPlace.includes( cell.scene ) && ! cell.partner && cell.format === 'landscape';
 	const roomName = ( slot ) => ( slot === 'background' ? __( 'Background of the studio', 'autonewshost' ) : sprintf( /* translators: %s: name of a scene. */ __( 'Picture of the scene “%s”', 'autonewshost' ), scenes[ slot ] ) );
 	/* What a picture is made with: its own choice, else that of the show. */
 	function applies( show, cell, own ) {
@@ -109,7 +125,8 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		const from = own.pose ? own : show.settings;
 		const pose = own.pose || ( desk ? show.settings.pose : 'scene' );
 		const room = own.room || ( desk ? show.settings.room : '' );
-		return { pose: pose === 'own' && ! from.own ? 'scene' : pose, own: from.own, room: room === 'scene' ? '' : room };
+		const place = own.place || ( placeable( cell ) ? show.settings.place : 'scene' );
+		return { pose: pose === 'own' && ! from.own ? 'scene' : pose, own: from.own, room: room === 'scene' ? '' : room, place };
 	}
 	const states = {
 		present: __( 'Ready', 'autonewshost' ),
@@ -130,6 +147,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		look: __( 'the visual style of the show', 'autonewshost' ),
 		pose: __( 'the pose', 'autonewshost' ),
 		room: __( 'the picture of the room', 'autonewshost' ),
+		place: __( 'the place in the picture', 'autonewshost' ),
 	};
 	const steps = {
 		queued: __( 'The order waits for the next background run.', 'autonewshost' ),
@@ -271,7 +289,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 
 	function Settings( { show, onChange } ) {
 		const { settings } = show;
-		const stored = { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit, pose: settings.pose, own: settings.own, nodesk: settings.nodesk, room: settings.room };
+		const stored = { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit, pose: settings.pose, own: settings.own, nodesk: settings.nodesk, room: settings.room, place: settings.place };
 		const [ values, setValues ] = useState( stored );
 		const key = JSON.stringify( stored );
 		useEffect( () => setValues( stored ), [ key ] );
@@ -289,6 +307,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 						{ name: 'nodesk', type: 'checkbox', label: __( 'Leave out desk and table', 'autonewshost' ) },
 					] : [] ),
 					{ name: 'room', type: 'select', label: __( 'Picture of the room', 'autonewshost' ), help: __( 'For the same scenes. A picture without a desk is more reliable than leaving the desk out. The studio does not change.', 'autonewshost' ), options: [ { value: '', label: __( 'The picture of each scene', 'autonewshost' ) }, ...roomOptions( show, values.room ) ] },
+					{ name: 'place', type: 'select', label: __( 'Place in the scene', 'autonewshost' ), help: __( 'For the wide view, the desk scenes and breaking news, one person only. Each picture can have its own; 9:16 has no place. Whether the image model keeps the place has not been tried with paid pictures, so look at the picture before you take it.', 'autonewshost' ) + ' ' + placeNotes[ values.place ], options: Object.entries( places ).map( ( [ value, label ] ) => ( { value, label } ) ) },
 					/* translators: %s: amount of money. */
 					...( show.can.limit ? [ { name: 'limit', type: 'number', min: 0, step: '0.01', label: __( 'Limit per month in US dollars', 'autonewshost' ), help: sprintf( __( 'Only for the start pictures of this show. This month: %s.', 'autonewshost' ), dollars( settings.spent ) ) } ] : [] ),
 				],
@@ -762,6 +781,19 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			draft.pose === 'own' && el( TextControl, { label: __( 'Own pose', 'autonewshost' ), help: __( 'For example: leaning on a railing, arms relaxed. English works best.', 'autonewshost' ), value: draft.own, maxLength: 200, onChange: ( own ) => onChange( { own } ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
 			draft.pose === 'own' && el( CheckboxControl, { label: __( 'Leave out desk and table', 'autonewshost' ), checked: draft.nodesk, onChange: ( nodesk ) => onChange( { nodesk } ), __nextHasNoMarginBottom: true } ),
 			unused && now.pose !== 'scene' && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'The description has no @scene, so the chosen pose has no effect.', 'autonewshost' ) ),
+			placeable( cell ) && el( SelectControl, {
+				...select,
+				label: __( 'Place in the scene', 'autonewshost' ),
+				help: placeNotes[ now.place ],
+				value: draft.place,
+				options: [
+					/* translators: %s: name of a place. */
+					{ value: '', label: sprintf( __( 'As in the show: %s', 'autonewshost' ), places[ show.settings.place ] ) },
+					...Object.entries( places ).filter( ( [ value ] ) => value !== 'scene' ).map( ( [ value, label ] ) => ( { value, label } ) ),
+				],
+				onChange: ( place ) => onChange( { place } ),
+			} ),
+			placeable( cell ) && unused && now.place !== 'scene' && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'The description has no @scene, so the chosen place has no effect.', 'autonewshost' ) ),
 			el( SelectControl, {
 				...select,
 				label: __( 'Picture of the room', 'autonewshost' ),
@@ -787,6 +819,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			own: cell.own,
 			nodesk: cell.nodesk,
 			room: cell.room,
+			place: cell.place,
 			pose_image: cell.pose_image || 0,
 			pose_source: cell.pose_source || '',
 		};
@@ -796,7 +829,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		const [ busy, run ] = useBusy();
 		const path = cellPath( show, cell );
 		const { text } = draft;
-		const asked = JSON.stringify( [ draft, show.settings.pose, show.settings.own, show.settings.nodesk, show.settings.room ] );
+		const asked = JSON.stringify( [ draft, show.settings.pose, show.settings.own, show.settings.nodesk, show.settings.room, show.settings.place ] );
 		const change = ( changed ) => setDraft( ( before ) => ( { ...before, ...changed } ) );
 		useEffect( () => {
 			let stopped = false;

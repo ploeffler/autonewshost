@@ -74,7 +74,8 @@ final class Startbilder extends Controller {
 	}
 
 	/**
-	 * Settings: `on`, `landscape`, `portrait`, `limit` (US dollars per month), `pose`, `own`, `nodesk`, `room`.
+	 * Settings: `on`, `landscape`, `portrait`, `limit` (US dollars per month), `pose`, `own`, `nodesk`, `room`,
+	 * `place` (scene, left, center or right, see Startbild\Places).
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -108,7 +109,8 @@ final class Startbilder extends Controller {
 	}
 
 	/**
-	 * Changes one picture: `text`, `pose`, `own`, `nodesk`, `room`, or `action` take or drop with `image`, or again.
+	 * Changes one picture: `text`, `pose`, `own`, `nodesk`, `room`, `place`, or `action` take or drop with
+	 * `image`, or again.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -133,7 +135,7 @@ final class Startbilder extends Controller {
 	}
 
 	/**
-	 * What becomes of a `text` and a choice of pose and room. Nothing is stored.
+	 * What becomes of a `text` and a choice of pose, room and place. Nothing is stored.
 	 *
 	 * @param Actor            $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.

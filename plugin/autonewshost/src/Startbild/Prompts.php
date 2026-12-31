@@ -206,11 +206,12 @@ final class Prompts {
 	 * @param string                            $scene  Scene.
 	 * @param string                            $format One of Settings::FORMATS.
 	 * @param string                            $word   Result of Material::word().
-	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
+	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, false );
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false );
 	}
 
 	/**
@@ -226,7 +227,7 @@ final class Prompts {
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
 	public static function pair_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, true );
+		return self::build( $layers, $text, $scene, $format, $word, $pose, null, true );
 	}
 
 	/**
@@ -237,19 +238,26 @@ final class Prompts {
 	 * @param string                            $scene  Scene.
 	 * @param string                            $format One of Settings::FORMATS.
 	 * @param string                            $word   Result of Material::word() or pair_word().
-	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
-	 * @param bool                              $pair   Whether two presenters are in the picture.
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
+	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
+	 * @param bool                              $pair  Whether two presenters are in the picture.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, bool $pair ): array {
-		$text    = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
-		$pose    = $pose && self::uses_scene( $text ) ? $pose : null;
-		$studio  = $pair ? 'the studio from image 3' : 'the studio from image 2';
+	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair ): array {
+		$text   = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
+		$pose   = $pose && self::uses_scene( $text ) ? $pose : null;
+		$studio = $pair ? 'the studio from image 3' : 'the studio from image 2';
+		// Two presenters keep their fixed places, and a picture in 9:16 has none.
+		$place = $pair || Settings::PORTRAIT === $format || ! self::uses_scene( $text ) ? null : $place;
+		$usual = ( $pair ? self::PAIR_POSES : self::POSES )[ $scene ] ?? self::POSES['desk'];
+		if ( null === $pose && Places::CENTER === $place && 'screen' === $scene ) {
+			$usual = Places::without_sideways( $usual );
+		}
 		$words   = array(
 			'person'  => $pair ? 'the first person from image 1' : 'the person from image 1',
 			'partner' => 'the second person from image 2',
 			'studio'  => $studio,
-			'scene'   => $pose['text'] ?? ( $pair ? self::PAIR_POSES : self::POSES )[ $scene ] ?? self::POSES['desk'],
+			'scene'   => $pose['text'] ?? $usual,
 		);
 		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text, $pair ? self::BLOCKS_PAIR : self::BLOCKS ) ) );
 		$keep    = empty( $pose['nodesk'] )
@@ -263,6 +271,9 @@ final class Prompts {
 			'task' => $task,
 			'text' => $text,
 		);
+		if ( '' !== (string) $place ) {
+			$fixed['place'] = Places::words( (string) $place );
+		}
 		if ( $pair ) {
 			$fixed['places'] = self::PLACES;
 		}

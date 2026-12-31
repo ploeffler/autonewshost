@@ -61,11 +61,38 @@ final class RepairLayoutTest extends TestCase {
 		$this->assertStringNotContainsString( 'fc-repair-result-title', substr( $html, 0, (int) strpos( $html, '</table>' ) ) );
 	}
 
-	public function test_result_area_stays_empty_without_hits(): void {
+	public function test_result_area_says_that_there_is_nothing_to_change_without_hits(): void {
 		$this->preview( 'headings', 0 );
 		$html = Repair::render();
-		$this->assertStringContainsString( '<div class="fc-repair-results" aria-live="polite"></div>', $html );
+		$result = $this->results( $html );
+		$this->assertStringContainsString( '<h4 class="fc-repair-result-title">Fix headings in posts</h4>', $result, 'the name of the task is visible' );
+		$this->assertStringContainsString( '<p role="status">Nothing found. There is nothing to change.</p>', $result );
 		$this->assertStringNotContainsString( 'would change', $html );
+		$this->assertStringNotContainsString( 'button-primary', $html, 'nothing to apply' );
+	}
+
+	public function test_row_shows_the_short_outcome_of_the_last_preview(): void {
+		$this->preview( 'headings', 3 );
+		$html = Repair::render();
+		$this->assertSame( 1, preg_match( '/<td class="fc-repair-actions">(.*?)<\/td>/s', $html, $m ) );
+		$this->assertStringContainsString( '<p class="fc-repair-summary">3 hits</p>', $m[1], 'the outcome sits under the buttons of the task' );
+	}
+
+	public function test_row_says_nothing_found_and_not_fully_checked(): void {
+		$this->preview( 'headings', 0 );
+		$this->assertStringContainsString( '<p class="fc-repair-summary">Nothing found</p>', Repair::render() );
+		$GLOBALS['anh_nd_test_transients'][ Repair::ACTION . '_1' ]['open'] = true;
+		$html = Repair::render();
+		$this->assertStringContainsString( '<p class="fc-repair-summary">Not fully checked</p>', $html );
+		$this->assertStringContainsString( 'The preview could not check everything. Run it again.', $this->results( $html ) );
+		$this->assertStringNotContainsString( 'Nothing found', $html, 'an unfinished preview is not a result of 0' );
+	}
+
+	public function test_after_apply_the_row_shows_no_short_outcome(): void {
+		$this->preview( 'headings', 0, true );
+		$html = Repair::render();
+		$this->assertStringContainsString( '<p role="status">0 posts corrected.</p>', $this->results( $html ) );
+		$this->assertStringNotContainsString( 'fc-repair-summary', $html, 'applying is not a preview outcome' );
 	}
 
 	public function test_after_preview_result_is_listed_in_the_result_area(): void {
@@ -97,7 +124,15 @@ final class RepairLayoutTest extends TestCase {
 	public function test_styles_place_the_result_beside_the_table_and_below_it_on_small_screens(): void {
 		$css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/newsdesk/admin.css' );
 		$this->assertStringContainsString( '.fc-repair-grid { display: grid; grid-template-columns: minmax(0, 50em) minmax(0, 1fr);', $css );
-		$this->assertStringContainsString( '.fc-repair-results:empty { display: none; }', $css );
 		$this->assertSame( 1, preg_match( '/@media \(max-width: 1180px\) \{\s*\.fc-repair-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/', $css ) );
+	}
+
+	public function test_styles_keep_the_result_area_and_show_the_spinner(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/newsdesk/admin.css' );
+		$this->assertStringNotContainsString( '.fc-repair-results:empty', $css, 'a screen reader would swallow the first message of a hidden area' );
+		$this->assertStringContainsString( '.fc-repair-actions .spinner { float: none;', $css );
+		$this->assertStringContainsString( '.fc-repair-summary {', $css );
+		$this->assertStringContainsString( '.fc-repair-actions .button[aria-disabled="true"]', $css );
+		$this->assertSame( 1, preg_match( '/@media \(prefers-reduced-motion: reduce\) \{\s*\.fc-repair-actions \.spinner \{ animation: none; \}/', $css ) );
 	}
 }
