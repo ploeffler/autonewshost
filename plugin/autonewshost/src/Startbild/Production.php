@@ -188,6 +188,25 @@ final class Production {
 	}
 
 	/**
+	 * Pair pictures a show still lacks. Nothing waits for them: without one an episode runs alternately
+	 * as before, and the workspace says so.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return string[] Names from Needs::pair_key().
+	 */
+	public static function pairs_missing( array $show ): array {
+		if ( ! Settings::uses( (int) $show['id'], Settings::LANDSCAPE ) ) {
+			return array();
+		}
+		return array_values(
+			array_filter(
+				Needs::pairs( $show ),
+				static fn( string $key ): bool => ! Pictures::image( (int) $show['id'], $key )
+			)
+		);
+	}
+
+	/**
 	 * The missing pictures of an episode for the workspace.
 	 *
 	 * @param int $episode Episode.

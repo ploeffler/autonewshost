@@ -148,8 +148,12 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	const errorText = ( error ) => ( error && error.message ) || __( 'Something went wrong.', 'autonewshost' );
 	/* translators: %s: amount of money. */
 	const dollars = ( amount ) => sprintf( __( '%s US dollars', 'autonewshost' ), amount.toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 } ) );
-	const label = ( cell ) => scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
+	const label = ( cell ) => ( cell.partner ? who( cell ) + ': ' : '' ) + scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
 	const cellPath = ( show, cell ) => show.id + '/bilder/' + cell.key;
+	/* Both presenters of a picture, in the order they stand in it. */
+	const who = ( cell ) => [ cell.left, cell.right ].filter( Boolean ).join( ' + ' );
+	/* Whether the person who is shown agrees; with two presenters both have to. */
+	const agree = ( cell ) => ( cell.partner ? __( 'I may use this picture, and both people shown agree.', 'autonewshost' ) : __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ) );
 
 	/* Number of an order. crypto.randomUUID() is missing on sites without https. */
 	function uuid() {
@@ -305,6 +309,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		const cells = show.cells.filter( wanted );
 		const able = cells.filter( possible );
 		const fresh = show.cells.filter( ( cell ) => cell.state === 'review' );
+		const pairs = show.pairs_missing.length;
 		const [ busy, run ] = useBusy();
 		const takeAll = () => run( async () => {
 			for ( const cell of fresh ) {
@@ -345,6 +350,13 @@ a.anh-b-tile:hover { border-color: var(--field); }
 					text: sprintf( _n( 'Make %d missing picture', 'Make %d missing pictures', able.length, 'autonewshost' ), able.length ),
 					onChange,
 				} )
+			),
+			pairs > 0 && el(
+				Part,
+				{ title: __( 'Both presenters together', 'autonewshost' ) },
+				/* translators: %d: number of pictures. */
+				el( 'p', null, sprintf( _n( '%d picture with both presenters is missing.', '%d pictures with both presenters are missing.', pairs, 'autonewshost' ), pairs ) ),
+				el( 'p', { className: 'anh-b-soft' }, __( 'Nothing waits for these. Until one is ready, an episode that shows both presenters runs alternately, as before.', 'autonewshost' ) )
 			)
 		);
 	}
@@ -374,6 +386,12 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	}
 
 	function ListPage( { show, onChange } ) {
+		const alone = ( cell ) => ! cell.partner;
+		const pairs = show.cells.filter( ( cell ) => cell.partner );
+		const groups = {};
+		for ( const cell of pairs ) {
+			groups[ cell.person + '+' + cell.partner ] = [ ...( groups[ cell.person + '+' + cell.partner ] || [] ), cell ];
+		}
 		return el(
 			Fragment,
 			null,
@@ -394,7 +412,20 @@ a.anh-b-tile:hover { border-color: var(--field); }
 					Part,
 					{ key: person.id, title: person.name },
 					! person.picture.id && el( 'p', { className: 'anh-b-soft' }, __( 'This person has no picture yet. Upload start pictures of your own, or add a picture in the team first.', 'autonewshost' ) ),
-					el( 'ul', { className: 'anh-b-grid' }, show.cells.filter( ( cell ) => cell.person === person.id ).map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
+					el( 'ul', { className: 'anh-b-grid' }, show.cells.filter( ( cell ) => alone( cell ) && cell.person === person.id ).map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
+				)
+			),
+			pairs.length > 0 && el(
+				Part,
+				{ title: __( 'Both presenters together', 'autonewshost' ) },
+				el( 'p', { className: 'anh-b-soft' }, __( 'One picture with both, so that the person who speaks moves her or his mouth while the other stays calm. Each stands on her or his side, the same in every picture. In a short video in 9:16 one person stays alone.', 'autonewshost' ) ),
+				Object.keys( groups ).map( ( name ) =>
+					el(
+						Fragment,
+						{ key: name },
+						el( 'h3', null, who( groups[ name ][ 0 ] ) ),
+						el( 'ul', { className: 'anh-b-grid' }, groups[ name ].map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
+					)
 				)
 			),
 			el( Settings, { show, onChange } )
@@ -484,8 +515,10 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		const [ typed, setTyped ] = useState( null ); // Where the @ is and what stands behind it.
 		const [ active, setActive ] = useState( 0 );
 		const person = show.people.find( ( item ) => item.id === cell.person );
+		const second = cell.partner ? show.people.find( ( item ) => item.id === cell.partner ) : null;
 		const blocks = [
-			[ 'person', __( 'Person', 'autonewshost' ), person ? person.name : '' ],
+			[ 'person', second ? __( 'First person', 'autonewshost' ) : __( 'Person', 'autonewshost' ), person ? person.name : '' ],
+			...( second ? [ [ 'partner', __( 'Second person', 'autonewshost' ), second.name ] ] : [] ),
 			[ 'studio', __( 'Studio', 'autonewshost' ), show.studio.title ],
 			[ 'scene', __( 'Scene', 'autonewshost' ), scenes[ cell.scene ] ],
 		];
@@ -670,7 +703,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		return el(
 			'div',
 			{ className: 'anh-b-write' },
-			el( 'p', null, __( 'The body posture comes from this picture. Its face, clothes and room are not taken over.', 'autonewshost' ) ),
+			el( 'p', null, cell.partner ? __( 'The body posture comes from this picture. Its faces, clothes and room are not taken over.', 'autonewshost' ) : __( 'The body posture comes from this picture. Its face, clothes and room are not taken over.', 'autonewshost' ) ),
 			el( Gallery, {
 				show,
 				cell,
@@ -683,8 +716,9 @@ a.anh-b-tile:hover { border-color: var(--field); }
 
 	function Readable( { show, cell, choice, preview, choosing } ) {
 		const person = show.people.find( ( item ) => item.id === cell.person );
+		const second = cell.partner ? show.people.find( ( item ) => item.id === cell.partner ) : null;
 		const pose = choice.pose === 'scene' ? '' : ( choice.pose === 'own' ? choice.own : cellPoses[ choice.pose ] );
-		const words = { person: person ? person.name : '', studio: show.studio.title, scene: pose || scenes[ cell.scene ] };
+		const words = { person: person ? person.name : '', partner: second ? second.name : '', studio: show.studio.title, scene: pose || scenes[ cell.scene ] };
 		return el(
 			Fragment,
 			null,
@@ -746,8 +780,9 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	}
 
 	function Make( { show, cell, onChange } ) {
+		const usual = cell.partner ? show.usual_pair : show.usual;
 		const stored = {
-			text: cell.text || show.usual,
+			text: cell.text || usual,
 			pose: cell.pose,
 			own: cell.own,
 			nodesk: cell.nodesk,
@@ -793,7 +828,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 						notify( __( 'Saved.', 'autonewshost' ) );
 					} ),
 				}, __( 'Save the description', 'autonewshost' ) ),
-				text !== show.usual && el( Button, { variant: 'tertiary', onClick: () => change( { text: show.usual } ) }, __( 'Back to the usual text', 'autonewshost' ) )
+				text !== usual && el( Button, { variant: 'tertiary', onClick: () => change( { text: usual } ) }, __( 'Back to the usual text', 'autonewshost' ) )
 			),
 			show.fal
 				? el( Order, {
@@ -836,7 +871,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 					setConfirmed( false );
 				},
 			} ),
-			picked && el( CheckboxControl, { label: __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
+			picked && el( CheckboxControl, { label: agree( cell ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
 			picked && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, disabled: ! confirmed, onClick: send }, __( 'Take this picture', 'autonewshost' ) ) )
 		);
 	}
@@ -856,7 +891,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			{ title: __( 'Upload your own picture', 'autonewshost' ) },
 			el( 'p', { className: 'anh-b-soft' }, cell.format === 'portrait' ? __( 'Upright in 9:16, at least 720 × 1280, as JPEG, PNG or WebP. The face belongs into the lower half.', 'autonewshost' ) : __( 'Landscape in 16:9, at least 1280 × 720, as JPEG, PNG or WebP.', 'autonewshost' ) ),
 			el( 'input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': __( 'Choose a picture', 'autonewshost' ), onChange: ( event ) => setChosen( event.target.files[ 0 ] || null ) } ),
-			chosen && el( CheckboxControl, { label: __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
+			chosen && el( CheckboxControl, { label: agree( cell ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
 			chosen && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, disabled: ! confirmed, onClick: send }, __( 'Upload', 'autonewshost' ) ) )
 		);
 	}
@@ -869,7 +904,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			Fragment,
 			null,
 			el( Header, {
-				title: person.name + ': ' + label( cell ),
+				title: cell.partner ? label( cell ) : person.name + ': ' + label( cell ),
 				/* translators: %s: name of a show. */
 				back: { href: link( AREA, show.id ), label: sprintf( __( 'All start pictures of “%s”', 'autonewshost' ), show.title ) },
 			} ),

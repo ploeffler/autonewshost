@@ -102,18 +102,35 @@ final class Poses {
 	 *
 	 * @param array{pose:string,own:string,nodesk:bool,picture:int} $choice Result of of().
 	 * @param string                                               $scene  Scene.
+	 * @param bool                                                 $pair   Whether two presenters are in the
+	 *                                                                     picture: then both places are taken.
 	 * @return array{text:string,nodesk:bool,picture:int}|null Null for the pose of the scene.
 	 */
-	public static function words( array $choice, string $scene ): ?array {
+	public static function words( array $choice, string $scene, bool $pair = false ): ?array {
 		if ( self::SCENE === $choice['pose'] ) {
 			return null;
 		}
 		$text = self::OWN === $choice['pose'] ? rtrim( $choice['own'], ' .' ) : self::TEXTS[ $choice['pose'] ];
 		return array(
-			'text'    => $text . ( 'pair' === $scene ? self::PAIR : '' ),
+			'text'    => $text . ( 'pair' === $scene && ! $pair ? self::PAIR : '' ),
 			'nodesk'  => $choice['nodesk'],
 			'picture' => (int) ( $choice['picture'] ?? 0 ),
 		);
+	}
+
+	/**
+	 * The picture that becomes the last template, or 0 where it would repeat one of the others.
+	 *
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose     Result of words().
+	 * @param int                                              ...$taken Pictures the prompt uses already.
+	 */
+	public static function picture_for( ?array $pose, int ...$taken ): int {
+		$picture = (int) ( $pose['picture'] ?? 0 );
+		// fal drops repeated templates, and a template that is gone is no posture.
+		if ( $picture <= 0 || ! wp_attachment_is_image( $picture ) || in_array( $picture, $taken, true ) ) {
+			return 0;
+		}
+		return $picture;
 	}
 
 	/**
@@ -123,12 +140,7 @@ final class Poses {
 	 * @param array<string,mixed>                              $state Result of Material::state().
 	 */
 	public static function third( ?array $pose, array $state ): int {
-		$picture = (int) ( $pose['picture'] ?? 0 );
-		// fal drops repeated templates, and a template that is gone is no posture.
-		if ( $picture <= 0 || ! wp_attachment_is_image( $picture ) || in_array( $picture, array( (int) ( $state['picture'] ?? 0 ), (int) ( $state['scene'] ?? 0 ) ), true ) ) {
-			return 0;
-		}
-		return $picture;
+		return self::picture_for( $pose, (int) ( $state['picture'] ?? 0 ), (int) ( $state['scene'] ?? 0 ) );
 	}
 
 	/**

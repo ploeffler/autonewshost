@@ -95,6 +95,56 @@ final class Material {
 	}
 
 	/**
+	 * The templates of a picture with two presenters together: each with her or his own outfit for
+	 * the show, else the first picture.
+	 *
+	 * @param int $one  Staff id, on the left.
+	 * @param int $two  Staff id, on the right.
+	 * @param int $show Show.
+	 * @return array{left:array{image:int,outfit:int},right:array{image:int,outfit:int}}
+	 */
+	public static function pair( int $one, int $two, int $show ): array {
+		return array(
+			'left'  => self::person( $one, $show ),
+			'right' => self::person( $two, $show ),
+		);
+	}
+
+	/**
+	 * The style of a picture with two presenters. The description of one person cannot describe both,
+	 * so only a description both share goes in; otherwise each face and outfit comes from its template.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @param int                 $one  Staff id, on the left.
+	 * @param int                 $two  Staff id, on the right.
+	 * @return array<string,array<string,mixed>> For Prompt::snapshot().
+	 */
+	public static function pair_layers( array $show, int $one, int $two ): array {
+		$left   = self::layers( $show, $one );
+		$right  = self::layers( $show, $two );
+		$layers = array_diff_key( $left, array( Prompt::PERSON => true ) );
+		$shared = $left[ Prompt::PERSON ] ?? array();
+		$also   = $right[ Prompt::PERSON ] ?? array();
+		if ( $shared && $shared === $also ) {
+			$layers[ Prompt::PERSON ] = $shared;
+		}
+		return $layers;
+	}
+
+	/**
+	 * The same for two presenters; a person's own visual style counts only if both have it.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @param int                 $one  Staff id, on the left.
+	 * @param int                 $two  Staff id, on the right.
+	 */
+	public static function pair_word( array $show, int $one, int $two ): string {
+		$left  = Presenters::style( $one );
+		$right = Presenters::style( $two );
+		return Styles::word( $show, $left === $right ? $left : array() );
+	}
+
+	/**
 	 * The present state of the templates of a picture.
 	 *
 	 * @param array<string,mixed> $show   Show.
@@ -117,6 +167,43 @@ final class Material {
 			'outfit'     => $look['outfit'],
 			'scene'      => $room,
 			'appearance' => $print( Prompt::PERSON ),
+			'studio'     => $print( Prompt::STUDIO ),
+			'style'      => $print( Prompt::STATION ),
+			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
+			'pose'       => Poses::mark( $choice, (string) ( $cell['text'] ?? '' ) ),
+			'room'       => $room === $usual ? '' : $choice['room'],
+		);
+	}
+
+	/**
+	 * The present state of the templates of a picture with two presenters. Changes of either picture,
+	 * outfit or description count, so that a change to one person makes her or his pair pictures
+	 * outdated together with her or his own ones, and nobody else's.
+	 *
+	 * @param array<string,mixed> $show  Show.
+	 * @param int                 $one   Staff id, on the left.
+	 * @param int                 $two   Staff id, on the right.
+	 * @param string              $scene Scene.
+	 * @param array<string,mixed> $cell  Entry of the picture, for its own pose, room and description.
+	 * @return array<string,mixed> As from state(), with both people together in `picture`, `outfit`
+	 *                             and `appearance`.
+	 */
+	public static function pair_state( array $show, int $one, int $two, string $scene, array $cell = array() ): array {
+		$choice = Poses::of( Settings::get( (int) $show['id'] ), $scene, $cell );
+		$usual  = self::scene( (int) $show['studio_id'], $scene );
+		$room   = '' === $choice['room'] ? $usual : Poses::rooms( (int) $show['studio_id'] )[ $choice['room'] ] ?? $usual;
+		$layers = self::pair_layers( $show, $one, $two );
+		$look   = self::pair( $one, $two, (int) $show['id'] );
+		$print  = static fn( string $level ): string => md5( (string) wp_json_encode( array_diff_key( $layers[ $level ] ?? array(), array( 'version' => 0 ) ) ) );
+		$person = static function ( int $id ) use ( $show ): string {
+			$own = self::layers( $show, $id );
+			return md5( (string) wp_json_encode( array_diff_key( $own[ Prompt::PERSON ] ?? array(), array( 'version' => 0 ) ) ) );
+		};
+		return array(
+			'picture'    => md5( $look['left']['image'] . ':' . $look['right']['image'] ),
+			'outfit'     => md5( $look['left']['outfit'] . ':' . $look['right']['outfit'] ),
+			'scene'      => $room,
+			'appearance' => md5( $person( $one ) . ':' . $person( $two ) ),
 			'studio'     => $print( Prompt::STUDIO ),
 			'style'      => $print( Prompt::STATION ),
 			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
