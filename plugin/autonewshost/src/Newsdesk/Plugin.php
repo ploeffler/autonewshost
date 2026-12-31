@@ -28,6 +28,7 @@ final class Plugin {
 		AI\Registry::register();
 		Connections\Repository::register();
 		Connectors\Repository::register();
+		\Autonewshost\Newsdesk\OAuth\ClientFile::register();
 		Fetch\Providers::register();
 		Mirror\Display::register();
 		Mirror\Queue::register();
