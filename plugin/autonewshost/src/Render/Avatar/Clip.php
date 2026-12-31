@@ -96,7 +96,8 @@ final class Clip {
 	 *                                   not speak it either when the service gives no sound,
 	 *                                   optional; voice_settings: speed, pitch and emotion of the paid voice, only if there are some
 	 *                                   (PersonVoice::for_order()); attachment and person: where
-	 *                                   the picture comes from and who is in it, optional.
+	 *                                   the picture comes from and who is in it, optional; figure,
+	 *                                   appearance and extra_micro: see Figure::for_clip(), optional.
 	 * @return array<string,mixed>
 	 */
 	public static function create( array $order ): array {
@@ -401,11 +402,26 @@ final class Clip {
 			Motion::prompt( $clip['language'], (string) ( $clip['motion'] ?? '' ) ),
 			$clip['model'],
 			(int) ( $clip['attachment'] ?? 0 ),
-			(int) ( $clip['person'] ?? 0 )
+			(int) ( $clip['person'] ?? 0 ),
+			...self::figure( $clip )
 		);
 		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
 		self::clean( $clip );
 		return $clip;
+	}
+
+	/**
+	 * The last fields of the request: the further pictures of the figure that may still leave
+	 * this site, with what belongs to them.
+	 *
+	 * @param array<string,mixed> $clip Piece.
+	 * @return array{0:array<string,string>,1:string,2:int}
+	 */
+	private static function figure( array $clip ): array {
+		$images = Figure::usable( (int) ( $clip['person'] ?? 0 ), (array) ( $clip['figure'] ?? array() ) );
+		return $images
+			? array( array_map( array( Looks::class, 'picture' ), $images ), (string) ( $clip['appearance'] ?? '' ), (int) ( $clip['extra_micro'] ?? 0 ) )
+			: array( array(), '', 0 );
 	}
 
 	/**
@@ -438,9 +454,17 @@ final class Clip {
 		$clip['step']  = $after;
 		$clip['order'] = $order;
 		// How the service was asked, if it says so. The next order replaces the handle, not this.
-		$via = json_decode( $order, true )['via'] ?? '';
+		$told = json_decode( $order, true );
+		$via  = $told['via'] ?? '';
 		if ( $via ) {
 			$clip['via'][ $kind ] = $via;
+		}
+		// Pictures of the figure that were meant to go along and did not.
+		if ( self::VIDEO === $kind && ! empty( $clip['figure'] ) ) {
+			$lost = count( $clip['figure'] ) - count( Figure::usable( (int) ( $clip['person'] ?? 0 ), $clip['figure'] ) ) + (int) ( $told['left_out'] ?? 0 );
+			if ( $lost ) {
+				$clip['left_out'] = $lost;
+			}
 		}
 		$clip['misses'] = 0;
 		return $this->keep( $clip );
@@ -511,7 +535,7 @@ final class Clip {
 	 * @param float               $seconds Length.
 	 */
 	private function video_price( array $clip, float $seconds ): int {
-		return (int) ceil( ceil( $seconds ) * (float) $this->prices['usd_per_minute'] / 60 * 1000000 - 1e-6 );
+		return (int) ceil( ceil( $seconds ) * (float) $this->prices['usd_per_minute'] / 60 * 1000000 - 1e-6 ) + (int) ( $clip['extra_micro'] ?? 0 );
 	}
 
 	/**

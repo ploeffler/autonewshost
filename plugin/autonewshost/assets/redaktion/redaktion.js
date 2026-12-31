@@ -1323,7 +1323,64 @@
 	}
 
 	/* Whether and how the presenter moves in videos. */
-	function Avatar( { member, figures, onSaved } ) {
+	/* The digital figure: up to three pictures with a role, and what the video model takes. */
+	function DigitalFigure( { member, onSaved } ) {
+		const figure = member.figure;
+		const action = useAction();
+		const roles = [
+			[ 'front', __( 'Face from the front', 'autonewshost' ) ],
+			[ 'side', __( 'Face from the side', 'autonewshost' ) ],
+			[ 'full', __( 'Whole figure', 'autonewshost' ) ],
+		];
+		const choose = ( role, id ) => action.run( async () => onSaved( await post( STAFF + '/' + member.id + '/figur', { ...figure.roles, [ role ]: Number( id ) } ) ) );
+		let uses = __( 'The avatar service is not in use. Marked pictures take effect only there, with a model that accepts several.', 'autonewshost' );
+		if ( figure.ready ) {
+			/* translators: %s: name of a video model. */
+			uses = sprintf( figure.all ? __( '%s uses the start picture, the marked pictures, the description and the voice. Every marked picture adds a little to the price.', 'autonewshost' ) : __( '%s uses one picture and the voice.', 'autonewshost' ), figure.model );
+		}
+		return el(
+			Section,
+			{ title: __( 'Digital figure', 'autonewshost' ), intro: __( 'Pictures that show this person from other sides. Without a mark everything stays as it is. The clothes are always those of the start picture.', 'autonewshost' ) },
+			action.error && el( Failure, { error: action.error } ),
+			el( 'p', null, el( 'strong', null, uses ) ),
+			el(
+				'div',
+				{ className: 'anh-r-form' },
+				roles.map( ( [ role, label ] ) => {
+					const chosen = member.pictures.find( ( picture ) => picture.id === figure.roles[ role ] );
+					return el(
+						Fragment,
+						{ key: role },
+						el( SelectControl, {
+							label,
+							value: String( figure.roles[ role ] || 0 ),
+							options: [
+								{ value: '0', label: __( 'No picture', 'autonewshost' ) },
+								/* translators: %d: number of a picture. */
+								...member.pictures.map( ( picture, index ) => ( { value: String( picture.id ), label: sprintf( __( 'Picture %d', 'autonewshost' ), index + 1 ) } ) ),
+							],
+							disabled: action.busy,
+							onChange: ( id ) => choose( role, id ),
+							__nextHasNoMarginBottom: true,
+							__next40pxDefaultSize: true,
+						} ),
+						chosen && el( 'img', { className: 'anh-r-portrait', src: chosen.url, alt: label } )
+					);
+				} )
+			),
+			figure.left_out > 0 && el( 'p', { className: 'anh-r-note is-error' }, __( 'A marked picture stays here: the consent of the real person to the transfer to fal is missing, or its shape is unusable.', 'autonewshost' ) ),
+			el( Facts, {
+				rows: [
+					[ __( 'Description of the looks', 'autonewshost' ), member.appearance || __( 'None', 'autonewshost' ) ],
+					[ __( 'Voice', 'autonewshost' ), figure.voice || __( 'None', 'autonewshost' ) ],
+					[ __( 'State at fal', 'autonewshost' ), member.shelf && ( SHELF_STATES[ member.shelf.state ] || SHELF_STATES[ '' ] )[ 1 ] ],
+				],
+			} ),
+			HAS_ANCHOR && ( ! figure.roles.side || ! figure.roles.full ) && el( 'p', null, el( 'a', { href: link( 'anchor', 'person', member.id ) }, __( 'Make side view and whole figure with the assistant', 'autonewshost' ) ) )
+		);
+	}
+
+	function Avatar( { member, figures, byService, onSaved } ) {
 		const [ look, setLook ] = useState( member.avatar.look );
 		const [ mouth, setMouth ] = useState( member.avatar.mouth );
 		const action = useAction();
@@ -1350,7 +1407,7 @@
 
 		return el(
 			Section,
-			{ title: __( 'Appearance in videos', 'autonewshost' ), intro: __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' ) },
+			{ title: __( 'Appearance in videos', 'autonewshost' ), intro: byService ? __( 'The avatar service moves the lips.', 'autonewshost' ) : __( 'A figure or an own picture moves its mouth with the speech.', 'autonewshost' ) },
 			action.error && el( Failure, { error: action.error } ),
 			el(
 				'div',
@@ -1371,6 +1428,7 @@
 				own && ! picture && el( 'p', { className: 'anh-r-note' }, __( 'Add a picture first.', 'autonewshost' ) ),
 				own &&
 					picture &&
+					! byService &&
 					el(
 						Fragment,
 						null,
@@ -1404,7 +1462,7 @@
 							isBusy: action.busy,
 							onClick: () =>
 								action.run( async () => {
-									onSaved( await post( STAFF + '/' + member.id + '/aussehen', { look, mouth } ) );
+									onSaved( await post( STAFF + '/' + member.id + '/aussehen', own && ! byService ? { look, mouth } : { look } ) );
 									notify( __( 'Saved.', 'autonewshost' ) );
 								} ),
 						},
@@ -1557,9 +1615,10 @@
 				// From stimme.js.
 				api.VoiceSettings && el( api.VoiceSettings, { member, onSaved: setChanged } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
+				member.can.edit && presenter && member.figure && el( DigitalFigure, { member, onSaved: setChanged } ),
 				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && HAS_ANCHOR && el( Section, { title: __( 'LoRA', 'autonewshost' ) }, el( api.anchor.Lora, { member, onSaved: setChanged } ) ),
-				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, onSaved: setChanged } ),
+				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, byService: choices.data.lips_by_service, onSaved: setChanged } ),
 				HAS_START && member.shows.length > 0 && el(
 					Section,
 					{ title: __( 'Start pictures', 'autonewshost' ), intro: __( 'Pictures with which the shows of this person begin.', 'autonewshost' ) },

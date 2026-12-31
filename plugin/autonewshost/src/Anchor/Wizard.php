@@ -17,7 +17,9 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Module as AvatarModule;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\Template;
@@ -299,7 +301,7 @@ final class Wizard {
 		if ( isset( $input['picture'] ) ) {
 			$changes['picture'] = absint( NewsroomGuard::text( $input['picture'] ) );
 			// An overview shows several people.
-			if ( $changes['picture'] && Prompts::OVERVIEW === ( $pictures[ $changes['picture'] ] ?? Prompts::OVERVIEW ) ) {
+			if ( $changes['picture'] && Prompts::is_sheet( $pictures[ $changes['picture'] ] ?? Prompts::OVERVIEW ) ) {
 				$errors[] = $unknown;
 			}
 		}
@@ -310,7 +312,7 @@ final class Wizard {
 				$image = absint( NewsroomGuard::text( $image ) );
 				if ( ! in_array( (int) $show, $shows, true ) ) {
 					$errors[] = __( 'Choose shows of the newsroom of this person.', 'autonewshost' );
-				} elseif ( $image && ( $draft['shows'][ $show ] ?? 0 ) !== $image && Prompts::OVERVIEW === ( $pictures[ $image ] ?? Prompts::OVERVIEW ) ) {
+				} elseif ( $image && ( $draft['shows'][ $show ] ?? 0 ) !== $image && Prompts::is_sheet( $pictures[ $image ] ?? Prompts::OVERVIEW ) ) {
 					$errors[] = $unknown;
 				} elseif ( $image ) {
 					$changes['shows'][ (int) $show ] = $image;
@@ -555,7 +557,8 @@ final class Wizard {
 	private static function take_over( Actor $actor, array $draft ) {
 		$member = $draft['member_id'] ? Repository::member( $draft['member_id'] ) : null;
 		$before = $member->images ?? array();
-		$images = array_values( array_unique( array_filter( array( $draft['picture'], ...$before, ...array_values( $draft['shows'] ) ) ) ) );
+		$figure = isset( $draft['figure'] ) ? $draft['figure'] : array();
+		$images = array_values( array_unique( array_filter( array( $draft['picture'], ...$before, ...array_values( $draft['shows'] ), ...array_values( $figure ) ) ) ) );
 		$saved  = NewsroomActions::save_staff(
 			$actor,
 			array(
@@ -588,9 +591,12 @@ final class Wizard {
 		}
 		$look = Looks::get( $saved );
 		if ( $draft['picture'] && ( Looks::PICTURE !== $look['look'] || ( $before[0] ?? 0 ) !== $draft['picture'] ) ) {
-			Looks::save( $saved, Looks::PICTURE, Looks::PICTURE === $look['look'] ? $look['mouth'] : Looks::MOUTH );
+			Looks::save( $saved, Looks::PICTURE );
 		}
 		Outfits::save( Repository::member( $saved ), $draft['shows'] );
+		if ( $figure ) {
+			Figure::save( $saved, $figure );
+		}
 		if ( '' !== $draft['service'] && ! NewsroomGuard::deny( $actor, Capabilities::MANAGE_SETTINGS, null ) ) {
 			$config = Config::all();
 			Config::save_use( $config['enabled'], $config['driver'], $config['max_day_usd'], $config['usd_per_minute'], array( 'voices' => array( $saved => $draft['service'] ) + $config['voices'] ) );
@@ -657,36 +663,38 @@ final class Wizard {
 		$voices = self::service_voices();
 		$voice  = '' === $draft['service'] ? $stored : $draft['service'];
 		return array(
-			'id'            => $draft['id'],
-			'newsroom_id'   => $draft['newsroom_id'],
-			'member'        => $member ? array(
+			'id'              => $draft['id'],
+			'newsroom_id'     => $draft['newsroom_id'],
+			'member'          => $member ? array(
 				'id'   => $member->id,
 				'name' => $member->name,
 			) : null,
-			'fields'        => $draft['fields'],
-			'prompts'       => $prompts,
-			'orders'        => Pictures::orders( $draft ),
-			'pictures'      => $pictures,
-			'picture'       => $draft['picture'],
-			'shows'         => $shows,
-			'voice'         => $draft['voice'],
-			'sample'        => Sample::available( self::language( $draft ), $draft['voice'] ),
-			'service'       => $voices ? array(
+			'fields'          => $draft['fields'],
+			'prompts'         => $prompts,
+			'orders'          => Pictures::orders( $draft ),
+			'pictures'        => $pictures,
+			'picture'         => $draft['picture'],
+			'shows'           => $shows,
+			'voice'           => $draft['voice'],
+			'sample'          => Sample::available( self::language( $draft ), $draft['voice'] ),
+			'service'         => $voices ? array(
 				'voice'  => $voice,
 				'name'   => $voices[ $voice ] ?? '',
 				'voices' => $change ? $voices : null,
 			) : null,
-			'motion_prompt' => $draft['motion'],
-			'appearance'    => self::appearance( $draft ),
-			'style'         => $look['style'],
-			'style_text'    => $look['style_text'],
-			'style_name'    => array_column( Styles::choices(), 'name', 'id' )[ $look['style'] ] ?? '',
-			'text'          => TestVideo::text( $draft ),
-			'video'         => TestVideo::describe( $draft ),
-			'connected'     => Pictures::connected(),
-			'lora'          => Loras::describe( Lora::of_draft( $draft ) ),
-			'lora_form'     => Loras::form(),
-			'limits'        => array(
+			'motion_prompt'   => $draft['motion'],
+			'appearance'      => self::appearance( $draft ),
+			'style'           => $look['style'],
+			'style_text'      => $look['style_text'],
+			'style_name'      => array_column( Styles::choices(), 'name', 'id' )[ $look['style'] ] ?? '',
+			'text'            => TestVideo::text( $draft ),
+			'video'           => TestVideo::describe( $draft ),
+			'connected'       => Pictures::connected(),
+			'lips_by_service' => AvatarModule::ready(),
+			'figure'          => (object) Draft::figure( $draft ),
+			'lora'            => Loras::describe( Lora::of_draft( $draft ) ),
+			'lora_form'       => Loras::form(),
+			'limits'          => array(
 				'field'  => Prompts::MAX_FIELD,
 				'prompt' => Prompts::MAX_PROMPT,
 				'motion' => Repository::MAX_MOTION,

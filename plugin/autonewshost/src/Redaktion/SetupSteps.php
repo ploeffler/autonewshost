@@ -23,6 +23,7 @@ use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Render\Avatar\Config as Avatar;
 use Autonewshost\Render\Avatar\Looks;
+use Autonewshost\Render\Avatar\Module as AvatarModule;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Show\Formats;
@@ -289,7 +290,7 @@ final class SetupSteps {
 	 * manage connections.
 	 *
 	 * @param int $newsroom Newsroom id.
-	 * @return array{way:string,audio:bool,figure:bool,avatar:bool,urls:array{openhands:string,avatar:string}}
+	 * @return array{way:string,audio:bool,figure:bool,avatar:bool,lips:bool,urls:array{openhands:string,avatar:string}}
 	 */
 	public static function video( int $newsroom ): array {
 		$renderers = Renderers::all();
@@ -306,6 +307,7 @@ final class SetupSteps {
 			'audio'  => array() !== $usable,
 			'figure' => array() !== array_filter( self::cast( $newsroom ), static fn( StaffMember $member ): bool => '' !== Looks::get( $member->id )['look'] ),
 			'avatar' => '' === Avatar::missing(),
+			'lips'   => AvatarModule::ready(),
 			'urls'   => array(
 				'openhands' => $manage ? Setup::connections_url( 'ai', 'video' ) : '',
 				'avatar'    => $manage && isset( Backend::allowed()[ Backend::CONNECTIONS ]['avatar-service'] ) ? Setup::connections_url( 'avatar-service', 'video' ) : '',

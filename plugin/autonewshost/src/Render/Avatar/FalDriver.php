@@ -74,6 +74,8 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			'usd_per_minute' => 4.8,
 			'max_seconds'    => 15,
 			'max_known'      => true,
+			// Reference pictures, the start picture included; see class Figure.
+			'references'     => 9,
 		),
 	);
 
@@ -251,25 +253,41 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		} catch ( \Throwable $error ) {
 			throw new Rejected( $error->getMessage() ); // Nothing is ordered yet.
 		}
-		return $this->order( $request->model, self::body( $request, $picture, $sound ), $key, $request->seconds / 60 * self::MODELS[ $request->model ]['usd_per_minute'] );
+		// A further picture of the figure that cannot be sent does not stop the video.
+		$references = array();
+		$left_out   = 0;
+		$room       = Figure::capacity( self::MODELS[ $request->model ] ) - 1;
+		foreach ( array_slice( $request->references, 0, $room, true ) as $role => $file ) {
+			try {
+				list( $bytes, $type ) = Fitting::content( $file );
+				$references[ $role ]  = self::store( $bytes, $type, 'image/png' === $type ? 'figure.png' : 'figure.jpg', $key );
+			} catch ( \Throwable $error ) {
+				++$left_out;
+			}
+		}
+		$usd   = $request->seconds / 60 * self::MODELS[ $request->model ]['usd_per_minute'] + $request->extra_micro / 1000000;
+		$order = $this->order( $request->model, self::body( $request, $picture, $sound, $references ), $key, $usd );
+		return $left_out ? (string) wp_json_encode( (array) json_decode( $order, true ) + array( 'left_out' => $left_out ) ) : $order;
 	}
 
 	/**
 	 * The request in the words of the model.
 	 *
-	 * @param Request $request Request.
-	 * @param string  $picture Address of the picture.
-	 * @param string  $sound   Address of the sound.
+	 * @param Request              $request    Request.
+	 * @param string               $picture    Address of the picture.
+	 * @param string               $sound      Address of the sound.
+	 * @param array<string,string> $references Role => address of further pictures of the person.
 	 * @return array<string,mixed>
 	 */
-	private static function body( Request $request, string $picture, string $sound ): array {
+	private static function body( Request $request, string $picture, string $sound, array $references ): array {
 		$prompt = mb_substr( $request->motion, 0, self::MAX_PROMPT );
 		if ( self::H3 === $request->model ) {
 			// It wants whole seconds, knows the picture as "Image 1" and lip-syncs better with the words.
 			return array(
-				'prompt'                => str_replace( array( Motion::PERSON, 'as in the picture' ), array( Motion::PERSON . ' from Image 1', 'as in Image 1' ), $prompt ) . ' Exact words: "' . str_replace( '"', '', $request->text ) . '"',
+				'prompt'                => str_replace( array( Motion::PERSON, 'as in the picture' ), array( Motion::PERSON . ' from Image 1', 'as in Image 1' ), $prompt )
+					. Figure::words( array_keys( $references ), $request->appearance ) . ' Exact words: "' . str_replace( '"', '', $request->text ) . '"',
 				'image_url'             => $picture,
-				'reference_image_urls'  => array( $picture ),
+				'reference_image_urls'  => array_merge( array( $picture ), array_values( $references ) ),
 				'target_audio_url'      => $sound,
 				'duration'              => (int) ceil( $request->seconds ),
 				'resolution'            => '768P',

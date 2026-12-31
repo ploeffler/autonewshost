@@ -34,6 +34,9 @@ final class Request {
 	 * @param string $model         One of SoundDriver::models().
 	 * @param int    $attachment    Attachment of the start picture, 0 if unknown.
 	 * @param int    $person        Staff id of who is in it, 0 if unknown.
+	 * @param array<string,string> $references  Role => file of further pictures of the person, see Figure.
+	 * @param string               $appearance  Description of the looks; only with references.
+	 * @param int                  $extra_micro What the references add to the price.
 	 */
 	public function __construct(
 		public readonly string $text,
@@ -49,6 +52,9 @@ final class Request {
 		public readonly string $motion = '',
 		public readonly string $model = '',
 		public readonly int $attachment = 0,
-		public readonly int $person = 0
+		public readonly int $person = 0,
+		public readonly array $references = array(),
+		public readonly string $appearance = '',
+		public readonly int $extra_micro = 0
 	) {}
 }

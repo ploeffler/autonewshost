@@ -10,6 +10,17 @@ Wer Mitarbeiter einer Redaktion verwalten darf, wählt je Moderation unter *Ersc
 - **Figur „Alex“ / „Kim“**: eine gezeichnete Figur, deren Mund der Sprache folgt.
 - **Eigenes Bild**: das erste Bild der Moderation. Mitte und Größe des Mundes werden als Anteile des Bildes angegeben (0 bis 1; Breite unter 0,5, Höhe unter 0,2). Passt das Rechteck nicht ins Bild, entsteht die Folge mit Standbild.
 
+### Mund-Einstellungen bei einsatzbereitem Avatar-Dienst
+
+Ist der Avatar-Dienst **einsatzbereit** (eingeschaltet, Schlüssel, Tagesgrenze und Preis gesetzt und FFmpeg mit `drawtext` auf dem Server), bewegt er die Lippen. Die Markierung im Bild, die vier Regler, der Knopf in der Einrichtung und der Hinweis im Assistenten entfallen dann. Eine erreichte Tagesgrenze oder ein Ausfall ändert daran nichts. Gespeicherte Werte bleiben; wird der Dienst abgeschaltet, sind die Felder wieder da.
+
+Die Lage gilt als **eingestellt**, wenn sie zum aktuellen ersten Bild gehört (ältere Einträge: jeder Wert außer dem Startwert, gültig für das damalige erste Bild). Ist sie nicht eingestellt, gilt bei einsatzbereitem Dienst:
+
+- Die Clip-Prüfung misst Lippen und Gesicht nicht („nicht geprüft“, nie ein Ersatz). Der Zeitversatz wird dann nur an der Tonspur gemessen. Ein Mund, der sich nicht oder zu spät bewegt, muss beim Ansehen vor der Freigabe auffallen.
+- Springt OpenHands ein, entsteht ein **Standbild** statt einer Bewegung an einer geratenen Stelle.
+
+Wer den Mund für diesen Fall einstellen will, schaltet den Dienst kurz ab.
+
 Die Bewegung entsteht im Render-Skriptpaket ([worker.md](worker.md), „Avatar und Lippenbewegung“), also auf dem Weg **openhands**. Der Weg **local** zeigt weiterhin ein Standbild.
 
 ## Externer Avatar-Dienst
@@ -58,6 +69,16 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 - **Ergebnis abholen:** Das Plugin geht davon aus, dass fal Ergebnisse der Warteschlange eine Stunde vorhält. Steht der regelmäßige Aufruf (Cron) länger still, kann ein bezahltes Video verloren sein.
 - Die Kosten stehen unter **Auswertung → Kosten und Folgen**. Es sind Rechenwerte aus den gespeicherten Preisen; die Rechnung stellt fal.
 - Die Untertitel haben mit Piper genaue Zeiten. Spricht fal, werden die Sätze nach ihrer Länge verteilt.
+
+### Digitale Figur: mehrere Bilder bei MiniMax H3 Max
+
+An der Person lassen sich unter **Digitale Figur** bis zu drei ihrer Bilder kennzeichnen: Gesicht von vorn, Gesicht seitlich, ganze Figur. Der Moderations-Assistent bietet dafür auf Klick, mit Preis vorher, ein Übersichtsbild an, aus dem die Ansichten kostenlos ausgeschnitten werden.
+
+- Nur **MiniMax H3 Max** bekommt diese Bilder (als weitere `reference_image_urls`, das Startbild bleibt `image_url` und erste Referenz), dazu die auf 300 Zeichen gekürzte Beschreibung. HeyGen und Kling bekommen wie bisher ein Bild. Ohne Kennzeichnung ist jeder Auftrag unverändert.
+- Kleidung, Tisch und Studio kommen immer aus dem Startbild; die weiteren Bilder zählen nur für Gesicht, Haare und Körperbau. Laut einem Versuch vom 31.12.2026 bringen mehrere Bilder bei frontaler Moderation keinen sichtbaren Vorteil.
+- **Aufpreis:** 4.096 Referenz-Einheiten je Auftrag sind enthalten, danach 0,02 USD je 1.000 (gelesen am 31.12.2026 bei fal). Ein Bild zählt nach seinem Seitenverhältnis: 1:1 1.024, 4:3 oder 3:4 1.376, 16:9 oder 9:16 1.824, bis 5:2 2.560; dazu das erste Bild des Videos (16:9 rund 1.008). Der Aufpreis steht vor der Bestellung fest und zählt in alle Grenzen.
+- Bilder echter Personen gehen nur mit bestätigter Einwilligung in die Übertragung zu fal hinaus. Ein Bild, das fehlt, ein Seitenverhältnis jenseits von 5:2 hat, sich nicht hochladen lässt oder nicht hinaus darf, wird weggelassen; der Clip trägt dann einen Hinweis.
+- Das Testvideo im Assistenten verwendet weiter nur ein Bild.
 
 ### Stimme je Person
 
@@ -138,7 +159,7 @@ Schwelle und Verhalten je Merkmal stehen auf der Seite des Avatar-Dienstes im Ba
 - **bestanden**
 - **auffällig:** nahe an der Schwelle, oder darüber hinaus bei „Nur anzeigen“. Auch eine fehlende Tonspur ist nur auffällig, denn im fertigen Video läuft ohnehin der bestellte Ton.
 - **durchgefallen:** Der Clip wird ersetzt.
-- **nicht geprüft:** Es ließ sich nicht messen, zum Beispiel weil ffmpeg den Clip nicht lesen kann oder der Ton keinen Rhythmus hat. Das führt nie zu einem Ersatz. Lippen und Gesicht werden nur gemessen, wenn der Clip mit dem eigenen Bild der Person beginnt, an dem die Lage des Mundes eingetragen ist, und dessen Seitenverhältnis behält.
+- **nicht geprüft:** Es ließ sich nicht messen, zum Beispiel weil ffmpeg den Clip nicht lesen kann oder der Ton keinen Rhythmus hat. Das führt nie zu einem Ersatz. Lippen und Gesicht werden nur gemessen, wenn der Clip mit dem ersten Bild der Person beginnt, für das die Lage des Mundes eingestellt ist, und dessen Seitenverhältnis behält.
 
 **Ersatz.** Das Startbild der Person steht still, dazu läuft der vorhandene Ton. Länge, Untertitel, Kapitel, Name und KI-Kennzeichnung bleiben gleich, und es wird nichts bestellt. Eine neue Freigabe derselben Worte übernimmt den Ersatz, ohne neu zu bestellen.
 

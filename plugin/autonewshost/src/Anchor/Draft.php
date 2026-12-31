@@ -8,6 +8,7 @@
 namespace Autonewshost\Anchor;
 
 use Autonewshost\Newsroom\StaffMember;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Style\Styles;
 
@@ -91,6 +92,16 @@ final class Draft {
 	 */
 	public static function look( array $draft ): array {
 		return isset( $draft['look'] ) ? Styles::sanitize( $draft['look']['style'], $draft['look']['style_text'] ) : Presenters::style( $draft['member_id'] );
+	}
+
+	/**
+	 * Pictures of the digital figure. Until one is cut here, a draft follows the person.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 * @return array<string,int> Role => attachment.
+	 */
+	public static function figure( array $draft ): array {
+		return isset( $draft['figure'] ) ? $draft['figure'] : Figure::of( $draft['member_id'] );
 	}
 
 	/**
