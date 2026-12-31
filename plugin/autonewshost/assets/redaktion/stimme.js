@@ -85,14 +85,14 @@
 
 	function Settings( { data, save } ) {
 		const { limits, voices } = data;
-		const values = { voice: voices[ data.voice ] ? data.voice : '', prefer: data.prefer };
+		const values = { voice: voices[ data.voice ] ? data.voice : '' };
 		if ( limits ) {
 			Object.assign( values, { speed: String( data.speed ), pitch: String( data.pitch ), emotion: data.emotion } );
 		}
 		return el( Form, {
 			key: JSON.stringify( values ),
 			fields: [
-				{ name: 'voice', label: __( 'Voice of the service', 'autonewshost' ), type: 'select', options: [ { value: '', label: __( 'No voice', 'autonewshost' ) }, ...Object.entries( voices ).map( ( [ value, label ] ) => ( { value, label } ) ) ] },
+				{ name: 'voice', label: __( 'Voice of the service', 'autonewshost' ), type: 'select', options: [ { value: '', label: __( 'No voice', 'autonewshost' ) }, ...Object.entries( voices ).map( ( [ value, label ] ) => ( { value, label } ) ) ], help: costsText( data.usd ) + ' ' + __( 'ElevenLabs voices have no speed, pitch or mood.', 'autonewshost' ) },
 				...( limits
 					? [
 						/* translators: 1: lowest speed, 2: highest speed. */
@@ -102,7 +102,6 @@
 						{ name: 'emotion', label: __( 'Mood', 'autonewshost' ), type: 'select', options: limits.emotions.map( ( value ) => ( { value, label: mood( value ) } ) ) },
 					]
 					: [] ),
-				{ name: 'prefer', label: __( 'Use this voice even if the server can speak by itself', 'autonewshost' ), type: 'checkbox', help: costsText( data.usd ) },
 			],
 			values,
 			onSave: ( changed ) => save( '', changed ),
@@ -197,7 +196,7 @@
 		}, [] );
 		const take = ( { voice, speed, pitch, emotion } ) => taking.run( async () => {
 			await send( '', { voice, speed, pitch, emotion } );
-			api.notify( __( 'The voice was taken over. Who speaks stays as it was.', 'autonewshost' ) );
+			api.notify( __( 'The voice was taken over.', 'autonewshost' ) );
 			onDone();
 		} );
 		return el(

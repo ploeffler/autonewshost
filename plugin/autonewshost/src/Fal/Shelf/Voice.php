@@ -513,7 +513,7 @@ final class Voice {
 	private static function describe( string $mark, array $voice ): string {
 		$values = array(
 			'format' => self::FORMAT,
-			'model'  => FalDriver::SPEECH,
+			'model'  => str_starts_with( (string) $voice['voice'], FalDriver::ELEVEN_PREFIX ) ? FalDriver::ELEVEN : FalDriver::SPEECH,
 		) + $voice;
 		$text   = 'Voice of a presenter, kept by Autonewshost (' . $mark . ')';
 		foreach ( self::LINES as $name => $line ) {
@@ -537,7 +537,7 @@ final class Voice {
 			}
 			$values[ $name ] = trim( $lines[1][0] );
 		}
-		if ( self::FORMAT !== (int) $values['format'] || FalDriver::SPEECH !== $values['model'] ) {
+		if ( self::FORMAT !== (int) $values['format'] || ! in_array( $values['model'], array( FalDriver::SPEECH, FalDriver::ELEVEN ), true ) ) {
 			return null;
 		}
 		return array(

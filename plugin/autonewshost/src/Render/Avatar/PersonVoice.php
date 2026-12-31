@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Stored in class Config: `voices` has the voice, `voice_settings` has speed, pitch, emotion and
- * `prefer`: the service speaks although this server could. Only what differs from DEFAULTS is
+ * `prefer`, which earlier versions used to choose the service. Only what differs from DEFAULTS is
  * stored there.
  *
  * The order of a clip keeps what it was planned with, so a change never mixes two voices in an
@@ -159,6 +159,10 @@ final class PersonVoice {
 	 */
 	public static function for_order( int $id, SoundDriver $driver ): array {
 		$values = array_diff_key( self::changes( self::of( $id ) ), array( 'prefer' => 0 ) );
+		// ElevenLabs takes neither speed nor pitch nor mood.
+		if ( str_starts_with( self::of( $id )['voice'], FalDriver::ELEVEN_PREFIX ) ) {
+			return array();
+		}
 		return $driver instanceof Expressive ? self::allowed( $driver, $values ) : array();
 	}
 
@@ -173,14 +177,16 @@ final class PersonVoice {
 	}
 
 	/**
-	 * Whether this server speaks for a person: if it can, and the service is not preferred. This
-	 * is the only place that decides it; a clip keeps the answer as `local`.
+	 * Whether this server speaks for a person: if it can, and the service cannot, because it is
+	 * not set up (Voiceover::ready()) or has no voice for them. This is the only place that
+	 * decides it; a clip keeps the answer as `local`. The stored `prefer` of earlier versions
+	 * has no effect any more: a set up service always comes first, and this server stands in.
 	 *
 	 * @param int  $id     Staff id, 0 if unknown.
 	 * @param bool $server Result of server_speaks().
 	 */
 	public static function here( int $id, bool $server ): bool {
-		return $server && ! self::of( $id )['prefer'];
+		return $server && ! ( Voiceover::ready() && '' !== Voiceover::voice_of( $id ) );
 	}
 
 	/**

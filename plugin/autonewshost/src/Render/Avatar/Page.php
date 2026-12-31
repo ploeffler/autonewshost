@@ -330,7 +330,7 @@ final class Page {
 		echo '<tr><th scope="row">' . esc_html__( 'Voices of the service', 'autonewshost' ) . '</th><td><p class="description">';
 		$process = new Process();
 		$server  = PersonVoice::server_speaks( new Host( $process ), $process );
-		echo esc_html( $server ? __( 'This server can speak by itself (Piper). A voice of the service is only used, and paid, if that fails or if it is switched on for the person.', 'autonewshost' ) : __( 'This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice.', 'autonewshost' ) ) . '</p>';
+		echo esc_html( $server ? __( 'Whoever has a voice of the service speaks with it, in all videos and audio versions, and every text is paid. This server (Piper) stands in if the service cannot.', 'autonewshost' ) : __( 'This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice.', 'autonewshost' ) ) . '</p>';
 		self::voice_notes( $driver );
 		foreach ( Repository::all() as $newsroom ) {
 			foreach ( Repository::staff( $newsroom->id, Roles::PRESENTER ) as $member ) {
@@ -348,7 +348,7 @@ final class Page {
 	}
 
 	/**
-	 * What the settings of a voice mean, and that the switch costs money.
+	 * What the settings of a voice mean, and that the service costs money.
 	 *
 	 * @param SoundDriver $driver Service.
 	 */
@@ -359,11 +359,11 @@ final class Page {
 			$text = sprintf( __( 'Speed %1$s to %2$s, 1 is normal; slower speech makes videos longer and more expensive. Pitch %3$d to %4$d, 0 is normal. Speed, pitch and mood only change the voice of the service, not Piper.', 'autonewshost' ), number_format_i18n( $limits['speed'][0], 1 ), number_format_i18n( $limits['speed'][1], 1 ), $limits['pitch'][0], $limits['pitch'][1] );
 			echo '<p class="description">' . esc_html( $text ) . '</p>';
 		}
-		echo '<p class="description">' . esc_html__( 'If a voice of the service is used although the server can speak by itself, every spoken text costs the price above, in addition to the video.', 'autonewshost' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Every text spoken by the service costs the price above, in addition to the video. ElevenLabs voices have no speed, pitch or mood.', 'autonewshost' ) . '</p>';
 	}
 
 	/**
-	 * Settings of the voice of a person, the switch, and who speaks now.
+	 * Settings of the voice of a person and who speaks now.
 	 *
 	 * @param SoundDriver $driver Service.
 	 * @param int         $id     Staff id.
@@ -394,8 +394,6 @@ final class Page {
 			}
 			echo '</select></p>';
 		}
-		// The hidden field tells "switched off" from "not in the form".
-		echo '<p><input type="hidden" name="' . esc_attr( $input . '[prefer]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $input . '[prefer]' ) . '" value="1"' . checked( PersonVoice::of( $id )['prefer'], true, false ) . '> ' . esc_html__( 'Use this voice even if the server can speak by itself', 'autonewshost' ) . '</label></p><p class="description">';
 		$speaker = PersonVoice::speaker( $id, $driver, $server );
 		if ( PersonVoice::SERVER === $speaker ) {
 			$text = __( 'Speaks now: this server (Piper), free of charge.', 'autonewshost' );
@@ -405,7 +403,7 @@ final class Page {
 		} else {
 			$text = __( 'Speaks now: nobody. A voice of the service or the price of the speech is missing, so nothing is ordered.', 'autonewshost' );
 		}
-		echo '<strong>' . esc_html( $text ) . '</strong></p>';
+		echo '<p class="description"><strong>' . esc_html( $text ) . '</strong></p>';
 	}
 
 	/**

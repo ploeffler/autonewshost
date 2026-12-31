@@ -181,6 +181,7 @@ final class SendungenFolgen extends Controller {
 			'breaking'    => $episode->breaking,
 			'seconds'     => $episode->seconds + ( $episode->script ? (int) ceil( $episode->script->video_seconds() ) : 0 ),
 			'media'       => self::media( $episode->id ),
+			'voice_note'  => (string) ( State::read( $episode->id )['piper'] ?? '' ),
 			'work'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
 			'videos'      => self::own_videos( $episode, $show ),
 			'needs'       => Presenters::needed( $show, $episode->script ),

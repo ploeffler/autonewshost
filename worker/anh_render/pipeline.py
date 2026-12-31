@@ -263,7 +263,7 @@ def render(job, out, synthesize=None, progress=None, voices=None):
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").unlink(missing_ok=True)
     # Only the voices that are heard have to be there.
-    heard = sorted({segment.presenter for segment in job.segments})
+    heard = sorted({segment.presenter for segment in job.segments if not segment.audio})
     engines = {} if synthesize else dict(zip(heard, speech.engines([job.voices[n] for n in heard], voices)))
     label = job.disclosure
     metadata = {**label["metadata"], "title": job.title, "comment": label["description"]}
@@ -276,7 +276,10 @@ def render(job, out, synthesize=None, progress=None, voices=None):
         for number, segment in enumerate(job.segments):
             report(5 + 55 * number // len(job.segments), f"Speech {number + 1}/{len(job.segments)}")
             parts.append(work / f"speech-{number:03d}.wav")
-            (synthesize or engines[segment.presenter])(segment.text, parts[-1])
+            if segment.audio:
+                speech.take(segment.audio, parts[-1])
+            else:
+                (synthesize or engines[segment.presenter])(segment.text, parts[-1])
         _match_voices(job, parts)
         audio = work / "audio.wav"
         skipped = []

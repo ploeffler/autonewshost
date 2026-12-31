@@ -9,6 +9,7 @@ namespace Autonewshost\Render\OpenHands;
 
 use Autonewshost\Data\Usage;
 use Autonewshost\I18n\Voices;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Media;
 use Autonewshost\Render\Core\RenderException;
@@ -28,6 +29,9 @@ defined( 'ABSPATH' ) || exit;
  * as result. The newsdesk brings the ZIP into the media library, by the one-time upload of
  * the sandbox or by fetching it, so the job gets no upload token of this plugin. The
  * core unpacks the ZIP, checks the disclosure and removes it.
+ *
+ * A set up avatar service speaks first (Avatar\Voiceover): until the sound is there, the id of
+ * the work is "voice:…" and no job exists at OpenHands. The sandbox gets the sound files.
  */
 final class Renderer implements SeveralSpeakers, ShowsVideos {
 
@@ -39,6 +43,8 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	 */
 	public const UNAVAILABLE = 'anh_openhands_unavailable';
 
+	private const SPEAKING   = 'voice:';
+	private const HELD       = 'anh_ep_ohvoice_';
 	private const PAUSE      = 600;
 	private const RESULT     = 'episode.zip';
 	private const MAX_RESULT = 1073741824; // Most the newsdesk takes: 1 GB.
@@ -93,9 +99,56 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	public function submit( RenderJob $job ): string {
+		$voice = $this->voice_of( $job );
+		if ( Voiceover::WAITING !== $voice['state'] ) {
+			return $this->order( $job, $voice['files'] );
+		}
+		$name = self::HELD . $job->episode_id . '_' . $job->job_id;
+		update_option(
+			$name,
+			array(
+				'job'    => get_object_vars( $job ),
+				'remote' => '',
+			),
+			false
+		);
+		return self::SPEAKING . $name;
+	}
+
+	/**
+	 * The sound of a job from the service.
+	 *
+	 * @param RenderJob $job Job.
+	 * @return array{state:string,reason:string,files:array<int,string>}
+	 */
+	private function voice_of( RenderJob $job ): array {
+		return ( new Voiceover() )->of( array( 'show_id' => $job->show_id ) + $job->to_array() );
+	}
+
+	/**
+	 * The id at OpenHands behind an id of submit(), empty if there is no job yet.
+	 *
+	 * @param string $remote Result of submit().
+	 */
+	private static function job_id( string $remote ): string {
+		return str_starts_with( $remote, self::SPEAKING )
+			? (string) ( get_option( substr( $remote, strlen( self::SPEAKING ) ), array() )['remote'] ?? '' )
+			: $remote;
+	}
+
+	/**
+	 * Creates the job at OpenHands.
+	 *
+	 * @param RenderJob         $job    Job.
+	 * @param array<int,string> $sounds Sound of the service by position of the block, may be empty.
+	 * @return string Id there.
+	 * @throws RenderException|RenderLimit If it is refused.
+	 */
+	private function order( RenderJob $job, array $sounds ): string {
 		// The media files of the studio travel next to job.json.
 		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
 		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
+		list( $data, $media ) = Voiceover::attach( $data, $media, $sounds );
 		$request              = array(
 			'caller'  => 'autonewshost',
 			'purpose' => 'video',
@@ -143,7 +196,27 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	public function poll( string $remote ): Status {
-		$job = $this->jobs->get( $remote );
+		if ( str_starts_with( $remote, self::SPEAKING ) && '' === self::job_id( $remote ) ) {
+			$name = substr( $remote, strlen( self::SPEAKING ) );
+			$held = get_option( $name, array() );
+			if ( empty( $held['job'] ) ) {
+				return new Status( Status::FAILED, 0, 'The order is not known any more.' );
+			}
+			$prepared = new RenderJob( ...$held['job'] );
+			$voice    = $this->voice_of( $prepared );
+			if ( Voiceover::WAITING === $voice['state'] ) {
+				return new Status( Status::RUNNING, 1, 'speaking' );
+			}
+			try {
+				$held['remote'] = $this->order( $prepared, $voice['files'] );
+			} catch ( RenderLimit $limit ) {
+				return new Status( Status::WAITING, 1, $limit->getMessage() );
+			} catch ( RenderException $error ) {
+				return new Status( Status::FAILED, 1, $error->getMessage() );
+			}
+			update_option( $name, $held, false );
+		}
+		$job = $this->jobs->get( self::job_id( $remote ) );
 		if ( is_wp_error( $job ) ) {
 			return new Status( Status::FAILED, 0, 'OpenHands: ' . $job->get_error_message() );
 		}
@@ -169,7 +242,7 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	public function fetch( string $remote ): Result {
-		$job = $this->jobs->get( $remote );
+		$job = $this->jobs->get( self::job_id( $remote ) );
 		$id  = is_wp_error( $job ) ? 0 : (int) ( $job['result']['attachment_id'] ?? 0 );
 		if ( ! $id ) {
 			throw new RenderException( 'OpenHands delivered no file.' );
@@ -178,7 +251,15 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	public function cancel( string $remote ): void {
-		$job = $this->jobs->cancel( $remote );
+		$id = self::job_id( $remote );
+		if ( str_starts_with( $remote, self::SPEAKING ) ) {
+			delete_option( substr( $remote, strlen( self::SPEAKING ) ) );
+		}
+		if ( '' === $id ) {
+			return;
+		}
+		$remote = $id;
+		$job    = $this->jobs->cancel( $remote );
 		if ( is_wp_error( $job ) ) {
 			return;
 		}

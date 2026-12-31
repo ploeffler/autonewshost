@@ -92,8 +92,9 @@ final class Clip {
 	 *                                   paid_voice: voice of the service, may be empty; title: of
 	 *                                   the show; overlay: disclosure; motion: directions for
 	 *                                   Motion::prompt(), optional; local: false if this server
-	 *                                   must not speak it, optional; voice_settings: speed, pitch
-	 *                                   and emotion of the paid voice, only if there are some
+	 *                                   must not speak it, optional; stand_in: false if it must
+	 *                                   not speak it either when the service gives no sound,
+	 *                                   optional; voice_settings: speed, pitch and emotion of the paid voice, only if there are some
 	 *                                   (PersonVoice::for_order()); attachment and person: where
 	 *                                   the picture comes from and who is in it, optional.
 	 * @return array<string,mixed>
@@ -139,16 +140,45 @@ final class Clip {
 	 * @throws RenderLimit|RenderException As advance().
 	 */
 	public function sound( array $clip ): array {
-		if ( self::ASKING === $clip['step'] ) {
-			$this->interrupted( self::SOUND, $this->sound_price( $clip ) );
-		}
-		if ( self::NEW === $clip['step'] ) {
-			$clip = $this->speak( $clip );
-		}
-		if ( self::SPEAKING === $clip['step'] ) {
-			$clip = $this->listen( $clip );
+		try {
+			if ( self::ASKING === $clip['step'] ) {
+				$this->interrupted( self::SOUND, $this->sound_price( $clip ) );
+			}
+			if ( self::NEW === $clip['step'] ) {
+				$clip = $this->speak( $clip );
+			}
+			if ( self::SPEAKING === $clip['step'] ) {
+				$clip = $this->listen( $clip );
+			}
+		} catch ( RenderException | RenderLimit $error ) {
+			return $this->stand_in( $clip, $error );
 		}
 		return $clip;
+	}
+
+	/**
+	 * This server speaks a piece the service gave no sound for. The order is not repeated.
+	 *
+	 * @param array<string,mixed> $clip  Piece that was for the service (`local` is false).
+	 * @param \Throwable          $error Why there is no sound.
+	 * @return array<string,mixed>
+	 * @throws RenderException|RenderLimit The error again if this server cannot, or must not, speak it.
+	 */
+	private function stand_in( array $clip, \Throwable $error ): array {
+		$local = self::local_speech( $this->host, $this->process );
+		if ( false !== ( $clip['local'] ?? true ) || false === ( $clip['stand_in'] ?? true ) || '' !== $local->unavailable_reason() ) {
+			throw $error;
+		}
+		// A limit the video does not fit into either stays a reason to wait.
+		if ( $error instanceof RenderLimit ) {
+			( $this->check )( $this->video_price( $clip, mb_strlen( implode( ' ', $clip['sentences'] ) ) * 60 / self::FASTEST ) );
+		}
+		$clip['piper'] = mb_substr( html_entity_decode( $error->getMessage(), ENT_QUOTES ), 0, 300 );
+		try {
+			return $this->keep( $this->speak_here( $clip, $local ) );
+		} catch ( RenderException $failed ) {
+			throw $error;
+		}
 	}
 
 	/**
@@ -265,6 +295,9 @@ final class Clip {
 		$cost = $this->sound_price( $clip );
 		// The sound is worth nothing if the video does not fit any more.
 		( $this->check )( $cost + $this->video_price( $clip, $rough ) );
+		if ( $this->driver instanceof PcmSpeech ) {
+			$clip['pcm'] = true;
+		}
 		return $this->pay(
 			$clip,
 			self::ASKING,
@@ -324,15 +357,8 @@ final class Clip {
 		try {
 			$this->driver->download( $clip['order'], $this->key, $dir . '/in.mp3' );
 			$this->settle( $clip['order'], self::SOUND, $this->sound_price( $clip ) );
-			$this->process->run(
-				array( $this->host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mp3', '-i', 'in.mp3', '-vn', '-ac', '1', '-ar', '24000', '-c:a', 'pcm_s16le', 'out.wav' ),
-				300,
-				$dir
-			);
 			$file = self::file();
-			if ( ! copy( $dir . '/out.wav', $file ) ) {
-				throw new RenderException( 'The sound cannot be stored.' );
-			}
+			Voiceover::to_wav( $dir . '/in.mp3', $file, ! empty( $clip['pcm'] ), $this->host, $this->process );
 			$clip = self::heard( $clip, $file );
 		} catch ( \Throwable $error ) {
 			// It is paid, so fetching it is tried again.

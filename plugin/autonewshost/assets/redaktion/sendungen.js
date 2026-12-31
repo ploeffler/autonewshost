@@ -166,6 +166,7 @@ audio.anh-s-media { background: none; }
 		skipped: __( 'Skipped: nothing to report', 'autonewshost' ),
 		triggered: __( 'Triggered', 'autonewshost' ),
 		rendered: __( 'Video finished', 'autonewshost' ),
+		render_piper: __( 'Piper speaks instead of the voice service', 'autonewshost' ),
 		render_passed_on: __( 'Another way of making the video takes over', 'autonewshost' ),
 		text_instead: __( 'No video possible right now: the text goes out', 'autonewshost' ),
 		media_added: __( 'Video put in the place of the text', 'autonewshost' ),
@@ -1645,6 +1646,8 @@ audio.anh-s-media { background: none; }
 			waiting && el( 'div', { className: 'anh-r-note', role: 'status' }, el( Waits, { job: waiting, reload: episode.reload } ) ),
 			text && ! waiting && el( Working, { running: working && ! ( data.status === 'planned' && work.error ), error: work.status === 'failed' }, text ),
 			data.why && el( Part, { title: __( 'Reason', 'autonewshost' ), state: '', open: true }, el( Skipped, { episode: data } ) ),
+			/* translators: %s: reason. */
+			data.voice_note && el( 'p', { className: 'anh-r-note' }, sprintf( __( 'The voice service did not speak, Piper does: %s', 'autonewshost' ), data.voice_note ) ),
 			data.media &&
 				el( data.media.mime.startsWith( 'audio/' ) ? 'audio' : 'video', { className: 'anh-s-media', src: data.media.url, controls: true, preload: 'metadata', 'aria-label': __( 'Episode', 'autonewshost' ) } ),
 			data.eilmeldung && el( Took, { times: data.eilmeldung.times } ),

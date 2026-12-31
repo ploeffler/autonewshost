@@ -209,3 +209,33 @@ def test_many_short_blocks(data, tmp_path):
     data["segments"].append({"type": "story", "text": "Ja."})
     with pytest.raises(RenderError):
         job.parse(data, tmp_path)
+
+
+@needs_ffmpeg
+def test_finished_sound_is_used_instead_of_piper(data, tmp_path, piper):
+    data["format"] = "audio"
+    for number, segment in enumerate(data["segments"]):
+        tone(tmp_path / f"speech-{number:03d}.wav", seconds=2, rate=24000)
+        segment["audio"] = f"speech-{number:03d}.wav"
+    parsed = job.parse(data, tmp_path)
+    result = pipeline.render(parsed, tmp_path / "out", voices=tmp_path / "no-voices")
+    assert not piper.loaded and not piper.spoken
+    assert result["duration"] >= 2 * len(data["segments"])
+
+
+@needs_ffmpeg
+def test_piper_speaks_only_the_segments_without_sound(data, tmp_path, piper):
+    data["format"] = "audio"
+    tone(tmp_path / "speech-000.wav", rate=24000)
+    data["segments"][0]["audio"] = "speech-000.wav"
+    pipeline.render(job.parse(data, tmp_path), tmp_path / "out", voices=piper.dir)
+    spoken = "".join(text for _, _, text in piper.spoken)
+    assert data["segments"][0]["text"][:20] not in spoken
+    assert data["segments"][1]["text"][:20] in spoken
+
+
+@pytest.mark.parametrize("name", ["../speech.wav", "speech.mp3", "missing.wav"])
+def test_bad_sound_is_refused(data, tmp_path, name):
+    data["segments"][0]["audio"] = name
+    with pytest.raises(RenderError, match="audio"):
+        job.parse(data, tmp_path)

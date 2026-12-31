@@ -46,6 +46,10 @@ Grenzen: höchstens 3600 Sekunden je Lauf, Ergebnis höchstens 500 MB (Filter `a
 
 Benutzt werden nur freigegebene Stimmen ([sprachen.md](sprachen.md)). Steht im Feld *Stimme* eine andere, spricht die Standardstimme der Sprache.
 
+### Stimme aus dem Avatar-Dienst
+
+Ist der Avatar-Dienst eingerichtet und für jede sprechende Person eine Stimme gewählt, bestellt die Website den Ton vor dem Rendern bei fal (MiniMax oder ElevenLabs). OpenHands und der eigene Server bekommen fertige WAV-Dateien, nie einen Schlüssel. Gibt der Dienst keinen Ton, spricht Piper, und die Folge sagt es. Einzelheiten: [avatare.md](avatare.md#stimme-auf-allen-videowegen).
+
 ## Eigener Server (local)
 
 Nötig:

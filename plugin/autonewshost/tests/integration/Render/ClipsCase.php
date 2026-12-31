@@ -97,7 +97,7 @@ abstract class ClipsCase extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	protected function on( float $limit = 50.0, array $voices = array( 71 => 'Paid_A' ), string $driver = 'mock-sound' ): void {
+	protected function on( float $limit = 50.0, array $voices = array(), string $driver = 'mock-sound' ): void {
 		$this->assertTrue(
 			Config::save(
 				true,
@@ -116,8 +116,18 @@ abstract class ClipsCase extends WP_UnitTestCase {
 		);
 	}
 
+	/** This server cannot speak, so the person needs a voice of the service. */
 	protected function without_piper(): void {
 		add_filter( 'anh_piper_path', '__return_empty_string', 20 );
+		if ( ! Config::all()['voices'] ) {
+			$this->voiced();
+		}
+	}
+
+	/** Chooses voices of the service: whoever has one speaks with it. */
+	protected function voiced( array $voices = array( 71 => 'Paid_A' ) ): void {
+		$config = Config::all();
+		Config::save_use( true, $config['driver'], $config['max_day_usd'], 1.0, array( 'voices' => $voices ) );
 	}
 
 	/** @return string[] */

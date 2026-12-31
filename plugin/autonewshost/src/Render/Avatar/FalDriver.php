@@ -34,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
-final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
+final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, PcmSpeech {
 
 	public const ID = 'fal';
 
@@ -43,7 +43,14 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 	public const H3     = 'minimax/h3-max/reference-to-video';
 	public const SPEECH = 'fal-ai/minimax/speech-2.8-hd';
 
-	public const PRICES_FROM = '2026-12-29';
+	public const ELEVEN = 'elevenlabs/tts/eleven-v4';
+
+	/**
+	 * Before the name of an ElevenLabs voice, so that it never meets one of MiniMax.
+	 */
+	public const ELEVEN_PREFIX = 'eleven:';
+
+	public const PRICES_FROM = '2026-12-31';
 
 	/**
 	 * Fal names a limit only for H3 Max. HeyGen itself allows 600 seconds. Kling itself allows
@@ -74,6 +81,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 	 * Voices fal names for the speech model; all of them speak every language.
 	 */
 	private const VOICES = array( 'Wise_Woman', 'Friendly_Person', 'Inspirational_girl', 'Deep_Voice_Man', 'Calm_Woman', 'Casual_Guy', 'Lively_Girl', 'Patient_Man', 'Young_Knight', 'Determined_Man', 'Lovely_Girl', 'Decent_Boy', 'Imposing_Manner', 'Elegant_Man', 'Abbess', 'Sweet_Girl_2', 'Exuberant_Girl' );
+
+	/**
+	 * Preset voices of ElevenLabs as fal names them for Eleven v4, read on 2026-12-31. It takes
+	 * neither speed nor pitch nor mood; its list price is 0.08 US dollars per 1000 characters,
+	 * below the one of MiniMax.
+	 */
+	private const ELEVEN_VOICES = array( 'Aria', 'Roger', 'Sarah', 'Laura', 'Charlie', 'George', 'Callum', 'River', 'Liam', 'Charlotte', 'Alice', 'Matilda', 'Will', 'Jessica', 'Eric', 'Chris', 'Brian', 'Daniel', 'Lily', 'Rachel', 'Bill', 'Adam' );
 
 	/**
 	 * What the speech model takes, read at fal on 2026-12-30.
@@ -113,9 +127,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 	}
 
 	public function speech(): array {
-		$names = array_map( static fn( string $voice ): string => trim( (string) preg_replace( '/[_\d]+/', ' ', $voice ) ), self::VOICES );
+		$names  = array_map( static fn( string $voice ): string => trim( (string) preg_replace( '/[_\d]+/', ' ', $voice ) ), self::VOICES );
+		$voices = array_combine( self::VOICES, $names );
+		foreach ( self::ELEVEN_VOICES as $voice ) {
+			$voices[ self::ELEVEN_PREFIX . $voice ] = $voice . ' (ElevenLabs)';
+		}
 		return array(
-			'voices'       => array_combine( self::VOICES, $names ),
+			'voices'       => $voices,
 			'usd_per_1000' => 0.1,
 		);
 	}
@@ -133,6 +151,19 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 	}
 
 	public function speak_as( string $text, string $language, string $voice, array $settings, string $key ): string {
+		if ( str_starts_with( $voice, self::ELEVEN_PREFIX ) ) {
+			return $this->order(
+				self::ELEVEN,
+				array(
+					'text'          => $text,
+					'voice'         => substr( $voice, strlen( self::ELEVEN_PREFIX ) ),
+					'language_code' => $language,
+					'output_format' => 'pcm_' . self::RATE,
+				),
+				$key,
+				mb_strlen( $text ) * 0.08 / 1000
+			);
+		}
 		return $this->order(
 			self::SPEECH,
 			array(
@@ -143,7 +174,11 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 					'speed'    => $settings['speed'] ?? 1,
 					'emotion'  => $settings['emotion'] ?? 'neutral',
 				) + array_intersect_key( $settings, array( 'pitch' => 0 ) ),
-				'audio_setting'  => array( 'format' => 'mp3' ),
+				'audio_setting'  => array(
+					'format'      => 'pcm',
+					'sample_rate' => self::RATE,
+					'channel'     => 1,
+				),
 				'output_format'  => 'url',
 			),
 			$key,
