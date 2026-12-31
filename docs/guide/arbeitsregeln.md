@@ -42,8 +42,8 @@ Grundregeln für alle:
   - Welche Zeile an wen geht, steht in der Feinplanung. OpenHands-Zeilen zählen in die Höchstzahl von fünf Codern.
   - Für OpenHands gelten dieselben Regeln wie für jeden Code-Thread: eigener Branch, PR mit Prüfbericht, kein Merge, kein bezahlter Aufruf; nicht live Geprüftes steht im PR.
   - Nur das voreingestellte kostenlose Modell; sobald Kosten über 0 entstehen, anhalten. Höchstens 30 Läufe und 20 Sandbox-Starts am Tag. Scheitert eine Zeile zweimal, geht sie an einen Claude-Thread, und Peter erfährt es.
-  - Der Schlüssel kommt nur aus der Umgebung (`ALL_HANDS_KEY`). Sein Wert wird nie gezeigt, geloggt, committet oder in Issues genannt.
-  - **Wer die Unterhaltungen startet und überwacht** (Wecker), entscheidet Peter noch; bis dahin startet keine OpenHands-Zeile.
+  - Der Schlüssel kommt nur aus der Umgebung (`ALL_HANDS_KEY`) bzw. beim Wecker aus der Datei `.OPENHANDS_API_KEY` auf Peters PC. Sein Wert wird nie gezeigt, geloggt, committet oder in Issues genannt.
+  - **Wecker auf Peters PC** (Entscheidung Peter, 31.12.2026, Karte): Er startet, weckt und überwacht die Unterhaltungen und muss eingerichtet sein, bevor Welle 28 beginnt; bis dahin startet keine OpenHands-Zeile. Er mergt nicht und gibt nichts frei.
 - **Lebenszeit einer Sitzung:** Der Chat ist nicht der Speicher; was gilt, steht im Repository (Auftrags-Issue, PR, letzte Übergabe). Ein Thread je Auftrag, Neustart ist der Normalfall. Eine Sitzung übergibt sofort, wenn der Verlauf verdichtet wurde oder der Kontext fast voll ist, der Chat dem Repository widerspricht oder Peter es verlangt. Widersprechen sich Meldung und Repository, gilt das Repository; der Widerspruch steht in der Übergabe. Kurzbefehl `stop, gesichert übergeben` (nur von Peter): sofort anhalten, Stand sichern (Branch gepusht, Entwurf-PR oder PR-Kommentar), Übergabe mit `Weiter:` ins Auftrags-Issue, drei Zeilen an Peter. Der Befehl ist keine Freigabe und kein Merge.
 
 ## 2. Wellen, Zeilen und Aufträge

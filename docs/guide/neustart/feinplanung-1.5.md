@@ -175,13 +175,14 @@ S · Welle 30 · Peters Freigabe liegt vor (30.12.2026), erst nach bestandener G
 | 10 | Reicht die Liste der Posen (#460)? | „ja, plus pose aus einem bild aus der collection übernehmen“. |
 | 11 | Aus welchen Quellen darf man vorhandene Bilder wählen, auch für die Pose? | Wie vorgeschlagen: Startbilder der Person, Studiobilder, Mediathek mit Hochladerecht, fal nur Administration. |
 | 12 | Wie wird weitergebaut? (Nachricht, keine Karte) | „die nächsten wellen schon im mischbetrieb“. |
+| 13 | Wer startet und überwacht die OpenHands-Unterhaltungen? | Wecker auf deinem PC. |
 
 ## 6. Noch offen
 
 | Was | Wer | Wirkt auf |
 |---|---|---|
 | Jeder bezahlte Lauf (Probelauf D-A, erster echter Lauf F-B), je einzeln | Peter | D-A, F-B |
-| Wer startet und überwacht die OpenHands-Unterhaltungen? | Peter | P-B, L-B, X-A |
+| Wecker auf Peters PC einrichten (vor Welle 28) | Claude-Thread mit Zugriff auf den PC, Peter gibt den Zugriff frei | P-B, L-B, X-A |
 
 **Geklärt (30.12.2026, installierte 1.4 mit Peters Konto):** fal nimmt den Schlüssel über MCP an. Nach einem hochgeladenen Szenenbild standen Umgebung und Totale auf „Bei fal abgelegt“. Daneben meldete das Studio eine Zeitüberschreitung nach 30 Sekunden; nach den Zeitgrenzen im Code stammt sie eher von der öffentlichen Schnittstelle (`Fal\Shelf\FalShelf`) als von MCP, das ist nicht nachgeprüft. F-A sieht sich das mit an. Die Werkzeuge für Videos, Ton und Bilder sind damit noch nicht geprüft.
 
