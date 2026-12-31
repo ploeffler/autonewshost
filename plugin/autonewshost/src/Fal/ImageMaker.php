@@ -16,6 +16,8 @@ use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Render\Avatar\Flagged;
+use Autonewshost\Render\Avatar\Refused;
 use Autonewshost\Render\Avatar\FalDriver;
 use Autonewshost\Style\Store;
 use Autonewshost\Usage\Budget;
@@ -626,6 +628,17 @@ final class ImageMaker {
 					)
 				);
 			}
+		} catch ( Flagged $flagged ) {
+			// Final, so no "Fetch again": without the address of the result there is none.
+			$refused = Refused::from( $flagged, self::endpoint( $job['request'] ), (string) ( $job['request_id'] ?? '' ) );
+			return self::change(
+				$job,
+				array(
+					'state'        => self::FAILED,
+					'response_url' => '',
+					'error'        => self::speechless( $job, $refused->getMessage() . ' ' . Refused::cost() ),
+				)
+			);
 		} catch ( \RuntimeException $e ) {
 			$error = Secrets::mask( $e->getMessage(), $c );
 			if ( $tries >= self::TRIES || preg_match( '/^HTTP 4(?!08|29)\d\d\b/', $error ) ) {

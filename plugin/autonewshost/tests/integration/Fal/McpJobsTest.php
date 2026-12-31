@@ -158,6 +158,37 @@ class McpJobsTest extends RestCase {
 		$this->assertSame( array(), preg_grep( '#queue\.fal\.run#', $this->requests ) );
 	}
 
+	public function test_a_refusal_of_the_content_check_is_recognized_over_mcp(): void {
+		$driver          = new FalDriver();
+		$order           = $driver->speak( 'Hallo', 'de', 'Wise_Woman', self::KEY );
+		$this->job_state = array(
+			'status'      => 'failed',
+			'http_status' => 422,
+		);
+		$this->answers   = array(
+			'requests/r-1/status' => array( 200, array( 'status' => 'COMPLETED' ) ),
+			'requests/r-1'        => array(
+				422,
+				array(
+					'detail' => array(
+						array(
+							'msg'  => 'Flagged.',
+							'type' => 'content_policy_violation',
+						),
+					),
+				),
+			),
+		) + $this->answers;
+		$this->assertSame( Status::DONE, $driver->poll( $order, self::KEY )->state );
+		try {
+			$driver->download( $order, self::KEY, get_temp_dir() . wp_unique_id( 'anh-mcp-' ) );
+			$this->fail( 'must throw' );
+		} catch ( Autonewshost\Render\Avatar\Refused $refused ) {
+			$this->assertStringContainsString( 'fal.ai refused the order', $refused->getMessage() );
+			$this->assertStringContainsString( 'Request number at fal: r-1', $refused->getMessage() );
+		}
+	}
+
 	public function test_speech_nobody_knows_about_is_not_ordered_again(): void {
 		$this->job_trouble['submit_jobs']    = 'never';
 		$this->job_trouble['get_submission'] = 'not_found';

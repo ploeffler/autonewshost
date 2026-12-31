@@ -457,6 +457,8 @@ final class Clip {
 			$file = self::file();
 			Voiceover::to_wav( $dir . '/in.mp3', $file, ! empty( $clip['pcm'] ), $this->host, $this->process );
 			$clip = self::heard( $clip, $file );
+		} catch ( Refused $refused ) {
+			throw $refused; // There will never be a sound.
 		} catch ( \Throwable $error ) {
 			// It is paid, so fetching it is tried again.
 			return $this->missed( $clip, $error );

@@ -602,6 +602,59 @@ class AnchorTest extends RestCase {
 		$this->assertCount( 1, $this->orders );
 	}
 
+	/** The result of an order that a content check has refused. */
+	private static function flagged( array $categories ): array {
+		return array(
+			422,
+			array(
+				'detail' => array(
+					array(
+						'loc'        => array( 'body' ),
+						'msg'        => 'The content could not be processed because it contained material flagged by a content checker.',
+						'type'       => 'content_policy_violation',
+						'categories' => $categories,
+					),
+				),
+			),
+		);
+	}
+
+	public function test_a_video_refused_by_the_content_check_is_final_and_said_plainly(): void {
+		$this->with_picture();
+		$this->answers['x/requests/video'] = self::flagged( array( 'model_moderated' ) );
+		$this->film();
+		TestVideo::run( $this->draft );
+		$video = $this->ask( 'GET' )['video'];
+		$this->assertSame( array( 'failed', false, true, true ), array( $video['state'], $video['again'], $video['refused'], $video['unchanged'] ) );
+		$this->assertStringContainsString( 'HeyGen Avatar 6 Turbo refused the order at its content check. It gives no reason.', $video['error'] );
+		$this->assertStringContainsString( 'Request number at fal: video', $video['error'] );
+		$this->assertGreaterThan( 0, $video['usd'] );
+		$asked = count( $this->requests );
+		TestVideo::run( $this->draft );
+		$this->assertCount( $asked, $this->requests );
+		$this->assertCount( 1, $this->orders );
+		$this->assertArrayNotHasKey( 'enable_safety_checker', $this->orders[0] );
+		$this->assertCount( 1, self::video_costs() );
+		$this->ask( 'POST', '/video', array( 'again' => true ), 400 );
+	}
+
+	public function test_a_refusal_that_is_not_of_the_model_names_fal_and_its_reasons(): void {
+		$this->with_picture();
+		$this->answers['x/requests/video']        = self::flagged( array( 'violence' ) );
+		$this->answers['x/requests/video/status'] = array(
+			200,
+			array(
+				'status' => 'COMPLETED',
+				'error'  => 'Unexpected status code: 422',
+			),
+		);
+		$this->film();
+		TestVideo::run( $this->draft );
+		$video = $this->ask( 'GET' )['video'];
+		$this->assertSame( array( 'failed', false, true ), array( $video['state'], $video['again'], $video['refused'] ) );
+		$this->assertStringContainsString( 'fal.ai refused the order at its content check. Reason given: violence.', $video['error'] );
+	}
+
 	public function test_a_discarded_draft_stops_its_video(): void {
 		$this->with_picture();
 		$this->answers['x/requests/video/status'] = array( 200, array( 'status' => 'IN_PROGRESS' ) );
