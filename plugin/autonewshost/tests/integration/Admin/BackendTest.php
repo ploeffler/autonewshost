@@ -168,7 +168,7 @@ class BackendTest extends WP_UnitTestCase {
 
 		$this->login( 'anh_operator' );
 		$operator = $sections();
-		$this->assertSame( array( 'avatar-service' ), $operator[ Backend::CONNECTIONS ] );
+		$this->assertSame( array( 'avatar-service', 'sandbox-anthropic' ), $operator[ Backend::CONNECTIONS ] );
 		$this->assertSame( array( 'data' ), $operator[ Backend::MAINTENANCE ] );
 		$this->assertStringNotContainsString( 'fc-conn', self::open( Backend::CONNECTIONS, 'ai' ) );
 		$this->assertTrue( current_user_can( Backend::capability() ) );

@@ -11,9 +11,12 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Usage;
+use Autonewshost\Render\Avatar\Config as ServiceConfig;
+use Autonewshost\Render\Avatar\Folder;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Render\Core\Module as Core;
 use Autonewshost\Render\Core\RenderException;
@@ -30,6 +33,7 @@ use Autonewshost\Show\PostType;
 
 require_once __DIR__ . '/ApprovedEpisode.php';
 require_once __DIR__ . '/MockSandboxDriver.php';
+require_once __DIR__ . '/MockSoundDriver.php';
 
 /**
  * Order, state, result, cancel, clean-up and limits.
@@ -104,6 +108,47 @@ class SandboxTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $this->orders() );
 		$this->assertSame( 30000, Limits::spent_on( $episode->id ) );
 		$this->assertSame( 30000, Usage::totals( 0 )['USD']['cost_micro'], 'It counts into the limits of the show.' );
+	}
+
+	public function test_the_voice_of_the_service_goes_into_the_sandbox(): void {
+		// Delivers a WAV file, so that the test needs no ffmpeg.
+		$service = new class() extends MockSoundDriver {
+			public function download( string $remote, string $key, string $path ): void {
+				file_put_contents( $path, 'RIFF' . pack( 'V', 16036 ) . 'WAVEfmt ' . pack( 'VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16 ) . 'data' . pack( 'V', 16000 ) . str_repeat( "\0", 16000 ) );
+			}
+		};
+		add_filter( 'anh_avatar_drivers', static fn(): array => array( $service ) );
+		add_filter( 'pre_http_request', static fn() => new WP_Error( 'offline' ) );
+		$episode = $this->approved();
+		// The staff member the virtual presenter of the show stands for.
+		$person = Repository::staff( $this->newsroom, Roles::PRESENTER )[0]->id;
+		ServiceConfig::save(
+			true,
+			'mock-sound',
+			'secret-key',
+			50.0,
+			1.0,
+			false,
+			array(
+				'model'        => MockSoundDriver::MODEL,
+				'prices'       => array( MockSoundDriver::MODEL => 6.0 ),
+				'usd_per_1000' => 0.1,
+				'voices'       => array( $person => 'Paid_A' ),
+			)
+		);
+
+		for ( $i = 0; $i < 3 && ! $this->driver->sessions; $i++ ) {
+			$this->runner()->run();
+			$this->later();
+		}
+
+		$this->assertCount( 1, $this->driver->sessions );
+		$audio = array_filter( array_column( $this->driver->job( 's1' )['segments'], 'audio' ) );
+		$this->assertNotEmpty( $audio );
+		$this->assertContains( 'in/' . reset( $audio ), array_column( $this->driver->sessions['s1']['task']->files, 'name' ) );
+		foreach ( (array) glob( Folder::root() . '/*', GLOB_ONLYDIR ) as $folder ) {
+			Folder::remove( basename( $folder ) );
+		}
 	}
 
 	public function test_a_failed_session_is_removed(): void {
