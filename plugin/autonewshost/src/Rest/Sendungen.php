@@ -18,7 +18,6 @@ use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Videos as OwnVideos;
-use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Feed\Rss;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
@@ -68,6 +67,7 @@ final class Sendungen extends Controller {
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
 			array( 'POST', $show . '/status', Capabilities::MANAGE_SHOWS, 'status' ),
 			array( 'POST', $show . '/moderation', Capabilities::MANAGE_SHOWS, 'presenters' ),
+			array( 'POST', $show . '/moderation-im-bild', Capabilities::MANAGE_SHOWS, 'in_picture' ),
 			array( 'POST', $show . '/eilmeldung', Capabilities::MANAGE_SHOWS, 'breaking' ),
 			array( 'POST', $show . '/videos', Capabilities::MANAGE_SHOWS, 'videos' ),
 			array( 'POST', $show . '/freigaberegeln', Capabilities::MANAGE_SHOWS, 'release_rules' ),
@@ -184,10 +184,11 @@ final class Sendungen extends Controller {
 	 * Who writes the text of the next episode and who makes its video, so that nobody is
 	 * surprised. `settings` is the address of the switches, for administrators only.
 	 *
-	 * @param array<string,mixed> $show Show.
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Show.
 	 * @return array{texts:string[],video:string,settings:string}
 	 */
-	private static function makes( array $show ): array {
+	private static function makes( Actor $actor, array $show ): array {
 		$video = '';
 		foreach ( Renderers::all( $show ) as $id => $renderer ) {
 			if ( $renderer->available()->ok ) {
@@ -198,7 +199,7 @@ final class Sendungen extends Controller {
 		return array(
 			'texts'    => Writing::state( (int) $show['newsroom_id'] )['services'],
 			'video'    => $video,
-			'settings' => current_user_can( 'manage_options' ) ? ConnectionsPage::url() : '',
+			'settings' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS ) : '',
 		);
 	}
 
@@ -344,6 +345,19 @@ final class Sendungen extends Controller {
 			'mode'       => $stored['mode'],
 		);
 		return self::done( $actor, StaffActions::save_show( $actor, (int) $show['id'], $input ) );
+	}
+
+	/**
+	 * Where the moderation stands in the picture: `picture` (embedded or scene), see
+	 * Startbild\InPicture. Nothing is ordered.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function in_picture( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		return is_wp_error( $show ) ? $show : self::done( $actor, StartActions::in_picture( $actor, $show, self::input( $request ) ) );
 	}
 
 	/**
@@ -596,8 +610,11 @@ final class Sendungen extends Controller {
 	 */
 	private static function full( Actor $actor, array $show ): array {
 		return self::data( $actor, $show ) + array(
-			'makes'       => self::makes( $show ),
-			'startbilder' => StartActions::summary( $show ),
+			'makes'       => self::makes( $actor, $show ),
+			'startbilder' => StartActions::summary( $show ) + array(
+				// Where to set up the avatar service, without which nobody can be in the scene.
+				'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',
+			),
 			'eilmeldung'  => self::readiness( $actor, $show ),
 			'videos'      => array(
 				'list'     => ShowVideos::get( (int) $show['id'] ),

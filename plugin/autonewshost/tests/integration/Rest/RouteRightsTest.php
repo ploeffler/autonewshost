@@ -248,6 +248,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/{show}/moderation',
 				'body' => array( 'presenters' => array( '{member}' ) ),
 			),
+			"POST $show/moderation-im-bild"              => array(
+				'url'  => '/sendungen/{show}/moderation-im-bild',
+				'body' => array( 'picture' => 'embedded' ),
+			),
 			"POST $show/eilmeldung"                      => array(
 				'url'      => '/sendungen/{show}/eilmeldung',
 				'body'     => array(

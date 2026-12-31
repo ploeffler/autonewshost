@@ -206,7 +206,7 @@ final class Repair {
 	/**
 	 * Last preview or apply of the current user.
 	 *
-	 * @return array{task:string,apply:bool,count:int}|null
+	 * @return array{task:string,apply:bool,count:int,open:bool}|null
 	 */
 	private static function last(): ?array {
 		$last = get_transient( self::ACTION . '_' . get_current_user_id() );
@@ -217,6 +217,7 @@ final class Repair {
 			'task'  => (string) ( $last['task'] ?? '' ),
 			'apply' => ! empty( $last['apply'] ),
 			'count' => absint( $last['count'] ?? 0 ),
+			'open'  => ! empty( $last['open'] ),
 		);
 	}
 
@@ -239,35 +240,40 @@ final class Repair {
 
 	/**
 	 * Runs the preview of one task (never apply), keeps it as the last preview of the user and
-	 * returns the markup for the script: the result area and the apply control.
+	 * returns the markup for the script: the result area, the apply control and the short
+	 * outcome for the row of the task.
 	 *
 	 * @param string $task Key of a task.
-	 * @return array{count:int,result:string,apply:string}
+	 * @return array{count:int,result:string,apply:string,summary:string}
 	 */
 	public static function preview( string $task ): array {
 		$tasks = self::tasks();
 		if ( ! isset( $tasks[ $task ] ) ) {
 			return array(
-				'count'  => 0,
-				'result' => '',
-				'apply'  => '',
+				'count'   => 0,
+				'result'  => '',
+				'apply'   => '',
+				'summary' => '',
 			);
 		}
-		$count = self::run( $task, false );
+		$count  = self::run( $task, false );
+		$detail = self::detail( $task );
 		set_transient(
 			self::ACTION . '_' . get_current_user_id(),
 			array(
 				'task'  => $task,
 				'apply' => false,
 				'count' => $count,
+				'open'  => 0 === $count && '' !== $detail,
 			),
 			HOUR_IN_SECONDS
 		);
 		$has_form = '' !== self::task_form( $task );
 		return array(
-			'count'  => $count,
-			'result' => self::result_html( $task, $tasks[ $task ], false, $count ),
-			'apply'  => self::apply_control( $task, $has_form, $count > 0 ),
+			'count'   => $count,
+			'result'  => self::result_html( $tasks[ $task ], false, $count, $detail ),
+			'apply'   => self::apply_control( $task, $has_form, $count > 0 ),
+			'summary' => self::summary_text( $count, $detail ),
 		);
 	}
 
@@ -320,14 +326,25 @@ final class Repair {
 	}
 
 	/**
-	 * Result area of a task: title, number of posts and the detail of the task.
+	 * Additional lines of a task, empty for most tasks. A hint here means that a count of
+	 * 0 does not say "nothing to change": the task could not check everything.
 	 *
-	 * @param string                            $task  Key.
-	 * @param array{label:string,text:string}   $entry Task.
-	 * @param bool                              $apply True after apply, false after preview.
-	 * @param int                               $count Posts changed (or that would change).
+	 * @param string $task Key.
 	 */
-	private static function result_html( string $task, array $entry, bool $apply, int $count ): string {
+	private static function detail( string $task ): string {
+		return (string) apply_filters( 'anh_nd_repair_after_' . $task, '' );
+	}
+
+	/**
+	 * Result area of a task: title, number of posts and the detail of the task. Without hits
+	 * it says so, unless the task itself explains why it could not find anything.
+	 *
+	 * @param array{label:string,text:string} $entry  Task.
+	 * @param bool                            $apply  True after apply, false after preview.
+	 * @param int                             $count  Posts changed (or that would change).
+	 * @param string                          $detail Lines of the task.
+	 */
+	private static function result_html( array $entry, bool $apply, int $count, string $detail ): string {
 		$status = '';
 		if ( $apply ) {
 			/* translators: %d: number of posts */
@@ -335,12 +352,41 @@ final class Repair {
 		} elseif ( $count > 0 ) {
 			/* translators: %d: number of posts */
 			$status = '<p role="status">' . esc_html( sprintf( _n( '%d post would change.', '%d posts would change.', $count, 'autonewshost' ), $count ) ) . '</p>';
+		} elseif ( '' === $detail ) {
+			$status = '<p role="status">' . esc_html__( 'Nothing found. There is nothing to change.', 'autonewshost' ) . '</p>';
 		}
-		$detail = (string) apply_filters( 'anh_nd_repair_after_' . $task, '' );
 		if ( '' === $status && '' === $detail ) {
 			return '';
 		}
 		return '<h4 class="fc-repair-result-title">' . esc_html( $entry['label'] ) . '</h4>' . $status . $detail;
+	}
+
+	/**
+	 * Short outcome of a task for its row in the table, so it is visible even when the
+	 * result area is out of sight.
+	 *
+	 * @param int    $count  Posts changed (or that would change).
+	 * @param string $detail Lines of the task.
+	 */
+	private static function summary_text( int $count, string $detail ): string {
+		if ( $count > 0 ) {
+			/* translators: %d: number of posts */
+			return sprintf( _n( '%d hit', '%d hits', $count, 'autonewshost' ), $count );
+		}
+		if ( '' !== $detail ) {
+			return __( 'Not fully checked', 'autonewshost' );
+		}
+		return __( 'Nothing found', 'autonewshost' );
+	}
+
+	/**
+	 * The short outcome as markup in the button cell of a task.
+	 *
+	 * @param int    $count  Posts changed (or that would change).
+	 * @param string $detail Lines of the task.
+	 */
+	private static function summary_html( int $count, string $detail ): string {
+		return '<p class="fc-repair-summary">' . esc_html( self::summary_text( $count, $detail ) ) . '</p>';
 	}
 
 	/**
@@ -406,6 +452,7 @@ final class Repair {
 		$last_task = $last['task'] ?? '';
 		$apply     = (bool) ( $last['apply'] ?? false );
 		$count     = (int) ( $last['count'] ?? 0 );
+		$open      = (bool) ( $last['open'] ?? false );
 		$out       = '<div id="fc-repair" class="fc-repair"><h3>' . esc_html__( 'Repair existing posts', 'autonewshost' ) . '</h3>';
 		$out      .= '<p class="description">' . esc_html__( 'Nothing here runs by itself. Preview first, then apply. Posts you edited yourself are skipped.', 'autonewshost' ) . '</p>';
 		$out      .= '<div class="fc-repair-grid"><table class="widefat striped fc-repair-list"><tbody>';
@@ -430,11 +477,19 @@ final class Repair {
 					. '</div>';
 			}
 			$show = $has && $count > 0 && ( $has_form || ! $apply );
-			$out .= '</td><td class="fc-repair-actions">' . self::preview_control( $key, $has_form ) . self::apply_control( $key, $has_form, $show ) . '</td></tr>';
-			if ( ! $has ) {
-				continue;
+			$cell = self::preview_control( $key, $has_form ) . self::apply_control( $key, $has_form, $show );
+			if ( $has ) {
+				$detail = self::detail( $key );
+				if ( '' === $detail && $open && ! $apply ) {
+					// The task could not check everything in that preview; the reason is gone, so only the short note stays.
+					$detail = '<p>' . esc_html__( 'The preview could not check everything. Run it again.', 'autonewshost' ) . '</p>';
+				}
+				$result = self::result_html( $task, $apply, $count, $detail );
+				if ( ! $apply ) {
+					$cell .= self::summary_html( $count, $detail );
+				}
 			}
-			$result = self::result_html( $key, $task, $apply, $count );
+			$out .= '</td><td class="fc-repair-actions">' . $cell . '</td></tr>';
 		}
 		$out .= '</tbody></table><div class="fc-repair-results" aria-live="polite">' . $result . '</div></div>';
 		return $out . '</div>';

@@ -815,12 +815,19 @@ table.fc-rights.striped tbody tr:nth-child(odd),
 .fc-repair-list .fc-repair-task { width: 100%; }
 .fc-repair-list .fc-repair-actions { width: 11em; vertical-align: top; }
 .fc-repair-actions .button { display: block; box-sizing: border-box; width: 100%; margin: 0 0 6px; text-align: center; }
+.fc-repair-actions .button[aria-disabled="true"] { opacity: .5; }
+/* WordPress spinner of the running preview: it sits in the flow of the cell, next to its text. */
+.fc-repair-actions .spinner { float: none; display: inline-block; vertical-align: middle; margin: 0 6px 0 0; }
+.fc-repair-summary { margin: 6px 0 0; font-size: 12px; color: #50575e; }
 .fc-repair-fields { margin-top: 8px; }
 .fc-repair-fields label { display: inline-block; margin: 0 12px 4px 0; }
+/* The area keeps its place even when it is empty; hiding it would swallow the first message of a screen reader. */
 .fc-repair-results { min-width: 0; }
-.fc-repair-results:empty { display: none; }
 .fc-repair-result-title { margin: 0 0 6px; }
 .fc-repair-results table { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+	.fc-repair-actions .spinner { animation: none; }
+}
 @media (max-width: 1180px) {
 	.fc-repair-grid { grid-template-columns: minmax(0, 1fr); }
 	.fc-repair-list, .fc-repair-list tbody, .fc-repair-list tr, .fc-repair-list td { display: block; width: auto; }

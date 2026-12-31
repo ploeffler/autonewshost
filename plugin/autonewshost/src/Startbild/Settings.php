@@ -34,7 +34,7 @@ final class Settings {
 	 * Settings of a show.
 	 *
 	 * @param int $show Show.
-	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float,pose:string,own:string,nodesk:bool,room:string} The last four: see Poses.
+	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float,pose:string,own:string,nodesk:bool,room:string,place:string} The last five: see Poses and Places.
 	 */
 	public static function get( int $show ): array {
 		$meta = $show > 0 ? get_post_meta( $show, self::META, true ) : array();
@@ -48,6 +48,7 @@ final class Settings {
 			'own'           => (string) ( $meta['own'] ?? '' ),
 			'nodesk'        => ! empty( $meta['nodesk'] ),
 			'room'          => (string) ( $meta['room'] ?? '' ),
+			'place'         => (string) ( $meta['place'] ?? Places::SCENE ),
 		);
 	}
 
