@@ -40,7 +40,7 @@ final class ImageDriversTest extends TestCase {
 	private function generate(): ?array {
 		$m = new \ReflectionMethod( Images::class, 'generate' );
 		$m->setAccessible( true );
-		return $m->invoke( null, 'Empty street in the rain', 'Wien' );
+		return $m->invoke( null, 1, 'Empty street in the rain', 'Wien' );
 	}
 
 	private static function png(): string {
@@ -148,11 +148,23 @@ final class ImageDriversTest extends TestCase {
 		$this->assertNull( Fal::parse_price( array( 'prices' => array( array( 'unit' => 'images', 'unit_price' => 1 ) ) ) ) );
 	}
 
-	public function test_fallback_from_fal_to_openai(): void {
+	public function test_only_the_chosen_service_is_asked_even_when_it_fails(): void {
 		$fal = $this->add( 'fal', array( 'key' => 'fal-secret' ), 5, 1 );
 		$oai = $this->add( 'openai-image', array( 'key' => 'sk-openai' ), 5, 2 );
 		$this->reply( 200, self::PRICING );
-		$this->reply( 500, array( 'error' => 'boom fal-secret' ) );
+		$this->reply( 401, array( 'error' => 'bad key fal-secret' ) );
+		$this->assertNull( $this->generate() );
+		$this->assertSame( 1, Usage::today( $fal )['calls'], 'a failed call is counted too' );
+		$this->assertSame( 0, Usage::today( $oai )['calls'] );
+		$error = get_option( Images::ERROR_OPTION )['message'];
+		$this->assertStringContainsString( '401', $error );
+		$this->assertStringNotContainsString( 'fal-secret', $error );
+	}
+
+	public function test_the_chosen_service_makes_the_marked_image(): void {
+		$this->add( 'fal', array( 'key' => 'fal-secret' ), 5, 1 );
+		$oai = $this->add( 'openai-image', array( 'key' => 'sk-openai' ), 5, 2 );
+		update_option( \Autonewshost\Newsdesk\Publish\ImageService::OPTION, $oai->id );
 		$this->reply( 200, array( 'data' => array( array( 'b64_json' => base64_encode( self::png() ) ) ) ) );
 		$out = $this->generate();
 		$this->assertSame( 'openai-image', $out['provider'] );
@@ -163,20 +175,6 @@ final class ImageDriversTest extends TestCase {
 		$this->assertLessThan( 120, $dark['red'], 'the AI mark is in the file' );
 		unlink( $out['file'] );
 		$this->assertSame( 1, Usage::today( $oai )['calls'] );
-		$this->assertSame( 1, Usage::today( $fal )['calls'], 'a failed call is counted too' );
-		$this->assertSame( '', (string) get_option( Images::ERROR_OPTION, '' ), 'no error is shown when the fallback worked' );
-	}
-
-	public function test_all_providers_failing_logs_masked_errors(): void {
-		$this->add( 'fal', array( 'key' => 'fal-secret' ), 5, 1 );
-		$this->add( 'openai-image', array( 'key' => 'sk-openai' ), 5, 2 );
-		$this->reply( 200, self::PRICING );
-		$this->reply( 401, array( 'error' => 'bad key fal-secret' ) );
-		$this->reply( 200, array( 'data' => array() ) );
-		$this->assertNull( $this->generate() );
-		$error = get_option( Images::ERROR_OPTION )['message'];
-		$this->assertStringContainsString( '401', $error );
-		$this->assertStringNotContainsString( 'fal-secret', $error );
 	}
 
 	public function test_amount_limit_blocks_when_the_price_is_unknown(): void {

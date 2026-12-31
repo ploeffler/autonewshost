@@ -23,7 +23,7 @@ final class Catalog {
 	 */
 	public static function services(): array {
 		$list = array(
-			'apify'  => array(
+			'apify'      => array(
 				'name'         => 'Apify',
 				'url'          => 'https://mcp.apify.com',
 				'auth'         => 'bearer',
@@ -37,7 +37,7 @@ final class Catalog {
 					'privacy_url' => 'https://docs.apify.com/legal/privacy-policy',
 				),
 			),
-			'tavily' => array(
+			'tavily'     => array(
 				'name'         => 'Tavily',
 				'url'          => 'https://mcp.tavily.com/mcp/',
 				'auth'         => 'bearer',
@@ -51,7 +51,22 @@ final class Catalog {
 					'privacy_url' => 'https://www.tavily.com/privacy',
 				),
 			),
-			'fal'    => array(
+			'elevenlabs' => array(
+				'name'         => 'ElevenLabs',
+				'url'          => 'https://api.elevenlabs.io/v1/mcp-creative',
+				'auth'         => 'oauth',
+				// Only tools that read and cost nothing; images are ordered by the image connection with its own checks.
+				'tools'        => array( 'creative_list_voices', 'creative_get_flow_node_types', 'creative_get_model_guide', 'creative_get_model_schema', 'account_get_usage' ),
+				'run_cap'      => 0.0,
+				'run_cap_rule' => '',
+				'external'     => array(
+					'purpose'     => __( 'Signs in with your ElevenLabs account for the image service, and lets an AI provider look up voices and models. Tools that cost credits are off by default.', 'autonewshost' ),
+					'data'        => __( 'For images an image description made from the headline and section; for an AI provider the search terms it sends to the connector.', 'autonewshost' ),
+					'terms_url'   => 'https://elevenlabs.io/terms-of-use',
+					'privacy_url' => 'https://elevenlabs.io/privacy-policy',
+				),
+			),
+			'fal'        => array(
 				'name'            => 'fal.ai',
 				'url'             => 'https://mcp.fal.ai/mcp-relay',
 				'auth'            => 'oauth',
@@ -66,7 +81,7 @@ final class Catalog {
 					'privacy_url' => 'https://fal.ai/privacy',
 				),
 			),
-			'yep'    => array(
+			'yep'        => array(
 				'name'         => 'Yep',
 				'url'          => '',
 				'auth'         => 'bearer',

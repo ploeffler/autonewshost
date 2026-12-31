@@ -21,8 +21,10 @@ use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Page as FocusPage;
 use Autonewshost\Newsdesk\Publish\Image\Badge;
 use Autonewshost\Newsdesk\Publish\Image\Commons;
+use Autonewshost\Newsdesk\Publish\Image\ElevenLabs;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\Image\OpenAIImage;
+use Autonewshost\Newsdesk\Publish\Image\UnclearOrder;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 
 defined( 'ABSPATH' ) || exit;
@@ -424,6 +426,9 @@ final class Images {
 	public static function register(): void {
 		Fal::register();
 		OpenAIImage::register();
+		ElevenLabs::register();
+		ImageService::register();
+		ImageOrders::register();
 		Commons::register();
 		add_action( 'init', array( self::class, 'migrate' ), 100 );
 		add_action( 'init', array( self::class, 'migrate_modes' ), 101 );
@@ -1010,16 +1015,17 @@ final class Images {
 	}
 
 	/**
-	 * Image connections that may run now (active, key, limit left), main provider first.
+	 * The chosen image connection if it may run now, else nothing. Never another one in its place.
 	 *
 	 * @return Connection[]
 	 */
 	public static function usable(): array {
-		return array_values( array_filter( Repository::for_purpose( 'image' ), static fn( Connection $c ): bool => null === Gate::check( $c, 0.0 ) ) );
+		$c = ImageService::ready();
+		return $c ? array( $c ) : array();
 	}
 
 	/**
-	 * Whether AI images can be made now: an image connection with key and a limit with room left.
+	 * Whether AI images can be made now: the chosen service has what it needs and a limit with room left.
 	 */
 	public static function ai_ready(): bool {
 		return (bool) self::usable();
@@ -1097,7 +1103,8 @@ final class Images {
 
 		// A sensitive topic keeps its approved source image or the default image: the topic image is not looked up at all.
 		$ai_ready       = self::ai_ready();
-		$ai_able        = $allow_ai && ! $restricted && $ai_ready && Badge::available() && $suitable;
+		$ordered        = ImageOrders::get( $post_id ); // An order that is open or unclear is never placed again.
+		$ai_able        = $allow_ai && ! $restricted && $ai_ready && ! $ordered && Badge::available() && $suitable;
 		$queries        = self::commons_queries( $details, $title );
 		$focus          = $restricted ? null : self::focus_image( $post_id );
 		$order          = self::order(
@@ -1111,9 +1118,13 @@ final class Images {
 			$restricted
 		);
 		$why['commons'] = $queries ? '' : __( 'no search terms', 'autonewshost' );
-		$why['ai']      = $ai_able ? '' : self::ai_reason( $allow_ai, $restricted, $suitable );
-		$why['focus']   = $focus ? '' : ( $restricted ? __( 'sensitive topic', 'autonewshost' ) : __( 'no focus image', 'autonewshost' ) );
-		$prompt         = $ai_able ? self::ai_prompt( $scene, (string) ( $details['place'] ?? '' ) ) : '';
+		$why['ai']      = $ai_able ? '' : ( $ordered ? self::order_reason( $ordered ) : self::ai_reason( $allow_ai, $restricted, $suitable ) );
+		$blocker        = self::ai_ready() || ! $allow_ai || $restricted || ! $suitable ? null : ImageService::blocker();
+		if ( null !== $blocker && ImageService::chosen() && in_array( 'ai', self::sequence(), true ) ) {
+			self::log_error( $blocker ); // The post appears all the same; the settings name the reason.
+		}
+		$why['focus'] = $focus ? '' : ( $restricted ? __( 'sensitive topic', 'autonewshost' ) : __( 'no focus image', 'autonewshost' ) );
+		$prompt       = $ai_able ? self::ai_prompt( $scene, (string) ( $details['place'] ?? '' ) ) : '';
 		self::trace( $post_id, sprintf( 'order=%s mode=%s source=%s commons=%s ai_able=%s focus=%s default=%d current=%d', implode( '>', $order ) ?: 'default', self::mode(), $source ? 'yes' : 'no', $queries ? 'yes' : 'no', $ai_able ? 'yes' : 'no', $focus ? 'yes' : 'no', $default, $current ) );
 		$id = 0;
 		foreach ( $order as $stage ) {
@@ -1157,8 +1168,13 @@ final class Images {
 				}
 			}
 			if ( 'ai' === $stage ) {
-				$made = self::generate( $scene, (string) ( $details['place'] ?? '' ) );
-				$id   = $made ? self::sideload( $made['file'], $post_id, 'ki-illustration.png', $title ) : 0;
+				$made = self::generate( $post_id, $scene, (string) ( $details['place'] ?? '' ) );
+				if ( $made && isset( $made['pending'] ) ) {
+					ImageOrders::pending( $post_id, $made['pending'] );
+					$why['ai'] = self::order_reason( ImageOrders::get( $post_id ) );
+					continue;
+				}
+				$id = $made ? self::sideload( $made['file'], $post_id, 'ki-illustration.png', $title ) : 0;
 				if ( $id ) {
 					self::mark( $id, 'ai', $title, (string) $event->rating, '', '', $made['provider'], $made['model'] );
 					break;
@@ -1215,8 +1231,9 @@ final class Images {
 		if ( ! $suitable ) {
 			return __( 'topic not suitable for an AI image', 'autonewshost' );
 		}
-		if ( ! self::ai_ready() ) {
-			return __( 'no image connection with key and limit left', 'autonewshost' );
+		$blocker = ImageService::blocker();
+		if ( null !== $blocker ) {
+			return $blocker;
 		}
 		return __( 'badge not available', 'autonewshost' );
 	}
@@ -1337,7 +1354,7 @@ final class Images {
 		// Minors, missing persons and violence keep the neutral place picture in a sensitive topic: it shows no person and no damage.
 		$place_only = self::place_only( $details, $title, $neutral, $suitable );
 		$restricted = self::restricted( $details ) && ! $place_only;
-		$ai_able    = ! $restricted && self::ai_ready() && Badge::available() && $suitable;
+		$ai_able    = ! $restricted && self::ai_ready() && ! ImageOrders::get( $post_id ) && Badge::available() && $suitable;
 		$source     = ! self::person_topic( $title ) && null !== self::pick( $articles );
 		$queries    = self::commons_queries( $details, $title );
 		$commons    = self::commons_hit( $queries );
@@ -1418,33 +1435,60 @@ final class Images {
 	}
 
 	/**
-	 * Makes an AI image: the main image connection first, then the fallbacks in their order.
+	 * Why a post with an open order gets no new one.
 	 *
-	 * @param string $scene Neutral scene description.
-	 * @param string $place Place of the event.
-	 * @return array{file:string,provider:string,model:string}|null Temporary file and who made it, null when none worked.
+	 * @param array<string,mixed> $order Order kept with the post.
 	 */
-	private static function generate( string $scene, string $place ): ?array {
+	private static function order_reason( array $order ): string {
+		return 'unclear' === ( $order['state'] ?? '' )
+			? __( 'An image order of this post may have arrived at the service; it is not placed again. Check your account there.', 'autonewshost' )
+			: __( 'The image is still being made and is fetched later.', 'autonewshost' );
+	}
+
+	/**
+	 * Makes an AI image with the chosen image service. When it cannot deliver, no other one is asked.
+	 *
+	 * @param int    $post_id Post.
+	 * @param string $scene   Neutral scene description.
+	 * @param string $place   Place of the event.
+	 * @return array{file?:string,provider?:string,model?:string,pending?:array<string,mixed>}|null Temporary file
+	 *         and who made it, or the order still running; null when there is no image.
+	 */
+	private static function generate( int $post_id, string $scene, string $place ): ?array {
 		self::log_error( '' );
 		$prompt = self::ai_prompt( $scene, $place );
-		$errors = array();
 		foreach ( self::usable() as $c ) {
 			$class = Repository::drivers()[ $c->driver ] ?? null;
-			if ( ! in_array( $class, array( Fal::class, OpenAIImage::class ), true ) ) {
+			if ( ! in_array( $class, array( Fal::class, OpenAIImage::class, ElevenLabs::class ), true ) ) {
 				continue;
 			}
 			try {
-				$estimate = Fal::class === $class ? Fal::estimate( $c ) : OpenAIImage::PRICE;
-				$result   = Gate::call( $c, static fn( Connection $x ): array => $class::generate( $x, $prompt ), $estimate, static fn( array $made ): float => empty( $made['free'] ) ? (float) $estimate : 0.0 );
-				$file     = self::result_file( $result );
+				$estimate = null;
+				$points   = null;
+				if ( ElevenLabs::class === $class ) {
+					$points = ElevenLabs::preflight( $c, $prompt ); // Free; without it nothing is counted or ordered.
+				} else {
+					$estimate = Fal::class === $class ? Fal::estimate( $c ) : OpenAIImage::PRICE;
+				}
+				$result = Gate::call(
+					$c,
+					static fn( Connection $x ): array => $class::generate( $x, $prompt ),
+					$estimate,
+					static fn( array $made ): float => empty( $made['free'] ) ? (float) $estimate : 0.0,
+					null,
+					null === $points ? null : static fn(): float => $points
+				);
+				if ( isset( $result['pending'] ) ) {
+					return $result;
+				}
+				$file = self::finished_file( $result );
+			} catch ( UnclearOrder $e ) {
+				ImageOrders::unclear( $post_id );
+				self::log_error( $c->label . ': ' . \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $c ) . ' ' . self::order_reason( array( 'state' => 'unclear' ) ) );
+				return null;
 			} catch ( \Throwable $e ) {
-				$errors[] = $c->label . ': ' . \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $c );
-				continue;
-			}
-			if ( '' !== $file && ! Badge::apply( $file, Badge::label( \Autonewshost\Newsdesk\Lang\Target::code() ) ) ) {
-				wp_delete_file( $file );
-				$errors[] = $c->label . ': ' . __( 'The AI mark could not be added to the image.', 'autonewshost' );
-				continue; // Never an AI image without its mark.
+				self::log_error( $c->label . ': ' . \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $c ) );
+				return null;
 			}
 			if ( '' !== $file ) {
 				return array(
@@ -1453,12 +1497,80 @@ final class Images {
 					'model'    => (string) ( $result['model'] ?? '' ),
 				);
 			}
-			$errors[] = $c->label . ': ' . __( 'The image service returned no usable image.', 'autonewshost' );
-		}
-		if ( $errors ) {
-			self::log_error( implode( ' | ', $errors ) );
 		}
 		return null;
+	}
+
+	/**
+	 * The downloaded and marked image of a result; never one without its AI mark.
+	 *
+	 * @param array<string,mixed> $result url or b64.
+	 * @return string Temporary file.
+	 * @throws \RuntimeException Without a usable, marked image.
+	 */
+	private static function finished_file( array $result ): string {
+		$file = self::result_file( $result );
+		if ( '' === $file ) {
+			throw new \RuntimeException( esc_html__( 'The image service returned no usable image.', 'autonewshost' ) );
+		}
+		if ( ! Badge::apply( $file, Badge::label( \Autonewshost\Newsdesk\Lang\Target::code() ) ) ) {
+			wp_delete_file( $file );
+			throw new \RuntimeException( esc_html__( 'The AI mark could not be added to the image.', 'autonewshost' ) );
+		}
+		return $file;
+	}
+
+	/**
+	 * Fetches an image that was still being made and sets it, unless somebody has set another one meanwhile.
+	 *
+	 * @param int $post_id Post.
+	 */
+	public static function collect( int $post_id ): void {
+		$order = ImageOrders::get( $post_id );
+		if ( 'pending' !== ( $order['state'] ?? '' ) ) {
+			return;
+		}
+		$current = (int) get_post_thumbnail_id( $post_id );
+		$event   = Store::event( (int) get_post_meta( $post_id, '_anh_nd_event_id', true ) );
+		$c       = Repository::get( (string) ( $order['connection'] ?? '' ) );
+		if ( ! $c || ! $event || ! get_post( $post_id ) || ( $current && ! self::is_default( $current ) ) ) {
+			ImageOrders::clear( $post_id );
+			return;
+		}
+		$old = time() - (int) ( $order['at'] ?? 0 ) > ImageOrders::GIVE_UP;
+		\Autonewshost\Newsdesk\Lang\Target::run(
+			static function () use ( $post_id, $order, $c, $event, $old ): void {
+				try {
+					$url = ElevenLabs::fetch( $c, $order );
+					if ( null === $url ) {
+						if ( $old ) {
+							ImageOrders::clear( $post_id );
+							self::log_error( $c->label . ': ' . __( 'The image was not ready in time.', 'autonewshost' ) );
+						} else {
+							ImageOrders::again( $post_id );
+						}
+						return;
+					}
+					$title = (string) get_the_title( $post_id );
+					$id    = self::sideload( self::finished_file( array( 'url' => $url ) ), $post_id, 'ki-illustration.png', $title );
+					if ( ! $id ) {
+						throw new \RuntimeException( esc_html__( 'The image service returned no usable image.', 'autonewshost' ) );
+					}
+					self::mark( $id, 'ai', $title, (string) $event->rating, '', '', $c->driver, (string) ( $order['model'] ?? '' ) );
+					set_post_thumbnail( $post_id, $id );
+					ImageOrders::clear( $post_id );
+					self::trace( $post_id, 'image set: ' . $id );
+				} catch ( \Throwable $e ) {
+					self::log_error( $c->label . ': ' . \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $c ) );
+					// The order stays and is asked again: a new one would cost a second time.
+					if ( $old ) {
+						ImageOrders::clear( $post_id );
+					} else {
+						ImageOrders::again( $post_id );
+					}
+				}
+			}
+		);
 	}
 
 	/**
