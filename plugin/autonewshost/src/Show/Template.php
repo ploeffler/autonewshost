@@ -50,6 +50,8 @@ final class Template {
 			// For the format "analysis": "analysis" of the AI or "comment" of a named person.
 			'commentary'            => 'analysis',
 			'comment_author'        => '',
+			// With two presenters, one of Together::MODES.
+			'together'              => Together::ALTERNATE,
 			'length'                => 0,
 			'max_items'             => 0,
 			'sections'              => array(),
@@ -172,7 +174,7 @@ final class Template {
 			$data[ $key ] = max( 0, (int) $in[ $key ] );
 		}
 		$data['comment_author'] = sanitize_text_field( self::text( $in['comment_author'] ) );
-		foreach ( array( 'format', 'commentary', 'min_rating', 'approval' ) as $key ) {
+		foreach ( array( 'format', 'commentary', 'together', 'min_rating', 'approval' ) as $key ) {
 			$data[ $key ] = sanitize_key( self::text( $in[ $key ] ) );
 		}
 		foreach ( array( 'include_contradictory', 'include_unverifiable' ) as $key ) {
@@ -213,6 +215,9 @@ final class Template {
 			$errors[] = __( 'Choose an analysis or a commentary.', 'autonewshost' );
 		} elseif ( 'analysis' === $data['format'] && 'comment' === $data['commentary'] && '' === $data['comment_author'] ) {
 			$errors[] = __( 'A commentary needs the name of the person who writes it.', 'autonewshost' );
+		}
+		if ( ! in_array( $data['together'], Together::MODES, true ) ) {
+			$errors[] = __( 'Unknown way of presenting with two people.', 'autonewshost' );
 		}
 		if ( ! isset( self::MIN_RATINGS[ $data['min_rating'] ] ) ) {
 			$errors[] = __( 'Unknown minimum rating.', 'autonewshost' );

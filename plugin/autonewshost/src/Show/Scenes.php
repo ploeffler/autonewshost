@@ -85,10 +85,11 @@ final class Scenes {
 	 * @return string[] One of INSERTS or empty for each block.
 	 */
 	public static function inserts( array $segments, array $format ): array {
-		$intro = (string) ( array_column( $format['segments'] ?? array(), 'insert', 'type' )['intro'] ?? '' );
-		$asked = false;
+		$intro  = (string) ( array_column( $format['segments'] ?? array(), 'insert', 'type' )['intro'] ?? '' );
+		$asked  = false;
+		$opened = false;
 		return array_map(
-			static function ( Segment $segment ) use ( $intro, &$asked ): string {
+			static function ( Segment $segment ) use ( $intro, &$asked, &$opened ): string {
 				if ( 'question' === $segment->role ) {
 					$insert = $asked ? self::TALK : '';
 					$asked  = true;
@@ -97,7 +98,12 @@ final class Scenes {
 				if ( 'round' === $segment->role ) {
 					return self::ROUND;
 				}
-				return 'intro' === $segment->type ? $intro : '';
+				// A greeting that two people share has two blocks.
+				if ( 'intro' !== $segment->type || $opened ) {
+					return '';
+				}
+				$opened = true;
+				return $intro;
 			},
 			$segments
 		);

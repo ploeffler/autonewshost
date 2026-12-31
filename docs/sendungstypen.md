@@ -31,6 +31,16 @@ Der Sendungstyp legt fest, wie eine Folge aufgebaut ist, wie lang sie wird und w
 
 Für alle gilt: Umstrittene Aussagen kommen im Wortlaut der Meldung vor und werden als umstritten bezeichnet. Die KI formuliert nur, was die Meldungen hergeben, und jeder ihrer Texte wird mit ihnen verglichen. In der Diskussion spricht niemand für sich selbst oder als reale Person; eigene Argumente der KI gibt es nicht. Die KI-Kennzeichnung lässt sich nicht abschalten ([ki-kennzeichnung.md](ki-kennzeichnung.md)).
 
+## Zwei Moderationen im Bild
+
+Sprechen in einer Sendung zwei Personen (Hauptausgabe, Wochenrückblick, Themensendung, Presseschau, Kommentar und Analyse, Fachgespräch), steht unter **Sendungen › Moderation** eine Einstellung dafür:
+
+- **Abwechselnd** (voreingestellt): wie bisher.
+- **Gemeinsam bei Begrüßung und Schluss**: Die erste Person beginnt die Begrüßung mit der KI-Kennzeichnung, die zweite nennt den Sender (und den Schwerpunkt). Beim Schluss sagt die erste den Abschlusssatz, die zweite die Kennzeichnung und die Verabschiedung.
+- **Durchgehend gemeinsam**: im Sprechtext dasselbe.
+
+Es kommt kein Satz dazu, und es spricht immer nur eine Person. Ohne Sendernamen und Schwerpunkt bleibt die Begrüßung ein Block; bei Kommentar und Analyse und in Sprachen ohne Abschlusssatz bleibt der Schluss ein Block. Diskussion, Kurzupdate und Eilausgabe haben die Einstellung nicht. Sind Startbilder eingeschaltet, braucht auch die zweite Person eines in der Szene von Begrüßung und Schluss. Das gemeinsame Bild beider Personen folgt mit eigenen Schritten ([#463](https://github.com/ploeffler/autonewshost/issues/463)).
+
 ## Freigabe und Kosten
 
 Neue Diskussionen verlangen ab Werk die Freigabe durch einen Menschen und nehmen auch umstrittene Meldungen auf; beides lässt sich in der Sendung ändern. Gespräche und Diskussionen brauchen mehr KI-Aufrufe als eine Nachrichtensendung. Es gelten dieselben Grenzen der Sendung.
