@@ -34,6 +34,11 @@ final class Page {
 	public const TELEGRAM_TEST = 'anh-telegram-test';
 
 	/**
+	 * Address of the guide that explains the installation as an app, in German.
+	 */
+	public const GUIDE = 'https://github.com/ploeffler/autonewshost/blob/main/docs/redaktion-als-app.md';
+
+	/**
 	 * Parts that several areas use: files in assets/redaktion, loaded before the areas.
 	 */
 	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter' );
@@ -73,18 +78,20 @@ final class Page {
 				} else {
 					self::login();
 				}
-			}
+			},
+			array( self::class, 'app_head' )
 		);
 	}
 
 	/**
 	 * Prints a page in the look of the workspace. Einladung\Page uses it too.
 	 *
-	 * @param string   $title      Title.
-	 * @param string   $attributes Escaped attributes of the element html.
-	 * @param callable $body       Prints the content.
+	 * @param string        $title      Title.
+	 * @param string        $attributes Escaped attributes of the element html.
+	 * @param callable      $body       Prints the content.
+	 * @param callable|null $head       Prints further elements of the head, such as the manifest.
 	 */
-	public static function document( string $title, string $attributes, callable $body ): void {
+	public static function document( string $title, string $attributes, callable $body, ?callable $head = null ): void {
 		self::register_style();
 		?>
 <!DOCTYPE html>
@@ -95,12 +102,32 @@ final class Page {
 	<meta name="robots" content="noindex, nofollow">
 	<title><?php echo esc_html( $title ); ?></title>
 	<link rel="icon" href="<?php echo esc_url( plugins_url( 'assets/branding/favicon.ico', ANH_FILE ) ); ?>">
-		<?php self::styles(); ?>
+		<?php
+		if ( null !== $head ) {
+			$head();
+		}
+		self::styles();
+		?>
 </head>
 <body class="anh-r<?php echo Workspace::active() ? ' is-website-style' : ''; ?>">
 		<?php $body(); ?>
 </body>
 </html>
+		<?php
+	}
+
+	/**
+	 * What the browser needs to offer the workspace as an app: manifest, icons and colours.
+	 */
+	public static function app_head(): void {
+		?>
+	<link rel="manifest" href="<?php echo esc_url( Manifest::url() ); ?>">
+	<link rel="apple-touch-icon" sizes="<?php echo esc_attr( Manifest::TOUCH_SIZE . 'x' . Manifest::TOUCH_SIZE ); ?>" href="<?php echo esc_url( Manifest::touch_icon() ); ?>">
+	<meta name="theme-color" content="<?php echo esc_attr( Manifest::THEME_COLOR ); ?>">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-title" content="<?php echo esc_attr( self::station_name() ); ?>">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 		<?php
 	}
 
@@ -156,6 +183,7 @@ final class Page {
 			'user'      => $user->display_name,
 			'links'     => array(
 				'home'     => home_url( '/' ),
+				'install'  => self::GUIDE,
 				'login'    => Address::url(),
 				'logout'   => html_entity_decode( wp_logout_url( Address::url() ), ENT_QUOTES ),
 				'password' => wp_lostpassword_url( Address::url() ),
@@ -241,7 +269,7 @@ final class Page {
 	 * Name of the station: the one of the active station style, without it the title of the
 	 * website, without that the name of the plugin. A draft of the style does not count.
 	 */
-	private static function station_name(): string {
+	public static function station_name(): string {
 		$names = array(
 			(string) ( Store::active()['name'] ?? '' ),
 			(string) get_bloginfo( 'name' ),
@@ -257,9 +285,9 @@ final class Page {
 	}
 
 	/**
-	 * Name of the workspace.
+	 * Name of the workspace. The manifest uses it as the name of the app.
 	 */
-	private static function title(): string {
+	public static function title(): string {
 		/* translators: %s: name of the station. */
 		return sprintf( __( 'Newsroom of %s', 'autonewshost' ), self::station_name() );
 	}

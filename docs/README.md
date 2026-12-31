@@ -11,6 +11,7 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Eilmeldungen vorbereiten](eilmeldung.md)
 - [Backend: die Seite „AutoNewsHost“ und wohin jede alte Einstellung gezogen ist](backend.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
+- [Redaktion als App installieren](redaktion-als-app.md): Manifest, Symbole, Installationshinweis und HTTPS
 - [REST-Schnittstelle des Redaktionssystems](rest.md)
 - Nachrichtenteil, für Entwickler: [Schnittstelle für Fremd-Plugins](newsdesk/api.md), [Filter-Hooks](newsdesk/hooks.md), Blocksy-Hooks für [Startseite](newsdesk/blocksy-startseite.md) und [Einzelbeitrag](newsdesk/blocksy-einzelseite.md)
 - [Social-Kanäle: Freigabe, Protokoll und Treiber](social-kanaele.md)
