@@ -106,7 +106,7 @@ final class Cutter {
 		$names = array_values( array_unique( array_filter( array_column( $sources, 'publisher' ) ) ) );
 		if ( $names ) {
 			$small  = intdiv( $letter * 2, 3 );
-			$text   = implode( ', ', array_slice( $names, 0, 3 ) );
+			$text   = $word . implode( ', ', array_slice( $names, 0, 3 ) );
 			$text   = mb_substr( $text, 0, (int) floor( $width * 0.9 / ( 0.6 * $small ) ) );
 			$draw[] = $line( $text, $small, 'y=' . intdiv( $height, 30 ) );
 		}

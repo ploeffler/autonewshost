@@ -181,7 +181,7 @@ final class Runner {
 				}
 			},
 			static function ( string $kind, int $cost ) use ( $newsroom, $event, $job ): void {
-				Budget::count( $newsroom, Piece::SOUND === $kind ? 'sound' : 'video', $cost, $job['id'] );
+				Budget::count( $newsroom, $kind, $cost, $job['id'] );
 				Record::update( $newsroom, $event, array( 'paid' => (int) Record::get( $newsroom, $event )['paid'] + $cost ) );
 			},
 			static function ( array $piece ) use ( $newsroom, $event ): void {

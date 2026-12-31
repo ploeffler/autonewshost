@@ -66,26 +66,26 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function cases(): array {
-		$id        = '(?P<id>\d+)';
-		$source    = array(
+		$id         = '(?P<id>\d+)';
+		$source     = array(
 			'newsroom_id' => '{home}',
 			'title'       => 'New source',
 			'feed_url'    => 'https://new.example.org/feed',
 		);
-		$hash      = array( 'hash' => '{hash}' );
-		$room_only = array( 'newsroom' => '{home}' );
-		$list      = static fn( string $url ): array => array(
+		$hash       = array( 'hash' => '{hash}' );
+		$room_only  = array( 'newsroom' => '{home}' );
+		$list       = static fn( string $url ): array => array(
 			'url'     => $url,
 			'foreign' => 200,
 		);
-		$story     = "/meldungen/$id";
+		$story      = "/meldungen/$id";
 		$story_clip = '/redaktion/(?P<newsroom>\d+)/meldungen/(?P<id>\d+)/clip';
-		$topic     = '/meldungen/schwerpunkte';
-		$show      = "/sendungen/$id";
-		$folge     = "/sendungen/folgen/$id";
-		$room      = "/redaktion/$id";
-		$quelle    = '/redaktion/quellen';
-		$staff     = '/redaktion/mitarbeiter';
+		$topic      = '/meldungen/schwerpunkte';
+		$show       = "/sendungen/$id";
+		$folge      = "/sendungen/folgen/$id";
+		$room       = "/redaktion/$id";
+		$quelle     = '/redaktion/quellen';
+		$staff      = '/redaktion/mitarbeiter';
 		return array(
 			'GET /heute'                                 => $list( '/heute' ),
 
@@ -95,8 +95,8 @@ class RouteRightsTest extends RestCase {
 				'body' => array( 'block' => array( 'bad.example' ) ),
 			),
 
-			'GET /redaktion/(?P<newsroom>\d+)/clip'     => array( 'url' => '/redaktion/{home}/clip' ),
-			'POST /redaktion/(?P<newsroom>\d+)/clip'    => array(
+			'GET /redaktion/(?P<newsroom>\d+)/clip'      => array( 'url' => '/redaktion/{home}/clip' ),
+			'POST /redaktion/(?P<newsroom>\d+)/clip'     => array(
 				'url'  => '/redaktion/{home}/clip',
 				'body' => array( 'seconds' => 12 ),
 			),

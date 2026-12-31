@@ -213,7 +213,7 @@ class ClipTest extends RestCase {
 		$this->assertNotSame( '', $video );
 		$this->assertStringContainsString( 'Stadtblatt', (string) file_get_contents( Files::file( $record['media']['folder'], Files::SUBTITLES ) ) );
 		$this->assertStringContainsString( 'anh_ai_generated', (string) file_get_contents( $video ) );
-		$spent = $GLOBALS['wpdb']->get_var( 'SELECT SUM(cost_micro) FROM ' . Autonewshost\Data\Schema::table( 'usage' ) . " WHERE purpose LIKE 'news\\_clip\\_%' AND newsroom_id = {$this->ids['home']}" ); // phpcs:ignore WordPress.DB
+		$spent = $GLOBALS['wpdb']->get_var( 'SELECT SUM(cost_micro) FROM ' . Autonewshost\Data\Schema::table( 'usage' ) . " WHERE show_id = 0 AND newsroom_id = {$this->ids['home']}" ); // phpcs:ignore WordPress.DB
 		$this->assertSame( $record['paid'], (int) $spent );
 
 		// The same offer is not ordered again unless asked for.
@@ -283,7 +283,7 @@ class ClipTest extends RestCase {
 			copy( dirname( __DIR__ ) . '/Reel/reel.mp4', $copy );
 			return Autonewshost\Render\Core\Result::file( $copy, 'media.mp4', MockRenderer::vtt( $job ), $job->disclosure );
 		};
-		$quote = $this->write()['clip']['quote'];
+		$quote                  = $this->write()['clip']['quote'];
 		$this->order( $quote['id'] );
 		$this->run_jobs();
 		$this->run_jobs();

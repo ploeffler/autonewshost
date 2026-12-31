@@ -90,6 +90,8 @@ final class Import {
 			foreach ( self::entries( $entry, 'staff' ) as $member ) {
 				$count['staff'] += self::member( $id, $member ) ? 1 : 0;
 			}
+			// After the team: switching the research on may add a member who is missing.
+			self::research( $id, $entry );
 			foreach ( self::entries( $entry, 'people' ) as $person ) {
 				$email = sanitize_email( self::text( $person['email'] ?? '' ) );
 				$user  = $people && '' !== $email ? get_user_by( 'email', $email ) : false;
@@ -247,13 +249,23 @@ final class Import {
 			return 0;
 		}
 		Policy::save_newsroom( $saved, (array) ( $entry['policy'] ?? array() ) );
-		if ( $saved && is_array( $entry['research'] ?? null ) ) {
-			// Without the connections the switch stays off; the rest is taken over.
-			if ( is_wp_error( ResearchSettings::save( $saved, $entry['research'] ) ) ) {
-				ResearchSettings::save( $saved, array_diff_key( $entry['research'], array( 'enabled' => 0 ) ) );
-			}
-		}
 		return $saved;
+	}
+
+	/**
+	 * Takes over the settings of the counter-research.
+	 *
+	 * @param int                 $newsroom Newsroom.
+	 * @param array<string,mixed> $entry    Entry of the newsroom in the file.
+	 */
+	private static function research( int $newsroom, array $entry ): void {
+		if ( ! is_array( $entry['research'] ?? null ) ) {
+			return;
+		}
+		// Without the connections the switch stays off; the rest is taken over.
+		if ( is_wp_error( ResearchSettings::save( $newsroom, $entry['research'] ) ) ) {
+			ResearchSettings::save( $newsroom, array_diff_key( $entry['research'], array( 'enabled' => 0 ) ) );
+		}
 	}
 
 	/**

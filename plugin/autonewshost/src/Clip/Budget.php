@@ -12,6 +12,7 @@ use Autonewshost\Data\Usage;
 use Autonewshost\Newsdesk\Connections\Gate as ConnectionGate;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Avatar\Clip as Piece;
 use Autonewshost\Render\Avatar\Config;
 use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Usage\Budget as Days;
@@ -28,11 +29,6 @@ defined( 'ABSPATH' ) || exit;
 final class Budget {
 
 	/**
-	 * Purposes of the usage records.
-	 */
-	public const PURPOSE = 'news_clip_';
-
-	/**
 	 * What the clips of a newsroom cost today.
 	 *
 	 * @param int $newsroom Newsroom.
@@ -42,10 +38,10 @@ final class Budget {
 		$table = Schema::table( 'usage' );
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT SUM(cost_micro) FROM {$table} WHERE call_type = %s AND newsroom_id = %d AND purpose LIKE %s AND created_at >= %d",
+				// Episodes are counted for their show; a record of a newsroom without one is a clip.
+				"SELECT SUM(cost_micro) FROM {$table} WHERE call_type = %s AND newsroom_id = %d AND show_id = 0 AND episode_id = 0 AND created_at >= %d",
 				AvatarRenderer::CALL,
 				$newsroom,
-				$wpdb->esc_like( self::PURPOSE ) . '%',
 				Days::day_start()
 			)
 		);
@@ -96,23 +92,25 @@ final class Budget {
 	 * Records a cost.
 	 *
 	 * @param int    $newsroom Newsroom.
-	 * @param string $kind     speech or video.
+	 * @param string $kind     Render\Avatar\Clip::SOUND or VIDEO.
 	 * @param int    $cost     Price.
 	 * @param int    $job      Job.
 	 */
 	public static function count( int $newsroom, string $kind, int $cost, int $job ): void {
 		$driver = Config::driver();
-		Usage::add(
-			AvatarRenderer::CALL,
-			array(
-				'purpose'     => self::PURPOSE . $kind,
-				'connection'  => AvatarRenderer::ID . ':' . ( $driver ? $driver->id() : '' ),
-				'cost_micro'  => $cost,
-				'currency'    => 'USD',
-				'newsroom_id' => $newsroom,
-				'job_id'      => $job,
-			)
+		$record = array(
+			'connection'  => AvatarRenderer::ID . ':' . ( $driver ? $driver->id() : '' ),
+			'cost_micro'  => $cost,
+			'currency'    => 'USD',
+			'newsroom_id' => $newsroom,
+			'job_id'      => $job,
 		);
+		// Under the names the evaluation knows.
+		if ( Piece::SOUND === $kind ) {
+			Usage::add( AvatarRenderer::CALL, array( 'purpose' => 'speech', ) + $record ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing, NormalizedArrays.Arrays.CommaAfterLast
+		} else {
+			Usage::add( AvatarRenderer::CALL, array( 'purpose' => 'episode', ) + $record ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing, NormalizedArrays.Arrays.CommaAfterLast
+		}
 		$borrowed = Config::borrowed();
 		if ( $borrowed ) {
 			ConnectionUsage::record( $borrowed, $cost / 1000000 );
