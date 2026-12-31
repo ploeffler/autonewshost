@@ -123,3 +123,13 @@ Diese Liste ist keine Bedingung für das Release (Peter, 31.12.2026: „wenn gr�
 - **Unerprobte Wege:** siehe oben; die Kennzeichnung entfällt erst nach dem jeweiligen Versuch.
 - **Docker-Image:** I-A ändert `docker.yml`, löst es aber nicht aus; ein Image gibt es zu 1.6 nicht. Vor einem Image zu 2.0 sind die Lizenzpflichten zu klären.
 - **Aus früheren Versionen:** was in [abnahme-1.5.md](abnahme-1.5.md) unter „Offen“ steht und nicht als behoben gekennzeichnet ist, gilt weiter.
+
+## Nachtrag R-A: Rauchtest mit Inhalten (31.12.2026, #554)
+
+Lokale Testinstallation (PHP 8.3, MariaDB, WordPress 7.2, Netz ohne Außenverbindung, alle Dienste nachgestellt) mit zwei Redaktionen, Personen, Studio, Sendungen, drei Meldungen und einer Folge. Angelegt mit dem veröffentlichten v1.5, dann mit dem ZIP dieses Stands auf 1.6 aktualisiert.
+
+- **Rechte:** alle Rollen und die Rechte der Konten vor und nach dem Update gleich.
+- **Ansichten:** die Ansichten unter `/redaktion/` und die Einstellungsseiten als Administrator (1280 px und 390 px) und eine Auswahl als Redakteur geöffnet. Keine PHP-Meldung des Plugins im `debug.log`, keine Skriptfehler auf Wegen, die die Oberfläche verlinkt. Die übrigen Meldungen der Konsole kommen aus der Testumgebung (gesperrte Bilder von gravatar und fal, Ladeabbrüche von CSS-Dateien am PHP-Testserver).
+- **Fund, kein Hindernis:** Wer `#/sendungen/folgen` oder `#/sendungen/studios` ohne Nummer von Hand aufruft, bekommt eine leere Seite und den Skriptfehler „Cannot read properties of undefined (reading 'edit')“. Kein Link führt dorthin; die Wegewahl ist wie in 1.5.
+
+Nicht geprüft: Bedienen der Formulare und echte Dienste.
