@@ -63,7 +63,8 @@ class ClipsTest extends ClipsCase {
 		$this->assertSame( $job->disclosure, $result->disclosure );
 		$lengths = $this->column( 'length' );
 		$total   = array_sum( $lengths );
-		$this->assertSame( '640,360,25/1', self::probe( $result->path, 'stream=width,height,r_frame_rate' ) );
+		// The clips are 640 × 360 and are scaled up to 720 on the shorter side.
+		$this->assertSame( '1280,720,25/1', self::probe( $result->path, 'stream=width,height,r_frame_rate' ) );
 		$this->assertEqualsWithDelta( $total, (float) self::probe( $result->path, 'stream=duration' ), 0.05 );
 		$this->assertEqualsWithDelta( $total, (float) self::probe( $result->path, 'stream=duration', 'a' ), 0.05 );
 		$tags = (string) shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
@@ -636,7 +637,7 @@ class ClipsTest extends ClipsCase {
 			$this->assertSame( Status::DONE, $this->follow( $remote )->state );
 			$result = ( new TalkRenderer() )->fetch( $remote );
 			$total  = array_sum( $this->column( 'length' ) );
-			$this->assertSame( str_replace( 'x', ',', $size ), self::probe( $result->path, 'stream=width,height' ) );
+			$this->assertSame( '640x360' === $size ? '1280,720' : '720,1280', self::probe( $result->path, 'stream=width,height' ) );
 			foreach ( array( 'v', 'a' ) as $stream ) {
 				$this->assertEqualsWithDelta( $total + 1.6, (float) self::probe( $result->path, 'stream=duration', $stream ), 0.06 );
 			}

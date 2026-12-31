@@ -53,10 +53,35 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 | **HeyGen Avatar 6 Turbo** (Standard) | 3,00 USD (1080p) | 300 s, vorsichtiger Wert: fal nennt keine Grenze, HeyGen selbst [600 s](https://developers.heygen.com/docs/usage-limits.md) | [„Commercial use“, „Partner“](https://fal.ai/models/heygen/avatar-6/turbo/image-to-video) |
 | **Kling AI Avatar v2 Standard** (erste Alternative) | 3,372 USD | 100 s, vorsichtiger Wert: fal nennt keine Grenze, Kling selbst [300 s und 5 MB](https://kling.ai/document-api/api/video/avatar.md) | [„Commercial use permitted (Partner)“](https://fal.ai/models/fal-ai/kling-video/ai-avatar/v2/standard) |
 | **MiniMax H3 Max** | 4,80 USD (768P) | 15 s laut fal | [„Commercial use“](https://fal.ai/models/minimax/h3-max/reference-to-video) |
+| **LTX-2.3 22B Distilled** (**unerprobt**) | 0,72 USD (480p) | 20 s (höchstens 481 Bilder bei 24 je Sekunde) | [„Commercial use“](https://fal.ai/models/fal-ai/ltx-2.3-22b/distilled/audio-to-video), siehe [unten](#ltx-23-distilled-unerprobt) |
 | Sprache: **MiniMax Speech 2.8 HD** | 0,10 USD je 1000 Zeichen | 10.000 Zeichen | [„Commercial use“, „Partner“](https://fal.ai/models/fal-ai/minimax/speech-2.8-hd) |
 | Sprache: **ElevenLabs Eleven v4** (über fal) | 0,08 USD je 1000 Zeichen (gelesen am 31.12.2026) | 5.000 Zeichen | siehe [Modellseite](https://fal.ai/models/elevenlabs/tts/eleven-v4) |
 
-Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich jederzeit ändern. Jedes Modell hat eigene Bedingungen; maßgeblich sind die Modellseite und die [Nutzungsbedingungen von fal](https://fal.ai/legal/terms-of-service) (Abschnitt 14 zu Modellen Dritter). Das ist keine Rechtsberatung.
+Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**, Bildgrößen und LTX am 31.12.2026. Sie können sich jederzeit ändern. Jedes Modell hat eigene Bedingungen; maßgeblich sind die Modellseite und die [Nutzungsbedingungen von fal](https://fal.ai/legal/terms-of-service) (Abschnitt 14 zu Modellen Dritter). Das ist keine Rechtsberatung.
+
+### Bildgröße
+
+Neben dem Modell steht **Bildgröße** mit dem Listenpreis je Minute. Angeboten wird nur, was das Modell kann (gelesen am 31.12.2026 bei fal):
+
+| Modell | Größen (USD je Minute) |
+|---|---|
+| HeyGen Avatar 6 Turbo | 1080p (3,00). Kleiner nicht möglich; 2K (teurer) wird nicht angeboten |
+| Kling AI Avatar v2 Standard | nicht wählbar |
+| MiniMax H3 Max | 768P (4,80, wie bisher) · 480P (3,00) · 1080P (9,60) |
+| LTX-2.3 22B Distilled | 480p, 864 × 480 (0,72) · 720p, 1280 × 720 (1,60) |
+
+- **Der Preis gehört zu Modell und Größe.** Er wird je Größe gespeichert; ohne bestätigten Preis für die gewählte Größe wird nichts bestellt. Er gilt für Höchstpreis, Grenzen, Bereitschaft der Sendung, Probevideo und Clip zu einer Meldung.
+- Ein Auftrag merkt sich seine Größe. Wer später umstellt, ändert die Kosten laufender Aufträge nicht. Bestehende Installationen behalten Modell, Größe und Preis.
+- **Das fertige Video hat an der kurzen Seite mindestens 720 Pixel** (die lange höchstens 1920). Kleinere Clips werden beim ohnehin nötigen Schnitt vergrößert, damit KI-Kennzeichnung, Namen und Einblendungen lesbar bleiben. Details entstehen dabei keine.
+
+### LTX-2.3 Distilled (unerprobt)
+
+**Dieses Modell wurde noch nie mit diesem Plugin bezahlt ausgeführt.** Ob Lippen, deutscher Ton und Gesicht gut genug sind, ist offen. Vor dem Einsatz ein Probevideo ansehen. HeyGen bleibt Standard.
+
+- Es ist ein allgemeines Ton-zu-Video-Modell, kein Avatar-Modell. Höchstens 20 Sekunden je Auftrag; längere Blöcke werden öfter geteilt.
+- Das Plugin schickt Bild, Ton und Text, ruhige Kamera, keine Umschreibung des Prompts und eine eigene Ausschlussliste (die des Modells schließt „news broadcast“ aus). Das Bild behält die Form des Startbilds und hat nie mehr Pixel, als der Preis der Größe deckt.
+- fal kann für das Modell keinen Preis vorab schätzen. Die Grenzen rechnen mit dem gespeicherten Preis je Minute; abgerechnet wird nach Megapixeln.
+- **Bedingungen:** Lightricks veröffentlicht LTX-2 unter der [LTX-2 Community License](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2) (gelesen am 31.12.2026; ob sie auch 2.3 bei fal erfasst, nennt fal nicht). Danach braucht eine Organisation ab 10 Mio. USD Jahresumsatz eine bezahlte Lizenz, Erzeugtes muss als maschinell erzeugt gekennzeichnet sein, und Nachahmen von Personen ohne Einwilligung ist verboten. Das ist keine Rechtsberatung.
 
 ### Ablauf und Kosten bei fal.ai
 
@@ -75,7 +100,7 @@ Preise, Grenzen und Nutzungsrechte: **gelesen am 29.12.2026**. Sie können sich 
 
 An der Person lassen sich unter **Digitale Figur** bis zu drei ihrer Bilder kennzeichnen: Gesicht von vorn, Gesicht seitlich, ganze Figur. Der Moderations-Assistent bietet dafür auf Klick, mit Preis vorher, ein Übersichtsbild an, aus dem die Ansichten kostenlos ausgeschnitten werden.
 
-- Nur **MiniMax H3 Max** bekommt diese Bilder (als weitere `reference_image_urls`, das Startbild bleibt `image_url` und erste Referenz), dazu die auf 300 Zeichen gekürzte Beschreibung. HeyGen und Kling bekommen wie bisher ein Bild. Ohne Kennzeichnung ist jeder Auftrag unverändert.
+- Nur **MiniMax H3 Max** bekommt diese Bilder (als weitere `reference_image_urls`, das Startbild bleibt `image_url` und erste Referenz), dazu die auf 300 Zeichen gekürzte Beschreibung. HeyGen, Kling und LTX bekommen wie bisher ein Bild. Ohne Kennzeichnung ist jeder Auftrag unverändert.
 - Kleidung, Tisch und Studio kommen immer aus dem Startbild; die weiteren Bilder zählen nur für Gesicht, Haare und Körperbau. Laut einem Versuch vom 31.12.2026 bringen mehrere Bilder bei frontaler Moderation keinen sichtbaren Vorteil.
 - **Aufpreis:** 4.096 Referenz-Einheiten je Auftrag sind enthalten, danach 0,02 USD je 1.000 (gelesen am 31.12.2026 bei fal). Ein Bild zählt nach seinem Seitenverhältnis: 1:1 1.024, 4:3 oder 3:4 1.376, 16:9 oder 9:16 1.824, bis 5:2 2.560; dazu das erste Bild des Videos (16:9 rund 1.008). Der Aufpreis steht vor der Bestellung fest und zählt in alle Grenzen.
 - Bilder echter Personen gehen nur mit bestätigter Einwilligung in die Übertragung zu fal hinaus. Ein Bild, das fehlt, ein Seitenverhältnis jenseits von 5:2 hat, sich nicht hochladen lässt oder nicht hinaus darf, wird weggelassen; der Clip trägt dann einen Hinweis.

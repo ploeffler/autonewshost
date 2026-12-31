@@ -171,6 +171,7 @@ final class Runner {
 		}
 		$dir   = Files::path( $record['folder'] );
 		$most  = (int) $record['quote']['most'];
+		$piece = $record['piece'] ? $record['piece'] : $this->way->piece( $record, $record['quote']['voice'], $record['quote']['picture'] );
 		$clips = $this->way->clip(
 			static function ( int $cost ) use ( $newsroom, $event, $most ): void {
 				if ( (int) Record::get( $newsroom, $event )['paid'] + $cost > $most ) {
@@ -187,9 +188,9 @@ final class Runner {
 			},
 			static function ( array $piece ) use ( $newsroom, $event ): void {
 				Record::update( $newsroom, $event, array( 'piece' => $piece ) );
-			}
+			},
+			$piece
 		);
-		$piece = $record['piece'] ? $record['piece'] : $this->way->piece( $record, $record['quote']['voice'], $record['quote']['picture'] );
 		Record::update( $newsroom, $event, array( 'status' => Record::RUNNING ) );
 
 		// An interrupted order of the video is for poll(), which counts it and gives up.

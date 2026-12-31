@@ -81,7 +81,7 @@ class SandboxCutTest extends ClipsCase {
 		$label  = $job->disclosure;
 		$length = (float) self::probe( $result->path, 'stream=duration' );
 		$this->assertGreaterThan( 5.0, $length );
-		$this->assertSame( '320,180', self::probe( $result->path, 'stream=width,height' ) );
+		$this->assertSame( '1280,720', self::probe( $result->path, 'stream=width,height' ) );
 		$tags = (string) shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
 		$this->assertStringContainsString( 'anh_ai_generated=true', $tags );
 		foreach ( array( 0.0, $length / 2, $length - 0.2 ) as $second ) {

@@ -41,6 +41,7 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 	public const HEYGEN = 'heygen/avatar-6/turbo/image-to-video';
 	public const KLING  = 'fal-ai/kling-video/ai-avatar/v2/standard';
 	public const H3     = 'minimax/h3-max/reference-to-video';
+	public const LTX    = 'fal-ai/ltx-2.3-22b/distilled/audio-to-video';
 	public const SPEECH = 'fal-ai/minimax/speech-2.8-hd';
 
 	public const ELEVEN = 'elevenlabs/tts/eleven-v4';
@@ -54,7 +55,11 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 
 	/**
 	 * Fal names a limit only for H3 Max. HeyGen itself allows 600 seconds. Kling itself allows
-	 * 300 seconds and 5 MB, which is 100 seconds of the sound sent here.
+	 * 300 seconds and 5 MB, which is 100 seconds of the sound sent here. LTX makes at most 481
+	 * frames, which is 20 seconds at LTX_FPS. It is billed by megapixel of video.
+	 *
+	 * The first size is the one used until another is chosen; its price is that of the model.
+	 * Models without `sizes` cannot be told a size.
 	 */
 	private const MODELS = array(
 		self::HEYGEN => array(
@@ -62,6 +67,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			'usd_per_minute' => 3.0,
 			'max_seconds'    => 300,
 			'max_known'      => false,
+			// fal also has 2K, which only costs more.
+			'sizes'          => array(
+				'1080p' => array(
+					'label'          => '1080p',
+					'usd_per_minute' => 3.0,
+				),
+			),
 		),
 		self::KLING  => array(
 			'label'          => 'Kling AI Avatar v2 Standard',
@@ -76,6 +88,42 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			'max_known'      => true,
 			// Reference pictures, the start picture included; see class Figure.
 			'references'     => 9,
+			'sizes'          => array(
+				'768P'  => array(
+					'label'          => '768P',
+					'usd_per_minute' => 4.8,
+				),
+				'480P'  => array(
+					'label'          => '480P',
+					'usd_per_minute' => 3.0,
+				),
+				'1080P' => array(
+					'label'          => '1080P',
+					'usd_per_minute' => 9.6,
+				),
+			),
+		),
+		self::LTX    => array(
+			'label'          => 'LTX-2.3 22B Distilled',
+			'usd_per_minute' => 0.72,
+			'max_seconds'    => 20,
+			'max_known'      => true,
+			// Never ordered with this plugin; shown as untested.
+			'untested'       => true,
+			'sizes'          => array(
+				'480p' => array(
+					'label'          => '480p (864 × 480)',
+					'usd_per_minute' => 0.72,
+					'width'          => 864,
+					'height'         => 480,
+				),
+				'720p' => array(
+					'label'          => '720p (1280 × 720)',
+					'usd_per_minute' => 1.6,
+					'width'          => 1280,
+					'height'         => 720,
+				),
+			),
 		),
 	);
 
@@ -99,6 +147,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 		'pitch'    => array( -12, 12 ),
 		'emotions' => array( 'neutral', 'happy', 'sad', 'angry', 'fearful', 'disgusted', 'surprised' ),
 	);
+
+	private const LTX_FPS = 24;
+
+	/**
+	 * The model's own list rules out "news broadcast", which is what is made here.
+	 */
+	private const LTX_AVOID = '3d animation, computer graphics, video game, cartoon, childish, watermark, logo, text, on screen text, subtitles, titles, signature, slowmo, camera movement, zoom';
 
 	private const STORAGE       = 'https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3';
 	private const KEEP          = DAY_IN_SECONDS;
@@ -265,7 +320,8 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 				++$left_out;
 			}
 		}
-		$usd   = $request->seconds / 60 * self::MODELS[ $request->model ]['usd_per_minute'] + $request->extra_micro / 1000000;
+		// fal cannot estimate LTX, and an order with a highest price it cannot check is refused.
+		$usd   = self::LTX === $request->model ? 0.0 : $request->seconds / 60 * self::size_of( $request )['usd_per_minute'] + $request->extra_micro / 1000000;
 		$order = $this->order( $request->model, self::body( $request, $picture, $sound, $references ), $key, $usd );
 		return $left_out ? (string) wp_json_encode( (array) json_decode( $order, true ) + array( 'left_out' => $left_out ) ) : $order;
 	}
@@ -290,7 +346,7 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 				'reference_image_urls'  => array_merge( array( $picture ), array_values( $references ) ),
 				'target_audio_url'      => $sound,
 				'duration'              => (int) ceil( $request->seconds ),
-				'resolution'            => '768P',
+				'resolution'            => self::size_of( $request )['id'],
 				'aspect_ratio'          => 'adaptive',
 				'prompt_expansion_mode' => 'disabled',
 			);
@@ -299,12 +355,66 @@ final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis, Pcm
 			'image_url' => $picture,
 			'audio_url' => $sound,
 		);
+		if ( self::LTX === $request->model ) {
+			return $body + array(
+				'prompt'                  => $prompt . ' The lips follow the speech. Exact words: "' . str_replace( '"', '', $request->text ) . '"',
+				'negative_prompt'         => self::LTX_AVOID,
+				'enable_prompt_expansion' => false,
+				'match_audio_length'      => true,
+				'fps'                     => self::LTX_FPS,
+				'video_size'              => self::canvas( self::size_of( $request ), $request->start_picture ),
+				'camera_lora'             => 'static',
+			);
+		}
 		return self::HEYGEN === $request->model
 			? $body + array(
 				'motion_prompt' => $prompt,
-				'resolution'    => '1080p',
+				'resolution'    => self::size_of( $request )['id'],
 			)
 			: $body + array( 'prompt' => $prompt );
+	}
+
+	/**
+	 * The size a request is for: its own, else the first one of the model.
+	 *
+	 * @param Request $request Request.
+	 * @return array<string,mixed> Entry of `sizes` with its `id`, else the model with an empty id.
+	 */
+	private static function size_of( Request $request ): array {
+		$model = self::MODELS[ $request->model ];
+		$sizes = $model['sizes'] ?? array();
+		if ( ! $sizes ) {
+			return array( 'id' => '' ) + $model;
+		}
+		$id = isset( $sizes[ $request->size ] ) ? $request->size : (string) array_key_first( $sizes );
+		return array( 'id' => $id ) + $sizes[ $id ];
+	}
+
+	/**
+	 * Width and height in the shape of the start picture, never more pixels than the size is
+	 * priced for.
+	 *
+	 * @param array<string,mixed> $size    Result of size_of().
+	 * @param string              $picture Start picture.
+	 * @return array{width:int,height:int}
+	 */
+	private static function canvas( array $size, string $picture ): array {
+		$found = is_file( $picture ) ? getimagesize( $picture ) : false;
+		$shape = $found && $found[1] > 0 ? $found[0] / $found[1] : 16 / 9;
+		$area  = $size['width'] * $size['height'];
+		$width = 16 * (int) round( sqrt( $area * $shape ) / 16 );
+		$high  = 16 * (int) round( sqrt( $area / $shape ) / 16 );
+		while ( $width * $high > $area ) {
+			if ( $width / $high > $shape ) {
+				$width -= 16;
+			} else {
+				$high -= 16;
+			}
+		}
+		return array(
+			'width'  => max( 16, $width ),
+			'height' => max( 16, $high ),
+		);
 	}
 
 	/**

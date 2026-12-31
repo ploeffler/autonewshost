@@ -37,6 +37,7 @@ final class Request {
 	 * @param array<string,string> $references  Role => file of further pictures of the person, see Figure.
 	 * @param string               $appearance  Description of the looks; only with references.
 	 * @param int                  $extra_micro What the references add to the price.
+	 * @param string               $size        One of the sizes of the model, empty for its first.
 	 */
 	public function __construct(
 		public readonly string $text,
@@ -55,6 +56,7 @@ final class Request {
 		public readonly int $person = 0,
 		public readonly array $references = array(),
 		public readonly string $appearance = '',
-		public readonly int $extra_micro = 0
+		public readonly int $extra_micro = 0,
+		public readonly string $size = ''
 	) {}
 }

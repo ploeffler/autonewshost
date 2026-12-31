@@ -513,7 +513,7 @@ class AnchorTest extends RestCase {
 		file_put_contents( $file, base64_decode( $video['data'] ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		$this->assertStringContainsString( 'anh_ai_generated=true', (string) shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $file ) ) );
 		// The picture is black; only the disclosure in the corner is bright.
-		$frame = (string) shell_exec( escapeshellarg( ( new Host() )->ffmpeg() ) . ' -loglevel error -i ' . escapeshellarg( $file ) . ' -frames:v 1 -vf crop=160:40:160:200 -f rawvideo -pix_fmt gray -' );
+		$frame = (string) shell_exec( escapeshellarg( ( new Host() )->ffmpeg() ) . ' -loglevel error -i ' . escapeshellarg( $file ) . ' -frames:v 1 -vf crop=iw/2:ih/6:iw/2:ih*5/6 -f rawvideo -pix_fmt gray -' );
 		$this->assertGreaterThan( 200, max( array_map( 'ord', str_split( $frame ) ) ) );
 		unlink( $file );
 	}

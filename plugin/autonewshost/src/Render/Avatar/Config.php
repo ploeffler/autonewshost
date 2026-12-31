@@ -19,7 +19,8 @@ defined( 'ABSPATH' ) || exit;
  * price. Off by default. Provider and key are in the connection "Avatar service". `reserve_usd` is
  * the part of the daily limit only breaking news may use (class Limits).
  *
- * Only for a SoundDriver: model, a price per minute for each model, the price of the speech, a
+ * Only for a SoundDriver: model, a picture size for each model, a price per minute for each model
+ * and size, the price of the speech, a
  * voice of the service for each presenter with its settings (class PersonVoice), and the limits of
  * class Quality.
  */
@@ -30,7 +31,7 @@ final class Config {
 	/**
 	 * Stored values over defaults.
 	 *
-	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float,model:string,prices:array<string,float>,usd_per_1000:float,voices:array<int,string>,voice_settings:array<int,array<string,mixed>>,quality:array<string,array{mode:string,limit:float}>,reserve_usd:float}
+	 * @return array{enabled:bool,driver:string,max_day_usd:float,usd_per_minute:float,model:string,sizes:array<string,string>,prices:array<string,float>,usd_per_1000:float,voices:array<int,string>,voice_settings:array<int,array<string,mixed>>,quality:array<string,array{mode:string,limit:float}>,reserve_usd:float}
 	 */
 	public static function all(): array {
 		$saved = get_option( self::OPTION, array() );
@@ -41,6 +42,7 @@ final class Config {
 				'max_day_usd'    => 0.0,
 				'usd_per_minute' => 0.0,
 				'model'          => '',
+				'sizes'          => array(),
 				'prices'         => array(),
 				'usd_per_1000'   => 0.0,
 				'voices'         => array(),
@@ -91,12 +93,37 @@ final class Config {
 	}
 
 	/**
-	 * Confirmed price per minute of a model in US dollars, 0 if there is none.
+	 * Chosen picture size of a model, empty for the usual one (its first). Orders carry it, so
+	 * an order without a size is one of the usual size.
 	 *
 	 * @param string $model Model.
 	 */
-	public static function price( string $model ): float {
-		return (float) ( self::all()['prices'][ $model ] ?? 0 );
+	public static function size( string $model ): string {
+		$driver = self::driver();
+		$sizes  = $driver instanceof SoundDriver ? ( $driver->models()[ $model ]['sizes'] ?? array() ) : array();
+		$stored = (string) ( self::all()['sizes'][ $model ] ?? '' );
+		return isset( $sizes[ $stored ] ) && array_key_first( $sizes ) !== $stored ? $stored : '';
+	}
+
+	/**
+	 * Confirmed price per minute of a model in one size in US dollars, 0 if there is none.
+	 *
+	 * @param string      $model Model.
+	 * @param string|null $size  Size of an order, empty for the usual one; null for the chosen one.
+	 */
+	public static function price( string $model, ?string $size = null ): float {
+		return (float) ( self::all()['prices'][ self::price_key( $model, $size ?? self::size( $model ) ) ] ?? 0 );
+	}
+
+	/**
+	 * Where a price is stored. The usual size keeps the name of the model, as versions up to 1.5
+	 * stored it.
+	 *
+	 * @param string $model Model.
+	 * @param string $size  Size, empty for the usual one.
+	 */
+	public static function price_key( string $model, string $size ): string {
+		return '' === $size ? $model : $model . '@' . $size;
 	}
 
 	/**
@@ -187,7 +214,7 @@ final class Config {
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
 	 * @param bool   $remove_key Whether to forget the key.
-	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
+	 * @param array<string,mixed> $sound model, sizes, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
 	 * @return bool False if the key cannot be encrypted; then nothing is stored.
 	 */
 	public static function save( bool $enabled, string $driver, string $key, float $max_day, float $per_minute, bool $remove_key = false, array $sound = array() ): bool {
@@ -211,11 +238,11 @@ final class Config {
 	 * @param string $driver     Driver id the data protection note was confirmed for.
 	 * @param float  $max_day    Daily limit in US dollars.
 	 * @param float  $per_minute Price of one minute of video in US dollars.
-	 * @param array<string,mixed> $sound model, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
+	 * @param array<string,mixed> $sound model, sizes, prices, usd_per_1000, voices, voice_settings, quality and reserve_usd; what is missing stays.
 	 */
 	public static function save_use( bool $enabled, string $driver, float $max_day, float $per_minute, array $sound = array() ): void {
 		self::adopt();
-		$fields = array_flip( array( 'model', 'prices', 'usd_per_1000', 'voices', 'voice_settings', 'quality', 'reserve_usd' ) );
+		$fields = array_flip( array( 'model', 'sizes', 'prices', 'usd_per_1000', 'voices', 'voice_settings', 'quality', 'reserve_usd' ) );
 		update_option(
 			self::OPTION,
 			array(

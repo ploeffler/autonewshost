@@ -29,6 +29,7 @@ use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Text;
+use Autonewshost\Render\Local\Composer;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Sandbox\Driver as SandboxDriver;
@@ -339,6 +340,7 @@ final class TestVideo {
 					'overlay'    => $label['overlay'],
 					'motion'     => $draft['motion'],
 				)
+				+ ( '' === Config::size( Config::model() ) ? array() : array( 'size' => Config::size( Config::model() ) ) )
 				// The test is to hear this voice: this server does not stand in.
 				+ ( $here ? array() : array(
 					'local'    => false,
@@ -408,7 +410,7 @@ final class TestVideo {
 			'current'   => $current,
 			// Refused by a content check, and whether the next order would be the same.
 			'refused'   => $refused,
-			'unchanged' => $refused && $current && Config::model() === ( $state['clip']['model'] ?? '' ),
+			'unchanged' => $refused && $current && Config::model() === ( $state['clip']['model'] ?? '' ) && Config::size( Config::model() ) === ( $state['clip']['size'] ?? '' ),
 		);
 	}
 
@@ -549,7 +551,7 @@ final class TestVideo {
 			$driver,
 			$key,
 			array(
-				'usd_per_minute' => Config::price( (string) $state['clip']['model'] ),
+				'usd_per_minute' => Config::price( (string) $state['clip']['model'], (string) ( $state['clip']['size'] ?? '' ) ),
 				'usd_per_1000'   => (float) Config::all()['usd_per_1000'],
 			),
 			static function ( int $cost ) use ( &$state ): void {
@@ -732,7 +734,7 @@ final class TestVideo {
 			array_merge(
 				// Only a local MP4 is read, so a file from outside cannot name other files or addresses.
 				array( $host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mov', '-i', 'in.mp4' ),
-				array( '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white:fontsize=h/28:box=1:boxcolor=black@0.7:boxborderw=12:x=w-text_w-h/30:y=h-text_h-h/30,format=yuv420p' ),
+				array( '-vf', Composer::READABLE . ',drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white:fontsize=h/28:box=1:boxcolor=black@0.7:boxborderw=12:x=w-text_w-h/30:y=h-text_h-h/30,format=yuv420p' ),
 				array( '-map', '0:v:0', '-map', '0:a:0', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart+use_metadata_tags' ),
 				$metadata,
 				array( 'out.mp4' )

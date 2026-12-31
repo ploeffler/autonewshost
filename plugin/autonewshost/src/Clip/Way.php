@@ -172,7 +172,7 @@ final class Way {
 				'overlay'    => $record['overlay'],
 				'attachment' => $picture['attachment'],
 				'person'     => (int) $record['person'],
-			) + $voice + Figure::for_clip( self::model(), (int) $record['person'], $picture['path'] )
+			) + ( '' === Config::size( Config::model() ) ? array() : array( 'size' => Config::size( Config::model() ) ) ) + $voice + Figure::for_clip( self::model(), (int) $record['person'], $picture['path'] )
 		);
 	}
 
@@ -234,13 +234,14 @@ final class Way {
 	 * @param \Closure $check Gets a price; throws if it does not fit.
 	 * @param \Closure $count Records a cost.
 	 * @param \Closure $save  Stores the piece.
+	 * @param array<string,mixed> $piece An order that exists: its model and size set the price.
 	 */
-	public function clip( \Closure $check, \Closure $count, \Closure $save ): Piece {
+	public function clip( \Closure $check, \Closure $count, \Closure $save, array $piece = array() ): Piece {
 		return new Piece(
 			Config::driver(), // @phpstan-ignore-line -- checked by avatar().
 			Config::key(),
 			array(
-				'usd_per_minute' => Config::price( Config::model() ),
+				'usd_per_minute' => $piece ? Config::price( (string) $piece['model'], (string) ( $piece['size'] ?? '' ) ) : Config::price( Config::model() ),
 				'usd_per_1000'   => (float) Config::all()['usd_per_1000'],
 			),
 			$check,

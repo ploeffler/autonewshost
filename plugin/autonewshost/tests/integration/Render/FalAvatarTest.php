@@ -233,6 +233,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 						FalDriver::HEYGEN => 3.0,
 						FalDriver::KLING  => 3.372,
 						FalDriver::H3     => 4.8,
+						FalDriver::LTX    => 0.72,
 					),
 					'usd_per_1000' => 0.1,
 					'voices'       => array(),
@@ -336,6 +337,7 @@ class FalAvatarTest extends WP_UnitTestCase {
 			'HeyGen' => array( FalDriver::HEYGEN, array( 'image_url', 'audio_url', 'motion_prompt', 'resolution' ), 3.0 ),
 			'Kling'  => array( FalDriver::KLING, array( 'image_url', 'audio_url', 'prompt' ), 3.372 ),
 			'H3'     => array( FalDriver::H3, array( 'prompt', 'image_url', 'reference_image_urls', 'target_audio_url', 'duration', 'resolution', 'aspect_ratio', 'prompt_expansion_mode' ), 4.8 ),
+			'LTX'    => array( FalDriver::LTX, array( 'image_url', 'audio_url', 'prompt', 'negative_prompt', 'enable_prompt_expansion', 'match_audio_length', 'fps', 'video_size', 'camera_lora' ), 0.72 ),
 		);
 	}
 
@@ -381,6 +383,96 @@ class FalAvatarTest extends WP_UnitTestCase {
 		$probe = shell_exec( 'ffprobe -v error -show_entries format_tags -of default=nw=1 ' . escapeshellarg( $result->path ) );
 		$this->assertStringContainsString( $job->disclosure['description'], (string) $probe );
 		unlink( $result->path );
+	}
+
+	public static function sizes(): array {
+		return array(
+			'H3 480P'  => array( FalDriver::H3, '480P', 3.0, 'resolution', '480P' ),
+			'H3 1080P' => array( FalDriver::H3, '1080P', 9.6, 'resolution', '1080P' ),
+			'LTX 720p' => array( FalDriver::LTX, '720p', 1.6, 'video_size', 1280 * 720 ),
+		);
+	}
+
+	/**
+	 * @dataProvider sizes
+	 */
+	public function test_the_chosen_size_is_ordered_at_its_price( string $model, string $size, float $price, string $field, $sent ): void {
+		$this->on(
+			$model,
+			5.0,
+			array(
+				'sizes'  => array( $model => $size ),
+				'prices' => array(
+					$model               => 99.0,
+					$model . '@' . $size => $price,
+				),
+			)
+		);
+		( new AvatarRenderer() )->submit( $this->job() );
+		$body = $this->orders()[0][1];
+		if ( 'video_size' === $field ) {
+			$this->assertLessThanOrEqual( $sent, $body[ $field ]['width'] * $body[ $field ]['height'] );
+			$this->assertGreaterThan( $sent / 2, $body[ $field ]['width'] * $body[ $field ]['height'] );
+		} else {
+			$this->assertSame( $sent, $body[ $field ] );
+		}
+		$sounds  = array_filter( $this->requests, static fn( array $r ): bool => 'PUT' === $r['method'] );
+		$seconds = ( strlen( end( $sounds )['args']['body'] ) - 44 ) / 16000;
+		$this->assertSame( (int) ceil( ceil( $seconds ) * $price / 60 * 1000000 - 1e-6 ), self::costs()[0][1] );
+	}
+
+	public function test_nothing_is_ordered_without_a_confirmed_price_of_the_size(): void {
+		$this->on(
+			FalDriver::H3,
+			5.0,
+			array(
+				'sizes'  => array( FalDriver::H3 => '480P' ),
+				'prices' => array( FalDriver::H3 => 4.8 ),
+			)
+		);
+		$this->assertStringContainsString( 'price', Config::missing() );
+		$this->assertFalse( ( new AvatarRenderer() )->available()->ok );
+		$this->assertSame( array(), $this->orders() );
+	}
+
+	public function test_an_installation_without_sizes_keeps_its_price(): void {
+		$this->on( FalDriver::H3 );
+		$this->assertSame( '', Config::size( FalDriver::H3 ) );
+		$this->assertSame( 4.8, Config::price( FalDriver::H3 ) );
+		$body = $this->video_order( FalDriver::H3 );
+		$this->assertSame( '768P', $body['resolution'] );
+	}
+
+	public function test_another_size_does_not_change_the_price_of_an_order(): void {
+		$prices = array(
+			FalDriver::H3           => 4.8,
+			FalDriver::H3 . '@480P' => 3.0,
+		);
+		$this->on( FalDriver::H3, 5.0, array( 'prices' => $prices ) );
+		( new AvatarRenderer() )->submit( $this->job() );
+		$paid = self::costs();
+		$this->on(
+			FalDriver::H3,
+			5.0,
+			array(
+				'sizes'  => array( FalDriver::H3 => '480P' ),
+				'prices' => $prices,
+			)
+		);
+		$this->assertSame( 4.8, Config::price( FalDriver::H3, '' ) );
+		$this->assertSame( 3.0, Config::price( FalDriver::H3 ) );
+		$this->assertSame( $paid, self::costs() );
+	}
+
+	public function test_the_page_offers_the_sizes_of_each_model(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Actor::reset();
+		$this->on();
+		$page = $this->page();
+		$this->assertStringContainsString( 'HeyGen Avatar 6 Turbo: 1080p, smaller is not possible.', $page );
+		$this->assertStringContainsString( 'name="sizes[' . FalDriver::H3 . ']"', $page );
+		$this->assertStringContainsString( 'LTX-2.3 22B Distilled (untested)', $page );
+		$this->assertStringContainsString( 'name="prices[' . FalDriver::LTX . '@720p]"', $page );
 	}
 
 	/** A real presenter with a main picture and three further views, as a figure. */

@@ -53,7 +53,7 @@ final class Page {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $input enabled, driver, key, remove_key, max_day_usd, usd_per_minute, privacy;
-	 *                                   for a SoundDriver model, prices, usd_per_1000, voices, voice_settings and quality; reserve_usd
+	 *                                   for a SoundDriver model, sizes, prices, usd_per_1000, voices, voice_settings and quality; reserve_usd
 	 *                                   (stays if it is left out).
 	 *                                   Without "driver", provider and key stay as they are.
 	 * @return true|\WP_Error
@@ -93,7 +93,9 @@ final class Page {
 			if ( ! isset( $sound['model'] ) ) {
 				return NewsroomGuard::invalid( array( __( 'Save the provider first. After that this page shows its models, prices and voices.', 'autonewshost' ) ) );
 			}
-			$price = $sound['prices'][ $sound['model'] ] ?? 0.0;
+			$chosen_size = ( $sound['sizes'] ?? array() )[ $sound['model'] ] ?? '';
+			$first       = (string) array_key_first( $chosen->models()[ $sound['model'] ]['sizes'] ?? array() );
+			$price       = $sound['prices'][ Config::price_key( $sound['model'], $first === $chosen_size ? '' : $chosen_size ) ] ?? 0.0;
 		}
 		if ( $enabled && ( ! $chosen || $limit <= 0 || $price <= 0 ) ) {
 			return NewsroomGuard::invalid( array( __( 'The service needs a driver, a daily limit and a price per minute.', 'autonewshost' ) ) );
@@ -132,9 +134,17 @@ final class Page {
 			return array();
 		}
 		$given  = is_array( $input['prices'] ?? null ) ? $input['prices'] : array();
+		$wanted = is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array();
+		$sizes  = Config::all()['sizes'];
 		$prices = array();
-		foreach ( array_keys( $driver->models() ) as $id ) {
-			$prices[ $id ] = self::amount( $given[ $id ] ?? '' );
+		foreach ( $driver->models() as $id => $entry ) {
+			foreach ( self::keys( $id, $entry ) as $key ) {
+				$prices[ $key ] = self::amount( $given[ $key ] ?? '' );
+			}
+			$size = NewsroomGuard::text( $wanted[ $id ] ?? '' );
+			if ( isset( $entry['sizes'][ $size ] ) ) {
+				$sizes[ $id ] = $size;
+			}
 		}
 		$speech = self::amount( $input['usd_per_1000'] ?? '' );
 		if ( null === $speech || in_array( null, $prices, true ) ) {
@@ -159,6 +169,7 @@ final class Page {
 		}
 		return array(
 			'model'          => $model,
+			'sizes'          => $sizes,
 			'prices'         => $prices,
 			'usd_per_1000'   => $speech,
 			'voices'         => $voices,
@@ -315,18 +326,27 @@ final class Page {
 		$chosen = isset( $models[ $config['model'] ] ) ? $config['model'] : array_key_first( $models );
 		echo '<tr><th scope="row"><label for="anh-av-model">' . esc_html__( 'Model', 'autonewshost' ) . '</label></th><td><select id="anh-av-model" name="model">';
 		foreach ( $models as $id => $model ) {
-			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chosen, $id, false ) . '>' . esc_html( $model['label'] ) . '</option>';
+			echo '<option value="' . esc_attr( $id ) . '"' . selected( $chosen, $id, false ) . '>' . esc_html( self::model_name( $model ) ) . '</option>';
 		}
-		echo '</select><p class="description">' . esc_html__( 'If an episode is longer than the model allows, or its presenter does not appear with their own picture, nothing is ordered and the next way of making videos takes over.', 'autonewshost' ) . '</p></td></tr>';
+		echo '</select><p class="description">' . esc_html__( 'If an episode is longer than the model allows, or its presenter does not appear with their own picture, nothing is ordered and the next way of making videos takes over.', 'autonewshost' ) . '</p>';
+		if ( array_filter( array_column( $models, 'untested' ) ) ) {
+			echo '<p class="description">' . esc_html__( 'A model marked “untested” has never been ordered with this plugin: whether lips, German speech and face are good enough is open. Watch a test video first. It is a general video model; long texts are cut into more clips.', 'autonewshost' ) . '</p>';
+		}
+		echo '</td></tr>';
+		self::size_fields( $models );
 		echo '<tr><th scope="row">' . esc_html__( 'Price per minute of video (US dollars)', 'autonewshost' ) . '</th><td>';
 		$number = 0;
 		foreach ( $models as $id => $model ) {
-			$field = 'anh-av-price-' . ( ++$number );
-			echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $model['label'] ) . '</label><br><input type="text" inputmode="decimal" id="' . esc_attr( $field ) . '" name="prices[' . esc_attr( $id ) . ']" value="' . esc_attr( (string) ( $config['prices'][ $id ] ?? $model['usd_per_minute'] ) ) . '"></p><p class="description">';
-			/* translators: 1: price in US dollars, 2: date. */
-			echo esc_html( sprintf( __( 'List price: %1$s per minute, as of %2$s.', 'autonewshost' ), number_format_i18n( $model['usd_per_minute'], 2 ), $date ) ) . ' ';
-			/* translators: %d: number of seconds. */
-			echo esc_html( sprintf( $model['max_known'] ? __( 'At most %d seconds.', 'autonewshost' ) : __( 'At most %d seconds (a careful value; the provider names no limit).', 'autonewshost' ), $model['max_seconds'] ) ) . '</p>';
+			foreach ( self::keys( $id, $model ) as $size => $key ) {
+				$field = 'anh-av-price-' . ( ++$number );
+				$list  = (float) ( $model['sizes'][ $size ]['usd_per_minute'] ?? $model['usd_per_minute'] );
+				$label = self::model_name( $model ) . ( isset( $model['sizes'] ) ? ', ' . $model['sizes'][ $size ]['label'] : '' );
+				echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $label ) . '</label><br><input type="text" inputmode="decimal" id="' . esc_attr( $field ) . '" name="prices[' . esc_attr( $key ) . ']" value="' . esc_attr( (string) ( $config['prices'][ $key ] ?? $list ) ) . '"></p><p class="description">';
+				/* translators: 1: price in US dollars, 2: date. */
+				echo esc_html( sprintf( __( 'List price: %1$s per minute, as of %2$s.', 'autonewshost' ), number_format_i18n( $list, 2 ), $date ) ) . ' ';
+				/* translators: %d: number of seconds. */
+				echo esc_html( sprintf( $model['max_known'] ? __( 'At most %d seconds.', 'autonewshost' ) : __( 'At most %d seconds (a careful value; the provider names no limit).', 'autonewshost' ), $model['max_seconds'] ) ) . '</p>';
+			}
 		}
 		echo '<p class="description">' . esc_html__( 'Prices can change at any time. Compare them with the price list of the provider: the costs are calculated from these values and the length of the sound before anything is ordered.', 'autonewshost' ) . '</p></td></tr>';
 		echo '<tr><th scope="row"><label for="anh-av-speech">' . esc_html__( 'Price of 1000 spoken characters (US dollars)', 'autonewshost' ) . '</label></th><td><input type="text" inputmode="decimal" id="anh-av-speech" name="usd_per_1000" value="' . esc_attr( (string) ( $config['prices'] ? $config['usd_per_1000'] : $speech['usd_per_1000'] ) ) . '"><p class="description">';
@@ -350,6 +370,64 @@ final class Page {
 		}
 		echo '</td></tr>';
 		self::quality_fields();
+	}
+
+	/**
+	 * Name of a model for the form.
+	 *
+	 * @param array<string,mixed> $model Entry of SoundDriver::models().
+	 */
+	private static function model_name( array $model ): string {
+		/* translators: %s: name of a model. */
+		return empty( $model['untested'] ) ? $model['label'] : sprintf( __( '%s (untested)', 'autonewshost' ), $model['label'] );
+	}
+
+	/**
+	 * Names of the prices of a model, by size.
+	 *
+	 * @param string              $id    Model.
+	 * @param array<string,mixed> $model Entry of SoundDriver::models().
+	 * @return array<string,string> Size id => key in `prices`; one entry with an empty id for a model without sizes.
+	 */
+	private static function keys( string $id, array $model ): array {
+		$keys  = array();
+		$first = (string) array_key_first( $model['sizes'] ?? array() );
+		foreach ( array_keys( $model['sizes'] ?? array( '' => array() ) ) as $size ) {
+			$keys[ $size ] = Config::price_key( $id, (string) $size === $first ? '' : (string) $size );
+		}
+		return $keys;
+	}
+
+	/**
+	 * Picture size of each model: a choice if it has several, else a text.
+	 *
+	 * @param array<string,array<string,mixed>> $models SoundDriver::models().
+	 */
+	private static function size_fields( array $models ): void {
+		echo '<tr><th scope="row">' . esc_html__( 'Picture size', 'autonewshost' ) . '</th><td>';
+		$number = 0;
+		foreach ( $models as $id => $model ) {
+			$sizes = $model['sizes'] ?? array();
+			$name  = self::model_name( $model );
+			if ( count( $sizes ) > 1 ) {
+				$field  = 'anh-av-size-' . ( ++$number );
+				$stored = Config::size( $id );
+				echo '<p><label for="' . esc_attr( $field ) . '">' . esc_html( $name ) . '</label><br><select id="' . esc_attr( $field ) . '" name="sizes[' . esc_attr( $id ) . ']">';
+				foreach ( $sizes as $size => $entry ) {
+					/* translators: 1: picture size, 2: price in US dollars. */
+					$text = sprintf( __( '%1$s, list price %2$s per minute', 'autonewshost' ), $entry['label'], number_format_i18n( $entry['usd_per_minute'], 2 ) );
+					echo '<option value="' . esc_attr( $size ) . '"' . selected( '' === $stored ? (string) array_key_first( $sizes ) : $stored, $size, false ) . '>' . esc_html( $text ) . '</option>';
+				}
+				echo '</select></p>';
+			} elseif ( $sizes ) {
+				/* translators: 1: name of a model, 2: picture size. */
+				echo '<p>' . esc_html( sprintf( __( '%1$s: %2$s, smaller is not possible.', 'autonewshost' ), $name, reset( $sizes )['label'] ) ) . '</p>';
+			} else {
+				/* translators: %s: name of a model. */
+				echo '<p>' . esc_html( sprintf( __( '%s: the size cannot be chosen.', 'autonewshost' ), $name ) ) . '</p>';
+			}
+		}
+		echo '<p class="description">' . esc_html__( 'A smaller size is cheaper only if its price is lower. The finished video is at least 720 pixels on its shorter side, so that writing stays readable.', 'autonewshost' ) . '</p></td></tr>';
 	}
 
 	/**
