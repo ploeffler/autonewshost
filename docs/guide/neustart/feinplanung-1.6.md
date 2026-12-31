@@ -1,6 +1,6 @@
 # Feinplanung 1.6
 
-**Stand:** Planung, **nicht zum Bauen freigegeben** (Auftrag Peter, 31.12.2026: „in claude die feinplanung für v1.6 machen lassen“, „fragen einzeln nacheinander mit karte“). Weder Bau noch Merge noch Release sind freigegeben. Gebaut wird erst nach dem Release v1.5 und nach Peters Freigabe.
+**Stand:** **zum Bauen freigegeben** (Entscheidung Peter, 31.12.2026: „Nach 1.5 gleich 1.6 veröffentlichen“, Karte „Automerge samt Release“): bauen ab dem Release v1.5, grüne PRs ohne Rückfrage mergen und v1.6 nach bestandener Gesamtabnahme veröffentlichen, ohne Docker-Images. Bezahlte Probeläufe, Änderungen an `seite/` und Löschen sind nicht umfasst (`../arbeitsregeln.md`, Abschnitt 6). Auftrag zur Planung: „in claude die feinplanung für v1.6 machen lassen“, „fragen einzeln nacheinander mit karte“.
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md), [1.2](feinplanung-1.2.md) (Abschnitt 3) und [1.5](feinplanung-1.5.md) sie nicht geändert haben. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `74387d9` (vor dem Release v1.5). Vor dem Bau jeder Welle die Pfade erneut prüfen. Namen neuer Dateien, Felder und Zeilen sind Vorschläge. Höchstens fünf Coder gleichzeitig, im Mischbetrieb, keine Docker-Images (erst wieder zu 2.0).
 
@@ -32,7 +32,7 @@ Die Nummern schließen an 1.5 an.
 | 33 | T-B, Z-B, V-C, F-A | M, L, M, L | Welle 32 gemergt |
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
 | 35 | V-E, M-A | L, M | Welle 34 gemergt |
-| 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme und Peters Freigabe |
+| 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme |
 
 **Warum diese Reihenfolge**
 
@@ -139,7 +139,7 @@ M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendun
 L · Welle 36 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.6
-S · Welle 36 · Nur mit Peters Freigabe.
+S · Welle 36 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme.
 
 ## 5. Ausführung im Mischbetrieb
 
@@ -174,7 +174,6 @@ Jeweils einzeln, erst wenn es so weit ist:
 
 | Was | Vor Zeile |
 |---|---|
-| Freigabe für Bau, Merge und Release | Welle 31 |
 | Anmeldedatei und Rücksprungseite veröffentlichen | E-A |
 | Bezahlter Versuch Anthropic, höchstens 1 USD | V-C |
 | Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |

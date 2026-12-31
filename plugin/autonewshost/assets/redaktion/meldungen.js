@@ -1406,7 +1406,7 @@
 					: el( 'p', { className: 'anh-r-empty' }, __( 'No statements yet. They appear after the check.', 'autonewshost' ) )
 			),
 			story.research && el( CounterResearch, { research: story.research, start: startResearch } ),
-			el( ClipSection, { newsroom, newsrooms, story } ),
+			story.post && 'publish' === story.post.status && el( ClipSection, { newsroom, newsrooms, story } ),
 			story.checked_at > 0 &&
 				el( More, { label: __( 'Details of the check', 'autonewshost' ), onOpen: () => setDetails( true ) }, details && el( CheckDetails, { key: round, path: path + '/pruefung' } ) ),
 			post && el( PostImage, { post, path: path + '/bild', create: story.can.image ? createImage : null } ),
