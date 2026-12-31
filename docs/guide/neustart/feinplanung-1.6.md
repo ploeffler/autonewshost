@@ -175,7 +175,7 @@ Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hän
 M · Welle 37 · #538 (Peter, 31.12.2026: „538 bitte auch noch“). Nach V-E und N-A, weil beide dieselben Dateien ändern. Die Inhaltsprüfung wird nicht gelockert, nichts wird von selbst neu bestellt.
 
 ### N-G Bildgröße und Videomodell beim Avatar-Dienst
-L · Welle 38 · #541 (Peter, 31.12.2026: „#541 auch noch?“). Nach N-F, weil beide `Render/Avatar/`, `Anchor/` und `Clip/` ändern; dazu `Show/Readiness.php`. Teil A (Bildgröße je Modell mit eigenem Preis) und C (Schnitt mit mindestens 720p). Teil B (LTX in 480p) ist noch zu entscheiden.
+L · Welle 38 · #541 (Peter, 31.12.2026: „#541 auch noch?“). Nach N-F, weil beide `Render/Avatar/`, `Anchor/` und `Clip/` ändern; dazu `Show/Readiness.php`. Teil A (Bildgröße je Modell mit eigenem Preis) und C (Schnitt mit mindestens 720p). Teil B ebenso (Peter, 31.12.2026, Karte „Ja, unerprobt mit“): LTX-2.3 Distilled als wählbares, **unerprobt** gekennzeichnetes Modell; HeyGen bleibt Standard. Kein bezahlter Versuch in dieser Zeile.
 
 ### X-A Abschluss
 L · Welle 39 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
