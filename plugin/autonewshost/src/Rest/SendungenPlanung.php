@@ -17,6 +17,7 @@ use Autonewshost\Schedule\Plan;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Studio\Files;
 use Autonewshost\Studio\Repository;
+use Autonewshost\Startbild\Shelf;
 use Autonewshost\Studio\Scenes;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,6 +54,8 @@ final class SendungenPlanung extends Controller {
 			array( 'POST', $studio . $id . '/szenen/bilder', Capabilities::MANAGE_STUDIO, 'order_scene' ),
 			array( 'GET', $studio . $id . '/szenen/bilder' . $job, Capabilities::MANAGE_STUDIO, 'scene_job' ),
 			array( 'POST', $studio . $id . '/szenen/bilder' . $job, Capabilities::MANAGE_STUDIO, 'fetch_scene' ),
+			array( 'GET', $studio . $id . '/szenen/vorhanden', Capabilities::MANAGE_STUDIO, 'scene_available' ),
+			array( 'POST', $studio . $id . '/szenen/wahl', Capabilities::MANAGE_STUDIO, 'scene_choose' ),
 		);
 	}
 
@@ -268,6 +271,45 @@ final class SendungenPlanung extends Controller {
 	public static function fetch_scene( Actor $actor, \WP_REST_Request $request ) {
 		$id = self::id( $request );
 		return Repository::get( $id ) ? Scenes::job( $actor, $id, $request->get_url_params()['job'], true ) ?? self::missing() : self::missing();
+	}
+
+	/**
+	 * Pictures that can be chosen for a scene. Query: `picker` (studio or mediathek), `search`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function scene_available( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		if ( ! Repository::get( $id ) ) {
+			return self::missing();
+		}
+		$denied = StudioActions::deny( $actor, $id );
+		if ( $denied ) {
+			return $denied;
+		}
+		return Shelf::data(
+			$actor,
+			$id,
+			0,
+			0,
+			self::filter( $request, 'picker' ),
+			self::filter( $request, 'search' ),
+			'landscape'
+		);
+	}
+
+	/**
+	 * Uses a picture that is there already for a scene: `scene`, `picker`, `id`, `source` and `rights`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function scene_choose( Actor $actor, \WP_REST_Request $request ) {
+		$id = self::id( $request );
+		return Repository::get( $id ) ? Scenes::choose( $actor, $id, self::input( $request ) ) : self::missing();
 	}
 
 	/**

@@ -9,7 +9,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, RadioControl, SelectControl, TextareaControl } = wp.components;
+	const { Button, RadioControl, SelectControl, TextareaControl, TextControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, link, notify, useData } = api;
 
@@ -503,6 +503,103 @@ a.anh-z-tile:hover { border-color: var(--field); }
 
 	/* One scene. */
 
+	/* A picture that is here already, as the picture of this scene. */
+	function Choose( { studio, scene, reload } ) {
+		const [ picker, setPicker ] = useState( 'studio' );
+		const [ search, setSearch ] = useState( '' );
+		const [ found, setFound ] = useState( null );
+		const [ picked, setPicked ] = useState( null );
+		const [ source, setSource ] = useState( '' );
+		const [ rights, setRights ] = useState( '' );
+		const [ busy, setBusy ] = useState( false );
+		const path = REST + '/' + encodeURIComponent( studio.id ) + '/szenen/vorhanden?picker=' + encodeURIComponent( picker ) + '&search=' + encodeURIComponent( search );
+		useEffect( () => {
+			let stopped = false;
+			const timer = setTimeout( () => {
+				wp.apiFetch( { path } ).then(
+					( answer ) => {
+						if ( ! stopped ) {
+							setFound( answer );
+						}
+					},
+					() => {
+						if ( ! stopped ) {
+							setFound( null );
+						}
+					}
+				);
+			}, search ? 400 : 0 );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ path ] );
+		const sources = found ? found.sources : {};
+		const why = sources[ picker ] ? sources[ picker ].why : '';
+		const pick = ( item ) => {
+			setPicked( item );
+			setSource( item.source || '' );
+			setRights( item.rights || '' );
+		};
+		async function take( values ) {
+			setBusy( true );
+			try {
+				const body = { scene, picker, id: picked.id, source: values.source.trim(), rights: values.rights.trim() };
+				await post( '/' + studio.id + '/szenen/wahl', body );
+				notify( __( 'Taken over.', 'autonewshost' ) );
+				reload();
+			} catch ( error ) {
+				notify( errorText( error ), 'error' );
+				setBusy( false );
+			}
+		}
+		return el(
+			Part,
+			{ title: __( 'Take a picture that is there', 'autonewshost' ) },
+			el( SelectControl, {
+				label: __( 'Where the picture is', 'autonewshost' ),
+				value: picker,
+				options: [ 'studio', 'mediathek' ].map( ( one ) => ( { value: one, label: sources[ one ] ? sources[ one ].label : one } ) ),
+				onChange: ( value ) => {
+					setSearch( '' );
+					setPicked( null );
+					setPicker( value );
+				},
+				__nextHasNoMarginBottom: true,
+				__next40pxDefaultSize: true,
+			} ),
+			'mediathek' === picker && el( TextControl, { label: __( 'Search', 'autonewshost' ), value: search, onChange: setSearch, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
+			why && el( 'p', { className: 'anh-r-note', role: 'status' }, why ),
+			found && found.pictures.length > 0 && el(
+				'ul',
+				{ className: 'anh-z-grid' },
+				found.pictures.map( ( item ) =>
+					el(
+						'li',
+						{ key: item.key || item.id },
+						el(
+							'button',
+							{ type: 'button', className: 'anh-z-tile', 'aria-pressed': Boolean( picked ) && String( picked.key || picked.id ) === String( item.key || item.id ), onClick: () => pick( item ) },
+							el( 'img', { src: item.preview || item.url, alt: '', loading: 'lazy' } ),
+							el( 'span', { className: 'anh-z-text' }, el( 'strong', null, item.name ), item.where && el( 'span', { className: 'anh-z-soft' }, item.where ) )
+						)
+					)
+				)
+			),
+			picked && el( Form, {
+				key: picked.key || picked.id,
+				fields: [
+					{ name: 'source', label: __( 'Source', 'autonewshost' ), required: true },
+					{ name: 'rights', label: __( 'Rights of use', 'autonewshost' ), required: true },
+				],
+				values: { source, rights },
+				submit: __( 'Take this picture', 'autonewshost' ),
+				onSave: take,
+			} ),
+			busy && el( 'p', { className: 'anh-z-soft', role: 'status' }, __( 'Taking over …', 'autonewshost' ) )
+		);
+	}
+
 	/* The picture in use: source and rights, another file, or none. */
 	function SceneFile( { studio, scene, reload } ) {
 		const stored = studio.scenes[ scene ];
@@ -850,6 +947,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 			el( Header, { title: label, intro: use, back: { href: to( studio ), label: sprintf( __( 'All scenes of “%s”', 'autonewshost' ), studio.title ) } } ),
 			el( 'div', null, url && el( 'img', { className: 'anh-z-picture', src: url, alt: label } ), el( 'p', { className: 'anh-z-soft' }, text ) ),
 			studio.can.edit && el( SceneFile, { key: stored.id + stored.source + stored.rights, studio, scene, reload } ),
+			studio.can.edit && el( Choose, { key: 'choose-' + stored.id, studio, scene, reload } ),
 			studio.can.edit && ! studio.make && el( Part, { title: __( 'Make a picture with fal', 'autonewshost' ) }, el( 'p', null, __( 'There is no connection to fal. An administrator can set one up; uploading works without it.', 'autonewshost' ) ) ),
 			studio.make && el( Make, { key: scene, studio, scene, reload } )
 		);

@@ -845,6 +845,19 @@ class RouteRightsTest extends RestCase {
 				'url'  => "$one/bilder",
 				'body' => $view,
 			),
+			"GET $scene/vorhanden"                       => array(
+				'url' => "$one/vorhanden?picker=studio",
+			),
+			"POST $scene/wahl"                           => array(
+				'url'  => "$one/wahl",
+				'body' => array(
+					'scene'  => 'desk',
+					'picker' => 'studio',
+					'id'     => '{picture}',
+					'source' => 'own',
+					'rights' => 'own',
+				),
+			),
 			// Entries in the fal library: the same people, the same studio.
 			'POST /fal/bibliothek/(?P<studio>\d+)'       => array( 'url' => '/fal/bibliothek/{studio}' ),
 			'POST /fal/bibliothek/(?P<studio>\d+)/(?P<entry>[a-z]{1,20})' => array(
@@ -902,6 +915,17 @@ class RouteRightsTest extends RestCase {
 				'url'   => "$one/datei",
 				'body'  => array( 'confirmed' => true ),
 				'files' => true,
+			),
+			"POST $cell/wahl"                      => array(
+				'url'  => "$one/wahl",
+				'body' => array(
+					'source'    => 'startbilder',
+					'id'        => '{picture}',
+					'confirmed' => true,
+				),
+			),
+			"GET $show/vorhanden"                  => array(
+				'url' => '/startbilder/{show}/vorhanden?cell={member}-desk-landscape&source=startbilder',
 			),
 			'POST /startbilder/folgen/(?P<id>\d+)' => array(
 				'url'      => '/startbilder/folgen/{episode}',
@@ -962,7 +986,8 @@ class RouteRightsTest extends RestCase {
 		$this->fal();
 		$file = get_temp_dir() . 'anh-start.png';
 		imagepng( imagecreatetruecolor( 40, 30 ), $file );
-		$image = (int) self::factory()->attachment->create_upload_object( $file );
+		$image                = (int) self::factory()->attachment->create_upload_object( $file );
+		$this->ids['picture'] = $image;
 		wp_delete_file( $file );
 		$key = $this->ids['member'] . '-desk-landscape';
 		if ( isset( $spec['body'] ) ) {
@@ -1123,6 +1148,10 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/fal/bibliothek' ) ) {
 			$this->studio_library( $this->ids['studio'] );
+		}
+		if ( str_contains( $path, '/szenen/vorhanden' ) || str_contains( $path, '/szenen/wahl' ) ) {
+			// A picture of the studio to choose from.
+			$this->start( array() );
 		}
 		if ( str_starts_with( $path, '/startbilder/' ) ) {
 			$case = $this->start( $case );

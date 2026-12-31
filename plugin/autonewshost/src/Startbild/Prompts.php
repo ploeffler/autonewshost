@@ -50,7 +50,17 @@ final class Prompts {
 	);
 
 	private const TASK = 'Image 1 shows the person, image 2 shows the studio. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
-	private const KEEP = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	/**
+	 * The same with a third picture that only shows a body posture.
+	 */
+	private const TASK_POSE = 'Image 1 shows the person, image 2 shows the studio, image 3 shows a body posture. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
+
+	/**
+	 * What image 3 is for and what it is never for.
+	 */
+	private const POSTURE = 'Image 3 serves for the posture only: take over how the body stands or sits and how the camera frames it. Never take over the face, the clothes or the room of image 3: face, hair and outfit stay as in image 1, the room as in image 2.';
+	private const KEEP    = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
 
 	/**
 	 * For a pose without a desk: the one thing of the studio that may go.
@@ -126,23 +136,27 @@ final class Prompts {
 	 * @param string                            $scene  Scene.
 	 * @param string                            $format One of Settings::FORMATS.
 	 * @param string                            $word   Result of Material::word().
-	 * @param array{text:string,nodesk:bool}|null $pose  Result of Poses::words(), null for the pose of the scene.
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
 	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
-		$text  = '' === $text ? self::TEXT : $text;
-		$pose  = $pose && self::uses_scene( $text ) ? $pose : null;
-		$words = array(
+		$text    = '' === $text ? self::TEXT : $text;
+		$pose    = $pose && self::uses_scene( $text ) ? $pose : null;
+		$words   = array(
 			'person' => 'the person from image 1',
 			'studio' => 'the studio from image 2',
 			'scene'  => $pose['text'] ?? self::POSES[ $scene ] ?? self::POSES['desk'],
 		);
-		$text  = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text ) ) );
-		$keep  = empty( $pose['nodesk'] ) ? array( self::KEEP, self::RESTYLE ) : array( self::KEEP_NO_DESK, self::RESTYLE_NO_DESK );
-		$fixed = array(
-			'task' => sprintf( self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] ),
+		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text ) ) );
+		$keep    = empty( $pose['nodesk'] ) ? array( self::KEEP, self::RESTYLE ) : array( self::KEEP_NO_DESK, self::RESTYLE_NO_DESK );
+		$picture = (int) ( $pose['picture'] ?? 0 );
+		$fixed   = array(
+			'task' => sprintf( $picture > 0 ? self::TASK_POSE : self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] ),
 			'text' => $text,
 		);
+		if ( $picture > 0 ) {
+			$fixed['posture'] = self::POSTURE;
+		}
 		if ( Settings::PORTRAIT === $format ) {
 			$fixed['format'] = self::PORTRAIT;
 		}
