@@ -34,6 +34,7 @@ figcaption { margin-top: .5rem; color: var(--leise); font-size: .9375rem; }
 .spalten li + li { margin-top: .5rem; }
 .zeigen { padding: .3rem .8rem; border: 1px solid var(--petrol); border-radius: .4rem; color: var(--petrol); background: #fff; font: inherit; cursor: pointer; }
 .zeigen[hidden] { display: none; }
+.zeigen:disabled { opacity: .45; cursor: default; }
 .text { max-width: 44rem; }
 footer { padding-block: 2rem; border-top: 1px solid var(--linie); color: var(--leise); font-size: .9375rem; }
 footer p { margin: 0 0 .5rem; }

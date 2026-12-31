@@ -1,0 +1,9 @@
+{
+	"client_id": "https://ploeffler.github.io/autonewshost/oauth/client.json",
+	"client_name": "Autonewshost",
+	"client_uri": "https://ploeffler.github.io/autonewshost/",
+	"redirect_uris": ["https://ploeffler.github.io/autonewshost/oauth/zurueck.html"],
+	"grant_types": ["authorization_code", "refresh_token"],
+	"response_types": ["code"],
+	"token_endpoint_auth_method": "none"
+}

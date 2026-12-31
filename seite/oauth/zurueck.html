@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Zurück zu deiner Website – autonewshost</title>
+<link rel="icon" href="../bilder/icon.png">
+<link rel="stylesheet" href="../stil.css">
+</head>
+<body>
+<main>
+<section>
+	<div class="breite text">
+		<h1>Zurück zu deiner Website</h1>
+		<noscript><p>Diese Seite braucht JavaScript. Ohne geht die Anmeldung nicht weiter. <span lang="en">This page needs JavaScript.</span></p></noscript>
+
+		<div id="weiter" hidden>
+			<p>Die Anmeldung beim Anbieter ist beantwortet. Weiter geht es auf dieser Website: <span lang="en">Your sign-in continues on this website:</span></p>
+			<p><strong><code id="host"></code></strong><br><code id="adresse"></code></p>
+			<p>Fahre nur fort, wenn das deine eigene Website ist und du die Anmeldung dort gerade selbst begonnen hast. Sonst schließe diese Seite: Wer diese Adresse betreibt, bekäme Zugriff auf dein Konto beim Anbieter. <span lang="en">Continue only if this is your own website and you just started the sign-in there. Otherwise close this page: whoever runs that address would get access to your account at the provider.</span></p>
+			<p id="bestaetigen" hidden><label><input type="checkbox" id="meine"> Diese Website ist im Internet erreichbar. Ich habe geprüft, dass es meine ist. <span lang="en">This website is on the public internet. I checked that it is mine.</span></label></p>
+			<p><button type="button" id="los" class="zeigen">Weiter zur Website · Continue</button></p>
+		</div>
+
+		<div id="nichts">
+			<p>Hier ist nichts weiterzuleiten. Starte die Anmeldung auf deiner Website unter „Verbindungen“ neu. <span lang="en">There is nothing to forward. Start the sign-in again on your website.</span></p>
+		</div>
+		<p><a href="../datenschutz.html">Datenschutz</a> · <a href="../impressum.html">Impressum</a></p>
+	</div>
+</section>
+</main>
+<script src="zurueck.js"></script>
+</body>
+</html>
