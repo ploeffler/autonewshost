@@ -20,6 +20,11 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Mund-Einstellungen beim Avatar-Dienst ausblenden (nachgeplant am 31.12.2026) | #492 | F-A |
 | Moderation „eingeblendet“ oder „in der Szene“, mit Platz | #482 | M-A |
 | Alle Videowege sprechen mit fal oder ElevenLabs, Piper als Ersatz (nachgeplant am 31.12.2026) | #498 | TO-A |
+| Suche und Gegenrecherche: Yep, angemeldete Konnektoren, Sperre (bisher 1.6.1) | #524, #526, #523 | N-A |
+| Werkzeuge bei allen Konnektoren abrufen (bisher 1.6.1) | #516 | N-B |
+| Reparaturseite zeigt Fortschritt und 0 Ergebnisse (bisher 1.6.1) | #528 | N-C |
+| Moderation im Video: eigenes Bild, fehlendes Erscheinungsbild (bisher 1.6.1) | #529, #535 | N-D |
+| Kein stilles Ausweichen auf OpenHands (bisher 1.6.1) | #533 | N-E |
 | Abschluss und Release | – | X-A, R-A |
 
 ## 2. Wellen
@@ -33,7 +38,9 @@ Die Nummern schließen an 1.5 an.
 | 33 | P-A, T-B, Z-B, V-C, F-A | S, M, L, M, L | Welle 32 gemergt |
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
 | 35 | V-E, M-A | L, M | Welle 34 gemergt |
-| 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme |
+| 36 | N-A, N-C | M, S | sofort, neben Welle 35 (eigene Dateien) |
+| 37 | N-B, N-D, N-E | L, M, L | Wellen 35 und 36 gemergt |
+| 38 | X-A, dann R-A | L, S | Welle 37 gemergt; R-A nach bestandener Gesamtabnahme und erst, wenn Peter den Halt aufhebt |
 
 **Warum diese Reihenfolge**
 
@@ -65,6 +72,16 @@ Die Nummern schließen an 1.5 an.
 | `src/Render/Sandbox/` (neu), `src/Render/OpenHands/Package.php` (in Welle 32 bei TO-A) | – | V-B | V-C | V-D | V-E |
 | `docker/`, `.github/workflows/docker.yml` | I-A | – | – | – | – |
 | `src/Render/Core/`, `src/Render/Local/`, `worker/`, `src/Render/OpenHands/` (samt `Package.php`), `src/Render/Avatar/` (`FalDriver`, `PersonVoice`), `src/Fal/SoundOrders.php`, `src/Rest/Stimme.php`, `assets/redaktion/stimme.js`, `redaktion.js` | – | TO-A | – | – | – |
+
+Wellen 36 und 37 (Pfade unter `src/`):
+
+| Zeile | Dateien |
+|---|---|
+| N-A | `Newsdesk/Fetch/`, `Newsdesk/Connectors/`, `Newsdesk/Connections/`, `tests/faktencheck/` |
+| N-B | `Newsdesk/Connectors/`, `Newsdesk/AI/`, `Newsdesk/Mcp/`, `Newsdesk/Fetch/`, `Newsdesk/Publish/Image/ElevenLabs.php`, `Fal/` (nur Konnektorliste) |
+| N-C | `Newsdesk/Publish/Repair.php`, `StoryRepair.php`, `Newsdesk/Admin/SettingsPage.php`, `assets/newsdesk/admin-repair.js`, `admin.css` |
+| N-D | `worker/`, `Render/Local/`, `Render/Avatar/Looks.php`, Sendungs- und Teamseite |
+| N-E | `Render/Core/`, `Newsdesk/Api/`, `Newsdesk/Connections/`, `Approval/` |
 
 `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A; die Zeilen nennen ihre Texte im PR unter „Doku“ und ergänzen die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
 
@@ -141,11 +158,20 @@ Dieselbe Zeile setzt #492 um, Vorschlag A bis D: Ist der Avatar-Dienst einsatzbe
 ### M-A Moderation im Bild
 M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendung, Platz in der Szene als Vorgabe und je Startbild, klarer Name für den Platz der eingeblendeten Figur. „In der Szene“ nur beim Avatar-Dienst; Renderer und `worker/` bleiben unverändert.
 
+### N-A bis N-E Nachtrag aus 1.6.1
+Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hängen?“. Die Issues sind die Auftragsbeschreibung.
+
+- N-A (M, Welle 36): #524, #526, #523. Land bei Yep weglassen (Planung: ein Filter schlösse Seiten ohne Ortsangabe aus). Die echte Testsuche klickt Peter selbst.
+- N-B (L, Welle 37): #516, nach N-A. Die Namen der Werkzeuge bei ElevenLabs sind vor dem Release zu klären, sonst bestellt der Bilddienst nichts.
+- N-C (S, Welle 36): #528.
+- N-D (M, Welle 37): #529 und #535, eine gemeinsame Stelle für den Hinweis im Verlauf.
+- N-E (L, Welle 37): #533. Entschieden (Peter, 31.12.2026, Karte „Ja, abschalten mit Hinweis“): Das stille Ausweichen auf OpenHands bei Texten ist auch bei bestehenden Installationen aus; der Fehler wird angezeigt, je Verbindung wieder einschaltbar.
+
 ### X-A Abschluss
-L · Welle 36 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
+L · Welle 38 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.6
-S · Welle 36 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme.
+S · Welle 38 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. **Halt** (Peter, 31.12.2026, 14:51 UTC: „Vor dem veröffentlichen warten bitte“): Der Versions-PR wird vorbereitet, aber erst gemergt, wenn Peter den Halt aufhebt.
 
 ## 5. Ausführung im Mischbetrieb
 
@@ -159,6 +185,8 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | Claude | E-A, E-B | Anmeldung, Veröffentlichung, Kosten |
 | Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
 | Claude | V-B bis V-E, Z-C, F-A | Schlüssel und Kosten |
+| OpenHands | N-C, N-D | klar umrissene Dateien und Prüfungen |
+| Claude | N-A, N-B, N-E | Zugänge und Kosten |
 | Claude | R-A | Release |
 
 ## 6. Entscheidungen (Peter, 31.12.2026, Karten)
@@ -196,5 +224,6 @@ Jeweils einzeln, erst wenn es so weit ist:
 
 - Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten. **Ausnahme:** Mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme, das kostet je Folge.
 - Die Abnahmepunkte aus #498.
+- Die Abnahmepunkte aus #516, #523, #524, #526, #528, #529, #533 und #535.
 - Ein unerprobter Sandbox-Treiber ist ab Werk aus und als „unerprobt“ gekennzeichnet; X-A nennt ihn im Abnahmebericht.
 - Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472, #482 und #492, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
