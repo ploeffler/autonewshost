@@ -592,7 +592,7 @@ class AnchorTest extends RestCase {
 		$this->ask( 'POST', '/hochladen', array( 'confirmed' => true ), 200, self::picture() );
 		$this->assertSame( 0.5, $price()['usd'], 'This server speaks.' );
 		$store( $prefer );
-		$this->assertStringContainsString( 'no voice with a price', $price()['refusal'], 'No silent change to this server.' );
+		$this->assertSame( 0.5, $price()['usd'], 'Without a voice of the service this server speaks.' );
 		$text = $this->ask( 'POST', '', array( 'service_voice' => 'Calm_Woman' ) )['text'];
 		$this->assertEqualsWithDelta( 1.0 + mb_strlen( $text ) * 0.0001, $price()['usd'], 0.000001, 'Half the speed, twice the length.' );
 

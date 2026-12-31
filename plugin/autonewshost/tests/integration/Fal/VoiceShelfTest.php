@@ -536,9 +536,9 @@ class VoiceShelfTest extends RestCase {
 	}
 
 	/**
-	 * Taking a voice over changes nothing about who speaks.
+	 * A voice that was taken over speaks, once the service is set up.
 	 */
-	public function test_the_server_goes_on_speaking_until_the_switch_is_on(): void {
+	public function test_the_server_goes_on_speaking_until_the_service_is_set_up(): void {
 		$id     = $this->ids['member'];
 		$driver = new FalDriver();
 		$this->assertSame( PersonVoice::SERVER, PersonVoice::speaker( $id, $driver, true ) );
@@ -546,7 +546,8 @@ class VoiceShelfTest extends RestCase {
 		$this->voice( array( 'voice' => '' ) );
 		$this->decide( 'take' );
 		$this->assertSame( PersonVoice::SERVER, PersonVoice::speaker( $id, $driver, true ) );
-		$this->voice( array( 'prefer' => true ) );
+		$this->assertTrue( Config::save( true, 'fal', 'service-key', 5.0, 1.0, false, array( 'prices' => array( Config::model() => 3.0 ) ) ) );
+		$this->assertSame( '', Config::missing() );
 		$this->assertSame( PersonVoice::SERVICE, PersonVoice::speaker( $id, $driver, true ) );
 	}
 

@@ -354,7 +354,7 @@ final class Voiceover {
 		Usage::add(
 			AvatarRenderer::CALL,
 			array(
-				'purpose'    => Clip::SOUND,
+				'purpose'    => 'speech',
 				'connection' => AvatarRenderer::ID . ':' . Config::driver()?->id(),
 				'cost_micro' => $cost,
 				'currency'   => 'USD',

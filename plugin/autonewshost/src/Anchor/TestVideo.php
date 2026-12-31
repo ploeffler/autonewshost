@@ -23,6 +23,7 @@ use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\SoundDriver;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Status;
@@ -144,7 +145,7 @@ final class TestVideo {
 		if ( ! self::speaks_here( $draft ) ) {
 			$driver = Config::driver();
 			if ( ! isset( $driver->speech()['voices'][ self::service_voice( $draft ) ] ) || (float) Config::all()['usd_per_1000'] <= 0 ) {
-				return self::prefers( $draft ) ? __( 'The voice of the avatar service is to be used for this person, but no voice with a price is set.', 'autonewshost' ) : __( 'This server cannot speak by itself, and no voice of the avatar service with a price is set for this person.', 'autonewshost' );
+				return __( 'This server cannot speak by itself, and no voice of the avatar service with a price is set for this person.', 'autonewshost' );
 			}
 			// Before the speech is paid, as the video could not be made from it.
 			if ( self::slowness( $draft ) > 1 && mb_strlen( self::text( $draft ) ) * 60 / Pieces::CHARS_PER_MINUTE * self::slowness( $draft ) > $driver->models()[ Config::model() ]['max_seconds'] ) {
@@ -155,22 +156,18 @@ final class TestVideo {
 	}
 
 	/**
-	 * Whether speech is made on this server, free of charge.
+	 * Whether speech is made on this server, free of charge: only without a voice of a service
+	 * that is set up.
 	 *
 	 * @param array<string,mixed> $draft Draft.
 	 */
 	private static function speaks_here( array $draft ): bool {
+		// The voice chosen in the assistant counts before it is taken over.
+		if ( Voiceover::ready() && isset( Config::driver()->speech()['voices'][ self::service_voice( $draft ) ] ) ) {
+			return false;
+		}
 		$process = new Process();
 		return PersonVoice::here( (int) $draft['member_id'], PersonVoice::server_speaks( new Host( $process ), $process ) );
-	}
-
-	/**
-	 * Whether the service speaks for the person although this server could.
-	 *
-	 * @param array<string,mixed> $draft Draft.
-	 */
-	private static function prefers( array $draft ): bool {
-		return PersonVoice::of( (int) $draft['member_id'] )['prefer'];
 	}
 
 	/**
@@ -308,7 +305,11 @@ final class TestVideo {
 					'overlay'    => $label['overlay'],
 					'motion'     => $draft['motion'],
 				)
-				+ ( self::prefers( $draft ) ? array( 'local' => false ) : array() )
+				// The test is to hear this voice: this server does not stand in.
+				+ ( $here ? array() : array(
+					'local'    => false,
+					'stand_in' => false,
+				) )
 				+ ( $settings ? array( 'voice_settings' => $settings ) : array() )
 			),
 		);
@@ -637,7 +638,7 @@ final class TestVideo {
 	 */
 	private static function made_from( array $draft ): string {
 		$parts = array( self::image( $draft ), $draft['motion'], $draft['voice'], self::service_voice( $draft ), self::text( $draft ) );
-		$voice = array_filter( array( self::voice_settings( $draft ), self::prefers( $draft ) ) );
+		$voice = array_filter( array( self::voice_settings( $draft ) ) );
 		return md5( (string) wp_json_encode( $voice ? array( ...$parts, $voice ) : $parts ) );
 	}
 

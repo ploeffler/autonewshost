@@ -92,8 +92,9 @@ final class Clip {
 	 *                                   paid_voice: voice of the service, may be empty; title: of
 	 *                                   the show; overlay: disclosure; motion: directions for
 	 *                                   Motion::prompt(), optional; local: false if this server
-	 *                                   must not speak it, optional; voice_settings: speed, pitch
-	 *                                   and emotion of the paid voice, only if there are some
+	 *                                   must not speak it, optional; stand_in: false if it must
+	 *                                   not speak it either when the service gives no sound,
+	 *                                   optional; voice_settings: speed, pitch and emotion of the paid voice, only if there are some
 	 *                                   (PersonVoice::for_order()); attachment and person: where
 	 *                                   the picture comes from and who is in it, optional.
 	 * @return array<string,mixed>
@@ -165,7 +166,7 @@ final class Clip {
 	 */
 	private function stand_in( array $clip, \Throwable $error ): array {
 		$local = self::local_speech( $this->host, $this->process );
-		if ( false !== ( $clip['local'] ?? true ) || '' !== $local->unavailable_reason() ) {
+		if ( false !== ( $clip['local'] ?? true ) || false === ( $clip['stand_in'] ?? true ) || '' !== $local->unavailable_reason() ) {
 			throw $error;
 		}
 		// A limit the video does not fit into either stays a reason to wait.
