@@ -49,6 +49,7 @@ use Autonewshost\Newsdesk\Mirror\Vault;
 use Autonewshost\Newsdesk\Mirror\WpStore;
 use Autonewshost\Newsdesk\OAuth\OpenRouter as OpenRouterSignIn;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Newsdesk\Publish\ImageService;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -63,7 +64,7 @@ final class ConnectionsPage {
 	 * Registers menu, actions, the status request and the assets.
 	 */
 	public static function register(): void {
-		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror' ) as $action ) {
+		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'wp_ajax_anh_nd_connection_status', array( self::class, 'ajax_status' ) );
@@ -1342,6 +1343,11 @@ final class ConnectionsPage {
 		<?php if ( in_array( $type, array( 'search', 'fetch' ), true ) ) : ?>
 			<div class="notice notice-info inline"><p><?php esc_html_e( 'These direct connections are the replacement. The plugin first tries the connectors (see Connectors) and uses these only when no connector can answer. Direct connections will be removed in a later release.', 'autonewshost' ); ?></p></div>
 		<?php endif; ?>
+		<?php
+		if ( 'image' === $type ) {
+			self::render_image_service();
+		}
+		?>
 		<div class="fc-tabs-group" data-selected="<?php echo esc_attr( $sel ); ?>">
 			<?php if ( $conns ) : ?>
 				<ul class="fc-tablist" role="tablist" aria-label="<?php echo esc_attr( $title ); ?>">
@@ -1384,6 +1390,51 @@ final class ConnectionsPage {
 			<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Which of the image services makes the images; exactly one.
+	 */
+	private static function render_image_service(): void {
+		$choices = ImageService::choices();
+		if ( ! $choices ) {
+			return;
+		}
+		$chosen  = ImageService::chosen();
+		$blocker = ImageService::blocker();
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-add">
+			<input type="hidden" name="action" value="anh_nd_connection_image">
+			<?php wp_nonce_field( 'anh_nd_connection_image' ); ?>
+			<label for="fc-image-service"><?php esc_html_e( 'Image service', 'autonewshost' ); ?></label>
+			<select id="fc-image-service" name="id">
+				<?php if ( ! $chosen ) : ?>
+					<option value=""><?php esc_html_e( 'Please choose', 'autonewshost' ); ?></option>
+				<?php endif; ?>
+				<?php foreach ( $choices as $c ) : ?>
+					<option value="<?php echo esc_attr( $c->id ); ?>" <?php selected( $chosen && $chosen->id === $c->id ); ?>><?php echo esc_html( $c->label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<?php submit_button( __( 'Use', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+			<p class="description"><?php esc_html_e( 'Only this service gets orders for AI images. If it cannot deliver, the post appears without an AI image; the plugin does not switch to another service.', 'autonewshost' ); ?></p>
+			<?php if ( null !== $blocker ) : ?>
+				<p class="description"><?php echo esc_html( $blocker ); ?></p>
+			<?php endif; ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Stores the chosen image service.
+	 */
+	public static function action_image(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'autonewshost' ) );
+		}
+		check_admin_referer( 'anh_nd_connection_image' );
+		$ok = ImageService::choose( isset( $_POST['id'] ) ? sanitize_key( wp_unslash( $_POST['id'] ) ) : '' );
+		wp_safe_redirect( add_query_arg( 'anh_nd_image_service', (int) $ok, wp_get_referer() ?: admin_url() ) );
+		exit;
 	}
 
 	/**

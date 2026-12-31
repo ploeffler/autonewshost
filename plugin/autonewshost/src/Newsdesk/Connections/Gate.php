@@ -95,11 +95,12 @@ final class Gate {
 	 * @param float|null         $estimate_usd  Expected cost; null = price unknown.
 	 * @param callable|null      $actual_usd    Gets the result and returns the real cost in USD.
 	 * @param callable|null      $actual_tokens Gets the result and returns the tokens used.
+	 * @param callable|null      $actual_credits Gets the result and returns the credits used; without it a call counts as one.
 	 * @return mixed Result of $callback.
 	 * @throws LimitException When the gate is closed.
 	 * @throws \Throwable     What $callback throws, after recording it.
 	 */
-	public static function call( Connection $c, callable $callback, ?float $estimate_usd = 0.0, ?callable $actual_usd = null, ?callable $actual_tokens = null ) {
+	public static function call( Connection $c, callable $callback, ?float $estimate_usd = 0.0, ?callable $actual_usd = null, ?callable $actual_tokens = null, ?callable $actual_credits = null ) {
 		$code = self::check( $c, $estimate_usd );
 		if ( null !== $code ) {
 			throw new LimitException( $code, self::reason_text( $code, $c ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- plain text, escaped on output.
@@ -116,6 +117,9 @@ final class Gate {
 		$tokens = null !== $actual_tokens ? max( 0, (int) $actual_tokens( $result ) ) : 0;
 		// Tavily and similar services bill one credit per call; a credits limit counts that way.
 		$credits = Quota::CREDITS === $c->limit_unit() ? 1.0 : 0.0;
+		if ( null !== $actual_credits ) {
+			$credits = max( 0.0, (float) $actual_credits( $result ) );
+		}
 		Usage::record( $c, $cost, $tokens, $credits );
 		StatusStore::record_success( $c->id, (int) round( ( microtime( true ) - $start ) * 1000 ) );
 		return $result;

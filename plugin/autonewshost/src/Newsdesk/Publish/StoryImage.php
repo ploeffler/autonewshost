@@ -11,6 +11,7 @@ namespace Autonewshost\Newsdesk\Publish;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Lang\Target;
 use Autonewshost\Newsdesk\Publish\Image\Badge;
+use Autonewshost\Newsdesk\Publish\Image\ElevenLabs;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -62,6 +63,14 @@ final class StoryImage {
 		$plan    = Images::route( $post_id, $event_id )['plan'] ?? '';
 		if ( in_array( $plan, Images::stage_keys(), true ) ) {
 			$state['next'] = Images::stage_names()[ $plan ];
+		}
+		if ( 'ai' === $plan ) {
+			$c      = ImageService::ready();
+			$points = $c && ElevenLabs::id() === $c->driver ? ElevenLabs::known_price( $c ) : null;
+			if ( null !== $points ) {
+				/* translators: 1: name of the image, 2: credits. */
+				$state['next'] = sprintf( __( '%1$s (%2$s credits, included in your ElevenLabs plan if enough are left)', 'autonewshost' ), $state['next'], number_format_i18n( $points ) );
+			}
 		}
 		$state['create']   = '' !== $state['next'] && ! in_array( 'retry', array_column( $reasons, 'code' ), true );
 		$state['overrule'] = $soft && ( '' !== $state['next'] || count( $soft ) === count( $reasons ) );
@@ -160,10 +169,18 @@ final class StoryImage {
 				'overridable' => true,
 			);
 		}
-		if ( ! Images::ai_ready() ) {
+		if ( 'unclear' === ( ImageOrders::get( $post_id )['state'] ?? '' ) || 'pending' === ( ImageOrders::get( $post_id )['state'] ?? '' ) ) {
+			$out[] = array(
+				'code'        => 'order',
+				'text'        => __( 'An image was ordered for this post already; it is not ordered again.', 'autonewshost' ),
+				'overridable' => false,
+			);
+		}
+		$blocker = ImageService::blocker();
+		if ( null !== $blocker ) {
 			$out[] = array(
 				'code'        => 'limit',
-				'text'        => __( 'The image connection has no key, is switched off or has reached its daily limit.', 'autonewshost' ),
+				'text'        => $blocker,
 				'overridable' => false,
 			);
 		}
