@@ -121,11 +121,15 @@ def together(job):
 
 
 def _slots(job, size):
-    """``{presenter: (left, top, width, height)}`` of those with a picture when there are several.
+    """``{presenter: (left, top, width, height)}`` of everybody when there are several.
 
-    They stand at the bottom edge: side by side, in portrait in rows of two.
+    They stand at the bottom edge: side by side, in portrait in rows of two. A person the
+    video cannot show keeps a place of their own, with a neutral place in it, so that the
+    name tag of one never stands on the figure of another.
     """
-    seen = [number for number, look in enumerate(job.presenters) if look.image or look.figure]
+    if not together(job):
+        return {}
+    seen = list(range(len(job.presenters)))
     width, height = size
     columns = 2 if height > width else 4
     rows = [seen[start:start + columns] for start in range(0, len(seen), columns)]
@@ -168,6 +172,21 @@ def puppet(job, segment, size):
     return avatar.Figure(look.figure, _box(job, segment, size)) if look.figure else None
 
 
+def _placeholder(size):
+    """A neutral place for somebody the video cannot show: no figure and no picture."""
+    width, height = size
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=max(8, round(min(size) * 0.05)), fill=PANEL)
+    # Head and shoulders, faint, so nobody takes it for the person of another name tag.
+    faint = (244, 247, 252, 80)
+    head = round(width * 0.16)
+    draw.ellipse((width // 2 - head, round(height * 0.16), width // 2 + head, round(height * 0.16) + 2 * head), fill=faint)
+    shoulders = round(height * 0.16)
+    draw.rounded_rectangle((round(width * 0.22), height - shoulders, round(width * 0.78), height - 1), radius=shoulders, fill=faint)
+    return image
+
+
 def _still(job, segment, size):
     look = job.presenters[segment.presenter]
     if look.image:
@@ -177,7 +196,7 @@ def _still(job, segment, size):
             return avatar.Figure(look.figure, _box(job, segment, size)).pose()
         except Exception:  # a failing avatar must not fail the episode
             return None
-    return None
+    return _placeholder(_box(job, segment, size)) if together(job) else None
 
 
 def card(job, segment, size):

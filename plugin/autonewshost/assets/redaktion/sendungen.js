@@ -151,6 +151,13 @@ audio.anh-s-media { background: none; }
 		counter: __( 'Counter positions', 'autonewshost' ),
 		station: __( 'Station announcement', 'autonewshost' ),
 	};
+	// Why a video shows nobody instead of somebody of the moderation.
+	const lookWhy = {
+		none: __( 'no figure and no own picture', 'autonewshost' ),
+		missing: __( 'own picture is gone', 'autonewshost' ),
+		unreadable: __( 'own picture cannot be read', 'autonewshost' ),
+		way: __( 'this way of making the video draws no presenter', 'autonewshost' ),
+	};
 	// Why an episode waits.
 	const missing = {
 		/* translators: %d: number of presenters, at least 2. */
@@ -178,6 +185,7 @@ audio.anh-s-media { background: none; }
 		triggered: __( 'Triggered', 'autonewshost' ),
 		rendered: __( 'Video finished', 'autonewshost' ),
 		render_piper: __( 'Piper speaks instead of the voice service', 'autonewshost' ),
+		render_moderation: __( 'Moderation not in the picture', 'autonewshost' ),
 		render_passed_on: __( 'Another way of making the video takes over', 'autonewshost' ),
 		text_instead: __( 'No video possible right now: the text goes out', 'autonewshost' ),
 		media_added: __( 'Video put in the place of the text', 'autonewshost' ),
@@ -735,7 +743,10 @@ audio.anh-s-media { background: none; }
 		const count = Math.min( Math.max( show.presenters.count, min ), max );
 		const ids = staff.data.map( ( member ) => member.id );
 		const chosen = staff.data.filter( ( member ) => show.presenters.ids.includes( member.id ) );
-		const names = ( chosen.length ? chosen : staff.data ).map( ( member ) => member.name ).join( ', ' );
+		const speaking = chosen.length ? chosen : staff.data;
+		const names = speaking.map( ( member ) => member.name ).join( ', ' );
+		// Who of them the videos show as a neutral place: no figure, no own picture, or a picture that is gone.
+		const unseen = speaking.filter( ( member ) => member.avatar && member.avatar.why );
 		const state = [
 			/* translators: %s: names of presenters. */
 			chosen.length ? names : sprintf( __( 'Everybody: %s', 'autonewshost' ), names ),
@@ -752,6 +763,23 @@ audio.anh-s-media { background: none; }
 				min > staff.data.length ? sprintf( missing.presenters, min ) : sprintf( _n( 'This newsroom has only %d active presenter. With more of them, several can speak in one episode.', 'This newsroom has only %d active presenters. With more of them, more can speak in one episode.', staff.data.length, 'autonewshost' ), staff.data.length ),
 				' ',
 				el( 'a', { href: link( 'redaktion', 'team' ) }, __( 'Open the team', 'autonewshost' ) )
+			),
+			unseen.length > 0 && el(
+				'p',
+				{ className: 'anh-r-note is-error' },
+				__( 'The videos cannot show:', 'autonewshost' ),
+				' ',
+				unseen.map( ( member, index ) =>
+					el(
+						Fragment,
+						{ key: member.id },
+						index > 0 ? ', ' : '',
+						el( 'a', { href: link( 'redaktion', 'team', member.id ) }, member.name ),
+						' (' + ( lookWhy[ member.avatar.why ] || member.avatar.why ) + ')'
+					)
+				),
+				'. ',
+				el( 'a', { href: link( 'redaktion', 'team' ) }, __( 'Set an appearance in the team', 'autonewshost' ) )
 			),
 			talk && el( 'p', { className: 'anh-s-soft' }, __( 'Two presenters talk: the first one asks, the second one answers. Each needs their own voice.', 'autonewshost' ) ),
 			discussion && el( 'p', { className: 'anh-s-soft' }, __( 'The first presenter leads the discussion, the others report the positions of the sources. If a story has only two positions, two of them take part. Each needs their own voice.', 'autonewshost' ) ),
@@ -1585,6 +1613,10 @@ audio.anh-s-media { background: none; }
 
 	/* An entry of the log. Skipped episodes tell why. */
 	function logText( { action, details }, needs ) {
+		if ( action === 'render_moderation' && details && Array.isArray( details.people ) && details.people.length ) {
+			/* translators: %s: names, each with the reason why the video does not show them. */
+			return sprintf( __( 'Not in the picture: %s', 'autonewshost' ), details.people.map( ( person ) => person.name + ' (' + ( lookWhy[ person.why ] || person.why ) + ')' ).join( ', ' ) );
+		}
 		if ( action === 'recast' && details && details.videos !== undefined ) {
 			return details.videos ? __( 'Own video left out, because it cannot be used', 'autonewshost' ) : __( 'Own video brought up to date', 'autonewshost' );
 		}
@@ -2193,7 +2225,7 @@ audio.anh-s-media { background: none; }
 				: el(
 					Part,
 					{ title: __( 'Files', 'autonewshost' ), state: Object.keys( slots ).filter( ( slot ) => studio.media[ slot ].id ).map( ( slot ) => slots[ slot ][ 0 ] ).join( ', ' ) || __( 'No files', 'autonewshost' ) },
-					el( 'p', { className: 'anh-s-soft' }, __( 'With OpenHands everything is used. The renderer on this server shows neither presenter nor sources. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-s-soft' }, __( 'With OpenHands everything is used. This server shows the presenter only with the render scripts from worker/ (with their own picture or as a figure); without them neither presenter nor sources, and the history of the episode says so. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle.', 'autonewshost' ) ),
 					Object.keys( slots ).map( ( slot ) => el( Slot, { key: slot, studio, slot, onStudio: setSaved } ) )
 				)
 		);
