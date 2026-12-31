@@ -1,5 +1,26 @@
 /* Frame of the newsroom workspace: navigation, choice of the newsroom, messages, current area. */
 ( function ( wp, api ) {
+	/* How the account menu offers the installation as an app: a button where the browser offers it,
+	   otherwise a short instruction, or a note that the address is not trusted. */
+	function installHint( env ) {
+		if ( env.standalone || env.done ) {
+			return '';
+		}
+		if ( ! env.secure ) {
+			return 'insecure';
+		}
+		if ( env.prompt ) {
+			return 'button';
+		}
+		return env.ios ? 'ios' : 'menu';
+	}
+
+	/* Only for the test with Node: the rule above without a browser. */
+	if ( typeof module !== 'undefined' ) {
+		module.exports = { installHint };
+		return;
+	}
+
 	const { Component, createElement: el, createRoot, useEffect, useRef, useState } = wp.element;
 	const { Notice, SelectControl } = wp.components;
 	const { __ } = wp.i18n;
@@ -75,8 +96,84 @@
 		);
 	}
 
+	/* Whether the page already runs as the app. */
+	function isInstalled() {
+		return ( window.matchMedia && window.matchMedia( '(display-mode: standalone)' ).matches ) || window.navigator.standalone === true;
+	}
+
+	/* iPads from 13 report a Mac; they install only through the share menu. */
+	function isIos() {
+		return /iPad|iPhone|iPod/.test( window.navigator.userAgent ) || ( 'MacIntel' === window.navigator.platform && window.navigator.maxTouchPoints > 1 );
+	}
+
+	/* The browser offers the installation once; iPhones only have their share menu. */
+	function useInstall() {
+		const [ offer, setOffer ] = useState( null );
+		const [ installed, setInstalled ] = useState( isInstalled );
+		const [ asked, setAsked ] = useState( false );
+		useEffect( () => {
+			const offered = ( event ) => {
+				// Without this the browser shows its own hint and the button would do nothing.
+				event.preventDefault();
+				setOffer( event );
+			};
+			const done = () => {
+				setOffer( null );
+				setInstalled( true );
+			};
+			window.addEventListener( 'beforeinstallprompt', offered );
+			window.addEventListener( 'appinstalled', done );
+			return () => {
+				window.removeEventListener( 'beforeinstallprompt', offered );
+				window.removeEventListener( 'appinstalled', done );
+			};
+		}, [] );
+		// The browser offers the installation once: afterwards the button has nothing left to do.
+		return {
+			offer,
+			installed,
+			asked,
+			used: () => {
+				setOffer( null );
+				setAsked( true );
+			},
+		};
+	}
+
+	function Install( { offer, installed, asked, used } ) {
+		const kind = installHint( { standalone: installed, done: asked, secure: window.isSecureContext !== false, prompt: offer, ios: isIos() } );
+		if ( ! kind ) {
+			return null;
+		}
+		if ( 'button' === kind ) {
+			return el(
+				'button',
+				{
+					type: 'button',
+					onClick: () => {
+						offer.prompt();
+						used();
+					},
+				},
+				__( 'Install as an app', 'autonewshost' )
+			);
+		}
+		const text = {
+			ios: __( 'To install: tap “Share” and then “Add to Home Screen”.', 'autonewshost' ),
+			menu: __( 'To install: choose “Install app” or “Add to Home Screen” in the browser menu.', 'autonewshost' ),
+			insecure: __( 'Installing as an app needs a trusted HTTPS address.', 'autonewshost' ),
+		}[ kind ];
+		return el(
+			'p',
+			{ className: 'anh-r-install' },
+			text,
+			'insecure' === kind && el( 'a', { href: settings.links.install }, __( 'Guide', 'autonewshost' ) )
+		);
+	}
+
 	function Account() {
 		const { links } = settings;
+		const install = useInstall();
 		return el(
 			'details',
 			{ className: 'anh-r-account' },
@@ -87,7 +184,8 @@
 				! settings.website && el( 'a', { href: links.home }, __( 'View website', 'autonewshost' ) ),
 				links.admin && el( 'a', { href: links.admin }, __( 'WordPress admin', 'autonewshost' ) ),
 				el( 'a', { href: links.password }, __( 'Change password', 'autonewshost' ) ),
-				el( 'a', { href: links.logout }, __( 'Log out', 'autonewshost' ) )
+				el( 'a', { href: links.logout }, __( 'Log out', 'autonewshost' ) ),
+				el( Install, install )
 			)
 		);
 	}
