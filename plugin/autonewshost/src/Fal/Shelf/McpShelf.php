@@ -342,7 +342,7 @@ final class McpShelf implements Provider {
 			}
 		}
 		$images = array_values( array_unique( $images ) );
-		$cover  = self::text( $row, 'coverImageUrl' );
+		$cover  = self::cover_of( $row );
 		return array(
 			'id'          => self::text( $row, 'id' ),
 			'mark'        => self::mark_of( $row ),
@@ -351,6 +351,22 @@ final class McpShelf implements Provider {
 			'cover'       => '' === $cover ? (string) ( $images[0] ?? '' ) : $cover,
 			'images'      => $images,
 		);
+	}
+
+	/**
+	 * The cover of a character. Over MCP fal names it in the metadata and as the thumbnail, the
+	 * public API as a field of its own.
+	 *
+	 * @param array<string,mixed> $row Row.
+	 */
+	public static function cover_of( array $row ): string {
+		foreach ( array( $row, $row['metadata'] ?? null ) as $from ) {
+			$url = is_array( $from ) ? $from['coverImageUrl'] ?? null : null;
+			if ( is_string( $url ) && '' !== $url ) {
+				return $url;
+			}
+		}
+		return is_string( $row['thumbnailUrl'] ?? null ) ? $row['thumbnailUrl'] : '';
 	}
 
 	/**
