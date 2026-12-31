@@ -12,6 +12,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsdesk\Sources\Feeds;
+use Autonewshost\Newsletter\Editions;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Telegram\ChatTest;
 use Autonewshost\Roles\Capabilities;
@@ -49,6 +50,7 @@ abstract class Controller {
 		'anh_approval_blocked'   => 409,
 		'anh_reel_not_released'  => 409,
 		'anh_send_unclear'       => 409,
+		Editions::STALE          => 409,
 		ChatTest::LIMITED        => 429,
 		self::UNAVAILABLE        => 503,
 	);

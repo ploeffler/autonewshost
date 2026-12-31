@@ -45,6 +45,7 @@ class RolesTest extends WP_UnitTestCase {
 		'anh_manage_studio'       => '100100000',
 		'anh_manage_media'        => '110100000',
 		'anh_counter_research'    => '111000001',
+		'anh_manage_newsletter'   => '110000000',
 	);
 
 	private int $newsroom;

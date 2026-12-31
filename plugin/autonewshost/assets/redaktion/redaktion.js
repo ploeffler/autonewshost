@@ -2065,6 +2065,8 @@
 					} )
 				),
 			el( Research, { key: 'research' + room.id, room } ),
+			// From newsletter.js.
+			api.Newsletter && el( api.Newsletter, { key: 'newsletter' + room.id, room } ),
 			room.telegram && el( Telegram, { key: 'telegram' + room.id, room, onSaved: reloadRooms } ),
 			room.shelf && room.shelf.collection && el( Collection, { key: 'collection' + room.id, room, onSaved: reloadRooms } ),
 			room.can.edit &&
