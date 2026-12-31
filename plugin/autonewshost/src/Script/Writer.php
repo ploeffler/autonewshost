@@ -115,6 +115,9 @@ final class Writer {
 			$notes[] = self::note( 0, 'type_language' );
 			return new Script( Script::EMPTY, $language, $auto, array(), $skipped, $notes );
 		}
+		// The commentary section this show switches on, if its format offers one.
+		$part      = empty( $show['commentary_section'] ) || ! $phrases ? null : Formats::commentary( $format );
+		$part_word = Commentary::COMMENT === ( $show['commentary'] ?? '' ) ? Commentary::COMMENT : Commentary::ANALYSIS;
 		foreach ( $selection->items as $item ) {
 			$event = $item->event;
 			if ( ! Profile::can_say( $language, $event->rating ) ) {
@@ -152,6 +155,9 @@ final class Writer {
 		if ( ! $stories ) {
 			return new Script( Script::EMPTY, $language, $auto, array(), $skipped, $notes );
 		}
+		$section = $part
+			? $this->section( $selection, $part, $part_word, Commentary::COMMENT === $part_word ? $author : '', $show, $style, $speakers, $language, $notes )
+			: array();
 
 		$texts   = Profile::texts( $language );
 		$label   = Label::for(
@@ -170,10 +176,13 @@ final class Writer {
 		$joint   = Together::applies( $show, $format, count( $speakers ) );
 
 		$segments = array();
-		$opening  = '' === $kind ? '' : Commentary::announcement( $kind, $author, false, $language );
-		$talk     = array_intersect( array( 'question', 'position' ), $roles );
-		$virtual  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'all_virtual' : 'virtual' ] : '';
-		$closing  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'closing_all' : 'closing' ] : $texts['closing'];
+		// The commentary section comes after the last part that tells the stories.
+		$telling = array_keys( $types, 'stories', true );
+		$last    = $telling ? (int) end( $telling ) : -1;
+		$opening = '' === $kind ? '' : Commentary::announcement( $kind, $author, false, $language );
+		$talk    = array_intersect( array( 'question', 'position' ), $roles );
+		$virtual = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'all_virtual' : 'virtual' ] : '';
+		$closing = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'closing_all' : 'closing' ] : $texts['closing'];
 		foreach ( $types as $position => $type ) {
 			// The first block carries the disclosure, whatever it is.
 			$disclosure = 0 === $position ? $label['spoken'] : '';
@@ -207,6 +216,9 @@ final class Writer {
 					break;
 				case 'stories':
 					array_push( $segments, ...self::blocks( $stories, $format['segments'][ $position ]['roles'] ?? array(), $texts['transitions'], $phrases ) );
+					if ( $position === $last ) {
+						array_push( $segments, ...$section );
+					}
 					break;
 				case 'outro':
 					// A commentary says what it was right after the disclosure.
@@ -238,6 +250,54 @@ final class Writer {
 		$script = new Script( Script::READY, $language, $auto, $segments, $skipped, $notes );
 		Gate::assert( $script->payload() );
 		return $script;
+	}
+
+	/**
+	 * The commentary section after the stories: one analysis or the commentary of a person, about
+	 * the first story that does not rest on a single source alone (#16, rule 7). Empty if there is
+	 * no such story or nothing to say, with a note that says why.
+	 *
+	 * @param Selection                           $selection Stories of the episode in their order.
+	 * @param array{roles:string[],insert:string} $part      Result of Formats::commentary().
+	 * @param string                              $kind      ANALYSIS or COMMENT.
+	 * @param string                              $author    Who writes a commentary, empty for an analysis.
+	 * @param array<string,mixed>                 $show      Show.
+	 * @param array                               $style     Station style of the newsroom.
+	 * @param int[]                               $speakers  Staff ids of the presenters.
+	 * @param string                              $language  Result of Language::of().
+	 * @param array                               $notes     Collects notes.
+	 * @return Segment[] Marked as a section: Segment::$section.
+	 */
+	private function section( Selection $selection, array $part, string $kind, string $author, array $show, array $style, array $speakers, string $language, array &$notes ): array {
+		$item = null;
+		foreach ( $selection->items as $candidate ) {
+			if ( 'single' !== $candidate->event->rating ) {
+				$item = $candidate;
+				break;
+			}
+		}
+		if ( ! $item ) {
+			$notes[] = self::note( 0, 'commentary_section_single_source' );
+			return array();
+		}
+		if ( Commentary::COMMENT === $kind && '' === $author ) {
+			$notes[] = self::note( $item->event->id, 'commentary_section_author' );
+			return array();
+		}
+		try {
+			$blocks = ( new RoleWriter( $this->source, $this->gateway ) )->write( $item, $part['roles'], $show, $language, $this->wording( $style, $speakers, 0 ), $notes, false );
+		} catch ( LimitReached | Unavailable $e ) {
+			$notes[] = self::note( $item->event->id, $e->getMessage() );
+			return array();
+		}
+		if ( is_string( $blocks ) ) {
+			$notes[] = self::note( $item->event->id, 'commentary_section_' . $blocks );
+			return array();
+		}
+		$first            = array_key_first( $blocks );
+		$open             = Commentary::announcement( $kind, $author, false, $language );
+		$blocks[ $first ] = $blocks[ $first ]->reworded( self::join( $open, $blocks[ $first ]->text ), $blocks[ $first ]->origin );
+		return array_map( static fn( Segment $s ): Segment => $s->as_section(), $blocks );
 	}
 
 	/**

@@ -18,6 +18,9 @@ defined( 'ABSPATH' ) || exit;
  * script, not from the settings of the show, so an episode keeps its label. It is in the title, in
  * the picture and in the spoken text and cannot be switched off.
  *
+ * Other shows may carry one such block as a section after their stories. Its blocks are marked
+ * (Segment::$section): they say what they are and are not the kind of the whole episode.
+ *
  * The AI only writes analyses. The words of a commentary come from the person named in it.
  */
 final class Commentary {
@@ -36,13 +39,14 @@ final class Commentary {
 	private const MAX_COUNTER = 3;
 
 	/**
-	 * The kind of a script.
+	 * The kind of a script. An episode that only carries such a block as its commentary section is
+	 * no analysis itself: it stays the show it is, and its title keeps its name.
 	 *
 	 * @param Script|null $script Script.
 	 * @return string ANALYSIS, COMMENT or empty for news.
 	 */
 	public static function kind( ?Script $script ): string {
-		$roles = $script ? array_column( $script->segments, 'role' ) : array();
+		$roles = $script ? array_column( array_filter( $script->segments, static fn( Segment $s ): bool => ! $s->section ), 'role' ) : array();
 		foreach ( array( self::COMMENT, self::ANALYSIS ) as $kind ) {
 			if ( in_array( $kind, $roles, true ) ) {
 				return $kind;
@@ -102,6 +106,39 @@ final class Commentary {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * The sentence that announces an analysis or a commentary at the start of a block, empty if
+	 * there is none.
+	 *
+	 * @param string $text     Text of a block.
+	 * @param string $language Language.
+	 */
+	public static function leading( string $text, string $language ): string {
+		$phrases = Phrases::texts( $language );
+		foreach ( array( 'analysis_open', 'comment_open', 'analysis_close', 'comment_close' ) as $key ) {
+			$pattern = str_replace( '%s', '.+?', preg_quote( (string) ( $phrases[ $key ] ?? '' ), '/' ) );
+			if ( '' !== $pattern && preg_match( '/^' . $pattern . '/u', $text, $found ) ) {
+				return $found[0];
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Whether an episode tells a story only in its commentary section. A short video of it would
+	 * lose the label, so there is none.
+	 *
+	 * @param Script $script   Script.
+	 * @param int    $event_id Story.
+	 */
+	public static function only_in_section( Script $script, int $event_id ): bool {
+		$blocks = array_filter(
+			$script->segments,
+			static fn( Segment $s ): bool => $event_id === $s->event_id && ! $s->is_video()
+		);
+		return array() !== $blocks && ! array_filter( $blocks, static fn( Segment $s ): bool => ! $s->section );
 	}
 
 	/**

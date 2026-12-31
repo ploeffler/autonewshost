@@ -31,6 +31,17 @@ Der Sendungstyp legt fest, wie eine Folge aufgebaut ist, wie lang sie wird und w
 
 Für alle gilt: Umstrittene Aussagen kommen im Wortlaut der Meldung vor und werden als umstritten bezeichnet. Die KI formuliert nur, was die Meldungen hergeben, und jeder ihrer Texte wird mit ihnen verglichen. In der Diskussion spricht niemand für sich selbst oder als reale Person; eigene Argumente der KI gibt es nicht. Die KI-Kennzeichnung lässt sich nicht abschalten ([ki-kennzeichnung.md](ki-kennzeichnung.md)).
 
+## Analyse oder Kommentar als Abschnitt
+
+Jede Sendung außer Kurzupdate und Eilausgabe kann unter **Sendungen › Inhalt** einen Abschnitt einschalten: **Analyse oder Kommentar nach den Meldungen**. Er ist ab Werk aus.
+
+- **Wo er steht:** nach der letzten Meldung und vor der Verabschiedung.
+- **Was er aufnimmt:** die erste Meldung der Folge, die nicht allein auf einer einzigen Quelle beruht. Beruhen alle Meldungen der Folge auf einer Quelle allein, entfällt der Abschnitt; die Folge sagt, warum.
+- **Analyse oder Kommentar:** Die Analyse ordnet ein, was die Meldungen hergeben. Statt ihrer kann eine benannte Person den Kommentar schreiben; ihre Worte werden je Folge in den Sprechtext eingetragen. Der Abschnitt eines Kommentars wird nur von Menschen freigegeben: Die Sendung braucht dafür **Entwurf für Menschen** oder **Freigabe durch einen Menschen**.
+- **Er sagt, was er ist:** „Es folgt eine Analyse.“ beziehungsweise „Es folgt ein Kommentar von …“ steht am Anfang des Abschnitts, und dieser Satz lässt sich nicht wegschreiben. Titel und Kennzeichnung der Folge bleiben die einer Sendung; im Bild steht am Anfang des Abschnitts das Studio.
+- **Kein Kurzfilm:** Ein Kurzfilm einer Analyse oder eines Kommentars verlöre die Kennzeichnung im Bild, deshalb gibt es keinen.
+- **Kosten:** Der Abschnitt ist ein KI-Aufruf wie eine Analyse; es gelten dieselben Grenzen der Sendung.
+
 ## Zwei Moderationen im Bild
 
 Sprechen in einer Sendung zwei Personen (Hauptausgabe, Wochenrückblick, Themensendung, Presseschau, Kommentar und Analyse, Fachgespräch), steht unter **Sendungen › Moderation** eine Einstellung dafür:

@@ -102,7 +102,8 @@ final class Sendungen extends Controller {
 	/**
 	 * Formats a show can have, with the lengths and numbers of presenters they allow. `focus`:
 	 * the show needs a focus topic; `focus_optional`: it can have one; `positions`: how many
-	 * positions media have to take on a claim; `roles`: the blocks a story is told in.
+	 * positions media have to take on a claim; `roles`: the blocks a story is told in;
+	 * `commentary`: whether the show can switch on a commentary section.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -118,6 +119,7 @@ final class Sendungen extends Controller {
 				'focus_optional' => 'optional' === ( $format['focus'] ?? false ),
 				'positions'      => (int) ( $format['positions'] ?? 0 ),
 				'roles'          => Formats::roles( $format ),
+				'commentary'     => null !== Formats::commentary( $format ),
 			),
 			array_values( Formats::load() )
 		);
@@ -274,7 +276,7 @@ final class Sendungen extends Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function form( array $input, array $show ): array {
-		$form = self::switches( $input, array( 'include_contradictory', 'include_unverifiable', 'announcement' ) ) + $show;
+		$form = self::switches( $input, array( 'include_contradictory', 'include_unverifiable', 'announcement', 'commentary_section' ) ) + $show;
 		if ( is_array( $form['sections'] ) ) {
 			// The form has one line "section:weight" per section.
 			$form['sections'] = array_map(

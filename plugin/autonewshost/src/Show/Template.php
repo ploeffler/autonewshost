@@ -55,6 +55,8 @@ final class Template {
 			// For the format "analysis": "analysis" of the AI or "comment" of a named person.
 			'commentary'            => 'analysis',
 			'comment_author'        => '',
+			// Whether the show tells one such block as a section after its stories (Formats::commentary()).
+			'commentary_section'    => false,
 			// With two presenters, one of Together::MODES.
 			'together'              => Together::ALTERNATE,
 			'length'                => 0,
@@ -189,7 +191,7 @@ final class Template {
 		foreach ( array( 'announcement_opening', 'announcement_closing' ) as $key ) {
 			$data[ $key ] = trim( mb_substr( sanitize_text_field( self::text( $in[ $key ] ) ), 0, self::ANNOUNCEMENT_LENGTH ) );
 		}
-		foreach ( array( 'include_contradictory', 'include_unverifiable', 'announcement' ) as $key ) {
+		foreach ( array( 'include_contradictory', 'include_unverifiable', 'announcement', 'commentary_section' ) as $key ) {
 			$data[ $key ] = filter_var( $in[ $key ], FILTER_VALIDATE_BOOLEAN );
 		}
 		$data['focus']           = sanitize_title( self::text( $in['focus'] ) );
@@ -225,8 +227,17 @@ final class Template {
 		}
 		if ( ! in_array( $data['commentary'], array( 'analysis', 'comment' ), true ) ) {
 			$errors[] = __( 'Choose an analysis or a commentary.', 'autonewshost' );
-		} elseif ( 'analysis' === $data['format'] && 'comment' === $data['commentary'] && '' === $data['comment_author'] ) {
+		} elseif ( 'comment' === $data['commentary'] && '' === $data['comment_author'] && ( 'analysis' === $data['format'] || $data['commentary_section'] ) ) {
 			$errors[] = __( 'A commentary needs the name of the person who writes it.', 'autonewshost' );
+		}
+		if ( $data['commentary_section'] ) {
+			if ( null !== $format && null === Formats::commentary( $format ) ) {
+				$errors[] = __( 'This show type has no commentary section: a short update and a breaking news edition have none, and an analysis is one itself.', 'autonewshost' );
+			}
+			// A person writes the words of a commentary first; nobody may release them before that.
+			if ( 'comment' === $data['commentary'] && ! in_array( $data['approval'], array( 'human_draft', 'human_required' ), true ) ) {
+				$errors[] = __( 'A commentary section written by a person is only released by a person: choose a draft for people or an approval by a person for this show.', 'autonewshost' );
+			}
 		}
 		if ( ! in_array( $data['together'], Together::MODES, true ) ) {
 			$errors[] = __( 'Unknown way of presenting with two people.', 'autonewshost' );

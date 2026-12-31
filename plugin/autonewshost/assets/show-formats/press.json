@@ -13,6 +13,10 @@
 		"max": 2
 	},
 	"min_media": 2,
+	"commentary": {
+		"roles": [ "known", "analysis", "counter" ],
+		"insert": "total"
+	},
 	"segments": [
 		{
 			"type": "intro"

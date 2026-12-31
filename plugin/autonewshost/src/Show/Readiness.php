@@ -18,6 +18,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
+use Autonewshost\Render\Avatar\Figure;
 use Autonewshost\Render\Avatar\Limits;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\PersonVoice;
@@ -153,6 +154,7 @@ final class Readiness {
 		if ( $sound ) {
 			// Should this server not speak, the service has to.
 			$usd += $seconds / 60 * Pieces::CHARS_PER_MINUTE * (float) $config['usd_per_1000'] / 1000;
+			$usd += self::figure( $show, $seconds );
 		}
 		$reason = '';
 		try {
@@ -166,6 +168,36 @@ final class Readiness {
 			'usd'    => round( $usd, 2 ),
 			'reason' => $reason,
 		);
+	}
+
+	/**
+	 * What the further pictures of the whole digital figure add to an episode. The service takes
+	 * them along to every order that shows the person and includes 4096 reference tokens in the
+	 * price of each order; anything above them is charged. A careful value: it charges every token
+	 * of the further pictures.
+	 *
+	 * @param array<string,mixed> $show    Show.
+	 * @param int                 $seconds Length of the episode.
+	 */
+	private static function figure( array $show, int $seconds ): float {
+		$driver = Config::driver();
+		$model  = $driver instanceof SoundDriver ? ( $driver->models()[ Config::model() ] ?? null ) : null;
+		$room   = $model ? Figure::capacity( $model ) - 1 : 0;
+		if ( $room < 1 ) {
+			return 0.0;
+		}
+		// One person speaks at a time, so the person with the most pictures counts.
+		$tokens = 0;
+		foreach ( array_unique( array( ...self::people( $show ), ...array_keys( Needs::people( $show ) ) ) ) as $id ) {
+			$sum = 0;
+			foreach ( array_slice( Figure::of( (int) $id ), 0, $room, true ) as $image ) {
+				$sum += Figure::tokens( Looks::picture( (int) $image ) ) ?? 2560;
+			}
+			$tokens = max( $tokens, $sum );
+		}
+		// One order for each part of the length the model takes at most, as Pieces splits it.
+		$orders = max( 1, (int) ceil( $seconds / max( 1, (int) floor( $model['max_seconds'] * 0.9 ) ) ) );
+		return $tokens * $orders * Figure::USD_PER_1000 / 1000;
 	}
 
 	/**
