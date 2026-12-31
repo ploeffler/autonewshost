@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Production;
 use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\Availability;
@@ -36,7 +37,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Of the studio it takes colours, station name, logo, background, jingle, the place of
  * the subtitles and, in a video, intro and outro. It draws neither presenter nor
- * sources. A file that cannot be used is left out. Own videos of the script are different:
+ * sources, so the history of the episode says who is not in the picture (Avatar\Looks::note()).
+ * A file that cannot be used is left out. Own videos of the script are different:
  * if one of them fails, the attempt fails.
  *
  * Where PHP may start programs and the render scripts of worker/ are installed, the job runs
@@ -243,6 +245,8 @@ final class LocalRenderer implements ShowsVideos {
 		}
 		// Decided once per job, so that the speech below does not wait for the scripts again and again.
 		file_put_contents( $dir . '/scripts.json', (string) wp_json_encode( array( 'left_out' => $reason ) ) );
+		// The way below draws no presenter: the history of the episode says who is not in the picture.
+		Looks::note( (int) ( $job['episode_id'] ?? 0 ), Looks::hidden( $job, false ) );
 		return null;
 	}
 

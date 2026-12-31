@@ -453,6 +453,7 @@ class RestBehaviourTest extends RestCase {
 			array(
 				'look'  => 'kim',
 				'mouth' => $mouth,
+				'why'   => '',
 			),
 			$member['avatar']
 		);
