@@ -632,7 +632,7 @@ class InvitationsTest extends WP_UnitTestCase {
 		$expired = $this->invited( array( 'email' => 'expired@example.org' ) )['id'];
 		$this->call( 'DELETE', "/redaktion/{$this->room}/einladungen/$gone" );
 		$this->assertSame( 200, $this->accept( $used['mail'] )->get_status() );
-		update_post_meta( $expired, '_anh_invitation_end', time() - DAY_IN_SECONDS );
+		update_post_meta( $expired, '_anh_invitation_end', time() - HOUR_IN_SECONDS );
 
 		Cleanup::run( time() + 29 * DAY_IN_SECONDS );
 		foreach ( array( $waits, $used['id'], $gone, $expired ) as $id ) {
