@@ -1386,6 +1386,12 @@
 		const action = useAction();
 		const picture = member.pictures.find( ( entry ) => entry.url );
 		const own = look === 'picture';
+		// What a video does instead of this person, as the server says it: a neutral place, never anybody else.
+		const instead = {
+			none: __( 'Without a figure and without an own picture, videos stand a neutral place there instead of this person. Nobody else speaks under their name.', 'autonewshost' ),
+			missing: __( 'The own picture is gone: videos stand a neutral place there instead of this person until a picture is back.', 'autonewshost' ),
+			unreadable: __( 'The own picture cannot be read: videos stand a neutral place there instead of this person.', 'autonewshost' ),
+		}[ member.avatar.why ] || '';
 		const percent = ( share ) => Math.round( share * 1000 ) / 10;
 		const range = ( name, label, max ) =>
 			el( RangeControl, {
@@ -1426,6 +1432,7 @@
 					__next40pxDefaultSize: true,
 				} ),
 				own && ! picture && el( 'p', { className: 'anh-r-note' }, __( 'Add a picture first.', 'autonewshost' ) ),
+				member.role === PRESENTER && instead && el( 'p', { className: 'anh-r-note' + ( member.avatar.why === 'none' ? '' : ' is-error' ) }, instead ),
 				own &&
 					picture &&
 					! byService &&

@@ -132,6 +132,43 @@ class ScriptsTest extends WP_UnitTestCase {
 		$this->assertSame( 'Guten Abend.', $written['segments'][0]['text'] );
 	}
 
+	public function test_the_own_picture_of_the_moderation_goes_next_to_the_job(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$path  = (string) get_attached_file( $image );
+		$job   = $this->job();
+		$job['episode_id'] = 31;
+		$job['presenter']  = array(
+			'name'             => 'Anna',
+			'voice'            => '',
+			'image_attachment' => $image,
+		);
+		$this->scripts()->render( $this->work, $job, 30 );
+
+		$written = json_decode( (string) file_get_contents( $this->work . '/job.json' ), true );
+		$this->assertSame( 'presenter.jpg', $written['presenter']['image'], 'The scripts read a file name, not an attachment.' );
+		$this->assertArrayNotHasKey( 'image_attachment', $written['presenter'] );
+		$this->assertFileExists( $this->work . '/presenter.jpg' );
+		$this->assertSame( file_get_contents( $path ), file_get_contents( $this->work . '/presenter.jpg' ) );
+		wp_delete_file( $path );
+	}
+
+	public function test_the_history_of_the_episode_says_who_the_video_cannot_show(): void {
+		$newsroom              = \Autonewshost\Newsroom\Repository::find( 'allgemein' )->id;
+		$member                = \Autonewshost\Newsroom\Repository::staff( $newsroom, \Autonewshost\Newsroom\Roles::PRESENTER )[0];
+		$job                   = $this->job();
+		$job['episode_id']     = 31;
+		update_option( \Autonewshost\Staff\Speaker::PREFIX . 31, array( 'id' => $member->id ) );
+		$this->scripts()->render( $this->work, $job, 30 );
+
+		$this->assertSame(
+			array( array( 'name' => 'Anna', 'why' => 'none' ) ),
+			\Autonewshost\Render\Avatar\Looks::noted( 31 ),
+			'No figure and no own picture: the history says so.'
+		);
+		$this->assertContains( 'render_moderation', array_column( \Autonewshost\Data\Log::of( 'episode', 31 ), 'action' ) );
+		delete_option( \Autonewshost\Staff\Speaker::PREFIX . 31 );
+	}
+
 	public function test_the_scripts_run_in_the_folder_of_the_job_with_the_voices(): void {
 		$this->scripts()->render( $this->work, $this->job(), 30 );
 		$called = trim( (string) file_get_contents( $this->work . '/calls.log' ) );

@@ -222,3 +222,72 @@ def test_only_the_scene_with_the_screen_in_landscape_has_the_low_band(data, pict
     assert drawn(scene=None) == drawn(scene="total") == desk != drawn()
     upright = cards.SIZES["portrait"]
     assert drawn(size=upright) == drawn(size=upright, scene=None)
+
+
+def tag_boxes(parsed, segment, size, monkeypatch):
+    """Where the drawn texts of the front layer sit: ``{text: (left, top, right, bottom)}``."""
+    boxes, text = {}, ImageDraw.ImageDraw.text
+
+    def note(draw, xy, words, *args, **options):
+        boxes[words] = draw.textbbox(xy, words, font=options["font"], anchor=options.get("anchor"))
+        return text(draw, xy, words, *args, **options)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", note)
+    cards.text_layer(parsed, segment, size)
+    monkeypatch.undo()
+    return boxes
+
+
+def two_people(data, pictures, size, second):
+    """Alex with the figure, the second place holding ``second``; the story on screen is Kim's."""
+    data["orientation"] = "portrait" if size[1] > size[0] else "landscape"
+    data["presenter"] = {"name": "Alex", "figure": "alex"}
+    data["co_presenters"] = [second]
+    data["segments"][1]["presenter"] = 1
+    parsed = job.parse(with_scenes(data, [None, None, None]), pictures)
+    return parsed, replace(parsed.segments[1], presenter=1)
+
+
+@pytest.mark.parametrize("size", [cards.SIZES["landscape"], cards.SIZES["portrait"]])
+def test_the_name_of_a_person_without_appearance_never_stands_on_the_figure(data, pictures, monkeypatch, size):
+    parsed, kim = two_people(data, pictures, size, {"name": "Kim"})
+    assert set(cards._slots(parsed, size)) == {0, 1}, "Everybody keeps a place of their own."
+    tag = tag_boxes(parsed, kim, size, monkeypatch)["Kim (virtuell)"]
+    slot = cards._slots(parsed, size)[1]
+    assert slot[0] <= (tag[0] + tag[2]) / 2 <= slot[0] + slot[2], "The tag stands in the place of its own person."
+    alex = replace(kim, presenter=0)
+    figure = cards._still(parsed, alex, size)
+    left, top = cards.position(parsed, alex, size, figure.size)
+    assert tag[2] <= left or tag[0] >= left + figure.width or tag[3] <= top or tag[1] >= top + figure.height
+
+
+@pytest.mark.parametrize("size", [cards.SIZES["landscape"], cards.SIZES["portrait"]])
+def test_a_person_without_appearance_stands_in_a_neutral_place(data, pictures, size):
+    parsed, kim = two_people(data, pictures, size, {"name": "Kim"})
+    box = cards._box(parsed, kim, size)
+    place = cards._still(parsed, kim, size)
+    assert place.size == box, "The neutral place fills the place of the person."
+    assert place.getpixel((place.width // 2, place.height // 2))[3] > 0, "It is drawn, not empty."
+    assert place.getpixel((place.width // 2, 4))[3] == cards.PANEL[3], "A panel in the colour of the studio."
+    framed, same_person = two_people(json.loads(json.dumps(data)), pictures, size, {"name": "Kim", "figure": "kim"})
+    assert place.tobytes() == cards._placeholder(box).tobytes()
+    assert cards._still(framed, same_person, size).tobytes() != cards._placeholder(box).tobytes(), "A figure is not mistaken for the neutral place."
+
+
+@pytest.mark.parametrize("second", [{"name": "Kim", "figure": "kim"}, {"name": "Kim", "image": "kim.png"}])
+def test_two_people_with_an_appearance_look_as_before(data, pictures, second):
+    if second.get("image"):
+        Image.new("RGB", (40, 60), (30, 90, 30)).save(pictures / "kim.png")
+    parsed, kim = two_people(data, pictures, cards.SIZES["landscape"], second)
+    for number in range(2):
+        person = replace(kim, presenter=number)
+        still = cards._still(parsed, person, cards.SIZES["landscape"])
+        assert still is not None
+        assert still.tobytes() != cards._placeholder(cards._box(parsed, person, cards.SIZES["landscape"])).tobytes()
+
+
+def test_one_person_without_appearance_stays_as_before(data, pictures):
+    data["presenter"] = {"name": "Alex"}
+    parsed = job.parse(with_scenes(data, [None, None, None]), pictures)
+    assert cards._slots(parsed, cards.SIZES["landscape"]) == {}, "One person alone needs no place."
+    assert cards._still(parsed, parsed.segments[0], cards.SIZES["landscape"]) is None

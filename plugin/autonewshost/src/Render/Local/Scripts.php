@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Render\Local;
 
+use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\RenderException;
@@ -134,8 +135,11 @@ final class Scripts {
 		// The media of the studio and the own videos travel next to job.json, as in the sandbox.
 		list( $data, $files ) = RenderData::bundle( $job );
 		list( $data, $files ) = $this->own_videos( $data, $files, (int) ( $job['show_id'] ?? 0 ) );
+		// The moderation's own pictures go next to job.json as "presenter.png", or their figures are missing.
+		list( $data, $files ) = Looks::attach( $data, $files );
 		$sounds               = array_filter( array_map( static fn( array $segment ): string => (string) ( $segment['audio'] ?? '' ), (array) ( $data['segments'] ?? array() ) ) );
 		list( $data, $files ) = Voiceover::attach( $data, $files, $sounds );
+		Looks::note( (int) ( $data['episode_id'] ?? 0 ), Looks::hidden( $data ) );
 		if ( false === file_put_contents( $dir . '/job.json', (string) wp_json_encode( $data ) ) ) {
 			throw new RenderException( 'The temporary folder cannot be written.' );
 		}
