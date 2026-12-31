@@ -20,6 +20,15 @@ final class Client {
 
 	public const PROTOCOL = '2025-03-26';
 
+	public const MAX_PAGES = 20;
+
+	/**
+	 * Whether for_server() looks up the addresses of the host (tests switch it off, they have no DNS).
+	 *
+	 * @var bool
+	 */
+	public static bool $resolve = true;
+
 	/**
 	 * Transport.
 	 *
@@ -66,7 +75,7 @@ final class Client {
 	 * @param string $scheme  Word before the token, "Bearer" or "Key".
 	 */
 	public static function for_server( string $url, string $token = '', int $timeout = 30, string $scheme = 'Bearer' ): self {
-		return new self( new Transport( $url, $token, $timeout, true, $scheme ) );
+		return new self( new Transport( $url, $token, $timeout, self::$resolve, $scheme ) );
 	}
 
 	/**
@@ -96,7 +105,7 @@ final class Client {
 		);
 		$this->check_status( $init['status'] );
 		if ( null === $init['data'] || isset( $init['data']['error'] ) ) {
-			throw new AiException( esc_html__( 'The connector did not accept the connection.', 'autonewshost' ) );
+			throw new AiException( esc_html__( 'The connector did not accept the connection.', 'autonewshost' ), (int) $init['status'] );
 		}
 		$this->session = $init['session'];
 		$this->transport->post(
@@ -110,24 +119,35 @@ final class Client {
 	}
 
 	/**
-	 * Lists the tools of the server.
+	 * Lists all tools of the server, page by page (nextCursor).
 	 *
 	 * @return array<int,Tool>
-	 * @throws AiException On failure.
+	 * @throws AiException On failure, and when the server keeps paging after MAX_PAGES pages.
 	 */
 	public function list_tools(): array {
-		$answer = $this->request( 'tools/list', array() );
 		$tools  = array();
-		foreach ( (array) ( $answer['result']['tools'] ?? array() ) as $entry ) {
-			$tool = Tool::from_array( $entry );
-			if ( $tool ) {
-				$tools[] = $tool;
+		$cursor = '';
+		for ( $page = 0; $page < self::MAX_PAGES; $page++ ) {
+			$answer = $this->request( 'tools/list', '' === $cursor ? array() : array( 'cursor' => $cursor ) );
+			if ( ! isset( $answer['result']['tools'] ) || ! is_array( $answer['result']['tools'] ) ) {
+				throw new AiException( esc_html__( 'The connector returned no tool list.', 'autonewshost' ), 200 );
 			}
+			foreach ( $answer['result']['tools'] as $entry ) {
+				$tool = Tool::from_array( $entry );
+				if ( $tool ) {
+					$tools[ $tool->name ] = $tool;
+				}
+			}
+			$next = $answer['result']['nextCursor'] ?? '';
+			if ( ! is_string( $next ) || '' === $next ) {
+				return array_values( $tools );
+			}
+			if ( $next === $cursor ) {
+				break;
+			}
+			$cursor = $next;
 		}
-		if ( ! isset( $answer['result']['tools'] ) || ! is_array( $answer['result']['tools'] ) ) {
-			throw new AiException( esc_html__( 'The connector returned no tool list.', 'autonewshost' ) );
-		}
-		return $tools;
+		throw new AiException( esc_html__( 'The tool list of the connector does not end.', 'autonewshost' ), 200 );
 	}
 
 	/**
@@ -183,11 +203,11 @@ final class Client {
 		$reply = $this->transport->post( $payload, $this->headers() );
 		$this->check_status( $reply['status'] );
 		if ( null === $reply['data'] ) {
-			throw new AiException( esc_html__( 'The connector answer cannot be read.', 'autonewshost' ) );
+			throw new AiException( esc_html__( 'The connector answer cannot be read.', 'autonewshost' ), (int) $reply['status'] );
 		}
 		if ( isset( $reply['data']['error'] ) ) {
 			$message = is_array( $reply['data']['error'] ) ? (string) ( $reply['data']['error']['message'] ?? '' ) : '';
-			throw new AiException( esc_html( sprintf( 'MCP %s', mb_substr( $message, 0, 200 ) ) ) );
+			throw new AiException( esc_html( sprintf( 'MCP %s', mb_substr( $message, 0, 200 ) ) ), (int) $reply['status'] );
 		}
 		return $reply['data'];
 	}
@@ -209,10 +229,10 @@ final class Client {
 	 */
 	private function check_status( int $status ): void {
 		if ( in_array( $status, array( 401, 403 ), true ) ) {
-			throw new AiException( esc_html__( 'The connector rejected the token.', 'autonewshost' ) );
+			throw new AiException( esc_html__( 'The connector rejected the token.', 'autonewshost' ), (int) $status );
 		}
 		if ( $status < 200 || $status >= 300 ) {
-			throw new AiException( esc_html( sprintf( 'HTTP %d', $status ) ) );
+			throw new AiException( esc_html( sprintf( 'HTTP %d', $status ) ), (int) $status );
 		}
 	}
 }

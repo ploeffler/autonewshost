@@ -15,6 +15,7 @@ use Autonewshost\Newsdesk\Connections\Quota;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
+use Autonewshost\Newsdesk\Connectors\Catalog;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\Repository as Connectors;
 use Autonewshost\Newsdesk\Mcp\Client;
@@ -109,15 +110,22 @@ final class ElevenLabs implements Driver {
 	}
 
 	/**
-	 * The signed-in ElevenLabs connector, or null.
+	 * The signed-in ElevenLabs connector, or null. One with the address of the service list comes first:
+	 * another server at ElevenLabs may not offer the tools for images.
 	 */
 	public static function connector(): ?Connector {
+		$own   = rtrim( (string) ( Catalog::get( 'elevenlabs' )['url'] ?? '' ), '/' );
+		$other = null;
 		foreach ( Connectors::all() as $k ) {
-			if ( ClientFile::is_elevenlabs( $k->url ) && Link::linked( $k->id ) && SignIns::get( $k->id )['token'] ) {
+			if ( ! ClientFile::is_elevenlabs( $k->url ) || ! Link::linked( $k->id ) || ! SignIns::get( $k->id )['token'] ) {
+				continue;
+			}
+			if ( rtrim( $k->url, '/' ) === $own ) {
 				return $k;
 			}
+			$other ??= $k;
 		}
-		return null;
+		return $other;
 	}
 
 	/**
@@ -190,8 +198,8 @@ final class ElevenLabs implements Driver {
 			$names  = array_map( static fn( $tool ): string => $tool->name, $client->list_tools() );
 			foreach ( array( 'account_get_usage', 'creative_generate_image', 'creative_get_flow_run_status' ) as $need ) {
 				if ( ! in_array( $need, $names, true ) ) {
-					/* translators: %s: name of a tool. */
-					throw new \RuntimeException( sprintf( __( 'The ElevenLabs connector does not offer the tool “%s”.', 'autonewshost' ), $need ) );
+					/* translators: 1: name of a tool, 2: name of the connector, 3: server address. */
+					throw new \RuntimeException( sprintf( __( 'The ElevenLabs connector does not offer the tool “%1$s” (connector “%2$s” at %3$s).', 'autonewshost' ), $need, (string) self::connector()?->label, (string) self::connector()?->url ) );
 				}
 			}
 			$usage = self::usage( $client );

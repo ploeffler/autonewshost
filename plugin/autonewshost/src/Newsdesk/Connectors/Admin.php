@@ -25,17 +25,29 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Admin {
 
-	public const KIND    = 'connector';
 	private const NOTICE = 'anh_nd_connections_notice';
 
 	/**
 	 * Registers the form actions.
 	 */
 	public static function register(): void {
-		foreach ( array( 'add', 'save', 'delete', 'check', 'total', 'adopt', 'unblock' ) as $action ) {
+		foreach ( array( 'add', 'save', 'delete', 'fetch', 'total', 'adopt', 'unblock' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connector_' . $action, array( self::class, 'action_' . $action ) );
 		}
+		add_action( 'anh_nd_oauth_signed_in', array( self::class, 'signed_in' ) );
 		\Autonewshost\Newsdesk\OAuth\Admin::register();
+	}
+
+	/**
+	 * After a sign-in: fetch the tools once.
+	 *
+	 * @param string $id Connector id.
+	 */
+	public static function signed_in( string $id ): void {
+		$k = Repository::get( $id );
+		if ( $k ) {
+			ToolList::fetch( $k );
+		}
 	}
 
 	// ---------------------------------------------------------------- pure parts.
@@ -53,13 +65,18 @@ final class Admin {
 			'label'      => sanitize_text_field( (string) ( $post['label'] ?? $k->label ) ),
 			'enabled'    => ! empty( $post['enabled'] ),
 			'name'       => (string) preg_replace( '/[^A-Za-z0-9_-]/', '', (string) ( $f['name'] ?? $k->name ) ),
-			'tools'      => sanitize_text_field( (string) ( $f['tools'] ?? '' ) ),
+			'tools'      => self::posted_tools( $k, $post ),
 			'per_day'    => max( 0, (int) ( $f['per_day'] ?? 0 ) ),
 			'max_calls'  => max( 0, (int) ( $f['max_calls'] ?? 0 ) ),
 			'cost_limit' => self::number( (string) ( $f['cost_limit'] ?? '' ) ),
 			'run_cap'    => self::number( (string) ( $f['run_cap'] ?? '' ) ),
 			'extended'   => ! empty( $post['extended'] ),
 		);
+		foreach ( array( 'search_tool', 'fetch_tool', 'map_tool' ) as $field ) {
+			if ( isset( $f[ $field ] ) ) {
+				$changes[ $field ] = ToolList::clean( (string) $f[ $field ] );
+			}
+		}
 		if ( null === Catalog::get( $k->service ) || '' === (string) ( Catalog::get( $k->service )['url'] ?? '' ) ) {
 			$changes['url'] = esc_url_raw( trim( (string) ( $f['url'] ?? $k->url ) ) );
 		}
@@ -69,6 +86,21 @@ final class Admin {
 			$changes['token'] = sanitize_text_field( trim( (string) $f['token'] ) );
 		}
 		return $k->with( $changes );
+	}
+
+	/**
+	 * The allowed tools of a submitted form: the ticked boxes (field "boxes" says the form had them),
+	 * one of the buttons "All", "Only reading", "None", or the text field. Names stay unchanged.
+	 *
+	 * @param Connector           $k    Connector.
+	 * @param array<string,mixed> $post Unslashed form data.
+	 */
+	private static function posted_tools( Connector $k, array $post ): string {
+		if ( isset( $post['select'] ) && in_array( $post['select'], array( 'all', 'read', 'none' ), true ) ) {
+			return implode( ',', ToolList::selection( $k->with( array( 'extended' => ! empty( $post['extended'] ) ) ), (string) $post['select'] ) );
+		}
+		$text = empty( $post['boxes'] ) ? (string) ( ( (array) ( $post['f'] ?? array() ) )['tools'] ?? '' ) : implode( ',', array_map( 'strval', (array) ( $post['tools'] ?? array() ) ) );
+		return implode( ',', ToolList::names( $text ) );
 	}
 
 	/**
@@ -139,13 +171,18 @@ final class Admin {
 			/* translators: 1: date and time, 2: reason. */
 			$lines[] = sprintf( __( 'Last failure on %1$s: %2$s', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) ( $failure['at'] ?? 0 ) ), (string) ( $failure['reason'] ?? '' ) );
 		}
+		$listed_failure = ToolList::of( $k )['failed'] ?? null;
+		if ( $listed_failure ) {
+			/* translators: 1: date and time, 2: reason. */
+			$lines[] = sprintf( __( 'Fetching the tools failed on %1$s: %2$s. The selection and the last list stay.', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) $listed_failure['at'] ), self::fetch_text( (string) $listed_failure['status'] ) );
+		}
 		if ( 'tavily' === $k->service && $k->listed() && ! preg_grep( '/(^|[_.-])map$/i', $k->listed() ) ) {
 			$lines[] = __( 'Without the tool tavily_map on the list, this connector finds no article addresses of a front page.', 'autonewshost' );
 		}
 		$dropped = array_diff( $k->listed(), $k->allowed(), $k->paid() );
 		if ( $dropped ) {
 			/* translators: %s: names of tools */
-			$lines[] = sprintf( __( 'These tools are on the list but are not sent: %s. At fal, tools that cost money or change the library need the switch, and tools that delete are never sent.', 'autonewshost' ), implode( ', ', $dropped ) );
+			$lines[] = sprintf( __( 'These tools are on the list but are not sent: %s. At fal, tools that cost money or change the library need the switch, and tools that delete are never sent.', 'autonewshost' ), Inspect::short_list( $dropped ) );
 		}
 		if ( null === $k->config() && $k->enabled ) {
 			$lines[] = __( 'Not complete: it needs an https address, a token, allowed tools and all limits (checks per day, calls per check, cost per day). Until then it does not run.', 'autonewshost' );
@@ -193,7 +230,7 @@ final class Admin {
 			$def ? (string) $def['url'] : '',
 			'' !== $name ? $name : 'tools',
 			'',
-			implode( ',', array_map( 'strval', (array) ( $server['names'] ?? array() ) ) ),
+			implode( ',', ToolList::names( implode( ',', array_map( 'strval', (array) ( $server['names'] ?? array() ) ) ) ) ),
 			0,
 			5,
 			'',
@@ -279,9 +316,13 @@ final class Admin {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- guard() ran; apply_post() sanitizes every field.
-		Repository::save( self::apply_post( $k, wp_unslash( $_POST ) ) );
+		$saved = Repository::save( self::apply_post( $k, wp_unslash( $_POST ) ) );
 		Checks::forget( 'connector:' . $k->id );
 		self::changed( $k->id );
+		if ( self::new_token( $k, $saved ) ) {
+			$status = ToolList::fetch( $saved );
+			self::back( 'ok' === $status, __( 'Saved.', 'autonewshost' ) . ' ' . self::fetch_text( $status ), $k->id );
+		}
 		self::back( true, __( 'Saved.', 'autonewshost' ), $k->id );
 	}
 
@@ -299,17 +340,51 @@ final class Admin {
 	}
 
 	/**
-	 * Lists the tools of a connector (free of charge, no model call).
+	 * "Fetch tools": lists the tools of a connector and keeps them (free of charge, no model call).
 	 */
-	public static function action_check(): void {
-		self::guard( 'anh_nd_connector_check' );
+	public static function action_fetch(): void {
+		self::guard( 'anh_nd_connector_fetch' );
 		$k = self::posted();
 		if ( ! $k ) {
 			self::back( false, __( 'Connector not found.', 'autonewshost' ) );
 			return;
 		}
-		Checks::put( 'connector:' . $k->id, self::KIND, Inspect::inspect_connector( FalConnector::connection( $k ) ? $k : \Autonewshost\Newsdesk\OAuth\Link::resolve( $k ) ) );
-		self::back( true, __( 'Connector checked.', 'autonewshost' ), $k->id );
+		$status = ToolList::fetch( $k );
+		self::changed( $k->id );
+		self::back( 'ok' === $status, self::fetch_text( $status ), $k->id );
+	}
+
+	/**
+	 * Whether a save brought a new token, so that the tools are fetched.
+	 *
+	 * @param Connector $before Connector before.
+	 * @param Connector $after  Connector saved.
+	 */
+	public static function new_token( Connector $before, Connector $after ): bool {
+		return '' !== $after->token && $after->token !== $before->token && 'https' === strtolower( (string) wp_parse_url( $after->url, PHP_URL_SCHEME ) );
+	}
+
+	/**
+	 * Outcome of a fetch in words.
+	 *
+	 * @param string $status Status of ToolList::fetch().
+	 */
+	public static function fetch_text( string $status ): string {
+		switch ( $status ) {
+			case 'ok':
+				return __( 'Tools fetched.', 'autonewshost' );
+			case 'empty':
+				return __( 'The server offers no tools.', 'autonewshost' );
+			case 'rejected':
+				return __( 'The server rejected the token.', 'autonewshost' );
+			case 'unreachable':
+				return __( 'The server is not reachable.', 'autonewshost' );
+			case 'not_https':
+				return __( 'The address is not https.', 'autonewshost' );
+			case 'no_token':
+				return __( 'No token or sign-in yet.', 'autonewshost' );
+		}
+		return __( 'The server sent no usable tool list.', 'autonewshost' );
 	}
 
 	/**
@@ -333,6 +408,18 @@ final class Admin {
 			return;
 		}
 		$k = Repository::save( self::from_report( $server ) );
+		ToolList::store(
+			$k,
+			array_map(
+				static fn( string $name ): array => array(
+					'name'        => $name,
+					'description' => '',
+					'read'        => null,
+					'destructive' => null,
+				),
+				$k->listed()
+			)
+		);
 		Connections::save( Repository::assign( $conn, array_merge( $ids, array( $k->id ) ) ) );
 		self::back( true, __( 'Taken over as a connector and assigned to this connection. Enter token and limits only if an API provider should use it too.', 'autonewshost' ) );
 	}
@@ -468,7 +555,7 @@ final class Admin {
 	private static function render_connector( Connector $k, bool $selected = true ): void {
 		$def   = Catalog::get( $k->service );
 		$fixed = $def && '' !== (string) ( $def['url'] ?? '' );
-		$check = Checks::get( 'connector:' . $k->id, self::KIND );
+		$list  = ToolList::of( $k );
 		$users = array();
 		foreach ( Connections::all() as $conn ) {
 			if ( in_array( $k->id, Repository::assigned_ids( $conn ), true ) ) {
@@ -491,6 +578,7 @@ final class Admin {
 				<input type="hidden" name="action" value="anh_nd_connector_save">
 				<input type="hidden" name="id" value="<?php echo esc_attr( $k->id ); ?>">
 				<?php wp_nonce_field( 'anh_nd_connector_save' ); ?>
+				<button type="submit" class="screen-reader-text" tabindex="-1" aria-hidden="true"><?php esc_html_e( 'Save', 'autonewshost' ); ?></button><?php // Enter saves; without it the button "All" would be the first one. ?>
 				<table class="form-table" role="presentation">
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-label"><?php esc_html_e( 'Name', 'autonewshost' ); ?></label></th>
 						<td><input type="text" class="regular-text" id="<?php echo esc_attr( $id ); ?>-label" name="label" value="<?php echo esc_attr( $k->label ); ?>"></td></tr>
@@ -519,8 +607,7 @@ final class Admin {
 							<label><input type="checkbox" name="clear_token" value="1"> <?php esc_html_e( 'Delete the saved token', 'autonewshost' ); ?></label>
 						<?php endif; ?></td></tr>
 					<?php endif; ?>
-					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-tools"><?php esc_html_e( 'Allowed tools, comma separated (only these can run)', 'autonewshost' ); ?></label></th>
-						<td><input type="text" class="large-text" id="<?php echo esc_attr( $id ); ?>-tools" name="f[tools]" value="<?php echo esc_attr( $k->tools ); ?>"></td></tr>
+					<?php self::render_tools( $k, $list, $id ); ?>
 					<?php if ( FalConnector::applies( $k ) ) : ?>
 					<tr><th scope="row"><?php esc_html_e( 'Paid and changing tools', 'autonewshost' ); ?></th>
 						<td><label><input type="checkbox" name="extended" value="1" <?php checked( $k->extended ); ?>> <?php esc_html_e( 'Allow tools on the list that cost money or change the library', 'autonewshost' ); ?></label>
@@ -548,31 +635,11 @@ final class Admin {
 				\Autonewshost\Newsdesk\OAuth\Admin::render_box( $k );
 			}
 			?>
-			<?php if ( null !== $check ) : ?>
-				<ul class="fc-rights">
-					<?php
-					foreach ( Inspect::lines(
-						array(
-							'mode'    => 'settings',
-							'servers' => array( $check ),
-						)
-					) as $line ) :
-						?>
-						<li class="fc-rights-<?php echo esc_attr( $line[0] ); ?>"><?php echo esc_html( ( 'ok' === $line[0] ? '✓ ' : ( 'bad' === $line[0] ? '✗ ' : ( 'warn' === $line[0] ? '⚠ ' : '' ) ) ) . $line[1] ); ?></li>
-					<?php endforeach; ?>
-				</ul>
-				<p class="description">
-					<?php
-					/* translators: %s: date and time */
-					echo esc_html( sprintf( __( 'Checked %s.', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) ( $check['checked'] ?? time() ) ) ) );
-					?>
-				</p>
-			<?php endif; ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline">
-				<input type="hidden" name="action" value="anh_nd_connector_check">
+				<input type="hidden" name="action" value="anh_nd_connector_fetch">
 				<input type="hidden" name="id" value="<?php echo esc_attr( $k->id ); ?>">
-				<?php wp_nonce_field( 'anh_nd_connector_check' ); ?>
-				<?php submit_button( __( 'Check connector (lists tools, free of charge)', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+				<?php wp_nonce_field( 'anh_nd_connector_fetch' ); ?>
+				<?php submit_button( __( 'Fetch tools (free of charge)', 'autonewshost' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline">
 				<input type="hidden" name="action" value="anh_nd_connector_delete">
@@ -582,6 +649,113 @@ final class Admin {
 			</form>
 		</section>
 		<?php
+	}
+
+	/**
+	 * Rows of the settings table: the allowed tools. Without a fetched list a text field, else one
+	 * check box per tool.
+	 *
+	 * @param Connector           $k    Connector.
+	 * @param array<string,mixed> $fetched Entry of ToolList::of().
+	 * @param string              $id   Prefix of the element ids.
+	 */
+	public static function render_tools( Connector $k, array $fetched, string $id ): void {
+		if ( ! isset( $fetched['at'] ) ) {
+			?>
+			<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-tools"><?php esc_html_e( 'Allowed tools, comma separated (only these can run)', 'autonewshost' ); ?></label></th>
+				<td><input type="text" class="large-text" id="<?php echo esc_attr( $id ); ?>-tools" name="f[tools]" value="<?php echo esc_attr( $k->tools ); ?>">
+					<p class="description"><?php esc_html_e( '"Fetch tools" reads the names from the server, to tick them.', 'autonewshost' ); ?></p></td></tr>
+			<?php
+			return;
+		}
+		$fetcheded = $k->listed();
+		$offered   = (array) ToolList::offered( $k );
+		$allowed   = array_intersect( array_merge( $k->allowed(), $k->paid() ), $offered );
+		$risky     = ToolList::risky( $k, $allowed );
+		$tools     = (array) $fetched['tools'];
+		// Ticked names the server no longer offers stay visible, so saving does not drop them unseen.
+		foreach ( array_diff( $fetcheded, $offered ) as $name ) {
+			$tools[] = array(
+				'name' => $name,
+				'gone' => true,
+			);
+		}
+		$kinds = array(
+			'read'    => __( 'reading', 'autonewshost' ),
+			'change'  => __( 'changing', 'autonewshost' ),
+			'paid'    => __( 'costs money', 'autonewshost' ),
+			'unknown' => __( 'unknown', 'autonewshost' ),
+		);
+		?>
+		<tr><th scope="row"><?php esc_html_e( 'Allowed tools (only these can run)', 'autonewshost' ); ?></th>
+			<td>
+				<p>
+					<?php
+					/* translators: 1: number of allowed tools, 2: number of tools the server offers, 3: date and time. */
+					echo esc_html( sprintf( __( '%1$d of %2$d tools allowed. List fetched %3$s.', 'autonewshost' ), count( $allowed ), count( $offered ), wp_date( 'Y-m-d H:i', (int) $fetched['at'] ) ) );
+					?>
+				</p>
+				<?php if ( $risky ) : ?>
+					<p>⚠ <?php echo esc_html( sprintf( /* translators: %s: names of tools */ __( 'Allowed tools that can change or delete data or cost money: %s', 'autonewshost' ), Inspect::short_list( $risky ) ) ); ?></p>
+					<?php if ( 'elevenlabs' === $k->service ) : ?>
+						<p><?php esc_html_e( 'Tools of ElevenLabs can use up credits of your plan. The cost limits count dollars, not credits; only the number of calls is limited.', 'autonewshost' ); ?></p>
+					<?php endif; ?>
+					<?php if ( count( $risky ) > 5 ) : ?>
+						<details><summary><?php esc_html_e( 'Show all of them', 'autonewshost' ); ?></summary><p><?php echo esc_html( implode( ', ', $risky ) ); ?></p></details>
+					<?php endif; ?>
+				<?php endif; ?>
+				<p>
+					<button type="submit" class="button" name="select" value="all"><?php esc_html_e( 'All', 'autonewshost' ); ?></button>
+					<button type="submit" class="button" name="select" value="read"><?php esc_html_e( 'Only reading ones', 'autonewshost' ); ?></button>
+					<button type="submit" class="button" name="select" value="none"><?php esc_html_e( 'None', 'autonewshost' ); ?></button>
+				</p>
+				<input type="hidden" name="boxes" value="1">
+				<div style="max-height:24em;overflow:auto">
+					<?php foreach ( $tools as $tool ) : ?>
+						<?php
+						$name = (string) $tool['name'];
+						$lock = ToolList::lock( $k, $name );
+						$on   = in_array( $name, $fetcheded, true );
+						$mark = array( ! empty( $tool['gone'] ) ? __( 'no longer offered', 'autonewshost' ) : $kinds[ ToolList::kind( $k, $tool ) ] );
+						if ( in_array( $name, (array) ( $fetched['new'] ?? array() ), true ) ) {
+							$mark[] = __( 'new', 'autonewshost' );
+						}
+						if ( 'never' === $lock ) {
+							$mark[] = __( 'never sent', 'autonewshost' );
+						} elseif ( 'switch' === $lock ) {
+							$mark[] = __( 'needs the switch below', 'autonewshost' );
+						}
+						?>
+						<label style="display:block">
+							<input type="checkbox" name="tools[]" value="<?php echo esc_attr( $name ); ?>" <?php checked( $on && 'never' !== $lock ); ?> <?php disabled( 'never' === $lock ); ?>>
+							<code><?php echo esc_html( $name ); ?></code>
+							<em>(<?php echo esc_html( implode( ', ', $mark ) ); ?>)</em>
+							<?php if ( '' !== (string) ( $tool['description'] ?? '' ) ) : ?>
+								<span class="description"><?php echo esc_html( (string) $tool['description'] ); ?></span>
+							<?php endif; ?>
+						</label>
+					<?php endforeach; ?>
+				</div>
+			</td></tr>
+		<?php
+		if ( isset( Catalog::get( $k->service )['uses'] ) ) {
+			return;
+		}
+		foreach ( array(
+			'search_tool' => __( 'Tool for the web search', 'autonewshost' ),
+			'fetch_tool'  => __( 'Tool for the page text', 'autonewshost' ),
+			'map_tool'    => __( 'Tool for the addresses of a site', 'autonewshost' ),
+		) as $field => $label ) :
+			?>
+			<tr><th scope="row"><label for="<?php echo esc_attr( $id . '-' . $field ); ?>"><?php echo esc_html( $label ); ?></label></th>
+				<td><select id="<?php echo esc_attr( $id . '-' . $field ); ?>" name="f[<?php echo esc_attr( $field ); ?>]">
+					<option value=""><?php esc_html_e( 'none', 'autonewshost' ); ?></option>
+					<?php foreach ( $offered as $name ) : ?>
+						<option value="<?php echo esc_attr( $name ); ?>" <?php selected( $k->{$field}, $name ); ?>><?php echo esc_html( $name ); ?></option>
+					<?php endforeach; ?>
+				</select></td></tr>
+			<?php
+		endforeach;
 	}
 
 	/**
@@ -595,7 +769,7 @@ final class Admin {
 			<?php wp_nonce_field( 'anh_nd_connector_add' ); ?>
 			<label for="fc-conn-service" class="screen-reader-text"><?php esc_html_e( 'Service', 'autonewshost' ); ?></label>
 			<select id="fc-conn-service" name="service">
-				<?php foreach ( Catalog::services() as $key => $def ) : ?>
+				<?php foreach ( Catalog::offered() as $key => $def ) : ?>
 					<option value="<?php echo esc_attr( (string) $key ); ?>"><?php echo esc_html( (string) $def['name'] ); ?></option>
 				<?php endforeach; ?>
 				<option value="custom"><?php esc_html_e( 'Own connector (any https address)', 'autonewshost' ); ?></option>

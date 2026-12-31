@@ -633,7 +633,7 @@ final class ConnectionsPage {
 			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
 		}
 		try {
-			if ( in_array( $c->driver, array( Anthropic::id(), OpenAI::id() ), true ) ) {
+			if ( OpenHands::id() !== $c->driver && is_subclass_of( (string) ( Repository::drivers()[ $c->driver ] ?? '' ), \Autonewshost\Newsdesk\AI\ToolCapable::class ) ) {
 				$result = Connectors::inspect_tools( $c );
 			} elseif ( OpenHands::id() === $c->driver ) {
 				$result = ( new OpenHands( $c ) )->connectors();
@@ -1719,7 +1719,7 @@ final class ConnectionsPage {
 			if ( in_array( $c->driver, array( Display::id(), Puller::id() ), true ) ) {
 				self::render_mirror( $c );
 			}
-			if ( in_array( $c->driver, array( Anthropic::id(), OpenAI::id(), OpenHands::id() ), true ) ) {
+			if ( OpenHands::id() === $c->driver || ( $is_ai && is_subclass_of( $driver_class, \Autonewshost\Newsdesk\AI\ToolCapable::class ) ) ) {
 				self::render_connectors( $c );
 			}
 			?>

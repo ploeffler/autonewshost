@@ -20,6 +20,7 @@ use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Connectors\FalConnector;
 use Autonewshost\Newsdesk\Connectors\Repository;
+use Autonewshost\Newsdesk\Fetch\Failures;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -140,8 +141,13 @@ final class Loop {
 				unset( $e );
 				continue;
 			}
+			$names = array_merge( $config['tools'], $config['paid_tools'] ?? array() );
+			if ( ! array_intersect( $names, array_map( static fn( Tool $t ): string => $t->name, $listed ) ) ) {
+				$k = Repository::get( $config['id'] );
+				Failures::note( $config['id'], $k ? $k->label : $config['name'], __( 'The server offers none of the allowed tools. Fetch the tools of the connector.', 'autonewshost' ) );
+			}
 			foreach ( $listed as $tool ) {
-				if ( ! in_array( $tool->name, array_merge( $config['tools'], $config['paid_tools'] ?? array() ), true ) ) {
+				if ( ! in_array( $tool->name, $names, true ) ) {
 					continue;
 				}
 				$fn               = self::function_name( $config['name'], $tool->name, $functions );

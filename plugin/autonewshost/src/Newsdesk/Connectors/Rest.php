@@ -15,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Routes under autonewshost/v1/newsdesk/connectors, for administrators only. The token is
- * written, never read. The sign-in (OAuth) and the check of the tools stay on the page.
+ * written, never read. POST .../{id}/tools fetches the tool list. The sign-in (OAuth) stays on the page.
  *
  * Body of POST and PATCH: label, enabled, url (own connector only), name, tools, per_day,
  * max_calls, cost_limit, run_cap, extended (fal: paid and changing tools), token (null removes it). What is missing stays as it is.
  */
 final class Rest {
 
-	private const FIELDS = array( 'url', 'name', 'tools', 'per_day', 'max_calls', 'cost_limit', 'run_cap' );
+	private const FIELDS = array( 'url', 'name', 'tools', 'per_day', 'max_calls', 'cost_limit', 'run_cap', 'search_tool', 'fetch_tool', 'map_tool' );
 
 	/**
 	 * Hooks the routes.
@@ -42,6 +42,7 @@ final class Rest {
 			array( $one, 'GET', 'show' ),
 			array( $one, 'PATCH', 'update' ),
 			array( $one, 'DELETE', 'delete' ),
+			array( $one . '/tools', 'POST', 'fetch' ),
 		) as $route ) {
 			register_rest_route(
 				Api::NS,
@@ -62,7 +63,7 @@ final class Rest {
 	 */
 	public static function index(): array {
 		$services = array();
-		foreach ( Catalog::services() as $key => $def ) {
+		foreach ( Catalog::offered() as $key => $def ) {
 			$services[] = array(
 				'id'   => (string) $key,
 				'name' => (string) $def['name'],
@@ -129,6 +130,22 @@ final class Rest {
 	}
 
 	/**
+	 * Fetches the tools of a connector (free of charge, no model call).
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error The connector with "status" of the fetch.
+	 */
+	public static function fetch( $request ) {
+		$k = Repository::get( (string) $request['id'] );
+		if ( ! $k ) {
+			return self::missing();
+		}
+		$status = ToolList::fetch( $k );
+		Admin::changed( $k->id );
+		return self::item( Repository::get( $k->id ) ?? $k ) + array( 'status' => $status );
+	}
+
+	/**
 	 * Saves the changes of a request.
 	 *
 	 * @param Connector           $k    Connector, without id for a new one.
@@ -150,6 +167,9 @@ final class Rest {
 		$saved = Repository::save( Admin::apply_post( $k, $post ) );
 		Checks::forget( 'connector:' . $saved->id );
 		Admin::changed( $saved->id );
+		if ( Admin::new_token( $k, $saved ) ) {
+			ToolList::fetch( $saved );
+		}
 		return self::item( Repository::get( $saved->id ) ?? $saved );
 	}
 
@@ -164,6 +184,7 @@ final class Rest {
 		unset( $row['token'] );
 		return $row + array(
 			'token_set' => '' !== $k->token,
+			'offered'   => ToolList::of( $k )['tools'] ?? null,
 			'warnings'  => Admin::warning_lines( $k ),
 		);
 	}

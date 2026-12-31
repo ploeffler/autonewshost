@@ -13,13 +13,13 @@
 namespace Autonewshost\Newsdesk\Fetch;
 
 use Autonewshost\Newsdesk\AI\AiException;
-use Autonewshost\Newsdesk\AI\Checks;
 use Autonewshost\Newsdesk\Connections\Secrets;
-use Autonewshost\Newsdesk\Connectors\Admin;
 use Autonewshost\Newsdesk\Connectors\Budget;
+use Autonewshost\Newsdesk\Connectors\Catalog;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\FalConnector;
 use Autonewshost\Newsdesk\Connectors\Repository;
+use Autonewshost\Newsdesk\Connectors\ToolList;
 use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
 use Autonewshost\Newsdesk\Mcp\Client;
 use Autonewshost\Newsdesk\Mcp\Tool;
@@ -183,7 +183,7 @@ final class ConnectorSource {
 			if ( null === $ready->config() || ! Budget::allows( $ready ) ) {
 				continue;
 			}
-			if ( self::pick_name( self::offered( $c, $purpose ), $purpose ) ) {
+			if ( self::tool_for( $c, self::offered( $c, $purpose ), $purpose ) ) {
 				$list[] = $c;
 			}
 		}
@@ -201,25 +201,53 @@ final class ConnectorSource {
 
 	/**
 	 * Allowed tools without those the server does not offer, as far as that is known: from the last
-	 * "Check connector" or from the last use.
+	 * fetched tool list or from the last use.
 	 *
 	 * @param Connector $c       Connector.
 	 * @param string    $purpose search, fetch or map.
 	 * @return string[]
 	 */
 	private static function offered( Connector $c, string $purpose ): array {
-		$check   = Checks::get( 'connector:' . $c->id, Admin::KIND );
-		$missing = array_merge( (array) ( $check['missing'] ?? array() ), Failures::missing( $c, $purpose ) );
-		return array_values( array_diff( $c->allowed(), $missing ) );
+		$names   = $c->allowed();
+		$offered = ToolList::offered( $c );
+		if ( null !== $offered ) {
+			$names = array_intersect( $names, $offered );
+		}
+		return array_values( array_diff( $names, Failures::missing( $c, $purpose ) ) );
 	}
 
 	/**
-	 * First allowed tool name that fits the purpose.
+	 * The tool of a connector for the purpose. A known service has fixed names, an own connector the
+	 * tool the operator chose; only a connector whose tools were never fetched goes by the words in
+	 * the names.
+	 *
+	 * @param Connector $c       Connector.
+	 * @param string[]  $names   Allowed and offered names.
+	 * @param string    $purpose search, fetch or map.
+	 */
+	private static function tool_for( Connector $c, array $names, string $purpose ): string {
+		$def = Catalog::get( $c->service );
+		if ( isset( $def['uses'] ) ) {
+			return (string) ( array_values( array_intersect( (array) ( $def['uses'][ $purpose ] ?? array() ), $names ) )[0] ?? '' );
+		}
+		$chosen = array(
+			'search' => $c->search_tool,
+			'fetch'  => $c->fetch_tool,
+			'map'    => $c->map_tool,
+		)[ $purpose ] ?? '';
+		if ( '' !== $chosen ) {
+			return in_array( $chosen, $names, true ) ? $chosen : '';
+		}
+		return null === ToolList::offered( $c ) ? self::pick_name( $names, $purpose ) : '';
+	}
+
+	/**
+	 * First tool name that fits the purpose by its words.
 	 *
 	 * @param string[] $names   Allowed names.
 	 * @param string   $purpose search, fetch or map.
 	 */
-	private static function pick_name( array $names, string $purpose ): string {
+	public static function pick_name( array $names, string $purpose ): string {
 		if ( 'map' === $purpose ) {
 			return (string) ( array_values( preg_grep( self::MAP_NAME, $names ) ?: array() )[0] ?? '' );
 		}
@@ -249,7 +277,7 @@ final class ConnectorSource {
 	 * @return string|null The answer (may be empty), null when the call failed or did not go out.
 	 */
 	private static function call( Connector $c, string $purpose, string $input, array $options ): ?string {
-		$name = self::pick_name( self::offered( $c, $purpose ), $purpose );
+		$name = self::tool_for( $c, self::offered( $c, $purpose ), $purpose );
 		if ( '' === $name ) {
 			return null;
 		}
@@ -351,6 +379,10 @@ final class ConnectorSource {
 		$domains = array_values( array_filter( array_map( 'strval', (array) ( $options['include_domains'] ?? array() ) ) ) );
 		if ( 'search' === $purpose && $domains && isset( $props['include_domains'] ) ) {
 			$args['include_domains'] = $domains;
+		}
+		if ( 'search' === $purpose && $domains && isset( $props['allowedDomains'] ) ) {
+			// Apify takes hosts only, at most ten; the hits are filtered again afterwards.
+			$args['allowedDomains'] = array_slice( array_values( array_unique( array_map( static fn( string $d ): string => explode( '/', (string) preg_replace( '#^https?://#', '', $d ) )[0], $domains ) ) ), 0, 10 );
 		}
 		return $args;
 	}

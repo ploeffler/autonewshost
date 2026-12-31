@@ -32,7 +32,10 @@ final class Connector {
 	 * @param int    $max_calls  Tool calls in one check (0 = off).
 	 * @param string $cost_limit Cost limit per day in the site currency (empty or 0 = off).
 	 * @param string $run_cap    Highest price of one service run in US dollars.
-	 * @param bool   $extended   fal only: the administration allows tools that cost money or change the library.
+	 * @param bool   $extended    fal only: the administration allows tools that cost money or change the library.
+	 * @param string $search_tool Own connector: tool for the web search ("" = none chosen).
+	 * @param string $fetch_tool  Own connector: tool for the page text.
+	 * @param string $map_tool    Own connector: tool for the addresses of a site.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -47,7 +50,10 @@ final class Connector {
 		public readonly int $max_calls = 5,
 		public readonly string $cost_limit = '',
 		public readonly string $run_cap = '0.5',
-		public readonly bool $extended = false
+		public readonly bool $extended = false,
+		public readonly string $search_tool = '',
+		public readonly string $fetch_tool = '',
+		public readonly string $map_tool = ''
 	) {}
 
 	/**
@@ -56,8 +62,7 @@ final class Connector {
 	 * @return string[]
 	 */
 	public function listed(): array {
-		$names = preg_split( '/[\s,;]+/', $this->tools ) ?: array();
-		return array_values( array_unique( array_filter( array_map( static fn( string $n ): string => (string) preg_replace( '/[^A-Za-z0-9_.\-]/', '', $n ), $names ) ) ) );
+		return ToolList::names( $this->tools );
 	}
 
 	/**
@@ -191,7 +196,10 @@ final class Connector {
 			max( 0, (int) ( $a['max_calls'] ?? 5 ) ),
 			(string) ( $a['cost_limit'] ?? '' ),
 			(string) ( $a['run_cap'] ?? '0.5' ),
-			(bool) ( $a['extended'] ?? false )
+			(bool) ( $a['extended'] ?? false ),
+			(string) ( $a['search_tool'] ?? '' ),
+			(string) ( $a['fetch_tool'] ?? '' ),
+			(string) ( $a['map_tool'] ?? '' )
 		);
 	}
 }
