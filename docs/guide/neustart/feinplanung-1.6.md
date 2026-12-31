@@ -26,6 +26,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Moderation im Video: eigenes Bild, fehlendes Erscheinungsbild (bisher 1.6.1) | #529, #535 | N-D |
 | Kein stilles Ausweichen auf OpenHands (bisher 1.6.1) | #533 | N-E |
 | Abgelehntes Video (Inhaltsprüfung) verständlich melden (bisher 1.6.1) | #538 | N-F |
+| Avatar-Dienst: kleinere Bildgröße und günstigeres Modell | #541 | N-G |
 | Abschluss und Release | – | X-A, R-A |
 
 ## 2. Wellen
@@ -41,7 +42,8 @@ Die Nummern schließen an 1.5 an.
 | 35 | V-E, M-A | L, M | Welle 34 gemergt |
 | 36 | N-A, N-C | M, S | sofort, neben Welle 35 (eigene Dateien) |
 | 37 | N-B, N-D, N-E, N-F | L, M, L, M | Wellen 35 und 36 gemergt |
-| 38 | X-A, dann R-A | L, S | Welle 37 gemergt; R-A nach bestandener Gesamtabnahme und erst, wenn Peter den Halt aufhebt |
+| 38 | N-G | L | Welle 37 gemergt |
+| 39 | X-A, dann R-A | L, S | Welle 38 gemergt; R-A nach bestandener Gesamtabnahme und erst, wenn Peter den Halt aufhebt |
 
 **Warum diese Reihenfolge**
 
@@ -172,11 +174,14 @@ Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hän
 ### N-F Abgelehntes Video verständlich melden
 M · Welle 37 · #538 (Peter, 31.12.2026: „538 bitte auch noch“). Nach V-E und N-A, weil beide dieselben Dateien ändern. Die Inhaltsprüfung wird nicht gelockert, nichts wird von selbst neu bestellt.
 
+### N-G Bildgröße und Videomodell beim Avatar-Dienst
+L · Welle 38 · #541 (Peter, 31.12.2026: „#541 auch noch?“). Nach N-F, weil beide `Render/Avatar/`, `Anchor/` und `Clip/` ändern; dazu `Show/Readiness.php`. Teil A (Bildgröße je Modell mit eigenem Preis) und C (Schnitt mit mindestens 720p). Teil B (LTX in 480p) ist noch zu entscheiden.
+
 ### X-A Abschluss
-L · Welle 38 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
+L · Welle 39 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.6
-S · Welle 38 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. **Halt** (Peter, 31.12.2026, 14:51 UTC: „Vor dem veröffentlichen warten bitte“): Der Versions-PR wird vorbereitet, aber erst gemergt, wenn Peter den Halt aufhebt.
+S · Welle 39 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. **Halt** (Peter, 31.12.2026, 14:51 UTC: „Vor dem veröffentlichen warten bitte“): Der Versions-PR wird vorbereitet, aber erst gemergt, wenn Peter den Halt aufhebt.
 
 ## 5. Ausführung im Mischbetrieb
 
@@ -191,7 +196,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
 | Claude | V-B bis V-E, Z-C, F-A | Schlüssel und Kosten |
 | OpenHands | N-C, N-D | klar umrissene Dateien und Prüfungen |
-| Claude | N-A, N-B, N-E, N-F | Zugänge und Kosten |
+| Claude | N-A, N-B, N-E, N-F, N-G | Zugänge und Kosten |
 | Claude | R-A | Release |
 
 ## 6. Entscheidungen (Peter, 31.12.2026, Karten)
@@ -229,6 +234,6 @@ Jeweils einzeln, erst wenn es so weit ist:
 
 - Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten. **Ausnahme:** Mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme, das kostet je Folge.
 - Die Abnahmepunkte aus #498.
-- Die Abnahmepunkte aus #516, #523, #524, #526, #528, #529, #533, #535 und #538.
+- Die Abnahmepunkte aus #516, #523, #524, #526, #528, #529, #533, #535, #538 und #541.
 - Ein unerprobter Sandbox-Treiber ist ab Werk aus und als „unerprobt“ gekennzeichnet; X-A nennt ihn im Abnahmebericht.
 - Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472, #482 und #492, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
