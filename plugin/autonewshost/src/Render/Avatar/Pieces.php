@@ -97,6 +97,8 @@ final class Pieces {
 					'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
 					'person'    => $person['id'],
 				) + array_diff_key( $person, array( 'id' => 0 ) );
+				$size  = Config::size( Config::model() );
+				$order = $order + ( '' === $size ? array() : array( 'size' => $size ) );
 				$clip  = Clip::create( $order + ( $both ? array() : Figure::for_clip( $model, $person['id'], $person['picture'] ) ) );
 				if ( $both ) {
 					// The picture shows two, so the clip belongs to neither of them alone.

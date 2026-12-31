@@ -21,9 +21,11 @@ interface SoundDriver extends Driver {
 
 	/**
 	 * Models by id, the default first. `usd_per_minute` is the list price, `max_seconds` the
-	 * longest sound; `max_known` is false if that is a careful value of this plugin.
+	 * longest sound; `max_known` is false if that is a careful value of this plugin. `sizes` are
+	 * the picture sizes that can be ordered, by id, the usual one first, each with its `label`
+	 * and `usd_per_minute`; `untested` marks a model never ordered with this plugin.
 	 *
-	 * @return array<string,array{label:string,usd_per_minute:float,max_seconds:int,max_known:bool}>
+	 * @return array<string,array{label:string,usd_per_minute:float,max_seconds:int,max_known:bool,sizes?:array<string,array<string,mixed>>,untested?:bool}>
 	 */
 	public function models(): array;
 

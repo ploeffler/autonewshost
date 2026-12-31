@@ -87,7 +87,8 @@ final class Clip {
 	 * A new piece.
 	 *
 	 * @param array<string,mixed> $order sentences: spoken text; language: code; model: one of the
-	 *                                   service; picture: file the video starts with; presenter:
+	 *                                   service; size: of the picture, only if it is not the usual
+	 *                                   one of the model; picture: file the video starts with; presenter:
 	 *                                   name; voice: voice on this server, may be empty;
 	 *                                   paid_voice: voice of the service, may be empty; title: of
 	 *                                   the show; overlay: disclosure; motion: directions for
@@ -504,7 +505,8 @@ final class Clip {
 			$clip['model'],
 			(int) ( $clip['attachment'] ?? 0 ),
 			(int) ( $clip['person'] ?? 0 ),
-			...self::figure( $clip )
+			...self::figure( $clip ),
+			size: (string) ( $clip['size'] ?? '' )
 		);
 		$clip    = $this->pay( $clip, self::SENDING, self::FILMING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
 		self::clean( $clip );
@@ -540,7 +542,8 @@ final class Clip {
 				$clip['seconds'],
 				$half['picture'],
 				Motion::prompt( $clip['language'] ),
-				$clip['model']
+				$clip['model'],
+				size: (string) ( $clip['size'] ?? '' )
 			);
 			$clip    = $this->pay( $clip, self::SENDING, self::SENDING, self::VIDEO, $cost, fn(): string => $this->driver->submit( $request, $this->key ) );
 

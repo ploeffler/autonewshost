@@ -1386,7 +1386,9 @@ final class Production {
 				$best = $size;
 			}
 		}
-		$scale = min( 1, 1920 / max( 1, ...$best ) );
+		// Small clips are scaled up, the longer side never beyond 1920.
+		$up    = max( 1, Composer::SHORTER_SIDE / max( 1, min( $best ) ) );
+		$scale = min( $up, 1920 / max( 1, ...$best ) );
 		return array_map( static fn( int $side ): int => max( 2, 2 * (int) round( $side * $scale / 2 ) ), $best );
 	}
 
@@ -1494,7 +1496,8 @@ final class Production {
 	 */
 	private function clip( int $i ): Clip {
 		$show  = (int) $this->state['show_id'];
-		$price = Config::price( (string) $this->state['pieces'][ $i ]['clip']['model'] );
+		$clip  = $this->state['pieces'][ $i ]['clip'];
+		$price = Config::price( (string) $clip['model'], (string) ( $clip['size'] ?? '' ) );
 		if ( $price <= 0 ) {
 			throw new RenderException( 'The price of the model is missing.' );
 		}

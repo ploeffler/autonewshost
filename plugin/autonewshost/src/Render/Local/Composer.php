@@ -47,6 +47,17 @@ final class Composer {
 	/**
 	 * Frames per second of an episode joined from the clips of an avatar service.
 	 */
+	/**
+	 * Least shorter side of a finished video, so that the disclosure and other writing stay
+	 * readable when a service delivers a small picture.
+	 */
+	public const SHORTER_SIDE = 720;
+
+	/**
+	 * Filter that makes both sides even and scales a smaller picture up to SHORTER_SIDE.
+	 */
+	public const READABLE = 'scale=trunc(iw*max(1\\,' . self::SHORTER_SIDE . '/min(iw\\,ih))/2)*2:trunc(ih*max(1\\,' . self::SHORTER_SIDE . '/min(iw\\,ih))/2)*2';
+
 	public const FPS = 25;
 
 	/**
@@ -820,5 +831,16 @@ final class Composer {
 			array_push( $arguments, '-metadata', $key . '=' . $value );
 		}
 		return $arguments;
+	}
+
+	/**
+	 * A size as READABLE makes it.
+	 *
+	 * @param array{0:int,1:int} $size Width and height.
+	 * @return array{0:int,1:int}
+	 */
+	public static function readable( array $size ): array {
+		$scale = max( 1, self::SHORTER_SIDE / max( 1, min( $size ) ) );
+		return array_map( static fn( int $side ): int => 2 * intdiv( (int) round( $side * $scale ), 2 ), $size );
 	}
 }

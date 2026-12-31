@@ -407,10 +407,10 @@ class AvatarRenderer implements Contract {
 		$composer = new Composer( $this->host, $this->process );
 		$insert   = '';
 		if ( '' !== $breaking ) {
-			$size   = array_map( static fn( int $side ): int => 2 * intdiv( $side, 2 ), $composer->size( $dir, 'in.mp4', 900 ) );
+			$size   = Composer::readable( $composer->size( $dir, 'in.mp4', 900 ) );
 			$insert = ',' . Composer::corner( $dir, $breaking, $size );
 		}
-		$filter = 'scale=trunc(iw/2)*2:trunc(ih/2)*2' . $insert . ',drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white'
+		$filter = Composer::READABLE . $insert . ',drawtext=fontfile=font.ttf:expansion=none:textfile=overlay.txt:fontcolor=white'
 			. ':fontsize=h/28:box=1:boxcolor=black@0.7:boxborderw=12:x=w-text_w-h/30:y=h-text_h-h/30,format=yuv420p';
 		$output = $this->process->run(
 			array_merge(
