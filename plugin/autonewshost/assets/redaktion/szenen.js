@@ -11,7 +11,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, RadioControl, SelectControl, TextareaControl, TextControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
-	const { Failure, Form, Header, List, Loading, link, notify, useData } = api;
+	const { Failure, Form, Header, List, Loading, Working, isWorking, link, notify, useData } = api;
 
 	const AREA = 'szenen';
 	const REST = '/autonewshost/v1/sendungen/studios';
@@ -763,7 +763,7 @@ a.anh-z-tile:hover { border-color: var(--field); }
 		return el(
 			Fragment,
 			null,
-			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, states[ job.state ], job.error && ' ' + job.error ),
+			el( Working, { running: isWorking( job.state ), error: bad }, states[ job.state ], job.error && ' ' + job.error ),
 			el( 'p', { className: 'anh-z-soft' }, job.model + ', ' + dollars( job.usd ) ),
 			! job.open && el(
 				'div',
