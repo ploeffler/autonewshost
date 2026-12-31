@@ -23,6 +23,9 @@ if ( ! function_exists( 'anh_nd_http_next' ) ) {
 }
 if ( ! function_exists( 'wp_safe_remote_post' ) ) {
 	function wp_safe_remote_post( $url, $args = array() ) {
+		if ( str_starts_with( $url, 'https://mcp.fal.ai/' ) ) {
+			return new WP_Error( 'no_mcp', 'no MCP server here' ); // Orders then take the queue, see McpJobs.
+		}
 		return anh_nd_http_next( 'POST', $url, $args );
 	}
 }

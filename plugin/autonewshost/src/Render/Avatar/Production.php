@@ -769,6 +769,8 @@ final class Production {
 				throw new RenderException( 'The video of the avatar service is missing or too large.' );
 			}
 			$size = $this->composer()->size( $this->dir(), $name, 60 );
+			$clip = $this->clip( $i );
+			$clip->settle( $piece['clip']['order'], Clip::VIDEO, $clip->price( $piece['clip'], $piece['clip']['seconds'] )['video'] );
 		} catch ( \Throwable $error ) {
 			$this->remove( $name );
 			$misses = ( $piece['misses'] ?? 0 ) + 1;
@@ -1344,6 +1346,11 @@ final class Production {
 				}
 			},
 			function ( string $kind, int $cost ) use ( $i, $show ): void {
+				if ( $cost < 0 ) {
+					Limits::release( -$cost, $show );
+					$this->change( $i, array( 'paid' => max( 0, $this->state['pieces'][ $i ]['paid'] + $cost ) ) );
+					return;
+				}
 				Usage::add(
 					AvatarRenderer::CALL,
 					array(

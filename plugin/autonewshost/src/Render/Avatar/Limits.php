@@ -69,6 +69,24 @@ final class Limits {
 	}
 
 	/**
+	 * Takes the cost of an order that was free out of the limits. Orders of the same price count
+	 * alike, so the newest of them is emptied.
+	 *
+	 * @param int $cost Millionths of a US dollar.
+	 * @param int $show Show.
+	 */
+	public static function release( int $cost, int $show ): void {
+		global $wpdb;
+		$table = Schema::table( 'usage' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- own table.
+		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET cost_micro = 0 WHERE call_type = %s AND show_id = %d AND cost_micro = %d ORDER BY id DESC LIMIT 1", AvatarRenderer::CALL, $show, $cost ) );
+		$borrowed = Config::borrowed();
+		if ( $borrowed ) {
+			Usage::release( $borrowed, $cost / 1000000 );
+		}
+	}
+
+	/**
 	 * Daily limit of the service in millionths of a US dollar.
 	 */
 	public static function daily(): int {

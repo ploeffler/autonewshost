@@ -16,7 +16,8 @@ use Autonewshost\Render\Avatar\FalDriver;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Read from https://fal.ai/docs/platform-apis/v1/models/requests/by-endpoint, free of charge. The
+ * Read over MCP (McpJobs), else from https://fal.ai/docs/platform-apis/v1/models/requests/by-endpoint,
+ * free of charge. The
  * orders can come from any program that uses the account, so nothing in them is trusted, and
  * nothing of them is stored, cached or logged.
  */
@@ -28,6 +29,7 @@ final class SoundOrders {
 	public const DAYS = 90;
 
 	private const PER_PAGE = 20;
+	private const MCP      = 'mcp:';
 	private const MAX_TEXT = 140;
 
 	/**
@@ -40,6 +42,18 @@ final class SoundOrders {
 	 * @throws \RuntimeException With a text for people.
 	 */
 	public static function page( Connection $c, int $member, string $cursor = '' ): array {
+		// A cursor belongs to the way it came from.
+		$mcp  = str_starts_with( $cursor, self::MCP );
+		$data = '' === $cursor || $mcp ? ( new McpJobs( $c ) )->history( FalDriver::SPEECH, self::PER_PAGE, substr( $cursor, $mcp ? strlen( self::MCP ) : 0 ) ) : null;
+		if ( $data ) {
+			return array(
+				'items'  => array_map( static fn( array $row ): array => self::item( $row, $member ), $data['items'] ),
+				'cursor' => '' === $data['cursor'] ? '' : self::MCP . $data['cursor'],
+			);
+		}
+		if ( $mcp ) {
+			$cursor = ''; // Starts again the other way.
+		}
 		$query = array(
 			'endpoint_id' => FalDriver::SPEECH,
 			'expand'      => 'payloads',

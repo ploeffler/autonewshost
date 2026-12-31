@@ -166,6 +166,20 @@ final class Clip {
 	}
 
 	/**
+	 * Takes a fetched order out of the limits if the service says that it was free. The count
+	 * callback gets its price as a negative number.
+	 *
+	 * @param string $order Order.
+	 * @param string $kind  SOUND or VIDEO.
+	 * @param int    $cost  Price that was counted.
+	 */
+	public function settle( string $order, string $kind, int $cost ): void {
+		if ( $this->driver instanceof Gratis && $this->driver->was_free( $order ) ) {
+			( $this->count )( $kind, -$cost );
+		}
+	}
+
+	/**
 	 * Counts an order nobody knows the end of.
 	 *
 	 * @param string $kind SOUND or VIDEO.
@@ -309,6 +323,7 @@ final class Clip {
 		}
 		try {
 			$this->driver->download( $clip['order'], $this->key, $dir . '/in.mp3' );
+			$this->settle( $clip['order'], self::SOUND, $this->sound_price( $clip ) );
 			$this->process->run(
 				array( $this->host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mp3', '-i', 'in.mp3', '-vn', '-ac', '1', '-ar', '24000', '-c:a', 'pcm_s16le', 'out.wav' ),
 				300,

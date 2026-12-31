@@ -1435,7 +1435,7 @@ final class Images {
 			}
 			try {
 				$estimate = Fal::class === $class ? Fal::estimate( $c ) : OpenAIImage::PRICE;
-				$result   = Gate::call( $c, static fn( Connection $x ): array => $class::generate( $x, $prompt ), $estimate );
+				$result   = Gate::call( $c, static fn( Connection $x ): array => $class::generate( $x, $prompt ), $estimate, static fn( array $made ): float => empty( $made['free'] ) ? (float) $estimate : 0.0 );
 				$file     = self::result_file( $result );
 			} catch ( \Throwable $e ) {
 				$errors[] = $c->label . ': ' . \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $c );

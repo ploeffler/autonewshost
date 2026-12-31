@@ -8,6 +8,7 @@
 namespace Autonewshost\Render\Avatar;
 
 use Autonewshost\Fal\Importer;
+use Autonewshost\Fal\McpJobs;
 use Autonewshost\Fal\RelayError;
 use Autonewshost\Fal\Shelf\Shows;
 use Autonewshost\Newsdesk\AI\Base;
@@ -26,13 +27,14 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; AvatarRenderer masks and stores the text.
 
 /**
- * Works through the queue of fal. Picture and sound go into the file storage of fal, where they
- * expire after a day; a picture kept at fal (Fal\Shelf) is used from there. An order is kept as
- * its status, result and cancel address.
+ * Orders over MCP, else through the queue of fal (see Fal\McpJobs). Picture and sound go into the
+ * file storage of fal, where they expire after a day; MCP cannot set that date. A picture kept at
+ * fal (Fal\Shelf) is used from there. An order is kept as its status, result and cancel address,
+ * with its request number.
  *
  * Fields, prices and limits as read at fal on PRICES_FROM, see docs/avatare.md.
  */
-final class FalDriver implements SoundDriver, Checkable, Expressive {
+final class FalDriver implements SoundDriver, Checkable, Expressive, Gratis {
 
 	public const ID = 'fal';
 
@@ -87,6 +89,13 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 	private const MAX_PROMPT    = 1200; // HeyGen; enough for the others.
 	private const MAX_REDIRECTS = 3;
 
+	/**
+	 * Orders that fal reported as free, by their request number.
+	 *
+	 * @var array<string,true>
+	 */
+	private array $free = array();
+
 	public function id(): string {
 		return self::ID;
 	}
@@ -137,7 +146,8 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 				'audio_setting'  => array( 'format' => 'mp3' ),
 				'output_format'  => 'url',
 			),
-			$key
+			$key,
+			mb_strlen( $text ) * $this->speech()['usd_per_1000'] / 1000
 		);
 	}
 
@@ -206,7 +216,7 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 		} catch ( \Throwable $error ) {
 			throw new Rejected( $error->getMessage() ); // Nothing is ordered yet.
 		}
-		return $this->order( $request->model, self::body( $request, $picture, $sound ), $key );
+		return $this->order( $request->model, self::body( $request, $picture, $sound ), $key, $request->seconds / 60 * self::MODELS[ $request->model ]['usd_per_minute'] );
 	}
 
 	/**
@@ -250,10 +260,22 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 	 * @param string              $endpoint Endpoint.
 	 * @param array<string,mixed> $body     Input.
 	 * @param string              $key      Key.
+	 * @param float               $usd      List price.
 	 * @return string Addresses of the order.
 	 * @throws Rejected|RenderException If it is refused, or if nobody knows.
 	 */
-	private function order( string $endpoint, array $body, string $key ): string {
+	private function order( string $endpoint, array $body, string $key, float $usd ): string {
+		$mcp = McpJobs::with_key( $key );
+		if ( $mcp->ready() ) {
+			try {
+				return (string) wp_json_encode( $mcp->submit( $endpoint, $body, wp_generate_uuid4(), $usd ) );
+			} catch ( RelayError $error ) {
+				// fal may have it: never a second order. Else the queue may take it.
+				if ( $error->unclear ) {
+					throw new RenderException( 'fal.ai: ' . $error->getMessage() );
+				}
+			}
+		}
 		try {
 			$answer = Fal::call( 'POST', Fal::QUEUE . $endpoint, self::account( $key ), $body );
 		} catch ( \RuntimeException $error ) {
@@ -272,6 +294,10 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 	}
 
 	public function poll( string $remote, string $key ): Status {
+		$read = McpJobs::with_key( $key )->read( (array) json_decode( $remote, true ) );
+		if ( $read ) {
+			return null === $read['result'] ? new Status( Status::RUNNING, 50, 'fal.ai' ) : new Status( Status::DONE, 100 );
+		}
 		$answer = Fal::call( 'GET', self::address( $remote, 'status_url' ), self::account( $key ) );
 		$state  = (string) ( $answer['status'] ?? '' );
 		if ( 'COMPLETED' !== $state ) {
@@ -282,8 +308,16 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 		return empty( $error ) ? new Status( Status::DONE, 100 ) : new Status( Status::FAILED, 0, 'fal.ai: ' . ( is_string( $error ) ? $error : (string) wp_json_encode( $error ) ) );
 	}
 
+	public function was_free( string $remote ): bool {
+		return isset( $this->free[ self::address( $remote, 'request_id' ) ] );
+	}
+
 	public function download( string $remote, string $key, string $path ): void {
-		$result = Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
+		$read = McpJobs::with_key( $key )->read( (array) json_decode( $remote, true ) );
+		if ( ! empty( $read['free'] ) ) {
+			$this->free[ self::address( $remote, 'request_id' ) ] = true;
+		}
+		$result = $read['result'] ?? Fal::call( 'GET', self::address( $remote, 'response_url' ), self::account( $key ) );
 		$url    = (string) ( $result['video']['url'] ?? $result['audio']['url'] ?? '' );
 		// Redirects are followed by hand, so that each address is checked.
 		for ( $hop = 0; $hop <= self::MAX_REDIRECTS; $hop++ ) {
@@ -318,6 +352,9 @@ final class FalDriver implements SoundDriver, Checkable, Expressive {
 	}
 
 	public function cancel( string $remote, string $key ): void {
+		if ( McpJobs::with_key( $key )->cancel( (array) json_decode( $remote, true ) ) ) {
+			return;
+		}
 		$url = self::address( $remote, 'cancel_url' );
 		if ( '' !== $url ) {
 			wp_safe_remote_request(

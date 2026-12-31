@@ -54,6 +54,27 @@ Ein Auftrag wird genau einmal gesendet. Bricht die Verbindung dabei ab, weiß ni
 
 Kosten zählen, sobald fal den Auftrag angenommen hat, auch wenn dort danach kein Bild entsteht. Lehnt fal ihn sofort ab, kostet er nichts.
 
+### Aufträge über MCP
+
+Preis, Bestellung, Stand, Ergebnis und Abbruch von Bildern, Videos und Ton laufen über den MCP-Server von fal (`Fal\McpJobs`), mit dem Schlüssel der fal-Verbindung. Vor jeder Bestellung vergleicht ANH die Werkzeuge mit dem, was es kennt.
+
+| Aufruf | Werkzeug über MCP | Bisheriger Weg dahinter |
+|---|---|---|
+| Preis eines Bilds | `estimate_cost` | `api.fal.ai` |
+| Bestellung | `submit_jobs`, nach verlorener Antwort `get_submission` | `queue.fal.run` |
+| Stand und Ergebnis | `wait_for_jobs` | `queue.fal.run` |
+| Abbruch | `cancel_job` | `queue.fal.run` |
+| Frühere Töne | `search_request_history` | `api.fal.ai` |
+| Dateien hochladen (Startbild, Ton, Vorlagen, LoRA) | keines: über MCP lässt sich kein Ablauf setzen | `rest.fal.ai` |
+
+- Gelesen wird auf dem alten Weg, sobald MCP keine klare Antwort gibt.
+- Bestellt wird dort nur, wenn fal den Auftrag über MCP sicher nicht angenommen hat. Weiß es niemand, gilt er als unklar und bezahlt und wird nie neu bestellt.
+- Aufträge, die beim Update laufen, werden wie bisher abgeholt.
+- Vorlagenbilder liegen für diesen Weg einen Tag im Speicher von fal; ihre Adresse kann laden, wer sie kennt.
+- **Freie Generierungen:** Meldet fal ein Ergebnis als `free: true`, zählt es nicht gegen die Grenzen. Bis dahin und wenn fal nichts meldet, zählt der volle Preis. ANH wechselt dafür nie das Modell.
+
+**Noch nicht mit einem echten Konto geprüft:** Die Formen der Antworten dieser Werkzeuge beschreibt fal nicht. Sie sind nur mit nachgestellten Antworten getestet. Der erste bezahlte Lauf zeigt, ob sie stimmen.
+
 ## Szenen eines Studios
 
 Im Bereich **Studioszenen** (siehe [studio.md](studio.md#szenen)) kann auch die Redaktion Bilder bestellen, wenn sie das Studio verwalten darf. Sie sieht dort weder die Figuren und Sammlungen des Kontos noch die Grenzen, nur den Preis und den Grund, falls etwas nicht geht. Es gelten dieselben Grenzen, die die Administration festlegt.
