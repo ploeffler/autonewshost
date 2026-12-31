@@ -19,6 +19,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Ganze digitale Figur beim Video | #465 | F-A |
 | Mund-Einstellungen beim Avatar-Dienst ausblenden (nachgeplant am 31.12.2026) | #492 | F-A |
 | Moderation „eingeblendet“ oder „in der Szene“, mit Platz | #482 | M-A |
+| Alle Videowege sprechen mit fal oder ElevenLabs, Piper als Ersatz (nachgeplant am 31.12.2026) | #498 | TO-A |
 | Abschluss und Release | – | X-A, R-A |
 
 ## 2. Wellen
@@ -28,14 +29,15 @@ Die Nummern schließen an 1.5 an.
 | Welle | Zeilen | Größen | Start, wenn |
 |---|---|---|---|
 | 31 | S-A, I-A, V-A, E-A, K-A | S, M, M, M, L | v1.5 veröffentlicht, Bau freigegeben, dieser Plan gemergt |
-| 32 | P-A, E-B, T-A, Z-A, V-B | S, L, M, M, M | Welle 31 gemergt |
-| 33 | T-B, Z-B, V-C, F-A | M, L, M, L | Welle 32 gemergt |
+| 32 | TO-A, E-B, T-A, Z-A, V-B | L, L, M, M, M | Welle 31 gemergt |
+| 33 | P-A, T-B, Z-B, V-C, F-A | S, M, L, M, L | Welle 32 gemergt |
 | 34 | Z-C, V-D, K-B | L, M, M | Welle 33 gemergt |
 | 35 | V-E, M-A | L, M | Welle 34 gemergt |
 | 36 | X-A, dann R-A | L, S | Welle 35 gemergt; R-A nach bestandener Gesamtabnahme |
 
 **Warum diese Reihenfolge**
 
+- TO-A kommt früh, weil T-B und Z-C auf der fertigen Stimme aufbauen. P-A ist dafür in Welle 33.
 - S-A berührt viele Skripte der Redaktion und läuft deshalb zuerst.
 - E-B braucht die Anmeldung aus E-A.
 - V-C und V-D bauen auf der gemeinsamen Schicht V-B auf. V-E ändert `Render/Avatar/` und kommt nach Z-C.
@@ -57,11 +59,12 @@ Die Nummern schließen an 1.5 an.
 | `src/Script/`, `src/Show/`, `assets/show-formats/` | K-A | Z-A | T-B | K-B | – |
 | `src/Newsdesk/OAuth/`, `seite/` | E-A | – | – | – | – |
 | `src/Newsdesk/Publish/`, `src/Stats/` | – | E-B | – | – | – |
-| `src/Style/`, `src/Fal/` | – | T-A | T-B (`Style/`) | – | – |
+| `src/Style/`, `src/Fal/` (ohne `SoundOrders.php`) | – | T-A | T-B (`Style/`) | – | – |
 | `src/Render/Avatar/` | – | – | F-A | Z-C | V-E |
 | `src/Render/Local/`, `worker/` | V-A | – | – | Z-C (`worker/`) | V-E (`Local/Composer.php`) |
-| `src/Render/Sandbox/` (neu), `src/Render/OpenHands/Package.php` | – | V-B | V-C | V-D | V-E |
+| `src/Render/Sandbox/` (neu), `src/Render/OpenHands/Package.php` (in Welle 32 bei TO-A) | – | V-B | V-C | V-D | V-E |
 | `docker/`, `.github/workflows/docker.yml` | I-A | – | – | – | – |
+| `src/Render/Core/`, `src/Render/Local/`, `worker/`, `src/Render/OpenHands/` (samt `Package.php`), `src/Render/Avatar/` (`FalDriver`, `PersonVoice`), `src/Fal/SoundOrders.php`, `src/Rest/Stimme.php`, `assets/redaktion/stimme.js`, `redaktion.js` | – | TO-A | – | – | – |
 
 `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A; die Zeilen nennen ihre Texte im PR unter „Doku“ und ergänzen die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
 
@@ -72,8 +75,11 @@ Die Issues sind die Auftragsbeschreibung. Hier steht nur, was dazukommt oder abw
 ### S-A Symbol für laufende Aufträge
 S · Welle 31 · #470, wie dort beschrieben, samt den weiteren Stellen aus Punkt 3. `sendungen.js` gehört in Welle 31 K-A; das Symbol dort ergänzt Z-A.
 
+### TO-A Stimme von fal auf allen Videowegen
+L · Welle 32 · #498 (Entscheidungen 10 bis 12). Die Website bestellt den Ton bei fal, OpenHands und der eigene Server bauen daraus weiter selbst das Bild. ElevenLabs-Stimmen über fal. Ohne Stimme vom Dienst spricht Piper, mit Hinweis an der Folge. Kein Schlüssel geht an OpenHands. I-A und V-A bleiben, wie sie sind.
+
 ### P-A Redaktion als App
-S · Welle 32 · #305. Manifest, Symbole 192 und 512 Pixel und für iPhones, „Als App installieren“ im Kontomenü. Kein Service Worker, keine Offline-Seite.
+S · Welle 33 · #305. Manifest, Symbole 192 und 512 Pixel und für iPhones, „Als App installieren“ im Kontomenü. Kein Service Worker, keine Offline-Seite.
 
 ### I-A FFmpeg und Piper im Image
 M · Welle 31 · #472, wie dort vorgeschlagen (Deutsch und Englisch eingebaut). `docker.yml` wird geändert, aber nicht ausgelöst. Vor einem Image zu 2.0 sind die Lizenzpflichten zu klären.
@@ -148,6 +154,7 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | Wer | Zeilen | Warum |
 |---|---|---|
 | OpenHands | S-A, P-A, V-A, T-A, Z-B, K-B, M-A, X-A | klar umrissene Dateien und Prüfungen |
+| Claude | TO-A | Kosten und Renderwege |
 | Claude | I-A | Workflow und Image |
 | Claude | E-A, E-B | Anmeldung, Veröffentlichung, Kosten |
 | Claude | K-A, T-B, Z-A | Regeln am Sprechtext, Kennzeichnung |
@@ -167,6 +174,9 @@ Vorschlag der Planung; Regeln in [`../arbeitsregeln.md`](../arbeitsregeln.md), A
 | 7 | Länge und Moderatoren bei „Kommentar und Analyse“ (#16)? | 4 Minuten, 1 bis 2 Personen. |
 | 8 | Moderation „in der Szene“ (#482): In welche Version, und für welche Videowege? | „1.6, nur Avatar-Dienst“, zusätzlich zu Entscheidung 1. |
 | 9 | #432 und #492 in 1.6? (Nachricht, keine Karte) | „bitte 432 und 492 mitnehmen nach 1.6“. |
+| 10 | Soll jeder Videoweg fal oder ElevenLabs nutzen? | „Ja, in 1.6“. |
+| 11 | Was kommt von dort, und was ohne Stimme vom Dienst? (zwei Karten) | „Die Stimme“; „Piper springt von selbst ein“. |
+| 12 | ElevenLabs auch direkt als Stimmdienst? | „Über fal, auch ElevenLabs-Stimmen“. |
 
 ## 7. Vor und während des Baus von Peter nötig
 
@@ -179,9 +189,11 @@ Jeweils einzeln, erst wenn es so weit ist:
 | Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
 | Zweiter Versuch mit zwei Stimmen | Z-C |
 | Probefolgen ansehen (#463, #465) | Gesamtabnahme |
+| Freiwillig: erste bezahlte Folge mit fal-Stimme auf OpenHands oder eigenem Server | TO-A |
 | Freiwillig: bezahlter Versuch, ob das Bildmodell den Platz in der Szene trifft (#482) | M-A |
 
 ## 8. Gesamtabnahme
 
-- Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten.
+- Ohne neue Schalter verhält sich 1.6 wie 1.5; Update mit unveränderten Rechten. **Ausnahme:** Mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme, das kostet je Folge.
+- Die Abnahmepunkte aus #498.
 - Die Abnahmepunkte aus #16, #305, #432, #435, #444, #463, #465, #470, #472, #482 und #492, mit nachgestellten Antworten und ohne bezahlte Aufrufe.
