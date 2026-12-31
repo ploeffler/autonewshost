@@ -8,7 +8,7 @@
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
 	const { Button, CheckboxControl, SelectControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, Loading, link, notify, useData } = api;
+	const { Failure, Form, Header, Loading, Working, isWorking, link, notify, useData } = api;
 
 	const AREA = 'startbilder';
 	const REST = '/autonewshost/v1/startbilder/';
@@ -449,7 +449,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		return el(
 			Part,
 			{ title: __( 'Order at fal', 'autonewshost' ) },
-			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, steps[ order.state ], order.error && ' ' + order.error ),
+			el( Working, { running: isWorking( order.state ), error: bad }, steps[ order.state ], order.error && ' ' + order.error ),
 			el( 'p', { className: 'anh-b-soft' }, dollars( order.usd ) ),
 			order.again && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, onClick: () => run( async () => onChange( await post( cellPath( show, cell ), { action: 'again' } ) ) ) }, __( 'Fetch again, free of charge', 'autonewshost' ) ) )
 		);

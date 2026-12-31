@@ -26,7 +26,7 @@
 	const { createElement: el, Fragment, useEffect, useState } = wp.element;
 	const { Button, SelectControl, TextareaControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Failure, Form, Header, Loading, go, link, notify, useData } = api;
+	const { Failure, Form, Header, Loading, Working, go, isWorking, link, notify, useData } = api;
 
 	const AREA = 'fal';
 	const REST = '/autonewshost/v1/fal';
@@ -700,7 +700,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 		return el(
 			Fragment,
 			null,
-			el( 'p', { className: 'anh-r-note' + ( bad ? ' is-error' : '' ), role: 'status' }, states[ job.state ], job.error && ' ' + job.error ),
+			el( Working, { running: isWorking( job.state ), error: bad }, states[ job.state ], job.error && ' ' + job.error ),
 			job.image && el( 'img', { className: 'anh-f-result', src: job.image.url, alt: job.prompt } ),
 			el( 'p', { className: 'anh-f-soft' }, job.model + ', ' + dollars( job.usd ) ),
 			! job.open && el(
