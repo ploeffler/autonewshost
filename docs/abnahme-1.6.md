@@ -9,6 +9,8 @@ Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 
 - **Prüfbericht:** `bin/verify.sh` mit eingerichteter WP-Testsuite (Lint, Unit-Tests, WP-Testsuite), vollständige Ausgabe im PR.
 - **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt (5.317 Texte, davon 297 neu in 1.6), alle 25 Sprachen nachgezogen, die 89 neuen Texte des Nachrichtenteils in die 22 maschinellen Sprachen übersetzt, `.mo` und die 750 JSON-Dateien der Skripte neu gebaut; die Übersetzungstests der Unit-Suite prüfen Vollständigkeit und Kopfzeilen.
 - **Doku gegen den Code:** `docs/rest.md` wurde gegen die in `src/Rest/` und `src/Newsdesk/` angemeldeten Wege abgeglichen, `docs/datenschutz.md` und `readme.txt` gegen die neuen Wege und Dienste der Wellen 31 bis 38.
+- **Update von 1.5:** In einer eigenen WordPress-Installation (PHP 8.4, MariaDB 11.8) wurde das Release v1.5 von GitHub installiert und aktiviert, danach mit `wp plugin install autonewshost.zip --force` auf den Stand dieses PR gesetzt (ZIP aus `bin/build-release.sh`). Vor und nach dem Update abgezogen: alle Rollen mit ihren Rechten, alle Tabellen und alle Optionen mit dem Präfix `anh_`. Ergebnis: 13 Rollen, 32 Tabellen, 17 Optionen, die Rechte Wort für Wort gleich. Das Update lässt die Rechte also unverändert.
+- **Ansichten in einer Installation:** In derselben Installation bauen `AutoNewsHost → Verbindungen` und `AutoNewsHost → Wartung` ohne PHP-Meldung auf (keine Zeile im `debug.log`); die Verbindungen zeigen die neuen Wege samt ElevenLabs und dem Hinweis „noch nicht erprobt“.
 
 **Nicht geprüft wurden echte Dienste.** Kein Aufruf ging an Anthropic, OpenAI, ElevenLabs, fal, eine Suche, einen Avatar-Dienst, Telegram, OpenHands oder ein Newsletter-Plugin; es entstanden keine Kosten. Docker-Images gibt es in 1.6 nicht (Entscheidung Peter, 31.12.2026, Karte „Automerge samt Release“), also auch keinen Durchlauf des Stapels.
 
@@ -22,6 +24,7 @@ Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 
 | Übersetzungen: `.pot` 5.317 Texte (297 neu), 25 Sprachen, 750 JSON-Dateien | Deutsch vollständig (5.317 Texte, keine Lücke); die 22 maschinellen Sprachen haben den ganzen Nachrichtenteil samt seinen 89 neuen Texten aus 1.6. Die 208 neuen Texte außerhalb des Nachrichtenteils bleiben dort englisch, wie schon in 1.5 |
 | `docs/rest.md` gegen `src/Rest/` und `src/Newsdesk/` | alle in 1.6 neuen Wege eingetragen: `GET /oauth/client`, `POST /sendungen/folgen/{id}/video-neu`, `POST /sendungen/folgen/{id}/gegenpositionen`, `POST /redaktion/mitarbeiter/{id}/figur`, `POST /newsdesk/connectors/{id}/tools`; dazu die neuen Felder an Sendung, Folge, Meldung und Person |
 | `readme.txt` und `docs/datenschutz.md` | neue Dienste und Datenflüsse eingetragen: Anthropic-Sandbox, OpenAI-Sandbox, ElevenLabs samt Anmeldedatei und Rücksprungseite, Senderstimme und Senderansage, Figur bei H3 Max, Stimme von fal auf allen Videowegen, Yep ohne Land |
+| Update von 1.5 | grün: Rollen, Rechte, Tabellen und `anh_`-Optionen vor und nach dem Update gleich (13 Rollen, 32 Tabellen, 17 Optionen); Einstellungsseiten bauen ohne PHP-Meldung auf |
 | Verhalten ohne neue Schalter | wie 1.5, außer: mit fal-Verbindung sprechen alle Videowege mit der fal-Stimme (kostet je Folge); beide Sandbox-Wege sind ab Werk aus |
 
 ## Was in 1.6 dazukam
@@ -70,8 +73,8 @@ Die Zeilen der Wellen 31 bis 38, wie sie in der Feinplanung 1.6 stehen, mit dem 
 - **Alle Videowege mit fal-Stimme (TO-A):** kein bezahlter Lauf über OpenHands oder den eigenen Server mit einer Stimme von fal.
 - **Suche und Gegenrecherche (N-A):** keine echte Suche; die echte Testsuche klickt Peter selbst.
 - **Werkzeugliste bei Konnektoren (N-B):** kein echter MCP-Server außer fal.
-- **Oberfläche im Browser:** von X-A nicht durchgeklickt; Rechner und Handy, Safari, Polylang und WPML, Multisite und andere Themes sind nicht geprüft.
-- **Update von 1.5:** in dieser Umgebung nicht durchgespielt; die Rechte bleiben unverändert, weil 1.6 keine neuen Rechte einführt.
+- **Oberfläche im Browser:** nur die beiden Einstellungsseiten geladen (siehe oben). Nicht durchgeklickt sind Redaktion, Sendungen, Folgen, Moderatorinnen und die installierbare App, weil die Testinstallation keine Inhalte hat; Rechner und Handy, Safari, Polylang und WPML, Multisite und andere Themes sind nicht geprüft.
+- **Update von 1.5 mit Inhalten:** durchgespielt ohne Sendungen, Moderatorinnen und Meldungen. Ein Update einer gefüllten Installation samt Rechten einzelner Redaktionen bleibt offen.
 
 ## Von Hand zu prüfen (Peter)
 
