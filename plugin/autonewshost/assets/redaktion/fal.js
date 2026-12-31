@@ -702,7 +702,7 @@ label.anh-f-tile .anh-f-text { flex-direction: row; align-items: center; gap: 8p
 			null,
 			el( Working, { running: isWorking( job.state ), error: bad }, states[ job.state ], job.error && ' ' + job.error ),
 			job.image && el( 'img', { className: 'anh-f-result', src: job.image.url, alt: job.prompt } ),
-			el( 'p', { className: 'anh-f-soft' }, job.model + ', ' + dollars( job.usd ) ),
+			el( 'p', { className: 'anh-f-soft' }, job.model + ', ' + dollars( job.usd ) + ( job.via ? ', ' + ( job.via === 'mcp' ? 'MCP' : 'queue.fal.run' ) : '' ) ),
 			! job.open && el(
 				'div',
 				{ className: 'anh-r-actions' },

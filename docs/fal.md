@@ -68,6 +68,7 @@ Preis, Bestellung, Stand, Ergebnis und Abbruch von Bildern, Videos und Ton laufe
 | Dateien hochladen (Startbild, Ton, Vorlagen, LoRA) | keines: über MCP lässt sich kein Ablauf setzen | `rest.fal.ai` |
 
 - Gelesen wird auf dem alten Weg, sobald MCP keine klare Antwort gibt.
+- Welchen Weg eine Bestellung genommen hat, steht beim Bild auf der fal-Seite und unter dem Probevideo (`MCP` oder `queue.fal.run`, beim Video erst der Ton, dann das Bild). Ältere Aufträge zeigen nichts.
 - Bestellt wird dort nur, wenn fal den Auftrag über MCP sicher nicht angenommen hat. Weiß es niemand, gilt er als unklar und bezahlt und wird nie neu bestellt.
 - Aufträge, die beim Update laufen, werden wie bisher abgeholt.
 - Vorlagenbilder liegen für diesen Weg einen Tag im Speicher von fal; ihre Adresse kann laden, wer sie kennt.
