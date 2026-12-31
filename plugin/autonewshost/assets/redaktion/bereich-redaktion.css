@@ -465,3 +465,12 @@
 	display: block;
 	overflow-wrap: anywhere;
 }
+
+.anh-red-letter h2 {
+	margin: 16px 0 4px;
+	font-size: 1.1rem;
+}
+
+.anh-red-letter p {
+	margin: 4px 0;
+}
