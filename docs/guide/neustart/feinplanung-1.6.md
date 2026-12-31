@@ -43,7 +43,7 @@ Die Nummern schließen an 1.5 an.
 | 36 | N-A, N-C | M, S | sofort, neben Welle 35 (eigene Dateien) |
 | 37 | N-B, N-D, N-E, N-F | L, M, L, M | Wellen 35 und 36 gemergt |
 | 38 | N-G | L | Welle 37 gemergt |
-| 39 | X-A, dann R-A | L, S | Welle 38 gemergt; R-A nach bestandener Gesamtabnahme und erst, wenn Peter den Halt aufhebt |
+| 39 | X-A, dann R-A | L, S | Welle 38 gemergt; R-A nach bestandener Gesamtabnahme |
 
 **Warum diese Reihenfolge**
 
@@ -181,7 +181,7 @@ L · Welle 38 · #541 (Peter, 31.12.2026: „#541 auch noch?“). Nach N-F, weil
 L · Welle 39 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.6
-S · Welle 39 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. **Halt** (Peter, 31.12.2026, 14:51 UTC: „Vor dem veröffentlichen warten bitte“): Der Versions-PR wird vorbereitet, aber erst gemergt, wenn Peter den Halt aufhebt.
+S · Welle 39 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. Der Halt vom 31.12.2026 ist aufgehoben (Peter, 16:54 UTC: „jetzt haben wir dann alles drinnen. wenn grün: veröffentlichen“): Nach allen Zeilen und X-A wird bei grünen Prüfungen veröffentlicht. Neues kommt nur auf Peters Wunsch dazu.
 
 ## 5. Ausführung im Mischbetrieb
 
