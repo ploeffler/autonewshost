@@ -18,6 +18,10 @@
 		"approval": "human_required",
 		"include_contradictory": true
 	},
+	"commentary": {
+		"roles": [ "known", "analysis", "counter" ],
+		"insert": "total"
+	},
 	"segments": [
 		{
 			"type": "intro",

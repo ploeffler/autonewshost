@@ -68,6 +68,10 @@ final class Editor {
 		if ( Commentary::COMMENT === $segment->role ) {
 			$opening = Commentary::opening( $segment->text, $script->language );
 		}
+		// The section says what follows before it says anything else.
+		if ( $segment->section ) {
+			$opening = trim( Commentary::leading( $segment->text, $script->language ) . ' ' . $opening );
+		}
 		return array(
 			'opening'    => $opening,
 			'disclosure' => str_contains( $segment->text, $label ) ? $label : '',

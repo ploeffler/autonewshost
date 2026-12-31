@@ -58,12 +58,15 @@ final class RoleWriter {
 	 * @param string[]             $roles    Roles of the format.
 	 * @param array<string,mixed>  $show     Show as for Writer::write().
 	 * @param string               $language Result of Language::of(), one with Phrases.
-	 * @param array<string,string> $wording  Style of newsroom and presenter.
-	 * @param array                $notes    Collects notes.
+	 * @param array<string,string> $wording    Style of newsroom and presenter.
+	 * @param array                $notes      Collects notes.
+	 * @param bool                 $attributed Whether the first block says where the story comes from and how
+	 *                                         well it is confirmed. A commentary section after the story needs
+	 *                                         neither, it says so itself.
 	 * @return Segment[]|string The reason if the story has to be left out.
 	 * @throws LimitReached|Unavailable If writing has to wait.
 	 */
-	public function write( Item $item, array $roles, array $show, string $language, array $wording, array &$notes ): array|string {
+	public function write( Item $item, array $roles, array $show, string $language, array $wording, array &$notes, bool $attributed = true ): array|string {
 		$event    = $item->event;
 		$material = Material::of( $this->source, $event, $item->blocked_source_ids );
 		if ( $material->rejected && ! $material->claims ) {
@@ -103,15 +106,15 @@ final class RoleWriter {
 			list( $role, $text, $origin ) = $block;
 			$result[]                     = new Segment(
 				'story',
-				Writer::join(
+				$attributed ? Writer::join(
 					$i === $first ? $lead : '',
 					$text,
 					$i === $source ? Writer::attribution( $this->source, $event, $item->blocked_source_ids, $language ) : '',
 					$i === $source ? $texts['ratings'][ $event->rating ] ?? '' : ''
-				),
+				) : $text,
 				$event->id,
 				$origin,
-				isset( $block[3] ) ? (int) $show['speakers'][ $block[3] ] : 0,
+				$attributed && isset( $block[3] ) ? (int) $show['speakers'][ $block[3] ] : 0,
 				$role,
 				$block[4] ?? array()
 			);

@@ -12,7 +12,8 @@ use Autonewshost\Source\Claim;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * One spoken block, or an own video that runs between them and has no text.
+ * One spoken block, or an own video that runs between them and has no text. A block of the
+ * commentary section that a show can switch on is marked as such.
  */
 final class Segment {
 
@@ -48,6 +49,7 @@ final class Segment {
 	 * @param string   $role     One of ROLES or STATION, empty for a story in one block and for all other types.
 	 * @param string[] $claims   Claims a block of a discussion rests on, see claim_key().
 	 * @param array    $video    Only for VIDEO: which one and how it is shown, see OwnVideo::data().
+	 * @param bool     $section  Whether it belongs to the commentary section of an episode that is no analysis itself.
 	 */
 	public function __construct(
 		public readonly string $type,
@@ -57,7 +59,8 @@ final class Segment {
 		public readonly int $speaker = 0,
 		public readonly string $role = '',
 		public readonly array $claims = array(),
-		public readonly array $video = array()
+		public readonly array $video = array(),
+		public readonly bool $section = false
 	) {}
 
 	/**
@@ -84,7 +87,14 @@ final class Segment {
 	 * @param string $origin Who worded it.
 	 */
 	public function reworded( string $text, string $origin ): self {
-		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role, $this->claims, $this->video );
+		return new self( $this->type, $text, $this->event_id, $origin, $this->speaker, $this->role, $this->claims, $this->video, $this->section );
+	}
+
+	/**
+	 * The same block as part of the commentary section of an episode.
+	 */
+	public function as_section(): self {
+		return new self( $this->type, $this->text, $this->event_id, $this->origin, $this->speaker, $this->role, $this->claims, $this->video, true );
 	}
 
 	/**
@@ -93,7 +103,7 @@ final class Segment {
 	 * @param int $speaker Staff id.
 	 */
 	public function spoken_by( int $speaker ): self {
-		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role, $this->claims, $this->video );
+		return new self( $this->type, $this->text, $this->event_id, $this->origin, $speaker, $this->role, $this->claims, $this->video, $this->section );
 	}
 
 	/**
@@ -114,6 +124,9 @@ final class Segment {
 		}
 		if ( ! $this->video ) {
 			unset( $data['video'] );
+		}
+		if ( ! $this->section ) {
+			unset( $data['section'] );
 		}
 		return $data;
 	}

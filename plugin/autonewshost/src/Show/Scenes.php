@@ -78,18 +78,26 @@ final class Scenes {
 
 	/**
 	 * Scenes shown for a moment at the start of the blocks of a script: everybody when a round
-	 * of a discussion begins and both people when a talk comes to its next question.
+	 * of a discussion begins, both people when a talk comes to its next question, and the insert of
+	 * the format when the commentary section starts.
 	 *
 	 * @param Segment[]           $segments Blocks.
 	 * @param array<string,mixed> $format   Format of the show from Formats::load().
 	 * @return string[] One of INSERTS or empty for each block.
 	 */
 	public static function inserts( array $segments, array $format ): array {
-		$intro  = (string) ( array_column( $format['segments'] ?? array(), 'insert', 'type' )['intro'] ?? '' );
-		$asked  = false;
-		$opened = false;
+		$intro   = (string) ( array_column( $format['segments'] ?? array(), 'insert', 'type' )['intro'] ?? '' );
+		$section = (string) ( Formats::commentary( $format )['insert'] ?? '' );
+		$asked   = false;
+		$opened  = false;
+		$noted   = false;
 		return array_map(
-			static function ( Segment $segment ) use ( $intro, &$asked, &$opened ): string {
+			static function ( Segment $segment ) use ( $intro, $section, &$asked, &$opened, &$noted ): string {
+				if ( $segment->section ) {
+					$insert = $noted ? '' : $section;
+					$noted  = true;
+					return $insert;
+				}
 				if ( 'question' === $segment->role ) {
 					$insert = $asked ? self::TALK : '';
 					$asked  = true;

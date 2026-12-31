@@ -421,6 +421,8 @@ audio.anh-s-media { background: none; }
 		const chosen = ( list || [] ).find( ( topic ) => topic.slug === show.focus );
 		const state = [ format ? format.label : show.format, ...( chosen ? [ chosen.name ] : [] ), sections.length ? sections.join( ', ' ) : __( 'All sections of the newsroom', 'autonewshost' ) ].join( ' · ' );
 		const told = ( format && format.roles ) || [];
+		// Whether this show type may carry an analysis or a commentary as a section after its stories.
+		const section = Boolean( format && format.commentary );
 		const lengths = formats
 			/* translators: 1: type of a show, 2: shortest, 3: longest length in seconds. */
 			.map( ( entry ) => sprintf( __( '%1$s: %2$d to %3$d', 'autonewshost' ), entry.label, entry.duration.min, entry.duration.max ) )
@@ -442,11 +444,12 @@ audio.anh-s-media { background: none; }
 			told.includes( 'position' ) && el( 'p', { className: 'anh-s-soft' }, __( 'Each episode takes up one story on which media take different positions. If there is none, the episode is skipped.', 'autonewshost' ) ),
 			told.includes( 'position' ) && ! show.include_contradictory && el( 'p', { className: 'anh-r-note' }, __( 'Stories on which media contradict each other are left out until the release rules allow events with contradictory sources.', 'autonewshost' ) ),
 			show.can.edit && el( Edit, {
-				values: { title: show.title, format: show.format, ...( told.includes( 'analysis' ) ? { commentary: show.commentary, comment_author: show.comment_author } : {} ), ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
+				values: { title: show.title, format: show.format, ...( told.includes( 'analysis' ) || section ? { commentary: show.commentary, comment_author: show.comment_author, commentary_section: show.commentary_section } : {} ), ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
 					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ) },
-					...( told.includes( 'analysis' ) ? [
+					...( told.includes( 'analysis' ) || section ? [
+						...( section ? [ { name: 'commentary_section', label: __( 'Analysis or commentary after the stories', 'autonewshost' ), type: 'checkbox', help: __( 'The section takes up one story of the episode: the first that does not rest on a single source alone. It says itself what it is; the episode keeps its name and its label.', 'autonewshost' ) } ] : [] ),
 						{ name: 'commentary', label: __( 'Kind', 'autonewshost' ), type: 'select', options: [ { value: 'analysis', label: __( 'Analysis', 'autonewshost' ) }, { value: 'comment', label: __( 'Commentary of a person', 'autonewshost' ) } ] },
 						{ name: 'comment_author', label: __( 'Name of the person who writes the commentary', 'autonewshost' ), help: __( 'Required for a commentary. The name is spoken at the start and at the end.', 'autonewshost' ) },
 					] : [] ),
@@ -1356,6 +1359,21 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	// Why a show has no commentary section although it is switched on.
+	const noSection = {
+		commentary_section_single_source: __( 'No commentary section: every story of this episode rests on a single source alone.', 'autonewshost' ),
+		commentary_section_author: __( 'No commentary section: the name of the person who writes it is missing.', 'autonewshost' ),
+		commentary_section_no_claims: __( 'No commentary section: there was nothing to say about the story in the words of this show type.', 'autonewshost' ),
+		commentary_section_no_analysis: __( 'No commentary section: the AI service did not answer.', 'autonewshost' ),
+		commentary_section_nothing_to_compare: __( 'No commentary section: the words could not be compared with the sources.', 'autonewshost' ),
+		commentary_section_no_text_in_language: __( 'No commentary section: the AI service did not answer in the language of the show.', 'autonewshost' ),
+	};
+
+	function SectionNote( { notes } ) {
+		const texts = notes.map( ( note ) => noSection[ note.note ] || '' ).filter( Boolean );
+		return texts.length > 0 && el( 'div', { className: 'anh-r-note' }, texts.map( ( text, index ) => el( 'p', { key: index }, text ) ) );
+	}
+
 	/* One episode. */
 
 	// Readable text of "missing: voices" and the like, empty for any other message.
@@ -1698,17 +1716,18 @@ audio.anh-s-media { background: none; }
 					{ title: __( 'Spoken text', 'autonewshost' ), state: '', open: true },
 					reels.error && el( Failure, { error: reels.error, retry: reels.reload } ),
 					el( VideoNotes, { notes: data.script.notes } ),
+					el( SectionNote, { notes: data.script.notes } ),
 					el(
 						'ol',
 						{ className: 'anh-s-script' },
 						data.script.segments.map( ( segment, index ) => {
-							// One reel for each story, below its first text.
-							const reel = segment.event_id && ! shown[ segment.event_id ] ? reelList.find( ( entry ) => entry.event_id === segment.event_id ) : null;
+							// One reel for each story, below its first text; the section has none.
+							const reel = segment.event_id && ! segment.section && ! shown[ segment.event_id ] ? reelList.find( ( entry ) => entry.event_id === segment.event_id ) : null;
 							shown[ segment.event_id ] = true;
 							return el(
 								'li',
 								{ key: index },
-								el( 'strong', null, ( segments[ segment.type ] || segment.type ) + ( roles[ segment.role ] ? ' · ' + roles[ segment.role ] : '' ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
+								el( 'strong', null, ( segment.section ? __( 'Commentary section', 'autonewshost' ) + ' · ' : '' ) + ( segments[ segment.type ] || segment.type ) + ( roles[ segment.role ] ? ' · ' + roles[ segment.role ] : '' ) + ( reel && reel.title ? ': ' + reel.title : '' ) ),
 								/* translators: %s: name of the presenter. */
 								several && ! segment.video && el( 'span', { className: 'anh-s-soft' }, sprintf( __( 'Speaks: %s', 'autonewshost' ), segment.speaker_name || '–' ) ),
 								segment.video && el( VideoBlock, { segment, problem: data.videos.problems.find( ( entry ) => entry.segment === index ), leftOut: data.videos.left_out.find( ( entry ) => entry.segment === index ) } ),

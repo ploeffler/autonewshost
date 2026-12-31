@@ -627,7 +627,12 @@ final class SendungenFolgen extends Controller {
 			return new \WP_Error( self::UNAVAILABLE, __( 'There is no source of stories on this site.', 'autonewshost' ) );
 		}
 		$event = self::input( $request )['event_id'] ?? 0;
-		$job   = ReelOrder::request( $actor, $runner, $found[0]->id, is_scalar( $event ) ? absint( $event ) : 0 );
+		$event = is_scalar( $event ) ? absint( $event ) : 0;
+		// A short video of the commentary section would lose its label in the picture.
+		if ( $found[0]->script && Commentary::only_in_section( $found[0]->script, $event ) ) {
+			return new \WP_Error( self::UNAVAILABLE, __( 'There is no short video of a commentary section: the picture would lose the label.', 'autonewshost' ) );
+		}
+		$job = ReelOrder::request( $actor, $runner, $found[0]->id, $event );
 		return is_wp_error( $job ) ? $job : self::reel_list( $found[0] );
 	}
 
@@ -643,8 +648,8 @@ final class SendungenFolgen extends Controller {
 		// An analysis or a commentary has no short videos, which would lose its label.
 		$segments = $episode->script && '' === Commentary::kind( $episode->script ) ? $episode->script->segments : array();
 		foreach ( $segments as $segment ) {
-			// The reel of a talk has the answer.
-			if ( ! $segment->event_id || 'question' === $segment->role || isset( $list[ $segment->event_id ] ) ) {
+			// The reel of a talk has the answer; the section has none.
+			if ( ! $segment->event_id || $segment->section || 'question' === $segment->role || isset( $list[ $segment->event_id ] ) ) {
 				continue;
 			}
 			$state                      = Reels::state( $episode->id, $segment->event_id );

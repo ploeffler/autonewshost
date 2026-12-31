@@ -12,6 +12,10 @@
 		"min": 2,
 		"max": 2
 	},
+	"commentary": {
+		"roles": [ "known", "analysis", "counter" ],
+		"insert": "total"
+	},
 	"segments": [
 		{
 			"type": "intro",

@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Show;
 
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Segment;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,7 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * (Scenes::INSERTS). `focus` means that the show is about one focus topic, "optional" that it can
  * be; `min_media` is how many media have to report on a story and `positions` how many positions
  * on a claim they have to take. `defaults` are the fields of Template::defaults() that a new show
- * starts with instead.
+ * starts with instead. `commentary` is the section a show of this format may switch on: `roles` of
+ * its blocks and the scene over its first one (see commentary()).
  */
 final class Formats {
 
@@ -128,7 +130,27 @@ final class Formats {
 		if ( ! is_array( $format['defaults'] ?? array() ) || array_diff_key( $format['defaults'] ?? array(), Template::defaults() ) ) {
 			$errors[] = __( 'defaults may only have fields of a show.', 'autonewshost' );
 		}
-		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ) );
+		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ), self::validate_commentary( $format['commentary'] ?? null ) );
+	}
+
+	/**
+	 * Errors of the commentary section a format may offer.
+	 *
+	 * @param mixed $part Descriptor, null for none.
+	 * @return string[]
+	 */
+	private static function validate_commentary( $part ): array {
+		if ( null === $part ) {
+			return array();
+		}
+		$roles  = is_array( $part ) ? ( $part['roles'] ?? null ) : null;
+		$insert = is_array( $part ) ? ( $part['insert'] ?? '' ) : '';
+		if ( ! is_array( $roles ) || ! $roles || array_filter( $roles, static fn( $role ): bool => ! is_string( $role ) )
+			|| array_diff( $roles, Segment::ROLES ) || ! in_array( Commentary::ANALYSIS, $roles, true )
+			|| ! in_array( $insert, Scenes::INSERTS, true ) ) {
+			return array( __( 'A commentary section needs roles of blocks with the analysis among them, and a scene as insert.', 'autonewshost' ) );
+		}
+		return array();
 	}
 
 	/**
@@ -176,6 +198,25 @@ final class Formats {
 		return $format['presenters'] ?? array(
 			'min' => 1,
 			'max' => 1,
+		);
+	}
+
+	/**
+	 * The section a show of this format may switch on: the roles of its blocks and the scene over
+	 * its first one. Null for formats without one, such as a short update and a breaking news
+	 * edition, and for the format that is an analysis itself.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @return array{roles:string[],insert:string}|null
+	 */
+	public static function commentary( array $format ): ?array {
+		$part = $format['commentary'] ?? null;
+		if ( ! is_array( $part ) ) {
+			return null;
+		}
+		return array(
+			'roles'  => array_values( array_filter( (array) ( $part['roles'] ?? array() ), 'is_string' ) ),
+			'insert' => (string) ( $part['insert'] ?? '' ),
 		);
 	}
 
