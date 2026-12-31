@@ -115,8 +115,10 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/sendungen/folgen/{id}/freigeben` | `anh_approve_episodes` |
 | `POST` | `/sendungen/folgen/{id}/ablehnen` | `anh_approve_episodes` |
 | `POST` | `/sendungen/folgen/{id}/zuruecknehmen` | `anh_approve_episodes` |
+| `POST` | `/sendungen/folgen/{id}/video-neu` | `anh_approve_episodes` |
 | `DELETE` | `/sendungen/folgen/{id}` | `anh_delete_episodes` |
 | `POST` | `/sendungen/folgen/{id}/sprechtext` | `anh_edit_scripts` |
+| `POST` | `/sendungen/folgen/{id}/gegenpositionen` | `anh_edit_scripts` |
 | `POST` | `/sendungen/folgen/{id}/videos` | `anh_edit_scripts` |
 | `GET` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
 | `POST` | `/sendungen/folgen/{id}/versand` | `anh_manage_distribution` |
@@ -197,6 +199,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/status` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/aussehen` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
+| `POST` | `/redaktion/mitarbeiter/{id}/figur` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/herkunft` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/ablage` | `anh_manage_staff` |
 | `GET` | `/redaktion/mitarbeiter/{id}/stimme` | `anh_view` |
@@ -287,6 +290,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 |---|---|---|
 | `GET` | `/public/sendungen` | öffentlich, nur lesend |
 | `GET` | `/public/sendungen/{key}` | öffentlich, nur lesend |
+| `GET` | `/oauth/client` | öffentlich, nur lesend |
 | `GET`, `POST` | `/tick` | Schlüssel der Takt-Adresse als `key` |
 | `POST` | `/job/{id}/result` | einmaliges Token des Render-Auftrags in der Kopfzeile `X-Anh-Token` |
 | `POST` | `/einladung/ansehen` | Geheimnis des Einladungslinks als `secret` |
@@ -296,6 +300,7 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/meldungsclip/{newsroom}/{id}/untertitel` | wie oben |
 
 - **`/public/sendungen`** liefert den Inhalt des Bausteins **Sendungen mit Wiedergabeliste**: `keys` (Kennungen der Einträge) und fertige HTML-Teile. Parameter: `newsroom`, `show`, `limit` (1 bis 50, Vorgabe 10), `reels` (Vorgabe `true`), `lang` und `locale`. `/public/sendungen/{key}` liefert `key`, `title` und `html` (Player) eines Eintrags; mit `uid` bekommen die Elemente eigene Kennungen. Es erscheint nur, was auch die Seite zeigt: veröffentlichte Folgen ohne Passwort und freigegebene Kurzvideos. Gibt es den Eintrag nicht mehr, kommt 404. Die Antwort darf kurz zwischengespeichert werden.
+- **`/oauth/client`** ist die Anmeldedatei dieser Website für einen Anbieter, der statt einer Registrierung eine öffentliche Datei liest (ElevenLabs, siehe [datenschutz.md](datenschutz.md#externe-dienste)). Sie enthält nur die Adresse der Website, ihren Namen und die Rücksprungadresse; der Anmeldeserver liest sie ohne Konto. Sie ist die Kennung (`client_id`) und damit selbst die Adresse, die bei der Registrierung angegeben wird.
 - **`/tick`** stößt fällige Aufträge an und antwortet mit `jobs` und `complete`. Höchstens ein Lauf alle 20 Sekunden, sonst 429.
 - **`/job/{id}/result`** nimmt das Ergebnis eines Render-Auftrags als ZIP im Formularfeld `file` an.
 - **`/einladung/…`** stehen hinter der Annahmeseite. Das Geheimnis gehört in den Inhalt der Anfrage, nie in die Adresse; siehe [Einladungen](#einladungen).
@@ -315,6 +320,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 ### Meldungen
 
 - `GET /meldungen/{id}`: `episodes` nennt die Folgen, in denen die Meldung vorkommt (`id`, `show`, `time`, `start` in Sekunden, `url`).
+- `research` ist der Stand der Gegenrecherche oder `null`, solange keine Redaktion der Meldung sie eingeschaltet hat und nie nachgesehen wurde. Neu ist `detail`: welcher Dienst warum nicht geantwortet hat, und bei einer abgeschalteten Suche, ab wann sie wieder läuft. `reason` bleibt der kurze Grund.
 - `/meldungen/folgen/{id}` beschreibt, was einer Folge zur Auswahl stand: `episode`, `counts` (`in`, `held`, `out`), `recorded`, `cut`, `gone`, `days`. `…/meldungen` listet die Meldungen mit `state`, `reason` und `detail`; Filter sind `state`, `media` (`several`, `single`) und `search`.
 - `POST /meldungen/{id}/gegenrecherche` startet die Gegenrecherche von Hand und antwortet mit der Meldung wie `GET`. Sie braucht das Recht `anh_counter_research` in ihrer Redaktion, eine eingerichtete Suche und einen freien Platz im Tageslimit; sonst kommt 409, und die Meldung bleibt, wie sie ist.
 
@@ -342,6 +348,10 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `/sendungen/schwerpunkte`: `slug` und `name` der wählbaren Schwerpunkte. In der Sendung steht der gewählte in `focus`.
 - `/sendungen/stile`: die 14 Darstellungsstile, je `id`, `name`, `image`, `alt` und `note`. `style` (Kennung, `own` oder leer) und `style_text` (nur bei `own`, höchstens 500 Zeichen) nehmen `POST /sendungen` und `POST /sendungen/{id}` an. Siehe [website-stil.md](website-stil.md#darstellungsstile-für-bilder-und-videos).
 - `/sendungen/{id}/moderation`: `presenters`, `mode` und `count`, die Zahl der Personen je Folge. Passt sie nicht zum Sendungstyp, kommt 400. In der Sendung steht sie in `presenters.count`.
+- `together` gilt bei zwei Moderationen: `alternate` (wie bisher abwechselnd), `ends` (zusammen bei Begrüßung und Schluss) oder `always` (durchgehend). Ohne Einstellung bleibt es bei `alternate`. Siehe [sendungstypen.md](sendungstypen.md).
+- `announcement`, `announcement_opening` und `announcement_closing`: die Ansage des Senders vor und nach jeder Folge, ein- oder ausgeschaltet und ihre zwei Texte (je höchstens 300 Zeichen, leer heißt nichts an diesem Ende). Nur lesbar ist `station_voice`, der Name der Stimme, die die Ansage spricht; leer, wenn der Senderstil keine Stimme des Dienstes nennt oder kein Stimmendienst eingerichtet ist, dann spricht die Moderation.
+- `makes` sagt, womit die Sendung arbeitet: `texts` (die Dienste für Sprechtexte), `video` (der Renderweg, der jetzt zur Verfügung steht, leer wenn keiner) und `settings` (Adresse der Verbindungen, nur mit dem Recht auf Einstellungen).
+- `commentary_section` schaltet den Abschnitt „Analyse oder Kommentar“ ein; er ist ab Werk aus. `/sendungen/formate` nennt je Typ `commentary`, ob er Analyse oder Kommentar aufnehmen kann. Siehe [sendungstypen.md](sendungstypen.md).
 - `/sendungen/{id}/telegram`: `chat` (Kanalname, Nummer oder Link zu einem Beitrag im Kanal), leer für den Chat der Redaktion. In der Sendung nennt `telegram.default`, woher der Chat sonst käme (`newsroom`, `general` oder leer); ohne das Recht zum Versand fehlt die Angabe.
 - `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
 - `/sendungen/{id}/videos`: `videos`, die ganze Liste der eigenen Videos in ihrer Reihenfolge, je `id`, `place` (`start`, `intro`, `headlines`, `story_1` bis `story_20`, `close`, `end`), `start` und `end` in Sekunden (`end` 0: bis zum Schluss), `sound`, `volume` (1 bis 150), `fit` (`pad`, `crop`) und `missing` (`wait`, `skip`). In der Sendung steht unter `videos` neben `list` und `problems`, was möglich ist: `most`, `longest` (Sekunden), `loudest`, `places`, `may_wait` und `openhands` (was an OpenHands ginge: `excerpt`, `file` oder leer). Siehe [eigene-videos.md](eigene-videos.md#in-sendungen-und-folgen).
@@ -362,6 +372,9 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `videos`: was möglich ist wie bei der Sendung, dazu `problems` (jetzt nicht verwendbare Videos mit ihrem `segment`) und `left_out` (Abschnitte, die in der fertigen Tonfassung fehlen, mit dem Grund). In `script.notes` steht, was beim Schreiben entfallen ist (`video_left_out`) oder an anderer Stelle kommt (`video_moved`).
 - `work`: Stand der Arbeit; wartet die Folge, dazu `start` und `can`, `videos`, `avatar` oder `needs` wie unter [Heute](#heute).
 - `needs`: was der Folge fehlt. `why`: warum eine Folge ausgefallen ist.
+- `voice_note`: warum dieser Server spricht statt des Stimmendienstes, sonst leer. Siehe [avatare.md](avatare.md).
+- `can.retry`: das Video ist gescheitert und darf neu angestoßen werden. `POST /sendungen/folgen/{id}/video-neu` startet es neu und nimmt `hash` (die gelesene Fassung); ohne gescheitertes Video oder mit altem `hash` kommt 503. Siehe [renderer.md](renderer.md#reihenfolge-weitergabe-und-ersatz-bei-texten).
+- `POST /sendungen/folgen/{id}/gegenpositionen` schreibt den Block der Gegenpositionen neu, ohne den übrigen Sprechtext anzurühren: `hash` (die gelesene Fassung) und `event_id` (die Meldung, deren Gegenpositionen gemeint sind). Antwort ist die Folge. Ändern sich dadurch Bewertungen, meldet die Freigaberegel „Material unverändert“ das.
 - `eilmeldung`: `text` (erschienen als Text) und `times` mit `triggered`, `approved`, `published` und `video`; siehe [eilmeldung.md](eilmeldung.md).
 - `freigeben` antwortet auch dann mit 409, wenn eine Moderation der Folge inzwischen deaktiviert ist.
 
@@ -398,7 +411,7 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 
 - Senderstil: `tone`, `orientation`, `audience`, `region`, `topics_first`, `topics_never`, `knowledge`. `tone_confirmed` ist nur lesbar und wird gesetzt, sobald `tone` gesendet wird.
 - `telegram`: `connection`, `problem`, `chat`, `default`, `can_edit`; `null` ohne das Recht zum Versand oder zum Verwalten der Redaktion. `POST …/telegram` nimmt `chat`.
-- `/redaktion/auswahl`: `voices` ist je Sprache eine Liste, die erste ist die Vorgabe.
+- `/redaktion/auswahl`: `voices` ist je Sprache eine Liste, die erste ist die Vorgabe. Dazu `figures` (die Rollen der digitalen Figur: `front`, `side`, `full`) und `lips_by_service`, ob der Avatar-Dienst die Lippen bewegt (nur ja oder nein, auch für alle, die die Einstellungen des Dienstes nicht sehen dürfen).
 - `/redaktion/quellen/auswahl` nennt mit `newsroom` in `used_sections` die Ressorts, die ihre Quellen und Meldungen wirklich haben. `/redaktion/quellen/import` nennt in `sections` die Ressorts der neu angelegten Quellen.
 - `fulltext` (`true`, `false`) legt für neue Quellen fest, ob der Artikeltext geladen wird. Vorhandene Quellen ändert das Feld nie.
   - `POST /redaktion/quellen/pakete`: gilt für alle neuen Quellen der Listen. Ohne das Feld gilt die Angabe der Liste (in den mitgelieferten Listen: nein).
@@ -427,9 +440,10 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `…/stimme/ablage`: `action` ist `check` (jetzt abgleichen), `take` (die bei fal abgelegte Stimme übernehmen), `anh` oder `fal` (welche Fassung gilt, mit der angezeigten `version`) oder `new`. Weil der Dienst allen Redaktionen gehört, muss das Recht in allen bestehen; `take` und `fal` sind Administratoren vorbehalten.
 - `…/stimme/einwilligung`: `consent`, nur bei einer echten Person. `…/stimme/auftraege`: eine Seite der Töne, die das fal-Konto in den letzten 90 Tagen bestellt hat, weiter mit `cursor`.
 - `speaking_style` (Sprechweise), `motion_prompt` (Ausdruck und Bewegung), `lora` und `lora_form` (nur bei einer Moderation und mit dem Recht, das Personal zu verwalten).
+- **Digitale Figur:** bei einer Moderation steht `figure` mit `roles` (die markierten Bilder: `front`, `side`, `full`, je eine Bildnummer oder 0), `model` (Name des Videomodells), `all` (ob das Modell mehr als ein Bild aufnimmt), `ready` (ob der Avatar-Dienst eingerichtet ist), `voice` (wer spricht) und `left_out` (wie viele markierte Bilder das Modell nicht mitnimmt). `POST …/figur` setzt die Markierung: `front`, `side` und `full`, je eine Bildnummer aus der Galerie der Person; eine Zahl, die nicht zu ihren Bildern gehört, fällt weg. Siehe [avatare.md](avatare.md#figur-oder-eigenes-bild-je-moderation).
 - `…/lora`: `source` ist `hub`, `url` oder `file`, dazu `address` oder das Formularfeld `file`, `base`, `base_name`, `trigger`, `scale`, `licence`, `base_licence` und `confirmed`. Ohne `source` ändern sich nur die Angaben.
 - `…/herkunft`: `kind` (`invented` oder `real`) und `consent`, die Einwilligung einer echten Person, die auch die Übertragung an fal umfasst. Antwort ist die Person.
-- **Anchor erstellen** ([moderation.md](moderation.md)): `GET /redaktion/anchor?newsroom=` listet die Entwürfe, `POST` beginnt einen (`newsroom_id` oder `member_id`). `POST …/{draft}` speichert `fields`, `prompts`, `picture`, `shows`, `voice`, `motion_prompt`, `appearance` und `text`; `service_voice` nur mit `anh_manage_settings`. `…/preis` braucht `kind` (Art des Bilds oder `video`), `…/bilder` dazu `id` (UUID) und `usd`. `…/ausschnitt`: `order`, `x`, `y`, `width`, `height`. `…/hochladen`: Formular mit `file` und `confirmed`. `…/video` bestellt das Probevideo mit `id` und `usd` oder holt es mit `again` erneut ab. `…/uebernehmen` antwortet mit `member_id`.
+- **Anchor erstellen** ([moderation.md](moderation.md)): `GET /redaktion/anchor?newsroom=` listet die Entwürfe, `POST` beginnt einen (`newsroom_id` oder `member_id`). `POST …/{draft}` speichert `fields`, `prompts`, `picture`, `shows`, `voice`, `motion_prompt`, `appearance` und `text`; `service_voice` nur mit `anh_manage_settings`. `…/preis` braucht `kind` (Art des Bilds oder `video`), `…/bilder` dazu `id` (UUID) und `usd`. `…/ausschnitt`: `order`, `x`, `y`, `width`, `height` und `role` (`front`, `side` oder `full`), welche Stelle der digitalen Figur das ausgeschnittene Bild einnimmt; ohne Angabe `front`. `…/hochladen`: Formular mit `file` und `confirmed`. `…/video` bestellt das Probevideo mit `id` und `usd` oder holt es mit `again` erneut ab. `…/uebernehmen` antwortet mit `member_id`.
 
 ### Schreibhilfe
 
@@ -470,6 +484,13 @@ Der Schalter steht in der fal-Verbindung, siehe [fal.md](fal.md#personen-dauerha
 - `/einrichtung/video?newsroom=`: auf welchem Weg Video möglich ist (`way`, `audio`, `figure`, `avatar`) und die Adressen zum Einrichten (`urls`).
 - `/einrichtung/ki`: `provider` (`openhands`, `anthropic`, `openai`, `gemini` oder `openrouter`). Legt die Verbindung an, falls es noch keine gibt, und antwortet mit `url`, ihrer Adresse im Backend. Dort wird der Schlüssel eingegeben. Unbekannter Anbieter: 404, ohne Recht für Verbindungen: 403.
 - `/einrichtung/land`: `newsroom`, `country`. `/einrichtung/stil`: `active`. `/einrichtung/ende`: die Einrichtung öffnet sich nicht mehr von selbst; mit `later` bietet „Heute“ sie weiter an. Antwort `closed`.
+
+## Konnektoren des Nachrichtenteils
+
+Diese Wege liegen unter `/wp-json/autonewshost/v1/newsdesk`; das Übrige steht in [newsdesk/api.md](newsdesk/api.md#verbindungen-verwalten-rest-nur-administratoren).
+
+- `POST /connectors/{id}/tools` holt die Werkzeugliste des Servers und speichert sie am Konnektor. Der Abruf kostet nichts und ruft kein Modell auf; er spricht den Server des Konnektors an, nachdem Token oder Anmeldung aufgelöst sind. Antwort ist der Konnektor mit `status`: `ok`, `empty` (der Server bietet nichts an), `rejected` (Token oder Anmeldung abgelehnt), `unreachable`, `unusable`, `not_https` oder `no_token`. Ein Fehlschlag lässt Liste und Auswahl stehen.
+- Neu am Konnektor sind `search_tool`, `fetch_tool` und `map_tool`: welche Werkzeuge AutoNewsHost selbst für Suche, Seitentext und die Adressen einer Website nimmt (leer: keines gewählt, dann sucht ein eigener Konnektor nicht). Nur lesbar ist `offered`, die zuletzt geholte Liste mit `name`, `description`, `read` und `destructive`; `null`, solange nichts geholt wurde.
 
 ## Aktionen
 
