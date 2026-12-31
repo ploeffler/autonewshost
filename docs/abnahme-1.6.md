@@ -115,7 +115,7 @@ Diese Liste ist keine Bedingung für das Release (Peter, 31.12.2026: „wenn gr�
 
 ## Offen
 
-- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst. Sie decken den Nachrichtenteil ab; die 208 neuen Texte außerhalb (Einrichtung, Redaktionsoberfläche, Kosten) stehen dort noch englisch und fallen auf Englisch zurück. Eine Übersetzung dieser Texte braucht einen bezahlten Übersetzungsdienst und gehört nicht zu X-A.
+- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst. Sie decken den Nachrichtenteil ab; die 208 neuen Texte außerhalb (Einrichtung, Redaktionsoberfläche, Kosten) stehen dort noch englisch und fallen auf Englisch zurück. Eine Übersetzung dieser Texte braucht einen bezahlten Übersetzungsdienst und gehört nicht zu X-A; sie steht als #552 (1.6.5).
 - **Version:** R-A setzt `Stable tag`, Plugin-Kopf und `ANH_VERSION` mit dem Versions-PR auf 1.6. In diesem PR stehen sie noch auf 1.5.
 - **Unerprobte Wege:** siehe oben; die Kennzeichnung entfällt erst nach dem jeweiligen Versuch.
 - **Docker-Image:** I-A ändert `docker.yml`, löst es aber nicht aus; ein Image gibt es zu 1.6 nicht. Vor einem Image zu 2.0 sind die Lizenzpflichten zu klären.
