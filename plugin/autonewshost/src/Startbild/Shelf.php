@@ -54,16 +54,19 @@ final class Shelf {
 	 * @param int   $studio   Studio of the show, 0 for none.
 	 * @param int   $person   Staff id of the picture, 0 for none.
 	 * @param int   $newsroom Newsroom whose collection fal shows, 0 for none.
+	 * @param int   $partner  Second staff id of a picture with two presenters, 0 for none.
 	 * @return array<string,array{source:string,label:string,why:string}> `why` is empty where the source is open.
 	 */
-	public static function sources( Actor $actor, int $studio, int $person, int $newsroom ): array {
+	public static function sources( Actor $actor, int $studio, int $person, int $newsroom, int $partner = 0 ): array {
 		$member = $person > 0 ? Repository::member( $person ) : null;
+		$second = $partner > 0 ? Repository::member( $partner ) : null;
 		$sees   = $member && NewsroomGuard::sees( $actor, $member->newsroom_id );
+		$both   = $sees && ( ! $second || NewsroomGuard::sees( $actor, $second->newsroom_id ) );
 		return array(
 			self::START  => array(
 				'source' => self::START,
-				'label'  => __( 'Start pictures of this person', 'autonewshost' ),
-				'why'    => $sees ? '' : __( 'This person has no start pictures you may see.', 'autonewshost' ),
+				'label'  => $second ? __( 'Start pictures of both presenters', 'autonewshost' ) : __( 'Start pictures of this person', 'autonewshost' ),
+				'why'    => $both ? '' : ( $second ? __( 'These presenters have no start pictures you may see.', 'autonewshost' ) : __( 'This person has no start pictures you may see.', 'autonewshost' ) ),
 			),
 			self::STUDIO => array(
 				'source' => self::STUDIO,
@@ -93,11 +96,12 @@ final class Shelf {
 	 * @param string $source   One of SOURCES.
 	 * @param string $search   Words for the media library, empty for the newest.
 	 * @param string $format   One of Settings::FORMATS.
+	 * @param int    $partner  Second staff id of a picture with two presenters, 0 for none.
 	 * @return array{sources:array<string,array{source:string,label:string,why:string}>,source:string,search:string,pictures:array<int,array<string,mixed>>,more:bool,cursor:string}|\WP_Error
 	 */
-	public static function data( Actor $actor, int $studio, int $person, int $newsroom, string $source, string $search, string $format ) {
+	public static function data( Actor $actor, int $studio, int $person, int $newsroom, string $source, string $search, string $format, int $partner = 0 ) {
 		$source  = sanitize_key( $source );
-		$sources = self::sources( $actor, $studio, $person, $newsroom );
+		$sources = self::sources( $actor, $studio, $person, $newsroom, $partner );
 		if ( ! isset( $sources[ $source ] ) ) {
 			return NewsroomGuard::invalid( array( __( 'There is no such source of pictures.', 'autonewshost' ) ) );
 		}
@@ -106,7 +110,7 @@ final class Shelf {
 		}
 		$search   = trim( sanitize_text_field( $search ) );
 		$pictures = match ( $source ) {
-			self::START  => self::start_pictures( $actor, $person, $format ),
+			self::START  => self::start_pictures( $actor, $person, $format, $partner ),
 			self::STUDIO => self::studio_pictures( $studio, $format ),
 			self::MEDIA  => self::media_pictures( $search, $format ),
 			default      => self::fal_pictures( $newsroom, '', $format ),
@@ -127,17 +131,18 @@ final class Shelf {
 	/**
 	 * Checks a picture that is here already. Nothing is stored.
 	 *
-	 * @param Actor  $actor  Who asks.
-	 * @param int    $studio Studio of the show, 0 for none.
-	 * @param int    $person Staff id of the picture, 0 for none.
-	 * @param string $source One of START, STUDIO or MEDIA.
-	 * @param int    $id     Attachment the browser sends.
-	 * @param string $format One of Settings::FORMATS.
+	 * @param Actor  $actor   Who asks.
+	 * @param int    $studio  Studio of the show, 0 for none.
+	 * @param int    $person  Staff id of the picture, 0 for none.
+	 * @param string $source  One of START, STUDIO or MEDIA.
+	 * @param int    $id      Attachment the browser sends.
+	 * @param string $format  One of Settings::FORMATS.
+	 * @param int    $partner Second staff id of a picture with two presenters, 0 for none.
 	 * @return int|\WP_Error The attachment.
 	 */
-	public static function attachment( Actor $actor, int $studio, int $person, string $source, int $id, string $format ) {
+	public static function attachment( Actor $actor, int $studio, int $person, string $source, int $id, string $format, int $partner = 0 ) {
 		$source  = sanitize_key( $source );
-		$sources = self::sources( $actor, $studio, $person, 0 );
+		$sources = self::sources( $actor, $studio, $person, 0, $partner );
 		if ( ! in_array( $source, array( self::START, self::STUDIO, self::MEDIA ), true ) ) {
 			return NewsroomGuard::invalid( array( __( 'There is no such source of pictures.', 'autonewshost' ) ) );
 		}
@@ -149,7 +154,7 @@ final class Shelf {
 		}
 		if ( self::MEDIA !== $source ) {
 			// Exactly the pictures this person may see, not any number the browser sends.
-			$allowed = self::START === $source ? self::start_ids( $actor, $person ) : array_values( Poses::rooms( $studio ) );
+			$allowed = self::START === $source ? self::start_ids( $actor, $person, $partner ) : array_values( Poses::rooms( $studio ) );
 			if ( ! in_array( $id, array_map( 'intval', $allowed ), true ) ) {
 				return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'This picture is not at your disposal.', 'autonewshost' ) );
 			}
@@ -261,22 +266,25 @@ final class Shelf {
 	/**
 	 * Attachments of the start pictures of a person, in the shows this person may see.
 	 *
-	 * @param Actor $actor  Who asks.
-	 * @param int   $person Staff id.
+	 * @param Actor $actor   Who asks.
+	 * @param int   $person  Staff id.
+	 * @param int   $partner Second staff id of a picture with two presenters, 0 for none.
 	 * @return int[]
 	 */
-	private static function start_ids( Actor $actor, int $person ): array {
+	private static function start_ids( Actor $actor, int $person, int $partner = 0 ): array {
 		$member = $person > 0 ? Repository::member( $person ) : null;
-		if ( ! $member || ! NewsroomGuard::sees( $actor, $member->newsroom_id ) ) {
+		$second = $partner > 0 ? Repository::member( $partner ) : null;
+		if ( ! $member || ( $partner > 0 && ! $second ) || ! NewsroomGuard::sees( $actor, $member->newsroom_id ) || ( $second && ! NewsroomGuard::sees( $actor, $second->newsroom_id ) ) ) {
 			return array();
 		}
-		$ids = array_map( 'intval', $member->images );
+		$ids = array_map( 'intval', array_merge( $member->images, $second ? $second->images : array() ) );
 		foreach ( Studios::shows() as $show ) {
 			if ( NewsroomGuard::deny( $actor, Capabilities::VIEW, (int) $show['newsroom_id'] ) ) {
 				continue;
 			}
 			foreach ( Pictures::all( (int) $show['id'] )['cells'] as $key => $cell ) {
-				if ( ! empty( $cell['image'] ) && Needs::parts( (string) $key )['person'] === $person ) {
+				$parts = Needs::parts( (string) $key );
+				if ( ! empty( $cell['image'] ) && ( $parts['person'] === $person || ( $partner > 0 && $parts['partner'] === $partner ) ) ) {
 					$ids[] = (int) $cell['image'];
 				}
 			}
@@ -287,21 +295,37 @@ final class Shelf {
 	/**
 	 * Start pictures of a person as the workspace shows them.
 	 *
-	 * @param Actor  $actor  Who asks.
-	 * @param int    $person Staff id.
-	 * @param string $format One of Settings::FORMATS.
+	 * @param Actor  $actor   Who asks.
+	 * @param int    $person  Staff id.
+	 * @param string $format  One of Settings::FORMATS.
+	 * @param int    $partner Second staff id of a picture with two presenters, 0 for none.
 	 * @return array{pictures:array<int,array<string,mixed>>,more:bool}
 	 */
-	private static function start_pictures( Actor $actor, int $person, string $format ): array {
-		$member   = $person > 0 ? Repository::member( $person ) : null;
+	private static function start_pictures( Actor $actor, int $person, string $format, int $partner = 0 ): array {
+		$people   = array_values( array_filter( array( $person, $partner ) ) );
 		$pictures = array();
-		foreach ( self::start_ids( $actor, $person ) as $id ) {
+		foreach ( self::start_ids( $actor, $person, $partner ) as $id ) {
 			$entry = self::shown( $id, $format );
 			if ( $entry ) {
-				$pictures[] = $entry + array( 'where' => $member ? $member->name : '' );
+				$pictures[] = $entry + array( 'where' => (string) Repository::member( self::owner( $id, $people ) )?->name );
 			}
 		}
 		return self::page( $pictures );
+	}
+
+	/**
+	 * Whose picture it is, out of the people one picture of the show may show.
+	 *
+	 * @param int   $image  Attachment.
+	 * @param int[] $people Staff ids.
+	 */
+	private static function owner( int $image, array $people ): int {
+		foreach ( $people as $person ) {
+			if ( in_array( $image, array_map( 'intval', Repository::member( $person )?->images ?? array() ), true ) ) {
+				return $person;
+			}
+		}
+		return (int) ( $people[0] ?? 0 );
 	}
 
 	/**

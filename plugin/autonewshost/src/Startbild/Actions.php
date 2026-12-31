@@ -58,27 +58,31 @@ final class Actions {
 			$cell    = self::cell( $show, $key, $all['cells'][ $key ] ?? array() );
 			$cells[] = $cell;
 
-			$people[ $cell['person'] ] ??= array(
-				'id'      => $cell['person'],
-				'name'    => (string) Repository::member( $cell['person'] )?->name,
-				'picture' => self::file( Material::person( $cell['person'], $id )['image'] ),
-			);
+			foreach ( array_filter( array( $cell['person'], $cell['partner'] ) ) as $one ) {
+				$people[ $one ] ??= array(
+					'id'      => $one,
+					'name'    => (string) Repository::member( $one )?->name,
+					'picture' => self::file( Material::person( $one, $id )['image'] ),
+				);
+			}
 		}
 		return array(
-			'id'       => $id,
-			'title'    => (string) $show['title'],
-			'settings' => Settings::get( $id ) + array( 'spent' => Pictures::spent( $all ) ),
-			'service'  => self::suggested(),
-			'fal'      => Anchor::connected(),
-			'studio'   => array(
+			'id'            => $id,
+			'title'         => (string) $show['title'],
+			'settings'      => Settings::get( $id ) + array( 'spent' => Pictures::spent( $all ) ),
+			'service'       => self::suggested(),
+			'fal'           => Anchor::connected(),
+			'studio'        => array(
 				'id'    => '' === $title ? 0 : $studio,
 				'title' => $title,
 			),
-			'people'   => array_values( $people ),
-			'cells'    => $cells,
-			'waiting'  => count( Production::waiting( $id ) ),
-			'usual'    => Prompts::TEXT,
-			'rooms'    => array_map(
+			'people'        => array_values( $people ),
+			'cells'         => $cells,
+			'waiting'       => count( Production::waiting( $id ) ),
+			'pairs_missing' => Production::pairs_missing( $show ),
+			'usual'         => Prompts::TEXT,
+			'usual_pair'    => Prompts::TEXT_PAIR,
+			'rooms'         => array_map(
 				static fn( string $slot, int $image ): array => array(
 					'slot'    => $slot,
 					'preview' => (string) wp_get_attachment_image_url( $image, 'medium' ),
@@ -86,7 +90,7 @@ final class Actions {
 				array_keys( Poses::rooms( $studio ) ),
 				array_values( Poses::rooms( $studio ) )
 			),
-			'can'      => array(
+			'can'           => array(
 				'limit'  => CostsActions::may_limit( $actor, (int) $show['newsroom_id'] ),
 				'studio' => Matrix::allowed( $actor, Capabilities::MANAGE_STUDIO, (int) $show['newsroom_id'] ),
 			),
@@ -113,15 +117,46 @@ final class Actions {
 			foreach ( Needs::of( $show ) as $key ) {
 				$parts = Needs::parts( $key );
 				++$summary['total'];
-				if ( Pictures::picture( (int) $show['id'], $parts['person'], $parts['scene'], $parts['format'] ) ) {
+				if ( Pictures::image( (int) $show['id'], $key ) ) {
 					++$summary['ready'];
-					$summary['stale'] += Material::changed( (array) $cells[ $key ]['state'], Material::state( $show, $parts['person'], $parts['scene'], $cells[ $key ] ) ) ? 1 : 0;
-				} elseif ( Settings::LANDSCAPE === $parts['format'] ) {
+					$summary['stale'] += Material::changed( (array) $cells[ $key ]['state'], self::state_of( $show, $parts, $cells[ $key ] ?? array() ) ) ? 1 : 0;
+				} elseif ( Settings::LANDSCAPE === $parts['format'] && ! $parts['partner'] ) {
+					// Pair pictures never hold an episode up.
 					$summary['waits'] = self::suggested();
 				}
 			}
 		}
 		return $summary;
+	}
+
+	/**
+	 * The state of the templates of one picture, for one person or for two together.
+	 *
+	 * @param array<string,mixed> $show  Show.
+	 * @param array<string,mixed> $parts Result of Needs::parts().
+	 * @param array<string,mixed> $cell  Entry of the picture.
+	 * @return array<string,mixed> As from Material::state().
+	 */
+	private static function state_of( array $show, array $parts, array $cell ): array {
+		return $parts['partner'] > 0
+			? Material::pair_state( $show, $parts['person'], $parts['partner'], $parts['scene'], $cell )
+			: Material::state( $show, $parts['person'], $parts['scene'], $cell );
+	}
+
+	/**
+	 * The pictures an order is made of: the person, or both people, and the room.
+	 *
+	 * @param array<string,mixed> $show  Show.
+	 * @param array<string,mixed> $parts Result of Needs::parts().
+	 * @param array<string,mixed> $state Result of state_of().
+	 * @return int[] Attachments, 0 where one is missing.
+	 */
+	private static function templates( array $show, array $parts, array $state ): array {
+		if ( $parts['partner'] > 0 ) {
+			$look = Material::pair( $parts['person'], $parts['partner'], (int) $show['id'] );
+			return array( (int) $look['left']['image'], (int) $look['right']['image'], (int) $state['scene'] );
+		}
+		return array( (int) $state['picture'], (int) $state['scene'] );
 	}
 
 	/**
@@ -134,8 +169,8 @@ final class Actions {
 	 */
 	private static function cell( array $show, string $key, array $cell ): array {
 		$parts   = Needs::parts( $key );
-		$now     = Material::state( $show, $parts['person'], $parts['scene'], $cell );
-		$image   = Pictures::picture( (int) $show['id'], $parts['person'], $parts['scene'], $parts['format'] );
+		$now     = self::state_of( $show, $parts, $cell );
+		$image   = Pictures::image( (int) $show['id'], $key );
 		$changed = $image ? Material::changed( (array) $cell['state'], $now ) : array();
 		$order   = $cell['order'] ?? null;
 		$job     = $order ? ImageMaker::poll( $order['id'] ) : null;
@@ -147,6 +182,7 @@ final class Actions {
 		} elseif ( ! empty( $cell['next'] ) ) {
 			$state = Pictures::REVIEW;
 		}
+		$look = $parts['partner'] > 0 ? Material::pair( $parts['person'], $parts['partner'], (int) $show['id'] ) : array();
 		return $parts + array(
 			'key'            => $key,
 			'state'          => $state,
@@ -169,9 +205,12 @@ final class Actions {
 			'pose_image'     => (int) ( $cell['pose_image'] ?? 0 ),
 			'pose_source'    => (string) ( $cell['pose_source'] ?? '' ),
 			'pose_picture'   => empty( $cell['pose_image'] ) ? null : self::file( (int) $cell['pose_image'] ),
+			// Who stands where, for a picture with two presenters.
+			'left'           => $parts['partner'] > 0 ? (string) Repository::member( $parts['person'] )?->name : '',
+			'right'          => $parts['partner'] > 0 ? (string) Repository::member( $parts['partner'] )?->name : '',
 			// What an order would be made of.
-			'person_picture' => (bool) $now['picture'],
-			'studio_picture' => self::file( $now['scene'] ),
+			'person_picture' => (bool) ( $parts['partner'] > 0 ? ( $look['left']['image'] && $look['right']['image'] ) : $now['picture'] ),
+			'studio_picture' => self::file( (int) $now['scene'] ),
 		);
 	}
 
@@ -409,24 +448,31 @@ final class Actions {
 	 */
 	public static function write( Actor $actor, array $show, string $key, array $input ) {
 		$stored = Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array();
+		$parts  = Needs::parts( $key );
 		if ( isset( $input['pose_image'] ) ) {
 			$picture = absint( $input['pose_image'] );
 			if ( $picture > 0 ) {
 				$checked = Shelf::attachment(
 					$actor,
 					(int) $show['studio_id'],
-					Needs::parts( $key )['person'],
+					$parts['person'],
 					sanitize_key( is_string( $input['pose_source'] ?? '' ) ? $input['pose_source'] : '' ),
 					$picture,
-					Needs::parts( $key )['format']
+					$parts['format'],
+					$parts['partner']
 				);
 				if ( is_wp_error( $checked ) ) {
 					return $checked;
 				}
-				$parts = Needs::parts( $key );
-				$state = Material::state( $show, $parts['person'], $parts['scene'], $stored );
-				if ( in_array( $checked, array( (int) $state['picture'], (int) $state['scene'] ), true ) ) {
-					return NewsroomGuard::invalid( array( __( 'Choose another picture for the posture: the person and the studio are images 1 and 2 already.', 'autonewshost' ) ) );
+				$state = self::state_of( $show, $parts, $stored );
+				if ( in_array( $checked, self::templates( $show, $parts, $state ), true ) ) {
+					return NewsroomGuard::invalid(
+						array(
+							$parts['partner'] > 0
+								? __( 'Choose another picture for the posture: both presenters and the studio are images 1 to 3 already.', 'autonewshost' )
+								: __( 'Choose another picture for the posture: the person and the studio are images 1 and 2 already.', 'autonewshost' ),
+						)
+					);
 				}
 				$input['pose_image'] = $checked;
 			}
@@ -441,7 +487,7 @@ final class Actions {
 				/* translators: %d: number of characters. */
 				return NewsroomGuard::invalid( array( sprintf( __( 'The description must not be longer than %d characters.', 'autonewshost' ), Prompts::MAX_TEXT ) ) );
 			}
-			$values['text'] = Prompts::TEXT === $text ? '' : $text;
+			$values['text'] = in_array( $text, array( Prompts::TEXT, Prompts::TEXT_PAIR ), true ) ? '' : $text;
 		}
 		$saved = Pictures::change(
 			(int) $show['id'],
@@ -463,8 +509,9 @@ final class Actions {
 	 */
 	public static function preview( array $show, string $key, array $input ): array {
 		$parts = Needs::parts( $key );
+		$pair  = $parts['partner'] > 0;
 		$text  = self::text( NewsroomGuard::text( $input['text'] ?? '' ) );
-		$text  = '' === $text ? Prompts::TEXT : $text;
+		$text  = '' === $text ? ( $pair ? Prompts::TEXT_PAIR : Prompts::TEXT ) : $text;
 		$cell  = Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array();
 		foreach ( array( 'pose', 'own', 'nodesk', 'room', 'pose_image' ) as $field ) {
 			if ( ! isset( $input[ $field ] ) ) {
@@ -476,15 +523,18 @@ final class Actions {
 				default      => self::text( NewsroomGuard::text( $input[ $field ] ) ),
 			};
 		}
+		$state  = self::state_of( $show, $parts, $cell );
 		$choice = Poses::of( Settings::get( (int) $show['id'] ), $parts['scene'], $cell );
-		$pose   = Poses::words( $choice, $parts['scene'] );
+		$pose   = Poses::words( $choice, $parts['scene'], $pair );
 		if ( $pose ) {
-			$pose['picture'] = Poses::third( $pose, Material::state( $show, $parts['person'], $parts['scene'], $cell ) );
+			$pose['picture'] = Poses::picture_for( $pose, ...self::templates( $show, $parts, $state ) );
 		}
-		$prompt = Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose )['text'];
+		$prompt = $pair
+			? Prompts::pair_snapshot( Material::pair_layers( $show, $parts['person'], $parts['partner'] ), $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )['text']
+			: Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose )['text'];
 		return array(
-			'pieces'  => Prompts::pieces( $text ),
-			'unknown' => Prompts::unknown( $text ),
+			'pieces'  => Prompts::pieces( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
+			'unknown' => Prompts::unknown( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
 			'prompt'  => $prompt,
 			'length'  => mb_strlen( $prompt ),
 			'max'     => ImageMaker::MAX_PROMPT,
@@ -506,15 +556,15 @@ final class Actions {
 		$parts  = Needs::parts( $key );
 		$source = sanitize_key( is_string( $input['source'] ?? '' ) ? $input['source'] : '' );
 		if ( ! filter_var( $input['confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN ) ) {
-			return NewsroomGuard::invalid( array( __( 'Confirm that you may use this picture, and that the person shown agrees.', 'autonewshost' ) ) );
+			return NewsroomGuard::invalid( array( $parts['partner'] > 0 ? __( 'Confirm that you may use this picture, and that both people shown agree.', 'autonewshost' ) : __( 'Confirm that you may use this picture, and that the person shown agrees.', 'autonewshost' ) ) );
 		}
 		$image = Shelf::FAL === $source
 			? Shelf::fal( $actor, (int) $show['newsroom_id'], NewsroomGuard::text( $input['picture'] ?? '' ), NewsroomGuard::text( $input['cursor'] ?? '' ), $parts['format'] )
-			: Shelf::attachment( $actor, (int) $show['studio_id'], $parts['person'], $source, absint( $input['id'] ?? 0 ), $parts['format'] );
+			: Shelf::attachment( $actor, (int) $show['studio_id'], $parts['person'], $source, absint( $input['id'] ?? 0 ), $parts['format'], $parts['partner'] );
 		if ( is_wp_error( $image ) ) {
 			return $image;
 		}
-		$state = Material::state( $show, $parts['person'], $parts['scene'], Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array() );
+		$state = self::state_of( $show, $parts, Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array() );
 		$saved = Pictures::change(
 			(int) $show['id'],
 			static function ( array $all ) use ( $key, $image, $state ): ?array {
@@ -577,14 +627,14 @@ final class Actions {
 			0,
 			null,
 			array(
-				'post_title'  => sanitize_text_field( Repository::member( $parts['person'] )?->name . ' ' . $parts['scene'] ),
+				'post_title'  => sanitize_text_field( implode( ' ', array_filter( array( Repository::member( $parts['person'] )?->name, $parts['partner'] > 0 ? Repository::member( $parts['partner'] )?->name : '', $parts['scene'] ) ) ) ),
 				'post_author' => $actor->user_id,
 			)
 		);
 		if ( is_wp_error( $image ) ) {
 			return NewsroomGuard::invalid( array( $image->get_error_message() ) );
 		}
-		$state = Material::state( $show, $parts['person'], $parts['scene'], Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array() );
+		$state = self::state_of( $show, $parts, Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array() );
 		$saved = Pictures::change(
 			(int) $show['id'],
 			static function ( array $all ) use ( $key, $image, $state ): ?array {
@@ -643,12 +693,22 @@ final class Actions {
 		$requests = array();
 		foreach ( array_unique( $keys ) as $key ) {
 			$parts  = Needs::parts( $key );
+			$pair   = $parts['partner'] > 0;
 			$name   = (string) Repository::member( $parts['person'] )?->name;
 			$cell   = $cells[ $key ] ?? array();
-			$state  = Material::state( $show, $parts['person'], $parts['scene'], $cell );
-			$layers = Material::layers( $show, $parts['person'] );
+			$state  = self::state_of( $show, $parts, $cell );
+			$look   = $pair ? Material::pair( $parts['person'], $parts['partner'], $id ) : array();
+			$layers = $pair ? Material::pair_layers( $show, $parts['person'], $parts['partner'] ) : Material::layers( $show, $parts['person'] );
 			$text   = (string) ( $cell['text'] ?? '' );
-			if ( ! $state['picture'] ) {
+			if ( $pair ) {
+				$name = implode( ' + ', array_filter( array( $name, (string) Repository::member( $parts['partner'] )?->name ) ) );
+				foreach ( $look as $side ) {
+					if ( ! $side['image'] ) {
+						/* translators: %s: names of two presenters. */
+						return NewsroomGuard::invalid( array( sprintf( __( '%s: one of the two has no picture yet. Add one in the team, or upload start pictures of your own.', 'autonewshost' ), $name ) ) );
+					}
+				}
+			} elseif ( ! $state['picture'] ) {
 				/* translators: %s: name of a presenter. */
 				return NewsroomGuard::invalid( array( sprintf( __( '%s has no picture yet. Add one in the team, or upload start pictures of your own.', 'autonewshost' ), $name ) ) );
 			}
@@ -660,23 +720,29 @@ final class Actions {
 				}
 				// The room and the outfit are still those the first picture was made of.
 				$state     = $source['state'];
-				$style     = Prompts::fix( $layers, $fix );
-				$templates = array( $image, Material::person( $parts['person'], $id )['image'] );
+				$style     = Prompts::fix( $layers, $fix, $pair );
+				$templates = $pair
+					? array( $image, (int) $look['left']['image'], (int) $look['right']['image'] )
+					: array( $image, Material::person( $parts['person'], $id )['image'] );
 			} else {
 				if ( ! $state['scene'] ) {
 					return NewsroomGuard::invalid( array( __( 'The studio of this show has no picture yet. Add one to its scenes, or upload start pictures of your own.', 'autonewshost' ) ) );
 				}
-				$unknown = Prompts::unknown( $text );
+				$blocks  = $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS;
+				$unknown = Prompts::unknown( $text, $blocks );
 				if ( $unknown ) {
 					/* translators: 1: name of a presenter, 2: unknown building blocks, 3: known ones. */
-					return NewsroomGuard::invalid( array( sprintf( __( 'The description for %1$s contains %2$s, which does not exist. Possible are %3$s.', 'autonewshost' ), $name, implode( ', ', $unknown ), '@' . implode( ', @', Prompts::BLOCKS ) ) ) );
+					return NewsroomGuard::invalid( array( sprintf( __( 'The description for %1$s contains %2$s, which does not exist. Possible are %3$s.', 'autonewshost' ), $name, implode( ', ', $unknown ), '@' . implode( ', @', $blocks ) ) ) );
 				}
-				$pose = Poses::words( Poses::of( Settings::get( $id ), $parts['scene'], $cell ), $parts['scene'] );
+				$pose = Poses::words( Poses::of( Settings::get( $id ), $parts['scene'], $cell ), $parts['scene'], $pair );
+				$used = self::templates( $show, $parts, $state );
 				if ( $pose ) {
-					$pose['picture'] = Poses::third( $pose, $state );
+					$pose['picture'] = Poses::picture_for( $pose, ...$used );
 				}
-				$style     = Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose );
-				$templates = array( $state['picture'], $state['scene'] );
+				$style     = $pair
+					? Prompts::pair_snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )
+					: Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose );
+				$templates = $used;
 				if ( ! empty( $pose['picture'] ) ) {
 					$templates[] = (int) $pose['picture'];
 				}

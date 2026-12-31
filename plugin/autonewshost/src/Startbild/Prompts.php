@@ -24,6 +24,11 @@ final class Prompts {
 	 */
 	public const TEXT = 'Place @person in @studio. Pose and framing: @scene.';
 
+	/**
+	 * The same for a picture that shows two presenters together.
+	 */
+	public const TEXT_PAIR = 'Place @person and @partner in @studio. Pose and framing: @scene.';
+
 	public const MAX_TEXT = 1000;
 	public const MAX_FIX  = 300;
 
@@ -31,6 +36,12 @@ final class Prompts {
 	 * Building blocks with other spellings.
 	 */
 	public const BLOCKS = array( 'person', 'studio', 'scene' );
+
+	/**
+	 * Building blocks of a picture with two presenters together.
+	 */
+	public const BLOCKS_PAIR = array( 'person', 'partner', 'studio', 'scene' );
+
 	private const ALIAS = array( 'szene' => 'scene' );
 
 	private const BLOCK = '/(?<![\p{L}\p{N}_.])@([\p{L}\p{N}_]+)/u';
@@ -49,6 +60,20 @@ final class Prompts {
 		'breaking' => 'seated upright at the desk with a serious expression, medium shot from the front',
 	);
 
+	/**
+	 * The same for two presenters who are shown together: both places are taken.
+	 */
+	private const PAIR_POSES = array(
+		'total'    => 'both seated at the desk, seen from the front with much of the studio around',
+		'desk'     => 'both seated at the desk side by side, medium shot from the front, upper bodies and hands visible',
+		'screen'   => 'both seated at the desk side by side, medium shot, the large screen stays visible beside them',
+		'pair'     => 'both seated at the wide desk, one at the left place and one at the right place, medium shot from the front',
+		'talk'     => 'both seated in the two armchairs, one on the left and one on the right, turned slightly towards each other, medium shot',
+		'round'    => 'both seated at the round table, one on the left and one on the right, medium shot',
+		'close'    => 'close view of both heads and shoulders, one on the left and one on the right, the studio behind out of focus',
+		'breaking' => 'both seated upright at the desk side by side, medium shot from the front',
+	);
+
 	private const TASK = 'Image 1 shows the person, image 2 shows the studio. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
 
 	/**
@@ -57,15 +82,43 @@ final class Prompts {
 	private const TASK_POSE = 'Image 1 shows the person, image 2 shows the studio, image 3 shows a body posture. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
 
 	/**
+	 * Two presenters in one picture: each from her or his own template, the studio as the third.
+	 */
+	private const TASK_PAIR = 'Image 1 shows the first person, image 2 shows the second person, image 3 shows the studio. Make one %1$s picture of exactly these two people in this studio, both looking into the camera, mouths closed, faces fully visible. %2$s';
+
+	/**
+	 * The same with a fourth picture that only shows a body posture.
+	 */
+	private const TASK_PAIR_POSE = 'Image 1 shows the first person, image 2 shows the second person, image 3 shows the studio, image 4 shows a body posture. Make one %1$s picture of exactly these two people in this studio, both looking into the camera, mouths closed, faces fully visible. %2$s';
+
+	/**
+	 * Where the two stand, so that it does not move from picture to picture.
+	 */
+	private const PLACES = 'The first person is on the left of the picture, the second person on the right. Both places stay the same in every picture of these two.';
+
+	/**
 	 * What image 3 is for and what it is never for.
 	 */
 	private const POSTURE = 'Image 3 serves for the posture only: take over how the body stands or sits and how the camera frames it. Never take over the face, the clothes or the room of image 3: face, hair and outfit stay as in image 1, the room as in image 2.';
-	private const KEEP    = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	/**
+	 * The same for two presenters: the studio is image 3, the posture image 4.
+	 */
+	private const POSTURE_PAIR = 'Image 4 serves for the posture only: take over how the body stands or sits and how the camera frames it, for both people. Never take over the face, the clothes or the room of image 4: faces, hair and outfits stay as in image 1 and image 2, the room as in image 3.';
+
+	private const KEEP = 'Keep face, hair and outfit exactly as in image 1. Keep room, furniture, colours and light of the studio as in image 2. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	/**
+	 * The same with two people: each face, hair and outfit comes from her or his own template.
+	 */
+	private const KEEP_PAIR = 'Keep face, hair and outfit of the first person exactly as in image 1, and of the second exactly as in image 2. Keep room, furniture, colours and light of the studio as in image 3. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
 
 	/**
 	 * For a pose without a desk: the one thing of the studio that may go.
 	 */
 	private const KEEP_NO_DESK = 'Keep face, hair and outfit exactly as in image 1. Keep room, colours and light of the studio as in image 2, and its furniture with one exception: leave out every desk and table, even if image 2 shows one. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+
+	private const KEEP_PAIR_NO_DESK = 'Keep face, hair and outfit of the first person exactly as in image 1, and of the second exactly as in image 2. Keep room, colours and light of the studio as in image 3, and its furniture with one exception: leave out every desk and table, even if image 3 shows one. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
 
 	/**
 	 * The same with a visual style: the images say who and what is shown, the style how.
@@ -74,25 +127,40 @@ final class Prompts {
 
 	private const RESTYLE_NO_DESK = 'Show the person and the studio in the visual style given for each of them below, even if image 1 or image 2 looks different. As far as that style allows, the person stays recognisable by the facial features, hair and outfit of image 1, and the studio by the room and furniture of image 2, with one exception: leave out every desk and table, even if image 2 shows one. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
 
-	private const ALWAYS   = 'Exactly one person. No text, no logos, no other people.';
-	private const PORTRAIT = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
-	private const FIX      = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. %s Looking into the camera, mouth closed.';
-	private const FACE     = 'The face stays that of image 2.';
+	private const RESTYLE_PAIR = 'Show the two people and the studio in the visual style given for each of them below, even if one of the images looks different. As far as that style allows, the first person stays recognisable by the facial features, hair and outfit of image 1, the second by those of image 2, and the studio by the room and furniture of image 3. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+
+	private const RESTYLE_PAIR_NO_DESK = 'Show the two people and the studio in the visual style given for each of them below, even if one of the images looks different. As far as that style allows, the first person stays recognisable by the facial features, hair and outfit of image 1, the second by those of image 2, and the studio by the room and furniture of image 3, with one exception: leave out every desk and table, even if image 3 shows one. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+
+	private const ALWAYS      = 'Exactly one person. No text, no logos, no other people.';
+	private const ALWAYS_PAIR = 'Exactly two people. No text, no logos, no other people.';
+	private const PORTRAIT    = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
+	private const FIX         = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. %s Looking into the camera, mouth closed.';
+
+	/**
+	 * The same for a finished picture of two presenters.
+	 */
+	private const FIX_PAIR   = 'Image 1 is a finished picture of two presenters in a studio, image 2 and image 3 show the two people. Change only this in image 1: "%1$s". Keep everything else exactly as in image 1: both people, their outfits and their places, the studio, light and framing. %2$s Both looking into the camera, mouths closed.';
+	private const FACE       = 'The face stays that of image 2.';
+	private const FACES_PAIR = 'The faces stay those of image 2 and image 3, the first person on the left, the second on the right.';
 
 	/**
 	 * The same with a visual style, so that the photo does not bring back its own look.
 	 */
 	private const STYLED_FACE = 'Keep the visual style of image 1; image 2 only tells whose facial features they are.';
 
+	private const STYLED_FACES_PAIR = 'Keep the visual style of image 1; images 2 and 3 only tell whose facial features they are.';
+
 	/**
 	 * Building blocks in a text that do not exist.
 	 *
-	 * @param string $text Text.
+	 * @param string        $text   Text.
+	 * @param string[]|null $blocks Building blocks that are allowed, null for those of one person.
 	 * @return string[] With the @.
 	 */
-	public static function unknown( string $text ): array {
+	public static function unknown( string $text, ?array $blocks = null ): array {
+		$blocks = $blocks ?? self::BLOCKS;
 		preg_match_all( self::BLOCK, $text, $found );
-		return array_values( array_unique( array_map( static fn( string $name ): string => '@' . $name, array_filter( $found[1], static fn( string $name ): bool => null === self::block( $name ) ) ) ) );
+		return array_values( array_unique( array_map( static fn( string $name ): string => '@' . $name, array_filter( $found[1], static fn( string $name ): bool => null === self::block( $name, $blocks ) ) ) ) );
 	}
 
 	/**
@@ -107,16 +175,18 @@ final class Prompts {
 	/**
 	 * A text cut into plain parts and building blocks, for the preview.
 	 *
-	 * @param string $text Text.
+	 * @param string        $text   Text.
+	 * @param string[]|null $blocks Building blocks that are allowed, null for those of one person.
 	 * @return array<int,array{text:string,block:string}> `block` is empty for plain text and "?" for an unknown one.
 	 */
-	public static function pieces( string $text ): array {
+	public static function pieces( string $text, ?array $blocks = null ): array {
+		$blocks = $blocks ?? self::BLOCKS;
 		$pieces = array();
 		foreach ( (array) preg_split( self::BLOCK, $text, -1, PREG_SPLIT_DELIM_CAPTURE ) as $i => $part ) {
 			if ( 1 === $i % 2 ) {
 				$pieces[] = array(
 					'text'  => '@' . $part,
-					'block' => self::block( $part ) ?? '?',
+					'block' => self::block( $part, $blocks ) ?? '?',
 				);
 			} elseif ( '' !== $part ) {
 				$pieces[] = array(
@@ -140,42 +210,87 @@ final class Prompts {
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
 	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
-		$text    = '' === $text ? self::TEXT : $text;
+		return self::build( $layers, $text, $scene, $format, $word, $pose, false );
+	}
+
+	/**
+	 * The whole prompt of a picture that shows two presenters together, with its parts. The templates
+	 * are the two people and the studio, in this order; the places are told to the model as well.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::pair_layers().
+	 * @param string                            $text   Text of the person, empty for the usual one.
+	 * @param string                            $scene  Scene.
+	 * @param string                            $format One of Settings::FORMATS.
+	 * @param string                            $word   Result of Material::pair_word().
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	public static function pair_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, true );
+	}
+
+	/**
+	 * The prompt of one picture, for one person or for two together.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::layers() or pair_layers().
+	 * @param string                            $text   Text of the person, empty for the usual one.
+	 * @param string                            $scene  Scene.
+	 * @param string                            $format One of Settings::FORMATS.
+	 * @param string                            $word   Result of Material::word() or pair_word().
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
+	 * @param bool                              $pair   Whether two presenters are in the picture.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, bool $pair ): array {
+		$text    = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
 		$pose    = $pose && self::uses_scene( $text ) ? $pose : null;
+		$studio  = $pair ? 'the studio from image 3' : 'the studio from image 2';
 		$words   = array(
-			'person' => 'the person from image 1',
-			'studio' => 'the studio from image 2',
-			'scene'  => $pose['text'] ?? self::POSES[ $scene ] ?? self::POSES['desk'],
+			'person'  => $pair ? 'the first person from image 1' : 'the person from image 1',
+			'partner' => 'the second person from image 2',
+			'studio'  => $studio,
+			'scene'   => $pose['text'] ?? ( $pair ? self::PAIR_POSES : self::POSES )[ $scene ] ?? self::POSES['desk'],
 		);
-		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text ) ) );
-		$keep    = empty( $pose['nodesk'] ) ? array( self::KEEP, self::RESTYLE ) : array( self::KEEP_NO_DESK, self::RESTYLE_NO_DESK );
+		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text, $pair ? self::BLOCKS_PAIR : self::BLOCKS ) ) );
+		$keep    = empty( $pose['nodesk'] )
+			? array( $pair ? self::KEEP_PAIR : self::KEEP, $pair ? self::RESTYLE_PAIR : self::RESTYLE )
+			: array( $pair ? self::KEEP_PAIR_NO_DESK : self::KEEP_NO_DESK, $pair ? self::RESTYLE_PAIR_NO_DESK : self::RESTYLE_NO_DESK );
 		$picture = (int) ( $pose['picture'] ?? 0 );
+		$task    = $pair
+			? sprintf( $picture > 0 ? self::TASK_PAIR_POSE : self::TASK_PAIR, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] )
+			: sprintf( $picture > 0 ? self::TASK_POSE : self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] );
 		$fixed   = array(
-			'task' => sprintf( $picture > 0 ? self::TASK_POSE : self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] ),
+			'task' => $task,
 			'text' => $text,
 		);
+		if ( $pair ) {
+			$fixed['places'] = self::PLACES;
+		}
 		if ( $picture > 0 ) {
-			$fixed['posture'] = self::POSTURE;
+			$fixed['posture'] = $pair ? self::POSTURE_PAIR : self::POSTURE;
 		}
 		if ( Settings::PORTRAIT === $format ) {
 			$fixed['format'] = self::PORTRAIT;
 		}
-		return self::put_together( $fixed, $layers );
+		return self::put_together( $fixed, $layers, $pair ? self::ALWAYS_PAIR : self::ALWAYS );
 	}
 
 	/**
 	 * The prompt that corrects a finished picture. Only the rules and bans of the station are
 	 * added; everything else is in the picture already.
 	 *
-	 * @param array<string,array<string,mixed>> $layers Result of Material::layers().
+	 * @param array<string,array<string,mixed>> $layers Result of Material::layers() or pair_layers().
 	 * @param string                            $change One sentence.
+	 * @param bool                              $pair   Whether two presenters are in the picture.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function fix( array $layers, string $change ): array {
+	public static function fix( array $layers, string $change, bool $pair = false ): array {
 		$change = str_replace( array( '"', '“', '”', '„' ), "'", $change );
+		$faces  = $pair ? ( self::styled( $layers ) ? self::STYLED_FACES_PAIR : self::FACES_PAIR ) : ( self::styled( $layers ) ? self::STYLED_FACE : self::FACE );
 		return self::put_together(
-			array( 'task' => sprintf( self::FIX, $change, self::styled( $layers ) ? self::STYLED_FACE : self::FACE ) ),
-			array_filter( array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) ) )
+			array( 'task' => sprintf( $pair ? self::FIX_PAIR : self::FIX, $change, $faces ) ),
+			array_filter( array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) ) ),
+			$pair ? self::ALWAYS_PAIR : self::ALWAYS
 		);
 	}
 
@@ -196,11 +311,11 @@ final class Prompts {
 	 * @param array<string,array<string,mixed>> $layers Style.
 	 * @return array<string,mixed>
 	 */
-	private static function put_together( array $fixed, array $layers ): array {
+	private static function put_together( array $fixed, array $layers, string $always = self::ALWAYS ): array {
 		$style = Prompt::snapshot( $layers );
 		$parts = array_map( array( self::class, 'part' ), array_keys( $fixed ), $fixed );
 
-		$style['parts'] = array( ...$parts, ...$style['parts'], self::part( 'always', self::ALWAYS ) );
+		$style['parts'] = array( ...$parts, ...$style['parts'], self::part( 'always', $always ) );
 		$style['text']  = implode( "\n", array_column( $style['parts'], 'line' ) );
 		return $style;
 	}
@@ -225,11 +340,12 @@ final class Prompts {
 	/**
 	 * Name of a building block, null if there is none.
 	 *
-	 * @param string $name What stands behind the @.
+	 * @param string   $name   What stands behind the @.
+	 * @param string[] $blocks Building blocks that are allowed.
 	 */
-	private static function block( string $name ): ?string {
+	private static function block( string $name, array $blocks = self::BLOCKS ): ?string {
 		$name = mb_strtolower( $name );
 		$name = self::ALIAS[ $name ] ?? $name;
-		return in_array( $name, self::BLOCKS, true ) ? $name : null;
+		return in_array( $name, $blocks, true ) ? $name : null;
 	}
 }

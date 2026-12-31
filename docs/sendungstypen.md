@@ -39,7 +39,7 @@ Sprechen in einer Sendung zwei Personen (Hauptausgabe, Wochenrückblick, Themens
 - **Gemeinsam bei Begrüßung und Schluss**: Die erste Person beginnt die Begrüßung mit der KI-Kennzeichnung, die zweite nennt den Sender (und den Schwerpunkt). Beim Schluss sagt die erste den Abschlusssatz, die zweite die Kennzeichnung und die Verabschiedung.
 - **Durchgehend gemeinsam**: im Sprechtext dasselbe.
 
-Es kommt kein Satz dazu, und es spricht immer nur eine Person. Ohne Sendernamen und Schwerpunkt bleibt die Begrüßung ein Block; bei Kommentar und Analyse und in Sprachen ohne Abschlusssatz bleibt der Schluss ein Block. Diskussion, Kurzupdate und Eilausgabe haben die Einstellung nicht. Sind Startbilder eingeschaltet, braucht auch die zweite Person eines in der Szene von Begrüßung und Schluss. Das gemeinsame Bild beider Personen folgt mit eigenen Schritten ([#463](https://github.com/ploeffler/autonewshost/issues/463)).
+Es kommt kein Satz dazu, und es spricht immer nur eine Person. Ohne Sendernamen und Schwerpunkt bleibt die Begrüßung ein Block; bei Kommentar und Analyse und in Sprachen ohne Abschlusssatz bleibt der Schluss ein Block. Diskussion, Kurzupdate und Eilausgabe haben die Einstellung nicht. Sind Startbilder eingeschaltet, braucht auch die zweite Person eines in der Szene von Begrüßung und Schluss. Zusätzlich gibt es je Szene, in der beide zu sehen sind, ein gemeinsames Bild; es hält keine Folge auf ([studio.md](studio.md#startbilder)).
 
 ## Freigabe und Kosten
 

@@ -98,8 +98,36 @@ final class Pictures {
 	 * @return int Attachment, 0 if it is missing.
 	 */
 	public static function picture( int $show, int $person, string $scene, string $format = Settings::LANDSCAPE ): int {
-		$image = (int) ( self::all( $show )['cells'][ Needs::key( $person, $scene, $format ) ]['image'] ?? 0 );
+		return self::image( $show, Needs::key( $person, $scene, $format ) );
+	}
+
+	/**
+	 * The picture in use behind a name from Needs::key() or Needs::pair_key(), if its file can still
+	 * be used.
+	 *
+	 * @param int    $show Show.
+	 * @param string $key  Name of the picture.
+	 * @return int Attachment, 0 if it is missing.
+	 */
+	public static function image( int $show, string $key ): int {
+		$image = (int) ( self::all( $show )['cells'][ $key ]['image'] ?? 0 );
 		return '' === Looks::picture( $image ) ? 0 : $image;
+	}
+
+	/**
+	 * The picture in use of two presenters together. The renderer needs it to let the right person
+	 * speak: the lower staff id stands on the left, the higher on the right.
+	 *
+	 * @param int    $show   Show.
+	 * @param int    $one    Staff id, on the left.
+	 * @param int    $two    Staff id, on the right.
+	 * @param string $scene  Scene.
+	 * @param string $format One of Settings::FORMATS.
+	 * @return int Attachment, 0 if it is missing.
+	 */
+	public static function pair_image( int $show, int $one, int $two, string $scene, string $format = Settings::LANDSCAPE ): int {
+		$key = Needs::pair_key( $one, $two, $scene, $format );
+		return '' === $key ? 0 : self::image( $show, $key );
 	}
 
 	/**
