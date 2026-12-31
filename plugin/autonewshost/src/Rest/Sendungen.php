@@ -65,6 +65,7 @@ final class Sendungen extends Controller {
 			array( 'POST', $show, Capabilities::MANAGE_SHOWS, 'update' ),
 			array( 'POST', $show . '/status', Capabilities::MANAGE_SHOWS, 'status' ),
 			array( 'POST', $show . '/moderation', Capabilities::MANAGE_SHOWS, 'presenters' ),
+			array( 'POST', $show . '/moderation-im-bild', Capabilities::MANAGE_SHOWS, 'in_picture' ),
 			array( 'POST', $show . '/eilmeldung', Capabilities::MANAGE_SHOWS, 'breaking' ),
 			array( 'POST', $show . '/videos', Capabilities::MANAGE_SHOWS, 'videos' ),
 			array( 'POST', $show . '/freigaberegeln', Capabilities::MANAGE_SHOWS, 'release_rules' ),
@@ -322,6 +323,19 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Where the moderation stands in the picture: `picture` (embedded or scene), see
+	 * Startbild\InPicture. Nothing is ordered.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function in_picture( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		return is_wp_error( $show ) ? $show : self::done( $actor, StartActions::in_picture( $actor, $show, self::input( $request ) ) );
+	}
+
+	/**
 	 * Breaking news: `on` (whether the show stays ready), `minutes` until the text is published,
 	 * `person` and `deputy` (staff ids, 0 for none). What is left out stays.
 	 *
@@ -571,7 +585,10 @@ final class Sendungen extends Controller {
 	 */
 	private static function full( Actor $actor, array $show ): array {
 		return self::data( $actor, $show ) + array(
-			'startbilder' => StartActions::summary( $show ),
+			'startbilder' => StartActions::summary( $show ) + array(
+				// Where to set up the avatar service, without which nobody can be in the scene.
+				'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',
+			),
 			'eilmeldung'  => self::readiness( $actor, $show ),
 			'videos'      => array(
 				'list'     => ShowVideos::get( (int) $show['id'] ),

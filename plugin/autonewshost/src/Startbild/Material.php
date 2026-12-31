@@ -150,12 +150,13 @@ final class Material {
 	 * @param array<string,mixed> $show   Show.
 	 * @param int                 $person Staff id.
 	 * @param string              $scene  Scene.
-	 * @param array<string,mixed> $cell   Entry of the picture, for its own pose, room and description.
-	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string,look:string,pose:string,room:string}
-	 *         `look`: visual style of the show, empty for none. `scene`: picture of the room. `pose`, `room`:
-	 *         empty for those of the scene.
+	 * @param array<string,mixed> $cell   Entry of the picture, for its own pose, room, place and description.
+	 * @param string              $format One of Settings::FORMATS.
+	 * @return array{picture:int,outfit:int,scene:int,appearance:string,studio:string,style:string,look:string,pose:string,room:string,place:string}
+	 *         `look`: visual style of the show, empty for none. `scene`: picture of the room. `pose`, `room`,
+	 *         `place`: empty for those of the scene.
 	 */
-	public static function state( array $show, int $person, string $scene, array $cell = array() ): array {
+	public static function state( array $show, int $person, string $scene, array $cell = array(), string $format = Settings::LANDSCAPE ): array {
 		$choice = Poses::of( Settings::get( (int) $show['id'] ), $scene, $cell );
 		$usual  = self::scene( (int) $show['studio_id'], $scene );
 		$room   = '' === $choice['room'] ? $usual : Poses::rooms( (int) $show['studio_id'] )[ $choice['room'] ] ?? $usual;
@@ -172,6 +173,7 @@ final class Material {
 			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
 			'pose'       => Poses::mark( $choice, (string) ( $cell['text'] ?? '' ) ),
 			'room'       => $room === $usual ? '' : $choice['room'],
+			'place'      => Places::mark( self::place( $show, $scene, $cell ), (string) ( $cell['text'] ?? '' ), $format ),
 		);
 	}
 
@@ -184,11 +186,12 @@ final class Material {
 	 * @param int                 $one   Staff id, on the left.
 	 * @param int                 $two   Staff id, on the right.
 	 * @param string              $scene Scene.
-	 * @param array<string,mixed> $cell  Entry of the picture, for its own pose, room and description.
+	 * @param array<string,mixed> $cell   Entry of the picture, for its own pose, room, place and description.
+	 * @param string              $format One of Settings::FORMATS.
 	 * @return array<string,mixed> As from state(), with both people together in `picture`, `outfit`
 	 *                             and `appearance`.
 	 */
-	public static function pair_state( array $show, int $one, int $two, string $scene, array $cell = array() ): array {
+	public static function pair_state( array $show, int $one, int $two, string $scene, array $cell = array(), string $format = Settings::LANDSCAPE ): array {
 		$choice = Poses::of( Settings::get( (int) $show['id'] ), $scene, $cell );
 		$usual  = self::scene( (int) $show['studio_id'], $scene );
 		$room   = '' === $choice['room'] ? $usual : Poses::rooms( (int) $show['studio_id'] )[ $choice['room'] ] ?? $usual;
@@ -209,7 +212,19 @@ final class Material {
 			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',
 			'pose'       => Poses::mark( $choice, (string) ( $cell['text'] ?? '' ) ),
 			'room'       => $room === $usual ? '' : $choice['room'],
+			'place'      => Places::mark( self::place( $show, $scene, $cell ), (string) ( $cell['text'] ?? '' ), $format ),
 		);
+	}
+
+	/**
+	 * The place of the person in a picture, for the state.
+	 *
+	 * @param array<string,mixed> $show  Show.
+	 * @param string              $scene Scene.
+	 * @param array<string,mixed> $cell  Entry of the picture.
+	 */
+	private static function place( array $show, string $scene, array $cell ): string {
+		return Places::of( Settings::get( (int) $show['id'] ), $scene, $cell );
 	}
 
 	/**
@@ -239,6 +254,10 @@ final class Material {
 		}
 		if ( ( $then['pose'] ?? '' ) !== ( $now['pose'] ?? '' ) ) {
 			$changed[] = 'pose';
+		}
+		// Pictures from before there was a place do not have this part.
+		if ( (string) ( $then['place'] ?? '' ) !== (string) ( $now['place'] ?? '' ) ) {
+			$changed[] = 'place';
 		}
 		return $changed;
 	}
