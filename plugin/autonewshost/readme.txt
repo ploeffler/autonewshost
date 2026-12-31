@@ -22,7 +22,11 @@ What it does:
 * Show types beyond the news: topic show, press review, expert talk and a virtual discussion of documented positions, with up to four presenters.
 * Script writing with a check against the sources, and approval by rules, by people or both. Each newsroom has its own style; an AI can help to describe it.
 * Audio and video with subtitles, studio design with several scenes, simple avatars and short videos (reels).
-* Presenters made step by step: looks, clothing, voice and a test video. Studio scenes and start pictures can be made with your fal.ai account; the price is shown before every order.
+* Clips of a single story, without a show or an episode: script, price, order, approval. 15 seconds by default (10 to 20), 9:16 with 16:9 as a choice. A released clip goes into the post and, if you tick them, to the social channels.
+* Counter research: a virtual "deep search" role looks for further reports on a story, counts only full texts of public pages and never networks, forums or press release portals. Allowed and blocked domains per newsroom, a daily limit for the newsroom and for the site.
+* A weekly newsletter from published posts only, with a minimum number of topics and a human approval. It is handed over to MailPoet, Newsletter or FluentCRM, and it also exists as a page and as a feed.
+* Presenters made step by step: looks, clothing, voice and a test video. Studio scenes and start pictures can be made with your fal.ai account; the price is shown before every order. Start pictures take a pose per show and per picture, another picture of the studio as the room, and a posture taken from an existing picture.
+* Existing pictures for start pictures and studio scenes: the start pictures of the person, the studio pictures, the media library (with the right to upload) or fal (administrators).
 * Own videos: upload, check and approve them, and play them as a part of an episode. The source is shown, and they never count as evidence.
 * Prepared breaking news: a deputy presenter, a cost reserve, and the text appears if the video takes too long.
 * Episode pages with sources, podcast and video feeds, archive, Telegram, Mastodon, Bluesky and YouTube.
@@ -39,7 +43,7 @@ Requirements:
 
 The collecting and checking came from the plugin Cross-Source Fact Check. That plugin is not required. If it is still active, this part of Autonewshost rests; its data can be taken over under AutoNewsHost > Maintenance > Migration.
 
-The interface is in English and German. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
+The interface is in English and German; the news part and the new texts also exist in 22 more languages, machine translated. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
 
 == External services ==
 
@@ -55,12 +59,12 @@ Collecting and checking:
 * Another server compatible with OpenAI, or Ollama, at the address you enter: the same data. Terms and privacy policy are those of that server.
 * OpenHands (app.all-hands.dev or your own server), if you set up a connection: the same data when it is used for checking or scripts; when it is used for rendering (you can switch that off with "Use for videos"), the script, the show title, the presenter name and picture, the source list, the render scripts and, if the episode contains one of your own videos, the chosen part of it (the whole file if your server has no FFmpeg). https://www.openhands.dev/tos and https://www.openhands.dev/privacy
 * When you save a connection to OpenAI, Anthropic, Google Gemini, OpenRouter or OpenHands, your key goes to the same service to check it, without reports. After that the plugin prepares a session at OpenHands by itself, also without reports.
-* Tavily (api.tavily.com, mcp.tavily.com), if you set up a connection: your key, addresses of article and front pages and, as a connector, the search terms your AI service writes. https://www.tavily.com/terms and https://www.tavily.com/privacy
+* Tavily (api.tavily.com, mcp.tavily.com), if you set up a connection: your key, addresses of article and front pages and, as a connector, the search terms your AI service writes. In counter research it also gets words of the headline, names and numbers of the story. https://www.tavily.com/terms and https://www.tavily.com/privacy
 * Yep (platform.yep.com), if you set up a connection: your key, the search terms, language, country and domains of a news search source and, as a connector, the search terms your AI service writes. The button "Test search" sends only the word "news". https://platform.yep.com/terms-of-service and https://platform.yep.com/privacy-policy
 * Apify (api.apify.com, mcp.apify.com), if you set up a connection: your key, addresses of article pages and, as a connector, the search terms your AI service writes. https://docs.apify.com/legal/terms-and-conditions and https://docs.apify.com/legal/privacy-policy
 * fal.ai (queue.fal.run, api.fal.ai, rest.fal.ai, mcp.fal.ai and fal.media), if you set up a connection. https://fal.ai/terms and https://fal.ai/privacy. It receives your key and
  * for pictures of posts: a picture description made from the headline and section;
- * for studio scenes, start pictures and pictures of presenters, only when someone orders them: the description with the style of the station and the chosen visual style or your own text for it, and the pictures used as a template (studio, presenter);
+ * for studio scenes, start pictures and pictures of presenters, only when someone orders them: the description with the style of the station and the chosen visual style or your own text for it, and the pictures used as a template (studio, presenter). An existing picture taken as a start picture or studio scene goes there as a template, and a posture taken from a picture goes as an extra template with the instruction to take only the posture;
  * for a LoRA of a presenter: the file you uploaded (fal.ai is asked to delete it after 3 hours) or the address you entered;
  * for the library of your fal.ai account, only on click: picture, name and description of a studio scene. These pictures are uploaded without an expiry date, and anyone who knows their address can open them;
  * for the permanent storage in the library of your fal.ai account, only if you switch on "Keep studios and people at fal" in the connection (off by default): names, looks and pictures of the presenters and other staff of all newsrooms, names, descriptions and pictures of all studios and scenes, start pictures, the names of the newsrooms and shows and, if fal.ai is your avatar service, the voice chosen there for each presenter with speed, pitch and mood. This happens when you switch it on and after every change, without a click. Pictures of real people go there only if their consent is confirmed, their voice only with a consent of its own. The pictures have no expiry date, anyone who knows their address can open them, and the plugin never deletes anything at fal.ai;
@@ -76,6 +80,8 @@ Shows and distribution:
 * Mastodon or a compatible server, only if you set up and switch on this channel: your access token, post text, link, AI disclosure and the media file of the episode go to the server address you entered. Terms and privacy policy are those of that server, for example https://mastodon.social/terms-of-service and https://mastodon.social/privacy-policy
 * Bluesky (the server you entered, usually bsky.social, and video.bsky.app for videos), only if you set up and switch on this channel: your handle and app password (to your server only), post text, link, AI disclosure and short videos. https://bsky.social/about/support/tos and https://bsky.social/about/support/privacy-policy
 * YouTube (Google, *.googleapis.com), only if you set up and switch on this channel: your OAuth client and refresh token, the video, title, description and AI disclosure. https://www.youtube.com/t/terms, https://developers.google.com/youtube/terms/api-services-terms-of-service and https://policies.google.com/privacy
+* A released clip of a story goes to the channels you tick for it (Telegram, Mastodon, Bluesky, YouTube): the video file, the script, the source and the AI disclosure, to the same services as an episode and under the same terms.
+* A newsletter plugin of your own site (MailPoet, Newsletter or FluentCRM), only if a newsroom chooses one: title, text, pictures, links and AI disclosure of a released edition go to that plugin on your own site, which sends it with its own lists. The plugin reads and stores no subscriber addresses. What the newsletter plugin collects and to which services it sends is in its own documentation; terms and privacy policy are those of that plugin.
 * fal.ai as avatar service (queue.fal.run, rest.fal.ai, fal.media), built in and off by default; only if you choose it, enter prices and a daily limit and switch it on: the sound with the whole script, the presenter or start picture, a description of the movement with the language, and the chosen voice with speed, pitch and mood; the script itself if fal.ai speaks it (when your server cannot, or if you switch that on for a presenter) and with the model MiniMax H3 Max. fal.ai passes the data on to the provider of the model (HeyGen, Kling or MiniMax). Uploaded and generated files can be opened by anyone who knows their address; the plugin asks fal.ai to delete picture and sound after one day (pictures stay if you switched on the permanent storage above). https://fal.ai/terms and https://fal.ai/privacy
 * Another external avatar service, only if you install a driver for it, enter its key and a daily limit and switch it on: the script, language, show title, presenter name, voice identifier and possibly the presenter picture, and the AI disclosure. The settings page links the privacy policy of the service.
 * GitHub (api.github.com and github.com), only in the build distributed through GitHub, never in the WordPress.org build: it asks for the latest release of the plugin and downloads it when you update. The server sends its IP address and no content. https://docs.github.com/en/site-policy/github-terms/github-terms-of-service and https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
@@ -114,7 +120,7 @@ No.
 
 = What is removed when I delete the plugin? =
 
-Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, sources, shows, schedules, episode posts, generated media files, uploaded own videos and the internal service accounts. Images you uploaded yourself and an archive page stay.
+Nothing, unless "Remove data when uninstalling the plugin" is on. It then removes everything the plugin has created: tables, roles, settings, stored scripts, newsrooms, staff, sources, shows, schedules, episode posts, newsletter editions, clips of stories with their files, generated media files, uploaded own videos and the internal service accounts. Images you uploaded yourself and an archive page stay.
 
 == Screenshots ==
 
@@ -123,6 +129,20 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.5 =
+* Counter research: a virtual role "deep search" looks for further reports on a story, at most one search per story per hour, with the primary source as a second step. Only full texts of public pages count; networks, forums and press release portals never do, and neither do opinion pieces, your own site or the same agency report. Allowed and blocked domains per newsroom, a daily limit for the newsroom and for the whole site. Without the switch there is no search and no cost.
+* "Start counter research" at a story, its state under the check. A draft without a find is released by a person only.
+* Clips of a single story, without a show or an episode: script, read and change it, price, order. 15 seconds by default, 10 to 20 possible, 9:16 with 16:9 as a choice; the spoken AI disclosure counts. Whoever approves episodes releases a clip; it then goes into the post and, if you tick them, to the social channels. A correction of the story makes the clip outdated.
+* Newsletter: switch and date per newsroom, a weekly review from published posts only, a minimum number of topics, the right to look after the newsletter and a human approval. The edition is handed over to MailPoet, Newsletter or FluentCRM and also exists as a page and as a feed.
+* Start pictures: a pose per show and per picture (also without a desk), another picture of the studio as the room, and a posture taken from an existing picture. An existing picture can be taken from the start pictures of the person, the studio pictures, the media library (with the right to upload) or fal (administrators). It counts once it is taken over, and no existing file is deleted.
+* Studio scenes can take an existing picture too; source and rights stay required.
+* fal.ai runs through its MCP server: one connection for the library, pictures, sound and videos, and as a connector for every AI provider. By default it only looks things up; paid and changing tools are released by an administrator, deleting never.
+* The editorial system shows the name of the station in the top left instead of the plugin name.
+* "Take over from the website" shows only the fields that apply to the chosen newsroom.
+* OpenAI pictures: the default model is `gpt-image-2.5-flare`; a saved `gpt-image-1` is switched once, and the status check names a model that is switched off.
+* Translations: German complete; the news part and all new texts are also there in 22 more languages. Those files name themselves machine translated and are not yet checked by native speakers; what is missing falls back to English.
+* Documentation up to date: REST interface, privacy page and this readme.
 
 = 1.4 =
 * Visual styles: 14 styles with example pictures, or your own words, for a show and for a single person.
