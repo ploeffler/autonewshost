@@ -145,7 +145,7 @@ M · Welle 35 · #482 (Entscheidung 8). Auswahl bei der Studioauswahl der Sendun
 L · Welle 36 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
 
 ### R-A Release v1.6
-S · Welle 36 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme.
+S · Welle 36 · Peters Freigabe liegt vor (31.12.2026), erst nach bestandener Gesamtabnahme. **Halt** (Peter, 31.12.2026, 14:51 UTC: „Vor dem veröffentlichen warten bitte“): Der Versions-PR wird vorbereitet, aber erst gemergt, wenn Peter den Halt aufhebt.
 
 ## 5. Ausführung im Mischbetrieb
 
