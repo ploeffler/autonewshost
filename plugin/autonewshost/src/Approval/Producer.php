@@ -212,7 +212,13 @@ final class Producer {
 		);
 		$script = ( new Writer( $this->source, $this->gateway ) )->write( $selection, $extra + $show );
 		if ( Script::WAITING === $script->status ) {
-			Jobs::defer( $id, $token, time() + self::WAIT, 'ai not available' );
+			if ( self::expired( $job ) ) {
+				$this->skip( $episode_id, $id, $token, 'no_ai' );
+				return;
+			}
+			$last = $script->notes[ count( $script->notes ) - 1 ] ?? array(); // The one that stopped the writing.
+			$why  = (string) ( $last['note'] ?? '' );
+			Jobs::defer( $id, $token, time() + self::WAIT, mb_substr( 'ai not available' . ( '' === $why ? '' : ': ' . sanitize_text_field( $why ) ), 0, 300 ) );
 			return;
 		}
 		if ( Script::READY !== $script->status ) {

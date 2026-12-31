@@ -24,6 +24,7 @@ use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\AI\TokenLog;
 use Autonewshost\Newsdesk\AI\Verdict;
 use Autonewshost\Newsdesk\AI\Warmup;
+use Autonewshost\Newsdesk\Api\Ai as AiTasks;
 use Autonewshost\Newsdesk\Api\Jobs;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
@@ -34,6 +35,7 @@ use Autonewshost\Newsdesk\Connections\Quota;
 use Autonewshost\Newsdesk\Connections\Repository;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\Services;
+use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
@@ -50,6 +52,8 @@ use Autonewshost\Newsdesk\Mirror\WpStore;
 use Autonewshost\Newsdesk\OAuth\OpenRouter as OpenRouterSignIn;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\ImageService;
+use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Core\Renderers;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,6 +71,7 @@ final class ConnectionsPage {
 		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
+		add_action( 'admin_post_anh_nd_video_order', array( self::class, 'action_video_order' ) );
 		add_action( 'wp_ajax_anh_nd_connection_status', array( self::class, 'ajax_status' ) );
 		add_action( 'wp_ajax_anh_nd_openhands_start', array( self::class, 'ajax_openhands_start' ) );
 		OpenRouterSignIn::register();
@@ -508,6 +513,105 @@ final class ConnectionsPage {
 	}
 
 	/**
+	 * The box "stand in for texts", with a note where a provider stopped doing so by an update.
+	 *
+	 * @param Connection $c      AI connection.
+	 * @param bool       $active Whether it is the one in use, which is asked anyway.
+	 */
+	private static function render_stand_in( Connection $c, bool $active ): void {
+		?>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Stand-in for texts', 'autonewshost' ); ?></th>
+			<td>
+				<input type="hidden" name="fallback_shown" value="1">
+				<label><input type="checkbox" name="fallback" value="1" <?php checked( StandIn::allows( $c ) ); ?>> <?php esc_html_e( 'Use as a stand-in for texts when the connection in use cannot answer', 'autonewshost' ); ?></label>
+				<?php if ( ! $active && $c->enabled && OpenHands::id() === $c->driver && StandIn::undecided( $c ) ) : ?>
+					<div class="notice notice-info inline"><p><?php esc_html_e( 'OpenHands no longer steps in for texts on its own: it could keep them waiting for a long time without anybody seeing why. If the connection in use fails, its error is shown instead. Tick the box and save to let OpenHands step in again.', 'autonewshost' ); ?></p></div>
+				<?php endif; ?>
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * Who writes the texts and who makes the videos, as things are set now.
+	 */
+	public static function who_does_what(): string {
+		$ways = array();
+		foreach ( Renderers::all() as $id => $renderer ) {
+			if ( $renderer->available()->ok ) {
+				$ways[] = self::way_name( (string) $id );
+			}
+		}
+		$texts = array_map( static fn( Connection $c ): string => $c->label, AiTasks::connections() );
+		return sprintf(
+			/* translators: 1: names of AI connections, 2: names of ways to make a video. */
+			__( 'Texts: %1$s. Videos: %2$s.', 'autonewshost' ),
+			$texts ? implode( ', ', $texts ) : __( 'nobody', 'autonewshost' ),
+			$ways ? implode( ', ', $ways ) : __( 'nobody', 'autonewshost' )
+		);
+	}
+
+	/**
+	 * Name of a way to make a video.
+	 *
+	 * @param string $id Renderer.
+	 */
+	private static function way_name( string $id ): string {
+		$names = array(
+			AvatarRenderer::ID  => __( 'Avatar service', 'autonewshost' ),
+			'openhands'         => 'OpenHands',
+			'local'             => __( 'This server', 'autonewshost' ),
+			'sandbox-anthropic' => __( 'Anthropic sandbox (untested)', 'autonewshost' ),
+			'sandbox-openai'    => __( 'OpenAI sandbox (untested)', 'autonewshost' ),
+		);
+		return (string) ( $names[ $id ] ?? $id );
+	}
+
+	/**
+	 * The order of the ways to a video. A set up avatar service stays in front of them.
+	 */
+	private static function render_video_order(): void {
+		$ways = array_diff( array_keys( Renderers::all() ), array( AvatarRenderer::ID ) );
+		if ( count( $ways ) < 2 ) {
+			return;
+		}
+		?>
+		<h2><?php esc_html_e( 'Order of the ways to a video', 'autonewshost' ); ?></h2>
+		<p><?php echo esc_html( self::who_does_what() ); ?></p>
+		<p class="description"><?php esc_html_e( 'The first way that is set up makes the video, the next one takes over if it fails. A set up avatar service always comes first. Putting a paid way first makes it cost money for every video.', 'autonewshost' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="anh_nd_video_order">
+			<?php wp_nonce_field( 'anh_nd_video_order' ); ?>
+			<table class="form-table" role="presentation">
+				<?php foreach ( array_values( $ways ) as $at => $id ) : ?>
+					<tr>
+						<th scope="row"><label for="anh-way-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( self::way_name( $id ) ); ?></label></th>
+						<td><input type="number" min="1" step="1" class="small-text" id="anh-way-<?php echo esc_attr( $id ); ?>" name="order[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( (string) ( $at + 1 ) ); ?>"></td>
+					</tr>
+				<?php endforeach; ?>
+			</table>
+			<?php submit_button( __( 'Save the order', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Saves the order of the ways to a video.
+	 */
+	public static function action_video_order(): void {
+		self::guard( 'anh_nd_video_order' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran.
+		$posted = isset( $_POST['order'] ) && is_array( $_POST['order'] ) ? array_map( 'absint', wp_unslash( $_POST['order'] ) ) : array();
+		asort( $posted );
+		$order = array_values( array_intersect( array_map( 'strval', array_keys( $posted ) ), array_keys( Renderers::all() ) ) );
+		if ( $order ) {
+			update_option( Renderers::ORDER_OPTION, $order, false );
+		}
+		self::back( true, __( 'Order saved.', 'autonewshost' ) );
+	}
+
+	/**
 	 * Makes an AI connection the one in use.
 	 */
 	public static function action_activate(): void {
@@ -521,7 +625,7 @@ final class ConnectionsPage {
 			self::back( false, __( 'This connection only writes for single newsrooms. Let it apply to all newsrooms first.', 'autonewshost' ), $id );
 		}
 		Registry::set_active( $id );
-		self::back( true, __( 'This connection is now in use.', 'autonewshost' ), $id );
+		self::back( true, __( 'This connection is now in use.', 'autonewshost' ) . ' ' . self::who_does_what(), $id );
 	}
 
 	/**
@@ -928,6 +1032,7 @@ final class ConnectionsPage {
 			<?php if ( 'overview' === $section ) : ?>
 				<?php self::render_overview( $all, $types ); ?>
 				<?php self::render_services(); ?>
+				<?php self::render_video_order(); ?>
 			<?php elseif ( 'connectors' === $section ) : ?>
 				<?php \Autonewshost\Newsdesk\Connectors\Admin::render(); ?>
 			<?php elseif ( 'currency' === $section ) : ?>
@@ -1614,6 +1719,9 @@ final class ConnectionsPage {
 					}
 					?>
 					<?php
+					if ( $is_ai && ! Services::only_writes( $c ) && in_array( 'check', $c->purposes, true ) ) {
+						self::render_stand_in( $c, $active );
+					}
 					if ( Services::per_newsroom( $c->driver ) ) {
 						self::render_scope( $c );
 					}

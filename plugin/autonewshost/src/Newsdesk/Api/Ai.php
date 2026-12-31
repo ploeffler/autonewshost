@@ -16,13 +16,14 @@ use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Gate;
 use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Usage;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The active connection is asked first, then the other AI connections used for
- * checking, in their order. Limits, amounts and cost counting are those of the
+ * checking that may stand in (StandIn), in their order. Limits, amounts and cost counting are those of the
  * connection; the caller's share is counted on top. A newsroom with a connection of its
  * own for writing uses that one alone, also if it cannot answer.
  */
@@ -197,7 +198,7 @@ final class Ai {
 		$active    = Registry::active_connection();
 		$out       = isset( $providers[ $active->driver ] ) && $active->enabled ? array( $active->id => $active ) : array();
 		foreach ( Registry::connections() as $c ) {
-			if ( $c->enabled && in_array( 'check', $c->purposes, true ) ) {
+			if ( $c->enabled && in_array( 'check', $c->purposes, true ) && StandIn::allows( $c ) ) {
 				$out += array( $c->id => $c );
 			}
 		}

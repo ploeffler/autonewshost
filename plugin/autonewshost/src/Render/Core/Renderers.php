@@ -16,6 +16,16 @@ defined( 'ABSPATH' ) || exit;
 final class Renderers {
 
 	/**
+	 * Option with the order of the ways as an administrator chose it (ids).
+	 */
+	public const ORDER_OPTION = 'anh_renderer_order';
+
+	/**
+	 * Order without a choice; others follow as they were added.
+	 */
+	public const DEFAULT_ORDER = array( 'openhands', 'local' );
+
+	/**
 	 * Renderers by id, preferred first.
 	 *
 	 * @param array<string,mixed> $show Show of the job.
@@ -37,10 +47,11 @@ final class Renderers {
 		/**
 		 * Filters the preferred order of renderer ids; others follow as they were added.
 		 *
-		 * @param string[]            $order Default: OpenHands, then directly on this server.
+		 * @param string[]            $order Default: the chosen order, else OpenHands, then directly on this server.
 		 * @param array<string,mixed> $show  Show.
 		 */
-		$order   = (array) apply_filters( 'anh_renderer_order', array( 'openhands', 'local' ), $show );
+		$chosen  = get_option( self::ORDER_OPTION );
+		$order   = (array) apply_filters( 'anh_renderer_order', is_array( $chosen ) && $chosen ? $chosen : self::DEFAULT_ORDER, $show );
 		$ordered = array();
 		foreach ( $order as $id ) {
 			if ( is_string( $id ) && isset( $found[ $id ] ) ) {

@@ -494,7 +494,7 @@ class PipelineTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->asked );
 		$job = self::jobs( Schedule::JOB )[0];
 		$this->assertSame( Jobs::QUEUED, $job['status'] );
-		$this->assertSame( 'ai not available', $job['error'] );
+		$this->assertStringStartsWith( 'ai not available: Test AI:', $job['error'] );
 		$this->assertSame( array(), Report::usage( 'show_id', 0 ) );
 
 		self::connect_openhands( 1 );

@@ -339,6 +339,12 @@ class RouteRightsTest extends RestCase {
 				'body'     => $hash,
 				'approved' => true,
 			),
+			"POST $folge/video-neu"                      => array(
+				'url'      => '/sendungen/folgen/{episode}/video-neu',
+				'body'     => $hash,
+				'approved' => true,
+				'video'    => 'failed',
+			),
 			"DELETE $folge"                              => array(
 				'url' => '/sendungen/folgen/{episode}?hash={hash}',
 			),
@@ -1216,6 +1222,16 @@ class RouteRightsTest extends RestCase {
 					'approved_at' => time(),
 				),
 				array( 'id' => $this->ids['episode'] )
+			);
+		}
+		if ( 'failed' === ( $case['video'] ?? '' ) ) {
+			$row = Autonewshost\Data\Episodes::get( $this->ids['episode'] );
+			Autonewshost\Render\Core\State::reset(
+				$this->ids['episode'],
+				array(
+					'key'    => Autonewshost\Render\Core\State::key( $row['script_hash'], $row['approved_at'] ),
+					'status' => Autonewshost\Render\Core\State::FAILED,
+				)
 			);
 		}
 		if ( ! empty( $case['clip'] ) ) {

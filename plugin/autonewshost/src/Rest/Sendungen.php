@@ -23,6 +23,7 @@ use Autonewshost\Publish\Feed\Rss;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Render\Avatar\Voiceover;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
@@ -40,6 +41,7 @@ use Autonewshost\Startbild\Settings as StartSettings;
 use Autonewshost\Studio\Station;
 use Autonewshost\Style\Styles;
 use Autonewshost\Usage\Budget;
+use Autonewshost\Writing\Service as Writing;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -176,6 +178,29 @@ final class Sendungen extends Controller {
 	public static function show( Actor $actor, \WP_REST_Request $request ) {
 		$show = self::show_for( $actor, self::id( $request ) );
 		return is_wp_error( $show ) ? $show : self::full( $actor, $show );
+	}
+
+	/**
+	 * Who writes the text of the next episode and who makes its video, so that nobody is
+	 * surprised. `settings` is the address of the switches, for administrators only.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Show.
+	 * @return array{texts:string[],video:string,settings:string}
+	 */
+	private static function makes( Actor $actor, array $show ): array {
+		$video = '';
+		foreach ( Renderers::all( $show ) as $id => $renderer ) {
+			if ( $renderer->available()->ok ) {
+				$video = (string) $id;
+				break;
+			}
+		}
+		return array(
+			'texts'    => Writing::state( (int) $show['newsroom_id'] )['services'],
+			'video'    => $video,
+			'settings' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS ) : '',
+		);
 	}
 
 	/**
@@ -585,6 +610,7 @@ final class Sendungen extends Controller {
 	 */
 	private static function full( Actor $actor, array $show ): array {
 		return self::data( $actor, $show ) + array(
+			'makes'       => self::makes( $actor, $show ),
 			'startbilder' => StartActions::summary( $show ) + array(
 				// Where to set up the avatar service, without which nobody can be in the scene.
 				'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',
