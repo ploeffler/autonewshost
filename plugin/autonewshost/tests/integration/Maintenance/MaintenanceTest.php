@@ -546,10 +546,12 @@ class MaintenanceTest extends WP_UnitTestCase {
 				'name'   => 'ANH',
 				'colors' => array( '#111111', '#222222' ),
 				'logo'   => $picture,
+				'images' => array( $picture ),
 			)
 		);
 		$file = Export::data();
 		$this->assertArrayNotHasKey( 'logo', $file['station_style'] );
+		$this->assertArrayNotHasKey( 'images', $file['station_style'], 'Pictures of another website mean nothing here.' );
 		$this->assertSame( array( 'desk' => array( 'prompt' => 'Desk from the front' ) ), $file['studios'][0]['scenes'] );
 		$this->assertStringNotContainsString( 'scene.png', (string) wp_json_encode( $file ) );
 
@@ -564,7 +566,7 @@ class MaintenanceTest extends WP_UnitTestCase {
 		Style::save_draft( array( 'name' => 'Draft' ) );
 		$done = Import::from_json( (string) wp_json_encode( $file ) );
 		$this->assertSame( array( 1, true ), array( $done['studios'], $done['style'] ) );
-		$this->assertSame( array( 'ANH', $picture ), array( Style::active()['name'], Style::active()['logo'] ) );
+		$this->assertSame( array( 'ANH', $picture, array() ), array( Style::active()['name'], Style::active()['logo'], Style::active()['images'] ) );
 		$this->assertSame( 'Draft', Style::draft()['name'] );
 		$this->assertCount( 1, Studios::all() );
 		$stored = Studios::get( $studio );

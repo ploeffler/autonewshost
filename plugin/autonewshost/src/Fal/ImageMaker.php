@@ -887,7 +887,25 @@ final class ImageMaker {
 			/* translators: %d: highest number of pictures. */
 			return self::error( sprintf( __( 'Choose at most %d template pictures from the media library.', 'autonewshost' ), self::MAX_TEMPLATES ) );
 		}
+		$templates = self::with_station( $templates, $model );
 		return compact( 'prompt', 'model', 'format', 'templates' );
+	}
+
+	/**
+	 * The reference pictures of the station style after those of the caller. They take only what
+	 * the model still takes, so that a picture of a person or a studio comes first.
+	 *
+	 * @param int[]  $templates Attachments of the caller.
+	 * @param string $model     Model of the request.
+	 * @return int[]
+	 */
+	private static function with_station( array $templates, string $model ): array {
+		$room = self::MAX_TEMPLATES - count( $templates );
+		if ( $room < 1 || '' === self::MODELS[ $model ]['edit'] ) {
+			return $templates;
+		}
+		$station = array_values( array_diff( Store::pictures( $room ), $templates ) );
+		return array_merge( $templates, array_slice( $station, 0, $room ) );
 	}
 
 	/**

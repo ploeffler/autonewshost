@@ -12,6 +12,7 @@ use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Studio\Repository as Studios;
+use Autonewshost\Style\Store;
 
 require_once dirname( __DIR__ ) . '/Rest/RestCase.php';
 require_once __DIR__ . '/FalAnswers.php';
@@ -366,6 +367,65 @@ class ImageMakerTest extends RestCase {
 			$this->assertSame( 'failed', self::state() );
 			$this->assertSame( array(), preg_grep( '/evil/', $this->requests ) );
 		}
+	}
+
+	/**
+	 * Publishes a station style with reference pictures.
+	 *
+	 * @param int $count How many pictures.
+	 * @return int[] Attachments.
+	 */
+	private function station( int $count ): array {
+		$images = array();
+		for ( $i = 1; $i <= $count; $i++ ) {
+			$images[] = Importer::add( 'https://v3.fal.media/files/stil' . $i . '.png', array( 'kind' => 'character' ), 'Stil ' . $i, 0 );
+		}
+		Store::publish( array( 'images' => $images ) );
+		return $images;
+	}
+
+	/**
+	 * A template as the order carries it: the file itself, unless it is too large.
+	 *
+	 * @param int $attachment Attachment.
+	 */
+	private static function data_of( int $attachment ): string {
+		return 'data:' . get_post_mime_type( $attachment ) . ';base64,' . base64_encode( (string) file_get_contents( (string) get_attached_file( $attachment ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file, as the order carries it.
+	}
+
+	public function test_a_station_style_without_pictures_leaves_an_order_as_it_is(): void {
+		Store::publish( array( 'name' => 'Stadtkanal' ) );
+		$this->order();
+		ImageMaker::run( self::ID );
+		$this->assertContains( 'POST https://queue.fal.run/fal-ai/nano-banana', $this->requests );
+		$this->assertArrayNotHasKey( 'image_urls', $this->orders[0] );
+	}
+
+	public function test_the_reference_pictures_of_the_station_style_are_sent_as_templates(): void {
+		$images = $this->station( 2 );
+		$this->order();
+		ImageMaker::run( self::ID );
+		$this->assertContains( 'POST https://queue.fal.run/fal-ai/nano-banana/edit', $this->requests );
+		$this->assertSame( array( self::data_of( $images[0] ), self::data_of( $images[1] ) ), $this->orders[0]['image_urls'] );
+	}
+
+	public function test_a_template_of_the_caller_comes_before_the_reference_pictures(): void {
+		$own    = Importer::add( 'https://v3.fal.media/files/own.png', array( 'kind' => 'character' ), 'Eigene Vorlage', 0 );
+		$images = $this->station( 3 );
+		$this->order( array( 'templates' => array( $own ) ) );
+		ImageMaker::run( self::ID );
+		$urls = $this->orders[0]['image_urls'];
+		$this->assertCount( ImageMaker::MAX_TEMPLATES, $urls );
+		$this->assertSame( self::data_of( $own ), $urls[0] );
+		$this->assertSame( self::data_of( $images[0] ), $urls[1] );
+	}
+
+	public function test_a_model_without_templates_takes_no_reference_pictures(): void {
+		$this->station( 2 );
+		$this->order( array( 'model' => 'fal-ai/flux/schnell' ) );
+		ImageMaker::run( self::ID );
+		$this->assertContains( 'POST https://queue.fal.run/fal-ai/flux/schnell', $this->requests );
+		$this->assertArrayNotHasKey( 'image_urls', $this->orders[0] );
 	}
 
 	public function test_templates_are_sent_with_the_order_but_not_for_the_price(): void {

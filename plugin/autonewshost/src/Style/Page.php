@@ -172,6 +172,7 @@ final class Page {
 		echo '</div></fieldset><p class="description">' . esc_html__( 'Two to five colours. The colours of a studio go first for its shows.', 'autonewshost' ) . '</p></td></tr>';
 		self::text( 'fonts', __( 'Typefaces', 'autonewshost' ), $style['fonts'], __( 'Names only, as a hint for the prompt. No files are loaded.', 'autonewshost' ) );
 		self::logo( (int) $style['logo'] );
+		self::pictures( is_array( $style['images'] ) ? $style['images'] : array() );
 		self::area( 'imagery', __( 'Visual language', 'autonewshost' ), $style['imagery'], __( 'For example: calm, bright rooms, natural light, real materials.', 'autonewshost' ) );
 		self::area( 'rules', __( 'Basic rules', 'autonewshost' ), $style['rules'], __( 'For example: plenty of space around people, one accent colour per picture.', 'autonewshost' ) );
 		self::area( 'bans', __( 'Bans', 'autonewshost' ), $style['bans'], __( 'One per line. They always apply, whatever a newsroom, show, studio or person says.', 'autonewshost' ) );
@@ -218,6 +219,32 @@ final class Page {
 			esc_textarea( $value ),
 			esc_html( $hint )
 		);
+	}
+
+	/**
+	 * Row for the reference pictures. The script opens the media library for each of them.
+	 *
+	 * @param int[] $ids Attachments.
+	 */
+	private static function pictures( array $ids ): void {
+		echo '<tr><th scope="row">' . esc_html__( 'Reference pictures', 'autonewshost' ) . '</th><td>';
+		echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Reference pictures', 'autonewshost' ) . '</legend><div class="anh-style-look">';
+		for ( $i = 0; $i < Store::MAX_IMAGES; $i++ ) {
+			$id = (int) ( $ids[ $i ] ?? 0 );
+			echo '<div class="anh-style-image">';
+			echo '<input type="hidden" name="style[images][]" value="' . esc_attr( (string) $id ) . '">';
+			// The preview area carries the class of the logo, so that its styles apply.
+			echo '<div class="anh-style-logo-preview">' . ( $id ? wp_get_attachment_image( $id, 'medium' ) : '' ) . '</div>';
+			printf(
+				'<button type="button" class="button anh-style-image-pick" data-title="%1$s" data-use="%2$s">%1$s</button> <button type="button" class="button-link anh-style-image-clear"%3$s>%4$s</button>',
+				esc_attr__( 'Choose picture', 'autonewshost' ),
+				esc_attr__( 'Use this picture', 'autonewshost' ),
+				$id ? '' : ' hidden',
+				esc_html__( 'Remove', 'autonewshost' )
+			);
+			echo '</div>';
+		}
+		echo '</div></fieldset><p class="description">' . esc_html__( 'Up to four pictures that show the style, not the content. Orders that take template pictures get them, and a picture of a person or a studio comes first. They go to the chosen service, so use only pictures whose rights you hold.', 'autonewshost' ) . '</p></td></tr>';
 	}
 
 	/**
@@ -292,10 +319,8 @@ final class Page {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The chosen show or person belongs to another newsroom and was left out.', 'autonewshost' ) . '</p></div>';
 		}
 		$style = $use_draft ? $draft : Store::active();
-		if ( $style['colors'] || $style['logo'] ) {
-			echo '<div class="anh-style-look">';
-			self::swatches( $style['colors'] );
-			echo ( $style['logo'] ? wp_get_attachment_image( $style['logo'], 'medium' ) : '' ) . '</div>';
+		if ( $style['colors'] || $style['logo'] || $style['images'] ) {
+			self::look( $style );
 		}
 		$prompt = Prompt::compose( $layers );
 		if ( ! $prompt['parts'] ) {
@@ -366,6 +391,21 @@ final class Page {
 	}
 
 	/**
+	 * Colours, logo and reference pictures of a style.
+	 *
+	 * @param array<string,mixed> $style Style or version.
+	 */
+	private static function look( array $style ): void {
+		echo '<div class="anh-style-look">';
+		self::swatches( $style['colors'] );
+		echo ( $style['logo'] ? wp_get_attachment_image( $style['logo'], 'medium' ) : '' );
+		foreach ( $style['images'] as $image ) {
+			echo wp_get_attachment_image( $image, 'medium' );
+		}
+		echo '</div>';
+	}
+
+	/**
 	 * The versions, newest first.
 	 */
 	private static function versions(): void {
@@ -393,9 +433,8 @@ final class Page {
 				echo ' · ' . esc_html( sprintf( __( 'same as version %d', 'autonewshost' ), $version['from'] ) );
 			}
 			echo ( $number === $active ? ' · <strong>' . esc_html__( 'active', 'autonewshost' ) . '</strong>' : '' ) . '</summary>';
-			echo '<div class="anh-style-look">';
-			self::swatches( $version['style']['colors'] );
-			echo ( $version['style']['logo'] ? wp_get_attachment_image( $version['style']['logo'], 'medium' ) : '' ) . '</div><dl>';
+			self::look( $version['style'] );
+			echo '<dl>';
 			foreach ( $labels as $key => $label ) {
 				if ( '' !== $version['style'][ $key ] ) {
 					echo '<dt>' . esc_html( $label ) . '</dt><dd>' . nl2br( esc_html( $version['style'][ $key ] ) ) . '</dd>';

@@ -36,6 +36,11 @@ final class Relay {
 	public const TYPES = array( 'environment', 'scene' );
 
 	/**
+	 * Kind of entry that holds the reference pictures of the station style.
+	 */
+	public const STYLE = 'style';
+
+	/**
 	 * What the entries of studios need. Checked before the first request.
 	 */
 	private const STUDIOS = array(
@@ -253,19 +258,20 @@ final class Relay {
 	}
 
 	/**
-	 * All environments and scenes of the account.
+	 * All entries of some kinds of the account.
 	 *
+	 * @param string[] $types Kinds of entry.
 	 * @return array{items:array<string,array<string,mixed>>,complete:bool} Entries by id.
 	 * @throws RelayError If fal gives no usable answer.
 	 */
-	public function entries(): array {
+	public function entries( array $types = self::TYPES ): array {
 		$items = array();
 		for ( $page = 0; $page < self::PAGES; $page++ ) {
 			$data = $this->call(
 				'library_search',
 				'list_entities',
 				array(
-					'types'  => self::TYPES,
+					'types'  => $types,
 					'limit'  => self::ROWS,
 					'offset' => $page * self::ROWS,
 				)
