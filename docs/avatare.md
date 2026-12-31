@@ -139,13 +139,13 @@ Je Block entsteht mindestens ein Clip, immer mit einer Person. Der eigene Server
 - **Dateien:** Ton und Clips liegen bis zum Ende der Folge unter `uploads/anh-clips/` in einem Ordner mit zufälligem Namen (Ort änderbar mit dem Filter `anh_avatar_clips_dir`). Sie werden gelöscht, wenn die Folge fertig oder verworfen ist, spätestens nach 14 Tagen ohne Änderung. Läuft in einer fertigen Folge ein Standbild als Ersatz, bleiben sie 7 Tage; die Frist steht bei den Clips. Auf nginx wirkt die mitgelieferte `.htaccess` nicht; dort schützt nur der Name.
 - **Ausdruck und Bewegung:** Das Feld `anh_motion_prompt` an der Person (Englisch, höchstens 600 Zeichen) ersetzt die üblichen Sätze zu Ausdruck und Bewegung. Die festen Regeln zu Mund, Kamera und Bild bleiben.
 
-### Zwei Moderationen in einem Clip
+### Zwei Moderationen in einem Clip (unerprobt)
 
 Ist in der Sendung „Gemeinsam bei Begrüßung und Schluss“ oder „Durchgehend gemeinsam“ gewählt ([Sendungstypen](sendungstypen.md#zwei-moderationen-im-bild)), sind Startbilder eingeschaltet und gibt es das [gemeinsame Bild](studio.md#startbilder) der Szene, bekommt der Dienst dieses Bild mit beiden. Fehlt es, läuft der Block wie bisher mit einer Person.
 
 - **Eine Tonspur, zwei Stimmen.** Aufeinanderfolgende Blöcke mit demselben Bild werden ein Clip, solange der Text in das Modell passt, etwa die geteilte Begrüßung. Die Stimmen sprechen nacheinander; bestellt wird jeder Teil einzeln und nur einmal. Dem Modell wird gesagt, wer links oder rechts wann spricht.
 - **Gleicher Preis wie eine Person**, mit denselben Grenzen.
-- **Ob der richtige Mund aufgeht, prüft niemand.** Die Prüfung der Clips misst bei zwei Personen weder Mund noch Gesicht. **Dieser Weg ist mit ähnlichen Stimmen und mehreren Wechseln noch unerprobt.**
+- **Ob der richtige Mund aufgeht, prüft niemand.** Die Prüfung der Clips misst bei zwei Personen weder Mund noch Gesicht. **Dieser Weg ist unerprobt:** Er wurde noch nie mit diesem Plugin bezahlt bei fal ausgeführt, vor allem nicht mit ähnlichen Stimmen und mehreren Wechseln. Der Versuch folgt später; die Probefolge selbst ansehen.
 - **Neu erzeugen macht zwei Hälften.** Wird ein fertiger Clip mit zwei Personen noch einmal bestellt, entsteht je Bildhälfte ein eigenes Video mit der eigenen Stimme (die andere ist still); der Server setzt beide nebeneinander. Damit steht fest, wer spricht. Das kostet zwei Videos, und der angezeigte Preis nennt beide. Bei unruhigem Hintergrund kann in der Mitte eine Naht zu sehen sein. Ein Clip, den der Dienst gar nicht geliefert hat, wird wie vorher bestellt.
 - Im Bild stehen beide Namen mit „virtuell“. OpenHands und der eigene Server bleiben unverändert.
 
