@@ -90,6 +90,7 @@ final class Definitions {
 				Capabilities::MANAGE_STUDIO,
 				Capabilities::MANAGE_MEDIA,
 				Capabilities::COUNTER_RESEARCH,
+				Capabilities::MANAGE_NEWSLETTER,
 			),
 			StaffRoles::EDITOR          => array(
 				Capabilities::VIEW,
@@ -101,6 +102,7 @@ final class Definitions {
 				Capabilities::VIEW_LOG,
 				Capabilities::MANAGE_MEDIA,
 				Capabilities::COUNTER_RESEARCH,
+				Capabilities::MANAGE_NEWSLETTER,
 			),
 			StaffRoles::SCRIPT_EDITOR   => array(
 				Capabilities::VIEW,

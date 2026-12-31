@@ -36,7 +36,7 @@ final class Page {
 	/**
 	 * Parts that several areas use: files in assets/redaktion, loaded before the areas.
 	 */
-	private const PARTS = array( 'stile', 'einladungen', 'stimme' );
+	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter' );
 
 	/**
 	 * Sends the page.

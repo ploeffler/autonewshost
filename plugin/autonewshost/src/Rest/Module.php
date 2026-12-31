@@ -38,6 +38,7 @@ final class Module {
 		Stimme::class,
 		Gegenrecherche::class,
 		Meldungsclip::class,
+		Newsletter::class,
 	);
 
 	/**
