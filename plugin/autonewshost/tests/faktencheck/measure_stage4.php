@@ -46,7 +46,7 @@ const FC_S4_PRICE_USD             = 0.008;
 const FC_S4_EUR_PER_USD           = 0.92;
 const FC_S4_SEARCH_URL            = 'https://api.tavily.com/search';
 const FC_S4_EXTRACT_URL           = 'https://api.tavily.com/extract';
-const FC_S4_YEP_URL               = 'https://platform.yep.com/api/search';
+const FC_S4_YEP_URL               = 'https://platform.yep.com/api/v1/search';
 const FC_S4_VERDICTS              = array( 'beleg', 'falscher_beleg', 'ohne_bezug', 'sprache', 'kurz', 'kein_text' );
 /** Seiten der Suchdienste selbst sind kein Beleg. */
 const FC_S4_SERVICE_HOSTS         = array( 'tavily.com', 'api.tavily.com', 'yep.com', 'platform.yep.com' );
@@ -473,6 +473,7 @@ function anh_nd_s4_hits( array $data ): array {
 		if ( ! is_array( $row ) ) {
 			continue;
 		}
+		$row   = is_array( $row['fields'] ?? null ) ? $row['fields'] : $row; // Yep.
 		$url   = (string) ( $row['url'] ?? $row['link'] ?? '' );
 		$title = trim( (string) ( $row['title'] ?? '' ) );
 		if ( ! preg_match( '#^https?://#i', $url ) ) {
@@ -711,8 +712,9 @@ foreach ( $requests as $request ) {
 			FC_S4_YEP_URL,
 			'' !== $yep_key ? $yep_key : $tavily_key,
 			array(
-				'query'                => mb_substr( $text, 0, 300 ),
-				'start_published_date' => gmdate( 'Y-m-d', time() - 3 * 86400 ),
+				'query'  => mb_substr( $text, 0, 300 ),
+				'filter' => '@publish_time >= "' . gmdate( 'Y-m-d', time() - 3 * 86400 ) . '"',
+				'select' => array( 'url', 'title', 'description', 'publish_time' ),
 			)
 		);
 	} else {

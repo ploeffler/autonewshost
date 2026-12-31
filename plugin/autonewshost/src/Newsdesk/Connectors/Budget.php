@@ -506,15 +506,33 @@ final class Budget {
 
 	/**
 	 * Counts one failure. At EVIDENCE_MAX_ERRORS in a row the search stays off until the day ends.
+	 *
+	 * @param string $reason Which service failed why, without any token; "" keeps the last one.
 	 */
-	public static function record_evidence_error(): void {
+	public static function record_evidence_error( string $reason = '' ): void {
 		$data                    = self::today();
 		$data['evidence_errors'] = (int) ( $data['evidence_errors'] ?? 0 ) + 1;
+		$data['evidence_reason'] = '' !== $reason ? $reason : (string) ( $data['evidence_reason'] ?? '' );
 		update_option( self::USAGE_OPTION, $data, false );
 	}
 
 	/**
-	 * One answer clears the failures of the day.
+	 * Why the last search failed today, "" when unknown.
+	 */
+	public static function evidence_reason(): string {
+		return (string) ( self::today()['evidence_reason'] ?? '' );
+	}
+
+	/**
+	 * When a switched off search starts again by itself: the counters run per day in UTC.
+	 */
+	public static function evidence_off_until(): int {
+		return (int) strtotime( gmdate( 'Y-m-d' ) . ' 00:00:00 UTC' ) + DAY_IN_SECONDS;
+	}
+
+	/**
+	 * One answer, the button "Switch on again" or a saved connection clears the failures of the day.
+	 * Counted searches and costs stay.
 	 */
 	public static function record_evidence_success(): void {
 		if ( 0 === self::evidence_errors() ) {
@@ -522,6 +540,7 @@ final class Budget {
 		}
 		$data                    = self::today();
 		$data['evidence_errors'] = 0;
+		unset( $data['evidence_reason'] );
 		update_option( self::USAGE_OPTION, $data, false );
 	}
 

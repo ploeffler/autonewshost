@@ -13,12 +13,18 @@
 namespace Autonewshost\Newsdesk\Fetch;
 
 use Autonewshost\Newsdesk\AI\AiException;
+use Autonewshost\Newsdesk\AI\Checks;
+use Autonewshost\Newsdesk\Connections\Secrets;
+use Autonewshost\Newsdesk\Connectors\Admin;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Connectors\Connector;
 use Autonewshost\Newsdesk\Connectors\FalConnector;
 use Autonewshost\Newsdesk\Connectors\Repository;
+use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
 use Autonewshost\Newsdesk\Mcp\Client;
 use Autonewshost\Newsdesk\Mcp\Tool;
+use Autonewshost\Newsdesk\OAuth\Link;
+use Autonewshost\Newsdesk\OAuth\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,6 +42,8 @@ final class ConnectorSource {
 	private const QUERY_PROPS = array( 'query', 'q', 'search', 'search_query', 'searchQuery', 'keywords', 'term' );
 	private const URL_PROPS   = array( 'url', 'urls', 'uri', 'link', 'address' );
 	private const LIMIT_PROPS = array( 'max_results', 'maxResults', 'limit', 'num_results', 'count' );
+
+	private const MAP_NAME = '/(^|[_.-])map$/i';
 
 	/**
 	 * Replaces the client factory (tests). Receives (url, token), returns a Client.
@@ -64,7 +72,7 @@ final class ConnectorSource {
 	/**
 	 * Whether a connector with room today has a tool for the purpose (no network call).
 	 *
-	 * @param string $purpose search or fetch.
+	 * @param string $purpose search, fetch or map.
 	 */
 	public static function available( string $purpose ): bool {
 		return (bool) self::candidates( $purpose );
@@ -75,9 +83,11 @@ final class ConnectorSource {
 	 *
 	 * @param string              $query   Search terms.
 	 * @param array<string,mixed> $options include_domains and others as for Providers::search().
-	 * @return array<int,array{url:string,title:string,text:string,published:int}>|null Null when unavailable or failed.
+	 * @return array<int,array{url:string,title:string,text:string,published:int}>|null Empty when a connector
+	 *         answered without a hit, null when unavailable or failed.
 	 */
 	public static function search( string $query, array $options = array() ): ?array {
+		$answered = null;
 		foreach ( self::candidates( 'search' ) as $connector ) {
 			$text = self::call( $connector, 'search', $query, $options );
 			if ( null === $text ) {
@@ -87,8 +97,46 @@ final class ConnectorSource {
 			if ( $rows ) {
 				return array_values( array_filter( $rows, static fn( array $r ): bool => Url::allowed( $r['url'] ) ) );
 			}
+			$answered = array();
+		}
+		return $answered;
+	}
+
+	/**
+	 * Article addresses of a site from the map tool of the first connector that has one.
+	 *
+	 * @param string $url   Front page.
+	 * @param int    $limit Most addresses.
+	 * @return string[]|null Null when unavailable, failed or nothing found.
+	 */
+	public static function map( string $url, int $limit ): ?array {
+		foreach ( self::candidates( 'map' ) as $connector ) {
+			$text = self::call( $connector, 'map', $url, array( 'limit' => $limit ) );
+			$urls = null === $text ? array() : self::parse_map( $text );
+			if ( $urls ) {
+				return array_slice( $urls, 0, $limit );
+			}
 		}
 		return null;
+	}
+
+	/**
+	 * Addresses of a map answer: JSON as Tavily's own interface gives it, or lines of text.
+	 *
+	 * @param string $text Tool text.
+	 * @return string[]
+	 */
+	public static function parse_map( string $text ): array {
+		$json = json_decode( trim( $text ), true );
+		if ( is_array( $json ) ) {
+			$out = Tavily::parse_map( array_is_list( $json ) ? array( 'results' => $json ) : $json );
+		} else {
+			// The asked address itself is named as "Base URL".
+			$text = (string) preg_replace( '/^\s*Base URL\s*:.*$/mi', '', $text );
+			preg_match_all( '#https?://[^\s<>"\'\)\]]+#i', $text, $m );
+			$out = array_map( static fn( string $u ): string => rtrim( $u, '.,;' ), $m[0] );
+		}
+		return array_values( array_unique( array_filter( $out, array( Url::class, 'allowed' ) ) ) );
 	}
 
 	/**
@@ -118,19 +166,24 @@ final class ConnectorSource {
 	}
 
 	/**
-	 * Connectors with room today that allow a tool for the purpose.
+	 * Connectors with room today that allow a tool for the purpose. No network call: a signed-in
+	 * connector counts with its stored sign-in, which is renewed only when it is used.
 	 *
-	 * @param string $purpose search or fetch.
+	 * @param string $purpose search, fetch or map.
 	 * @return Connector[]
 	 */
 	private static function candidates( string $purpose ): array {
 		$list = array();
 		foreach ( Repository::all() as $c ) {
 			// fal searches its own models and library, never the web.
-			if ( FalConnector::applies( $c ) || null === $c->config() || ! Budget::allows( $c ) ) {
+			if ( FalConnector::applies( $c ) ) {
 				continue;
 			}
-			if ( self::pick_name( $c->allowed(), $purpose ) ) {
+			$ready = self::signed_in( $c ) ? Link::placeholder( $c ) : $c;
+			if ( null === $ready->config() || ! Budget::allows( $ready ) ) {
+				continue;
+			}
+			if ( self::pick_name( self::offered( $c, $purpose ), $purpose ) ) {
 				$list[] = $c;
 			}
 		}
@@ -138,12 +191,38 @@ final class ConnectorSource {
 	}
 
 	/**
+	 * Whether a sign-in (OAuth) is stored for the connector.
+	 *
+	 * @param Connector $c Connector.
+	 */
+	private static function signed_in( Connector $c ): bool {
+		return Link::linked( $c->id ) && null !== Store::get( $c->id )['token'];
+	}
+
+	/**
+	 * Allowed tools without those the server does not offer, as far as that is known: from the last
+	 * "Check connector" or from the last use.
+	 *
+	 * @param Connector $c       Connector.
+	 * @param string    $purpose search, fetch or map.
+	 * @return string[]
+	 */
+	private static function offered( Connector $c, string $purpose ): array {
+		$check   = Checks::get( 'connector:' . $c->id, Admin::KIND );
+		$missing = array_merge( (array) ( $check['missing'] ?? array() ), Failures::missing( $c, $purpose ) );
+		return array_values( array_diff( $c->allowed(), $missing ) );
+	}
+
+	/**
 	 * First allowed tool name that fits the purpose.
 	 *
 	 * @param string[] $names   Allowed names.
-	 * @param string   $purpose search or fetch.
+	 * @param string   $purpose search, fetch or map.
 	 */
 	private static function pick_name( array $names, string $purpose ): string {
+		if ( 'map' === $purpose ) {
+			return (string) ( array_values( preg_grep( self::MAP_NAME, $names ) ?: array() )[0] ?? '' );
+		}
 		if ( 'search' === $purpose ) {
 			foreach ( $names as $n ) {
 				if ( preg_match( self::SEARCH_NAME, $n ) ) {
@@ -160,17 +239,33 @@ final class ConnectorSource {
 	}
 
 	/**
-	 * Calls the tool of a connector; counts the call against the shared budget. Never throws.
+	 * Calls the tool of a connector; counts the call against the shared budget. Never throws; why it
+	 * failed is kept in Failures.
 	 *
 	 * @param Connector           $c       Connector.
-	 * @param string              $purpose search or fetch.
+	 * @param string              $purpose search, fetch or map.
 	 * @param string              $input   Search terms or address.
-	 * @param array<string,mixed> $options Search options.
+	 * @param array<string,mixed> $options Search options, or "limit" of a map.
+	 * @return string|null The answer (may be empty), null when the call failed or did not go out.
 	 */
 	private static function call( Connector $c, string $purpose, string $input, array $options ): ?string {
+		$name = self::pick_name( self::offered( $c, $purpose ), $purpose );
+		if ( '' === $name ) {
+			return null;
+		}
+		$signed = self::signed_in( $c );
+		if ( $signed ) {
+			// Carries the access token, renewed when due; for use only, never saved.
+			$resolved = Link::resolve( $c );
+			if ( '' !== $resolved->token ) {
+				$c = $resolved;
+			} elseif ( '' === $c->token ) {
+				self::failed( $c, __( 'The sign-in could not be renewed. Sign in again.', 'autonewshost' ) );
+				return null;
+			}
+		}
 		$config = $c->config();
-		$name   = self::pick_name( $c->allowed(), $purpose );
-		if ( null === $config || '' === $name ) {
+		if ( null === $config ) {
 			return null;
 		}
 		try {
@@ -184,32 +279,56 @@ final class ConnectorSource {
 					$tool = $t;
 				}
 			}
-			$args = $tool ? self::arguments( $tool, $purpose, $input, $options ) : null;
-			if ( null === $args || ! Budget::reserve( $c, (float) $config['run_cap'] ) ) {
+			if ( ! $tool ) {
+				Failures::note_missing( $c, $purpose, $name );
+				return null;
+			}
+			$args = self::arguments( $tool, $purpose, $input, $options );
+			if ( null === $args ) {
+				/* translators: %s: name of the tool. */
+				self::failed( $c, sprintf( __( 'The tool %s takes no search terms or address.', 'autonewshost' ), $name ) );
+				return null;
+			}
+			if ( ! Budget::reserve( $c, (float) $config['run_cap'] ) ) {
 				return null;
 			}
 			$result = $client->call_tool( $name, $args );
 		} catch ( AiException $e ) {
-			unset( $e );
+			self::failed( $c, html_entity_decode( $e->getMessage(), ENT_QUOTES ) );
 			return null;
 		}
-		return $result['error'] || '' === trim( $result['text'] ) ? null : $result['text'];
+		if ( $result['error'] ) {
+			self::failed( $c, $result['text'] );
+			return null;
+		}
+		Failures::success( $c->id );
+		return $result['text'];
+	}
+
+	/**
+	 * Keeps why a connector failed, without its token.
+	 *
+	 * @param Connector $c      Connector.
+	 * @param string    $reason Reason.
+	 */
+	private static function failed( Connector $c, string $reason ): void {
+		Failures::note( $c->id, $c->label, Secrets::mask( $c->mask( $reason ) ) );
 	}
 
 	/**
 	 * Arguments for a tool from its input schema, or null when the schema has no fitting field.
 	 *
 	 * @param Tool                $tool    Tool.
-	 * @param string              $purpose search or fetch.
+	 * @param string              $purpose search, fetch or map.
 	 * @param string              $input   Search terms or address.
-	 * @param array<string,mixed> $options Search options.
+	 * @param array<string,mixed> $options Search options, or "limit" of a map.
 	 * @return array<string,mixed>|null
 	 */
 	public static function arguments( Tool $tool, string $purpose, string $input, array $options ): ?array {
 		$props = (array) ( $tool->schema['properties'] ?? array() );
 		$args  = array();
 		$field = '';
-		foreach ( 'fetch' === $purpose ? array_merge( self::URL_PROPS, self::QUERY_PROPS ) : self::QUERY_PROPS as $name ) {
+		foreach ( 'search' !== $purpose ? array_merge( self::URL_PROPS, self::QUERY_PROPS ) : self::QUERY_PROPS as $name ) {
 			if ( isset( $props[ $name ] ) ) {
 				$field = $name;
 				break;
@@ -222,7 +341,10 @@ final class ConnectorSource {
 		$args[ $field ] = 'array' === $type ? array( $input ) : $input;
 		foreach ( self::LIMIT_PROPS as $name ) {
 			if ( isset( $props[ $name ] ) ) {
-				$args[ $name ] = 'search' === $purpose ? 8 : 1;
+				$args[ $name ] = array(
+					'search' => 8,
+					'fetch'  => 1,
+				)[ $purpose ] ?? (int) ( $options['limit'] ?? 40 );
 				break;
 			}
 		}

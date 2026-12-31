@@ -42,7 +42,7 @@ class YepTest extends WP_Ajax_UnitTestCase {
 	 *
 	 * @var float|null
 	 */
-	private ?float $cost = 0.004;
+	private ?float $cost = 0.001;
 
 	public function set_up(): void {
 		parent::set_up();
@@ -245,7 +245,7 @@ class YepTest extends WP_Ajax_UnitTestCase {
 		$this->assertStringContainsString( 'OK', $notice['text'] );
 		$this->assertSame( array( Yep::URL ), $this->requests );
 		$this->assertSame( 1, Usage::today( $c )['calls'] );
-		$this->assertEqualsWithDelta( 0.004, Usage::today( $c )['usd'], 1e-9, 'The documented price when the answer names none' );
+		$this->assertEqualsWithDelta( 0.001, Usage::today( $c )['usd'], 1e-9, 'The documented price when the answer names none' );
 		$row = ConnectionsPage::row_data( $c, StatusStore::get( $c->id ) );
 		$this->assertSame( 'ok', $row['state'] );
 		$this->assertStringContainsString( '4.996', $row['detail'], 'New balance at once' );
@@ -313,7 +313,7 @@ class YepTest extends WP_Ajax_UnitTestCase {
 		ob_start();
 		ConnectionsPage::render();
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( "Test search (0.004\u{a0}USD)", html_entity_decode( $html ) );
+		$this->assertStringContainsString( "Test search (0.001\u{a0}USD)", html_entity_decode( $html ) );
 		$this->assertStringContainsString( 'Yep offers no free check.', $html );
 		$this->assertStringNotContainsString( self::KEY, $html );
 		$this->assertSame( array(), $this->requests );

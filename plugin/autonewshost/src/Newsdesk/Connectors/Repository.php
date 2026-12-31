@@ -102,6 +102,7 @@ final class Repository {
 		( new \Autonewshost\Newsdesk\OAuth\Session() )->sign_out( $id );
 		\Autonewshost\Newsdesk\OAuth\Store::forget( $id );
 		Budget::forget( $id );
+		\Autonewshost\Newsdesk\Fetch\Failures::forget( $id );
 		foreach ( Connections::all() as $conn ) {
 			$ids = self::assigned_ids( $conn );
 			if ( in_array( $id, $ids, true ) ) {

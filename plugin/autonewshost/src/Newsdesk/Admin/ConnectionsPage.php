@@ -1341,7 +1341,7 @@ final class ConnectionsPage {
 		}
 		?>
 		<?php if ( in_array( $type, array( 'search', 'fetch' ), true ) ) : ?>
-			<div class="notice notice-info inline"><p><?php esc_html_e( 'These direct connections are the replacement. The plugin first tries the connectors (see Connectors) and uses these only when no connector can answer. Direct connections will be removed in a later release.', 'autonewshost' ); ?></p></div>
+			<div class="notice notice-info inline"><p><?php esc_html_e( 'With a connector set up in the section Connectors, nothing has to be entered here. These direct connections are only the replacement for when no connector can answer, and will be removed in a later release.', 'autonewshost' ); ?></p></div>
 		<?php endif; ?>
 		<?php
 		if ( 'image' === $type ) {

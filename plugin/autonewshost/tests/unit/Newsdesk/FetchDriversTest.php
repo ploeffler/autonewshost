@@ -9,6 +9,7 @@ use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
 use Autonewshost\Newsdesk\Fetch\Drivers\Apify;
 use Autonewshost\Newsdesk\Fetch\Drivers\Tavily;
+use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
 use Autonewshost\Newsdesk\Fetch\Providers;
 use PHPUnit\Framework\TestCase;
@@ -78,7 +79,113 @@ final class FetchDriversTest extends TestCase {
 		$this->assertSame( 14.996, StatusStore::meta( $c->id )['balance'] );
 		$this->assertStringContainsString( '14.996', ( new Yep() )->status( $c )->account );
 		$this->assertSame( 'Bearer yep-secret-key', $GLOBALS['anh_nd_http_log'][0][2]['headers']['Authorization'] );
-		$this->assertStringContainsString( '"language":"de"', $GLOBALS['anh_nd_http_log'][0][2]['body'] );
+		$this->assertStringContainsString( '"lang":"de"', $GLOBALS['anh_nd_http_log'][0][2]['body'] );
+	}
+
+	public function test_yep_request_holds_documented_fields_only(): void {
+		$this->add( 'yep', array( 'key' => 'k' ), 5 );
+		$this->reply( 200, self::YEP_ANSWER );
+		Providers::search(
+			str_repeat( 'ä', 600 ),
+			array(
+				'language'        => 'de-AT',
+				'country'         => 'AT',
+				'since'           => 1798416000,
+				'include_domains' => array( 'https://e.org', 'news.example/it/' ),
+			)
+		);
+		$this->assertSame( Yep::URL, $GLOBALS['anh_nd_http_log'][0][1] );
+		$body = json_decode( $GLOBALS['anh_nd_http_log'][0][2]['body'], true );
+		// The fields of SearchPostRequest that are used, see https://platform.yep.com/en/docs/reference/search/post-search.md.
+		$this->assertSame( array( 'query', 'filter', 'select', 'lang', 'include_domains' ), array_keys( $body ) );
+		$this->assertSame( 512, mb_strlen( $body['query'] ) );
+		$this->assertSame( '@publish_time >= "' . gmdate( 'Y-m-d', 1798416000 ) . '"', $body['filter'] );
+		$this->assertSame( 'de', $body['lang'] );
+		$this->assertSame( array( 'e.org', 'news.example/it/' ), $body['include_domains'] );
+		$this->assertSame( array( 'url', 'title', 'description', 'publish_time' ), $body['select'] );
+		$empty = Yep::body(
+			'x',
+			array(
+				'language'        => '',
+				'include_domains' => array(),
+			)
+		);
+		$this->assertSame( array( 'query', 'filter', 'select' ), array_keys( $empty ) );
+		$this->assertArrayNotHasKey( 'lang', Yep::body( 'x', array( 'language' => 'deu' ) ) );
+		$this->assertCount( 50, Yep::body( 'x', array( 'include_domains' => array_map( static fn( int $i ): string => "d{$i}.example", range( 1, 60 ) ) ) )['include_domains'] );
+	}
+
+	public function test_yep_hits_under_fields_are_read(): void {
+		$c = $this->add( 'yep', array( 'key' => 'k' ), 5 );
+		StatusStore::record_meta( $c->id, array( 'balance' => 5.0 ) );
+		$this->reply(
+			200,
+			array(
+				'duration_ms' => 12,
+				'request_id'  => 'r',
+				'select'      => Yep::SELECT,
+				'results'     => array(
+					array(
+						'rank'   => 1,
+						'fields' => array(
+							'url'          => 'https://e.org/a-b',
+							'title'        => 'Budget',
+							'description'  => 'Text',
+							'publish_time' => '2026-12-30T10:00:00Z',
+						),
+					),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				array(
+					'url'       => 'https://e.org/a-b',
+					'title'     => 'Budget',
+					'text'      => 'Text',
+					'published' => strtotime( '2026-12-30T10:00:00Z' ),
+				),
+			),
+			Providers::search( 'Budget' )
+		);
+		$this->assertEqualsWithDelta( 0.001, Usage::today( $c )['usd'], 1e-9 );
+		$this->assertNull( ( new Yep() )->status( $c )->account, 'No balance in the answer: none is shown' );
+	}
+
+	public function test_yep_http_400_names_the_rejected_field(): void {
+		$c = $this->add( 'yep', array( 'key' => 'k' ), 5 );
+		$this->reply(
+			400,
+			array(
+				'code'       => 'invalid_request',
+				'message'    => 'invalid request: request body violates the public contract',
+				'validation' => array(
+					'issues' => array(
+						array(
+							'path'       => '/start_published_date',
+							'suggestion' => 'Remove the unknown field.',
+						),
+					),
+				),
+			)
+		);
+		$this->assertNull( Providers::search( 'x' ) );
+		$this->assertStringContainsString( '/start_published_date: Remove the unknown field.', StatusStore::get( $c->id )->error );
+		$this->assertStringContainsString( 'Yep', \Autonewshost\Newsdesk\Fetch\Failures::current() );
+	}
+
+	public function test_saving_a_search_connection_lifts_the_block_and_keeps_the_costs(): void {
+		$c = $this->add( 'yep', array( 'key' => 'k' ), 5 );
+		$this->assertTrue( Budget::reserve_evidence( 7, 0.01 ) );
+		for ( $i = 0; $i < 3; $i++ ) {
+			Budget::record_evidence_error( 'Yep: HTTP 400' );
+		}
+		$this->assertTrue( Budget::evidence_off() );
+		$this->assertSame( 'Yep: HTTP 400', Budget::evidence_reason() );
+		Repository::save( $c->with_settings( array( 'key' => 'new' ) ) );
+		$this->assertFalse( Budget::evidence_off() );
+		$this->assertSame( 1, Budget::evidence_searches_today( 7 ) );
+		$this->assertEqualsWithDelta( 0.01, Budget::evidence_cost_total_today(), 1e-9 );
 	}
 
 	public function test_no_limit_no_run_and_no_http_call(): void {

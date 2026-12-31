@@ -41,7 +41,7 @@ final class Catalog {
 				'name'         => 'Tavily',
 				'url'          => 'https://mcp.tavily.com/mcp/',
 				'auth'         => 'bearer',
-				'tools'        => array( 'tavily-search', 'tavily-extract' ),
+				'tools'        => array( 'tavily_search', 'tavily_extract', 'tavily_map' ),
 				'run_cap'      => 0.0,
 				'run_cap_rule' => '',
 				'external'     => array(

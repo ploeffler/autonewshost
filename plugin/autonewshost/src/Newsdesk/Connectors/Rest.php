@@ -149,6 +149,7 @@ final class Rest {
 		}
 		$saved = Repository::save( Admin::apply_post( $k, $post ) );
 		Checks::forget( 'connector:' . $saved->id );
+		Admin::changed( $saved->id );
 		return self::item( Repository::get( $saved->id ) ?? $saved );
 	}
 
