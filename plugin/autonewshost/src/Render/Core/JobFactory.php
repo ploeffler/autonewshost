@@ -11,6 +11,7 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
 use Autonewshost\Show\Breaking;
@@ -153,7 +154,8 @@ final class JobFactory {
 			$url,
 			$token,
 			$others,
-			Breaking::applies( $show ) ? Breaking::label( $script->language ) : ''
+			// An analysis or a commentary is marked in the picture by the same insert and opener.
+			Breaking::applies( $show ) ? Breaking::label( $script->language ) : Commentary::word( $script )
 		);
 	}
 

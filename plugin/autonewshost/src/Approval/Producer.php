@@ -281,6 +281,9 @@ final class Producer {
 		if ( ! empty( $format['positions'] ) ) {
 			return 'no_story_positions';
 		}
+		if ( 'analysis' === ( $format['id'] ?? '' ) ) {
+			return 'no_story_corroborated';
+		}
 		if ( ! empty( $format['focus'] ) ) {
 			return 'no_story_focus';
 		}

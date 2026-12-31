@@ -1,0 +1,40 @@
+{
+	"id": "analysis",
+	"title": "Commentary and analysis",
+	"kind": "regular",
+	"duration": {
+		"target": 240,
+		"min": 30,
+		"max": 900
+	},
+	"max_items": 3,
+	"presenters": {
+		"min": 1,
+		"max": 2
+	},
+	"focus": "optional",
+	"defaults": {
+		"approval": "human_required",
+		"include_contradictory": true,
+		"max_items": 1
+	},
+	"segments": [
+		{
+			"type": "intro",
+			"insert": "total"
+		},
+		{
+			"type": "stories",
+			"roles": [
+				"known",
+				"open",
+				"comment",
+				"analysis",
+				"counter"
+			]
+		},
+		{
+			"type": "outro"
+		}
+	]
+}

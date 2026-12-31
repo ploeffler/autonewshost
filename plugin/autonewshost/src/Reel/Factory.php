@@ -9,6 +9,7 @@ namespace Autonewshost\Reel;
 
 use Autonewshost\Approval\Episode;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\JobFactory;
 use Autonewshost\Render\Core\RenderException;
@@ -44,6 +45,10 @@ final class Factory {
 	 * @throws RenderException If the episode has no such story or it is too long.
 	 */
 	public function build( int $job_id, Episode $episode, array $show, bool $auto, int $event_id ): RenderJob {
+		// A short video of an analysis or a commentary would lose its label.
+		if ( '' !== Commentary::kind( $episode->script ) ) {
+			throw new RenderException( 'There are no short videos of an analysis or a commentary.' );
+		}
 		$whole   = ( new JobFactory( $this->source ) )->build( $job_id, $episode, $show, $auto, start: false );
 		$label   = Label::for(
 			Label::KIND_REEL,

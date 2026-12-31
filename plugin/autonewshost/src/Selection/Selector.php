@@ -108,7 +108,18 @@ final class Selector {
 		$skipped = array();
 		$pool    = $this->candidates( $show, $format, $until->getTimestamp(), $skipped );
 
-		return $this->fill( $show, $format, $pool, $skipped, $videos );
+		$selection = $this->fill( $show, $format, $pool, $skipped, $videos );
+		// A commentary never rests on a single source alone.
+		if ( 'analysis' === $format['id'] && $selection->items && ! array_filter( $selection->items, static fn( Item $item ): bool => 'single' !== $item->event->rating ) ) {
+			foreach ( $pool as $i => $item ) {
+				if ( 'single' === $item->event->rating ) {
+					$skipped[] = new Reason( $item->event->id, Reason::FEW_MEDIA );
+					unset( $pool[ $i ] );
+				}
+			}
+			$selection = $this->fill( $show, $format, array_values( $pool ), $skipped, $videos );
+		}
+		return $selection;
 	}
 
 	/**

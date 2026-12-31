@@ -19,6 +19,7 @@ use Autonewshost\Render\Core\Fallback;
 use Autonewshost\Render\Core\OwnVideos;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
 use Autonewshost\Show\Template;
@@ -155,7 +156,7 @@ final class Publisher {
 						'post_type'    => PostType::NAME,
 						'post_status'  => 'draft',
 						/* translators: 1: show, 2: date and time. */
-						'post_title'   => sprintf( __( '%1$s of %2$s', 'autonewshost' ), $show['title'], wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ) ),
+						'post_title'   => sprintf( __( '%1$s of %2$s', 'autonewshost' ), Commentary::title( $show['title'], $episode->script ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ) ),
 						'post_excerpt' => $label['short'],
 					)
 				),

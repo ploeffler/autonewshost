@@ -59,8 +59,17 @@ final class Editor {
 		if ( '' !== $virtual && str_contains( $segment->text, $label . ' ' . $virtual ) ) {
 			$label .= ' ' . $virtual;
 		}
+		// An analysis or a commentary keeps the sentence that says so.
+		$announced = Commentary::announced( $segment->text, $label, $script->language );
+		if ( '' !== $announced ) {
+			$label .= ' ' . $announced;
+		}
+		$opening = 'position' === $segment->role ? Discussion::opening( $segment->text, $script->language ) : '';
+		if ( Commentary::COMMENT === $segment->role ) {
+			$opening = Commentary::opening( $segment->text, $script->language );
+		}
 		return array(
-			'opening'    => 'position' === $segment->role ? Discussion::opening( $segment->text, $script->language ) : '',
+			'opening'    => $opening,
 			'disclosure' => str_contains( $segment->text, $label ) ? $label : '',
 			'ending'     => 'story' === $segment->type ? self::ending( $segment->text, $script->language ) : '',
 		);
@@ -201,7 +210,12 @@ final class Editor {
 			}
 			// Headlines and the like speak about all stories.
 			$basis = $segment->event_id ? array( $material[ $segment->event_id ] ) : $material;
-			if ( in_array( $segment->role, array( 'open', 'difference' ), true ) ) {
+			if ( Commentary::COUNTER === $segment->role ) {
+				foreach ( $source->claims( $segment->event_id ) as $claim ) {
+					array_push( $basis, ...array_column( $claim->evidence, 'quote' ) );
+				}
+			}
+			if ( in_array( $segment->role, array( 'open', 'difference', Commentary::ANALYSIS, Commentary::COMMENT, Commentary::COUNTER ), true ) ) {
 				$basis[] = $disputed[ $segment->event_id ];
 			}
 			array_push( $found, ...Guard::check( $segment->text, implode( "\n", array_merge( $phrases, $basis ) ), $script->language ) );

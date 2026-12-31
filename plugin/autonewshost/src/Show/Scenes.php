@@ -42,6 +42,9 @@ final class Scenes {
 		'round'      => self::CLOSE,
 		'position'   => self::CLOSE,
 		'summary'    => self::CLOSE,
+		'analysis'   => self::DESK,
+		'comment'    => self::DESK,
+		'counter'    => self::DESK,
 	);
 
 	/**

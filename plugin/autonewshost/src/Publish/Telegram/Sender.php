@@ -23,6 +23,7 @@ use Autonewshost\Render\Core\Fallback;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Selection\Blocklist;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
@@ -153,7 +154,7 @@ final class Sender {
 		$upload = $media && filesize( $path ) <= BotApi::MAX_UPLOAD;
 		$link   = $public ? (string) get_permalink( $row['post_id'] ) : ( $upload || ! $media ? '' : (string) wp_get_attachment_url( $media['attachment_id'] ) );
 		$time   = $row['planned_at'] ?? $row['approved_at'];
-		$title  = $show['title'] . ', ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
+		$title  = Commentary::title( $show['title'], $episode->script ) . ', ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
 		$text   = Message::build( $label['description'], $title, $stories, $link );
 		$field  = $upload ? 'caption' : 'text';
 		try {

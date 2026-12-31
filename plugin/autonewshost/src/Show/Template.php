@@ -47,6 +47,9 @@ final class Template {
 			'title'                 => '',
 			'newsroom_id'           => 0,
 			'format'                => 'main',
+			// For the format "analysis": "analysis" of the AI or "comment" of a named person.
+			'commentary'            => 'analysis',
+			'comment_author'        => '',
 			'length'                => 0,
 			'max_items'             => 0,
 			'sections'              => array(),
@@ -168,7 +171,8 @@ final class Template {
 		foreach ( array( 'newsroom_id', 'length', 'max_items', 'studio_id', 'schedule_id' ) as $key ) {
 			$data[ $key ] = max( 0, (int) $in[ $key ] );
 		}
-		foreach ( array( 'format', 'min_rating', 'approval' ) as $key ) {
+		$data['comment_author'] = sanitize_text_field( self::text( $in['comment_author'] ) );
+		foreach ( array( 'format', 'commentary', 'min_rating', 'approval' ) as $key ) {
 			$data[ $key ] = sanitize_key( self::text( $in[ $key ] ) );
 		}
 		foreach ( array( 'include_contradictory', 'include_unverifiable' ) as $key ) {
@@ -204,6 +208,11 @@ final class Template {
 		} elseif ( $data['length'] && ( $data['length'] < $format['duration']['min'] || $data['length'] > $format['duration']['max'] ) ) {
 			/* translators: 1: shortest, 2: longest length in seconds. */
 			$errors[] = sprintf( __( 'The length must be between %1$d and %2$d seconds for this format.', 'autonewshost' ), $format['duration']['min'], $format['duration']['max'] );
+		}
+		if ( ! in_array( $data['commentary'], array( 'analysis', 'comment' ), true ) ) {
+			$errors[] = __( 'Choose an analysis or a commentary.', 'autonewshost' );
+		} elseif ( 'analysis' === $data['format'] && 'comment' === $data['commentary'] && '' === $data['comment_author'] ) {
+			$errors[] = __( 'A commentary needs the name of the person who writes it.', 'autonewshost' );
 		}
 		if ( ! isset( self::MIN_RATINGS[ $data['min_rating'] ] ) ) {
 			$errors[] = __( 'Unknown minimum rating.', 'autonewshost' );

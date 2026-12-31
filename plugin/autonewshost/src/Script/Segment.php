@@ -29,7 +29,7 @@ final class Segment {
 	/**
 	 * What a block of type story is for in shows that tell a story in several blocks.
 	 */
-	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer', 'facts', 'round', 'position', 'summary' );
+	public const ROLES = array( 'known', 'open', 'outlook', 'agreement', 'difference', 'question', 'answer', 'facts', 'round', 'position', 'summary', 'analysis', 'comment', 'counter' );
 
 	/**
 	 * Constructor.
