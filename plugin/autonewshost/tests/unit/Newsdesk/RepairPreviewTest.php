@@ -98,6 +98,7 @@ final class RepairPreviewTest extends TestCase {
                                 'task'  => 'mine',
                                 'apply' => false,
                                 'count' => 2,
+                                'open'  => false,
                         ),
                         get_transient( Repair::ACTION . '_' . get_current_user_id() )
                 );
@@ -107,12 +108,20 @@ final class RepairPreviewTest extends TestCase {
                 $this->assertSame( 1, substr_count( $html, 'data-fc-repair-apply="1"' ), 'only the previewed task offers apply' );
         }
 
+        public function test_a_preview_that_could_not_check_everything_is_remembered(): void {
+                $this->task( 'mine', 0 );
+                add_filter( 'anh_nd_repair_after_mine', static fn( string $html ): string => $html . '<p>Not all posts were compared yet.</p>' );
+                Repair::preview( 'mine' );
+                $this->assertTrue( get_transient( Repair::ACTION . '_' . get_current_user_id() )['open'] );
+        }
+
         public function test_unknown_task_has_no_preview(): void {
                 $this->assertSame(
                         array(
-                                'count'  => 0,
-                                'result' => '',
-                                'apply'  => '',
+                                'count'   => 0,
+                                'result'  => '',
+                                'apply'   => '',
+                                'summary' => '',
                         ),
                         Repair::preview( 'nope' )
                 );
@@ -167,11 +176,30 @@ final class RepairPreviewTest extends TestCase {
                 $this->assertStringContainsString( 'data-fc-repair-apply="1"', $answer->data['apply'] );
         }
 
-        public function test_preview_without_hits_offers_no_apply(): void {
+        public function test_preview_without_hits_says_that_there_is_nothing_to_change(): void {
                 $this->task( 'mine', 0 );
                 $data = Repair::preview( 'mine' );
-                $this->assertSame( '', $data['result'] );
-                $this->assertSame( '', $data['apply'] );
+                $this->assertStringContainsString( '<h4 class="fc-repair-result-title">My task</h4>', $data['result'] );
+                $this->assertStringContainsString( '<p role="status">Nothing found. There is nothing to change.</p>', $data['result'] );
+                $this->assertSame( '', $data['apply'], 'nothing to apply' );
+                $this->assertSame( 'Nothing found', $data['summary'] );
+        }
+
+        public function test_a_hint_of_the_task_counts_instead_of_nothing_found(): void {
+                $this->task( 'mine', 0 );
+                add_filter( 'anh_nd_repair_after_mine', static fn( string $html ): string => $html . '<p>The AI could not be asked: no key</p>' );
+                $data = Repair::preview( 'mine' );
+                $this->assertStringContainsString( 'The AI could not be asked: no key', $data['result'] );
+                $this->assertStringNotContainsString( 'Nothing found', $data['result'], 'a preview without an answer is not "nothing to change"' );
+                $this->assertStringContainsString( '<h4 class="fc-repair-result-title">My task</h4>', $data['result'], 'the task keeps its name' );
+                $this->assertSame( 'Not fully checked', $data['summary'] );
+        }
+
+        public function test_the_summary_counts_the_hits(): void {
+                $this->task( 'mine', 3 );
+                $this->assertSame( '3 hits', Repair::preview( 'mine' )['summary'] );
+                $this->task( 'other', 1 );
+                $this->assertSame( '1 hit', Repair::preview( 'other' )['summary'] );
         }
 
         public function test_apply_stays_a_normal_form_with_nonce(): void {
@@ -210,6 +238,20 @@ final class RepairPreviewTest extends TestCase {
                 $this->assertStringNotContainsString( 'fc-repair-list', $js, 'the table stays untouched' );
         }
 
+        public function test_the_script_shows_the_running_preview_and_locks_the_other_buttons(): void {
+                $js = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/newsdesk/admin-repair.js' );
+                $this->assertStringContainsString( 'spinner is-active', $js );
+                $this->assertStringContainsString( 'cfg.i18n.running', $js );
+                $this->assertStringContainsString( 'aria-hidden', $js, 'the spinner is decoration' );
+                $this->assertStringContainsString( "setAttribute('aria-disabled', 'true')", $js, 'preview links have no disabled attribute' );
+                $this->assertStringContainsString( 'control.disabled = on', $js );
+                $this->assertStringContainsString( 'busy', $js, 'a second click starts no second run' );
+                $this->assertStringContainsString( '.fc-repair-summary', $js );
+                $this->assertStringContainsString( 'data.summary', $js );
+                $this->assertStringContainsString( 'cfg.i18n.summaryFailed', $js );
+                $this->assertStringContainsString( 'data.message', $js, 'the reason of the endpoint wins over the general sentence' );
+        }
+
         public function test_the_settings_page_hands_the_endpoint_and_the_nonce_to_the_script(): void {
                 $src = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Newsdesk/Admin/SettingsPage.php' );
                 $this->assertStringContainsString( "assets/newsdesk/admin-repair.js", $src );
@@ -217,6 +259,8 @@ final class RepairPreviewTest extends TestCase {
                 $this->assertStringContainsString( 'Repair::AJAX_ACTION', $src );
                 $this->assertStringContainsString( 'wp_create_nonce( \\Autonewshost\\Newsdesk\\Publish\\Repair::ACTION )', $src );
                 $this->assertStringContainsString( 'wp_localize_script(', $src );
+                $this->assertStringContainsString( "'running'", $src, 'the running preview is announced in the language of the site' );
+                $this->assertStringContainsString( "'summaryFailed'", $src );
         }
 
         /**
