@@ -228,7 +228,8 @@ final class Sandbox {
 			$usage_id = Usage::add(
 				Limits::CALL,
 				array(
-					'purpose'    => $task->purpose,
+					// Work for something else than an episode needs its own name in the evaluation.
+					'purpose'    => 'episode',
 					'connection' => Limits::CALL . '-' . $driver->id(),
 					'cost_micro' => $ceiling,
 					'currency'   => 'USD',
@@ -244,7 +245,6 @@ final class Sandbox {
 				'driver'     => $driver->id(),
 				'session'    => '',
 				'usage_id'   => $usage_id,
-				'purpose'    => $task->purpose,
 				'result'     => $task->result,
 				'progress'   => $task->progress,
 				'max_bytes'  => $task->max_bytes,
@@ -280,7 +280,7 @@ final class Sandbox {
 	 * @param array<string,mixed> $order Order.
 	 */
 	private static function task( array $order ): Task {
-		return new Task( $order['purpose'], array(), 'true', $order['result'], $order['max_bytes'], $order['timeout'], array(), $order['progress'], $order['show_id'], $order['episode_id'], $order['job_id'] );
+		return new Task( array(), 'true', $order['result'], $order['max_bytes'], $order['timeout'], array(), $order['progress'], $order['show_id'], $order['episode_id'], $order['job_id'] );
 	}
 
 	/**

@@ -28,7 +28,7 @@ Eigene Arbeit ohne Folge, etwa nur FFmpeg, läuft direkt über `Render\Sandbox\S
 
 ```php
 $sandbox = new Sandbox();
-$handle  = $sandbox->start( $driver, new Task( 'ffmpeg', $files, $command, 'out/result.zip', $max_bytes, $timeout ) );
+$handle  = $sandbox->start( $driver, new Task( $files, $command, 'out/result.zip', $max_bytes, $timeout ) );
 // Später, bis done oder failed:
 $status = $sandbox->state( $handle );
 $file   = $sandbox->fetch( $handle ); // Lokale Datei, die der Aufrufer löscht.

@@ -26,7 +26,6 @@ final class Task {
 	/**
 	 * Constructor.
 	 *
-	 * @param string                                                  $purpose    What it is for, e.g. "episode" (letters, digits, "_").
 	 * @param array<int,array{name:string,text?:string,path?:string}> $files      Files that go in, each with its content or a local path.
 	 * @param string                                                  $command    Shell command.
 	 * @param string                                                  $result     File the command writes, under out/.
@@ -40,7 +39,6 @@ final class Task {
 	 * @throws RenderException If a file name leaves the folders or a file has no content.
 	 */
 	public function __construct(
-		public readonly string $purpose,
 		public readonly array $files,
 		public readonly string $command,
 		public readonly string $result,

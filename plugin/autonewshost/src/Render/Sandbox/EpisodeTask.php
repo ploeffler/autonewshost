@@ -74,7 +74,6 @@ final class EpisodeTask {
 			$files[] = array( 'name' => 'setup/' . $file['name'] ) + $file;
 		}
 		return new Task(
-			'episode',
 			$files,
 			Package::UNPACK . ' && ' . self::INSTALL . self::voice_argument( $job ) . ' && ' . self::RENDER,
 			self::RESULT,

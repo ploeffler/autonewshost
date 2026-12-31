@@ -67,7 +67,7 @@ class SandboxTest extends WP_UnitTestCase {
 	}
 
 	private function task( int $episode = 0, int $show = 0 ): Task {
-		return new Task( 'ffmpeg', array( array( 'name' => 'in/a.txt', 'text' => 'a' ) ), 'true', 'out/a.zip', 1000000, 60, array(), '', $show, $episode ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		return new Task( array( array( 'name' => 'in/a.txt', 'text' => 'a' ) ), 'true', 'out/a.zip', 1000000, 60, array(), '', $show, $episode ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
 	}
 
 	private function orders(): int {
@@ -210,6 +210,6 @@ class SandboxTest extends WP_UnitTestCase {
 
 	public function test_file_names_stay_in_their_folders(): void {
 		$this->expectException( RenderException::class );
-		new Task( 'ffmpeg', array( array( 'name' => 'in/../wp-config.php', 'text' => '' ) ), 'true', 'out/a.zip', 1, 1 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		new Task( array( array( 'name' => 'in/../wp-config.php', 'text' => '' ) ), 'true', 'out/a.zip', 1, 1 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
 	}
 }
