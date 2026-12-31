@@ -165,7 +165,7 @@ Peter, 31.12.2026: „Es gibt issues zu 1.6.1 / Können wir die noch an 1.6 hän
 - N-B (L, Welle 37): #516, nach N-A. Die Namen der Werkzeuge bei ElevenLabs sind vor dem Release zu klären, sonst bestellt der Bilddienst nichts.
 - N-C (S, Welle 36): #528.
 - N-D (M, Welle 37): #529 und #535, eine gemeinsame Stelle für den Hinweis im Verlauf.
-- N-E (L, Welle 37): #533. Offen: ob bestehende Installationen das Ausweichen bei Texten abgeschaltet bekommen.
+- N-E (L, Welle 37): #533. Entschieden (Peter, 31.12.2026, Karte „Ja, abschalten mit Hinweis“): Das stille Ausweichen auf OpenHands bei Texten ist auch bei bestehenden Installationen aus; der Fehler wird angezeigt, je Verbindung wieder einschaltbar.
 
 ### X-A Abschluss
 L · Welle 38 · Übersetzungen, `docs/rest.md`, `docs/datenschutz.md` (neu: Anthropic, OpenAI, ElevenLabs), `readme.txt`, Entwurf der Änderungsliste, Bericht `docs/abnahme-1.6.md` mit Peters Handprüfungen.
