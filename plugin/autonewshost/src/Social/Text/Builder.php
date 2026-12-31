@@ -14,6 +14,7 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Status;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Selection\Item;
 use Autonewshost\Show\Template;
 use Autonewshost\Social\Core\Config;
@@ -118,7 +119,7 @@ final class Builder {
 				'kind'          => Label::KIND_EPISODE,
 				'language'      => $episode->script->language,
 				'auto_approved' => $row['auto_approved'] || $episode->script->auto_approved,
-				'title'         => $show['title'] . ', ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ),
+				'title'         => Commentary::title( $show['title'], $episode->script ) . ', ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ),
 				// In the order of the episode, without what was told before.
 				'stories'       => array_values( array_intersect_key( $stories, $fresh ) ),
 				'events'        => array_intersect_key( $events, $fresh ),

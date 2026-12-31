@@ -214,6 +214,7 @@ final class Formats {
 			'press'      => __( 'Press review', 'autonewshost' ),
 			'talk'       => __( 'Expert talk', 'autonewshost' ),
 			'discussion' => __( 'Virtual discussion', 'autonewshost' ),
+			'analysis'   => __( 'Commentary and analysis', 'autonewshost' ),
 		);
 		return $labels[ $format['id'] ?? '' ] ?? (string) ( $format['title'] ?? '' );
 	}

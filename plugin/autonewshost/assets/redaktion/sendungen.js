@@ -136,6 +136,9 @@ audio.anh-s-media { background: none; }
 		round: __( 'Round of questions', 'autonewshost' ),
 		position: __( 'Position from the sources', 'autonewshost' ),
 		summary: __( 'Summary', 'autonewshost' ),
+		analysis: __( 'Analysis', 'autonewshost' ),
+		comment: __( 'Commentary of a person', 'autonewshost' ),
+		counter: __( 'Counter positions', 'autonewshost' ),
 	};
 	// Why an episode waits.
 	const missing = {
@@ -432,14 +435,19 @@ audio.anh-s-media { background: none; }
 					: __( 'There is no focus topic yet. Without one the episodes of this show are skipped.', 'autonewshost' )
 			),
 			told.includes( 'open' ) && ! show.include_unverifiable && el( 'p', { className: 'anh-s-soft' }, __( 'What is still open is told more fully if the release rules also allow events that cannot be verified.', 'autonewshost' ) ),
+			told.includes( 'analysis' ) && el( 'p', { className: 'anh-s-soft' }, __( 'An analysis is written from the documented facts. The words of a commentary come from the person named, who writes them into each episode before it can be approved. A story that only a single source reports is never enough for an episode on its own.', 'autonewshost' ) ),
 			told.includes( 'difference' ) && ! show.include_contradictory && el( 'p', { className: 'anh-s-soft' }, __( 'Media that contradict each other only appear if the release rules also allow events with contradictory sources.', 'autonewshost' ) ),
 			told.includes( 'position' ) && el( 'p', { className: 'anh-s-soft' }, __( 'Each episode takes up one story on which media take different positions. If there is none, the episode is skipped.', 'autonewshost' ) ),
 			told.includes( 'position' ) && ! show.include_contradictory && el( 'p', { className: 'anh-r-note' }, __( 'Stories on which media contradict each other are left out until the release rules allow events with contradictory sources.', 'autonewshost' ) ),
 			show.can.edit && el( Edit, {
-				values: { title: show.title, format: show.format, ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
+				values: { title: show.title, format: show.format, ...( told.includes( 'analysis' ) ? { commentary: show.commentary, comment_author: show.comment_author } : {} ), ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
 					{ name: 'format', label: __( 'Show type', 'autonewshost' ), type: 'select', options: formats.map( ( entry ) => ( { value: entry.id, label: entry.label } ) ) },
+					...( told.includes( 'analysis' ) ? [
+						{ name: 'commentary', label: __( 'Kind', 'autonewshost' ), type: 'select', options: [ { value: 'analysis', label: __( 'Analysis', 'autonewshost' ) }, { value: 'comment', label: __( 'Commentary of a person', 'autonewshost' ) } ] },
+						{ name: 'comment_author', label: __( 'Name of the person who writes the commentary', 'autonewshost' ), help: __( 'Required for a commentary. The name is spoken at the start and at the end.', 'autonewshost' ) },
+					] : [] ),
 					...( list ? [ {
 						name: 'focus',
 						label: __( 'Focus topic', 'autonewshost' ),
@@ -1672,6 +1680,25 @@ audio.anh-s-media { background: none; }
 								! segment.video && ( data.can.edit && writing && writing.index === index
 									? el( Write, { segment, busy, onSave: saveText, onCancel: () => setWriting( null ) } )
 									: el( 'p', null, segment.text ) ),
+								segment.role === 'comment' && segment.origin !== 'person' && data.can.edit && el( 'p', { className: 'anh-r-note' }, __( 'Write the commentary after the name. The episode cannot be approved without it.', 'autonewshost' ) ),
+								segment.role === 'counter' && data.counter && data.counter.events.includes( segment.event_id ) && ! writing && ! placing && el(
+									'div',
+									{ className: 'anh-r-actions' },
+									el( Careful, {
+										name: 'counter' + segment.event_id,
+										busy,
+										/* translators: %s: price in US dollars. */
+										label: sprintf( __( 'Search the web for counter positions (about %s)', 'autonewshost' ), data.counter.estimate ),
+										question: __( 'Search now, which costs money', 'autonewshost' ),
+										onClick: () => run( 'counter' + segment.event_id, async () => {
+											try {
+												await post( '/folgen/' + id + '/gegenpositionen', { hash: data.hash, event_id: segment.event_id } );
+											} finally {
+												refresh();
+											}
+										}, __( 'The search has been made. A new text waits for approval.', 'autonewshost' ) ),
+									} )
+								),
 								segment.claims.length > 0 && ! ( writing && writing.index === index ) && el(
 									More,
 									{ label: __( 'Claims this rests on', 'autonewshost' ) },

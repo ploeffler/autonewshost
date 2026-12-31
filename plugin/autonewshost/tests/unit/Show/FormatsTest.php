@@ -55,6 +55,7 @@ final class FormatsTest extends TestCase {
 		$formats = Formats::load();
 		$this->assertSame(
 			array(
+				'analysis'   => 2,
 				'breaking'   => 1,
 				'discussion' => 4,
 				'main'       => 2,

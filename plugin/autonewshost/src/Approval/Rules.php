@@ -11,6 +11,7 @@ use Autonewshost\Disclosure\Gate;
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Disclosure\MissingDisclosure;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Phrases;
 use Autonewshost\Script\Script;
@@ -33,7 +34,7 @@ final class Rules {
 	/**
 	 * Rules a person cannot overrule.
 	 */
-	public const BINDING = array( 'script', 'disclosure', 'active', 'editorial' );
+	public const BINDING = array( 'script', 'disclosure', 'active', 'editorial', 'commentary' );
 
 	/**
 	 * How much longer than the longest length of the format a script may be.
@@ -59,6 +60,7 @@ final class Rules {
 			'script'        => __( 'Script complete and unchanged', 'autonewshost' ),
 			'disclosure'    => __( 'AI disclosure present', 'autonewshost' ),
 			'active'        => __( 'Show and newsroom active', 'autonewshost' ),
+			'commentary'    => __( 'Commentary written by the named person', 'autonewshost' ),
 			'guard'         => __( 'Stories worded from the material', 'autonewshost' ),
 			'editorial'     => __( 'No claim judged false', 'autonewshost' ),
 			'material'      => __( 'Material unchanged since writing', 'autonewshost' ),
@@ -128,6 +130,9 @@ final class Rules {
 			new Check( 'active', self::is_active( $show ), true ),
 			new Check( 'guard', $worded && ! $unsupported, true, implode( ', ', $unsupported ) ),
 		);
+		if ( Commentary::COMMENT === Commentary::kind( $script ) ) {
+			$checks[] = new Check( 'commentary', Commentary::written( $script ), true );
+		}
 
 		$failed  = array(
 			'editorial' => array(),
@@ -243,6 +248,13 @@ final class Rules {
 		$spoken = array_values( $script->spoken() );
 		if ( ! $spoken || ! str_contains( $spoken[0]->text, $label['spoken'] ) ) {
 			return false;
+		}
+		// An analysis or a commentary also says so at both ends.
+		$kind = Commentary::kind( $script );
+		if ( '' !== $kind ) {
+			$last = $spoken[ array_key_last( $spoken ) ]->text;
+			return '' !== Commentary::announced( $spoken[0]->text, $label['spoken'], $script->language )
+				&& '' !== Commentary::announced( $last, $label['spoken'], $script->language );
 		}
 		if ( ! $script->is_talk() ) {
 			return true;

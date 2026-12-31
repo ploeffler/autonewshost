@@ -120,6 +120,10 @@ final class Policy {
 			$a = (string) $own['breaking_level'] ? (string) $own['breaking_level'] : $a;
 			$b = (string) $room['breaking_level'] ? (string) $room['breaking_level'] : $b;
 		}
+		// A commentary starts empty: its person has to write it before anybody approves.
+		if ( 'analysis' === ( $show['format'] ?? '' ) && 'comment' === ( $show['commentary'] ?? '' ) ) {
+			$a = 'human_required';
+		}
 		return self::strictest( $a, $b );
 	}
 

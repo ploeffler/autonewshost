@@ -26,12 +26,16 @@ use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Editor;
+use Autonewshost\Script\Material;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
+use Autonewshost\Selection\Blocklist;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\Claim;
 use Autonewshost\Source\EventSource;
+use Autonewshost\Source\SourceRef;
 use Autonewshost\Staff\Speaker;
 
 defined( 'ABSPATH' ) || exit;
@@ -92,7 +96,8 @@ final class Engine {
 		}
 
 		if ( ! Policy::is_automatic( $level ) ) {
-			$broken = array_values( array_intersect( $failed, Rules::BINDING ) );
+			// A commentary is handed over to be written; it only cannot be approved before.
+			$broken = array_values( array_diff( array_intersect( $failed, Rules::BINDING ), array( 'commentary' ) ) );
 			if ( $broken ) {
 				return $this->escalate( $e, (string) $policy['on_failure'], $broken, $retry );
 			}
@@ -247,6 +252,49 @@ final class Engine {
 			'type'    => $script->segments[ $segment ]->type,
 		);
 		return $this->store( $actor, $e, $script, 'edited', $details );
+	}
+
+	/**
+	 * A person has the counter positions of one story of an analysis looked up again. The result
+	 * is a new version like that of edit().
+	 *
+	 * @param Actor    $actor      Who acts.
+	 * @param int      $episode_id Episode.
+	 * @param string   $hash       Script hash that was shown.
+	 * @param int      $event_id   Story.
+	 * @param callable $search     Searches the story; returns a WP_Error if it may not or cannot.
+	 * @return Decision|\WP_Error
+	 */
+	public function counter( Actor $actor, int $episode_id, string $hash, int $event_id, callable $search ) {
+		$found = $this->changeable( $actor, $episode_id, $hash );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		list( $e, $show ) = $found;
+		$places           = array_keys(
+			array_filter( $e->script->segments, static fn( Segment $s ): bool => Commentary::COUNTER === $s->role && $s->event_id === $event_id )
+		);
+		if ( ! $places || ! $this->source->event( $event_id ) ) {
+			return NewsroomGuard::invalid( array( __( 'This part of the text does not exist.', 'autonewshost' ) ) );
+		}
+		$searched = $search();
+		if ( is_wp_error( $searched ) ) {
+			return $searched;
+		}
+		$sources  = $this->source->sources( $event_id );
+		$blocked  = array_map( static fn( SourceRef $s ): int => $s->id, Blocklist::blocked( (array) ( $show['blocked_sources'] ?? array() ), $sources ) );
+		$material = Material::of( $this->source, $this->source->event( $event_id ), $blocked );
+		$text     = Commentary::counter(
+			array_merge( $material->claims, $material->disputed ),
+			array_filter( $sources, static fn( SourceRef $s ): bool => ! in_array( $s->id, $blocked, true ) ),
+			$event_id,
+			$e->script->language
+		);
+		$segments = $e->script->segments;
+		foreach ( $places as $i ) {
+			$segments[ $i ] = $segments[ $i ]->reworded( $text, Segment::ORIGIN_SOURCE );
+		}
+		return $this->store( $actor, $e, $e->script->with_segments( $segments ), 'edited', array( 'counter' => $event_id ) );
 	}
 
 	/**

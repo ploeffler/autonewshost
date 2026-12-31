@@ -349,6 +349,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/folgen/{episode}/videos',
 				'body' => $hash + array( 'order' => array( 0, 1, 2 ) ),
 			),
+			"POST $folge/gegenpositionen"                => array(
+				'url'  => '/sendungen/folgen/{episode}/gegenpositionen',
+				'body' => $hash + array( 'event_id' => 1 ),
+			),
 			"GET $folge/versand"                         => array( 'url' => '/sendungen/folgen/{episode}/versand' ),
 			"POST $folge/versand"                        => array(
 				'url'      => '/sendungen/folgen/{episode}/versand',
@@ -1129,6 +1133,9 @@ class RouteRightsTest extends RestCase {
 			// Without a connection for the search it only notes that it waits.
 			update_post_meta( $this->ids['home'], Autonewshost\Newsdesk\Check\ResearchSettings::META, array( 'enabled' => true ) );
 		}
+		if ( str_ends_with( $path, '/gegenpositionen' ) ) {
+			$case = $this->counter_block( $case );
+		}
 		if ( str_starts_with( $path, '/fal' ) || str_contains( $path, '/szenen/' ) ) {
 			$this->fal();
 		}
@@ -1224,6 +1231,33 @@ class RouteRightsTest extends RestCase {
 			$this->failed_message();
 		}
 		return $case;
+	}
+
+	/**
+	 * Gives the episode a block with counter positions and switches the search on. Without a
+	 * connection for it, the search only notes that it waits.
+	 *
+	 * @param array<string,mixed> $spec Case.
+	 * @return array<string,mixed>
+	 */
+	private function counter_block( array $spec ): array {
+		update_post_meta( $this->ids['home'], Autonewshost\Newsdesk\Check\ResearchSettings::META, array( 'enabled' => true ) );
+		$id     = $this->ids['episode'];
+		$stored = Autonewshost\Approval\Store::read( $id );
+		$script = Autonewshost\Script\Script::from_array( $stored['script'] );
+		$event  = $this->ids['story'];
+		// The story of the newsdesk as the source of stories knows it.
+		add_filter(
+			'anh_event_source',
+			static fn(): Autonewshost\Source\ArrayEventSource => new Autonewshost\Source\ArrayEventSource( array( new Autonewshost\Source\Event( $event, title: 'Geheim', language: 'de' ) ) ),
+			20
+		);
+		$script = $script->with_segments( array_merge( $script->segments, array( new Autonewshost\Script\Segment( 'story', 'Geheim.', $event, role: 'counter' ) ) ) );
+		Autonewshost\Approval\Store::write( $id, array( 'script' => $script->to_array() ) + $stored );
+		Autonewshost\Data\Episodes::set_script( $id, $script->hash() );
+		$this->ids['hash']        = $script->hash();
+		$spec['body']['event_id'] = $event;
+		return $spec;
 	}
 
 	/**

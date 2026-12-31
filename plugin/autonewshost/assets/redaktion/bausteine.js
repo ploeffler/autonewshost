@@ -420,6 +420,7 @@
 		no_focus: __( 'no focus topic is chosen', 'autonewshost' ),
 		no_story_focus: __( 'no usable story on the focus topic', 'autonewshost' ),
 		no_story_media: __( 'no usable story that several media report on', 'autonewshost' ),
+		no_story_corroborated: __( 'no usable story that rests on more than a single source', 'autonewshost' ),
 		no_story_positions: __( 'no usable story on which media take different positions', 'autonewshost' ),
 		no_story: __( 'no usable story', 'autonewshost' ),
 		no_text: __( 'too little checked material for a text', 'autonewshost' ),

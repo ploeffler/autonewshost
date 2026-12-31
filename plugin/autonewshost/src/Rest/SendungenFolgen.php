@@ -22,6 +22,10 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Log;
 use Autonewshost\Episode\Record;
+use Autonewshost\Newsdesk\Check\CounterResearch;
+use Autonewshost\Newsdesk\Connections\Currency;
+use Autonewshost\Newsdesk\Data\Store as NewsStore;
+use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Distribution;
 use Autonewshost\Reel\Order as ReelOrder;
@@ -35,6 +39,7 @@ use Autonewshost\Render\Core\State;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Schedule;
+use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Breaking;
@@ -70,6 +75,7 @@ final class SendungenFolgen extends Controller {
 			array( 'POST', $episode . '/videos', Capabilities::EDIT_SCRIPTS, 'videos' ),
 			array( 'GET', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribution' ),
 			array( 'POST', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribute' ),
+			array( 'POST', $episode . '/gegenpositionen', Capabilities::EDIT_SCRIPTS, 'counter' ),
 			array( 'GET', $episode . '/reels', Capabilities::VIEW, 'reels' ),
 			array( 'POST', $episode . '/reels', Capabilities::MANAGE_MEDIA, 'request_reel' ),
 		);
@@ -180,6 +186,7 @@ final class SendungenFolgen extends Controller {
 			'needs'       => Presenters::needed( $show, $episode->script ),
 			'why'         => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
 			'level'       => Policy::level( $show, $episode->breaking ),
+			'counter'     => self::counter_data( $actor, $episode, $newsroom ),
 			'eilmeldung'  => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
 			'script'      => $episode->script ? array(
 				'language' => $episode->script->language,
@@ -213,7 +220,7 @@ final class SendungenFolgen extends Controller {
 				'delete'   => Status::DISCARDED !== $episode->status && Matrix::allowed( $actor, Capabilities::DELETE_EPISODES, $newsroom ),
 				'edit'     => $episode->script && in_array( $episode->status, Status::EDITABLE, true ) && Matrix::allowed( $actor, Capabilities::EDIT_SCRIPTS, $newsroom ),
 				'send'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ),
-				'reel'     => Status::APPROVED === $episode->status && Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $newsroom ),
+				'reel'     => Status::APPROVED === $episode->status && '' === Commentary::kind( $episode->script ) && Matrix::allowed( $actor, Capabilities::MANAGE_MEDIA, $newsroom ),
 			),
 		);
 	}
@@ -533,6 +540,64 @@ final class SendungenFolgen extends Controller {
 	}
 
 	/**
+	 * Searches the web for counter positions to one story of an analysis: `hash`, `event_id`. Costs
+	 * money and stays within the limits of the counter research of the newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function counter( Actor $actor, \WP_REST_Request $request ) {
+		$found   = self::find( $actor, self::id( $request ), Capabilities::EDIT_SCRIPTS );
+		$source  = Provider::get();
+		$gateway = Ai::get();
+		$error   = self::newsdesk_error();
+		if ( is_wp_error( $found ) || $error ) {
+			return is_wp_error( $found ) ? $found : $error;
+		}
+		if ( ! $source || ! $gateway ) {
+			return new \WP_Error( self::UNAVAILABLE, __( 'The counter research needs the newsdesk of this site.', 'autonewshost' ) );
+		}
+		$input  = self::input( $request );
+		$event  = is_scalar( $input['event_id'] ?? null ) ? absint( $input['event_id'] ) : 0;
+		$result = ( new Engine( $source, $gateway ) )->counter(
+			$actor,
+			$found[0]->id,
+			is_scalar( $input['hash'] ?? null ) ? sanitize_text_field( (string) $input['hash'] ) : '',
+			$event,
+			static fn() => Desk::research( $actor, $event )
+		);
+		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * What a person needs to search for counter positions: the stories they may search and the
+	 * price of one search. Null if there is nothing to search.
+	 *
+	 * @param Actor   $actor    Who asks.
+	 * @param Episode $episode  Episode.
+	 * @param int     $newsroom Newsroom of its show.
+	 * @return array{estimate:string,events:int[]}|null
+	 */
+	private static function counter_data( Actor $actor, Episode $episode, int $newsroom ): ?array {
+		if ( self::newsdesk_error() || ! $episode->script || ! in_array( $episode->status, Status::EDITABLE, true )
+			|| ! Matrix::allowed( $actor, Capabilities::EDIT_SCRIPTS, $newsroom ) ) {
+			return null;
+		}
+		$events = array();
+		foreach ( $episode->script->segments as $segment ) {
+			$event = Commentary::COUNTER === $segment->role ? NewsStore::event( $segment->event_id ) : null;
+			if ( $event && Desk::may_research( $actor, $event ) ) {
+				$events[] = $segment->event_id;
+			}
+		}
+		return $events ? array(
+			'estimate' => Currency::format_usd( CounterResearch::estimate_usd() ),
+			'events'   => $events,
+		) : null;
+	}
+
+	/**
 	 * Stories of an episode with the state of their reels.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -574,7 +639,9 @@ final class SendungenFolgen extends Controller {
 	private static function reel_list( Episode $episode ): array {
 		$list   = array();
 		$source = Provider::get();
-		foreach ( $episode->script ? $episode->script->segments : array() as $segment ) {
+		// An analysis or a commentary has no short videos, which would lose its label.
+		$segments = $episode->script && '' === Commentary::kind( $episode->script ) ? $episode->script->segments : array();
+		foreach ( $segments as $segment ) {
 			// The reel of a talk has the answer.
 			if ( ! $segment->event_id || 'question' === $segment->role || isset( $list[ $segment->event_id ] ) ) {
 				continue;

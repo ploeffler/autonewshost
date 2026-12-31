@@ -101,9 +101,14 @@ final class Writer {
 
 		$stories = array();
 		$titles  = array();
+		$ratings = array();
 		$skipped = array();
 		$notes   = array();
 		$roles   = Formats::roles( $format );
+		$kind    = in_array( Commentary::ANALYSIS, $roles, true )
+			? ( Commentary::COMMENT === ( $show['commentary'] ?? '' ) ? Commentary::COMMENT : Commentary::ANALYSIS )
+			: '';
+		$author  = trim( (string) ( $show['comment_author'] ?? '' ) );
 		$phrases = Phrases::texts( $language );
 		if ( $roles && ! $phrases ) {
 			$notes[] = self::note( 0, 'type_language' );
@@ -136,7 +141,12 @@ final class Writer {
 				continue;
 			}
 			$stories[] = $roles ? $core : array( $this->story( $item, $core, $language, $has_lead ) );
+			$ratings[] = $event->rating;
 			$titles[]  = self::sentence( Normalizer::speakable( $event->heading(), $language ) );
+		}
+		// A commentary never rests on a single source alone, and needs the name of who wrote it.
+		if ( '' !== $kind && ( array( 'single' ) === array_values( array_unique( $ratings ) ) || ( Commentary::COMMENT === $kind && '' === $author ) ) ) {
+			$stories = array();
 		}
 		if ( ! $stories ) {
 			return new Script( Script::EMPTY, $language, $auto, array(), $skipped, $notes );
@@ -160,6 +170,7 @@ final class Writer {
 		);
 
 		$segments = array();
+		$opening  = '' === $kind ? '' : Commentary::announcement( $kind, $author, false, $language );
 		$talk     = array_intersect( array( 'question', 'position' ), $roles );
 		$virtual  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'all_virtual' : 'virtual' ] : '';
 		$closing  = $talk ? $phrases[ in_array( 'position', $roles, true ) ? 'closing_all' : 'closing' ] : $texts['closing'];
@@ -175,6 +186,7 @@ final class Writer {
 							$greeting,
 							$disclosure,
 							$virtual,
+							$opening,
 							in_array( 'position', $roles, true ) ? $phrases['only_sources'] : '',
 							empty( $format['focus'] ) || '' === $focus ? '' : sprintf( $phrases['focus'], rtrim( $focus, '.' ) )
 						)
@@ -193,7 +205,10 @@ final class Writer {
 					array_push( $segments, ...self::blocks( $stories, $format['segments'][ $position ]['roles'] ?? array(), $texts['transitions'], $phrases ) );
 					break;
 				case 'outro':
-					$segments[] = new Segment( 'outro', self::join( $closing, $label['spoken'], $virtual, $own( 'sign_off', $texts['sign_off'] ) ) );
+					// A commentary says what it was right after the disclosure.
+					$segments[] = '' === $kind
+						? new Segment( 'outro', self::join( $closing, $label['spoken'], $virtual, $own( 'sign_off', $texts['sign_off'] ) ) )
+						: new Segment( 'outro', self::join( $label['spoken'], Commentary::announcement( $kind, $author, true, $language ), $own( 'sign_off', $texts['sign_off'] ) ) );
 					break;
 			}
 		}

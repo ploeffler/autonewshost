@@ -74,7 +74,10 @@ final class RoleWriter {
 		};
 		// Claims may only be read out as they are in the language of the show.
 		$verbatim = '' === $event->language || $event->language === $language;
-		if ( in_array( 'position', $roles, true ) ) {
+		if ( in_array( Commentary::ANALYSIS, $roles, true ) ) {
+			$author = Commentary::COMMENT === ( $show['commentary'] ?? '' ) ? (string) ( $show['comment_author'] ?? '' ) : '';
+			$blocks = $verbatim ? $this->commentary( $material, $item->blocked_source_ids, $author, $language, $ask ) : 'no_text_in_language';
+		} elseif ( in_array( 'position', $roles, true ) ) {
 			// Facts, claims and summary are read out as they are.
 			$blocks = $verbatim
 				? ( new Discussion( $material, $this->unblocked( $event->id, $item->blocked_source_ids ), $language, $ask ) )->blocks( count( (array) ( $show['speakers'] ?? array() ) ) - 1 )
@@ -217,6 +220,60 @@ final class RoleWriter {
 			}
 		);
 		return self::spoken( (string) ( $text['text'] ?? '' ), $language );
+	}
+
+	/**
+	 * What is established, the commentary of a person or the analysis, and what speaks against it.
+	 *
+	 * @param Material $material Material.
+	 * @param int[]    $blocked  Ids of blocked reports.
+	 * @param string   $author   Who writes the commentary; empty for an analysis of the AI.
+	 * @param string   $language Language of the show and of the event.
+	 * @param callable $ask      Asks the AI.
+	 * @return array<int,array{0:string,1:string,2:string}>|string Role, text and origin of each block.
+	 */
+	private function commentary( Material $material, array $blocked, string $author, string $language, callable $ask ): array|string {
+		$event   = $material->event;
+		$phrases = Phrases::texts( $language );
+		$weak    = array_filter( $material->claims, static fn( Claim $c ): bool => 'single' === $c->rating || in_array( $c->rating, Material::DISPUTED, true ) );
+		$known   = array_values( array_diff_key( $material->claims, $weak ) );
+		$open    = self::open( array_merge( array_values( $weak ), $material->disputed ), $language );
+		$blocks  = array();
+		if ( $known ) {
+			$text = $this->core( $material, $known, '', $material->text_of( $known ), $language, true, $ask );
+			if ( null !== $text ) {
+				$about    = sprintf( $phrases['about'], self::spoken( $event->heading(), $language ) );
+				$blocks[] = array( 'known', Writer::join( $about, $phrases['known'], $text[0] ), $text[1] );
+			}
+		}
+		if ( '' !== $open ) {
+			$blocks[] = array( 'open', $open, Segment::ORIGIN_SOURCE );
+		}
+		if ( ! $blocks ) {
+			return 'no_claims';
+		}
+		if ( '' !== $author ) {
+			// The opinion is written by the person, never by the AI.
+			$blocks[] = array( Commentary::COMMENT, Commentary::lead( $author, $language ), Segment::ORIGIN_SOURCE );
+		} else {
+			$basis = $material->text();
+			$data  = $ask(
+				'You write the analysis of one news item: three to five short sentences that put what the claims say into context and relate them to each other. Give no opinion of your own, no recommendation, no judgement of persons, no prediction, and never use the first person.',
+				self::facts( '', $material->summary, $material->claims ),
+				self::text_schema(),
+				static function ( array $data ) use ( $basis, $language ): array {
+					$text = trim( (string) ( $data['text'] ?? '' ) );
+					return array_merge( self::check( $text, $basis, $language ), Discussion::first_person( $text, $language ) );
+				}
+			);
+			if ( ! $data ) {
+				return 'no_analysis';
+			}
+			$blocks[] = array( Commentary::ANALYSIS, Writer::join( $phrases['context'], self::spoken( $data['text'], $language ) ), Segment::ORIGIN_AI );
+		}
+		$counter  = Commentary::counter( array_merge( $material->claims, $material->disputed ), $this->unblocked( $event->id, $blocked ), $event->id, $language );
+		$blocks[] = array( Commentary::COUNTER, $counter, Segment::ORIGIN_SOURCE );
+		return $blocks;
 	}
 
 	/**
