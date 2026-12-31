@@ -15,8 +15,11 @@ use Autonewshost\Episode\Mentions;
 use Autonewshost\Episode\Record;
 use Autonewshost\Newsdesk\Admin\AiFigures;
 use Autonewshost\Newsdesk\Check\CheckStage;
+use Autonewshost\Newsdesk\Check\CounterResearch;
 use Autonewshost\Newsdesk\Check\Details;
+use Autonewshost\Newsdesk\Check\ExternalSearch;
 use Autonewshost\Newsdesk\Check\Review;
+use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Focus\Focus;
 use Autonewshost\Newsdesk\Focus\Page as FocusPage;
@@ -53,6 +56,7 @@ final class Meldungen extends Controller {
 			array( 'POST', $story . '/aussagen/(?P<key>[0-9a-f]{64})', Capabilities::REVIEW_SCRIPTS, 'correct' ),
 			array( 'GET', $story . '/pruefung', Capabilities::VIEW, 'check_details' ),
 			array( 'POST', $story . '/pruefung', Capabilities::REVIEW_SCRIPTS, 'recheck' ),
+			array( 'POST', $story . '/gegenrecherche', Capabilities::COUNTER_RESEARCH, 'research' ),
 			array( 'GET', $story . '/bild', Capabilities::MANAGE_MEDIA, 'image_state' ),
 			array( 'POST', $story . '/bild', Capabilities::MANAGE_MEDIA, 'create_image' ),
 			array( 'POST', $story . '/freigabe', Capabilities::APPROVE_EPISODES, 'release' ),
@@ -182,6 +186,8 @@ final class Meldungen extends Controller {
 				'url'          => (string) $article['url'],
 				'language'     => (string) $article['language'],
 				'published_at' => (int) $article['published_at'],
+				// Found by the counter research, not delivered by a source.
+				'found'        => ExternalSearch::ORIGIN === (string) $article['text_origin'],
 			);
 		}
 		$reviews = Review::of_events( array( $id ) )[ $id ] ?? array();
@@ -227,6 +233,7 @@ final class Meldungen extends Controller {
 			),
 			'history'   => self::history( $id ),
 			'episodes'  => $summary['post'] ? self::episodes( $actor, (int) $summary['post']['id'] ) : array(),
+			'research'  => self::research_data( $actor, $event ),
 			// Whether a check could start now: "running", "waiting" or empty.
 			'checking'  => CheckStage::running( $id ) ? 'running' : $checking,
 			'can'       => array(
@@ -237,6 +244,53 @@ final class Meldungen extends Controller {
 				'breaking' => Desk::may( $actor, Capabilities::TRIGGER_BREAKING, $id ),
 			),
 		);
+	}
+
+	/**
+	 * Counter research of a story, null if no newsroom of it has it switched on and it was
+	 * never looked at. Amounts are in the currency of the website.
+	 *
+	 * @param Actor  $actor Who asks.
+	 * @param object $event Event row.
+	 * @return array<string,mixed>|null
+	 */
+	private static function research_data( Actor $actor, object $event ): ?array {
+		$record = CounterResearch::record( (int) $event->id );
+		$on     = (bool) Desk::research_newsrooms( (int) $event->id );
+		if ( ! $record && ! $on ) {
+			return null;
+		}
+		$record = (array) $record;
+		return array(
+			'on'       => $on,
+			'status'   => (string) ( $record['status'] ?? '' ),
+			'reason'   => (string) ( $record['reason'] ?? '' ),
+			'at'       => (int) ( $record['updated_at'] ?? 0 ),
+			'manual'   => ! empty( $record['manual'] ),
+			// Always a virtual member.
+			'searcher' => (string) ( $record['actor']['name'] ?? '' ),
+			'query'    => (string) ( $record['query'] ?? '' ),
+			'primary'  => (string) ( $record['primary'] ?? '' ),
+			'hits'     => (int) ( $record['hits'] ?? 0 ),
+			'findings' => array_values( (array) ( $record['findings'] ?? array() ) ),
+			'protocol' => array_values( (array) ( $record['protocol'] ?? array() ) ),
+			'cost'     => isset( $record['cost'] ) && (float) $record['cost'] > 0 ? Currency::format_usd( (float) $record['cost'] ) : '',
+			'estimate' => Currency::format_usd( CounterResearch::estimate_usd() ),
+			'can'      => $on && 'official' !== (string) $event->rating && Desk::may_research( $actor, $event ),
+		);
+	}
+
+	/**
+	 * Starts the counter research of a story by hand.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function research( Actor $actor, \WP_REST_Request $request ) {
+		$error  = self::newsdesk_error();
+		$result = $error ? $error : Desk::research( $actor, self::id( $request ) );
+		return is_wp_error( $result ) ? $result : self::detail( $actor, self::id( $request ) );
 	}
 
 	/**

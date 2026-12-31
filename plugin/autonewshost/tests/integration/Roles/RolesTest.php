@@ -22,28 +22,29 @@ use Autonewshost\Roles\Module;
  */
 class RolesTest extends WP_UnitTestCase {
 
-	private const ROLES = array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator', 'presenter' );
+	private const ROLES = array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator', 'presenter', 'deep_search' );
 
 	// One column per role, in the order of ROLES.
 	private const EXPECTED = array(
-		'anh_view'                => '11111110',
-		'anh_manage_settings'     => '00000010',
-		'anh_manage_newsrooms'    => '10000000',
-		'anh_manage_staff'        => '10000000',
-		'anh_manage_shows'        => '11000000',
-		'anh_edit_scripts'        => '11100000',
-		'anh_review_scripts'      => '11100000',
-		'anh_approve_episodes'    => '10001000',
-		'anh_publish_episodes'    => '10000000',
-		'anh_delete_episodes'     => '10000000',
-		'anh_manage_schedule'     => '11000000',
-		'anh_trigger_breaking'    => '11000000',
-		'anh_run_jobs'            => '10010010',
-		'anh_view_costs'          => '10000010',
-		'anh_manage_distribution' => '00000010',
-		'anh_view_log'            => '11010110',
-		'anh_manage_studio'       => '10010000',
-		'anh_manage_media'        => '11010000',
+		'anh_view'                => '111111101',
+		'anh_manage_settings'     => '000000100',
+		'anh_manage_newsrooms'    => '100000000',
+		'anh_manage_staff'        => '100000000',
+		'anh_manage_shows'        => '110000000',
+		'anh_edit_scripts'        => '111000000',
+		'anh_review_scripts'      => '111000000',
+		'anh_approve_episodes'    => '100010000',
+		'anh_publish_episodes'    => '100000000',
+		'anh_delete_episodes'     => '100000000',
+		'anh_manage_schedule'     => '110000000',
+		'anh_trigger_breaking'    => '110000000',
+		'anh_run_jobs'            => '100100100',
+		'anh_view_costs'          => '100000100',
+		'anh_manage_distribution' => '000000100',
+		'anh_view_log'            => '110101100',
+		'anh_manage_studio'       => '100100000',
+		'anh_manage_media'        => '110100000',
+		'anh_counter_research'    => '111000001',
 	);
 
 	private int $newsroom;
@@ -58,7 +59,15 @@ class RolesTest extends WP_UnitTestCase {
 		delete_option( Installer::OPTION );
 		Installer::maybe_sync();
 		$this->newsroom = Repository::find( 'allgemein' )->id;
-		$this->other    = Repository::save_newsroom( array( 'name' => 'Other' ) );
+		// Joins only with the counter research, so the seeded newsroom has none.
+		Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => 'deep_search',
+				'name'        => 'Deep-Search',
+			)
+		);
+		$this->other = Repository::save_newsroom( array( 'name' => 'Other' ) );
 	}
 
 	public function tear_down(): void {

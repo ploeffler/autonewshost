@@ -9,7 +9,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, CheckboxControl, RangeControl, SelectControl, TextControl } = wp.components;
+	const { Button, CheckboxControl, RangeControl, SelectControl, TextControl, TextareaControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { ARTICLE_TEXT, can, Failure, Form, go, Header, link, List, Loading, notify, TelegramTest, useData } = api;
 
@@ -1825,6 +1825,81 @@
 		);
 	}
 
+	/* Counter research of this newsroom: two switches, domain lists and the daily limit. */
+	function ResearchForm( { data, address, onSaved } ) {
+		const start = () => ( { enabled: data.enabled, drafts: data.drafts, allow: data.allow.join( '\n' ), block: data.block.join( '\n' ), daily_cost: data.daily_cost } );
+		const [ values, setValues ] = useState( start );
+		const action = useAction();
+		const set = ( name ) => ( value ) => setValues( ( old ) => ( { ...old, [ name ]: value } ) );
+		const toggle = ( name, label, help, disabled ) => el( CheckboxControl, { label, help, disabled, checked: values[ name ], onChange: set( name ), __nextHasNoMarginBottom: true } );
+		const domains = ( name, label, help ) => el( TextareaControl, { label, help, value: values[ name ], onChange: set( name ), rows: 3, __nextHasNoMarginBottom: true } );
+		return el(
+			'form',
+			{
+				className: 'anh-r-form',
+				onSubmit: ( event ) => {
+					event.preventDefault();
+					action.run( async () => {
+						const saved = await post( address, values );
+						onSaved( saved );
+					} );
+				},
+			},
+			action.error && el( Failure, { error: action.error } ),
+			toggle( 'enabled', __( 'Counter-check single reports', 'autonewshost' ), data.unavailable || __( 'Searches for further reports on stories only one medium reports. This costs money.', 'autonewshost' ), !! data.unavailable && ! values.enabled ),
+			toggle( 'drafts', __( 'Create a post from single reports anyway', 'autonewshost' ), __( 'Without a find the story becomes a draft marked as single source, which a person releases.', 'autonewshost' ), ! values.enabled ),
+			el( TextControl, {
+				/* translators: %s: currency code, e.g. EUR. */
+				label: sprintf( __( 'Daily limit for search and article texts (%s)', 'autonewshost' ), data.currency ),
+				/* translators: 1: amount, 2: currency code. */
+				help: sprintf( __( '0 means no search. The limit of the whole website also applies: %1$s %2$s a day.', 'autonewshost' ), data.total_daily_cost, data.currency ),
+				value: values.daily_cost,
+				onChange: set( 'daily_cost' ),
+				inputMode: 'decimal',
+				__next40pxDefaultSize: true,
+				__nextHasNoMarginBottom: true,
+			} ),
+			domains( 'allow', __( 'Only these domains', 'autonewshost' ), __( 'One per line. Empty allows every public website except social networks, forums and press release portals.', 'autonewshost' ) ),
+			domains( 'block', __( 'Blocked domains', 'autonewshost' ), __( 'One per line.', 'autonewshost' ) ),
+			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: action.busy, 'aria-disabled': action.busy }, __( 'Save', 'autonewshost' ) ) )
+		);
+	}
+
+	function Research( { room } ) {
+		const address = BASE + '/' + room.id + '/gegenrecherche';
+		const loaded = useData( address );
+		const [ changed, setChanged ] = useState( null );
+		const data = changed || loaded.data;
+		let body;
+		if ( ! data ) {
+			body = loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+		} else {
+			const person = data.researcher;
+			let who = __( 'A virtual member with the role Deep-Search joins the team when you switch this on.', 'autonewshost' );
+			if ( person && person.active ) {
+				/* translators: %s: name of the virtual staff member. */
+				who = sprintf( __( '%s searches, virtual.', 'autonewshost' ), person.name );
+			} else if ( person ) {
+				/* translators: %s: name of the virtual staff member. */
+				who = sprintf( __( '%s is deactivated: the counter research waits.', 'autonewshost' ), person.name );
+			}
+			body = el(
+				Fragment,
+				null,
+				el( 'p', { className: 'anh-r-note' + ( person && ! person.active && data.enabled ? ' is-error' : '' ) }, who ),
+				data.can.edit
+					? el( ResearchForm, { data, address, onSaved: setChanged } )
+					: el( Facts, {
+							rows: [
+								[ __( 'Counter-check single reports', 'autonewshost' ), data.enabled ? __( 'On', 'autonewshost' ) : __( 'Off', 'autonewshost' ) ],
+								[ __( 'Create a post from single reports anyway', 'autonewshost' ), data.drafts ? __( 'On', 'autonewshost' ) : __( 'Off', 'autonewshost' ) ],
+							],
+					  } )
+			);
+		}
+		return el( Section, { title: __( 'Counter research', 'autonewshost' ) }, body );
+	}
+
 	/* The collection of the newsroom at fal. Only administrators see the others of the account. */
 	function Collection( { room, onSaved } ) {
 		const { collection, can_assign: assign } = room.shelf;
@@ -1989,6 +2064,7 @@
 						},
 					} )
 				),
+			el( Research, { key: 'research' + room.id, room } ),
 			room.telegram && el( Telegram, { key: 'telegram' + room.id, room, onSaved: reloadRooms } ),
 			room.shelf && room.shelf.collection && el( Collection, { key: 'collection' + room.id, room, onSaved: reloadRooms } ),
 			room.can.edit &&

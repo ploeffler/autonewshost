@@ -9,8 +9,12 @@ namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Check\ResearchSettings;
+use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\DeepSearch;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 
@@ -84,6 +88,20 @@ final class Gegenrecherche extends Controller {
 	}
 
 	/**
+	 * The virtual member that searches for the newsroom, or why there is none.
+	 *
+	 * @param int $id Newsroom id.
+	 * @return array{name:string,active:bool}|null Null if the newsroom never had one.
+	 */
+	private static function researcher( int $id ): ?array {
+		$member = DeepSearch::member( $id ) ?? Repository::staff( $id, Roles::DEEP_SEARCH, false )[0] ?? null;
+		return $member ? array(
+			'name'   => $member->name,
+			'active' => $member->active,
+		) : null;
+	}
+
+	/**
 	 * Settings with what the form shows around them. Amounts are in the currency of the website.
 	 *
 	 * @param Actor $actor Who asks.
@@ -96,6 +114,8 @@ final class Gegenrecherche extends Controller {
 			// Why it cannot be switched on, "" when it can.
 			'unavailable'      => ResearchSettings::unavailable(),
 			'total_daily_cost' => Budget::evidence_daily_limit()['cost'],
+			'currency'         => Currency::code(),
+			'researcher'       => self::researcher( $id ),
 			'can'              => array( 'edit' => Matrix::allowed( $actor, Capabilities::MANAGE_NEWSROOMS, $id ) ),
 		);
 	}

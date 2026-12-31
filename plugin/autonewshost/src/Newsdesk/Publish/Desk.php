@@ -11,6 +11,8 @@ namespace Autonewshost\Newsdesk\Publish;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\Breaking\BreakingStage;
 use Autonewshost\Newsdesk\Check\CheckStage;
+use Autonewshost\Newsdesk\Check\CounterResearch;
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Data\Store;
 use Autonewshost\Newsdesk\Lang\Target;
@@ -166,6 +168,9 @@ final class Desk {
 		if ( ! $post || ! in_array( $post->post_status, array( 'pending', 'draft' ), true ) ) {
 			return new \WP_Error( self::CONFLICT, __( 'This story has no post that waits for release.', 'autonewshost' ) );
 		}
+		if ( $actor->is_virtual() && CounterResearch::nothing_found( $event ) ) {
+			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'Only a person can release a story that nobody else reports.', 'autonewshost' ) );
+		}
 		if ( ! self::section_allows( $actor, 'publish', (string) get_post_meta( $post->ID, '_anh_nd_section_path', true ) ) ) {
 			return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You may not publish in this section.', 'autonewshost' ) );
 		}
@@ -248,6 +253,70 @@ final class Desk {
 			// The message of the AI can name the connection and its limit.
 			return new \WP_Error( self::FAILED, __( 'The check did not work. The story stays as it was. Please try again later.', 'autonewshost' ) );
 		}
+		return $id;
+	}
+
+	/**
+	 * Newsrooms of a story that have the counter research switched on.
+	 *
+	 * @param int $id Event id.
+	 * @return int[]
+	 */
+	public static function research_newsrooms( int $id ): array {
+		return array_values(
+			array_filter(
+				Feeds::newsrooms_of_events( array( $id ) )[ $id ] ?? array(),
+				static fn( int $newsroom ): bool => ResearchSettings::get( $newsroom )['enabled']
+			)
+		);
+	}
+
+	/**
+	 * Whether an actor may start the counter research of a story: the right in a newsroom that
+	 * has it switched on, and the section rights of a check.
+	 *
+	 * @param Actor  $actor Who acts.
+	 * @param object $event Event row.
+	 */
+	public static function may_research( Actor $actor, object $event ): bool {
+		$path = self::path( $event );
+		if ( Rights::roles_for( Rights::config(), 'check', $path ) && ! self::section_allows( $actor, 'check', $path ) ) {
+			return false;
+		}
+		foreach ( self::research_newsrooms( (int) $event->id ) as $newsroom ) {
+			if ( Matrix::allowed( $actor, Capabilities::COUNTER_RESEARCH, $newsroom ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Searches further reports of a story now and checks it with what was found.
+	 *
+	 * @param Actor $actor Who acts.
+	 * @param int   $id    Event id.
+	 * @return int|\WP_Error Event id.
+	 */
+	public static function research( Actor $actor, int $id ) {
+		$event = self::event( $actor, Capabilities::VIEW, $id );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		if ( ! self::may_research( $actor, $event ) ) {
+			return self::forbidden();
+		}
+		ignore_user_abort( true ); // A search that was paid for is stored.
+		$result = Rights::internal( static fn(): array => CounterResearch::run_event( $id, true ) );
+		if ( CounterResearch::SKIPPED === $result['status'] ) {
+			return new \WP_Error(
+				self::CONFLICT,
+				'running' === $result['reason']
+					? __( 'The counter research of this story is running right now.', 'autonewshost' )
+					: __( 'This story needs no counter research.', 'autonewshost' )
+			);
+		}
+		NewsroomGuard::log( $actor, 'event', $id, 'counter_research_started', array( 'status' => $result['status'] ) );
 		return $id;
 	}
 

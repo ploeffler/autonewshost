@@ -639,7 +639,7 @@
 		return el(
 			'ul',
 			{ className: 'anh-m-list' },
-			reports.map( ( report ) => el( 'li', { key: report.id }, el( Outside, { href: report.url }, report.title ), el( 'div', { className: 'anh-m-soft' }, report.publisher + ' · ' + when( report.published_at ) ) ) )
+			reports.map( ( report ) => el( 'li', { key: report.id }, el( Outside, { href: report.url }, report.title ), el( 'div', { className: 'anh-m-soft' }, [ report.publisher, when( report.published_at ), report.found && __( 'found by web search', 'autonewshost' ) ].filter( Boolean ).join( ' · ' ) ) ) )
 		);
 	}
 
@@ -805,6 +805,106 @@
 		return [ action || entry.action, entry.reason ].filter( Boolean ).join( ' – ' );
 	}
 
+	const RESEARCH_REASONS = {
+		no_researcher: __( 'The newsroom has no active member with the role Deep-Search.', 'autonewshost' ),
+		ai: __( 'The connection to the AI is not available.', 'autonewshost' ),
+		limit: __( 'A limit for searches and article texts is used up.', 'autonewshost' ),
+		errors: __( 'The search is switched off after several failures in a row.', 'autonewshost' ),
+		unavailable: __( 'A connection for the news search or for article texts is missing.', 'autonewshost' ),
+		search: __( 'The search did not work.', 'autonewshost' ),
+		removed: __( 'A report found before has been removed.', 'autonewshost' ),
+	};
+	/* Why a hit of the search counts or not. */
+	const HITS = {
+		found: __( 'Counts: same event', 'autonewshost' ),
+		address: __( 'Address is not allowed', 'autonewshost' ),
+		domain: __( 'Domain is not allowed', 'autonewshost' ),
+		own_site: __( 'Own website', 'autonewshost' ),
+		social: __( 'Social network', 'autonewshost' ),
+		forum: __( 'Forum', 'autonewshost' ),
+		press_portal: __( 'Press release portal', 'autonewshost' ),
+		same_medium: __( 'Same outlet', 'autonewshost' ),
+		same_owner: __( 'Same owner', 'autonewshost' ),
+		opinion: __( 'Opinion piece', 'autonewshost' ),
+		old: __( 'Too old', 'autonewshost' ),
+		not_fetched: __( 'Not fetched: enough texts', 'autonewshost' ),
+		robots: __( 'The website does not allow fetching', 'autonewshost' ),
+		fetch_error: __( 'Text could not be fetched', 'autonewshost' ),
+		no_text: __( 'No text', 'autonewshost' ),
+		short: __( 'Text too short', 'autonewshost' ),
+		paywall: __( 'Paywall', 'autonewshost' ),
+		consent_or_login: __( 'Only with consent or sign-in', 'autonewshost' ),
+		known: __( 'Already part of this story', 'autonewshost' ),
+		other_story: __( 'Belongs to a story with its own post', 'autonewshost' ),
+		same_report: __( 'Copy of the same report', 'autonewshost' ),
+		other_event: __( 'Different event', 'autonewshost' ),
+		ai_error: __( 'The AI could not judge it', 'autonewshost' ),
+		not_stored: __( 'Could not be stored', 'autonewshost' ),
+	};
+
+	function researchText( research ) {
+		const reason = RESEARCH_REASONS[ research.reason ] || '';
+		const texts = {
+			/* translators: %s: time. */
+			found: sprintf( __( 'Counter research on %s: further reports found.', 'autonewshost' ), when( research.at ) ),
+			/* translators: %s: time. */
+			none: sprintf( __( 'Counter research on %s: no further report. This does not mean that the story is wrong.', 'autonewshost' ), when( research.at ) ),
+			waiting: __( 'The counter research is waiting.', 'autonewshost' ) + ' ' + reason,
+			error: __( 'The counter research did not work.', 'autonewshost' ) + ' ' + reason,
+		};
+		return texts[ research.status ] || __( 'Not searched yet.', 'autonewshost' );
+	}
+
+	/* Further reports the virtual member Deep-Search looked for, and the way to do it by hand. */
+	function CounterResearch( { research, start } ) {
+		const facts = [
+			/* translators: %s: name of the virtual staff member. */
+			research.searcher && sprintf( __( 'Counter research: %s, virtual', 'autonewshost' ), research.searcher ),
+			research.manual && __( 'started by hand', 'autonewshost' ),
+			/* translators: %s: amount of money. */
+			research.cost && sprintf( __( 'Cost of search and texts: %s', 'autonewshost' ), research.cost ),
+		].filter( Boolean );
+		return el(
+			Section,
+			{ title: __( 'Counter research', 'autonewshost' ) },
+			el( 'p', null, researchText( research ).trim() ),
+			facts.length > 0 && el( 'p', { className: 'anh-m-soft' }, facts.join( ' · ' ) ),
+			research.can &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Ask, {
+						label: __( 'Start counter research', 'autonewshost' ),
+						/* translators: %s: amount of money. */
+						question: sprintf( __( 'Searches for further reports and checks the story with what counts. Search and article texts cost at most %s, the AI check comes on top. This can take a few minutes.', 'autonewshost' ), research.estimate ),
+						onConfirm: start,
+					} )
+				),
+			research.query &&
+				el(
+					More,
+					{ label: __( 'Search terms, hits and reasons', 'autonewshost' ) },
+					el(
+						'div',
+						{ className: 'anh-m-section' },
+						/* translators: %s: search terms. */
+						el( 'p', null, sprintf( __( 'Search terms: %s', 'autonewshost' ), research.query ) ),
+						/* translators: %s: name of an authority, court or similar. */
+						research.primary && el( 'p', null, sprintf( __( 'Also searched for the primary source: %s', 'autonewshost' ), research.primary ) ),
+						/* translators: %d: number of hits. */
+						el( 'p', null, sprintf( _n( '%d hit', '%d hits', research.hits, 'autonewshost' ), research.hits ) ),
+						el(
+							'ul',
+							{ className: 'anh-m-list' },
+							research.protocol.map( ( step, index ) =>
+								el( 'li', { key: index }, el( Outside, { href: step.url }, step.title || step.url ), el( 'div', { className: 'anh-m-soft' }, HITS[ step.result ] || step.result ) )
+							)
+						)
+					)
+				)
+		);
+	}
+
 	function Story( { id } ) {
 		const path = STORIES_PATH + '/' + id;
 		const loaded = useData( path );
@@ -852,6 +952,12 @@
 			const rating = RATINGS[ result.rating ];
 			/* translators: %s: rating */
 			notify( sprintf( __( 'Checked: %s.', 'autonewshost' ), rating ? rating.label : result.rating ) );
+		}
+
+		async function startResearch() {
+			const result = await send( '/gegenrecherche' );
+			const { research } = result;
+			notify( researchText( research ).trim(), research.status === 'found' || research.status === 'none' ? undefined : 'warning' );
 		}
 
 		async function createImage( overrule ) {
@@ -964,6 +1070,7 @@
 					  )
 					: el( 'p', { className: 'anh-r-empty' }, __( 'No statements yet. They appear after the check.', 'autonewshost' ) )
 			),
+			story.research && el( CounterResearch, { research: story.research, start: startResearch } ),
 			story.checked_at > 0 &&
 				el( More, { label: __( 'Details of the check', 'autonewshost' ), onOpen: () => setDetails( true ) }, details && el( CheckDetails, { key: round, path: path + '/pruefung' } ) ),
 			post && el( PostImage, { post, path: path + '/bild', create: story.can.image ? createImage : null } ),

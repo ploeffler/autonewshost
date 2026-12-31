@@ -120,7 +120,7 @@ final class Migrator {
 			self::add( $report, 'presenter', $name, $status );
 		}
 		if ( $is_new ) {
-			foreach ( Roles::all() as $role => $label ) {
+			foreach ( Roles::standard() as $role => $label ) {
 				if ( Roles::PRESENTER === $role && $presenters ) {
 					continue;
 				}

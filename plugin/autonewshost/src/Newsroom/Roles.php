@@ -23,6 +23,7 @@ final class Roles {
 	public const OBSERVER        = 'observer';
 	public const OPERATOR        = 'operator';
 	public const PRESENTER       = 'presenter';
+	public const DEEP_SEARCH     = 'deep_search';
 
 	/**
 	 * All roles.
@@ -39,7 +40,18 @@ final class Roles {
 			self::OBSERVER        => __( 'Observer', 'autonewshost' ),
 			self::OPERATOR        => __( 'Operations', 'autonewshost' ),
 			self::PRESENTER       => __( 'Presenter', 'autonewshost' ),
+			self::DEEP_SEARCH     => 'Deep-Search',
 		);
+	}
+
+	/**
+	 * The roles a new newsroom gets a virtual member for. Deep-Search joins a newsroom only
+	 * when it switches the counter research on.
+	 *
+	 * @return array<string,string> Role key => label.
+	 */
+	public static function standard(): array {
+		return array_diff_key( self::all(), array( self::DEEP_SEARCH => true ) );
 	}
 
 	/**

@@ -27,9 +27,9 @@ final class DefinitionsTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function test_there_are_seven_roles_and_presenters_have_none(): void {
+	public function test_there_are_eight_roles_and_presenters_have_none(): void {
 		$this->assertSame(
-			array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator' ),
+			array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator', 'deep_search' ),
 			array_keys( Definitions::all() )
 		);
 		$this->assertSame( array(), Definitions::capabilities( 'presenter' ) );

@@ -319,7 +319,7 @@ final class NewsroomActions {
 	 * @param int $newsroom Newsroom id.
 	 */
 	private static function add_virtual_staff( int $newsroom ): void {
-		foreach ( Roles::all() as $role => $label ) {
+		foreach ( Roles::standard() as $role => $label ) {
 			Repository::save_staff(
 				array(
 					'newsroom_id' => $newsroom,
