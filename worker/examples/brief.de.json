@@ -1,0 +1,15 @@
+{
+  "language": "de",
+  "title": "Nachrichten am Abend",
+  "auto_approved": false,
+  "presenter": "alex",
+  "station": "Autonewshost Beispielsender",
+  "stories": [
+    {
+      "text": "In Beispielstadt wurde eine neue Brücke für Fußgänger eröffnet. Laut Beispielblatt dauerte der Bau rund zwei Jahre. Die Angaben sind durch mehrere Quellen bestätigt.",
+      "source": "Beispielblatt",
+      "headline": "Beispielstadt eröffnet neue Fußgängerbrücke über den Fluss",
+      "url": "https://example.org/a"
+    }
+  ]
+}

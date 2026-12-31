@@ -33,6 +33,9 @@ defined( 'ABSPATH' ) || exit;
  * the subtitles and, in a video, intro and outro. It draws neither presenter nor
  * sources. A file that cannot be used is left out. Own videos of the script are different:
  * if one of them fails, the attempt fails.
+ *
+ * Where PHP may start programs and the render scripts of worker/ are installed, the job runs
+ * through them once instead (Scripts); their failure is no end, the way above then takes over.
  */
 final class LocalRenderer implements ShowsVideos {
 
@@ -44,6 +47,7 @@ final class LocalRenderer implements ShowsVideos {
 	private readonly Speech $speech;
 	private readonly Workspace $work;
 	private readonly Composer $composer;
+	private readonly Scripts $scripts;
 
 	/**
 	 * Constructor.
@@ -51,8 +55,9 @@ final class LocalRenderer implements ShowsVideos {
 	 * @param Host|null    $host    Programs.
 	 * @param Process|null $process Starts programs.
 	 * @param Speech|null  $speech  Speech output, default Piper.
+	 * @param Scripts|null $scripts Render scripts, default the ones of this installation.
 	 */
-	public function __construct( ?Host $host = null, ?Process $process = null, ?Speech $speech = null ) {
+	public function __construct( ?Host $host = null, ?Process $process = null, ?Speech $speech = null, ?Scripts $scripts = null ) {
 		$process    = $process ?? new Process();
 		$this->host = $host ?? new Host( $process );
 		/**
@@ -64,6 +69,7 @@ final class LocalRenderer implements ShowsVideos {
 		$this->speech   = $filtered instanceof Speech ? $filtered : new PiperSpeech( $this->host, $process );
 		$this->work     = new Workspace();
 		$this->composer = new Composer( $this->host, $process );
+		$this->scripts  = $scripts ?? Scripts::locate( $process, $this->host );
 	}
 
 	public function id(): string {
@@ -109,7 +115,12 @@ final class LocalRenderer implements ShowsVideos {
 			return new Status( Status::DONE, 100 );
 		}
 		touch( $dir );
-		$job       = $this->work->job( $dir );
+		$job = $this->work->job( $dir );
+		// The render scripts get one attempt; whatever happens, the way of this server goes on below.
+		$by_scripts = $this->through_scripts( $dir, $job );
+		if ( $by_scripts instanceof Status ) {
+			return $by_scripts;
+		}
 		$sentences = $this->sentences( $job );
 		if ( ! $sentences ) {
 			return new Status( Status::FAILED, 0, 'There is nothing to speak.' );
@@ -180,6 +191,37 @@ final class LocalRenderer implements ShowsVideos {
 
 	public function cancel( string $remote ): void {
 		$this->work->remove( $remote );
+	}
+
+	/**
+	 * Renders the job through the render scripts of worker/ once, when this server may start them.
+	 *
+	 * @param string              $dir Folder.
+	 * @param array<string,mixed> $job job.json.
+	 * @return Status|null Done, or null to go on with the speech of this server.
+	 */
+	private function through_scripts( string $dir, array $job ): ?Status {
+		if ( is_file( $dir . '/scripts.json' ) ) {
+			return null;
+		}
+		$reason = $this->scripts->usable();
+		if ( '' === $reason ) {
+			$timeout = $this->compose_timeout();
+			if ( function_exists( 'set_time_limit' ) ) {
+				@set_time_limit( $timeout + self::SENTENCE_TIMEOUT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, Squiz.PHP.DiscouragedFunctions
+			}
+			try {
+				$made = $this->scripts->render( $dir, $job, $timeout );
+				$said = (array) $made['videos'];
+				file_put_contents( $dir . '/done.json', (string) wp_json_encode( array( 'file' => $made['file'] ) + ( $said ? array( 'videos' => $said ) : array() ) ) );
+				return new Status( Status::DONE, 100 );
+			} catch ( RenderException $error ) {
+				$reason = $error->getMessage();
+			}
+		}
+		// Decided once per job, so that the speech below does not wait for the scripts again and again.
+		file_put_contents( $dir . '/scripts.json', (string) wp_json_encode( array( 'left_out' => $reason ) ) );
+		return null;
 	}
 
 	/**

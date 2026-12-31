@@ -19,6 +19,7 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\LocalRenderer;
 use Autonewshost\Render\Local\Module;
 use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Local\Scripts;
 use Autonewshost\Render\Local\Workspace;
 
 /**
@@ -337,6 +338,52 @@ class LocalRendererTest extends WP_UnitTestCase {
 		$remote = $renderer->submit( new RenderJob( ...array_merge( get_object_vars( $this->job( Availability::AUDIO ) ), array( 'breaking' => 'Eilmeldung' ) ) ) );
 		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
 		$result = $renderer->fetch( $remote );
+		$this->assertStringStartsWith( "WEBVTT\n\n00:00:00.000 -->", $result->subtitles );
+		wp_delete_file( $result->path );
+	}
+
+	/**
+	 * A stand-in for Python 3 that leaves what a run of the render scripts leaves.
+	 *
+	 * @param string $sources Folder of the render scripts, empty for one of this test.
+	 */
+	private function scripts( string $sources = '' ): Scripts {
+		if ( '' === $sources ) {
+			$sources = $this->dir . '/worker';
+			foreach ( array( 'anh-render.py', 'install.py', 'anh_render/__main__.py', 'anh_render/cli.py' ) as $file ) {
+				wp_mkdir_p( dirname( $sources . '/' . $file ) );
+				file_put_contents( $sources . '/' . $file, '' );
+			}
+			file_put_contents(
+				$this->dir . '/python3',
+				"#!/bin/sh\nprintf 'media' > media.mp4\nprintf 'WEBVTT\\n\\n00:00:00.000 --> 00:00:01.000\\nDie Br\u00fccke ist offen.\\n' > subtitles.vtt\nprintf '%s' '{\"videos\":[]}' > result.json\n"
+			);
+			chmod( $this->dir . '/python3', 0755 );
+			add_filter( 'anh_python_path', fn(): string => $this->dir . '/python3' );
+		}
+		return new Scripts( new Process(), new Host(), $sources );
+	}
+
+	public function test_the_render_scripts_make_the_episode_when_they_are_there(): void {
+		$renderer = new LocalRenderer( null, null, null, $this->scripts() );
+		$remote   = $renderer->submit( $this->job() );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$result = $renderer->fetch( $remote );
+		$this->assertSame( 'media.mp4', $result->filename );
+		$this->assertSame( 'media', (string) file_get_contents( $result->path ) );
+		$this->assertStringContainsString( 'Die Br\u00fccke ist offen.', $result->subtitles );
+		wp_delete_file( $result->path );
+	}
+
+	public function test_without_the_render_scripts_the_episode_is_made_as_before(): void {
+		$renderer = new LocalRenderer( null, null, null, $this->scripts( $this->dir . '/none' ) );
+		$remote   = $renderer->submit( $this->job( Availability::AUDIO ) );
+		$this->assertSame( Status::DONE, $renderer->poll( $remote )->state );
+		$dir  = ( new Workspace() )->dir( $remote );
+		$left = json_decode( (string) file_get_contents( $dir . '/scripts.json' ), true );
+		$this->assertSame( 'The render scripts (folder worker/) are not installed.', $left['left_out'] );
+		$result = $renderer->fetch( $remote );
+		$this->assertContains( $result->filename, array( 'media.mp3', 'audio.wav' ) );
 		$this->assertStringStartsWith( "WEBVTT\n\n00:00:00.000 -->", $result->subtitles );
 		wp_delete_file( $result->path );
 	}

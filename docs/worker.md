@@ -7,6 +7,7 @@
 ```bash
 python3 install.py              # einmalig, braucht Netz: FFmpeg, Piper, Pillow, Stimmen
 python3 anh-render.py doctor       # meldet fehlende Werkzeuge, Exit-Code 1
+python3 anh-render.py brief examples/brief.de.json --out job.json   # Kurzform, siehe unten
 python3 anh-render.py job.json --out work --zip episode.zip --progress progress.json
 ```
 
@@ -36,6 +37,37 @@ Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbek
 | `studio` | nein | `background` (Bild), `scenes` (Bilder je `scene`, zum Beispiel `{"desk": "pult.png"}`; fehlt eines, gilt `desk`, dann `background`, dann die Farbe), `background_color`, `accent_color` (`#rrggbb`), `presenter_position` (`right`, `left`, `center`), `source_position` (`bottom_left`, `top_left`), `subtitle_position` (`bottom`, `top`), `intro`, `outro` (MP4 oder WebM, höchstens 50 MB), `jingle` (MP3, M4A, WAV, Ogg, höchstens 20 MB); Wirkung: [`studio.md`](studio.md) |
 
 Bilder sind nur Dateinamen (PNG, JPEG, WebP, höchstens 20 MB) neben `job.json`, ebenso die Dateien des Studios; Pfade und Verknüpfungen werden abgelehnt. Der Auftrag enthält weder Token noch Schlüssel.
+
+## Kurzform der Eingabe
+
+Wer nur wenige Angaben machen will, schreibt eine Kurzform und lässt daraus `job.json` bauen:
+
+```bash
+python3 anh-render.py brief examples/brief.de.json --out job.json
+python3 anh-render.py job.json --out work --zip episode.zip
+```
+
+Beispiel: [`worker/examples/brief.de.json`](../worker/examples/brief.de.json). Ohne `--out` gibt der Befehl den vollständigen Auftrag aus. Die Kurzform schreibt keine Nachrichten: Auswahl, Texte, Faktenprüfung und Freigabe bleiben im Plugin; sie ergänzt nur, was zu jeder Folge gehört.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `language` | ja | Sprachkürzel wie `de` oder `fr` ([`sprachen.md`](sprachen.md)) |
+| `title` | ja | Überschrift der Folge |
+| `auto_approved` | ja | `true` oder `false`, **wird nie geraten**: `true` heißt, dass keine Person die Folge freigegeben hat |
+| `stories[]` | ja | 1 bis 20 Blöcke mit `text` (Pflicht), `source` (Herausgeber, wird eingeblendet), `headline` und `url` (beides freiwillig) |
+| `presenter` | nein | Figur als Text (`"alex"` oder `"kim"`) oder Objekt mit `name`, `voice`, `figure` |
+| `station` | nein | Name des Senders |
+| `format` | nein | `video` (Standard) oder `audio` |
+| `orientation` | nein | `landscape` (Standard) oder `portrait` |
+
+Was die Kurzform ergänzt:
+
+- **Begrüßung, Abschied und die KI-Kennzeichnung** in der Sprache der Kennzeichnung (deutsch oder englisch), mit den Texten aus `disclosure.py`. Der gesprochene Hinweis steht am Anfang und am Ende, damit er auch in reinem Ton und in den Untertiteln steht.
+- **Die Kennzeichnung selbst** unverändert aus `disclosure.py`; sie ist Pflicht und nicht abschaltbar. Ein eigener Block `disclosure` in der Kurzform wird abgelehnt.
+- **`sources[]`** aus den Angaben zu den Meldungen; ohne `headline` dient der Anfang des Textes als Titel.
+- **Die Stimme** der Sprache, wenn keine genannt ist.
+
+Geprüft wird zweimal: die Kurzform selbst (unbekannte Felder sind ein Fehler, damit ein Tippfehler nicht still verschwindet) und danach der fertige Auftrag mit `job.py`, also mit denselben Grenzen wie jeder andere Auftrag. Was dort abgelehnt würde, kommt hier nicht heraus.
 
 ## Ausgabe
 

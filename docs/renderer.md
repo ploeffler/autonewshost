@@ -56,14 +56,21 @@ Nötig:
 
 Ergebnis: Video mit Standbild und eingeblendeter Kennzeichnung, sonst MP3, ohne FFmpeg WAV; dazu Untertitel (VTT).
 
+**Mit den Render-Skripten** (`worker/`, eingerichtet mit `worker/install.py`) und Python 3 geht die Folge durch dasselbe Skriptpaket wie in der Sandbox: dann zeichnet der Worker Moderationsfiguren, schreibt die Untertitel aus dem Sprechtext und liefert Kapitelmarken und `result.json`; das Ergebnis ist `media.mp4` bzw. `media.mp3` mit `subtitles.vtt` wie oben. Der Weg wird einmal je Folge versucht; scheitert er (Skripte fehlen, Python fehlt, keine Stimme, Fehler im Lauf), macht der Weg von diesem Server wie bisher weiter, und die Folge sagt es nicht anders als heute. Die KI-Kennzeichnung setzt auch dort das Skriptpaket selbst und nicht abschaltbar; ein Auftrag ohne sie wird abgelehnt.
+
 Pfade werden nur in `wp-config.php` oder per Filter festgelegt, nie in der Datenbank:
 
 ```php
 define( 'ANH_PIPER', '/opt/piper/bin/piper' );
 define( 'ANH_PIPER_VOICES', '/opt/piper/voices' );
 define( 'ANH_FFMPEG', '/usr/bin/ffmpeg' );
+define( 'ANH_PYTHON', '/usr/bin/python3' );
 ```
 
+`ANH_PYTHON` braucht nur, wer die Render-Skripte nutzt; die Filter heißen `anh_piper_path`, `anh_piper_voices_dir`, `anh_ffmpeg_path` und `anh_python_path`, der Ordner der Skripte `anh_worker_dir`.
+
 Ohne Angabe werden die Programme im `PATH`, in `/usr/local/bin` und `/usr/bin` gesucht, die Stimmen in `~/.local/share/anh-render/voices` des PHP-Benutzers (dorthin legt sie `worker/install.py`). Arbeitsdateien liegen im temporären Ordner und werden nach Erfolg bzw. spätestens nach einem Tag gelöscht; nötig sind mindestens 200 MB freier Platz.
+
+**Mehrere Sprecher** bekommt `local` weiterhin nicht: Der Kern gibt Folgen mit mehreren Personen nur Wegen, die jeder eine eigene Stimme geben, und das sind heute `openhands` und der Avatar-Dienst ([Mehrere Sprecher](#mehrere-sprecher)).
 
 Stimmen und ihre Lizenzen: [lizenzen.md](lizenzen.md), Abschnitt 6.
