@@ -12,7 +12,7 @@ use Autonewshost\Newsdesk\OAuth\ClientFile;
 /**
  * Sign-in with a file.
  */
-class OAuthClientFileWpTest extends WP_UnitTestCase {
+class OAuthClientFileTest extends WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
