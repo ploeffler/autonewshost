@@ -42,6 +42,26 @@ Grenzen: je Mediendatei höchstens 50 MB, Ergebnis höchstens 200 MB; ab 51 Date
 
 Sind beide Sandboxen eingeschaltet, kommt Anthropic zuerst (Filter `anh_renderer_order` ändert das).
 
+## Ohne FFmpeg auf dem eigenen Server – unerprobt
+
+> **Unerprobt:** Auch dieser Weg lief noch nie bei einem echten Anbieter. Er ist mit dem Skript auf einem Rechner und mit nachgestellter API getestet.
+
+Fehlt auf dem Server ein FFmpeg mit `drawtext`, `libx264` und `aac`, und ist eine der beiden Sandboxen eingeschaltet, laufen die FFmpeg-Schritte des Avatar-Dienstes dort: die KI-Kennzeichnung im **Probevideo** einer Person und der Zusammenschnitt einer **Avatar-Folge** (Kennzeichnung, Metadaten, Namen, Bilder, Vorspann für Eilmeldungen, eigene Videos). Nötig sind außerdem die PHP-Erweiterungen GD und ZIP. Mit eigenem FFmpeg oder ohne eingeschaltete Sandbox ändert sich nichts.
+
+Das Plugin zeichnet dafür die FFmpeg-Aufrufe auf, die es sonst selbst ausführt (`Render/Sandbox/Recorder.php`), und das feste Skript `Render/Sandbox/ffmpeg.py` führt sie in der Sandbox aus. Ein Netz braucht der Lauf nicht; FFmpeg und die Schrift DejaVu bringt die Sandbox mit.
+
+**Kennzeichnung prüfen.** Vor dem Speichern verlangt das Plugin, sonst verwirft es das Video:
+
+1. den Beleg mit der Prüfsumme genau des gesendeten Auftrags,
+2. den Kennzeichnungstext in den Metadaten der MP4-Datei,
+3. in fünf Standbildern unten rechts den dunklen Kasten mit heller Schrift.
+
+H.264 kann PHP nicht selbst lesen: Die Standbilder kommen aus der Sandbox, ihrem Lauf wird wie beim Weg über OpenHands vertraut.
+
+**Kosten.** Ein Lauf je Probevideo und je Zusammenschnitt. Der gezeigte Höchstpreis des Probevideos und die Kostenschätzung der Sendung enthalten ihn; die Grenzen unten gelten. Vor der Bestellung der Clips wird geprüft, ob der Lauf noch hineinpasst. Scheitert er, wird nur der Zusammenschnitt wiederholt, kein Clip neu bestellt; beim Probevideo geschieht das mit „erneut holen“, und der Lauf kostet noch einmal.
+
+**Was so nicht geht:** Die Qualitätsprüfung der Clips entfällt (ein Clip gilt dann nie als durchgefallen), zwei Moderationen sprechen abwechselnd statt gemeinsam im Bild, und der Clip zu einer Meldung sowie andere Videoschnitte verlangen weiter eigenes FFmpeg. Eine Stimme, die der Dienst nur als MP3 liefert, kann nicht verwendet werden (fal liefert PCM).
+
 ## Ablauf
 
 1. Dateien hinein: `in/job.json` samt Medien, `setup/` mit dem Render-Skript (dasselbe Paket wie bei OpenHands, siehe [`worker.md`](worker.md)).

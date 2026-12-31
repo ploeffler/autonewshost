@@ -26,6 +26,7 @@ use Autonewshost\Render\Local\Composer;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
+use Autonewshost\Render\Sandbox\Editor;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,8 +36,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The service delivers a video; this server then burns the disclosure into every frame,
- * whatever the service did. So it needs ffmpeg with drawtext, and nothing is ordered
- * without it. The price is counted when the video is ordered, estimated from the length of
+ * whatever the service did. So it needs ffmpeg with drawtext, or for a SoundDriver a sandbox
+ * that has it (class Editor), and nothing is ordered without one of both. The price is counted when the video is ordered, estimated from the length of
  * the text, so that the daily limit holds even if an order is lost.
  *
  * A SoundDriver goes another way (class Production): the episode is made of several clips, sound
@@ -78,8 +79,8 @@ class AvatarRenderer implements Contract {
 
 	public function available(): Availability {
 		$reason = '' === $this->gives_way ? Config::missing() : $this->gives_way;
-		if ( '' === $reason && ! $this->host->features()['video'] ) {
-			$reason = 'ffmpeg with drawtext is needed to put the AI disclosure into the video.';
+		if ( '' === $reason && ! $this->can_cut() ) {
+			$reason = 'ffmpeg with drawtext or a sandbox is needed to put the AI disclosure into the video.';
 		}
 		if ( '' === $reason && self::spent() >= Limits::daily() ) {
 			$reason = 'The daily limit of the avatar service is reached.';
@@ -95,8 +96,8 @@ class AvatarRenderer implements Contract {
 		if ( '' !== $reason ) {
 			throw new RenderException( esc_html( $reason ) );
 		}
-		if ( ! $this->host->features()['video'] ) {
-			throw new RenderException( 'ffmpeg with drawtext is needed.' );
+		if ( ! $this->can_cut() ) {
+			throw new RenderException( 'ffmpeg with drawtext or a sandbox is needed.' );
 		}
 		$sentences = array();
 		foreach ( $job->segments as $segment ) {
@@ -165,7 +166,10 @@ class AvatarRenderer implements Contract {
 			return new Status( Status::FAILED, 0, 'The order is not known any more.' );
 		}
 		if ( isset( $state['pieces'] ) ) {
-			return $this->production( $state )->run();
+			$production = $this->production( $state );
+			$status     = $production->run();
+			// Without FFmpeg here the cut runs in a sandbox, which takes its own time.
+			return Status::DONE === $status->state ? $production->assemble() : $status;
 		}
 		list( $driver, $key ) = self::connection( $state );
 		$status               = self::guarded( $key, static fn() => $driver->poll( $state['order'], $key ) );
@@ -273,6 +277,13 @@ class AvatarRenderer implements Contract {
 			throw new RenderException( 'The avatar service of this order is not set up any more.' );
 		}
 		return new Production( $state, $driver, $key, $this->host, $this->process );
+	}
+
+	/**
+	 * Whether a video of this service can be put together.
+	 */
+	private function can_cut(): bool {
+		return Config::driver() instanceof SoundDriver ? Editor::usable( $this->host ) : $this->host->features()['video'];
 	}
 
 	/**

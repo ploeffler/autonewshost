@@ -518,6 +518,37 @@ class AnchorTest extends RestCase {
 		unlink( $file );
 	}
 
+	public function test_without_ffmpeg_here_a_sandbox_labels_the_test_video(): void {
+		require_once dirname( __DIR__ ) . '/Render/LocalSandboxDriver.php';
+		if ( ! self::real_ffmpeg() || ! LocalSandboxDriver::possible() ) {
+			$this->markTestSkipped( 'ffmpeg, python3 or GD is missing.' );
+		}
+		add_filter( 'anh_ffmpeg_path', '__return_empty_string', 20 );
+		$this->with_picture();
+		$price = $this->ask( 'POST', '/preis', array( 'kind' => 'video' ) );
+		$this->assertNull( $price['usd'] );
+		$this->assertStringContainsString( 'sandbox', $price['refusal'] );
+
+		$box = new LocalSandboxDriver();
+		add_filter( 'anh_sandbox_drivers', static fn(): array => array( $box ) );
+		$price = $this->ask( 'POST', '/preis', array( 'kind' => 'video' ) );
+		$this->assertSame( array( 0.9, '' ), array( $price['usd'], $price['refusal'] ) );
+		$this->assertStringContainsString( 'untested', $price['note'] );
+		$this->film( array(), 400 );
+		$this->film( array( 'usd' => 0.9 ) );
+		TestVideo::run( $this->draft );
+		$this->assertSame( 'running', $this->ask( 'GET' )['video']['state'] );
+		TestVideo::run( $this->draft );
+		$this->assertSame( 'done', $this->ask( 'GET' )['video']['state'], (string) $this->ask( 'GET' )['video']['error'] );
+
+		$bytes = base64_decode( $this->ask( 'GET', '/video' )['data'] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		$this->assertStringContainsString( 'anh_ai_generated', $bytes );
+		$this->assertCount( 1, $this->orders );
+		$this->assertSame( TestVideo::PURPOSE, $box->sessions['s1']['task']->purpose );
+		$this->assertTrue( $box->sessions['s1']['removed'] );
+		array_map( 'unlink', array_filter( $box->results, 'is_file' ) );
+	}
+
 	public function test_limits_and_prices_of_the_test_video(): void {
 		$this->with_picture();
 		$this->film_with( 0.49 );

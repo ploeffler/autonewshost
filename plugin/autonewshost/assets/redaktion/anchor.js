@@ -455,7 +455,8 @@
 				{ role: 'status' },
 				! price && el( 'p', { className: 'anh-an-soft' }, __( 'Asking for the price …', 'autonewshost' ) ),
 				price && price.usd !== null && el( 'p', { className: 'anh-an-price' }, sprintf( sentence, dollars( price.usd ) ) ),
-				price && price.refusal && el( 'p', { className: 'anh-r-note is-error' }, price.refusal )
+				price && price.refusal && el( 'p', { className: 'anh-r-note is-error' }, price.refusal ),
+				price && price.note && el( 'p', { className: 'anh-an-soft' }, price.note )
 			),
 			note && el( 'p', { className: 'anh-an-soft' }, note ),
 			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', disabled: ! ready, isBusy: busy, 'aria-disabled': busy, onClick: order }, button ) )

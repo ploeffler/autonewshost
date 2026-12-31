@@ -120,7 +120,8 @@ final class AnthropicPage {
 		}
 		echo '<tr><th scope="row">' . esc_html__( 'Use the sandbox', 'autonewshost' ) . '</th><td>';
 		echo '<label><input type="checkbox" name="privacy" value="1"' . checked( $config['enabled'], true, false ) . '> ' . esc_html__( 'I have read the data protection note.', 'autonewshost' ) . '</label><br>';
-		echo '<label><input type="checkbox" name="enabled" value="1"' . checked( $config['enabled'], true, false ) . '> ' . esc_html__( 'Render videos in the Anthropic sandbox', 'autonewshost' ) . '</label></td></tr>';
+		echo '<label><input type="checkbox" name="enabled" value="1"' . checked( $config['enabled'], true, false ) . '> ' . esc_html__( 'Render videos in the Anthropic sandbox', 'autonewshost' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'If this server has no FFmpeg, this sandbox also cuts the videos of the avatar service and puts the AI disclosure into them, for episodes and test videos. This is still untested. The clips, the pictures and the sound then go to the provider of the sandbox as well.', 'autonewshost' ) . '</p></td></tr>';
 		echo '</table>';
 		submit_button( __( 'Save', 'autonewshost' ) );
 		echo '</form>';

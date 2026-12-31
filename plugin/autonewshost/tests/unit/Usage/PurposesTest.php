@@ -31,6 +31,10 @@ final class UsagePurposesTest extends TestCase {
 		if ( '$kind' === $expression && str_ends_with( $file, 'Render/Avatar/Production.php' ) ) {
 			return array( Clip::SOUND, Clip::VIDEO );
 		}
+		if ( '$task->purpose' === $expression ) {
+			// An episode, and the test video of a person, see Render\Sandbox\Task.
+			return array( 'episode', 'anchor_test' );
+		}
 		if ( '$request->purpose' === $expression ) {
 			return array(); // The purpose of an Ai\Request, which is found where it is made.
 		}

@@ -229,7 +229,7 @@ final class Sandbox {
 				Limits::CALL,
 				array(
 					// Work for something else than an episode needs its own name in the evaluation.
-					'purpose'    => 'episode',
+					'purpose'    => $task->purpose,
 					'connection' => Limits::CALL . '-' . $driver->id(),
 					'cost_micro' => $ceiling,
 					'currency'   => 'USD',

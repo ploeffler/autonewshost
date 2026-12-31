@@ -30,6 +30,12 @@ use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Text;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Sandbox\Driver as SandboxDriver;
+use Autonewshost\Render\Sandbox\Editor;
+use Autonewshost\Render\Sandbox\Proof;
+use Autonewshost\Render\Sandbox\Recorder;
+use Autonewshost\Render\Sandbox\RemoteHost;
+use Autonewshost\Render\Sandbox\Sandbox;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,6 +44,8 @@ defined( 'ABSPATH' ) || exit;
  * prices and daily limit count, and that of the fal connection if its key is borrowed. A video
  * is ordered once. It carries the AI disclosure in the picture, lies in a folder closed to
  * visitors under a random name, and is handed out only by a REST route that checks the rights.
+ * Without FFmpeg on this server, the disclosure is put into it in a sandbox (class Editor);
+ * `sandbox` in the state then holds handle and plan of that order.
  */
 final class TestVideo {
 
@@ -70,10 +78,11 @@ final class TestVideo {
 	 */
 	public const SECONDS = 10;
 
-	private const LOCK     = 'anh_anchor_video';
-	private const STALE    = 960;  // Seconds after which a run counts as dead; Clip may take 900.
-	private const PATIENCE = 1800; // Seconds the service may take.
-	private const TRIES    = 4;    // Attempts to fetch a finished video.
+	private const LOCK      = 'anh_anchor_video';
+	private const STALE     = 960;  // Seconds after which a run counts as dead; Clip may take 900.
+	private const PATIENCE  = 1800; // Seconds the service may take.
+	private const TRIES     = 4;    // Attempts to fetch a finished video.
+	private const LABELLING = 900; // Seconds the sandbox may take.
 
 	private const TEXTS = array(
 		'de' => 'Guten Abend und willkommen zu den Nachrichten. Das sind die wichtigsten Themen des Tages.',
@@ -105,7 +114,7 @@ final class TestVideo {
 	 * Highest price of a test video, and why it cannot be ordered.
 	 *
 	 * @param array<string,mixed> $draft Draft.
-	 * @return array{usd:float|null,refusal:string}
+	 * @return array{usd:float|null,refusal:string,note?:string}
 	 */
 	public static function price( array $draft ): array {
 		$missing = self::missing( $draft );
@@ -115,11 +124,35 @@ final class TestVideo {
 				'refusal' => $missing,
 			);
 		}
-		$micro = self::highest( $draft );
+		$micro   = self::highest( $draft );
+		$refusal = self::over_limit( $micro );
+		$driver  = Editor::driver( new Host() );
+		$answer  = array();
+		if ( $driver ) {
+			if ( '' === $refusal ) {
+				$refusal = self::sandbox_limit( $driver );
+			}
+			$micro += Editor::ceiling( $driver );
+			$answer = array( 'note' => __( 'FFmpeg is missing on this server, so the sandbox of a provider puts the AI disclosure into the video. This way is still untested. The video also goes to that provider. The price includes the sandbox.', 'autonewshost' ) );
+		}
 		return array(
 			'usd'     => $micro / 1000000,
-			'refusal' => self::over_limit( $micro ),
-		);
+			'refusal' => $refusal,
+		) + $answer;
+	}
+
+	/**
+	 * The limit of the sandbox a run would exceed, empty if it fits.
+	 *
+	 * @param SandboxDriver $driver Provider.
+	 */
+	private static function sandbox_limit( SandboxDriver $driver ): string {
+		try {
+			Editor::check( $driver, 0, 0 );
+		} catch ( RenderException | RenderLimit $error ) {
+			return html_entity_decode( $error->getMessage(), ENT_QUOTES );
+		}
+		return '';
 	}
 
 	/**
@@ -136,8 +169,8 @@ final class TestVideo {
 		if ( ! Config::driver() instanceof SoundDriver ) {
 			return __( 'The chosen avatar service cannot make a test video.', 'autonewshost' );
 		}
-		if ( ! ( new Host() )->features()['video'] ) {
-			return __( 'This server cannot put the AI disclosure into a video, because ffmpeg with drawtext is missing.', 'autonewshost' );
+		if ( ! Editor::usable( new Host() ) ) {
+			return __( 'This server cannot put the AI disclosure into a video, because ffmpeg with drawtext is missing. Install FFmpeg, or set up and switch on a sandbox in the settings of the plugin.', 'autonewshost' );
 		}
 		if ( '' === self::picture( $draft ) ) {
 			return __( 'Choose a picture first.', 'autonewshost' );
@@ -457,12 +490,19 @@ final class TestVideo {
 		$driver = Config::drivers()[ $state['driver'] ] ?? null;
 		$key    = Config::key();
 		if ( ! Draft::get( $id ) ) {
+			if ( ! empty( $state['sandbox'] ) ) {
+				( new Sandbox() )->cancel( $state['sandbox']['handle'] );
+			}
 			if ( $driver instanceof SoundDriver ) {
 				self::clip( $state, $driver, $key )->cancel( $state['clip'] );
 			}
 			Clip::clean( $state['clip'] );
 			delete_option( self::PREFIX . $id );
 			return 0;
+		}
+		// The video of the service is here and in the sandbox.
+		if ( ! empty( $state['sandbox'] ) ) {
+			return self::labelled( $state );
 		}
 		if ( ! $driver instanceof SoundDriver || '' === $key || Config::driver()?->id() !== $state['driver'] ) {
 			return self::fail( $state, __( 'The avatar service was changed after the order.', 'autonewshost' ), true );
@@ -553,11 +593,23 @@ final class TestVideo {
 				throw new RenderException( 'The temporary folder cannot be created.' );
 			}
 			$driver->download( $state['clip']['order'], $key, $dir . '/in.mp4' );
-			self::label( $dir, $state['language'] );
-			$file = strtolower( wp_generate_password( 40, false ) ) . '.mp4';
-			if ( ! copy( $dir . '/out.mp4', self::folder() . $file ) ) {
-				throw new RenderException( 'The video cannot be stored.' );
+			$sandbox = Editor::driver( new Host() );
+			if ( $sandbox ) {
+				$recorder = new Recorder();
+				self::label( $dir, $state['language'], new RemoteHost(), $recorder );
+				$state['sandbox'] = Editor::start( $sandbox, $recorder, 'out.mp4', 0, 0, 0, self::LABELLING, self::PURPOSE );
+				$state['since']   = time();
+				self::store( $state );
+				return 10;
 			}
+			self::label( $dir, $state['language'], new Host(), new Process() );
+			if ( ! is_file( $dir . '/out.mp4' ) ) {
+				throw new RenderException( 'The AI disclosure cannot be put into the video.' );
+			}
+			$file = self::keep( $dir . '/out.mp4' );
+		} catch ( RenderLimit $limit ) {
+			// Another order or a limit of the sandbox; it is tried again until the time is over.
+			return $state['since'] < time() - self::PATIENCE ? self::fail( $state, self::mask( $limit->getMessage(), $key ), true ) : 60;
 		} catch ( \Throwable $error ) {
 			++$state['tries'];
 			if ( $state['tries'] >= self::TRIES ) {
@@ -578,15 +630,81 @@ final class TestVideo {
 	}
 
 	/**
+	 * Follows the order in the sandbox and takes the video if it carries the disclosure.
+	 *
+	 * @param array<string,mixed> $state State.
+	 * @return int As work().
+	 */
+	private static function labelled( array $state ): int {
+		$sandbox = new Sandbox();
+		$handle  = $state['sandbox']['handle'];
+		$status  = $sandbox->state( $handle );
+		if ( Status::DONE !== $status->state && Status::FAILED !== $status->state ) {
+			if ( $state['since'] < time() - self::PATIENCE ) {
+				$sandbox->cancel( $handle );
+				unset( $state['sandbox'] );
+				return self::fail( $state, __( 'The sandbox has not finished in time.', 'autonewshost' ), true );
+			}
+			return 10;
+		}
+		$error = $status->message;
+		$dir   = get_temp_dir() . 'anh-anchor-' . wp_generate_password( 20, false );
+		$zip   = '';
+		try {
+			if ( Status::DONE === $status->state ) {
+				if ( ! wp_mkdir_p( $dir ) ) {
+					throw new RenderException( 'The temporary folder cannot be created.' );
+				}
+				$label = Label::for( Label::KIND_EPISODE, array( 'language' => $state['language'] ) );
+				$zip   = $sandbox->fetch( $handle );
+				Proof::video( $zip, $state['sandbox']['plan'], $label['overlay'], $label['description'], $dir . '/out.mp4' );
+				$state['file']  = self::keep( $dir . '/out.mp4' );
+				$state['state'] = self::DONE;
+			}
+		} catch ( \Throwable $failed ) {
+			$error = $failed->getMessage();
+		} finally {
+			array_map( 'wp_delete_file', array_filter( array( $zip, $dir . '/out.mp4' ), 'is_file' ) );
+			if ( is_dir( $dir ) ) {
+				rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- own temporary folder.
+			}
+		}
+		$sandbox->close( $handle );
+		unset( $state['sandbox'] );
+		if ( self::DONE !== $state['state'] ) {
+			// Fetching again labels again; nothing is ordered twice at the avatar service.
+			return self::fail( $state, $error, true );
+		}
+		self::store( $state );
+		return 0;
+	}
+
+	/**
+	 * Moves a labelled video into the folder for test videos.
+	 *
+	 * @param string $path File.
+	 * @return string Its name there.
+	 * @throws RenderException If it cannot be stored.
+	 */
+	private static function keep( string $path ): string {
+		$file = strtolower( wp_generate_password( 40, false ) ) . '.mp4';
+		if ( ! copy( $path, self::folder() . $file ) ) {
+			throw new RenderException( 'The video cannot be stored.' );
+		}
+		return $file;
+	}
+
+	/**
 	 * Burns the AI disclosure into in.mp4 and writes out.mp4, as for episodes. Without the
 	 * disclosure there is no video.
 	 *
-	 * @param string $dir      Folder.
-	 * @param string $language Language code.
+	 * @param string  $dir      Folder.
+	 * @param string  $language Language code.
+	 * @param Host    $host     Programs.
+	 * @param Process $process  Starts programs, or notes the call for the sandbox.
 	 * @throws RenderException If it cannot be done.
 	 */
-	private static function label( string $dir, string $language ): void {
-		$host  = new Host();
+	private static function label( string $dir, string $language, Host $host, Process $process ): void {
 		$label = Label::for( Label::KIND_EPISODE, array( 'language' => $language ) );
 		$font  = $host->font();
 		if ( '' === $label['overlay'] || '' === $font || ! copy( $font, $dir . '/font.ttf' ) ) {
@@ -597,7 +715,7 @@ final class TestVideo {
 		foreach ( $label['metadata'] + array( 'comment' => $label['description'] ) as $name => $value ) {
 			array_push( $metadata, '-metadata', $name . '=' . $value );
 		}
-		( new Process() )->run(
+		$process->run(
 			array_merge(
 				// Only a local MP4 is read, so a file from outside cannot name other files or addresses.
 				array( $host->ffmpeg(), '-y', '-nostdin', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mov', '-i', 'in.mp4' ),
@@ -609,9 +727,6 @@ final class TestVideo {
 			300,
 			$dir
 		);
-		if ( ! is_file( $dir . '/out.mp4' ) ) {
-			throw new RenderException( 'The AI disclosure cannot be put into the video.' );
-		}
 	}
 
 	/**

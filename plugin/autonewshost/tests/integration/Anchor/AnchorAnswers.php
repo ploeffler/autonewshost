@@ -103,7 +103,9 @@ trait AnchorAnswers {
 			return "\0\0\0\x18ftypmp42\0\0\0\0mp42isom" . str_repeat( 'x', 2000 );
 		}
 		$file = get_temp_dir() . 'anh-film-' . wp_generate_password( 8, false ) . '.mp4';
-		( new Process() )->run( array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=s=320x240:r=5', '-f', 'lavfi', '-i', 'sine', '-t', '2', $file ), 60 );
+		// A test may take FFmpeg away from the plugin; the service still has it.
+		$ffmpeg = ( new Host() )->ffmpeg();
+		( new Process() )->run( array( '' === $ffmpeg ? 'ffmpeg' : $ffmpeg, '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=s=320x240:r=5', '-f', 'lavfi', '-i', 'sine', '-t', '2', $file ), 60 );
 		$film = (string) file_get_contents( $file );
 		unlink( $file );
 		return $film;

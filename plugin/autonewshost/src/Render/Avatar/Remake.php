@@ -75,6 +75,17 @@ final class Remake {
 			return;
 		}
 		$row = Episodes::get( $episode_id );
+		// Without FFmpeg here the new cut is made in a sandbox; a later run takes it.
+		$status = $make->assemble();
+		if ( Status::RUNNING === $status->state || Status::WAITING === $status->state ) {
+			$make->note( Status::WAITING === $status->state ? $status->message : '' );
+			return;
+		}
+		if ( Status::FAILED === $status->state ) {
+			$make->delivered( $status->message );
+			$make->look_after();
+			return;
+		}
 		try {
 			list( $video, $subtitles, $own ) = $make->cut();
 

@@ -65,7 +65,8 @@ final class Pieces {
 		if ( ! $model ) {
 			throw new RenderException( 'The model of the avatar service does not exist any more.' );
 		}
-		$shared = $starts ? Pair::blocks( $job, array_column( $people, 'id' ) ) : array();
+		// Two in one picture need FFmpeg on this server; without it they take turns.
+		$shared = $starts && $host->features()['video'] ? Pair::blocks( $job, array_column( $people, 'id' ) ) : array();
 		$pieces = array();
 		foreach ( $job->segments as $block => $segment ) {
 			if ( ! empty( $segment['video'] ) ) {

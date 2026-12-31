@@ -12,7 +12,7 @@ Wer Mitarbeiter einer Redaktion verwalten darf, wählt je Moderation unter *Ersc
 
 ### Mund-Einstellungen bei einsatzbereitem Avatar-Dienst
 
-Ist der Avatar-Dienst **einsatzbereit** (eingeschaltet, Schlüssel, Tagesgrenze und Preis gesetzt und FFmpeg mit `drawtext` auf dem Server), bewegt er die Lippen. Die Markierung im Bild, die vier Regler, der Knopf in der Einrichtung und der Hinweis im Assistenten entfallen dann. Eine erreichte Tagesgrenze oder ein Ausfall ändert daran nichts. Gespeicherte Werte bleiben; wird der Dienst abgeschaltet, sind die Felder wieder da.
+Ist der Avatar-Dienst **einsatzbereit** (eingeschaltet, Schlüssel, Tagesgrenze und Preis gesetzt und FFmpeg mit `drawtext` auf dem Server oder eine eingeschaltete [Sandbox](sandbox.md#ohne-ffmpeg-auf-dem-eigenen-server--unerprobt), unerprobt), bewegt er die Lippen. Die Markierung im Bild, die vier Regler, der Knopf in der Einrichtung und der Hinweis im Assistenten entfallen dann. Eine erreichte Tagesgrenze oder ein Ausfall ändert daran nichts. Gespeicherte Werte bleiben; wird der Dienst abgeschaltet, sind die Felder wieder da.
 
 Die Lage gilt als **eingestellt**, wenn sie zum aktuellen ersten Bild gehört (ältere Einträge: jeder Wert außer dem Startwert, gültig für das damalige erste Bild). Ist sie nicht eingestellt, gilt bei einsatzbereitem Dienst:
 
@@ -33,7 +33,7 @@ Wer die Einstellungen verwalten darf, legt fest: Anbieter, Schlüssel, Tagesgren
 - Anbieter und Schlüssel stehen in **Verbindungen → Avatar-Dienst** und werden verschlüsselt gespeichert (Ableitung aus den Salts der Seite). Solange Factchecker aktiv ist, gibt es diese Seite nicht; dann werden sie hier eingetragen. Grenze, Preis und Bestätigung bleiben hier.
 - Nach einem Wechsel des Anbieters wird der alte Schlüssel entfernt und nichts bestellt, bis der Datenschutzhinweis hier erneut bestätigt ist.
 - Der Dienst kommt vor den anderen Wegen, aber nur für Video. Folgen mit mehreren Personen macht er nur, wenn der Treiber fertigen Ton annimmt wie fal.ai.
-- Nötig ist **FFmpeg mit `drawtext`** auf dem eigenen Server (wie beim Weg local): Die KI-Kennzeichnung wird nach dem Herunterladen in jedes Bild geschrieben, unabhängig davon, was der Dienst geliefert hat. Ohne FFmpeg wird der Dienst nicht benutzt.
+- Nötig ist **FFmpeg mit `drawtext`** auf dem eigenen Server (wie beim Weg local): Die KI-Kennzeichnung wird nach dem Herunterladen in jedes Bild geschrieben, unabhängig davon, was der Dienst geliefert hat. Ohne FFmpeg übernimmt das eine eingeschaltete [Sandbox](sandbox.md#ohne-ffmpeg-auf-dem-eigenen-server--unerprobt) (unerprobt); ohne beides wird der Dienst nicht benutzt.
 
 ### fal.ai einrichten
 

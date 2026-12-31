@@ -26,9 +26,11 @@ use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
+use Autonewshost\Render\Sandbox\Editor;
 use Autonewshost\Render\OpenHands\Renderer as OpenHands;
 use Autonewshost\Selection\Length;
 use Autonewshost\Staff\Presenters;
@@ -157,9 +159,15 @@ final class Readiness {
 			$usd += self::figure( $show, $seconds );
 		}
 		$reason = '';
+		// Without FFmpeg here the cut takes one run of a sandbox.
+		$sandbox = $sound ? Editor::driver( new Host() ) : null;
 		try {
 			Limits::check( (int) ceil( $usd * 1000000 ), (int) $show['id'] );
-		} catch ( RenderException $error ) {
+			if ( $sandbox ) {
+				Editor::check( $sandbox, (int) $show['id'], 0 );
+				$usd += Editor::ceiling( $sandbox ) / 1000000;
+			}
+		} catch ( RenderException | RenderLimit $error ) {
 			$reason = $error->getMessage();
 		}
 		return array(
