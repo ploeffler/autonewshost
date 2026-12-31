@@ -101,7 +101,7 @@ class ScriptsTest extends WP_UnitTestCase {
 	private function job_with_picture( int $image ): array {
 		$job               = $this->job();
 		$job['episode_id'] = 31;
-		$job['presenter']   = array(
+		$job['presenter']  = array(
 			'name'             => 'Anna',
 			'voice'            => '',
 			'image_attachment' => $image,
