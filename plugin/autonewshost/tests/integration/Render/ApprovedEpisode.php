@@ -84,16 +84,17 @@ trait ApprovedEpisode {
 	/**
 	 * A written and automatically approved episode; its approval has added the job.
 	 *
-	 * @param int[] $speakers Who speaks the frame and who the stories; empty for one presenter.
+	 * @param int[]               $speakers Who speaks the frame and who the stories; empty for one presenter.
+	 * @param array<string,mixed> $extra    More settings of the show.
 	 */
-	private function approved( array $speakers = array() ): Episode {
+	private function approved( array $speakers = array(), array $extra = array() ): Episode {
 		$show_id = (int) Template::save(
 			array(
 				'title'       => 'Kurz',
 				'newsroom_id' => $this->newsroom,
 				'format'      => 'short',
 				'language'    => $this->language,
-			)
+			) + $extra
 		);
 		$source  = $this->source();
 		$show    = Template::get( $show_id );

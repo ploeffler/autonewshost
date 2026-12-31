@@ -22,6 +22,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Publish\Feed\Rss;
 use Autonewshost\Publish\Telegram\Actions as TelegramActions;
 use Autonewshost\Publish\Telegram\Config as Telegram;
+use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
@@ -187,27 +188,29 @@ final class Sendungen extends Controller {
 		$rules    = Policy::show( $id );
 		$costs    = Matrix::allowed( $actor, Capabilities::VIEW_COSTS, $newsroom );
 		return $show + array(
-			'presenters'   => Presenters::of_show( $id ),
-			'station_name' => Station::name( $show ),
-			'release'      => $rules,
-			'level'        => Policy::level( $show, false ),
-			'next'         => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
-			'limits'       => $costs ? array(
+			'presenters'    => Presenters::of_show( $id ),
+			'station_name'  => Station::name( $show ),
+			// Who speaks the announcement, empty if the style has no voice the service offers.
+			'station_voice' => Voiceover::station_voice_name(),
+			'release'       => $rules,
+			'level'         => Policy::level( $show, false ),
+			'next'          => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
+			'limits'        => $costs ? array(
 				'max_cost_usd'      => (float) $rules['max_cost_usd'],
 				'max_month_usd'     => Budget::monthly( $id ),
 				'spent_day_micro'   => Budget::spent( $id, Budget::day_start() ),
 				'spent_month_micro' => Budget::spent( $id, Budget::month_start() ),
 				'reached'           => ! Budget::check( $id )->ok,
 			) : null,
-			'telegram'     => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
+			'telegram'      => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
 				'chat'    => (string) ( Telegram::all()['show_chats'][ $id ] ?? '' ),
 				'default' => self::default_chat( $newsroom ),
 			) : null,
-			'feeds'        => Rss::show( $id ) ? array(
+			'feeds'         => Rss::show( $id ) ? array(
 				'podcast' => Rss::url( $id, Rss::PODCAST ),
 				'video'   => Rss::url( $id, Rss::VIDEO ),
 			) : null,
-			'can'          => array(
+			'can'           => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
 				'limit'   => CostsActions::may_limit( $actor, $newsroom ),
 			) + self::can(
@@ -271,7 +274,7 @@ final class Sendungen extends Controller {
 	 * @return array<string,mixed>
 	 */
 	private static function form( array $input, array $show ): array {
-		$form = self::switches( $input, array( 'include_contradictory', 'include_unverifiable' ) ) + $show;
+		$form = self::switches( $input, array( 'include_contradictory', 'include_unverifiable', 'announcement' ) ) + $show;
 		if ( is_array( $form['sections'] ) ) {
 			// The form has one line "section:weight" per section.
 			$form['sections'] = array_map(

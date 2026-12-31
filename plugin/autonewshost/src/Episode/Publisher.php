@@ -296,14 +296,15 @@ final class Publisher {
 		}
 		$segments = array_values( $episode->script->spoken() );
 		$starts   = Chapters::starts( $cues, array_column( $segments, 'text' ) );
-		return array_map(
-			static fn( Segment $s, ?float $start ): array => array(
+		$list     = array_map(
+			static fn( Segment $s, ?float $start ): ?array => Segment::STATION === $s->role ? null : array(
 				'name'  => $names[ $s->speaker ] ?? '',
 				'start' => $start,
 			),
 			$segments,
 			$starts
 		);
+		return array_values( array_filter( $list ) );
 	}
 
 	/**

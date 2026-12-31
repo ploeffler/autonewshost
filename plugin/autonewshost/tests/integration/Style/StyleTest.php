@@ -218,6 +218,16 @@ class StyleTest extends WP_UnitTestCase {
 		$this->assertSame( array( $first, $second ), Store::pictures(), 'Going back brings the pictures with it.' );
 	}
 
+	public function test_the_voice_of_the_station_belongs_to_the_version_and_is_no_part_of_a_prompt(): void {
+		Store::publish( array( 'voice' => 'Paid_A' ) );
+		$this->assertSame( 'Paid_A', Store::active()['voice'] );
+		$this->assertSame( array(), Store::layer(), 'A voice alone changes no prompt.' );
+
+		Store::publish( array( 'voice' => 'Paid_B' ) );
+		$this->assertSame( 3, Store::restore( 1 ) );
+		$this->assertSame( 'Paid_A', Store::active()['voice'], 'Going back brings the voice with it.' );
+	}
+
 	public function test_at_most_four_reference_pictures_of_the_right_kind(): void {
 		$images = array();
 		for ( $i = 0; $i < 5; $i++ ) {

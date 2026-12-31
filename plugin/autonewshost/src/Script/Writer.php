@@ -233,10 +233,39 @@ final class Writer {
 		}
 
 		$segments = self::distribute( $segments, $speakers );
+		$segments = self::announced( $segments, $show, $language, $label['spoken'] );
 
 		$script = new Script( Script::READY, $language, $auto, $segments, $skipped, $notes );
 		Gate::assert( $script->payload() );
 		return $script;
+	}
+
+	/**
+	 * The announcement of the station around the episode, if the show has it switched on. Nobody
+	 * of the presenters speaks it, so it has no speaker. The opening one is the first thing that
+	 * is heard and therefore says the disclosure as well.
+	 *
+	 * @param Segment[]           $segments Blocks in order.
+	 * @param array<string,mixed> $show     Result of Show\Template::get().
+	 * @param string              $language de or en.
+	 * @param string              $label    Spoken disclosure.
+	 * @return Segment[]
+	 */
+	private static function announced( array $segments, array $show, string $language, string $label ): array {
+		if ( empty( $show['announcement'] ) ) {
+			return $segments;
+		}
+		$words   = static fn( string $key ): string => self::sentence( Normalizer::speakable( (string) ( $show[ $key ] ?? '' ), $language ) );
+		$block   = static fn( string $type, string $text ): Segment => new Segment( $type, $text, 0, Segment::ORIGIN_TEMPLATE, 0, Segment::STATION );
+		$opening = $words( 'announcement_opening' );
+		if ( '' !== $opening ) {
+			array_unshift( $segments, $block( 'intro', self::join( $opening, $label ) ) );
+		}
+		$closing = $words( 'announcement_closing' );
+		if ( '' !== $closing ) {
+			$segments[] = $block( 'outro', $closing );
+		}
+		return $segments;
 	}
 
 	/**

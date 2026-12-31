@@ -120,6 +120,24 @@ class RenderTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $mock->jobs );
 	}
 
+	public function test_the_announcement_is_marked_and_names_the_voice_of_the_station(): void {
+		Autonewshost\Style\Store::publish( array( 'voice' => 'Paid_B' ) );
+		$episode = $this->approved(
+			array(),
+			array(
+				'announcement'         => true,
+				'announcement_opening' => 'Sie hören Radio Beispiel.',
+				'announcement_closing' => 'Das war Radio Beispiel.',
+			)
+		);
+		$job     = ( new Autonewshost\Render\Core\JobFactory( $this->source() ) )->build( 1, $episode, Autonewshost\Show\Template::get( $episode->show_id ), false );
+
+		$marked = array_column( $job->segments, 'station_voice' );
+		$this->assertSame( array( 'Paid_B', 'Paid_B' ), $marked );
+		$this->assertSame( 'intro', $job->segments[0]['type'] );
+		$this->assertArrayHasKey( 'station_voice', $job->segments[ count( $job->segments ) - 1 ] );
+	}
+
 	public function test_cost_limit_lets_the_render_job_wait(): void {
 		$mock            = new MockRenderer();
 		$this->renderers = array( $mock );

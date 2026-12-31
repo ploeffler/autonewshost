@@ -55,7 +55,7 @@ final class Store {
 	/**
 	 * A style without any setting.
 	 *
-	 * @return array{name:string,colors:string[],fonts:string,logo:int,images:int[],imagery:string,rules:string,bans:string}
+	 * @return array{name:string,colors:string[],fonts:string,logo:int,images:int[],imagery:string,rules:string,bans:string,voice:string}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -67,6 +67,8 @@ final class Store {
 			'imagery' => '',
 			'rules'   => '',
 			'bans'    => '',
+			// Voice of the avatar service that speaks the announcement of the station.
+			'voice'   => '',
 		);
 	}
 
@@ -178,7 +180,8 @@ final class Store {
 	public static function layer( ?array $style = null ): array {
 		$version = $style ? 0 : self::active_version();
 		$style   = $style ?? self::active();
-		if ( self::defaults() === $style ) {
+		// The voice is no part of a prompt.
+		if ( array_merge( self::defaults(), $style, array( 'voice' => '' ) ) === self::defaults() ) {
 			return array();
 		}
 		return array(
@@ -223,6 +226,8 @@ final class Store {
 			}
 		}
 		$style['images'] = array_slice( $images, 0, self::MAX_IMAGES + 1 );
+		// Whether the service has this voice is checked when something is spoken.
+		$style['voice'] = is_scalar( $input['voice'] ?? null ) ? mb_substr( sanitize_text_field( (string) $input['voice'] ), 0, 100 ) : '';
 		return $style;
 	}
 
