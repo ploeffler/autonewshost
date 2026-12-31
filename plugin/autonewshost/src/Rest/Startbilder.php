@@ -14,6 +14,7 @@ use Autonewshost\Roles\Capabilities;
 use Autonewshost\Startbild\Actions;
 use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Production;
+use Autonewshost\Startbild\Shelf;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,6 +46,8 @@ final class Startbilder extends Controller {
 			array( 'POST', $one, Capabilities::MANAGE_SHOWS, 'change' ),
 			array( 'POST', $one . '/vorschau', Capabilities::MANAGE_SHOWS, 'preview' ),
 			array( 'POST', $one . '/datei', Capabilities::MANAGE_SHOWS, 'upload' ),
+			array( 'POST', $one . '/wahl', Capabilities::MANAGE_SHOWS, 'choose' ),
+			array( 'GET', $show . '/vorhanden', Capabilities::MANAGE_SHOWS, 'available' ),
 			array( 'POST', '/startbilder/folgen/(?P<id>\d+)', Capabilities::APPROVE_EPISODES, 'portrait' ),
 		);
 	}
@@ -123,7 +126,7 @@ final class Startbilder extends Controller {
 				if ( 'again' === $action ) {
 					return Actions::again( (int) $show['id'], $cell );
 				}
-				return Actions::write( $show, $cell, $input );
+				return Actions::write( $actor, $show, $cell, $input );
 			}
 		);
 	}
@@ -162,6 +165,48 @@ final class Startbilder extends Controller {
 				$file = self::picture_file( $request );
 				return is_wp_error( $file ) ? $file : Actions::upload( $actor, $show, $cell, $file );
 			}
+		);
+	}
+
+	/**
+	 * Takes a picture that is there already: `source` (startbilder, studio, mediathek or fal), `id` of
+	 * the attachment or for fal `picture` and `cursor`, and `confirmed`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function choose( Actor $actor, \WP_REST_Request $request ) {
+		$input = self::input( $request );
+		return self::with( $actor, $request, static fn( array $show, string $cell ) => Actions::choose( $actor, $show, $cell, $input ) );
+	}
+
+	/**
+	 * What a source of pictures offers for one picture of the show. Query: `cell`, `source`, `search`.
+	 * Nothing is stored and nothing is ordered.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function available( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$cell = self::filter( $request, 'cell' );
+		if ( ! in_array( $cell, Needs::of( $show ), true ) ) {
+			return self::missing();
+		}
+		$parts = Needs::parts( $cell );
+		return Shelf::data(
+			$actor,
+			(int) $show['studio_id'],
+			$parts['person'],
+			(int) $show['newsroom_id'],
+			self::filter( $request, 'source' ),
+			self::filter( $request, 'search' ),
+			$parts['format']
 		);
 	}
 

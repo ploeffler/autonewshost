@@ -18,6 +18,7 @@ use Autonewshost\Newsdesk\Module as Newsdesk;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\Template;
+use Autonewshost\Startbild\Shelf as Pictures;
 use Autonewshost\Style\Layers;
 use Autonewshost\Style\Prompt;
 use Autonewshost\Style\Styles;
@@ -129,6 +130,96 @@ final class Scenes {
 			'shelf'       => $shelf,
 			'kept'        => (object) ( $edit ? FalRows::kept( $studio ) : array() ),
 			'link'        => Shelf::LINK,
+		);
+	}
+
+	/**
+	 * Uses a picture that is there already for a scene: a picture of this studio or, with the
+	 * WordPress right `upload_files`, one of the media library. Source and rights stay required and
+	 * are taken over from the picture where they are known.
+	 *
+	 * @param Actor               $actor Who acts.
+	 * @param int                 $id    Existing studio.
+	 * @param array<string,mixed> $input `scene`, `picker` (studio or mediathek), `id` (attachment),
+	 *                                   `source` and `rights` (may be left out where the picture knows them).
+	 * @return array<string,mixed>|\WP_Error Data of the scenes.
+	 */
+	public static function choose( Actor $actor, int $id, array $input ) {
+		$denied = StudioActions::deny( $actor, $id );
+		if ( $denied ) {
+			return $denied;
+		}
+		$scene = NewsroomGuard::text( $input['scene'] ?? '' );
+		if ( ! in_array( $scene, Repository::SCENES, true ) ) {
+			return NewsroomGuard::invalid( array( __( 'There is no such scene.', 'autonewshost' ) ) );
+		}
+		$studio = Repository::get( $id );
+		$image  = Pictures::attachment( $actor, $id, 0, sanitize_key( NewsroomGuard::text( $input['picker'] ?? '' ) ), absint( $input['id'] ?? 0 ), 'landscape' );
+		if ( is_wp_error( $image ) ) {
+			return $image;
+		}
+		$known  = self::rights( $studio, $image );
+		$source = trim( sanitize_text_field( NewsroomGuard::text( $input['source'] ?? '' ) ) );
+		$rights = trim( sanitize_text_field( NewsroomGuard::text( $input['rights'] ?? '' ) ) );
+		$source = '' === $source ? $known['source'] : $source;
+		$rights = '' === $rights ? $known['rights'] : $rights;
+		if ( '' === $source || '' === $rights ) {
+			return NewsroomGuard::invalid( array( __( 'Enter the source and the rights of use.', 'autonewshost' ) ) );
+		}
+		$studio['scenes'][ $scene ] = array(
+			'id'     => $image,
+			'source' => $source,
+			'rights' => $rights,
+		) + $studio['scenes'][ $scene ];
+		$saved                      = StudioActions::save( $actor, array( 'shows' => array_keys( Repository::shows_of( $id ) ) ) + $studio, $id );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log(
+			$actor,
+			'studio',
+			$id,
+			'scene_chosen',
+			array(
+				'scene' => $scene,
+				'file'  => $image,
+			)
+		);
+		return self::data( $actor, $id, absint( NewsroomGuard::text( $input['show'] ?? 0 ) ) );
+	}
+
+	/**
+	 * Source and rights of a picture the studio uses in another slot, empty where it is not known.
+	 *
+	 * @param array<string,mixed> $studio Result of Repository::get().
+	 * @param int                 $image  Attachment.
+	 * @return array{source:string,rights:string}
+	 */
+	private static function rights( array $studio, int $image ): array {
+		$entries = array( $studio['media']['background'] ?? array() );
+		foreach ( Repository::SCENES as $scene ) {
+			$entries[] = $studio['scenes'][ $scene ] ?? array();
+		}
+		foreach ( $entries as $entry ) {
+			if ( (int) ( $entry['id'] ?? 0 ) === $image && ( '' !== (string) ( $entry['source'] ?? '' ) || '' !== (string) ( $entry['rights'] ?? '' ) ) ) {
+				return array(
+					'source' => (string) ( $entry['source'] ?? '' ),
+					'rights' => (string) ( $entry['rights'] ?? '' ),
+				);
+			}
+		}
+		$origin = get_post_meta( $image, Importer::META, true );
+		if ( is_array( $origin ) && '' !== (string) ( $origin['kind'] ?? '' ) ) {
+			/* translators: %s: where the picture comes from, such as fal. */
+			$source = sprintf( __( 'Taken over from %s', 'autonewshost' ), (string) $origin['kind'] );
+			return array(
+				'source' => $source,
+				'rights' => '',
+			);
+		}
+		return array(
+			'source' => '',
+			'rights' => '',
 		);
 	}
 

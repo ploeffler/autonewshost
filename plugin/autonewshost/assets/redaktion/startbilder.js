@@ -89,6 +89,8 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		close: __( 'Close-up', 'autonewshost' ),
 		own: __( 'Own pose', 'autonewshost' ),
 	};
+	/* A posture from a picture is a choice of one picture, never of the whole show. */
+	const cellPoses = { ...poses, picture: __( 'From a picture', 'autonewshost' ) };
 	const poseNotes = {
 		scene: __( 'The pose that belongs to the scene, in most scenes seated at the desk.', 'autonewshost' ),
 		standing: __( 'Half figure down to about the hips, free floor.', 'autonewshost' ),
@@ -96,6 +98,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		chair: __( 'As in a conversation, for one person.', 'autonewshost' ),
 		close: __( 'Head and shoulders, studio out of focus.', 'autonewshost' ),
 		own: __( 'In a few words of your own.', 'autonewshost' ),
+		picture: __( 'Body posture from a picture you choose. Face, clothes and room stay as in images 1 and 2.', 'autonewshost' ),
 	};
 	/* Scenes the pose and room of the show are for. */
 	const withDesk = [ 'total', 'desk', 'screen', 'pair', 'breaking' ];
@@ -585,9 +588,102 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		);
 	}
 
+	/* Sources of pictures that are there already, in the order they are offered. */
+	const sourceNames = [ 'startbilder', 'studio', 'mediathek', 'fal' ];
+
+	/* Pictures of one source, with search where the source has many. */
+	function Gallery( { show, cell, offered, picked, onPick } ) {
+		const [ source, setSource ] = useState( picked && offered.includes( picked.source ) ? picked.source : offered[ 0 ] );
+		const [ search, setSearch ] = useState( '' );
+		const [ found, setFound ] = useState( null );
+		const [ failure, setFailure ] = useState( null );
+		const path = REST + encodeURIComponent( show.id ) + '/vorhanden?cell=' + encodeURIComponent( cell.key ) + '&source=' + encodeURIComponent( source ) + '&search=' + encodeURIComponent( search );
+		useEffect( () => {
+			let stopped = false;
+			const timer = setTimeout( () => {
+				wp.apiFetch( { path } ).then(
+					( answer ) => {
+						if ( ! stopped ) {
+							setFound( answer );
+							setFailure( null );
+						}
+					},
+					( error ) => {
+						if ( ! stopped ) {
+							setFailure( error );
+							setFound( null );
+						}
+					}
+				);
+			}, search ? PAUSE : 0 );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ path ] );
+		const sources = found ? found.sources : {};
+		const why = sources[ source ] ? sources[ source ].why : '';
+		const key = ( item ) => ( item.key || item.id );
+		const pick = ( item ) => onPick( 'fal' === source ? { source, id: item.key, cursor: found.cursor || '' } : { source, id: item.id } );
+		return el(
+			Fragment,
+			null,
+			el( SelectControl, {
+				label: __( 'Where the picture is', 'autonewshost' ),
+				value: source,
+				options: offered.map( ( one ) => ( { value: one, label: sources[ one ] ? sources[ one ].label : one } ) ),
+				onChange: ( value ) => {
+					setSearch( '' );
+					setSource( value );
+				},
+				__nextHasNoMarginBottom: true,
+				__next40pxDefaultSize: true,
+			} ),
+			( 'mediathek' === source || 'fal' === source ) && el( TextControl, { label: __( 'Search', 'autonewshost' ), value: search, onChange: setSearch, __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
+			failure && el( 'p', { className: 'anh-r-note is-error', role: 'alert' }, failure.message || __( 'The pictures cannot be loaded.', 'autonewshost' ) ),
+			why && el( 'p', { className: 'anh-r-note', role: 'status' }, why ),
+			found && found.pictures.length > 0 && el(
+				'ul',
+				{ className: 'anh-b-picks' },
+				found.pictures.map( ( item ) =>
+					el(
+						'li',
+						{ key: key( item ) },
+						el(
+							'button',
+							{ type: 'button', 'aria-pressed': Boolean( picked ) && String( picked.id ) === String( key( item ) ), onClick: () => pick( item ) },
+							el( 'img', { src: item.preview || item.url, alt: '', loading: 'lazy' } ),
+							el( 'span', null, item.name ),
+							item.where && el( 'span', { className: 'anh-b-soft' }, item.where ),
+							item.rights && el( 'span', { className: 'anh-b-soft' }, item.rights )
+						)
+					)
+				)
+			),
+			found && ! why && found.pictures.length === 0 && el( 'p', { className: 'anh-b-soft' }, __( 'No picture here suits this format.', 'autonewshost' ) ),
+			found && found.more && el( 'p', { className: 'anh-b-soft' }, __( 'Only the first pictures are shown. Search narrows it down.', 'autonewshost' ) )
+		);
+	}
+
+	/* The picture a posture comes from. */
+	function Posture( { show, cell, draft, onChange } ) {
+		return el(
+			'div',
+			{ className: 'anh-b-write' },
+			el( 'p', null, __( 'The body posture comes from this picture. Its face, clothes and room are not taken over.', 'autonewshost' ) ),
+			el( Gallery, {
+				show,
+				cell,
+				offered: [ 'startbilder', 'studio', 'mediathek' ],
+				picked: draft.pose_image ? { source: draft.pose_source, id: draft.pose_image } : null,
+				onPick: ( picture ) => onChange( { pose_image: picture.id, pose_source: picture.source } ),
+			} )
+		);
+	}
+
 	function Readable( { show, cell, choice, preview, choosing } ) {
 		const person = show.people.find( ( item ) => item.id === cell.person );
-		const pose = choice.pose === 'scene' ? '' : ( choice.pose === 'own' ? choice.own : poses[ choice.pose ] );
+		const pose = choice.pose === 'scene' ? '' : ( choice.pose === 'own' ? choice.own : cellPoses[ choice.pose ] );
 		const words = { person: person ? person.name : '', studio: show.studio.title, scene: pose || scenes[ cell.scene ] };
 		return el(
 			Fragment,
@@ -624,10 +720,11 @@ a.anh-b-tile:hover { border-color: var(--field); }
 				options: [
 					/* translators: %s: name of a pose. */
 					{ value: '', label: sprintf( __( 'As in the show: %s', 'autonewshost' ), poses[ usual ] ) },
-					...Object.entries( poses ).map( ( [ value, label ] ) => ( { value, label } ) ),
+					...Object.entries( cellPoses ).map( ( [ value, label ] ) => ( { value, label } ) ),
 				],
 				onChange: ( pose ) => onChange( { pose } ),
 			} ),
+			draft.pose === 'picture' && el( Posture, { show, cell, draft, onChange } ),
 			draft.pose === 'own' && el( TextControl, { label: __( 'Own pose', 'autonewshost' ), help: __( 'For example: leaning on a railing, arms relaxed. English works best.', 'autonewshost' ), value: draft.own, maxLength: 200, onChange: ( own ) => onChange( { own } ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } ),
 			draft.pose === 'own' && el( CheckboxControl, { label: __( 'Leave out desk and table', 'autonewshost' ), checked: draft.nodesk, onChange: ( nodesk ) => onChange( { nodesk } ), __nextHasNoMarginBottom: true } ),
 			unused && now.pose !== 'scene' && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'The description has no @scene, so the chosen pose has no effect.', 'autonewshost' ) ),
@@ -655,6 +752,8 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			own: cell.own,
 			nodesk: cell.nodesk,
 			room: cell.room,
+			pose_image: cell.pose_image || 0,
+			pose_source: cell.pose_source || '',
 		};
 		const [ draft, setDraft ] = useState( stored );
 		const [ preview, setPreview ] = useState( null );
@@ -676,7 +775,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 		}, [ asked ] );
 		const save = async () => onChange( await post( path, draft ) );
 		const changed = JSON.stringify( draft ) !== JSON.stringify( stored );
-		const lacks = draft.pose === 'own' && ! draft.own.trim();
+		const lacks = ( draft.pose === 'own' && ! draft.own.trim() ) || ( draft.pose === 'picture' && ! draft.pose_image );
 		return el(
 			Part,
 			{ title: cell.image || cell.next ? __( 'Make it anew', 'autonewshost' ) : __( 'Make the picture', 'autonewshost' ) },
@@ -707,6 +806,38 @@ a.anh-b-tile:hover { border-color: var(--field); }
 					onChange,
 				} )
 				: el( NoFal )
+		);
+	}
+
+	function Choose( { show, cell, onChange } ) {
+		const [ picked, setPicked ] = useState( null );
+		const [ confirmed, setConfirmed ] = useState( false );
+		const [ busy, run ] = useBusy();
+		const send = () => run( async () => {
+			const body = { source: picked.source, confirmed: true };
+			if ( 'fal' === picked.source ) {
+				body.picture = picked.id;
+				body.cursor = picked.cursor || '';
+			} else {
+				body.id = picked.id;
+			}
+			onChange( await post( cellPath( show, cell ) + '/wahl', body ) );
+		} );
+		return el(
+			Part,
+			{ title: __( 'Take a picture that is there', 'autonewshost' ) },
+			el( Gallery, {
+				show,
+				cell,
+				offered: sourceNames,
+				picked,
+				onPick: ( picture ) => {
+					setPicked( picture );
+					setConfirmed( false );
+				},
+			} ),
+			picked && el( CheckboxControl, { label: __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed, __nextHasNoMarginBottom: true } ),
+			picked && el( 'div', { className: 'anh-r-actions' }, el( Act, { variant: 'primary', busy, disabled: ! confirmed, onClick: send }, __( 'Take this picture', 'autonewshost' ) ) )
 		);
 	}
 
@@ -748,6 +879,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			cell.order && el( Progress, props ),
 			! working && show.fal && cell.person_picture && ( cell.next || cell.image ) && el( Correct, { ...props, key: ( cell.next || cell.image ).id } ),
 			! working && el( Make, { ...props, key: 'make-' + cell.key } ),
+			! working && el( Choose, { ...props, key: 'choose-' + ( cell.next ? cell.next.id : 0 ) } ),
 			! working && el( Upload, { ...props, key: 'upload-' + ( cell.next ? cell.next.id : 0 ) } )
 		);
 	}

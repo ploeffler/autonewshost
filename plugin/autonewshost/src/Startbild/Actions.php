@@ -166,6 +166,9 @@ final class Actions {
 			'own'            => (string) ( $cell['own'] ?? '' ),
 			'nodesk'         => ! empty( $cell['nodesk'] ),
 			'room'           => (string) ( $cell['room'] ?? '' ),
+			'pose_image'     => (int) ( $cell['pose_image'] ?? 0 ),
+			'pose_source'    => (string) ( $cell['pose_source'] ?? '' ),
+			'pose_picture'   => empty( $cell['pose_image'] ) ? null : self::file( (int) $cell['pose_image'] ),
 			// What an order would be made of.
 			'person_picture' => (bool) $now['picture'],
 			'studio_picture' => self::file( $now['scene'] ),
@@ -396,14 +399,38 @@ final class Actions {
 	 * Stores the person's own text for a picture, and its own pose and room. An unknown building
 	 * block may be saved, but nothing is ordered with it.
 	 *
+	 * @param Actor               $actor Who writes.
 	 * @param array<string,mixed> $show  Show.
 	 * @param string              $key   Name of the picture.
-	 * @param array<string,mixed> $input `text` (empty for the usual one), `pose`, `own`, `nodesk`, `room`. A
-	 *                                   choice that is left out stays; without any choice the text is set.
+	 * @param array<string,mixed> $input `text` (empty for the usual one), `pose`, `own`, `nodesk`, `room`,
+	 *                                   `pose_image` with `pose_source`. A choice that is left out stays;
+	 *                                   without any choice the text is set.
 	 * @return true|\WP_Error
 	 */
-	public static function write( array $show, string $key, array $input ) {
+	public static function write( Actor $actor, array $show, string $key, array $input ) {
 		$stored = Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array();
+		if ( isset( $input['pose_image'] ) ) {
+			$picture = absint( $input['pose_image'] );
+			if ( $picture > 0 ) {
+				$checked = Shelf::attachment(
+					$actor,
+					(int) $show['studio_id'],
+					Needs::parts( $key )['person'],
+					sanitize_key( is_string( $input['pose_source'] ?? '' ) ? $input['pose_source'] : '' ),
+					$picture,
+					Needs::parts( $key )['format']
+				);
+				if ( is_wp_error( $checked ) ) {
+					return $checked;
+				}
+				$parts = Needs::parts( $key );
+				$state = Material::state( $show, $parts['person'], $parts['scene'], $stored );
+				if ( in_array( $checked, array( (int) $state['picture'], (int) $state['scene'] ), true ) ) {
+					return NewsroomGuard::invalid( array( __( 'Choose another picture for the posture: the person and the studio are images 1 and 2 already.', 'autonewshost' ) ) );
+				}
+				$input['pose_image'] = $checked;
+			}
+		}
 		$values = Poses::check( $input, (int) $show['studio_id'], false, $stored );
 		if ( is_wp_error( $values ) ) {
 			return $values;
@@ -439,13 +466,22 @@ final class Actions {
 		$text  = self::text( NewsroomGuard::text( $input['text'] ?? '' ) );
 		$text  = '' === $text ? Prompts::TEXT : $text;
 		$cell  = Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array();
-		foreach ( array( 'pose', 'own', 'nodesk', 'room' ) as $field ) {
-			if ( isset( $input[ $field ] ) ) {
-				$cell[ $field ] = 'nodesk' === $field ? filter_var( $input[ $field ], FILTER_VALIDATE_BOOLEAN ) : self::text( NewsroomGuard::text( $input[ $field ] ) );
+		foreach ( array( 'pose', 'own', 'nodesk', 'room', 'pose_image' ) as $field ) {
+			if ( ! isset( $input[ $field ] ) ) {
+				continue;
 			}
+			$cell[ $field ] = match ( $field ) {
+				'nodesk'     => filter_var( $input[ $field ], FILTER_VALIDATE_BOOLEAN ),
+				'pose_image' => absint( $input[ $field ] ),
+				default      => self::text( NewsroomGuard::text( $input[ $field ] ) ),
+			};
 		}
 		$choice = Poses::of( Settings::get( (int) $show['id'] ), $parts['scene'], $cell );
-		$prompt = Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), Poses::words( $choice, $parts['scene'] ) )['text'];
+		$pose   = Poses::words( $choice, $parts['scene'] );
+		if ( $pose ) {
+			$pose['picture'] = Poses::third( $pose, Material::state( $show, $parts['person'], $parts['scene'], $cell ) );
+		}
+		$prompt = Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose )['text'];
 		return array(
 			'pieces'  => Prompts::pieces( $text ),
 			'unknown' => Prompts::unknown( $text ),
@@ -453,6 +489,61 @@ final class Actions {
 			'length'  => mb_strlen( $prompt ),
 			'max'     => ImageMaker::MAX_PROMPT,
 		);
+	}
+
+	/**
+	 * Takes a picture that is there already as the new one. Nothing is ordered and nothing is
+	 * deleted; the picture in use stays until the person takes the new one.
+	 *
+	 * @param Actor               $actor Who acts.
+	 * @param array<string,mixed> $show  Show.
+	 * @param string              $key   Name of the picture.
+	 * @param array<string,mixed> $input `source` (Shelf::SOURCES) with `id` (attachment), or for fal
+	 *                                   `picture` (id at fal) and `cursor` (the page it was on), and `confirmed`.
+	 * @return true|\WP_Error
+	 */
+	public static function choose( Actor $actor, array $show, string $key, array $input ) {
+		$parts  = Needs::parts( $key );
+		$source = sanitize_key( is_string( $input['source'] ?? '' ) ? $input['source'] : '' );
+		if ( ! filter_var( $input['confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN ) ) {
+			return NewsroomGuard::invalid( array( __( 'Confirm that you may use this picture, and that the person shown agrees.', 'autonewshost' ) ) );
+		}
+		$image = Shelf::FAL === $source
+			? Shelf::fal( $actor, (int) $show['newsroom_id'], NewsroomGuard::text( $input['picture'] ?? '' ), NewsroomGuard::text( $input['cursor'] ?? '' ), $parts['format'] )
+			: Shelf::attachment( $actor, (int) $show['studio_id'], $parts['person'], $source, absint( $input['id'] ?? 0 ), $parts['format'] );
+		if ( is_wp_error( $image ) ) {
+			return $image;
+		}
+		$state = Material::state( $show, $parts['person'], $parts['scene'], Pictures::all( (int) $show['id'] )['cells'][ $key ] ?? array() );
+		$saved = Pictures::change(
+			(int) $show['id'],
+			static function ( array $all ) use ( $key, $image, $state ): ?array {
+				if ( Pictures::open( $all['cells'][ $key ] ?? array() ) ) {
+					return null;
+				}
+				unset( $all['cells'][ $key ]['order'] );
+				$all['cells'][ $key ]['next'] = array(
+					'image' => $image,
+					'state' => $state,
+					'at'    => time(),
+				);
+				return $all;
+			}
+		);
+		if ( ! $saved ) {
+			return NewsroomGuard::invalid( array( __( 'One of these pictures is being made already. Wait until it is ready.', 'autonewshost' ) ) );
+		}
+		NewsroomGuard::log(
+			$actor,
+			'show',
+			(int) $show['id'],
+			'start_picture_chosen',
+			array(
+				'picture' => $key,
+				'source'  => $source,
+			)
+		);
+		return true;
 	}
 
 	/**
@@ -580,8 +671,15 @@ final class Actions {
 					/* translators: 1: name of a presenter, 2: unknown building blocks, 3: known ones. */
 					return NewsroomGuard::invalid( array( sprintf( __( 'The description for %1$s contains %2$s, which does not exist. Possible are %3$s.', 'autonewshost' ), $name, implode( ', ', $unknown ), '@' . implode( ', @', Prompts::BLOCKS ) ) ) );
 				}
-				$style     = Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), Poses::words( Poses::of( Settings::get( $id ), $parts['scene'], $cell ), $parts['scene'] ) );
+				$pose = Poses::words( Poses::of( Settings::get( $id ), $parts['scene'], $cell ), $parts['scene'] );
+				if ( $pose ) {
+					$pose['picture'] = Poses::third( $pose, $state );
+				}
+				$style     = Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose );
 				$templates = array( $state['picture'], $state['scene'] );
+				if ( ! empty( $pose['picture'] ) ) {
+					$templates[] = (int) $pose['picture'];
+				}
 			}
 			if ( mb_strlen( $style['text'] ) > ImageMaker::MAX_PROMPT ) {
 				/* translators: 1: number of characters, 2: highest number of characters. */
