@@ -38,7 +38,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Planung (ANH-PLAN, Koordinator ANH-CODEBOSS):** plant, entscheidet mit Peter, schreibt Aufträge als Umsetzungsvorlage, verteilt die Zeilen einer Welle auf die Code-Threads, führt die Übersicht (Wellen, offene PRs, Entscheidungen). Kein Branch, kein PR mit Code, kein Merge. Ausnahme: ein Planungs-Thread mit ausdrücklichem Auftrag (etwa Regeln oder Pläne ändern, wie W0-F) darf einen Branch und einen PR mit Dokumenten anlegen, nie mit Code.
 - **Code (ANH-CODE, ANH-CODE-2 bis ANH-CODE-5):** setzt genau eine Zeile bzw. ein Issue um, testet, öffnet den PR und meldet ihn. Trifft keine Planungsentscheidungen; offene Fragen kommen als Kommentar ins Issue und werden Peter genannt.
 - **Merge (ANH-MERGE):** mergt einen von Peter freigegebenen PR als Merge-Commit; ändert nichts am PR.
-- **Wechsel** der Rolle nur über eine Übergabe und einen neuen Thread. Alles läuft als Claude-Threads, es gibt keinen Mischbetrieb mit anderen Werkzeugen.
+- **Wechsel** der Rolle nur über eine Übergabe und einen neuen Thread. Ab Welle 28 der Feinplanung 1.5 gilt Mischbetrieb: Welche Zeile OpenHands umsetzt, steht in der Feinplanung; alles andere läuft als Claude-Threads.
 
 ## Claude-Projekte mit Threads
 

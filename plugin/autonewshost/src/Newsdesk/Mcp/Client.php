@@ -61,11 +61,12 @@ final class Client {
 	 * Client for an address and token.
 	 *
 	 * @param string $url     Address (https).
-	 * @param string $token   Bearer token.
+	 * @param string $token   Token.
 	 * @param int    $timeout Seconds per call.
+	 * @param string $scheme  Word before the token, "Bearer" or "Key".
 	 */
-	public static function for_server( string $url, string $token = '', int $timeout = 30 ): self {
-		return new self( new Transport( $url, $token, $timeout ) );
+	public static function for_server( string $url, string $token = '', int $timeout = 30, string $scheme = 'Bearer' ): self {
+		return new self( new Transport( $url, $token, $timeout, true, $scheme ) );
 	}
 
 	/**

@@ -60,8 +60,8 @@ final class Catalog {
 				'run_cap_rule'    => 'price_before_run',
 				'require_run_cap' => true,
 				'external'        => array(
-					'purpose'     => __( 'Lets an AI provider look up fal.ai models and prices. Tools that start paid runs are off by default.', 'autonewshost' ),
-					'data'        => __( 'Search terms and model names the AI provider sends to the connector.', 'autonewshost' ),
+					'purpose'     => __( 'Lets an AI provider look up fal.ai models and prices, signed in with the key of the fal connection. Tools that cost money or change the library are off by default, tools that delete are never sent.', 'autonewshost' ),
+					'data'        => __( 'The key of the fal connection, and search terms and model names the AI provider sends to the connector.', 'autonewshost' ),
 					'terms_url'   => 'https://fal.ai/terms',
 					'privacy_url' => 'https://fal.ai/privacy',
 				),

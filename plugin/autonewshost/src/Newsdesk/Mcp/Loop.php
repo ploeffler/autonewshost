@@ -18,6 +18,7 @@ use Autonewshost\Newsdesk\AI\Tools;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connectors\Budget;
+use Autonewshost\Newsdesk\Connectors\FalConnector;
 use Autonewshost\Newsdesk\Connectors\Repository;
 
 defined( 'ABSPATH' ) || exit;
@@ -31,7 +32,7 @@ final class Loop {
 	public const MAX_RESULT = 6000;
 
 	/**
-	 * Replaces the client factory (tests). Receives (url, token), returns a Client.
+	 * Replaces the client factory (tests). Receives (url, token, scheme), returns a Client.
 	 *
 	 * @var callable|null
 	 */
@@ -132,14 +133,15 @@ final class Loop {
 				continue; // The old mcp_* fields belong to the providers with a built-in client.
 			}
 			try {
-				$client = self::$factory ? ( self::$factory )( $config['url'], $config['token'] ) : Client::for_server( $config['url'], $config['token'], 30 );
+				$scheme = $config['scheme'] ?? 'Bearer';
+				$client = self::$factory ? ( self::$factory )( $config['url'], $config['token'], $scheme ) : Client::for_server( $config['url'], $config['token'], 30, $scheme );
 				$listed = $client->list_tools();
 			} catch ( AiException $e ) {
 				unset( $e );
 				continue;
 			}
 			foreach ( $listed as $tool ) {
-				if ( ! in_array( $tool->name, $config['tools'], true ) ) {
+				if ( ! in_array( $tool->name, array_merge( $config['tools'], $config['paid_tools'] ?? array() ), true ) ) {
 					continue;
 				}
 				$fn               = self::function_name( $config['name'], $tool->name, $functions );
@@ -221,6 +223,14 @@ final class Loop {
 			$used[ $id ]['reserved'] = true;
 		}
 		$used[ $id ]['calls'] = $count + 1;
+		if ( $connector && in_array( $fn['tool'], $config['paid_tools'] ?? array(), true ) ) {
+			$refusal = FalConnector::refusal( $connector );
+			if ( '' !== $refusal ) {
+				$entry['excerpt'] = $refusal;
+				return array( 'Error: the limit for paid runs does not allow this.', $entry );
+			}
+			FalConnector::book( $connector );
+		}
 		try {
 			$result = $fn['client']->call_tool( $fn['tool'], $call['args'] );
 		} catch ( AiException $e ) {

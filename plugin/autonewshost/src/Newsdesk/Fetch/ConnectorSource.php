@@ -15,6 +15,7 @@ namespace Autonewshost\Newsdesk\Fetch;
 use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use Autonewshost\Newsdesk\Connectors\Connector;
+use Autonewshost\Newsdesk\Connectors\FalConnector;
 use Autonewshost\Newsdesk\Connectors\Repository;
 use Autonewshost\Newsdesk\Mcp\Client;
 use Autonewshost\Newsdesk\Mcp\Tool;
@@ -125,7 +126,8 @@ final class ConnectorSource {
 	private static function candidates( string $purpose ): array {
 		$list = array();
 		foreach ( Repository::all() as $c ) {
-			if ( null === $c->config() || ! Budget::allows( $c ) ) {
+			// fal searches its own models and library, never the web.
+			if ( FalConnector::applies( $c ) || null === $c->config() || ! Budget::allows( $c ) ) {
 				continue;
 			}
 			if ( self::pick_name( $c->allowed(), $purpose ) ) {

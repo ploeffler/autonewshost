@@ -12,7 +12,8 @@ use Autonewshost\Newsdesk\Connections\Currency;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Holds a token; never print it. Use mask() for every message.
+ * Holds a token; never print it. Use mask() for every message. A connector of fal uses the key of the fal
+ * connection instead, see credential().
  */
 final class Connector {
 
@@ -31,6 +32,7 @@ final class Connector {
 	 * @param int    $max_calls  Tool calls in one check (0 = off).
 	 * @param string $cost_limit Cost limit per day in the site currency (empty or 0 = off).
 	 * @param string $run_cap    Highest price of one service run in US dollars.
+	 * @param bool   $extended   fal only: the administration allows tools that cost money or change the library.
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -44,17 +46,58 @@ final class Connector {
 		public readonly int $per_day = 0,
 		public readonly int $max_calls = 5,
 		public readonly string $cost_limit = '',
-		public readonly string $run_cap = '0.5'
+		public readonly string $run_cap = '0.5',
+		public readonly bool $extended = false
 	) {}
 
 	/**
-	 * Names of the allowed tools.
+	 * Names on the allow-list, as entered.
+	 *
+	 * @return string[]
+	 */
+	public function listed(): array {
+		$names = preg_split( '/[\s,;]+/', $this->tools ) ?: array();
+		return array_values( array_unique( array_filter( array_map( static fn( string $n ): string => (string) preg_replace( '/[^A-Za-z0-9_.\-]/', '', $n ), $names ) ) ) );
+	}
+
+	/**
+	 * Names of the tools any provider may get. Paid tools are never among them, see paid().
+	 * At fal only known tools count, and changing ones only with the switch.
 	 *
 	 * @return string[]
 	 */
 	public function allowed(): array {
-		$names = preg_split( '/[\s,;]+/', $this->tools ) ?: array();
-		return array_values( array_unique( array_filter( array_map( static fn( string $n ): string => (string) preg_replace( '/[^A-Za-z0-9_.\-]/', '', $n ), $names ) ) ) );
+		if ( ! FalConnector::applies( $this ) ) {
+			return $this->listed();
+		}
+		$known = $this->extended ? array_merge( FalConnector::LOOKUP, FalConnector::CHANGE ) : FalConnector::LOOKUP;
+		return array_values( array_intersect( $this->listed(), $known ) );
+	}
+
+	/**
+	 * Paid tools that are switched on. Only the tool loop of the plugin may use them, because only
+	 * there each run can be checked against the limits before it starts.
+	 *
+	 * @return string[]
+	 */
+	public function paid(): array {
+		return FalConnector::applies( $this ) && $this->extended ? array_values( array_intersect( $this->listed(), FalConnector::PAID ) ) : array();
+	}
+
+	/**
+	 * What the connector signs in with: the key of the fal connection ("Key"), else its own token ("Bearer").
+	 *
+	 * @return array{token:string,scheme:string}
+	 */
+	public function credential(): array {
+		$connection = FalConnector::connection( $this );
+		return $connection ? array(
+			'token'  => $connection->get( 'key' ),
+			'scheme' => 'Key',
+		) : array(
+			'token'  => $this->token,
+			'scheme' => 'Bearer',
+		);
 	}
 
 	/**
@@ -69,16 +112,18 @@ final class Connector {
 	 * Complete settings in the shape the providers use, or null when the connector must not run:
 	 * it needs to be on, https, a token, an allow-list and all limits (checks, calls, cost).
 	 *
-	 * @return array{id:string,url:string,name:string,token:string,tools:string[],per_day:int,max_calls:int,cost_limit_usd:float,run_cap:float}|null
+	 * @return array{id:string,url:string,name:string,token:string,scheme:string,tools:string[],paid_tools:string[],per_day:int,max_calls:int,cost_limit_usd:float,run_cap:float}|null
 	 */
 	public function config(): ?array {
 		$tools = $this->allowed();
+		$paid  = $this->paid();
+		$auth  = $this->credential();
 		$cost  = $this->cost_limit_usd();
 		$def   = Catalog::get( $this->service );
 		if ( $def && ! empty( $def['require_run_cap'] ) && (float) str_replace( ',', '.', $this->run_cap ) <= 0 ) {
 			return null; // Paid service: a price cap per run is mandatory.
 		}
-		if ( ! $this->enabled || 'https' !== strtolower( (string) wp_parse_url( $this->url, PHP_URL_SCHEME ) ) || '' === $this->token || ! $tools || $this->per_day < 1 || $this->max_calls < 1 || $cost <= 0 ) {
+		if ( ! $this->enabled || 'https' !== strtolower( (string) wp_parse_url( $this->url, PHP_URL_SCHEME ) ) || '' === $auth['token'] || ( ! $tools && ! $paid ) || $this->per_day < 1 || $this->max_calls < 1 || $cost <= 0 ) {
 			return null;
 		}
 		$name = (string) preg_replace( '/[^A-Za-z0-9_-]/', '', $this->name );
@@ -86,8 +131,10 @@ final class Connector {
 			'id'             => $this->id,
 			'url'            => $this->url,
 			'name'           => '' !== $name ? $name : 'tools',
-			'token'          => $this->token,
+			'token'          => $auth['token'],
+			'scheme'         => $auth['scheme'],
 			'tools'          => $tools,
+			'paid_tools'     => $paid,
 			'per_day'        => $this->per_day,
 			'max_calls'      => $this->max_calls,
 			'cost_limit_usd' => $cost,
@@ -101,7 +148,10 @@ final class Connector {
 	 * @param string $text Message.
 	 */
 	public function mask( string $text ): string {
-		return strlen( $this->token ) >= 4 ? str_replace( $this->token, '***', $text ) : $text;
+		foreach ( array( $this->token, $this->credential()['token'] ) as $secret ) {
+			$text = strlen( $secret ) >= 4 ? str_replace( $secret, '***', $text ) : $text;
+		}
+		return $text;
 	}
 
 	/**
@@ -140,7 +190,8 @@ final class Connector {
 			max( 0, (int) ( $a['per_day'] ?? 0 ) ),
 			max( 0, (int) ( $a['max_calls'] ?? 5 ) ),
 			(string) ( $a['cost_limit'] ?? '' ),
-			(string) ( $a['run_cap'] ?? '0.5' )
+			(string) ( $a['run_cap'] ?? '0.5' ),
+			(bool) ( $a['extended'] ?? false )
 		);
 	}
 }

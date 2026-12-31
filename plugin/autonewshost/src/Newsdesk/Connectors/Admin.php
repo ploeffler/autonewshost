@@ -57,6 +57,7 @@ final class Admin {
 			'max_calls'  => max( 0, (int) ( $f['max_calls'] ?? 0 ) ),
 			'cost_limit' => self::number( (string) ( $f['cost_limit'] ?? '' ) ),
 			'run_cap'    => self::number( (string) ( $f['run_cap'] ?? '' ) ),
+			'extended'   => ! empty( $post['extended'] ),
 		);
 		if ( null === Catalog::get( $k->service ) || '' === (string) ( Catalog::get( $k->service )['url'] ?? '' ) ) {
 			$changes['url'] = esc_url_raw( trim( (string) ( $f['url'] ?? $k->url ) ) );
@@ -111,7 +112,8 @@ final class Admin {
 	 * @return string[] Lines of text.
 	 */
 	public static function warning_lines( Connector $k ): array {
-		$k     = \Autonewshost\Newsdesk\OAuth\Link::placeholder( $k );
+		$key   = null !== FalConnector::connection( $k );
+		$k     = $key ? $k : \Autonewshost\Newsdesk\OAuth\Link::placeholder( $k );
 		$entry = Inspect::inspect_connector_offline( $k );
 		$lines = array();
 		foreach ( Inspect::lines(
@@ -125,11 +127,16 @@ final class Admin {
 			}
 		}
 		$def = Catalog::get( $k->service );
-		if ( $def && 'oauth' === ( $def['auth'] ?? '' ) && ! ( \Autonewshost\Newsdesk\OAuth\Link::linked( $k->id ) && \Autonewshost\Newsdesk\OAuth\Store::get( $k->id )['token'] ) ) {
+		if ( ! $key && $def && 'oauth' === ( $def['auth'] ?? '' ) && ! ( \Autonewshost\Newsdesk\OAuth\Link::linked( $k->id ) && \Autonewshost\Newsdesk\OAuth\Store::get( $k->id )['token'] ) ) {
 			$lines[] = __( 'This service needs a sign-in (OAuth). Sign in below; until then the connector stays off here (OpenHands can use it if it is set up there).', 'autonewshost' );
 		}
 		if ( $def && ! empty( $def['require_run_cap'] ) && (float) str_replace( ',', '.', $k->run_cap ) <= 0 ) {
 			$lines[] = __( 'This service costs money per run: a highest price per run is required.', 'autonewshost' );
+		}
+		$dropped = array_diff( $k->listed(), $k->allowed(), $k->paid() );
+		if ( $dropped ) {
+			/* translators: %s: names of tools */
+			$lines[] = sprintf( __( 'These tools are on the list but are not sent: %s. At fal, tools that cost money or change the library need the switch, and tools that delete are never sent.', 'autonewshost' ), implode( ', ', $dropped ) );
 		}
 		if ( null === $k->config() && $k->enabled ) {
 			$lines[] = __( 'Not complete: it needs an https address, a token, allowed tools and all limits (checks per day, calls per check, cost per day). Until then it does not run.', 'autonewshost' );
@@ -291,7 +298,7 @@ final class Admin {
 			self::back( false, __( 'Connector not found.', 'autonewshost' ) );
 			return;
 		}
-		Checks::put( 'connector:' . $k->id, self::KIND, Inspect::inspect_connector( \Autonewshost\Newsdesk\OAuth\Link::resolve( $k ) ) );
+		Checks::put( 'connector:' . $k->id, self::KIND, Inspect::inspect_connector( FalConnector::connection( $k ) ? $k : \Autonewshost\Newsdesk\OAuth\Link::resolve( $k ) ) );
 		self::back( true, __( 'Connector checked.', 'autonewshost' ), $k->id );
 	}
 
@@ -411,7 +418,8 @@ final class Admin {
 				$users[] = $conn->label;
 			}
 		}
-		$id = 'fc-conn-' . $k->id;
+		$id  = 'fc-conn-' . $k->id;
+		$fal = FalConnector::connection( $k );
 		?>
 		<section class="fc-panel" role="tabpanel" id="<?php echo esc_attr( $id ); ?>" aria-labelledby="fc-conn-tab-<?php echo esc_attr( $k->id ); ?>"<?php echo $selected ? '' : ' hidden'; ?>>
 			<h3><?php echo esc_html( $k->label ); ?> <small>(<?php echo esc_html( $def ? (string) $def['name'] : __( 'own connector', 'autonewshost' ) ); ?>)</small></h3>
@@ -439,13 +447,33 @@ final class Admin {
 						<?php endif; ?></td></tr>
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-name"><?php esc_html_e( 'Name of the server', 'autonewshost' ); ?></label></th>
 						<td><input type="text" class="regular-text" id="<?php echo esc_attr( $id ); ?>-name" name="f[name]" value="<?php echo esc_attr( $k->name ); ?>"></td></tr>
+					<?php if ( $fal ) : ?>
+					<tr><th scope="row"><?php esc_html_e( 'Sign-in', 'autonewshost' ); ?></th>
+						<td>
+							<?php
+							/* translators: %s: name of the fal connection */
+							echo esc_html( sprintf( __( 'Uses the key of the fal connection "%s". No token or sign-in of its own is needed. The key is sent to every AI provider this connector is assigned to.', 'autonewshost' ), $fal->label ) );
+							?>
+						</td></tr>
+					<?php else : ?>
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-token"><?php esc_html_e( 'Token (bearer)', 'autonewshost' ); ?></label></th>
 						<td><input type="password" class="regular-text" id="<?php echo esc_attr( $id ); ?>-token" name="f[token]" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' === $k->token ? '' : __( 'saved – leave empty to keep it', 'autonewshost' ) ); ?>">
 						<?php if ( '' !== $k->token ) : ?>
 							<label><input type="checkbox" name="clear_token" value="1"> <?php esc_html_e( 'Delete the saved token', 'autonewshost' ); ?></label>
 						<?php endif; ?></td></tr>
+					<?php endif; ?>
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-tools"><?php esc_html_e( 'Allowed tools, comma separated (only these can run)', 'autonewshost' ); ?></label></th>
 						<td><input type="text" class="large-text" id="<?php echo esc_attr( $id ); ?>-tools" name="f[tools]" value="<?php echo esc_attr( $k->tools ); ?>"></td></tr>
+					<?php if ( FalConnector::applies( $k ) ) : ?>
+					<tr><th scope="row"><?php esc_html_e( 'Paid and changing tools', 'autonewshost' ); ?></th>
+						<td><label><input type="checkbox" name="extended" value="1" <?php checked( $k->extended ); ?>> <?php esc_html_e( 'Allow tools on the list that cost money or change the library', 'autonewshost' ); ?></label>
+							<p class="description">
+								<?php
+								/* translators: 1: tools that change something, 2: tools that cost money */
+								echo esc_html( sprintf( __( 'Changing: %1$s. Paid: %2$s. Paid tools only run with Ollama and OpenAI-compatible connections, within the limits for fal pictures; each run counts with the highest price per run, the real price at fal can differ. Tools that delete are never sent.', 'autonewshost' ), implode( ', ', FalConnector::CHANGE ), implode( ', ', FalConnector::PAID ) ) );
+								?>
+							</p></td></tr>
+					<?php endif; ?>
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-day"><?php esc_html_e( 'Checks with this connector per day (0 = off)', 'autonewshost' ); ?></label></th>
 						<td><input type="number" min="0" step="1" class="small-text" id="<?php echo esc_attr( $id ); ?>-day" name="f[per_day]" value="<?php echo esc_attr( (string) $k->per_day ); ?>"></td></tr>
 					<tr><th scope="row"><label for="<?php echo esc_attr( $id ); ?>-calls"><?php esc_html_e( 'Most tool calls in one check (0 = off)', 'autonewshost' ); ?></label></th>
@@ -457,7 +485,12 @@ final class Admin {
 				</table>
 				<?php submit_button( __( 'Save', 'autonewshost' ), 'primary', 'submit', false ); ?>
 			</form>
-			<?php \Autonewshost\Newsdesk\OAuth\Admin::render_box( $k ); ?>
+			<?php
+			// A sign-in stored earlier stays, so it can still be revoked here.
+			if ( ! $fal || \Autonewshost\Newsdesk\OAuth\Link::linked( $k->id ) ) {
+				\Autonewshost\Newsdesk\OAuth\Admin::render_box( $k );
+			}
+			?>
 			<?php if ( null !== $check ) : ?>
 				<ul class="fc-rights">
 					<?php
