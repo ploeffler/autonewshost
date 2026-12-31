@@ -38,7 +38,7 @@ Die Nummern schließen an 1.5 an.
 - S-A berührt viele Skripte der Redaktion und läuft deshalb zuerst.
 - E-B braucht die Anmeldung aus E-A.
 - V-C und V-D bauen auf der gemeinsamen Schicht V-B auf. V-E ändert `Render/Avatar/` und kommt nach Z-C.
-- M-A ändert `src/Startbild/` und `sendungen.js` und kommt deshalb nach Z-B und K-B.
+- M-A ändert `src/Startbild/` und `sendungen.js` und kommt deshalb nach Z-B und K-B. Teil B von #460 (#481) muss vorher gemergt sein.
 - F-A und Z-C ändern beide `Render/Avatar/` und laufen nacheinander.
 - K-A, Z-A, T-B und K-B ändern `Script/` und liegen in verschiedenen Wellen.
 
@@ -48,7 +48,7 @@ Die Nummern schließen an 1.5 an.
 |---|---|---|---|---|---|
 | `assets/redaktion/` (mehrere Skripte ohne `sendungen.js`, `redaktion.css`) | S-A | – | – | – | – |
 | `assets/redaktion/sendungen.js`, `src/Rest/Sendungen*.php` | K-A | Z-A | T-B | K-B | M-A |
-| `assets/redaktion/startbilder.js`, `src/Startbild/` | S-A | – | Z-B | – | M-A |
+| `assets/redaktion/startbilder.js`, `src/Startbild/`, `src/Rest/Startbilder.php` | S-A (nur Skript) | – | Z-B | – | M-A |
 | `assets/redaktion/app.js`, `src/Redaktion/` | – | P-A | – | – | – |
 | `assets/redaktion/redaktion.js`, `src/Newsroom/` | – | – | F-A | – | – |
 | `src/Script/`, `src/Show/`, `assets/show-formats/` | K-A | Z-A | T-B | K-B | – |
@@ -168,6 +168,7 @@ Jeweils einzeln, erst wenn es so weit ist:
 | Bezahlter Versuch OpenAI, höchstens 1 USD | V-D |
 | Zweiter Versuch mit zwei Stimmen | Z-C |
 | Probefolgen ansehen (#463, #465) | Gesamtabnahme |
+| Freiwillig: bezahlter Versuch, ob das Bildmodell den Platz in der Szene trifft (#482) | M-A |
 
 ## 8. Gesamtabnahme
 
