@@ -1,6 +1,6 @@
 # Clip aus einer Meldung
 
-Ein kurzer Clip zu **einer** Meldung, ohne Sendung und Folge: gesprochener KI-Hinweis, Kernsatz, Quelle und Einordnung, eingebrannte Untertitel, Quellen und die KI-Kennzeichnung im Bild. 9:16 (Vorgabe) oder 16:9, Zieldauer 15 Sekunden (10 bis 20, der Hinweis zählt mit). Veröffentlicht wird hier nichts.
+Ein kurzer Clip zu **einer** Meldung, ohne Sendung und Folge: gesprochener KI-Hinweis, Kernsatz, Quelle und Einordnung, eingebrannte Untertitel, Quellen und die KI-Kennzeichnung im Bild. 9:16 (Vorgabe) oder 16:9, Zieldauer 15 Sekunden (10 bis 20, der Hinweis zählt mit). Erzeugt und freigegeben wird an der Meldung im Redaktionsbereich („Clip zu dieser Meldung“); mit den Clips einer Folge hat er nichts zu tun.
 
 ## Wann ein Clip möglich ist
 
@@ -20,13 +20,22 @@ Die Meldung ist geprüft und nicht zurückgehalten, ihre Einordnung lässt sich 
 
 Ein gescheiterter Clip wird nie von selbst neu bezahlt. Ist unklar, ob eine bezahlte Bestellung angekommen ist, zählt sie als bezahlt und wird nicht wiederholt.
 
+## Freigabe und Veröffentlichung
+
+Ohne Freigabe sieht den Clip nur die Redaktion; für Besucher ist auch die Datei nicht abrufbar. Freigeben und zurückziehen darf, wer Folgen freigeben darf (`anh_approve_episodes`) und im Ressort veröffentlichen darf. Freigegeben wird genau das angesehene Video; die Meldung braucht einen Beitrag.
+
+- **Beitrag:** Der Clip wird mit KI-Kennzeichnung und Quellen unter dem Text ausgegeben (Filter `the_content`), der gespeicherte Beitrag bleibt unverändert. Er erscheint erst, wenn der Beitrag veröffentlicht ist.
+- **Kanäle:** nur die angehakten, über die vorhandenen Versandwege (Mastodon, Bluesky, YouTube, Telegram). Gesendet wird im Hintergrund (`anh_clip_send`). Ein Fehlschlag wird nicht von selbst wiederholt. Ist unklar, ob ein Post angekommen ist, wird er nicht noch einmal gesendet.
+- **Zurückziehen:** Der Clip verschwindet aus dem Beitrag, Posts werden gelöscht, soweit der Kanal das kann; sonst zeigt die Meldung, was von Hand zu löschen ist.
+
 ## Nach der Korrektur einer Meldung
 
-Ändern sich Text, Einordnung, Belege oder Quellen der Meldung, ist ein fertiger Clip als **veraltet** markiert, und ein geschriebener Text muss neu geschrieben werden.
+Ändern sich Text, Einordnung, Belege oder Quellen der Meldung, ist ein fertiger Clip als **veraltet** markiert, und ein geschriebener Text muss neu geschrieben werden. Ein veralteter Clip ist sofort nicht mehr öffentlich, und seine Posts werden wie beim Zurückziehen gelöscht. Dasselbe gilt, wenn der Beitrag nicht mehr veröffentlicht ist.
 
 ## Technik
 
 - Datensatz je Redaktion und Meldung in der Option `anh_clip_{redaktion}_{meldung}`, Vorgaben in `anh_clip_settings_{redaktion}`. Aufträge vom Typ `clip`, Hintergrundlauf `anh_clip`.
 - Fertige Dateien liegen geschützt in `uploads/anh-meldungsclips` (Filter `anh_meldung_clips_dir`), nicht in der Mediathek, und sind nur über REST mit Anmeldung abrufbar. Aufräumen entfernt Clips gelöschter Redaktionen und Meldungen, die Deinstallation alle.
 - REST unter `autonewshost/v1`: `GET/POST /redaktion/{newsroom}/clip`, `GET /redaktion/{newsroom}/meldungen/{id}/clip`, `POST …/clip/text`, `…/clip/sprechtext`, `…/clip/bestellen`, `GET …/clip/datei`, `…/clip/untertitel`.
-- Für die Freigabe (Folgezeile): `Autonewshost\Clip\Actions::file( $newsroom, $event, Files::VIDEO )` liefert das Video, `Actions::outdated()` sagt, ob es veraltet ist.
+- Für Freigebende: `POST …/meldungen/{id}/clip/freigeben` (`video`, `channels`) und `…/clip/zuruecknehmen`. Öffentlich, aber nur bei freigegebenem, aktuellem Clip mit veröffentlichtem Beitrag: `GET /meldungsclip/{newsroom}/{id}/video` und `…/untertitel`.
+- Der Beitrag trägt das Meta `_anh_clip` (`redaktion:meldung`), jeder Kanal-Post steht in der Option `anh_clip_post_{redaktion}_{meldung}_{kanal}`.

@@ -9,6 +9,7 @@ use Autonewshost\Ai\FakeAi;
 use Autonewshost\Clip\Actions;
 use Autonewshost\Clip\Files;
 use Autonewshost\Clip\Record;
+use Autonewshost\Clip\Release;
 use Autonewshost\Clip\Settings;
 use Autonewshost\Newsroom\Actor;
 
@@ -79,6 +80,22 @@ trait ClipSetup {
 				),
 			)
 		);
+	}
+
+	/**
+	 * A finished clip of the present story with a post; {video} is the id of the video.
+	 *
+	 * @return int The post.
+	 */
+	protected function clip_releasable(): int {
+		$this->clip_written();
+		$this->clip_finished();
+		$post = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		update_post_meta( $post, '_anh_nd_event_id', 1 );
+		$record             = Record::update( $this->ids['home'], 1, array( 'status' => Record::DONE ) );
+		$record             = Record::update( $this->ids['home'], 1, array( 'media' => array( 'basis' => $record['basis'] ) + $record['media'] ) );
+		$this->ids['video'] = Release::version( $record['media']['folder'] );
+		return $post;
 	}
 
 	/**

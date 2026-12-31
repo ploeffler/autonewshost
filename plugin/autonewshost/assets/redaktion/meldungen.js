@@ -12,7 +12,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, CheckboxControl, Modal, SelectControl, TextControl } = wp.components;
+	const { Button, CheckboxControl, Modal, SelectControl, TextControl, TextareaControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Header, List, Form, Loading, Failure, useData, link, go, can, notify } = api;
 	const AREA = 'meldungen';
@@ -53,6 +53,9 @@
 .anh-m-more[open] > summary::before { content: "–"; }
 .anh-m-text { display: flex; flex-direction: column; gap: 12px; max-width: 70ch; overflow-wrap: anywhere; }
 .anh-m-image { max-width: 300px; height: auto; border-radius: 14px; }
+.anh-m-clip { display: block; align-self: flex-start; width: auto; max-width: 100%; max-height: 480px; border-radius: 14px; }
+.anh-m-channels { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.anh-m-channels legend { margin-bottom: 8px; font-weight: 600; }
 .anh-m-details { display: flex; flex-direction: column; gap: 20px; }
 .anh-m-details > div { display: flex; flex-direction: column; gap: 8px; }
 .anh-m-details h3 { margin: 0; font-size: 17px; }
@@ -905,7 +908,339 @@
 		);
 	}
 
-	function Story( { id } ) {
+	const CLIP_STATES = {
+		queued: __( 'The clip is waiting to be made.', 'autonewshost' ),
+		running: __( 'The clip is being made.', 'autonewshost' ),
+		failed: __( 'The clip could not be made.', 'autonewshost' ),
+	};
+	const CLIP_POSTS = {
+		queued: __( 'Waits to be sent', 'autonewshost' ),
+		sending: __( 'Being sent', 'autonewshost' ),
+		published: __( 'Published', 'autonewshost' ),
+		failed: __( 'Sending failed', 'autonewshost' ),
+		unknown: __( 'It may have arrived. Please look there.', 'autonewshost' ),
+		recall: __( 'Being taken back', 'autonewshost' ),
+		withdrawn: __( 'Taken back', 'autonewshost' ),
+		kept: __( 'Still online. Delete it by hand.', 'autonewshost' ),
+		cancelled: __( 'Not sent', 'autonewshost' ),
+	};
+	const FORMAT_NAMES = { '9:16': __( 'Upright (9:16)', 'autonewshost' ), '16:9': __( 'Landscape (16:9)', 'autonewshost' ) };
+
+	/* Amounts of the offer are millionths of a US dollar. */
+	const usd = ( micro ) => ( micro / 1000000 ).toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 } ) + ' USD';
+
+	/* A video cannot send headers: the nonce goes into the address. */
+	const withNonce = ( url ) => url + ( url.includes( '?' ) ? '&' : '?' ) + '_wpnonce=' + encodeURIComponent( wp.apiFetch.nonceMiddleware.nonce );
+
+	const choiceOptions = ( list, first ) => [ ...( first ? [ first ] : [] ), ...Object.entries( list ).map( ( [ value, label ] ) => ( { value, label } ) ) ];
+
+	/* Presenter, studio, format and length, for one clip and as the choice of the newsroom. */
+	function ClipChoice( { choices: offered, value, onChange } ) {
+		const change = ( name ) => ( next ) => onChange( { ...value, [ name ]: next } );
+		const select = ( name, label, options ) =>
+			el( SelectControl, { label, value: String( value[ name ] ), options, onChange: change( name ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } );
+		return el(
+			'div',
+			{ className: 'anh-m-filters' },
+			select( 'person', __( 'Presenter', 'autonewshost' ), choiceOptions( offered.people, Number( value.person ) ? null : { value: '0', label: __( 'Please choose', 'autonewshost' ), disabled: true } ) ),
+			select( 'studio', __( 'Studio', 'autonewshost' ), choiceOptions( offered.studios, { value: '0', label: __( 'Standard studio', 'autonewshost' ) } ) ),
+			select( 'format', __( 'Format', 'autonewshost' ), offered.formats.map( ( format ) => ( { value: format, label: FORMAT_NAMES[ format ] } ) ) ),
+			el( TextControl, {
+				type: 'number',
+				label: __( 'Length in seconds', 'autonewshost' ),
+				min: offered.seconds[ 0 ],
+				max: offered.seconds[ 1 ],
+				value: value.seconds,
+				onChange: change( 'seconds' ),
+				__nextHasNoMarginBottom: true,
+				__next40pxDefaultSize: true,
+			} )
+		);
+	}
+
+	const chosenOf = ( from ) => ( { person: from.person, studio: from.studio, format: from.format, seconds: from.seconds } );
+
+	/* Person, studio, format, length and daily limit of the newsroom. */
+	function ClipSettings( { data, save } ) {
+		const [ value, setValue ] = useState( data.settings );
+		return el(
+			More,
+			{ label: __( 'Settings for clips of this newsroom', 'autonewshost' ) },
+			el(
+				'div',
+				{ className: 'anh-m-section' },
+				el( ClipChoice, { choices: data.choices, value, onChange: setValue } ),
+				el(
+					'div',
+					{ className: 'anh-m-fields' },
+					el( TextControl, {
+						type: 'number',
+						min: 0,
+						step: '0.01',
+						label: __( 'Daily limit in US dollars', 'autonewshost' ),
+						help: __( 'Without a limit no clips can be made.', 'autonewshost' ),
+						value: value.daily_usd,
+						onChange: ( daily ) => setValue( { ...value, daily_usd: daily } ),
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} )
+				),
+				el( 'div', { className: 'anh-r-actions' }, el( Act, { label: __( 'Save settings', 'autonewshost' ), run: () => save( value ) } ) )
+			)
+		);
+	}
+
+	/* The spoken text and what it would cost. */
+	function ClipOrder( { data, send } ) {
+		const { clip } = data;
+		const [ core, setCore ] = useState( clip ? clip.core : '' );
+		const [ choice, setChoice ] = useState( chosenOf( data.defaults ) );
+		useEffect( () => {
+			setCore( clip ? clip.core : '' );
+			setChoice( chosenOf( data.defaults ) );
+		}, [ clip && clip.core, clip && clip.text ] );
+		const changed = clip && ( core !== clip.core || Object.entries( chosenOf( data.defaults ) ).some( ( [ name, old ] ) => String( choice[ name ] ) !== String( old ) ) );
+		const quote = clip && clip.quote;
+		const price = () =>
+			quote.estimate === null
+				? __( 'OpenHands names no price in advance. The limits of its connection apply.', 'autonewshost' )
+				: /* translators: 1: expected price, 2: highest price. */
+				  sprintf( __( 'Expected price %1$s, at most %2$s.', 'autonewshost' ), usd( quote.estimate ), usd( quote.most ) );
+		const again = clip && ( clip.status === 'failed' || clip.status === 'done' );
+		const orderable = clip && ! changed && ! clip.stale_text && ! clip.too_long && quote && quote.way;
+		return el(
+			'div',
+			{ className: 'anh-m-section' },
+			el( ClipChoice, { choices: data.choices, value: choice, onChange: setChoice } ),
+			clip &&
+				el(
+					'div',
+					{ className: 'anh-m-fields' },
+					el( TextareaControl, {
+						label: __( 'Core sentence', 'autonewshost' ),
+						help: __( 'Only this part can be changed. Numbers and names must be in the story.', 'autonewshost' ),
+						value: core,
+						onChange: setCore,
+						rows: 3,
+						__nextHasNoMarginBottom: true,
+					} )
+				),
+			clip && el( 'p', { className: 'anh-m-text' }, el( 'strong', null, __( 'Spoken text:', 'autonewshost' ) + ' ' ), clip.text ),
+			/* translators: %s: number of seconds. */
+			clip && el( 'p', { className: 'anh-m-soft' }, sprintf( __( 'About %s seconds', 'autonewshost' ), Math.round( clip.length ) ) ),
+			clip && clip.stale_text && el( 'p', { className: 'anh-r-note' }, __( 'The story has changed since the text was written. Write it again.', 'autonewshost' ) ),
+			clip && clip.too_long && el( 'p', { className: 'anh-r-note is-error' }, __( 'The text is too long for a clip of 20 seconds. Shorten it.', 'autonewshost' ) ),
+			clip && ! changed && quote && ( quote.way ? el( 'p', null, price() ) : quote.reason && el( 'p', { className: 'anh-r-note' }, quote.reason ) ),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				( ! clip || clip.stale_text ) && el( Act, { variant: 'primary', label: clip ? __( 'Write the text again', 'autonewshost' ) : __( 'Make a clip', 'autonewshost' ), run: () => send( '/text', choice ) } ),
+				changed && el( Act, { variant: 'primary', label: __( 'Save changes', 'autonewshost' ), run: () => send( '/sprechtext', { ...choice, core } ) } ),
+				clip && ! clip.stale_text && el( Act, { variant: 'tertiary', label: __( 'Let the AI write anew', 'autonewshost' ), run: () => send( '/text', choice ) } ),
+				orderable &&
+					el( Ask, {
+						label: again ? __( 'Make the video again', 'autonewshost' ) : __( 'Make the video', 'autonewshost' ),
+						variant: 'primary',
+						question: price() + ( again ? ' ' + __( 'It is paid again. The clip so far is replaced and leaves the post until the new one is released.', 'autonewshost' ) : '' ),
+						onConfirm: () => send( '/bestellen', { quote: quote.id, again: Boolean( again ) } ),
+					} )
+			)
+		);
+	}
+
+	/* The finished video, its release and where it has been sent. */
+	function ClipResult( { data, send } ) {
+		const { clip, can: may } = data;
+		const { video, release, posts } = clip;
+		const [ ticked, setTicked ] = useState( [] );
+		const channels = Object.entries( data.channels || {} );
+		const online = posts.some( ( post ) => [ 'queued', 'sending', 'published', 'unknown' ].includes( post.state ) );
+		return el(
+			'div',
+			{ className: 'anh-m-section' },
+			video &&
+				el(
+					Fragment,
+					null,
+					el( 'video', { key: video.id, className: 'anh-m-clip', src: withNonce( video.url ), controls: true, preload: 'metadata', playsInline: true, 'aria-label': __( 'Clip of this story', 'autonewshost' ) } ),
+					video.outdated && el( 'p', { className: 'anh-r-note is-error' }, __( 'Outdated: the story has changed since this clip was made. It is not shown to visitors.', 'autonewshost' ) ),
+					! video.outdated &&
+						el(
+							'p',
+							null,
+							release
+								? /* translators: 1: time, 2: name of a person. */
+								  sprintf( __( 'Released on %1$s by %2$s.', 'autonewshost' ), when( release.at ), release.person ) + ' '
+								: __( 'Not released. Only the newsroom sees it.', 'autonewshost' ),
+							release && ( release.url ? el( Outside, { href: release.url }, __( 'View post', 'autonewshost' ) ) : __( 'It appears as soon as the post is published.', 'autonewshost' ) )
+						)
+				),
+			video && ! video.outdated && may.release && ! data.post && el( 'p', { className: 'anh-r-note' }, __( 'This story has no post yet. The clip goes into the post.', 'autonewshost' ) ),
+			video &&
+				! video.outdated &&
+				may.release &&
+				data.post &&
+				channels.length > 0 &&
+				el(
+					'fieldset',
+					{ className: 'anh-m-channels' },
+					el( 'legend', null, __( 'Also send to', 'autonewshost' ) ),
+					channels.map( ( [ id, name ] ) =>
+						el( CheckboxControl, {
+							key: id,
+							label: name,
+							checked: ticked.includes( id ),
+							onChange: ( on ) => setTicked( on ? [ ...ticked, id ] : ticked.filter( ( other ) => other !== id ) ),
+							__nextHasNoMarginBottom: true,
+						} )
+					)
+				),
+			posts.length > 0 &&
+				el(
+					'ul',
+					{ className: 'anh-m-list' },
+					posts.map( ( post ) =>
+						el(
+							'li',
+							{ key: post.channel, className: 'anh-m-line' },
+							el( 'strong', null, post.name ),
+							el( 'span', null, CLIP_POSTS[ post.state ] || post.state ),
+							post.url && el( Outside, { href: post.url }, __( 'View post', 'autonewshost' ) ),
+							post.error && el( 'span', { className: 'anh-m-soft' }, post.error )
+						)
+					)
+				),
+			may.release &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					video &&
+						! video.outdated &&
+						data.post &&
+						( ! release || ticked.length > 0 ) &&
+						el( Ask, {
+							label: release ? __( 'Send to the ticked channels', 'autonewshost' ) : __( 'Release clip', 'autonewshost' ),
+							variant: 'primary',
+							question: ticked.length
+								? /* translators: %s: names of channels. */
+								  sprintf( __( 'The clip appears in the post and is sent to: %s.', 'autonewshost' ), channels.filter( ( [ id ] ) => ticked.includes( id ) ).map( ( [ , name ] ) => name ).join( ', ' ) )
+								: __( 'The clip appears in the post. It is not sent to any channel.', 'autonewshost' ),
+							onConfirm: async () => {
+								await send( '/freigeben', { video: video.id, channels: ticked } );
+								setTicked( [] );
+							},
+						} ),
+					( release || online ) &&
+						el( Ask, {
+							label: __( 'Take back', 'autonewshost' ),
+							destructive: true,
+							question: __( 'The clip leaves the post, and posts on channels are deleted where the channel can do that.', 'autonewshost' ),
+							onConfirm: () => send( '/zuruecknehmen', {} ),
+						} )
+				)
+		);
+	}
+
+	/* The clip of one story in one newsroom; not the clips an episode is made of. */
+	function ClipOfStory( { newsroom, id } ) {
+		const root = '/autonewshost/v1/redaktion/' + newsroom;
+		const path = root + '/meldungen/' + id + '/clip';
+		const loaded = useData( path );
+		const [ changed, setChanged ] = useState( null );
+		const data = changed || loaded.data;
+		const status = data && data.clip ? data.clip.status : '';
+		const busy = status === 'queued' || status === 'running';
+		const waiting = Boolean( data && data.clip && data.clip.posts.some( ( post ) => [ 'queued', 'sending', 'recall' ].includes( post.state ) ) );
+
+		// Follows the run in the background.
+		useEffect( () => {
+			if ( ! busy && ! waiting ) {
+				return undefined;
+			}
+			const timer = setTimeout( async () => {
+				try {
+					setChanged( await wp.apiFetch( { path } ) );
+				} catch ( error ) {
+					setChanged( { ...data } ); // Try again.
+				}
+			}, REFRESH );
+			return () => clearTimeout( timer );
+		}, [ data ] );
+
+		if ( ! data ) {
+			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+		}
+
+		async function send( end, input ) {
+			try {
+				setChanged( await wp.apiFetch( { path: path + end, method: 'POST', data: input } ) );
+			} catch ( failure ) {
+				// The offer or the story may have changed meanwhile.
+				wp.apiFetch( { path } ).then( setChanged, () => {} );
+				throw failure;
+			}
+		}
+
+		async function saveSettings( value ) {
+			await wp.apiFetch( { path: root + '/clip', method: 'POST', data: value } );
+			setChanged( await wp.apiFetch( { path } ) );
+			notify( __( 'Saved.', 'autonewshost' ) );
+		}
+
+		const { clip, can: may } = data;
+		return el(
+			Fragment,
+			null,
+			data.locked && el( 'p', { className: 'anh-r-note' }, data.locked ),
+			data.reels.length > 0 &&
+				el(
+					'p',
+					{ className: 'anh-m-line' },
+					__( 'An episode already has a short video about this story:', 'autonewshost' ),
+					data.reels.map( ( reel ) => el( 'a', { key: reel.episode_id, href: link( 'sendungen', 'folgen', reel.episode_id ) }, __( 'Open episode', 'autonewshost' ) ) )
+				),
+			CLIP_STATES[ status ] && el( 'p', { role: 'status', className: status === 'failed' ? 'anh-r-note is-error' : 'anh-r-note' }, CLIP_STATES[ status ], clip.error && ' ' + clip.error ),
+			clip && ( clip.video || clip.posts.length > 0 ) && el( ClipResult, { data, send } ),
+			! busy &&
+				! data.locked &&
+				may.make &&
+				( clip && clip.video && status === 'done'
+					? el( More, { label: __( 'Make a new version', 'autonewshost' ) }, el( ClipOrder, { data, send } ) )
+					: el( ClipOrder, { data, send } ) ),
+			may.settings && el( ClipSettings, { data, save: saveSettings } )
+		);
+	}
+
+	/* With several newsrooms of a story, the chosen one of the frame comes first. */
+	function ClipSection( { newsroom, newsrooms, story } ) {
+		const own = newsrooms.filter( ( entry ) => story.newsrooms.includes( entry.id ) );
+		const [ picked, setPicked ] = useState( 0 );
+		const current = own.find( ( entry ) => entry.id === picked ) || own.find( ( entry ) => entry.id === newsroom ) || own[ 0 ];
+		if ( ! current ) {
+			return null;
+		}
+		return el(
+			Section,
+			{ title: __( 'Clip of this story', 'autonewshost' ) },
+			el( 'p', { className: 'anh-m-soft' }, __( 'A short video about this one story, without a show. It is not one of the clips of an episode.', 'autonewshost' ) ),
+			own.length > 1 &&
+				el(
+					'div',
+					{ className: 'anh-m-filters' },
+					el( SelectControl, {
+						label: __( 'Newsroom', 'autonewshost' ),
+						value: String( current.id ),
+						options: own.map( ( entry ) => ( { value: String( entry.id ), label: entry.name } ) ),
+						onChange: ( value ) => setPicked( Number( value ) ),
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} )
+				),
+			el( ClipOfStory, { key: current.id + ':' + story.id, newsroom: current.id, id: story.id } )
+		);
+	}
+
+	function Story( { id, newsroom, newsrooms } ) {
 		const path = STORIES_PATH + '/' + id;
 		const loaded = useData( path );
 		const [ changed, setChanged ] = useState( null );
@@ -1071,6 +1406,7 @@
 					: el( 'p', { className: 'anh-r-empty' }, __( 'No statements yet. They appear after the check.', 'autonewshost' ) )
 			),
 			story.research && el( CounterResearch, { research: story.research, start: startResearch } ),
+			el( ClipSection, { newsroom, newsrooms, story } ),
 			story.checked_at > 0 &&
 				el( More, { label: __( 'Details of the check', 'autonewshost' ), onOpen: () => setDetails( true ) }, details && el( CheckDetails, { key: round, path: path + '/pruefung' } ) ),
 			post && el( PostImage, { post, path: path + '/bild', create: story.can.image ? createImage : null } ),
@@ -1599,7 +1935,7 @@
 		);
 	}
 
-	api.register( AREA, function ( { newsroom, path } ) {
+	api.register( AREA, function ( { newsroom, newsrooms, path } ) {
 		let page = el( Stories, { newsroom } );
 		if ( path[ 0 ] === TOPICS && path[ 1 ] === 'ki' ) {
 			page = el( Assistant, { newsroom } );
@@ -1608,7 +1944,7 @@
 		} else if ( path[ 0 ] === SHOW ) {
 			page = el( ShowContents, { newsroom, id: path[ 1 ] } );
 		} else if ( path[ 0 ] ) {
-			page = el( Story, { id: encodeURIComponent( path[ 0 ] ) } );
+			page = el( Story, { id: encodeURIComponent( path[ 0 ] ), newsroom, newsrooms } );
 		}
 		return el( Fragment, null, el( 'style', null, STYLES ), page );
 	} );

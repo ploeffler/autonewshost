@@ -15,6 +15,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Reel\Reels;
 use Autonewshost\Rest\Controller;
+use Autonewshost\Social\Core\Channels;
 use Autonewshost\Source\Event;
 use Autonewshost\Source\EventSource;
 use Autonewshost\Source\Provider;
@@ -383,11 +384,57 @@ final class Actions {
 			'stale_text' => $basis !== $record['basis'],
 			'quote'      => array_intersect_key( $quote, array_flip( array( 'way', 'reason', 'estimate', 'most', 'id' ) ) ),
 			'video'      => $media ? array(
+				'id'       => Release::version( $media['folder'] ),
 				'duration' => $media['duration'],
 				'done_at'  => $media['done_at'],
 				'outdated' => $media['basis'] !== $basis,
+				'url'      => rest_url( "autonewshost/v1/redaktion/$newsroom/meldungen/{$story->id}/clip/datei" ),
 			) : null,
+			'release'    => self::released( $newsroom, $record ),
+			'posts'      => self::posts( $newsroom, $story->id ),
 		);
+	}
+
+	/**
+	 * The release of the present video, null without one.
+	 *
+	 * @param int                 $newsroom Newsroom.
+	 * @param array<string,mixed> $record   Record.
+	 * @return array{at:int,person:string,url:string}|null
+	 */
+	private static function released( int $newsroom, array $record ): ?array {
+		$release = $record['release'] ?? array();
+		if ( ! $release || ( $record['media']['folder'] ?? '' ) !== $release['folder'] ) {
+			return null;
+		}
+		$user = get_userdata( (int) $release['user'] );
+		return array(
+			'at'     => (int) $release['at'],
+			'person' => $user ? $user->display_name : '',
+			'url'    => 'publish' === get_post_status( (int) $release['post'] ) ? (string) get_permalink( (int) $release['post'] ) : '',
+		);
+	}
+
+	/**
+	 * The posts of the clip on the channels.
+	 *
+	 * @param int $newsroom Newsroom.
+	 * @param int $event    Story.
+	 * @return array<int,array{channel:string,name:string,state:string,url:string,error:string}>
+	 */
+	private static function posts( int $newsroom, int $event ): array {
+		$list = array();
+		foreach ( Outlets::of( $newsroom, $event ) as $channel => $post ) {
+			$driver = Channels::get( $channel );
+			$list[] = array(
+				'channel' => $channel,
+				'name'    => $driver ? $driver->label() : ( Outlets::TELEGRAM === $channel ? 'Telegram' : $channel ),
+				'state'   => (string) $post['state'],
+				'url'     => (string) $post['url'],
+				'error'   => (string) $post['error'],
+			);
+		}
+		return $list;
 	}
 
 	/**
