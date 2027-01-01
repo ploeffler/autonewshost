@@ -3831,11 +3831,11 @@ msgstr "Munita ffrankata."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:668
 msgid "Each amount must be a number from 0 to 1000. Nothing was saved."
-msgstr ""
+msgstr "Kull ammont irid ikun numru minn 0 sa 1000. Xejn ma ġie salvat."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:705
 msgid "Limits of the counter research saved."
-msgstr ""
+msgstr "Il-limiti tar-riċerka kontra ġew salvati."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:735
 msgid "Key and rights checked."
@@ -4007,11 +4007,11 @@ msgstr "Ħoloq sandbox %1$s u ankra konverżazzjoni %2$s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1029
 msgid "Nothing deleted: the job is unknown or its conversation and folder are not reachable right now."
-msgstr ""
+msgstr "Xejn ma tħassar: il-kompitu mhuwiex magħruf jew il-konversazzjoni u l-folder tiegħu mhumiex aċċessibbli bħalissa."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1031
 msgid "Conversation and working folder of the job are gone."
-msgstr ""
+msgstr "Il-konversazzjoni u l-folder tax-xogħol tal-kompitu sparixxew."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:1068
@@ -4477,7 +4477,7 @@ msgstr "Bħalissa bla ħlas. Il-fornitur jista’ jibdel dan fi kwalunkwe ħin."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2028
 msgid "OpenHands: sandbox and its three conversations"
-msgstr ""
+msgstr "OpenHands: sandbox u t-tliet konversazzjonijiet tiegħu"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2031
 msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
@@ -4485,13 +4485,13 @@ msgstr "Daħħal iċ-ċavetta u ssejvja. Hekk kif OpenHands jaċċettaha, is-ses
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2033
 msgid "Not initialized yet. Initializing creates a sandbox and starts the conversation \"Check\" on it. \"Write\" and \"Video\" start with their first task on the same sandbox."
-msgstr ""
+msgstr "Għadu mhux inizjalizzat. L-inizjalizzazzjoni toħloq sandbox u tibda fuqu l-konversazzjoni „Check”. „Write” u „Video” jibdew bl-ewwel kompitu tagħhom fuq l-istess sandbox."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:2037
 #, php-format
 msgid "Sandbox %s."
-msgstr ""
+msgstr "Sandbox %s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2040
 msgid "Open in OpenHands"
@@ -4500,12 +4500,12 @@ msgstr "Iftaħ f'OpenHands"
 #: src/Newsdesk/Admin/ConnectionsPage.php:2052
 #, php-format
 msgid "%s: not started yet"
-msgstr ""
+msgstr "%s: għadu ma bediex"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2054
 #, php-format
 msgid "%1$s: %2$s, %3$d task(s) so far"
-msgstr ""
+msgstr "%1$s: %2$s, sa issa %3$d kompitu/kompiti"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2071
 msgid "Warm-up at run start:"
@@ -4521,7 +4521,7 @@ msgstr "L-aħħar tentattiv f'%s UTC."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2085
 #, php-format
 msgid "%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run."
-msgstr ""
+msgstr "%1$s qed jistenna tweġiba minn %2$s UTC. Waqt li jistenna, ma tintbagħatlux it-tieni kompitu; tweġiba tard tittieħed mit-tħaddima li jmiss."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2100
 #: assets/redaktion/annahme.js:380
@@ -4548,21 +4548,21 @@ msgstr "Ibni mill-ġdid"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2111
 msgid "Conversations of earlier jobs"
-msgstr ""
+msgstr "Konversazzjonijiet ta' kompiti preċedenti"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2112
 msgid "The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands."
-msgstr ""
+msgstr "L-aħħar kompiti li beda dan il-plugin, kull wieħed bil-konversazzjoni tiegħu. Xejn ma jitħassar waħdu: il-buttuna tneħħi l-konversazzjoni u l-folder tax-xogħol ta' dak il-kompitu wieħed. Konversazzjonijiet eqdem jitneħħew f'OpenHands."
 
 #. translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time
 #: src/Newsdesk/Admin/ConnectionsPage.php:2118
 #, php-format
 msgid "%1$s, job %2$s (%3$s, %5$s): conversation %4$s"
-msgstr ""
+msgstr "%1$s, kompitu %2$s (%3$s, %5$s): konversazzjoni %4$s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2121
 msgid "One of the three fixed conversations: kept."
-msgstr ""
+msgstr "Waħda mit-tliet konversazzjonijiet fissi: tinżamm."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
@@ -4958,45 +4958,45 @@ msgstr "Ħlief munita"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2683
 msgid "Limits of the counter research"
-msgstr ""
+msgstr "Limiti tar-riċerka kontra"
 
 #. translators: 1: searches today, 2: amount today (approx.)
 #: src/Newsdesk/Admin/ConnectionsPage.php:2687
 #, php-format
 msgid "Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story."
-msgstr ""
+msgstr "Illum: %1$d tfittxijiet, %2$s b'kollox għat-tfittxija u t-testi tal-artikli (bejn wieħed u ieħor, ikkonvertiti mid-dollaru Amerikan). Vojt jew 0 = mingħajr limitu; kull redazzjoni għandha l-limitu tagħha, u kull aħbar ukoll."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2695
 msgid "Searches per story and day"
-msgstr ""
+msgstr "Tfittxijiet għal kull aħbar u jum"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2698
 msgid "0 = no limit. Only administrators reach this field."
-msgstr ""
+msgstr "0 = mingħajr limitu. Dan il-qasam jilħqu biss l-amministraturi."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2702
 #, php-format
 msgid "Amount per story and day in %s"
-msgstr ""
+msgstr "Ammont għal kull aħbar u jum f'%s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2705
 msgid "Empty or 0 = no limit."
-msgstr ""
+msgstr "Vojt jew 0 = mingħajr limitu."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2709
 #, php-format
 msgid "Amount of the whole website per day in %s"
-msgstr ""
+msgstr "Ammont tas-sit kollu kuljum f'%s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2712
 msgid "Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom."
-msgstr ""
+msgstr "Vojt jew 0 = mingħajr limitu. Jgħodd fuq l-ammont ta' kull aħbar u ta' kull redazzjoni."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2716
 msgid "Save limits"
-msgstr ""
+msgstr "Ħlief il-limiti"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2726
 msgid "External services"
@@ -6396,11 +6396,11 @@ msgstr "Claude: l-ebda blokk tat-test fit-tweġiba."
 #: src/Newsdesk/AI/OpenAICompatible.php:433
 #, php-format
 msgid "The list of models could not be read (HTTP %d)."
-msgstr ""
+msgstr "Il-lista tal-mudelli ma setgħetx tinqara (HTTP %d)."
 
 #: src/Newsdesk/AI/Anthropic.php:503
 msgid "The account named no models."
-msgstr ""
+msgstr "Il-kont ma semma l-ebda mudell."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Anthropic.php:519
@@ -6410,7 +6410,7 @@ msgstr "Ċavetta valida, mudell %s disponibbli."
 
 #: src/Newsdesk/AI/Base.php:139
 msgid "This connection has no list of models; the model is typed in under \"Connections\"."
-msgstr ""
+msgstr "Din il-konnessjoni m'għandhiex lista ta' mudelli; il-mudell jinkiteb taħt „Konnessjonijiet”."
 
 #: src/Newsdesk/AI/Base.php:325
 #: src/Newsdesk/Connections/Gate.php:73
@@ -6497,15 +6497,15 @@ msgstr "server mhux aċċessibbli"
 
 #: src/Newsdesk/AI/Connectors.php:433
 msgid "the service is slowing down, try again later"
-msgstr ""
+msgstr "is-servizz qed jonqos, erġa' pprova aktar tard"
 
 #: src/Newsdesk/AI/Connectors.php:435
 msgid "the service is disturbed"
-msgstr ""
+msgstr "is-servizz huwa mfixkel"
 
 #: src/Newsdesk/AI/Connectors.php:437
 msgid "the server does not know the session any more"
-msgstr ""
+msgstr "is-server ma għadux jaf is-sessjoni"
 
 #: src/Newsdesk/AI/Connectors.php:439
 msgid "answer is no tool list"
@@ -6655,7 +6655,7 @@ msgstr "Ollama: risposta vojta."
 #: src/Newsdesk/AI/Ollama.php:286
 #: src/Newsdesk/AI/OpenAICompatible.php:465
 msgid "The server named no models."
-msgstr ""
+msgstr "Is-server ma semma l-ebda mudell."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Ollama.php:300
@@ -6754,7 +6754,7 @@ msgstr "Server jista' jintlaħaq, iżda l-mudell %s mhuwiex offrut."
 
 #: src/Newsdesk/AI/OpenAICompatible.php:420
 msgid "No address entered."
-msgstr ""
+msgstr "Ma daħlet l-ebda indirizz."
 
 #. translators: %d: number of models
 #: src/Newsdesk/AI/OpenAICompatible.php:476
@@ -7003,7 +7003,7 @@ msgstr "OpenHands: il-qawmien tas-sandbox falla (HTTP %d)."
 
 #: src/Newsdesk/AI/OpenHands.php:1251
 msgid "OpenHands: the conversation is gone. Please initialize again."
-msgstr ""
+msgstr "OpenHands: il-konversazzjoni sparixxiet. Erġa' inizjalizza."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1255
@@ -7025,7 +7025,7 @@ msgstr "OpenHands: l-ebda tweġiba u l-ebda sinjal ta' ħajja għal %d minuti. I
 
 #: src/Newsdesk/AI/OpenHands.php:1763
 msgid "OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations."
-msgstr ""
+msgstr "OpenHands jikteb bil-mudell tal-konversazzjoni tiegħu, mhux ta' kompitu wieħed. Il-mudell jintgħażel mal-konversazzjonijiet."
 
 #: src/Newsdesk/AI/OpenHands.php:1772
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7047,13 +7047,13 @@ msgstr "OpenHands: is-server ma jagħti l-ebda indirizz għas-sandbox."
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:90
 msgid "OpenHands: the conversation \"Video\" is missing. Please initialize again."
-msgstr ""
+msgstr "OpenHands: il-konversazzjoni „Video” hija nieqsa. Erġa' inizjalizza."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHandsJobs.php:126
 #, php-format
 msgid "OpenHands: sending to the section failed (HTTP %d)."
-msgstr ""
+msgstr "OpenHands: l-ibgħat lit-taqsima falla (HTTP %d)."
 
 #. translators: %s: model, or "the account default"
 #: src/Newsdesk/AI/OpenHandsJobs.php:187
@@ -7149,11 +7149,11 @@ msgstr "Qed jistenna: għaddejjin wisq sessjonijiet ta’ OpenHands."
 
 #: src/Newsdesk/Api/Jobs.php:397
 msgid "Waiting: the conversation \"Video\" is still working on an earlier job."
-msgstr ""
+msgstr "Qed jistenna: il-konversazzjoni „Video” għadha taħdem fuq kompitu preċedenti."
 
 #: src/Newsdesk/Api/Jobs.php:400
 msgid "Waiting: too many sections of an episode are running."
-msgstr ""
+msgstr "Qed jistenna: qed jaħdmu wisq taqsimiet ta' episodju."
 
 #: src/Newsdesk/Api/Jobs.php:1106
 msgid "\"Use for videos\" is switched off at the OpenHands connection."
@@ -7304,19 +7304,19 @@ msgstr "Miżmum"
 
 #: src/Newsdesk/Check/ResearchLimits.php:57
 msgid "The limit of searches per story and day is used up."
-msgstr ""
+msgstr "Il-limitu tat-tfittxijiet għal kull aħbar u jum intuża kollu."
 
 #: src/Newsdesk/Check/ResearchLimits.php:59
 msgid "The amount for search and article texts of one story per day is used up."
-msgstr ""
+msgstr "L-ammont għat-tfittxija u t-testi tal-artikli ta' aħbar waħda kuljum intuża kollu."
 
 #: src/Newsdesk/Check/ResearchLimits.php:61
 msgid "The amount for search and article texts of this newsroom per day is used up."
-msgstr ""
+msgstr "L-ammont għat-tfittxija u t-testi tal-artikli ta' din ir-redazzjoni kuljum intuża kollu."
 
 #: src/Newsdesk/Check/ResearchLimits.php:63
 msgid "The amount for search and article texts of the whole website per day is used up."
-msgstr ""
+msgstr "L-ammont għat-tfittxija u t-testi tal-artikli tas-sit kollu kuljum intuża kollu."
 
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
@@ -7543,15 +7543,15 @@ msgstr "Is-server irrifjuta t-token."
 
 #: src/Newsdesk/Connectors/Admin.php:387
 msgid "The service is slowing down. Try again later."
-msgstr ""
+msgstr "Is-servizz qed jonqos. Erġa' pprova aktar tard."
 
 #: src/Newsdesk/Connectors/Admin.php:389
 msgid "The service is disturbed."
-msgstr ""
+msgstr "Is-servizz huwa mfixkel."
 
 #: src/Newsdesk/Connectors/Admin.php:391
 msgid "The server does not know the session or the address any more."
-msgstr ""
+msgstr "Is-server ma għadux jaf is-sessjoni jew l-indirizz."
 
 #: src/Newsdesk/Connectors/Admin.php:393
 msgid "The server is not reachable."
@@ -9195,7 +9195,7 @@ msgstr "Ċifri ta' kuljum għal kull sors. Mitfi awtomatikament."
 #: src/Newsdesk/Mcp/Client.php:123
 #, php-format
 msgid "The connector did not accept the connection (HTTP %d)."
-msgstr ""
+msgstr "Il-konnettur ma aċċettax il-konnessjoni (HTTP %d)."
 
 #: src/Newsdesk/Mcp/Client.php:202
 msgid "The connector returned no tool list."
@@ -9213,43 +9213,43 @@ msgstr "Il-konnettur ma rritorna l-ebda riżultat."
 #: src/Newsdesk/Mcp/Client.php:276
 #, php-format
 msgid "The connector answer cannot be read (HTTP %d)."
-msgstr ""
+msgstr "It-tweġiba tal-konnettur ma tistax tinqara (HTTP %d)."
 
 #. translators: %s: what the server said
 #: src/Newsdesk/Mcp/Client.php:282
 #, php-format
 msgid "The connector refused the request: %s"
-msgstr ""
+msgstr "Il-konnettur irrifjuta t-talba: %s"
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:308
 #, php-format
 msgid "The connector rejected the token (HTTP %d)."
-msgstr ""
+msgstr "Il-konnettur irrifjuta t-token (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:312
 #, php-format
 msgid "The service is slowing down (HTTP %d): it asks for fewer calls. Try again later."
-msgstr ""
+msgstr "Is-servizz qed jonqos (HTTP %d): jitlob inqas sejħiet. Erġa' pprova aktar tard."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:316
 #, php-format
 msgid "The service is disturbed (HTTP %d)."
-msgstr ""
+msgstr "Is-servizz huwa mfixkel (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:320
 #, php-format
 msgid "The server does not know this session or this address any more (HTTP %d)."
-msgstr ""
+msgstr "Is-server ma għadux jaf din is-sessjoni jew dan l-indirizz (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:324
 #, php-format
 msgid "The connector answered with HTTP %d."
-msgstr ""
+msgstr "Il-konnettur wieġeb b'HTTP %d."
 
 #: src/Newsdesk/Mcp/Loop.php:65
 msgid "No tools are available."
