@@ -65,7 +65,7 @@ final class Scenes {
 	private const TEMPLATE_NO_DESK = 'The attached picture shows the same studio. Keep its room, materials, colours and light and all furniture except desks and tables, which are left out; the viewpoint of the camera changes.';
 	private const RESTYLE_NO_DESK  = 'The attached picture shows the same studio. Keep its room and materials and all furniture except desks and tables recognisable as far as the visual style of the scene given below allows, and show all of it in that style, even if the attached picture looks different. The viewpoint of the camera changes too.';
 
-	private const TASK     = '%1\$s picture of %2\$s, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
+	private const TASK     = '%1$s picture of %2$s, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
 	private const TEMPLATE = 'The attached picture shows the same studio. Keep its room, furniture, materials, colours and light; only the viewpoint of the camera changes.';
 
 	/**
