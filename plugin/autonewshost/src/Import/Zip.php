@@ -147,11 +147,21 @@ final class Zip {
 				);
 				continue;
 			}
-			$stored = self::write( $zip, $name, $folder, $max_file_bytes );
+			// The size in the archive may lie, so the rest of the total limit goes with the read.
+			$room   = max( 0, $max_total - $total );
+			$stored = self::write( $zip, $name, $folder, min( $max_file_bytes, $room ) );
 			if ( is_wp_error( $stored ) ) {
 				$refused[] = array(
 					'name'   => Names::base( $name ),
 					'reason' => (string) $stored->get_error_code(),
+				);
+				continue;
+			}
+			if ( $total + $stored['size'] > $max_total ) {
+				wp_delete_file( $stored['path'] );
+				$refused[] = array(
+					'name'   => Names::base( $name ),
+					'reason' => self::SIZE,
 				);
 				continue;
 			}
@@ -171,7 +181,7 @@ final class Zip {
 	 * @param \ZipArchive $zip           Open archive.
 	 * @param string      $name          Name of the entry.
 	 * @param string      $folder        Folder that takes the picture.
-	 * @param int         $max_file_bytes Largest picture.
+	 * @param int         $max_file_bytes Most bytes this entry may take, the rest of the total limit included.
 	 * @return array{name:string,path:string,size:int}|\WP_Error Error code is the reason.
 	 */
 	private static function write( \ZipArchive $zip, string $name, string $folder, int $max_file_bytes ) {

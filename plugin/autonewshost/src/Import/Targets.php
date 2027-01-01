@@ -21,29 +21,16 @@ final class Targets {
 	public const PERSON = 'person';
 
 	/**
-	 * Group => the right it needs and its places with the text the interface shows.
+	 * Group => the right it needs and the keys of its places.
 	 */
 	private const GROUPS = array(
 		self::STUDIO => array(
 			'capability' => Capabilities::MANAGE_STUDIO,
-			'targets'    => array(
-				'total'    => 'Wide view',
-				'desk'     => 'Desk',
-				'screen'   => 'Desk with screen',
-				'pair'     => 'Desk for two',
-				'talk'     => 'Conversation',
-				'round'    => 'Discussion round',
-				'close'    => 'Close view',
-				'breaking' => 'Breaking news',
-			),
+			'targets'    => array( 'total', 'desk', 'screen', 'pair', 'talk', 'round', 'close', 'breaking' ),
 		),
 		self::PERSON => array(
 			'capability' => Capabilities::MANAGE_STAFF,
-			'targets'    => array(
-				'front' => 'Face, looking into the camera.',
-				'side'  => 'Half profile, looking to the side.',
-				'full'  => 'Whole person, standing.',
-			),
+			'targets'    => array( 'front', 'side', 'full' ),
 		),
 	);
 
@@ -66,34 +53,66 @@ final class Targets {
 	}
 
 	/**
-	 * The places of a group, key => text; empty for an unknown group.
-	 *
-	 * @param string $group Group.
-	 * @return array<string,string>
-	 */
-	public static function of( string $group ): array {
-		return self::GROUPS[ $group ]['targets'] ?? array();
-	}
-
-	/**
 	 * The keys of the places of a group.
 	 *
 	 * @param string $group Group.
 	 * @return string[]
 	 */
 	public static function keys( string $group ): array {
-		return array_keys( self::of( $group ) );
+		return self::GROUPS[ $group ]['targets'] ?? array();
 	}
 
 	/**
-	 * The translated text of a place; empty when the group has no such place.
+	 * The places of a group, key => translated text; empty for an unknown group.
+	 *
+	 * @param string $group Group.
+	 * @return array<string,string>
+	 */
+	public static function of( string $group ): array {
+		$texts = array();
+		foreach ( self::keys( $group ) as $target ) {
+			$texts[ $target ] = self::describe( $group, $target );
+		}
+		return $texts;
+	}
+
+	/**
+	 * The translated text of a place; empty when the group has no such place. Every text stands
+	 * here as its own call, so that the translation files find them.
 	 *
 	 * @param string $group  Group.
 	 * @param string $target Place.
 	 */
 	public static function describe( string $group, string $target ): string {
-		$text = self::of( $group )[ $target ] ?? '';
-		return '' === $text ? '' : __( $text, 'autonewshost' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- fixed texts of this class.
+		if ( ! in_array( $target, self::keys( $group ), true ) ) {
+			return '';
+		}
+		switch ( $target ) {
+			case 'total':
+				return __( 'Wide view', 'autonewshost' );
+			case 'desk':
+				return __( 'Desk', 'autonewshost' );
+			case 'screen':
+				return __( 'Desk with screen', 'autonewshost' );
+			case 'pair':
+				return __( 'Desk for two', 'autonewshost' );
+			case 'talk':
+				return __( 'Conversation', 'autonewshost' );
+			case 'round':
+				return __( 'Discussion round', 'autonewshost' );
+			case 'close':
+				return __( 'Close view', 'autonewshost' );
+			case 'breaking':
+				return __( 'Breaking news', 'autonewshost' );
+			case 'front':
+				return __( 'Face, looking into the camera.', 'autonewshost' );
+			case 'side':
+				return __( 'Half profile, looking to the side.', 'autonewshost' );
+			case 'full':
+				return __( 'Whole person, standing.', 'autonewshost' );
+			default:
+				return '';
+		}
 	}
 
 	/**
@@ -104,12 +123,8 @@ final class Targets {
 	public static function catalogue(): array {
 		$all = array();
 		foreach ( array_keys( self::GROUPS ) as $group ) {
-			$texts = array();
-			foreach ( array_keys( self::of( $group ) ) as $target ) {
-				$texts[ $target ] = self::describe( $group, $target );
-			}
 			$all[ $group ] = array(
-				'targets'    => $texts,
+				'targets'    => self::of( $group ),
 				'capability' => self::capability( $group ),
 			);
 		}

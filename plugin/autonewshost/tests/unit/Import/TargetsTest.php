@@ -57,6 +57,16 @@ final class TargetsTest extends TestCase {
 		$this->assertSame( '', Targets::describe( Targets::STUDIO, 'outfit' ) );
 	}
 
+	public function test_every_text_of_a_place_stands_in_the_source_as_its_own_call(): void {
+		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Import/Targets.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the test.
+		foreach ( array_keys( Targets::catalogue() ) as $group ) {
+			foreach ( Targets::of( $group ) as $target => $text ) {
+				$this->assertNotSame( '', $text, $group . '/' . $target );
+				$this->assertStringContainsString( "'" . $text . "'", $source, $group . '/' . $target );
+			}
+		}
+	}
+
 	public function test_a_place_is_taken_once_and_the_rest_stays(): void {
 		$items   = array(
 			array( 'name' => 'desk.png' ),

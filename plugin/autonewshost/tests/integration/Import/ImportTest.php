@@ -7,6 +7,8 @@
 
 use Autonewshost\Import\Stash;
 use Autonewshost\Import\Store;
+use Autonewshost\Import\Upload;
+use Autonewshost\Import\Zip;
 
 require_once dirname( __DIR__ ) . '/Rest/RestCase.php';
 
@@ -407,5 +409,47 @@ class ImportTest extends RestCase {
 		wp_set_current_user( 0 );
 		list( $status ) = $this->post( self::PATH, array( 'group' => 'studio' ), $this->files( array( 'desk.png' => null ) ) );
 		$this->assertContains( $status, array( 401, 403 ) );
+	}
+
+	public function test_the_cleanup_leaves_an_import_that_is_still_running_alone(): void {
+		$token  = Stash::token();
+		$folder = Stash::make( $token );
+		$this->assertNotSame( '', $folder );
+		file_put_contents( $folder . '/a1b2c3d4e5f6.png', 'ein Bild' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file of the test.
+		Stash::cleanup();
+		$this->assertDirectoryExists( $folder );
+	}
+
+	public function test_the_cleanup_removes_a_folder_that_nobody_finished(): void {
+		$token  = Stash::token();
+		$folder = Stash::make( $token );
+		$this->assertNotSame( '', $folder );
+		file_put_contents( $folder . '/a1b2c3d4e5f6.png', 'ein Bild' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file of the test.
+		touch( $folder, time() - Stash::TTL - 60 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- a folder of the test.
+		Stash::cleanup();
+		$this->assertDirectoryDoesNotExist( $folder );
+	}
+
+	public function test_a_lie_about_the_size_of_an_entry_does_not_beat_the_total_limit(): void {
+		$folder = trailingslashit( get_temp_dir() ) . 'anh-import-luege-' . wp_generate_password( 8, false );
+		wp_mkdir_p( $folder );
+		$archive = (string) wp_tempnam( 'luege.zip' );
+		$zip     = new ZipArchive();
+		$zip->open( $archive, ZipArchive::CREATE | ZipArchive::OVERWRITE );
+		$zip->addFromString( 'desk.png', str_repeat( 'A', 5000 ) );
+		$zip->close();
+		// The archive says the entry holds 10 bytes while it holds 5000.
+		$raw = (string) file_get_contents( $archive ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the test.
+		foreach ( array( strpos( $raw, "PK\x03\x04" ) + 22, strpos( $raw, "PK\x01\x02" ) + 24 ) as $at ) {
+			$raw = substr_replace( $raw, pack( 'V', 10 ), (int) $at, 4 );
+		}
+		file_put_contents( $archive, $raw ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a file of the test.
+
+		$answer = Zip::unpack( $archive, $folder, 40, Upload::MAX_FILE_BYTES, 100 );
+
+		$this->assertIsArray( $answer );
+		$this->assertSame( array(), $answer['files'] );
+		$this->assertSame( 'size', $answer['refused'][0]['reason'] ?? '' );
+		$this->assertSame( array(), (array) glob( $folder . '/*' ) );
 	}
 }

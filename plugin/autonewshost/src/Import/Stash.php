@@ -144,7 +144,8 @@ final class Stash {
 	}
 
 	/**
-	 * Removes the imports nobody finished.
+	 * Removes the imports nobody finished. A folder that has no index yet belongs to an import
+	 * that is still running, so only its own age counts for it.
 	 */
 	public static function cleanup(): void {
 		$root = self::root();
@@ -153,6 +154,9 @@ final class Stash {
 				continue;
 			}
 			$at = (int) @filemtime( $folder . '/index.json' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a folder of our own.
+			if ( $at <= 0 ) {
+				$at = (int) @filemtime( $folder ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a folder of our own.
+			}
 			if ( $at > 0 && $at + self::TTL > time() ) {
 				continue;
 			}
