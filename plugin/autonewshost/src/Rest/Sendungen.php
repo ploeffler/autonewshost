@@ -116,7 +116,9 @@ final class Sendungen extends Controller {
 	 * Formats a show can have, with the lengths and numbers of presenters they allow. `focus`:
 	 * the show needs a focus topic; `focus_optional`: it can have one; `positions`: how many
 	 * positions media have to take on a claim; `roles`: the blocks a story is told in;
-	 * `commentary`: whether the show can switch on a commentary section.
+	 * `commentary`: whether the show can switch on a commentary section; `source` and `section`:
+	 * where the material comes from and which block a script has for it; `hidden`: the fields of a
+	 * show this format does not need, such as the minimum rating of a show type without news.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -133,6 +135,9 @@ final class Sendungen extends Controller {
 				'positions'      => (int) ( $format['positions'] ?? 0 ),
 				'roles'          => Formats::roles( $format ),
 				'commentary'     => null !== Formats::commentary( $format ),
+				'source'         => Formats::source( $format ),
+				'section'        => Formats::section( $format ),
+				'hidden'         => Formats::hidden( $format ),
 			),
 			array_values( Formats::load() )
 		);

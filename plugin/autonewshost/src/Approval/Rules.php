@@ -17,6 +17,7 @@ use Autonewshost\Script\Phrases;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Segment;
 use Autonewshost\Selection\Blocklist;
+use Autonewshost\Selection\Sources;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Template;
 use Autonewshost\Source\Claim;
@@ -115,24 +116,46 @@ final class Rules {
 	 * @return Check[]
 	 */
 	public function check( Episode $episode, array $show ): array {
-		$script  = $episode->script;
-		$ready   = $script && Script::READY === $script->status && $script->hash() === $episode->script_hash;
-		$stories = $script ? array_values( array_filter( $script->segments, static fn( Segment $s ): bool => 'story' === $s->type ) ) : array();
-
-		$origins = array( Segment::ORIGIN_AI, Segment::ORIGIN_SOURCE, Segment::ORIGIN_PERSON );
-		$worded  = array() === array_filter( $stories, static fn( Segment $s ): bool => ! in_array( $s->origin, $origins, true ) );
-		// The other texts have been compared with the material when they were written.
-		$unsupported = $script ? Editor::unsupported( $script, $show, $this->source ) : array();
+		$script = $episode->script;
+		$ready  = $script && Script::READY === $script->status && $script->hash() === $episode->script_hash;
+		$format = Formats::load()[ $show['format'] ?? '' ] ?? array();
+		$id     = Formats::source( $format );
+		// A show type without news tells its own block instead of stories and has its own rules.
+		$outside = Sources::outside( $id ) && null !== Sources::get( $id );
+		$type    = $outside ? Formats::section( $format ) : 'story';
+		$blocks  = $script ? array_values( array_filter( $script->segments, static fn( Segment $s ): bool => $type === $s->type ) ) : array();
 
 		$checks = array(
-			new Check( 'script', $ready && array() !== $stories, true ),
+			new Check( 'script', $ready && array() !== $blocks, true ),
 			new Check( 'disclosure', $script && self::disclosed( $script ), true ),
 			new Check( 'active', self::is_active( $show ), true ),
-			new Check( 'guard', $worded && ! $unsupported, true, implode( ', ', $unsupported ) ),
 		);
 		if ( Commentary::COMMENT === Commentary::kind( $script ) ) {
 			$checks[] = new Check( 'commentary', Commentary::written( $script ), true );
 		}
+		if ( $outside ) {
+			/**
+			 * Filters the rules of a show type without news: its own in place of the rules for stories.
+			 *
+			 * @param Check[]             $checks Checks of this source, empty without any.
+			 * @param Episode             $episode Episode with script.
+			 * @param array<string,mixed> $show    Result of Show\Template::get().
+			 * @param string              $source  Id of the source of the material.
+			 */
+			$own      = (array) apply_filters( 'anh_approval_checks', array(), $episode, $show, $id );
+			$checks   = array_merge( $checks, array_values( array_filter( $own, static fn( $check ): bool => $check instanceof Check ) ) );
+			$term     = self::blocked_term( $script, $show );
+			$checks[] = new Check( 'blocked_terms', '' === $term, true, $term );
+			$checks[] = $this->length( $episode, $show );
+			return array_merge( $checks, self::limits( (int) ( $show['id'] ?? 0 ) ) );
+		}
+
+		$stories = $blocks;
+		$origins = array( Segment::ORIGIN_AI, Segment::ORIGIN_SOURCE, Segment::ORIGIN_PERSON );
+		$worded  = array() === array_filter( $stories, static fn( Segment $s ): bool => ! in_array( $s->origin, $origins, true ) );
+		// The other texts have been compared with the material when they were written.
+		$unsupported = $script ? Editor::unsupported( $script, $show, $this->source ) : array();
+		$checks[]    = new Check( 'guard', $worded && ! $unsupported, true, implode( ', ', $unsupported ) );
 
 		$failed  = array(
 			'editorial' => array(),
@@ -185,13 +208,24 @@ final class Rules {
 			);
 		}
 
-		$term     = $script && ! empty( $show['blocked_terms'] )
-			? Blocklist::term( (array) $show['blocked_terms'], new Event( 0, summary: $script->text() ), array() )
-			: '';
+		$term     = self::blocked_term( $script, $show );
 		$checks[] = new Check( 'blocked_terms', '' === $term, true, $term );
 		$checks[] = $this->length( $episode, $show );
 
 		return array_merge( $checks, self::limits( (int) ( $show['id'] ?? 0 ) ) );
+	}
+
+	/**
+	 * A blocked term in the spoken text, empty if there is none.
+	 *
+	 * @param Script|null         $script Script.
+	 * @param array<string,mixed> $show   Template.
+	 */
+	private static function blocked_term( ?Script $script, array $show ): string {
+		if ( ! $script || empty( $show['blocked_terms'] ) ) {
+			return '';
+		}
+		return Blocklist::term( (array) $show['blocked_terms'], new Event( 0, summary: $script->text() ), array() );
 	}
 
 	/**
