@@ -296,6 +296,32 @@ class ImportTest extends RestCase {
 		$this->assertStringContainsString( '40', (string) ( $answer['message'] ?? '' ) );
 	}
 
+	public function test_noise_in_an_archive_does_not_count_against_the_limit(): void {
+		$this->chief();
+		$entries = array( 'bilder/' => '' );
+		for ( $index = 1; $index <= 40; $index++ ) {
+			$entries[ 'bild-' . $index . '.png' ] = null;
+		}
+		for ( $index = 1; $index <= 5; $index++ ) {
+			$entries[ '__MACOSX/bild-' . $index . '.png' ] = 'Begleitdatei';
+		}
+		list( $status, $answer ) = $this->post( self::PATH, array( 'group' => 'studio' ), $this->archive( $entries ) );
+		$this->assertSame( 200, $status, (string) wp_json_encode( $answer ) );
+		$this->assertCount( 40, (array) ( $answer['files'] ?? array() ) );
+	}
+
+	public function test_an_archive_with_more_entries_than_any_import_needs_is_refused(): void {
+		$this->chief();
+		$entries = array();
+		for ( $index = 1; $index <= 201; $index++ ) {
+			$entries[ '__MACOSX/begleit-' . $index . '.txt' ] = 'Begleitdatei';
+		}
+		$entries['desk.png'] = null;
+		list( $status, $answer ) = $this->post( self::PATH, array( 'group' => 'studio' ), $this->archive( $entries ) );
+		$this->assertSame( 400, $status );
+		$this->assertStringContainsString( '200', (string) ( $answer['message'] ?? '' ) );
+	}
+
 	public function test_something_that_is_not_a_picture_is_refused(): void {
 		$this->chief();
 		list( $status, $answer ) = $this->post(

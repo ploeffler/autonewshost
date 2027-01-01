@@ -30,6 +30,11 @@ final class Zip {
 	private const PICTURES = array( 'png', 'jpg', 'jpeg', 'jpe', 'webp' );
 
 	/**
+	 * Most entries an archive may hold, entries of folders and of other systems included.
+	 */
+	public const MAX_ENTRIES = 200;
+
+	/**
 	 * Wire names of the reasons an entry is not taken, for answers and the interface.
 	 */
 	public const PATH        = 'path';
@@ -97,7 +102,7 @@ final class Zip {
 	 * @param int    $max_total      Largest amount of pictures in one archive.
 	 * @return array{files:array<int,array{name:string,path:string,size:int}>,refused:array<int,array{name:string,reason:string}>}|\WP_Error
 	 */
-	public static function unpack( string $archive, string $folder, int $max_entries, int $max_file_bytes, int $max_total ) {
+	public static function unpack( string $archive, string $folder, int $max_pictures, int $max_file_bytes, int $max_total ) {
 		if ( ! self::usable() ) {
 			return NewsroomGuard::invalid( array( __( 'This server cannot read ZIP archives. Upload the pictures one by one.', 'autonewshost' ) ) );
 		}
@@ -105,10 +110,18 @@ final class Zip {
 		if ( true !== $zip->open( $archive, \ZipArchive::RDONLY ) ) {
 			return NewsroomGuard::invalid( array( __( 'The archive could not be read. Is it a complete ZIP file?', 'autonewshost' ) ) );
 		}
-		$count = (int) $zip->numFiles; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- a property of the ZipArchive.
-		if ( $count > $max_entries ) {
+		$count    = (int) $zip->numFiles; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- a property of the ZipArchive.
+		$many     = $count > self::MAX_ENTRIES;
+		$pictures = 0;
+		for ( $index = 0; ! $many && $index < $count; $index++ ) {
+			$name = (string) ( $zip->getNameIndex( $index ) ?: '' );
+			if ( ! self::noise( $name ) && '' === self::refusal( $name ) ) {
+				++$pictures;
+			}
+		}
+		if ( $many || $pictures > $max_pictures ) {
 			$zip->close();
-			return NewsroomGuard::invalid( array( self::message( self::TOO_MANY, $max_entries ) ) );
+			return NewsroomGuard::invalid( array( self::message( self::TOO_MANY, $many ? self::MAX_ENTRIES : $max_pictures ) ) );
 		}
 		$files   = array();
 		$refused = array();
