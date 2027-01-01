@@ -10,6 +10,7 @@ namespace Autonewshost\Rest;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Ai\Provider as Ai;
+use Autonewshost\Ai\Writing as WritingModel;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Policy;
@@ -27,6 +28,8 @@ use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Data\Store as NewsStore;
 use Autonewshost\Newsdesk\Publish\Desk;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Newsroom\Roles;
 use Autonewshost\Publish\Distribution;
 use Autonewshost\Reel\Order as ReelOrder;
 use Autonewshost\Reel\Reels;
@@ -43,6 +46,7 @@ use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Breaking;
+use Autonewshost\Show\Template;
 use Autonewshost\Show\Videos as ShowVideos;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
@@ -183,6 +187,9 @@ final class SendungenFolgen extends Controller {
 			'seconds'     => $episode->seconds + ( $episode->script ? (int) ceil( $episode->script->video_seconds() ) : 0 ),
 			'media'       => self::media( $episode->id ),
 			'voice_note'  => (string) ( State::read( $episode->id )['piper'] ?? '' ),
+			// Who writes the text with which model, and who produces the video over which way (issues #563, #564).
+			'writing'     => WritingModel::state( $show ) + array( 'fallback' => self::writing_fallback( $episode->id ) ),
+			'production'  => self::production( $episode, $show ),
 			'work'        => Matrix::allowed( $actor, Capabilities::VIEW_LOG, $newsroom ) ? self::work( $actor, $episode, $show ) : null,
 			'videos'      => self::own_videos( $episode, $show ),
 			'needs'       => Presenters::needed( $show, $episode->script ),
@@ -510,6 +517,10 @@ final class SendungenFolgen extends Controller {
 		// A DELETE request may carry the hash in the address.
 		$input  = self::input( $request ) + array( 'hash' => self::filter( $request, 'hash' ) );
 		$result = PreviewActions::run( $actor, 'anh_episode_' . $decision, $found[0]->id, $input );
+		if ( ! is_wp_error( $result ) && 'approve' === $decision ) {
+			$production = self::production( $found[0], $found[1] );
+			NewsroomGuard::log( $actor, 'episode', $found[0]->id, 'production', array( 'name' => $production['name'], 'way' => $production['way'] ) );
+		}
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
 	}
 
@@ -617,6 +628,45 @@ final class SendungenFolgen extends Controller {
 			static fn() => Desk::research( $actor, $event )
 		);
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * The model that had to stand in for the text of this episode, with the reason, empty if none did.
+	 *
+	 * @param int $episode_id Episode.
+	 * @return array{model:string,reason:string}
+	 */
+	private static function writing_fallback( int $episode_id ): array {
+		$found = array( 'model' => '', 'reason' => '' );
+		foreach ( Log::of( 'episode', $episode_id ) as $row ) {
+			if ( 'writing_fallback' === ( $row['action'] ?? '' ) && is_array( $row['details'] ?? null ) ) {
+				$found = array(
+					'model'  => (string) ( $row['details']['model'] ?? '' ),
+					'reason' => (string) ( $row['details']['reason'] ?? '' ),
+				);
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * The virtual member "Producer" of the newsroom and the way its episode was made, so that the
+	 * episode names the same person as its log.
+	 *
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Show.
+	 * @return array{name:string,virtual:bool,way:string,reason:string}
+	 */
+	private static function production( Episode $episode, array $show ): array {
+		$members = Repository::staff( (int) $show['newsroom_id'], Roles::PRODUCER );
+		$state   = State::read( $episode->id );
+		$way     = (string) ( $state['renderer'] ?? '' );
+		return array(
+			'name'    => $members ? (string) $members[0]->name : '',
+			'virtual' => true,
+			'way'     => '' === $way ? '' : Sendungen::way_label( $way ),
+			'reason'  => '' === $way ? '' : (string) ( $state['passed'][ $way ] ?? '' ),
+		);
 	}
 
 	/**

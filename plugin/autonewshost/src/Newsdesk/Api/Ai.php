@@ -68,26 +68,33 @@ final class Ai {
 			'required'             => array( 'text' ),
 			'additionalProperties' => false,
 		);
-		$connections = self::connections( absint( $request['newsroom'] ?? 0 ) );
-		$errors      = array();
-		$spent       = null;
+		$tries  = self::tries( $request );
+		$errors = array();
+		$spent  = null;
 		try {
 			$result = Usage::measure(
-				static function () use ( $request, $connections, $system, $prompt, $schema, $images, &$errors ) {
+				static function () use ( $request, $tries, $system, $prompt, $schema, $images, &$errors ) {
 					$providers = Registry::providers();
-					foreach ( $connections as $c ) {
+					foreach ( $tries as $try ) {
+						$c = $try[0];
 						if ( ! $c->enabled || ! isset( $providers[ $c->driver ] ) ) { // Only the one of a newsroom can be like that.
 							$errors[] = $c->label . ': ' . Gate::reason_text( 'inactive', $c );
 							continue;
 						}
 						try {
 							$provider = Base::tiered( new $providers[ $c->driver ]( $c ), (string) ( $request['tier'] ?? 'check' ) );
-							$seen     = false;
-							$data     = $images ? self::complete_with_images( $provider, $system, $prompt, $schema, $images, $seen ) : $provider->complete( $system, $prompt, $schema );
+							if ( '' !== $try[1] && $provider instanceof Base ) {
+								$provider = $provider->with_model( $try[1] );
+							}
+							$seen = false;
+							$data = $images ? self::complete_with_images( $provider, $system, $prompt, $schema, $images, $seen ) : $provider->complete( $system, $prompt, $schema );
 							return array(
 								'data'       => $data,
 								'connection' => $c->id,
 								'provider'   => $c->driver,
+								'model'      => $provider instanceof Base ? $provider->model() : '',
+								// The model that stood in, and why it had to: the first attempt did not answer.
+								'fallback'   => $try[2] ? implode( ' | ', $errors ) : '',
 							) + ( $images ? array( 'images' => $seen ) : array() );
 						} catch ( AiException $e ) {
 							$errors[] = $c->label . ': ' . Secrets::mask( $e->getMessage(), $c );
@@ -181,6 +188,61 @@ final class Ai {
 			);
 		}
 		return null;
+	}
+
+	/**
+	 * What is asked, in the order it is asked: the chosen connection and model first, then the
+	 * fallback model. Without a chosen model the connections are tried as before.
+	 *
+	 * @param array<string,mixed> $request Task.
+	 * @return array<int,array{0:Connection,1:string,2:bool}> Connection, model (empty: its own), is fallback.
+	 */
+	private static function tries( array $request ): array {
+		$model = self::model_id( $request['model'] ?? '' );
+		$own   = self::connection( $model, $request['connection'] ?? '' );
+		$tries = array();
+		if ( $own ) {
+			// The chosen connection alone: the stored connection is not changed, and no other one answers instead.
+			$tries[] = array( $own, $model, false );
+		} else {
+			foreach ( self::connections( absint( $request['newsroom'] ?? 0 ) ) as $c ) {
+				$tries[] = array( $c, '', false );
+			}
+		}
+		$fallback = self::model_id( $request['fallback_model'] ?? '' );
+		$second   = '' === $fallback ? null : self::connection( $fallback, $request['fallback_connection'] ?? '' );
+		if ( '' !== $fallback && $second && ! ( $own && $second->id === $own->id && $fallback === $model ) ) {
+			$tries[] = array( $second, $fallback, true );
+		}
+		return $tries;
+	}
+
+	/**
+	 * The connection a task names, null for none or an unknown one.
+	 *
+	 * @param string $model Model of the task, empty for none.
+	 * @param mixed  $id    Connection id as sent.
+	 */
+	private static function connection( string $model, $id ): ?Connection {
+		$id = is_string( $id ) ? sanitize_key( $id ) : '';
+		if ( '' === $model || '' === $id ) {
+			return null;
+		}
+		foreach ( Registry::connections() as $c ) {
+			if ( $c->id === $id ) {
+				return $c;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Model id as providers write it, empty for anything else.
+	 *
+	 * @param mixed $model Model as sent.
+	 */
+	private static function model_id( $model ): string {
+		return is_string( $model ) && preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ? $model : '';
 	}
 
 	/**

@@ -44,6 +44,7 @@ final class Module {
 		Newsletter::class,
 		LayoutRest::class,
 		Produktion::class,
+		Schreiben::class,
 		WardrobeApi::class,
 	);
 

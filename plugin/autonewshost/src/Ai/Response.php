@@ -22,12 +22,16 @@ final class Response {
 	 * @param string              $provider   Its driver.
 	 * @param float               $usd        Cost in US dollars, 0 if unknown.
 	 * @param bool                $images     Whether the pictures of the task were looked at.
+	 * @param string              $model      Model that answered.
+	 * @param string              $fallback   Model that stood in and why; empty when the first one answered.
 	 */
 	public function __construct(
 		public readonly array $data,
 		public readonly string $connection = '',
 		public readonly string $provider = '',
 		public readonly float $usd = 0.0,
-		public readonly bool $images = false
+		public readonly bool $images = false,
+		public readonly string $model = '',
+		public readonly string $fallback = ''
 	) {}
 }
