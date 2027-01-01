@@ -5,18 +5,20 @@
  * @package Autonewshost
  */
 
+namespace Autonewshost\Saying\Tests;
+
 use Autonewshost\Saying\Endpoints;
 use Autonewshost\Saying\Import;
 use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
-if ( ! class_exists( 'WP_Error' ) ) {
+if ( ! class_exists( 'WP_Error', false ) ) {
 	/**
 	 * What the code under test hands back on a wrong input; the unit tests run without WordPress.
 	 */
 	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
-	class WP_Error {
+	final class WpError {
 
 		/**
 		 * Constructor.
@@ -35,6 +37,8 @@ if ( ! class_exists( 'WP_Error' ) ) {
 			return $this->message;
 		}
 	}
+
+	class_alias( WpError::class, 'WP_Error' );
 }
 
 // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
@@ -89,8 +93,8 @@ final class ImportTest extends TestCase {
 	}
 
 	public function test_a_file_of_another_kind_is_refused(): void {
-		$this->assertInstanceOf( WP_Error::class, Import::parse( 'egal', 'pdf' ) );
-		$this->assertInstanceOf( WP_Error::class, Import::parse( "  \n ", 'text' ) );
+		$this->assertInstanceOf( \WP_Error::class, Import::parse( 'egal', 'pdf' ) );
+		$this->assertInstanceOf( \WP_Error::class, Import::parse( "  \n ", 'text' ) );
 	}
 
 	public function test_a_json_answer_of_a_source_is_read(): void {
