@@ -83,11 +83,10 @@ final class Schreiben extends Controller {
 		$newsroom = $member->newsroom_id;
 		$choice   = Writing::of_newsroom( $newsroom );
 		return array(
-			'newsroom'   => $newsroom,
-			'member'     => $member->name,
-			'hint'       => Writing::hint( $newsroom ),
-			'member_can' => array( 'edit' => Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ) ),
-		) + Writing::card( $choice, current_user_can( 'manage_options' ), $refresh );
+			'newsroom' => $newsroom,
+			'member'   => $member->name,
+			'hint'     => Writing::hint( $newsroom ),
+		) + Writing::card( $choice, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ), $refresh );
 	}
 
 	/**

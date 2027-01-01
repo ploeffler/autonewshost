@@ -458,7 +458,7 @@ audio.anh-s-media { background: none; }
 		const [ busy, setBusy ] = useState( false );
 		const [ error, setError ] = useState( null );
 		const data = changed || loaded.data;
-		const choice = draft || ( data ? ( Array.isArray( data.chosen ) ? {} : data.chosen ) : {} );
+		const choice = draft || ( data && data.chosen ? data.chosen : {} );
 		const changeTo = ( change ) => setDraft( { ...choice, ...change } );
 		async function save() {
 			setBusy( true );
@@ -492,6 +492,7 @@ audio.anh-s-media { background: none; }
 				none: __( 'No model stands in', 'autonewshost' ),
 				onChange: changeTo,
 			} ),
+			! data.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'It can be changed by those who manage shows.', 'autonewshost' ) ),
 			data.models
 				.filter( ( group ) => ! group.ok )
 				.map( ( group ) => el( 'p', { key: group.id, className: 'anh-s-soft' }, group.label + ': ' + group.error ) ),
@@ -560,7 +561,6 @@ audio.anh-s-media { background: none; }
 						onChange: () => toggle( way.id ),
 						__nextHasNoMarginBottom: true,
 					} ),
-					way.chosen && ! draft ? null : null,
 					! way.available && way.reason ? el( 'p', { className: 'anh-s-soft' }, way.reason ) : null
 				)
 			),
@@ -1412,20 +1412,18 @@ audio.anh-s-media { background: none; }
 						__( 'Make an episode now', 'autonewshost' )
 					)
 			),
-				show.can.produce && el( WhoMakes, { makes: show.makes } ),
-			// Which model writes the texts of this show and which ways it goes.
-			show.can.edit &&
-				el(
-					Part,
-					{ title: __( 'Who writes the texts', 'autonewshost' ), state: show.writing ? show.writing.text : '' },
-					el( ShowWriting, { id: show.id } )
-				),
-			show.can.edit &&
-				el(
-					Part,
-					{ title: __( 'How the videos are made', 'autonewshost' ), state: show.ways_state ? show.ways_state.text : '' },
-					el( ShowWays, { id: show.id } )
-				),
+			show.can.produce && el( WhoMakes, { makes: show.makes } ),
+			// Both roles read here which model writes the texts and which ways the show goes.
+			el(
+				Part,
+				{ title: __( 'Who writes the texts', 'autonewshost' ), state: show.writing ? show.writing.text : '' },
+				el( ShowWriting, { id: show.id } )
+			),
+			el(
+				Part,
+				{ title: __( 'How the videos are made', 'autonewshost' ), state: show.ways_state ? show.ways_state.text : '' },
+				el( ShowWays, { id: show.id } )
+			),
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
 			el( Times, props ),

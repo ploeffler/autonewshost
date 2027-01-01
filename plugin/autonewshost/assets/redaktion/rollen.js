@@ -341,4 +341,3 @@
 
 	api.ProductionWays = ( { member } ) => ( 'producer' === member.role ? el( Ways, { key: member.id, member } ) : null );
 }( window.wp ) );
-
