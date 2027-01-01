@@ -85,13 +85,13 @@ final class Module {
 	 */
 	public static function add_area( $areas ): array {
 		$areas = (array) $areas;
-	
+
 		$areas[ self::AREA ] = array(
 			'title'      => __( 'Sayings of the day', 'autonewshost' ),
 			'capability' => Capabilities::VIEW,
 			'nav'        => true,
 		);
-	
+
 		return $areas;
 	}
 }

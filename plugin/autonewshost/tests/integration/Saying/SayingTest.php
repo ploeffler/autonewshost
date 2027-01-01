@@ -6,7 +6,6 @@
  */
 
 use Autonewshost\Ai\FakeAi;
-use Autonewshost\Ai\Request;
 use Autonewshost\Approval\Check;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Store as ApprovalStore;
@@ -171,7 +170,17 @@ class SayingTest extends WP_UnitTestCase {
 		$show = $this->show();
 		Settings::save( $show, array( 'sources' => array( 'bauernregeln', 'list' ) ) );
 		$broken = static fn() => new \WP_Error( 'anh_saying_offline', 'nicht erreichbar' );
-		Store::add( $this->saying( array( 'text' => 'Der frühe Vogel fängt den Wurm.', 'origin' => 'Eigene Sammlung', 'rights' => 'Eigene Sprüche', 'source' => 'list' ) ), true );
+		Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Der frühe Vogel fängt den Wurm.',
+					'origin' => 'Eigene Sammlung',
+					'rights' => 'Eigene Sprüche',
+					'source' => 'list',
+				)
+			),
+			true
+		);
 
 		$segment = ( $this->material( null, $broken ) )( Template::get( $show ), array( 'source' => 'saying' ) );
 		$this->assertIsArray( $segment );
@@ -192,7 +201,13 @@ class SayingTest extends WP_UnitTestCase {
 				'ai'      => true,
 			)
 		);
-		$written = $this->saying( array( 'text' => 'Wer heute schweigt, hört morgen zu.', 'kind' => Saying::KIND_AI, 'source' => 'ai' ) );
+		$written = $this->saying(
+			array(
+				'text'   => 'Wer heute schweigt, hört morgen zu.',
+				'kind'   => Saying::KIND_AI,
+				'source' => 'ai',
+			)
+		);
 		$refused = ( $this->material( $written ) )( Template::get( $show ), array( 'source' => 'saying' ) );
 		$this->assertInstanceOf( \WP_Error::class, $refused );
 		$this->assertSame( 1, Store::waiting() );
@@ -206,14 +221,14 @@ class SayingTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_model_may_not_hang_a_saying_on_a_person(): void {
-		$gateway = new FakeAi( static fn( Request $request ): array => array( 'saying' => 'Konfuzius sagte: Der Weg ist das Ziel.' ) );
+		$gateway = new FakeAi( static fn(): array => array( 'saying' => 'Konfuzius sagte: Der Weg ist das Ziel.' ) );
 		$written = ( new Model( $gateway ) )->write( 0, 'de' );
 		$this->assertInstanceOf( \WP_Error::class, $written );
 		$this->assertSame( 0, Store::count() );
 	}
 
 	public function test_a_written_saying_waits_for_a_person(): void {
-		$gateway = new FakeAi( static fn( Request $request ): array => array( 'saying' => 'Wer heute schweigt, hört morgen zu.' ) );
+		$gateway = new FakeAi( static fn(): array => array( 'saying' => 'Wer heute schweigt, hört morgen zu.' ) );
 		$written = ( new Model( $gateway ) )->write( 0, 'de' );
 		$this->assertInstanceOf( Saying::class, $written );
 		$this->assertSame( 'ai', $written->source );
@@ -276,7 +291,15 @@ class SayingTest extends WP_UnitTestCase {
 
 	public function test_the_rules_refuse_a_saying_of_a_model_that_is_not_released(): void {
 		$show    = $this->show();
-		$id      = Store::add( $this->saying( array( 'text' => 'Wer heute schweigt, hört morgen zu.', 'kind' => Saying::KIND_AI, 'source' => 'ai' ) ) );
+		$id      = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Wer heute schweigt, hört morgen zu.',
+					'kind'   => Saying::KIND_AI,
+					'source' => 'ai',
+				)
+			)
+		);
 		$text    = Speech::block( Store::find( $id ), false );
 		$episode = $this->episode( $show, array( $text ) );
 		Used::remember( $show, Store::find( $id ), $text, time() );
@@ -299,7 +322,18 @@ class SayingTest extends WP_UnitTestCase {
 
 	public function test_the_rules_pass_a_farm_rule_with_its_origin(): void {
 		$show    = $this->show();
-		$id      = Store::add( $this->saying( array( 'text' => 'Regnet es im März, wird es nass.', 'kind' => Saying::KIND_BAUERNREGEL, 'origin' => 'Bauernregeln-API', 'rights' => 'Einbindung erlaubt', 'source' => 'bauernregeln' ) ), true );
+		$id      = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Regnet es im März, wird es nass.',
+					'kind'   => Saying::KIND_BAUERNREGEL,
+					'origin' => 'Bauernregeln-API',
+					'rights' => 'Einbindung erlaubt',
+					'source' => 'bauernregeln',
+				)
+			),
+			true
+		);
 		$text    = Speech::block( Store::find( $id ), false );
 		$episode = $this->episode( $show, array( $text ) );
 		Used::remember( $show, Store::find( $id ), $text, time() );
@@ -319,7 +353,18 @@ class SayingTest extends WP_UnitTestCase {
 
 	public function test_a_saying_without_its_announcement_fails_the_rule(): void {
 		$show    = $this->show();
-		$id      = Store::add( $this->saying( array( 'text' => 'Regnet es im März, wird es nass.', 'kind' => Saying::KIND_BAUERNREGEL, 'origin' => 'Bauernregeln-API', 'rights' => 'Einbindung erlaubt', 'source' => 'bauernregeln' ) ), true );
+		$id      = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Regnet es im März, wird es nass.',
+					'kind'   => Saying::KIND_BAUERNREGEL,
+					'origin' => 'Bauernregeln-API',
+					'rights' => 'Einbindung erlaubt',
+					'source' => 'bauernregeln',
+				)
+			),
+			true
+		);
 		$episode = $this->episode( $show, array( 'Regnet es im März, wird es nass.' ) );
 		Used::remember( $show, Store::find( $id ), 'Regnet es im März, wird es nass.', time() );
 
@@ -332,7 +377,18 @@ class SayingTest extends WP_UnitTestCase {
 
 	public function test_a_saying_with_words_changed_by_hand_fails_the_rule(): void {
 		$show    = $this->show();
-		$id      = Store::add( $this->saying( array( 'text' => 'Regnet es im März, wird es nass.', 'kind' => Saying::KIND_BAUERNREGEL, 'origin' => 'Bauernregeln-API', 'rights' => 'Einbindung erlaubt', 'source' => 'bauernregeln' ) ), true );
+		$id      = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Regnet es im März, wird es nass.',
+					'kind'   => Saying::KIND_BAUERNREGEL,
+					'origin' => 'Bauernregeln-API',
+					'rights' => 'Einbindung erlaubt',
+					'source' => 'bauernregeln',
+				)
+			),
+			true
+		);
 		$text    = Speech::block( Store::find( $id ), false );
 		$episode = $this->episode( $show, array( $text . ' Und noch etwas.' ) );
 		Used::remember( $show, Store::find( $id ), $text, time() );
@@ -368,14 +424,41 @@ class SayingTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_saying_is_found_again_by_its_spoken_block(): void {
-		$id   = Store::add( $this->saying( array( 'text' => 'Konfuzius: Der Weg ist das Ziel.', 'rights' => 'Eigene', 'source' => 'list' ) ), true );
+		$id   = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Konfuzius: Der Weg ist das Ziel.',
+					'rights' => 'Eigene',
+					'source' => 'list',
+				)
+			),
+			true
+		);
 		$text = Speech::block( Store::find( $id ), false );
 		$this->assertSame( $id, Store::by_text( $text )?->id );
 	}
 
 	public function test_the_choice_prefers_the_saying_for_todays_date(): void {
-		$dated = Store::add( $this->saying( array( 'text' => 'Regnet es im März, wird es nass.', 'kind' => Saying::KIND_BAUERNREGEL, 'source' => 'bauernregeln', 'day' => '03-01' ) ), true );
-		Store::add( $this->saying( array( 'text' => 'Der frühe Vogel fängt den Wurm.', 'source' => 'list' ) ), true );
+		$dated = Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Regnet es im März, wird es nass.',
+					'kind'   => Saying::KIND_BAUERNREGEL,
+					'source' => 'bauernregeln',
+					'day'    => '03-01',
+				)
+			),
+			true
+		);
+		Store::add(
+			$this->saying(
+				array(
+					'text'   => 'Der frühe Vogel fängt den Wurm.',
+					'source' => 'list',
+				)
+			),
+			true
+		);
 		$all    = Store::sayings( array( 'language' => 'de' ) );
 		$picked = Pick::choose( $all, Pick::BY_DATE, 365, new \DateTimeImmutable( '2027-03-01 06:00:00', new \DateTimeZone( 'Europe/Berlin' ) ), 'de' );
 		$this->assertSame( $dated, $picked?->id );

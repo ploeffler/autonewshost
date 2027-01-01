@@ -17,10 +17,10 @@ final class Store {
 
 	public const META = '_anh_saying';
 
-/**
- * The hash of the text in a meta key of its own, so that an import can tell a known saying.
- */
-public const HASH = '_anh_saying_hash';
+	/**
+	 * The hash of the text in a meta key of its own, so that an import can tell a known saying.
+	 */
+	public const HASH = '_anh_saying_hash';
 
 	/**
 	 * All fields of the meta of one saying.
@@ -93,7 +93,7 @@ public const HASH = '_anh_saying_hash';
 			return $saying;
 		}
 		$bare = Speech::saying( $text );
-		return $bare === trim( $text ) ? null : self::by_hash( hash( 'sha256', Dict::normal( $bare ) ) );
+		return trim( $text ) === $bare ? null : self::by_hash( hash( 'sha256', Dict::normal( $bare ) ) );
 	}
 
 	/**

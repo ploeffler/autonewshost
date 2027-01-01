@@ -25,7 +25,7 @@ final class SpruchTest extends RestCase {
 
 	public function set_up(): void {
 		parent::set_up();
-		$this->ids['chief'] = (int) Repository::save_staff(
+		$this->ids['chief']  = (int) Repository::save_staff(
 			array(
 				'newsroom_id' => $this->ids['home'],
 				'role'        => StaffRoles::EDITOR,
@@ -182,7 +182,7 @@ final class SpruchTest extends RestCase {
 		$this->assertTrue( $blocked->get_data()['blocked'] );
 	}
 
-		public function test_a_virtual_account_releases_nothing(): void {
+	public function test_a_virtual_account_releases_nothing(): void {
 		$this->ids['saying_id'] = $this->saying( true );
 		self::login( 'anh_editor_in_chief', $this->ids['home'] );
 		Actor::acting_as( new StaffId( (int) $this->ids['chief'] ) );
