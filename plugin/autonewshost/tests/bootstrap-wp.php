@@ -7,6 +7,16 @@
  * @package Autonewshost
  */
 
+// bin/test-wp.sh: every process has its own database, its own WordPress and its own temporary folder.
+if ( getenv( 'ANH_TEST_RUN' ) ) {
+	$anh_worker = getenv( 'ANH_TEST_RUN' ) . '/' . (int) getenv( 'TEST_TOKEN' );
+	// Before the first sys_get_temp_dir(): PHP keeps the answer. Some tests count files left behind there.
+	putenv( 'TMPDIR=' . $anh_worker . '/tmp' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
+	// Helper processes of the tests (tests/*-worker.php) read their configuration from here.
+	putenv( 'WP_TESTS_DIR=' . $anh_worker . '/lib' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
+	define( 'WP_TESTS_CONFIG_FILE_PATH', $anh_worker . '/lib/wp-tests-config.php' );
+}
+
 $anh_tests_dir = getenv( 'WP_TESTS_DIR' ) ? getenv( 'WP_TESTS_DIR' ) : '/tmp/wordpress-tests-lib';
 
 if ( ! file_exists( $anh_tests_dir . '/includes/functions.php' ) ) {

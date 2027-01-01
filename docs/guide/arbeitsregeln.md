@@ -83,7 +83,7 @@ Grundregeln für alle:
 
 ### 4.3 Prüfen vor dem PR
 
-- **Prüfbericht:** `bin/verify.sh` (Lint plus Tests); die vollständige Ausgabe kommt unter „Belege“ in den PR. Gezielte Tests laufen mit `composer test -- --filter <Name>` in `plugin/autonewshost`; bei reinen Dokumenten zusätzlich Verweise und Widersprüche von Hand prüfen. Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
+- **Prüfbericht:** `bin/verify.sh` (Lint plus Tests); die vollständige Ausgabe kommt unter „Belege“ in den PR. Gezielte Tests laufen mit `composer test -- --filter <Name>` in `plugin/autonewshost`. Die WP-Testsuite läuft mit `composer test:wp` auf mehreren Prozessen (`bin/test-wp.sh`, je Prozess eigene Datenbank und eigenes WordPress, rund 6 statt 15 Minuten); gezielt mit `composer test:wp -- --filter <Name>`, `ANH_TEST_PROCESSES` setzt die Zahl der Prozesse. Die ganze Suite nicht am Stück mit `phpunit` starten und nicht wiederholen, wenn sich seit dem letzten grünen Lauf nichts geändert hat; bei reinen Dokumenten zusätzlich Verweise und Widersprüche von Hand prüfen. Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
 - **Tests:** PHPUnit: Unit-Tests mit Brain Monkey und die WP-Testsuite. Tests nie überspringen oder abschalten.
 - Actions in Workflows auf Commit-SHA pinnen. Workflow-Dateien zu ändern ist sensibel und im PR ausdrücklich zu nennen.
 - Den Diff von Hand durchsehen: unerwünschte Änderungen, Fehlerbehandlung, Randfälle, keine Secret-Werte.
