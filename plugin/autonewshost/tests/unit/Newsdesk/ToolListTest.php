@@ -29,6 +29,9 @@ final class ToolListTest extends TestCase {
 
 	private bool $endless = false;
 
+	/** @var array<int,mixed>|null Status, body and headers of a failing tools/list. */
+	private ?array $fail = null;
+
 	protected function setUp(): void {
 		anh_nd_test_reset();
 		Client::$resolve = false;
@@ -36,14 +39,18 @@ final class ToolListTest extends TestCase {
 		$this->status    = 200;
 		$this->listed    = 0;
 		$this->endless   = false;
+		$this->fail      = null;
 		$GLOBALS['anh_nd_ai_calls'] = array();
 		$GLOBALS['anh_nd_ai_http']  = function ( string $url, array $args ): array {
 			$body = json_decode( (string) ( $args['body'] ?? '' ), true ) ?: array();
 			if ( 'initialize' === ( $body['method'] ?? '' ) ) {
-				return array( $this->status, array( 'result' => array() ) );
+				return array( $this->status, array( 'result' => array() ), array( 'Mcp-Session-Id' => 'sess-1' ) );
 			}
 			if ( 'tools/list' !== ( $body['method'] ?? '' ) ) {
 				return array( 202, '' );
+			}
+			if ( null !== $this->fail ) {
+				return $this->fail;
 			}
 			++$this->listed;
 			$page   = (int) ( $body['params']['cursor'] ?? 0 );
@@ -169,7 +176,7 @@ final class ToolListTest extends TestCase {
 			$used = '';
 			$list = $GLOBALS['anh_nd_ai_http'];
 			$GLOBALS['anh_nd_ai_http'] = static function ( string $url, array $args ) use ( $list, &$used ): array {
-				$body = json_decode( (string) $args['body'], true );
+				$body = json_decode( (string) ( $args['body'] ?? '' ), true ) ?: array();
 				if ( 'tools/call' !== ( $body['method'] ?? '' ) ) {
 					return $list( $url, $args );
 				}
@@ -190,6 +197,46 @@ final class ToolListTest extends TestCase {
 		$this->assertFalse( ConnectorSource::available( 'search' ), 'nothing chosen yet' );
 		Repository::save( $k->with( array( 'search_tool' => 'do_research' ) ) );
 		$this->assertTrue( ConnectorSource::available( 'search' ) );
+	}
+
+	public function test_a_busy_disturbed_or_forgotten_session_gets_its_own_text(): void {
+		$this->pages = array( array( 'alpha' ) );
+		$k           = $this->fetch( $this->connector( 'custom' ) );
+		foreach ( array( 429 => 'busy', 503 => 'down', 404 => 'unknown_session' ) as $status => $word ) {
+			$this->fail = array( $status, array( 'error' => array( 'message' => 'the server says why' ) ) );
+			$this->assertSame( $word, ToolList::fetch( $k ) );
+			$failed = ToolList::of( $k )['failed'];
+			$this->assertSame( $word, $failed['status'] );
+			$this->assertStringContainsString( 'HTTP ' . $status, (string) $failed['reason'] );
+			$this->assertStringContainsString( 'the server says why', (string) $failed['reason'] );
+			$this->assertGreaterThan( 0, (int) $failed['at'], 'with the time' );
+			$lines = implode( ' ', Admin::warning_lines( $k ) );
+			$this->assertStringContainsString( 'HTTP ' . $status, $lines );
+			$this->assertStringContainsString( 'the server says why', $lines );
+			$this->assertSame( array( 'alpha' ), ToolList::offered( Repository::get( $k->id ) ), 'the last list stays' );
+		}
+		$this->assertStringContainsString( 'slowing down', Admin::fetch_text( 'busy' ) );
+		$this->assertStringContainsString( 'disturbed', Admin::fetch_text( 'down' ) );
+		$this->assertStringContainsString( 'session', Admin::fetch_text( 'unknown_session' ) );
+	}
+
+	public function test_no_token_reaches_the_reason_of_a_failed_fetch(): void {
+		$this->pages = array( array( 'alpha' ) );
+		$k           = $this->fetch( $this->connector( 'custom' ) );
+		$this->fail  = array( 429, array( 'error' => array( 'message' => 'limit reached for TOKEN-0123456789' ) ) );
+		$this->assertSame( 'busy', ToolList::fetch( $k ) );
+		$reason = (string) ToolList::of( $k )['failed']['reason'];
+		$this->assertStringNotContainsString( 'TOKEN-0123456789', $reason );
+		$this->assertStringContainsString( '***', $reason, 'the place of the token is marked' );
+		$this->assertStringNotContainsString( 'TOKEN-0123456789', implode( ' ', Admin::warning_lines( $k ) ) );
+	}
+
+	public function test_the_session_of_a_fetch_is_ended(): void {
+		$this->pages = array( array( 'alpha' ) );
+		$this->assertSame( 'ok', ToolList::fetch( $this->connector( 'custom' ) ) );
+		$ends = array_values( array_filter( $GLOBALS['anh_nd_ai_calls'], static fn( array $call ): bool => 'DELETE' === ( $call['args']['method'] ?? '' ) ) );
+		$this->assertCount( 1, $ends );
+		$this->assertSame( 'sess-1', $ends[0]['args']['headers']['Mcp-Session-Id'] );
 	}
 
 	public function test_an_own_list_keeps_the_tool_it_searched_with(): void {

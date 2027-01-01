@@ -9,6 +9,7 @@
 namespace Autonewshost\Newsdesk\Connectors;
 
 use Autonewshost\Newsdesk\AI\AiException;
+use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Fetch\ConnectorSource;
 use Autonewshost\Newsdesk\Mcp\Client;
 use Autonewshost\Newsdesk\Mcp\Tool;
@@ -106,7 +107,7 @@ final class ToolList {
 	}
 
 	/**
-	 * What a failed fetch is called.
+	 * What a failed fetch is called: rejected, busy, down, unknown_session, unreachable or unusable.
 	 *
 	 * @param AiException $e Failure of the client; its code is the HTTP status.
 	 */
@@ -115,7 +116,26 @@ final class ToolList {
 		if ( in_array( $code, array( 401, 403 ), true ) ) {
 			return 'rejected';
 		}
+		if ( 429 === $code ) {
+			return 'busy';
+		}
+		if ( $code >= 500 ) {
+			return 'down';
+		}
+		if ( 404 === $code ) {
+			return 'unknown_session';
+		}
 		return 0 === $code ? 'unreachable' : 'unusable';
+	}
+
+	/**
+	 * What the server said about a failed fetch: one line, at most 200 characters, never a token.
+	 *
+	 * @param AiException $e Failure of the client.
+	 */
+	public static function reason_of( AiException $e ): string {
+		$text = html_entity_decode( $e->getMessage(), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', Secrets::mask( $text ) ) ), 0, 200 );
 	}
 
 	/**
@@ -123,7 +143,7 @@ final class ToolList {
 	 * good fetch ticks the tools; later ones change no selection. A failure keeps list and selection.
 	 *
 	 * @param Connector $k Saved connector.
-	 * @return string ok, empty, rejected, unreachable, unusable, not_https or no_token.
+	 * @return string ok, empty, rejected, busy, down, unknown_session, unreachable, unusable, not_https or no_token.
 	 */
 	public static function fetch( Connector $k ): string {
 		$signed = null === FalConnector::connection( $k ) ? Link::resolve( $k ) : $k;
@@ -134,10 +154,13 @@ final class ToolList {
 		if ( '' === $auth['token'] ) {
 			return self::failed( $k, 'no_token' );
 		}
+		$client = Client::for_server( $k->url, $auth['token'], 30, $auth['scheme'] );
 		try {
-			$tools = Client::for_server( $k->url, $auth['token'], 30, $auth['scheme'] )->list_tools();
+			$tools = $client->list_tools();
 		} catch ( AiException $e ) {
-			return self::failed( $k, self::status_of( $e ) );
+			return self::failed( $k, self::status_of( $e ), self::reason_of( $e ) );
+		} finally {
+			$client->close();
 		}
 		self::store(
 			$k,
@@ -283,12 +306,13 @@ final class ToolList {
 	}
 
 	/**
-	 * Keeps why a fetch failed.
+	 * Keeps why a fetch failed. The list and the selection of the fetch before stay.
 	 *
 	 * @param Connector $k      Connector.
 	 * @param string    $status Status.
+	 * @param string    $reason What the server said.
 	 */
-	private static function failed( Connector $k, string $status ): string {
+	private static function failed( Connector $k, string $status, string $reason = '' ): string {
 		self::write(
 			$k->id,
 			array_merge(
@@ -297,6 +321,7 @@ final class ToolList {
 					'url'    => $k->url,
 					'failed' => array(
 						'status' => $status,
+						'reason' => $reason,
 						'at'     => time(),
 					),
 				)

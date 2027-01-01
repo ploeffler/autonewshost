@@ -30,6 +30,13 @@ final class Client {
 	public static bool $resolve = true;
 
 	/**
+	 * How long to wait before a second try. Tests set a callable, they have no time to lose.
+	 *
+	 * @var callable|null
+	 */
+	public static $wait = null;
+
+	/**
 	 * Transport.
 	 *
 	 * @var Transport
@@ -56,6 +63,13 @@ final class Client {
 	 * @var int
 	 */
 	private int $next_id = 1;
+
+	/**
+	 * Seconds the server asked to wait before a second try (Retry-After).
+	 *
+	 * @var int
+	 */
+	private int $retry = 0;
 
 	/**
 	 * Constructor.
@@ -103,9 +117,9 @@ final class Client {
 				),
 			)
 		);
-		$this->check_status( $init['status'] );
+		$this->check_status( $init );
 		if ( null === $init['data'] || isset( $init['data']['error'] ) ) {
-			throw new AiException( esc_html__( 'The connector did not accept the connection.', 'autonewshost' ), (int) $init['status'] );
+			throw new AiException( $this->say( __( 'The connector did not accept the connection (HTTP %d).', 'autonewshost' ), (int) $init['status'], (string) $init['reason'] ), (int) $init['status'] );
 		}
 		$this->session = $init['session'];
 		$this->transport->post(
@@ -119,12 +133,66 @@ final class Client {
 	}
 
 	/**
-	 * Lists all tools of the server, page by page (nextCursor).
+	 * Lists all tools of the server, page by page (nextCursor). A busy or disturbed server, and a session
+	 * the server forgot, are tried once more; a tool call is never repeated.
 	 *
 	 * @return array<int,Tool>
 	 * @throws AiException On failure, and when the server keeps paging after MAX_PAGES pages.
 	 */
 	public function list_tools(): array {
+		try {
+			return $this->pages();
+		} catch ( AiException $e ) {
+			$code = (int) $e->getCode();
+			if ( ! in_array( $code, array( 404, 429 ), true ) && $code < 500 ) {
+				throw $e;
+			}
+			if ( 404 === $code ) {
+				$this->ready   = false;
+				$this->session = '';
+			} else {
+				$this->pause( $this->retry );
+			}
+			return $this->pages();
+		}
+	}
+
+	/**
+	 * Ends the session, so the server does not keep one for every check. A refusal is no error.
+	 */
+	public function close(): void {
+		$session       = $this->session;
+		$this->session = '';
+		$this->ready   = false;
+		if ( '' !== $session ) {
+			$this->transport->delete( $session );
+		}
+	}
+
+	/**
+	 * Waits as long as the server asked, at most half a minute.
+	 *
+	 * @param int $seconds Seconds.
+	 */
+	private function pause( int $seconds ): void {
+		$seconds = max( 0, min( 30, $seconds ) );
+		if ( $seconds < 1 ) {
+			return;
+		}
+		if ( is_callable( self::$wait ) ) {
+			( self::$wait )( $seconds );
+			return;
+		}
+		sleep( $seconds );
+	}
+
+	/**
+	 * The pages of tools/list.
+	 *
+	 * @return array<int,Tool>
+	 * @throws AiException On failure, and when the server keeps paging after MAX_PAGES pages.
+	 */
+	private function pages(): array {
 		$tools  = array();
 		$cursor = '';
 		for ( $page = 0; $page < self::MAX_PAGES; $page++ ) {
@@ -201,13 +269,14 @@ final class Client {
 			$payload['params'] = $params;
 		}
 		$reply = $this->transport->post( $payload, $this->headers() );
-		$this->check_status( $reply['status'] );
+		$this->check_status( $reply );
 		if ( null === $reply['data'] ) {
-			throw new AiException( esc_html__( 'The connector answer cannot be read.', 'autonewshost' ), (int) $reply['status'] );
+			throw new AiException( $this->say( __( 'The connector answer cannot be read (HTTP %d).', 'autonewshost' ), (int) $reply['status'], (string) $reply['reason'] ), (int) $reply['status'] );
 		}
 		if ( isset( $reply['data']['error'] ) ) {
 			$message = is_array( $reply['data']['error'] ) ? (string) ( $reply['data']['error']['message'] ?? '' ) : '';
-			throw new AiException( esc_html( sprintf( 'MCP %s', mb_substr( $message, 0, 200 ) ) ), (int) $reply['status'] );
+			$message = '' !== trim( $message ) ? $message : (string) $reply['reason'];
+			throw new AiException( esc_html( sprintf( __( 'The connector refused the request: %s', 'autonewshost' ), mb_substr( trim( $message ), 0, 200 ) ) ), (int) $reply['status'] );
 		}
 		return $reply['data'];
 	}
@@ -222,17 +291,41 @@ final class Client {
 	}
 
 	/**
-	 * Maps status codes to failures.
+	 * Maps status codes to failures and keeps the server's own words.
 	 *
-	 * @param int $status HTTP status.
+	 * @param array<string,mixed> $reply Answer of the transport.
 	 * @throws AiException On anything outside 2xx.
 	 */
-	private function check_status( int $status ): void {
-		if ( in_array( $status, array( 401, 403 ), true ) ) {
-			throw new AiException( esc_html__( 'The connector rejected the token.', 'autonewshost' ), (int) $status );
+	private function check_status( array $reply ): void {
+		$status      = (int) ( $reply['status'] ?? 0 );
+		$reason      = (string) ( $reply['reason'] ?? '' );
+		$this->retry = (int) ( $reply['retry'] ?? 0 );
+		if ( 401 === $status || 403 === $status ) {
+			throw new AiException( $this->say( __( 'The connector rejected the token (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
+		}
+		if ( 429 === $status ) {
+			throw new AiException( $this->say( __( 'The service is slowing down (HTTP %d): it asks for fewer calls. Try again later.', 'autonewshost' ), $status, $reason ), $status );
+		}
+		if ( $status >= 500 ) {
+			throw new AiException( $this->say( __( 'The service is disturbed (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
+		}
+		if ( 404 === $status ) {
+			throw new AiException( $this->say( __( 'The server does not know this session or this address any more (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
 		}
 		if ( $status < 200 || $status >= 300 ) {
-			throw new AiException( esc_html( sprintf( 'HTTP %d', $status ) ), (int) $status );
+			throw new AiException( $this->say( __( 'The connector answered with HTTP %d.', 'autonewshost' ), $status, $reason ), $status );
 		}
+	}
+
+	/**
+	 * A failure text: the status number, and the server's own words when it gave some.
+	 *
+	 * @param string $text   Text with the status placeholder.
+	 * @param int    $status HTTP status.
+	 * @param string $reason Reason of the server.
+	 */
+	private function say( string $text, int $status, string $reason ): string {
+		$said = sprintf( $text, $status );
+		return esc_html( '' === $reason ? $said : $said . ' ' . $reason );
 	}
 }

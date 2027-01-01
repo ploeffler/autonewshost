@@ -103,6 +103,187 @@ final class McpClientTest extends TestCase {
 		$this->client()->call_tool( 'x' );
 	}
 
+	/** @param callable $handler Receives (method, args) and returns (status, body, headers). */
+	private function failing( callable $handler ): void {
+		$GLOBALS['anh_nd_ai_http'] = static function ( string $url, array $args ) use ( $handler ): array {
+			$body = json_decode( (string) ( $args['body'] ?? '' ), true ) ?: array();
+			return $handler( 'DELETE' === ( $args['method'] ?? '' ) ? 'DELETE' : (string) ( $body['method'] ?? '' ), $args );
+		};
+	}
+
+	public function test_a_busy_server_is_tried_once_more_after_the_wait_it_asks_for(): void {
+		$waits        = array();
+		Client::$wait = static function ( int $seconds ) use ( &$waits ): void {
+			$waits[] = $seconds;
+		};
+		$lists = 0;
+		$this->failing(
+			static function ( string $method ) use ( &$lists ): array {
+				if ( 'initialize' === $method ) {
+					return array( 200, array( 'result' => array() ), array( 'Mcp-Session-Id' => 's1' ) );
+				}
+					if ( 'tools/list' !== $method && 'tools/call' !== $method ) {
+						return array( 202, '' );
+					}
+				++$lists;
+				return 1 === $lists
+					? array( 429, array( 'error' => array( 'message' => 'Rate limit reached' ) ), array( 'Retry-After' => '7' ) )
+					: array( 200, array( 'result' => array( 'tools' => array( array( 'name' => 'search' ) ) ) ) );
+			}
+		);
+		$this->assertSame( 'search', $this->client()->list_tools()[0]->name );
+		$this->assertSame( 2, $lists, 'one second try' );
+		$this->assertSame( array( 7 ), $waits, 'waits as long as the server asked' );
+		Client::$wait = null;
+	}
+
+	public function test_a_service_that_stays_busy_is_reported_with_status_and_its_own_words(): void {
+		Client::$wait = static function ( int $seconds ): void {
+			unset( $seconds );
+		};
+		$lists = 0;
+		$this->failing(
+			static function ( string $method ) use ( &$lists ): array {
+				if ( 'initialize' === $method ) {
+					return array( 200, array( 'result' => array() ) );
+				}
+					if ( 'tools/list' !== $method && 'tools/call' !== $method ) {
+						return array( 202, '' );
+					}
+				++$lists;
+				return array( 429, array( 'error' => array( 'message' => 'Rate limit reached' ) ), array( 'Retry-After' => '0' ) );
+			}
+		);
+		try {
+			$this->client()->list_tools();
+			$this->fail( 'should report the failure' );
+		} catch ( AiException $e ) {
+			$this->assertSame( 429, $e->getCode() );
+			$this->assertStringContainsString( 'HTTP 429', $e->getMessage() );
+			$this->assertStringContainsString( 'Rate limit reached', $e->getMessage() );
+			$this->assertStringNotContainsString( 'no tool list', $e->getMessage() );
+		}
+		$this->assertSame( 2, $lists, 'never more than one second try' );
+		Client::$wait = null;
+	}
+
+	public function test_a_disturbed_service_and_a_forgotten_session_are_named(): void {
+		$this->failing(
+			static fn( string $method ): array => 'initialize' === $method
+				? array( 200, array( 'result' => array() ) )
+				: array( 503, array( 'error' => array( 'message' => 'Service Unavailable' ) ) )
+		);
+		try {
+			$this->client()->list_tools();
+			$this->fail( 'should report the failure' );
+		} catch ( AiException $e ) {
+			$this->assertSame( 503, $e->getCode() );
+			$this->assertStringContainsString( 'HTTP 503', $e->getMessage() );
+			$this->assertStringContainsString( 'Service Unavailable', $e->getMessage() );
+		}
+
+		$inits = 0;
+		$lists = 0;
+		$this->failing(
+			static function ( string $method ) use ( &$inits, &$lists ): array {
+				if ( 'initialize' === $method ) {
+					++$inits;
+					return array( 200, array( 'result' => array() ), array( 'Mcp-Session-Id' => 's' . $inits ) );
+				}
+					if ( 'tools/list' !== $method && 'tools/call' !== $method ) {
+						return array( 202, '' );
+					}
+				++$lists;
+				return 1 === $lists
+					? array( 404, array( 'message' => 'Session not found' ) )
+					: array( 200, array( 'result' => array( 'tools' => array( array( 'name' => 'a' ) ) ) ) );
+			}
+		);
+		$this->assertSame( 'a', $this->client()->list_tools()[0]->name, 'a new session is opened once' );
+		$this->assertSame( 2, $inits );
+
+		$this->failing(
+			static fn( string $method ): array => 'initialize' === $method
+				? array( 200, array( 'result' => array() ) )
+				: array( 404, array( 'message' => 'Session not found' ) )
+		);
+		try {
+			$this->client()->list_tools();
+			$this->fail( 'should report the failure' );
+		} catch ( AiException $e ) {
+			$this->assertSame( 404, $e->getCode() );
+			$this->assertStringContainsString( 'HTTP 404', $e->getMessage() );
+			$this->assertStringContainsString( 'Session not found', $e->getMessage() );
+		}
+	}
+
+	public function test_a_protocol_error_keeps_the_words_of_the_server(): void {
+		$this->mcp(
+			static fn( string $method ): array => 'tools/list' === $method
+				? array( 200, array( 'error' => array( 'code' => -32602, 'message' => 'Invalid params: cursor' ) ) )
+				: array( 200, array( 'result' => array() ) )
+		);
+		try {
+			$this->client()->list_tools();
+			$this->fail( 'should report the failure' );
+		} catch ( AiException $e ) {
+			$this->assertStringContainsString( 'Invalid params: cursor', $e->getMessage() );
+		}
+	}
+
+	public function test_the_answer_is_taken_by_its_id_a_later_notification_does_not_replace_it(): void {
+		$stream = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"a\"}]}}\n\n"
+			. "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/message\",\"params\":{\"level\":\"info\"}}\n\n";
+		$this->mcp( static fn( string $method ): array => 'tools/list' === $method ? array( 200, $stream ) : array( 200, array( 'result' => array() ) ) );
+		$this->assertSame( 'a', $this->client()->list_tools()[0]->name );
+	}
+
+	public function test_a_tool_call_is_never_repeated(): void {
+		$calls       = 0;
+		Client::$wait = static function ( int $seconds ): void {
+			unset( $seconds );
+		};
+		$this->failing(
+			static function ( string $method ) use ( &$calls ): array {
+				if ( 'initialize' === $method ) {
+					return array( 200, array( 'result' => array() ) );
+				}
+					if ( 'tools/list' !== $method && 'tools/call' !== $method ) {
+						return array( 202, '' );
+					}
+				++$calls;
+				return array( 429, array( 'error' => array( 'message' => 'Rate limit reached' ) ), array( 'Retry-After' => '1' ) );
+			}
+		);
+		try {
+			$this->client()->call_tool( 'search', array( 'q' => 'x' ) );
+			$this->fail( 'should report the failure' );
+		} catch ( AiException $e ) {
+			$this->assertSame( 429, $e->getCode() );
+		}
+		$this->assertSame( 1, $calls, 'a tool call runs once, even when the service is busy' );
+		Client::$wait = null;
+	}
+
+	public function test_the_session_is_ended_after_use_and_a_refusal_is_no_error(): void {
+		$this->mcp(
+			static fn( string $method ): array => 'initialize' === $method
+				? array( 200, array( 'result' => array() ), array( 'Mcp-Session-Id' => 'sess-9' ) )
+				: ( 'tools/list' === $method
+					? array( 200, array( 'result' => array( 'tools' => array( array( 'name' => 'a' ) ) ) ) )
+					: array( 404, array( 'message' => 'no such session' ) ) )
+		);
+		$c = $this->client();
+		$c->list_tools();
+		$c->close();
+		$ends = array_values( array_filter( $GLOBALS['anh_nd_ai_calls'], static fn( array $call ): bool => 'DELETE' === ( $call['args']['method'] ?? '' ) ) );
+		$this->assertCount( 1, $ends );
+		$this->assertSame( 'sess-9', $ends[0]['args']['headers']['Mcp-Session-Id'] );
+		$this->assertSame( 'Bearer tok-SECRET-123456', $ends[0]['args']['headers']['Authorization'] );
+		$c->close(); // Nothing left to end: no second call.
+		$this->assertCount( 1, array_filter( $GLOBALS['anh_nd_ai_calls'], static fn( array $call ): bool => 'DELETE' === ( $call['args']['method'] ?? '' ) ) );
+	}
+
 	public function test_tool_error_flag_and_unreadable_answers(): void {
 		$this->mcp(
 			static fn( string $m ): array => 'tools/call' === $m
