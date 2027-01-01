@@ -4,7 +4,7 @@
  *
  *   window.anhBildImport.Import( { group, targets, source, rights, onTaken, onClose } )
  *     group    'studio' or 'person', see Import\Targets
- *     targets  optional: the places of the caller, as [ 'desk', ... ] or [ { key, label, help } ];
+ *     targets  optional: the places of the caller, as [ 'desk', ... ] or [ { key, label } ];
  *              without it the places of the server are shown
  *     onTaken  called with [ { target, id, name, url } ] after taking over
  *
@@ -52,12 +52,16 @@
         const MB = ( bytes ) => sprintf( __( '%s MB', 'autonewshost' ), ( bytes / 1048576 ).toFixed( 1 ) );
 
         /* The places the server offers, plus the ones the caller names. */
-        function places( group, targets, server ) {
-                const own = ( targets || [] ).map( ( target ) => ( typeof target === 'string' ? { key: target, label: target } : target ) );
+        function places( targets, server ) {
+                const all = server || {};
+                const own = ( targets || [] ).map( ( target ) => ( typeof target === 'string' ? { key: target } : target ) );
                 if ( own.length ) {
-                        return own.map( ( target ) => ( { help: '', ...target, ...( server[ target.key ] ? { help: server[ target.key ] } : {} ) } ) );
+                        return own.map( ( target ) => ( {
+                                key: target.key,
+                                label: target.label || all[ target.key ] || target.key,
+                        } ) );
                 }
-                return Object.keys( server || {} ).map( ( key ) => ( { key, label: key, help: server[ key ] } ) );
+                return Object.keys( all ).map( ( key ) => ( { key, label: all[ key ] || key } ) );
         }
 
         function Import( { group, targets, source = '', rights = '', onTaken, onClose } ) {
@@ -81,19 +85,22 @@
                 }, [ pictures ] );
                 useEffect( () => () => Object.keys( previews ).forEach( ( name ) => URL.revokeObjectURL( previews[ name ] ) ), [ previews ] );
 
-                const offers = places( group, targets, ( answer && answer.targets ) || {} );
+                const offers = places( targets, ( answer && answer.targets ) || {} );
                 const chosen = Object.keys( choices ).filter( ( key ) => choices[ key ].target );
 
-                function choose( files ) {
-                        setPictures( Array.from( files || [] ).filter( ( file ) => file.type.startsWith( 'image/' ) ).slice( 0, MAX_FILES ) );
+                function choose( selected ) {
+                        const files = Array.from( selected || [] ).filter( ( file ) => file.type.startsWith( 'image/' ) );
+                        setPictures( files.slice( 0, MAX_FILES ) );
                         setArchive( null );
                         setAnswer( null );
                         setTaken( [] );
-                        setErrors( [] );
                         setChoices( {} );
-                        if ( ! files || ! files.length ) {
-                                setFailed( null );
-                        }
+                        setFailed( null );
+                        setErrors(
+                                files.length > MAX_FILES
+                                        ? [ sprintf( __( 'At most %d pictures at once. The selection was shortened.', 'autonewshost' ), MAX_FILES ) ]
+                                        : []
+                        );
                 }
 
                 async function send() {
@@ -140,10 +147,19 @@
                                         method: 'POST',
                                         data: { files, source: fields.source, rights: fields.rights },
                                 } );
+                                const left = data.left || [];
+                                const rest = {};
+                                left.forEach( ( file ) => {
+                                        rest[ file.key ] = { target: file.target || '', source: '', rights: '' };
+                                } );
                                 setTaken( data.files || [] );
                                 setErrors( data.errors || [] );
-                                setAnswer( ( current ) => ( { ...current, files: data.left || [] } ) );
-                                setChoices( {} );
+                                setAnswer( left.length ? ( current ) => ( { ...current, files: left } ) : null );
+                                setChoices( rest );
+                                if ( ! left.length ) {
+                                        setPictures( [] );
+                                        setArchive( null );
+                                }
                                 if ( data.files && data.files.length ) {
                                         notify( sprintf( __( '%d pictures taken over.', 'autonewshost' ), data.files.length ) );
                                         if ( onTaken ) {
@@ -199,7 +215,7 @@
                                                 options: [ { value: '', label: __( 'Not assigned', 'autonewshost' ) } ].concat(
                                                         offers.map( ( place ) => ( {
                                                                 value: place.key,
-                                                                label: place.help ? place.key + ' – ' + place.help : place.key,
+                                                                label: place.label === place.key ? place.key : place.label + ' (' + place.key + ')',
                                                         } ) )
                                                 ),
                                                 onChange: ( target ) =>
@@ -243,36 +259,38 @@
                                 el( 'span', null, __( 'Take over', 'autonewshost' ) )
                         ),
                         failed ? el( Failure, { error: failed, retry: null } ) : null,
+                        answer || taken.length
+                                ? el(
+                                        'div',
+                                        { className: 'anh-i-box' },
+                                        el(
+                                                'p',
+                                                null,
+                                                sprintf(
+                                                        __( '%1$d pictures are checked. %2$d of them have a place.', 'autonewshost' ),
+                                                        ( answer ? ( answer.files || [] ).length : 0 ) + taken.length,
+                                                        ( answer ? ( answer.files || [] ).filter( ( file ) => file.target ).length : 0 ) + taken.length
+                                                )
+                                        ),
+                                        taken.length
+                                                ? el(
+                                                        'ul',
+                                                        null,
+                                                        taken.map( ( file, index ) =>
+                                                                el(
+                                                                        'li',
+                                                                        { key: index },
+                                                                        sprintf( __( '%1$s: taken over as %2$s.', 'autonewshost' ), file.target, file.name )
+                                                                )
+                                                        )
+                                                )
+                                                : null
+                                )
+                                : null,
                         answer
                                 ? el(
                                         Fragment,
                                         null,
-                                        el(
-                                                'div',
-                                                { className: 'anh-i-box' },
-                                                el(
-                                                        'p',
-                                                        null,
-                                                        sprintf(
-                                                                __( '%1$d pictures are checked. %2$d of them have a place.', 'autonewshost' ),
-                                                                ( answer.files || [] ).length + taken.length,
-                                                                chosen.length
-                                                        )
-                                                ),
-                                                taken.length
-                                                        ? el(
-                                                                'ul',
-                                                                null,
-                                                                taken.map( ( file ) =>
-                                                                        el(
-                                                                                'li',
-                                                                                { key: file.target },
-                                                                                sprintf( __( '%1$s: taken over as %2$s.', 'autonewshost' ), file.target, file.name )
-                                                                        )
-                                                                )
-                                                        )
-                                                        : null
-                                        ),
                                         errors.length
                                                 ? el(
                                                         'div',
