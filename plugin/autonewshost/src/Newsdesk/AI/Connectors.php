@@ -374,7 +374,7 @@ final class Connectors {
 			if ( in_array( $s['status'], array( 'rejected', 'busy', 'down', 'unknown_session', 'unreachable', 'unusable', 'not_https', 'no_token' ), true ) ) {
 				$kind = 'bad';
 			}
-			$reason = trim( (string) ( $s['reason'] ?? '' ) );
+			$reason  = trim( (string) ( $s['reason'] ?? '' ) );
 			$lines[] = array( $kind, $service . ' – ' . (string) $s['name'] . $host . $tools . ': ' . self::status_text( (string) $s['status'] ) . ( '' === $reason ? '' : ' (' . $reason . ')' ) );
 			foreach ( (array) ( $s['warnings'] ?? array() ) as $code ) {
 				$lines[] = array( 'warn', self::warning_text( (string) $code, $s ) );

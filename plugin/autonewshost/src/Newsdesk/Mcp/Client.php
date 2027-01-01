@@ -119,7 +119,8 @@ final class Client {
 		);
 		$this->check_status( $init );
 		if ( null === $init['data'] || isset( $init['data']['error'] ) ) {
-			throw new AiException( $this->say( __( 'The connector did not accept the connection (HTTP %d).', 'autonewshost' ), (int) $init['status'], (string) $init['reason'] ), (int) $init['status'] );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The connector did not accept the connection (HTTP %d).', 'autonewshost' ), (int) $init['status'], (string) $init['reason'] ) ), (int) $init['status'] );
 		}
 		$this->session = $init['session'];
 		$this->transport->post(
@@ -271,11 +272,13 @@ final class Client {
 		$reply = $this->transport->post( $payload, $this->headers() );
 		$this->check_status( $reply );
 		if ( null === $reply['data'] ) {
-			throw new AiException( $this->say( __( 'The connector answer cannot be read (HTTP %d).', 'autonewshost' ), (int) $reply['status'], (string) $reply['reason'] ), (int) $reply['status'] );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The connector answer cannot be read (HTTP %d).', 'autonewshost' ), (int) $reply['status'], (string) $reply['reason'] ) ), (int) $reply['status'] );
 		}
 		if ( isset( $reply['data']['error'] ) ) {
 			$message = is_array( $reply['data']['error'] ) ? (string) ( $reply['data']['error']['message'] ?? '' ) : '';
 			$message = '' !== trim( $message ) ? $message : (string) $reply['reason'];
+			/* translators: %s: what the server said */
 			throw new AiException( esc_html( sprintf( __( 'The connector refused the request: %s', 'autonewshost' ), mb_substr( trim( $message ), 0, 200 ) ) ), (int) $reply['status'] );
 		}
 		return $reply['data'];
@@ -301,19 +304,24 @@ final class Client {
 		$reason      = (string) ( $reply['reason'] ?? '' );
 		$this->retry = (int) ( $reply['retry'] ?? 0 );
 		if ( 401 === $status || 403 === $status ) {
-			throw new AiException( $this->say( __( 'The connector rejected the token (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The connector rejected the token (HTTP %d).', 'autonewshost' ), $status, $reason ) ), (int) $status );
 		}
 		if ( 429 === $status ) {
-			throw new AiException( $this->say( __( 'The service is slowing down (HTTP %d): it asks for fewer calls. Try again later.', 'autonewshost' ), $status, $reason ), $status );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The service is slowing down (HTTP %d): it asks for fewer calls. Try again later.', 'autonewshost' ), $status, $reason ) ), (int) $status );
 		}
 		if ( $status >= 500 ) {
-			throw new AiException( $this->say( __( 'The service is disturbed (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The service is disturbed (HTTP %d).', 'autonewshost' ), $status, $reason ) ), (int) $status );
 		}
 		if ( 404 === $status ) {
-			throw new AiException( $this->say( __( 'The server does not know this session or this address any more (HTTP %d).', 'autonewshost' ), $status, $reason ), $status );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The server does not know this session or this address any more (HTTP %d).', 'autonewshost' ), $status, $reason ) ), (int) $status );
 		}
 		if ( $status < 200 || $status >= 300 ) {
-			throw new AiException( $this->say( __( 'The connector answered with HTTP %d.', 'autonewshost' ), $status, $reason ), $status );
+			/* translators: %d: HTTP status of the answer */
+			throw new AiException( esc_html( $this->saying( __( 'The connector answered with HTTP %d.', 'autonewshost' ), $status, $reason ) ), (int) $status );
 		}
 	}
 
@@ -324,8 +332,8 @@ final class Client {
 	 * @param int    $status HTTP status.
 	 * @param string $reason Reason of the server.
 	 */
-	private function say( string $text, int $status, string $reason ): string {
+	private function saying( string $text, int $status, string $reason ): string {
 		$said = sprintf( $text, $status );
-		return esc_html( '' === $reason ? $said : $said . ' ' . $reason );
+		return '' === $reason ? $said : $said . ' ' . $reason;
 	}
 }

@@ -172,7 +172,7 @@ final class Transport {
 				continue;
 			}
 			$last = $decoded;
-			if ( $id > 0 && $id === (int) ( $decoded['id'] ?? 0 ) ) {
+			if ( 0 < $id && (int) ( $decoded['id'] ?? 0 ) === $id ) {
 				$found = $decoded;
 			}
 		}
