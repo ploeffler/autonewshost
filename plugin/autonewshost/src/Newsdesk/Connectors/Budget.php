@@ -39,6 +39,15 @@ final class Budget {
 	public const EVIDENCE_DAILY_OPTION = 'anh_nd_evidence_daily_limit';
 
 	/**
+	 * Why the evidence search is held back by a limit, one code per limit. Records stored before
+	 * these codes carry "limit" and stay readable.
+	 */
+	public const BLOCK_STORY_SEARCHES = 'limit_story_searches';
+	public const BLOCK_STORY_COST     = 'limit_story_cost';
+	public const BLOCK_NEWSROOM_COST  = 'limit_newsroom_cost';
+	public const BLOCK_SITE_COST      = 'limit_site_cost';
+
+	/**
 	 * Failures of the evidence search in a row that switch it off for the rest of the day.
 	 */
 	public const EVIDENCE_MAX_ERRORS = 3;
@@ -364,6 +373,17 @@ final class Budget {
 	}
 
 	/**
+	 * Searches of the evidence search over all articles today.
+	 */
+	public static function evidence_searches_total_today(): int {
+		$sum = 0;
+		foreach ( (array) ( self::today()['evidence'] ?? array() ) as $row ) {
+			$sum += (int) ( is_array( $row ) ? ( $row['searches'] ?? 0 ) : 0 );
+		}
+		return $sum;
+	}
+
+	/**
 	 * Cost of the evidence search for this article today in US dollars.
 	 *
 	 * @param int $article_id Article (Beitrag) id.
@@ -384,35 +404,44 @@ final class Budget {
 
 	/**
 	 * Why the evidence search must not run for this article, as a short code: "" (may run), "article"
-	 * (no article given), "limit" (its daily limit, its price cap, the daily cap over all articles or
-	 * that of the newsroom is used up) or "errors" (off for today after repeated failures).
+	 * (no article given), the code of the limit that is used up (see BLOCK_*) or "errors" (off for
+	 * today after repeated failures).
 	 *
 	 * A limit that is used up is not a failure: the caller returns its fallback (no hits) without a
 	 * request and nothing is counted.
 	 *
-	 * @param int $article_id Article (Beitrag) id.
-	 * @param int $newsroom   Newsroom whose daily cap counts, 0 for none. Its cap of 0 allows nothing.
+	 * @param int   $article_id Article (Beitrag) id.
+	 * @param int   $newsroom   Newsroom whose daily cap counts, 0 for none. Its cap of 0 allows nothing.
+	 * @param float $estimate   Cost of the next search in US dollars, 0 for none: with it, the code also
+	 *                          names the limit that this search alone would pass.
 	 */
-	public static function evidence_block( int $article_id, int $newsroom = 0 ): string {
+	public static function evidence_block( int $article_id, int $newsroom = 0, float $estimate = 0.0 ): string {
 		if ( $article_id <= 0 ) {
 			return 'article';
 		}
 		if ( self::evidence_off() ) {
 			return 'errors';
 		}
-		$limit = self::evidence_limit();
+		$estimate = max( 0.0, $estimate );
+		$limit    = self::evidence_limit();
 		if ( $limit['searches'] > 0 && self::evidence_searches_today( $article_id ) >= $limit['searches'] ) {
-			return 'limit';
+			return self::BLOCK_STORY_SEARCHES;
 		}
-		$usd = self::evidence_cost_limit_usd();
-		if ( $usd > 0 && self::evidence_cost_today( $article_id ) >= $usd ) {
-			return 'limit';
+		$usd   = self::evidence_cost_limit_usd();
+		$spent = self::evidence_cost_today( $article_id );
+		if ( $usd > 0 && ( $spent >= $usd || ( $estimate > 0 && $spent + $estimate > $usd ) ) ) {
+			return self::BLOCK_STORY_COST;
 		}
-		if ( $newsroom > 0 && self::evidence_newsroom_cost_today( $newsroom ) >= ResearchSettings::daily_cost_usd( $newsroom ) ) {
-			return 'limit';
+		if ( $newsroom > 0 ) {
+			$cap  = ResearchSettings::daily_cost_usd( $newsroom );
+			$used = self::evidence_newsroom_cost_today( $newsroom );
+			if ( $used >= $cap || ( $estimate > 0 && $used + $estimate > $cap ) ) {
+				return self::BLOCK_NEWSROOM_COST;
+			}
 		}
 		$daily = self::evidence_daily_cost_limit_usd();
-		return $daily > 0 && self::evidence_cost_total_today() >= $daily ? 'limit' : '';
+		$total = self::evidence_cost_total_today();
+		return $daily > 0 && ( $total >= $daily || ( $estimate > 0 && $total + $estimate > $daily ) ) ? self::BLOCK_SITE_COST : '';
 	}
 
 	/**
@@ -427,8 +456,8 @@ final class Budget {
 
 	/**
 	 * Takes one search of this article and an estimated cost before work starts. False (nothing
-	 * counted) when a limit is used up, the search is off, or the estimate would pass the price cap
-	 * of the article or the daily cap over all articles.
+	 * counted) when a limit is used up or the search is off, and when the estimate would pass one of
+	 * the price caps. evidence_block() names the same limit.
 	 *
 	 * @param int   $article_id Article (Beitrag) id.
 	 * @param float $estimate   Estimated cost in US dollars.
@@ -436,18 +465,7 @@ final class Budget {
 	 */
 	public static function reserve_evidence( int $article_id, float $estimate = 0.0, int $newsroom = 0 ): bool {
 		$estimate = max( 0.0, $estimate );
-		if ( '' !== self::evidence_block( $article_id, $newsroom ) ) {
-			return false;
-		}
-		if ( $newsroom > 0 && self::evidence_newsroom_cost_today( $newsroom ) + $estimate > ResearchSettings::daily_cost_usd( $newsroom ) ) {
-			return false;
-		}
-		$usd = self::evidence_cost_limit_usd();
-		if ( $estimate > 0 && $usd > 0 && self::evidence_cost_today( $article_id ) + $estimate > $usd ) {
-			return false;
-		}
-		$daily = self::evidence_daily_cost_limit_usd();
-		if ( $estimate > 0 && $daily > 0 && self::evidence_cost_total_today() + $estimate > $daily ) {
+		if ( '' !== self::evidence_block( $article_id, $newsroom, $estimate ) ) {
 			return false;
 		}
 		$data                            = self::today();

@@ -1921,6 +1921,14 @@
 		const start = () => ( { enabled: data.enabled, drafts: data.drafts, allow: data.allow.join( '\n' ), block: data.block.join( '\n' ), daily_cost: data.daily_cost } );
 		const [ values, setValues ] = useState( start );
 		const action = useAction();
+		const limit = useRef( null );
+		/* #/redaktion/profil/grenze is the way in from the waiting message of a story. */
+		useEffect( () => {
+			if ( limit.current && window.location.hash.endsWith( '/grenze' ) ) {
+				limit.current.scrollIntoView( { block: 'center' } );
+				limit.current.focus( { preventScroll: true } );
+			}
+		}, [] );
 		const set = ( name ) => ( value ) => setValues( ( old ) => ( { ...old, [ name ]: value } ) );
 		const toggle = ( name, label, help, disabled ) => el( CheckboxControl, { label, help, disabled, checked: values[ name ], onChange: set( name ), __nextHasNoMarginBottom: true } );
 		const domains = ( name, label, help ) => el( TextareaControl, { label, help, value: values[ name ], onChange: set( name ), rows: 3, __nextHasNoMarginBottom: true } );
@@ -1939,17 +1947,21 @@
 			action.error && el( Failure, { error: action.error } ),
 			toggle( 'enabled', __( 'Counter-check single reports', 'autonewshost' ), data.unavailable || __( 'Searches for further reports on stories only one medium reports. This costs money.', 'autonewshost' ), !! data.unavailable && ! values.enabled ),
 			toggle( 'drafts', __( 'Create a post from single reports anyway', 'autonewshost' ), __( 'Without a find the story becomes a draft marked as single source, which a person releases.', 'autonewshost' ), ! values.enabled ),
-			el( TextControl, {
-				/* translators: %s: currency code, e.g. EUR. */
-				label: sprintf( __( 'Daily limit for search and article texts (%s)', 'autonewshost' ), data.currency ),
-				/* translators: 1: amount, 2: currency code. */
-				help: sprintf( __( '0 means no search. The limit of the whole website also applies: %1$s %2$s a day.', 'autonewshost' ), data.total_daily_cost, data.currency ),
-				value: values.daily_cost,
-				onChange: set( 'daily_cost' ),
-				inputMode: 'decimal',
-				__next40pxDefaultSize: true,
-				__nextHasNoMarginBottom: true,
-			} ),
+			el(
+				'div',
+				{ id: 'anh-gegenrecherche-grenze', ref: limit, tabIndex: -1 },
+				el( TextControl, {
+					/* translators: %s: currency code, e.g. EUR. */
+					label: sprintf( __( 'Daily limit for search and article texts (%s)', 'autonewshost' ), data.currency ),
+					/* translators: 1: amount, 2: currency code. */
+					help: sprintf( __( '0 means no search. The limit of the whole website also applies: %1$s %2$s a day.', 'autonewshost' ), data.total_daily_cost, data.currency ),
+					value: values.daily_cost,
+					onChange: set( 'daily_cost' ),
+					inputMode: 'decimal',
+					__next40pxDefaultSize: true,
+					__nextHasNoMarginBottom: true,
+				} )
+			),
 			domains( 'allow', __( 'Only these domains', 'autonewshost' ), __( 'One per line. Empty allows every public website except social networks, forums and press release portals.', 'autonewshost' ) ),
 			domains( 'block', __( 'Blocked domains', 'autonewshost' ), __( 'One per line.', 'autonewshost' ) ),
 			el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', type: 'submit', isBusy: action.busy, 'aria-disabled': action.busy }, __( 'Save', 'autonewshost' ) ) )

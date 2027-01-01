@@ -811,6 +811,7 @@
 	const RESEARCH_REASONS = {
 		no_researcher: __( 'The newsroom has no active member with the role Deep-Search.', 'autonewshost' ),
 		ai: __( 'The connection to the AI is not available.', 'autonewshost' ),
+		/* Records stored before the limits were named apart keep this general reason. */
 		limit: __( 'A limit for searches and article texts is used up.', 'autonewshost' ),
 		errors: __( 'The search is switched off after several failures in a row.', 'autonewshost' ),
 		unavailable: __( 'A connection for the news search or for article texts is missing.', 'autonewshost' ),
@@ -858,6 +859,21 @@
 		return texts[ research.status ] || __( 'Not searched yet.', 'autonewshost' );
 	}
 
+	/* Which limit holds the counter research back and where it is changed. */
+	function ResearchLimit( { limit } ) {
+		if ( ! limit ) {
+			return null;
+		}
+		const change = __( 'Change the limit', 'autonewshost' );
+		return el(
+			'p',
+			{ className: 'anh-m-soft' },
+			limit.name,
+			' ',
+			limit.url ? ( limit.workspace ? el( 'a', { href: limit.url }, change ) : el( Outside, { href: limit.url }, change ) ) : limit.who
+		);
+	}
+
 	/* Further reports the virtual member Deep-Search looked for, and the way to do it by hand. */
 	function CounterResearch( { research, start } ) {
 		const facts = [
@@ -871,6 +887,7 @@
 			Section,
 			{ title: __( 'Counter research', 'autonewshost' ) },
 			el( 'p', null, researchText( research ).trim() ),
+			el( ResearchLimit, { limit: research.limit } ),
 			facts.length > 0 && el( 'p', { className: 'anh-m-soft' }, facts.join( ' · ' ) ),
 			research.can &&
 				el(

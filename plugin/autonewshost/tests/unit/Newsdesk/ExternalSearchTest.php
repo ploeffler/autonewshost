@@ -1,12 +1,14 @@
 <?php
 use Autonewshost\Newsdesk\Check\ExternalSearch;
+use Autonewshost\Newsdesk\Check\ResearchSettings;
 use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connectors\Budget;
 use PHPUnit\Framework\TestCase;
 
 final class ExternalSearchTest extends TestCase {
 
-	private const ARTICLE = 17;
+	private const ARTICLE  = 17;
+	private const NEWSROOM = 7;
 
 	private array $searches = array();
 	private array $fetches  = array();
@@ -98,8 +100,8 @@ final class ExternalSearchTest extends TestCase {
 
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
-		$this->assertSame( 'limit', $result['status'] );
-		$this->assertSame( 'limit', $result['block'] );
+		$this->assertSame( Budget::BLOCK_STORY_SEARCHES, $result['status'] );
+		$this->assertSame( Budget::BLOCK_STORY_SEARCHES, $result['block'] );
 		$this->assertFalse( $result['searched'] );
 		$this->assertSame( array(), $this->searches );
 		$this->assertSame( 1, Budget::evidence_searches_today( self::ARTICLE ), 'the blocked search counts nothing' );
@@ -111,8 +113,8 @@ final class ExternalSearchTest extends TestCase {
 
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
-		$this->assertSame( 'limit', $result['status'] );
-		$this->assertSame( 'limit', $result['block'] );
+		$this->assertSame( Budget::BLOCK_STORY_COST, $result['status'] );
+		$this->assertSame( Budget::BLOCK_STORY_COST, $result['block'] );
 		$this->assertSame( array(), $this->searches );
 		$this->assertSame( 0, Budget::evidence_searches_today( self::ARTICLE ) );
 	}
@@ -130,8 +132,8 @@ final class ExternalSearchTest extends TestCase {
 
 		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
 
-		$this->assertSame( 'limit', $result['status'] );
-		$this->assertSame( 'limit', $result['block'] );
+		$this->assertSame( Budget::BLOCK_SITE_COST, $result['status'] );
+		$this->assertSame( Budget::BLOCK_SITE_COST, $result['block'] );
 		$this->assertFalse( $result['searched'] );
 		$this->assertSame( array(), $this->searches );
 		$this->assertSame( 0, Budget::evidence_searches_today( self::ARTICLE ) );
@@ -146,7 +148,7 @@ final class ExternalSearchTest extends TestCase {
 		$this->assertTrue( Budget::reserve_evidence( 1, $cap ) );
 		Budget::commit_evidence( 1, $cap, $cap );
 		$this->assertEqualsWithDelta( $cap, Budget::evidence_cost_total_today(), 0.000001 );
-		$this->assertSame( 'limit', Budget::evidence_block( 2 ) );
+		$this->assertSame( Budget::BLOCK_SITE_COST, Budget::evidence_block( 2 ) );
 		$this->assertFalse( Budget::reserve_evidence( 2, 0.001 ), 'the daily cap is used up for every article' );
 	}
 
@@ -390,9 +392,40 @@ final class ExternalSearchTest extends TestCase {
 		Budget::set_evidence_limit( 1, '' );
 
 		$this->assertTrue( Budget::reserve_evidence( 1 ) );
-		$this->assertSame( 'limit', Budget::evidence_block( 1 ) );
+		$this->assertSame( Budget::BLOCK_STORY_SEARCHES, Budget::evidence_block( 1 ) );
 		$this->assertSame( '', Budget::evidence_block( 2 ), 'another article keeps its own limit' );
 		$this->assertTrue( Budget::reserve_evidence( 2 ) );
+	}
+
+	public function test_the_newsroom_limit_names_itself(): void {
+		Budget::set_evidence_limit( 0, '' );
+		$this->assertTrue( ResearchSettings::save( self::NEWSROOM, array( 'daily_cost' => '0' ) ) );
+
+		$this->assertSame( Budget::BLOCK_NEWSROOM_COST, Budget::evidence_block( self::ARTICLE, self::NEWSROOM ) );
+		$this->assertSame( '', Budget::evidence_block( self::ARTICLE ), 'without a newsroom its limit does not count' );
+		$this->assertSame( '', Budget::evidence_block( self::ARTICLE, self::NEWSROOM + 1 ), 'another newsroom has its own card' );
+		$this->assertFalse( Budget::reserve_evidence( self::ARTICLE, 0.0, self::NEWSROOM ) );
+	}
+
+	public function test_the_search_that_would_pass_a_limit_names_it(): void {
+		Budget::set_evidence_limit( 0, '0.001' );
+		$this->services( array( self::hit() ), self::article_text() );
+
+		$this->assertSame( '', Budget::evidence_block( self::ARTICLE ), 'nothing spent yet' );
+		$this->assertSame( Budget::BLOCK_STORY_COST, Budget::evidence_block( self::ARTICLE, 0, 0.10 ) );
+
+		$result = ExternalSearch::find( self::ARTICLE, 'Der Zug entgleiste am Bahnhof.' );
+
+		$this->assertSame( Budget::BLOCK_STORY_COST, $result['status'], 'the estimate of the search alone passes the cap' );
+		$this->assertSame( array(), $this->searches );
+		$this->assertSame( 0, Budget::evidence_searches_today( self::ARTICLE ) );
+	}
+
+	public function test_the_estimate_also_names_the_newsroom_and_the_site_limit(): void {
+		Budget::set_evidence_limit( 0, '' );
+
+		$this->assertSame( Budget::BLOCK_NEWSROOM_COST, Budget::evidence_block( self::ARTICLE, self::NEWSROOM, 100.0 ) );
+		$this->assertSame( Budget::BLOCK_SITE_COST, Budget::evidence_block( self::ARTICLE, 0, 100.0 ) );
 	}
 
 	public function test_price_cap_accumulates_per_article(): void {
