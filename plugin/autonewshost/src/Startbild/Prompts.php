@@ -76,6 +76,20 @@ final class Prompts {
 		'breaking' => 'both seated upright at the desk side by side, medium shot from the front',
 	);
 
+	/**
+	 * The same for a group of three or four: every place of the room plan is taken.
+	 */
+	private const GROUP_POSES = array(
+		'total'    => 'all seated around the table as the room plan shows, wide shot from the front with much of the studio around',
+		'desk'     => 'all seated at the desk side by side, medium shot from the front',
+		'screen'   => 'all seated at the desk side by side, medium shot, the large screen stays visible beside them',
+		'pair'     => 'all seated at the wide desk, one at each place, medium shot from the front',
+		'talk'     => 'all seated in the armchairs, turned slightly towards each other, medium shot',
+		'round'    => 'all seated at the round table, each at her or his place, medium shot',
+		'close'    => 'close view of all faces, side by side, the studio behind out of focus',
+		'breaking' => 'all seated upright at the desk side by side, medium shot from the front',
+	);
+
 	private const TASK = 'Image 1 shows the person, image 2 shows the studio. Make one %1$s picture of this person in this studio, looking into the camera, mouth closed, face fully visible. %2$s';
 
 	/**
@@ -97,6 +111,23 @@ final class Prompts {
 	 * Where the two stand, so that it does not move from picture to picture.
 	 */
 	private const PLACES = 'The first person is on the left of the picture, the second person on the right. Both places stay the same in every picture of these two.';
+
+	/**
+	 * The same for a picture that shows three or four presenters together.
+	 */
+	public const TEXT_GROUP = 'Place @person and @partner in @studio. Pose and framing: @scene.';
+
+	/**
+	 * A group of three or four in one picture: each from her or his own template, the studio as the last.
+	 */
+	private const TASK_GROUP = '%4$s Make one %1$s picture of exactly these %3$d people in this studio, all looking into the camera, mouths closed, faces fully visible. %2$s';
+
+	/**
+	 * Where the people of a group sit, so that it does not move from picture to picture.
+	 */
+	private const PLACES_GROUP = 'The places follow the room plan: the first person sits in the middle, the second on the left, the third on the right, a fourth opposite the first. Every person keeps her or his place in every picture of this group.';
+
+	private const NO_DESK = 'Leave out every desk and table, even if an image shows one.';
 
 	/**
 	 * What image 3 is for and what it is never for.
@@ -135,8 +166,18 @@ final class Prompts {
 
 	private const ALWAYS      = 'Exactly one person. No text, no logos, no other people.';
 	private const ALWAYS_PAIR = 'Exactly two people. No text, no logos, no other people.';
-	private const PORTRAIT    = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
-	private const FIX         = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. %s Looking into the camera, mouth closed.';
+
+	/**
+	 * The same for a group, and what each image of it is for.
+	 */
+	private const ALWAYS_GROUP          = 'Exactly %d people. No text, no logos, no other people.';
+	private const KEEP_GROUP            = 'Keep face, hair and outfit of each person exactly as in her or his own image. Keep room, furniture, colours and light of the studio as in image %d. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+	private const KEEP_GROUP_NO_DESK    = 'Keep face, hair and outfit of each person exactly as in her or his own image. Keep room, colours and light of the studio as in image %d, and its furniture with one exception: leave out every desk and table, even if image %d shows one. Match light, shadows and perspective. If a text below contradicts the images, the images count.';
+	private const RESTYLE_GROUP         = 'Show the people and the studio in the visual style given for each of them below, even if one of the images looks different. As far as that style allows, every person stays recognisable by the facial features, hair and outfit of her or his own image, and the studio by the room and furniture of image %d. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+	private const RESTYLE_GROUP_NO_DESK = 'Show the people and the studio in the visual style given for each of them below, even if one of the images looks different. As far as that style allows, every person stays recognisable by the facial features, hair and outfit of her or his own image, and the studio by the room and furniture of image %d, with one exception: leave out every desk and table, even if image %d shows one. Match light, shadows and perspective. If a text below contradicts the images in anything but the visual style, the images count.';
+	private const POSTURE_GROUP         = 'Image %1$d serves for the posture only: take over how the bodies stand or sit and how the camera frames them. Never take over the faces, the clothes or the room of image %1$d: faces, hair and outfits stay as in the person images, the room as in image %2$d.';
+	private const PORTRAIT              = 'Vertical 9:16 picture: recompose the same studio and the same person for this shape. The whole head is in the lower half of the picture, clearly below the middle, and not at the lower edge. The upper half shows only calm, even studio background, because text is placed there.';
+	private const FIX                   = 'Image 1 is a finished picture of a presenter in a studio, image 2 shows the same person. Change only this in image 1: "%s". Keep everything else exactly as in image 1: person, outfit, pose, studio, light and framing. %s Looking into the camera, mouth closed.';
 
 	/**
 	 * The same for a finished picture of two presenters.
@@ -151,6 +192,13 @@ final class Prompts {
 	private const STYLED_FACE = 'Keep the visual style of image 1; image 2 only tells whose facial features they are.';
 
 	private const STYLED_FACES_PAIR = 'Keep the visual style of image 1; images 2 and 3 only tell whose facial features they are.';
+
+	/**
+	 * The same for a finished picture of three or four presenters.
+	 */
+	private const FIX_GROUP          = 'Image 1 is a finished picture of %3$d presenters in a studio, images 2 to %4$d show the people. Change only this in image 1: "%1$s". Keep everything else exactly as in image 1: all people, their outfits and their places, the studio, light and framing. %2$s All looking into the camera, mouths closed.';
+	private const FACES_GROUP        = 'The faces stay those of images 2 to %d, in the order they sit.';
+	private const STYLED_FACES_GROUP = 'Keep the visual style of image 1; images 2 to %d only tell whose facial features they are.';
 
 	/**
 	 * Building blocks in a text that do not exist.
@@ -212,10 +260,11 @@ final class Prompts {
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
 	 * @param string|null                       $kind  Kind of the studio, see Studio\Kind; null for a studio with a news desk.
 	 * @param array<string,mixed>|null           $studio_plan Studio with its room plan, see Studio\Room; null for none.
+	 * @param string                            $seat  Where the person sits in a discussion, see Studio\Seating.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null, ?string $kind = null, ?array $studio_plan = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false, $kind, $studio_plan );
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null, ?string $kind = null, ?array $studio_plan = null, string $seat = '' ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, 1, $kind, $studio_plan, '', $seat );
 	}
 
 	/**
@@ -232,7 +281,26 @@ final class Prompts {
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
 	public static function pair_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $kind = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, null, true, $kind );
+		return self::build( $layers, $text, $scene, $format, $word, $pose, null, 2, $kind );
+	}
+
+	/**
+	 * The whole prompt of a picture that shows three or four presenters together, the group of a
+	 * discussion, with its parts. The templates are the people one by one, in the order they sit, and
+	 * then the studio; the places of the room plan are told to the model as well.
+	 *
+	 * @param array<string,array<string,mixed>> $layers Result of Material::group_layers().
+	 * @param string                            $text   Text of the person, empty for the usual one.
+	 * @param string                            $scene  Scene.
+	 * @param string                            $format One of Settings::FORMATS.
+	 * @param string                            $word   Result of Material::group_word().
+	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
+	 * @param int                               $people How many people are in the picture, 3 or 4.
+	 * @param string                            $places Where they sit, one sentence per person, see Studio\Seating.
+	 * @return array<string,mixed> As from Prompt::snapshot().
+	 */
+	public static function group_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, int $people = 3, string $places = '' ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, null, $people, null, null, $places );
 	}
 
 	/**
@@ -245,19 +313,24 @@ final class Prompts {
 	 * @param string                            $word   Result of Material::word() or pair_word().
 	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
-	 * @param bool                              $pair  Whether two presenters are in the picture.
+	 * @param int                               $people How many people are in the picture, 1, 2, 3 or 4.
 	 * @param string|null                       $kind  Kind of the studio, null for one with a news desk.
 	 * @param array<string,mixed>|null           $studio_plan Studio with its room plan, null for none.
+	 * @param string                            $places Where the people of a group sit, one sentence per person.
+	 * @param string                            $seat   Where one person sits in a discussion.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair, ?string $kind = null, ?array $studio_plan = null ): array {
-		$text   = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
+	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, int $people, ?string $kind = null, ?array $studio_plan = null, string $places = '', string $seat = '' ): array {
+		$pair   = 2 === $people;
+		$group  = $people > 2;
+		$text   = '' === $text ? ( $group ? self::TEXT_GROUP : ( $pair ? self::TEXT_PAIR : self::TEXT ) ) : $text;
 		$pose   = $pose && self::uses_scene( $text ) ? $pose : null;
-		$studio = $pair ? 'the studio from image 3' : 'the studio from image 2';
-		// Two presenters keep their fixed places, and a picture in 9:16 has none.
-		$place = $pair || Settings::PORTRAIT === $format || ! self::uses_scene( $text ) ? null : $place;
+		$studio = $group ? sprintf( 'the studio from image %d', $people + 1 ) : ( $pair ? 'the studio from image 3' : 'the studio from image 2' );
+		// Two or more presenters keep their fixed places, and a picture in 9:16 has none.
+		$place = $people > 1 || Settings::PORTRAIT === $format || ! self::uses_scene( $text ) ? null : $place;
 		// A studio without a desk says where the person is instead, see Studio\Kind.
-		$usual = ( $pair ? self::PAIR_POSES : self::POSES )[ $scene ] ?? self::POSES['desk'];
+		$usual = $group ? self::GROUP_POSES : ( $pair ? self::PAIR_POSES : self::POSES );
+		$usual = $usual[ $scene ] ?? self::POSES['desk'];
 		if ( null !== $kind && '' !== Kind::pose( $kind, $scene, $pair ) ) {
 			$usual = Kind::pose( $kind, $scene, $pair );
 		}
@@ -265,26 +338,33 @@ final class Prompts {
 			$usual = Places::without_sideways( $usual );
 		}
 		$words   = array(
-			'person'  => $pair ? 'the first person from image 1' : 'the person from image 1',
-			'partner' => 'the second person from image 2',
+			'person'  => $people > 1 ? 'the first person from image 1' : 'the person from image 1',
+			'partner' => $group ? sprintf( 'the other people from images 2 to %d', $people ) : 'the second person from image 2',
 			'studio'  => $studio,
 			'scene'   => $pose['text'] ?? $usual,
 		);
-		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text, $pair ? self::BLOCKS_PAIR : self::BLOCKS ) ) );
-		$keep    = empty( $pose['nodesk'] )
-			? array( $pair ? self::KEEP_PAIR : self::KEEP, $pair ? self::RESTYLE_PAIR : self::RESTYLE )
-			: array( $pair ? self::KEEP_PAIR_NO_DESK : self::KEEP_NO_DESK, $pair ? self::RESTYLE_PAIR_NO_DESK : self::RESTYLE_NO_DESK );
+		$text    = implode( '', array_map( static fn( array $piece ): string => $words[ $piece['block'] ] ?? $piece['text'], self::pieces( $text, $people > 1 ? self::BLOCKS_PAIR : self::BLOCKS ) ) );
 		$picture = (int) ( $pose['picture'] ?? 0 );
-		$task    = $pair
-			? sprintf( $picture > 0 ? self::TASK_PAIR_POSE : self::TASK_PAIR, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] )
-			: sprintf( $picture > 0 ? self::TASK_POSE : self::TASK, $word, $keep[ self::styled( $layers ) ? 1 : 0 ] );
-		$fixed   = array(
+		$nodesk  = ! empty( $pose['nodesk'] );
+		$styled  = self::styled( $layers );
+		if ( $group ) {
+			$keep = sprintf( $nodesk ? ( $styled ? self::RESTYLE_GROUP_NO_DESK : self::KEEP_GROUP_NO_DESK ) : ( $styled ? self::RESTYLE_GROUP : self::KEEP_GROUP ), $people + 1, $people + 1 );
+			$task = sprintf( self::TASK_GROUP, $word, $keep, $people, self::sources( $people, $picture ) );
+		} else {
+			$keep = $nodesk
+				? ( $styled ? ( $pair ? self::RESTYLE_PAIR_NO_DESK : self::RESTYLE_NO_DESK ) : ( $pair ? self::KEEP_PAIR_NO_DESK : self::KEEP_NO_DESK ) )
+				: ( $styled ? ( $pair ? self::RESTYLE_PAIR : self::RESTYLE ) : ( $pair ? self::KEEP_PAIR : self::KEEP ) );
+			$task = $pair
+				? sprintf( $picture > 0 ? self::TASK_PAIR_POSE : self::TASK_PAIR, $word, $keep )
+				: sprintf( $picture > 0 ? self::TASK_POSE : self::TASK, $word, $keep );
+		}
+		$fixed = array(
 			'task' => $task,
 			'text' => $text,
 		);
-		// The room plan says where the place of the person is and where she or he looks; a picture
-		// of two presenters keeps the fixed places of #463.
-		if ( ! $pair && null !== $studio_plan ) {
+		// The room plan says where the place of the person is and where she or he looks; a picture of
+		// two or more presenters keeps the fixed places of #463 and the seats of Studio\Seating.
+		if ( 1 === $people && null !== $studio_plan ) {
 			$room_plan = Room::prompt_words( $studio_plan, $scene );
 			if ( '' !== $room_plan ) {
 				$fixed['room'] = $room_plan;
@@ -293,16 +373,46 @@ final class Prompts {
 		if ( '' !== (string) $place ) {
 			$fixed['place'] = Places::words( (string) $place );
 		}
-		if ( $pair ) {
+		$places = trim( $places );
+		if ( $group ) {
+			if ( '' !== $places ) {
+				$fixed['places'] = $places;
+			}
+		} elseif ( 1 === $people && '' !== $seat ) {
+			// In a discussion the close-up shows the seat of the person, see Studio\Seating.
+			$fixed['seat'] = $seat;
+		} elseif ( $pair ) {
 			$fixed['places'] = self::PLACES;
 		}
 		if ( $picture > 0 ) {
-			$fixed['posture'] = $pair ? self::POSTURE_PAIR : self::POSTURE;
+			$fixed['posture'] = $group
+				? sprintf( self::POSTURE_GROUP, $people + 2, $people + 1 )
+				: ( $pair ? self::POSTURE_PAIR : self::POSTURE );
 		}
 		if ( Settings::PORTRAIT === $format ) {
 			$fixed['format'] = self::PORTRAIT;
 		}
-		return self::put_together( $fixed, $layers, $pair ? self::ALWAYS_PAIR : self::ALWAYS );
+		return self::put_together( $fixed, $layers, $group ? sprintf( self::ALWAYS_GROUP, $people ) : ( $pair ? self::ALWAYS_PAIR : self::ALWAYS ) );
+	}
+
+	/**
+	 * What each image of a group picture shows, in the words of the task: the people one by one, then
+	 * the studio, then a body posture.
+	 *
+	 * @param int  $people  How many people are in the picture, 3 or 4.
+	 * @param int  $picture Whether a picture with a body posture comes along.
+	 */
+	private static function sources( int $people, int $picture ): string {
+		$names = array( 'first', 'second', 'third', 'fourth' );
+		$shown = array();
+		foreach ( array_slice( $names, 0, $people ) as $index => $name ) {
+			$shown[] = sprintf( 'image %d shows the %s person', $index + 1, $name );
+		}
+		$shown[] = sprintf( 'image %d shows the studio', $people + 1 );
+		if ( $picture > 0 ) {
+			$shown[] = sprintf( 'image %d shows a body posture', $people + 2 );
+		}
+		return ucfirst( implode( ', ', $shown ) ) . '.';
 	}
 
 	/**
@@ -311,16 +421,23 @@ final class Prompts {
 	 *
 	 * @param array<string,array<string,mixed>> $layers Result of Material::layers() or pair_layers().
 	 * @param string                            $change One sentence.
-	 * @param bool                              $pair   Whether two presenters are in the picture.
+	 * @param int                               $people How many people are in the picture, 1, 2, 3 or 4.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function fix( array $layers, string $change, bool $pair = false ): array {
+	public static function fix( array $layers, string $change, int $people = 1 ): array {
+		$pair   = 2 === $people;
+		$group  = $people > 2;
 		$change = str_replace( array( '"', '“', '”', '„' ), "'", $change );
-		$faces  = $pair ? ( self::styled( $layers ) ? self::STYLED_FACES_PAIR : self::FACES_PAIR ) : ( self::styled( $layers ) ? self::STYLED_FACE : self::FACE );
+		$faces  = $group
+			? sprintf( self::styled( $layers ) ? self::STYLED_FACES_GROUP : self::FACES_GROUP, $people + 1 )
+			: ( $pair ? ( self::styled( $layers ) ? self::STYLED_FACES_PAIR : self::FACES_PAIR ) : ( self::styled( $layers ) ? self::STYLED_FACE : self::FACE ) );
+		$task   = $group
+			? sprintf( self::FIX_GROUP, $change, $faces, $people, $people + 1 )
+			: sprintf( $pair ? self::FIX_PAIR : self::FIX, $change, $faces );
 		return self::put_together(
-			array( 'task' => sprintf( $pair ? self::FIX_PAIR : self::FIX, $change, $faces ) ),
+			array( 'task' => $task ),
 			array_filter( array( Prompt::STATION => array_intersect_key( $layers[ Prompt::STATION ] ?? array(), array_flip( array( 'rules', Prompt::BANS, 'version' ) ) ) ) ),
-			$pair ? self::ALWAYS_PAIR : self::ALWAYS
+			$group ? sprintf( self::ALWAYS_GROUP, $people ) : ( $pair ? self::ALWAYS_PAIR : self::ALWAYS )
 		);
 	}
 

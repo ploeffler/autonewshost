@@ -36,8 +36,8 @@ final class Startbilder extends Controller {
 	 */
 	public static function routes(): array {
 		$show = '/startbilder/(?P<id>\d+)';
-		// A picture of one person is "12-desk-landscape", one of two presenters "12+34-pair-landscape".
-		$one = $show . '/bilder/(?P<cell>\d+(?:\+\d+)?-[a-z]+-(?:landscape|portrait))';
+		// A picture of one person is "12-desk-landscape", one of two or more "12+34+56-total-landscape".
+		$one = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';
 		return array(
 			array( 'GET', '/startbilder', Capabilities::MANAGE_SHOWS, 'about' ),
 			array( 'GET', $show, Capabilities::MANAGE_SHOWS, 'index' ),

@@ -205,7 +205,7 @@ class DiscussionTest extends WP_UnitTestCase {
 		$this->assertSame( 'round', end( $data['segments'] )['scene'] );
 		$this->assertSame( 'total', $data['segments'][0]['insert'] );
 		$this->assertArrayNotHasKey( 'insert', $data['segments'][1] );
-		$this->assertSame( 'round', $data['segments'][2]['insert'] );
+		$this->assertSame( 'pair', $data['segments'][2]['insert'] );
 		$voices = array_merge( array( $data['presenter']['voice'] ), array_column( $data['co_presenters'], 'voice' ) );
 		$this->assertCount( 4, array_unique( $voices ) );
 

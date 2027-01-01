@@ -104,10 +104,23 @@ final class Material {
 	 * @return array{left:array{image:int,outfit:int},right:array{image:int,outfit:int}}
 	 */
 	public static function pair( int $one, int $two, int $show ): array {
-		return array(
-			'left'  => self::person( $one, $show ),
-			'right' => self::person( $two, $show ),
-		);
+		return self::group( array( $one, $two ), $show );
+	}
+
+	/**
+	 * The templates of a picture with several presenters together: each with her or his own outfit for
+	 * the show, else the first picture.
+	 *
+	 * @param int[] $people Staff ids, in the order they sit.
+	 * @param int   $show   Show.
+	 * @return array<int,array{image:int,outfit:int}> By staff id, in the order they sit.
+	 */
+	public static function group( array $people, int $show ): array {
+		$out = array();
+		foreach ( array_values( array_filter( array_map( 'intval', $people ), static fn( int $id ): bool => $id > 0 ) ) as $person ) {
+			$out[ $person ] = self::person( $person, $show );
+		}
+		return $out;
 	}
 
 	/**
@@ -120,12 +133,31 @@ final class Material {
 	 * @return array<string,array<string,mixed>> For Prompt::snapshot().
 	 */
 	public static function pair_layers( array $show, int $one, int $two ): array {
-		$left   = self::layers( $show, $one );
-		$right  = self::layers( $show, $two );
-		$layers = array_diff_key( $left, array( Prompt::PERSON => true ) );
-		$shared = $left[ Prompt::PERSON ] ?? array();
-		$also   = $right[ Prompt::PERSON ] ?? array();
-		if ( $shared && $shared === $also ) {
+		return self::group_layers( $show, array( $one, $two ) );
+	}
+
+	/**
+	 * The style of a picture with several presenters. The description of one person cannot describe all
+	 * of them, so only a description all share goes in; otherwise each face and outfit comes from its
+	 * template.
+	 *
+	 * @param array<string,mixed> $show   Show.
+	 * @param int[]               $people Staff ids, in the order they sit.
+	 * @return array<string,array<string,mixed>> For Prompt::snapshot().
+	 */
+	public static function group_layers( array $show, array $people ): array {
+		$all    = array_values( array_filter( array_map( 'intval', $people ), static fn( int $id ): bool => $id > 0 ) );
+		$first  = self::layers( $show, (int) ( $all[0] ?? 0 ) );
+		$layers = array_diff_key( $first, array( Prompt::PERSON => true ) );
+		$shared = $first[ Prompt::PERSON ] ?? array();
+		foreach ( array_slice( $all, 1 ) as $person ) {
+			$own = self::layers( $show, $person )[ Prompt::PERSON ] ?? array();
+			if ( $shared !== $own ) {
+				$shared = array();
+				break;
+			}
+		}
+		if ( $shared ) {
 			$layers[ Prompt::PERSON ] = $shared;
 		}
 		return $layers;
@@ -139,9 +171,18 @@ final class Material {
 	 * @param int                 $two  Staff id, on the right.
 	 */
 	public static function pair_word( array $show, int $one, int $two ): string {
-		$left  = Presenters::style( $one );
-		$right = Presenters::style( $two );
-		return Styles::word( $show, $left === $right ? $left : array() );
+		return self::group_word( $show, array( $one, $two ) );
+	}
+
+	/**
+	 * The same for several presenters: a person's own visual style counts only if all have it.
+	 *
+	 * @param array<string,mixed> $show   Show.
+	 * @param int[]               $people Staff ids, in the order they sit.
+	 */
+	public static function group_word( array $show, array $people ): string {
+		$styles = array_values( array_unique( array_map( static fn( int $person ): array => Presenters::style( $person ), array_filter( array_map( 'intval', $people ) ) ), SORT_REGULAR ) );
+		return Styles::word( $show, count( $styles ) === 1 ? $styles[0] : array() );
 	}
 
 	/**
@@ -192,21 +233,38 @@ final class Material {
 	 *                             and `appearance`.
 	 */
 	public static function pair_state( array $show, int $one, int $two, string $scene, array $cell = array(), string $format = Settings::LANDSCAPE ): array {
+		return self::group_state( $show, array( $one, $two ), $scene, $cell, $format );
+	}
+
+	/**
+	 * The present state of the templates of a picture with several presenters. Changes of any picture,
+	 * outfit or description count, so that a change to one person makes her or his group pictures
+	 * outdated together with her or his own ones, and nobody else's.
+	 *
+	 * @param array<string,mixed> $show   Show.
+	 * @param int[]               $people Staff ids, in the order they sit.
+	 * @param string              $scene  Scene.
+	 * @param array<string,mixed> $cell   Entry of the picture, for its own pose, room, place and description.
+	 * @param string              $format One of Settings::FORMATS.
+	 * @return array<string,mixed> As from state(), with all people together in `picture`, `outfit`
+	 *                             and `appearance`.
+	 */
+	public static function group_state( array $show, array $people, string $scene, array $cell = array(), string $format = Settings::LANDSCAPE ): array {
 		$choice = Poses::of( Settings::get( (int) $show['id'] ), $scene, $cell );
 		$usual  = self::scene( (int) $show['studio_id'], $scene );
 		$room   = '' === $choice['room'] ? $usual : Poses::rooms( (int) $show['studio_id'] )[ $choice['room'] ] ?? $usual;
-		$layers = self::pair_layers( $show, $one, $two );
-		$look   = self::pair( $one, $two, (int) $show['id'] );
+		$layers = self::group_layers( $show, $people );
+		$look   = self::group( $people, (int) $show['id'] );
 		$print  = static fn( string $level ): string => md5( (string) wp_json_encode( array_diff_key( $layers[ $level ] ?? array(), array( 'version' => 0 ) ) ) );
 		$person = static function ( int $id ) use ( $show ): string {
 			$own = self::layers( $show, $id );
 			return md5( (string) wp_json_encode( array_diff_key( $own[ Prompt::PERSON ] ?? array(), array( 'version' => 0 ) ) ) );
 		};
 		return array(
-			'picture'    => md5( $look['left']['image'] . ':' . $look['right']['image'] ),
-			'outfit'     => md5( $look['left']['outfit'] . ':' . $look['right']['outfit'] ),
+			'picture'    => md5( implode( ':', array_map( static fn( array $one ): int => $one['image'], $look ) ) ),
+			'outfit'     => md5( implode( ':', array_map( static fn( array $one ): int => $one['outfit'], $look ) ) ),
 			'scene'      => $room,
-			'appearance' => md5( $person( $one ) . ':' . $person( $two ) ),
+			'appearance' => md5( implode( ':', array_map( static fn( int $id ): string => $person( $id ), array_keys( $look ) ) ) ),
 			'studio'     => $print( Prompt::STUDIO ),
 			'style'      => $print( Prompt::STATION ),
 			'look'       => isset( $layers[ Prompt::SHOW ] ) ? $print( Prompt::SHOW ) : '',

@@ -206,6 +206,97 @@
 			);
 		}
 
+		/* The discussion: who sits where around the table, which cameras it starts with and how one
+		block is cut. The seats come from the room plan (Studio\Seating), the stills from the pictures
+		of the scenes, so nothing here is a second truth beside the video. */
+		function Discussion( { studio } ) {
+			const { data, error } = useData( REST + '/studios/flaechen?studio=' + studio );
+
+			if ( error ) {
+				return el( Failure, { error } );
+			}
+			if ( ! data ) {
+				return el( Loading );
+			}
+			const plan = data.room && data.room.discussion;
+			if ( ! plan || ! plan.planned ) {
+				return el(
+					'section',
+					{ className: 'anh-s-card anh-s-body' },
+					el( 'h2', { style: { marginTop: 0 } }, __( 'Discussion', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-s-soft' }, __( 'A discussion needs the places of the round table. Choose the template "Round with three" or "Round with four" above; then the seats, the cameras and the cut appear here.', 'autonewshost' ) )
+				);
+			}
+
+			const still = ( scene ) => {
+				const scenes = ( data.studio && data.studio.scenes ) || {};
+				return scenes[ scene ] && scenes[ scene ].url ? scenes[ scene ].url : '';
+			};
+			const shotName = ( shot ) => ( data.room.shots && data.room.shots[ shot ] ) || shot;
+			const seatText = ( seat ) => {
+				const place = ( data.room.places && data.room.places[ seat.place ] ) || {};
+				const facing = ( data.room.facings && data.room.facings[ seat.facing ] ) || seat.facing;
+				/* translators: 1: seat, 2: place of the room plan, 3: where the person looks. */
+				return sprintf( __( '%1$s: %2$s, %3$s', 'autonewshost' ), seat.label, place.label || seat.place, facing );
+			};
+			const time = ( shot ) => sprintf(
+				/* translators: 1: kind of shot, 2: shortest time in seconds. */
+				__( '%1$s, at least %2$d seconds', 'autonewshost' ),
+				shotName( shot.shot ),
+				shot.min
+			);
+
+			return el(
+				'section',
+				{ className: 'anh-s-card anh-s-body' },
+				el( 'h2', { style: { marginTop: 0 } }, __( 'Discussion', 'autonewshost' ) ),
+				el( 'p', { className: 'anh-s-soft' }, __( 'The seating stays the same for the whole episode: the leader in the middle, the two sides left and right, the fourth person opposite the leader. Every round begins with everybody or with the leader and the person speaking, then comes the close-up of the person speaking.', 'autonewshost' ) ),
+				plan.missing.length > 0 && el(
+					'p',
+					{ className: 'anh-r-note', role: 'status' },
+					sprintf(
+						/* translators: %s: seats of the discussion. */
+						__( 'These places are missing in the room plan: %s.', 'autonewshost' ),
+						plan.missing.join( ', ' )
+					)
+				),
+				plan.crossing.length > 0 && el(
+					'p',
+					{ className: 'anh-r-note', role: 'status' },
+					sprintf(
+						/* translators: %s: names of the cameras. */
+						__( 'These cameras stand on the other side of the line of the conversation: %s. All cameras of a discussion belong on one side, so that left and right do not swap between the shots.', 'autonewshost' ),
+						plan.crossing.map( ( id ) => ( data.room.cameras[ id ] ? data.room.cameras[ id ].name : id ) ).join( ', ' )
+					)
+				),
+				el( 'h3', null, __( 'Who sits where', 'autonewshost' ) ),
+				el(
+					'ol',
+					{ className: 'anh-s-list' },
+					plan.order.map( ( seat ) => el( 'li', { key: seat.place }, seatText( seat ) ) )
+				),
+				el( 'h3', null, __( 'Cameras the discussion starts with', 'autonewshost' ) ),
+				el(
+					'ul',
+					{ className: 'anh-s-list' },
+					plan.cameras.map( ( camera ) => el( 'li', { key: camera.shot }, time( camera ) ) )
+				),
+				el( 'h3', null, __( 'How one block is cut', 'autonewshost' ) ),
+				el( 'p', { className: 'anh-s-soft' }, __( 'The first block of an episode starts with the wide shot; after that each round follows with everybody or with the leader and the person speaking. The stills are the pictures of the scenes of this studio, the same cameras the video uses.', 'autonewshost' ) ),
+				el(
+					'ol',
+					{ className: 'anh-s-list' },
+					plan.block.map( ( shot, index ) => el(
+							'li',
+							{ key: index },
+							still( shot.shot ) && el( 'img', { src: still( shot.shot ), alt: '', width: 160, style: { display: 'block', borderRadius: '8px' } } ),
+							time( shot ),
+							! still( shot.shot ) && el( 'span', { className: 'anh-s-soft' }, __( ' (no picture for this scene yet)', 'autonewshost' ) )
+						) )
+				)
+			);
+		}
+
 		function StudioPage( { id, from } ) {
 			const isNew = id === 'neu';
 			const loaded = useData( isNew ? '' : REST + '/studios/' + id );
@@ -350,6 +441,7 @@
 								}
 							},
 						} ) ),
+				! isNew && el( Discussion, { studio: Number( id ) } ),
 				isNew
 					? el( 'p', { className: 'anh-s-soft' }, __( 'Logo, pictures, intro and sounds can be added once the studio exists.', 'autonewshost' ) )
 					: el(
