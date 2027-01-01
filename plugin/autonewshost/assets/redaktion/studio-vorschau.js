@@ -7,14 +7,20 @@
  * only points, the radios carry keyboard and screen reader.
  *
  *   window.anhStudioVorschau.Picture( { studio, show, values, onChange, editable } )
+ *   window.anhStudioVorschau.Room( { studio, values, onChange, editable, scenesHref } )
+ *   window.anhStudioVorschau.View( { … } )   both, with a switch between them
  *
- * values: { presenter_position, source_position, subtitle_position }
- * onChange( { <setting>: <place> } ) hands a new place to the form of the caller.
+ * values: { presenter_position, source_position, subtitle_position, room }
+ * onChange( { <setting>: <place> } ) or onChange( { room: <plan> } ) hands the change to the form
+ * of the caller. `room` is the plan from above: the places of the people and the cameras, which are
+ * the scenes of the studio, see Studio\Room on the server. A studio without a plan keeps every
+ * stored value and every prompt as it was.
  */
 ( function ( wp, api ) {
 	const { createElement: el, useEffect, useRef, useState } = wp.element;
 	const { __, sprintf } = wp.i18n;
 	const { link, Failure } = api;
+	const { SelectControl } = wp.components;
 
 	const REST = '/autonewshost/v1/sendungen/studios/flaechen';
 	const SETTING = { presenter: 'presenter_position', sources: 'source_position', subtitles: 'subtitle_position' };
@@ -50,6 +56,28 @@
 .anh-v-soft { color: var(--ink-soft, #5b6b7c); }
 .anh-v-warn { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 10px 14px; border: 1px solid var(--line, #d0d7de); border-radius: 12px; background: var(--paper, #edf1f5); list-style: none; max-width: 760px; }
 .anh-v-warn strong { font-weight: 700; }
+.anh-r2 { display: flex; flex-direction: column; gap: 14px; }
+.anh-r2-switches { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; }
+.anh-r2-stage { position: relative; width: 100%; max-width: 760px; aspect-ratio: 4 / 3; border: 1px solid var(--line, #d0d7de); border-radius: 14px; overflow: hidden; background: var(--paper, #edf1f5); touch-action: manipulation; user-select: none; }
+.anh-r2-floor { position: absolute; left: 6%; right: 6%; top: 8%; bottom: 6%; border: 2px dashed var(--line, #d0d7de); border-radius: 10px; }
+.anh-r2-cone { position: absolute; pointer-events: none; background: color-mix(in srgb, var(--accent, #1fd0ea) 18%, transparent); clip-path: polygon(50% 100%, 0 0, 100% 0); }
+.anh-r2-cone.is-on { background: color-mix(in srgb, var(--accent, #1fd0ea) 34%, transparent); }
+.anh-r2-cam { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--ink-soft, #5b6b7c); border-radius: 10px; background: var(--surface, #fff); color: var(--ink, #1b242c); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.anh-r2-cam.is-on { border-color: var(--accent, #1fd0ea); box-shadow: 0 0 0 2px var(--accent, #1fd0ea); }
+.anh-r2-place { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%); min-width: 44px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--field, #7b8a99); border-radius: 999px; background: var(--surface, #fff); color: var(--ink, #1b242c); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.anh-r2-place.is-on { border-style: dashed; border-color: var(--accent, #1fd0ea); }
+.anh-r2-field { display: flex; flex-direction: column; gap: 4px; max-width: 760px; }
+.anh-r2-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.anh-r2-row .components-base-control { margin-bottom: 0; }
+.anh-r2-list { display: flex; flex-direction: column; gap: 8px; max-width: 760px; padding: 0; margin: 0; list-style: none; }
+.anh-r2-item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--line, #d0d7de); border-radius: 12px; }
+.anh-r2-item.is-on { border-color: var(--accent, #1fd0ea); }
+.anh-r2-soft { color: var(--ink-soft, #5b6b7c); }
+.anh-r2-warn { margin: 0; padding: 10px 14px; border: 1px solid var(--line, #d0d7de); border-radius: 12px; background: var(--paper, #edf1f5); max-width: 760px; }
+.anh-r2-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.anh-r2-choice { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line, #d0d7de); border-radius: 10px; font-weight: 400; cursor: pointer; }
+.anh-r2-choice.is-on { border-color: var(--field, #7b8a99); background: var(--active, #f3f6f9); font-weight: 700; }
+.anh-r2-number { width: 88px; min-height: 44px; font: inherit; padding: 0 8px; }
 `;
 
 	/* Names of the parts of the picture. */
@@ -405,5 +433,388 @@
 		);
 	}
 
-	window.anhStudioVorschau = { Picture };
+	const STUDIOS = '/autonewshost/v1/sendungen/studios';
+
+	const dollars = ( amount ) => sprintf( __( '%s US dollars', 'autonewshost' ), Number( amount ).toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 } ) );
+
+	/* Where a camera stands from above, with what it sees. The same rule as Room::in_view() on the
+	   server: 0 degrees towards the back wall, 90 to the right, everything inside the opening angle
+	   and near enough is in the picture. */
+	function inView( camera, place ) {
+		const dx = place.x - camera.x;
+		const dy = place.y - camera.y;
+		const away = Math.sqrt( dx * dx + dy * dy );
+		if ( away <= 0 ) {
+			return true;
+		}
+		if ( away > camera.reach ) {
+			return false;
+		}
+		let off = ( Math.atan2( dx, -dy ) * 180 ) / Math.PI - camera.dir;
+		while ( off > 180 ) {
+			off -= 360;
+		}
+		while ( off < -180 ) {
+			off += 360;
+		}
+		return Math.abs( off ) <= camera.angle / 2;
+	}
+
+	const percent = ( part ) => 100 * part + '%';
+	const clamp = ( part ) => Math.max( 0, Math.min( 1, Math.round( part * 1000 ) / 1000 ) );
+
+	/* What a new picture of one camera costs. Asking for a price is free; ordering is not, and stays
+	   on the page of the scenes. */
+	function Price( { studio, scene, model, sentence } ) {
+		const [ price, setPrice ] = useState( null );
+		useEffect( () => {
+			let live = true;
+			setPrice( null );
+			wp.apiFetch( { path: STUDIOS + '/' + studio + '/szenen/preis', method: 'POST', data: { scene, model, show: 0 } } ).then(
+				( answer ) => live && setPrice( answer ),
+				() => live && setPrice( { usd: null } )
+			);
+			return () => {
+				live = false;
+			};
+		}, [ studio, scene, model ] );
+
+		if ( ! price ) {
+			return el( 'p', { className: 'anh-r2-soft' }, __( 'Asking fal for the price …', 'autonewshost' ) );
+		}
+		if ( null === price.usd || undefined === price.usd ) {
+			return el( 'p', { className: 'anh-r2-soft' }, __( 'The price is not known right now.', 'autonewshost' ) );
+		}
+		return el( 'p', null, sprintf( sentence, dollars( price.usd ) ) );
+	}
+
+	/* The room plan: the places of the people and the cameras, from above. */
+	function Room( { studio, values, onChange, editable = true, scenesHref = '' } ) {
+		const picture = usePicture( studio, 0 );
+		const [ shown, setShown ] = useState( 'total' );
+		const [ chosen, setChosen ] = useState( '' );
+
+		if ( picture.error ) {
+			return el( Failure, { error: picture.error } );
+		}
+		if ( ! picture.data || ! picture.data.room ) {
+			return el( 'p', { className: 'anh-r2-soft' }, __( 'Loading the room …', 'autonewshost' ) );
+		}
+
+		const base = picture.data.room;
+		const stored = values.room || {};
+		const ownCameras = stored.cameras || {};
+		const ownPlaces = stored.places || {};
+		const template = stored.template || '';
+
+		const catalogue = {};
+		Object.keys( base.templates ).forEach( ( key ) => {
+			( base.templates[ key ].places || [] ).forEach( ( entry ) => {
+				catalogue[ entry.key ] = entry;
+			} );
+		} );
+		Object.keys( base.places ).forEach( ( key ) => {
+			catalogue[ key ] = base.places[ key ];
+		} );
+
+		/* A place of the plan, with what the person has changed. */
+		function placeOf( key ) {
+			const usual = catalogue[ key ] || { x: 0.5, y: 0.5, facing: 'front', posture: 'seated', label: key };
+			const mine = ownPlaces[ key ] || {};
+			return {
+				key,
+				label: usual.label || key,
+				x: typeof mine.x === 'number' ? mine.x : usual.x,
+				y: typeof mine.y === 'number' ? mine.y : usual.y,
+				facing: mine.facing || usual.facing,
+				posture: mine.posture || usual.posture,
+			};
+		}
+
+		/* A camera of the plan, with what the person has changed. */
+		function cameraOf( id ) {
+			const usual = base.cameras[ id ];
+			const mine = ownCameras[ id ] || {};
+			return { ...usual, ...mine, frame: { ...usual.frame, ...( mine.frame || {} ) } };
+		}
+
+		function setRoom( patch ) {
+			// An empty camera list is not sent: the scenes are the cameras until one is changed.
+			const cameras = Object.keys( ownCameras ).length ? ownCameras : undefined;
+			onChange( { room: { template, places: ownPlaces, cameras, ...patch } } );
+		}
+
+		function setPlace( key, patch ) {
+			setRoom( { places: { ...ownPlaces, [ key ]: { ...placeOf( key ), ...patch } } } );
+		}
+
+		function setCamera( id, patch ) {
+			setRoom( { cameras: { ...ownCameras, [ id ]: { ...cameraOf( id ), ...patch } } } );
+		}
+
+		/* The places of a template, as the plan stores them. */
+		function fromTemplate( key ) {
+			const places = {};
+			( base.templates[ key ] ? base.templates[ key ].places : [] ).forEach( ( entry ) => {
+				places[ entry.key ] = { x: entry.x, y: entry.y, facing: entry.facing, posture: entry.posture };
+			} );
+			return places;
+		}
+
+		function seen( camera ) {
+			return Object.keys( ownPlaces ).filter( ( key ) => inView( camera, placeOf( key ) ) );
+		}
+
+		function seenNames( camera ) {
+			return seen( camera ).map( ( key ) => placeOf( key ).label ).join( ', ' );
+		}
+
+		function placeText( place ) {
+			return sprintf(
+				/* translators: 1: name of the place, 2: position from the left, 3: position from the top, 4: posture, 5: direction. */
+				__( '%1$s: %2$d per cent from the left, %3$d from the top, %4$s, %5$s', 'autonewshost' ),
+				place.label,
+				Math.round( 100 * place.x ),
+				Math.round( 100 * place.y ),
+				base.postures[ place.posture ] || place.posture,
+				base.facings[ place.facing ] || place.facing
+			);
+		}
+
+		/* The arrow keys move a place, so that a plan can be built without a mouse. */
+		function move( event, place ) {
+			const step = event.shiftKey ? 0.1 : 0.02;
+			const steps = { ArrowLeft: [ -step, 0 ], ArrowRight: [ step, 0 ], ArrowUp: [ 0, -step ], ArrowDown: [ 0, step ] };
+			const delta = steps[ event.key ];
+			if ( ! delta || ! editable ) {
+				return;
+			}
+			event.preventDefault();
+			setPlace( place.key, { x: clamp( place.x + delta[ 0 ] ), y: clamp( place.y + delta[ 1 ] ) } );
+		}
+
+		/* The cone of a camera: the apex sits on the camera, the opening points where it looks. */
+		function cone( camera ) {
+			const reach = Math.min( 1, camera.reach );
+			return {
+				left: percent( camera.x ),
+				top: percent( camera.y - reach ),
+				width: percent( 2 * Math.tan( ( camera.angle / 2 ) * ( Math.PI / 180 ) ) * reach * 0.75 ),
+				height: percent( reach ),
+				transform: 'translateX(-50%) rotate(' + camera.dir + 'deg)',
+			};
+		}
+
+		const cameras = Object.keys( base.cameras ).map( cameraOf );
+		const places = Object.keys( ownPlaces ).map( placeOf );
+		const active = cameraOf( shown );
+		const shots = Object.keys( base.shots ).map( ( key ) => ( { value: key, label: base.shots[ key ], disabled: '3d' === key } ) );
+		const aims = [
+			{ value: 'group', label: __( 'Everybody in the room', 'autonewshost' ) },
+			{ value: 'screen', label: __( 'The screen', 'autonewshost' ) },
+			...places.map( ( place ) => ( { value: place.key, label: place.label } ) ),
+		];
+		const number = ( label, value, change, help ) => el( 'label', { className: 'anh-r2-field' }, el( 'span', { className: 'anh-r2-soft' }, label ), el( 'input', { type: 'number', className: 'anh-r2-number', step: '0.01', min: '0', max: '1', value, disabled: ! editable, 'aria-label': label, onChange: ( event ) => change( Number( event.target.value ) ) } ), help ? el( 'span', { className: 'anh-r2-soft' }, help ) : null );
+
+		return el(
+			'div',
+			{ className: 'anh-r2' },
+			el( 'style', null, CSS ),
+			el(
+				'div',
+				{ className: 'anh-r2-switches' },
+				el( SelectControl, {
+					label: __( 'Template for the places', 'autonewshost' ),
+					value: template,
+					options: [
+						{ value: '', label: __( 'No template', 'autonewshost' ) },
+						...Object.keys( base.templates ).map( ( key ) => ( { value: key, label: base.templates[ key ].label } ) ),
+					],
+					onChange: ( value ) => setRoom( { template: value, places: fromTemplate( value ) } ),
+					disabled: ! editable,
+					help: '' === template ? __( 'Choose a template to start with; it replaces all places.', 'autonewshost' ) : __( 'A template replaces all places of the plan.', 'autonewshost' ),
+					__nextHasNoMarginBottom: true,
+				} )
+			),
+			! places.length && el( 'p', { className: 'anh-r2-warn' }, __( 'This studio has no room plan yet. Without a plan everything stays as it was: the scenes are the cameras and the prompts do not change.', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-r2-stage' },
+				el( 'div', { className: 'anh-r2-floor', 'aria-hidden': 'true' } ),
+				cameras.map( ( camera ) => el( 'div', { key: 'cone-' + camera.id, className: 'anh-r2-cone' + ( shown === camera.id ? ' is-on' : '' ), style: cone( camera ), 'aria-hidden': 'true' } ) ),
+				places.map( ( place ) => el(
+					'button',
+					{
+						key: 'place-' + place.key,
+						type: 'button',
+						className: 'anh-r2-place' + ( chosen === place.key ? ' is-on' : '' ),
+						style: { left: percent( place.x ), top: percent( place.y ) },
+						'aria-label': placeText( place ),
+						'aria-pressed': chosen === place.key,
+						onClick: () => setChosen( place.key ),
+						onKeyDown: ( event ) => move( event, place ),
+					},
+					place.label
+				) ),
+				cameras.map( ( camera ) => el(
+					'button',
+					{
+						key: 'camera-' + camera.id,
+						type: 'button',
+						className: 'anh-r2-cam' + ( shown === camera.id ? ' is-on' : '' ),
+						style: { left: percent( camera.x ), top: percent( camera.y ) },
+						'aria-pressed': shown === camera.id,
+						'aria-label': sprintf(
+							/* translators: 1: name of the camera, 2: places that are in its picture. */
+							__( 'Camera %1$s, in the picture: %2$s', 'autonewshost' ),
+							camera.name,
+							seenNames( camera ) || __( 'nobody', 'autonewshost' )
+						),
+						onClick: () => setShown( camera.id ),
+					},
+					camera.name
+				) )
+			),
+			el(
+				'p',
+				{ className: 'anh-r2-warn' },
+				__( 'This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint.', 'autonewshost' )
+			),
+			el(
+				'div',
+				{ className: 'anh-r2-field' },
+				el( 'h4', { style: { margin: 0 } }, sprintf( /* translators: %s: name of the camera. */ __( 'Camera: %s', 'autonewshost' ), active.name ) ),
+				el( 'p', { className: 'anh-r2-soft', 'aria-live': 'polite' }, sprintf( /* translators: %s: places that are in the picture. */ __( 'In the picture: %s', 'autonewshost' ), seenNames( active ) || __( 'nobody', 'autonewshost' ) ) ),
+				el(
+					'div',
+					{ className: 'anh-r2-row' },
+					el( SelectControl, {
+						label: __( 'Kind of shot', 'autonewshost' ),
+						value: active.shot,
+						options: shots,
+						disabled: ! editable,
+						onChange: ( value ) => setCamera( active.id, { shot: value } ),
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( SelectControl, {
+						label: __( 'Target', 'autonewshost' ),
+						value: active.aim,
+						options: aims,
+						disabled: ! editable,
+						onChange: ( value ) => setCamera( active.id, { aim: value } ),
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( 'label', { className: 'anh-r2-field' },
+						el( 'span', { className: 'anh-r2-soft' }, __( 'Name of the camera', 'autonewshost' ) ),
+						el( 'input', { type: 'text', className: 'anh-r2-number', style: { width: '180px' }, maxLength: 80, value: active.name, disabled: ! editable, 'aria-label': __( 'Name of the camera', 'autonewshost' ), onChange: ( event ) => setCamera( active.id, { name: event.target.value } ) } )
+					)
+				),
+				el(
+					'div',
+					{ className: 'anh-r2-row' },
+					number( __( 'Standing from the left', 'autonewshost' ), active.x, ( value ) => setCamera( active.id, { x: clamp( value ) } ) ),
+					number( __( 'Standing from the back', 'autonewshost' ), active.y, ( value ) => setCamera( active.id, { y: clamp( value ) } ) ),
+					number( __( 'Looking to, in degrees', 'autonewshost' ), active.dir, ( value ) => setCamera( active.id, { dir: value } ) ),
+					number( __( 'Field of view, in degrees', 'autonewshost' ), active.angle, ( value ) => setCamera( active.id, { angle: value } ) )
+				),
+				el(
+					'div',
+					{ className: 'anh-r2-row' },
+					number( __( 'Zoom', 'autonewshost' ), active.zoom, ( value ) => setCamera( active.id, { zoom: value } ) ),
+					number( __( 'Layer', 'autonewshost' ), active.layer, ( value ) => setCamera( active.id, { layer: clamp( value ) } ) ),
+					number( __( 'Crop from the left', 'autonewshost' ), active.frame.x, ( value ) => setCamera( active.id, { frame: { ...active.frame, x: clamp( value ) } } ) ),
+					number( __( 'Crop from the top', 'autonewshost' ), active.frame.y, ( value ) => setCamera( active.id, { frame: { ...active.frame, y: clamp( value ) } } ) ),
+					number( __( 'Crop width', 'autonewshost' ), active.frame.w, ( value ) => setCamera( active.id, { frame: { ...active.frame, w: clamp( value ) } } ) ),
+					number( __( 'Crop height', 'autonewshost' ), active.frame.h, ( value ) => setCamera( active.id, { frame: { ...active.frame, h: clamp( value ) } } ) )
+				),
+				false === active.fits && active.picture && active.picture.url && el(
+					'div',
+					{ className: 'anh-r2-warn' },
+					el( 'strong', null, __( 'The picture no longer matches the plan.', 'autonewshost' ) ),
+					el( 'p', null, __( 'The person stands somewhere else now, or the camera aims at another place. A new picture shows what the plan says.', 'autonewshost' ) ),
+					picture.data.make
+						? el( Price, { studio: picture.data.studio.id, scene: active.id, model: picture.data.make.model, sentence: /* translators: %s: price of a picture. */ __( 'A new picture for this camera costs %s.', 'autonewshost' ) } )
+						: el( 'p', { className: 'anh-r2-soft' }, __( 'Connect fal to make a new picture.', 'autonewshost' ) ),
+					scenesHref
+						? el( Button, { variant: 'secondary', href: scenesHref }, __( 'Make the picture anew', 'autonewshost' ) )
+						: el( 'p', { className: 'anh-r2-soft' }, __( 'Open the scenes of this studio to make the picture anew.', 'autonewshost' ) )
+				),
+				active.picture && active.picture.url && scenesHref && el( Button, { variant: 'tertiary', href: scenesHref }, __( 'To the picture of this camera', 'autonewshost' ) )
+			),
+			el(
+				'div',
+				{ className: 'anh-r2-field' },
+				el( 'h4', { style: { margin: 0 } }, __( 'Cameras', 'autonewshost' ) ),
+				el(
+					'ul',
+					{ className: 'anh-r2-list' },
+					cameras.map( ( camera ) => el(
+						'li',
+						{ key: camera.id, className: 'anh-r2-item' + ( shown === camera.id ? ' is-on' : '' ) },
+						el( Button, { variant: shown === camera.id ? 'primary' : 'secondary', onClick: () => setShown( camera.id ) }, camera.name ),
+						el( 'span', { className: 'anh-r2-soft' }, camera.shot_name + ' · ' + sprintf( /* translators: %s: places that are in the picture. */ __( 'In the picture: %s', 'autonewshost' ), seenNames( camera ) || __( 'nobody', 'autonewshost' ) ) ),
+						! camera.available && el( 'span', { className: 'anh-r2-soft' }, __( 'Not available', 'autonewshost' ) )
+					) )
+				)
+			),
+			el(
+				'div',
+				{ className: 'anh-r2-field' },
+				el( 'h4', { style: { margin: 0 } }, __( 'Places', 'autonewshost' ) ),
+				el(
+					'ul',
+					{ className: 'anh-r2-list' },
+					places.map( ( place ) => el(
+						'li',
+						{ key: place.key, className: 'anh-r2-item' + ( chosen === place.key ? ' is-on' : '' ) },
+						el( 'strong', null, place.label ),
+						number( sprintf( /* translators: %s: name of the place. */ __( 'From the left, %s', 'autonewshost' ), place.label ), place.x, ( value ) => setPlace( place.key, { x: clamp( value ) } ) ),
+						number( sprintf( /* translators: %s: name of the place. */ __( 'From the top, %s', 'autonewshost' ), place.label ), place.y, ( value ) => setPlace( place.key, { y: clamp( value ) } ) ),
+						el( SelectControl, {
+							label: sprintf( /* translators: %s: name of the place. */ __( 'Looking to, %s', 'autonewshost' ), place.label ),
+							value: place.facing,
+							options: Object.keys( base.facings ).map( ( key ) => ( { value: key, label: base.facings[ key ] } ) ),
+							disabled: ! editable,
+							onChange: ( value ) => setPlace( place.key, { facing: value } ),
+							__nextHasNoMarginBottom: true,
+						} ),
+						el( SelectControl, {
+							label: sprintf( /* translators: %s: name of the place. */ __( 'Posture, %s', 'autonewshost' ), place.label ),
+							value: place.posture,
+							options: Object.keys( base.postures ).map( ( key ) => ( { value: key, label: base.postures[ key ] } ) ),
+							disabled: ! editable,
+							onChange: ( value ) => setPlace( place.key, { posture: value } ),
+							__nextHasNoMarginBottom: true,
+						} )
+					) )
+				),
+				el( 'p', { className: 'anh-r2-soft' }, __( 'Arrow keys move a place; with Shift they move it further. Every field here is also reachable with the keyboard and readable for a screen reader.', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* Both views of a studio, with a switch between them. */
+	function View( props ) {
+		const [ view, setView ] = useState( 'picture' );
+		return el(
+			'div',
+			{ className: 'anh-r2' },
+			el(
+				'div',
+				{ className: 'anh-r2-choices', role: 'group', 'aria-label': __( 'View', 'autonewshost' ) },
+				[
+					[ 'picture', __( 'Picture', 'autonewshost' ) ],
+					[ 'room', __( 'Room', 'autonewshost' ) ],
+				].map( ( [ key, label ] ) => el(
+					'label',
+					{ key, className: 'anh-r2-choice' + ( view === key ? ' is-on' : '' ) },
+					el( 'input', { type: 'radio', name: 'anh-studio-view', value: key, checked: view === key, onChange: () => setView( key ) } ),
+					label
+				) )
+			),
+			'room' === view ? el( Room, props ) : el( Picture, props )
+		);
+	}
+
+	window.anhStudioVorschau = { Picture, Room, View };
 }( window.wp, window.anhRedaktion ) );
