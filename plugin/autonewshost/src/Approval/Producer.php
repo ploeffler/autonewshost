@@ -16,6 +16,7 @@ use Autonewshost\Schedule\Schedule;
 use Autonewshost\Script\Script;
 use Autonewshost\Script\Writer;
 use Autonewshost\Selection\Length;
+use Autonewshost\Selection\Selection;
 use Autonewshost\Selection\Selector;
 use Autonewshost\Show\Breaking;
 use Autonewshost\Show\Focus;
@@ -183,9 +184,12 @@ final class Producer {
 		// A repeated attempt may choose the same events again.
 		Episodes::set_items( $episode_id, array() );
 		$until     = null === $row['planned_at'] ? (int) $job['created_at'] : $row['planned_at'];
-		$wanted    = (int) ( $payload['event_id'] ?? 0 );
-		$source    = $wanted ? new OneEvent( $this->source, $wanted ) : $this->source;
-		$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ), ShowVideos::seconds( ShowVideos::get( (int) $show['id'] ) ) );
+		$selection = new Selection();
+		if ( Formats::uses_stories( $format ) ) {
+			$wanted    = (int) ( $payload['event_id'] ?? 0 );
+			$source    = $wanted ? new OneEvent( $this->source, $wanted ) : $this->source;
+			$selection = ( new Selector( $source ) )->select( $show, new \DateTimeImmutable( '@' . max( $until, 1 ) ), ShowVideos::seconds( ShowVideos::get( (int) $show['id'] ) ) );
+		}
 		/**
 		 * Fires when the stories of an episode have been chosen, also if there are none.
 		 *
@@ -194,7 +198,8 @@ final class Producer {
 		 * @param array<string,mixed>              $show       Show.
 		 */
 		do_action( 'anh_selection_made', $episode_id, $selection, $show );
-		if ( ! $selection->items ) {
+		// A show type without news brings its material to the script on its own.
+		if ( ! $selection->items && Formats::uses_stories( $format ) ) {
 			$this->skip( $episode_id, $id, $token, self::without_story( $format ) );
 			return;
 		}
@@ -244,7 +249,7 @@ final class Producer {
 				'script'   => $script->to_array(),
 				'breaking' => $breaking,
 				// The rounds of a discussion are much longer than its story.
-				'seconds'  => $script->is_discussion() ? Length::of_text( $script->text() ) : $selection->seconds,
+				'seconds'  => $script->is_discussion() || ! Formats::uses_stories( $format ) ? Length::of_text( $script->text() ) : $selection->seconds,
 				'material' => $material,
 			)
 		);

@@ -19,6 +19,7 @@ use Autonewshost\I18n\Profile;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Selection\Item;
 use Autonewshost\Selection\Selection;
+use Autonewshost\Selection\Sources;
 use Autonewshost\Show\Formats;
 use Autonewshost\Show\Together;
 use Autonewshost\Source\Claim;
@@ -100,6 +101,27 @@ final class Writer {
 		$has_lead = in_array( 'alert', $types, true );
 		$speakers = array_values( (array) ( $show['speakers'] ?? array() ) );
 
+		// A show type without news brings its material instead of stories.
+		$source_id = Formats::source( $format );
+		$material  = Sources::get( $source_id );
+		$outside   = null !== $material && Sources::outside( $source_id );
+		$blocks    = array();
+		if ( $outside ) {
+			try {
+				$fetched = ( $material['material'] )( $show, $format );
+			} catch ( LimitReached | Unavailable $e ) {
+				return new Script( Script::WAITING, $language, $auto, array(), array(), array( self::note( 0, $e->getMessage() ) ) );
+			}
+			if ( is_wp_error( $fetched ) ) {
+				/* translators: %s: why the source could not deliver. */
+				return new Script( Script::EMPTY, $language, $auto, array(), array(), array( self::note( 0, $fetched->get_error_message() ) ) );
+			}
+			$blocks = array_values( array_filter( (array) $fetched, static fn( $block ): bool => $block instanceof Segment ) );
+			if ( ! $blocks ) {
+				return new Script( Script::EMPTY, $language, $auto, array(), array(), array( self::note( 0, 'no_material' ) ) );
+			}
+		}
+
 		$stories = array();
 		$titles  = array();
 		$ratings = array();
@@ -152,7 +174,7 @@ final class Writer {
 		if ( '' !== $kind && ( array( 'single' ) === array_values( array_unique( $ratings ) ) || ( Commentary::COMMENT === $kind && '' === $author ) ) ) {
 			$stories = array();
 		}
-		if ( ! $stories ) {
+		if ( ! $stories && ! $outside ) {
 			return new Script( Script::EMPTY, $language, $auto, array(), $skipped, $notes );
 		}
 		$section = $part
@@ -234,6 +256,12 @@ final class Writer {
 							? self::pair( 'outro', $closing, $end, $speakers )
 							: array( new Segment( 'outro', self::join( $closing, $end ) ) ) )
 					);
+					break;
+				default:
+					// The block of a source outside the newsdesk, e.g. the saying of the day.
+					if ( $outside && isset( $material['section'] ) && $type === $material['section'] ) {
+						array_push( $segments, ...$blocks );
+					}
 					break;
 			}
 		}

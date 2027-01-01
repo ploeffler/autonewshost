@@ -96,7 +96,8 @@ class EpisodeTest extends WP_UnitTestCase {
 					rating: 'multiple',
 					last_at: time() - 600,
 					publisher_count: 2,
-					post_id: 101,
+					// A post that never exists, so the sources list falls back to the page of the event.
+					post_id: 999999,
 					language: 'de',
 					url: 'https://example.org/event-1'
 				),

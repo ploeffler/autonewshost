@@ -5,6 +5,7 @@
  * @package Autonewshost
  */
 
+use Autonewshost\Selection\Sources;
 use Autonewshost\Show\Formats;
 use Brain\Monkey;
 use Brain\Monkey\Functions;
@@ -102,5 +103,131 @@ final class FormatsTest extends TestCase {
 		$format                    = Formats::load()['main'];
 		$format['duration']['min'] = 1000;
 		$this->assertCount( 1, Formats::validate_format( $format ) );
+	}
+	public function test_shipped_formats_all_tell_stories_of_the_newsdesk(): void {
+		foreach ( Formats::load() as $id => $format ) {
+			$this->assertSame( Sources::STORIES, Formats::source( $format ), $id );
+			$this->assertSame( 'stories', Formats::section( $format ), $id );
+			$this->assertTrue( Formats::uses_stories( $format ), $id );
+			$this->assertSame( array(), Formats::hidden( $format ), $id );
+		}
+	}
+
+	public function test_an_unknown_source_is_reported(): void {
+		$format           = Formats::load()['main'];
+		$format['source'] = 'gibtsnicht';
+		$this->assertSame( array( 'Unknown source of the material.' ), Formats::validate_format( $format ) );
+		$this->assertSame( Sources::STORIES, Formats::source( $format ), 'Without a known source the newsdesk counts.' );
+	}
+
+	public function test_a_format_with_its_own_source_needs_the_block_of_that_source(): void {
+		$format = $this->saying();
+		$this->assertSame( array(), Formats::validate_format( $format ) );
+		$this->assertSame( 'saying', Formats::source( $format ) );
+		$this->assertSame( 'saying', Formats::section( $format ) );
+		$this->assertFalse( Formats::uses_stories( $format ) );
+		$this->assertContains( 'saying', Formats::segment_types() );
+
+		unset( $format['segments'][1] );
+		$this->assertSame( array( 'The format has no segment of type "saying" for its source.' ), Formats::validate_format( $format ) );
+	}
+
+	public function test_a_source_needs_a_block_of_its_own(): void {
+		$this->source( array( 'section' => 'intro' ) );
+
+		$format           = Formats::load()['main'];
+		$format['source'] = 'saying';
+
+		$this->assertSame( array( 'Unknown source of the material.' ), Formats::validate_format( $format ) );
+	}
+
+	public function test_a_source_the_newsdesk_already_fills_is_left_out(): void {
+		$this->source( array( 'section' => 'stories' ) );
+		$this->assertNull( Sources::get( 'saying' ) );
+	}
+
+	public function test_fields_of_a_show_can_be_switched_off(): void {
+		$format           = Formats::load()['main'];
+		$format['fields'] = array(
+			'min_rating' => false,
+			'sections'   => false,
+		);
+
+		$this->assertSame( array(), Formats::validate_format( $format ) );
+		$this->assertSame( array( 'min_rating', 'sections' ), Formats::hidden( $format ) );
+		$this->assertFalse( Formats::shows( $format, 'min_rating' ) );
+		$this->assertTrue( Formats::shows( $format, 'focus' ) );
+	}
+
+	public function test_fields_may_only_name_fields_of_a_show(): void {
+		$format           = Formats::load()['main'];
+		$format['fields'] = array( 'gibtsnicht' => false );
+
+		$this->assertCount( 1, Formats::validate_format( $format ) );
+	}
+
+	public function test_fields_are_switched_off_with_false_only(): void {
+		$format           = Formats::load()['main'];
+		$format['fields'] = array( 'min_rating' => 'nein' );
+
+		$this->assertCount( 1, Formats::validate_format( $format ) );
+	}
+
+	public function test_a_format_can_come_from_a_component(): void {
+		Functions\when( 'apply_filters' )->alias(
+			static function ( string $tag, $value ) {
+				return 'anh_show_formats' === $tag ? array( 'saying' => array( 'id' => 'saying' ) ) + (array) $value : $value;
+			}
+		);
+
+		$this->assertArrayHasKey( 'saying', Formats::load() );
+	}
+
+	/**
+	 * A format of a show type without news, with a block for its own source.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function saying(): array {
+		$this->source( array() );
+		return array(
+			'id'        => 'saying',
+			'title'     => 'Spruch des Tages',
+			'kind'      => 'regular',
+			'duration'  => array(
+				'target' => 30,
+				'min'    => 15,
+				'max'    => 45,
+			),
+			'max_items' => 1,
+			'source'    => 'saying',
+			'segments'  => array(
+				array( 'type' => 'intro' ),
+				array( 'type' => 'saying' ),
+				array( 'type' => 'outro' ),
+			),
+		);
+	}
+
+	/**
+	 * Registers a source with the filter.
+	 *
+	 * @param array<string,mixed> $extra Fields of the source besides the material.
+	 */
+	private function source( array $extra ): void {
+		Functions\when( 'apply_filters' )->alias(
+			static function ( string $tag, $value ) use ( $extra ) {
+				if ( 'anh_show_sources' !== $tag ) {
+					return $value;
+				}
+				return array(
+					'saying' => $extra + array(
+						'section'  => 'saying',
+						'label'    => 'Spruch des Tages',
+						'material' => static fn(): array => array(),
+					),
+				);
+			}
+		);
 	}
 }

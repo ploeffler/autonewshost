@@ -9,6 +9,7 @@ namespace Autonewshost\Show;
 
 use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Segment;
+use Autonewshost\Selection\Sources;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,6 +26,11 @@ defined( 'ABSPATH' ) || exit;
  * on a claim they have to take. `defaults` are the fields of Template::defaults() that a new show
  * starts with instead. `commentary` is the section a show of this format may switch on: `roles` of
  * its blocks and the scene over its first one (see commentary()).
+ *
+ * `source` names where the material comes from (Selection\Sources), the newsdesk without it. A
+ * format with a source of its own has that source's section in `segments` instead of "stories".
+ * `fields` switches off fields of a show that this format does not need, e.g. the minimum rating
+ * of a show type without news: `array( 'min_rating' => false )`.
  */
 final class Formats {
 
@@ -47,7 +53,12 @@ final class Formats {
 				$formats[ $format['id'] ] = $format;
 			}
 		}
-		return $formats;
+		/**
+		 * Filters the formats, so a component can add one that ships without a file.
+		 *
+		 * @param array<string,array<string,mixed>> $formats Valid formats by id.
+		 */
+		return (array) apply_filters( 'anh_show_formats', $formats );
 	}
 
 	/**
@@ -130,7 +141,94 @@ final class Formats {
 		if ( ! is_array( $format['defaults'] ?? array() ) || array_diff_key( $format['defaults'] ?? array(), Template::defaults() ) ) {
 			$errors[] = __( 'defaults may only have fields of a show.', 'autonewshost' );
 		}
-		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null ), self::validate_commentary( $format['commentary'] ?? null ) );
+		if ( ! self::validate_source( $format['source'] ?? Sources::STORIES ) ) {
+			$errors[] = __( 'Unknown source of the material.', 'autonewshost' );
+		}
+		if ( ! is_array( $format['fields'] ?? array() ) || array_diff_key( $format['fields'] ?? array(), Template::defaults() )
+			|| array_filter( (array) ( $format['fields'] ?? array() ), static fn( $visible ): bool => ! is_bool( $visible ) ) ) {
+			$errors[] = __( 'fields may only name fields of a show and switch them off with false.', 'autonewshost' );
+		}
+		return array_merge( $errors, self::validate_segments( $format['segments'] ?? null, self::section( $format ) ), self::validate_commentary( $format['commentary'] ?? null ) );
+	}
+
+	/**
+	 * Whether a format names a source that exists.
+	 *
+	 * @param mixed $source Value of the field `source`.
+	 */
+	private static function validate_source( $source ): bool {
+		return is_string( $source ) && null !== Sources::get( $source );
+	}
+
+	/**
+	 * All block types a script can have: the fixed ones, the section of each source and the ones a
+	 * component adds with the filter `anh_show_segment_types`.
+	 *
+	 * @return string[]
+	 */
+	public static function segment_types(): array {
+		$types = array_merge( self::SEGMENT_TYPES, Sources::sections() );
+		/**
+		 * Filters the block types, so a component can add its own.
+		 *
+		 * @param string[] $types Block types besides the fixed ones and the sections of the sources.
+		 */
+		foreach ( (array) apply_filters( 'anh_show_segment_types', array() ) as $type ) {
+			if ( is_string( $type ) && preg_match( self::ID_PATTERN, $type ) && ! in_array( $type, $types, true ) ) {
+				$types[] = $type;
+			}
+		}
+		return $types;
+	}
+
+	/**
+	 * Where the material of a show of this format comes from; the newsdesk without the field.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 */
+	public static function source( array $format ): string {
+		$source = $format['source'] ?? Sources::STORIES;
+		return is_string( $source ) && null !== Sources::get( $source ) ? $source : Sources::STORIES;
+	}
+
+	/**
+	 * The block a format must have: the section of its source, "stories" for the newsdesk.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 */
+	public static function section( array $format ): string {
+		$source = Sources::get( self::source( $format ) );
+		return null === $source ? 'stories' : $source['section'];
+	}
+
+	/**
+	 * Whether a format tells stories of the newsdesk, so that its show needs news.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 */
+	public static function uses_stories( array $format ): bool {
+		return ! Sources::outside( self::source( $format ) );
+	}
+
+	/**
+	 * Fields of a show this format does not need, empty when it needs them all.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @return string[]
+	 */
+	public static function hidden( array $format ): array {
+		$fields = is_array( $format['fields'] ?? null ) ? $format['fields'] : array();
+		return array_values( array_keys( array_filter( $fields, static fn( $visible ): bool => false === $visible ) ) );
+	}
+
+	/**
+	 * Whether a format shows a field of a show.
+	 *
+	 * @param array<string,mixed> $format Format from load().
+	 * @param string              $field  Field of Template::defaults().
+	 */
+	public static function shows( array $format, string $field ): bool {
+		return ! in_array( $field, self::hidden( $format ), true );
 	}
 
 	/**
@@ -154,12 +252,13 @@ final class Formats {
 	}
 
 	/**
-	 * Errors of the segment list. Every format needs a segment with stories.
+	 * Errors of the segment list. Every format needs the segment of its source.
 	 *
-	 * @param mixed $segments Segment list.
+	 * @param mixed  $segments Segment list.
+	 * @param string $required The block its source fills, "stories" for the newsdesk.
 	 * @return string[]
 	 */
-	private static function validate_segments( $segments ): array {
+	private static function validate_segments( $segments, string $required ): array {
 		if ( ! is_array( $segments ) || ! $segments ) {
 			return array( __( 'The format has no segments.', 'autonewshost' ) );
 		}
@@ -168,7 +267,7 @@ final class Formats {
 		foreach ( $segments as $segment ) {
 			$type    = is_array( $segment ) && is_string( $segment['type'] ?? null ) ? $segment['type'] : '';
 			$types[] = $type;
-			if ( ! in_array( $type, self::SEGMENT_TYPES, true ) ) {
+			if ( ! in_array( $type, self::segment_types(), true ) ) {
 				/* translators: %s: segment type. */
 				$errors[] = sprintf( __( 'Unknown segment type "%s".', 'autonewshost' ), $type );
 			}
@@ -182,8 +281,11 @@ final class Formats {
 				$errors[] = __( 'A segment has an unknown insert.', 'autonewshost' );
 			}
 		}
-		if ( ! in_array( 'stories', $types, true ) ) {
-			$errors[] = __( 'The format has no segment for stories.', 'autonewshost' );
+		if ( ! in_array( $required, $types, true ) ) {
+			$errors[] = 'stories' === $required
+				? __( 'The format has no segment for stories.', 'autonewshost' )
+				/* translators: %s: block type. */
+				: sprintf( __( 'The format has no segment of type "%s" for its source.', 'autonewshost' ), $required );
 		}
 		return $errors;
 	}

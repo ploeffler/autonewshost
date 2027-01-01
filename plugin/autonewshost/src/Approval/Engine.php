@@ -640,6 +640,10 @@ final class Engine {
 				'material' => $material,
 			);
 		}
+		if ( ! $stories ) {
+			// A show type without news has nothing this reviewer could compare; its own rules count.
+			return true;
+		}
 		$request = new Request(
 			'approval_review',
 			(string) wp_json_encode( $stories, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
