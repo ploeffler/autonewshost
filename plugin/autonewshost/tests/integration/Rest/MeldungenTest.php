@@ -138,6 +138,51 @@ final class MeldungenTest extends RestCase {
 		);
 	}
 
+	public function test_the_list_names_the_statements_of_a_story(): void {
+		self::login( 'anh_observer', $this->ids['home'] );
+		$this->assertSame(
+			array(
+				array(
+					'key'        => $this->ids['key'],
+					'text'       => self::STATEMENT,
+					'rating'     => 'multiple',
+					'flags'      => array(),
+					'publishers' => array( 'Geheim Paper' ),
+				),
+			),
+			$this->listed()['claims']
+		);
+		// The opened story names the same outlets for its statements.
+		$this->assertSame( array( 'Geheim Paper' ), $this->ok( 'GET', '/meldungen/{story}' )['claims'][0]['publishers'] );
+	}
+
+	public function test_a_hidden_statement_has_no_lamp(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$this->ok(
+			'POST',
+			'/meldungen/{story}/aussagen/{key}',
+			array(
+				'action' => 'hide',
+				'reason' => 'Not true',
+			)
+		);
+		$this->assertSame( array(), $this->listed()['claims'] );
+	}
+
+	/**
+	 * The story of the fixtures as the list shows it.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function listed(): array {
+		foreach ( $this->ok( 'GET', '/meldungen?newsroom={home}' ) as $story ) {
+			if ( $this->ids['story'] === $story['id'] ) {
+				return $story;
+			}
+		}
+		$this->fail( 'The story of the fixtures is not in the list.' );
+	}
+
 	public function test_a_topic_has_a_plain_name_and_ends_with_its_period(): void {
 		self::login( 'anh_editor_in_chief', $this->ids['home'] );
 		$topic = $this->ok(

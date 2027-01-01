@@ -98,7 +98,7 @@ final class Meldungen extends Controller {
 		}
 		list( $limit, $offset ) = self::paging( $request );
 		$found                  = Stories::find( $actor, $newsrooms, $filters, $limit, $offset );
-		return self::page( $request, self::summaries( $found['events'] ), $found['total'] );
+		return self::page( $request, self::summaries( $found['events'], true ), $found['total'] );
 	}
 
 	/**
@@ -119,20 +119,22 @@ final class Meldungen extends Controller {
 	/**
 	 * Main data of some stories.
 	 *
-	 * @param object[] $events Event rows.
+	 * @param object[] $events      Event rows.
+	 * @param bool     $with_claims Also the statements in short form, for the lamps of the list.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public static function summaries( array $events ): array {
+	public static function summaries( array $events, bool $with_claims = false ): array {
 		$ids       = array_map( static fn( object $event ): int => (int) $event->id, $events );
 		$newsrooms = Feeds::newsrooms_of_events( $ids );
 		$details   = Store::check_details( array_map( static fn( object $event ): int => (int) $event->check_id, $events ) );
+		$claims    = $with_claims ? self::claims_short( Store::claims_of( $ids ), Store::articles_of( $ids ) ) : array();
 		_prime_post_caches( array_filter( array_map( static fn( object $event ): int => (int) $event->post_id, $events ) ), false, true );
 		$rows = array();
 		foreach ( $events as $event ) {
-			$check  = $details[ (int) $event->check_id ] ?? array();
-			$post   = (int) $event->post_id ? get_post( (int) $event->post_id ) : null;
-			$until  = Publisher::breaking_until( $event );
-			$rows[] = array(
+			$check = $details[ (int) $event->check_id ] ?? array();
+			$post  = (int) $event->post_id ? get_post( (int) $event->post_id ) : null;
+			$until = Publisher::breaking_until( $event );
+			$row   = array(
 				'id'             => (int) $event->id,
 				'title'          => Publisher::event_title( $event ),
 				'summary'        => (string) $event->summary,
@@ -153,8 +155,61 @@ final class Meldungen extends Controller {
 					'url'    => 'publish' === $post->post_status ? (string) get_permalink( $post ) : '',
 				) : null,
 			);
+			if ( $with_claims ) {
+				$row['claims'] = $claims[ (int) $event->id ] ?? array();
+			}
+			$rows[] = $row;
 		}
 		return $rows;
+	}
+
+	/**
+	 * Statements of some stories in short form: key, text, rating, hints and the outlets that back
+	 * them. Statements the newsroom hid are already left out by Store::claims_of().
+	 *
+	 * @param array<int,object[]> $claims   Statements by story, as Store::claims_of() returns them.
+	 * @param array<int,object[]> $articles Reports by story, as Store::articles_of() returns them.
+	 * @return array<int,array<int,array{key:string,text:string,rating:string,flags:string[],publishers:string[]}>>
+	 */
+	public static function claims_short( array $claims, array $articles ): array {
+		$short = array();
+		foreach ( $claims as $event_id => $rows ) {
+			$outlets = array();
+			foreach ( $articles[ (int) $event_id ] ?? array() as $article ) {
+				$outlets[ (int) $article->id ] = (string) $article->publisher;
+			}
+			$list = array();
+			foreach ( (array) $rows as $claim ) {
+				$list[] = array(
+					'key'        => Review::key( (int) $event_id, (string) $claim->claim ),
+					'text'       => (string) $claim->claim,
+					'rating'     => (string) $claim->rating,
+					'flags'      => array_values( array_filter( explode( ',', (string) $claim->flags ) ) ),
+					'publishers' => self::claim_publishers( $claim, $outlets ),
+				);
+			}
+			$short[ (int) $event_id ] = $list;
+		}
+		return $short;
+	}
+
+	/**
+	 * Outlets that back one statement: those of its supporting reports, once each, without the
+	 * contradicting ones. A teaser counts, it is a report all the same.
+	 *
+	 * @param object            $claim   Statement with evidence.
+	 * @param array<int,string> $outlets Publisher by report id.
+	 * @return string[]
+	 */
+	private static function claim_publishers( object $claim, array $outlets ): array {
+		$publishers = array();
+		foreach ( (array) ( $claim->evidence ?? array() ) as $item ) {
+			$name = 'widerspricht' === (string) $item->stance ? '' : ( $outlets[ (int) $item->article_id ] ?? '' );
+			if ( '' !== $name && ! in_array( $name, $publishers, true ) ) {
+				$publishers[] = $name;
+			}
+		}
+		return $publishers;
 	}
 
 	/**
@@ -201,16 +256,18 @@ final class Meldungen extends Controller {
 			$key      = Review::key( $id, (string) $claim->claim );
 			$review   = $reviews[ $key ] ?? null;
 			$claims[] = array(
-				'key'      => $key,
-				'text'     => (string) $claim->claim,
-				'kind'     => (string) $claim->kind,
-				'rating'   => (string) $claim->rating,
-				'flags'    => array_values( array_filter( explode( ',', (string) $claim->flags ) ) ),
-				'verdict'  => (string) ( $review->verdict ?? '' ),
-				'note'     => (string) ( $review->note ?? '' ),
-				'hidden'   => ! empty( $review->hidden ),
-				'reason'   => (string) ( $review->hide_reason ?? '' ),
-				'evidence' => array_map(
+				'key'        => $key,
+				'text'       => (string) $claim->claim,
+				'kind'       => (string) $claim->kind,
+				'rating'     => (string) $claim->rating,
+				'flags'      => array_values( array_filter( explode( ',', (string) $claim->flags ) ) ),
+				'verdict'    => (string) ( $review->verdict ?? '' ),
+				'note'       => (string) ( $review->note ?? '' ),
+				'hidden'     => ! empty( $review->hidden ),
+				'reason'     => (string) ( $review->hide_reason ?? '' ),
+				// The outlets that back the statement, for the lamps.
+				'publishers' => self::claim_publishers( $claim, array_column( $reports, 'publisher', 'id' ) ),
+				'evidence'   => array_map(
 					static fn( object $item ): array => array(
 						'article_id' => (int) $item->article_id,
 						'publisher'  => $reports[ (int) $item->article_id ]['publisher'] ?? '',
