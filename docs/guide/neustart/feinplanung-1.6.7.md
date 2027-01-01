@@ -1,6 +1,6 @@
 # Feinplanung 1.6.7
 
-**Stand:** **nur geplant.** Bau, Merge und Release sind nicht freigegeben. Umfang: Entscheidung Peter, 01.01.2027 (Karte „Wie soll der Umfang von 1.6.7 aussehen?“, Antwort: **„Alles Vorgemerkte, Fehler zuerst“**).
+**Stand:** **wird gebaut** (Welle 45 seit dem 01.01.2027). Bau, Merge grüner PRs und Release sind freigegeben, siehe [Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6. Umfang: Entscheidung Peter, 01.01.2027 (Karte „Wie soll der Umfang von 1.6.7 aussehen?“, Antwort: **„Alles Vorgemerkte, Fehler zuerst“**).
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit die späteren Feinplanungen und diese Datei sie nicht ändern. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `c637752` (v1.6.5), nichts ausprobiert. Vor jeder Welle erneut prüfen. Namen neuer Dateien und Zeilen sind Vorschläge.
 
@@ -23,6 +23,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | DK-A | Diskussion: Sitzordnung, Gruppenbild, Schnittfolge | #562, Teil C | L |
 | TB-A | Ton und Bild je Redaktion | #563, Teil B | L |
 | SF-A | Startbilder je Folge mit wechselndem Outfit | #561, Punkte 1, 4, 5 und 6 | L |
+| IM-A | Bild-Import: Bilder kommen in die Szenen, gewählte Plätze sowie Quelle und Rechte je Bild gelten (Entscheidung Peter, 01.01.2027: „601 und 602 bitte auch noch mitnehmen“) | #601, #602 | M |
 | X-A | Übersetzungen, Doku, Gesamtabnahme | neu | L |
 | R-A | Versions-PR 1.6.7 | – | S |
 
@@ -34,7 +35,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Start, wenn |
 |---|---|---|
-| 45 | FX-A, PB-A, ML-A, SB-A, OM-A | Bau freigegeben, dieser Plan gemergt, PR #565 gemergt oder von Peter zurückgestellt |
+| 45 | FX-A, PB-A, ML-A, SB-A, OM-A, IM-A (sobald einer der fünf Coder frei ist) | Bau freigegeben, dieser Plan gemergt, PR #565 gemergt oder von Peter zurückgestellt |
 | 46 | SP-A, PR-A, OH-C, RP-A | Welle 45 gemergt |
 | 47 | WE-A, HV-A, PR-B, DK-A | Welle 46 gemergt |
 | 48 | TB-A | Welle 47 gemergt |
@@ -55,6 +56,7 @@ HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45
 | ML-A | `src/Rest/Meldungen.php`, `assets/redaktion/meldungen.js`, neuer Baustein mit eigenem Stylesheet, eingebunden über den Filter `anh_redaktion_parts` |
 | SB-A | `src/Render/Sandbox/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `uninstall.php`, `docs/sandbox.md` |
 | OM-A | `src/Show/Formats.php`, `src/Selection/`, `src/Script/`, `src/Approval/`, `src/Rest/Sendungen*.php`, `src/Plugin.php` |
+| IM-A | `assets/redaktion/studio-assistent.js`, `bild-import.js`, `src/Import/` |
 | SP-A | neu `src/Saying/`, neu `assets/show-formats/saying.json`, neu `assets/redaktion/spruch.js`, `worker/` |
 | PR-A | `assets/redaktion/rollen.js`, `sendungen.js`, `src/Rest/Produktion.php`, `Schreiben.php`, `Sendungen*.php`, `src/Render/Core/Ways.php`, `src/Ai/Writing.php`, `src/Newsroom/` |
 | OH-C | `src/Newsdesk/AI/OpenHands.php`, `OpenHandsConversations.php`, `docs/ki-anbieter.md` |
