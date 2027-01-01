@@ -9,7 +9,7 @@ msgstr ""
 "PO-Revision-Date: 2027-01-01T10:05:41+00:00\n"
 "POT-Creation-Date: 2026-12-31T19:49:36+00:00\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"Project-Id-Version: Autonewshost 1.6\n"
+"Project-Id-Version: Autonewshost 1.6.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/autonewshost\n"
 "X-Domain: autonewshost\n"
 
