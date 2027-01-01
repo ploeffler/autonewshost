@@ -10,12 +10,14 @@
  * this page uses are handed in, so that the area keeps them in one place:
  *
  *   window.anhStudioSeite.Page( { AREA, REST, Page, Part, Action, useAction, post, options, HAS_FAL } )
+ *     gives { StudioPage, Studios, Assistent }: the page of one studio, the list of all studios and
+ *     the assistant, all three routed by sendungen.js.
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useState } = wp.element;
-	const { RadioControl, TextControl } = wp.components;
+	const { Button, RadioControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Button, Failure, Form, Header, Loading, go, link, useData } = api;
+	const { Failure, Form, Header, Loading, go, link, useData } = api;
 
 	/* The page, with the helpers of the area "sendungen" that it needs. */
 	function page( shared ) {
@@ -359,7 +361,7 @@
 			);
 		}
 
-		return StudioPage;
+		return { StudioPage, Studios, Assistent };
 	}
 
 	window.anhStudioSeite = { Page: page };

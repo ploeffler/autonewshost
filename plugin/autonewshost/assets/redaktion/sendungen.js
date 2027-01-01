@@ -2099,7 +2099,7 @@ audio.anh-s-media { background: none; }
 
 	/* The page of one studio stands in studio-seite.js, because it is long and grows with the
 	   settings per show format. It gets the helpers of this area handed in. */
-	const StudioPage = window.anhStudioSeite.Page( { AREA, REST, Page, Part, Action, useAction, post, options, HAS_FAL } );
+	const { StudioPage, Studios, Assistent } = window.anhStudioSeite.Page( { AREA, REST, Page, Part, Action, useAction, post, options, HAS_FAL } );
 
 	api.register( AREA, function ( { newsroom, newsrooms, path } ) {
 		const [ first, second, third ] = path;

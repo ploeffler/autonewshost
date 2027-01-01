@@ -42,15 +42,16 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      # Ein Hook hinter einem frühen return bricht die Seite zur Laufzeit (#592).
-      # Nur diese eine Regel, feste Versionen aus tools/js-lint/package-lock.json.
+      # Ein Hook hinter einem frühen return bricht die Seite zur Laufzeit (#592), ebenso ein Name,
+      # den nichts definiert (React #130 oder ReferenceError). Nur diese beiden Regeln, feste
+      # Versionen aus tools/js-lint/package-lock.json.
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
       - name: Abhängigkeiten
         working-directory: tools/js-lint
         run: npm ci --no-audit --no-fund
-      - name: Regel react-hooks/rules-of-hooks
+      - name: Regeln react-hooks/rules-of-hooks und no-undef
         run: tools/js-lint/node_modules/.bin/eslint --config tools/js-lint/eslint.config.mjs --max-warnings 0 plugin/autonewshost/assets/redaktion
 
   unit:

@@ -20,7 +20,7 @@
 	const { createElement: el, useEffect, useRef, useState } = wp.element;
 	const { __, sprintf } = wp.i18n;
 	const { link, Failure } = api;
-	const { SelectControl } = wp.components;
+	const { Button, SelectControl } = wp.components;
 
 	const REST = '/autonewshost/v1/sendungen/studios/flaechen';
 	const SETTING = { presenter: 'presenter_position', sources: 'source_position', subtitles: 'subtitle_position' };
