@@ -163,7 +163,9 @@ final class JobFactory {
 			$token,
 			$others,
 			// An analysis or a commentary is marked in the picture by the same insert and opener.
-			Breaking::applies( $show ) ? Breaking::label( $script->language ) : Commentary::word( $script )
+			Breaking::applies( $show ) ? Breaking::label( $script->language ) : Commentary::word( $script ),
+			// The models of this episode stay with it, also when a choice changes meanwhile.
+			Models::chosen( $show )
 		);
 	}
 

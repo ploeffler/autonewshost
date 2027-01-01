@@ -37,6 +37,7 @@ final class Task {
 	 * @param int                                                     $episode_id Episode, 0 for none.
 	 * @param int                                                     $job_id     Job in the queue, 0 for none.
 	 * @param string                                                  $purpose    Name of the costs in the evaluation.
+	 * @param string                                                  $model      Model of this way that the order keeps, empty for the one the settings name (Models).
 	 * @throws RenderException If a file name leaves the folders or a file has no content.
 	 */
 	public function __construct(
@@ -50,7 +51,8 @@ final class Task {
 		public readonly int $show_id = 0,
 		public readonly int $episode_id = 0,
 		public readonly int $job_id = 0,
-		public readonly string $purpose = 'episode'
+		public readonly string $purpose = 'episode',
+		public readonly string $model = ''
 	) {
 		foreach ( $files as $file ) {
 			if ( ! preg_match( self::FILE, (string) ( $file['name'] ?? '' ) )

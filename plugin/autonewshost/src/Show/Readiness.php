@@ -27,6 +27,7 @@ use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
@@ -142,21 +143,27 @@ final class Readiness {
 	}
 
 	/**
-	 * Whether an episode of the usual length fits into all limits of the avatar service.
+	 * Whether an episode of the usual length fits into all limits of the avatar service. The model
+	 * is the one this show chose, or the one the caller names, so that the page "Production" can
+	 * show what every model would cost (issue #589, point 2).
 	 *
-	 * @param array<string,mixed> $show Show.
+	 * @param array<string,mixed>             $show   Show.
+	 * @param array{model:string,size:string} $choice Model and size, empty for the show's choice.
 	 * @return array{key:string,ok:bool,usd:float,reason:string}
 	 */
-	private static function costs( array $show ): array {
+	public static function costs( array $show, array $choice = array() ): array {
 		$format  = Formats::load()[ $show['format'] ] ?? array( 'segments' => array() );
 		$seconds = max( (int) $show['length'], Length::of_frame( $format ) );
 		$config  = Config::all();
 		$sound   = Config::driver() instanceof SoundDriver;
-		$usd     = $seconds / 60 * ( $sound ? Config::price( Config::model() ) * self::slowness( $show ) : (float) $config['usd_per_minute'] );
+		$choice  = $choice ? $choice : Models::for_show( $show, AvatarRenderer::ID );
+		$model   = Config::model_of( $choice );
+		$size    = Config::size_of( $choice, $model );
+		$usd     = $seconds / 60 * ( $sound ? Config::price( $model, $size ) * self::slowness( $show ) : (float) $config['usd_per_minute'] );
 		if ( $sound ) {
 			// Should this server not speak, the service has to.
 			$usd += $seconds / 60 * Pieces::CHARS_PER_MINUTE * (float) $config['usd_per_1000'] / 1000;
-			$usd += self::figure( $show, $seconds );
+			$usd += self::figure( $show, $seconds, $model );
 		}
 		$reason = '';
 		// Without FFmpeg here the cut takes one run of a sandbox.
@@ -186,10 +193,11 @@ final class Readiness {
 	 *
 	 * @param array<string,mixed> $show    Show.
 	 * @param int                 $seconds Length of the episode.
+	 * @param string              $picked  Model that counts.
 	 */
-	private static function figure( array $show, int $seconds ): float {
+	private static function figure( array $show, int $seconds, string $picked ): float {
 		$driver = Config::driver();
-		$model  = $driver instanceof SoundDriver ? ( $driver->models()[ Config::model() ] ?? null ) : null;
+		$model  = $driver instanceof SoundDriver ? ( $driver->models()[ $picked ] ?? null ) : null;
 		$room   = $model ? Figure::capacity( $model ) - 1 : 0;
 		if ( $room < 1 ) {
 			return 0.0;

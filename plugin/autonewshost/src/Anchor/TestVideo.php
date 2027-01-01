@@ -25,6 +25,7 @@ use Autonewshost\Render\Avatar\Pieces;
 use Autonewshost\Render\Avatar\Refused;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Avatar\Voiceover;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Status;
@@ -183,11 +184,31 @@ final class TestVideo {
 				return __( 'This server cannot speak by itself, and no voice of the avatar service with a price is set for this person.', 'autonewshost' );
 			}
 			// Before the speech is paid, as the video could not be made from it.
-			if ( self::slowness( $draft ) > 1 && mb_strlen( self::text( $draft ) ) * 60 / Pieces::CHARS_PER_MINUTE * self::slowness( $draft ) > $driver->models()[ Config::model() ]['max_seconds'] ) {
+			if ( self::slowness( $draft ) > 1 && mb_strlen( self::text( $draft ) ) * 60 / Pieces::CHARS_PER_MINUTE * self::slowness( $draft ) > $driver->models()[ self::picked( $draft ) ]['max_seconds'] ) {
 				return __( 'At this speed the text takes longer than the model allows. Shorten the text or raise the speed.', 'autonewshost' );
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Model that counts for a test video: the one its newsroom chose, else the one of the page
+	 * "Connections". A test video belongs to no show, so the default of the newsroom counts
+	 * (issue #589, open point).
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	private static function picked( array $draft ): string {
+		return Config::model_of( Models::for_newsroom( (int) $draft['newsroom_id'], AvatarRenderer::ID ) );
+	}
+
+	/**
+	 * Picture size that counts for a test video, empty for the usual one.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	private static function sized( array $draft ): string {
+		return Config::size_of( Models::for_newsroom( (int) $draft['newsroom_id'], AvatarRenderer::ID ), self::picked( $draft ) );
 	}
 
 	/**
@@ -262,7 +283,7 @@ final class TestVideo {
 		$here    = self::speaks_here( $draft );
 		$speech  = $here ? 0.0 : mb_strlen( self::text( $draft ) ) * (float) Config::all()['usd_per_1000'] * 1000;
 		$seconds = $here ? self::SECONDS : ceil( self::SECONDS * self::slowness( $draft ) );
-		return (int) ceil( $seconds * Config::price( Config::model() ) / 60 * 1000000 - 1e-6 ) + (int) ceil( $speech - 1e-6 );
+		return (int) ceil( $seconds * Config::price( self::picked( $draft ), self::sized( $draft ) ) / 60 * 1000000 - 1e-6 ) + (int) ceil( $speech - 1e-6 );
 	}
 
 	/**
@@ -330,7 +351,7 @@ final class TestVideo {
 				array(
 					'sentences'  => Text::sentences( self::text( $draft ) ),
 					'language'   => $language,
-					'model'      => Config::model(),
+					'model'      => self::picked( $draft ),
 					'picture'    => self::picture( $draft ),
 					'presenter'  => '' === $name ? 'Anchor' : $name,
 					'voice'      => $draft['voice'],
@@ -340,7 +361,7 @@ final class TestVideo {
 					'overlay'    => $label['overlay'],
 					'motion'     => $draft['motion'],
 				)
-				+ ( '' === Config::size( Config::model() ) ? array() : array( 'size' => Config::size( Config::model() ) ) )
+				+ ( '' === self::sized( $draft ) ? array() : array( 'size' => self::sized( $draft ) ) )
 				// The test is to hear this voice: this server does not stand in.
 				+ ( $here ? array() : array(
 					'local'    => false,
@@ -410,7 +431,7 @@ final class TestVideo {
 			'current'   => $current,
 			// Refused by a content check, and whether the next order would be the same.
 			'refused'   => $refused,
-			'unchanged' => $refused && $current && Config::model() === ( $state['clip']['model'] ?? '' ) && Config::size( Config::model() ) === ( $state['clip']['size'] ?? '' ),
+			'unchanged' => $refused && $current && self::picked( $draft ) === ( $state['clip']['model'] ?? '' ) && self::sized( $draft ) === ( $state['clip']['size'] ?? '' ),
 		);
 	}
 
