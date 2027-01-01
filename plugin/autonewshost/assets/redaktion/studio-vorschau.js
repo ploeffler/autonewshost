@@ -281,7 +281,7 @@
 				( data.shows || [] ).length > 0 && el(
 					'label',
 					{ className: 'anh-v-switch' },
-					__( 'Anzeigen für', 'autonewshost' ),
+					__( 'Preview for', 'autonewshost' ),
 					el(
 						'select',
 						{ value: chosen, onChange: ( event ) => setChosen( Number( event.target.value ) ) },
