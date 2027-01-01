@@ -83,7 +83,7 @@ final class OpenHandsSectionsTest extends WP_UnitTestCase {
 			'Abendausgabe',
 			$segments,
 			array( 'name' => 'Anna' ),
-			array(),
+			array( 'subtitle_position' => 'top' ),
 			array(),
 			true,
 			Label::for( 'episode', array( 'language' => 'de' ) )
@@ -177,6 +177,7 @@ final class OpenHandsSectionsTest extends WP_UnitTestCase {
 			$this->assertArrayNotHasKey( 'image', $segment );
 		}
 		$this->assertSame( 'Automatisch erstellt mit KI-Unterstützung.', $data['disclosure']['spoken'] );
+		$this->assertSame( 'top', $data['studio']['subtitle_position'], 'the place of the subtitles travels with the joining' );
 	}
 
 	public function test_the_joined_episode_is_the_result_and_the_sections_are_gone(): void {

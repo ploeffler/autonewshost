@@ -636,7 +636,8 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 				'name'  => (string) ( $job->presenter['name'] ?? '' ),
 				'voice' => self::voice( $job->language, $job->presenter ),
 			),
-			'studio'         => (object) array(),
+			// Only the place of the subtitles: joining reads no picture of the studio.
+			'studio'         => (object) array( 'subtitle_position' => (string) ( $job->studio['subtitle_position'] ?? 'bottom' ) ),
 			'sources'        => array(),
 			'subtitles'      => $job->subtitles,
 			'disclosure'     => $job->disclosure,
