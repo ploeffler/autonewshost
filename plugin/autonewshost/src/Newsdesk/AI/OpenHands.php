@@ -1751,6 +1751,19 @@ final class OpenHands extends Base {
 		return $result;
 	}
 
+	/**
+	 * OpenHands has no list: the model hangs on the conversation, not on a task. A text for a
+	 * newsroom is written in the conversation "Writing", whose model is chosen there (see #557).
+	 *
+	 * @return array{models:array<int,array<string,mixed>>,error:string}
+	 */
+	public function catalog(): array {
+		return array(
+			'models' => array(),
+			'error'  => __( 'OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations.', 'autonewshost' ),
+		);
+	}
+
 	/** {@inheritDoc} */
 	public function test(): string {
 		Http::ok( 'GET', $this->base() . '/api/v1/users/me', $this->headers(), null, 15 );

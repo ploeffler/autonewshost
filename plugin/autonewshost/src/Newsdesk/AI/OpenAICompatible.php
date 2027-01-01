@@ -407,6 +407,52 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 		return $out;
 	}
 
+	/**
+	 * The models the server lists (GET /models). Only reads; no model is called. OpenRouter also
+	 * gives the price per token, which becomes the price per million tokens.
+	 *
+	 * @return array{models:array<int,array<string,mixed>>,error:string}
+	 */
+	public function catalog(): array {
+		if ( 'openai' !== static::id() && '' === trim( $this->base() ) ) {
+			return array( 'models' => array(), 'error' => __( 'No address entered.', 'autonewshost' ) );
+		}
+		try {
+			list( $status, $data ) = Http::request( 'GET', $this->base() . '/models', $this->headers(), null, 15 );
+		} catch ( AiException $e ) {
+			return array(
+				'models' => array(),
+				'error'  => self::friendly( \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $this->connection ) ),
+			);
+		}
+		if ( $status < 200 || $status >= 300 ) {
+			/* translators: %d: HTTP status. */
+			return array( 'models' => array(), 'error' => sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status ) );
+		}
+		$models = array();
+		foreach ( (array) ( is_array( $data ) ? ( $data['data'] ?? array() ) : array() ) as $model ) {
+			if ( ! is_array( $model ) ) {
+				continue;
+			}
+			$entry = array(
+				'id'   => (string) ( $model['id'] ?? '' ),
+				'name' => (string) ( $model['name'] ?? $model['id'] ?? '' ),
+			);
+			$price = $model['pricing'] ?? null;
+			if ( is_array( $price ) && is_numeric( $price['prompt'] ?? null ) && is_numeric( $price['completion'] ?? null ) ) {
+				$entry['price'] = array( (float) $price['prompt'] * 1000000, (float) $price['completion'] * 1000000 );
+			}
+			$shutdown = $model['shutdown_date'] ?? '';
+			if ( is_numeric( $shutdown ) && (int) $shutdown > 0 ) {
+				$entry['retires_at'] = gmdate( 'Y-m-d', (int) $shutdown );
+			}
+			$models[] = $entry;
+		}
+		return $models
+			? array( 'models' => $models, 'error' => '' )
+			: array( 'models' => array(), 'error' => __( 'The server named no models.', 'autonewshost' ) );
+	}
+
 	/** {@inheritDoc} */
 	public function test(): string {
 		if ( 'openai' === static::id() && 'empty' === self::key_kind( $this->setting( 'api_key' ) ) ) {

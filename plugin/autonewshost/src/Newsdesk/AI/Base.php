@@ -52,6 +52,11 @@ abstract class Base implements Provider, Driver {
 	protected string $tier = 'check';
 
 	/**
+	 * Model the task asked for, empty for the model of the connection.
+	 */
+	protected string $requested = '';
+
+	/**
 	 * Creates the provider for a connection. Without one, the active connection of this
 	 * kind is used, or a connection built from the old 1.6 options.
 	 *
@@ -110,6 +115,32 @@ abstract class Base implements Provider, Driver {
 	}
 
 	/**
+	 * Copy of this provider that writes with the model of the task instead of the one of the
+	 * connection. The connection itself is not changed. An empty model keeps the connection's.
+	 *
+	 * @param string $model Model id.
+	 */
+	public function with_model( string $model ): static {
+		$copy            = clone $this;
+		$copy->requested = preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ? $model : '';
+		return $copy;
+	}
+
+	/**
+	 * The models this connection offers, without calling one. Drivers that can read a list
+	 * override this; the others say why they cannot.
+	 *
+	 * @return array{models:array<int,array<string,mixed>>,error:string} Each model: id, name, and
+	 *         where known price [input, output] per million tokens, retires_at, suitable.
+	 */
+	public function catalog(): array {
+		return array(
+			'models' => array(),
+			'error'  => __( 'This connection has no list of models; the model is typed in under "Connections".', 'autonewshost' ),
+		);
+	}
+
+	/**
 	 * Provider of a task tier; other providers (fakes, filters) are returned unchanged.
 	 *
 	 * @param Provider $provider Provider.
@@ -134,6 +165,9 @@ abstract class Base implements Provider, Driver {
 	 * else the default of the check field.
 	 */
 	public function model(): string {
+		if ( '' !== $this->requested ) {
+			return $this->requested;
+		}
 		$fields = static::fields();
 		$main   = isset( $fields['model'] ) ? 'model' : ( isset( $fields['llm_model'] ) ? 'llm_model' : '' );
 		if ( '' === $main ) {
