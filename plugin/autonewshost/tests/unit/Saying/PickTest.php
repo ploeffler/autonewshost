@@ -55,12 +55,12 @@ final class PickTest extends TestCase {
 	}
 
 	public function test_the_saying_for_todays_date_comes_first(): void {
-		$dated = $this->saying(
+		$dated  = $this->saying(
 			2,
 			'Regnet es im März, wird es nass.',
 			array( 'day' => '03-01' )
 		);
-		$other = $this->saying( 1, 'Der frühe Vogel fängt den Wurm.' );
+		$other  = $this->saying( 1, 'Der frühe Vogel fängt den Wurm.' );
 		$picked = Pick::choose( array( $other, $dated ), Pick::BY_DATE, 365, $this->now(), 'de' );
 		$this->assertSame( 2, $picked?->id );
 	}
@@ -106,8 +106,8 @@ final class PickTest extends TestCase {
 	}
 
 	public function test_only_released_sayings_go_on_air(): void {
-		$open   = $this->saying( 1, 'Der frühe Vogel fängt den Wurm.', array( 'approved' => false ) );
-		$closed = $this->saying( 2, 'Morgenstund hat Gold im Mund.', array( 'blocked' => true ) );
+		$open    = $this->saying( 1, 'Der frühe Vogel fängt den Wurm.', array( 'approved' => false ) );
+		$closed  = $this->saying( 2, 'Morgenstund hat Gold im Mund.', array( 'blocked' => true ) );
 		$russian = $this->saying( 3, 'Wer zuletzt lacht.', array( 'language' => 'ru' ) );
 		$this->assertNull( Pick::choose( array( $open, $closed, $russian ), Pick::BY_ROW, 1, $this->now(), 'de' ) );
 	}
