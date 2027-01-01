@@ -230,18 +230,42 @@
 
 	function Lamp( { claim, story } ) {
 		const [ open, setOpen ] = useState( false );
+		/* Opened by a tap: pointing away must not take it with it. */
+		const [ pinned, setPinned ] = useState( false );
+		const holder = useRef( null );
 		const lamp = LAMPS[ claim.rating ] || { tone: 'is-none', symbol: '?' };
 		const rating = RATINGS[ claim.rating ];
 		const name = rating ? rating.label : claim.rating;
 		const flags = [ ...new Set( ( claim.flags || [] ).map( ( flag ) => FLAGS[ flag ] ).filter( Boolean ) ) ];
 		const box = 'anh-m-lamp-' + String( claim.key || '' ).slice( 0, 12 );
+		const shown = open || pinned;
+		const close = () => {
+			setOpen( false );
+			setPinned( false );
+		};
+		useEffect(
+			() => {
+				if ( ! shown ) {
+					return undefined;
+				}
+				const away = ( event ) => {
+					if ( holder.current && ! holder.current.contains( event.target ) ) {
+						close();
+					}
+				};
+				document.addEventListener( 'pointerdown', away );
+				return () => document.removeEventListener( 'pointerdown', away );
+			},
+			[ shown ]
+		);
 		return el(
 			'span',
 			{
 				className: 'anh-m-lamp',
+				ref: holder,
 				onMouseEnter: () => setOpen( true ),
 				onMouseLeave: () => setOpen( false ),
-				onBlur: ( event ) => event.currentTarget.contains( event.relatedTarget ) || setOpen( false ),
+				onBlur: ( event ) => event.currentTarget.contains( event.relatedTarget ) || close(),
 			},
 			el(
 				'button',
@@ -249,15 +273,16 @@
 					type: 'button',
 					className: 'anh-m-lamp-dot ' + lamp.tone,
 					'aria-label': name + ': ' + claim.text,
-					'aria-expanded': open,
-					'aria-describedby': open ? box : undefined,
-					onFocus: () => setOpen( true ),
-					onClick: () => setOpen( ! open ),
-					onKeyDown: ( event ) => 'Escape' === event.key && setOpen( false ),
+					'aria-expanded': shown,
+					'aria-describedby': shown ? box : undefined,
+					/* Only the keyboard opens on focus, so that a tap is left to the click below. */
+					onFocus: ( event ) => event.target.matches( ':focus-visible' ) && setOpen( true ),
+					onClick: () => setPinned( ! pinned ),
+					onKeyDown: ( event ) => 'Escape' === event.key && close(),
 				},
 				el( 'span', { className: 'anh-m-lamp-face', 'aria-hidden': 'true' }, lamp.symbol )
 			),
-			open &&
+			shown &&
 				el(
 					'span',
 					{ className: 'anh-m-lamp-box', id: box },
@@ -270,7 +295,6 @@
 		);
 	}
 
-	/* One lamp per statement, in the order of the opened story, and how many are well backed. */
 	function Lamps( { claims, story } ) {
 		if ( ! claims || claims.length === 0 ) {
 			return null;
