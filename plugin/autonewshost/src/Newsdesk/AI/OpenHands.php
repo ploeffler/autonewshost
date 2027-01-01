@@ -57,6 +57,9 @@ final class OpenHands extends Base {
 		self::SLOT_VIDEO => 10,
 	);
 
+	/** Seconds after which a fixed conversation is replaced even when it took few tasks. */
+	public const RENEW_AGE = 43200; // 12 hours.
+
 	/** Scenes that may run at the same time in the conversation "Video"; they share its sandbox. */
 	public const MAX_SCENES = 2;
 
@@ -1296,7 +1299,7 @@ final class OpenHands extends Base {
 				// Checking wakes the sandbox; writing and video start their conversation on it.
 				$conversation_id = $this->ensure_conversation( $this->ensure_running( self::SLOT_CHECK ), $slot );
 			} elseif ( $this->renew_due( $slot ) ) {
-				$conversation_id = $this->renew( $slot );
+				$conversation_id = $this->renew_or_restart( $slot );
 			} else {
 				$this->ensure_running( $slot );
 				$conversation_id = $this->conversation_id_of( $slot );
@@ -1327,16 +1330,29 @@ final class OpenHands extends Base {
 				$renewed   = true;
 				$corrected = true;
 				self::save_pending( null, $slot );
-				try {
-					$conversation_id = $this->renew( $slot );
-				} catch ( AiException $e ) {
-					$conversation_id = (string) $this->initialize()['conversation_id'];
-				}
-				$pending = $this->start_task( $conversation_id, $text, $hash );
+				$conversation_id = $this->renew_or_restart( $slot );
+				$pending         = $this->start_task( $conversation_id, $text, $hash );
 				continue;
 			}
 			self::save_pending( null, $slot );
 			throw new AiException( esc_html__( 'The answer contains no valid JSON.', 'autonewshost' ) );
+		}
+	}
+
+	/**
+	 * A fresh conversation for a slot: first on the same sandbox, only if that fails on a new
+	 * sandbox. The old conversation is deleted by renew() once the new one runs.
+	 *
+	 * @param string $slot Slot.
+	 * @return string Conversation id.
+	 * @throws AiException When neither works.
+	 */
+	private function renew_or_restart( string $slot ): string {
+		try {
+			return $this->renew( $slot );
+		} catch ( AiException $e ) {
+			$fresh = $this->initialize();
+			return self::SLOT_CHECK === $slot ? (string) $fresh['conversation_id'] : $this->create_conversation( (string) $fresh['sandbox_id'], $slot );
 		}
 	}
 

@@ -274,7 +274,7 @@ trait OpenHandsConversations {
 
 	/**
 	 * Whether a conversation should be replaced before the next task: it took enough tasks,
-	 * it was started with another model, or its last run ended with an error.
+	 * it is older than a working day, or it was started with another model.
 	 *
 	 * @param string $slot Slot.
 	 */
@@ -284,7 +284,9 @@ trait OpenHandsConversations {
 			return false;
 		}
 		$limit = (int) ( OpenHands::RENEW_TASKS[ $slot ] ?? OpenHands::RENEW_TASKS[ OpenHands::SLOT_CHECK ] );
+		$age   = (int) ( $record['created'] ?? 0 );
 		return (int) ( $record['tasks'] ?? 0 ) >= $limit
+			|| ( $age > 0 && self::now() - $age >= OpenHands::RENEW_AGE )
 			|| (string) ( $record['model'] ?? '' ) !== trim( (string) $this->setting( 'llm_model' ) );
 	}
 
