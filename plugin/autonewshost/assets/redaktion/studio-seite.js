@@ -112,7 +112,8 @@
 		}
 
 		const HAS_SCENES = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'szenen' );
-		const Vorschau = ( window.anhStudioVorschau || {} ).Picture;
+		// Both views of the studio: the picture and the room from above.
+	const Vorschau = ( window.anhStudioVorschau || {} ).View || ( window.anhStudioVorschau || {} ).Picture;
 
 		/* Asks before a studio goes to the trash, also what is to become of its entries at fal. */
 		function DeleteStudio( { id, used, busy, run, onGone, onCancel } ) {
@@ -216,7 +217,7 @@
 			const leave = () => go( ...( from ? [ AREA, from ] : [ AREA ] ) );
 			const back = from ? { href: link( AREA, from ), label: __( 'Back to the show', 'autonewshost' ) } : { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) };
 			const studio = isNew
-				? { title: '', station_name: '', background_color: '#13243a', accent_color: '#19b9b0', logo_mode: 'plugin', presenter_position: 'right', source_position: 'bottom_left', subtitle_position: 'bottom', shows: [], other_shows: 0, can: { edit: true } }
+				? { title: '', station_name: '', background_color: '#13243a', accent_color: '#19b9b0', logo_mode: 'plugin', presenter_position: 'right', source_position: 'bottom_left', subtitle_position: 'bottom', room: { template: '', places: {}, cameras: {} }, shows: [], other_shows: 0, can: { edit: true } }
 				: saved || loaded.data;
 			if ( ! studio ) {
 				return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
@@ -283,7 +284,7 @@
 	                                options: options( { bottom: __( 'Bottom', 'autonewshost' ), top: __( 'Top', 'autonewshost' ) } ),
 	                        },
 	                ];
-			const values = pick( ...fields.map( ( field ) => field.name ), ...positions.map( ( position ) => position.name ) );
+			const values = pick( ...fields.map( ( field ) => field.name ), ...positions.map( ( position ) => position.name ), 'room' );
 			const current = draft || values;
 			const change = ( changed ) => setDraft( { ...current, ...changed } );
 			const shown = ( field, value ) => ( field.options ? ( field.options.find( ( option ) => option.value === value ) || {} ).label : value ) || '–';
@@ -312,8 +313,26 @@
 						el(
 							'section',
 							{ className: 'anh-s-card' },
-							el( 'div', { className: 'anh-s-head' }, el( 'h2', null, __( 'The picture', 'autonewshost' ) ), el( 'span', null, __( 'Where the figure, the sources and the subtitles stand. Click a box and then a place, or drag the box.', 'autonewshost' ) ) ),
-							el( 'div', { className: 'anh-s-body' }, Vorschau ? el( Vorschau, { studio: isNew ? 0 : Number( id ), values: current, onChange: change, editable: true } ) : el( 'p', { className: 'anh-s-soft' }, __( 'The picture cannot be shown in this browser.', 'autonewshost' ) ) )
+							el(
+				'div',
+				{ className: 'anh-s-head' },
+				el( 'h2', null, __( 'Picture and room', 'autonewshost' ) ),
+				el( 'span', null, __( 'The picture shows where the figure, the sources and the subtitles stand; the room shows the places of the people and the cameras from above.', 'autonewshost' ) )
+			),
+							el(
+				'div',
+				{ className: 'anh-s-body' },
+				Vorschau
+					? el( Vorschau, {
+						studio: isNew ? 0 : Number( id ),
+						values: current,
+						onChange: change,
+						editable: true,
+						// The room view leads to the picture of a camera that no longer fits.
+						scenesHref: ! isNew && HAS_SCENES ? link( 'szenen', id, ...( from ? [ from ] : [] ) ) : '',
+					} )
+					: el( 'p', { className: 'anh-s-soft' }, __( 'The picture cannot be shown in this browser.', 'autonewshost' ) )
+			)
 						),
 						el( Form, {
 							values: current,

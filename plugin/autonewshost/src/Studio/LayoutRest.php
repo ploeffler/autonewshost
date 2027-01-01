@@ -10,6 +10,7 @@ namespace Autonewshost\Studio;
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\StudioActions;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Rest\Controller;
@@ -106,6 +107,11 @@ final class LayoutRest extends Controller {
 		);
 		$out['disclosure']  = $disclose;
 		$out['scene_names'] = Repository::scene_labels();
+		$out['room']        = Room::plan( $studio );
+		// What a new picture of a camera costs can be asked without paying; ordering stays where it is.
+		$out['make'] = $edit && null !== Scenes::connection()
+			? array( 'model' => (string) array_key_first( ImageMaker::MODELS ) )
+			: null;
 
 		return $out;
 	}
