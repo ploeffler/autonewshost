@@ -297,6 +297,20 @@ class RouteRightsTest extends RestCase {
 			"POST $show/telegram/chats"                  => array( 'url' => '/sendungen/{show}/telegram/chats' ),
 			"POST $show/folge"                           => array( 'url' => '/sendungen/{show}/folge' ),
 
+			"GET $show/schreiben"                        => array( 'url' => '/sendungen/{show}/schreiben' ),
+			"POST $show/schreiben"                       => array(
+				'url'  => '/sendungen/{show}/schreiben',
+				'body' => array(
+					'connection' => '',
+					'model'      => '',
+				),
+			),
+			"GET $show/wege"                             => array( 'url' => '/sendungen/{show}/wege' ),
+			"POST $show/wege"                            => array(
+				'url'  => '/sendungen/{show}/wege',
+				'body' => array( 'ways' => array() ),
+			),
+
 			// Schedules and studios belong to no newsroom; the shows that use them do.
 			'GET /sendungen/zeitplaene'                  => $list( '/sendungen/zeitplaene' ),
 			"GET /sendungen/zeitplaene/$id"              => $list( '/sendungen/zeitplaene/{schedule}' ),
@@ -483,6 +497,14 @@ class RouteRightsTest extends RestCase {
 			"POST $staff/$id/herkunft"                   => array(
 				'url'  => "$staff/{member}/herkunft",
 				'body' => array( 'kind' => 'invented' ),
+			),
+			"GET $staff/$id/schreiben"                   => array( 'url' => "$staff/{member}/schreiben" ),
+			"POST $staff/$id/schreiben"                  => array(
+				'url'  => "$staff/{member}/schreiben",
+				'body' => array(
+					'connection' => '',
+					'model'      => '',
+				),
 			),
 			"GET $staff/$id/wege"                        => array( 'url' => "$staff/{member}/wege" ),
 			"POST $staff/$id/wege"                       => array(
