@@ -11,7 +11,7 @@ Stand: 31.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`feinplanung-1.4.md`](feinplanung-1.4.md): Version 1.4, Umfang, Wellen 22 bis 25 und offene Entscheidungen
 - [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, abgeschlossen
 - [`feinplanung-1.6.md`](feinplanung-1.6.md): Version 1.6, Umfang, Wellen 31 bis 39, abgeschlossen
-- [`feinplanung-1.6.5.md`](feinplanung-1.6.5.md): Version 1.6.5, Umfang, Wellen 40 bis 44, geplant
+- [`feinplanung-1.6.5.md`](feinplanung-1.6.5.md): Version 1.6.5, Umfang, Wellen 40 bis 44, wird gebaut
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
@@ -62,7 +62,7 @@ Stand: 31.12.2026. Diese Datei hält die Entscheidungen von Peter und den Stand 
 28. Version 1.5 ist zum Bauen freigegeben, samt Automerge grüner PRs und Release, ohne Docker-Images (30.12.2026): #326, #425, #434, #436, #446, #448, #451 und #460, siehe [Feinplanung 1.5](feinplanung-1.5.md). #435 (ElevenLabs) ist auf 1.6 verschoben.
 29. Ab Welle 28 von Version 1.5 wird wieder im Mischbetrieb gearbeitet: Standard-Zeilen setzt OpenHands um, der Rest bleibt bei Claude (31.12.2026, „die nächsten wellen schon im mischbetrieb“). Das ersetzt „kein Mischbetrieb“ aus 7.
 30. Nach dem Release v1.5 folgt Version 1.6 samt Automerge grüner PRs und Release, ohne Docker-Images (31.12.2026: „Nach 1.5 gleich 1.6 veröffentlichen“). Bezahlte Probeläufe, `seite/` und Löschen brauchen weiter Peters eigenes Ja.
-31. Ab Welle 40 (Version 1.6.5) arbeiten alle fünf Coder und der Merger bei OpenHands, der Codeboss bei Claude (01.01.2027). Das ersetzt 29. Zu 1.6.5 gibt es bisher nur den Planungsauftrag, keine Bau- oder Merge-Freigabe.
+31. Ab Welle 40 (Version 1.6.5) arbeiten alle fünf Coder und der Merger bei OpenHands, der Codeboss bei Claude (01.01.2027). Das ersetzt 29. Version 1.6.5 wird gebaut; Dauerfreigabe für grüne PRs samt Release v1.6.5, ohne Docker-Images (`arbeitsregeln.md`, Abschnitt 6).
 
 Zur Planänderung 1.1: [`planaenderung-1.1.md`](planaenderung-1.1.md).
 
