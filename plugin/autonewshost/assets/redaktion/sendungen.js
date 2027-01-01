@@ -2332,6 +2332,9 @@ audio.anh-s-media { background: none; }
 		const [ saved, setSaved ] = useState( null );
 		const [ asked, setAsked ] = useState( false );
 		const [ left, setLeft ] = useState( null );
+		// Every hook of this page stands before the early return below: behind it a hook runs
+		// only once the data are there, which breaks the page (React error 310, see issue 592).
+		const [ draft, setDraft ] = useState( null );
 		const [ busy, run ] = useAction();
 		const leave = () => go( ...( from ? [ AREA, from ] : [ AREA ] ) );
 		const back = from ? { href: link( AREA, from ), label: __( 'Back to the show', 'autonewshost' ) } : { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) };
@@ -2404,7 +2407,6 @@ audio.anh-s-media { background: none; }
                         },
                 ];
 		const values = pick( ...fields.map( ( field ) => field.name ), ...positions.map( ( position ) => position.name ) );
-		const [ draft, setDraft ] = useState( null );
 		const current = draft || values;
 		const change = ( changed ) => setDraft( { ...current, ...changed } );
 		const shown = ( field, value ) => ( field.options ? ( field.options.find( ( option ) => option.value === value ) || {} ).label : value ) || '–';

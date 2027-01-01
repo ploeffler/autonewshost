@@ -1,0 +1,11 @@
+{
+  "name": "anh-js-lint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prüft die Skripte der Redaktion auf React-Hooks hinter einem frühen return (#592). Feste Versionen, kein Build.",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1"
+  }
+}
