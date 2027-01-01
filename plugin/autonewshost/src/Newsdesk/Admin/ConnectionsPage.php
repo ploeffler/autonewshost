@@ -56,6 +56,9 @@ use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\ImageService;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Sandbox\Limits as SandboxLimits;
+use Autonewshost\Render\Sandbox\PrepForm;
+use Autonewshost\Render\Sandbox\Prepare;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -589,13 +592,32 @@ final class ConnectionsPage {
 				<?php foreach ( array_values( $ways ) as $at => $id ) : ?>
 					<tr>
 						<th scope="row"><label for="anh-way-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( self::way_name( $id ) ); ?></label></th>
-						<td><input type="number" min="1" step="1" class="small-text" id="anh-way-<?php echo esc_attr( $id ); ?>" name="order[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( (string) ( $at + 1 ) ); ?>"></td>
+						<td><input type="number" min="1" step="1" class="small-text" id="anh-way-<?php echo esc_attr( $id ); ?>" name="order[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( (string) ( $at + 1 ) ); ?>">
+					<?php $sandbox_state = self::way_state( $id ); ?>
+					<?php if ( '' !== $sandbox_state ) : ?>
+						<p class="description"><?php echo esc_html( $sandbox_state ); ?></p>
+					<?php endif; ?>
+				</td>
 					</tr>
 				<?php endforeach; ?>
 			</table>
 			<?php submit_button( __( 'Save the order', 'autonewshost' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
+	}
+
+	/**
+	 * What a way says about itself: the prepared sandboxes show their state here as well.
+	 *
+	 * @param string $id Id of the way.
+	 */
+	private static function way_state( string $id ): string {
+		$prefix = SandboxLimits::CALL . '-';
+		if ( ! str_starts_with( $id, $prefix ) ) {
+			return '';
+		}
+		$driver = PrepForm::drivers()[ substr( $id, strlen( $prefix ) ) ] ?? null;
+		return $driver ? Prepare::view( $driver )['text'] : '';
 	}
 
 	/**

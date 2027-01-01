@@ -26,6 +26,10 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	delete_option( 'anh_sandbox_anthropic' );
 	delete_option( 'anh_sandbox_anthropic_shared' );
 	delete_option( 'anh_sandbox_openai' );
+	// How far setting up the sandbox of a provider went. What stands there stays.
+	foreach ( array( 'anthropic', 'openai' ) as $anh_sandbox_driver ) {
+		delete_option( 'anh_sandbox_prepare_' . $anh_sandbox_driver );
+	}
 	// Scripts of episodes, and why stories were not in them.
 	global $wpdb;
 	$anh_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'anh_ep_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery

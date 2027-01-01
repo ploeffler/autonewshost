@@ -23,6 +23,9 @@ final class AnthropicPage {
 
 	public const ACTION = 'anh_sandbox_anthropic';
 
+	/** Id of the driver, for the buttons of PrepForm. */
+	public const ID = Anthropic::ID;
+
 	/**
 	 * Takes the form, checks nonce and rights, and redirects back.
 	 */
@@ -125,5 +128,6 @@ final class AnthropicPage {
 		echo '</table>';
 		submit_button( __( 'Save', 'autonewshost' ) );
 		echo '</form>';
+		PrepForm::render( self::ID, (bool) $config['enabled'], ( new EpisodeTask() )->ready() );
 	}
 }
