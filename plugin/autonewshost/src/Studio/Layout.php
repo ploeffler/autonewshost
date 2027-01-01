@@ -71,6 +71,7 @@ final class Layout {
 			return array();
 		}
 		list( $width, $height ) = array_map( 'intval', $table['frames'][ $format ] );
+
 		$portrait = $height > $width;
 		$edge     = (int) $table['edge'];
 		$margin   = (int) $table['margin'];
@@ -126,11 +127,11 @@ final class Layout {
 
 		$subtitles = (array) $table['subtitles'][ $format ];
 		foreach ( Repository::SUBTITLE_POSITIONS as $where ) {
-			$top = 'top' === $where ? (int) $subtitles['top'] : (int) $subtitles['bottom'];
+			$top                                    = 'top' === $where ? (int) $subtitles['top'] : (int) $subtitles['bottom'];
 			$areas['subtitles']['places'][ $where ] = self::box( $margin, $top, $width - 2 * $margin, (int) $table['subtitles']['height'] );
 		}
 
-		$logo = (array) $table['logo'];
+		$logo                                 = (array) $table['logo'];
 		$areas['logo']['places']['top_right'] = self::box(
 			$width - (int) $logo['width'] - (int) $logo['right'],
 			(int) $logo['top'],
@@ -138,7 +139,7 @@ final class Layout {
 			(int) $logo['height']
 		);
 
-		$station = (array) $table['station'];
+		$station                                = (array) $table['station'];
 		$areas['station']['places']['top_left'] = self::box(
 			(int) $station['left'],
 			(int) $station['top'] - 6,
