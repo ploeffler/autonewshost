@@ -40,6 +40,8 @@
 .anh-an-chips button:hover { border-color: var(--link); }
 .anh-an-chips button[aria-pressed="true"] { border-color: var(--link); background: var(--active, #e3f2f5); font-weight: 600; }
 .anh-an-error { color: #a5160c; font-weight: 600; }
+.anh-an-note { color: #5b3f00; }
+.anh-an-list { margin: 0; padding-left: 20px; }
 .anh-an-price { font-size: 20px; font-weight: 700; }
 .anh-an-full { white-space: pre-wrap; overflow-wrap: anywhere; }
 .anh-an details > summary { min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 600; cursor: pointer; }
@@ -175,6 +177,7 @@
 		upload: __( 'Own picture', 'autonewshost' ),
 		member: __( 'Present picture', 'autonewshost' ),
 		wardrobe: __( 'From the wardrobe', 'autonewshost' ),
+		probe: __( 'Trial in a studio', 'autonewshost' ),
 	};
 	const formats = [
 		{ value: 'landscape', label: __( 'Landscape, 16:9', 'autonewshost' ) },
@@ -211,6 +214,16 @@
 		bytes[ 6 ] = ( bytes[ 6 ] % 16 ) + 64;
 		bytes[ 8 ] = ( bytes[ 8 ] % 64 ) + 128;
 		return Array.from( bytes, ( byte, index ) => ( [ 4, 6, 8, 10 ].includes( index ) ? '-' : '' ) + byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	}
+
+	/* Puts a text into the clipboard, or says that the browser does not. */
+	async function copy( text ) {
+		try {
+			await window.navigator.clipboard.writeText( text );
+			notify( __( 'Copied.', 'autonewshost' ) );
+		} catch ( error ) {
+			notify( __( 'This browser does not copy by itself. Select the text and copy it.', 'autonewshost' ), 'error' );
+		}
 	}
 
 	/* A file from an answer in base64 as an address for <audio> and <video>. */
@@ -519,10 +532,13 @@
 							el(
 								'span',
 								{ className: 'anh-an-text' },
-								el( 'span', { className: 'anh-an-soft' }, kinds[ picture.kind ] ),
+								el( 'span', { className: 'anh-an-soft' }, picture.role ? viewNames[ picture.role ] : kinds[ picture.kind ] ),
+								picture.check && picture.check.error && el( 'span', { className: 'anh-an-error' }, picture.check.error ),
+								picture.check && picture.check.hint && el( 'span', { className: 'anh-an-note' }, picture.check.hint ),
 								picture.id === draft.picture
 									? el( 'strong', null, __( 'Chosen', 'autonewshost' ) )
-									: el( Button, { variant: 'secondary', onClick: () => wizard.save( { picture: picture.id } ) }, __( 'Choose', 'autonewshost' ) )
+									: el( Button, { variant: 'secondary', onClick: () => wizard.save( { picture: picture.id } ) }, __( 'Choose', 'autonewshost' ) ),
+								el( Checklist, { wizard, picture } )
 							)
 						)
 					)
@@ -713,6 +729,74 @@
 					},
 					role ? __( 'Cut out and mark', 'autonewshost' ) : __( 'Cut out and choose', 'autonewshost' )
 				)
+			)
+		);
+	}
+
+	/* Names of the views of a person, as the import and Figure know them. */
+	const viewNames = {
+		front: __( 'From the front', 'autonewshost' ),
+		side: __( 'Half profile', 'autonewshost' ),
+		full: __( 'Whole figure', 'autonewshost' ),
+	};
+
+	/* What a person ticks off beside a picture. The ticks are not stored; they only help the eye. */
+	function Checklist( { wizard, picture } ) {
+		const items = ( wizard.draft.todo || {} )[ picture.role || '' ] || [];
+		const [ ticked, setTicked ] = useState( {} );
+		if ( ! items.length ) {
+			return null;
+		}
+		return el(
+			'details',
+			null,
+			el( 'summary', null, __( 'To tick off', 'autonewshost' ) ),
+			items.map( ( text ) =>
+				el( CheckboxControl, {
+					key: text,
+					...plain,
+					label: text,
+					checked: Boolean( ticked[ text ] ),
+					onChange: ( value ) => setTicked( ( current ) => ( { ...current, [ text ]: value } ) ),
+				} )
+			)
+		);
+	}
+
+	/*
+	 * Several own pictures at once or a ZIP, by the common import of the workspace. The names of the
+	 * files say which view they are, and the confirmation of the rights counts for all of them.
+	 */
+	function OwnPictures( { wizard } ) {
+		const { draft } = wizard;
+		const Import = ( window.anhBildImport || {} ).Import;
+		const targets = [ 'front', 'side', 'full' ];
+		async function taken( files ) {
+			const pictures = ( files || [] ).map( ( file ) => ( { id: file.id, role: file.target || '' } ) );
+			if ( ! pictures.length ) {
+				return;
+			}
+			await wizard.save( { pictures } );
+			notify( sprintf( __( '%d pictures belong to the person now.', 'autonewshost' ), pictures.length ) );
+		}
+		return el(
+			'details',
+			null,
+			el( 'summary', null, __( 'Several own pictures or a ZIP', 'autonewshost' ) ),
+			el(
+				'div',
+				{ className: 'anh-an-fold' },
+				el( 'p', { className: 'anh-an-soft' }, __( 'The names of the files say which view they are: front, side and full, as JPEG, PNG or WebP. Further pictures of the person are allowed without a view. The confirmation of the rights counts for all pictures at once.', 'autonewshost' ) ),
+				el(
+					'details',
+					null,
+					el( 'summary', null, __( 'Prompt to copy for another service', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-an-full' }, draft.import_prompt ),
+					el( Button, { variant: 'secondary', onClick: () => copy( draft.import_prompt ) }, __( 'Copy the prompt', 'autonewshost' ) )
+				),
+				Import
+					? el( Import, { group: 'person', targets, source: '', rights: '', onTaken: taken } )
+					: el( 'p', { className: 'anh-an-soft' }, __( 'The upload is not available in this browser.', 'autonewshost' ) )
 			)
 		);
 	}
@@ -1040,6 +1124,7 @@
 				el( 'p', { className: 'anh-an-soft' }, __( 'One picture shows several invented people at once. That costs less than one picture each.', 'autonewshost' ) ),
 				el( PromptText, { wizard, kind: 'overview' } ),
 				el( PayPicture, { wizard, kind: 'overview', button: overview ? __( 'Make another overview', 'autonewshost' ) : __( 'Make the overview', 'autonewshost' ) } ),
+				el( OwnPictures, { wizard } ),
 				el( Upload, { wizard } ),
 				hasArea( 'fal' ) && el( 'p', null, el( 'a', { href: draft.member ? link( 'fal', 'person', draft.member.id ) : link( 'fal' ) }, __( 'Choose from fal', 'autonewshost' ) ) )
 			),
@@ -1262,6 +1347,87 @@
 		);
 	}
 
+	/* What the person still needs, needed and recommended apart, each point with its place. */
+	function StillMissing( { wizard } ) {
+		const { draft } = wizard;
+		const list = draft.missing || [];
+		const needed = list.filter( ( point ) => point.needed );
+		const recommended = list.filter( ( point ) => ! point.needed );
+		const points = ( entries ) =>
+			el(
+				'ul',
+				{ className: 'anh-an-list' },
+				entries.map( ( point ) => el( 'li', { key: point.key }, el( 'a', { href: link( ...point.parts ) }, point.label ) ) )
+			);
+		return el(
+			Part,
+			{ title: __( 'What is still missing', 'autonewshost' ) },
+			! draft.member && el( 'p', { className: 'anh-an-soft' }, __( 'The list appears as soon as the person belongs to the team.', 'autonewshost' ) ),
+			draft.member && ! list.length && el( 'p', null, __( 'Nothing is missing. The person can present shows.', 'autonewshost' ) ),
+			needed.length > 0 && el( Fragment, null, el( 'p', null, __( 'Needed:', 'autonewshost' ) ), points( needed ) ),
+			recommended.length > 0 && el( Fragment, null, el( 'p', { className: 'anh-an-soft' }, __( 'Recommended, but not needed:', 'autonewshost' ) ), points( recommended ) )
+		);
+	}
+
+	/*
+	 * One start picture of the person in a chosen studio, to see whether the room suits them. The
+	 * price stands there before the click, and the picture belongs to no show.
+	 */
+	function StudioProbe( { wizard } ) {
+		const { draft } = wizard;
+		const [ studio, setStudio ] = useState( 0 );
+		const [ quote, setQuote ] = useState( null );
+		const [ busy, run ] = useClick();
+		useEffect( () => {
+			if ( ! studio ) {
+				setQuote( null );
+				return undefined;
+			}
+			let stopped = false;
+			setQuote( null );
+			post( '/' + draft.id + '/preis', { kind: 'probe', studio } ).then(
+				( answer ) => ! stopped && setQuote( answer ),
+				( error ) => ! stopped && setQuote( { usd: null, refusal: errorText( error ) } )
+			);
+			return () => {
+				stopped = true;
+			};
+		}, [ studio ] );
+		const list = ( draft.studios || [] ).map( ( entry ) => ( { value: String( entry.id ), label: entry.title } ) );
+		const known = list.length > 0;
+		const ready = quote && null !== quote.usd && ! quote.refusal;
+		return el(
+			Part,
+			{ title: __( 'Trial in a studio', 'autonewshost' ) },
+			el( 'p', { className: 'anh-an-soft' }, __( 'One start picture of the person in a studio shows whether the room suits them. It is paid once, the price stands here before the click, and it belongs to no show: neither the person nor a show changes. The picture stays with the pictures of this draft.', 'autonewshost' ) ),
+			! known && el( 'p', { className: 'anh-an-soft' }, __( 'There is no studio with a picture of its room yet.', 'autonewshost' ) ),
+			known && el( SelectControl, {
+				...control,
+				label: __( 'Studio', 'autonewshost' ),
+				value: String( studio || '' ),
+				options: [ { value: '', label: __( 'Choose a studio', 'autonewshost' ) } ].concat( list ),
+				onChange: ( value ) => setStudio( Number( value ) ),
+			} ),
+			studio > 0 && ! quote && el( 'p', { className: 'anh-an-soft' }, __( 'Asking for the price …', 'autonewshost' ) ),
+			quote && null !== quote.usd && el( 'p', { className: 'anh-an-price' }, sprintf( __( 'This picture costs %s.', 'autonewshost' ), dollars( quote.usd ) ) ),
+			quote && quote.refusal && el( 'p', { className: 'anh-an-note' }, quote.refusal ),
+			ready && el(
+				Button,
+				{
+					variant: 'secondary',
+					isBusy: busy,
+					'aria-disabled': busy,
+					onClick: () =>
+						run( async () => {
+							await post( '/' + draft.id + '/bilder', { id: uuid(), kind: 'probe', studio, usd: quote.usd } );
+							notify( __( 'The trial picture is ordered. It appears with the pictures of the draft.', 'autonewshost' ) );
+						} ),
+				},
+				__( 'Make the trial picture', 'autonewshost' )
+			)
+		);
+	}
+
 	function Adopt( { wizard, href, onDone, onDiscard } ) {
 		const { draft, errors, save } = wizard;
 		const [ busy, run ] = useClick();
@@ -1345,7 +1511,9 @@
 						)
 						: el( Button, { variant: 'tertiary', isDestructive: true, onClick: () => setAsked( true ) }, __( 'Discard the draft', 'autonewshost' ) )
 				)
-			)
+			),
+			el( StillMissing, { wizard } ),
+			el( StudioProbe, { wizard } )
 		);
 	}
 

@@ -12,6 +12,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\PreviewActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Anchor\Lora;
+use Autonewshost\Anchor\Missing;
 use Autonewshost\Anchor\Wizard;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Fal\Loras;
@@ -623,6 +624,8 @@ final class Redaktion extends Controller {
 			$data['shelf'] = People::data( $member );
 		}
 		$data['shows'] = Roles::PRESENTER === $member->role ? self::member_shows( $member ) : array();
+		// What the person still needs, with the place where it is added, see Anchor\Missing.
+		$data['missing'] = Roles::PRESENTER === $member->role ? Missing::of( (int) $member->id ) : array();
 		return $data;
 	}
 
