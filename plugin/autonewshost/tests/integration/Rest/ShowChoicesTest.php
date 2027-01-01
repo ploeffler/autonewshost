@@ -10,6 +10,7 @@ use Autonewshost\Ai\Writing;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Ways;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\Template;
@@ -106,6 +107,30 @@ class ShowChoicesTest extends RestCase {
 		);
 	}
 
+	/**
+	 * One way to a video that this website knows.
+	 */
+	private static function one_way(): string {
+		$ways = array_keys( Renderers::all() );
+		if ( ! $ways ) {
+			self::markTestSkipped( 'This website knows no way to a video.' );
+		}
+		return (string) $ways[0];
+	}
+
+	/**
+	 * Two ways to a video that this website knows, so that a show and the default can differ.
+	 *
+	 * @return string[]
+	 */
+	private static function two_ways(): array {
+		$ways = array_keys( Renderers::all() );
+		if ( count( $ways ) < 2 ) {
+			self::markTestSkipped( 'This website knows fewer than two ways to a video.' );
+		}
+		return array( (string) $ways[0], (string) $ways[1] );
+	}
+
 	public function test_the_card_at_the_production_lists_the_shows_of_its_newsroom_once(): void {
 		self::login( 'anh_editor_in_chief', $this->ids['home'] );
 		$answer = self::call( 'GET', self::PRODUCER );
@@ -141,26 +166,28 @@ class ShowChoicesTest extends RestCase {
 	}
 
 	public function test_a_show_keeps_its_own_ways_and_the_default_stays_with_the_others(): void {
-		self::login( 'anh_administrator' );
-		$own = self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
-		$this->assertSame( 200, $own->get_status() );
-		$this->assertSame( array( 'local' ), $own->get_data()['chosen'] );
+		[ $own, $default ] = self::two_ways();
+		self::login( 'administrator', $this->ids['home'] );
+		$saved = self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( $own ) ) );
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertSame( array( $own ), $saved->get_data()['chosen'] );
 
-		$default = self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'openhands' ) ) );
-		$this->assertSame( 200, $default->get_status() );
+		$changed = self::call( 'POST', self::PRODUCER, array( 'ways' => array( $default ) ) );
+		$this->assertSame( 200, $changed->get_status() );
 		Ways::forget();
 
 		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
-		$this->assertSame( array( 'local' ), $shows[ $this->ids['show'] ]['chosen'] );
-		$this->assertSame( array( 'local' ), $shows[ $this->ids['show'] ]['effective'], 'The own choice beats a changed default.' );
+		$this->assertSame( array( $own ), $shows[ $this->ids['show'] ]['chosen'] );
+		$this->assertSame( array( $own ), $shows[ $this->ids['show'] ]['effective'], 'The own choice beats a changed default.' );
 		$this->assertSame( array(), $shows[ $this->ids['second'] ]['chosen'] );
-		$this->assertSame( array( 'openhands' ), $shows[ $this->ids['second'] ]['effective'], 'A show without a choice follows the default.' );
+		$this->assertSame( array( $default ), $shows[ $this->ids['second'] ]['effective'], 'A show without a choice follows the default.' );
 	}
 
 	public function test_back_to_the_default_takes_the_own_choice_away_for_that_show_alone(): void {
-		self::login( 'anh_administrator' );
-		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
-		self::call( 'POST', '/sendungen/{second}/wege', array( 'ways' => array( 'openhands' ) ) );
+		[ $own, $other ] = self::two_ways();
+		self::login( 'administrator', $this->ids['home'] );
+		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( $own ) ) );
+		self::call( 'POST', '/sendungen/{second}/wege', array( 'ways' => array( $other ) ) );
 
 		$taken = self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array() ) );
 		$this->assertSame( 200, $taken->get_status() );
@@ -168,7 +195,7 @@ class ShowChoicesTest extends RestCase {
 
 		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
 		$this->assertSame( array(), $shows[ $this->ids['show'] ]['chosen'] );
-		$this->assertSame( array( 'openhands' ), $shows[ $this->ids['second'] ]['chosen'], 'The other show keeps its choice.' );
+		$this->assertSame( array( $other ), $shows[ $this->ids['second'] ]['chosen'], 'The other show keeps its choice.' );
 	}
 
 	public function test_only_those_who_manage_shows_change_a_show_but_read_the_default(): void {
@@ -178,10 +205,10 @@ class ShowChoicesTest extends RestCase {
 
 		$this->assertTrue( $shows[ $this->ids['show'] ]['can']['edit'], 'Those who manage shows change the section of a show.' );
 		$this->assertFalse( $card['can']['edit'], 'The default belongs to those who manage staff.' );
-		$this->assertSame( 200, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+		$this->assertSame( 200, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( self::one_way() ) ) )->get_status() );
 		$this->assertSame(
 			403,
-			self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'local' ) ) )->get_status(),
+			self::call( 'POST', self::PRODUCER, array( 'ways' => array( self::one_way() ) ) )->get_status(),
 			'A show editor does not set the default.'
 		);
 	}
@@ -202,8 +229,8 @@ class ShowChoicesTest extends RestCase {
 		$shows = self::by_id( $card );
 		$this->assertTrue( $card['can']['edit'] );
 		$this->assertFalse( $shows[ $this->ids['show'] ]['can']['edit'], 'The shows stay with those who manage shows.' );
-		$this->assertSame( 200, self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'local' ) ) )->get_status() );
-		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+		$this->assertSame( 200, self::call( 'POST', self::PRODUCER, array( 'ways' => array( self::one_way() ) ) )->get_status() );
+		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( self::one_way() ) ) )->get_status() );
 		remove_filter( 'user_has_cap', $grant, 10 );
 	}
 
@@ -215,7 +242,7 @@ class ShowChoicesTest extends RestCase {
 		$this->assertFalse( $card['can']['edit'] );
 		$this->assertFalse( $shows[ $this->ids['show'] ]['can']['edit'] );
 		$this->assertArrayHasKey( 'chosen', $shows[ $this->ids['show'] ] );
-		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( self::one_way() ) ) )->get_status() );
 	}
 
 	public function test_the_show_names_the_member_where_both_choices_are_set(): void {
@@ -227,8 +254,8 @@ class ShowChoicesTest extends RestCase {
 	}
 
 	public function test_without_an_active_producer_the_hint_appears_for_a_show_that_has_a_choice(): void {
-		self::login( 'anh_administrator' );
-		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
+		self::login( 'administrator', $this->ids['home'] );
+		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( self::one_way() ) ) );
 		Repository::set_active( $this->ids['producer'], false );
 		Ways::forget();
 
