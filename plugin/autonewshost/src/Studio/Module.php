@@ -29,6 +29,7 @@ final class Module {
 		add_action( 'init', array( PostType::class, 'register_post_type' ) );
 		add_filter( 'anh_render_studio', array( self::class, 'render_studio' ), 10, 2 );
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
+		add_action( 'rest_api_init', array( LayoutRest::class, 'register_routes' ) );
 		Fal::register();
 		StudioShelf::register();
 	}
