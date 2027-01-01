@@ -12,6 +12,7 @@ Stand: 01.01.2027. Diese Datei hält die Entscheidungen von Peter und den Stand 
 - [`feinplanung-1.5.md`](feinplanung-1.5.md): Version 1.5, Umfang, Wellen 26 bis 30, abgeschlossen
 - [`feinplanung-1.6.md`](feinplanung-1.6.md): Version 1.6, Umfang, Wellen 31 bis 39, abgeschlossen
 - [`feinplanung-1.6.5.md`](feinplanung-1.6.5.md): Version 1.6.5, Umfang, Wellen 40 bis 44, abgeschlossen
+- [`feinplanung-1.6.7.md`](feinplanung-1.6.7.md): Version 1.6.7, Umfang, Wellen 45 bis 51, geplant, nicht freigegeben
 - [`sendungstypen.md`](sendungstypen.md): Version 1.2, neue Sendungstypen, mehrere Moderatoren und virtuelle Diskussion
 - [`start-assistent.md`](start-assistent.md): Version 1.2, Start-Assistent mit Vorbereitungsliste und Hilfe bei Ton, Ausrichtung und Personen
 - [`zugaenge-je-redaktion.md`](zugaenge-je-redaktion.md): Version 1.2, eigene Telegram-Bots und Konten je Redaktion, zugeteilt im Backend
