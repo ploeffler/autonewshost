@@ -25,10 +25,14 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | SF-A | Startbilder je Folge mit wechselndem Outfit | #561, Punkte 1, 4, 5 und 6 | L |
 | IM-A | Bild-Import: Bilder kommen in die Szenen, gewählte Plätze sowie Quelle und Rechte je Bild gelten (Entscheidung Peter, 01.01.2027: „601 und 602 bitte auch noch mitnehmen“) | #601, #602 | M |
 | KS-A | Kameraschnitt: Schnittregeln je Abschnittsart und Sprecherwechsel, Mindestdauer, Übergänge, manuelle Kamerazuweisung (Entscheidung Peter, 01.01.2027, Karte: „#92 ganz mit in 1.6.7“) | #92 | L |
+| SR-A | **Vorrang:** Grundbau der Rolle „Spezialredakteur“ (Entscheidung Peter, 01.01.2027: „wichttig ist, dass der grundbau noch in 1.6.7 kommt“) | #639 | L |
+| PA-A | Partnerredaktion als Logik des Spezialredakteurs (Entscheidung Peter, 01.01.2027: „partner gehören auch dazu“) | #635 | L |
 | X-A | Übersetzungen, Doku, Gesamtabnahme | neu | L |
 | R-A | Versions-PR 1.6.7 | – | S |
 
-**Nicht in 1.6.7:** #595 „Faktencheck der Woche“ und #597 „Warnungen und Rückrufe“ (2.0.0); bei #594 weitere Wetterdienste und Flächenkarten aus GRIB-Daten (2.0.0). Handprüfungen aus 1.5 bis 1.6.5 bleiben bei Peter.
+**Nachtrag 01.01.2027:** SR-A und PA-A (Entscheidung Peter). SR-A geht PA-A vor.
+
+**Nicht in 1.6.7:** #595 „Faktencheck der Woche“ und #597 „Warnungen und Rückrufe“ (2.0.0); die Warteschlange der Produktion (#640) und die weiteren Logiken aus #641 (später); bei #594 weitere Wetterdienste und Flächenkarten aus GRIB-Daten (2.0.0). Handprüfungen aus 1.5 bis 1.6.5 bleiben bei Peter.
 
 **Vorab:** [PR #565](https://github.com/ploeffler/autonewshost/pull/565) (FFmpeg in der CI) ist offen, grün und konfliktfrei. Er gehört vor Welle 45, damit die Videotests in der CI laufen, und braucht Peters eigenes Ja zum Mergen.
 
@@ -39,9 +43,11 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 45 | FX-A, PB-A, ML-A, SB-A, OM-A, IM-A (sobald einer der fünf Coder frei ist) | Bau freigegeben, dieser Plan gemergt, PR #565 gemergt oder von Peter zurückgestellt |
 | 46 | SP-A, PR-A, OH-C, RP-A | Welle 45 gemergt |
 | 47 | WE-A, HV-A, PR-B, DK-A | Welle 46 gemergt |
-| 48 | TB-A, KS-A | Welle 47 gemergt |
+| 47a | SR-A | Welle 47 gemergt |
+| 48 | TB-A, KS-A | Welle 47a gemergt |
 | 49 | SF-A | Welle 48 gemergt |
-| 50 | X-A | Welle 49 gemergt |
+| 49a | PA-A | Welle 49 gemergt |
+| 50 | X-A | Welle 49a gemergt |
 | 51 | R-A | Gesamtabnahme bestanden, Peters Ja zum Release |
 
 TB-A und SF-A laufen nacheinander: Sie ändern beide, welcher Bilddienst Startbilder und Outfits erzeugt, und SF-A hängt am Videoweg, den PR-B und TB-A ändern.
@@ -66,7 +72,7 @@ HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45
 | HV-A | neu `src/OnThisDay/`, neu `assets/show-formats/on_this_day.json`, neu `assets/redaktion/heute-vor.js` |
 | PR-B | `src/Render/Core/`, `src/Render/Avatar/`, `src/Render/Sandbox/`, `src/Clip/Way.php`, `src/Anchor/TestVideo.php`, `src/Show/Readiness.php`, `src/Rest/Produktion.php`, `assets/redaktion/rollen.js` |
 | DK-A | `src/Show/Scenes.php`, `src/Startbild/`, `src/Studio/`, `assets/show-formats/discussion.json`, `assets/redaktion/studio-seite.js`, `worker/anh_render/studio.py`, `sections.py` |
-| TB-A, KS-A, SF-A | Dateien vor dem Start festlegen; TB-A und KS-A dürfen sich keine Datei teilen |
+| TB-A, KS-A, SF-A, SR-A, PA-A | Dateien vor dem Start festlegen; TB-A und KS-A dürfen sich keine Datei teilen |
 
 - **`src/Plugin.php`:** OM-A trägt die Module der drei neuen Sendungstypen schon ein (mit Prüfung, ob die Klasse da ist). SP-A, WE-A und HV-A ändern die Datei nicht.
 - **Gemeinsame Dateien der neuen Sendungstypen:** `tests/unit/Show/FormatsTest.php` prüft jede ausgelieferte Formatdatei. Ein Typ mit eigener Stoffquelle meldet seine Quelle dort an; SP-A hat das für `saying.json` getan, WE-A und HV-A ergänzen ihre Quelle in derselben Prüfung. Die Kostenstelle eines neuen Typs braucht einen Namen in `assets/redaktion/auswertung.js` samt deutscher JSON; SP-A hat `saying_writing` dort eingetragen.
@@ -90,6 +96,7 @@ Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis z
 - **#561 (SF-A):** Neue Bilder kommen zuerst nur nach Ansehen in eine Sendung; ein durchgefallenes Bild führt ohne automatisches Nachbestellen zu den festen Startbildern; das Outfit wird der Reihe nach aus der Garderobe gewählt.
 - **#594 (WE-A):** Vor dem Bau die Parameternamen bei GeoSphere Austria prüfen und einige Orte mit MET Norway vergleichen (kostenlos).
 - **#596 (HV-A):** Vor dem Bau den Abruf des Tagesartikels prüfen (kostenlos).
+- **#639 (SR-A):** Der Grundbau ist: mehrere Spezialredakteure je Redaktion, Logik beim Anlegen fest, jede Sondersendung nennt ihren. Die Logiken Spruch, Wetter und „Heute vor … Jahren“ werden angehängt, ob ihre Sendungstypen schon gemergt sind oder nicht. Bestehende Sendungen laufen nach dem Update ohne Handgriff weiter (Test). PA-A meldet seine Logik an derselben Stelle an.
 - **#591:** Die Lampen erscheinen zuerst nur in der Redaktion.
 
 Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf**. Was sich nur mit echtem Dienst prüfen lässt, steht im PR als „nicht live geprüft“ und in der Gesamtabnahme bei Peter.
@@ -99,7 +106,7 @@ Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf**. Was sich n
 Annahme, bis Peter etwas anderes sagt: wie bei 1.6.5 ([Feinplanung 1.6.5](feinplanung-1.6.5.md), Abschnitte 5 und 6). Coder und Merger bei OpenHands, Codeboss bei Claude, 3-Minuten-Takt, nur das kostenlose Modell.
 
 - **Je Zeile ein eigenes offenes Issue.** Wo eine Zeile nur einen Teil eines Issues baut (OM-A, OH-C, PR-B, RP-A, DK-A, TB-A, SF-A) legt der Codeboss es an, wenn die Welle fällig ist.
-- **Gegenlesen** durch den Codeboss vor dem Merge: SB-A, OM-A, PR-A, PR-B, TB-A, SF-A (Rechte, Kosten, Freigaberegeln).
+- **Gegenlesen** durch den Codeboss vor dem Merge: SB-A, OM-A, PR-A, PR-B, TB-A, SF-A, SR-A, PA-A (Rechte, Kosten, Freigaberegeln).
 - **Große Zeilen:** Das kostenlose Modell meldet große Aufträge teils mit Lücken als fertig (Erfahrung 1.6.5). Der Codeboss prüft die Abnahmeliste des Issues, bevor er „Gegengelesen“ schreibt, und die Zahlen bei X-A selbst.
 - **Freigaben:** Mergen und Release sind nicht freigegeben. Der Codeboss fragt Peter vor dem Bau per Karte und trägt die Antwort in den Arbeitsregeln, Abschnitt 6, ein.
 - **Release:** R-A erstellt den Versions-PR. Sein Merge ist die Veröffentlichung. Keine Docker-Images.
