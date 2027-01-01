@@ -91,9 +91,9 @@ final class ExternalSearch {
 	 * One search and the article texts of its usable hits.
 	 *
 	 * The status is "found" or "none" after a search, "unavailable" without a usable connection
-	 * and the code of Budget::evidence_block() ("article", "limit", "errors") when the search
-	 * must not run; "block" names that code. Only "found", "none" and "error" mean a request
-	 * was made.
+	 * and the code of Budget::evidence_block() ("article", one of the limit codes of a Budget::BLOCK_*,
+	 * "errors") when the search must not run; "block" names that code. Only "found", "none" and
+	 * "error" mean a request was made.
 	 *
 	 * @param int                 $key     Story (event) id, the key of the daily limit.
 	 * @param string              $query   Search terms.
@@ -118,7 +118,10 @@ final class ExternalSearch {
 		$limit    = min( self::MAX_RESULTS, max( 0, (int) ( $options['limit'] ?? self::MAX_RESULTS ) ) );
 		$estimate = self::search_cost() + $limit * Tavily::PRICE;
 		if ( ! Budget::reserve_evidence( $key, $estimate, $newsroom ) ) {
-			return self::result( 'limit', $query, 'limit' );
+			$named = Budget::evidence_block( $key, $newsroom, $estimate );
+			// Without a named limit nothing is left but the general reason of records stored before it.
+			$named = '' === $named ? 'limit' : $named;
+			return self::result( $named, $query, $named );
 		}
 		$services       = self::services();
 		$services_given = self::$services ?? array();

@@ -39,6 +39,8 @@ use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Status;
 use Autonewshost\Newsdesk\Connections\StatusStore;
 use Autonewshost\Newsdesk\Connections\Usage;
+use Autonewshost\Newsdesk\Connectors\Budget;
+use Autonewshost\Newsdesk\Check\ResearchLimits;
 use Autonewshost\Newsdesk\Connectors\Repository as ConnectorRepository;
 use Autonewshost\Newsdesk\Fetch\Drivers\Yep;
 use Autonewshost\Newsdesk\Fetch\Providers;
@@ -68,7 +70,7 @@ final class ConnectionsPage {
 	 * Registers menu, actions, the status request and the assets.
 	 */
 	public static function register(): void {
-		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'openhands_drop', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
+		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'evidence_limits', 'openhands_init', 'openhands_resume', 'openhands_drop', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'admin_post_anh_nd_video_order', array( self::class, 'action_video_order' ) );
@@ -646,6 +648,74 @@ final class ConnectionsPage {
 	}
 
 	/**
+	 * Reads the posted limits of the counter research: per story and day the number of searches and
+	 * the amount, and the amount of the whole website per day. Empty or 0 means no limit, as before.
+	 *
+	 * @param array<string,mixed> $post Posted and cleaned fields.
+	 * @return array{ok:bool,error:string,searches:int,cost:string,daily:string}
+	 */
+	public static function evidence_limits_input( array $post ): array {
+		$searches = isset( $post['evidence_searches'] ) ? (int) $post['evidence_searches'] : 0;
+		$amounts  = array();
+		foreach ( array(
+			'cost'  => 'evidence_cost',
+			'daily' => 'evidence_daily_cost',
+		) as $key => $name ) {
+			$amount = str_replace( ',', '.', trim( (string) ( $post[ $name ] ?? '' ) ) );
+			if ( '' !== $amount && ( ! is_numeric( $amount ) || (float) $amount < 0 || (float) $amount > 1000 ) ) {
+				return array(
+					'ok'       => false,
+					'error'    => __( 'Each amount must be a number from 0 to 1000. Nothing was saved.', 'autonewshost' ),
+					'searches' => 0,
+					'cost'     => '',
+					'daily'    => '',
+				);
+			}
+			// One way of saying "no limit", so the fields read the same after saving.
+			$amounts[ $key ] = '' === $amount || 0.0 === (float) $amount ? '' : $amount;
+		}
+		return array(
+			'ok'       => true,
+			'error'    => '',
+			'searches' => max( 0, min( 500, $searches ) ),
+			'cost'     => $amounts['cost'],
+			'daily'    => $amounts['daily'],
+		);
+	}
+
+	/**
+	 * Saves the limits of the counter research.
+	 */
+	public static function action_evidence_limits(): void {
+		self::guard( 'anh_nd_connection_evidence_limits' );
+		$posted = array();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- guard() ran.
+		foreach ( array( 'evidence_searches', 'evidence_cost', 'evidence_daily_cost' ) as $name ) {
+			if ( isset( $_POST[ $name ] ) ) {
+				$posted[ $name ] = sanitize_text_field( wp_unslash( $_POST[ $name ] ) );
+			}
+		}
+		// phpcs:enable
+		$input = self::evidence_limits_input( $posted );
+		if ( ! $input['ok'] ) {
+			self::back( false, $input['error'] );
+		}
+		Budget::set_evidence_limit( $input['searches'], $input['cost'] );
+		Budget::set_evidence_daily_limit( $input['daily'] );
+		self::back( true, __( 'Limits of the counter research saved.', 'autonewshost' ) );
+	}
+
+	/**
+	 * Address of the field of one limit of the counter research, empty for a limit of the newsroom.
+	 *
+	 * @param string $reason Reason of a counter research (a Budget::BLOCK_* code).
+	 */
+	public static function limit_url( string $reason ): string {
+		$field = ResearchLimits::field( $reason );
+		return '' === $field ? '' : Backend::url( Backend::CONNECTIONS, 'connectors', array(), $field );
+	}
+
+	/**
 	 * "Check key and rights" for Anthropic: read-only calls, result stored with its time.
 	 */
 	public static function action_check_rights(): void {
@@ -1054,6 +1124,7 @@ final class ConnectionsPage {
 				<?php self::render_video_order(); ?>
 			<?php elseif ( 'connectors' === $section ) : ?>
 				<?php \Autonewshost\Newsdesk\Connectors\Admin::render(); ?>
+				<?php self::render_evidence_limits(); ?>
 			<?php elseif ( 'currency' === $section ) : ?>
 				<?php self::render_currency(); ?>
 			<?php else : ?>
@@ -2596,6 +2667,53 @@ final class ConnectionsPage {
 				</tr>
 			</table>
 			<?php submit_button( __( 'Save currency', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Limits of the counter research that used to have no field: per story and day the number of
+	 * searches and the amount, and the amount of the whole website per day.
+	 */
+	private static function render_evidence_limits(): void {
+		$limit = Budget::evidence_limit();
+		$daily = Budget::evidence_daily_limit();
+		$code  = Currency::code();
+		?>
+		<h3 id="anh-evidence-limits"><?php esc_html_e( 'Limits of the counter research', 'autonewshost' ); ?></h3>
+		<p class="description">
+			<?php
+			/* translators: 1: searches today, 2: amount today (approx.) */
+			echo esc_html( sprintf( __( 'Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story.', 'autonewshost' ), Budget::evidence_searches_total_today(), Currency::format_usd( Budget::evidence_cost_total_today() ) ) );
+			?>
+		</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="anh_nd_connection_evidence_limits">
+			<?php wp_nonce_field( 'anh_nd_connection_evidence_limits' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="anh-evidence-searches"><?php esc_html_e( 'Searches per story and day', 'autonewshost' ); ?></label></th>
+					<td>
+						<input type="number" min="0" max="500" step="1" class="small-text" id="anh-evidence-searches" name="evidence_searches" value="<?php echo esc_attr( (string) $limit['searches'] ); ?>">
+						<p class="description"><?php esc_html_e( '0 = no limit. Only administrators reach this field.', 'autonewshost' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="anh-evidence-cost"><?php echo esc_html( sprintf( /* translators: %s: currency code */ __( 'Amount per story and day in %s', 'autonewshost' ), $code ) ); ?></label></th>
+					<td>
+						<input type="text" inputmode="decimal" class="small-text" id="anh-evidence-cost" name="evidence_cost" value="<?php echo esc_attr( $limit['cost'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Empty or 0 = no limit.', 'autonewshost' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="anh-evidence-daily-cost"><?php echo esc_html( sprintf( /* translators: %s: currency code */ __( 'Amount of the whole website per day in %s', 'autonewshost' ), $code ) ); ?></label></th>
+					<td>
+						<input type="text" inputmode="decimal" class="small-text" id="anh-evidence-daily-cost" name="evidence_daily_cost" value="<?php echo esc_attr( $daily['cost'] ); ?>">
+						<p class="description"><?php esc_html_e( 'Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom.', 'autonewshost' ); ?></p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( __( 'Save limits', 'autonewshost' ), 'secondary', 'submit', false ); ?>
 		</form>
 		<?php
 	}

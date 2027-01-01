@@ -14,10 +14,12 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Episode\Mentions;
 use Autonewshost\Episode\Record;
 use Autonewshost\Newsdesk\Admin\AiFigures;
+use Autonewshost\Newsdesk\Admin\ConnectionsPage;
 use Autonewshost\Newsdesk\Check\CheckStage;
 use Autonewshost\Newsdesk\Check\CounterResearch;
 use Autonewshost\Newsdesk\Check\Details;
 use Autonewshost\Newsdesk\Check\ExternalSearch;
+use Autonewshost\Newsdesk\Check\ResearchLimits;
 use Autonewshost\Newsdesk\Check\Review;
 use Autonewshost\Newsdesk\Connections\Currency;
 use Autonewshost\Newsdesk\Connectors\Budget;
@@ -33,7 +35,9 @@ use Autonewshost\Newsdesk\Publish\Stories;
 use Autonewshost\Newsdesk\Publish\StoryImage;
 use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsroom\Actor;
+use Autonewshost\Redaktion\Address;
 use Autonewshost\Roles\Capabilities;
+use Autonewshost\Roles\Matrix;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -270,6 +274,8 @@ final class Meldungen extends Controller {
 			'manual'   => ! empty( $record['manual'] ),
 			// Which service failed why; for a switched off search also until when.
 			'detail'   => self::research_detail( $record ),
+			// Which limit holds the search back, and where it is changed.
+			'limit'    => self::research_limit( $actor, $record ),
 			// Always a virtual member.
 			'searcher' => (string) ( $record['actor']['name'] ?? '' ),
 			'query'    => (string) ( $record['query'] ?? '' ),
@@ -300,6 +306,38 @@ final class Meldungen extends Controller {
 		/* translators: %s: date and time. */
 		$until = sprintf( __( 'It starts again on %s. An administrator can switch it on earlier under Connections, section Connectors.', 'autonewshost' ), wp_date( 'Y-m-d H:i', Budget::evidence_off_until() ) );
 		return trim( $reason . ( '' === $reason ? '' : ' - ' ) . $until );
+	}
+
+	/**
+	 * Which limit holds the search back and where it is changed: the link when the person may open
+	 * the field, otherwise who can change it. Null for a reason that is no limit.
+	 *
+	 * @param Actor               $actor  Who asks.
+	 * @param array<string,mixed> $record Record of the search.
+	 * @return array{name:string,url:string,who:string,workspace:bool}|null
+	 */
+	private static function research_limit( Actor $actor, array $record ): ?array {
+		$reason = (string) ( $record['reason'] ?? '' );
+		$name   = ResearchLimits::name( $reason );
+		if ( '' === $name ) {
+			return null;
+		}
+		$newsroom = (int) ( $record['newsroom_id'] ?? 0 );
+		$backend  = ResearchLimits::in_backend( $reason );
+		$may      = $backend
+			? ! $actor->is_virtual() && user_can( $actor->user_id, 'manage_options' )
+			: $newsroom > 0 && Matrix::allowed( $actor, Capabilities::MANAGE_NEWSROOMS, $newsroom );
+		$url      = $backend ? ConnectionsPage::limit_url( $reason ) : Address::url( ResearchLimits::WORKSPACE );
+		$who      = $backend
+			? __( 'Only an administrator can change it: backend, Connections, section Connectors.', 'autonewshost' )
+			: __( 'Only whoever manages the newsroom can change it: in the newsroom, tab Profile, Counter research.', 'autonewshost' );
+		return array(
+			'name'      => $name,
+			'url'       => $may ? $url : '',
+			'who'       => $may ? '' : $who,
+			// The field is in the workspace itself, so the link stays in the same tab.
+			'workspace' => ! $backend,
+		);
 	}
 
 	/**

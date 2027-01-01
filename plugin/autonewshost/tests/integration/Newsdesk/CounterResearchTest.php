@@ -387,7 +387,7 @@ class CounterResearchTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->searches );
 		$record = CounterResearch::record( $this->event );
 		$this->assertSame( CounterResearch::WAITING, $record['status'] );
-		$this->assertSame( 'limit', $record['reason'] );
+		$this->assertSame( Budget::BLOCK_NEWSROOM_COST, $record['reason'], 'the reason names the newsroom limit' );
 	}
 
 	public function test_a_fresh_story_waits_and_an_actor_can_hold_the_search(): void {
