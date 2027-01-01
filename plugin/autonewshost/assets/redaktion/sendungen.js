@@ -409,12 +409,23 @@ audio.anh-s-media { background: none; }
 	}
 
 	function More( { label, children } ) {
-		return el( 'details', { className: 'anh-s-more' }, el( 'summary', null, label || __( 'Advanced', 'autonewshost' ) ), children );
+		return wp.element.Children.toArray( children ).length
+			? el( 'details', { className: 'anh-s-more' }, el( 'summary', null, label || __( 'Advanced', 'autonewshost' ) ), children )
+			: null;
 	}
 
 	/* A form that starts again when its own values were changed elsewhere, and only then. */
 	function Edit( { values, ...props } ) {
 		return el( Form, { ...props, values, key: JSON.stringify( values ) } );
+	}
+
+	/* Whether the show type of a show does without this field of it (GET /sendungen/formate, `hidden`). */
+	const without = ( format, name ) => Boolean( format && ( format.hidden || [] ).includes( name ) );
+
+	/* A form with only the fields the show type needs; nothing at all if it needs none of them. */
+	function Typed( { format, fields, ...props } ) {
+		const shown = fields.filter( ( field ) => ! without( format, field.name ) );
+		return shown.length ? el( Edit, { ...props, fields: shown } ) : null;
 	}
 
 	function Page( { children } ) {
@@ -691,8 +702,7 @@ audio.anh-s-media { background: none; }
 
 	/* One show. Every part saves on its own and hands the answer to onShow. */
 
-	function Content( { show, formats, newsroom, newsrooms, onShow } ) {
-		const format = formats.find( ( entry ) => entry.id === show.format );
+	function Content( { show, formats, format, newsroom, newsrooms, onShow } ) {
 		const sections = show.sections.map( ( row ) => row.section );
 		const save = async ( values ) => onShow( await post( '/' + show.id, values ) );
 		const known = ( newsroom && newsroom.ressorts ) || [];
@@ -725,7 +735,8 @@ audio.anh-s-media { background: none; }
 			told.includes( 'difference' ) && ! show.include_contradictory && el( 'p', { className: 'anh-s-soft' }, __( 'Media that contradict each other only appear if the release rules also allow events with contradictory sources.', 'autonewshost' ) ),
 			told.includes( 'position' ) && el( 'p', { className: 'anh-s-soft' }, __( 'Each episode takes up one story on which media take different positions. If there is none, the episode is skipped.', 'autonewshost' ) ),
 			told.includes( 'position' ) && ! show.include_contradictory && el( 'p', { className: 'anh-r-note' }, __( 'Stories on which media contradict each other are left out until the release rules allow events with contradictory sources.', 'autonewshost' ) ),
-			show.can.edit && el( Edit, {
+			show.can.edit && el( Typed, {
+				format,
 				values: { title: show.title, format: show.format, ...( told.includes( 'analysis' ) || section ? { commentary: show.commentary, comment_author: show.comment_author, commentary_section: show.commentary_section } : {} ), ...( list ? { focus: chosen ? show.focus : '' } : {} ), sections: show.sections.map( ( row ) => ( row.weight === 1 ? row.section : row.section + ':' + row.weight ) ).join( '\n' ) },
 				fields: [
 					{ name: 'title', label: __( 'Title', 'autonewshost' ), required: true },
@@ -756,7 +767,8 @@ audio.anh-s-media { background: none; }
 			show.can.edit && el(
 				More,
 				null,
-				el( Edit, {
+				el( Typed, {
+					format,
 					values: {
 						length: show.length,
 						max_items: show.max_items,
@@ -800,10 +812,14 @@ audio.anh-s-media { background: none; }
 	 * A schedule is a record of its own that several shows may follow. Here it is part of the show:
 	 * if others follow it too, saving gives this show its own one, so that theirs does not change.
 	 */
-	function Times( { show, onShow } ) {
+	function Times( { show, onShow, format } ) {
 		const plan = useData( show.schedule_id ? REST + '/zeitplaene/' + show.schedule_id : '' );
 		const title = __( 'Times', 'autonewshost' );
 		const gone = plan.error && plan.error.data && plan.error.data.status === 404;
+		// A show type that never runs at fixed times does without them.
+		if ( without( format, 'schedule_id' ) ) {
+			return null;
+		}
 		if ( show.schedule_id && ! plan.data && ! gone ) {
 			return el( Part, { title, state: plan.error ? plan.error.message : __( 'Loading …', 'autonewshost' ) } );
 		}
@@ -880,7 +896,7 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
-	function Presenters( { show, formats, onShow } ) {
+	function Presenters( { show, formats, format, onShow } ) {
 		const staff = useData( '/autonewshost/v1/redaktion/mitarbeiter?role=presenter&active=1&per_page=100&newsroom=' + show.newsroom_id );
 		const title = __( 'Presenters', 'autonewshost' );
 		if ( ! staff.data ) {
@@ -959,7 +975,7 @@ audio.anh-s-media { background: none; }
 				onSave: async ( values ) =>
 					onShow( await post( '/' + show.id + '/moderation', { mode: values.mode, count: Number( values.count ), presenters: [ ...ticked( 'p', ids, values ), ...show.presenters.ids.filter( ( id ) => ! ids.includes( id ) ) ] } ) ),
 			} ),
-			show.can.edit && count === 2 && ! discussion && el( Edit, {
+			show.can.edit && count === 2 && ! discussion && ! without( format, 'together' ) && el( Edit, {
 				values: { together: show.together },
 				fields: [ {
 					name: 'together',
@@ -1095,9 +1111,13 @@ audio.anh-s-media { background: none; }
 	// Pictures of the fal account, for administrators and only with a connection.
 	const HAS_FAL = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'fal' );
 
-	function Studio( { show, onShow } ) {
+	function Studio( { show, onShow, format } ) {
 		const studios = useData( REST + '/studios?per_page=100' );
 		const title = __( 'Studio', 'autonewshost' );
+		// A show type whose videos need no studio does without it.
+		if ( without( format, 'studio_id' ) ) {
+			return null;
+		}
 		if ( ! studios.data ) {
 			return el( Part, { title, state: studios.error ? studios.error.message : __( 'Loading …', 'autonewshost' ) } );
 		}
@@ -1137,7 +1157,10 @@ audio.anh-s-media { background: none; }
 	}
 
 	/* The announcement of the station before and after each episode. */
-	function Announcement( { show, onShow } ) {
+	function Announcement( { show, onShow, format } ) {
+		if ( without( format, 'announcement' ) ) {
+			return null;
+		}
 		const { announcement: on, announcement_opening: opening, announcement_closing: closing, station_voice: voice } = show;
 		return el(
 			Part,
@@ -1164,12 +1187,15 @@ audio.anh-s-media { background: none; }
 	}
 
 	/* The visual style of new pictures. Saving only stores it. */
-	function VisualStyle( { show, onShow } ) {
+	function VisualStyle( { show, onShow, format } ) {
 		const { data: choices, error, reload } = useData( REST + '/stile' );
 		const title = __( 'Visual style', 'autonewshost' );
 		const [ look, setLook ] = useState( { style: show.style, text: show.style_text } );
 		const [ busy, run ] = useAction();
 		useEffect( () => setLook( { style: show.style, text: show.style_text } ), [ show.style, show.style_text ] );
+		if ( without( format, 'style' ) ) {
+			return null;
+		}
 		if ( ! choices ) {
 			return el( Part, { title, state: error ? error.message : __( 'Loading …', 'autonewshost' ) }, error && el( Failure, { error, retry: reload } ) );
 		}
@@ -1210,7 +1236,7 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
-	function Release( { show, onShow } ) {
+	function Release( { show, onShow, format } ) {
 		const same = __( 'As usual', 'autonewshost' );
 		/* translators: %s: rating such as "Several sources". */
 		const state = levels[ show.level ] + ' · ' + sprintf( __( 'at least: %s', 'autonewshost' ), ratings[ show.min_rating ] );
@@ -1221,7 +1247,8 @@ audio.anh-s-media { background: none; }
 			show.can.release && show.level !== show.approval &&
 				/* translators: %s: approval level. */
 				el( 'p', { className: 'anh-r-note' }, sprintf( __( 'The newsroom is stricter than this show, so this counts: %s.', 'autonewshost' ), levels[ show.level ] ) ),
-			show.can.release && el( Edit, {
+			show.can.release && el( Typed, {
+				format,
 				values: {
 					approval: show.approval,
 					min_rating: show.min_rating,
@@ -1258,7 +1285,11 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
-	function Channels( { show, onShow } ) {
+	function Channels( { show, onShow, format } ) {
+		// A show type that publishes nowhere needs neither channels nor feeds.
+		if ( without( format, 'channels' ) ) {
+			return null;
+		}
 		const all = Object.keys( channels );
 		const names = all.filter( ( key ) => show.channels.includes( key ) ).map( ( key ) => channels[ key ] );
 		const chat = show.telegram && show.channels.includes( 'telegram' );
@@ -1373,6 +1404,7 @@ audio.anh-s-media { background: none; }
 				loaded.reload();
 			}
 		}
+		const format = formats.data.find( ( entry ) => entry.id === show.format ) || null;
 		const props = { show, onShow };
 		return el(
 			Page,
@@ -1419,13 +1451,13 @@ audio.anh-s-media { background: none; }
 				el( ShowWays, { id: show.id } )
 			),
 			el( Episodes, props ),
-			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
-			el( Times, props ),
+			el( Content, { ...props, formats: formats.data, format, newsroom: newsroom.data, newsrooms } ),
+			el( Times, { ...props, format } ),
 			show.eilmeldung && el( Breaking, props ),
 			// A show that stays ready chooses its people there.
-			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data } ),
+			! ( show.eilmeldung && show.eilmeldung.on ) && el( Presenters, { ...props, formats: formats.data, format } ),
 			show.videos && HAS_VIDEOS && el( OwnVideos, props ),
-			el( Studio, props ),
+			el( Studio, { ...props, format } ),
 			show.startbilder && el(
 				Part,
 				{
@@ -1434,11 +1466,11 @@ audio.anh-s-media { background: none; }
 				},
 				el( InPicture, props )
 			),
-			el( Announcement, props ),
-			el( VisualStyle, props ),
+			el( Announcement, { ...props, format } ),
+			el( VisualStyle, { ...props, format } ),
 			HAS_START && show.can.edit && show.startbilder && el( StartPictures, props ),
-			el( Release, props ),
-			el( Channels, props ),
+			el( Release, { ...props, format } ),
+			el( Channels, { ...props, format } ),
 			el( Budget, props )
 		);
 	}
