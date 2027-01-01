@@ -7,8 +7,8 @@
  * administrators. A newsroom without a choice of its own uses what the page "Connections" sets.
  */
 ( function ( wp ) {
-	const { createElement: el, Fragment, useState } = wp.element;
-	const { Button, CheckboxControl, TextControl } = wp.components;
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { Button, TextControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
 	const api = window.anhRedaktion;
 	const { Failure, Loading, notify } = api;
@@ -40,14 +40,13 @@
 		return { busy, error, run };
 	}
 
-	/* State, price and what a way cannot make. */
-	function State( { way } ) {
+	/* What a way costs and how it stands, always as text and never by colour alone. */
+	function Signs( { way } ) {
 		return el(
-			'p',
-			{ className: 'anh-red-state' },
-			el( 'strong', null, COSTS[ way.cost ] || way.cost ),
-			! way.available && way.reason ? ' · ' + way.reason : null,
-			! way.clips ? ' · ' + __( 'cannot make short videos or clips', 'autonewshost' ) : null
+			'ul',
+			{ className: 'anh-red-way-signs' },
+			el( 'li', { className: 'anh-red-way-sign' }, COSTS[ way.cost ] || way.cost ),
+			! way.available && el( 'li', { className: 'anh-red-way-sign is-warning' }, __( 'not ready', 'autonewshost' ) )
 		);
 	}
 
@@ -56,12 +55,125 @@
 		return 'paid' === way.cost && ! can.pay && ! way.chosen ? __( 'Only an administrator may switch it on.', 'autonewshost' ) : '';
 	}
 
+	/*
+	 * One way as a box of its own: the tick and the name in the head, the arrows at the right, then the
+	 * signs and, where needed, the reason, the way that takes over and the limits. `place` stays empty
+	 * for a way that is not used, so its box carries no number and no arrows.
+	 */
+	function Way( { way, place, can, busy, checked, first, last, standIn, onToggle, onMove, register } ) {
+		const refusal = blocked( way, can );
+		const up = sprintf(
+			/* translators: %s: name of a way to a video. */
+			__( 'Move %s up', 'autonewshost' ),
+			way.label
+		);
+		const down = sprintf(
+			/* translators: %s: name of a way to a video. */
+			__( 'Move %s down', 'autonewshost' ),
+			way.label
+		);
+		const arrow = ( step, glyph, label ) =>
+			el(
+				'button',
+				{
+					type: 'button',
+					className: 'anh-red-way-arrow',
+					disabled: busy || ( step < 0 ? first : last ),
+					'aria-label': label,
+					onClick: () => onMove( way.id, step ),
+					ref: ( node ) => register( way.id, step < 0 ? 'up' : 'down', node ),
+				},
+				el( 'span', { 'aria-hidden': 'true' }, glyph )
+			);
+		const over =
+			! way.available && checked
+				? standIn
+					? sprintf(
+							/* translators: %s: name of a way to a video. */
+							__( 'The next one that can takes over: %s', 'autonewshost' ),
+							standIn
+					  )
+					: __( 'No other way of this choice can take over.', 'autonewshost' )
+				: '';
+		return el(
+			'li',
+			{ className: checked ? 'anh-red-way' : 'anh-red-way is-resting' },
+			el(
+				'div',
+				{ className: 'anh-red-way-head' },
+				el(
+					'label',
+					{ className: 'anh-red-way-choice' },
+					el( 'input', {
+						type: 'checkbox',
+						checked,
+						disabled: busy || ! can.edit || '' !== refusal,
+						onChange: () => onToggle( way.id ),
+						ref: ( node ) => register( way.id, 'check', node ),
+					} ),
+					el( 'span', { className: 'anh-red-way-name' }, place && el( 'span', { className: 'anh-red-way-place' }, place ), way.label )
+				),
+				checked &&
+					can.edit &&
+					el( 'span', { className: 'anh-red-way-arrows' }, arrow( -1, '↑', up ), arrow( 1, '↓', down ) )
+			),
+			el( Signs, { way } ),
+			! way.available && way.reason && el( 'p', { className: 'anh-red-way-line' }, way.reason ),
+			over && el( 'p', { className: 'anh-red-way-line is-stand-in' }, over ),
+			! way.clips && el( 'p', { className: 'anh-red-way-line' }, __( 'This way can make no short videos or clips.', 'autonewshost' ) ),
+			way.note && el( 'p', { className: 'anh-red-way-line' }, way.note ),
+			refusal && el( 'p', { className: 'anh-red-way-line' }, refusal )
+		);
+	}
+
+	/*
+	 * The way that takes over when the way at `at` cannot make the video: the next chosen one that can.
+	 * Empty when this one works or when nothing below it can take over.
+	 */
+	function standIn( listed, at ) {
+		const way = listed[ at ];
+		if ( ! way || way.available ) {
+			return '';
+		}
+		const next = listed.slice( at + 1 ).find( ( other ) => other.available );
+		return next ? next.label : '';
+	}
+
 	function Choices( { data, member, onSaved } ) {
 		const action = useAction();
 		const [ chosen, setChosen ] = useState( data.chosen );
+		const [ refocus, setRefocus ] = useState( '' );
+		const boxes = useRef( {} );
 		const byId = Object.fromEntries( data.ways.map( ( way ) => [ way.id, way ] ) );
-		// The chosen ones first, in their order, then everything else.
-		const listed = [ ...chosen.map( ( id ) => byId[ id ] ).filter( Boolean ), ...data.ways.filter( ( way ) => ! chosen.includes( way.id ) ) ];
+		// The chosen ones in their order, then everything else.
+		const listed = chosen.map( ( id ) => byId[ id ] ).filter( Boolean );
+		const rest = data.ways.filter( ( way ) => ! chosen.includes( way.id ) );
+		const dirty = chosen.join( '|' ) !== data.chosen.join( '|' );
+
+		// React calls a ref with `null` when its element goes away, so a stale node never catches the focus.
+		const register = ( id, part, node ) => {
+			const parts = boxes.current[ id ] || {};
+			if ( node ) {
+				parts[ part ] = node;
+			} else {
+				delete parts[ part ];
+			}
+			boxes.current[ id ] = parts;
+		};
+
+		// After a move the focus stays with the same way: on its first arrow that still works, else on its tick.
+		useEffect( () => {
+			if ( '' === refocus ) {
+				return;
+			}
+			const box = boxes.current[ refocus ] || {};
+			const leaf = [ box.up, box.down ].find( ( node ) => node && ! node.disabled );
+			const target = leaf || box.check;
+			if ( target ) {
+				target.focus();
+			}
+			setRefocus( '' );
+		}, [ refocus ] );
 
 		const toggle = ( id ) => setChosen( chosen.includes( id ) ? chosen.filter( ( entry ) => entry !== id ) : [ ...chosen, id ] );
 		const move = ( id, step ) => {
@@ -74,8 +186,10 @@
 			next[ at ] = chosen[ to ];
 			next[ to ] = id;
 			setChosen( next );
+			setRefocus( id );
 		};
 
+		// An empty list removes the own choice, so the page "Connections" counts again (issue #588).
 		const save = () =>
 			action.run( async () => {
 				const answer = await wp.apiFetch( { path: BASE + member + '/wege', method: 'POST', data: { ways: chosen } } );
@@ -89,58 +203,78 @@
 			null,
 			action.error && el( Failure, { error: action.error } ),
 			el(
-				'ul',
-				{ className: 'anh-red-cards' },
-				listed.map( ( way ) => {
-					const refusal = blocked( way, data.can );
-					return el(
-						'li',
-						{ key: way.id, className: 'anh-red-card' },
-						el(
-							'div',
-							null,
-							el( CheckboxControl, {
-								label: way.label,
-								checked: chosen.includes( way.id ),
-								disabled: action.busy || ! data.can.edit || '' !== refusal,
-								help: refusal,
-								onChange: () => toggle( way.id ),
-								__nextHasNoMarginBottom: true,
-							} ),
-							el( State, { way } ),
-							way.note && el( 'p', { className: 'anh-r-sub' }, way.note )
-						),
-						chosen.includes( way.id ) &&
-							el(
-								'div',
-								{ className: 'anh-r-actions' },
-								el(
-									Button,
-									{ variant: 'tertiary', disabled: action.busy || 0 === chosen.indexOf( way.id ), onClick: () => move( way.id, -1 ) },
-									/* translators: %s: name of a way to a video. */
-									sprintf( __( 'Move %s up', 'autonewshost' ), way.label )
-								),
-								el(
-									Button,
-									{ variant: 'tertiary', disabled: action.busy || chosen.length - 1 === chosen.indexOf( way.id ), onClick: () => move( way.id, 1 ) },
-									/* translators: %s: name of a way to a video. */
-									sprintf( __( 'Move %s down', 'autonewshost' ), way.label )
-								)
-							)
-					);
-				} )
+				'p',
+				{ className: 'anh-red-way-say' },
+				0 < chosen.length
+					? __( 'This newsroom uses its own choice: the first way that can makes the video, the next one takes over.', 'autonewshost' )
+					: __( 'Without a choice of its own this newsroom uses what the page "Connections" sets for the whole site.', 'autonewshost' )
 			),
+			el( 'h3', { className: 'anh-red-way-title' }, __( 'Used, in this order', 'autonewshost' ) ),
+			listed.length
+				? el(
+					'ol',
+					{ className: 'anh-red-way-list' },
+					listed.map( ( way, at ) =>
+						el( Way, {
+							key: way.id,
+							way,
+							place:
+								0 === at
+									? sprintf(
+										/* translators: %d: place of the way in the order. */
+										__( '%d. First', 'autonewshost' ),
+										at + 1
+									  )
+									: sprintf(
+										/* translators: %d: place of the way in the order. */
+										__( '%d. Stands in', 'autonewshost' ),
+										at + 1
+									  ),
+							can: data.can,
+							busy: action.busy,
+							checked: true,
+							first: 0 === at,
+							last: listed.length - 1 === at,
+							standIn: standIn( listed, at ),
+							onToggle: toggle,
+							onMove: move,
+							register,
+						} )
+					)
+				  )
+				: el( 'p', { className: 'anh-r-sub' }, __( 'No way is chosen: the ways of the page "Connections" count.', 'autonewshost' ) ),
+			el( 'h3', { className: 'anh-red-way-title' }, __( 'Not used', 'autonewshost' ) ),
+			rest.length
+				? el(
+					'ul',
+					{ className: 'anh-red-way-list' },
+					rest.map( ( way ) =>
+						el( Way, {
+							key: way.id,
+							way,
+							place: '',
+							can: data.can,
+							busy: action.busy,
+							checked: false,
+							first: false,
+							last: false,
+							standIn: '',
+							onToggle: toggle,
+							onMove: move,
+							register,
+						} )
+					)
+				  )
+				: el( 'p', { className: 'anh-r-sub' }, __( 'Every way is used.', 'autonewshost' ) ),
 			data.can.edit &&
 				el(
 					'div',
 					{ className: 'anh-r-actions' },
-					el(
-						Button,
-						// Without a way no video is possible, so an empty list is not saved.
-						{ variant: 'primary', isBusy: action.busy, disabled: 0 === chosen.length, onClick: save },
-						__( 'Save the order', 'autonewshost' )
-					),
-					0 < chosen.length && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'Back to the website\'s choice', 'autonewshost' ) )
+					el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save the order', 'autonewshost' ) ),
+					dirty &&
+						el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
+					0 < chosen.length &&
+						el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'Back to the website\'s choice', 'autonewshost' ) )
 				),
 			! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) )
 		);
@@ -160,15 +294,7 @@
 				el(
 					Fragment,
 					null,
-					data.hint
-						? el( 'p', { className: 'anh-r-note' }, data.hint )
-						: el(
-								'p',
-								null,
-								0 < data.chosen.length
-										? __( 'This newsroom uses its own choice: the first way that can makes the video, the next one takes over.', 'autonewshost' )
-										: __( 'Without a choice of its own this newsroom uses what the page "Connections" sets for the whole site.', 'autonewshost' )
-						  ),
+					data.hint && el( 'p', { className: 'anh-r-note' }, data.hint ),
 					el( Choices, { data, member: member.id, onSaved: setChanged } ),
 					el(
 						'p',
