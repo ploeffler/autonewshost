@@ -138,17 +138,17 @@
 		const next = listed.slice( at + 1 ).find( ( other ) => other.available );
 		return next ? next.label : '';
 	}
-
-	function Choices( { data, member, onSaved } ) {
-		const action = useAction();
-		const [ chosen, setChosen ] = useState( data.chosen );
+	/*
+	 * The choice itself: the ticked ways in their order, then the rest. One box for every way, with the
+	 * arrows to move it; the newsroom and every show use the same box, so that both look alike.
+	 */
+	function ChoiceBox( { ways, can, chosen, busy, onChange } ) {
 		const [ refocus, setRefocus ] = useState( '' );
 		const boxes = useRef( {} );
-		const byId = Object.fromEntries( data.ways.map( ( way ) => [ way.id, way ] ) );
+		const byId = Object.fromEntries( ways.map( ( way ) => [ way.id, way ] ) );
 		// The chosen ones in their order, then everything else.
 		const listed = chosen.map( ( id ) => byId[ id ] ).filter( Boolean );
-		const rest = data.ways.filter( ( way ) => ! chosen.includes( way.id ) );
-		const dirty = chosen.join( '|' ) !== data.chosen.join( '|' );
+		const rest = ways.filter( ( way ) => ! chosen.includes( way.id ) );
 
 		// React calls a ref with `null` when its element goes away, so a stale node never catches the focus.
 		const register = ( id, part, node ) => {
@@ -175,7 +175,7 @@
 			setRefocus( '' );
 		}, [ refocus ] );
 
-		const toggle = ( id ) => setChosen( chosen.includes( id ) ? chosen.filter( ( entry ) => entry !== id ) : [ ...chosen, id ] );
+		const toggle = ( id ) => onChange( chosen.includes( id ) ? chosen.filter( ( entry ) => entry !== id ) : [ ...chosen, id ] );
 		const move = ( id, step ) => {
 			const at = chosen.indexOf( id );
 			const to = at + step;
@@ -185,9 +185,116 @@
 			const next = [ ...chosen ];
 			next[ at ] = chosen[ to ];
 			next[ to ] = id;
-			setChosen( next );
+			onChange( next );
 			setRefocus( id );
 		};
+
+		return el(
+			Fragment,
+			null,
+			el( 'h3', { className: 'anh-red-way-title' }, __( 'Used, in this order', 'autonewshost' ) ),
+			listed.length
+				? el(
+						'ol',
+						{ className: 'anh-red-way-list' },
+						listed.map( ( way, at ) =>
+							el( Way, {
+								key: way.id,
+								way,
+								place:
+									0 === at
+										? sprintf(
+												/* translators: %d: place of the way in the order. */
+												__( '%d. First', 'autonewshost' ),
+												at + 1
+										  )
+										: sprintf(
+												/* translators: %d: place of the way in the order. */
+												__( '%d. Stands in', 'autonewshost' ),
+												at + 1
+										  ),
+								can,
+								busy,
+								checked: true,
+								first: 0 === at,
+								last: listed.length - 1 === at,
+								standIn: standIn( listed, at ),
+								onToggle: toggle,
+								onMove: move,
+								register,
+							} )
+						)
+				  )
+				: el( 'p', { className: 'anh-r-sub' }, __( 'No way is chosen: the ways of the page "Connections" count.', 'autonewshost' ) ),
+			el( 'h3', { className: 'anh-red-way-title' }, __( 'Not used', 'autonewshost' ) ),
+			rest.length
+				? el(
+						'ul',
+						{ className: 'anh-red-way-list' },
+						rest.map( ( way ) =>
+							el( Way, {
+								key: way.id,
+								way,
+								place: '',
+								can,
+								busy,
+								checked: false,
+								first: false,
+								last: false,
+								standIn: '',
+								onToggle: toggle,
+								onMove: move,
+								register,
+							} )
+						)
+				  )
+				: el( 'p', { className: 'anh-r-sub' }, __( 'Every way is used.', 'autonewshost' ) )
+		);
+	}
+
+	/*
+	 * One show as an accordion: its name and what applies to it are always read, the choice opens with a
+	 * click or with the keyboard, which `details` and `summary` do themselves. A link from the show
+	 * opens the section it belongs to (issue #589).
+	 */
+	function ShowSection( { show, open, now, children } ) {
+		const box = useRef( null );
+		useEffect( () => {
+			if ( ! open || ! box.current ) {
+				return;
+			}
+			box.current.open = true;
+			box.current.scrollIntoView( { block: 'center' } );
+			const head = box.current.querySelector( 'summary' );
+			if ( head ) {
+				head.focus( { preventScroll: true } );
+			}
+		}, [ open ] );
+		return el(
+			'details',
+			{ className: 'anh-red-show', id: 'sendung-' + show.id, ref: box },
+			el(
+				'summary',
+				null,
+				el( 'span', { className: 'anh-red-show-name' }, show.title ),
+				! show.active && el( 'span', { className: 'anh-red-show-off' }, __( 'deactivated', 'autonewshost' ) ),
+				el( 'span', { className: 'anh-red-show-now' }, now )
+			),
+			children
+		);
+	}
+
+	/* The show a link points at: "#/redaktion/team/12/wege-34" opens the show 34 (issue #589). */
+	function wantedShow( kind ) {
+		const found = window.location.hash.match( new RegExp( '/' + kind + '-(\\d+)$' ) );
+		return found ? Number( found[ 1 ] ) : 0;
+	}
+
+	/* The ways of the newsroom: the default for every show that has no choice of its own. */
+	function Choices( { data, member, onSaved } ) {
+		const action = useAction();
+		const [ chosen, setChosen ] = useState( data.chosen );
+		const dirty = chosen.join( '|' ) !== data.chosen.join( '|' );
 
 		// An empty list removes the own choice, so the page "Connections" counts again (issue #588).
 		const save = () =>
@@ -209,93 +316,132 @@
 					? __( 'This newsroom uses its own choice: the first way that can makes the video, the next one takes over.', 'autonewshost' )
 					: __( 'Without a choice of its own this newsroom uses what the page "Connections" sets for the whole site.', 'autonewshost' )
 			),
-			el( 'h3', { className: 'anh-red-way-title' }, __( 'Used, in this order', 'autonewshost' ) ),
-			listed.length
-				? el(
-					'ol',
-					{ className: 'anh-red-way-list' },
-					listed.map( ( way, at ) =>
-						el( Way, {
-							key: way.id,
-							way,
-							place:
-								0 === at
-									? sprintf(
-										/* translators: %d: place of the way in the order. */
-										__( '%d. First', 'autonewshost' ),
-										at + 1
-									  )
-									: sprintf(
-										/* translators: %d: place of the way in the order. */
-										__( '%d. Stands in', 'autonewshost' ),
-										at + 1
-									  ),
-							can: data.can,
-							busy: action.busy,
-							checked: true,
-							first: 0 === at,
-							last: listed.length - 1 === at,
-							standIn: standIn( listed, at ),
-							onToggle: toggle,
-							onMove: move,
-							register,
-						} )
-					)
-				  )
-				: el( 'p', { className: 'anh-r-sub' }, __( 'No way is chosen: the ways of the page "Connections" count.', 'autonewshost' ) ),
-			el( 'h3', { className: 'anh-red-way-title' }, __( 'Not used', 'autonewshost' ) ),
-			rest.length
-				? el(
-					'ul',
-					{ className: 'anh-red-way-list' },
-					rest.map( ( way ) =>
-						el( Way, {
-							key: way.id,
-							way,
-							place: '',
-							can: data.can,
-							busy: action.busy,
-							checked: false,
-							first: false,
-							last: false,
-							standIn: '',
-							onToggle: toggle,
-							onMove: move,
-							register,
-						} )
-					)
-				  )
-				: el( 'p', { className: 'anh-r-sub' }, __( 'Every way is used.', 'autonewshost' ) ),
+			el( ChoiceBox, { ways: data.ways, can: data.can, chosen, busy: action.busy, onChange: setChosen } ),
 			data.can.edit &&
 				el(
 					'div',
 					{ className: 'anh-r-actions' },
 					el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save the order', 'autonewshost' ) ),
-					dirty &&
-						el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
-					0 < chosen.length &&
-						el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'Back to the website\'s choice', 'autonewshost' ) )
+					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
+					0 < chosen.length && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'Back to the website\'s choice', 'autonewshost' ) )
 				),
 			! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) )
+		);
+	}
+
+	/* What this show goes now, as one line at its section. */
+	function waysNow( ways, show ) {
+		const ids = show.chosen.length ? show.chosen : show.effective;
+		if ( ! ids.length ) {
+			return __( 'What "Connections" sets', 'autonewshost' );
+		}
+		const byId = Object.fromEntries( ways.map( ( way ) => [ way.id, way ] ) );
+		const names = ids.map( ( id ) => ( byId[ id ] ? byId[ id ].label : id ) ).join( ', ' );
+		const own = show.chosen.length
+			? sprintf(
+					/* translators: %s: ways to a video, in their order. */
+					__( 'Own choice: %s', 'autonewshost' ),
+					names
+			  )
+			: sprintf(
+					/* translators: %s: ways to a video, in their order. */
+					__( 'As the default: %s', 'autonewshost' ),
+					names
+			  );
+		const notReady = ids.map( ( id ) => byId[ id ] ).filter( ( way ) => way && ! way.available );
+		if ( ! notReady.length ) {
+			return own;
+		}
+		return own + ' · ' + __( 'not ready', 'autonewshost' ) + ': ' + notReady.map( ( way ) => way.label ).join( ', ' );
+	}
+
+	/* The ways of one show: its own choice, or the default for all shows. */
+	function ShowWays( { show, ways, onSaved } ) {
+		const action = useAction();
+		const [ chosen, setChosen ] = useState( show.chosen );
+		const dirty = chosen.join( '|' ) !== show.chosen.join( '|' );
+
+		// The route of the show asks for the right to manage shows; an empty list takes the choice back.
+		const save = () =>
+			action.run( async () => {
+				const answer = await wp.apiFetch( { path: '/autonewshost/v1/sendungen/' + show.id + '/wege', method: 'POST', data: { ways: chosen } } );
+				setChosen( answer.chosen );
+				onSaved( show.id, answer.chosen );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+
+		return el(
+			Fragment,
+			null,
+			show.hint && el( 'p', { className: 'anh-r-note' }, show.hint ),
+			action.error && el( Failure, { error: action.error } ),
+			el(
+				'p',
+				{ className: 'anh-red-way-say' },
+				0 < chosen.length
+					? __( 'This show goes its own ways: the first way that can makes the video, the next one takes over.', 'autonewshost' )
+					: __( 'Without a choice of its own this show goes the ways of the newsroom.', 'autonewshost' )
+			),
+			el( ChoiceBox, { ways, can: show.can, chosen, busy: action.busy, onChange: setChosen } ),
+			show.can.edit &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save the ways of this show', 'autonewshost' ) ),
+					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
+					0 < chosen.length && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'As the default', 'autonewshost' ) )
+				),
+			! show.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage the shows.', 'autonewshost' ) )
+		);
+	}
+
+	/* Every show of this newsroom once, each with its own choice behind the accordion. */
+	function WayShows( { data, onSaved } ) {
+		const wanted = wantedShow( 'wege' );
+		if ( ! data.shows.length ) {
+			return el( 'p', { className: 'anh-r-empty' }, __( 'This newsroom has no shows yet.', 'autonewshost' ) );
+		}
+		return el(
+			'div',
+			{ className: 'anh-red-shows' },
+			data.shows.map( ( show ) =>
+				el(
+					ShowSection,
+					{ key: show.id, show, open: wanted === show.id, now: waysNow( data.ways, show ) },
+					el( ShowWays, { show, ways: data.ways, onSaved } )
+				)
+			)
 		);
 	}
 
 	function Ways( { member } ) {
 		const loaded = api.useData( BASE + member.id + '/wege' );
 		const [ changed, setChanged ] = useState( null );
+		const [ saved, setSaved ] = useState( {} );
 		const data = changed || loaded.data;
+		// A show whose choice was just saved keeps its new line until the page is read again.
+		const kept = data && { ...data, shows: data.shows.map( ( show ) => ( saved[ show.id ] ? { ...show, chosen: saved[ show.id ] } : show ) ) };
+		const remember = ( id, chosen ) => setSaved( ( old ) => ( { ...old, [ id ]: chosen } ) );
 		return el(
 			'section',
 			{ className: 'anh-red-section' },
 			el( 'h2', null, __( 'How the videos are made', 'autonewshost' ) ),
 			! data && loaded.error && el( Failure, { error: loaded.error, retry: loaded.reload } ),
 			! data && ! loaded.error && el( Loading ),
-			data &&
+			kept &&
 				el(
 					Fragment,
 					null,
-					data.hint && el( 'p', { className: 'anh-r-note' }, data.hint ),
+					kept.hint && el( 'p', { className: 'anh-r-note' }, kept.hint ),
+					el( 'h3', { className: 'anh-red-way-title' }, __( 'Default for all shows', 'autonewshost' ) ),
 					el( Choices, { data, member: member.id, onSaved: setChanged } ),
+					el( 'h3', { className: 'anh-red-way-title' }, __( 'Per show', 'autonewshost' ) ),
+					el(
+						'p',
+						{ className: 'anh-r-sub' },
+						__( 'A show with a choice of its own goes that one; every other show goes the default above.', 'autonewshost' )
+					),
+					el( WayShows, { data: kept, onSaved: remember } ),
 					el(
 						'p',
 						{ className: 'anh-r-sub' },
@@ -383,17 +529,112 @@
 			)
 		);
 	}
+	/* What this show writes with now, as one line at its section. */
+	function writingNow( show ) {
+		const own = stored( show );
+		if ( own.model ) {
+			return sprintf(
+				/* translators: %s: model that writes the texts. */
+				__( 'Own model: %s', 'autonewshost' ),
+				own.model
+			);
+		}
+		const inherited = stored( { chosen: show.effective } );
+		return inherited.model
+			? sprintf(
+					/* translators: %s: model that writes the texts. */
+					__( 'As the default: %s', 'autonewshost' ),
+					inherited.model
+			  )
+			: __( 'What "Connections" sets', 'autonewshost' );
+	}
+
+	/* The model of one show: its own choice, or the default for all shows. */
+	function ShowWriting( { show, data, search, onSaved } ) {
+		const action = useAction();
+		const [ choice, setChoice ] = useState( stored( show ) );
+		const dirty = [ 'connection', 'model', 'fallback_connection', 'fallback_model' ].some( ( field ) => ( choice[ field ] || '' ) !== ( stored( show )[ field ] || '' ) );
+		const changeTo = ( change ) => setChoice( { ...choice, ...change } );
+		// The lists of models come with the card of the newsroom, once for the whole page; whether this
+		// show may be changed is its own right, not the right to manage the staff of the newsroom.
+		const card = { ...data, chosen: choice, can: { ...data.can, edit: show.can.edit } };
+
+		const save = () =>
+			action.run( async () => {
+				const answer = await wp.apiFetch( { path: '/autonewshost/v1/sendungen/' + show.id + '/schreiben', method: 'POST', data: choice } );
+				setChoice( stored( answer ) );
+				onSaved( show.id, stored( answer ) );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+
+		return el(
+			Fragment,
+			null,
+			show.hint && el( 'p', { className: 'anh-r-note' }, show.hint ),
+			action.error && el( Failure, { error: action.error } ),
+			el(
+				'p',
+				{ className: 'anh-red-way-say' },
+				choice.model
+					? __( 'This show writes with its own model.', 'autonewshost' )
+					: __( 'Without a choice of its own this show writes with the model of the newsroom.', 'autonewshost' )
+			),
+			el( Picker, { data: card, field: 'model', connectionField: 'connection', search, label: __( 'Model for texts', 'autonewshost' ), none: __( 'As the default', 'autonewshost' ), onChange: changeTo } ),
+			el( Picker, {
+				data: card,
+				field: 'fallback_model',
+				connectionField: 'fallback_connection',
+				search,
+				label: __( 'Model that stands in', 'autonewshost' ),
+				none: __( 'As the default', 'autonewshost' ),
+				onChange: changeTo,
+			} ),
+			show.can.edit &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save the model of this show', 'autonewshost' ) ),
+					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
+					choice.model && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChoice( {} ) }, __( 'As the default', 'autonewshost' ) )
+				),
+			! show.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage the shows.', 'autonewshost' ) )
+		);
+	}
+
+	/* Every show of this newsroom once, each with its own model behind the accordion. */
+	function WritingShows( { data, search, onSaved } ) {
+		const wanted = wantedShow( 'schreiben' );
+		if ( ! data.shows.length ) {
+			return el( 'p', { className: 'anh-r-empty' }, __( 'This newsroom has no shows yet.', 'autonewshost' ) );
+		}
+		return el(
+			'div',
+			{ className: 'anh-red-shows' },
+			data.shows.map( ( show ) =>
+				el(
+					ShowSection,
+					{ key: show.id, show, open: wanted === show.id, now: writingNow( show ) },
+					el( ShowWriting, { show, data, search, onSaved } )
+				)
+			)
+		);
+	}
 
 	function Writing( { member } ) {
 		const [ again, setAgain ] = useState( 0 );
 		const loaded = api.useData( BASE + member.id + '/schreiben' + ( again ? '?refresh=1' : '' ) );
 		const [ changed, setChanged ] = useState( null );
+		const [ saved, setSaved ] = useState( {} );
 		const [ draft, setDraft ] = useState( null );
 		const [ search, setSearch ] = useState( '' );
+		const [ perShow, setPerShow ] = useState( '' );
 		const action = useAction();
 		const data = changed || loaded.data;
 		const choice = draft || ( data ? stored( data ) : {} );
 		const changeTo = ( change ) => setDraft( { ...choice, ...change } );
+		// A show whose model was just saved keeps its new line until the page is read again.
+		const kept = data && { ...data, shows: data.shows.map( ( show ) => ( saved[ show.id ] ? { ...show, chosen: saved[ show.id ] } : show ) ) };
+		const remember = ( id, own ) => setSaved( ( old ) => ( { ...old, [ id ]: own } ) );
 
 		const save = () =>
 			action.run( async () => {
@@ -408,20 +649,16 @@
 			el( 'h2', null, __( 'Which model writes the texts', 'autonewshost' ) ),
 			! data && loaded.error && el( Failure, { error: loaded.error, retry: loaded.reload } ),
 			! data && ! loaded.error && el( Loading ),
-			data &&
+			kept &&
 				el(
 					Fragment,
 					null,
 					action.error && el( Failure, { error: action.error } ),
-					data.hint
-						? el( 'p', { className: 'anh-r-note' }, data.hint )
-						: el(
-							'p',
-							null,
-							choice.model
-								? __( 'This newsroom writes with its own choice. The fact check keeps the model of the website.', 'autonewshost' )
-								: __( 'Without a choice of its own this newsroom writes with what "Connections" sets for the whole site.', 'autonewshost' )
-						),
+					kept.hint && el( 'p', { className: 'anh-r-note' }, kept.hint ),
+					el( 'h3', { className: 'anh-red-way-title' }, __( 'Default for all shows', 'autonewshost' ) ),
+					choice.model
+						? el( 'p', null, __( 'This newsroom writes with its own choice. The fact check keeps the model of the website.', 'autonewshost' ) )
+						: el( 'p', null, __( 'Without a choice of its own this newsroom writes with what "Connections" sets for the whole site.', 'autonewshost' ) ),
 					el( TextControl, {
 						label: __( 'Search a model', 'autonewshost' ),
 						value: search,
@@ -429,9 +666,9 @@
 						help: __( 'Name or part of it. The list holds the models of all switched-on connections, not only of the one in use.', 'autonewshost' ),
 						__nextHasNoMarginBottom: true,
 					} ),
-					el( Picker, { data, field: 'model', connectionField: 'connection', search, label: __( 'Model for texts', 'autonewshost' ), none: __( 'No choice of its own', 'autonewshost' ), onChange: changeTo } ),
+					el( Picker, { data: kept, field: 'model', connectionField: 'connection', search, label: __( 'Model for texts', 'autonewshost' ), none: __( 'No choice of its own', 'autonewshost' ), onChange: changeTo } ),
 					el( Picker, {
-						data,
+						data: kept,
 						field: 'fallback_model',
 						connectionField: 'fallback_connection',
 						search,
@@ -439,16 +676,16 @@
 						none: __( 'No model stands in', 'autonewshost' ),
 						onChange: changeTo,
 					} ),
-					data.own && el( 'p', { className: 'anh-r-sub' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
+					kept.own && el( 'p', { className: 'anh-r-sub' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
 					el(
 						'p',
 						{ className: 'anh-r-sub' },
 						__( 'It stands in when the first model does not answer: a fault, a reached limit, no credit, a model that is gone. A text the AI refuses is asked again instead, never given to another model.', 'autonewshost' )
 					),
-					data.models
+					kept.models
 						.filter( ( group ) => ! group.ok )
 						.map( ( group ) => el( 'p', { key: group.id, className: 'anh-r-note' }, group.label + ': ' + group.error ) ),
-					data.can.edit &&
+					kept.can.edit &&
 						el(
 							'div',
 							{ className: 'anh-r-actions' },
@@ -464,16 +701,27 @@
 							),
 							el( Button, { variant: 'tertiary', disabled: action.busy, onClick: () => setAgain( again + 1 ) }, __( 'Fetch the lists again', 'autonewshost' ) )
 						),
-					! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) ),
-					! data.can.all && el( 'p', { className: 'anh-r-sub' }, __( 'An administrator may choose any model of the list; the others choose what an administrator chose before.', 'autonewshost' ) ),
-					el( 'p', { className: 'anh-r-sub' }, __( 'Keys, prices and limits stay with the administration under "Connections". The model of the fact check does not change.', 'autonewshost' ) )
+					! kept.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) ),
+					! kept.can.all && el( 'p', { className: 'anh-r-sub' }, __( 'An administrator may choose any model of the list; the others choose what an administrator chose before.', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-r-sub' }, __( 'Keys, prices and limits stay with the administration under "Connections". The model of the fact check does not change.', 'autonewshost' ) ),
+					el( 'h3', { className: 'anh-red-way-title' }, __( 'Per show', 'autonewshost' ) ),
+					el(
+						'p',
+						{ className: 'anh-r-sub' },
+						__( 'A show with a choice of its own writes with that one; every other show writes with the model above. The lists are loaded once for the whole page.', 'autonewshost' )
+					),
+					el( TextControl, {
+						label: __( 'Search a model for the shows', 'autonewshost' ),
+						value: perShow,
+						onChange: setPerShow,
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( WritingShows, { data: kept, search: perShow, onSaved: remember } )
 				)
 		);
 	}
 
 	api.ScriptWriting = ( { member } ) => ( 'script_editor' === member.role ? el( Writing, { key: member.id, member } ) : null );
-
-	api.WritingModelPicker = Picker;
 
 	api.ProductionWays = ( { member } ) => ( 'producer' === member.role ? el( Ways, { key: member.id, member } ) : null );
 }( window.wp ) );

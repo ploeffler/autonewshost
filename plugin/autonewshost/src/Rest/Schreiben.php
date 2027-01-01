@@ -14,6 +14,7 @@ use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -86,7 +87,39 @@ final class Schreiben extends Controller {
 			'newsroom' => $newsroom,
 			'member'   => $member->name,
 			'hint'     => Writing::hint( $newsroom ),
+			'shows'    => self::show_list( $actor, $newsroom ),
 		) + Writing::card( $choice, $newsroom, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ), $refresh );
+	}
+
+	/**
+	 * The shows of this newsroom with the model each one writes with, for the accordion per show
+	 * (issue #590). The lists of models come once with the card, not with every show. The choice of a
+	 * show is changed with the route of that show, which asks for the right to manage shows
+	 * (Sendungen::writing_save).
+	 *
+	 * @param Actor $actor    Who asks.
+	 * @param int   $newsroom Newsroom id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function show_list( Actor $actor, int $newsroom ): array {
+		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
+		$shows    = array();
+		foreach ( Repository::shows( $newsroom ) as $id ) {
+			$show = Template::get( $id );
+			if ( ! $show ) {
+				continue;
+			}
+			$shows[] = array(
+				'id'        => $id,
+				'title'     => (string) $show['title'],
+				'active'    => (bool) ( $show['active'] ?? false ),
+				'chosen'    => Writing::of_show( $id ),
+				'effective' => Writing::chosen( $show ),
+				'hint'      => Writing::hint( $newsroom, $id ),
+				'can'       => array( 'edit' => $may_edit ),
+			);
+		}
+		return $shows;
 	}
 
 	/**

@@ -229,6 +229,18 @@ final class WritingTest extends TestCase {
 		$this->assertSame( array( 'shared' ), array_column( Writing::card( array(), 0, true, true )['models'], 'id' ), 'Without a newsroom only the connections for all count' );
 	}
 
+	public function test_a_choice_of_a_show_brings_the_hint_too(): void {
+		Functions\when( 'get_posts' )->justReturn( array() );
+		$this->meta[ '4:' . Writing::SHOW_META ] = array(
+			'connection' => 'shared',
+			'model'      => 'gpt-6.2-sol',
+		);
+
+		$this->assertSame( '', Writing::hint( 7 ), 'The newsroom alone has no choice of its own.' );
+		$this->assertNotSame( '', Writing::hint( 7, 4 ), 'A show with a choice of its own needs the hint as well.' );
+		$this->assertSame( '', Writing::hint( 7, 5 ), 'A show without a choice needs none.' );
+	}
+
 	public function test_a_connection_of_another_newsroom_is_refused(): void {
 		$this->connections['own'] = $this->connection( 'own', true, 0, array( 7 ) );
 

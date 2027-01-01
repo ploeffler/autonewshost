@@ -175,15 +175,30 @@ final class Ways {
 	}
 
 	/**
-	 * Why the choice of a newsroom does not count right now, empty when it does.
+	 * Why the choice of a newsroom does not count right now, empty when it does. A show with a choice
+	 * of its own is a choice too, so the hint appears for it as well (issue #589).
 	 *
 	 * @param int $newsroom Newsroom id.
+	 * @param int $show     Show that is looked at, 0 for the newsroom alone.
 	 */
-	public static function hint( int $newsroom ): string {
-		if ( ! self::of_newsroom( $newsroom ) || self::produces( $newsroom ) ) {
+	public static function hint( int $newsroom, int $show = 0 ): string {
+		$own = self::of_newsroom( $newsroom ) || ( $show > 0 && self::of_show( $show ) );
+		if ( ! $own || self::produces( $newsroom ) ) {
 			return '';
 		}
 		return __( 'There is no active member "Producer" in this newsroom: the website\'s choice counts until there is one again.', 'autonewshost' );
+	}
+
+	/**
+	 * The active member "Producer" of a newsroom, 0 for none: where its choice is set.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	public static function member_id( int $newsroom ): int {
+		foreach ( Repository::staff( $newsroom, Roles::PRODUCER ) as $member ) {
+			return (int) $member->id;
+		}
+		return 0;
 	}
 
 	/**

@@ -115,12 +115,15 @@ final class Writing {
 	}
 
 	/**
-	 * Why the choice of a newsroom does not count right now, empty when it does.
+	 * Why the choice of a newsroom does not count right now, empty when it does. A show with a choice
+	 * of its own is a choice too, so the hint appears for it as well (issue #590).
 	 *
 	 * @param int $newsroom Newsroom id.
+	 * @param int $show     Show that is looked at, 0 for the newsroom alone.
 	 */
-	public static function hint( int $newsroom ): string {
-		if ( ! self::of_newsroom( $newsroom ) || self::writes( $newsroom ) ) {
+	public static function hint( int $newsroom, int $show = 0 ): string {
+		$own = self::of_newsroom( $newsroom ) || ( $show > 0 && self::of_show( $show ) );
+		if ( ! $own || self::writes( $newsroom ) ) {
 			return '';
 		}
 		return __( 'This newsroom has no active member "Script editor": what the page "Connections" sets counts until it has one again.', 'autonewshost' );
@@ -136,6 +139,18 @@ final class Writing {
 			return (string) $member->name;
 		}
 		return '';
+	}
+
+	/**
+	 * Id of that member, 0 when the newsroom has none: where its choice is set.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	public static function member_id( int $newsroom ): int {
+		foreach ( self::members( $newsroom ) as $member ) {
+			return (int) $member->id;
+		}
+		return 0;
 	}
 
 	/**
