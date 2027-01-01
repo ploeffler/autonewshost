@@ -481,6 +481,11 @@ class RouteRightsTest extends RestCase {
 				'url'  => "$staff/{member}/herkunft",
 				'body' => array( 'kind' => 'invented' ),
 			),
+			"GET $staff/$id/wege"                        => array( 'url' => "$staff/{member}/wege" ),
+			"POST $staff/$id/wege"                       => array(
+				'url'  => "$staff/{member}/wege",
+				'body' => array( 'ways' => array( 'local' ) ),
+			),
 			"GET $staff/$id/stimme"                      => array( 'url' => "$staff/{member}/stimme" ),
 			"POST $staff/$id/stimme"                     => array(
 				'url'  => "$staff/{member}/stimme",
