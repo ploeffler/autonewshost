@@ -16,7 +16,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | SP-A | Sendungstyp „Spruch des Tages“ | #593 | L |
 | PR-A | Akkordeon je Sendung bei „Produktion“ und „Skriptredaktion“, Einstellung an der Sendung entfällt | #589, #590 (Vorschlag A) | L |
 | OH-C | Modelle von OpenHands in der Auswahl der Skriptredaktion | #590 (Vorschlag B) | M |
-| RP-A | Studio: Raumplan mit Plätzen und Kameras | #562, Teil B | L |
+| RP-A | Studio: Raumplan mit Plätzen und Kameras, samt Kamera-Einstellungen und Vorschau je Kamera | #562, Teil B; #92 (Kameras) | L |
 | WE-A | Sendungstyp „Wetterbericht“ (GeoSphere Austria und MET Norway) | #594 | L |
 | HV-A | Sendungstyp „Heute vor … Jahren“ | #596 | M |
 | PR-B | Videomodell und Bildgröße je Redaktion und Sendung | #589 | L |
@@ -24,6 +24,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | TB-A | Ton und Bild je Redaktion | #563, Teil B | L |
 | SF-A | Startbilder je Folge mit wechselndem Outfit | #561, Punkte 1, 4, 5 und 6 | L |
 | IM-A | Bild-Import: Bilder kommen in die Szenen, gewählte Plätze sowie Quelle und Rechte je Bild gelten (Entscheidung Peter, 01.01.2027: „601 und 602 bitte auch noch mitnehmen“) | #601, #602 | M |
+| KS-A | Kameraschnitt: Schnittregeln je Abschnittsart und Sprecherwechsel, Mindestdauer, Übergänge, manuelle Kamerazuweisung (Entscheidung Peter, 01.01.2027, Karte: „#92 ganz mit in 1.6.7“) | #92 | L |
 | X-A | Übersetzungen, Doku, Gesamtabnahme | neu | L |
 | R-A | Versions-PR 1.6.7 | – | S |
 
@@ -38,12 +39,12 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | 45 | FX-A, PB-A, ML-A, SB-A, OM-A, IM-A (sobald einer der fünf Coder frei ist) | Bau freigegeben, dieser Plan gemergt, PR #565 gemergt oder von Peter zurückgestellt |
 | 46 | SP-A, PR-A, OH-C, RP-A | Welle 45 gemergt |
 | 47 | WE-A, HV-A, PR-B, DK-A | Welle 46 gemergt |
-| 48 | TB-A | Welle 47 gemergt |
+| 48 | TB-A, KS-A | Welle 47 gemergt |
 | 49 | SF-A | Welle 48 gemergt |
 | 50 | X-A | Welle 49 gemergt |
 | 51 | R-A | Gesamtabnahme bestanden, Peters Ja zum Release |
 
-Die Wellen 48 und 49 haben je nur eine Zeile: TB-A und SF-A ändern beide, welcher Bilddienst Startbilder und Outfits erzeugt, und SF-A hängt am Videoweg, den PR-B und TB-A ändern.
+TB-A und SF-A laufen nacheinander: Sie ändern beide, welcher Bilddienst Startbilder und Outfits erzeugt, und SF-A hängt am Videoweg, den PR-B und TB-A ändern.
 
 HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45), nicht SP-A.
 
@@ -65,7 +66,7 @@ HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45
 | HV-A | neu `src/OnThisDay/`, neu `assets/show-formats/on_this_day.json`, neu `assets/redaktion/heute-vor.js` |
 | PR-B | `src/Render/Core/`, `src/Render/Avatar/`, `src/Render/Sandbox/`, `src/Clip/Way.php`, `src/Anchor/TestVideo.php`, `src/Show/Readiness.php`, `src/Rest/Produktion.php`, `assets/redaktion/rollen.js` |
 | DK-A | `src/Show/Scenes.php`, `src/Startbild/`, `src/Studio/`, `assets/show-formats/discussion.json`, `assets/redaktion/studio-seite.js`, `worker/anh_render/studio.py`, `sections.py` |
-| TB-A, SF-A | allein in ihrer Welle; Dateien vor dem Start festlegen |
+| TB-A, KS-A, SF-A | Dateien vor dem Start festlegen; TB-A und KS-A dürfen sich keine Datei teilen |
 
 - **`src/Plugin.php`:** OM-A trägt die Module der drei neuen Sendungstypen schon ein (mit Prüfung, ob die Klasse da ist). SP-A, WE-A und HV-A ändern die Datei nicht.
 - **`worker/anh_render/pipeline.py`:** Braucht DK-A eine Änderung darin, wartet sie auf den Merge von WE-A.
@@ -83,7 +84,8 @@ Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis z
 - **#589 und #590 (PR-A):** zuerst nur das Akkordeon mit den heutigen Einstellungen. Das Modell je Sendung beim Video ist PR-B.
 - **#590, Vorschlag B (OH-C):** Die offenen Punkte zum echten Konto klärt ein Versuch mit dem kostenlosen Modell vor Welle 46, nur mit Peters Ja.
 - **#586 (SB-A):** nur nachgestellte Antworten. Die Versuche am echten Konto brauchen Peters Ja samt Höchstbetrag und stehen bis dahin als „nicht live geprüft“.
-- **#562, Teil B und C:** Vor Welle 46 wird festgehalten, was bei #92 bleibt. Das Gruppenbild mit drei oder vier Personen braucht einen bezahlten Versuch mit Peters Ja; ohne ihn bleibt die Totale leer wie heute.
+- **#562, Teil B und C:** #92 kommt ganz in 1.6.7 (Entscheidung Peter, 01.01.2027). Das Gruppenbild mit drei oder vier Personen braucht einen bezahlten Versuch mit Peters Ja; ohne ihn bleibt die Totale leer wie heute.
+- **#92 (RP-A, KS-A):** RP-A baut die Kameras (ID, Name, Einstellungsart, Ausschnitt und Zoom für 2D/2.5D, Vorschau, Abweisen ungültiger Werte), KS-A den Schnitt auf Grundlage von DK-A. 3D-Kameras werden nur angeboten, wenn es einen passenden Renderweg gibt; ohne ihn kennzeichnet die Oberfläche das.
 - **#561 (SF-A):** Neue Bilder kommen zuerst nur nach Ansehen in eine Sendung; ein durchgefallenes Bild führt ohne automatisches Nachbestellen zu den festen Startbildern; das Outfit wird der Reihe nach aus der Garderobe gewählt.
 - **#594 (WE-A):** Vor dem Bau die Parameternamen bei GeoSphere Austria prüfen und einige Orte mit MET Norway vergleichen (kostenlos).
 - **#596 (HV-A):** Vor dem Bau den Abruf des Tagesartikels prüfen (kostenlos).
@@ -107,6 +109,6 @@ Annahme, bis Peter etwas anderes sagt: wie bei 1.6.5 ([Feinplanung 1.6.5](feinpl
 |---|---|
 | jetzt | Merge dieses Plans; Merge von PR #565 |
 | vor Welle 45 | Bau freigeben, mit oder ohne Dauerfreigabe zum Mergen |
-| vor Welle 46 | Versuch mit den OpenHands-Modellen (kostenloses Modell); Was bleibt bei #92 |
+| vor Welle 46 | Versuch mit den OpenHands-Modellen (kostenloses Modell); Was bleibt bei #92 (beides entschieden) |
 | vor Welle 47 | bezahlter Versuch für das Gruppenbild (#562) |
 | jederzeit, ohne Eile | Versuche am echten Konto für die Sandboxen (#586); wer die Sprichwörter prüft (#593) |
