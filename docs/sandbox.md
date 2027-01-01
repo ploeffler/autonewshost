@@ -70,6 +70,19 @@ H.264 kann PHP nicht selbst lesen: Die Standbilder kommen aus der Sandbox, ihrem
 4. Ergebnis holen: eine ZIP-Datei. Die KI-Kennzeichnung darin wird geprüft wie bei jedem anderen Weg.
 5. Aufräumen: Sitzung und Dateien werden beim Anbieter gelöscht, sobald die Medien gespeichert sind, der Lauf gescheitert ist oder abgebrochen wird. Klappt das Löschen nicht, versucht es der nächste Lauf wieder. Fragt einen Tag lang niemand nach einem Auftrag, wird er beendet und gelöscht.
 
+## Vorbereiten (Initialisieren)
+
+Wer nicht auf den ersten Auftrag warten will, richtet die Sandbox vorher ein: in den Einstellungen des Anbieters unter „Sandbox vorbereiten“. Vier Knöpfe, jeder mit eigenem Nonce und `manage_options`:
+
+- **Initialisieren** legt in kurzen Schritten an, was bleibt: bei Anthropic Umgebung und Agent, bei OpenAI das Skriptpaket als Vorlage und daraus eine vorgewärmte Sandbox. Ein Doppelklick legt nichts doppelt an: eine Sperre je Anbieter hält den zweiten Klick ab, und jeder Schritt prüft erst, was schon da ist. Nach den Schritten öffnet sich eine Sitzung ohne Auftrag, die zeigt, dass Umgebung und Agent zusammen arbeiten; sie wird sofort wieder geschlossen. Das kostet nach der Doku der Anbieter nichts (kein Modellaufruf, kein Container), ist an einem echten Konto aber noch nicht bestätigt.
+- **Neu aufbauen** entfernt das Alte und baut es neu auf; dafür und für das Entfernen braucht es das Kästchen zur Bestätigung. Läuft gerade ein Auftrag dieses Anbieters, verweigert das Plugin beides, damit kein Lauf ohne Umgebung bleibt.
+- **Entfernen** löscht nur, was dieses Plugin angelegt hat: Umgebung, Agent, Vorlage und die vorgewärmte Sandbox. Was Menschen dort selbst gebaut haben, bleibt.
+- **Probelauf** schickt einen festen Befehl durch die Sandbox: `install.py`, dann FFmpeg mit `drawtext`, libx264 und aac, die Schrift, die Stimme (piper) und die KI-Kennzeichnung in Bild und Metadaten. Er geht durch `Sandbox`, also gelten Grenzen und Kostenzählung; er steht als `sandbox_probe` in der Verbrauchsliste.
+
+Der Zustand steht an der Einstellung und in der Liste der Videowege: nicht initialisiert, wird eingerichtet, bereit seit …, veraltet, fehlgeschlagen mit Grund. „Veraltet“ heißt: Modell, Skript, Pakete oder Verbindung haben sich geändert. Der nächste Auftrag baut dann neu auf, bevor er startet.
+
+Ohne Initialisieren ändert sich nichts: der erste Auftrag richtet weiterhin selbst ein, was er braucht. Fehlt beim Anbieter später eines der Objekte (etwa nach einer Aufräumaktion dort), legt der Auftrag es einmal neu an und öffnet die Sitzung noch einmal; ein zweites Scheitern wird gemeldet. Grenzen und Preise bleiben, wie sie sind.
+
 ## Kostengrenzen
 
 | Grenze | Voreinstellung | Wenn sie erreicht ist |
