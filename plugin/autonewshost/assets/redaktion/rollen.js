@@ -150,10 +150,15 @@
 		const rest = data.ways.filter( ( way ) => ! chosen.includes( way.id ) );
 		const dirty = chosen.join( '|' ) !== data.chosen.join( '|' );
 
+		// React calls a ref with `null` when its element goes away, so a stale node never catches the focus.
 		const register = ( id, part, node ) => {
+			const parts = boxes.current[ id ] || {};
 			if ( node ) {
-				boxes.current[ id ] = { ...( boxes.current[ id ] || {} ), [ part ]: node };
+				parts[ part ] = node;
+			} else {
+				delete parts[ part ];
 			}
+			boxes.current[ id ] = parts;
 		};
 
 		// After a move the focus stays with the same way: on its first arrow that still works, else on its tick.
