@@ -93,7 +93,7 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 				}
 				$body = $content;
 				if ( ! empty( $args['filename'] ) ) {
-					file_put_contents( $args["filename"], $content );
+					file_put_contents( $args['filename'], $content );
 					$body = '';
 				}
 				return array(
@@ -172,9 +172,9 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_failed_start_shows_the_reason_without_the_key_and_try_again_creates_nothing_twice(): void {
-		$driver         = new Anthropic();
-		$this->refuse   = 400;
-		$view           = $this->prepare( $driver );
+		$driver       = new Anthropic();
+		$this->refuse = 400;
+		$view         = $this->prepare( $driver );
 		$this->assertSame( Prep::FAILED, $view['state'] );
 		$this->assertStringNotContainsString( 'test-key', $view['text'] );
 		$this->assertStringContainsString( 'Failed', $view['text'] );
@@ -282,7 +282,14 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_probe_stops_at_the_limit(): void {
-		update_option( Limits::OPTION, array( 'max_episode_usd' => 1.0, 'max_day_usd' => 0.0 ), false );
+		update_option(
+			Limits::OPTION,
+			array(
+				'max_episode_usd' => 1.0,
+				'max_day_usd'     => 0.0,
+			),
+			false
+		);
 		$this->expectException( RenderException::class );
 		( new Probe() )->run( new Anthropic() );
 	}
@@ -303,12 +310,12 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 	 * @param string|null $words Words in the metadata; null for the right ones.
 	 */
 	private function zip( ?string $words = null ): string {
-		$label = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
+		$label   = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
 		$words ??= (string) $label['description'];
-		$script   = $this->probe_plan();
-		$still    = $this->still();
-		$target   = tempnam( get_temp_dir(), 'anh' );
-		$archive  = new ZipArchive();
+		$script = $this->probe_plan();
+		$still  = $this->still();
+		$target = tempnam( get_temp_dir(), 'anh' );
+		$archive = new ZipArchive();
 		$archive->open( $target, ZipArchive::OVERWRITE );
 		$archive->addFromString( 'receipt.json', (string) wp_json_encode( array( 'plan' => md5( $script . '|' . $label['overlay'] . '|' . $label['description'] ) ) ) );
 		for ( $number = 1; $number <= 5; $number++ ) {
@@ -333,9 +340,9 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 	 * A black picture with a white patch where Proof::labelled() looks for the box.
 	 */
 	private function still(): string {
-		$image  = imagecreatetruecolor( 1280, 720 );
-		$black  = imagecolorallocate( $image, 0, 0, 0 );
-		$white  = imagecolorallocate( $image, 255, 255, 255 );
+		$image = imagecreatetruecolor( 1280, 720 );
+		$black = imagecolorallocate( $image, 0, 0, 0 );
+		$white = imagecolorallocate( $image, 255, 255, 255 );
 		imagefilledrectangle( $image, 0, 0, 1279, 719, $black );
 		imagefilledrectangle( $image, 1180, 660, 1215, 680, $white );
 		ob_start();
