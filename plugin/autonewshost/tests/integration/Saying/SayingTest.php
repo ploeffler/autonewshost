@@ -16,6 +16,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Redaktion\Areas;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Saying\Checks;
 use Autonewshost\Saying\Import;
@@ -463,4 +464,10 @@ class SayingTest extends WP_UnitTestCase {
 		$picked = Pick::choose( $all, Pick::BY_DATE, 365, new \DateTimeImmutable( '2027-03-01 06:00:00', new \DateTimeZone( 'Europe/Berlin' ) ), 'de' );
 		$this->assertSame( $dated, $picked?->id );
 	}
+
+        public function test_the_workspace_offers_the_sayings_of_the_day(): void {
+                $areas = Areas::all();
+                $this->assertArrayHasKey( \Autonewshost\Saying\Module::AREA, $areas );
+                $this->assertTrue( $areas[ \Autonewshost\Saying\Module::AREA ]['nav'] );
+        }
 }
