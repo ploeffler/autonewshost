@@ -226,6 +226,46 @@ class VideoModelsTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_the_card_of_the_avatar_service_names_the_length_limit(): void {
+		$this->producer();
+		$card = Models::card(
+			AvatarRenderer::ID,
+			array(),
+			array(
+				'model' => TwoModelSoundDriver::OTHER,
+				'size'  => '',
+			),
+			'website',
+			true
+		);
+
+		$this->assertSame(
+			array(
+				'seconds' => 30,
+				'known'   => true,
+			),
+			$card['limit'],
+			'The card names how long one section may be with the model that counts.'
+		);
+	}
+
+	public function test_the_model_that_counts_is_named_also_when_it_is_the_websites(): void {
+		$this->producer();
+
+		$this->assertSame( MockSoundDriver::MODEL, Models::effective( $this->show_array( $this->show ), AvatarRenderer::ID ), 'Without a choice of its own the show names the model of the website.' );
+
+		$this->confirm_other();
+		Models::save_show( $this->show, array( AvatarRenderer::ID => array( 'model' => TwoModelSoundDriver::OTHER ) ) );
+		$this->assertSame( TwoModelSoundDriver::OTHER, Models::effective( $this->show_array( $this->show ), AvatarRenderer::ID ) );
+		$this->assertSame( '', Models::effective( $this->show_array( $this->show ), 'local' ), 'A way without a model has none.' );
+	}
+
+	public function test_the_openhands_way_has_a_model_and_takes_a_typed_name_without_a_list(): void {
+		$this->assertSame( Models::AGENT, Models::kind( 'openhands' ), 'OpenHands is a way with a model of its own.' );
+		$this->assertSame( '', Models::refusal( 'openhands', 'qwen/qwen3-coder', '' ), 'A server that names no models leaves the typed name usable, as under "Connections".' );
+		$this->assertSame( array(), Models::openhands()['models'], 'Without a list there is nothing to offer.' );
+	}
+
 	public function test_only_a_way_with_a_model_has_a_card(): void {
 		$this->assertSame( Models::VIDEO, Models::kind( AvatarRenderer::ID ) );
 		$this->assertSame( Models::AGENT, Models::kind( 'sandbox-anthropic' ) );

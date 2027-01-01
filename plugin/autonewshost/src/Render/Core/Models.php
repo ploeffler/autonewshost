@@ -140,6 +140,23 @@ final class Models {
 	}
 
 	/**
+	 * The model that counts for one way of a show, also when the website's one counts.
+	 *
+	 * @param array<string,mixed> $show Show as Template::get() returns it.
+	 * @param string              $way  Way id.
+	 */
+	public static function effective( array $show, string $way ): string {
+		$chosen = self::for_show( $show, $way )['model'];
+		if ( '' !== $chosen ) {
+			return $chosen;
+		}
+		if ( self::VIDEO === self::kind( $way ) ) {
+			return (string) Config::model();
+		}
+		return self::AGENT === self::kind( $way ) ? self::site_agent( $way ) : '';
+	}
+
+	/**
 	 * What kind of model a way has: VIDEO, AGENT or nothing for a way without one.
 	 *
 	 * @param string $way Way id.
@@ -385,8 +402,8 @@ final class Models {
 	private static function openhands_options( int $newsroom ): array {
 		$options = array();
 		foreach ( self::openhands( $newsroom )['models'] as $id => $entry ) {
-			$refusal = self::openhands_refusal( (string) $id, $newsroom );
-			$free    = null !== ( $entry['price'] ?? null );
+			$refusal   = self::openhands_refusal( (string) $id, $newsroom );
+			$free      = null !== ( $entry['price'] ?? null );
 			$options[] = array(
 				'id'     => (string) $id,
 				'label'  => (string) ( $entry['name'] ?? $id ) . ' · ' . ( $free ? __( 'free at the moment', 'autonewshost' ) : __( 'price unknown', 'autonewshost' ) ),

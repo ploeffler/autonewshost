@@ -483,7 +483,19 @@ audio.anh-s-media { background: none; }
 			}
 		}
 		if ( production && production.name ) {
-			lines.push( production.way ? sprintf( __( 'Video: %1$s over %2$s.', 'autonewshost' ), production.name, production.way ) : sprintf( __( 'Video: %s.', 'autonewshost' ), production.name ) );
+			if ( ! production.way ) {
+				lines.push( sprintf( __( 'Video: %s.', 'autonewshost' ), production.name ) );
+			} else if ( production.model ) {
+				lines.push( sprintf(
+					/* translators: 1: name, 2: way to the video, 3: model. */
+					__( 'Video: %1$s over %2$s with model %3$s.', 'autonewshost' ),
+					production.name,
+					production.way,
+					production.model
+				) );
+			} else {
+				lines.push( sprintf( __( 'Video: %1$s over %2$s.', 'autonewshost' ), production.name, production.way ) );
+			}
 			if ( production.reason ) {
 				lines.push( production.reason );
 			}
