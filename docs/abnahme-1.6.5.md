@@ -99,6 +99,14 @@ Wo Kosten entstehen können, vorher die Tagesgrenze eintragen und die Datenbank 
 
 ## Offen
 
-- **Version:** `Stable tag`, Plugin-Kopf und `ANH_VERSION` stehen weiter auf 1.6; R-A und ANH-MERGE setzen sie mit dem Versions-PR auf 1.6.5.
+- **Version:** `Stable tag`, Plugin-Kopf und `ANH_VERSION` stehen mit dem Versions-PR #587 (R-A) auf 1.6.5; Tag `v1.6.5` und Release legt `release.yml` beim Merge dieses PR an.
 - **Issue #552** bleibt bis Peters Abnahme offen; dieser PR schließt es nicht (`Refs #552`).
 - **Unerprobte Wege:** siehe oben; die Kennzeichnung entfällt erst nach dem jeweiligen Versuch.
+
+## Nachtrag R-A: Version gesetzt (01.01.2027, PR #587)
+
+- `1.6.5` an den vier Stellen: Plugin-Kopf, `ANH_VERSION`, `Stable tag` und der Changelog-Abschnitt `= 1.6.5 =`.
+- `Project-Id-Version: Autonewshost 1.6.5` im `.pot` und in allen 25 `.po`; alle `.mo` mit GNU `msgfmt` über `bin/make-mo.sh` neu gebaut.
+- Prüfbericht `bin/verify.sh`: Lint und Unit-Tests grün; die WP-Testsuite läuft in der CI, weil `WP_TESTS_DIR` lokal nicht gesetzt ist.
+- Nicht geprüft: ein Update einer gefüllten Installation von 1.6 auf 1.6.5 (siehe „Bekannte Grenzen“) und alle echten Dienste.
+- Die Veröffentlichung selbst (Tag `v1.6.5`, Release mit beiden ZIPs) macht der Merge dieses PR über `release.yml`, nicht der PR.
