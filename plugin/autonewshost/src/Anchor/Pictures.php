@@ -406,6 +406,9 @@ final class Pictures {
 	 */
 	private static function request( array $draft, array $input ) {
 		$kind = NewsroomGuard::text( $input['kind'] ?? '' );
+		if ( Probe::KIND === $kind ) {
+			return Probe::request( $draft, $input ); // The trial in a studio, see Probe.
+		}
 		if ( ! in_array( $kind, Prompts::KINDS, true ) ) {
 			return NewsroomGuard::invalid( array( __( 'There is no such picture.', 'autonewshost' ) ) );
 		}

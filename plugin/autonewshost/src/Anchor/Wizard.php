@@ -197,7 +197,7 @@ final class Wizard {
 			$id,
 			static function ( array $draft ) use ( $actor, $input ) {
 				$errors  = array();
-				$changes = self::texts( $draft, $input, $errors ) + self::choices( $actor, $draft, $input, $errors );
+				$changes = self::texts( $draft, $input, $errors ) + self::choices( $actor, $draft, $input, $errors ) + self::pictures( $draft, $input, $errors );
 				if ( $errors ) {
 					return NewsroomGuard::invalid( $errors );
 				}
@@ -283,6 +283,41 @@ final class Wizard {
 			$changes['look'] = $look;
 		}
 		return $changes;
+	}
+
+	/**
+	 * Pictures of an import for save(): `pictures` with `id` of the attachment and `role` (front,
+	 * side or full, empty for a further picture of the person).
+	 *
+	 * @param array<string,mixed> $draft  Draft.
+	 * @param array<string,mixed> $input  Input.
+	 * @param string[]            $errors Messages; added to.
+	 * @return array<string,mixed> Changes.
+	 */
+	private static function pictures( array $draft, array $input, array &$errors ): array {
+		$chosen = is_array( $input['pictures'] ?? null ) ? $input['pictures'] : array();
+		$first  = 0;
+		$change = array(
+			'pictures' => array(),
+			'figure'   => array(),
+		);
+		foreach ( $chosen as $picture ) {
+			$image = absint( is_array( $picture ) ? ( $picture['id'] ?? 0 ) : 0 );
+			if ( ! $image || ! wp_attachment_is_image( $image ) ) {
+				$errors[] = __( 'One of the pictures does not exist any more. Upload it again.', 'autonewshost' );
+				continue;
+			}
+			$role                         = NewsroomGuard::text( is_array( $picture ) ? ( $picture['role'] ?? '' ) : '' );
+			$first                        = $first ? $first : $image;
+			$change['pictures'][ $image ] = Pictures::UPLOAD;
+			if ( in_array( $role, Figure::ROLES, true ) ) {
+				$change['figure'][ $role ] = $image;
+			}
+		}
+		if ( ! $draft['picture'] && $first ) {
+			$change['picture'] = $first;
+		}
+		return $change;
 	}
 
 	/**
@@ -632,12 +667,17 @@ final class Wizard {
 	 */
 	private static function describe( Actor $actor, array $draft ): array {
 		$member   = $draft['member_id'] ? Repository::member( $draft['member_id'] ) : null;
+		$figure   = Draft::figure( $draft );
+		$checks   = Checks::of( $draft );
 		$pictures = array();
 		foreach ( Pictures::all( $draft ) as $id => $kind ) {
+			$role       = (string) array_search( $id, $figure, true );
 			$pictures[] = array(
-				'id'   => $id,
-				'kind' => $kind,
-				'url'  => (string) wp_get_attachment_image_url( $id, 'large' ),
+				'id'    => $id,
+				'kind'  => $kind,
+				'role'  => $role,
+				'url'   => (string) wp_get_attachment_image_url( $id, 'large' ),
+				'check' => $checks[ $id ] ?? null,
 			);
 		}
 		$prompts = array();
@@ -694,6 +734,15 @@ final class Wizard {
 			'figure'          => (object) Draft::figure( $draft ),
 			'lora'            => Loras::describe( Lora::of_draft( $draft ) ),
 			'lora_form'       => Loras::form(),
+			'todo'            => array(
+				'front' => Checks::todo( Figure::FRONT ),
+				'side'  => Checks::todo( Figure::SIDE ),
+				'full'  => Checks::todo( Figure::FULL ),
+				''      => Checks::todo( '' ),
+			),
+			'missing'         => $draft['member_id'] ? Missing::of( (int) $draft['member_id'] ) : array(),
+			'import_prompt'   => Prompts::import_text( $draft ),
+			'studios'         => Probe::studios(),
 			'limits'          => array(
 				'field'  => Prompts::MAX_FIELD,
 				'prompt' => Prompts::MAX_PROMPT,
