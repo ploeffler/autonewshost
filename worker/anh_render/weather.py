@@ -25,6 +25,10 @@ HEADINGS = {
     "de": ("Heute", "Die nächsten Tage in %s"),
     "en": ("Today", "The next days in %s"),
 }
+GUST = {
+    "de": "Böen",
+    "en": "Gusts",
+}
 PLAIN = {
     "de": ("Heute", "Die nächsten Tage"),
     "en": ("Today", "The next days"),
@@ -61,6 +65,7 @@ def _map(draw, data, size, job, bottom):
     """The places on a plain field, each with its symbol, its name and its temperature."""
     width = size[0]
     _heading(draw, job, 0)
+    words = GUST.get(job.language, GUST["en"])
     top = 190
     draw.rounded_rectangle((MARGIN, top - 16, width - MARGIN, bottom + 16), radius=16, outline=SOFT, width=2)
     # Room for the symbol above and the name below, so no label leaves the field.
@@ -72,6 +77,8 @@ def _map(draw, data, size, job, bottom):
         symbol(draw, place["symbol"], (x, y - 30), 28, job.accent_color)
         draw.text((x, y + 14), _degree(place["temp"]), font=_font(34, True), fill=INK, anchor="ma")
         draw.text((x, y + 58), place["name"], font=_font(26), fill=SOFT, anchor="ma")
+        if place["gust"] is not None and place["gust"] > (place["wind"] or 0):
+            draw.text((x, y + 90), f"{words} {_number(place['gust'])}", font=_font(22), fill=SOFT, anchor="ma")
 
 
 def _days(draw, data, size, job, bottom):
@@ -99,8 +106,8 @@ def _days(draw, data, size, job, bottom):
         draw.text((middle, box[1] + room * 0.67), _degree(day["tmin"]), font=_font(26), fill=SOFT, anchor="ma")
         if (day["rain"] or 0) > 0:
             draw.text((middle, box[1] + room * 0.78), f"{_number(day['rain'])} l/m²", font=_font(22), fill=SOFT, anchor="ma")
-        if day["gust"] is not None:
-            draw.text((middle, box[1] + room * 0.89), f"{_number(day['gust'])} km/h", font=_font(22), fill=SOFT, anchor="ma")
+        if day["gust"] is not None and day["gust"] > (day["wind"] or 0):
+            draw.text((middle, box[1] + room * 0.89), f"{GUST.get(job.language, GUST['en'])} {_number(day['gust'])} km/h", font=_font(22), fill=SOFT, anchor="ma")
 
 
 def _footer(draw, data, size):

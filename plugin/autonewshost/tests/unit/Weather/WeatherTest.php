@@ -200,4 +200,190 @@ final class WeatherTest extends TestCase {
 		$answer = MetNorway::read( self::PLACE, '{"properties":{"timeseries":[]}}', time() );
 		$this->assertInstanceOf( \WP_Error::class, $answer );
 	}
+
+	/**
+	 * A day with the change of the clocks has 23 or 25 hours and still counts as one day.
+	 */
+	public function test_a_day_with_the_change_of_the_clocks_is_one_day(): void {
+		$hours = array();
+		$start = (int) strtotime( '2027-03-26T23:00:00Z' );
+		// From the local midnight of 27 March to the end of 29 March: 24, 23 and 24 hours.
+		for ( $number = 0; $number < 71; $number++ ) {
+			$hours[] = array(
+				'time'   => $start + $number * HOUR_IN_SECONDS,
+				'temp'   => 5.0,
+				'wind'   => 10.0,
+				'gust'   => null,
+				'rain'   => 0.0,
+				'symbol' => 'cloudy',
+			);
+		}
+		$forecast = new Forecast( self::PLACE, 'Test', 'Test', $start, $hours );
+		$days     = $forecast->days( new \DateTimeImmutable( '2027-03-26T23:30:00Z' ), 3 );
+		$this->assertSame( array( '2027-03-27', '2027-03-28', '2027-03-29' ), array_column( $days, 'date' ) );
+		$this->assertSame( array( 24, 23, 24 ), array_column( $days, 'hours' ) );
+	}
+
+	/**
+	 * A place in Austria is asked at the Austrian service; if it does not answer, MET Norway speaks,
+	 * and then without gusts.
+	 */
+	public function test_an_austrian_place_falls_back_without_gusts(): void {
+		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\when( 'set_transient' )->justReturn( true );
+		$met     = new CountingService( $this->forecast() );
+		$failing = new FailingService();
+		$fetcher = new Fetcher( $met, $failing );
+		$place   = array(
+			'id'      => 'wien',
+			'name'    => 'Wien',
+			'lat'     => 48.2082,
+			'lon'     => 16.3738,
+			'country' => 'AT',
+		);
+		$forecast = $fetcher->forecast( $place, new \DateTimeImmutable( '2027-01-01T12:00:00Z' ) );
+		$this->assertInstanceOf( Forecast::class, $forecast );
+		$this->assertSame( 1, $failing->calls );
+		$this->assertSame( 1, $met->calls );
+		$this->assertSame( MetNorway::NAME, $forecast->service );
+		$this->assertNull( $forecast->today( new \DateTimeImmutable( '2027-01-01T12:00:00Z' ) )['gust'] );
+	}
+
+	/**
+	 * Within the validity of an answer the service is not asked again.
+	 */
+	public function test_an_answer_within_its_validity_is_not_asked_again(): void {
+		$store = array();
+		Functions\when( 'get_transient' )->alias( static fn( string $key ) => $store[ $key ] ?? false );
+		Functions\when( 'set_transient' )->alias(
+			static function ( string $key, $value ) use ( &$store ): bool {
+				$store[ $key ] = $value;
+				return true;
+			}
+		);
+		$service = new CountingService( $this->forecast() );
+		$fetcher = new Fetcher( $service, $service );
+		$place   = array(
+			'id'      => 'wien',
+			'name'    => 'Wien',
+			'lat'     => 48.2082,
+			'lon'     => 16.3738,
+			'country' => 'AT',
+		);
+		$now     = new \DateTimeImmutable( '2027-01-01T12:00:00Z' );
+		$this->assertInstanceOf( Forecast::class, $fetcher->forecast( $place, $now ) );
+		$this->assertInstanceOf( Forecast::class, $fetcher->forecast( $place, $now ) );
+		$this->assertSame( 1, $service->calls );
+	}
+
+	/**
+	 * The Austrian service answers with a GeoJSON. Its shape follows the documentation of the service;
+	 * the service could not be reached from the sandbox on 1 January 2027, so these values are made up.
+	 */
+	public function test_the_austrian_answer_is_read_with_gusts(): void {
+		$times = array( '2027-01-01T12:00:00+00:00', '2027-01-01T13:00:00+00:00', '2027-01-01T14:00:00+00:00', '2027-01-01T15:00:00+00:00', '2027-01-01T16:00:00+00:00', '2027-01-01T17:00:00+00:00' );
+		$body  = (string) json_encode(
+			array(
+				'features' => array(
+					array(
+						'properties' => array(
+							'reference_time' => '2027-01-01T10:00:00+00:00',
+							'timestamps'     => $times,
+							'parameters'     => array(
+								'2t'   => array(
+									'unit' => '°C',
+									'data' => array( 5.4, 5.6, 6.0, 6.2, 5.9, 5.1 ),
+								),
+								'10u'  => array(
+									'unit' => 'm/s',
+									'data' => array( 3.0, 3.0, 3.0, 3.0, 3.0, 3.0 ),
+								),
+								'10v'  => array(
+									'unit' => 'm/s',
+									'data' => array( 4.0, 4.0, 4.0, 4.0, 4.0, 4.0 ),
+								),
+								'10fg' => array(
+									'unit' => 'm/s',
+									'data' => array( 19.7, 19.7, 18.0, 18.0, 17.0, 16.0 ),
+								),
+								'rr'   => array(
+									'unit' => 'mm',
+									'data' => array( 0.0, 0.4, 0.0, 0.0, 0.0, 0.0 ),
+								),
+								'tcc'  => array(
+									'unit' => '%',
+									'data' => array( 90.0, 90.0, 40.0, 10.0, 10.0, 20.0 ),
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+		$forecast = \Autonewshost\Weather\Geosphere::read( self::PLACE, $body, (int) strtotime( '2027-01-01T11:00:00Z' ) );
+		$this->assertInstanceOf( Forecast::class, $forecast );
+		$this->assertSame( \Autonewshost\Weather\Geosphere::NAME, $forecast->service );
+		// Wind as the length of its two parts, gusts as the service gives them.
+		$this->assertEqualsWithDelta( 18.0, $forecast->hours[0]['wind'], 0.1 );
+		$this->assertEqualsWithDelta( 70.9, (float) $forecast->hours[0]['gust'], 0.2 );
+		$this->assertSame( 'showers', $forecast->hours[1]['symbol'] );
+		$this->assertSame( 'clear', $forecast->hours[3]['symbol'] );
+	}
+}
+
+if ( ! class_exists( 'Autonewshost\\Weather\\Tests\\CountingService', false ) ) {
+	/**
+	 * A service that counts how often it is asked.
+	 */
+	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+	final class CountingService {
+
+		/**
+		 * How often the service was asked.
+		 */
+		public int $calls = 0;
+
+		/**
+		 * Constructor.
+		 *
+		 * @param Forecast $forecast What the service answers.
+		 */
+		public function __construct( private readonly Forecast $forecast ) {}
+
+		/**
+		 * The answer.
+		 *
+		 * @param array<string,mixed> $place Place.
+		 * @param \DateTimeImmutable  $now   Time.
+		 * @return Forecast
+		 */
+		public function forecast( array $place, \DateTimeImmutable $now ): Forecast {
+			++$this->calls;
+			return $this->forecast;
+		}
+	}
+
+	/**
+	 * A service that does not answer.
+	 */
+	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+	final class FailingService {
+
+		/**
+		 * How often the service was asked.
+		 */
+		public int $calls = 0;
+
+		/**
+		 * The answer: a failure.
+		 *
+		 * @param array<string,mixed> $place Place.
+		 * @param \DateTimeImmutable  $now   Time.
+		 * @return \WP_Error
+		 */
+		public function forecast( array $place, \DateTimeImmutable $now ) {
+			++$this->calls;
+			return new \WP_Error( 'anh_weather_unreachable', 'not reachable' );
+		}
+	}
 }
