@@ -42,6 +42,7 @@ final class Module {
 		Meldungsclip::class,
 		Newsletter::class,
 		LayoutRest::class,
+		Produktion::class,
 	);
 
 	/**

@@ -1621,6 +1621,8 @@
 				member.can.edit && presenter && el( PersonStyle, { member, onSaved: setChanged } ),
 				// From stimme.js.
 				api.VoiceSettings && el( api.VoiceSettings, { member, onSaved: setChanged } ),
+				// From rollen.js: with which ways the videos of the newsroom are made.
+				api.ProductionWays && el( api.ProductionWays, { member } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && member.figure && el( DigitalFigure, { member, onSaved: setChanged } ),
 				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),

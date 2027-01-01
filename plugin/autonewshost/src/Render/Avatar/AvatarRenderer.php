@@ -27,6 +27,7 @@ use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Render\Local\Text;
 use Autonewshost\Render\Sandbox\Editor;
+use Autonewshost\Show\Template;
 use Autonewshost\Usage\Budget;
 
 defined( 'ABSPATH' ) || exit;
@@ -342,7 +343,7 @@ class AvatarRenderer implements Contract {
 	}
 
 	/**
-	 * Whether another renderer could take an episode right now.
+	 * Whether another renderer could take an episode right now, within the ways its show allows.
 	 *
 	 * @param int  $episode_id Episode.
 	 * @param bool $several    Whether several people speak.
@@ -350,7 +351,9 @@ class AvatarRenderer implements Contract {
 	public static function another( int $episode_id, bool $several ): bool {
 		$episode = Episode::load( $episode_id );
 		$tries   = (array) ( State::read( $episode_id )['tries'] ?? array() );
-		foreach ( Renderers::all() as $id => $other ) {
+		// The show counts: what its newsroom left out must not come back as a stand-in.
+		$show = $episode ? Template::get( $episode->show_id ) : array();
+		foreach ( Renderers::all( $show ) as $id => $other ) {
 			if ( self::ID !== $id && ( $tries[ $id ] ?? 0 ) < Runner::ATTEMPTS_PER_RENDERER
 				&& ( ! $several || $other instanceof SeveralSpeakers )
 				&& Runner::suits( $other, $episode ) && '' === Runner::refuses( $other, $episode ) && $other->available()->ok ) {

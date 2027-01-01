@@ -17,6 +17,7 @@ use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Core\Ways;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 use Autonewshost\Show\Scenes;
@@ -27,8 +28,9 @@ use Autonewshost\Startbild\Settings as PictureSettings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * First the avatar service, else OpenHands, as for short videos. The way is chosen with the
- * price; a clip that was paid at one is never ordered at the other.
+ * First the avatar service, else OpenHands, as for short videos, unless the newsroom chose ways
+ * of its own (Ways). The way is chosen with the price; a clip that was paid at one is never
+ * ordered at the other.
  */
 final class Way {
 
@@ -66,13 +68,17 @@ final class Way {
 		if ( ! $person || $person->newsroom_id !== $newsroom || ! $person->active ) {
 			return $this->none( __( 'Choose a presenter of this newsroom.', 'autonewshost' ) );
 		}
-		$picture = $this->picture( $newsroom, (int) $record['person'], (int) $record['studio'], $record['format'] );
-		$avatar  = $this->avatar( (int) $record['person'], $record, $picture['path'] );
-		if ( is_array( $avatar ) ) {
+		$picture  = $this->picture( $newsroom, (int) $record['person'], (int) $record['studio'], $record['format'] );
+		$chosen   = Ways::chosen_for_newsroom( $newsroom );
+		$avatar   = self::wants( $chosen, self::AVATAR )
+			? $this->avatar( (int) $record['person'], $record, $picture['path'] )
+			: __( 'This newsroom does not use the avatar service for videos.', 'autonewshost' );
+		$renderer = $this->renderer( $chosen );
+		$first    = self::first( $chosen, is_array( $avatar ), $renderer );
+		if ( self::AVATAR === $first ) {
 			return $this->offer( $record, $avatar + array( 'way' => self::AVATAR ), $picture );
 		}
-		$renderer = $this->renderer();
-		if ( $renderer ) {
+		if ( self::OPENHANDS === $first && $renderer ) {
 			$offer = array(
 				'way'      => self::OPENHANDS,
 				'estimate' => null,
@@ -84,28 +90,84 @@ final class Way {
 			sprintf(
 				/* translators: %s: reason why the avatar service cannot be used. */
 				__( 'No way to make a video is set up. %s', 'autonewshost' ),
-				$avatar
+				is_array( $avatar ) ? __( 'The avatar service is set up, but this newsroom allows no way that makes clips.', 'autonewshost' ) : $avatar
 			)
 		);
 	}
 
 	/**
-	 * The OpenHands renderer, if it can work now.
+	 * A renderer that makes clips and can work now.
+	 *
+	 * @param string[] $chosen Choice of the newsroom in its order; empty for all ways. A running job
+	 *                         calls this without it, so that it keeps the way it went.
 	 */
-	public function renderer(): ?Renderer {
+	public function renderer( array $chosen = array() ): ?Renderer {
+		$ids       = self::clip_ids();
+		$renderers = Renderers::all();
+		if ( $chosen ) {
+			// In the order of the choice; a way that cannot make a clip stays out.
+			$allowed = array();
+			foreach ( $chosen as $id ) {
+				if ( isset( $renderers[ $id ] ) && in_array( $id, $ids, true ) ) {
+					$allowed[ $id ] = $renderers[ $id ];
+				}
+			}
+			$renderers = $allowed;
+		}
+		foreach ( $renderers as $renderer ) {
+			if ( in_array( $renderer->id(), $ids, true ) && $renderer->available()->ok ) {
+				return $renderer;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Ids of the renderers that make the clip of a single story when the avatar service cannot.
+	 *
+	 * @return string[]
+	 */
+	public static function clip_ids(): array {
 		/**
 		 * Filters the ids of the renderers that make the clip of a single story when the avatar
 		 * service cannot.
 		 *
 		 * @param string[] $ids Default: OpenHands.
 		 */
-		$ids = (array) apply_filters( 'anh_clip_renderers', array( self::OPENHANDS ) );
-		foreach ( Renderers::all() as $renderer ) {
-			if ( in_array( $renderer->id(), $ids, true ) && $renderer->available()->ok ) {
-				return $renderer;
+		return (array) apply_filters( 'anh_clip_renderers', array( self::OPENHANDS ) );
+	}
+
+	/**
+	 * Whether a choice allows a way; without a choice all of them are allowed.
+	 *
+	 * @param string[] $chosen Choice of the newsroom, empty for the website's.
+	 * @param string   $way    Way.
+	 */
+	private static function wants( array $chosen, string $way ): bool {
+		return ! $chosen || in_array( $way, $chosen, true );
+	}
+
+	/**
+	 * Which way comes first: the avatar service, a renderer for clips, or none.
+	 *
+	 * @param string[]      $chosen   Choice of the newsroom, empty for the website's order.
+	 * @param bool          $avatar   Whether the avatar service can make the clip now.
+	 * @param Renderer|null $renderer Renderer for clips that can work, null if there is none.
+	 * @return string self::AVATAR, self::OPENHANDS or empty.
+	 */
+	private static function first( array $chosen, bool $avatar, ?Renderer $renderer ): string {
+		if ( ! $chosen ) {
+			return $avatar ? self::AVATAR : ( $renderer ? self::OPENHANDS : '' );
+		}
+		foreach ( $chosen as $id ) {
+			if ( self::AVATAR === $id && $avatar ) {
+				return self::AVATAR;
+			}
+			if ( $renderer && $renderer->id() === $id ) {
+				return self::OPENHANDS;
 			}
 		}
-		return null;
+		return '';
 	}
 
 	/**

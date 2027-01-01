@@ -12,6 +12,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Components add their renderer with `anh_renderers`. The first available one in the
  * preferred order takes a job; the next one is the fallback.
+ *
+ * With a show, only the ways its newsroom allows are there, in the order it chose (Ways).
+ * Without one every way stays: tracking and stopping a running job needs the way it went.
  */
 final class Renderers {
 
@@ -44,20 +47,24 @@ final class Renderers {
 				$found[ $renderer->id() ] = $renderer;
 			}
 		}
+		// A newsroom or show with a choice of its own also says in which order.
+		$chosen = Ways::chosen( $show );
+		$picked = get_option( self::ORDER_OPTION );
 		/**
 		 * Filters the preferred order of renderer ids; others follow as they were added.
 		 *
-		 * @param string[]            $order Default: the chosen order, else OpenHands, then directly on this server.
+		 * @param string[]            $order Default: the choice of the newsroom or show, else the chosen
+		 *                                   order, else OpenHands, then directly on this server.
 		 * @param array<string,mixed> $show  Show.
 		 */
-		$chosen  = get_option( self::ORDER_OPTION );
-		$order   = (array) apply_filters( 'anh_renderer_order', is_array( $chosen ) && $chosen ? $chosen : self::DEFAULT_ORDER, $show );
+		$order   = (array) apply_filters( 'anh_renderer_order', $chosen ? $chosen : ( is_array( $picked ) && $picked ? $picked : self::DEFAULT_ORDER ), $show );
 		$ordered = array();
 		foreach ( $order as $id ) {
 			if ( is_string( $id ) && isset( $found[ $id ] ) ) {
 				$ordered[ $id ] = $found[ $id ];
 			}
 		}
-		return $ordered + $found;
+		// Not chosen means not used, not even as a stand-in: what the choice leaves out stays out.
+		return Ways::only( $ordered + $found, $chosen );
 	}
 }

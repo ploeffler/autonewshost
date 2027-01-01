@@ -1,0 +1,57 @@
+{
+ "translation-revision-date": "2027-01-01T00:00:00+00:00",
+ "generator": "WP-CLI/3.0.1",
+ "source": "assets/redaktion/rollen.js",
+ "domain": "messages",
+ "locale_data": {
+  "messages": {
+   "": {
+    "domain": "messages",
+    "lang": "de_AT",
+    "plural-forms": "nplurals=2; plural=(n != 1);"
+   },
+   "costs money for every video": [
+    "kostet je Video Geld"
+   ],
+   "costs nothing per video": [
+    "kostet je Video nichts"
+   ],
+   "cannot make short videos or clips": [
+    "kann keine Kurzvideos und Clips"
+   ],
+   "Only an administrator may switch it on.": [
+    "Nur die Administration kann ihn einschalten."
+   ],
+   "Saved.": [
+    "Gespeichert."
+   ],
+   "How the videos are made": [
+    "Womit die Videos entstehen"
+   ],
+   "This newsroom uses its own choice: the first way that can makes the video, the next one takes over.": [
+    "Diese Redaktion nutzt ihre eigene Auswahl: Der erste Weg, der kann, macht das Video, der nächste übernimmt."
+   ],
+   "Without a choice of its own this newsroom uses what the page \"Connections\" sets for the whole site.": [
+    "Ohne eigene Auswahl nutzt diese Redaktion, was die Seite „Verbindungen“ für die ganze Website einstellt."
+   ],
+   "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either.": [
+    "Zugänge, Preise und Grenzen bleiben bei der Administration unter „Verbindungen“. Was nicht gewählt ist, wird auch nicht als Ersatz benutzt."
+   ],
+   "Save the order": [
+    "Reihenfolge speichern"
+   ],
+   "Back to the website's choice": [
+    "Zurück zur Auswahl der Website"
+   ],
+   "It can be changed by those who manage staff.": [
+    "Ändern können es die, die Mitarbeiter verwalten."
+   ],
+   "Move %s up": [
+    "%s nach oben"
+   ],
+   "Move %s down": [
+    "%s nach unten"
+   ]
+  }
+ }
+}

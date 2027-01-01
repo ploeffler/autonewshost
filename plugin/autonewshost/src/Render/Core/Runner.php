@@ -155,7 +155,8 @@ final class Runner {
 			}
 			list( $renderer, $remote ) = $submitted;
 		} else {
-			$renderer = $renderers[ (string) $job['renderer'] ] ?? null;
+			// A job that runs is finished on its way, even if the way was deselected meanwhile.
+			$renderer = Renderers::all()[ (string) $job['renderer'] ] ?? null;
 			if ( ! $renderer ) {
 				throw new RenderException( 'The renderer is not available any more.' );
 			}

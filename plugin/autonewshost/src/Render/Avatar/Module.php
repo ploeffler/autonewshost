@@ -13,6 +13,7 @@ use Autonewshost\Data\Jobs;
 use Autonewshost\Data\Schema;
 use Autonewshost\Render\Core\Availability;
 use Autonewshost\Render\Core\Queue;
+use Autonewshost\Render\Core\Ways;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Sandbox\Editor;
 
@@ -73,14 +74,15 @@ final class Module {
 	}
 
 	/**
-	 * Filter `anh_renderer_order`: a set up avatar service comes first for videos.
+	 * Filter `anh_renderer_order`: a set up avatar service comes first for videos, unless the
+	 * newsroom or show put it somewhere itself.
 	 *
 	 * @param mixed $order Ids.
 	 * @param mixed $show  Show.
 	 * @return mixed
 	 */
 	public static function order( $order, $show = array() ) {
-		if ( '' !== Config::missing() || Availability::AUDIO === apply_filters( 'anh_render_format', Availability::VIDEO, $show ) ) {
+		if ( '' !== Config::missing() || Ways::chosen( (array) $show ) || Availability::AUDIO === apply_filters( 'anh_render_format', Availability::VIDEO, $show ) ) {
 			return $order;
 		}
 		return array_merge( array( AvatarRenderer::ID ), (array) $order );
