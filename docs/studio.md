@@ -58,6 +58,22 @@ Ein **Startbild** zeigt eine Person der Sendung in einer Szene des Studios. Dami
 
 Für andere Teile des Plugins liefert `Startbild\Pictures::find( $show, $scene, $format )` Person, Bild und Zustand, ohne Bild den Zustand `missing`.
 
+## Das Bild im Formular
+
+Die Seite eines Studios zeigt oben das Studiobild mit den Flächen für Figur, Überschrift, Quellen, Untertitel, Logo, Sendername und KI-Kennzeichnung. Ein Klick auf eine Fläche und dann auf einen der angebotenen Plätze setzt die Einstellung; Ziehen rastet auf denselben Plätzen ein. Darunter stehen dieselben Plätze noch einmal als Auswahlfelder, damit Tastatur und Screenreader ohne das Bild auskommen. Gespeichert wird wie bisher mit dem Formular: `presenter_position`, `source_position` und `subtitle_position` behalten ihre Namen und Werte, das Video ändert sich nicht.
+
+Das Bild zeigt Szene und Format, oben umschaltbar (16:9, 9:16) und eine Sendung, die das Studio verwendet. Eine Fläche, die dort nicht wirkt, steht gestrichelt mit einem Grund: im Hochformat steht die Figur immer in der Mitte, bei einer Sendung mit „In der Szene“ gilt der Platz in der Szene, und der Renderer auf dem eigenen Server zeigt weder Figur noch Quellen. Bei „In der Szene“ führt ein Link zu den Startbildern der Sendung. Fest sind die KI-Kennzeichnung unten rechts, das Logo oben rechts und der Sendername oben links; sie tragen ein Schloss mit Grund. Überdeckt eine Fläche eine andere oder liegen Quellen oder Untertitel über dem Gesicht, nennt das Bild das als Hinweis; das Speichern bleibt möglich.
+
+## Die Maßtabelle
+
+`assets/studio-layout.json` hält die Maße, mit denen das Bild gezeichnet wird: Frames (1280 × 720 und 720 × 1280), Rand, Fläche der Figur je Platz, Band der Überschrift, Quellen, Untertitel, Logo, Sendername und KI-Kennzeichnung. `Studio\Layout` rechnet daraus die Flächen in Pixeln; die REST-Route `GET /autonewshost/v1/sendungen/studios/flaechen` liefert sie mit den Bildern des Studios, den Sendungen des Studios und dem eingerichteten Videoweg an die Vorschau.
+
+Der Worker wird getrennt installiert und liest die Tabelle zur Laufzeit nicht; `worker/anh_render/cards.py` und `reel.py` behalten ihre Zahlen. Damit beide nicht auseinanderlaufen, vergleicht `worker/tests/test_layout.py` die Tabelle mit dem, was die Zeichenfunktionen wirklich tun, und schlägt bei einer Abweichung fehl. Wer eine Zahl im Worker ändert, ändert sie auch in der Tabelle.
+
+Geschätzt ist nur die Breite der KI-Kennzeichnung: sie folgt aus der Länge des Textes (13,2 px je Zeichen bei 16 px Rand, höchstens bis zwischen die Ränder). Die Ränder stimmen genau; bei einer anderen Schrift kann die Breite um etwa ein Zehntel abweichen.
+
+Nicht in der Vorschau: ein Rechteck für den Bildschirm je Szene. Solange es fehlt, warnt das Bild nicht davor, dass die Figur den Bildschirm verdeckt.
+
 ## Übergabe an die Renderer
 
 `RenderJob.studio` enthält `id`, `background_color`, `accent_color`, `station_name`, `logo_mode` (`plugin`, `own`, `none`), `presenter_position`, `source_position`, `subtitle_position` und `media` (je Platz `attachment_id`, `source`, `rights`). Für OpenHands legt `Studio\RenderData::bundle()` die Dateien neben `job.json` und nennt sie dort als `station.logo` bzw. `studio.background`, `studio.intro`, `studio.outro`, `studio.jingle`.

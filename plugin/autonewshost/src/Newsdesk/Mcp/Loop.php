@@ -133,12 +133,16 @@ final class Loop {
 			if ( '' === $config['id'] ) {
 				continue; // The old mcp_* fields belong to the providers with a built-in client.
 			}
+			$client = null;
 			try {
 				$scheme = $config['scheme'] ?? 'Bearer';
 				$client = self::$factory ? ( self::$factory )( $config['url'], $config['token'], $scheme ) : Client::for_server( $config['url'], $config['token'], 30, $scheme );
 				$listed = $client->list_tools();
 			} catch ( AiException $e ) {
 				unset( $e );
+				if ( $client ) {
+					$client->close();
+				}
 				continue;
 			}
 			$names = array_merge( $config['tools'], $config['paid_tools'] ?? array() );

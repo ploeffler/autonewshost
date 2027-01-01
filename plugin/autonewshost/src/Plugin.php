@@ -45,6 +45,7 @@ final class Plugin {
 		Coverage\Module::register();
 		Render\Core\Module::register();
 		Studio\Module::register();
+		Import\Module::register();
 		Staff\Module::register();
 		Style\Module::register();
 		Webauftritt\Module::register();

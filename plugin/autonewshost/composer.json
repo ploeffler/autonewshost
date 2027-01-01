@@ -32,7 +32,7 @@
         "i18n": [
             "wp i18n make-pot . languages/autonewshost.pot --domain=autonewshost --exclude=vendor,tests",
             "wp i18n update-po languages/autonewshost.pot languages",
-            "wp i18n make-mo languages",
+            "bash bin/make-mo.sh",
             "wp i18n make-json languages"
         ]
     },

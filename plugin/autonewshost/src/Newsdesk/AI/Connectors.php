@@ -218,6 +218,7 @@ final class Connectors {
 			'missing'  => array(),
 			'write'    => self::write_tools( $allowed ),
 			'status'   => 'unknown',
+			'reason'   => '',
 			'warnings' => $warnings,
 		);
 		if ( ! $enabled && '' === $url ) {
@@ -230,6 +231,7 @@ final class Connectors {
 		} else {
 			$listed           = self::list_tools( $url, $token, $scheme );
 			$server['status'] = $listed['status'];
+			$server['reason'] = $listed['reason'];
 			if ( null !== $listed['tools'] ) {
 				$server['tools']   = count( $listed['tools'] );
 				$server['usable']  = count( array_intersect( $allowed, $listed['tools'] ) );
@@ -247,45 +249,32 @@ final class Connectors {
 	}
 
 	/**
-	 * Asks an MCP server for its tool names, the same way as during work (all pages, free of charge).
+	 * Asks an MCP server for its tool names, the same way as during work (all pages, free of charge), and
+	 * ends the session afterwards. What the server said about a failure is kept.
 	 *
 	 * @param string $url    Server address.
 	 * @param string $token  Token.
 	 * @param string $scheme Word before the token, "Bearer" or "Key".
-	 * @return array{status:string,tools:?array<int,string>}
+	 * @return array{status:string,tools:?array<int,string>,reason:string}
 	 */
 	public static function list_tools( string $url, string $token, string $scheme = 'Bearer' ): array {
+		$client = Client::for_server( $url, $token, 30, $scheme );
 		try {
-			$tools = Client::for_server( $url, $token, 30, $scheme )->list_tools();
+			$tools = $client->list_tools();
 		} catch ( AiException $e ) {
 			return array(
 				'status' => ToolList::status_of( $e ),
 				'tools'  => null,
+				'reason' => ToolList::reason_of( $e ),
 			);
+		} finally {
+			$client->close();
 		}
 		return array(
 			'status' => $tools ? 'ok' : 'empty',
 			'tools'  => array_map( static fn( Tool $t ): string => $t->name, $tools ),
+			'reason' => '',
 		);
-	}
-
-	/**
-	 * The JSON message in a text/event-stream body (last "data:" line that decodes).
-	 *
-	 * @param string $raw Body.
-	 * @return array<mixed>|null
-	 */
-	public static function from_event_stream( string $raw ): ?array {
-		$found = null;
-		foreach ( preg_split( '/\r?\n/', $raw ) ?: array() as $line ) {
-			if ( str_starts_with( $line, 'data:' ) ) {
-				$decoded = json_decode( trim( substr( $line, 5 ) ), true );
-				if ( is_array( $decoded ) ) {
-					$found = $decoded;
-				}
-			}
-		}
-		return $found;
 	}
 
 	/**
@@ -382,10 +371,11 @@ final class Connectors {
 			$tools   = null === ( $s['tools'] ?? null ) ? '' : ' (' . self::count_text( $s ) . ')';
 			$host    = '' !== (string) ( $s['host'] ?? '' ) ? ' · ' . $s['host'] : '';
 			$kind    = in_array( $s['status'], array( 'ok', 'reported' ), true ) ? 'ok' : 'info';
-			if ( in_array( $s['status'], array( 'rejected', 'unreachable', 'unusable', 'not_https', 'no_token' ), true ) ) {
+			if ( in_array( $s['status'], array( 'rejected', 'busy', 'down', 'unknown_session', 'unreachable', 'unusable', 'not_https', 'no_token' ), true ) ) {
 				$kind = 'bad';
 			}
-			$lines[] = array( $kind, $service . ' – ' . (string) $s['name'] . $host . $tools . ': ' . self::status_text( (string) $s['status'] ) );
+			$reason  = trim( (string) ( $s['reason'] ?? '' ) );
+			$lines[] = array( $kind, $service . ' – ' . (string) $s['name'] . $host . $tools . ': ' . self::status_text( (string) $s['status'] ) . ( '' === $reason ? '' : ' (' . $reason . ')' ) );
 			foreach ( (array) ( $s['warnings'] ?? array() ) as $code ) {
 				$lines[] = array( 'warn', self::warning_text( (string) $code, $s ) );
 			}
@@ -439,6 +429,12 @@ final class Connectors {
 				return __( 'token rejected', 'autonewshost' );
 			case 'unreachable':
 				return __( 'server not reachable', 'autonewshost' );
+			case 'busy':
+				return __( 'the service is slowing down, try again later', 'autonewshost' );
+			case 'down':
+				return __( 'the service is disturbed', 'autonewshost' );
+			case 'unknown_session':
+				return __( 'the server does not know the session any more', 'autonewshost' );
 			case 'unusable':
 				return __( 'answer is no tool list', 'autonewshost' );
 			case 'not_https':

@@ -174,7 +174,7 @@ final class Admin {
 		$listed_failure = ToolList::of( $k )['failed'] ?? null;
 		if ( $listed_failure ) {
 			/* translators: 1: date and time, 2: reason. */
-			$lines[] = sprintf( __( 'Fetching the tools failed on %1$s: %2$s. The selection and the last list stay.', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) $listed_failure['at'] ), self::fetch_text( (string) $listed_failure['status'] ) );
+			$lines[] = sprintf( __( 'Fetching the tools failed on %1$s: %2$s. The selection and the last list stay.', 'autonewshost' ), wp_date( 'Y-m-d H:i', (int) $listed_failure['at'] ), self::fetch_text( (string) $listed_failure['status'], (string) ( $listed_failure['reason'] ?? '' ) ) );
 		}
 		if ( 'tavily' === $k->service && $k->listed() && ! preg_grep( '/(^|[_.-])map$/i', $k->listed() ) ) {
 			$lines[] = __( 'Without the tool tavily_map on the list, this connector finds no article addresses of a front page.', 'autonewshost' );
@@ -321,7 +321,7 @@ final class Admin {
 		self::changed( $k->id );
 		if ( self::new_token( $k, $saved ) ) {
 			$status = ToolList::fetch( $saved );
-			self::back( 'ok' === $status, __( 'Saved.', 'autonewshost' ) . ' ' . self::fetch_text( $status ), $k->id );
+			self::back( 'ok' === $status, __( 'Saved.', 'autonewshost' ) . ' ' . self::fetch_text( $status, self::failed_reason( $k ) ), $k->id );
 		}
 		self::back( true, __( 'Saved.', 'autonewshost' ), $k->id );
 	}
@@ -351,7 +351,7 @@ final class Admin {
 		}
 		$status = ToolList::fetch( $k );
 		self::changed( $k->id );
-		self::back( 'ok' === $status, self::fetch_text( $status ), $k->id );
+		self::back( 'ok' === $status, self::fetch_text( $status, self::failed_reason( $k ) ), $k->id );
 	}
 
 	/**
@@ -365,11 +365,17 @@ final class Admin {
 	}
 
 	/**
-	 * Outcome of a fetch in words.
+	 * Outcome of a fetch in words. What the server said stands in place of the general text, so that the
+	 * status number and its own words are never lost.
 	 *
 	 * @param string $status Status of ToolList::fetch().
+	 * @param string $reason What the server said, may be empty.
 	 */
-	public static function fetch_text( string $status ): string {
+	public static function fetch_text( string $status, string $reason = '' ): string {
+		$reason = trim( $reason );
+		if ( '' !== $reason && ! in_array( $status, array( 'ok', 'empty', 'not_https', 'no_token' ), true ) ) {
+			return $reason;
+		}
 		switch ( $status ) {
 			case 'ok':
 				return __( 'Tools fetched.', 'autonewshost' );
@@ -377,6 +383,12 @@ final class Admin {
 				return __( 'The server offers no tools.', 'autonewshost' );
 			case 'rejected':
 				return __( 'The server rejected the token.', 'autonewshost' );
+			case 'busy':
+				return __( 'The service is slowing down. Try again later.', 'autonewshost' );
+			case 'down':
+				return __( 'The service is disturbed.', 'autonewshost' );
+			case 'unknown_session':
+				return __( 'The server does not know the session or the address any more.', 'autonewshost' );
 			case 'unreachable':
 				return __( 'The server is not reachable.', 'autonewshost' );
 			case 'not_https':
@@ -385,6 +397,15 @@ final class Admin {
 				return __( 'No token or sign-in yet.', 'autonewshost' );
 		}
 		return __( 'The server sent no usable tool list.', 'autonewshost' );
+	}
+
+	/**
+	 * What the server said at the last failed fetch of a connector.
+	 *
+	 * @param Connector $k Connector.
+	 */
+	private static function failed_reason( Connector $k ): string {
+		return (string) ( ToolList::of( $k )['failed']['reason'] ?? '' );
 	}
 
 	/**
