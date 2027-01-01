@@ -93,6 +93,7 @@ final class LayoutRest extends Controller {
                         'shows'     => $shows,
                         'show'      => self::show( $shows, $chosen ),
                         'renderer'  => (string) ( array_key_first( Renderers::all( array() ) ) ?? '' ),
+                        'frames'    => (array) ( Layout::table()['frames'] ?? array() ),
                         'formats'   => array(
                                 'landscape' => Layout::areas( 'landscape', $disclose ),
                                 'portrait'  => Layout::areas( 'portrait', $disclose ),
