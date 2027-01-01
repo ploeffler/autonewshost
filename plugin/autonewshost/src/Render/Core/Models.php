@@ -53,6 +53,12 @@ final class Models {
 	public const AGENT = 'agent';
 
 	/**
+	 * Ways that have a model. A fixed list, so that a choice can be stored while a way is not
+	 * available right now.
+	 */
+	private const WAYS = array( AvatarRenderer::ID, 'openhands', 'local', 'sandbox-anthropic', 'sandbox-openai' );
+
+	/**
 	 * Choices read so far, by "post id: meta key".
 	 *
 	 * @var array<string,array<string,array{model:string,size:string}>>
@@ -335,7 +341,7 @@ final class Models {
 	 * @return array<string,array{model:string,size:string}>|\WP_Error
 	 */
 	private static function check( array $models ) {
-		$ways  = array_keys( Renderers::all() );
+		$ways  = self::WAYS;
 		$clean = array();
 		foreach ( $models as $way => $entry ) {
 			$id = sanitize_key( (string) $way );
@@ -343,9 +349,13 @@ final class Models {
 				return NewsroomGuard::invalid( array( __( 'One of the ways to a video does not exist.', 'autonewshost' ) ) );
 			}
 			$entry = is_array( $entry ) ? $entry : array();
-			$model = self::model_id( $entry['model'] ?? '' );
-			if ( '' === $model ) {
+			$sent  = $entry['model'] ?? '';
+			if ( '' === $sent || null === $sent ) {
 				continue;
+			}
+			$model = self::model_id( $sent );
+			if ( '' === $model ) {
+				return NewsroomGuard::invalid( array( __( 'This is not the name of a model.', 'autonewshost' ) ) );
 			}
 			$size    = self::size_id( $entry['size'] ?? '' );
 			$refusal = self::refusal( $id, $model, $size );
