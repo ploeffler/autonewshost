@@ -657,7 +657,10 @@ final class ConnectionsPage {
 	public static function evidence_limits_input( array $post ): array {
 		$searches = isset( $post['evidence_searches'] ) ? (int) $post['evidence_searches'] : 0;
 		$amounts  = array();
-		foreach ( array( 'cost' => 'evidence_cost', 'daily' => 'evidence_daily_cost' ) as $key => $name ) {
+		foreach ( array(
+			'cost'  => 'evidence_cost',
+			'daily' => 'evidence_daily_cost',
+		) as $key => $name ) {
 			$amount = str_replace( ',', '.', trim( (string) ( $post[ $name ] ?? '' ) ) );
 			if ( '' !== $amount && ( ! is_numeric( $amount ) || (float) $amount < 0 || (float) $amount > 1000 ) ) {
 				return array(
