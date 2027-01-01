@@ -223,9 +223,14 @@ final class FormatsTest extends TestCase {
 					return $value;
 				}
 				return array(
-					'saying' => $extra + array(
+					'saying'      => $extra + array(
 						'section'  => 'saying',
 						'label'    => 'Spruch des Tages',
+						'material' => static fn(): array => array(),
+					),
+					'on_this_day' => $extra + array(
+						'section'  => 'on_this_day',
+						'label'    => 'Heute vor … Jahren',
 						'material' => static fn(): array => array(),
 					),
 				);
