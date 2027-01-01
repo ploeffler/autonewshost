@@ -138,7 +138,7 @@ final class Material {
 			$years = Years::since( $event, $now );
 			$block = Speech::block( $event, $years );
 			Store::mark_used( (int) $event->id, $now->getTimestamp() );
-			Used::remember( $show_id, $event, $block, $years, $ai );
+			Used::remember( $show_id, $event, $block, $years, (bool) $ai, $now->getTimestamp() );
 			return array( new Segment( 'on_this_day', $block, 0, $ai ? Segment::ORIGIN_AI : Segment::ORIGIN_SOURCE ) );
 	}
 
