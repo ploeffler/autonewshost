@@ -109,7 +109,7 @@ final class LayoutRest extends Controller {
 		$out['scene_names'] = Repository::scene_labels();
 		$out['room']        = Room::plan( $studio );
 		// What a new picture of a camera costs can be asked without paying; ordering stays where it is.
-		$out['make']        = $edit && null !== Scenes::connection()
+		$out['make'] = $edit && null !== Scenes::connection()
 			? array( 'model' => (string) array_key_first( ImageMaker::MODELS ) )
 			: null;
 

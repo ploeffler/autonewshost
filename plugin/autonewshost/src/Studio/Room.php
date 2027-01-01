@@ -63,7 +63,7 @@ final class Room {
 	/**
 	 * What a camera may aim at besides a place of the plan.
 	 */
-	public const GROUP  = 'group';
+	public const GROUP      = 'group';
 	public const SCREEN_AIM = 'screen';
 
 	/**
@@ -72,81 +72,81 @@ final class Room {
 	 */
 	public const PLACES = array(
 		'desk_centre'    => array(
-			'x'      => 0.5,
-			'y'      => 0.55,
-			'facing' => self::FRONT,
+			'x'       => 0.5,
+			'y'       => 0.55,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 		'desk_left'      => array(
-			'x'      => 0.33,
-			'y'      => 0.55,
-			'facing' => self::FRONT,
+			'x'       => 0.33,
+			'y'       => 0.55,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 		'desk_right'     => array(
-			'x'      => 0.67,
-			'y'      => 0.55,
-			'facing' => self::FRONT,
+			'x'       => 0.67,
+			'y'       => 0.55,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 		'floor_centre'   => array(
-			'x'      => 0.5,
-			'y'      => 0.55,
-			'facing' => self::FRONT,
+			'x'       => 0.5,
+			'y'       => 0.55,
+			'facing'  => self::FRONT,
 			'posture' => self::STANDING,
 		),
 		'couch_left'     => array(
-			'x'      => 0.38,
-			'y'      => 0.62,
-			'facing' => self::FRONT,
+			'x'       => 0.38,
+			'y'       => 0.62,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 		'couch_right'    => array(
-			'x'      => 0.62,
-			'y'      => 0.62,
-			'facing' => self::FRONT,
+			'x'       => 0.62,
+			'y'       => 0.62,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 		'armchair_left'  => array(
-			'x'      => 0.3,
-			'y'      => 0.62,
-			'facing' => self::RIGHT,
+			'x'       => 0.3,
+			'y'       => 0.62,
+			'facing'  => self::RIGHT,
 			'posture' => self::SEATED,
 		),
 		'armchair_right' => array(
-			'x'      => 0.7,
-			'y'      => 0.62,
-			'facing' => self::LEFT,
+			'x'       => 0.7,
+			'y'       => 0.62,
+			'facing'  => self::LEFT,
 			'posture' => self::SEATED,
 		),
 		'round_1'        => array(
-			'x'      => 0.5,
-			'y'      => 0.34,
-			'facing' => self::ROUND,
+			'x'       => 0.5,
+			'y'       => 0.34,
+			'facing'  => self::ROUND,
 			'posture' => self::SEATED,
 		),
 		'round_2'        => array(
-			'x'      => 0.27,
-			'y'      => 0.55,
-			'facing' => self::ROUND,
+			'x'       => 0.27,
+			'y'       => 0.55,
+			'facing'  => self::ROUND,
 			'posture' => self::SEATED,
 		),
 		'round_3'        => array(
-			'x'      => 0.73,
-			'y'      => 0.55,
-			'facing' => self::ROUND,
+			'x'       => 0.73,
+			'y'       => 0.55,
+			'facing'  => self::ROUND,
 			'posture' => self::SEATED,
 		),
 		'round_4'        => array(
-			'x'      => 0.5,
-			'y'      => 0.76,
-			'facing' => self::ROUND,
+			'x'       => 0.5,
+			'y'       => 0.76,
+			'facing'  => self::ROUND,
 			'posture' => self::SEATED,
 		),
 		'screen'         => array(
-			'x'      => 0.5,
-			'y'      => 0.06,
-			'facing' => self::FRONT,
+			'x'       => 0.5,
+			'y'       => 0.06,
+			'facing'  => self::FRONT,
 			'posture' => self::SEATED,
 		),
 	);
@@ -214,7 +214,7 @@ final class Room {
 	/**
 	 * Every camera stands in front of the room and looks towards the back wall.
 	 */
-	private const CAMERA_Y = 0.95;
+	private const CAMERA_Y     = 0.95;
 	private const CAMERA_REACH = 1.2;
 
 	/**
@@ -234,7 +234,6 @@ final class Room {
 		return array(
 			'template' => '',
 			'places'   => array(),
-			'cameras'  => array(),
 		);
 	}
 
@@ -246,20 +245,20 @@ final class Room {
 	 *                             and `cameras` are then what the scenes alone say.
 	 */
 	public static function plan( array $studio ): array {
-		$room     = self::saved( $studio );
-		$places   = $room['places'];
-		$cameras  = array();
-		$labels   = self::place_labels();
-		$shots    = self::shot_labels();
-		$names    = Repository::scene_labels();
+		$room    = self::saved( $studio );
+		$places  = $room['places'];
+		$cameras = array();
+		$labels  = self::place_labels();
+		$shots   = self::shot_labels();
+		$names   = Repository::scene_labels();
 		foreach ( Repository::SCENES as $scene ) {
-			$camera               = self::camera( $scene, $room );
-			$camera['shot_name']  = $shots[ $camera['shot'] ] ?? $camera['shot'];
-			$camera['aim_label']  = self::aim_label( (string) $camera['aim'], $labels );
-			$camera['sees']       = self::seen( $camera, $places );
-			$camera['available']  = self::THREE_D !== $camera['shot'];
-			$camera['fits']       = self::fits( $studio, $scene );
-			$cameras[ $scene ]    = $camera;
+			$camera              = self::camera( $scene, $room );
+			$camera['shot_name'] = $shots[ $camera['shot'] ] ?? $camera['shot'];
+			$camera['aim_label'] = self::aim_label( (string) $camera['aim'], $labels );
+			$camera['sees']      = self::seen( $camera, $places );
+			$camera['available'] = self::THREE_D !== $camera['shot'];
+			$camera['fits']      = self::fits( $studio, $scene );
+			$cameras[ $scene ]   = $camera;
 		}
 		return array(
 			'planned'   => '' !== $room['template'] || (bool) $room['places'] || (bool) $room['cameras'],
@@ -328,18 +327,18 @@ final class Room {
 			$aim = self::GROUP;
 		}
 		return array(
-			'id'     => $scene,
-			'name'   => (string) ( $stored['name'] ?? '' ) !== '' ? (string) $stored['name'] : ( Repository::scene_labels()[ $scene ] ?? $scene ),
-			'shot'   => (string) ( $stored['shot'] ?? self::TOTAL ),
-			'aim'    => $aim,
-			'x'      => (float) ( $stored['x'] ?? 0.5 ),
-			'y'      => (float) ( $stored['y'] ?? self::CAMERA_Y ),
-			'dir'    => (float) ( $stored['dir'] ?? $usual['dir'] ),
-			'angle'  => (float) ( $stored['angle'] ?? $usual['angle'] ),
-			'reach'  => (float) ( $stored['reach'] ?? self::CAMERA_REACH ),
-			'zoom'   => (float) ( $stored['zoom'] ?? 1.0 ),
-			'frame'  => self::frame( (array) ( $stored['frame'] ?? array() ) ),
-			'layer'  => (float) ( $stored['layer'] ?? 0.5 ),
+			'id'    => $scene,
+			'name'  => (string) ( $stored['name'] ?? '' ) !== '' ? (string) $stored['name'] : ( Repository::scene_labels()[ $scene ] ?? $scene ),
+			'shot'  => (string) ( $stored['shot'] ?? self::TOTAL ),
+			'aim'   => $aim,
+			'x'     => (float) ( $stored['x'] ?? 0.5 ),
+			'y'     => (float) ( $stored['y'] ?? self::CAMERA_Y ),
+			'dir'   => (float) ( $stored['dir'] ?? $usual['dir'] ),
+			'angle' => (float) ( $stored['angle'] ?? $usual['angle'] ),
+			'reach' => (float) ( $stored['reach'] ?? self::CAMERA_REACH ),
+			'zoom'  => (float) ( $stored['zoom'] ?? 1.0 ),
+			'frame' => self::frame( (array) ( $stored['frame'] ?? array() ) ),
+			'layer' => (float) ( $stored['layer'] ?? 0.5 ),
 		);
 	}
 
@@ -368,8 +367,8 @@ final class Room {
 	 * @param array<string,mixed> $place   Place with `x` and `y`.
 	 */
 	public static function in_view( array $camera, array $place ): bool {
-		$dx = (float) $place['x'] - (float) $camera['x'];
-		$dy = (float) $place['y'] - (float) $camera['y'];
+		$dx   = (float) $place['x'] - (float) $camera['x'];
+		$dy   = (float) $place['y'] - (float) $camera['y'];
 		$away = sqrt( $dx * $dx + $dy * $dy );
 		if ( $away <= 0.0 ) {
 			return true;
@@ -409,10 +408,10 @@ final class Room {
 	 * @return float|null 0 for the left edge, 1 for the right edge.
 	 */
 	public static function across( array $camera, array $place ): ?float {
-		$dx    = (float) $place['x'] - (float) $camera['x'];
-		$dy    = (float) $place['y'] - (float) $camera['y'];
-		$away  = sqrt( $dx * $dx + $dy * $dy );
-		$half  = tan( deg2rad( ( (float) $camera['angle'] ) / 2 ) );
+		$dx   = (float) $place['x'] - (float) $camera['x'];
+		$dy   = (float) $place['y'] - (float) $camera['y'];
+		$away = sqrt( $dx * $dx + $dy * $dy );
+		$half = tan( deg2rad( ( (float) $camera['angle'] ) / 2 ) );
 		if ( $away <= 0.0 || $half <= 0.0 || ! self::in_view( $camera, $place ) ) {
 			return null;
 		}
@@ -438,7 +437,7 @@ final class Room {
 		if ( '' === $key ) {
 			return '';
 		}
-		$place = $room['places'][ $key ];
+		$place  = $room['places'][ $key ];
 		$across = self::across( $camera, $place );
 		$side   = null === $across ? 'middle' : ( $across < 0.34 ? 'left' : ( $across > 0.66 ? 'right' : 'middle' ) );
 		return sprintf(
@@ -556,11 +555,12 @@ final class Room {
 			if ( ! in_array( $scene, Repository::SCENES, true ) || ! is_array( $camera ) ) {
 				continue;
 			}
-			$usual               = self::CAMERAS[ $scene ] ?? self::CAMERAS['desk'];
+			$usual                    = self::CAMERAS[ $scene ] ?? self::CAMERAS['desk'];
+			$default_aim              = isset( $out['places'][ (string) $usual['aim'] ] ) ? (string) $usual['aim'] : self::GROUP;
 			$out['cameras'][ $scene ] = array(
 				'name'  => mb_substr( sanitize_text_field( is_scalar( $camera['name'] ?? null ) ? (string) $camera['name'] : '' ), 0, 80 ),
 				'shot'  => sanitize_key( is_scalar( $camera['shot'] ?? null ) ? (string) $camera['shot'] : self::TOTAL ),
-				'aim'   => sanitize_key( is_scalar( $camera['aim'] ?? null ) ? (string) $camera['aim'] : (string) $usual['aim'] ),
+				'aim'   => sanitize_key( is_scalar( $camera['aim'] ?? null ) ? (string) $camera['aim'] : $default_aim ),
 				'x'     => self::number( $camera['x'] ?? 0.5 ),
 				'y'     => self::number( $camera['y'] ?? self::CAMERA_Y ),
 				'dir'   => self::number( $camera['dir'] ?? $usual['dir'] ),
@@ -608,15 +608,15 @@ final class Room {
 			}
 		}
 		$cameras = (array) ( $room['cameras'] ?? array() );
-		// A camera list that was sent and is empty leaves the studio without a camera.
+		// A plan without a single camera cannot make a picture; a studio without a plan can.
 		if ( ! empty( $room['cameras_sent'] ) && ! $cameras ) {
 			$errors[] = __( 'A studio needs at least one camera. Add a camera or leave the room plan as it is.', 'autonewshost' );
 			return $errors;
 		}
 		foreach ( $cameras as $scene => $camera ) {
-			$name   = (string) ( $camera['name'] ?? '' );
-			$label  = '' !== $name ? $name : ( Repository::scene_labels()[ $scene ] ?? (string) $scene );
-			$shot   = (string) ( $camera['shot'] ?? '' );
+			$name  = (string) ( $camera['name'] ?? '' );
+			$label = '' !== $name ? $name : ( Repository::scene_labels()[ $scene ] ?? (string) $scene );
+			$shot  = (string) ( $camera['shot'] ?? '' );
 			if ( self::THREE_D === $shot ) {
 				/* translators: %s: name of the camera. */
 				$errors[] = sprintf( __( 'The camera "%s" is set to 3D, which autonewshost does not have. Choose one of the other kinds of shot.', 'autonewshost' ), $label );
@@ -669,15 +669,6 @@ final class Room {
 		return $errors;
 	}
 
-	/**
-	 * Whether a plan was sent with a studio at all. Without it a studio keeps its plan and the
-	 * empty camera list is not held against it.
-	 *
-	 * @param mixed $input Raw field of the studio.
-	 */
-	public static function sent( $input ): bool {
-		return is_array( $input ) && array() !== $input;
-	}
 
 	/**
 	 * The places of a template, as a plan stores them.
@@ -839,7 +830,7 @@ final class Room {
 	 * @param string $posture One of POSTURES.
 	 */
 	private static function facing_words( string $facing, string $posture ): string {
-		$look = array(
+		$look  = array(
 			self::FRONT => 'looking into the camera',
 			self::LEFT  => 'looking towards the left of the picture',
 			self::RIGHT => 'looking towards the right of the picture',

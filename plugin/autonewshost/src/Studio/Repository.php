@@ -121,7 +121,7 @@ final class Repository {
 			return array();
 		}
 		$meta = get_post_meta( $id, self::META, true );
-		$data = self::sanitize( is_array( $meta ) ? $meta : array() );
+		$data = self::plans( self::sanitize( is_array( $meta ) ? $meta : array() ) );
 		// Only a request says whether a camera list was sent; a stored studio never does.
 		unset( $data['room']['cameras_sent'] );
 		return array_merge(
@@ -215,8 +215,8 @@ final class Repository {
 		$data['room'] = Room::sanitize( $input['room'] ?? $data['room'] );
 		// Told apart, because an empty camera list is only held against a plan that was sent.
 		$data['room']['cameras_sent'] = is_array( $input['room'] ?? null ) && array_key_exists( 'cameras', $input['room'] );
-		$data['look'] = Kind::look( $input['look'] ?? $data['look'] );
-		$media        = is_array( $input['media'] ?? null ) ? $input['media'] : array();
+		$data['look']                 = Kind::look( $input['look'] ?? $data['look'] );
+		$media                        = is_array( $input['media'] ?? null ) ? $input['media'] : array();
 		foreach ( array_keys( self::SLOTS ) as $slot ) {
 			$data['media'][ $slot ] = self::file( $media[ $slot ] ?? null );
 		}
@@ -226,11 +226,11 @@ final class Repository {
 		$scenes = is_array( $input['scenes'] ?? null ) ? $input['scenes'] : array();
 		foreach ( self::SCENES as $scene ) {
 			// The description of the viewpoint also stands without a picture.
-			$entry                      = self::file( $scenes[ $scene ] ?? null ) + array(
+			$entry                    = self::file( $scenes[ $scene ] ?? null ) + array(
 				'prompt' => self::long_text( is_array( $scenes[ $scene ] ?? null ) ? $scenes[ $scene ]['prompt'] ?? '' : '' ),
 				'plan'   => sanitize_text_field( self::text( is_array( $scenes[ $scene ] ?? null ) ? $scenes[ $scene ]['plan'] ?? '' : '' ) ),
 			);
-			$data['scenes'][ $scene ]   = $entry;
+			$data['scenes'][ $scene ] = $entry;
 		}
 		return $data;
 	}
@@ -281,7 +281,7 @@ final class Repository {
 		if ( ! Kind::exists( (string) ( $data['kind'] ?? '' ) ) ) {
 			$errors[] = __( 'There is no such kind of studio.', 'autonewshost' );
 		}
-		$errors = array_merge( $errors, Room::errors( (array) ( $data['room'] ?? array() ) ) );
+		$errors  = array_merge( $errors, Room::errors( (array) ( $data['room'] ?? array() ) ) );
 		$choices = array(
 			'logo_mode'          => self::LOGO_MODES,
 			'presenter_position' => self::PRESENTER_POSITIONS,
@@ -350,11 +350,27 @@ final class Repository {
 		unset( $data['room']['cameras_sent'] );
 		$before = $id ? self::get( $id ) : array();
 		foreach ( self::SCENES as $scene ) {
-			$was = (int) ( $before['scenes'][ $scene ]['id'] ?? 0 );
-			$now = (int) $data['scenes'][ $scene ]['id'];
+			$was                              = (int) ( $before['scenes'][ $scene ]['id'] ?? 0 );
+			$now                              = (int) $data['scenes'][ $scene ]['id'];
 			$data['scenes'][ $scene ]['plan'] = $now > 0 && $now !== $was
 				? Room::mark( $data, $scene )
 				: (string) ( $before['scenes'][ $scene ]['plan'] ?? '' );
+		}
+		return self::plans( $data );
+	}
+
+	/**
+	 * Drops the mark of a scene that has none, so that a studio without a room plan keeps the
+	 * shape it had before room plans existed.
+	 *
+	 * @param array<string,mixed> $data Sanitised studio.
+	 * @return array<string,mixed>
+	 */
+	private static function plans( array $data ): array {
+		foreach ( self::SCENES as $scene ) {
+			if ( '' === (string) ( $data['scenes'][ $scene ]['plan'] ?? '' ) ) {
+				unset( $data['scenes'][ $scene ]['plan'] );
+			}
 		}
 		return $data;
 	}

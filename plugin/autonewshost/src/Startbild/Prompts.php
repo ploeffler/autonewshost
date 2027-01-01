@@ -211,11 +211,11 @@ final class Prompts {
 	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
 	 * @param string|null                       $kind  Kind of the studio, see Studio\Kind; null for a studio with a news desk.
-	 * @param array<string,mixed>|null           $studio Studio with its room plan, see Studio\Room; null for none.
+	 * @param array<string,mixed>|null           $studio_plan Studio with its room plan, see Studio\Room; null for none.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null, ?string $kind = null, ?array $studio = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false, $kind, $studio );
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null, ?string $kind = null, ?array $studio_plan = null ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false, $kind, $studio_plan );
 	}
 
 	/**
@@ -247,10 +247,10 @@ final class Prompts {
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
 	 * @param bool                              $pair  Whether two presenters are in the picture.
 	 * @param string|null                       $kind  Kind of the studio, null for one with a news desk.
-	 * @param array<string,mixed>|null           $studio Studio with its room plan, null for none.
+	 * @param array<string,mixed>|null           $studio_plan Studio with its room plan, null for none.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair, ?string $kind = null, ?array $studio = null ): array {
+	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair, ?string $kind = null, ?array $studio_plan = null ): array {
 		$text   = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
 		$pose   = $pose && self::uses_scene( $text ) ? $pose : null;
 		$studio = $pair ? 'the studio from image 3' : 'the studio from image 2';
@@ -284,8 +284,8 @@ final class Prompts {
 		);
 		// The room plan says where the place of the person is and where she or he looks; a picture
 		// of two presenters keeps the fixed places of #463.
-		if ( ! $pair && null !== $studio ) {
-			$room_plan = Room::prompt_words( $studio, $scene );
+		if ( ! $pair && null !== $studio_plan ) {
+			$room_plan = Room::prompt_words( $studio_plan, $scene );
 			if ( '' !== $room_plan ) {
 				$fixed['room'] = $room_plan;
 			}
