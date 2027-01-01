@@ -42,7 +42,7 @@ final class Page {
 	 * Parts that several areas use: files in assets/redaktion, loaded before the areas. A component
 	 * adds its own part with the filter `anh_redaktion_parts`.
 	 */
-	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter', 'rollen', 'studio-vorschau' );
+	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter', 'rollen', 'studio-seite', 'studio-vorschau' );
 
 	/**
 	 * The parts, with those other components add.

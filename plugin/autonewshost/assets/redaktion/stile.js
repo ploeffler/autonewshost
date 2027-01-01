@@ -45,7 +45,7 @@
 
 	let pickers = 0;
 
-	api.StylePicker = function ( { choices, style, text, onChange, none } ) {
+	function StylePicker( { choices, style, text, onChange, none } ) {
 		const name = useRef( '' );
 		if ( ! name.current ) {
 			name.current = 'anh-l-' + ( ++pickers );
@@ -102,7 +102,9 @@
 				} )
 			)
 		);
-	};
+	}
+
+	api.StylePicker = StylePicker;
 
 	/* First tile for a person. */
 	api.NO_OWN_STYLE = {

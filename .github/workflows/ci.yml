@@ -1,7 +1,8 @@
 name: CI
 
-# Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite)
-# und das Render-Skriptpaket unter worker/ (pytest, Beispielauftrag).
+# Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite),
+# die Skripte der Redaktion (Regel react-hooks/rules-of-hooks) und das Render-Skriptpaket
+# unter worker/ (pytest, Beispielauftrag).
 # Images werden nur gebaut und geprüft, nie veröffentlicht. Kein Release. Actions sind auf Commit-SHA gepinnt.
 on:
   push:
@@ -33,6 +34,24 @@ jobs:
         run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
       - name: Coding Standards
         run: composer lint
+
+  js-hooks:
+    name: React-Hooks in den Skripten der Redaktion
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # Ein Hook hinter einem frühen return bricht die Seite zur Laufzeit (#592).
+      # Nur diese eine Regel, feste Versionen aus tools/js-lint/package-lock.json.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Abhängigkeiten
+        working-directory: tools/js-lint
+        run: npm ci --no-audit --no-fund
+      - name: Regel react-hooks/rules-of-hooks
+        run: tools/js-lint/node_modules/.bin/eslint --config tools/js-lint/eslint.config.mjs --max-warnings 0 plugin/autonewshost/assets/redaktion
 
   unit:
     name: Unit-Tests (PHP ${{ matrix.php }})
