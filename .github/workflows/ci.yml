@@ -83,6 +83,11 @@ jobs:
           php-version: ${{ matrix.php }}
           tools: composer
           extensions: mysqli
+      # Ohne FFmpeg, Schrift und Pillow werden vor allem die Video-Tests übersprungen.
+      - name: FFmpeg, Schriften und Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core python3-pil
       - run: composer install --no-interaction --prefer-dist
       # Die Testsuite von WordPress 6.5 läuft nur mit PHPUnit 9.
       - name: PHPUnit 9 für WordPress 6.5
