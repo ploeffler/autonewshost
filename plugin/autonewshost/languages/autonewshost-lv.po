@@ -3825,11 +3825,11 @@ msgstr "Valūta saglabāta."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:668
 msgid "Each amount must be a number from 0 to 1000. Nothing was saved."
-msgstr ""
+msgstr "Katrai summai jābūt skaitlim no 0 līdz 1000. Nekas netika saglabāts."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:705
 msgid "Limits of the counter research saved."
-msgstr ""
+msgstr "Pārbaudes limiti saglabāti."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:735
 msgid "Key and rights checked."
@@ -4001,11 +4001,11 @@ msgstr "Izveidota smilškaste %1$s un enkursaruna %2$s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1029
 msgid "Nothing deleted: the job is unknown or its conversation and folder are not reachable right now."
-msgstr ""
+msgstr "Nekas netika dzēsts: uzdevums nav zināms vai tā saruna un mape šobrīd nav pieejamas."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1031
 msgid "Conversation and working folder of the job are gone."
-msgstr ""
+msgstr "Uzdevuma saruna un darba mape ir pazudušas."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:1068
@@ -4470,7 +4470,7 @@ msgstr "Pašlaik bez maksas. Pakalpojuma sniedzējs to var mainīt jebkurā laik
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2028
 msgid "OpenHands: sandbox and its three conversations"
-msgstr ""
+msgstr "OpenHands: sandbox un tā trīs sarunas"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2031
 msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
@@ -4478,13 +4478,13 @@ msgstr "Ievadiet atslēgu un saglabājiet. Tiklīdz OpenHands to pieņem, sesija
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2033
 msgid "Not initialized yet. Initializing creates a sandbox and starts the conversation \"Check\" on it. \"Write\" and \"Video\" start with their first task on the same sandbox."
-msgstr ""
+msgstr "Vēl nav iestatīts. Iestatīšana izveido sandbox un tajā palaiž sarunu „Check”. „Write” un „Video” sāk ar savu pirmo uzdevumu tajā pašā sandbox."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:2037
 #, php-format
 msgid "Sandbox %s."
-msgstr ""
+msgstr "Sandbox %s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2040
 msgid "Open in OpenHands"
@@ -4493,12 +4493,12 @@ msgstr "Atvērt OpenHands"
 #: src/Newsdesk/Admin/ConnectionsPage.php:2052
 #, php-format
 msgid "%s: not started yet"
-msgstr ""
+msgstr "%s: vēl nav sākts"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2054
 #, php-format
 msgid "%1$s: %2$s, %3$d task(s) so far"
-msgstr ""
+msgstr "%1$s: %2$s, līdz šim %3$d uzdevums(-i)"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2071
 msgid "Warm-up at run start:"
@@ -4514,7 +4514,7 @@ msgstr "Pēdējais mēģinājums %s UTC."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2085
 #, php-format
 msgid "%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run."
-msgstr ""
+msgstr "%1$s kopš %2$s UTC gaida atbildi. Kamēr tas gaida, tam netiek sūtīts otrs uzdevums; novēlotu atbildi pārņem nākamā palaišana."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2100
 #: assets/redaktion/annahme.js:380
@@ -4541,21 +4541,21 @@ msgstr "Pārbūvēt"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2111
 msgid "Conversations of earlier jobs"
-msgstr ""
+msgstr "Agrāko uzdevumu sarunas"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2112
 msgid "The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands."
-msgstr ""
+msgstr "Pēdējie uzdevumi, ko palaida šis spraudnis, katrs ar savu sarunu. Nekas netiek dzēsts pats: poga noņem tieši tā viena uzdevuma sarunu un darba mapi. Vecākas sarunas tiek noņemtas OpenHands."
 
 #. translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time
 #: src/Newsdesk/Admin/ConnectionsPage.php:2118
 #, php-format
 msgid "%1$s, job %2$s (%3$s, %5$s): conversation %4$s"
-msgstr ""
+msgstr "%1$s, uzdevums %2$s (%3$s, %5$s): saruna %4$s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2121
 msgid "One of the three fixed conversations: kept."
-msgstr ""
+msgstr "Viena no trim fiksētajām sarunām: saglabāta."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
@@ -4949,45 +4949,45 @@ msgstr "Saglabāt valūtu"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2683
 msgid "Limits of the counter research"
-msgstr ""
+msgstr "Pārbaudes limiti"
 
 #. translators: 1: searches today, 2: amount today (approx.)
 #: src/Newsdesk/Admin/ConnectionsPage.php:2687
 #, php-format
 msgid "Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story."
-msgstr ""
+msgstr "Šodien: %1$d meklējumi, kopā %2$s meklēšanai un rakstu tekstiem (aptuveni, pārrēķināts no ASV dolāriem). Tukšs vai 0 = bez limita; katrai redakcijai ir savs limits, un arī katrai ziņai."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2695
 msgid "Searches per story and day"
-msgstr ""
+msgstr "Meklējumi uz ziņu un dienu"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2698
 msgid "0 = no limit. Only administrators reach this field."
-msgstr ""
+msgstr "0 = bez limita. Šim laukam piekļūst tikai administratori."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2702
 #, php-format
 msgid "Amount per story and day in %s"
-msgstr ""
+msgstr "Summa uz ziņu un dienu %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2705
 msgid "Empty or 0 = no limit."
-msgstr ""
+msgstr "Tukšs vai 0 = bez limita."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2709
 #, php-format
 msgid "Amount of the whole website per day in %s"
-msgstr ""
+msgstr "Visas vietnes summa dienā %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2712
 msgid "Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom."
-msgstr ""
+msgstr "Tukšs vai 0 = bez limita. To piemēro papildus katras ziņas un katras redakcijas summai."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2716
 msgid "Save limits"
-msgstr ""
+msgstr "Saglabāt limitus"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2726
 msgid "External services"
@@ -6387,11 +6387,11 @@ msgstr "Claude: atbildē nav teksta bloka."
 #: src/Newsdesk/AI/OpenAICompatible.php:433
 #, php-format
 msgid "The list of models could not be read (HTTP %d)."
-msgstr ""
+msgstr "Modeļu sarakstu neizdevās nolasīt (HTTP %d)."
 
 #: src/Newsdesk/AI/Anthropic.php:503
 msgid "The account named no models."
-msgstr ""
+msgstr "Konts nenorādīja nevienu modeli."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Anthropic.php:519
@@ -6401,7 +6401,7 @@ msgstr "Atslēga derīga, modelis %s pieejams."
 
 #: src/Newsdesk/AI/Base.php:139
 msgid "This connection has no list of models; the model is typed in under \"Connections\"."
-msgstr ""
+msgstr "Šim savienojumam nav modeļu saraksta; modelis tiek ievadīts sadaļā „Savienojumi”."
 
 #: src/Newsdesk/AI/Base.php:325
 #: src/Newsdesk/Connections/Gate.php:73
@@ -6487,15 +6487,15 @@ msgstr "serveris nav sasniedzams"
 
 #: src/Newsdesk/AI/Connectors.php:433
 msgid "the service is slowing down, try again later"
-msgstr ""
+msgstr "pakalpojums palēninās, mēģiniet vēlāk"
 
 #: src/Newsdesk/AI/Connectors.php:435
 msgid "the service is disturbed"
-msgstr ""
+msgstr "pakalpojums ir traucēts"
 
 #: src/Newsdesk/AI/Connectors.php:437
 msgid "the server does not know the session any more"
-msgstr ""
+msgstr "serveris vairs nepazīst sesiju"
 
 #: src/Newsdesk/AI/Connectors.php:439
 msgid "answer is no tool list"
@@ -6645,7 +6645,7 @@ msgstr "Ollama: tukša atbilde."
 #: src/Newsdesk/AI/Ollama.php:286
 #: src/Newsdesk/AI/OpenAICompatible.php:465
 msgid "The server named no models."
-msgstr ""
+msgstr "Serveris nenorādīja nevienu modeli."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Ollama.php:300
@@ -6744,7 +6744,7 @@ msgstr "Serveris ir sasniedzams, bet modelis %s netiek piedāvāts."
 
 #: src/Newsdesk/AI/OpenAICompatible.php:420
 msgid "No address entered."
-msgstr ""
+msgstr "Nav ievadīta adrese."
 
 #. translators: %d: number of models
 #: src/Newsdesk/AI/OpenAICompatible.php:476
@@ -6993,7 +6993,7 @@ msgstr "OpenHands: smilškastes pamodināšana neizdevās (HTTP %d)."
 
 #: src/Newsdesk/AI/OpenHands.php:1251
 msgid "OpenHands: the conversation is gone. Please initialize again."
-msgstr ""
+msgstr "OpenHands: saruna ir pazudusi. Iestatiet vēlreiz."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1255
@@ -7015,7 +7015,7 @@ msgstr "OpenHands: minūtes bez atbildes un dzīvības pazīmēm: %d. Uzdevums p
 
 #: src/Newsdesk/AI/OpenHands.php:1763
 msgid "OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations."
-msgstr ""
+msgstr "OpenHands raksta ar savas sarunas modeli, nevis viena uzdevuma. Modelis tiek izvēlēts kopā ar sarunām."
 
 #: src/Newsdesk/AI/OpenHands.php:1772
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7037,13 +7037,13 @@ msgstr "OpenHands: serveris nenorāda smilškastes adresi."
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:90
 msgid "OpenHands: the conversation \"Video\" is missing. Please initialize again."
-msgstr ""
+msgstr "OpenHands: trūkst sarunas „Video”. Iestatiet vēlreiz."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHandsJobs.php:126
 #, php-format
 msgid "OpenHands: sending to the section failed (HTTP %d)."
-msgstr ""
+msgstr "OpenHands: nosūtīšana uz sadaļu neizdevās (HTTP %d)."
 
 #. translators: %s: model, or "the account default"
 #: src/Newsdesk/AI/OpenHandsJobs.php:187
@@ -7139,11 +7139,11 @@ msgstr "Gaida: darbojas pārāk daudz OpenHands sesiju."
 
 #: src/Newsdesk/Api/Jobs.php:397
 msgid "Waiting: the conversation \"Video\" is still working on an earlier job."
-msgstr ""
+msgstr "Gaida: saruna „Video” vēl strādā pie iepriekšējā uzdevuma."
 
 #: src/Newsdesk/Api/Jobs.php:400
 msgid "Waiting: too many sections of an episode are running."
-msgstr ""
+msgstr "Gaida: darbojas pārāk daudz vienas sērijas sadaļu."
 
 #: src/Newsdesk/Api/Jobs.php:1106
 msgid "\"Use for videos\" is switched off at the OpenHands connection."
@@ -7294,19 +7294,19 @@ msgstr "Aizturēts"
 
 #: src/Newsdesk/Check/ResearchLimits.php:57
 msgid "The limit of searches per story and day is used up."
-msgstr ""
+msgstr "Meklējumu limits uz ziņu un dienu ir izsmelts."
 
 #: src/Newsdesk/Check/ResearchLimits.php:59
 msgid "The amount for search and article texts of one story per day is used up."
-msgstr ""
+msgstr "Vienas ziņas meklēšanas un rakstu tekstu summa dienā ir izsmelta."
 
 #: src/Newsdesk/Check/ResearchLimits.php:61
 msgid "The amount for search and article texts of this newsroom per day is used up."
-msgstr ""
+msgstr "Šīs redakcijas meklēšanas un rakstu tekstu summa dienā ir izsmelta."
 
 #: src/Newsdesk/Check/ResearchLimits.php:63
 msgid "The amount for search and article texts of the whole website per day is used up."
-msgstr ""
+msgstr "Visas vietnes meklēšanas un rakstu tekstu summa dienā ir izsmelta."
 
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
@@ -7533,15 +7533,15 @@ msgstr "Serveris noraidīja tokenu."
 
 #: src/Newsdesk/Connectors/Admin.php:387
 msgid "The service is slowing down. Try again later."
-msgstr ""
+msgstr "Pakalpojums palēninās. Mēģiniet vēlāk."
 
 #: src/Newsdesk/Connectors/Admin.php:389
 msgid "The service is disturbed."
-msgstr ""
+msgstr "Pakalpojums ir traucēts."
 
 #: src/Newsdesk/Connectors/Admin.php:391
 msgid "The server does not know the session or the address any more."
-msgstr ""
+msgstr "Serveris vairs nepazīst sesiju vai adresi."
 
 #: src/Newsdesk/Connectors/Admin.php:393
 msgid "The server is not reachable."
@@ -9177,7 +9177,7 @@ msgstr "Dienas rādītāji katram avotam. Pēc noklusējuma izslēgts."
 #: src/Newsdesk/Mcp/Client.php:123
 #, php-format
 msgid "The connector did not accept the connection (HTTP %d)."
-msgstr ""
+msgstr "Savienotājs nepieņēma savienojumu (HTTP %d)."
 
 #: src/Newsdesk/Mcp/Client.php:202
 msgid "The connector returned no tool list."
@@ -9195,43 +9195,43 @@ msgstr "Savienotājs neatgrieza rezultātu."
 #: src/Newsdesk/Mcp/Client.php:276
 #, php-format
 msgid "The connector answer cannot be read (HTTP %d)."
-msgstr ""
+msgstr "Savienotāja atbildi nevar nolasīt (HTTP %d)."
 
 #. translators: %s: what the server said
 #: src/Newsdesk/Mcp/Client.php:282
 #, php-format
 msgid "The connector refused the request: %s"
-msgstr ""
+msgstr "Savienotājs noraidīja pieprasījumu: %s"
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:308
 #, php-format
 msgid "The connector rejected the token (HTTP %d)."
-msgstr ""
+msgstr "Savienotājs noraidīja pilnvaru (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:312
 #, php-format
 msgid "The service is slowing down (HTTP %d): it asks for fewer calls. Try again later."
-msgstr ""
+msgstr "Pakalpojums palēninās (HTTP %d): tas lūdz mazāk izsaukumu. Mēģiniet vēlāk."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:316
 #, php-format
 msgid "The service is disturbed (HTTP %d)."
-msgstr ""
+msgstr "Pakalpojums ir traucēts (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:320
 #, php-format
 msgid "The server does not know this session or this address any more (HTTP %d)."
-msgstr ""
+msgstr "Serveris vairs nepazīst šo sesiju vai šo adresi (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:324
 #, php-format
 msgid "The connector answered with HTTP %d."
-msgstr ""
+msgstr "Savienotājs atbildēja ar HTTP %d."
 
 #: src/Newsdesk/Mcp/Loop.php:65
 msgid "No tools are available."
