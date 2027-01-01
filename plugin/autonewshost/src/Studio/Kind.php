@@ -42,7 +42,7 @@ final class Kind {
 	 * The room, as the first sentence of a scene prompt names it.
 	 */
 	private const SETTING = array(
-		self::DESK     => 'an empty television news studio with a news desk',
+		self::DESK     => 'an empty television news studio',
 		self::SOFA     => 'an empty television studio with a sofa and a coffee table',
 		self::ARMCHAIR => 'an empty television studio with two armchairs and a low table',
 		self::STANDING => 'an empty television studio without furniture and with free floor',
