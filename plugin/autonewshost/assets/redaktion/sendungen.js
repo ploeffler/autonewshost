@@ -409,9 +409,7 @@ audio.anh-s-media { background: none; }
 	}
 
 	function More( { label, children } ) {
-		return wp.element.Children.toArray( children ).length
-			? el( 'details', { className: 'anh-s-more' }, el( 'summary', null, label || __( 'Advanced', 'autonewshost' ) ), children )
-			: null;
+		return el( 'details', { className: 'anh-s-more' }, el( 'summary', null, label || __( 'Advanced', 'autonewshost' ) ), children );
 	}
 
 	/* A form that starts again when its own values were changed elsewhere, and only then. */
@@ -426,6 +424,11 @@ audio.anh-s-media { background: none; }
 	function Typed( { format, fields, ...props } ) {
 		const shown = fields.filter( ( field ) => ! without( format, field.name ) );
 		return shown.length ? el( Edit, { ...props, fields: shown } ) : null;
+	}
+	
+	/* The same, in "Advanced"; the whole block goes if the type needs none of these fields. */
+	function TypedMore( { format, fields, ...props } ) {
+		return fields.some( ( field ) => ! without( format, field.name ) ) ? el( More, null, el( Typed, { ...props, format, fields } ) ) : null;
 	}
 
 	function Page( { children } ) {
@@ -764,31 +767,27 @@ audio.anh-s-media { background: none; }
 				],
 				onSave: ( values ) => save( { ...values, sections: lines( values.sections ) } ),
 			} ),
-			show.can.edit && el(
-				More,
-				null,
-				el( Typed, {
-					format,
-					values: {
-						length: show.length,
-						max_items: show.max_items,
-						language: show.language,
-						blocked_sources: show.blocked_sources.join( '\n' ),
-						blocked_terms: show.blocked_terms.join( '\n' ),
-						newsroom_id: show.newsroom_id,
-					},
-					fields: [
-						/* translators: %s: list of show types with their shortest and longest length. */
-						{ name: 'length', label: __( 'Length in seconds', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the length of the show type.', 'autonewshost' ) + ' ' + sprintf( __( 'Possible: %s.', 'autonewshost' ), lengths ) },
-						{ name: 'max_items', label: __( 'Maximum number of stories', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the number of the show type.', 'autonewshost' ) },
-						{ name: 'language', label: __( 'Language', 'autonewshost' ), help: __( 'Code such as de or en_US. Empty takes the language of the newsroom.', 'autonewshost' ) },
-						{ name: 'blocked_sources', label: __( 'Blocked sources', 'autonewshost' ), type: 'textarea', help: __( 'One domain per line.', 'autonewshost' ) },
-						{ name: 'blocked_terms', label: __( 'Blocked terms', 'autonewshost' ), type: 'textarea', help: __( 'One per line.', 'autonewshost' ) },
-						...( newsrooms.length > 1 ? [ { name: 'newsroom_id', label: __( 'Newsroom', 'autonewshost' ), type: 'select', options: newsrooms.map( ( room ) => ( { value: room.id, label: room.name } ) ) } ] : [] ),
-					],
-					onSave: ( values ) => save( { ...values, blocked_sources: lines( values.blocked_sources ), blocked_terms: lines( values.blocked_terms ) } ),
-				} )
-			)
+			show.can.edit && el( TypedMore, {
+				format,
+				values: {
+					length: show.length,
+					max_items: show.max_items,
+					language: show.language,
+					blocked_sources: show.blocked_sources.join( '\n' ),
+					blocked_terms: show.blocked_terms.join( '\n' ),
+					newsroom_id: show.newsroom_id,
+				},
+				fields: [
+					/* translators: %s: list of show types with their shortest and longest length. */
+					{ name: 'length', label: __( 'Length in seconds', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the length of the show type.', 'autonewshost' ) + ' ' + sprintf( __( 'Possible: %s.', 'autonewshost' ), lengths ) },
+					{ name: 'max_items', label: __( 'Maximum number of stories', 'autonewshost' ), type: 'number', min: 0, help: __( '0 takes the number of the show type.', 'autonewshost' ) },
+					{ name: 'language', label: __( 'Language', 'autonewshost' ), help: __( 'Code such as de or en_US. Empty takes the language of the newsroom.', 'autonewshost' ) },
+					{ name: 'blocked_sources', label: __( 'Blocked sources', 'autonewshost' ), type: 'textarea', help: __( 'One domain per line.', 'autonewshost' ) },
+					{ name: 'blocked_terms', label: __( 'Blocked terms', 'autonewshost' ), type: 'textarea', help: __( 'One per line.', 'autonewshost' ) },
+					...( newsrooms.length > 1 ? [ { name: 'newsroom_id', label: __( 'Newsroom', 'autonewshost' ), type: 'select', options: newsrooms.map( ( room ) => ( { value: room.id, label: room.name } ) ) } ] : [] ),
+				],
+				onSave: ( values ) => save( { ...values, blocked_sources: lines( values.blocked_sources ), blocked_terms: lines( values.blocked_terms ) } ),
+			} ),
 		);
 	}
 
