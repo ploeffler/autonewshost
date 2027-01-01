@@ -26,6 +26,8 @@ final class OpenHandsTest extends TestCase {
 	private $on_poll;
 	private int $polls = 0;
 	private int $inits = 0;
+	/** @var int Conversations started, one per new conversation. */
+	private int $started = 0;
 
 	protected function setUp(): void {
 		anh_nd_test_reset();
@@ -35,6 +37,7 @@ final class OpenHandsTest extends TestCase {
 		$this->sent             = array();
 		$this->polls            = 0;
 		$this->inits            = 0;
+		$this->started          = 0;
 		$this->on_poll          = static function (): void {};
 		OpenHands::$clock       = fn(): int => $this->time;
 		OpenHands::$sleeper     = function ( int $s ): void {
@@ -80,8 +83,9 @@ final class OpenHandsTest extends TestCase {
 				++$this->inits;
 				return array( 200, array( 'id' => 'sb-new' ) );
 			}
-			if ( str_contains( $url, '/api/v1/app-conversations' ) ) {
-				return array( 200, array( 'app_conversation_id' => 'conv-new' ) );
+			if ( str_ends_with( $url, '/api/v1/app-conversations' ) ) {
+				++$this->started;
+				return array( 200, array( 'app_conversation_id' => 'conv-' . ( 1 + $this->started ) ) );
 			}
 			return array( 200, array() );
 		};
@@ -258,17 +262,18 @@ final class OpenHandsTest extends TestCase {
 		$this->assertSame( 0, $this->inits );
 	}
 
-	public function test_prose_twice_restarts_sandbox_and_asks_again(): void {
+	public function test_prose_twice_starts_a_fresh_conversation_on_the_same_sandbox(): void {
 		$this->on_poll = function (): void {
 			$last = end( $this->events );
 			if ( 'user' === $last['source'] ) {
-				$text           = $this->inits > 0 ? '{"neu":true}' : 'Nur Prosa.';
+				$text           = $this->started > 0 ? '{"neu":true}' : 'Nur Prosa.';
 				$this->events[] = $this->event( 'agent', 'MessageEvent', $text );
 			}
 		};
 		$this->assertSame( array( 'neu' => true ), $this->ask( $this->provider() ) );
-		$this->assertSame( 1, $this->inits );
-		$this->assertSame( 'conv-new', get_option( OpenHands::OPT_CONVERSATION ) );
+		$this->assertSame( 0, $this->inits, 'no new sandbox while the old one lives' );
+		$this->assertSame( 1, $this->started, 'one fresh conversation' );
+		$this->assertSame( 'conv-2', get_option( OpenHands::OPT_CONVERSATION ) );
 		$this->assertCount( 3, $this->sent );
 	}
 

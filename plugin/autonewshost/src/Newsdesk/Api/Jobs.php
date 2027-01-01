@@ -71,9 +71,16 @@ final class Jobs {
 	public const MAX_INLINE      = 8388608; // Inline inputs together: 8 MB.
 	public const KEEP            = 100;
 
-	private const QUEUE_HOURS = 6;
+	/**
+	 * Hours a queued job may wait for its start. Video jobs run one after another in the one
+	 * conversation "Video", so several episodes in a row wait longer than a single one (#557).
+	 */
+	private const QUEUE_HOURS = 24;
 	private const LOCK_STALE  = 900;
 	private const WORK_DIR    = '/workspace/project/fc-jobs/';
+
+	/** What a finished job could not clean up: its folder and the conversations of its scenes. */
+	public const LEFTOVER = 'anh_nd_jobs_leftover';
 
 	/**
 	 * Registers the cron tick.
@@ -208,8 +215,9 @@ final class Jobs {
 			return self::missing();
 		}
 		if ( ! self::is_final( $job['status'] ) ) {
-			$job = self::finish( $job, self::CANCELLED, '' );
+			// Stop first: finishing removes the folder and the conversations of the scenes.
 			self::interrupt( $job );
+			$job = self::finish( $job, self::CANCELLED, '' );
 		}
 		return self::view( $job );
 	}
@@ -372,6 +380,9 @@ final class Jobs {
 		if ( ! $driver->has_credit() ) {
 			return self::wait( $job, $driver->no_credit_text(), self::NO_CREDIT );
 		}
+		if ( self::busy( $driver, (string) $job['id'] ) ) {
+			return self::wait( $job, __( 'Waiting: the conversation "Video" is still working on an earlier job.', 'autonewshost' ) );
+		}
 		$token  = 'upload' === $job['delivery'] ? wp_generate_password( 48, false ) : '';
 		$marker = 'fc-job-' . $job['id'];
 		try {
@@ -379,6 +390,7 @@ final class Jobs {
 				$c,
 				static function () use ( $driver, &$job, $token, $marker ) {
 					$runtime = $driver->job_runtime();
+					self::retry_leftovers( $driver, $runtime );
 					$dir     = self::WORK_DIR . $job['id'];
 					$prepare = OpenHands::sandbox_run( $runtime, 'mkdir -p ' . $dir . '/in ' . $dir . '/out ' . $dir . '/setup' );
 					if ( 0 !== $prepare['exit_code'] ) {
@@ -448,12 +460,12 @@ final class Jobs {
 			return $overdue ? self::finish( $job, self::FAILED, 'The conversation of the job was never started.', self::NO_ANSWER ) : $job;
 		}
 		$driver = new OpenHands( $c );
+		$marker = 'fc-job-' . $job['id'];
 		try {
-			$state = $driver->job_state( (string) $job['conversation'] );
+			$state = $driver->job_state( (string) $job['conversation'], $marker );
 			if ( null === $state['record'] ) {
 				return self::finish( $job, self::FAILED, 'The conversation of the job no longer exists.' );
 			}
-			$marker = 'fc-job-' . $job['id'];
 			$answer = null;
 			foreach ( OpenHands::replies_after_marker( $state['events'], $marker ) as $reply ) {
 				$data = Http::try_json( $reply );
@@ -646,6 +658,255 @@ final class Jobs {
 	}
 
 	/**
+	 * Whether an earlier job still works in the same conversation of this connection. Video
+	 * jobs share the conversation "Video", so they run one after another (#557).
+	 *
+	 * @param OpenHands $driver Driver.
+	 * @param string    $job_id Id of the job that asks.
+	 */
+	public static function busy( OpenHands $driver, string $job_id ): bool {
+		$fixed = $driver->conversation_id_of( OpenHands::SLOT_VIDEO );
+		if ( '' === $fixed ) {
+			return false;
+		}
+		foreach ( (array) get_option( self::INDEX, array() ) as $id ) {
+			if ( (string) $id === $job_id ) {
+				continue;
+			}
+			$other = self::read( (string) $id );
+			if ( null !== $other && self::RUNNING === $other['status'] && (string) ( $other['conversation'] ?? '' ) === $fixed ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Ids of the conversations a job created for its scenes (Umsetzung 3, OH-B).
+	 *
+	 * @param array<string,mixed> $job Job.
+	 * @return array<int,string>
+	 */
+	private static function scene_ids( array $job ): array {
+		$ids = array();
+		foreach ( (array) ( $job['scenes'] ?? array() ) as $id ) {
+			if ( is_string( $id ) && '' !== $id ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * The three fixed conversations of the connection.
+	 *
+	 * @param OpenHands $driver Driver.
+	 * @return array<int,string>
+	 */
+	private static function fixed_ids( OpenHands $driver ): array {
+		$ids = array();
+		foreach ( array( OpenHands::SLOT_CHECK, OpenHands::SLOT_WRITE, OpenHands::SLOT_VIDEO ) as $slot ) {
+			$id = $driver->conversation_id_of( $slot );
+			if ( '' !== $id ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Removes what a finished job leaves behind: its folder in the sandbox and the
+	 * conversations of its scenes. The three fixed conversations stay. What fails is
+	 * remembered and tried again with the next job; the job counts as finished either way.
+	 *
+	 * @param array<string,mixed> $job Job.
+	 */
+	private static function cleanup( array $job ): void {
+		$c = self::connection_of( $job );
+		if ( null === $c ) {
+			return;
+		}
+		$driver  = new OpenHands( $c );
+		$runtime = self::runtime_of_job( $driver, $job );
+		$folder  = self::remove_folder( $runtime, (string) $job['id'] );
+		$left    = array();
+		foreach ( self::scene_ids( $job ) as $id ) {
+			if ( ! $driver->stop_and_delete( $id, $runtime ) ) {
+				$left[] = $id;
+			}
+		}
+		if ( ! $folder || $left ) {
+			self::remember_leftover( (string) $job['id'], $folder, $left );
+		}
+	}
+
+	/**
+	 * Runtime of the sandbox a job ran in, null when it cannot be reached any more.
+	 *
+	 * @param OpenHands           $driver Driver.
+	 * @param array<string,mixed> $job    Job.
+	 * @return array{sandbox_id:string,base:string,key:string}|null
+	 */
+	private static function runtime_of_job( OpenHands $driver, array $job ): ?array {
+		if ( empty( $job['conversation'] ) ) {
+			return null;
+		}
+		try {
+			$state = $driver->job_state( (string) $job['conversation'] );
+		} catch ( AiException $e ) {
+			return null;
+		}
+		return null === $state['record'] ? null : OpenHands::runtime_of( $state['record'] );
+	}
+
+	/**
+	 * Deletes the working folder of a job in the sandbox.
+	 *
+	 * @param array{sandbox_id:string,base:string,key:string}|null $runtime Runtime, null when the sandbox is out of reach.
+	 * @param string                                              $id      Job id.
+	 * @return bool Whether nothing is left to delete.
+	 */
+	private static function remove_folder( ?array $runtime, string $id ): bool {
+		if ( null === $runtime ) {
+			return true; // Without a runtime the folder cannot be reached; nothing is left to try.
+		}
+		try {
+			$run = OpenHands::sandbox_run( $runtime, 'rm -rf -- ' . escapeshellarg( self::WORK_DIR . $id ) );
+		} catch ( AiException $e ) {
+			return false;
+		}
+		return 0 === $run['exit_code'];
+	}
+
+	/**
+	 * Remembers what a finished job could not clean up.
+	 *
+	 * @param string            $id            Job id.
+	 * @param bool              $folder        Whether the folder is gone.
+	 * @param array<int,string> $conversations Conversations that are still there.
+	 */
+	private static function remember_leftover( string $id, bool $folder, array $conversations ): void {
+		$all                    = self::leftovers();
+		$entry                  = $all[ $id ] ?? array(
+			'folder'        => false,
+			'conversations' => array(),
+		);
+		$entry['folder']        = (bool) $entry['folder'] || ! $folder;
+		$entry['conversations'] = array_values( array_unique( array_merge( (array) $entry['conversations'], $conversations ) ) );
+		$all[ $id ]             = $entry;
+		if ( count( $all ) > 100 ) {
+			$all = array_slice( $all, -100, null, true );
+		}
+		update_option( self::LEFTOVER, $all, false );
+	}
+
+	/**
+	 * What earlier jobs left behind.
+	 *
+	 * @return array<string,array{folder:bool,conversations:array<int,string>}>
+	 */
+	public static function leftovers(): array {
+		$stored = get_option( self::LEFTOVER, array() );
+		return is_array( $stored ) ? $stored : array();
+	}
+
+	/**
+	 * Tries again what a finished job could not clean up.
+	 *
+	 * @param OpenHands                                       $driver  Driver.
+	 * @param array{sandbox_id:string,base:string,key:string} $runtime Runtime of the sandbox.
+	 */
+	public static function retry_leftovers( OpenHands $driver, array $runtime ): void {
+		$all = self::leftovers();
+		if ( ! $all ) {
+			return;
+		}
+		foreach ( $all as $id => $entry ) {
+			$folder = empty( $entry['folder'] ) ? true : self::remove_folder( $runtime, (string) $id );
+			$left   = array();
+			foreach ( (array) ( $entry['conversations'] ?? array() ) as $conversation ) {
+				if ( ! $driver->stop_and_delete( (string) $conversation, $runtime ) ) {
+					$left[] = (string) $conversation;
+				}
+			}
+			if ( $folder && ! $left ) {
+				unset( $all[ $id ] );
+				continue;
+			}
+			$all[ $id ] = array(
+				'folder'        => ! $folder,
+				'conversations' => $left,
+			);
+		}
+		update_option( self::LEFTOVER, $all, false );
+	}
+
+	/**
+	 * Conversations of the last jobs this plugin started, newest first, for the list with the
+	 * delete button on the connections page. Nothing is deleted on its own.
+	 *
+	 * @param int $limit Number.
+	 * @return array<int,array{job:string,caller:string,status:string,created:int,conversation:string,fixed:bool}>
+	 */
+	public static function open_conversations( int $limit = 100 ): array {
+		$c      = self::connection();
+		$driver = null === $c ? null : new OpenHands( $c );
+		$fixed  = null === $driver ? array() : self::fixed_ids( $driver );
+		$out    = array();
+		foreach ( array_reverse( (array) get_option( self::INDEX, array() ) ) as $id ) {
+			if ( count( $out ) >= $limit ) {
+				break;
+			}
+			$job = self::read( (string) $id );
+			if ( null === $job || '' === (string) ( $job['conversation'] ?? '' ) ) {
+				continue;
+			}
+			$out[] = array(
+				'job'          => (string) $job['id'],
+				'caller'       => (string) $job['caller'],
+				'status'       => (string) $job['status'],
+				'created'      => (int) $job['created'],
+				'conversation' => (string) $job['conversation'],
+				'fixed'        => in_array( (string) $job['conversation'], $fixed, true ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Deletes by hand the conversation and the folder of one finished job. Only what this
+	 * plugin started is touched; the three fixed conversations are kept.
+	 *
+	 * @param string $job_id Job id.
+	 * @return bool Whether everything is gone.
+	 */
+	public static function drop( string $job_id ): bool {
+		$job = self::read( $job_id );
+		if ( null === $job || ! self::is_final( $job['status'] ) ) {
+			return false;
+		}
+		$c = self::connection_of( $job );
+		if ( null === $c ) {
+			return false;
+		}
+		$driver  = new OpenHands( $c );
+		$runtime = self::runtime_of_job( $driver, $job );
+		$ok      = self::remove_folder( $runtime, (string) $job['id'] );
+		$own     = (string) ( $job['conversation'] ?? '' );
+		if ( '' !== $own && ! in_array( $own, self::fixed_ids( $driver ), true ) ) {
+			$ok = $driver->stop_and_delete( $own, $runtime ) && $ok;
+		}
+		foreach ( self::scene_ids( $job ) as $id ) {
+			$ok = $driver->stop_and_delete( $id, $runtime ) && $ok;
+		}
+		if ( $ok ) {
+			$job['conversation'] = '';
+			self::write( $job );
+		}
+		return $ok;
+	}
+
+	/**
 	 * Ends a job, drops the token and the task and tells the caller.
 	 *
 	 * @param array<string,mixed> $job    Job.
@@ -673,6 +934,7 @@ final class Jobs {
 			);
 		}
 		self::write( $job );
+		self::cleanup( $job );
 		if ( self::DONE === $status ) {
 			/**
 			 * Fires when the result of a job is in the media library.

@@ -56,60 +56,63 @@ trait OpenHandsJobs {
 	}
 
 	/**
-	 * Starts the conversation of a job.
+	 * Hands a job to its conversation, starting that conversation when it is still missing.
+	 *
+	 * Video jobs share the fixed conversation "Video" of the sender, so a second job waits
+	 * until the first one is over (see Api\Jobs::busy()). Scenes of a job get conversations
+	 * of their own, which the caller names through $slot after #557.
 	 *
 	 * @param string $sandbox_id Sandbox.
-	 * @param string $text       First message.
+	 * @param string $text       Job message.
+	 * @param string $slot       Slot: video for the fixed conversation.
 	 * @return string Conversation id.
 	 * @throws AiException On failure.
 	 */
-	public function job_start( string $sandbox_id, string $text ): string {
-		$body  = array(
-			'sandbox_id'      => $sandbox_id,
-			'initial_message' => array(
-				'content' => array(
-					array(
-						'type' => 'text',
-						'text' => $text,
-					),
-				),
-				'run'     => true,
-			),
-		);
-		$model = trim( $this->setting( 'llm_model' ) );
-		if ( '' !== $model ) {
-			$body['llm_model'] = $model;
-		}
-		$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
-		return $this->await_start( is_array( $start ) ? $start : array() );
+	public function job_start( string $sandbox_id, string $text, string $slot = OpenHands::SLOT_VIDEO ): string {
+		$conversation_id = $this->ensure_conversation( $sandbox_id, $slot );
+		$this->send( $conversation_id, $text, $slot );
+		$this->count_task( $slot );
+		return $conversation_id;
 	}
 
 	/**
 	 * Record and events of a job conversation.
 	 *
+	 * The events are read from the end of the log back to the marker of the job, because a
+	 * conversation that is used again and again holds many pages and the marker may lie
+	 * behind the first one.
+	 *
 	 * @param string $conversation_id Conversation.
+	 * @param string $marker          Marker of the job; empty reads the last page only.
 	 * @return array{record:array<mixed>|null,events:mixed}
 	 * @throws AiException On network errors.
 	 */
-	public function job_state( string $conversation_id ): array {
+	public function job_state( string $conversation_id, string $marker = '' ): array {
 		$record = $this->conversation( $conversation_id );
 		$events = array();
 		if ( null !== $record ) {
-			// The log is read in pages of 100: the start of a long run (with the job's message) and its end.
-			$url = $this->base() . '/api/v1/conversation/' . rawurlencode( $conversation_id ) . '/events/search?limit=100&sort_order=';
-			foreach ( array( 'TIMESTAMP', 'TIMESTAMP_DESC' ) as $order ) {
-				$page = Http::ok( 'GET', $url . $order, $this->headers(), null, 30 );
-				foreach ( (array) ( is_array( $page ) ? ( $page['items'] ?? $page ) : array() ) as $event ) {
-					if ( is_array( $event ) ) {
-						$events[ (string) ( $event['id'] ?? md5( (string) wp_json_encode( $event ) ) ) ] = $event;
-					}
-				}
-			}
+			$events = $this->events_back_to( $conversation_id, $marker );
 		}
 		return array(
 			'record' => $record,
 			'events' => array_values( $events ),
 		);
+	}
+
+	/**
+	 * Ids of the scenes a conversation leads, as its record names them (#557, Umsetzung 3).
+	 *
+	 * @param array<mixed> $record Conversation record.
+	 * @return array<int,string>
+	 */
+	public static function sub_conversation_ids( array $record ): array {
+		$ids = array();
+		foreach ( (array) ( $record['sub_conversation_ids'] ?? array() ) as $id ) {
+			if ( is_string( $id ) && '' !== $id ) {
+				$ids[] = $id;
+			}
+		}
+		return $ids;
 	}
 
 	/**

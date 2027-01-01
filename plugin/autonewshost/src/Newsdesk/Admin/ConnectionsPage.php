@@ -68,7 +68,7 @@ final class ConnectionsPage {
 	 * Registers menu, actions, the status request and the assets.
 	 */
 	public static function register(): void {
-		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
+		foreach ( array( 'save', 'add', 'delete', 'activate', 'currency', 'openhands_init', 'openhands_resume', 'openhands_drop', 'check_rights', 'check_connectors', 'check_mcp_openai', 'test_search', 'mirror', 'image' ) as $action ) {
 			add_action( 'admin_post_anh_nd_connection_' . $action, array( self::class, 'action_' . $action ) );
 		}
 		add_action( 'admin_post_anh_nd_video_order', array( self::class, 'action_video_order' ) );
@@ -913,7 +913,7 @@ final class ConnectionsPage {
 	}
 
 	/**
-	 * "Initialize" for OpenHands: sandbox plus anchor conversation. An existing pair is only
+	 * "Initialize" for OpenHands: sandbox plus the conversation "Check". An existing set is only
 	 * replaced after the confirmation checkbox of "Rebuild" was ticked.
 	 */
 	public static function action_openhands_init(): void {
@@ -940,6 +940,25 @@ final class ConnectionsPage {
 		} catch ( AiException $e ) {
 			self::back( false, $e->getMessage(), $id );
 		}
+	}
+
+	/**
+	 * Deletes the conversation and the working folder of one finished job, on click only.
+	 * The three fixed conversations are never touched here.
+	 */
+	public static function action_openhands_drop(): void {
+		self::guard( 'anh_nd_connection_openhands_drop' );
+		$id = self::posted_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran.
+		$job = isset( $_POST['job'] ) ? sanitize_key( wp_unslash( (string) $_POST['job'] ) ) : '';
+		$c   = Repository::get( $id );
+		if ( ! $c || OpenHands::id() !== $c->driver ) {
+			self::back( false, __( 'Connection not found.', 'autonewshost' ) );
+		}
+		if ( '' === $job || ! Jobs::drop( $job ) ) {
+			self::back( false, __( 'Nothing deleted: the job is unknown or its conversation and folder are not reachable right now.', 'autonewshost' ), $id );
+		}
+		self::back( true, __( 'Conversation and working folder of the job are gone.', 'autonewshost' ), $id );
 	}
 
 	/**
@@ -1923,28 +1942,51 @@ final class ConnectionsPage {
 	 * @param Connection $c Connection.
 	 */
 	private static function render_openhands( Connection $c ): void {
-		$conversation = (string) get_option( OpenHands::OPT_CONVERSATION, '' );
+		$driver       = new OpenHands( $c );
+		$rows         = $driver->slot_rows();
+		$conversation = $driver->conversation_id_of( OpenHands::SLOT_CHECK );
 		$ui_url       = (string) get_option( OpenHands::OPT_UI_URL, '' );
 		$starts       = OpenHands::starts_stored();
 		$blocked      = null !== $starts && (int) $starts['remaining'] <= 0;
 		$start        = OpenHandsStart::view();
+		$created      = 0;
+		foreach ( $rows as $row ) {
+			$created += '' !== $row['id'] ? 1 : 0;
+		}
 		?>
-		<h4><?php esc_html_e( 'OpenHands: sandbox and anchor conversation', 'autonewshost' ); ?></h4>
+		<h4><?php esc_html_e( 'OpenHands: sandbox and its three conversations', 'autonewshost' ); ?></h4>
 		<p>
-			<?php if ( '' === $conversation && '' === $c->get( 'api_key' ) ) : ?>
+			<?php if ( 0 === $created && '' === $c->get( 'api_key' ) ) : ?>
 				<?php esc_html_e( 'Enter the key and save. Once OpenHands accepts it, the session is prepared by itself.', 'autonewshost' ); ?>
-			<?php elseif ( '' === $conversation ) : ?>
-				<?php esc_html_e( 'Not initialized yet. Initializing creates a sandbox and starts an anchor conversation on it that receives all check requests.', 'autonewshost' ); ?>
+			<?php elseif ( 0 === $created ) : ?>
+				<?php esc_html_e( 'Not initialized yet. Initializing creates a sandbox and starts the conversation "Check" on it. "Write" and "Video" start with their first task on the same sandbox.', 'autonewshost' ); ?>
 			<?php else : ?>
 				<?php
-				/* translators: 1: sandbox id, 2: conversation id */
-				echo esc_html( sprintf( __( 'Sandbox %1$s, anchor conversation %2$s.', 'autonewshost' ), (string) get_option( OpenHands::OPT_SANDBOX, '' ), $conversation ) );
+				/* translators: %s: sandbox id */
+				echo esc_html( sprintf( __( 'Sandbox %s.', 'autonewshost' ), (string) get_option( OpenHands::OPT_SANDBOX, '' ) ) );
 				?>
 				<?php if ( '' !== $ui_url ) : ?>
 					<a href="<?php echo esc_url( $ui_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Open in OpenHands', 'autonewshost' ); ?></a>
 				<?php endif; ?>
 			<?php endif; ?>
 		</p>
+		<?php if ( $created > 0 ) : ?>
+			<ul class="fc-rights">
+				<?php foreach ( $rows as $row ) : ?>
+					<li>
+						<?php
+						echo esc_html(
+							'' === $row['id']
+								/* translators: %s: name of the conversation */
+								? sprintf( __( '%s: not started yet', 'autonewshost' ), $row['title'] )
+								/* translators: 1: name of the conversation, 2: conversation id, 3: number of tasks */
+								: sprintf( __( '%1$s: %2$s, %3$d task(s) so far', 'autonewshost' ), $row['title'], $row['id'], (int) $row['tasks'] )
+						);
+						?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
 		<div data-fc="starts">
 			<?php foreach ( self::openhands_starts_lines( $starts ) as $line ) : ?>
 				<p class="fc-starts fc-starts-<?php echo esc_attr( $line[0] ); ?>"><?php echo esc_html( $line[1] ); ?></p>
@@ -1963,15 +2005,17 @@ final class ConnectionsPage {
 				?>
 			</p>
 		<?php endif; ?>
-		<?php $pending = OpenHands::pending(); ?>
-		<?php if ( null !== $pending ) : ?>
-			<p class="fc-note">
-				<?php
-				/* translators: %s: time of day (UTC) */
-				echo esc_html( sprintf( __( 'Answer pending since %s UTC. No second task is sent while it waits; a late answer is picked up by the next run.', 'autonewshost' ), gmdate( 'H:i', (int) ( $pending['started'] ?? 0 ) ) ) );
-				?>
-			</p>
-		<?php endif; ?>
+		<?php foreach ( $rows as $row ) : ?>
+			<?php $pending = OpenHands::pending( $row['slot'] ); ?>
+			<?php if ( null !== $pending ) : ?>
+				<p class="fc-note">
+					<?php
+					/* translators: 1: name of the conversation, 2: time of day (UTC) */
+					echo esc_html( sprintf( __( '%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run.', 'autonewshost' ), $row['title'], gmdate( 'H:i', (int) ( $pending['started'] ?? 0 ) ) ) );
+					?>
+				</p>
+			<?php endif; ?>
+		<?php endforeach; ?>
 		<?php
 		if ( '' === $conversation && '' === $c->get( 'api_key' ) ) {
 			return;
@@ -1991,6 +2035,32 @@ final class ConnectionsPage {
 				<?php submit_button( __( 'Rebuild', 'autonewshost' ), 'secondary', 'submit', false, $blocked ? array( 'disabled' => 'disabled' ) : null ); ?>
 			<?php endif; ?>
 		</form>
+		<?php $leftovers = Jobs::open_conversations(); ?>
+		<?php if ( $leftovers ) : ?>
+			<h5><?php esc_html_e( 'Conversations of earlier jobs', 'autonewshost' ); ?></h5>
+			<p class="description"><?php esc_html_e( 'The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands.', 'autonewshost' ); ?></p>
+			<ul class="fc-rights">
+				<?php foreach ( $leftovers as $entry ) : ?>
+					<li>
+						<?php
+						/* translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time */
+						echo esc_html( sprintf( __( '%1$s, job %2$s (%3$s, %5$s): conversation %4$s', 'autonewshost' ), $entry['caller'], $entry['job'], $entry['status'], $entry['conversation'], gmdate( 'd.m.Y H:i', (int) $entry['created'] ) ) );
+						?>
+						<?php if ( $entry['fixed'] ) : ?>
+							<span class="description"><?php esc_html_e( 'One of the three fixed conversations: kept.', 'autonewshost' ); ?></span>
+						<?php elseif ( in_array( $entry['status'], array( Jobs::DONE, Jobs::FAILED, Jobs::CANCELLED ), true ) ) : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="fc-inline">
+								<input type="hidden" name="action" value="anh_nd_connection_openhands_drop">
+								<input type="hidden" name="id" value="<?php echo esc_attr( $c->id ); ?>">
+								<input type="hidden" name="job" value="<?php echo esc_attr( $entry['job'] ); ?>">
+								<?php wp_nonce_field( 'anh_nd_connection_openhands_drop' ); ?>
+								<?php submit_button( __( 'Delete', 'autonewshost' ), 'secondary', 'submit', false ); ?>
+							</form>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
 		<?php
 	}
 

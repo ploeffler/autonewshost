@@ -126,6 +126,18 @@ class OpenHandsCreditTest extends WP_UnitTestCase {
 					$this->events
 				),
 			);
+		} elseif ( str_contains( $url, '/send-message' ) ) {
+			// Since #557 the job message is a message in the fixed conversation "Video", not the
+			// first message of a conversation of its own.
+			$body           = json_decode( $args['body'], true );
+			$this->events[] = array(
+				'id'          => 'm' . count( $this->events ),
+				'timestamp'   => '1.5',
+				'source'      => 'user',
+				'kind'        => 'MessageEvent',
+				'llm_message' => array( 'content' => array( array( 'type' => 'text', 'text' => (string) ( $body['content'][0]['text'] ?? '' ) ) ) ), // phpcs:ignore WordPress.Arrays
+			);
+			$data           = array( 'success' => true );
 		} elseif ( $post && str_ends_with( $url, '/api/v1/app-conversations' ) ) {
 			$code = $this->start;
 			$data = 200 === $code ? array( 'app_conversation_id' => 'job-conversation' ) : array( 'detail' => 'Payment required' );
