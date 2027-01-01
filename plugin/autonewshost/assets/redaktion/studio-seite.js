@@ -13,9 +13,9 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useState } = wp.element;
-	const { RadioControl, TextControl } = wp.components;
+	const { Button, RadioControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
-	const { Button, Failure, Form, Header, Loading, go, link, useData } = api;
+	const { Failure, Form, Header, Loading, go, link, useData } = api;
 
 	/* The page, with the helpers of the area "sendungen" that it needs. */
 	function page( shared ) {
