@@ -4553,7 +4553,7 @@ msgstr "Yksi kolmesta kiinteästä keskustelusta: säilytetään."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
 msgid "Delete"
-msgstr ""
+msgstr "Poista"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2157
 msgid "Health"
@@ -5748,7 +5748,7 @@ msgstr "Muuta kohdassa Asetukset, Ryhmittely ja tarkistus"
 #: src/Newsdesk/Run/RunLog.php:34
 msgctxt "newsdesk"
 msgid "Publishing"
-msgstr "Julkaiseminen"
+msgstr "Julkaisu"
 
 #: src/Newsdesk/Admin/SettingsPage.php:765
 msgid "Publish from"
@@ -7301,7 +7301,7 @@ msgstr "Koko sivuston haun ja artikkelitekstien summa päivää kohden on käyte
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
 msgid "A limit for searches and article texts is used up."
-msgstr ""
+msgstr "Hakujen ja artikkelitekstien raja on käytetty."
 
 #: src/Newsdesk/Check/ResearchSettings.php:50
 msgid "Counter research needs a connection for the news search and one for article texts."
@@ -13469,7 +13469,7 @@ msgstr ""
 #: src/Social/Core/Page.php:92
 #: src/Social/Core/Page.php:145
 msgid "Publishing"
-msgstr ""
+msgstr "Julkaisu"
 
 #: src/Social/Core/Page.php:93
 msgid "Publish on this channel"

@@ -4560,7 +4560,7 @@ msgstr "Vienas iš trijų fiksuotų pokalbių: paliekamas."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
 msgid "Delete"
-msgstr ""
+msgstr "Ištrinti"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2157
 msgid "Health"
@@ -5757,7 +5757,7 @@ msgstr "Keisti skiltyje „Nustatymai“, „Grupavimas ir tikrinimas“"
 #: src/Newsdesk/Run/RunLog.php:34
 msgctxt "newsdesk"
 msgid "Publishing"
-msgstr "Skelbimas"
+msgstr "Publikavimas"
 
 #: src/Newsdesk/Admin/SettingsPage.php:765
 msgid "Publish from"
@@ -7311,7 +7311,7 @@ msgstr "Visos svetainės paieškos ir straipsnių tekstų suma per dieną išnau
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
 msgid "A limit for searches and article texts is used up."
-msgstr ""
+msgstr "Paieškų ir straipsnių tekstų limitas išnaudotas."
 
 #: src/Newsdesk/Check/ResearchSettings.php:50
 msgid "Counter research needs a connection for the news search and one for article texts."
@@ -13496,7 +13496,7 @@ msgstr ""
 #: src/Social/Core/Page.php:92
 #: src/Social/Core/Page.php:145
 msgid "Publishing"
-msgstr ""
+msgstr "Publikavimas"
 
 #: src/Social/Core/Page.php:93
 msgid "Publish on this channel"

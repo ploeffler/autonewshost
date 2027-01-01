@@ -4574,7 +4574,7 @@ msgstr "Ceann de na trí chomhrá sheasta: coinnítear é."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
 msgid "Delete"
-msgstr ""
+msgstr "Scrios"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2157
 msgid "Health"
@@ -5775,7 +5775,7 @@ msgstr "Athrú i Socruithe, Grúpáil & seiceáil"
 #: src/Newsdesk/Run/RunLog.php:34
 msgctxt "newsdesk"
 msgid "Publishing"
-msgstr "Foilsitheoireacht"
+msgstr "Foilsiú"
 
 #: src/Newsdesk/Admin/SettingsPage.php:765
 msgid "Publish from"
@@ -7331,7 +7331,7 @@ msgstr "Tá suim an chuardaigh agus théacsanna alt an tsuímh iomláin in aghai
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
 msgid "A limit for searches and article texts is used up."
-msgstr ""
+msgstr "Tá teorainn do chuardaigh agus do théacsanna alt ídithe."
 
 #: src/Newsdesk/Check/ResearchSettings.php:50
 msgid "Counter research needs a connection for the news search and one for article texts."
@@ -13550,7 +13550,7 @@ msgstr ""
 #: src/Social/Core/Page.php:92
 #: src/Social/Core/Page.php:145
 msgid "Publishing"
-msgstr ""
+msgstr "Foilsiú"
 
 #: src/Social/Core/Page.php:93
 msgid "Publish on this channel"

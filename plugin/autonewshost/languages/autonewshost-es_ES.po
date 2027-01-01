@@ -4553,7 +4553,7 @@ msgstr "Una de las tres conversaciones fijas: se mantiene."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
 msgid "Delete"
-msgstr ""
+msgstr "Eliminar"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2157
 msgid "Health"
@@ -7301,7 +7301,7 @@ msgstr "El importe para búsqueda y textos de artículos de todo el sitio web po
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
 msgid "A limit for searches and article texts is used up."
-msgstr ""
+msgstr "Se ha agotado un límite de búsquedas y textos de artículos."
 
 #: src/Newsdesk/Check/ResearchSettings.php:50
 msgid "Counter research needs a connection for the news search and one for article texts."
@@ -13469,7 +13469,7 @@ msgstr ""
 #: src/Social/Core/Page.php:92
 #: src/Social/Core/Page.php:145
 msgid "Publishing"
-msgstr ""
+msgstr "Publicación"
 
 #: src/Social/Core/Page.php:93
 msgid "Publish on this channel"

@@ -4553,7 +4553,7 @@ msgstr "En av de tre fasta konversationerna: behålls."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
 msgid "Delete"
-msgstr ""
+msgstr "Radera"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2157
 msgid "Health"
@@ -7301,7 +7301,7 @@ msgstr "Beloppet för sökning och artikeltexter för hela webbplatsen per dag �
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
 msgid "A limit for searches and article texts is used up."
-msgstr ""
+msgstr "En gräns för sökningar och artikeltexter är slut."
 
 #: src/Newsdesk/Check/ResearchSettings.php:50
 msgid "Counter research needs a connection for the news search and one for article texts."
@@ -13469,7 +13469,7 @@ msgstr ""
 #: src/Social/Core/Page.php:92
 #: src/Social/Core/Page.php:145
 msgid "Publishing"
-msgstr ""
+msgstr "Publicering"
 
 #: src/Social/Core/Page.php:93
 msgid "Publish on this channel"
