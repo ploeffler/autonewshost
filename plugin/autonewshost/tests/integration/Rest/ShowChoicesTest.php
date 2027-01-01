@@ -12,6 +12,7 @@ use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Ways;
+use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Show\Template;
 
@@ -108,14 +109,16 @@ class ShowChoicesTest extends RestCase {
 	}
 
 	/**
-	 * One way to a video that this website knows.
+	 * One way to a video that this website knows and that costs nothing, so that a test without the
+	 * administrator's right may choose it.
 	 */
 	private static function one_way(): string {
-		$ways = array_keys( Renderers::all() );
-		if ( ! $ways ) {
-			self::markTestSkipped( 'This website knows no way to a video.' );
+		foreach ( array_keys( Renderers::all() ) as $id ) {
+			if ( Ways::PAID !== Ways::cost( (string) $id ) ) {
+				return (string) $id;
+			}
 		}
-		return (string) $ways[0];
+		self::markTestSkipped( 'This website knows no way to a video that costs nothing.' );
 	}
 
 	/**
@@ -214,24 +217,26 @@ class ShowChoicesTest extends RestCase {
 	}
 
 	public function test_those_who_manage_staff_change_the_default_and_read_the_shows(): void {
-		$user = self::login( 'anh_observer', $this->ids['home'] );
-		// Only the right to manage staff, which no standard role beside the editor-in-chief has.
-		$grant = static function ( array $caps, array $all, array $args ) use ( $user ): array {
-			$asking = (int) ( $args[0] ?? 0 );
-			if ( $asking === $user ) {
-				$caps[ Capabilities::MANAGE_STAFF ] = true;
-			}
-			return $caps;
+		// One right only: no standard role beside the editor-in-chief may manage staff without the shows too.
+		$roles = static function ( array $all ): array {
+			$all['staff_keeper'] = array(
+				'name'         => 'Staff keeper',
+				'capabilities' => array( Capabilities::VIEW, Capabilities::MANAGE_STAFF ),
+			);
+			return $all;
 		};
-		add_filter( 'user_has_cap', $grant, 10, 3 );
+		add_filter( 'anh_roles', $roles );
+		$user = self::login( 'anh_observer', $this->ids['home'] );
+		Assignments::set( $user, $this->ids['home'], array( 'staff_keeper' ) );
 
 		$card  = self::call( 'GET', self::PRODUCER )->get_data();
 		$shows = self::by_id( $card );
-		$this->assertTrue( $card['can']['edit'] );
+		$this->assertTrue( $card['can']['edit'], 'Those who manage staff change the default.' );
 		$this->assertFalse( $shows[ $this->ids['show'] ]['can']['edit'], 'The shows stay with those who manage shows.' );
 		$this->assertSame( 200, self::call( 'POST', self::PRODUCER, array( 'ways' => array( self::one_way() ) ) )->get_status() );
 		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( self::one_way() ) ) )->get_status() );
-		remove_filter( 'user_has_cap', $grant, 10 );
+
+		remove_filter( 'anh_roles', $roles );
 	}
 
 	public function test_reading_alone_shows_the_choices_without_the_way_to_change_them(): void {
