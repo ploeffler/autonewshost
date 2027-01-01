@@ -26,6 +26,8 @@ final class FormatsTest extends TestCase {
 	}
 
 	public function test_all_shipped_formats_are_valid(): void {
+		// A shipped format of a show type without news names the source its component brings.
+		$this->source( array() );
 		$read = Formats::read();
 		$this->assertGreaterThanOrEqual( 3, count( $read ) );
 		$this->assertSame( array(), Formats::validate( $read ) );
