@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "about": "Where the parts of a studio picture stand. The values are the ones worker/anh_render/cards.py and worker/anh_render/reel.py draw with; the preview in the workspace reads the same table through Studio\\Layout, and worker/tests/test_layout.py compares it with what the drawing functions really do. Nothing here is a stored setting: presenter_position, source_position and subtitle_position keep their values.",
+  "frames": {
+    "landscape": [1280, 720],
+    "portrait": [720, 1280]
+  },
+  "edge": 24,
+  "margin": 48,
+  "presenter": {
+    "landscape": { "width": 0.36, "height": 0.8, "height_center": 0.52 },
+    "portrait": { "width": 0.8, "height": 0.45 }
+  },
+  "headline": {
+    "landscape": { "left": 48, "top": 170, "right": 1232, "bottom": 540 },
+    "portrait": { "left": 48, "top": 170, "right": 672, "bottom": 640 },
+    "beside_right": 0.62,
+    "beside_left": 0.38,
+    "center": { "top": 130, "bottom": 330 }
+  },
+  "sources": {
+    "left": 48,
+    "top": 104,
+    "line_height": 30,
+    "lines": 2,
+    "gap": 16,
+    "logo_reserve": 210
+  },
+  "subtitles": {
+    "landscape": { "bottom": 652, "top": 130, "top_below_sources": 172 },
+    "portrait": { "bottom": 652, "top": 130, "top_below_sources": 172 },
+    "height": 60
+  },
+  "logo": { "width": 180, "height": 90, "right": 30, "top": 30 },
+  "station": { "left": 48, "top": 40, "rule_y": 84, "rule": 140, "rule_height": 6, "height": 56 },
+  "disclosure": { "right": 24, "bottom": 24, "height": 44, "padding": 16, "font": 24, "per_char": 13.2 }
+}

@@ -311,6 +311,7 @@ class RouteRightsTest extends RestCase {
 				'body' => array( 'title' => 'Hourly' ),
 			),
 			'GET /sendungen/studios'                     => $list( '/sendungen/studios' ),
+			'GET /sendungen/studios/flaechen'            => array( 'url' => '/sendungen/studios/flaechen?studio={studio}' ),
 			"GET /sendungen/studios/$id"                 => $list( '/sendungen/studios/{studio}' ),
 			'POST /sendungen/studios'                    => $list( '/sendungen/studios' ) + array( 'body' => array( 'title' => 'Red studio' ) ),
 			'POST /sendungen/studios/dateien'            => $list( '/sendungen/studios/dateien' ) + array(

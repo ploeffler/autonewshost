@@ -2062,6 +2062,7 @@ audio.anh-s-media { background: none; }
 	}
 
 	const HAS_SCENES = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'szenen' );
+	const Vorschau = ( window.anhStudioVorschau || {} ).Picture;
 
 	/* Asks before a studio goes to the trash, also what is to become of its entries at fal. */
 	function DeleteStudio( { id, used, busy, run, onGone, onCancel } ) {
@@ -2160,32 +2161,34 @@ audio.anh-s-media { background: none; }
 					disabled,
 					options: options( { plugin: __( 'Autonewshost logo', 'autonewshost' ), own: __( 'Own logo (chosen below)', 'autonewshost' ), none: __( 'No logo', 'autonewshost' ) } ),
 				},
-				{
-					name: 'presenter_position',
-					label: __( 'Place of the embedded figure', 'autonewshost' ),
-					type: 'select',
-					disabled,
-					options: options( { left: __( 'Left', 'autonewshost' ), center: __( 'Centre', 'autonewshost' ), right: __( 'Right', 'autonewshost' ) } ),
-					help: __( 'Only for the way “Embedded”: where the figure stands in front of the studio picture. Where the moderation stands in the scene is chosen in the show.', 'autonewshost' ),
-				},
-				{
-					name: 'source_position',
-					label: __( 'Sources', 'autonewshost' ),
-					type: 'select',
-					disabled,
-					options: options( { bottom_left: __( 'Bottom left', 'autonewshost' ), top_left: __( 'Top left', 'autonewshost' ) } ),
-					help: __( 'The bottom right corner belongs to the AI disclosure.', 'autonewshost' ),
-				},
-				{
-					name: 'subtitle_position',
-					label: __( 'Subtitles', 'autonewshost' ),
-					type: 'select',
-					disabled,
-					options: options( { bottom: __( 'Bottom', 'autonewshost' ), top: __( 'Top', 'autonewshost' ) } ),
-				},
 			] ),
 		];
-		const values = pick( ...fields.map( ( field ) => field.name ) );
+                /* The three places the picture sets. The picture above the form is their form; this
+                   list stays as the text view for keyboard and screen reader. */
+                const positions = [
+                        {
+                                name: 'presenter_position',
+                                label: __( 'Place of the embedded figure', 'autonewshost' ),
+                                options: options( { left: __( 'Left', 'autonewshost' ), center: __( 'Centre', 'autonewshost' ), right: __( 'Right', 'autonewshost' ) } ),
+                                help: __( 'Only for the way "Embedded": where the figure stands in front of the studio picture. Where the moderation stands in the scene is chosen in the show.', 'autonewshost' ),
+                        },
+                        {
+                                name: 'source_position',
+                                label: __( 'Sources', 'autonewshost' ),
+                                options: options( { bottom_left: __( 'Bottom left', 'autonewshost' ), top_left: __( 'Top left', 'autonewshost' ) } ),
+                                help: __( 'The bottom right corner belongs to the AI disclosure.', 'autonewshost' ),
+                        },
+                        {
+                                name: 'subtitle_position',
+                                label: __( 'Subtitles', 'autonewshost' ),
+                                options: options( { bottom: __( 'Bottom', 'autonewshost' ), top: __( 'Top', 'autonewshost' ) } ),
+                        },
+                ];
+		const values = pick( ...fields.map( ( field ) => field.name ), ...positions.map( ( position ) => position.name ) );
+		const [ draft, setDraft ] = useState( null );
+		const current = draft || values;
+		const change = ( changed ) => setDraft( { ...current, ...changed } );
+		const shown = ( field, value ) => ( field.options ? ( field.options.find( ( option ) => option.value === value ) || {} ).label : value ) || '–';
 
 		return el(
 			Page,
@@ -2206,20 +2209,28 @@ audio.anh-s-media { background: none; }
 			! isNew && ! disabled && HAS_FAL && el( StudioPictures, { studio } ),
 			disabled && el( 'p', { className: 'anh-r-note' }, __( 'You cannot change this studio, because you lack the right or another newsroom uses it.', 'autonewshost' ) ),
 			disabled
-				? el( 'ul', { className: 'anh-s-list' }, fields.map( ( field ) => el( 'li', { key: field.name }, field.label + ': ' + ( field.options ? field.options.find( ( option ) => option.value === values[ field.name ] ).label : values[ field.name ] || '–' ) ) ) )
-				: el( Edit, {
-					values,
-					fields,
-					submit: isNew ? __( 'Create studio', 'autonewshost' ) : undefined,
-					onSave: async ( data ) => {
-						if ( isNew ) {
-							const created = await post( '/studios', { ...data, shows: from ? [ Number( from ) ] : [] } );
-							go( AREA, 'studios', created.id, ...( from ? [ from ] : [] ) );
-						} else {
-							setSaved( await post( '/studios/' + id, data ) );
-						}
-					},
-				} ),
+				? el( 'ul', { className: 'anh-s-list' }, [ ...fields, ...positions ].map( ( field ) => el( 'li', { key: field.name }, field.label + ': ' + shown( field, current[ field.name ] ) ) ) )
+				: el( Fragment, null,
+					el(
+						'section',
+						{ className: 'anh-s-card' },
+						el( 'div', { className: 'anh-s-head' }, el( 'h2', null, __( 'The picture', 'autonewshost' ) ), el( 'span', null, __( 'Where the figure, the sources and the subtitles stand. Click a box and then a place, or drag the box.', 'autonewshost' ) ) ),
+						el( 'div', { className: 'anh-s-body' }, Vorschau ? el( Vorschau, { studio: isNew ? 0 : Number( id ), values: current, onChange: change, editable: true } ) : el( 'p', { className: 'anh-s-soft' }, __( 'The picture cannot be shown in this browser.', 'autonewshost' ) ) )
+					),
+					el( Form, {
+						values: current,
+						fields,
+						onChange: change,
+						submit: isNew ? __( 'Create studio', 'autonewshost' ) : undefined,
+						onSave: async ( data ) => {
+							if ( isNew ) {
+								const created = await post( '/studios', { ...data, shows: from ? [ Number( from ) ] : [] } );
+								go( AREA, 'studios', created.id, ...( from ? [ from ] : [] ) );
+							} else {
+								setSaved( await post( '/studios/' + id, data ) );
+							}
+						},
+					} ) ),
 			isNew
 				? el( 'p', { className: 'anh-s-soft' }, __( 'Logo, pictures, intro and sounds can be added once the studio exists.', 'autonewshost' ) )
 				: el(
