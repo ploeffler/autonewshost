@@ -316,7 +316,7 @@ class ImportTest extends RestCase {
 		for ( $index = 1; $index <= 201; $index++ ) {
 			$entries[ '__MACOSX/begleit-' . $index . '.txt' ] = 'Begleitdatei';
 		}
-		$entries['desk.png'] = null;
+		$entries['desk.png']     = null;
 		list( $status, $answer ) = $this->post( self::PATH, array( 'group' => 'studio' ), $this->archive( $entries ) );
 		$this->assertSame( 400, $status );
 		$this->assertStringContainsString( '200', (string) ( $answer['message'] ?? '' ) );
