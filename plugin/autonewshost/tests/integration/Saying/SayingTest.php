@@ -465,9 +465,9 @@ class SayingTest extends WP_UnitTestCase {
 		$this->assertSame( $dated, $picked?->id );
 	}
 
-        public function test_the_workspace_offers_the_sayings_of_the_day(): void {
-                $areas = Areas::all();
-                $this->assertArrayHasKey( \Autonewshost\Saying\Module::AREA, $areas );
-                $this->assertTrue( $areas[ \Autonewshost\Saying\Module::AREA ]['nav'] );
-        }
+	public function test_the_workspace_offers_the_sayings_of_the_day(): void {
+			$areas = Areas::all();
+			$this->assertArrayHasKey( \Autonewshost\Saying\Module::AREA, $areas );
+			$this->assertTrue( $areas[ \Autonewshost\Saying\Module::AREA ]['nav'] );
+	}
 }
