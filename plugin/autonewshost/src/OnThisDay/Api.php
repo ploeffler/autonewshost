@@ -194,6 +194,13 @@ final class Api extends Controller {
 			}
 				Store::set_text( $id, $text );
 		}
+		if ( array_key_exists( 'approved', $input ) && (bool) $input['approved'] ) {
+			// Ohne eigenen Wortlaut kann das Ereignis nicht senden, siehe Event::usable().
+			$current = Store::find( $id );
+			if ( '' === trim( (string) ( $current?->text ) ) ) {
+				return new \WP_Error( 'anh_otd_text', __( 'An event needs a wording of its own before a person can release it.', 'autonewshost' ) );
+			}
+		}
 		if ( array_key_exists( 'approved', $input ) ) {
 				Store::approve( $id, (bool) $input['approved'] );
 		}

@@ -161,6 +161,36 @@ final class HeuteVorTest extends RestCase {
 			$this->assertFalse( Store::find( $id )->approved );
 	}
 
+	public function test_an_event_without_a_wording_of_its_own_is_not_released(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$id = $this->event();
+		Store::set_text( $id, '' );
+
+		$answer = $this->call( 'POST', '/heute-vor/ereignis/' . $id, array( 'approved' => true ) );
+
+		$this->assertSame( 400, $answer->get_status() );
+		$this->assertSame( 'anh_otd_text', $answer->get_data()['code'] );
+		$this->assertFalse( Store::find( $id )->approved, 'Ohne eigenen Wortlaut wird nichts freigegeben.' );
+	}
+
+	public function test_a_wording_and_the_release_in_one_request_are_taken(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$id = $this->event();
+		Store::set_text( $id, '' );
+
+		$answer = $this->call(
+			'POST',
+			'/heute-vor/ereignis/' . $id,
+			array(
+				'text'     => 'Ein Habsburger nimmt die Krone eines Nachbarlandes an, ohne dass das Reich geeint war. Der Schritt bindet beide Länder enger aneinander.',
+				'approved' => true,
+			)
+		);
+
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertTrue( Store::find( $id )->approved );
+	}
+
 	public function test_a_virtual_account_releases_nothing(): void {
 			$member  = (int) Repository::save_staff(
 				array(
