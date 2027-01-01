@@ -84,11 +84,11 @@ msgstr ""
 
 #: src/Admin/Backend.php:108
 msgid "Videos in the Anthropic sandbox (untried)"
-msgstr ""
+msgstr "Vaizdo įrašai „Anthropic“ smėlio dėžėje (neišbandyta)"
 
 #: src/Admin/Backend.php:109
 msgid "Videos in the OpenAI sandbox (untried)"
-msgstr ""
+msgstr "Vaizdo įrašai „OpenAI“ smėlio dėžėje (neišbandyta)"
 
 #: src/Admin/Backend.php:113
 msgid "How it works"
@@ -525,92 +525,92 @@ msgstr ""
 
 #: src/Ai/Models.php:127
 msgid "This connection is switched off or gone."
-msgstr ""
+msgstr "Šis ryšys išjungtas arba jo nebėra."
 
 #: src/Ai/Models.php:165
 msgid "The service of this connection is not available any more."
-msgstr ""
+msgstr "Šio ryšio paslauga nebeprieinama."
 
 #: src/Ai/Models.php:170
 msgid "This connection cannot list its models."
-msgstr ""
+msgstr "Šis ryšys negali išvardyti savo modelių."
 
 #: src/Ai/Models.php:174
 msgid "This connection did not answer with a list of models."
-msgstr ""
+msgstr "Šis ryšys neatsakė modelių sąrašu."
 
 #: src/Ai/Writing.php:126
 msgid "This newsroom has no active member \"Script editor\": what the page \"Connections\" sets counts until it has one again."
-msgstr ""
+msgstr "Šioje redakcijoje nėra aktyvaus nario „Scenarijaus redaktorius“: tai, ką nustato puslapis „Ryšiai“, galioja, kol jo vėl nebus."
 
 #: src/Ai/Writing.php:251
 msgid "This connection writes for another newsroom."
-msgstr ""
+msgstr "Šis ryšys rašo kitai redakcijai."
 
 #: src/Ai/Writing.php:251
 msgid "This connection does not exist any more."
-msgstr ""
+msgstr "Šio ryšio nebėra."
 
 #: src/Ai/Writing.php:254
 msgid "This connection is switched off."
-msgstr ""
+msgstr "Šis ryšys išjungtas."
 
 #: src/Ai/Writing.php:257
 msgid "Only an administrator may choose this model. It may cost money."
-msgstr ""
+msgstr "Tik administratorius gali pasirinkti šį modelį. Jis gali kainuoti pinigų."
 
 #: src/Ai/Writing.php:260
 msgid "The price of this model is unknown, and the connection has no limit for calls."
-msgstr ""
+msgstr "Šio modelio kaina nežinoma, o ryšys neturi iškvietimų limito."
 
 #: src/Ai/Writing.php:265
 #: src/Ai/Writing.php:305
 msgid "The same model of the same connection cannot stand in for itself."
-msgstr ""
+msgstr "Tas pats to paties ryšio modelis negali pakeisti savęs."
 
 #: src/Ai/Writing.php:290
 msgid "Choose the connection the model belongs to."
-msgstr ""
+msgstr "Pasirinkite ryšį, kuriam priklauso modelis."
 
 #. translators: %s: name of a connection.
 #: src/Ai/Writing.php:294
 #, php-format
 msgid "This newsroom writes through its own connection \"%s\". Choose its model; only the model that stands in may come from another connection."
-msgstr ""
+msgstr "Ši redakcija rašo per savo ryšį „%s“. Pasirinkite jo modelį; tik pakaitinis modelis gali būti iš kito ryšio."
 
 #: src/Anchor/Checks.php:44
 msgid "Face fully visible and mouth closed"
-msgstr ""
+msgstr "Veidas visiškai matomas, burna uždaryta"
 
 #: src/Anchor/Checks.php:46
 msgid "Head and feet are in the picture"
-msgstr ""
+msgstr "Galva ir pėdos yra nuotraukoje"
 
 #: src/Anchor/Checks.php:48
 msgid "The same person with the same clothes as on the other pictures"
-msgstr ""
+msgstr "Tas pats asmuo tais pačiais drabužiais kaip kitose nuotraukose"
 
 #: src/Anchor/Checks.php:65
 msgid "This is no picture in the format JPEG, PNG or WebP."
-msgstr ""
+msgstr "Tai ne JPEG, PNG ar WebP formato nuotrauka."
 
 #: src/Anchor/Checks.php:72
 msgid "The picture cannot be read."
-msgstr ""
+msgstr "Nuotraukos nepavyksta perskaityti."
 
 #. translators: %d: smallest side in pixels.
 #: src/Anchor/Checks.php:78
 #, php-format
 msgid "The picture is too small. Every side needs at least %d pixels."
-msgstr ""
+msgstr "Nuotrauka per maža. Kiekviena pusė turi būti bent %d pikselių."
 
 #: src/Anchor/Checks.php:88
 msgid "This picture is wide. An upright picture suits a person better."
-msgstr ""
+msgstr "Ši nuotrauka plati. Vertikali nuotrauka labiau tinka asmeniui."
 
 #: src/Anchor/Checks.php:107
 msgid "This picture appears twice in this draft."
-msgstr ""
+msgstr "Ši nuotrauka šiame juodraštyje yra du kartus."
 
 #: src/Anchor/Lora.php:61
 msgid "Only presenters can have a LoRA."
@@ -630,19 +630,19 @@ msgstr ""
 
 #: src/Anchor/Missing.php:110
 msgid "A picture from the front"
-msgstr ""
+msgstr "Nuotrauka iš priekio"
 
 #: src/Anchor/Missing.php:112
 msgid "More views: half profile and whole figure"
-msgstr ""
+msgstr "Daugiau vaizdų: pusprofilis ir visa figūra"
 
 #: src/Anchor/Missing.php:114
 msgid "Description of the looks for videos"
-msgstr ""
+msgstr "Išvaizdos aprašymas vaizdo įrašams"
 
 #: src/Anchor/Missing.php:116
 msgid "Voice of this server"
-msgstr ""
+msgstr "Šio serverio balsas"
 
 #: src/Anchor/Missing.php:118
 #: assets/redaktion/anchor.js:1239
@@ -651,7 +651,7 @@ msgstr ""
 
 #: src/Anchor/Missing.php:120
 msgid "A show the person appears in"
-msgstr ""
+msgstr "Laida, kurioje pasirodo asmuo"
 
 #: src/Anchor/Module.php:43
 #: assets/redaktion/anchor.js:1948
@@ -664,39 +664,39 @@ msgstr ""
 #: src/Anchor/OutfitAssistant.php:125
 #, php-format
 msgid "There are %d pictures of clothes already. Delete one first."
-msgstr ""
+msgstr "Jau yra %d drabužių nuotraukų. Pirmiausia ištrinkite vieną."
 
 #. translators: %s: name of the person.
 #: src/Anchor/OutfitAssistant.php:128
 #, php-format
 msgid "Clothes for %s"
-msgstr ""
+msgstr "Drabužiai: %s"
 
 #: src/Anchor/OutfitAssistant.php:147
 #: src/Anchor/OutfitAssistant.php:318
 msgid "This picture of clothes does not belong to this person."
-msgstr ""
+msgstr "Ši drabužių nuotrauka nepriklauso šiam asmeniui."
 
 #: src/Anchor/OutfitAssistant.php:166
 #: src/Anchor/OutfitAssistant.php:544
 msgid "Choose a picture of the clothes first."
-msgstr ""
+msgstr "Pirmiausia pasirinkite drabužių nuotrauką."
 
 #: src/Anchor/OutfitAssistant.php:171
 msgid "There is no AI connection that could look at the picture. Describe the clothes yourself; the hints for the video are still there."
-msgstr ""
+msgstr "Nėra AI ryšio, kuris galėtų pažvelgti į nuotrauką. Aprašykite drabužius patys; vaizdo įrašo užuominos lieka."
 
 #: src/Anchor/OutfitAssistant.php:175
 msgid "The picture of the clothes could not be read."
-msgstr ""
+msgstr "Drabužių nuotraukos nepavyko perskaityti."
 
 #: src/Anchor/OutfitAssistant.php:182
 msgid "The AI did not give a usable answer. Write the description yourself."
-msgstr ""
+msgstr "AI nepateikė tinkamo atsakymo. Parašykite aprašymą patys."
 
 #: src/Anchor/OutfitAssistant.php:185
 msgid "The AI connection cannot look at pictures. Describe the clothes yourself; the hints for the video are still there."
-msgstr ""
+msgstr "AI ryšys negali žiūrėti nuotraukų. Aprašykite drabužius patys; vaizdo įrašo užuominos lieka."
 
 #: src/Anchor/OutfitAssistant.php:223
 #: src/Anchor/Pictures.php:179
@@ -709,11 +709,11 @@ msgstr ""
 
 #: src/Anchor/OutfitAssistant.php:231
 msgid "Another outfit of this person is still being made. Wait until it is ready."
-msgstr ""
+msgstr "Dar gaminamas kitas šio asmens derinys. Palaukite, kol jis bus paruoštas."
 
 #: src/Anchor/OutfitAssistant.php:282
 msgid "This order does not exist any more."
-msgstr ""
+msgstr "Šio užsakymo nebėra."
 
 #: src/Anchor/OutfitAssistant.php:299
 #: src/Anchor/Wizard.php:228
@@ -753,45 +753,45 @@ msgstr ""
 
 #: src/Anchor/OutfitAssistant.php:302
 msgid "The outfit needs a name."
-msgstr ""
+msgstr "Deriniui reikia pavadinimo."
 
 #: src/Anchor/OutfitAssistant.php:305
 msgid "The outfit needs a description of the clothes."
-msgstr ""
+msgstr "Deriniui reikia drabužių aprašymo."
 
 #: src/Anchor/OutfitAssistant.php:309
 msgid "Choose the occasion of the outfit."
-msgstr ""
+msgstr "Pasirinkite derinio progą."
 
 #: src/Anchor/OutfitAssistant.php:314
 msgid "This picture is no picture of this person and no outfit made for them."
-msgstr ""
+msgstr "Ši nuotrauka nėra šio asmens nuotrauka ir ne jam skirtas derinys."
 
 #: src/Anchor/OutfitAssistant.php:338
 #, php-format
 msgid "The wardrobe is full with %d outfits. Delete one first."
-msgstr ""
+msgstr "Drabužių spinta pilna: %d derinių. Pirmiausia ištrinkite vieną."
 
 #: src/Anchor/OutfitAssistant.php:339
 #: src/Anchor/OutfitAssistant.php:379
 msgid "This outfit does not exist any more."
-msgstr ""
+msgstr "Šio derinio nebėra."
 
 #: src/Anchor/OutfitAssistant.php:499
 msgid "Fine stripes and patterns can flicker in the video. Look at the clip before it goes out."
-msgstr ""
+msgstr "Plonos juostelės ir raštai vaizdo įraše gali mirgėti. Pažiūrėkite klipą prieš jam išeinant."
 
 #: src/Anchor/OutfitAssistant.php:500
 msgid "Strong gloss and sequins shine unevenly in the video."
-msgstr ""
+msgstr "Stiprus blizgesys ir blizgučiai vaizdo įraše blizga netolygiai."
 
 #: src/Anchor/OutfitAssistant.php:501
 msgid "Logos, lettering and emblems are left out unless you confirm the rights to them."
-msgstr ""
+msgstr "Logotipai, užrašai ir emblemos praleidžiami, nebent patvirtintumėte teises į juos."
 
 #: src/Anchor/OutfitAssistant.php:510
 msgid "Without a lapel the small microphone has no place and can look like a logo."
-msgstr ""
+msgstr "Be atlapo mažas mikrofonas neturi vietos ir gali atrodyti kaip logotipas."
 
 #: src/Anchor/OutfitAssistant.php:536
 #: src/Anchor/Pictures.php:416
@@ -809,17 +809,17 @@ msgstr ""
 
 #: src/Anchor/OutfitAssistant.php:540
 msgid "The person needs a picture of their own first. Add one in the assistant \"Create anchor\"."
-msgstr ""
+msgstr "Asmeniui pirmiausia reikia savo nuotraukos. Pridėkite ją asistente „Sukurti inkarą“."
 
 #: src/Anchor/OutfitAssistant.php:549
 msgid "Describe the clothes first, or have them described."
-msgstr ""
+msgstr "Pirmiausia aprašykite drabužius arba leiskite juos aprašyti."
 
 #. translators: 1: field, 2: highest number of characters.
 #: src/Anchor/OutfitAssistant.php:758
 #, php-format
 msgid "%1$s must not be longer than %2$d characters."
-msgstr ""
+msgstr "%1$s negali būti ilgesnis nei %2$d simbolių."
 
 #: src/Anchor/Pictures.php:210
 msgid "Another picture of this draft is still being made. Wait until it is ready."
@@ -865,15 +865,15 @@ msgstr ""
 
 #: src/Anchor/Probe.php:79
 msgid "Choose a picture of the person first."
-msgstr ""
+msgstr "Pirmiausia pasirinkite asmens nuotrauką."
 
 #: src/Anchor/Probe.php:84
 msgid "This studio has no picture yet. Add one to its scenes."
-msgstr ""
+msgstr "Ši studija dar neturi nuotraukos. Pridėkite ją prie jos scenų."
 
 #: src/Anchor/TestVideo.php:138
 msgid "FFmpeg is missing on this server, so the sandbox of a provider puts the AI disclosure into the video. This way is still untested. The video also goes to that provider. The price includes the sandbox."
-msgstr ""
+msgstr "Šiame serveryje trūksta FFmpeg, todėl teikėjo smėlio dėžė įrašo AI žymą į vaizdo įrašą. Šis kelias dar neišbandytas. Vaizdo įrašas taip pat keliauja pas tą teikėją. Kaina apima smėlio dėžę."
 
 #. translators: %s: reason.
 #: src/Anchor/TestVideo.php:169
@@ -887,7 +887,7 @@ msgstr ""
 
 #: src/Anchor/TestVideo.php:175
 msgid "This server cannot put the AI disclosure into a video, because ffmpeg with drawtext is missing. Install FFmpeg, or set up and switch on a sandbox in the settings of the plugin."
-msgstr ""
+msgstr "Šis serveris negali įrašyti AI žymos į vaizdo įrašą, nes trūksta ffmpeg su drawtext. Įdiekite FFmpeg arba nustatykite ir įjunkite smėlio dėžę įskiepio nustatymuose."
 
 #: src/Anchor/TestVideo.php:178
 #: src/Anchor/Wizard.php:552
@@ -939,11 +939,11 @@ msgstr ""
 
 #: src/Anchor/TestVideo.php:661
 msgid "The sandbox has not finished in time."
-msgstr ""
+msgstr "Smėlio dėžė nebaigė laiku."
 
 #: src/Anchor/WardrobeApi.php:86
 msgid "Confirm that you have the rights to the picture of the clothes and that it shows no real person without their consent."
-msgstr ""
+msgstr "Patvirtinkite, kad turite teises į drabužių nuotrauką ir kad joje nėra realaus asmens be jo sutikimo."
 
 #: src/Anchor/WardrobeApi.php:239
 #: src/Anchor/WardrobeApi.php:284
@@ -1025,7 +1025,7 @@ msgstr ""
 
 #: src/Anchor/Wizard.php:307
 msgid "One of the pictures does not exist any more. Upload it again."
-msgstr ""
+msgstr "Vienos nuotraukos nebėra. Įkelkite ją iš naujo."
 
 #: src/Anchor/Wizard.php:349
 msgid "Choose shows of the newsroom of this person."
@@ -1114,7 +1114,7 @@ msgstr ""
 
 #: src/Approval/Rules.php:63
 msgid "Commentary written by the named person"
-msgstr ""
+msgstr "Nurodyto asmens parašytas komentaras"
 
 #: src/Approval/Rules.php:64
 msgid "Stories worded from the material"
@@ -1417,7 +1417,7 @@ msgstr ""
 
 #: src/Clip/Way.php:75
 msgid "This newsroom does not use the avatar service for videos."
-msgstr ""
+msgstr "Ši redakcija nenaudoja avataro paslaugos vaizdo įrašams."
 
 #. translators: %s: reason why the avatar service cannot be used.
 #: src/Clip/Way.php:92
@@ -1427,7 +1427,7 @@ msgstr ""
 
 #: src/Clip/Way.php:93
 msgid "The avatar service is set up, but this newsroom allows no way that makes clips."
-msgstr ""
+msgstr "Avataro paslauga nustatyta, bet ši redakcija neleidžia jokio kelio, kuris kuria klipus."
 
 #: src/Clip/Way.php:256
 msgid "The avatar service cannot speak a text of this length."
@@ -2542,28 +2542,28 @@ msgstr ""
 
 #: src/Import/Api.php:140
 msgid "The rest of the import could not be kept. Take the remaining pictures again."
-msgstr ""
+msgstr "Likusios importo dalies nepavyko išsaugoti. Perdarykite likusias nuotraukas."
 
 #. translators: %s: name of the place.
 #: src/Import/Assign.php:50
 #, php-format
 msgid "The place \"%s\" does not exist."
-msgstr ""
+msgstr "Vietos „%s“ nėra."
 
 #. translators: %s: name of the place.
 #: src/Import/Assign.php:54
 #, php-format
 msgid "Two pictures ask for the place \"%s\". Choose another place for one of them."
-msgstr ""
+msgstr "Dvi nuotraukos prašo vietos „%s“. Vienai jų pasirinkite kitą vietą."
 
 #: src/Import/Store.php:76
 msgid "A picture of the import is gone. Upload it again."
-msgstr ""
+msgstr "Viena importo nuotrauka dingo. Įkelkite ją iš naujo."
 
 #: src/Import/Store.php:83
 #: src/Import/Store.php:87
 msgid "A picture of the import is not a picture in the format JPEG, PNG or WebP."
-msgstr ""
+msgstr "Viena importo nuotrauka nėra JPEG, PNG ar WebP formato nuotrauka."
 
 #: src/Import/Targets.php:92
 #: src/Studio/Repository.php:365
@@ -2645,102 +2645,102 @@ msgstr "Skubios naujienos"
 
 #: src/Import/Targets.php:108
 msgid "Face, looking into the camera."
-msgstr ""
+msgstr "Veidas, žiūrintis į kamerą."
 
 #: src/Import/Targets.php:110
 msgid "Half profile, looking to the side."
-msgstr ""
+msgstr "Pusprofilis, žiūrintis į šoną."
 
 #: src/Import/Targets.php:112
 msgid "Whole person, standing."
-msgstr ""
+msgstr "Visas asmuo, stovintis."
 
 #: src/Import/Upload.php:64
 msgid "Choose whether the pictures belong to a studio or to a person."
-msgstr ""
+msgstr "Pasirinkite, ar nuotraukos priklauso studijai, ar asmeniui."
 
 #: src/Import/Upload.php:76
 msgid "No file arrived. Choose pictures or a ZIP file."
-msgstr ""
+msgstr "Neatėjo joks failas. Pasirinkite nuotraukas arba ZIP failą."
 
 #: src/Import/Upload.php:85
 msgid "The pictures could not be kept for the check. Ask an administrator about the temporary folder of the server."
-msgstr ""
+msgstr "Nuotraukų nepavyko išsaugoti patikrai. Paklauskite administratoriaus apie serverio laikinąjį aplanką."
 
 #: src/Import/Upload.php:140
 msgid "The pictures could not be kept for the check."
-msgstr ""
+msgstr "Nuotraukų nepavyko išsaugoti patikrai."
 
 #: src/Import/Upload.php:192
 msgid "The archive did not arrive. It may be larger than this server accepts."
-msgstr ""
+msgstr "Archyvas neatėjo. Galbūt jis didesnis, nei šis serveris priima."
 
 #: src/Import/Upload.php:195
 #: src/Import/Zip.php:107
 msgid "This server cannot read ZIP archives. Upload the pictures one by one."
-msgstr ""
+msgstr "Šis serveris negali skaityti ZIP archyvų. Įkelkite nuotraukas po vieną."
 
 #. translators: %d: size in megabytes.
 #: src/Import/Upload.php:199
 #, php-format
 msgid "The archive must not be larger than %d MB."
-msgstr ""
+msgstr "Archyvas negali būti didesnis nei %d MB."
 
 #: src/Import/Upload.php:203
 msgid "Choose a ZIP file."
-msgstr ""
+msgstr "Pasirinkite ZIP failą."
 
 #: src/Import/Upload.php:310
 msgid "Another picture already takes this place."
-msgstr ""
+msgstr "Šią vietą jau užima kita nuotrauka."
 
 #. translators: %d: number of pictures.
 #: src/Import/Upload.php:328
 #, php-format
 msgid "Upload at most %d pictures at once. Unpack the archive and send the pictures in two goes."
-msgstr ""
+msgstr "Įkelkite daugiausia %d nuotraukas vienu metu. Išpakuokite archyvą ir siųskite nuotraukas dviem dalimis."
 
 #: src/Import/Upload.php:342
 msgid "None of the files is a picture in the format JPEG, PNG or WebP."
-msgstr ""
+msgstr "Nė vienas failas nėra JPEG, PNG ar WebP formato nuotrauka."
 
 #: src/Import/Zip.php:111
 msgid "The archive could not be read. Is it a complete ZIP file?"
-msgstr ""
+msgstr "Archyvo nepavyko perskaityti. Ar tai pilnas ZIP failas?"
 
 #: src/Import/Zip.php:233
 msgid "An entry of the archive leads out of its folder. It is not taken."
-msgstr ""
+msgstr "Archyvo įrašas išeina už savo aplanko ribų. Jis nepriimamas."
 
 #: src/Import/Zip.php:235
 msgid "The archive contains an archive. Archives inside archives are not taken."
-msgstr ""
+msgstr "Archyve yra archyvas. Archyvai archyvuose nepriimami."
 
 #. translators: %d: size in megabytes.
 #: src/Import/Zip.php:238
 #, php-format
 msgid "A picture in the archive is larger than %d MB or the archive holds more than allowed. It is not taken."
-msgstr ""
+msgstr "Nuotrauka archyve didesnė nei %d MB arba archyve yra daugiau nei leidžiama. Ji nepriimama."
 
 #. translators: %d: size in megabytes.
 #: src/Import/Zip.php:241
 #, php-format
 msgid "A file did not arrive completely or is larger than %d MB. It is not taken."
-msgstr ""
+msgstr "Failas neatėjo visas arba didesnis nei %d MB. Jis nepriimamas."
 
 #: src/Import/Zip.php:243
 msgid "An entry of the archive is encrypted or damaged. It is not taken."
-msgstr ""
+msgstr "Archyvo įrašas užšifruotas arba pažeistas. Jis nepriimamas."
 
 #. translators: %d: number of entries.
 #: src/Import/Zip.php:246
 #, php-format
 msgid "The archive holds more than %d entries. Unpack it and upload the pictures themselves."
-msgstr ""
+msgstr "Archyve daugiau nei %d įrašų. Išpakuokite jį ir įkelkite pačias nuotraukas."
 
 #: src/Import/Zip.php:248
 msgid "An entry of the archive is not a picture in the format JPEG, PNG or WebP. It is not taken."
-msgstr ""
+msgstr "Archyvo įrašas nėra JPEG, PNG ar WebP formato nuotrauka. Jis nepriimamas."
 
 #: src/Maintenance/Import.php:57
 msgid "This is not an Autonewshost export file."
@@ -11686,7 +11686,7 @@ msgstr ""
 
 #: src/Redaktion/Manifest.php:89
 msgid "Collect messages, check them across sources and publish them."
-msgstr ""
+msgstr "Rinkti naujienas, tikrinti jas tarp šaltinių ir skelbti."
 
 #: src/Redaktion/Page.php:221
 msgid "The newsroom needs JavaScript."
@@ -11886,11 +11886,11 @@ msgstr ""
 
 #: src/Redaktion/Preparation.php:321
 msgid "An ElevenLabs account; you sign in under Connectors."
-msgstr ""
+msgstr "„ElevenLabs“ paskyra; prisijungiate skiltyje „Jungtys“."
 
 #: src/Redaktion/Preparation.php:323
 msgid "Costs credits of your ElevenLabs plan."
-msgstr ""
+msgstr "Naudoja jūsų „ElevenLabs“ plano kreditus."
 
 #: src/Redaktion/Preparation.php:327
 msgid "An API key of fal.ai; a fal connection that is there already is enough. Also a picture of the presenter, and FFmpeg on this server."
@@ -12331,7 +12331,7 @@ msgstr ""
 
 #: src/Render/Avatar/Clips.php:86
 msgid "A picture of the digital figure was left out: it is missing, has an unusable shape, could not be sent, or the consent is missing."
-msgstr ""
+msgstr "Skaitmeninės figūros nuotrauka praleista: jos nėra, jos forma netinkama, jos nepavyko išsiųsti arba trūksta sutikimo."
 
 #: src/Render/Avatar/Clips.php:138
 msgid "This clip cannot be made again: the episode is finished and its files are not kept any longer."
@@ -12404,7 +12404,7 @@ msgstr ""
 
 #: src/Render/Avatar/Page.php:230
 msgid "FFmpeg is missing on this server, so a sandbox cuts the videos and puts the AI disclosure into them. This way is still untested."
-msgstr ""
+msgstr "Šiame serveryje trūksta FFmpeg, todėl smėlio dėžė kerpa vaizdo įrašus ir įrašo į juos AI žymą. Šis kelias dar neišbandytas."
 
 #: src/Render/Avatar/Page.php:233
 #: assets/redaktion/sendungen.js:226
@@ -12498,7 +12498,7 @@ msgstr ""
 
 #: src/Render/Avatar/Page.php:333
 msgid "A model marked “untested” has never been ordered with this plugin: whether lips, German speech and face are good enough is open. Watch a test video first. It is a general video model; long texts are cut into more clips."
-msgstr ""
+msgstr "Modelis, pažymėtas „neišbandytas“, niekada nebuvo užsakytas su šiuo įskiepiu: ar lūpos, vokiška kalba ir veidas pakankamai geri, lieka atviras. Pirmiausia pažiūrėkite bandomąjį vaizdo įrašą. Tai bendras vaizdo modelis; ilgi tekstai kerpami į kelis klipus."
 
 #. translators: 1: price in US dollars, 2: date.
 #: src/Render/Avatar/Page.php:346
@@ -12537,7 +12537,7 @@ msgstr ""
 
 #: src/Render/Avatar/Page.php:358
 msgid "Whoever has a voice of the service speaks with it, in all videos and audio versions, and every text is paid. This server (Piper) stands in if the service cannot."
-msgstr ""
+msgstr "Kas turi paslaugos balsą, kalba juo, visuose vaizdo įrašuose ir garso versijose, ir už kiekvieną tekstą mokama. Šis serveris (Piper) pakeičia, jei paslauga negali."
 
 #: src/Render/Avatar/Page.php:358
 msgid "This server cannot speak by itself (Piper is missing). Nothing is ordered for presenters without a voice."
@@ -12552,7 +12552,7 @@ msgstr ""
 #: src/Render/Avatar/Page.php:382
 #, php-format
 msgid "%s (untested)"
-msgstr ""
+msgstr "%s (neišbandyta)"
 
 #: src/Render/Avatar/Page.php:407
 #: assets/redaktion/videos.js:66
@@ -12563,23 +12563,23 @@ msgstr ""
 #: src/Render/Avatar/Page.php:418
 #, php-format
 msgid "%1$s, list price %2$s per minute"
-msgstr ""
+msgstr "%1$s, katalogo kaina %2$s už minutę"
 
 #. translators: 1: name of a model, 2: picture size.
 #: src/Render/Avatar/Page.php:424
 #, php-format
 msgid "%1$s: %2$s, smaller is not possible."
-msgstr ""
+msgstr "%1$s: %2$s, mažesnis neįmanomas."
 
 #. translators: %s: name of a model.
 #: src/Render/Avatar/Page.php:427
 #, php-format
 msgid "%s: the size cannot be chosen."
-msgstr ""
+msgstr "%s: dydžio pasirinkti negalima."
 
 #: src/Render/Avatar/Page.php:430
 msgid "A smaller size is cheaper only if its price is lower. The finished video is at least 720 pixels on its shorter side, so that writing stays readable."
-msgstr ""
+msgstr "Mažesnis dydis pigesnis tik tada, kai jo kaina mažesnė. Gatavas vaizdo įrašas turi bent 720 pikselių trumpesnėje pusėje, kad tekstas liktų įskaitomas."
 
 #. translators: 1: lowest speed, 2: highest speed, 3: lowest pitch, 4: highest pitch.
 #: src/Render/Avatar/Page.php:442
@@ -12589,7 +12589,7 @@ msgstr ""
 
 #: src/Render/Avatar/Page.php:445
 msgid "Every text spoken by the service costs the price above, in addition to the video. ElevenLabs voices have no speed, pitch or mood."
-msgstr ""
+msgstr "Kiekvienas paslaugos ištartas tekstas kainuoja aukščiau nurodytą kainą, be vaizdo įrašo. „ElevenLabs“ balsai neturi greičio, aukščio ar nuotaikos."
 
 #: src/Render/Avatar/Page.php:465
 #: assets/redaktion/stimme.js:19
@@ -12691,7 +12691,7 @@ msgstr ""
 
 #: src/Render/Avatar/Page.php:508
 msgid "While the avatar service is in use the mouth cannot be marked. Without a mark for the current first picture, lips and face show as not checked."
-msgstr ""
+msgstr "Kol naudojama avataro paslauga, burnos pažymėti negalima. Be žymos dabartinei pirmai nuotraukai lūpos ir veidas rodomi kaip nepatikrinti."
 
 #. translators: %s: what is checked.
 #: src/Render/Avatar/Page.php:514
@@ -12727,165 +12727,165 @@ msgstr ""
 
 #: src/Render/Avatar/Refused.php:34
 msgid "harassment"
-msgstr ""
+msgstr "priekabiavimas"
 
 #: src/Render/Avatar/Refused.php:35
 msgid "hate"
-msgstr ""
+msgstr "neapykanta"
 
 #: src/Render/Avatar/Refused.php:36
 msgid "illegal content"
-msgstr ""
+msgstr "neteisėtas turinys"
 
 #: src/Render/Avatar/Refused.php:37
 msgid "self-harm"
-msgstr ""
+msgstr "savižala"
 
 #: src/Render/Avatar/Refused.php:38
 msgid "sexual content"
-msgstr ""
+msgstr "seksualinis turinys"
 
 #: src/Render/Avatar/Refused.php:39
 msgid "violence"
-msgstr ""
+msgstr "smurtas"
 
 #. translators: %s: name of the model or of the service.
 #: src/Render/Avatar/Refused.php:46
 #, php-format
 msgid "%s refused the order at its content check."
-msgstr ""
+msgstr "%s atsisakė užsakymo savo turinio patikroje."
 
 #. translators: %s: list of reasons.
 #: src/Render/Avatar/Refused.php:48
 #, php-format
 msgid "Reason given: %s."
-msgstr ""
+msgstr "Nurodyta priežastis: %s."
 
 #: src/Render/Avatar/Refused.php:48
 msgid "It gives no reason."
-msgstr ""
+msgstr "Nenurodo priežasties."
 
 #. translators: %s: name of the model or of the service.
 #: src/Render/Avatar/Refused.php:50
 #, php-format
 msgid "You can change the picture or the text, set another model, or ask %s to check it."
-msgstr ""
+msgstr "Galite pakeisti nuotrauką ar tekstą, nustatyti kitą modelį arba paprašyti %s tai patikrinti."
 
 #. translators: %s: number of the order.
 #: src/Render/Avatar/Refused.php:53
 #, php-format
 msgid "Request number at fal: %s"
-msgstr ""
+msgstr "Užklausos numeris „fal“: %s"
 
 #: src/Render/Avatar/Refused.php:62
 msgid "ANH counts the price to be safe. Whether fal charges it is shown in the billing at fal."
-msgstr ""
+msgstr "ANH apskaičiuoja kainą saugumui. Ar „fal“ ją nuskaičiuos, matyti „fal“ sąskaitoje."
 
 #: src/Render/Core/Ways.php:186
 msgid "There is no active member \"Producer\" in this newsroom: the website's choice counts until there is one again."
-msgstr ""
+msgstr "Šioje redakcijoje nėra aktyvaus nario „Prodiuseris“: galioja svetainės pasirinkimas, kol jo vėl nebus."
 
 #: src/Render/Core/Ways.php:222
 msgid "One of the ways to a video does not exist."
-msgstr ""
+msgstr "Vieno kelio iki vaizdo įrašo nėra."
 
 #: src/Render/Core/Ways.php:227
 msgid "Only an administrator may switch on a way that costs money for every video."
-msgstr ""
+msgstr "Tik administratorius gali įjungti kelią, kuris kainuoja pinigų už kiekvieną vaizdo įrašą."
 
 #: src/Render/Sandbox/AnthropicPage.php:57
 #: src/Render/Sandbox/OpenAiPage.php:57
 msgid "The limits are numbers of 0 or more."
-msgstr ""
+msgstr "Limitai yra skaičiai 0 arba didesni."
 
 #: src/Render/Sandbox/AnthropicPage.php:65
 msgid "This is not the name of a Claude model."
-msgstr ""
+msgstr "Tai ne „Claude“ modelio pavadinimas."
 
 #: src/Render/Sandbox/AnthropicPage.php:71
 msgid "Choose a connection. One run costs at least 0.01 US dollars and at most the limits per episode and per day."
-msgstr ""
+msgstr "Pasirinkite ryšį. Vienas praėjimas kainuoja bent 0,01 dolerio ir daugiausia epizodo bei dienos limitus."
 
 #: src/Render/Sandbox/AnthropicPage.php:101
 msgid "Data protection: when the sandbox is on, the spoken text, the names, pictures, videos and sound of a show are sent to Anthropic in the United States, which builds the video there. The plugin deletes the session and its files afterwards. Check the terms of Anthropic and your contract for processing data before you switch it on. The AI disclosure is always put into the video."
-msgstr ""
+msgstr "Duomenų apsauga: kai smėlio dėžė įjungta, laidos ištartas tekstas, vardai, nuotraukos, vaizdo įrašai ir garsas siunčiami į „Anthropic“ Jungtinėse Valstijose, kurios ten kuria vaizdo įrašą. Įskiepis po to ištrina sesiją ir jos failus. Prieš įjungdami patikrinkite „Anthropic“ sąlygas ir savo duomenų tvarkymo sutartį. AI žyma visada įrašoma į vaizdo įrašą."
 
 #: src/Render/Sandbox/AnthropicPage.php:102
 msgid "Untried: this way has not yet run with a real Anthropic account. Watch the first video and its costs."
-msgstr ""
+msgstr "Neišbandyta: šis kelias dar neveikė su tikra „Anthropic“ paskyra. Pažiūrėkite pirmą vaizdo įrašą ir jo išlaidas."
 
 #: src/Render/Sandbox/AnthropicPage.php:106
 msgid "Anthropic connection"
-msgstr ""
+msgstr "„Anthropic“ ryšys"
 
 #: src/Render/Sandbox/AnthropicPage.php:110
 #: src/Render/Sandbox/OpenAiPage.php:110
 msgid "Its key is used and its daily limit applies as well."
-msgstr ""
+msgstr "Naudojamas jo raktas ir galioja jo dienos limitas."
 
 #: src/Render/Sandbox/AnthropicPage.php:112
 #: src/Render/Sandbox/OpenAiPage.php:112
 msgid "It only runs the render command, so a small model is enough."
-msgstr ""
+msgstr "Vykdo tik atvaizdavimo komandą, todėl pakanka mažo modelio."
 
 #: src/Render/Sandbox/AnthropicPage.php:114
 #: src/Render/Sandbox/OpenAiPage.php:114
 msgid "Most one run may cost (US dollars)"
-msgstr ""
+msgstr "Daugiausia už praėjimą (doleriai)"
 
 #: src/Render/Sandbox/AnthropicPage.php:115
 msgid "Limit per episode (US dollars)"
-msgstr ""
+msgstr "Epizodo limitas (doleriai)"
 
 #: src/Render/Sandbox/AnthropicPage.php:116
 msgid "Limit per day (US dollars)"
-msgstr ""
+msgstr "Dienos limitas (doleriai)"
 
 #: src/Render/Sandbox/AnthropicPage.php:121
 #: src/Render/Sandbox/OpenAiPage.php:121
 msgid "Use the sandbox"
-msgstr ""
+msgstr "Naudoti smėlio dėžę"
 
 #: src/Render/Sandbox/AnthropicPage.php:123
 msgid "Render videos in the Anthropic sandbox"
-msgstr ""
+msgstr "Atvaizduoti vaizdo įrašus „Anthropic“ smėlio dėžėje"
 
 #: src/Render/Sandbox/AnthropicPage.php:124
 #: src/Render/Sandbox/OpenAiPage.php:124
 msgid "If this server has no FFmpeg, this sandbox also cuts the videos of the avatar service and puts the AI disclosure into them, for episodes and test videos. This is still untested. The clips, the pictures and the sound then go to the provider of the sandbox as well."
-msgstr ""
+msgstr "Jei šiame serveryje nėra FFmpeg, ši smėlio dėžė kerpa ir avataro paslaugos vaizdo įrašus bei įrašo į juos AI žymą, epizodams ir bandomiesiems vaizdo įrašams. Tai dar neišbandyta. Tada klipai, nuotraukos ir garsas keliauja ir pas smėlio dėžės teikėją."
 
 #: src/Render/Sandbox/OpenAiPage.php:65
 msgid "This is not the name of a GPT model."
-msgstr ""
+msgstr "Tai ne „GPT“ modelio pavadinimas."
 
 #: src/Render/Sandbox/OpenAiPage.php:71
 msgid "Choose a connection. One run costs at least 0.40 US dollars, because of the container, and at most the limits per episode and per day."
-msgstr ""
+msgstr "Pasirinkite ryšį. Vienas praėjimas kainuoja bent 0,40 dolerio dėl konteinerio ir daugiausia epizodo bei dienos limitus."
 
 #: src/Render/Sandbox/OpenAiPage.php:101
 msgid "Data protection: when the sandbox is on, the spoken text, the names, pictures, videos and sound of a show are sent to OpenAI in the United States, which builds the video there. The plugin deletes the session and its files afterwards. Check the terms of OpenAI and your contract for processing data before you switch it on. The AI disclosure is always put into the video."
-msgstr ""
+msgstr "Duomenų apsauga: kai smėlio dėžė įjungta, laidos ištartas tekstas, vardai, nuotraukos, vaizdo įrašai ir garsas siunčiami į „OpenAI“ Jungtinėse Valstijose, kurios ten kuria vaizdo įrašą. Įskiepis po to ištrina sesiją ir jos failus. Prieš įjungdami patikrinkite „OpenAI“ sąlygas ir savo duomenų tvarkymo sutartį. AI žyma visada įrašoma į vaizdo įrašą."
 
 #: src/Render/Sandbox/OpenAiPage.php:102
 msgid "Untried: this way has not yet run with a real OpenAI account. Watch the first video and its costs."
-msgstr ""
+msgstr "Neišbandyta: šis kelias dar neveikė su tikra „OpenAI“ paskyra. Pažiūrėkite pirmą vaizdo įrašą ir jo išlaidas."
 
 #: src/Render/Sandbox/OpenAiPage.php:106
 msgid "OpenAI connection"
-msgstr ""
+msgstr "„OpenAI“ ryšys"
 
 #: src/Render/Sandbox/OpenAiPage.php:115
 msgid "Limit per episode (US dollars, all sandboxes)"
-msgstr ""
+msgstr "Epizodo limitas (doleriai, visos smėlio dėžės)"
 
 #: src/Render/Sandbox/OpenAiPage.php:116
 msgid "Limit per day (US dollars, all sandboxes)"
-msgstr ""
+msgstr "Dienos limitas (doleriai, visos smėlio dėžės)"
 
 #: src/Render/Sandbox/OpenAiPage.php:123
 msgid "Render videos in the OpenAI sandbox"
-msgstr ""
+msgstr "Atvaizduoti vaizdo įrašus „OpenAI“ smėlio dėžėje"
 
 #: src/Rest/Controller.php:213
 msgid "The field \"active\" must be true or false."
@@ -12901,21 +12901,21 @@ msgstr ""
 
 #: src/Rest/Meldungen.php:303
 msgid "The search has been switched on again since."
-msgstr ""
+msgstr "Nuo tada paieška vėl įjungta."
 
 #. translators: %s: date and time.
 #: src/Rest/Meldungen.php:307
 #, php-format
 msgid "It starts again on %s. An administrator can switch it on earlier under Connections, section Connectors."
-msgstr ""
+msgstr "Ji vėl pradeda %s. Administratorius gali įjungti anksčiau skiltyje „Ryšiai“, poskyryje „Jungtys“."
 
 #: src/Rest/Meldungen.php:332
 msgid "Only an administrator can change it: backend, Connections, section Connectors."
-msgstr ""
+msgstr "Tik administratorius gali tai pakeisti: administravimas, „Ryšiai“, poskyris „Jungtys“."
 
 #: src/Rest/Meldungen.php:333
 msgid "Only whoever manages the newsroom can change it: in the newsroom, tab Profile, Counter research."
-msgstr ""
+msgstr "Tik tas, kas vadovauja redakcijai, gali tai pakeisti: redakcijoje, skirtukas „Profilis“, prieštikra."
 
 #: src/Rest/Meldungsclip.php:329
 msgid "No news stories are available on this site."
@@ -12928,11 +12928,11 @@ msgstr ""
 #: src/Rest/Produktion.php:72
 #: src/Rest/Sendungen.php:636
 msgid "The field \"ways\" must be a list of ways to a video."
-msgstr ""
+msgstr "Laukas „ways“ turi būti kelių iki vaizdo įrašo sąrašas."
 
 #: src/Rest/Produktion.php:128
 msgid "The voice may still come from the paid speech service."
-msgstr ""
+msgstr "Balsas vis dar gali ateiti iš mokamos kalbos paslaugos."
 
 #. translators: %s: name of a field.
 #: src/Rest/Redaktion.php:343
@@ -12986,18 +12986,18 @@ msgstr ""
 
 #: src/Rest/Sendungen.php:517
 msgid "What \"Connections\" sets"
-msgstr ""
+msgstr "Ką nustato „Ryšiai“"
 
 #: src/Rest/Sendungen.php:523
 msgid "(from the newsroom)"
-msgstr ""
+msgstr "(iš redakcijos)"
 
 #: src/Rest/Sendungen.php:544
 #: assets/redaktion/sendungen.js:485
 #: assets/redaktion/sendungen.js:505
 #: assets/redaktion/sendungen.js:588
 msgid "As in the newsroom"
-msgstr ""
+msgstr "Kaip redakcijoje"
 
 #. translators: %s: name of a field.
 #: src/Rest/Sendungen.php:801
@@ -13007,7 +13007,7 @@ msgstr ""
 
 #: src/Rest/SendungenFolgen.php:483
 msgid "There is no failed video to try again. Load the page again."
-msgstr ""
+msgstr "Nėra nepavykusio vaizdo įrašo, kurį būtų galima kartoti. Įkelkite puslapį iš naujo."
 
 #: src/Rest/SendungenFolgen.php:515
 #: src/Rest/SendungenFolgen.php:551
@@ -13022,11 +13022,11 @@ msgstr ""
 
 #: src/Rest/SendungenFolgen.php:628
 msgid "The counter research needs the newsdesk of this site."
-msgstr ""
+msgstr "Prieštikrai reikia šios svetainės naujienų stalo."
 
 #: src/Rest/SendungenFolgen.php:743
 msgid "There is no short video of a commentary section: the picture would lose the label."
-msgstr ""
+msgstr "Nėra trumpo komentaro skilties vaizdo įrašo: nuotrauka prarastų žymą."
 
 #: src/Rest/Startbilder.php:166
 msgid "Confirm that you may use this picture."
@@ -13205,7 +13205,7 @@ msgstr ""
 
 #: src/Show/Formats.php:151
 msgid "A commentary section needs roles of blocks with the analysis among them, and a scene as insert."
-msgstr ""
+msgstr "Komentaro skilčiai reikia blokų vaidmenų su analize tarp jų ir scenos kaip intarpo."
 
 #: src/Show/Formats.php:164
 msgid "The format has no segments."
@@ -13263,7 +13263,7 @@ msgstr ""
 
 #: src/Show/Formats.php:258
 msgid "Commentary and analysis"
-msgstr ""
+msgstr "Komentaras ir analizė"
 
 #. translators: 1: show id, 2: name of a setting.
 #: src/Show/Importer.php:47
@@ -13303,23 +13303,23 @@ msgstr ""
 
 #: src/Show/Template.php:229
 msgid "Choose an analysis or a commentary."
-msgstr ""
+msgstr "Pasirinkite analizę arba komentarą."
 
 #: src/Show/Template.php:231
 msgid "A commentary needs the name of the person who writes it."
-msgstr ""
+msgstr "Komentarui reikia asmens, kuris jį rašo, vardo."
 
 #: src/Show/Template.php:235
 msgid "This show type has no commentary section: a short update and a breaking news edition have none, and an analysis is one itself."
-msgstr ""
+msgstr "Šis laidos tipas neturi komentaro skilties: trumpa žinutė ir nepaprastasis leidimas jos neturi, o analizė yra pati tokia."
 
 #: src/Show/Template.php:239
 msgid "A commentary section written by a person is only released by a person: choose a draft for people or an approval by a person for this show."
-msgstr ""
+msgstr "Asmens parašytą komentaro skiltį skelbia tik asmuo: pasirinkite juodraštį asmenims arba asmens patvirtinimą šiai laidai."
 
 #: src/Show/Template.php:243
 msgid "Unknown way of presenting with two people."
-msgstr ""
+msgstr "Nežinomas būdas vesti dviese."
 
 #: src/Show/Template.php:246
 msgid "Unknown minimum rating."
@@ -13735,13 +13735,13 @@ msgstr ""
 
 #: src/Startbild/Actions.php:291
 msgid "Choose whether the moderation stands in front of the studio or in the scene."
-msgstr ""
+msgstr "Pasirinkite, ar vedimas stovi prieš studiją, ar scenoje."
 
 #. translators: %s: reason why the avatar service cannot be used.
 #: src/Startbild/Actions.php:297
 #, php-format
 msgid "Nobody can be in the scene: %s"
-msgstr ""
+msgstr "Niekas negali būti scenoje: %s"
 
 #: src/Startbild/Actions.php:392
 #: src/Startbild/Actions.php:640
@@ -13762,7 +13762,7 @@ msgstr ""
 
 #: src/Startbild/Actions.php:522
 msgid "Choose another picture for the posture: both presenters and the studio are images 1 to 3 already."
-msgstr ""
+msgstr "Pasirinkite kitą nuotrauką laikysenai: abi vedėjos ir studija jau yra 1–3 nuotraukos."
 
 #: src/Startbild/Actions.php:523
 msgid "Choose another picture for the posture: the person and the studio are images 1 and 2 already."
@@ -13770,7 +13770,7 @@ msgstr ""
 
 #: src/Startbild/Actions.php:615
 msgid "Confirm that you may use this picture, and that both people shown agree."
-msgstr ""
+msgstr "Patvirtinkite, kad galite naudoti šią nuotrauką ir kad abu joje esantys asmenys sutinka."
 
 #: src/Startbild/Actions.php:615
 msgid "Confirm that you may use this picture, and that the person shown agrees."
@@ -13800,7 +13800,7 @@ msgstr ""
 #: src/Startbild/Actions.php:764
 #, php-format
 msgid "%s: one of the two has no picture yet. Add one in the team, or upload start pictures of your own."
-msgstr ""
+msgstr "%s: vienas iš dviejų dar neturi nuotraukos. Pridėkite ją komandoje arba įkelkite savo pradines nuotraukas."
 
 #. translators: %s: name of a presenter.
 #: src/Startbild/Actions.php:769
@@ -13836,7 +13836,7 @@ msgstr ""
 
 #: src/Startbild/Places.php:121
 msgid "There is no such place in the scene."
-msgstr ""
+msgstr "Tokios vietos scenoje nėra."
 
 #: src/Startbild/Poses.php:194
 msgid "There is no such pose."
@@ -13872,7 +13872,7 @@ msgstr ""
 
 #: src/Startbild/Shelf.php:68
 msgid "Start pictures of both presenters"
-msgstr ""
+msgstr "Abiejų vedėjų pradinės nuotraukos"
 
 #: src/Startbild/Shelf.php:68
 msgid "Start pictures of this person"
@@ -13880,7 +13880,7 @@ msgstr ""
 
 #: src/Startbild/Shelf.php:69
 msgid "These presenters have no start pictures you may see."
-msgstr ""
+msgstr "Šios vedėjos neturi pradinių nuotraukų, kurias galėtumėte matyti."
 
 #: src/Startbild/Shelf.php:69
 msgid "This person has no start pictures you may see."
@@ -13977,139 +13977,139 @@ msgstr ""
 
 #: src/Studio/Kind.php:314
 msgid "News desk"
-msgstr ""
+msgstr "Naujienų stalas"
 
 #: src/Studio/Kind.php:315
 msgid "Sofa and coffee table"
-msgstr ""
+msgstr "Sofa ir staliukas"
 
 #: src/Studio/Kind.php:316
 msgid "Armchairs"
-msgstr ""
+msgstr "Foteliai"
 
 #: src/Studio/Kind.php:317
 msgid "Standing, without furniture"
-msgstr ""
+msgstr "Stovint, be baldų"
 
 #: src/Studio/Kind.php:318
 msgid "Out in the open"
-msgstr ""
+msgstr "Lauke"
 
 #: src/Studio/Kind.php:319
 msgid "A room of its own description"
-msgstr ""
+msgstr "Kambarys pagal savo aprašymą"
 
 #: src/Studio/Kind.php:374
 msgid "Moderation on the sofa"
-msgstr ""
+msgstr "Vedimas ant sofos"
 
 #: src/Studio/Kind.php:375
 msgid "Sofa with screen"
-msgstr ""
+msgstr "Sofa su ekranu"
 
 #: src/Studio/Kind.php:376
 msgid "Sofa for two"
-msgstr ""
+msgstr "Sofa dviem"
 
 #: src/Studio/Kind.php:377
 msgid "Conversation on the sofa"
-msgstr ""
+msgstr "Pokalbis ant sofos"
 
 #: src/Studio/Kind.php:380
 msgid "Moderation in an armchair"
-msgstr ""
+msgstr "Vedimas fotelyje"
 
 #: src/Studio/Kind.php:381
 msgid "Armchair with screen"
-msgstr ""
+msgstr "Fotelis su ekranu"
 
 #: src/Studio/Kind.php:382
 msgid "Two armchairs"
-msgstr ""
+msgstr "Du foteliai"
 
 #: src/Studio/Kind.php:383
 msgid "Conversation in armchairs"
-msgstr ""
+msgstr "Pokalbis foteliuose"
 
 #: src/Studio/Kind.php:386
 msgid "Moderation standing"
-msgstr ""
+msgstr "Vedimas stovint"
 
 #: src/Studio/Kind.php:387
 msgid "Standing, with screen"
-msgstr ""
+msgstr "Stovint, su ekranu"
 
 #: src/Studio/Kind.php:388
 msgid "Two, standing"
-msgstr ""
+msgstr "Du, stovint"
 
 #: src/Studio/Kind.php:389
 msgid "Conversation, standing"
-msgstr ""
+msgstr "Pokalbis, stovint"
 
 #: src/Studio/Kind.php:392
 msgid "Moderation outside"
-msgstr ""
+msgstr "Vedimas lauke"
 
 #: src/Studio/Kind.php:393
 msgid "Outside, with screen"
-msgstr ""
+msgstr "Lauke, su ekranu"
 
 #: src/Studio/Kind.php:394
 msgid "Two, outside"
-msgstr ""
+msgstr "Du, lauke"
 
 #: src/Studio/Kind.php:395
 msgid "Conversation outside"
-msgstr ""
+msgstr "Pokalbis lauke"
 
 #: src/Studio/Kind.php:410
 msgid "Camera from the front, slightly raised: the whole room."
-msgstr ""
+msgstr "Kamera iš priekio, šiek tiek pakelta: visas kambarys."
 
 #: src/Studio/Kind.php:411
 msgid "Camera at eye level: one person presents."
-msgstr ""
+msgstr "Kamera akių lygyje: vienas asmuo veda."
 
 #: src/Studio/Kind.php:412
 msgid "Camera a little to the side: the large screen stays visible."
-msgstr ""
+msgstr "Kamera šiek tiek iš šono: didelis ekranas lieka matomas."
 
 #: src/Studio/Kind.php:413
 msgid "Camera at eye level: room for two side by side."
-msgstr ""
+msgstr "Kamera akių lygyje: vietos dviem greta."
 
 #: src/Studio/Kind.php:414
 msgid "Camera at eye level: two people turned towards each other."
-msgstr ""
+msgstr "Kamera akių lygyje: du asmenys atsukti vienas į kitą."
 
 #: src/Studio/Kind.php:415
 msgid "Camera slightly raised: a whole round of people."
-msgstr ""
+msgstr "Kamera šiek tiek pakelta: visas pokalbio ratas."
 
 #: src/Studio/Kind.php:416
 msgid "Close view: only the background, out of focus."
-msgstr ""
+msgstr "Artimas vaizdas: tik fonas, neryškus."
 
 #: src/Studio/Kind.php:417
 msgid "Camera at eye level, stronger contrast, red accent light."
-msgstr ""
+msgstr "Kamera akių lygyje, stipresnis kontrastas, raudona akcento šviesa."
 
 #: src/Studio/Kind.php:422
 msgid "Camera at eye level: one person presents, without a desk."
-msgstr ""
+msgstr "Kamera akių lygyje: vienas asmuo veda, be stalo."
 
 #: src/Studio/Kind.php:423
 msgid "Camera slightly raised: a whole group, without a desk."
-msgstr ""
+msgstr "Kamera šiek tiek pakelta: visa grupė, be stalo."
 
 #: src/Studio/Kind.php:453
 msgid "Room"
-msgstr ""
+msgstr "Kambarys"
 
 #: src/Studio/Kind.php:454
 msgid "Materials"
-msgstr ""
+msgstr "Medžiagos"
 
 #: src/Studio/Kind.php:455
 #: src/Studio/Repository.php:350
@@ -14121,7 +14121,7 @@ msgstr ""
 
 #: src/Studio/Kind.php:456
 msgid "Time of day"
-msgstr ""
+msgstr "Paros laikas"
 
 #: src/Studio/Module.php:51
 #: assets/redaktion/szenen.js:168
@@ -14156,7 +14156,7 @@ msgstr ""
 
 #: src/Studio/Repository.php:273
 msgid "There is no such kind of studio."
-msgstr ""
+msgstr "Tokio studijos tipo nėra."
 
 #: src/Studio/Repository.php:283
 msgid "Unknown layout choice."
@@ -14363,28 +14363,28 @@ msgstr ""
 
 #: src/Style/Page.php:198
 msgid "Voice of the station"
-msgstr ""
+msgstr "Stoties balsas"
 
 #: src/Style/Page.php:200
 msgid "Voices are offered once a voice service is set up and switched on. Until then this server speaks the announcement."
-msgstr ""
+msgstr "Balsai siūlomi, kai tik kalbos paslauga nustatyta ir įjungta. Iki tol šis serveris ištaria pranešimą."
 
 #: src/Style/Page.php:203
 msgid "No voice of its own"
-msgstr ""
+msgstr "Be savo balso"
 
 #: src/Style/Page.php:207
 msgid "It speaks the announcement of the shows that have it switched on, and every text it speaks costs money. The voice of a presenter is not changed by it. Do not choose a voice that imitates a real person."
-msgstr ""
+msgstr "Ištaria tų laidų pranešimą, kurios ją įjungė, ir kiekvienas ištartas tekstas kainuoja pinigų. Vedėjos balsas dėl to nesikeičia. Nekvieskite balso, kuris imituoja realų asmenį."
 
 #: src/Style/Page.php:254
 #: src/Style/Page.php:255
 msgid "Reference pictures"
-msgstr ""
+msgstr "Nuorodos nuotraukos"
 
 #: src/Style/Page.php:264
 msgid "Choose picture"
-msgstr ""
+msgstr "Pasirinkti nuotrauką"
 
 #: src/Style/Page.php:265
 #: assets/redaktion/szenen.js:913
@@ -14393,7 +14393,7 @@ msgstr ""
 
 #: src/Style/Page.php:271
 msgid "Up to four pictures that show the style, not the content. Orders that take template pictures get them, and a picture of a person or a studio comes first. They go to the chosen service, so use only pictures whose rights you hold."
-msgstr ""
+msgstr "Iki keturių nuotraukų, rodančių stilių, ne turinį. Užsakymai, kurie ima šablonines nuotraukas, jas gauna, o asmens ar studijos nuotrauka eina pirmoji. Jos keliauja į pasirinktą paslaugą, todėl naudokite tik nuotraukas, į kurias turite teises."
 
 #: src/Style/Page.php:285
 msgid "Choose logo"
@@ -14499,11 +14499,11 @@ msgstr ""
 #: src/Style/Store.php:253
 #, php-format
 msgid "Choose at most %d reference pictures."
-msgstr ""
+msgstr "Pasirinkite daugiausia %d nuorodos nuotraukas."
 
 #: src/Style/Store.php:256
 msgid "The reference pictures must be PNG, JPEG or WebP pictures from the media library."
-msgstr ""
+msgstr "Nuorodos nuotraukos turi būti PNG, JPEG ar WebP nuotraukos iš medijų bibliotekos."
 
 #: src/Style/Styles.php:224
 msgid "Cinema film"
@@ -15693,12 +15693,12 @@ msgstr ""
 #: assets/redaktion/anchor.js:179
 #: assets/redaktion/anchor.js:1170
 msgid "From the wardrobe"
-msgstr ""
+msgstr "Iš spintos"
 
 #: assets/redaktion/anchor.js:180
 #: assets/redaktion/anchor.js:1401
 msgid "Trial in a studio"
-msgstr ""
+msgstr "Bandymas studijoje"
 
 #: assets/redaktion/anchor.js:183
 msgid "Landscape, 16:9"
@@ -15809,7 +15809,7 @@ msgstr ""
 #: assets/redaktion/anchor.js:225
 #: assets/redaktion/studio-assistent.js:87
 msgid "This browser does not copy by itself. Select the text and copy it."
-msgstr ""
+msgstr "Ši naršyklė pati nekopijuoja. Pažymėkite tekstą ir nukopijuokite jį."
 
 #. translators: %s: name of a field.
 #: assets/redaktion/anchor.js:349
@@ -15943,7 +15943,7 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:664
 msgid "Cut out a view"
-msgstr ""
+msgstr "Iškirpti vaizdą"
 
 #: assets/redaktion/anchor.js:664
 msgid "Choose a proposal"
@@ -15961,7 +15961,7 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:707
 msgid "Click 1 for the front, 2 for the side, 3 for the whole figure. Cutting out is free of charge."
-msgstr ""
+msgstr "Spustelėkite 1 iš priekio, 2 iš šono, 3 visai figūrai. Iškirpimas nemokamas."
 
 #: assets/redaktion/anchor.js:707
 msgid "Click the number of the person you like. Cutting out is free of charge."
@@ -15993,7 +15993,7 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:727
 msgid "Cut out and marked for the digital figure."
-msgstr ""
+msgstr "Iškirpta ir pažymėta skaitmeninei figūrai."
 
 #: assets/redaktion/anchor.js:727
 msgid "Cut out and chosen."
@@ -16001,7 +16001,7 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:730
 msgid "Cut out and mark"
-msgstr ""
+msgstr "Iškirpti ir pažymėti"
 
 #: assets/redaktion/anchor.js:730
 msgid "Cut out and choose"
@@ -16009,49 +16009,49 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:738
 msgid "From the front"
-msgstr ""
+msgstr "Iš priekio"
 
 #: assets/redaktion/anchor.js:739
 msgid "Half profile"
-msgstr ""
+msgstr "Pusprofilis"
 
 #: assets/redaktion/anchor.js:740
 #: assets/redaktion/anchor.js:1094
 #: assets/redaktion/redaktion.js:1350
 msgid "Whole figure"
-msgstr ""
+msgstr "Visa figūra"
 
 #: assets/redaktion/anchor.js:753
 msgid "To tick off"
-msgstr ""
+msgstr "Pažymėti"
 
 #: assets/redaktion/anchor.js:780
 #, js-format
 msgid "%d pictures belong to the person now."
-msgstr ""
+msgstr "%d nuotraukų dabar priklauso asmeniui."
 
 #: assets/redaktion/anchor.js:785
 msgid "Several own pictures or a ZIP"
-msgstr ""
+msgstr "Kelios savo nuotraukos arba ZIP"
 
 #: assets/redaktion/anchor.js:789
 msgid "The names of the files say which view they are: front, side and full, as JPEG, PNG or WebP. Further pictures of the person are allowed without a view. The confirmation of the rights counts for all pictures at once."
-msgstr ""
+msgstr "Failų pavadinimai sako, koks tai vaizdas: priekis, šonas ir visas, kaip JPEG, PNG ar WebP. Daugiau asmens nuotraukų leidžiama be vaizdo. Teisių patvirtinimas galioja visoms nuotraukoms iš karto."
 
 #: assets/redaktion/anchor.js:793
 msgid "Prompt to copy for another service"
-msgstr ""
+msgstr "Užuomina kopijuoti kitai paslaugai"
 
 #: assets/redaktion/anchor.js:795
 #: assets/redaktion/studio-assistent.js:432
 #: assets/redaktion/studio-assistent.js:444
 msgid "Copy the prompt"
-msgstr ""
+msgstr "Kopijuoti užuominą"
 
 #: assets/redaktion/anchor.js:799
 #: assets/redaktion/studio-assistent.js:455
 msgid "The upload is not available in this browser."
-msgstr ""
+msgstr "Įkėlimas šioje naršyklėje neprieinamas."
 
 #: assets/redaktion/anchor.js:812
 msgid "Use an own picture instead"
@@ -16299,28 +16299,28 @@ msgstr ""
 #: assets/redaktion/anchor.js:1092
 #: assets/redaktion/redaktion.js:1348
 msgid "Face from the front"
-msgstr ""
+msgstr "Veidas iš priekio"
 
 #: assets/redaktion/anchor.js:1093
 #: assets/redaktion/redaktion.js:1349
 msgid "Face from the side"
-msgstr ""
+msgstr "Veidas iš šono"
 
 #: assets/redaktion/anchor.js:1101
 msgid "Digital figure: more views"
-msgstr ""
+msgstr "Skaitmeninė figūra: daugiau vaizdų"
 
 #: assets/redaktion/anchor.js:1102
 msgid "Some video models can use more than one picture of a person. One overview shows the face from the front and from the side and the whole figure. You can go on without it."
-msgstr ""
+msgstr "Kai kurie vaizdo modeliai gali naudoti daugiau nei vieną asmens nuotrauką. Apžvalga rodo veidą iš priekio ir šono bei visą figūrą. Galite tęsti ir be jos."
 
 #: assets/redaktion/anchor.js:1103
 msgid "Marked:"
-msgstr ""
+msgstr "Pažymėta:"
 
 #: assets/redaktion/anchor.js:1105
 msgid "Make the views"
-msgstr ""
+msgstr "Sukurti vaizdus"
 
 #: assets/redaktion/anchor.js:1123
 msgid "Overview with proposals"
@@ -16391,15 +16391,15 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1171
 msgid "An outfit that is in the wardrobe costs nothing and is used again. Pictures from the wardrobe are among the pictures above and can be chosen for a show."
-msgstr ""
+msgstr "Derinys, esantis spintoje, nieko nekainuoja ir naudojamas dar kartą. Nuotraukos iš spintos yra tarp aukščiau esančių nuotraukų ir gali būti pasirinktos laidai."
 
 #: assets/redaktion/anchor.js:1172
 msgid "Add an outfit with a picture of clothes"
-msgstr ""
+msgstr "Pridėti derinį su drabužių nuotrauka"
 
 #: assets/redaktion/anchor.js:1173
 msgid "The wardrobe opens as soon as the person is in the team, in the last step."
-msgstr ""
+msgstr "Spinta atsidaro, kai tik asmuo yra komandoje, paskutiniame žingsnyje."
 
 #: assets/redaktion/anchor.js:1177
 msgid "Clothes per show"
@@ -16474,7 +16474,7 @@ msgstr ""
 #: assets/redaktion/anchor.js:1321
 #, js-format
 msgid "ANH counts %s to be safe. Whether fal charges it is shown in the billing at fal."
-msgstr ""
+msgstr "ANH apskaičiuoja %s saugumui. Ar „fal“ tai nuskaičiuos, matyti „fal“ sąskaitoje."
 
 #: assets/redaktion/anchor.js:1321
 #, js-format
@@ -16497,7 +16497,7 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1335
 msgid "Picture, text, voice, movement and model are the same as with the refused order. It would probably be refused again."
-msgstr ""
+msgstr "Nuotrauka, tekstas, balsas, judėjimas ir modelis yra tokie patys kaip atsisakyto užsakymo. Jis greičiausiai būtų atsisakytas vėl."
 
 #. translators: %s: price.
 #: assets/redaktion/anchor.js:1341
@@ -16523,44 +16523,44 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1364
 msgid "What is still missing"
-msgstr ""
+msgstr "Ko dar trūksta"
 
 #: assets/redaktion/anchor.js:1365
 msgid "The list appears as soon as the person belongs to the team."
-msgstr ""
+msgstr "Sąrašas pasirodo, kai tik asmuo priklauso komandai."
 
 #: assets/redaktion/anchor.js:1366
 msgid "Nothing is missing. The person can present shows."
-msgstr ""
+msgstr "Niekas netrūksta. Asmuo gali vesti laidas."
 
 #: assets/redaktion/anchor.js:1367
 msgid "Needed:"
-msgstr ""
+msgstr "Reikia:"
 
 #: assets/redaktion/anchor.js:1368
 msgid "Recommended, but not needed:"
-msgstr ""
+msgstr "Rekomenduojama, bet nebūtina:"
 
 #: assets/redaktion/anchor.js:1402
 msgid "One start picture of the person in a studio shows whether the room suits them. It is paid once, the price stands here before the click, and it belongs to no show: neither the person nor a show changes. The picture stays with the pictures of this draft."
-msgstr ""
+msgstr "Pradinė asmens nuotrauka studijoje parodo, ar kambarys jam tinka. Mokama vieną kartą, kaina stovi čia prieš spustelėjimą, ir ji nepriklauso jokiai laidai: nei asmuo, nei laida nesikeičia. Nuotrauka lieka su šio juodraščio nuotraukomis."
 
 #: assets/redaktion/anchor.js:1403
 msgid "There is no studio with a picture of its room yet."
-msgstr ""
+msgstr "Dar nėra studijos su savo kambario nuotrauka."
 
 #: assets/redaktion/anchor.js:1408
 msgid "Choose a studio"
-msgstr ""
+msgstr "Pasirinkti studiją"
 
 #: assets/redaktion/anchor.js:1423
 msgid "The trial picture is ordered. It appears with the pictures of the draft."
-msgstr ""
+msgstr "Bandomoji nuotrauka užsakyta. Ji pasirodo su juodraščio nuotraukomis."
 
 #: assets/redaktion/anchor.js:1426
 #: assets/redaktion/studio-assistent.js:535
 msgid "Make the trial picture"
-msgstr ""
+msgstr "Sukurti bandomąją nuotrauką"
 
 #: assets/redaktion/anchor.js:1439
 msgid "The person needs a name."
@@ -16611,57 +16611,57 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1523
 msgid "Everyday"
-msgstr ""
+msgstr "Kasdienis"
 
 #: assets/redaktion/anchor.js:1524
 msgid "Festive"
-msgstr ""
+msgstr "Šventinis"
 
 #: assets/redaktion/anchor.js:1526
 msgid "Summer"
-msgstr ""
+msgstr "Vasara"
 
 #: assets/redaktion/anchor.js:1527
 msgid "Winter"
-msgstr ""
+msgstr "Žiema"
 
 #: assets/redaktion/anchor.js:1531
 msgid "One after the other"
-msgstr ""
+msgstr "Viena po kitos"
 
 #: assets/redaktion/anchor.js:1532
 msgid "At random, never twice in a row"
-msgstr ""
+msgstr "Atsitiktinai, niekada du kartus iš eilės"
 
 #: assets/redaktion/anchor.js:1533
 msgid "By the occasion"
-msgstr ""
+msgstr "Pagal progą"
 
 #: assets/redaktion/anchor.js:1600
 #: assets/redaktion/anchor.js:1633
 #: assets/redaktion/anchor.js:1738
 msgid "Picture of the clothes"
-msgstr ""
+msgstr "Drabužių nuotrauka"
 
 #: assets/redaktion/anchor.js:1601
 msgid "A product photo, a piece of clothing on a hanger or a photo of somebody wearing it. The picture is a template: it never appears in a show and can be deleted afterwards."
-msgstr ""
+msgstr "Produkto nuotrauka, drabužis ant pakabos arba nuotrauka žmogaus, kuris jį dėvi. Nuotrauka yra šablonas: ji niekada nepasirodo laidoje ir ją galima vėliau ištrinti."
 
 #: assets/redaktion/anchor.js:1602
 msgid "There is no picture of clothes yet."
-msgstr ""
+msgstr "Dar nėra drabužių nuotraukos."
 
 #: assets/redaktion/anchor.js:1619
 msgid "Describe this one"
-msgstr ""
+msgstr "Aprašyti šią"
 
 #: assets/redaktion/anchor.js:1620
 msgid "Delete the picture"
-msgstr ""
+msgstr "Ištrinti nuotrauką"
 
 #: assets/redaktion/anchor.js:1629
 msgid "Add a picture of clothes"
-msgstr ""
+msgstr "Pridėti drabužių nuotrauką"
 
 #: assets/redaktion/anchor.js:1635
 #: assets/redaktion/startbilder.js:928
@@ -16670,92 +16670,92 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1644
 msgid "Garments"
-msgstr ""
+msgstr "Drabužiai"
 
 #: assets/redaktion/anchor.js:1645
 msgid "Cut"
-msgstr ""
+msgstr "Kirpimas"
 
 #: assets/redaktion/anchor.js:1647
 msgid "Material"
-msgstr ""
+msgstr "Medžiaga"
 
 #: assets/redaktion/anchor.js:1648
 msgid "Pattern"
-msgstr ""
+msgstr "Raštas"
 
 #: assets/redaktion/anchor.js:1649
 msgid "Jewellery"
-msgstr ""
+msgstr "Papuošalai"
 
 #: assets/redaktion/anchor.js:1737
 msgid "Describe the clothes"
-msgstr ""
+msgstr "Aprašyti drabužius"
 
 #: assets/redaktion/anchor.js:1739
 msgid "Let the AI describe the clothes, free of charge"
-msgstr ""
+msgstr "Leisti AI aprašyti drabužius, nemokamai"
 
 #: assets/redaktion/anchor.js:1740
 msgid "If the AI connection cannot look at pictures, write the description yourself. Only the clothes are taken over, never a face, hair or a room."
-msgstr ""
+msgstr "Jei AI ryšys negali žiūrėti nuotraukų, parašykite aprašymą patys. Perimami tik drabužiai, niekada veidas, plaukai ar kambarys."
 
 #: assets/redaktion/anchor.js:1742
 msgid "The AI connection cannot look at pictures."
-msgstr ""
+msgstr "AI ryšys negali žiūrėti nuotraukų."
 
 #: assets/redaktion/anchor.js:1743
 msgid "Description of the clothes"
-msgstr ""
+msgstr "Drabužių aprašymas"
 
 #: assets/redaktion/anchor.js:1743
 msgid "This text goes to the picture model. English works best. Only the clothes change, the face stays."
-msgstr ""
+msgstr "Šis tekstas eina vaizdo modeliui. Anglų kalba veikia geriausiai. Keičiasi tik drabužiai, veidas lieka."
 
 #: assets/redaktion/anchor.js:1744
 msgid "Take everything into the description"
-msgstr ""
+msgstr "Perimti viską į aprašymą"
 
 #: assets/redaktion/anchor.js:1745
 msgid "For the video:"
-msgstr ""
+msgstr "Vaizdo įrašui:"
 
 #: assets/redaktion/anchor.js:1746
 msgid "I have the rights to logos and lettering in this outfit."
-msgstr ""
+msgstr "Turiu teises į šio derinio logotipus ir užrašus."
 
 #: assets/redaktion/anchor.js:1746
 msgid "Without this, logos, lettering and emblems are left out."
-msgstr ""
+msgstr "Be to logotipai, užrašai ir emblemos praleidžiami."
 
 #: assets/redaktion/anchor.js:1750
 msgid "Transfer to the person"
-msgstr ""
+msgstr "Perduoti asmeniui"
 
 #: assets/redaktion/anchor.js:1751
 msgid "The first picture is the person, the second the clothes. Only the clothes are taken over, never face, hair, body, pose or room."
-msgstr ""
+msgstr "Pirmoji nuotrauka yra asmuo, antroji – drabužiai. Perimami tik drabužiai, niekada veidas, plaukai, kūnas, poza ar kambarys."
 
 #: assets/redaktion/anchor.js:1752
 #, js-format
 msgid "This outfit costs %s."
-msgstr ""
+msgstr "Šis derinys kainuoja %s."
 
 #: assets/redaktion/anchor.js:1753
 msgid "There is no connection to fal. An administrator can set one up."
-msgstr ""
+msgstr "Nėra ryšio su „fal“. Administratorius gali jį nustatyti."
 
 #: assets/redaktion/anchor.js:1755
 msgid "Make the outfit"
-msgstr ""
+msgstr "Sukurti derinį"
 
 #: assets/redaktion/anchor.js:1760
 msgid "Compare"
-msgstr ""
+msgstr "Palyginti"
 
 #: assets/redaktion/anchor.js:1765
 msgid "Until now"
-msgstr ""
+msgstr "Iki šiol"
 
 #: assets/redaktion/anchor.js:1766
 #: assets/redaktion/szenen.js:868
@@ -16764,82 +16764,82 @@ msgstr ""
 
 #: assets/redaktion/anchor.js:1770
 msgid "One sentence to correct it"
-msgstr ""
+msgstr "Vienas sakinys pataisymui"
 
 #: assets/redaktion/anchor.js:1770
 msgid "It is added to the description; the next picture costs again and shows its price first."
-msgstr ""
+msgstr "Jis pridedamas prie aprašymo; kita nuotrauka vėl kainuoja ir pirmiausiai parodo savo kainą."
 
 #: assets/redaktion/anchor.js:1771
 msgid "Take the correction into the description"
-msgstr ""
+msgstr "Perimti pataisymą į aprašymą"
 
 #: assets/redaktion/anchor.js:1775
 #: assets/redaktion/anchor.js:1784
 msgid "Into the wardrobe"
-msgstr ""
+msgstr "Į spintą"
 
 #: assets/redaktion/anchor.js:1777
 msgid "Occasion"
-msgstr ""
+msgstr "Proga"
 
 #: assets/redaktion/anchor.js:1781
 msgid "In which shows may this outfit be worn? Without a choice, in every show."
-msgstr ""
+msgstr "Kuriose laidose galima dėvėti šį derinį? Be pasirinkimo – kiekvienoje laidoje."
 
 #: assets/redaktion/anchor.js:1785
 msgid "Without this click nothing changes at the person."
-msgstr ""
+msgstr "Be šio spustelėjimo asmenyje niekas nesikeičia."
 
 #: assets/redaktion/anchor.js:1807
 msgid "Rules for every outfit"
-msgstr ""
+msgstr "Taisyklės kiekvienam deriniui"
 
 #: assets/redaktion/anchor.js:1808
 msgid "Rules"
-msgstr ""
+msgstr "Taisyklės"
 
 #: assets/redaktion/anchor.js:1808
 msgid "What every outfit of this person follows, for example \"not too much glitter\"."
-msgstr ""
+msgstr "Ko laikosi kiekvienas šio asmens derinys, pvz. „ne per daug blizgesio“."
 
 #: assets/redaktion/anchor.js:1809
 msgid "Which outfit comes next"
-msgstr ""
+msgstr "Kuris derinys eina toliau"
 
 #: assets/redaktion/anchor.js:1809
 msgid "Counts as soon as a show takes a new outfit for an episode."
-msgstr ""
+msgstr "Skaitoma, kai tik laida paima naują derinį epizodui."
 
 #: assets/redaktion/anchor.js:1828
 #: assets/redaktion/anchor.js:1865
 #: assets/redaktion/redaktion.js:1650
 msgid "Wardrobe"
-msgstr ""
+msgstr "Spinta"
 
 #: assets/redaktion/anchor.js:1829
 msgid "The outfits this person may wear. An outfit is always made from the original picture of the person, never from the outfit of the last episode; an outfit that is there is used again and costs nothing."
-msgstr ""
+msgstr "Deriniai, kuriuos šis asmuo gali dėvėti. Derinys visada daromas iš pradinės asmens nuotraukos, niekada iš paskutinio epizodo derinio; esamas derinys naudojamas dar karta ir nieko nekainuoja."
 
 #: assets/redaktion/anchor.js:1830
 msgid "There is no outfit yet."
-msgstr ""
+msgstr "Derinio dar nėra."
 
 #: assets/redaktion/anchor.js:1847
 msgid "In every show"
-msgstr ""
+msgstr "Kiekvienoje laidoje"
 
 #: assets/redaktion/anchor.js:1849
 msgid "Remove from the wardrobe"
-msgstr ""
+msgstr "Pašalinti iš spintos"
 
 #: assets/redaktion/anchor.js:1866
 msgid "Outfits of this person, and a picture of clothes becomes one. Every paid step shows its price first."
-msgstr ""
+msgstr "Šio asmens deriniai, o drabužių nuotrauka tampa vienu iš jų. Kiekvienas mokamas žingsys pirmiausiai parodo savo kainą."
 
 #: assets/redaktion/anchor.js:1867
 msgid "To the person"
-msgstr ""
+msgstr "Asmeniui"
 
 #: assets/redaktion/anchor.js:1882
 #: assets/redaktion/einrichtung.js:1220
@@ -17110,23 +17110,23 @@ msgstr ""
 
 #: assets/redaktion/app.js:158
 msgid "Install as an app"
-msgstr ""
+msgstr "Įdiegti kaip programėlę"
 
 #: assets/redaktion/app.js:162
 msgid "To install: tap “Share” and then “Add to Home Screen”."
-msgstr ""
+msgstr "Kad įdiegtumėte: palieskite „Bendrinti“ ir tada „Įdėti į pradžios ekraną“."
 
 #: assets/redaktion/app.js:163
 msgid "To install: choose “Install app” or “Add to Home Screen” in the browser menu."
-msgstr ""
+msgstr "Kad įdiegtumėte: naršyklės meniu pasirinkite „Įdiegti programėlę“ arba „Įdėti į pradžios ekraną“."
 
 #: assets/redaktion/app.js:164
 msgid "Installing as an app needs a trusted HTTPS address."
-msgstr ""
+msgstr "Įdiegimas kaip programėlės reikalauja patikimo HTTPS adreso."
 
 #: assets/redaktion/app.js:170
 msgid "Guide"
-msgstr ""
+msgstr "Vadovas"
 
 #: assets/redaktion/app.js:184
 #: assets/redaktion/app.js:275
@@ -17226,7 +17226,7 @@ msgstr ""
 
 #: assets/redaktion/auswertung.js:155
 msgid "Outfits from a picture of clothes"
-msgstr ""
+msgstr "Deriniai iš drabužių nuotraukos"
 
 #: assets/redaktion/auswertung.js:158
 #: assets/redaktion/auswertung.js:163
@@ -17905,7 +17905,7 @@ msgstr ""
 
 #: assets/redaktion/bausteine.js:423
 msgid "no usable story that rests on more than a single source"
-msgstr ""
+msgstr "jokios naudotinos naujienos, kuri remiasi daugiau nei vienu šaltiniu"
 
 #: assets/redaktion/bausteine.js:424
 msgid "no usable story on which media take different positions"
@@ -17925,7 +17925,7 @@ msgstr ""
 
 #: assets/redaktion/bausteine.js:428
 msgid "the AI did not answer for two days"
-msgstr ""
+msgstr "AI neatsakė dvi dienas"
 
 #. translators: %d: number of presenters, at least 2.
 #: assets/redaktion/bausteine.js:430
@@ -18172,16 +18172,16 @@ msgstr ""
 #: assets/redaktion/bild-import.js:101
 #, js-format
 msgid "At most %d pictures at once. The selection was shortened."
-msgstr ""
+msgstr "Daugiausiai %d nuotraukas vienu metu. Pasirinkimas sutrumpintas."
 
 #: assets/redaktion/bild-import.js:164
 #, js-format
 msgid "%d pictures taken over."
-msgstr ""
+msgstr "Perimta %d nuotraukų."
 
 #: assets/redaktion/bild-import.js:206
 msgid "No preview"
-msgstr ""
+msgstr "Be peržiuros"
 
 #: assets/redaktion/bild-import.js:213
 #: assets/redaktion/sendungen.js:1558
@@ -18190,11 +18190,11 @@ msgstr ""
 
 #: assets/redaktion/bild-import.js:215
 msgid "Not assigned"
-msgstr ""
+msgstr "Nepriskirta"
 
 #: assets/redaktion/bild-import.js:228
 msgid "Own source and rights"
-msgstr ""
+msgstr "Savo šaltinis ir teisės"
 
 #: assets/redaktion/bild-import.js:237
 #: assets/redaktion/bild-import.js:366
@@ -18217,7 +18217,7 @@ msgstr ""
 
 #: assets/redaktion/bild-import.js:257
 msgid "Check and assign"
-msgstr ""
+msgstr "Patikrinti ir priskirti"
 
 #: assets/redaktion/bild-import.js:259
 #: assets/redaktion/bild-import.js:319
@@ -18229,25 +18229,25 @@ msgstr ""
 #: assets/redaktion/bild-import.js:270
 #, js-format
 msgid "%1$d pictures are checked. %2$d of them have a place."
-msgstr ""
+msgstr "Tikrinamos %1$d nuotraukos. %2$d iš jų turi vieta."
 
 #: assets/redaktion/bild-import.js:283
 #, js-format
 msgid "%1$s: taken over as %2$s."
-msgstr ""
+msgstr "%1$s: perimta kaip %2$s."
 
 #: assets/redaktion/bild-import.js:298
 msgid "Not taken:"
-msgstr ""
+msgstr "Neperimta:"
 
 #: assets/redaktion/bild-import.js:318
 #, js-format
 msgid "Take over %d pictures"
-msgstr ""
+msgstr "Perimti %d nuotraukas"
 
 #: assets/redaktion/bild-import.js:320
 msgid "Drop the import"
-msgstr ""
+msgstr "Atsisakyti importo"
 
 #: assets/redaktion/bild-import.js:321
 #: assets/redaktion/meldungen.js:1362
@@ -18257,23 +18257,23 @@ msgstr "Tikrinti iš naujo"
 #: assets/redaktion/bild-import.js:331
 #, js-format
 msgid "Up to %d pictures at once, JPEG, PNG or WebP."
-msgstr ""
+msgstr "Iki %d nuotraukų vienu metu, JPEG, PNG arba WebP."
 
 #: assets/redaktion/bild-import.js:342
 msgid "Or a ZIP with the pictures"
-msgstr ""
+msgstr "Arba ZIP su nuotraukomis"
 
 #: assets/redaktion/bild-import.js:343
 msgid "The names in it decide the place: desk.png becomes the desk."
-msgstr ""
+msgstr "Pavadinimai jame nusprendžia vieta: desk.png tampa stalu."
 
 #: assets/redaktion/bild-import.js:361
 msgid "For all pictures; each one may have its own."
-msgstr ""
+msgstr "Visoms nuotraukoms; kiekviena gali turėti savo."
 
 #: assets/redaktion/bild-import.js:376
 msgid "Check the pictures"
-msgstr ""
+msgstr "Patikrinti nuotraukas"
 
 #: assets/redaktion/clips.js:48
 msgid "Opening"
@@ -18963,7 +18963,7 @@ msgstr ""
 #: assets/redaktion/einrichtung.js:983
 #: assets/redaktion/redaktion.js:1433
 msgid "The avatar service moves the lips."
-msgstr ""
+msgstr "Avataro paslauga judina lupas."
 
 #: assets/redaktion/einrichtung.js:724
 #: assets/redaktion/einrichtung.js:983
@@ -20534,7 +20534,7 @@ msgstr ""
 
 #: assets/redaktion/meldungen.js:867
 msgid "Change the limit"
-msgstr ""
+msgstr "Pakeisti limita"
 
 #. translators: %s: name of the virtual staff member.
 #: assets/redaktion/meldungen.js:881
@@ -21725,7 +21725,7 @@ msgstr ""
 
 #: assets/redaktion/redaktion.js:922
 msgid "recommended"
-msgstr ""
+msgstr "rekomenduojama"
 
 #: assets/redaktion/redaktion.js:939
 msgid "Virtual staff fill every role, so the newsroom also runs without people."
@@ -21974,26 +21974,26 @@ msgstr ""
 
 #: assets/redaktion/redaktion.js:1353
 msgid "The avatar service is not in use. Marked pictures take effect only there, with a model that accepts several."
-msgstr ""
+msgstr "Avataro paslauga nenaudojama. Pažymėtos nuotraukos veikia tik ten, su modeliu, kuris priima kelias."
 
 #. translators: %s: name of a video model.
 #: assets/redaktion/redaktion.js:1356
 #, js-format
 msgid "%s uses the start picture, the marked pictures, the description and the voice. Every marked picture adds a little to the price."
-msgstr ""
+msgstr "%s naudoja pradinę nuotrauką, pažymėtas nuotraukas, aprašymą ir balsą. Kiekviena pažymėta nuotrauka prideda šiek tiek prie kainos."
 
 #: assets/redaktion/redaktion.js:1356
 #, js-format
 msgid "%s uses one picture and the voice."
-msgstr ""
+msgstr "%s naudoja vieną nuotrauką ir balsą."
 
 #: assets/redaktion/redaktion.js:1360
 msgid "Digital figure"
-msgstr ""
+msgstr "Skaitmeninė figūra"
 
 #: assets/redaktion/redaktion.js:1360
 msgid "Pictures that show this person from other sides. Without a mark everything stays as it is. The clothes are always those of the start picture."
-msgstr ""
+msgstr "Nuotraukos, kurios rodo šį asmenį iš kitų pušių. Be pažymo viskas lieka kaip yra. Drabužiai visada iš pradinės nuotraukos."
 
 #: assets/redaktion/redaktion.js:1375
 #: assets/redaktion/sendungen.js:2168
@@ -22003,32 +22003,32 @@ msgstr ""
 
 #: assets/redaktion/redaktion.js:1388
 msgid "A marked picture is not sent to fal. Either the statement whether the person is invented or real is missing, or the consent of a real person, or the shape of the picture is unusable."
-msgstr ""
+msgstr "Pažymėta nuotrauka nesiunčiama į „fal“. Arba trūksta nurodymo, ar asmuo išgalvotas ar tikras, arba tikro asmens sutikimo, arba nuotraukos forma netinkama."
 
 #: assets/redaktion/redaktion.js:1391
 #: assets/redaktion/redaktion.js:1392
 msgid "Not entered"
-msgstr ""
+msgstr "Neįvesta"
 
 #: assets/redaktion/redaktion.js:1393
 msgid "State at fal"
-msgstr ""
+msgstr "Būvis „fal“"
 
 #: assets/redaktion/redaktion.js:1396
 msgid "Make side view and whole figure with the assistant"
-msgstr ""
+msgstr "Padaryti šoninį vaizdą ir visą figūrą su asistentu"
 
 #: assets/redaktion/redaktion.js:1408
 msgid "Without a figure and without an own picture, videos stand a neutral place there instead of this person. Nobody else speaks under their name."
-msgstr ""
+msgstr "Be figūros ir be savo nuotraukos vaizdo įrašai stata netralią vieta vieta šio asmens. Niekas kitas nekalba jo vardu."
 
 #: assets/redaktion/redaktion.js:1409
 msgid "The own picture is gone: videos stand a neutral place there instead of this person until a picture is back."
-msgstr ""
+msgstr "Savo nuotrauka dingo: vaizdo įrašai stata netralią vieta vieta šio asmens, kol nuotrauka grįžta."
 
 #: assets/redaktion/redaktion.js:1410
 msgid "The own picture cannot be read: videos stand a neutral place there instead of this person."
-msgstr ""
+msgstr "Savo nuotraukos nepavyksta perskaityti: vaizdo įrašai stata netralią vieta vieta šio asmens."
 
 #: assets/redaktion/redaktion.js:1439
 msgid "Avatar"
@@ -22138,11 +22138,11 @@ msgstr ""
 
 #: assets/redaktion/redaktion.js:1650
 msgid "Outfits of this person. A picture of clothes becomes an outfit that is used again and costs nothing."
-msgstr ""
+msgstr "Šio asmens deriniai. Drabužių nuotrauka tampa deriniu, kuris naudojamas dar karta ir nieko nekainuoja."
 
 #: assets/redaktion/redaktion.js:1651
 msgid "Add an outfit"
-msgstr ""
+msgstr "Pridėti derinį"
 
 #: assets/redaktion/redaktion.js:1656
 msgid "Pictures with which the shows of this person begin."
@@ -22428,137 +22428,137 @@ msgstr ""
 #: assets/redaktion/rollen.js:19
 #: assets/redaktion/sendungen.js:559
 msgid "costs money for every video"
-msgstr ""
+msgstr "kainuoja pinigų už kiekvieną vaizdą"
 
 #: assets/redaktion/rollen.js:20
 #: assets/redaktion/sendungen.js:559
 msgid "costs nothing per video"
-msgstr ""
+msgstr "nieko nekainuoja už vaizdą"
 
 #: assets/redaktion/rollen.js:50
 msgid "cannot make short videos or clips"
-msgstr ""
+msgstr "nemoka padaryti trumpų vaizdų arba klipų"
 
 #: assets/redaktion/rollen.js:56
 msgid "Only an administrator may switch it on."
-msgstr ""
+msgstr "Tik administratorius gali tai įjungti."
 
 #. translators: %s: name of a way to a video.
 #: assets/redaktion/rollen.js:121
 #: assets/redaktion/sendungen.js:578
 #, js-format
 msgid "Move %s up"
-msgstr ""
+msgstr "Pastumti %s aukščiau"
 
 #. translators: %s: name of a way to a video.
 #: assets/redaktion/rollen.js:127
 #: assets/redaktion/sendungen.js:579
 #, js-format
 msgid "Move %s down"
-msgstr ""
+msgstr "Pastumti %s žemyn"
 
 #: assets/redaktion/rollen.js:143
 msgid "Back to the website's choice"
-msgstr ""
+msgstr "Atgal į svetainės pasirinkimą"
 
 #: assets/redaktion/rollen.js:145
 #: assets/redaktion/rollen.js:341
 msgid "It can be changed by those who manage staff."
-msgstr ""
+msgstr "Gali pakeisti tie, kurie vadovauja personalui."
 
 #: assets/redaktion/rollen.js:156
 #: assets/redaktion/sendungen.js:1425
 msgid "How the videos are made"
-msgstr ""
+msgstr "Kaip daromi vaizdo įrašai"
 
 #: assets/redaktion/rollen.js:169
 msgid "This newsroom uses its own choice: the first way that can makes the video, the next one takes over."
-msgstr ""
+msgstr "Ši redakcija naudoja savo pasirinkimą: pirmas kelias, kuris gali, padaro vaizdą, kitas perima."
 
 #: assets/redaktion/rollen.js:170
 msgid "Without a choice of its own this newsroom uses what the page \"Connections\" sets for the whole site."
-msgstr ""
+msgstr "Be savo pasirinkimo ši redakcija naudoja tai, ką puslapis „Ryšiai“ nustato visai svetainei."
 
 #: assets/redaktion/rollen.js:176
 msgid "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either."
-msgstr ""
+msgstr "Ryšiai, kainos ir limitai lieka administracijoje skiltyje „Ryšiai“. Kas nepasirinkta, nenaudojama ir kaip pakaitalas."
 
 #: assets/redaktion/rollen.js:193
 msgid "only an administrator"
-msgstr ""
+msgstr "tik administratorius"
 
 #: assets/redaktion/rollen.js:196
 msgid "price unknown and no limit for calls"
-msgstr ""
+msgstr "kaina nežinoma ir be iškvietimų limito"
 
 #: assets/redaktion/rollen.js:282
 msgid "Which model writes the texts"
-msgstr ""
+msgstr "Kuris modelis rašo tekstus"
 
 #: assets/redaktion/rollen.js:296
 msgid "This newsroom writes with its own choice. The fact check keeps the model of the website."
-msgstr ""
+msgstr "Ši redakcija rašo savo pasirinkimu. Faktų tikrinimas laiko svetainės modelį."
 
 #: assets/redaktion/rollen.js:297
 msgid "Without a choice of its own this newsroom writes with what \"Connections\" sets for the whole site."
-msgstr ""
+msgstr "Be savo pasirinkimo ši redakcija rašo tuo, ką „Ryšiai“ nustato visai svetainei."
 
 #: assets/redaktion/rollen.js:300
 #: assets/redaktion/sendungen.js:484
 msgid "Search a model"
-msgstr ""
+msgstr "Ieškoti modelio"
 
 #: assets/redaktion/rollen.js:303
 msgid "Name or part of it. The list holds the models of all switched-on connections, not only of the one in use."
-msgstr ""
+msgstr "Pavadinimas arba jo dalis. Sąraše yra visų įjungtų ryšių modeliai, ne tik naudojamo."
 
 #: assets/redaktion/rollen.js:306
 msgid "Model for texts"
-msgstr ""
+msgstr "Modelis tekstams"
 
 #: assets/redaktion/rollen.js:306
 msgid "No choice of its own"
-msgstr ""
+msgstr "Be savo pasirinkimo"
 
 #: assets/redaktion/rollen.js:312
 #: assets/redaktion/sendungen.js:491
 msgid "Model that stands in"
-msgstr ""
+msgstr "Pakaitinis modelis"
 
 #: assets/redaktion/rollen.js:313
 #: assets/redaktion/sendungen.js:492
 msgid "No model stands in"
-msgstr ""
+msgstr "Joks modelis nepakeičia"
 
 #: assets/redaktion/rollen.js:316
 #: assets/redaktion/sendungen.js:495
 msgid "This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection."
-msgstr ""
+msgstr "Ši redakcija turi savo ryšį rašymui: pirmas modelis ateina iš jo, pakaitinis modelis gali ateiti iš kito ryšio."
 
 #: assets/redaktion/rollen.js:320
 msgid "It stands in when the first model does not answer: a fault, a reached limit, no credit, a model that is gone. A text the AI refuses is asked again instead, never given to another model."
-msgstr ""
+msgstr "Pakeičia, kai pirmas modelis neatsako: gedimas, pasiektas limitas, ne kredito, modelis, kurio nebra. Tekstas, kurio AI atsisako, prašomas vėl, niekada neduodamas kitam modeliui."
 
 #: assets/redaktion/rollen.js:329
 #: assets/redaktion/sendungen.js:504
 msgid "Save the model"
-msgstr ""
+msgstr "Išsaugoti modelį"
 
 #: assets/redaktion/rollen.js:337
 msgid "Back to the choice of the website"
-msgstr ""
+msgstr "Atgal į svetainės pasirinkimą"
 
 #: assets/redaktion/rollen.js:339
 msgid "Fetch the lists again"
-msgstr ""
+msgstr "Perskaityti sąrašus vėl"
 
 #: assets/redaktion/rollen.js:342
 msgid "An administrator may choose any model of the list; the others choose what an administrator chose before."
-msgstr ""
+msgstr "Administratorius gali pasirinkti bet kurį sąrašo modelį; kiti pasirenka tai, ką administratorius pasirinko anksčiau."
 
 #: assets/redaktion/rollen.js:343
 msgid "Keys, prices and limits stay with the administration under \"Connections\". The model of the fact check does not change."
-msgstr ""
+msgstr "Raktai, kainos ir limitai lieka administracijoje skiltyje „Ryšiai“. Faktų tikrinimo modelis nesikeičia."
 
 #: assets/redaktion/schreibhilfe.js:36
 msgid "Factual"
@@ -23021,37 +23021,37 @@ msgstr ""
 #: assets/redaktion/sendungen.js:149
 #: assets/redaktion/sendungen.js:742
 msgid "Analysis"
-msgstr ""
+msgstr "Analizė"
 
 #: assets/redaktion/sendungen.js:150
 #: assets/redaktion/sendungen.js:742
 msgid "Commentary of a person"
-msgstr ""
+msgstr "Asmens komentaras"
 
 #: assets/redaktion/sendungen.js:151
 msgid "Counter positions"
-msgstr ""
+msgstr "Priešingos pozicijos"
 
 #: assets/redaktion/sendungen.js:152
 #: assets/redaktion/sendungen.js:1151
 msgid "Station announcement"
-msgstr ""
+msgstr "Stoties pranešimas"
 
 #: assets/redaktion/sendungen.js:156
 msgid "no figure and no own picture"
-msgstr ""
+msgstr "be figūros ir be savo nuotraukos"
 
 #: assets/redaktion/sendungen.js:157
 msgid "own picture is gone"
-msgstr ""
+msgstr "savo nuotrauka dingo"
 
 #: assets/redaktion/sendungen.js:158
 msgid "own picture cannot be read"
-msgstr ""
+msgstr "savo nuotraukos nepavyksta perskaityti"
 
 #: assets/redaktion/sendungen.js:159
 msgid "this way of making the video draws no presenter"
-msgstr ""
+msgstr "šis vaizdo darimo kelias nepiešia vedėjos"
 
 #: assets/redaktion/sendungen.js:169
 msgid "Requested"
@@ -23105,11 +23105,11 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:187
 msgid "Piper speaks instead of the voice service"
-msgstr ""
+msgstr "„Piper“ kalba vieta kalbos paslaugos"
 
 #: assets/redaktion/sendungen.js:188
 msgid "Moderation not in the picture"
-msgstr ""
+msgstr "Vedimas ne paveiksle"
 
 #: assets/redaktion/sendungen.js:189
 msgid "Another way of making the video takes over"
@@ -23221,11 +23221,11 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:221
 msgid "Video from the Anthropic sandbox (untested)"
-msgstr ""
+msgstr "Vaizdas iš „Anthropic“ smėlio dėžės (neišbandyta)"
 
 #: assets/redaktion/sendungen.js:222
 msgid "Video from the OpenAI sandbox (untested)"
-msgstr ""
+msgstr "Vaizdas iš „OpenAI“ smėlio dėžės (neišbandyta)"
 
 #: assets/redaktion/sendungen.js:225
 msgid "The avatar service is switched off."
@@ -23269,73 +23269,73 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:237
 msgid "This server cannot put videos together: ffmpeg with drawtext, libx264 and aac is missing."
-msgstr ""
+msgstr "Šis serveris nemoka sudėti vaizdų: trūksta ffmpeg su drawtext, libx264 ir aac."
 
 #: assets/redaktion/sendungen.js:345
 msgid "The person sits or stands in the studio."
-msgstr ""
+msgstr "Asmuo sėdi arba stovi studijoje."
 
 #: assets/redaktion/sendungen.js:346
 msgid "The portrait of the person fills the picture, without the studio."
-msgstr ""
+msgstr "Asmens portretas užpilda paveikslą, be studijos."
 
 #: assets/redaktion/sendungen.js:347
 msgid "The figure stands in front of the studio picture."
-msgstr ""
+msgstr "Figūra stovi prieš studijos paveikslą."
 
 #: assets/redaktion/sendungen.js:348
 msgid "No person is in the picture."
-msgstr ""
+msgstr "Paveiksle nėra jokio asmens."
 
 #: assets/redaktion/sendungen.js:357
 msgid "Where the person who moderates stands in the video. The AI disclosure stays in the picture either way."
-msgstr ""
+msgstr "Kur vaizde stovi vedantis asmuo. AI pažymėjimas lieka paveiksle abiem atvėjais."
 
 #: assets/redaktion/sendungen.js:361
 msgid "The moderation"
-msgstr ""
+msgstr "Vedimas"
 
 #: assets/redaktion/sendungen.js:364
 #: assets/redaktion/sendungen.js:1440
 msgid "Embedded"
-msgstr ""
+msgstr "Įterptas"
 
 #: assets/redaktion/sendungen.js:365
 msgid "The figure stands in front of the studio picture. Every way of making the video can do this."
-msgstr ""
+msgstr "Figūra stovi prieš studijos paveikslą. Kiekvienas vaizdo darimo kelias tai moka."
 
 #: assets/redaktion/sendungen.js:372
 #: assets/redaktion/sendungen.js:1440
 msgid "In the scene"
-msgstr ""
+msgstr "Scenoje"
 
 #: assets/redaktion/sendungen.js:373
 msgid "The person sits or stands in the studio, with the light and the shadow of the room. Needs the avatar service and a start picture for each person in 16:9."
-msgstr ""
+msgstr "Asmuo sėdi arba stovi studijoje, su kambario šviesa ir šešėliu. Reikalinga avataro paslauga ir pradinė nuotrauka kiekvienam asmeniui 16:9 formatu."
 
 #: assets/redaktion/sendungen.js:380
 msgid "Only people who may change this show can choose this."
-msgstr ""
+msgstr "Tik tie, kurie gali pakeisti šią laidą, gali tai pasirinkti."
 
 #: assets/redaktion/sendungen.js:384
 msgid "The avatar service is not set up, so “In the scene” cannot work yet."
-msgstr ""
+msgstr "Avataro paslauga nenustatyta, todėl „Scenoje“ dar negali veikti."
 
 #: assets/redaktion/sendungen.js:385
 msgid "To the connection of the avatar service"
-msgstr ""
+msgstr "Į avataro paslaugos ryšį"
 
 #: assets/redaktion/sendungen.js:387
 msgid "What the videos show"
-msgstr ""
+msgstr "Ką rodo vaizdo įrašai"
 
 #: assets/redaktion/sendungen.js:399
 msgid "If one way fails, the next one that is set up takes the episode and shows the moderation as it can."
-msgstr ""
+msgstr "Jei vienas kelias nepavyksta, kitas nustatytas perima epizodą ir parodo vedimą, kaip moka."
 
 #: assets/redaktion/sendungen.js:403
 msgid "Start pictures are made once and cost money: the price stands before you click."
-msgstr ""
+msgstr "Pradinės nuotraukos daromos vieną karta ir kainuoja pinigų: kaina stovi prieš spustelėjimą."
 
 #: assets/redaktion/sendungen.js:404
 #: assets/redaktion/sendungen.js:1014
@@ -23351,40 +23351,40 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:485
 msgid "Model for the texts of this show"
-msgstr ""
+msgstr "Modelis šios laidos tekstams"
 
 #: assets/redaktion/sendungen.js:496
 msgid "It can be changed by those who manage shows."
-msgstr ""
+msgstr "Gali pakeisti tie, kurie vadovauja laidoms."
 
 #: assets/redaktion/sendungen.js:587
 msgid "Save the ways"
-msgstr ""
+msgstr "Išsaugoti kelius"
 
 #: assets/redaktion/sendungen.js:597
 #, js-format
 msgid "Text: %1$s, model %2$s."
-msgstr ""
+msgstr "Tekstas: %1$s, modelis %2$s."
 
 #: assets/redaktion/sendungen.js:597
 msgid "as on the website"
-msgstr ""
+msgstr "kaip svetainėje"
 
 #. translators: 1: model, 2: reason.
 #: assets/redaktion/sendungen.js:600
 #, js-format
 msgid "It stood in for the text: %1$s (%2$s)."
-msgstr ""
+msgstr "Pakeitė tekste: %1$s (%2$s)."
 
 #: assets/redaktion/sendungen.js:604
 #, js-format
 msgid "Video: %1$s over %2$s."
-msgstr ""
+msgstr "Vaizdas: %1$s per %2$s."
 
 #: assets/redaktion/sendungen.js:604
 #, js-format
 msgid "Video: %s."
-msgstr ""
+msgstr "Vaizdas: %s."
 
 #: assets/redaktion/sendungen.js:636
 msgid "Nothing found."
@@ -23442,7 +23442,7 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:731
 msgid "An analysis is written from the documented facts. The words of a commentary come from the person named, who writes them into each episode before it can be approved. A story that only a single source reports is never enough for an episode on its own."
-msgstr ""
+msgstr "Analizė rašoma iš dokumentuotų faktų. Komentaro žodžiai ateina iš nurodyto asmens, kuris juos rašo į kiekvieną epizodą, prieš jį patvirtinant. Naujiena, kurią skelbia tik vienas šaltinis, niekada nepakanka epizodui viena pati."
 
 #: assets/redaktion/sendungen.js:732
 msgid "Media that contradict each other only appear if the release rules also allow events with contradictory sources."
@@ -23458,19 +23458,19 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:741
 msgid "Analysis or commentary after the stories"
-msgstr ""
+msgstr "Analizė arba komentaras po naujienų"
 
 #: assets/redaktion/sendungen.js:741
 msgid "The section takes up one story of the episode: the first that does not rest on a single source alone. It says itself what it is; the episode keeps its name and its label."
-msgstr ""
+msgstr "Sekcija paima vieną epizodo naujieną: pirmą, kuri nesiremia vienu šaltiniu. Ji pati sako, kas yra; epizodas išlaiko savo pavadinimą ir žymą."
 
 #: assets/redaktion/sendungen.js:743
 msgid "Name of the person who writes the commentary"
-msgstr ""
+msgstr "Asmens, kuris rašo komentarą, vardas"
 
 #: assets/redaktion/sendungen.js:743
 msgid "Required for a commentary. The name is spoken at the start and at the end."
-msgstr ""
+msgstr "Reikalingas komentarui. Vardas ištariamas pradžioje ir pabaigoje."
 
 #: assets/redaktion/sendungen.js:749
 msgid "None chosen"
@@ -23656,11 +23656,11 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:930
 msgid "The videos cannot show:"
-msgstr ""
+msgstr "Vaizdo įrašai negali parodyti:"
 
 #: assets/redaktion/sendungen.js:942
 msgid "Set an appearance in the team"
-msgstr ""
+msgstr "Nustatyti išvaizdą komandoje"
 
 #: assets/redaktion/sendungen.js:944
 msgid "Two presenters talk: the first one asks, the second one answers. Each needs their own voice."
@@ -23692,45 +23692,45 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:973
 msgid "Two presenters in the picture"
-msgstr ""
+msgstr "Dvi vedėjos paveiksle"
 
 #: assets/redaktion/sendungen.js:975
 msgid "In turns"
-msgstr ""
+msgstr "Pakraitaliu"
 
 #: assets/redaktion/sendungen.js:975
 msgid "Together for greeting and sign-off"
-msgstr ""
+msgstr "Kartu pasveikinime ir atsisveikinime"
 
 #: assets/redaktion/sendungen.js:975
 msgid "Together throughout"
-msgstr ""
+msgstr "Kartu visą laiką"
 
 #: assets/redaktion/sendungen.js:976
 msgid "With one of the two “together” choices, both presenters share the greeting and the sign-off."
-msgstr ""
+msgstr "Su vienu iš dviejų pasirinkimų „kartu“ abi vedėjos dalinasi pasveikinimą ir atsisveikinimą."
 
 #: assets/redaktion/sendungen.js:976
 msgid "The video with both in one picture (avatar service) is still untested."
-msgstr ""
+msgstr "Vaizdas su abiem viename paveiksle (avataro paslauga) dar neišbandytas."
 
 #: assets/redaktion/sendungen.js:988
 msgid "no AI"
-msgstr ""
+msgstr "be AI"
 
 #: assets/redaktion/sendungen.js:989
 msgid "no video"
-msgstr ""
+msgstr "be vaizdo"
 
 #. translators: 1: names of AI services, 2: way the video is made.
 #: assets/redaktion/sendungen.js:994
 #, js-format
 msgid "Text: %1$s. Video: %2$s."
-msgstr ""
+msgstr "Tekstas: %1$s. Vaizdas: %2$s."
 
 #: assets/redaktion/sendungen.js:995
 msgid "Change under Connections"
-msgstr ""
+msgstr "Pakeisti skiltyje „Ryšiai“"
 
 #: assets/redaktion/sendungen.js:1003
 msgid "One episode costs more than a limit allows."
@@ -23867,12 +23867,12 @@ msgstr ""
 #: assets/redaktion/sendungen.js:2309
 #: assets/redaktion/studio-assistent.js:565
 msgid "Create a studio"
-msgstr ""
+msgstr "Sukurti studiją"
 
 #: assets/redaktion/sendungen.js:1141
 #: assets/redaktion/sendungen.js:2297
 msgid "All studios"
-msgstr ""
+msgstr "Visos studijos"
 
 #: assets/redaktion/sendungen.js:1151
 #: assets/redaktion/sendungen.js:1211
@@ -23882,35 +23882,35 @@ msgstr ""
 #: assets/redaktion/sendungen.js:1157
 #, js-format
 msgid "The voice of the station speaks it: %s."
-msgstr ""
+msgstr "Stoties balsas tai ištaria: %s."
 
 #: assets/redaktion/sendungen.js:1158
 msgid "Without a voice of the service for the station the presenter speaks it. Without a voice service this server speaks it. A voice for the station is chosen in the station style."
-msgstr ""
+msgstr "Be paslaugos balso stočiai tai ištaria vedėja. Be kalbos paslaugos tai ištaria šis serveris. Balas stočiai pasirenkamas stoties stiliuje."
 
 #: assets/redaktion/sendungen.js:1160
 msgid "A video of the avatar service shows and speaks the announcement with the presenter. The AI disclosure is part of the opening announcement."
-msgstr ""
+msgstr "Avataro paslaugos vaizdas parodo ir ištaria pranešimą su vedėja. AI žyma yra atidarymo pranešimo dalis."
 
 #: assets/redaktion/sendungen.js:1164
 msgid "Announce the station before and after each episode"
-msgstr ""
+msgstr "Pranešti stotį prieš kiekvieną epizodą ir po jo"
 
 #: assets/redaktion/sendungen.js:1164
 msgid "It applies to episodes written from now on."
-msgstr ""
+msgstr "Galioja epizodams, rašomiems nuo šiol."
 
 #: assets/redaktion/sendungen.js:1165
 msgid "Text at the beginning"
-msgstr ""
+msgstr "Tekstas pradžioje"
 
 #: assets/redaktion/sendungen.js:1165
 msgid "Short, at most 300 characters. Empty: nothing at this end."
-msgstr ""
+msgstr "Trumpas, daugiausiai 300 simbolių. Tuščias: nieko tame gale."
 
 #: assets/redaktion/sendungen.js:1166
 msgid "Text at the end"
-msgstr ""
+msgstr "Tekstas pabaigoje"
 
 #. translators: %s: description of a visual style.
 #: assets/redaktion/sendungen.js:1186
@@ -24094,11 +24094,11 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1420
 msgid "Who writes the texts"
-msgstr ""
+msgstr "Kas rašo tekstus"
 
 #: assets/redaktion/sendungen.js:1439
 msgid "Moderation in the picture"
-msgstr ""
+msgstr "Vedimas paveiksle"
 
 #: assets/redaktion/sendungen.js:1458
 msgid "At the very beginning"
@@ -24359,27 +24359,27 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1710
 msgid "No commentary section: every story of this episode rests on a single source alone."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: kiekviena šio epizodo naujiena remiasi vienu šaltiniu."
 
 #: assets/redaktion/sendungen.js:1711
 msgid "No commentary section: the name of the person who writes it is missing."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: trūksta asmens, kuris ją rašo, vardo."
 
 #: assets/redaktion/sendungen.js:1712
 msgid "No commentary section: there was nothing to say about the story in the words of this show type."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: apie naujieną nebuvo ką pasakyti šio laidos tipo žodžiais."
 
 #: assets/redaktion/sendungen.js:1713
 msgid "No commentary section: the AI service did not answer."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: AI paslauga neatsakė."
 
 #: assets/redaktion/sendungen.js:1714
 msgid "No commentary section: the words could not be compared with the sources."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: žodžių nepavyko palyginti su šaltiniais."
 
 #: assets/redaktion/sendungen.js:1715
 msgid "No commentary section: the AI service did not answer in the language of the show."
-msgstr ""
+msgstr "Nėra komentaro sekcijos: AI paslauga neatsakė laidos kalba."
 
 #. translators: %s: list of names, each with scene and format.
 #: assets/redaktion/sendungen.js:1729
@@ -24395,7 +24395,7 @@ msgstr ""
 #: assets/redaktion/sendungen.js:1746
 #, js-format
 msgid "The AI cannot write the text: %s. The work goes on as soon as it answers, for two days at most."
-msgstr ""
+msgstr "AI nemoka parašyti teksto: %s. Darbas tęsiasi, kai tik ji atsako, daugiausiai dvi dienas."
 
 #: assets/redaktion/sendungen.js:1749
 msgid "The AI connection is not available or its limit is reached. The work goes on as soon as it answers."
@@ -24442,7 +24442,7 @@ msgstr ""
 #: assets/redaktion/sendungen.js:1790
 #, js-format
 msgid "Not in the picture: %s"
-msgstr ""
+msgstr "Ne paveiksle: %s"
 
 #: assets/redaktion/sendungen.js:1793
 msgid "Own video left out, because it cannot be used"
@@ -24600,17 +24600,17 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2050
 msgid "The video is being made again."
-msgstr ""
+msgstr "Vaizdas daromas iš naujo."
 
 #: assets/redaktion/sendungen.js:2050
 msgid "Try the video again"
-msgstr ""
+msgstr "Bandyti vaizdą iš naujo"
 
 #. translators: %s: reason.
 #: assets/redaktion/sendungen.js:2053
 #, js-format
 msgid "The voice service did not speak, Piper does: %s"
-msgstr ""
+msgstr "Kalbos paslauga nekalbėjo, tai daro „Piper“: %s"
 
 #: assets/redaktion/sendungen.js:2061
 msgid "Check rules"
@@ -24635,7 +24635,7 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2086
 msgid "Commentary section"
-msgstr ""
+msgstr "Komentaro sekcija"
 
 #. translators: %s: name of the presenter.
 #: assets/redaktion/sendungen.js:2088
@@ -24661,21 +24661,21 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2101
 msgid "Write the commentary after the name. The episode cannot be approved without it."
-msgstr ""
+msgstr "Rašykite komentarą po vardo. Be jo epizodas negali būti patvirtintas."
 
 #. translators: %s: price in US dollars.
 #: assets/redaktion/sendungen.js:2109
 #, js-format
 msgid "Search the web for counter positions (about %s)"
-msgstr ""
+msgstr "Ieškoti svetainėje priešingų pozicijų (apie %s)"
 
 #: assets/redaktion/sendungen.js:2110
 msgid "Search now, which costs money"
-msgstr ""
+msgstr "Ieškoti dabar, kas kainuoja pinigų"
 
 #: assets/redaktion/sendungen.js:2117
 msgid "The search has been made. A new text waits for approval."
-msgstr ""
+msgstr "Paieška atlikta. Naujas tekstas laukia patvirtinimo."
 
 #: assets/redaktion/sendungen.js:2122
 msgid "Claims this rests on"
@@ -24752,31 +24752,31 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2289
 msgid "The assistant is not loaded. Please reload the page."
-msgstr ""
+msgstr "Asistentas neįkeltas. Įkelkite puslapį vėl."
 
 #: assets/redaktion/sendungen.js:2308
 msgid "Every studio belongs to all newsrooms together. A studio no show uses is here as well."
-msgstr ""
+msgstr "Kiekviena studija priklauso visoms redakcijoms kartu. Studija, kurios nenaudoja jokia laida, taip pat yra čia."
 
 #: assets/redaktion/sendungen.js:2311
 msgid "There is no studio yet."
-msgstr ""
+msgstr "Studijos dar nėra."
 
 #: assets/redaktion/sendungen.js:2321
 #, js-format
 msgid "%d show uses it"
 msgid_plural "%d shows use it"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%d laida ją naudoja"
+msgstr[1] "%d laidos ją naudoja"
+msgstr[2] "%d laidų ją naudoja"
 
 #: assets/redaktion/sendungen.js:2322
 msgid "no show uses it yet"
-msgstr ""
+msgstr "jokia laida jos dar nenaudoja"
 
 #: assets/redaktion/sendungen.js:2323
 msgid "Continue the assistant"
-msgstr ""
+msgstr "Tęsti asistentą"
 
 #: assets/redaktion/sendungen.js:2352
 msgid "The studio is deleted here. Delete these entries at fal yourself:"
@@ -24816,7 +24816,7 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2390
 msgid "Place of the embedded figure"
-msgstr ""
+msgstr "Įterptos figūros vieta"
 
 #: assets/redaktion/sendungen.js:2391
 #: assets/redaktion/startbilder.js:108
@@ -24835,7 +24835,7 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2392
 msgid "Only for the way \"Embedded\": where the figure stands in front of the studio picture. Where the moderation stands in the scene is chosen in the show."
-msgstr ""
+msgstr "Tik keliui „Įterpta“: kur figūra stovi prieš studijos paveikslą. Kur vedimas stovi scenoje, pasirenkama laidoje."
 
 #: assets/redaktion/sendungen.js:2397
 #: assets/redaktion/studio-vorschau.js:74
@@ -24882,15 +24882,15 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2436
 msgid "The picture"
-msgstr ""
+msgstr "Paveikslas"
 
 #: assets/redaktion/sendungen.js:2436
 msgid "Where the figure, the sources and the subtitles stand. Click a box and then a place, or drag the box."
-msgstr ""
+msgstr "Kur stovi figūra, šaltiniai ir subtitrai. Spustelėkite laukelį ir tada vietą, arba tempkite laukelį."
 
 #: assets/redaktion/sendungen.js:2437
 msgid "The picture cannot be shown in this browser."
-msgstr ""
+msgstr "Paveikslo negalima parodyti šioje naršyklėje."
 
 #: assets/redaktion/sendungen.js:2443
 msgid "Create studio"
@@ -24910,7 +24910,7 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:2458
 msgid "With OpenHands everything is used. This server shows the presenter only with the render scripts from worker/ (with their own picture or as a figure); without them neither presenter nor sources, and the history of the episode says so. Intro and outro are part of videos only, up to 30 seconds each; short videos have neither them nor the jingle."
-msgstr ""
+msgstr "Su „OpenHands“ naudojama viskas. Šis serveris parodo vedėją tik su atvaizdavimo skriptais iš worker/ (su savo nuotrauka arba kaip figūrą); be jų nei vedėjos, nei šaltinių, ir epizodo istorija tai sako. Intro ir outro priklauso tik vaizdams, iki 30 sekundžių kiekvienas; trumpi vaizdai neturi nei jų, nei džinglo."
 
 #: assets/redaktion/startbilder.js:85
 #: assets/redaktion/startbilder.js:107
@@ -24973,19 +24973,19 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:113
 msgid "The place that belongs to the scene."
-msgstr ""
+msgstr "Vieta, kuri priklauso scenai."
 
 #: assets/redaktion/startbilder.js:114
 msgid "On the left half of the picture, seen from the viewer."
-msgstr ""
+msgstr "Kairėje paveikslo pusėje, žiūrint iš žiūrovo."
 
 #: assets/redaktion/startbilder.js:115
 msgid "In the middle of the picture, seen from the viewer. In the scene with the screen this replaces “a little to the side”."
-msgstr ""
+msgstr "Viduryje paveikslo, žiūrint iš žiūrovo. Scenoje su ekranu tai pakeičia „šiek tiek iš šono“."
 
 #: assets/redaktion/startbilder.js:116
 msgid "On the right half of the picture, seen from the viewer."
-msgstr ""
+msgstr "Dešinėje paveikslo pusėje, žiūrint iš žiūrovo."
 
 #. translators: %s: name of a scene.
 #: assets/redaktion/startbilder.js:121
@@ -25039,11 +25039,11 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:150
 msgid "the place in the picture"
-msgstr ""
+msgstr "vieta paveiksle"
 
 #: assets/redaktion/startbilder.js:174
 msgid "I may use this picture, and both people shown agree."
-msgstr ""
+msgstr "Galiu naudoti šį paveikslą ir abu jame esantys asmenys sutinka."
 
 #: assets/redaktion/startbilder.js:174
 msgid "I may use this picture, and the person shown agrees."
@@ -25110,11 +25110,11 @@ msgstr ""
 #: assets/redaktion/startbilder.js:310
 #: assets/redaktion/startbilder.js:786
 msgid "Place in the scene"
-msgstr ""
+msgstr "Vieta scenoje"
 
 #: assets/redaktion/startbilder.js:310
 msgid "For the wide view, the desk scenes and breaking news, one person only. Each picture can have its own; 9:16 has no place. Whether the image model keeps the place has not been tried with paid pictures, so look at the picture before you take it."
-msgstr ""
+msgstr "Plačiam vaizdui, scenoms su stalu ir nepaprastiesiems leidimams tik vienas asmuo. Kiekvienas paveikslas gali turėti savo; 16:9 neturi vietos. Ar vaizdo modelis išlaiko vieta, nebandyta su mokamais paveikslais, todėl pažiūrėkite paveikslą prieš jį imdami."
 
 #. translators: %s: amount of money.
 #: assets/redaktion/startbilder.js:312
@@ -25196,20 +25196,20 @@ msgstr[2] ""
 #: assets/redaktion/startbilder.js:375
 #: assets/redaktion/startbilder.js:439
 msgid "Both presenters together"
-msgstr ""
+msgstr "Abi vedėjos kartu"
 
 #. translators: %d: number of pictures.
 #: assets/redaktion/startbilder.js:377
 #, js-format
 msgid "%d picture with both presenters is missing."
 msgid_plural "%d pictures with both presenters are missing."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Trūksta %d paveikslo su abiem vedėjom."
+msgstr[1] "Trūksta %d paveikslų su abiem vedėjom."
+msgstr[2] "Trūksta %d paveikslų su abiem vedėjom."
 
 #: assets/redaktion/startbilder.js:378
 msgid "Nothing waits for these. Until one is ready, an episode that shows both presenters runs alternately, as before."
-msgstr ""
+msgstr "Niekas to nelaukia. Kol vienas neparuoštas, epizodas su abiem vedėjom eina pakraitaliu, kaip anksčiau."
 
 #. translators: %s: list of what has changed.
 #: assets/redaktion/startbilder.js:389
@@ -25254,7 +25254,7 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:440
 msgid "One picture with both, so that the person who speaks moves her or his mouth while the other stays calm. Each stands on her or his side, the same in every picture. In a short video in 9:16 one person stays alone."
-msgstr ""
+msgstr "Vienas paveikslas su abiem, kad kalbantis asmuo judintų burną, kol kitas ramus. Kiekvienas stovi savo pusėje, vienodai kiekviename paveiksle. Trumpame 16:9 vaizde vienas asmuo lieka vienas."
 
 #: assets/redaktion/startbilder.js:481
 msgid "New picture"
@@ -25309,11 +25309,11 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:539
 msgid "First person"
-msgstr ""
+msgstr "Pirmas asmuo"
 
 #: assets/redaktion/startbilder.js:540
 msgid "Second person"
-msgstr ""
+msgstr "Antras asmuo"
 
 #: assets/redaktion/startbilder.js:542
 #: assets/redaktion/studio-vorschau.js:261
@@ -25353,7 +25353,7 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:725
 msgid "The body posture comes from this picture. Its faces, clothes and room are not taken over."
-msgstr ""
+msgstr "Kūno poza ateina iš šio paveikslo. Jo veidai, drabužiai ir kambarys neperimami."
 
 #: assets/redaktion/startbilder.js:725
 msgid "The body posture comes from this picture. Its face, clothes and room are not taken over."
@@ -25387,7 +25387,7 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:796
 msgid "The description has no @scene, so the chosen place has no effect."
-msgstr ""
+msgstr "Aprašyme nėra @scene, todėl pasirinkta vieta neveikia."
 
 #: assets/redaktion/startbilder.js:800
 msgid "A picture without a desk is more reliable than leaving the desk out. The studio does not change."
@@ -25502,7 +25502,7 @@ msgstr ""
 
 #: assets/redaktion/stimme.js:95
 msgid "ElevenLabs voices have no speed, pitch or mood."
-msgstr ""
+msgstr "„ElevenLabs“ balsai neturi greičio, aukščio ar nuotaukos."
 
 #: assets/redaktion/stimme.js:99
 #, js-format
@@ -25556,7 +25556,7 @@ msgstr ""
 
 #: assets/redaktion/stimme.js:199
 msgid "The voice was taken over."
-msgstr ""
+msgstr "Balsas perimtas."
 
 #: assets/redaktion/stimme.js:205
 msgid "Sounds that were made with this fal account in the last 90 days, also by other programs. Nothing of this list is stored here."
@@ -25616,297 +25616,297 @@ msgstr ""
 
 #: assets/redaktion/studio-assistent.js:61
 msgid "Basics"
-msgstr ""
+msgstr "Pagrindai"
 
 #: assets/redaktion/studio-assistent.js:65
 msgid "Finish"
-msgstr ""
+msgstr "Baigti"
 
 #: assets/redaktion/studio-assistent.js:127
 msgid "The studio is created. Continue with its kind."
-msgstr ""
+msgstr "Studija sukurta. Tęskite su jos rūšimi."
 
 #: assets/redaktion/studio-assistent.js:138
 msgid "Studios belong to all newsrooms together. A name that is already there is only reported, not refused."
-msgstr ""
+msgstr "Studijos priklauso visoms redakcijoms kartu. Jau esamas pavadinimas tik pranešamas, neatsisakoma."
 
 #: assets/redaktion/studio-assistent.js:151
 #, js-format
 msgid "There already is a studio called “%s”. Two with the same name cannot be told apart in the choice."
-msgstr ""
+msgstr "Jau yra studija pavadinimu „%s“. Dvi vienodu pavadinimu negalima atskirti pasirinkime."
 
 #: assets/redaktion/studio-assistent.js:153
 #, js-format
 msgid "Take “%s”"
-msgstr ""
+msgstr "Imti „%s“"
 
 #: assets/redaktion/studio-assistent.js:158
 msgid "Create the studio"
-msgstr ""
+msgstr "Sukurti studiją"
 
 #: assets/redaktion/studio-assistent.js:184
 msgid "The kind decides what the camera sees, how the scenes are called, where the person is in a start picture, and that no prompt asks for a desk where there is none."
-msgstr ""
+msgstr "Rūšis nusprendžia, ką mato kamera, kaip vadinamos scenos, kur asmuo stovi pradinėje nuotraukoje ir kad jokia užuomina neprašo stalo ten, kur jo nėra."
 
 #: assets/redaktion/studio-assistent.js:231
 msgid "Click what fits; the sentence for the picture is made from it. What is written here is added to every prompt of this studio."
-msgstr ""
+msgstr "Spustelėkite, kas tinka; iš to daroma sakinys paveikslui. Kas čia parašyta, pridedama prie kiekvienos šios studijos užuominos."
 
 #: assets/redaktion/studio-assistent.js:254
 msgid "Own description"
-msgstr ""
+msgstr "Savo aprašymas"
 
 #: assets/redaktion/studio-assistent.js:255
 msgid "Room, furniture and materials in English. At most 500 characters."
-msgstr ""
+msgstr "Kambarys, baldai ir medžiagos angliškai. Daugiausiai 500 simbulių."
 
 #: assets/redaktion/studio-assistent.js:262
 msgid "Nothing chosen yet."
-msgstr ""
+msgstr "Dar niekas nepasirinkta."
 
 #: assets/redaktion/studio-assistent.js:310
 #, js-format
 msgid "The picture for “%s” is in the studio."
-msgstr ""
+msgstr "Paveikslas „%s“ yra studijoje."
 
 #: assets/redaktion/studio-assistent.js:324
 msgid "Enter the rights of use first, once for all pictures."
-msgstr ""
+msgstr "Pirmiausiai įveskite naudojimo teises, vieną karta visiem paveikslams."
 
 #: assets/redaktion/studio-assistent.js:343
 msgid "The picture is ready and goes into the scene."
-msgstr ""
+msgstr "Paveikslas paruoštas ir eina į sceną."
 
 #: assets/redaktion/studio-assistent.js:350
 msgid "Make this picture with fal"
-msgstr ""
+msgstr "Padaryti šį paveikslą su „fal“"
 
 #: assets/redaktion/studio-assistent.js:374
 msgid "No picture had the name of a scene. Assign them on the scene page of the studio."
-msgstr ""
+msgstr "Joks paveikslas neturėjo scenos pavadinimo. Prskirkite juos studijos scenų puslapyje."
 
 #: assets/redaktion/studio-assistent.js:379
 #, js-format
 msgid "%d pictures are in the studio."
-msgstr ""
+msgstr "Studijoje yra %d paveikslų."
 
 #: assets/redaktion/studio-assistent.js:390
 msgid "Two ways, also mixed: make the pictures with fal, or have them made elsewhere with the prompts and upload them. Source and rights are entered once here and apply to every picture."
-msgstr ""
+msgstr "Dvi keliai, ir sumaišyti: padaryti paveikslus su „fal“ arba duoti padaryti kitur su užuominomis ir įkelti. Šaltinis ir teisės įvedamos vieną karta čia ir galioja kiekvienam paveikslui."
 
 #: assets/redaktion/studio-assistent.js:399
 #, js-format
 msgid "Still without a picture: %s."
-msgstr ""
+msgstr "Dar be paveikslo: %s."
 
 #: assets/redaktion/studio-assistent.js:400
 msgid "Every scene has a picture."
-msgstr ""
+msgstr "Kiekviena scena turi paveikslą."
 
 #: assets/redaktion/studio-assistent.js:401
 msgid "There is no connection to fal. Copy the prompts below and upload the pictures."
-msgstr ""
+msgstr "Nėra ryšio su „fal“. Nukopijuokite užuominas žemiau ir įkelkite paveikslus."
 
 #: assets/redaktion/studio-assistent.js:408
 msgid "This picture is used."
-msgstr ""
+msgstr "Šis paveikslas naudojamas."
 
 #: assets/redaktion/studio-assistent.js:409
 #, js-format
 msgid "No picture of its own; “%s” is shown instead."
-msgstr ""
+msgstr "Be savo paveikslo; vieta jo rodoma „%s“."
 
 #: assets/redaktion/studio-assistent.js:410
 msgid "No picture of its own; the background is shown instead."
-msgstr ""
+msgstr "Be savo paveikslo; vieta jo rodomas fonas."
 
 #: assets/redaktion/studio-assistent.js:411
 msgid "No picture of its own; the background colour is shown instead."
-msgstr ""
+msgstr "Be savo paveikslo; vieta jo rodoma fono sprava."
 
 #: assets/redaktion/studio-assistent.js:425
 msgid "Make it with fal"
-msgstr ""
+msgstr "Padaryti su „fal“"
 
 #: assets/redaktion/studio-assistent.js:430
 msgid "Prompt to copy"
-msgstr ""
+msgstr "Užuomina kopijavimui"
 
 #: assets/redaktion/studio-assistent.js:441
 msgid "One prompt for all pictures, as a ZIP"
-msgstr ""
+msgstr "Viena užuomina visiem paveikslams, kaip ZIP"
 
 #: assets/redaktion/studio-assistent.js:442
 msgid "Give this to another service. It asks for every view under the name an upload knows, packed into one ZIP file."
-msgstr ""
+msgstr "Duokite tai kitai paslaugai. Ji prašo kiekvieno vaizdo po pavadinimu, kurį pažysta įkėlimas, viename ZIP failė."
 
 #: assets/redaktion/studio-assistent.js:446
 msgid "Upload pictures or a ZIP"
-msgstr ""
+msgstr "Įkelti paveikslus arba ZIP"
 
 #: assets/redaktion/studio-assistent.js:495
 msgid "The start picture is ordered. It appears with the start pictures of the show."
-msgstr ""
+msgstr "Pradinė nuotrauka užsakyta. Ji pasirodo su laidos pradinėmis nuotraukomis."
 
 #: assets/redaktion/studio-assistent.js:496
 msgid "The start picture is ordered."
-msgstr ""
+msgstr "Pradinė nuotrauka užsakyta."
 
 #: assets/redaktion/studio-assistent.js:510
 #, js-format
 msgid "The studio “%1$s” has pictures for %2$d of its %3$d scenes."
-msgstr ""
+msgstr "Studija „%1$s“ turi paveikslus %2$d iš savo %3$d scenų."
 
 #: assets/redaktion/studio-assistent.js:511
 #, js-format
 msgid "The studio “%s” has a picture for every scene."
-msgstr ""
+msgstr "Studija „%s“ turi paveikslą kiekvienai scenai."
 
 #: assets/redaktion/studio-assistent.js:517
 msgid "Trial with a person"
-msgstr ""
+msgstr "Bandymas su asmeniu"
 
 #: assets/redaktion/studio-assistent.js:518
 msgid "A trial needs a show with presenters. Open the studio from a show to make one."
-msgstr ""
+msgstr "Bandymui reikia laidos su vedėjomis. Atidarykite studiją iš laidos, kad padarytumėte bandymą."
 
 #: assets/redaktion/studio-assistent.js:519
 msgid "This show has no start picture to try the studio with yet."
-msgstr ""
+msgstr "Ši laida dar neturi pradinės nuotraukos studijai išbandyti."
 
 #: assets/redaktion/studio-assistent.js:523
 msgid "One start picture with a presenter shows whether the room suits the person. It is paid once, and the price stands here before the click."
-msgstr ""
+msgstr "Pradinė nuotrauka su vedėja parodo, ar kambarys tinka asmeniui. Mokama vieną karta, ir kaina stovi čia prieš spustelėjimą."
 
 #: assets/redaktion/studio-assistent.js:527
 msgid "What the start picture will ask for"
-msgstr ""
+msgstr "Ko prašys pradinė nuotrauka"
 
 #: assets/redaktion/studio-assistent.js:530
 #, js-format
 msgid "This start picture costs %s."
-msgstr ""
+msgstr "Ši pradinė nuotrauka kainuoja %s."
 
 #: assets/redaktion/studio-assistent.js:541
 msgid "All settings of the studio"
-msgstr ""
+msgstr "Visi studijos nustatymai"
 
 #: assets/redaktion/studio-assistent.js:565
 #, js-format
 msgid "Set up “%s”"
-msgstr ""
+msgstr "Nustatyti „%s“"
 
 #: assets/redaktion/studio-assistent.js:566
 msgid "From the name to the finished studio. Every step is kept at once, so an interrupted run goes on where it stopped."
-msgstr ""
+msgstr "Nuo pavadinimo iki paruoštos studijos. Kiekvienas žingsnis išsaugomas iš karto, todėl pertrauktas praėjimas tęsiasi ten, kur sustojo."
 
 #: assets/redaktion/studio-assistent.js:604
 msgid "Back"
-msgstr ""
+msgstr "Atgal"
 
 #: assets/redaktion/studio-vorschau.js:58
 msgid "Embedded figure"
-msgstr ""
+msgstr "Įterpta figūra"
 
 #: assets/redaktion/studio-vorschau.js:59
 msgid "Headline"
-msgstr ""
+msgstr "Antraštė"
 
 #: assets/redaktion/studio-vorschau.js:64
 msgid "AI disclosure"
-msgstr ""
+msgstr "AI žyma"
 
 #: assets/redaktion/studio-vorschau.js:71
 msgid "Left in the picture"
-msgstr ""
+msgstr "Kairėje paveiksle"
 
 #: assets/redaktion/studio-vorschau.js:72
 msgid "Middle in the picture"
-msgstr ""
+msgstr "Viduryje paveiksle"
 
 #: assets/redaktion/studio-vorschau.js:73
 msgid "Right in the picture"
-msgstr ""
+msgstr "Dešinėje paveiksle"
 
 #: assets/redaktion/studio-vorschau.js:78
 msgid "Top right"
-msgstr ""
+msgstr "Viršuje dešinėje"
 
 #: assets/redaktion/studio-vorschau.js:79
 msgid "Bottom right"
-msgstr ""
+msgstr "Apačioje dešinėje"
 
 #: assets/redaktion/studio-vorschau.js:86
 msgid "The AI disclosure sits bottom right in every picture. It cannot be switched off or moved."
-msgstr ""
+msgstr "AI žyma yra apačioje dešinėje kiekviename paveiksle. Jos negalima išjungti ar perkelti."
 
 #: assets/redaktion/studio-vorschau.js:87
 msgid "The logo stands top right in every picture."
-msgstr ""
+msgstr "Logotipas yra viršuje dešinėje kiekviename paveiksle."
 
 #: assets/redaktion/studio-vorschau.js:88
 msgid "The station name stands top left in every picture."
-msgstr ""
+msgstr "Stoties pavadinimas yra viršuje kairėje kiekviename paveiksle."
 
 #: assets/redaktion/studio-vorschau.js:89
 msgid "The headline follows the place of the figure; it is written by the video itself."
-msgstr ""
+msgstr "Antraštė seka figūros vietą; ją rašo pats vaizdas."
 
 #: assets/redaktion/studio-vorschau.js:124
 msgid "Loading the picture …"
-msgstr ""
+msgstr "Įkeliamas paveikslas…"
 
 #: assets/redaktion/studio-vorschau.js:170
 msgid "In 9:16 the figure always stands in the middle."
-msgstr ""
+msgstr "16:9 formatu figūra visada stovi viduryje."
 
 #: assets/redaktion/studio-vorschau.js:173
 msgid "This show puts the person into the start picture, so this place does not apply to it."
-msgstr ""
+msgstr "Ši laida deda asmenį į pradinę nuotrauką, todėl ši vieta jai netaikoma."
 
 #: assets/redaktion/studio-vorschau.js:176
 msgid "The renderer of this server shows no figure in front of the studio picture."
-msgstr ""
+msgstr "Šio serverio atvaizdavimo komponentas nerodo jokios figūros prieš studijos paveikslą."
 
 #: assets/redaktion/studio-vorschau.js:180
 msgid "The renderer of this server writes no sources into the picture."
-msgstr ""
+msgstr "Šio serverio atvaizdavimo komponentas nerašo šaltinių į paveikslą."
 
 #. translators: 1: part of the picture, 2: other part.
 #: assets/redaktion/studio-vorschau.js:192
 #, js-format
 msgid "%1$s and %2$s overlap."
-msgstr ""
+msgstr "%1$s ir %2$s persikloja."
 
 #. translators: %s: part of the picture.
 #: assets/redaktion/studio-vorschau.js:200
 #, js-format
 msgid "%s lie over the face of the person."
-msgstr ""
+msgstr "%s guli ant asmens veido."
 
 #: assets/redaktion/studio-vorschau.js:284
 msgid "Preview for"
-msgstr ""
+msgstr "Peržiūra:"
 
 #: assets/redaktion/studio-vorschau.js:288
 msgid "All shows of this studio"
-msgstr ""
+msgstr "Visos šios studijos laidos"
 
 #: assets/redaktion/studio-vorschau.js:390
 msgid "This show puts the person into the start picture. The place in the scene there is called “wish place”, because the image model does not keep it for certain."
-msgstr ""
+msgstr "Ši laida deda asmenį į pradinę nuotrauką. Vieta scenoje ten vadinama „pageidaujama vieta“, nes vaizdo modelis jos ne visada laikosi."
 
 #: assets/redaktion/studio-vorschau.js:392
 msgid "To the start pictures of this show"
-msgstr ""
+msgstr "Prie šios laidos pradinių nuotraukų"
 
 #: assets/redaktion/studio-vorschau.js:397
 msgid "Look at these places:"
-msgstr ""
+msgstr "Pažiūrėkite šias vietas:"
 
 #: assets/redaktion/studio-vorschau.js:403
 msgid "In episodes the place of the subtitles stands in the subtitle file; burned into the picture it is only in short videos. Where the screen or the face is, the picture does not know yet: a marked screen area per scene comes with the room plan."
-msgstr ""
+msgstr "Epizoduose subtitrų vieta yra subtitrų faile; į paveikslą įdegta tik trumpuose vaizduose. Kur yra ekranas arba veidas, paveikslas dar nežino: pažymėta ekrano zona kiekvienai scenai ateis su kambario planu."
 
 #: assets/redaktion/szenen.js:66
 msgid "The whole studio, for the opening."
