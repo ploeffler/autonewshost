@@ -433,8 +433,8 @@ final class DiscussionTest extends TestCase {
 		$this->assertSame( array( 'round', 'close', 'close' ), array_slice( $scenes, 0, 3 ) );
 		$this->assertSame( 'round', end( $scenes ) );
 		// Every round of a discussion begins with everybody or with the leader and the person speaking,
-		// never with the empty round view (issue #630).
-		$this->assertSame( array( 'total', '', 'total', '', '', 'pair', '', '', '', '' ), Scenes::inserts( $script->segments, Formats::load()['discussion'] ) );
+		// never with the empty round view, and never twice the same establishing shot in a row (issue #630).
+		$this->assertSame( array( 'total', '', 'pair', '', '', 'total', '', '', '', '' ), Scenes::inserts( $script->segments, Formats::load()['discussion'] ) );
 
 		$talk = array( new Segment( 'intro', '' ), new Segment( 'story', '', role: 'question' ), new Segment( 'story', '', role: 'answer' ), new Segment( 'story', '', role: 'question' ), new Segment( 'outro', '' ) );
 		$this->assertSame( array( 'total', '', '', 'talk', '' ), Scenes::inserts( $talk, Formats::load()['talk'] ) );

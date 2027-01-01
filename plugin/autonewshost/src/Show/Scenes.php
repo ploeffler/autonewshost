@@ -93,11 +93,12 @@ final class Scenes {
 		$opened  = false;
 		$noted   = false;
 		$rounds  = 0;
+		$last    = '';
 		// A discussion shows its people around a table: every round begins with everybody or with the
 		// leader and the person speaking, never with the empty round view (Seating, issue #630).
 		$around = (int) ( $format['presenters']['min'] ?? 1 ) >= 3;
 		return array_map(
-			static function ( Segment $segment ) use ( $intro, $section, $around, &$asked, &$opened, &$noted, &$rounds ): string {
+			static function ( Segment $segment ) use ( $intro, $section, $around, &$asked, &$opened, &$noted, &$rounds, &$last ): string {
 				if ( $segment->section ) {
 					$insert = $noted ? '' : $section;
 					$noted  = true;
@@ -109,13 +110,23 @@ final class Scenes {
 					return $insert;
 				}
 				if ( 'round' === $segment->role ) {
-					return $around ? Seating::insert_for( $rounds++ ) : self::ROUND;
+					if ( ! $around ) {
+						return self::ROUND;
+					}
+					$insert = Seating::insert_for( $rounds++ );
+					// Two establishing shots in a row show nothing new; the intro already had one.
+					if ( $insert === $last ) {
+						$insert = Seating::TOTAL === $insert ? Seating::PAIR : Seating::TOTAL;
+					}
+					$last = $insert;
+					return $insert;
 				}
 				// A greeting that two people share has two blocks.
 				if ( 'intro' !== $segment->type || Segment::STATION === $segment->role || $opened ) {
 					return '';
 				}
 				$opened = true;
+				$last   = $intro;
 				return $intro;
 			},
 			$segments
