@@ -8,6 +8,7 @@
 namespace Autonewshost\Show;
 
 use Autonewshost\Script\Segment;
+use Autonewshost\Studio\Seating;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -91,8 +92,12 @@ final class Scenes {
 		$asked   = false;
 		$opened  = false;
 		$noted   = false;
+		$rounds  = 0;
+		// A discussion shows its people around a table: every round begins with everybody or with the
+		// leader and the person speaking, never with the empty round view (Seating, issue #630).
+		$around = (int) ( $format['presenters']['min'] ?? 1 ) >= 3;
 		return array_map(
-			static function ( Segment $segment ) use ( $intro, $section, &$asked, &$opened, &$noted ): string {
+			static function ( Segment $segment ) use ( $intro, $section, $around, &$asked, &$opened, &$noted, &$rounds ): string {
 				if ( $segment->section ) {
 					$insert = $noted ? '' : $section;
 					$noted  = true;
@@ -104,7 +109,7 @@ final class Scenes {
 					return $insert;
 				}
 				if ( 'round' === $segment->role ) {
-					return self::ROUND;
+					return $around ? Seating::insert_for( $rounds++ ) : self::ROUND;
 				}
 				// A greeting that two people share has two blocks.
 				if ( 'intro' !== $segment->type || Segment::STATION === $segment->role || $opened ) {

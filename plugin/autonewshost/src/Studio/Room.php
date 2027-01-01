@@ -261,18 +261,20 @@ final class Room {
 			$cameras[ $scene ]   = $camera;
 		}
 		return array(
-			'planned'   => '' !== $room['template'] || (bool) $room['places'] || (bool) $room['cameras'],
-			'template'  => $room['template'],
-			'templates' => self::template_choices(),
-			'places'    => self::described_places( $places ),
-			'cameras'   => $cameras,
-			'postures'  => array(
+			'planned'    => '' !== $room['template'] || (bool) $room['places'] || (bool) $room['cameras'],
+			'template'   => $room['template'],
+			// Who sits where in a discussion, and which cameras the cut starts with.
+			'discussion' => Seating::plan( $places, $cameras ),
+			'templates'  => self::template_choices(),
+			'places'     => self::described_places( $places ),
+			'cameras'    => $cameras,
+			'postures'   => array(
 				self::SEATED   => __( 'Seated', 'autonewshost' ),
 				self::STANDING => __( 'Standing', 'autonewshost' ),
 			),
-			'facings'   => self::facing_labels(),
-			'shots'     => $shots,
-			'limits'    => array(
+			'facings'    => self::facing_labels(),
+			'shots'      => $shots,
+			'limits'     => array(
 				'zoom'  => array( self::ZOOM_MIN, self::ZOOM_MAX ),
 				'angle' => array( self::ANGLE_MIN, self::ANGLE_MAX ),
 			),
