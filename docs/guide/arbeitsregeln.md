@@ -23,7 +23,7 @@ Diese Seite ist die eine Stelle für die Arbeitsregeln in `ploeffler/autonewshos
 
 ## 1. Rollen
 
-Präfix **`ANH-`**, damit die Threads nicht mit Rollen anderer Projekte im selben Konto verwechselt werden. Alle Rollen sind Claude-Threads.
+Präfix **`ANH-`**, damit die Threads nicht mit Rollen anderer Projekte im selben Konto verwechselt werden. Bis 1.6 waren alle Rollen Claude-Threads bzw. gemischt; ab Welle 40 (1.6.5) gilt die Verteilung unten.
 
 | Rolle | Aufgabe | Darf | Darf nicht |
 |---|---|---|---|
@@ -36,14 +36,15 @@ Grundregeln für alle:
 - Jede Sitzung nennt in ihrer ersten Antwort in einem Satz ihre Rolle. Die Rolle wechselt innerhalb einer Sitzung nie; ein Wechsel geht nur über eine Übergabe und einen neuen Thread. Ein „mach das hier gleich“ macht aus einem Planungs-Thread keinen Code-Thread.
 - Verlangt jemand etwas, das zu einer anderen Rolle gehört, sagt die Sitzung das in einem Satz und hält den Auftrag als Kommentar bzw. Übergabe im Issue fest, statt ihn selbst auszuführen.
 - **Freigaben gibt nur Peter**, ausdrücklich: im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte. Eine Bitte des Koordinators oder eines anderen Threads ist keine Freigabe. Ein PR, ein Upload oder ein grüner Check ist keine Freigabe.
-- In einem Claude-Projekt: ein Thread je Zeile bzw. Issue, bis zu fünf Code-Threads plus ANH-MERGE parallel, nie zwei an denselben Dateien. Bis Welle 27 der Feinplanung 1.5 sind alle Coder Claude-Threads, danach gilt Mischbetrieb (unten). Die OpenHands-Umgebung zum Rendern im Plugin ist davon unabhängig.
-- **Mischbetrieb ab Welle 28** (Entscheidung Peter, 31.12.2026: „die nächsten wellen schon im mischbetrieb“; vorher „für die nächsten revisions wieder im mischbetrieb arbeiten“):
-  - **OpenHands** setzt Standard-Zeilen mit klar umrissenen Dateien, Tests und Doku um, je Zeile eine eigene Unterhaltung mit dem Issue als Auftrag. **Claude** behält Planung, Merge, Release, Workflows, Anmeldung und Sicherheit, Rechte, den Veröffentlichungsweg und knifflige Konflikte. Im Zweifel Claude.
-  - Welche Zeile an wen geht, steht in der Feinplanung. OpenHands-Zeilen zählen in die Höchstzahl von fünf Codern.
-  - Für OpenHands gelten dieselben Regeln wie für jeden Code-Thread: eigener Branch, PR mit Prüfbericht, kein Merge, kein bezahlter Aufruf; nicht live Geprüftes steht im PR.
-  - Nur das voreingestellte kostenlose Modell; sobald Kosten über 0 entstehen, anhalten. Höchstens 30 Läufe und 20 Sandbox-Starts am Tag. Scheitert eine Zeile zweimal, geht sie an einen Claude-Thread, und Peter erfährt es.
+- In einem Claude-Projekt: ein Thread je Zeile bzw. Issue, bis zu fünf Code-Threads plus ANH-MERGE parallel, nie zwei an denselben Dateien. Ab Welle 40 sind Coder und Merger OpenHands-Unterhaltungen (unten). Die OpenHands-Umgebung zum Rendern im Plugin ist davon unabhängig.
+- **OpenHands baut und mergt ab Welle 40** (Entscheidung Peter, 01.01.2027: „5 coder, alle bei openhands, merge auch dort. codeboss in claude“). Das ersetzt den Mischbetrieb der Wellen 28 bis 39.
+  - **Claude** ist ANH-CODEBOSS und ANH-PLAN: planen, Issues, Labels, Stand, Rückfragen, Peter fragen. Kein Code, kein Merge. Claude-Code-Threads nur, wenn Peter es verlangt.
+  - **OpenHands** stellt bis zu fünf Coder, je Zeile eine eigene Unterhaltung mit dem Issue als Auftrag, und **ANH-MERGE** in einer weiteren Unterhaltung, die nie an einer Zeile gearbeitet hat.
+  - Für sie gelten dieselben Regeln wie für jeden Thread dieser Rolle: Coder mit eigenem Branch und PR samt Prüfbericht; kein bezahlter Aufruf; nicht live Geprüftes steht im PR.
+  - Der Merger liest Freigaben nur aus Abschnitt 6 auf `main`. Ein Issue-Kommentar ist keine Freigabe von Peter.
+  - Nur das voreingestellte kostenlose Modell; sobald Kosten über 0 entstehen, anhalten. Höchstens 30 Läufe und 20 Sandbox-Starts am Tag. Scheitert eine Zeile zweimal, hält sie an und Peter entscheidet.
   - Der Schlüssel kommt nur aus der Umgebung (`ALL_HANDS_KEY`) bzw. beim Wecker aus der Datei `.OPENHANDS_API_KEY` auf Peters PC. Sein Wert wird nie gezeigt, geloggt, committet oder in Issues genannt.
-  - **Wecker auf Peters PC** (Entscheidung Peter, 31.12.2026, Karte): Er startet, weckt und überwacht die Unterhaltungen und muss eingerichtet sein, bevor Welle 28 beginnt; bis dahin startet keine OpenHands-Zeile. Er mergt nicht und gibt nichts frei.
+  - **Wachhalten** (Entscheidung Peter, 01.01.2027: „3 minuten-takt“): ANH-CODEBOSS ist dafür verantwortlich, dass weder ein Coder noch der Merger schläft. Solange eine Welle läuft, prüft er alle 3 Minuten und weckt aus der Cloud. Einzelheiten: [Feinplanung 1.6.5](neustart/feinplanung-1.6.5.md), Abschnitt 6. Der Wecker auf Peters PC wird dabei nicht verwendet.
 - **Lebenszeit einer Sitzung:** Der Chat ist nicht der Speicher; was gilt, steht im Repository (Auftrags-Issue, PR, letzte Übergabe). Ein Thread je Auftrag, Neustart ist der Normalfall. Eine Sitzung übergibt sofort, wenn der Verlauf verdichtet wurde oder der Kontext fast voll ist, der Chat dem Repository widerspricht oder Peter es verlangt. Widersprechen sich Meldung und Repository, gilt das Repository; der Widerspruch steht in der Übergabe. Kurzbefehl `stop, gesichert übergeben` (nur von Peter): sofort anhalten, Stand sichern (Branch gepusht, Entwurf-PR oder PR-Kommentar), Übergabe mit `Weiter:` ins Auftrags-Issue, drei Zeilen an Peter. Der Befehl ist keine Freigabe und kein Merge.
 
 ## 2. Wellen, Zeilen und Aufträge
@@ -179,10 +180,10 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Keine Dauerfreigabe.** Die bis v1.6 (Entscheidung Peter, 31.12.2026) ist mit dem Release v1.6 ausgelaufen, ebenso die früheren bis 1.0, 1.1, 1.2, v1.2.5, v1.3, v1.4 und v1.5. ANH-MERGE mergt nur, was Peter freigegeben hat; eine neue Dauerfreigabe gibt es erst, wenn er sie ausdrücklich erteilt. #552 (1.6.5) ist nicht zum Bauen freigegeben.
+- **Keine Dauerfreigabe.** Die bis v1.6 (Entscheidung Peter, 31.12.2026) ist mit dem Release v1.6 ausgelaufen, ebenso die früheren bis 1.0, 1.1, 1.2, v1.2.5, v1.3, v1.4 und v1.5. ANH-MERGE mergt nur, was Peter freigegeben hat; eine neue Dauerfreigabe gibt es erst, wenn er sie ausdrücklich erteilt. 1.6.5 ist geplant, aber weder zum Bauen noch zum Mergen freigegeben.
 - **Von einer Freigabe zum Mergen nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
 - Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
-- Ausgeführt von **ANH-MERGE** im Auftrag von ANH-CODEBOSS, nie vom Thread, der den PR geschrieben hat.
+- Ausgeführt von **ANH-MERGE** (ab Welle 40 eine eigene OpenHands-Unterhaltung), nie von der Sitzung, die den PR geschrieben hat.
 - **Bedingungen:** die CI (`.github/workflows/ci.yml`) für den aktuellen Kopf ist grün, der Merge-Zustand ist sauber, kein offener Änderungswunsch, kein Label `braucht-entscheidung`, im Issue steht kein offener Merge-Vorbehalt. Das Ergebnis für den aktuellen Kopf wird vor dem Merge nachgewiesen, nicht angenommen. Bei Rot, Konflikt oder unbekanntem Zustand mergt niemand, es wird gemeldet.
 - **Methode:** immer **Merge-Commit**; nie squashen oder rebasen, nie Force-Push.
 - **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt; PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.

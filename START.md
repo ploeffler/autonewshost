@@ -9,7 +9,7 @@ Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in die
 Grundlage der Arbeit:
 
 - [Stand und Entscheidungen](docs/guide/neustart/README.md): was gilt und was veröffentlicht ist, mit Links zu allen Plänen. Vor jeder neuen Arbeit lesen
-- [`feinplanung-1.6.md`](docs/guide/neustart/feinplanung-1.6.md): die letzte abgeschlossene Feinplanung; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
+- [`feinplanung-1.6.5.md`](docs/guide/neustart/feinplanung-1.6.5.md): die laufende Feinplanung (noch nicht zum Bauen freigegeben); [`feinplanung-1.6.md`](docs/guide/neustart/feinplanung-1.6.md): die letzte abgeschlossene; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
 - [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): daraus gelten weiter die „Gemeinsamen Regeln für jede Zeile“
 - [Dokumentation des Plugins](docs/README.md)
 
@@ -38,11 +38,11 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Planung (ANH-PLAN, Koordinator ANH-CODEBOSS):** plant, entscheidet mit Peter, schreibt Aufträge als Umsetzungsvorlage, verteilt die Zeilen einer Welle auf die Code-Threads, führt die Übersicht (Wellen, offene PRs, Entscheidungen). Kein Branch, kein PR mit Code, kein Merge. Ausnahme: ein Planungs-Thread mit ausdrücklichem Auftrag (etwa Regeln oder Pläne ändern, wie W0-F) darf einen Branch und einen PR mit Dokumenten anlegen, nie mit Code.
 - **Code (ANH-CODE, ANH-CODE-2 bis ANH-CODE-5):** setzt genau eine Zeile bzw. ein Issue um, testet, öffnet den PR und meldet ihn. Trifft keine Planungsentscheidungen; offene Fragen kommen als Kommentar ins Issue und werden Peter genannt.
 - **Merge (ANH-MERGE):** mergt einen von Peter freigegebenen PR als Merge-Commit; ändert nichts am PR.
-- **Wechsel** der Rolle nur über eine Übergabe und einen neuen Thread. Ab Welle 28 der Feinplanung 1.5 gilt Mischbetrieb: Welche Zeile OpenHands umsetzt, steht in der Feinplanung; alles andere läuft als Claude-Threads.
+- **Wechsel** der Rolle nur über eine Übergabe und einen neuen Thread. Ab Welle 40 (1.6.5) sind Coder und Merger OpenHands-Unterhaltungen, ANH-CODEBOSS bleibt bei Claude (`docs/guide/arbeitsregeln.md`, Abschnitt 1).
 
 ## Claude-Projekte mit Threads
 
-- **Ein Thread = ein Issue = ein Branch = ein PR.** Der Koordinator startet je Welle bis zu fünf Code-Threads plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
+- **Ein Thread bzw. eine Unterhaltung = ein Issue = ein Branch = ein PR.** Je Welle arbeiten bis zu fünf Coder plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
 - **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Es gilt keine Dauerfreigabe: Jeder Merge braucht Peters Freigabe (die letzte galt bis zum Release v1.6). Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
