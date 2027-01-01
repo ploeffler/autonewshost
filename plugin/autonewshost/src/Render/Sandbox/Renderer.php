@@ -132,12 +132,17 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	/**
-	 * Starts the sandbox order.
+	 * Starts the sandbox order. A template that is out of date gets one step towards being built
+	 * anew before it, best effort: the order runs either way, as it did before anything was
+	 * prepared, and it never waits for it.
 	 *
 	 * @param RenderJob         $job    Job.
 	 * @param array<int,string> $sounds Sound of the service, may be empty.
 	 */
 	private function order( RenderJob $job, array $sounds ): string {
+		if ( $this->driver instanceof Preparable && 0 === $this->sandbox->open( $this->driver->id() ) ) {
+			Prepare::catch_up( $this->driver );
+		}
 		return $this->sandbox->start( $this->driver, $this->tasks->build( $job, $this->driver->max_result_bytes(), $sounds ) );
 	}
 }

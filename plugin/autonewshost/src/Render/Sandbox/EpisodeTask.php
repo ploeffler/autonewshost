@@ -32,9 +32,10 @@ final class EpisodeTask {
 	private const RENDER  = 'python3 setup/anh-render.py in/job.json --out work --zip ' . self::RESULT . ' --progress ' . self::PROGRESS;
 
 	/**
-	 * What install.py fetches from: Python packages and the voices.
+	 * What install.py fetches from: Python packages and the voices. The sandbox of a
+	 * provider is set up for these hosts.
 	 */
-	private const HOSTS = array( 'pypi.org', 'files.pythonhosted.org', 'huggingface.co', '*.huggingface.co', '*.hf.co' );
+	public const HOSTS = array( 'pypi.org', 'files.pythonhosted.org', 'huggingface.co', '*.huggingface.co', '*.hf.co' );
 
 	/**
 	 * Constructor.
@@ -49,6 +50,46 @@ final class EpisodeTask {
 	 */
 	public function ready(): bool {
 		return $this->package()->is_complete();
+	}
+
+	/**
+	 * Short value over the content of the render scripts. It changes when they change, which makes
+	 * a prepared sandbox out of date, and it stays the same when only the time of a file moved, as
+	 * it does with every update.
+	 */
+	public function signature(): string {
+		$parts = array();
+		foreach ( self::script_files() as $path ) {
+			$parts[] = basename( $path ) . ':' . (string) md5_file( $path );
+		}
+		return md5( implode( '|', $parts ) );
+	}
+
+	/**
+	 * The render scripts of this installation, as Package::locate() finds them.
+	 *
+	 * @return string[]
+	 */
+	private static function script_files(): array {
+		$found = '';
+		foreach ( array( ANH_DIR . 'worker', dirname( ANH_DIR, 2 ) . '/worker' ) as $candidate ) {
+			if ( is_readable( $candidate . '/install.py' ) && is_readable( $candidate . '/anh-render.py' ) ) {
+				$found = $candidate;
+				break;
+			}
+		}
+		/** This filter is documented in src/Render/OpenHands/Package.php */
+		$dir   = (string) apply_filters( 'anh_worker_dir', $found );
+		$files = array();
+		foreach ( array( '/install.py', '/anh-render.py' ) as $name ) {
+			if ( is_readable( $dir . $name ) ) {
+				$files[] = $dir . $name;
+			}
+		}
+		foreach ( (array) glob( $dir . '/anh_render/*.py' ) as $path ) {
+			$files[] = $path;
+		}
+		return $files;
 	}
 
 	/**

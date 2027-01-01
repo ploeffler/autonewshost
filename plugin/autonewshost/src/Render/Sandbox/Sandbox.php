@@ -178,6 +178,21 @@ final class Sandbox {
 	}
 
 	/**
+	 * How many orders are still open, of one provider or of all.
+	 *
+	 * @param string $driver Id of the driver, empty for all.
+	 */
+	public function open( string $driver = '' ): int {
+		$count = 0;
+		foreach ( self::orders() as $order ) {
+			if ( '' === $driver || (string) ( $order['driver'] ?? '' ) === $driver ) {
+				++$count;
+			}
+		}
+		return $count;
+	}
+
+	/**
 	 * Closes the orders of an episode whose media are stored.
 	 *
 	 * @param int $episode_id Episode.
