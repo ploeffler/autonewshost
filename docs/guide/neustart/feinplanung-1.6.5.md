@@ -72,7 +72,7 @@ Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis z
 - **#557:** Die drei Conversations gelten je Sender. Die festen werden wie im Issue vorgeschlagen erneuert. Vor Welle 41 zeigt ein Versuch am echten Konto mit dem kostenlosen Modell, ob `title`, `parent_conversation_id` mit `sandbox_id` und Löschen wie beschrieben wirken; dafür fragt der Codeboss Peter. Gelöscht wird dabei nur, was der Versuch selbst angelegt hat.
 - **#559:** #91 bleibt offen, Peter entscheidet später.
 
-**Nachtrag GR-A** (Peter, 01.01.2027, auf die Frage, ob beide Grenzen der Gegenrecherche in die Oberfläche sollen): „Ja. Und beim Hinweis auch einen link zu dem Limit, das sperrt“. Er nannte keine Version; die Koordination liest es als Teil von 1.6.5.
+**Nachtrag GR-A** (Peter, 01.01.2027, auf die Frage, ob beide Grenzen der Gegenrecherche in die Oberfläche sollen): „Ja. Und beim Hinweis auch einen link zu dem Limit, das sperrt“. Entschieden von Peter auf einer Karte (01.01.2027, 08:54 UTC): „Soll die Gegenrecherche-Grenzen-Zeile noch in Version 1.6.5?“, Antwort: **„Ja, in 1.6.5“**.
 
 Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf** (auch keine Bilder bei fal). Was sich nur mit echtem Dienst prüfen lässt, steht im PR als „nicht live geprüft“ und in der Gesamtabnahme bei Peter. X-A übersetzt ohne bezahlten Dienst, mit dem kostenlosen Modell.
 
