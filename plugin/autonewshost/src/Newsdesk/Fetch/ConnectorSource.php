@@ -296,6 +296,7 @@ final class ConnectorSource {
 		if ( null === $config ) {
 			return null;
 		}
+		$client = null;
 		try {
 			$client = self::$factory ? ( self::$factory )( $c->url, $c->token ) : Client::for_server( $c->url, $c->token, 30 );
 			if ( ! isset( self::$tools[ $c->id ] ) ) {
@@ -324,6 +325,10 @@ final class ConnectorSource {
 		} catch ( AiException $e ) {
 			self::failed( $c, html_entity_decode( $e->getMessage(), ENT_QUOTES ) );
 			return null;
+		} finally {
+			if ( $client ) {
+				$client->close();
+			}
 		}
 		if ( $result['error'] ) {
 			self::failed( $c, $result['text'] );

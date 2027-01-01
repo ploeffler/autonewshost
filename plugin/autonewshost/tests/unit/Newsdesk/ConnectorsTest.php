@@ -124,6 +124,22 @@ final class ConnectorsTest extends TestCase {
 		$this->assertSame( 'unusable', Connectors::inspect_tools( $this->claude() )['servers'][0]['status'] );
 	}
 
+	public function test_a_busy_provider_check_names_the_status_and_the_words_of_the_server(): void {
+		$this->mcp(
+			static fn( string $method ): array => 'initialize' === $method
+				? array( 200, array( 'result' => array() ) )
+				: array( 429, array( 'error' => array( 'message' => 'Rate limit reached' ) ) )
+		);
+		$r = Connectors::inspect_tools( $this->claude() );
+		$this->assertSame( 'busy', $r['servers'][0]['status'] );
+		$line = Connectors::lines( $r )[0];
+		$this->assertSame( 'bad', $line[0] );
+		$this->assertStringContainsString( 'slowing down', $line[1] );
+		$this->assertStringContainsString( 'HTTP 429', $line[1] );
+		$this->assertStringContainsString( 'Rate limit reached', $line[1] );
+		$this->assertStringNotContainsString( 'apify_api_TOKEN0123456789', $line[1] );
+	}
+
 	public function test_no_connector_and_warnings(): void {
 		$none = Connectors::inspect_tools( $this->claude( array( 'mcp_enabled' => '0' ) ) );
 		$this->assertSame( 'none', $none['mode'] );
