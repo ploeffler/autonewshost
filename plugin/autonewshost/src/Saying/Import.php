@@ -195,6 +195,9 @@ final class Import {
 	 */
 	private static function day( string $day ): string {
 		$day = trim( $day );
+		if ( preg_match( '/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $day ) ) {
+			return $day;
+		}
 		if ( preg_match( '/^(\d{1,2})[.\/-](\d{1,2})\.?$/', $day, $match ) ) {
 			$day = sprintf( '%02d-%02d', (int) $match[2], (int) $match[1] );
 		}
