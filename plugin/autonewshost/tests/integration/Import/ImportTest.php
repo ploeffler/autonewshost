@@ -182,7 +182,7 @@ class ImportTest extends RestCase {
 
 	public function test_a_picture_without_a_place_can_be_placed_afterwards(): void {
 		$this->chief();
-		list( , $answer )   = $this->post( self::PATH, array( 'group' => 'studio' ), $this->files( array( 'urlaub.png' => null ) ) );
+		list( , $answer )   = $this->post( self::PATH, $this->fields(), $this->files( array( 'urlaub.png' => null ) ) );
 		$token              = (string) $answer['token'];
 		$key                = (string) $answer['files'][0]['key'];
 		list( , $assigned ) = $this->post(
