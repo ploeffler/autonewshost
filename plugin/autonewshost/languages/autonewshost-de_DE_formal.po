@@ -22925,3 +22925,147 @@ msgstr "Player mit einer Playlist aus Folgen und Kurzvideos, ihren Meldungen und
 msgctxt "Style variation name"
 msgid "Topic show"
 msgstr "Themensendung"
+
+#: src/Studio/Kind.php:319
+msgid "A room of its own description"
+msgstr "Ein Raum nach eigener Beschreibung"
+
+#: src/Studio/Kind.php:381
+msgid "Armchair with screen"
+msgstr "Sessel mit Bildschirm"
+
+#: src/Studio/Kind.php:316
+msgid "Armchairs"
+msgstr "Sessel"
+
+#: src/Studio/Kind.php:412
+msgid "Camera a little to the side: the large screen stays visible."
+msgstr "Kamera etwas seitlich: der große Bildschirm bleibt sichtbar."
+
+#: src/Studio/Kind.php:417
+msgid "Camera at eye level, stronger contrast, red accent light."
+msgstr "Kamera auf Augenhöhe, stärkerer Kontrast, rotes Akzentlicht."
+
+#: src/Studio/Kind.php:422
+msgid "Camera at eye level: one person presents, without a desk."
+msgstr "Kamera auf Augenhöhe: eine Person moderiert, ohne Pult."
+
+#: src/Studio/Kind.php:411
+msgid "Camera at eye level: one person presents."
+msgstr "Kamera auf Augenhöhe: eine Person moderiert."
+
+#: src/Studio/Kind.php:413
+msgid "Camera at eye level: room for two side by side."
+msgstr "Kamera auf Augenhöhe: Platz für zwei nebeneinander."
+
+#: src/Studio/Kind.php:414
+msgid "Camera at eye level: two people turned towards each other."
+msgstr "Kamera auf Augenhöhe: zwei Personen einander zugewandt."
+
+#: src/Studio/Kind.php:410
+msgid "Camera from the front, slightly raised: the whole room."
+msgstr "Kamera von vorn, leicht erhöht: der ganze Raum."
+
+#: src/Studio/Kind.php:423
+msgid "Camera slightly raised: a whole group, without a desk."
+msgstr "Kamera leicht erhöht: eine ganze Gruppe, ohne Pult."
+
+#: src/Studio/Kind.php:415
+msgid "Camera slightly raised: a whole round of people."
+msgstr "Kamera leicht erhöht: eine ganze Runde von Menschen."
+
+#: src/Studio/Kind.php:416
+msgid "Close view: only the background, out of focus."
+msgstr "Nahe Ansicht: nur der Hintergrund, unscharf."
+
+#: src/Studio/Kind.php:383
+msgid "Conversation in armchairs"
+msgstr "Gespräch in Sesseln"
+
+#: src/Studio/Kind.php:377
+msgid "Conversation on the sofa"
+msgstr "Gespräch auf dem Sofa"
+
+#: src/Studio/Kind.php:395
+msgid "Conversation outside"
+msgstr "Gespräch draußen"
+
+#: src/Studio/Kind.php:389
+msgid "Conversation, standing"
+msgstr "Gespräch, stehend"
+
+#: src/Studio/Kind.php:454
+msgid "Materials"
+msgstr "Materialien"
+
+#: src/Studio/Kind.php:380
+msgid "Moderation in an armchair"
+msgstr "Moderation im Sessel"
+
+#: src/Studio/Kind.php:374
+msgid "Moderation on the sofa"
+msgstr "Moderation auf dem Sofa"
+
+#: src/Studio/Kind.php:392
+msgid "Moderation outside"
+msgstr "Moderation draußen"
+
+#: src/Studio/Kind.php:386
+msgid "Moderation standing"
+msgstr "Moderation stehend"
+
+#: src/Studio/Kind.php:314
+msgid "News desk"
+msgstr "Nachrichtenpult"
+
+#: src/Studio/Kind.php:318
+msgid "Out in the open"
+msgstr "Im Freien"
+
+#: src/Studio/Kind.php:393
+msgid "Outside, with screen"
+msgstr "Draußen, mit Bildschirm"
+
+#: src/Studio/Kind.php:453
+msgid "Room"
+msgstr "Raum"
+
+#: src/Studio/Kind.php:315
+msgid "Sofa and coffee table"
+msgstr "Sofa und Couchtisch"
+
+#: src/Studio/Kind.php:376
+msgid "Sofa for two"
+msgstr "Sofa für zwei"
+
+#: src/Studio/Kind.php:375
+msgid "Sofa with screen"
+msgstr "Sofa mit Bildschirm"
+
+#: src/Studio/Kind.php:387
+msgid "Standing, with screen"
+msgstr "Stehend, mit Bildschirm"
+
+#: src/Studio/Kind.php:317
+msgid "Standing, without furniture"
+msgstr "Stehend, ohne Möbel"
+
+#: src/Studio/Repository.php:273
+msgid "There is no such kind of studio."
+msgstr "So eine Art von Studio gibt es nicht."
+
+#: src/Studio/Kind.php:456
+msgid "Time of day"
+msgstr "Tageszeit"
+
+#: src/Studio/Kind.php:382
+msgid "Two armchairs"
+msgstr "Zwei Sessel"
+
+#: src/Studio/Kind.php:394
+msgid "Two, outside"
+msgstr "Zwei, draußen"
+
+#: src/Studio/Kind.php:388
+msgid "Two, standing"
+msgstr "Zwei, stehend"
