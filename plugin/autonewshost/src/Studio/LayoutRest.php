@@ -55,7 +55,7 @@ final class LayoutRest extends Controller {
 		if ( ! $studio ) {
 			return self::missing();
 		}
-		$edit = $id > 0
+		$edit     = $id > 0
 			? null === StudioActions::deny( $actor, $id )
 			: null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STUDIO, null );
 		$label    = Label::for( Label::KIND_EPISODE, array( 'language' => determine_locale() ) );
@@ -76,31 +76,32 @@ final class LayoutRest extends Controller {
 			}
 			$pictures['logo'] = Files::describe( (int) $studio['media']['logo']['id'] );
 		}
-		return array(
-			'studio' => array(
-				'id'               => $id,
-				'title'            => (string) ( $studio['title'] ?? '' ),
-				'background_color' => (string) $studio['background_color'],
-				'accent_color'     => (string) $studio['accent_color'],
-				'station_name'     => (string) $studio['station_name'],
-				'logo_mode'        => (string) $studio['logo_mode'],
-				'positions'        => array(
-					'presenter_position' => (string) $studio['presenter_position'],
-					'source_position'    => (string) $studio['source_position'],
-					'subtitle_position'  => (string) $studio['subtitle_position'],
-				),
-			) + $pictures,
-			'shows'    => $shows,
-			'show'     => self::show( $shows, $chosen ),
-			'renderer' => (string) ( array_key_first( Renderers::all( array() ) ) ?? '' ),
-			'frames'   => (array) ( Layout::table()['frames'] ?? array() ),
-			'formats'  => array(
-				'landscape' => Layout::areas( 'landscape', $disclose ),
-				'portrait'  => Layout::areas( 'portrait', $disclose ),
+		$out             = array();
+		$out['studio']   = array(
+			'id'               => $id,
+			'title'            => (string) ( $studio['title'] ?? '' ),
+			'background_color' => (string) $studio['background_color'],
+			'accent_color'     => (string) $studio['accent_color'],
+			'station_name'     => (string) $studio['station_name'],
+			'logo_mode'        => (string) $studio['logo_mode'],
+			'positions'        => array(
+				'presenter_position' => (string) $studio['presenter_position'],
+				'source_position'    => (string) $studio['source_position'],
+				'subtitle_position'  => (string) $studio['subtitle_position'],
 			),
-			'disclosure'  => $disclose,
-			'scene_names' => Repository::scene_labels(),
+		) + $pictures;
+		$out['shows']    = $shows;
+		$out['show']     = self::show( $shows, $chosen );
+		$out['renderer'] = (string) ( array_key_first( Renderers::all( array() ) ) ?? '' );
+		$out['frames']   = (array) ( Layout::table()['frames'] ?? array() );
+		$out['formats']  = array(
+			'landscape' => Layout::areas( 'landscape', $disclose ),
+			'portrait'  => Layout::areas( 'portrait', $disclose ),
 		);
+		$out['disclosure']  = $disclose;
+		$out['scene_names'] = Repository::scene_labels();
+
+		return $out;
 	}
 
 	/**
