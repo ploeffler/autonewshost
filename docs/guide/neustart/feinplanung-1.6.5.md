@@ -28,7 +28,7 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 
 | Welle | Zeilen | Start, wenn |
 |---|---|---|
-| 40 | S-A, S-B, P-A, I-A, F-A | Bau freigegeben, dieser Plan gemergt, Wecker umgestellt |
+| 40 | S-A, S-B, P-A, I-A, F-A | Bau freigegeben, dieser Plan gemergt, Zugang geprüft (Abschnitt 6) |
 | 41 | R-B, ST-A, O-A | Welle 40 gemergt |
 | 42 | A-A | Welle 41 gemergt |
 | 43 | X-A | Welle 42 gemergt |
@@ -69,21 +69,25 @@ Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf** (auch keine
 - **Coder:** je Zeile eine Unterhaltung, höchstens fünf gleichzeitig, Branch `openhands/<Issue>-<zeile>`. Jede Zeile hat ein **eigenes offenes Issue** (S-A und I-A bekommen neue Issues; #552 bleibt für X-A). ANH-CODEBOSS legt sie an, wenn die Welle fällig ist.
 - **Merger:** eine weitere OpenHands-Unterhaltung (ANH-MERGE), die nie selbst an einer Zeile gearbeitet hat. Bedingungen: Arbeitsregeln, Abschnitt 6. Sie mergt nur, was eine in `main` stehende Freigabe deckt.
 - **Freigabe:** ANH-CODEBOSS fragt Peter vor dem Bau per Karte und trägt die Antwort in Abschnitt 6 der Arbeitsregeln ein. Ein Kommentar im Issue ist keine Freigabe, weil alle Sitzungen unter demselben GitHub-Konto schreiben. Ohne Dauerfreigabe nennt Peter jeden PR.
-- **Codeboss (Claude):** legt Issues an, setzt die Labels, verfolgt Stand und PRs, beantwortet Rückfragen mit „AN-OPENHANDS:“, schreibt keinen Code und mergt nicht.
+- **Codeboss (Claude):** legt Issues an, setzt die Labels, verfolgt Stand und PRs, beantwortet Rückfragen mit „AN-OPENHANDS:“, weckt sie (Abschnitt 6), schreibt keinen Code und mergt nicht.
 - **Gegenlesen (Vorschlag):** Die PRs von I-A (fremde Archive), P-A und R-B (Rechte, Kosten) liest ANH-CODEBOSS vor dem Merge und kommentiert Befunde. Der Merger wartet bei diesen drei auf den Kommentar „Gegengelesen“.
 - **Scheitern:** Nach zwei erfolglosen Versuchen hält die Zeile an und Peter entscheidet. Kein stiller Wechsel zu Claude.
 - **Grenzen:** nur das kostenlose Modell, Halt bei Kosten über 0, höchstens 30 Läufe und 20 Sandbox-Starts am Tag. Reicht das nicht, verschiebt sich die Welle.
 
-## 6. Wecker
+## 6. Wachhalten: der Codeboss im 3-Minuten-Takt
 
-Der Wecker auf Peters PC (`~/.openhands-wecker/anh/`) kennt nur Zeilen von 1.5 und 1.6, meldet keine PRs und weckt keinen Merger. Vor Welle 40:
+Entscheidung Peter, 01.01.2027: „wenn der codeboss bei claude läuft, ist er davür verantwortlich, dass kein coder und der merge schläft. 3 minuten-takt“.
 
-1. Zeilen dieser Feinplanung aufnehmen (Label `openhands:<Zeile>`, auch `openhands:ST-A`, `openhands:O-A`).
-2. Merger starten und wecken, sobald ein PR einer Zeile offen und grün ist, bei I-A, P-A und R-B erst nach „Gegengelesen“.
-3. Offene PRs und Fehlschläge als „Wecker:“-Kommentar ins Issue schreiben, damit der Codeboss sie sieht.
-4. Nächste Welle erst wecken, wenn die vorige gemergt ist (heute prüft er das nicht).
+- **Takt:** Solange eine Welle läuft, prüft ANH-CODEBOSS alle 3 Minuten jede Coder-Unterhaltung und den Merger. Er plant dafür jeweils die nächste einmalige Erinnerung (`send_later`, 3 Minuten); ein wiederkehrender Zeitplan ist in der Regel erst ab einer Stunde möglich. Kein `sleep` und keine Schleife im Zug.
+- **Schläft eine Unterhaltung** (pausierte Sandbox oder Stillstand ohne Ergebnis), weckt er sie und sagt ihr, wo sie weitermacht. Eine Unterhaltung, die gerade arbeitet, stört er nicht.
+- **Merger:** Er weckt ihn, sobald ein PR einer Zeile offen und grün ist und eine Freigabe ihn deckt, bei I-A, P-A und R-B erst nach „Gegengelesen“.
+- **Wellen:** Die nächste Welle startet er erst, wenn die vorige gemergt ist.
+- **Ende:** Der Takt endet, wenn die Welle gemergt ist oder nur noch Peter fehlt. Das meldet er; er meldet nicht jede Prüfung.
+- **Zugang:** aus der Cloud mit `ALL_HANDS_KEY` (nur der Name). Geprüft ist das Wecken einer Sandbox (30.12.2026). Das Anlegen einer Unterhaltung und das Senden einer Nachricht aus der Cloud sind nicht ausprobiert und kommen vor Welle 40 dran.
+- **Wecker auf Peters PC:** wird für 1.6.5 nicht verwendet, damit nicht zwei wecken. Der PC muss nicht laufen.
+- **Aufwand:** bis zu 480 kurze Prüfungen am Tag auf der Claude-Seite. Die Grenzen bei OpenHands (30 Läufe, 20 Sandbox-Starts am Tag) gelten auch für das Wecken.
 
-Vorab zu prüfen: ob eine OpenHands-Unterhaltung mit ihrem GitHub-Zugang mergen darf. Nicht ausprobiert. Geht es nicht, entscheidet Peter über den Weg, bevor Welle 40 beginnt. Der PC muss laufen.
+Vorab zu prüfen: ob eine OpenHands-Unterhaltung mit ihrem GitHub-Zugang mergen darf. Nicht ausprobiert. Geht es nicht, entscheidet Peter über den Weg, bevor Welle 40 beginnt.
 
 ## 7. Release
 
