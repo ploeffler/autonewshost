@@ -17,10 +17,14 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | ST-A | Assistent „Studio erstellen“, samt Probe mit Person | #559 | L |
 | O-A | Outfit-Assistent und Garderobe | #561, Punkte 2 und 3 | L |
 | A-A | „Anchor erstellen“ ergänzen | #560 | M |
+| OH-A | OpenHands: drei feste Conversations (Prüfen, Schreiben, Video), Namen, Aufräumen | #557, Umsetzung 1, 2, 4 bis 7 | L |
+| OH-B | OpenHands: eigene Conversations je Szene, Abschnitte einzeln rendern und zusammensetzen | #557, Umsetzung 3 | L |
 | X-A | Übersetzungen (auch die in 1.6 offenen 208 Texte in 22 Sprachen), Doku, Gesamtabnahme | #552, Teil 2 | L |
 | R-A | Versions-PR 1.6.5 | – | S |
 
-**Nicht in 1.6.5:** die Punkte, die Peter auf 1.6.7 gelegt hat (#561 Startbilder je Folge, #562 Raumplan und Diskussion, #563 Ton und Bild); #557 (drei feste OpenHands-Conversations), weil keine Version festgelegt ist. Handprüfungen aus 1.5 und 1.6 an offenen Issues bleiben bei Peter.
+**Nicht in 1.6.5:** die Punkte, die Peter auf 1.6.7 gelegt hat (#561 Startbilder je Folge, #562 Raumplan und Diskussion, #563 Ton und Bild). Handprüfungen aus 1.5 und 1.6 an offenen Issues bleiben bei Peter.
+
+#557 gehört dazu (Entscheidung Peter, 01.01.2027, Karte „Ja, in 1.6.5“).
 
 #558 ist im Issue als „1.6.1“ vorgeschlagen. Hier ist es Teil von 1.6.5; eine eigene Version 1.6.1 ist nicht geplant.
 
@@ -29,12 +33,12 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 | Welle | Zeilen | Start, wenn |
 |---|---|---|
 | 40 | S-A, S-B, P-A, I-A, F-A | Bau freigegeben, dieser Plan gemergt, Zugang geprüft (Abschnitt 6) |
-| 41 | R-B, ST-A, O-A | Welle 40 gemergt |
-| 42 | A-A | Welle 41 gemergt |
+| 41 | OH-A, ST-A, O-A | Welle 40 gemergt, Versuch zu #557 bestanden (Abschnitt 4) |
+| 42 | R-B, A-A, OH-B | Welle 41 gemergt |
 | 43 | X-A | Welle 42 gemergt |
 | 44 | R-A | Gesamtabnahme bestanden, Peters Ja zum Release |
 
-Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame Dateien: R-B baut auf der Karte aus P-A auf, ST-A auf I-A und F-A, A-A auf I-A, ST-A (Probe im Studio) und O-A (`anchor.js`).
+Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame Dateien: R-B baut auf der Karte aus P-A und auf den Conversations aus OH-A auf, OH-B auf OH-A, ST-A auf I-A und F-A, A-A auf I-A, ST-A (Probe im Studio) und O-A (`anchor.js`).
 
 ## 3. Dateieigner
 
@@ -45,8 +49,10 @@ Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame D
 | P-A | `src/Render/Core/`, `src/Render/Avatar/Module.php`, `src/Clip/Way.php`, `src/Newsroom/`, neue Karte `assets/redaktion/rollen.js` samt Einbindung in `redaktion.js` |
 | I-A | neu `src/Import/`, neu `assets/redaktion/bild-import.js` |
 | F-A | `assets/redaktion/sendungen.js`, `szenen.js`, `startbilder.js`, neu `studio-vorschau.js`, `src/Studio/`, `worker/anh_render/cards.py` |
-| R-B | `src/Newsroom/`, `src/Ai/`, `src/Newsdesk/AI/`, `src/Script/`, `src/Clip/Text.php`, `assets/redaktion/rollen.js` |
+| OH-A | `src/Newsdesk/AI/OpenHands*.php`, `src/Newsdesk/Api/Jobs.php`, `src/Newsdesk/Admin/ConnectionsPage.php` |
+| R-B | `src/Newsroom/`, `src/Ai/`, `src/Newsdesk/AI/` (ohne `OpenHandsJobs.php`), `src/Script/`, `src/Clip/Text.php`, `assets/redaktion/rollen.js` |
 | ST-A | `src/Studio/`, `src/Startbild/Prompts.php`, neu `assets/redaktion/studio-assistent.js`, `sendungen.js` |
+| OH-B | `src/Render/OpenHands/`, `worker/`, `src/Newsdesk/AI/OpenHandsJobs.php` |
 | O-A | `src/Anchor/`, `assets/redaktion/anchor.js`, `redaktion.js` |
 | A-A | `src/Anchor/`, `assets/redaktion/anchor.js`, `redaktion.js` |
 
@@ -59,7 +65,8 @@ Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis z
 - **#560:** Bildprüfung nur zum Abhaken, keine KI.
 - **#561:** Die eingerichtete Text-KI beschreibt das Kleidungsbild, sofern sie Bilder lesen kann, sonst schreibt man selbst.
 - **#562:** Der Platz der eingebetteten Figur bleibt im Studio.
-- **#564:** Bei OpenHands gilt das Modell der Verbindung; die Auswahl folgt mit #557.
+- **#564:** R-B kommt nach OH-A; bei OpenHands gibt es ein Schreibmodell für alle Redaktionen an der Conversation „Schreiben“.
+- **#557:** Die drei Conversations gelten je Sender. Die festen werden wie im Issue vorgeschlagen erneuert. Vor Welle 41 zeigt ein Versuch am echten Konto mit dem kostenlosen Modell, ob `title`, `parent_conversation_id` mit `sandbox_id` und Löschen wie beschrieben wirken; dafür fragt der Codeboss Peter. Gelöscht wird dabei nur, was der Versuch selbst angelegt hat.
 - **#559:** #91 bleibt offen, Peter entscheidet später.
 
 Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf** (auch keine Bilder bei fal). Was sich nur mit echtem Dienst prüfen lässt, steht im PR als „nicht live geprüft“ und in der Gesamtabnahme bei Peter. X-A übersetzt ohne bezahlten Dienst, mit dem kostenlosen Modell.
