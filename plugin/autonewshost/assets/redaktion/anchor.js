@@ -1414,17 +1414,17 @@
 	/* A picture of clothes, one at a time; the chosen one is described and becomes an outfit. */
 	function OutfitTemplates( { wardrobe, chosen, onChoose } ) {
 		const { state, send } = wardrobe;
-		const [ file, setFile ] = useState( null );
+		const [ file, setFile ] = useState( [] );
 		const [ confirmed, setConfirmed ] = useState( false );
 		const [ round, setRound ] = useState( 0 );
 		const [ busy, run ] = useClick();
 		const upload = () =>
 			run( async () => {
 				const body = new window.FormData();
-				body.append( 'file', file );
+				file.forEach( ( entry ) => body.append( 'files[]', entry ) );
 				body.append( 'confirmed', '1' );
 				await send( '/hochladen', body );
-				setFile( null );
+				setFile( [] );
 				setRound( round + 1 );
 			} );
 		return el(
@@ -1462,9 +1462,9 @@
 				el(
 					'div',
 					{ className: 'anh-an-fold' },
-					el( 'input', { key: round, type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': __( 'Picture of the clothes', 'autonewshost' ), onChange: ( event ) => setFile( event.target.files[ 0 ] || null ) } ),
+					el( 'input', { key: round, type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp', 'aria-label': __( 'Picture of the clothes', 'autonewshost' ), onChange: ( event ) => setFile( Array.from( event.target.files || [] ) ) } ),
 					el( CheckboxControl, { ...plain, label: __( 'I have the rights to this picture. It shows no real person, or that person has agreed.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed } ),
-					el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', disabled: ! file || ! confirmed, isBusy: busy, 'aria-disabled': busy, onClick: upload }, __( 'Upload', 'autonewshost' ) ) )
+					el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', disabled: file.length === 0 || ! confirmed, isBusy: busy, 'aria-disabled': busy, onClick: upload }, __( 'Upload', 'autonewshost' ) ) )
 				)
 			)
 		);

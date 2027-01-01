@@ -110,7 +110,17 @@ final class Wardrobe {
 			return null;
 		}
 		$id      = wp_generate_uuid4();
-		$entries = self::clean( array_merge( $entries, array( array( 'id' => $id, 'created' => time() ) + $entry ) ) );
+		$entries = self::clean(
+			array_merge(
+				$entries,
+				array(
+					array(
+						'id'      => $id,
+						'created' => time(),
+					) + $entry,
+				)
+			)
+		);
 		self::save( $member, $entries );
 		return self::find( self::of( $member->id ), $id );
 	}
@@ -127,10 +137,17 @@ final class Wardrobe {
 		$entries = self::of( $member->id );
 		$found   = false;
 		foreach ( $entries as $index => $entry ) {
-			if ( $entry['id'] !== strtolower( $id ) ) {
+			if ( strtolower( $id ) !== $entry['id'] ) {
 				continue;
 			}
-			$entries[ $index ] = self::clean( array( array( 'id' => $entry['id'], 'created' => $entry['created'] ) + $change + $entry ) )[0];
+			$entries[ $index ] = self::clean(
+				array(
+					array(
+						'id'      => $entry['id'],
+						'created' => $entry['created'],
+					) + $change + $entry,
+				)
+			)[0];
 			$found             = true;
 		}
 		if ( ! $found ) {
@@ -148,7 +165,7 @@ final class Wardrobe {
 	 */
 	public static function remove( StaffMember $member, string $id ): bool {
 		$entries = self::of( $member->id );
-		$left    = array_values( array_filter( $entries, static fn( array $entry ): bool => $entry['id'] !== strtolower( $id ) ) );
+		$left    = array_values( array_filter( $entries, static fn( array $entry ): bool => strtolower( $id ) !== $entry['id'] ) );
 		if ( count( $left ) === count( $entries ) ) {
 			return false;
 		}
@@ -282,7 +299,7 @@ final class Wardrobe {
 			if ( ! wp_is_uuid( $id ) || isset( $entries[ $id ] ) ) {
 				continue;
 			}
-			$occasion            = (string) ( $entry['occasion'] ?? '' );
+			$occasion       = (string) ( $entry['occasion'] ?? '' );
 			$entries[ $id ] = array(
 				'id'          => $id,
 				'name'        => self::text( (string) ( $entry['name'] ?? '' ), self::MAX_NAME ),

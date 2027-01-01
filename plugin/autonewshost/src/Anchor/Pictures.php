@@ -69,7 +69,7 @@ final class Pictures {
 		}
 		// Outfits of the wardrobe are pictures of the person, so a show can wear one of them.
 		$all += Wardrobe::pictures( (int) $draft['member_id'] );
-		$all = array_filter( $all, 'wp_attachment_is_image', ARRAY_FILTER_USE_KEY );
+		$all  = array_filter( $all, 'wp_attachment_is_image', ARRAY_FILTER_USE_KEY );
 		krsort( $all );
 		return $all;
 	}

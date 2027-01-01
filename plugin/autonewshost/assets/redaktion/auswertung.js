@@ -152,6 +152,7 @@
 			anchor_test: __( 'Test videos of presenters', 'autonewshost' ),
 			writing_help: __( 'Writing help', 'autonewshost' ),
 			website_style: __( 'Style from the website', 'autonewshost' ),
+			outfit_analysis: __( 'Outfits from a picture of clothes', 'autonewshost' ),
 		};
 		if ( ! data.total.length ) {
 			return el( Section, { title: __( 'Costs of the shows', 'autonewshost' ) }, el( 'p', { className: 'anh-r-empty' }, __( 'No calls in this period.', 'autonewshost' ) ) );
