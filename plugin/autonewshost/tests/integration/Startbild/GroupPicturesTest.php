@@ -18,6 +18,8 @@ use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Pictures;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Startbild\Settings;
+use Autonewshost\Studio\Repository as StudioRepository;
+use Autonewshost\Studio\Room;
 use Autonewshost\Studio\Seating;
 
 require_once __DIR__ . '/StartbilderCase.php';
@@ -91,6 +93,23 @@ class GroupPicturesTest extends StartbilderCase {
 			return array_column( $data['cells'], null, 'key' );
 	}
 
+	/** Gives the studio the round plan of three, so that the picture gets the places of the plan. */
+	private function plan(): void {
+		$studio = StudioRepository::get( $this->ids['studio'] );
+		StudioRepository::save(
+			array_merge(
+				$studio,
+				array(
+					'room' => array(
+						'template' => 'round_three',
+						'places'   => Room::from_template( 'round_three' ),
+					),
+				)
+			),
+			$this->ids['studio']
+		);
+	}
+
 	private function fal( string $day = '10' ): void {
 			$this->connect_fal();
 			ImageMaker::save_limits( $day, '20' );
@@ -123,6 +142,7 @@ class GroupPicturesTest extends StartbilderCase {
 	}
 
 	public function test_a_group_is_ordered_from_all_faces_and_the_studio(): void {
+			$this->plan();
 			$this->fal();
 			$key    = $this->group_key();
 			$orders = array( $key => self::A );
@@ -144,7 +164,8 @@ class GroupPicturesTest extends StartbilderCase {
 			$this->assertStringContainsString( 'exactly these 3 people', $sent['prompt'] );
 			$this->assertStringContainsString( 'image 4 shows the studio', $sent['prompt'] );
 			$this->assertStringContainsString( 'Exactly 3 people. No text, no logos, no other people.', $sent['prompt'] );
-			$this->assertStringContainsString( 'The person from image 1 sits in the middle', $sent['prompt'] );
+			$this->assertStringContainsString( 'The person from image 1 sits in the middle, at the place', $sent['prompt'] );
+			$this->assertStringContainsString( 'The person from image 3 sits on the right, at the place', $sent['prompt'] );
 
 			$cell = $this->cells()[ $key ];
 			$this->assertSame( 'review', $cell['state'] );

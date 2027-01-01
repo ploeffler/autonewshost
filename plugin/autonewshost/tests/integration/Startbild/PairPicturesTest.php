@@ -123,6 +123,7 @@ class PairPicturesTest extends StartbilderCase {
 			array(
 				'person'  => min( $this->ids['member'], $this->second ),
 				'partner' => max( $this->ids['member'], $this->second ),
+				'people'  => array( min( $this->ids['member'], $this->second ), max( $this->ids['member'], $this->second ) ),
 				'scene'   => 'total',
 				'format'  => 'landscape',
 			),

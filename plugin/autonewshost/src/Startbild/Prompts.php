@@ -113,10 +113,13 @@ final class Prompts {
 	private const PLACES = 'The first person is on the left of the picture, the second person on the right. Both places stay the same in every picture of these two.';
 
 	/**
+	 * The same for a picture that shows three or four presenters together.
+	 */
+	public const TEXT_GROUP = 'Place @person and @partner in @studio. Pose and framing: @scene.';
+
+	/**
 	 * A group of three or four in one picture: each from her or his own template, the studio as the last.
 	 */
-	private const TEXT_GROUP = 'Place @person and @partner in @studio. Pose and framing: @scene.';
-
 	private const TASK_GROUP = '%4$s Make one %1$s picture of exactly these %3$d people in this studio, all looking into the camera, mouths closed, faces fully visible. %2$s';
 
 	/**
