@@ -10,6 +10,9 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 - **Listen:** `page`, `per_page` (Vorgabe 20, höchstens 100); Gesamtzahl in `X-WP-Total` und `X-WP-TotalPages`. Die Filter stehen am Kopf der jeweiligen Methode in `src/Rest/`.
 - **Ändern:** `POST` auf einen vorhandenen Gegenstand ändert nur die gesendeten Felder.
 - **Bild hochladen:** `mitarbeiter/{id}/bild` nimmt die Datei als Formularfeld `file` (JPEG, PNG oder WebP) und hängt sie an die Bilder des Mitarbeiters an. Das Recht für die Mediathek ist dafür nicht nötig.
+- **Bilder gemeinsam importieren:** `/bilder/import` nimmt bis zu 40 Bilder (JPEG, PNG, WebP, zusammen höchstens 100 MB) oder ein ZIP mit denselben Bildern, prüft sie und ordnet sie über feste Dateinamen einem Platz zu (`desk.png`, `desk-2.jpg` und `12-desk-quer.webp` fragen alle den Platz `desk`). `group` ist `studio` oder `person`, `source` und `rights` gelten für alle Bilder, jedes darf eigene tragen. Das Token gehört der Person, die den Import begonnen hat. `/zuordnen` setzt Plätze von Hand, `/uebernehmen` prüft jedes Bild noch einmal so wie einen einzelnen Upload und legt es in der Mediathek ab, `/verwerfen` räumt den Zwischenspeicher. Was nicht geprüft ist, ist nicht zugeordnet.
+- **Schreibmodell:** `redaktion/mitarbeiter/{id}/schreiben` und `sendungen/{id}/schreiben` nennen die Wahl der Redaktion bzw. der Sendung, die Wahl der Redaktion, die ohne eigene gilt, und die Modelle aller eingeschalteten Verbindungen (`refresh=1` liest die Listen neu statt aus dem Tageszwischenspeicher). `POST` mit `model` setzt die Wahl, ein leeres `model` nimmt sie zurück; dann gilt wieder die Wahl der Redaktion bzw. der Seite „Verbindungen“.
+- **Flächen im Studiobild:** `sendungen/studios/flaechen` nennt mit `studio` (0 für das Standardstudio) und `show` die gespeicherten Plätze (`positions`), Farben, Bilder, die Sendungen des Studios und die Flächen beider Formate (`formats.landscape`, `formats.portrait`) samt Maßtabelle (`frames`). Nur lesend; gespeichert wird wie bisher über `sendungen/studios/{id}`.
 - **Quellen verschieben:** `ids` oder `filter` mit denselben Filtern wie die Liste der Quellen. Ein unbekannter Filter wird abgelehnt.
 - **Quellen exportieren:** immer eine Redaktion (`newsroom`), `format` ist `json` oder `opml`, dazu die Filter der Liste. Die Antwort enthält Dateiname (`name`), Inhalt (`content`), die Zahl der Quellen (`sources`) und die Zahl der Quellen, aus deren Adressen Zugangsdaten entfernt wurden (`cleaned`). `/redaktion/quellen/import` liest beide Formate.
 - **Meldung erneut prüfen:** Es gelten die Grenzen des Laufs. Ist eine erreicht oder läuft schon eine Prüfung, kommt 409, und die Meldung bleibt unverändert. Verbindung, Modell und Limit nennt keine Antwort. Für Administratoren enthält `GET` in `errors_url` die Adresse der Fehlertexte im Backend, sonst ist das Feld leer.
@@ -77,6 +80,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/sendungen/{id}` | `anh_view` |
 | `POST` | `/sendungen` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}` | `anh_manage_shows` |
+| `GET` | `/sendungen/{id}/schreiben` | `anh_view` |
+| `POST` | `/sendungen/{id}/schreiben` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/status` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/moderation` | `anh_manage_shows` |
 | `POST` | `/sendungen/{id}/eilmeldung` | `anh_manage_shows` |
@@ -135,6 +140,11 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `GET` | `/startbilder/{id}/vorhanden` | `anh_manage_shows` |
 | `POST` | `/startbilder/{id}/bilder/{cell}/wahl` | `anh_manage_shows` |
 | `POST` | `/startbilder/folgen/{id}` | `anh_approve_episodes` |
+| `GET` | `/sendungen/studios/flaechen` | `anh_view` |
+| `POST` | `/bilder/import` | `anh_manage_media` |
+| `POST` | `/bilder/import/{token}/zuordnen` | `anh_manage_media` |
+| `POST` | `/bilder/import/{token}/uebernehmen` | `anh_manage_media` |
+| `POST` | `/bilder/import/{token}/verwerfen` | `anh_manage_media` |
 | `GET` | `/videos` | `anh_view` |
 | `POST` | `/videos` | `anh_manage_studio` |
 | `GET` | `/videos/{id}` | `anh_view` |
@@ -199,6 +209,8 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/mitarbeiter/{id}/status` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/aussehen` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/bild` | `anh_manage_staff` |
+| `GET` | `/redaktion/mitarbeiter/{id}/schreiben` | `anh_view` |
+| `POST` | `/redaktion/mitarbeiter/{id}/schreiben` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/figur` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/herkunft` | `anh_manage_staff` |
 | `POST` | `/redaktion/mitarbeiter/{id}/ablage` | `anh_manage_staff` |

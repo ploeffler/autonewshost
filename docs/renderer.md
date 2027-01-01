@@ -13,6 +13,10 @@ Vorbereitete **Eilmeldungen** warten nicht: Jeder Weg wird sofort einmal versuch
 
 Der **Avatar-Dienst** (ab Werk aus, mitgeliefert für fal.ai) kommt vor beiden, wenn er eingerichtet ist. Kann er eine Folge nicht machen (ein Satz zu lang, kein Bild, keine Stimme, zu teuer), übernimmt der nächste Weg sofort. Er macht die Folge aus einzelnen Clips und prüft jeden. Für einen misslungenen Clip läuft das Standbild mit demselben Ton; bezahlte Bestellungen wiederholt er nur auf Klick. Einzelheiten: [avatare.md](avatare.md).
 
+## Lange Folgen in Abschnitten
+
+Eine lange Folge wird in bis zu vier Abschnitte geteilt, und jeder Abschnitt läuft in einer eigenen Conversation unter „Video“. Das Zusammensetzen läuft ebenfalls unter „Video“. Jeder Abschnitt bekommt `--part`, `--first` und `--last` (siehe [worker.md](worker.md)); „Video“ setzt die fertigen Teile mit `anh-render join` zusammen. Ist der Zustand eines Abschnitts nach einem Neustart des Plugins weg, gilt die Folge als gescheitert; ein halbfertiger Abschnitt wird nicht wieder aufgenommen. Ein Abschnitt, der keine Datei liefert, wird als solcher gemeldet. Die Zahl der gleichzeitig laufenden Sitzungen bleibt bei zwei.
+
 ## Mehrere Sprecher
 
 Eine Folge, in der mehrere Personen sprechen, geht nur an Wege, die jeder eine eigene Stimme geben: heute **openhands** und der Avatar-Dienst, wenn sein Treiber fertigen Ton annimmt (fal.ai). **local** bekommt sie nicht. Ist kein passender Weg verfügbar, wartet die Folge, und der Auftrag nennt den Grund (`local: only makes episodes with one speaker`).

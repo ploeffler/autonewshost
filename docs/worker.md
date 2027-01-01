@@ -15,6 +15,18 @@ python3 anh-render.py job.json --out work --zip episode.zip --progress progress.
 
 Fehler stehen als eine Zeile auf stderr (`anh-render: …`), Exit-Code 1 (Auftrag oder Werkzeug) bzw. 2 (Python-Paket fehlt).
 
+## Lange Folgen: Abschnitte und Zusammensetzen
+
+Ein langer Auftrag lässt sich in Abschnitten rendern und danach zusammensetzen. Beides braucht dieselbe `job.json`:
+
+```bash
+python3 anh-render.py job.json --out work --part 1/2 --first 0 --last 3 --zip teil-1.zip
+python3 anh-render.py job.json --out work --part 2/2 --first 4 --last 7 --zip teil-2.zip
+python3 anh-render.py join job.json --parts teil-1.zip teil-2.zip --out fertig --zip episode.zip
+```
+
+`--part` ist die Nummer und die Zahl der Abschnitte (`1/2`), `--first` und `--last` sind der erste und der letzte Block, von 0 gezählt; ohne beide bricht der Aufruf mit „A section needs --first and --last.“ ab. `join` nimmt die Abschnitte in der Reihenfolge, in der sie aneinander gehören, und schreibt die ganze Folge samt Untertiteln und `result.json`.
+
 ## Eingabe: `job.json`
 
 Beispiel: [`worker/examples/job.de.json`](../worker/examples/job.de.json). Unbekannte Felder werden ignoriert.

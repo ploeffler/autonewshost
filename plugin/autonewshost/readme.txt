@@ -48,7 +48,9 @@ Requirements:
 
 The collecting and checking came from the plugin Cross-Source Fact Check. That plugin is not required. If it is still active, this part of Autonewshost rests; its data can be taken over under AutoNewsHost > Maintenance > Migration.
 
-The interface is in English and German; the news part, including its new texts, also exists in 22 more languages, machine translated, while texts outside the news part stay English there. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
+The interface is in English and German; 22 more languages follow, machine translated, with the whole news part, its new texts and every text new since 1.5. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
+
+What is translated, and what is not: German is complete in all three files (5,709 texts). Each of the 22 machine translated languages has 2,382 of 5,709: the whole news part, its new texts, and all 556 texts new since 1.5 outside the news part. The remaining 3,327 texts, which are older than 1.6, still appear in English there and fall back to English. That gap is named here on purpose: nothing is claimed that is not in the files.
 
 == External services ==
 
@@ -136,6 +138,22 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 3. Costs and limits per show.
 
 == Changelog ==
+
+= 1.6.5 =
+* Sections of an episode: a long episode is rendered in up to four sections, each in its own conversation under "Video", and joined in "Video". The scripts take `--part`, `--first`, `--last`, and `join` joins the parts.
+* Three fixed conversations per station: "Check", "Write" and "Video". Initializing creates the sandbox and starts "Check"; "Write" and "Video" start with their first task on the same sandbox. A list shows the last jobs with their conversation, and one button removes the conversation and the working folder of that one job. Nothing is deleted on its own.
+* Counter research with limits: searches per story and day, an amount per story and day, and an amount for the whole site per day, each empty or 0 for no limit. The page shows today's searches and cost, and the hint at a story links the limit that blocks it.
+* The writing model can be chosen per newsroom and per show; without an own choice the newsroom's counts, without that the one under "Connections".
+* Video ways per newsroom, with a default per show.
+* Assistant "Create studio": from a description to all scenes, with surfaces in the studio picture instead of selection lists. Places, sizes and the saved values are unchanged; the video looks as before.
+* "Create anchor" takes several own pictures or a ZIP, checks them, names what is still missing and allows a trial in the studio.
+* Common picture import for studio and person: several pictures or a ZIP, checked, assigned by their file names (`desk.png` becomes the desk), shown as a preview and taken over only then. Nothing is taken over unchecked.
+* Wardrobe and outfit assistant for presenters.
+* The connector check names the reason: the status number and the words of the server, one retry at 429 and 5xx, and it ends the session. A tool call is never repeated.
+* Tests: the WP suite, PHPCS and the worker tests run in parallel, so a check takes minutes instead of three quarters of an hour.
+* Translations: the template (`.pot`) is rebuilt and holds 5,709 texts (1.6: 5,317), 308 of them new since 1.6. German is complete in `de_DE`, `de_AT` and `de_DE_formal` (5,709 each). Each of the 22 machine translated languages has 2,382 of 5,709: the whole news part, all new texts, and every one of the 556 texts that are new since 1.5. The 3,327 texts older than 1.6 still appear in English there, and an e-mail in one of those languages arrives in English. The `.mo` files are built with GNU `msgfmt` and the JSON files are renewed, so every text in a `.po` is in the `.mo` too.
+* Documentation up to date: REST interface, privacy page, languages, this readme, and the acceptance for 1.6.5 in `docs/abnahme-1.6.5.md`.
+* Not yet checked against the real services: the sections of a long episode with a real render, the video ways of a newsroom at a live service, the counter research limits with a real search, the studio assistant and the picture import with a paid order or a real ZIP, the wardrobe and outfit assistant, and the writing model at a live service. Those hand checks follow after Peter's release.
 
 = 1.6 =
 * A second way for videos: the render scripts run in a sandbox at Anthropic or OpenAI, for sites without FFmpeg. Both ways are off by default and marked as untested in the settings, the documentation and this list; the paid trial of about one dollar follows with Peter's own yes, at the latest after the release.
