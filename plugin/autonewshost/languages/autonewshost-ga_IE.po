@@ -3837,11 +3837,11 @@ msgstr "Airgeadra sábháilte."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:668
 msgid "Each amount must be a number from 0 to 1000. Nothing was saved."
-msgstr ""
+msgstr "Caithfidh gach suim a bheith ina huimhir ó 0 go 1000. Níor sábháladh aon rud."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:705
 msgid "Limits of the counter research saved."
-msgstr ""
+msgstr "Teorainneacha an fhriththaighde sábháilte."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:735
 msgid "Key and rights checked."
@@ -4013,11 +4013,11 @@ msgstr "Cruthaíodh bosca gainimh %1$s agus comhrá %2$s ancaire."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1029
 msgid "Nothing deleted: the job is unknown or its conversation and folder are not reachable right now."
-msgstr ""
+msgstr "Níor scriosadh aon rud: tá an tasc anaithnid nó níl a chomhrá agus a fhillteán inrochtana faoi láthair."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1031
 msgid "Conversation and working folder of the job are gone."
-msgstr ""
+msgstr "Tá comhrá agus fillteán oibre an taisc imithe."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:1068
@@ -4484,7 +4484,7 @@ msgstr "Saor in aisce faoi láthair. Is féidir leis an soláthraí é sin a ath
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2028
 msgid "OpenHands: sandbox and its three conversations"
-msgstr ""
+msgstr "OpenHands: sandbox agus a thrí chomhrá"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2031
 msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
@@ -4492,13 +4492,13 @@ msgstr "Cuir isteach an eochair agus sábháil. A luaithe a ghlacann OpenHands l
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2033
 msgid "Not initialized yet. Initializing creates a sandbox and starts the conversation \"Check\" on it. \"Write\" and \"Video\" start with their first task on the same sandbox."
-msgstr ""
+msgstr "Níl sé tosaithe fós. Cruthaíonn an tosú sandbox agus tosaíonn sé an comhrá „Check” air. Tosaíonn „Write” agus „Video” lena gcéad tasc ar an sandbox céanna."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:2037
 #, php-format
 msgid "Sandbox %s."
-msgstr ""
+msgstr "Sandbox %s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2040
 msgid "Open in OpenHands"
@@ -4507,12 +4507,12 @@ msgstr "Oscail in OpenHands"
 #: src/Newsdesk/Admin/ConnectionsPage.php:2052
 #, php-format
 msgid "%s: not started yet"
-msgstr ""
+msgstr "%s: níl sé tosaithe fós"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2054
 #, php-format
 msgid "%1$s: %2$s, %3$d task(s) so far"
-msgstr ""
+msgstr "%1$s: %2$s, %3$d tasc go dtí seo"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2071
 msgid "Warm-up at run start:"
@@ -4528,7 +4528,7 @@ msgstr "An iarracht dheireanach ag %s UTC."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2085
 #, php-format
 msgid "%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run."
-msgstr ""
+msgstr "Tá %1$s ag fanacht le freagra ó %2$s UTC. Fad a bhíonn sé ag fanacht, ní sheoltar dara tasc chuige; tógann an chéad rith eile freagra déanach."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2100
 #: assets/redaktion/annahme.js:380
@@ -4555,21 +4555,21 @@ msgstr "atógáil"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2111
 msgid "Conversations of earlier jobs"
-msgstr ""
+msgstr "Comhráite tascanna níos luaithe"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2112
 msgid "The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands."
-msgstr ""
+msgstr "Na tascanna deireanacha a thosaigh an breiseán seo, gach ceann lena chomhrá. Ní scriostar aon rud as féin: baineann an cnaipe an comhrá agus fillteán oibre an taisc sin amháin. Baintear comhráite níos sine ag OpenHands."
 
 #. translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time
 #: src/Newsdesk/Admin/ConnectionsPage.php:2118
 #, php-format
 msgid "%1$s, job %2$s (%3$s, %5$s): conversation %4$s"
-msgstr ""
+msgstr "%1$s, tasc %2$s (%3$s, %5$s): comhrá %4$s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2121
 msgid "One of the three fixed conversations: kept."
-msgstr ""
+msgstr "Ceann de na trí chomhrá sheasta: coinnítear é."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
@@ -4967,45 +4967,45 @@ msgstr "Sábháil airgeadra"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2683
 msgid "Limits of the counter research"
-msgstr ""
+msgstr "Teorainneacha an fhriththaighde"
 
 #. translators: 1: searches today, 2: amount today (approx.)
 #: src/Newsdesk/Admin/ConnectionsPage.php:2687
 #, php-format
 msgid "Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story."
-msgstr ""
+msgstr "Inniu: %1$d cuardach, %2$s san iomlán le haghaidh cuardaigh agus téacsanna alt (measta, tiontaithe ó dholair SAM). Folamh nó 0 = gan teorainn; tá a theorainn féin ag gach seomra nuachta, agus ag gach scéal freisin."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2695
 msgid "Searches per story and day"
-msgstr ""
+msgstr "Cuardaigh in aghaidh an scéil agus an lae"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2698
 msgid "0 = no limit. Only administrators reach this field."
-msgstr ""
+msgstr "0 = gan teorainn. Ní bhaineann ach riarthóirí an réimse seo amach."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2702
 #, php-format
 msgid "Amount per story and day in %s"
-msgstr ""
+msgstr "Suim in aghaidh an scéil agus an lae in %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2705
 msgid "Empty or 0 = no limit."
-msgstr ""
+msgstr "Folamh nó 0 = gan teorainn."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2709
 #, php-format
 msgid "Amount of the whole website per day in %s"
-msgstr ""
+msgstr "Suim an tsuímh iomláin in aghaidh an lae in %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2712
 msgid "Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom."
-msgstr ""
+msgstr "Folamh nó 0 = gan teorainn. Cuirtear i bhfeidhm é de bhreis ar shuim gach scéil agus gach seomra nuachta."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2716
 msgid "Save limits"
-msgstr ""
+msgstr "Sábháil teorainneacha"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2726
 msgid "External services"
@@ -6405,11 +6405,11 @@ msgstr "Claude: níl aon bhloc téacs sa fhreagra."
 #: src/Newsdesk/AI/OpenAICompatible.php:433
 #, php-format
 msgid "The list of models could not be read (HTTP %d)."
-msgstr ""
+msgstr "Níorbh fhéidir liosta na múnlaí a léamh (HTTP %d)."
 
 #: src/Newsdesk/AI/Anthropic.php:503
 msgid "The account named no models."
-msgstr ""
+msgstr "Níor ainmnigh an cuntas aon mhúnla."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Anthropic.php:519
@@ -6419,7 +6419,7 @@ msgstr "Eochair bailí, múnla %s ar fáil."
 
 #: src/Newsdesk/AI/Base.php:139
 msgid "This connection has no list of models; the model is typed in under \"Connections\"."
-msgstr ""
+msgstr "Níl liosta múnlaí ag an nasc seo; clóscríobhtar an múnla faoi „Naisc”."
 
 #: src/Newsdesk/AI/Base.php:325
 #: src/Newsdesk/Connections/Gate.php:73
@@ -6507,15 +6507,15 @@ msgstr "freastalaí gan rochtain"
 
 #: src/Newsdesk/AI/Connectors.php:433
 msgid "the service is slowing down, try again later"
-msgstr ""
+msgstr "tá an tseirbhís ag moilliú, triail arís níos déanaí"
 
 #: src/Newsdesk/AI/Connectors.php:435
 msgid "the service is disturbed"
-msgstr ""
+msgstr "tá an tseirbhís suaite"
 
 #: src/Newsdesk/AI/Connectors.php:437
 msgid "the server does not know the session any more"
-msgstr ""
+msgstr "ní aithníonn an freastalaí an seisiún a thuilleadh"
 
 #: src/Newsdesk/AI/Connectors.php:439
 msgid "answer is no tool list"
@@ -6665,7 +6665,7 @@ msgstr "Olama: freagra folamh."
 #: src/Newsdesk/AI/Ollama.php:286
 #: src/Newsdesk/AI/OpenAICompatible.php:465
 msgid "The server named no models."
-msgstr ""
+msgstr "Níor ainmnigh an freastalaí aon mhúnla."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Ollama.php:300
@@ -6764,7 +6764,7 @@ msgstr "Freastalaí insroichte, ach níl múnla %s á thairiscint."
 
 #: src/Newsdesk/AI/OpenAICompatible.php:420
 msgid "No address entered."
-msgstr ""
+msgstr "Níor iontráladh aon seoladh."
 
 #. translators: %d: number of models
 #: src/Newsdesk/AI/OpenAICompatible.php:476
@@ -7013,7 +7013,7 @@ msgstr "OpenHands: theip ar dhúiseacht an bhosca gainimh (HTTP %d)."
 
 #: src/Newsdesk/AI/OpenHands.php:1251
 msgid "OpenHands: the conversation is gone. Please initialize again."
-msgstr ""
+msgstr "OpenHands: tá an comhrá imithe. Tosaigh arís."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1255
@@ -7035,7 +7035,7 @@ msgstr "OpenHands: gan freagra agus gan comhartha beatha ar feadh %d nóiméad. 
 
 #: src/Newsdesk/AI/OpenHands.php:1763
 msgid "OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations."
-msgstr ""
+msgstr "Scríobhann OpenHands le múnla a chomhrá, ní le múnla tasc aonair. Roghnaítear an múnla leis na comhráite."
 
 #: src/Newsdesk/AI/OpenHands.php:1772
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7057,13 +7057,13 @@ msgstr "OpenHands: ní thugann an freastalaí seoladh don bhosca gainimh."
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:90
 msgid "OpenHands: the conversation \"Video\" is missing. Please initialize again."
-msgstr ""
+msgstr "OpenHands: tá comhrá „Video” ar iarraidh. Tosaigh arís."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHandsJobs.php:126
 #, php-format
 msgid "OpenHands: sending to the section failed (HTTP %d)."
-msgstr ""
+msgstr "OpenHands: theip ar sheoladh chuig an alt (HTTP %d)."
 
 #. translators: %s: model, or "the account default"
 #: src/Newsdesk/AI/OpenHandsJobs.php:187
@@ -7159,11 +7159,11 @@ msgstr "Ag fanacht: tá an iomarca seisiún OpenHands ag rith."
 
 #: src/Newsdesk/Api/Jobs.php:397
 msgid "Waiting: the conversation \"Video\" is still working on an earlier job."
-msgstr ""
+msgstr "Ag fanacht: tá comhrá „Video” fós ag obair ar thasc níos luaithe."
 
 #: src/Newsdesk/Api/Jobs.php:400
 msgid "Waiting: too many sections of an episode are running."
-msgstr ""
+msgstr "Ag fanacht: tá an iomarca alt de eipeasóid ag rith."
 
 #: src/Newsdesk/Api/Jobs.php:1106
 msgid "\"Use for videos\" is switched off at the OpenHands connection."
@@ -7314,19 +7314,19 @@ msgstr "Ar siúl"
 
 #: src/Newsdesk/Check/ResearchLimits.php:57
 msgid "The limit of searches per story and day is used up."
-msgstr ""
+msgstr "Tá teorainn na gcuardach in aghaidh an scéil agus an lae ídithe."
 
 #: src/Newsdesk/Check/ResearchLimits.php:59
 msgid "The amount for search and article texts of one story per day is used up."
-msgstr ""
+msgstr "Tá suim an chuardaigh agus théacsanna alt scéil amháin in aghaidh an lae ídithe."
 
 #: src/Newsdesk/Check/ResearchLimits.php:61
 msgid "The amount for search and article texts of this newsroom per day is used up."
-msgstr ""
+msgstr "Tá suim an chuardaigh agus théacsanna alt an tseomra nuachta seo in aghaidh an lae ídithe."
 
 #: src/Newsdesk/Check/ResearchLimits.php:63
 msgid "The amount for search and article texts of the whole website per day is used up."
-msgstr ""
+msgstr "Tá suim an chuardaigh agus théacsanna alt an tsuímh iomláin in aghaidh an lae ídithe."
 
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
@@ -7553,15 +7553,15 @@ msgstr "Dhiúltaigh an freastalaí don chomhartha."
 
 #: src/Newsdesk/Connectors/Admin.php:387
 msgid "The service is slowing down. Try again later."
-msgstr ""
+msgstr "Tá an tseirbhís ag moilliú. Triail arís níos déanaí."
 
 #: src/Newsdesk/Connectors/Admin.php:389
 msgid "The service is disturbed."
-msgstr ""
+msgstr "Tá an tseirbhís suaite."
 
 #: src/Newsdesk/Connectors/Admin.php:391
 msgid "The server does not know the session or the address any more."
-msgstr ""
+msgstr "Ní aithníonn an freastalaí an seisiún ná an seoladh a thuilleadh."
 
 #: src/Newsdesk/Connectors/Admin.php:393
 msgid "The server is not reachable."
@@ -9213,7 +9213,7 @@ msgstr "Figiúirí laethúla in aghaidh na foinse. Off de réir réamhshocraithe
 #: src/Newsdesk/Mcp/Client.php:123
 #, php-format
 msgid "The connector did not accept the connection (HTTP %d)."
-msgstr ""
+msgstr "Níor ghlac an cónascaire leis an nasc (HTTP %d)."
 
 #: src/Newsdesk/Mcp/Client.php:202
 msgid "The connector returned no tool list."
@@ -9231,43 +9231,43 @@ msgstr "Níor tháinig aon toradh ar an gcónascaire."
 #: src/Newsdesk/Mcp/Client.php:276
 #, php-format
 msgid "The connector answer cannot be read (HTTP %d)."
-msgstr ""
+msgstr "Ní féidir freagra an chónascaire a léamh (HTTP %d)."
 
 #. translators: %s: what the server said
 #: src/Newsdesk/Mcp/Client.php:282
 #, php-format
 msgid "The connector refused the request: %s"
-msgstr ""
+msgstr "Dhiúltaigh an cónascaire don iarratas: %s"
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:308
 #, php-format
 msgid "The connector rejected the token (HTTP %d)."
-msgstr ""
+msgstr "Dhiúltaigh an cónascaire don chomhartha (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:312
 #, php-format
 msgid "The service is slowing down (HTTP %d): it asks for fewer calls. Try again later."
-msgstr ""
+msgstr "Tá an tseirbhís ag moilliú (HTTP %d): iarrann sí níos lú glaonna. Triail arís níos déanaí."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:316
 #, php-format
 msgid "The service is disturbed (HTTP %d)."
-msgstr ""
+msgstr "Tá an tseirbhís suaite (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:320
 #, php-format
 msgid "The server does not know this session or this address any more (HTTP %d)."
-msgstr ""
+msgstr "Ní aithníonn an freastalaí an seisiún seo ná an seoladh seo a thuilleadh (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:324
 #, php-format
 msgid "The connector answered with HTTP %d."
-msgstr ""
+msgstr "D'fhreagair an cónascaire le HTTP %d."
 
 #: src/Newsdesk/Mcp/Loop.php:65
 msgid "No tools are available."
