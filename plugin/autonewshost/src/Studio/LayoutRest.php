@@ -55,6 +55,12 @@ final class LayoutRest extends Controller {
 		if ( ! $studio ) {
 			return self::missing();
 		}
+		foreach ( Repository::shows_of( $id ) as $used ) {
+			$room = (int) $used['newsroom_id'];
+			if ( null !== NewsroomGuard::deny( $actor, Capabilities::VIEW, $room ) ) {
+				return self::forbidden();
+			}
+		}
 		$edit     = $id > 0
 			? null === StudioActions::deny( $actor, $id )
 			: null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STUDIO, null );
