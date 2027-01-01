@@ -1627,6 +1627,12 @@
 				member.can.edit && presenter && member.figure && el( DigitalFigure, { member, onSaved: setChanged } ),
 				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && HAS_ANCHOR && el( Section, { title: __( 'LoRA', 'autonewshost' ) }, el( api.anchor.Lora, { member, onSaved: setChanged } ) ),
+				// From anchor.js: the wardrobe and the outfit assistant.
+				member.can.edit && presenter && HAS_ANCHOR && el(
+					Section,
+					{ title: __( 'Wardrobe', 'autonewshost' ), intro: __( 'Outfits of this person. A picture of clothes becomes an outfit that is used again and costs nothing.', 'autonewshost' ) },
+					el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', href: link( 'anchor', 'garderobe', member.id ) }, __( 'Add an outfit', 'autonewshost' ) ) )
+				),
 				member.can.edit && presenter && el( Avatar, { member, figures: choices.data.figures, byService: choices.data.lips_by_service, onSaved: setChanged } ),
 				HAS_START && member.shows.length > 0 && el(
 					Section,

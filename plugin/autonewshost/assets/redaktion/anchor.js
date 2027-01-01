@@ -174,6 +174,7 @@
 		cut: __( 'Cut from the overview', 'autonewshost' ),
 		upload: __( 'Own picture', 'autonewshost' ),
 		member: __( 'Present picture', 'autonewshost' ),
+		wardrobe: __( 'From the wardrobe', 'autonewshost' ),
 	};
 	const formats = [
 		{ value: 'landscape', label: __( 'Landscape, 16:9', 'autonewshost' ) },
@@ -1081,6 +1082,13 @@
 			el( Gallery, { wizard, title: __( 'Picture of the person', 'autonewshost' ), kinds: [ 'outfit' ] } ),
 			el(
 				Part,
+				{ title: __( 'From the wardrobe', 'autonewshost' ) },
+				el( 'p', { className: 'anh-an-soft' }, __( 'An outfit that is in the wardrobe costs nothing and is used again. Pictures from the wardrobe are among the pictures above and can be chosen for a show.', 'autonewshost' ) ),
+				draft.member && el( Button, { variant: 'secondary', href: link( AREA, 'garderobe', draft.member.id ) }, __( 'Add an outfit with a picture of clothes', 'autonewshost' ) ),
+				! draft.member && el( 'p', { className: 'anh-r-note' }, __( 'The wardrobe opens as soon as the person is in the team, in the last step.', 'autonewshost' ) )
+			),
+			el(
+				Part,
 				{ title: __( 'Clothes per show', 'autonewshost' ) },
 				el( 'p', { className: 'anh-an-soft' }, __( 'Without a choice, a show uses the picture of the person.', 'autonewshost' ) ),
 				draft.shows.length === 0 && el( 'p', { className: 'anh-r-empty' }, __( 'This newsroom has no show yet.', 'autonewshost' ) ),
@@ -1341,6 +1349,359 @@
 		);
 	}
 
+	/* Wardrobe and outfit assistant. */
+
+	const occasions = {
+		alltag: __( 'Everyday', 'autonewshost' ),
+		festlich: __( 'Festive', 'autonewshost' ),
+		ernst: __( 'Serious', 'autonewshost' ),
+		sommer: __( 'Summer', 'autonewshost' ),
+		winter: __( 'Winter', 'autonewshost' ),
+	};
+
+	const ways = {
+		reihe: __( 'One after the other', 'autonewshost' ),
+		zufall: __( 'At random, never twice in a row', 'autonewshost' ),
+		anlass: __( 'By the occasion', 'autonewshost' ),
+	};
+
+	const WARDROBE = REST + '/garderobe/';
+
+	/*
+	 * The wardrobe of one person. Every request that changes something answers with the whole
+	 * wardrobe; `ask` only asks, for the price. While an outfit is being made, the page looks again.
+	 */
+	function useWardrobe( member ) {
+		const [ state, setState ] = useState( null );
+		const [ failure, setFailure ] = useState( null );
+		const load = () => wp.apiFetch( { path: WARDROBE + member } ).then( ( answer ) => {
+			setState( answer );
+			setFailure( null );
+		}, setFailure );
+		const send = async ( part, data = {}, method = 'POST' ) => {
+			const answer = data instanceof window.FormData
+				? await wp.apiFetch( { path: WARDROBE + member + part, method: 'POST', body: data } )
+				: await wp.apiFetch( { path: WARDROBE + member + part, method, data } );
+			setState( answer );
+			return answer;
+		};
+		const ask = ( part, data = {} ) => wp.apiFetch( { path: WARDROBE + member + part, method: 'POST', data } );
+		useEffect( () => {
+			load().catch( () => {} ); // The page shows the failure.
+		}, [ member ] );
+		const working = Boolean( state && state.orders.some( ( order ) => order.open ) );
+		useEffect( () => {
+			if ( ! working ) {
+				return undefined;
+			}
+			let stopped = false;
+			let timer;
+			const look = async () => {
+				await load().catch( () => {} ); // The next look may succeed.
+				if ( ! stopped ) {
+					timer = setTimeout( look, POLL );
+				}
+			};
+			timer = setTimeout( look, POLL );
+			return () => {
+				stopped = true;
+				clearTimeout( timer );
+			};
+		}, [ working ] );
+		return { state, failure, reload: load, send, ask };
+	}
+
+	/* A picture of clothes, one at a time; the chosen one is described and becomes an outfit. */
+	function OutfitTemplates( { wardrobe, chosen, onChoose } ) {
+		const { state, send } = wardrobe;
+		const [ file, setFile ] = useState( null );
+		const [ confirmed, setConfirmed ] = useState( false );
+		const [ round, setRound ] = useState( 0 );
+		const [ busy, run ] = useClick();
+		const upload = () =>
+			run( async () => {
+				const body = new window.FormData();
+				body.append( 'file', file );
+				body.append( 'confirmed', '1' );
+				await send( '/hochladen', body );
+				setFile( null );
+				setRound( round + 1 );
+			} );
+		return el(
+			Part,
+			{ title: __( 'Picture of the clothes', 'autonewshost' ), first: true },
+			el( 'p', { className: 'anh-an-soft' }, __( 'A product photo, a piece of clothing on a hanger or a photo of somebody wearing it. The picture is a template: it never appears in a show and can be deleted afterwards.', 'autonewshost' ) ),
+			state.templates.length === 0 && el( 'p', { className: 'anh-r-empty' }, __( 'There is no picture of clothes yet.', 'autonewshost' ) ),
+			state.templates.length > 0 && el(
+				'ul',
+				{ className: 'anh-an-grid' },
+				state.templates.map( ( entry ) =>
+					el(
+						'li',
+						{ key: entry.id },
+						el(
+							'div',
+							{ className: 'anh-an-tile' + ( entry.id === chosen ? ' is-chosen' : '' ) },
+							el( 'img', { src: entry.url, alt: '', loading: 'lazy' } ),
+							el(
+								'span',
+								{ className: 'anh-an-text' },
+								entry.id === chosen
+									? el( 'strong', null, __( 'Chosen', 'autonewshost' ) )
+									: el( Button, { variant: 'secondary', onClick: () => onChoose( entry.id ) }, __( 'Describe this one', 'autonewshost' ) ),
+								el( Button, { variant: 'tertiary', isDestructive: true, isBusy: busy, 'aria-disabled': busy, onClick: () => run( () => send( '/vorlage/' + entry.id, {}, 'DELETE' ) ) }, __( 'Delete the picture', 'autonewshost' ) )
+							)
+						)
+					)
+				)
+			),
+			el(
+				'details',
+				null,
+				el( 'summary', null, __( 'Add a picture of clothes', 'autonewshost' ) ),
+				el(
+					'div',
+					{ className: 'anh-an-fold' },
+					el( 'input', { key: round, type: 'file', accept: 'image/jpeg,image/png,image/webp', 'aria-label': __( 'Picture of the clothes', 'autonewshost' ), onChange: ( event ) => setFile( event.target.files[ 0 ] || null ) } ),
+					el( CheckboxControl, { ...plain, label: __( 'I have the rights to this picture. It shows no real person, or that person has agreed.', 'autonewshost' ), checked: confirmed, onChange: setConfirmed } ),
+					el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', disabled: ! file || ! confirmed, isBusy: busy, 'aria-disabled': busy, onClick: upload }, __( 'Upload', 'autonewshost' ) ) )
+				)
+			)
+		);
+	}
+
+	/* The fields of the description, as the AI found them; every one of them can be changed. */
+	function OutfitFields( { fields, onChange } ) {
+		const labels = [
+			[ 'pieces', __( 'Garments', 'autonewshost' ) ],
+			[ 'cut', __( 'Cut', 'autonewshost' ) ],
+			[ 'colours', __( 'Colours', 'autonewshost' ) ],
+			[ 'material', __( 'Material', 'autonewshost' ) ],
+			[ 'pattern', __( 'Pattern', 'autonewshost' ) ],
+			[ 'jewellery', __( 'Jewellery', 'autonewshost' ) ],
+		];
+		return el(
+			'div',
+			{ className: 'anh-an-field' },
+			labels.map( ( [ name, label ] ) => el( TextControl, { ...control, key: name, label, value: fields[ name ] || '', onChange: ( value ) => onChange( { ...fields, [ name ]: value } ) } ) )
+		);
+	}
+
+	/* The outfit assistant: describe, transfer, compare, into the wardrobe. */
+	function Outfit( { wardrobe } ) {
+		const { state, send, ask } = wardrobe;
+		const [ template, setTemplate ] = useState( 0 );
+		const [ fields, setFields ] = useState( null );
+		const [ read, setRead ] = useState( false );
+		const [ description, setDescription ] = useState( '' );
+		const [ correction, setCorrection ] = useState( '' );
+		const [ logos, setLogos ] = useState( false );
+		const [ price, setPrice ] = useState( null );
+		const [ name, setName ] = useState( '' );
+		const [ occasion, setOccasion ] = useState( state.occasions[ 0 ] );
+		const [ shows, setShows ] = useState( [] );
+		const [ busy, run ] = useClick();
+		const number = useRef( uuid() );
+		const wanted = JSON.stringify( [ template, description, logos ] );
+		useEffect( () => {
+			setPrice( null );
+			if ( ! template || '' === description.trim() ) {
+				return undefined;
+			}
+			let stopped = false;
+			ask( '/preis', { template, description, logos } ).then(
+				( answer ) => ! stopped && setPrice( answer ),
+				( error ) => ! stopped && setPrice( { usd: null, refusal: errorText( error ) } )
+			);
+			return () => {
+				stopped = true;
+			};
+		}, [ wanted ] );
+		const chosen = state.templates.find( ( entry ) => entry.id === template );
+		const made = state.orders.filter( ( order ) => order.template === template && order.image > 0 );
+		const result = made.length ? made[ 0 ] : null;
+		const running = state.orders.find( ( order ) => order.open );
+		const ready = price && price.usd !== null && ! price.refusal && ! running;
+		const describe = () =>
+			run( async () => {
+				const answer = await send( '/beschreiben', { template } );
+				setFields( answer.fields );
+				setRead( answer.read );
+				if ( answer.fields.description ) {
+					setDescription( answer.fields.description );
+				}
+				if ( answer.note ) {
+					notify( answer.note );
+				}
+			} );
+		const order = () =>
+			run( async () => {
+				try {
+					// After a lost answer the same number finds the same order.
+					await send( '/bild', { id: number.current, template, description, logos, usd: price.usd } );
+					number.current = uuid();
+				} catch ( error ) {
+					setPrice( null );
+					throw error;
+				}
+			} );
+		const keep = () =>
+			run( () =>
+				send( '/speichern', {
+					name,
+					description,
+					occasion,
+					shows,
+					image: result ? result.image : 0,
+					source: template,
+				} ).then( () => {
+					setName( '' );
+					setShows( [] );
+				} )
+			);
+		const hints = fields && fields.hints ? fields.hints : [];
+		return el(
+			Fragment,
+			null,
+			el( OutfitTemplates, { wardrobe, chosen: template, onChoose: setTemplate } ),
+			chosen && el(
+				Part,
+				{ title: __( 'Describe the clothes', 'autonewshost' ) },
+				el( 'img', { className: 'anh-an-look', src: chosen.url, alt: __( 'Picture of the clothes', 'autonewshost' ) } ),
+				el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: describe }, __( 'Let the AI describe the clothes, free of charge', 'autonewshost' ) ) ),
+				el( 'p', { className: 'anh-an-soft' }, __( 'If the AI connection cannot look at pictures, write the description yourself. Only the clothes are taken over, never a face, hair or a room.', 'autonewshost' ) ),
+				fields && el( OutfitFields, { fields, onChange: setFields } ),
+				fields && ! read && el( 'p', { className: 'anh-r-note' }, __( 'The AI connection cannot look at pictures.', 'autonewshost' ) ),
+				el( TextareaControl, { ...plain, label: __( 'Description of the clothes', 'autonewshost' ), help: __( 'This text goes to the picture model. English works best. Only the clothes change, the face stays.', 'autonewshost' ), rows: 4, maxLength: state.limits.field, value: description, onChange: setDescription } ),
+				fields && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'tertiary', onClick: () => setDescription( [ fields.pieces, fields.cut, fields.colours, fields.material, fields.pattern, fields.jewellery ].filter( Boolean ).join( ', ' ) ) }, __( 'Take everything into the description', 'autonewshost' ) ) ),
+				hints.length > 0 && el( 'div', null, el( 'p', { className: 'anh-an-soft' }, __( 'For the video:', 'autonewshost' ) ), hints.map( ( hint ) => el( 'p', { key: hint, className: 'anh-r-note' }, hint ) ) ),
+				el( CheckboxControl, { ...plain, label: __( 'I have the rights to logos and lettering in this outfit.', 'autonewshost' ), help: __( 'Without this, logos, lettering and emblems are left out.', 'autonewshost' ), checked: logos, onChange: setLogos } )
+			),
+			chosen && description.trim() !== '' && el(
+				Part,
+				{ title: __( 'Transfer to the person', 'autonewshost' ) },
+				el( 'p', { className: 'anh-an-soft' }, __( 'The first picture is the person, the second the clothes. Only the clothes are taken over, never face, hair, body, pose or room.', 'autonewshost' ) ),
+				el( 'div', { role: 'status' }, ! price && el( 'p', { className: 'anh-an-soft' }, __( 'Asking for the price …', 'autonewshost' ) ), price && price.usd !== null && el( 'p', { className: 'anh-an-price' }, sprintf( __( 'This outfit costs %s.', 'autonewshost' ), dollars( price.usd ) ) ), price && price.refusal && el( 'p', { className: 'anh-r-note is-error' }, price.refusal ) ),
+				! state.connected && el( 'p', { className: 'anh-r-note' }, __( 'There is no connection to fal. An administrator can set one up.', 'autonewshost' ) ),
+				running && el( Working, { running: isWorking( running.state ) }, states[ running.state ] || states.running ),
+				! running && el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', disabled: ! ready, isBusy: busy, 'aria-disabled': busy, onClick: order }, __( 'Make the outfit', 'autonewshost' ) ) ),
+				state.orders.filter( ( order ) => order.template === template && ( order.state === 'failed' || order.state === 'unclear' ) ).map( ( order ) => el( 'p', { key: order.id, className: 'anh-r-note is-error' }, states[ order.state ], order.error && ' ' + order.error ) )
+			),
+			result && el(
+				Part,
+				{ title: __( 'Compare', 'autonewshost' ) },
+				el(
+					'ul',
+					{ className: 'anh-an-ways' },
+					[
+						[ state.member.url, __( 'Until now', 'autonewshost' ) ],
+						[ chosen.url, __( 'Template', 'autonewshost' ) ],
+						[ result.url, __( 'Result', 'autonewshost' ) ],
+					].map( ( [ url, label ] ) => el( 'li', { key: label }, el( 'img', { className: 'anh-an-look', src: url, alt: label } ), el( 'strong', null, label ) ) )
+				),
+				el( TextControl, { ...control, label: __( 'One sentence to correct it', 'autonewshost' ), help: __( 'It is added to the description; the next picture costs again and shows its price first.', 'autonewshost' ), value: correction, onChange: setCorrection } ),
+				el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'tertiary', disabled: '' === correction.trim(), onClick: () => { setDescription( description + ' ' + correction.trim() ); setCorrection( '' ); } }, __( 'Take the correction into the description', 'autonewshost' ) ) )
+			),
+			result && el(
+				Part,
+				{ title: __( 'Into the wardrobe', 'autonewshost' ) },
+				el( TextControl, { ...control, label: __( 'Name', 'autonewshost' ), maxLength: state.limits.name, value: name, onChange: setName } ),
+				el( SelectControl, { ...control, label: __( 'Occasion', 'autonewshost' ), value: occasion, options: state.occasions.map( ( value ) => ( { value, label: occasions[ value ] || value } ) ), onChange: setOccasion } ),
+				state.shows.length > 0 && el(
+					'div',
+					null,
+					el( 'p', { className: 'anh-an-soft' }, __( 'In which shows may this outfit be worn? Without a choice, in every show.', 'autonewshost' ) ),
+					state.shows.map( ( show ) => el( CheckboxControl, { ...plain, key: show.id, label: show.title, checked: shows.includes( show.id ), onChange: ( on ) => setShows( on ? [ ...shows, show.id ] : shows.filter( ( id ) => id !== show.id ) ) } ) )
+				),
+				el( 'div', { className: 'anh-r-actions' }, el( Button, { variant: 'primary', disabled: '' === name.trim() || ! description.trim(), isBusy: busy, 'aria-disabled': busy, onClick: keep }, __( 'Into the wardrobe', 'autonewshost' ) ) ),
+				el( 'p', { className: 'anh-an-soft' }, __( 'Without this click nothing changes at the person.', 'autonewshost' ) )
+			)
+		);
+	}
+
+	/* The rules of the wardrobe, stored when the field is left. */
+	function WardrobeRules( { wardrobe } ) {
+		const { state, send } = wardrobe;
+		const [ rules, setRules ] = useState( state.rules );
+		const saved = useRef( state.rules );
+		useEffect( () => {
+			setRules( state.rules );
+			saved.current = state.rules;
+		}, [ state.rules ] );
+		const store = () => {
+			if ( rules !== saved.current ) {
+				saved.current = rules;
+				send( '/regeln', { rules } );
+			}
+		};
+		return el(
+			Part,
+			{ title: __( 'Rules for every outfit', 'autonewshost' ) },
+			el( TextareaControl, { ...plain, label: __( 'Rules', 'autonewshost' ), help: __( 'What every outfit of this person follows, for example "not too much glitter".', 'autonewshost' ), rows: 2, maxLength: state.limits.rules, value: rules, onChange: setRules, onBlur: store } ),
+			el( SelectControl, { ...control, label: __( 'Which outfit comes next', 'autonewshost' ), help: __( 'Counts as soon as a show takes a new outfit for an episode.', 'autonewshost' ), value: state.way, options: Object.entries( ways ).map( ( [ value, label ] ) => ( { value, label } ) ), onChange: ( way ) => send( '/regeln', { way } ) } )
+		);
+	}
+
+	/* The wardrobe of a person, with the outfit assistant. */
+	function Wardrobe( { member, header = true } ) {
+		const wardrobe = useWardrobe( member );
+		const { state, failure } = wardrobe;
+		const [ busy, run ] = useClick();
+		const titles = state ? Object.fromEntries( state.shows.map( ( show ) => [ show.id, show.title ] ) ) : {};
+		let content = el( Loading );
+		if ( failure ) {
+			content = el( Failure, { error: failure, retry: wardrobe.reload } );
+		} else if ( state ) {
+			content = el(
+				Fragment,
+				null,
+				el(
+					Part,
+					{ title: __( 'Wardrobe', 'autonewshost' ), first: true },
+					el( 'p', { className: 'anh-an-soft' }, __( 'The outfits this person may wear. An outfit is always made from the original picture of the person, never from the outfit of the last episode; an outfit that is there is used again and costs nothing.', 'autonewshost' ) ),
+					state.entries.length === 0 && el( 'p', { className: 'anh-r-empty' }, __( 'There is no outfit yet.', 'autonewshost' ) ),
+					state.entries.length > 0 && el(
+						'ul',
+						{ className: 'anh-an-grid' },
+						state.entries.map( ( entry ) =>
+							el(
+								'li',
+								{ key: entry.id },
+								el(
+									'div',
+									{ className: 'anh-an-tile' },
+									entry.url ? el( 'img', { src: entry.url, alt: '', loading: 'lazy' } ) : el( 'span', { className: 'anh-an-none', 'aria-hidden': true } ),
+									el(
+										'span',
+										{ className: 'anh-an-text' },
+										el( 'strong', null, entry.name ),
+										el( 'span', { className: 'anh-an-soft' }, occasions[ entry.occasion ] || entry.occasion ),
+										el( 'span', { className: 'anh-an-soft' }, entry.shows.length > 0 ? entry.shows.map( ( show ) => titles[ show ] || '' ).filter( Boolean ).join( ', ' ) : __( 'In every show', 'autonewshost' ) ),
+										entry.warnings.map( ( hint ) => el( 'span', { key: hint, className: 'anh-r-note' }, hint ) ),
+										el( Button, { variant: 'tertiary', isDestructive: true, isBusy: busy, 'aria-disabled': busy, onClick: () => run( () => wardrobe.send( '/eintrag/' + entry.id, {}, 'DELETE' ) ) }, __( 'Remove from the wardrobe', 'autonewshost' ) )
+									)
+								)
+							)
+						)
+					)
+				),
+				el( WardrobeRules, { wardrobe } ),
+				el( Outfit, { wardrobe } )
+			);
+		}
+		return el(
+			'div',
+			{ className: 'anh-an' },
+			el( 'style', null, CSS ),
+			header && el( Header, {
+				title: ( state && state.member.name ) || __( 'Wardrobe', 'autonewshost' ),
+				intro: __( 'Outfits of this person, and a picture of clothes becomes one. Every paid step shows its price first.', 'autonewshost' ),
+				back: { href: link( 'redaktion', 'team', member ), label: __( 'To the person', 'autonewshost' ) },
+			} ),
+			content
+		);
+	}
+
 	const pages = { beschreiben: Describe, bild: Picture, kleidung: Clothes, stimme: Voice, video: TestVideo, fertig: Adopt };
 
 	function Steps( props ) {
@@ -1463,12 +1824,15 @@
 		);
 	}
 
-	api.anchor = { Lora, Wizard };
+	api.anchor = { Lora, Wardrobe, Wizard };
 
 	api.register( AREA, function ( { newsroom, path } ) {
 		const [ id, step, part ] = path;
 		if ( id === 'person' ) {
 			return el( OpenPerson, { key: step, id: step } );
+		}
+		if ( id === 'garderobe' ) {
+			return el( Wardrobe, { key: step, member: Number( step ) } );
 		}
 		if ( ! id ) {
 			return el( Start, { key: newsroom, newsroom } );

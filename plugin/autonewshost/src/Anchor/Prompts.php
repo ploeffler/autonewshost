@@ -96,14 +96,7 @@ final class Prompts {
 	public static function built( array $draft, string $kind ): string {
 		$fields = array_map( static fn( $text ): string => rtrim( (string) $text, " .,;\t\n" ), $draft['fields'] );
 		if ( self::OUTFIT === $kind ) {
-			$outfit = (string) ( $fields['outfit'] ?? '' );
-			$keep   = self::styled( $draft )
-				// The picture has its style already; naming one would change more than the clothes.
-				? 'Keep everything else exactly as in the source picture: same visual style, face,'
-				: 'Keep everything else exactly as in the source photo: same face,';
-			return 'Change only this person\'s outfit to ' . ( '' === $outfit ? 'a dark blue blazer over a white shirt' : $outfit ) . '. '
-				. ( '' === $outfit || preg_match( self::LAPEL, $outfit ) ? 'Keep the lapel microphone if there is one. ' : '' )
-				. $keep . ' facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting.' . ( self::styled( $draft ) ? '' : ' Photorealistic.' );
+			return self::outfit( (string) ( $fields['outfit'] ?? '' ), self::styled( $draft ) );
 		}
 		if ( self::VIEWS === $kind ) {
 			return 'One image divided into 3 equal panels side by side in one row with thin plain borders. '
@@ -128,6 +121,31 @@ final class Prompts {
 		return 'One image divided into ' . $count . ' equal panels in a clean grid with thin plain borders, ' . ( 3 === $count ? 'side by side in one row' : 'two rows of two' ) . '. '
 			. 'Each panel shows a different proposal, a different person with: ' . implode( '; ', $list ) . '. '
 			. 'Same camera height and framing in every panel. No text, no numbers, no logos. In every panel: ' . $person;
+	}
+
+	/**
+	 * The text that changes only the clothes of a person, from a description of them.
+	 *
+	 * @param string $outfit Description of the clothes; empty for a plain default.
+	 * @param bool   $styled Whether the person has a visual style of their own, which stays.
+	 */
+	public static function outfit( string $outfit, bool $styled = false ): string {
+		$keep = $styled
+			// The picture has its style already; naming one would change more than the clothes.
+			? 'Keep everything else exactly as in the source picture: same visual style, face,'
+			: 'Keep everything else exactly as in the source photo: same face,';
+		return 'Change only this person\'s outfit to ' . ( '' === $outfit ? 'a dark blue blazer over a white shirt' : $outfit ) . '. '
+			. ( '' === $outfit || self::lapel( $outfit ) ? 'Keep the lapel microphone if there is one. ' : '' )
+			. $keep . ' facial features, hair, expression, gaze into the camera, pose, desk, background, framing and lighting.' . ( $styled ? '' : ' Photorealistic.' );
+	}
+
+	/**
+	 * Whether a description names clothes with a lapel. On others a small microphone looks like a logo.
+	 *
+	 * @param string $text Description of the clothes.
+	 */
+	public static function lapel( string $text ): bool {
+		return 1 === preg_match( self::LAPEL, $text );
 	}
 
 	/**
