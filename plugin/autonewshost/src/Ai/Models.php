@@ -11,6 +11,8 @@ use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Pricing;
+use Autonewshost\Newsdesk\Connections\Repository;
+use Autonewshost\Newsdesk\Connections\Services;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
  * reads: no model is called. A connection that does not answer says why; the last good list
  * stays with its date, and the others are listed all the same.
  *
- * Only connections for all are listed: the writing connection of a single newsroom belongs to
- * that newsroom and to nobody else.
+ * A newsroom is shown its own writing connection; the writing connection of another newsroom
+ * belongs to that one and to nobody else, so it is never listed for it.
  */
 final class Models {
 
@@ -49,23 +51,46 @@ final class Models {
 	}
 
 	/**
-	 * Connections whose models are shown: switched on, and for all.
+	 * Connections a newsroom may choose a model from: those for all newsrooms and its own writing
+	 * connection. The writing connection of another newsroom never counts.
 	 *
+	 * @param int $newsroom Newsroom, 0 for none.
 	 * @return Connection[]
 	 */
-	public static function connections(): array {
-		return array_values( array_filter( Registry::connections(), static fn( Connection $c ): bool => $c->enabled ) );
+	public static function selectable( int $newsroom = 0 ): array {
+		$providers = Registry::providers();
+		$list      = array();
+		foreach ( Repository::all() as $c ) {
+			if ( ! isset( $providers[ $c->driver ] ) ) {
+				continue;
+			}
+			if ( ! Services::only_writes( $c ) || ( $newsroom > 0 && in_array( $newsroom, $c->newsrooms ?? array(), true ) ) ) {
+				$list[] = $c;
+			}
+		}
+		return $list;
+	}
+
+	/**
+	 * Connections whose models are shown: those of a newsroom, switched on.
+	 *
+	 * @param int $newsroom Newsroom, 0 for none.
+	 * @return Connection[]
+	 */
+	public static function connections( int $newsroom = 0 ): array {
+		return array_values( array_filter( self::selectable( $newsroom ), static fn( Connection $c ): bool => $c->enabled ) );
 	}
 
 	/**
 	 * The lists, grouped by connection, in the order of the page "Connections".
 	 *
-	 * @param bool $refresh Whether every list is fetched again instead of read from the day's cache.
+	 * @param bool $refresh  Whether every list is fetched again instead of read from the day's cache.
+	 * @param int  $newsroom Newsroom whose own writing connection is listed too, 0 for none.
 	 * @return array<int,array<string,mixed>> Each: id, label, driver, ok, error, checked, last_good, models.
 	 */
-	public static function all( bool $refresh = false ): array {
+	public static function all( bool $refresh = false, int $newsroom = 0 ): array {
 		$groups = array();
-		foreach ( self::connections() as $c ) {
+		foreach ( self::connections( $newsroom ) as $c ) {
 			$groups[] = array(
 				'id'        => $c->id,
 				'label'     => '' === $c->label ? $c->driver : $c->label,
@@ -81,9 +106,10 @@ final class Models {
 	 *
 	 * @param string $connection_id Connection id.
 	 * @param bool   $refresh       Whether it is fetched again.
+	 * @param int    $newsroom      Newsroom whose own writing connection it may be, 0 for none.
 	 * @return array<string,mixed> driver, ok, error, checked, last_good, models.
 	 */
-	public static function of( string $connection_id, bool $refresh = false ): array {
+	public static function of( string $connection_id, bool $refresh = false, int $newsroom = 0 ): array {
 		if ( ! $refresh && isset( self::$cache[ $connection_id ] ) ) {
 			return self::$cache[ $connection_id ];
 		}
@@ -92,7 +118,7 @@ final class Models {
 			$list = self::of_stored( $stored );
 		} else {
 			$list = null;
-			foreach ( self::connections() as $c ) {
+			foreach ( self::selectable( $newsroom ) as $c ) {
 				if ( $c->id === $connection_id ) {
 					$list = self::fetch( $c, $stored );
 					break;
@@ -110,9 +136,10 @@ final class Models {
 	 *
 	 * @param string $connection_id Connection id.
 	 * @param string $model         Model id.
+	 * @param int    $newsroom      Newsroom whose own writing connection it may be, 0 for none.
 	 */
-	public static function knows( string $connection_id, string $model ): bool {
-		$list = self::of( $connection_id );
+	public static function knows( string $connection_id, string $model, int $newsroom = 0 ): bool {
+		$list = self::of( $connection_id, false, $newsroom );
 		if ( ! $list['ok'] || ! $list['models'] ) {
 			return true;
 		}

@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Pricing;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Show\Template;
@@ -170,7 +171,7 @@ final class Writing {
 		if ( ! Repository::find( $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $choice, $may_all );
+		$checked = self::check( $choice, $may_all, $newsroom );
 		if ( is_wp_error( $checked ) ) {
 			return $checked;
 		}
@@ -187,10 +188,11 @@ final class Writing {
 	 * @return array<string,string>|\WP_Error The stored choice.
 	 */
 	public static function save_show( int $show, array $choice, bool $may_all ) {
-		if ( ! Template::get( $show ) ) {
+		$template = Template::get( $show );
+		if ( ! $template ) {
 			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $choice, $may_all );
+		$checked = self::check( $choice, $may_all, (int) ( $template['newsroom_id'] ?? 0 ) );
 		if ( is_wp_error( $checked ) ) {
 			return $checked;
 		}
@@ -199,21 +201,26 @@ final class Writing {
 	}
 
 	/**
-	 * The card at the virtual member and at the show: the choice and the models of all switched-on
-	 * connections, grouped by connection, with price and state.
+	 * The card at the virtual member and at the show: the choice and the models of the switched-on
+	 * connections of this newsroom, grouped by connection, with price and state.
 	 *
-	 * @param array<string,string> $choice  The choice that counts here.
-	 * @param bool                 $may_all Whether the actor may choose any model.
-	 * @param bool                 $refresh Whether the lists are fetched again.
+	 * @param array<string,string> $choice   The choice that counts here.
+	 * @param int                  $newsroom Newsroom the card belongs to.
+	 * @param bool                 $may_all  Whether the actor may choose any model.
+	 * @param bool                 $may_edit Whether the actor may change this choice.
+	 * @param bool                 $refresh  Whether the lists are fetched again.
 	 * @return array<string,mixed>
 	 */
-	public static function card( array $choice, bool $may_all, bool $refresh = false ): array {
+	public static function card( array $choice, int $newsroom, bool $may_all, bool $may_edit, bool $refresh = false ): array {
+		$own = Registry::writer( $newsroom );
 		return array(
 			'chosen'   => $choice,
-			'models'   => Models::all( $refresh ),
+			'models'   => Models::all( $refresh, $newsroom ),
 			'released' => $may_all ? array() : self::released(),
+			// A newsroom with a writing connection of its own writes only with that one.
+			'own'      => $own ? $own->id : '',
 			'can'      => array(
-				'edit' => true,
+				'edit' => $may_edit,
 				'all'  => $may_all,
 			),
 		);
@@ -236,11 +243,12 @@ final class Writing {
 	 * @param string               $model      Model id.
 	 * @param array<string,string> $choice     The whole choice, for the price of a pair.
 	 * @param bool                 $may_all    Whether the actor may choose any model.
+	 * @param int                  $newsroom   Newsroom the choice belongs to.
 	 */
-	public static function refusal( string $connection, string $model, array $choice, bool $may_all ): string {
-		$c = self::connection( $connection );
+	public static function refusal( string $connection, string $model, array $choice, bool $may_all, int $newsroom = 0 ): string {
+		$c = self::connection( $connection, $newsroom );
 		if ( ! $c ) {
-			return __( 'This connection does not exist any more.', 'autonewshost' );
+			return self::elsewhere( $connection ) ? __( 'This connection writes for another newsroom.', 'autonewshost' ) : __( 'This connection does not exist any more.', 'autonewshost' );
 		}
 		if ( ! $c->enabled ) {
 			return __( 'This connection is switched off.', 'autonewshost' );
@@ -262,11 +270,12 @@ final class Writing {
 	/**
 	 * The choice, checked and cleaned. An empty model removes the whole choice.
 	 *
-	 * @param array<string,mixed> $choice  Fields as sent.
-	 * @param bool                $may_all Whether the actor may choose any model.
+	 * @param array<string,mixed> $choice   Fields as sent.
+	 * @param bool                $may_all  Whether the actor may choose any model.
+	 * @param int                 $newsroom Newsroom the choice belongs to.
 	 * @return array<string,string>|\WP_Error
 	 */
-	private static function check( array $choice, bool $may_all ) {
+	private static function check( array $choice, bool $may_all, int $newsroom ) {
 		$clean = array();
 		foreach ( self::FIELDS as $field ) {
 			$value           = $choice[ $field ] ?? '';
@@ -277,10 +286,14 @@ final class Writing {
 		if ( '' === $clean['model'] ) {
 			return array();
 		}
-		if ( '' === $clean['connection'] || ! self::connection( $clean['connection'] ) ) {
+		if ( '' === $clean['connection'] || ! self::connection( $clean['connection'], $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'Choose the connection the model belongs to.', 'autonewshost' ) ) );
 		}
-		$refusal = self::refusal( $clean['connection'], $clean['model'], array(), $may_all );
+		$own = Registry::writer( $newsroom );
+		if ( $own && $own->id !== $clean['connection'] ) {
+			return NewsroomGuard::invalid( array( sprintf( /* translators: %s: name of a connection. */ __( 'This newsroom writes through its own connection "%s". Choose its model; only the model that stands in may come from another connection.', 'autonewshost' ), $own->label ) ) );
+		}
+		$refusal = self::refusal( $clean['connection'], $clean['model'], array(), $may_all, $newsroom );
 		if ( '' !== $refusal ) {
 			return NewsroomGuard::invalid( array( $refusal ) );
 		}
@@ -291,7 +304,7 @@ final class Writing {
 			if ( $clean['fallback_connection'] === $clean['connection'] && $clean['fallback_model'] === $clean['model'] ) {
 				return NewsroomGuard::invalid( array( __( 'The same model of the same connection cannot stand in for itself.', 'autonewshost' ) ) );
 			}
-			$refusal = self::refusal( $clean['fallback_connection'], $clean['fallback_model'], $clean, $may_all );
+			$refusal = self::refusal( $clean['fallback_connection'], $clean['fallback_model'], $clean, $may_all, $newsroom );
 			if ( '' !== $refusal ) {
 				return NewsroomGuard::invalid( array( $refusal ) );
 			}
@@ -322,13 +335,14 @@ final class Writing {
 	}
 
 	/**
-	 * A connection by id, null if there is none.
+	 * A connection of this newsroom by id, null if there is none.
 	 *
-	 * @param string $id Connection id.
+	 * @param string $id       Connection id.
+	 * @param int    $newsroom Newsroom the choice belongs to.
 	 */
-	public static function connection( string $id ): ?Connection {
+	public static function connection( string $id, int $newsroom = 0 ): ?Connection {
 		// Also a connection that is switched off, so that its refusal can say so.
-		foreach ( Registry::connections() as $c ) {
+		foreach ( Models::selectable( $newsroom ) as $c ) {
 			if ( $c->id === $id ) {
 				return $c;
 			}
@@ -337,12 +351,27 @@ final class Writing {
 	}
 
 	/**
-	 * Model id as providers write it: letters, digits, ".", "_", "-", ":", "/" and "~".
+	 * Whether a connection exists but belongs to another newsroom.
+	 *
+	 * @param string $id Connection id.
+	 */
+	private static function elsewhere( string $id ): bool {
+		foreach ( Connections::all() as $c ) {
+			if ( $c->id === $id ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Model id as providers write it: letters, digits, ".", "_", "-", ":", "/". The same shape
+	 * Acceptance and Base::with_model() take, so that nothing is stored that would be dropped later.
 	 *
 	 * @param mixed $model Model as sent or stored.
 	 */
 	public static function model_id( $model ): string {
-		return is_string( $model ) && preg_match( '#\A~?[A-Za-z0-9][A-Za-z0-9._:/~-]{0,190}\z#', $model ) ? $model : '';
+		return is_string( $model ) && preg_match( '#\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z#', $model ) ? $model : '';
 	}
 
 	/**

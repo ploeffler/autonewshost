@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsdesk\Api;
 
+use Autonewshost\Ai\Models;
 use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\AI\ImageCapable;
@@ -15,6 +16,7 @@ use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Usage;
@@ -68,8 +70,9 @@ final class Ai {
 			'required'             => array( 'text' ),
 			'additionalProperties' => false,
 		);
-		$tries  = self::tries( $request );
-		$errors = array();
+		$reason = '';
+		$tries  = self::tries( $request, $reason );
+		$errors = '' === $reason ? array() : array( $reason );
 		$spent  = null;
 		try {
 			$result = Usage::measure(
@@ -195,22 +198,28 @@ final class Ai {
 	 * fallback model. Without a chosen model the connections are tried as before.
 	 *
 	 * @param array<string,mixed> $request Task.
+	 * @param string              $reason  Set to why nothing is asked besides the model that stands in.
 	 * @return array<int,array{0:Connection,1:string,2:bool}> Connection, model (empty: its own), is fallback.
 	 */
-	private static function tries( array $request ): array {
-		$model = self::model_id( $request['model'] ?? '' );
-		$own   = self::connection( $model, $request['connection'] ?? '' );
-		$tries = array();
+	private static function tries( array $request, string &$reason ): array {
+		$newsroom = absint( $request['newsroom'] ?? 0 );
+		$model    = self::model_id( $request['model'] ?? '' );
+		$own      = self::connection( $model, $request['connection'] ?? '', $newsroom );
+		$tries    = array();
 		if ( $own ) {
 			// The chosen connection alone: the stored connection is not changed, and no other one answers instead.
 			$tries[] = array( $own, $model, false );
+		} elseif ( '' !== $model ) {
+			// A chosen model never gives way to the model of the website (#564, #533): only the one that stands in may answer.
+			$chosen = is_string( $request['connection'] ?? '' ) ? sanitize_key( $request['connection'] ) : '';
+			$reason = self::elsewhere( $chosen ) ? 'The chosen connection writes for another newsroom.' : 'The chosen model is gone with its connection.';
 		} else {
-			foreach ( self::connections( absint( $request['newsroom'] ?? 0 ) ) as $c ) {
+			foreach ( self::connections( $newsroom ) as $c ) {
 				$tries[] = array( $c, '', false );
 			}
 		}
 		$fallback = self::model_id( $request['fallback_model'] ?? '' );
-		$second   = '' === $fallback ? null : self::connection( $fallback, $request['fallback_connection'] ?? '' );
+		$second   = '' === $fallback ? null : self::connection( $fallback, $request['fallback_connection'] ?? '', $newsroom );
 		if ( '' !== $fallback && $second && ! ( $own && $second->id === $own->id && $fallback === $model ) ) {
 			$tries[] = array( $second, $fallback, true );
 		}
@@ -218,17 +227,18 @@ final class Ai {
 	}
 
 	/**
-	 * The connection a task names, null for none or an unknown one.
+	 * The connection a task names, null for none, an unknown one or one of another newsroom.
 	 *
-	 * @param string $model Model of the task, empty for none.
-	 * @param mixed  $id    Connection id as sent.
+	 * @param string $model    Model of the task, empty for none.
+	 * @param mixed  $id       Connection id as sent.
+	 * @param int    $newsroom Newsroom the task is written for, 0 for none.
 	 */
-	private static function connection( string $model, $id ): ?Connection {
+	private static function connection( string $model, $id, int $newsroom = 0 ): ?Connection {
 		$id = is_string( $id ) ? sanitize_key( $id ) : '';
 		if ( '' === $model || '' === $id ) {
 			return null;
 		}
-		foreach ( Registry::connections() as $c ) {
+		foreach ( Models::selectable( $newsroom ) as $c ) {
 			if ( $c->id === $id ) {
 				return $c;
 			}
@@ -243,6 +253,23 @@ final class Ai {
 	 */
 	private static function model_id( $model ): string {
 		return is_string( $model ) && preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ? $model : '';
+	}
+
+	/**
+	 * Whether a connection exists but is not one this task may use.
+	 *
+	 * @param string $id Connection id.
+	 */
+	private static function elsewhere( string $id ): bool {
+		if ( '' === $id ) {
+			return false;
+		}
+		foreach ( Connections::all() as $c ) {
+			if ( $c->id === $id ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

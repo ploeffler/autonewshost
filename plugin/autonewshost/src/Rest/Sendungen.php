@@ -602,7 +602,7 @@ final class Sendungen extends Controller {
 			'newsroom_choice' => WritingModel::of_newsroom( $newsroom ),
 			'effective'       => WritingModel::chosen( $show ),
 			'hint'            => WritingModel::hint( $newsroom ),
-		) + WritingModel::card( $choice, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ), $refresh );
+		) + WritingModel::card( $choice, $newsroom, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ), $refresh );
 	}
 
 	/**
