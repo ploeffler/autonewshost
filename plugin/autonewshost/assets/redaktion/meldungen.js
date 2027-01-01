@@ -72,16 +72,16 @@
 .anh-m-lamps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .anh-m-lamp-set { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .anh-m-lamp { position: relative; display: inline-flex; }
-.anh-m-lamp-dot { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 2px solid #56606b; border-radius: 50%; background: transparent; color: #56606b; font: 700 14px/1 system-ui, sans-serif; cursor: help; }
-.anh-m-lamp-dot.is-good { border-color: #14622f; border-radius: 50%; background: #14622f; color: #fff; }
-.anh-m-lamp-dot.is-warn { border-color: #7a4f00; border-radius: 7px; background: #7a4f00; color: #fff; }
-.anh-m-lamp-dot.is-bad { border-color: #8f1a10; border-radius: 5px; background: #8f1a10; color: #fff; transform: rotate(45deg); }
+.anh-m-lamp-dot { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--ink-soft, #4b5d70); border-radius: 50%; background: var(--paper, #ffffff); color: var(--ink-soft, #4b5d70); font: 700 14px/1 system-ui, sans-serif; cursor: help; }
+.anh-m-lamp-dot.is-good { border-color: #0c4a22; border-radius: 50%; background: #d3f1dc; color: #0c4a22; }
+.anh-m-lamp-dot.is-warn { border-color: #7a4b00; border-radius: 7px; background: #ffecc2; color: #5b3f00; }
+.anh-m-lamp-dot.is-bad { border-color: #a3160d; border-radius: 5px; background: #ffe0dd; color: #6f110b; transform: rotate(45deg); }
 .anh-m-lamp-dot.is-bad .anh-m-lamp-face { transform: rotate(-45deg); }
 .anh-m-lamp-dot.is-none { border-style: dashed; }
 .anh-m-lamp-dot:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 .anh-m-lamp-face { display: block; }
 .anh-m-lamp-more { padding: 2px 8px; border-radius: 99px; background: var(--soft, #e6ebf0); color: var(--ink-soft); font-size: 14px; font-weight: 700; }
-.anh-m-lamp-box { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 180px; max-width: 280px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.anh-m-lamp-box { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 180px; max-width: 280px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper, #ffffff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .anh-m-lamp-box strong { font-weight: 700; }
 @media (max-width: 782px) {
 	.anh-m-filters { grid-template-columns: 1fr 1fr; }
