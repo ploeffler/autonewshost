@@ -1,6 +1,6 @@
 # Feinplanung 1.6.5
 
-**Stand:** Planung, **nicht zum Bauen freigegeben.** Es gibt keine Freigabe zum Bauen, Mergen oder Veröffentlichen. Auftrag (Peter, 01.01.2027): „bis zu 1.6.5 feinplanen lassen. 5 coder, alle bei openhands, merge auch dort. codeboss in claude“.
+**Stand:** **wird gebaut** (Entscheidung Peter, 01.01.2027). Dauerfreigabe zum Mergen samt Release: [Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6. Auftrag (Peter, 01.01.2027): „bis zu 1.6.5 feinplanen lassen. 5 coder, alle bei openhands, merge auch dort. codeboss in claude“.
 
 Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md), [1.2](feinplanung-1.2.md) (Abschnitt 3), [1.5](feinplanung-1.5.md) und diese Datei sie nicht ändern. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `bb7c679` (v1.6 mit schnelleren Tests); vor jeder Welle erneut prüfen. Namen neuer Dateien und Zeilen sind Vorschläge.
 
