@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Anchor\WardrobeApi;
 use Autonewshost\Studio\LayoutRest;
 
 defined( 'ABSPATH' ) || exit;
@@ -43,6 +44,7 @@ final class Module {
 		Newsletter::class,
 		LayoutRest::class,
 		Produktion::class,
+		WardrobeApi::class,
 	);
 
 	/**
