@@ -3825,11 +3825,11 @@ msgstr "Mena uložená."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:668
 msgid "Each amount must be a number from 0 to 1000. Nothing was saved."
-msgstr ""
+msgstr "Každá suma musí byť číslo od 0 do 1000. Nič sa neuložilo."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:705
 msgid "Limits of the counter research saved."
-msgstr ""
+msgstr "Limity protivýskumu uložené."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:735
 msgid "Key and rights checked."
@@ -4001,11 +4001,11 @@ msgstr "Vytvorený sandbox %1$s a kotviaca konverzácia %2$s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1029
 msgid "Nothing deleted: the job is unknown or its conversation and folder are not reachable right now."
-msgstr ""
+msgstr "Nič sa nezmazalo: úloha je neznáma alebo jej konverzácia a priečinok nie sú práve teraz dostupné."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1031
 msgid "Conversation and working folder of the job are gone."
-msgstr ""
+msgstr "Konverzácia a pracovný priečinok úlohy sú preč."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:1068
@@ -4470,7 +4470,7 @@ msgstr "Momentálne bezplatne. Poskytovateľ to môže kedykoľvek zmeniť."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2028
 msgid "OpenHands: sandbox and its three conversations"
-msgstr ""
+msgstr "OpenHands: sandbox a jeho tri konverzácie"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2031
 msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
@@ -4478,13 +4478,13 @@ msgstr "Zadajte kľúč a uložte. Len čo ho OpenHands prijme, relácia sa prip
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2033
 msgid "Not initialized yet. Initializing creates a sandbox and starts the conversation \"Check\" on it. \"Write\" and \"Video\" start with their first task on the same sandbox."
-msgstr ""
+msgstr "Zatiaľ nie je nastavené. Nastavenie vytvorí sandbox a spustí na ňom konverzáciu „Check“. „Write“ a „Video“ začnú svoju prvú úlohu na tom istom sandboxe."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:2037
 #, php-format
 msgid "Sandbox %s."
-msgstr ""
+msgstr "Sandbox %s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2040
 msgid "Open in OpenHands"
@@ -4493,12 +4493,12 @@ msgstr "Otvoriť v OpenHands"
 #: src/Newsdesk/Admin/ConnectionsPage.php:2052
 #, php-format
 msgid "%s: not started yet"
-msgstr ""
+msgstr "%s: zatiaľ nezačalo"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2054
 #, php-format
 msgid "%1$s: %2$s, %3$d task(s) so far"
-msgstr ""
+msgstr "%1$s: %2$s, doteraz %3$d úloha(y)"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2071
 msgid "Warm-up at run start:"
@@ -4514,7 +4514,7 @@ msgstr "Posledný pokus o %s UTC."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2085
 #, php-format
 msgid "%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run."
-msgstr ""
+msgstr "%1$s čaká na odpoveď od %2$s UTC. Kým čaká, neposiela sa mu druhá úloha; neskorú odpoveď prevezme ďalší beh."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2100
 #: assets/redaktion/annahme.js:380
@@ -4541,21 +4541,21 @@ msgstr "Obnoviť"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2111
 msgid "Conversations of earlier jobs"
-msgstr ""
+msgstr "Konverzácie skorších úloh"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2112
 msgid "The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands."
-msgstr ""
+msgstr "Posledné úlohy, ktoré tento plugin spustil, každá so svojou konverzáciou. Nič sa nemaže samo: tlačidlo odstráni konverzáciu a pracovný priečinok práve tejto úlohy. Staršie konverzácie sa odstraňujú v OpenHands."
 
 #. translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time
 #: src/Newsdesk/Admin/ConnectionsPage.php:2118
 #, php-format
 msgid "%1$s, job %2$s (%3$s, %5$s): conversation %4$s"
-msgstr ""
+msgstr "%1$s, úloha %2$s (%3$s, %5$s): konverzácia %4$s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2121
 msgid "One of the three fixed conversations: kept."
-msgstr ""
+msgstr "Jedna z troch pevných konverzácií: zachovaná."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
@@ -4949,45 +4949,45 @@ msgstr "Uložiť menu"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2683
 msgid "Limits of the counter research"
-msgstr ""
+msgstr "Limity protivýskumu"
 
 #. translators: 1: searches today, 2: amount today (approx.)
 #: src/Newsdesk/Admin/ConnectionsPage.php:2687
 #, php-format
 msgid "Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story."
-msgstr ""
+msgstr "Dnes: %1$d hľadaní, celkom %2$s za hľadanie a texty článkov (približne, prepočítané z amerických dolárov). Prázdne alebo 0 = bez limitu; každá redakcia má vlastný limit a každá správa tiež."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2695
 msgid "Searches per story and day"
-msgstr ""
+msgstr "Hľadania na správu a deň"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2698
 msgid "0 = no limit. Only administrators reach this field."
-msgstr ""
+msgstr "0 = bez limitu. Do tohto poľa sa dostanú len administrátori."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2702
 #, php-format
 msgid "Amount per story and day in %s"
-msgstr ""
+msgstr "Suma na správu a deň v %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2705
 msgid "Empty or 0 = no limit."
-msgstr ""
+msgstr "Prázdne alebo 0 = bez limitu."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2709
 #, php-format
 msgid "Amount of the whole website per day in %s"
-msgstr ""
+msgstr "Suma celého webu na deň v %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2712
 msgid "Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom."
-msgstr ""
+msgstr "Prázdne alebo 0 = bez limitu. Platí navyše k sume každej správy a každej redakcie."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2716
 msgid "Save limits"
-msgstr ""
+msgstr "Uložiť limity"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2726
 msgid "External services"
@@ -6387,11 +6387,11 @@ msgstr "Claude: odpoveď neobsahuje textový blok."
 #: src/Newsdesk/AI/OpenAICompatible.php:433
 #, php-format
 msgid "The list of models could not be read (HTTP %d)."
-msgstr ""
+msgstr "Zoznam modelov sa nepodarilo prečítať (HTTP %d)."
 
 #: src/Newsdesk/AI/Anthropic.php:503
 msgid "The account named no models."
-msgstr ""
+msgstr "Účet neuviedol žiadne modely."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Anthropic.php:519
@@ -6401,7 +6401,7 @@ msgstr "Kľúč je platný, model %s je k dispozícii."
 
 #: src/Newsdesk/AI/Base.php:139
 msgid "This connection has no list of models; the model is typed in under \"Connections\"."
-msgstr ""
+msgstr "Toto pripojenie nemá zoznam modelov; model sa zadáva v „Pripojeniach“."
 
 #: src/Newsdesk/AI/Base.php:325
 #: src/Newsdesk/Connections/Gate.php:73
@@ -6487,15 +6487,15 @@ msgstr "server nie je dostupný"
 
 #: src/Newsdesk/AI/Connectors.php:433
 msgid "the service is slowing down, try again later"
-msgstr ""
+msgstr "služba spomaľuje, skúste to neskôr"
 
 #: src/Newsdesk/AI/Connectors.php:435
 msgid "the service is disturbed"
-msgstr ""
+msgstr "služba je narušená"
 
 #: src/Newsdesk/AI/Connectors.php:437
 msgid "the server does not know the session any more"
-msgstr ""
+msgstr "server už reláciu nepozná"
 
 #: src/Newsdesk/AI/Connectors.php:439
 msgid "answer is no tool list"
@@ -6645,7 +6645,7 @@ msgstr "Ollama: prázdna odpoveď."
 #: src/Newsdesk/AI/Ollama.php:286
 #: src/Newsdesk/AI/OpenAICompatible.php:465
 msgid "The server named no models."
-msgstr ""
+msgstr "Server neuviedol žiadne modely."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Ollama.php:300
@@ -6744,7 +6744,7 @@ msgstr "Server je dostupný, ale model %s sa neponúka."
 
 #: src/Newsdesk/AI/OpenAICompatible.php:420
 msgid "No address entered."
-msgstr ""
+msgstr "Nie je zadaná adresa."
 
 #. translators: %d: number of models
 #: src/Newsdesk/AI/OpenAICompatible.php:476
@@ -6993,7 +6993,7 @@ msgstr "OpenHands: prebudenie sandboxu zlyhalo (HTTP %d)."
 
 #: src/Newsdesk/AI/OpenHands.php:1251
 msgid "OpenHands: the conversation is gone. Please initialize again."
-msgstr ""
+msgstr "OpenHands: konverzácia je preč. Nastavte znova."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1255
@@ -7015,7 +7015,7 @@ msgstr "OpenHands: žiadna odpoveď ani znak života už %d min. Úloha zostáva
 
 #: src/Newsdesk/AI/OpenHands.php:1763
 msgid "OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations."
-msgstr ""
+msgstr "OpenHands píše modelom svojej konverzácie, nie jednej úlohy. Model sa volí s konverzáciami."
 
 #: src/Newsdesk/AI/OpenHands.php:1772
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7037,13 +7037,13 @@ msgstr "OpenHands: server neuvádza adresu sandboxu."
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:90
 msgid "OpenHands: the conversation \"Video\" is missing. Please initialize again."
-msgstr ""
+msgstr "OpenHands: chýba konverzácia „Video“. Nastavte znova."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHandsJobs.php:126
 #, php-format
 msgid "OpenHands: sending to the section failed (HTTP %d)."
-msgstr ""
+msgstr "OpenHands: odoslanie do sekcie zlyhalo (HTTP %d)."
 
 #. translators: %s: model, or "the account default"
 #: src/Newsdesk/AI/OpenHandsJobs.php:187
@@ -7139,11 +7139,11 @@ msgstr "Čaká sa: beží príliš veľa relácií OpenHands."
 
 #: src/Newsdesk/Api/Jobs.php:397
 msgid "Waiting: the conversation \"Video\" is still working on an earlier job."
-msgstr ""
+msgstr "Čaká: konverzácia „Video“ ešte pracuje na skoršej úlohe."
 
 #: src/Newsdesk/Api/Jobs.php:400
 msgid "Waiting: too many sections of an episode are running."
-msgstr ""
+msgstr "Čaká: beží príliš veľa sekcií epizódy."
 
 #: src/Newsdesk/Api/Jobs.php:1106
 msgid "\"Use for videos\" is switched off at the OpenHands connection."
@@ -7294,19 +7294,19 @@ msgstr "Pozastavené"
 
 #: src/Newsdesk/Check/ResearchLimits.php:57
 msgid "The limit of searches per story and day is used up."
-msgstr ""
+msgstr "Limit hľadaní na správu a deň je vyčerpaný."
 
 #: src/Newsdesk/Check/ResearchLimits.php:59
 msgid "The amount for search and article texts of one story per day is used up."
-msgstr ""
+msgstr "Suma na hľadanie a texty článkov jednej správy na deň je vyčerpaná."
 
 #: src/Newsdesk/Check/ResearchLimits.php:61
 msgid "The amount for search and article texts of this newsroom per day is used up."
-msgstr ""
+msgstr "Suma na hľadanie a texty článkov tejto redakcie na deň je vyčerpaná."
 
 #: src/Newsdesk/Check/ResearchLimits.php:63
 msgid "The amount for search and article texts of the whole website per day is used up."
-msgstr ""
+msgstr "Suma na hľadanie a texty článkov celého webu na deň je vyčerpaná."
 
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
@@ -7533,15 +7533,15 @@ msgstr "Server odmietol token."
 
 #: src/Newsdesk/Connectors/Admin.php:387
 msgid "The service is slowing down. Try again later."
-msgstr ""
+msgstr "Služba spomaľuje. Skúste to neskôr."
 
 #: src/Newsdesk/Connectors/Admin.php:389
 msgid "The service is disturbed."
-msgstr ""
+msgstr "Služba je narušená."
 
 #: src/Newsdesk/Connectors/Admin.php:391
 msgid "The server does not know the session or the address any more."
-msgstr ""
+msgstr "Server už reláciu ani adresu nepozná."
 
 #: src/Newsdesk/Connectors/Admin.php:393
 msgid "The server is not reachable."
@@ -9177,7 +9177,7 @@ msgstr "Denné údaje pre každý zdroj. Predvolene vypnuté."
 #: src/Newsdesk/Mcp/Client.php:123
 #, php-format
 msgid "The connector did not accept the connection (HTTP %d)."
-msgstr ""
+msgstr "Konektor neprijal pripojenie (HTTP %d)."
 
 #: src/Newsdesk/Mcp/Client.php:202
 msgid "The connector returned no tool list."
@@ -9195,43 +9195,43 @@ msgstr "Konektor nevrátil žiadny výsledok."
 #: src/Newsdesk/Mcp/Client.php:276
 #, php-format
 msgid "The connector answer cannot be read (HTTP %d)."
-msgstr ""
+msgstr "Odpoveď konektora sa nedá prečítať (HTTP %d)."
 
 #. translators: %s: what the server said
 #: src/Newsdesk/Mcp/Client.php:282
 #, php-format
 msgid "The connector refused the request: %s"
-msgstr ""
+msgstr "Konektor žiadosť odmietol: %s"
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:308
 #, php-format
 msgid "The connector rejected the token (HTTP %d)."
-msgstr ""
+msgstr "Konektor token odmietol (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:312
 #, php-format
 msgid "The service is slowing down (HTTP %d): it asks for fewer calls. Try again later."
-msgstr ""
+msgstr "Služba spomaľuje (HTTP %d): žiada menej volaní. Skúste to neskôr."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:316
 #, php-format
 msgid "The service is disturbed (HTTP %d)."
-msgstr ""
+msgstr "Služba je narušená (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:320
 #, php-format
 msgid "The server does not know this session or this address any more (HTTP %d)."
-msgstr ""
+msgstr "Server už túto reláciu ani túto adresu nepozná (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:324
 #, php-format
 msgid "The connector answered with HTTP %d."
-msgstr ""
+msgstr "Konektor odpovedal HTTP %d."
 
 #: src/Newsdesk/Mcp/Loop.php:65
 msgid "No tools are available."
