@@ -1383,6 +1383,34 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/*
+	 * Settings of a show type. A part that comes with a format — spruch.js for "saying", wetter.js for
+	 * "weather", heute-vor.js for "on_this_day" — hangs one block under the id of its format; this area
+	 * and every later format stay as they are:
+	 *
+	 *   ( window.anhSendungenTypen = window.anhSendungenTypen || {} ).saying = function Saying( shared ) {
+	 *           const { show, format, save, Part, Edit, useAction, post } = shared;
+	 *           const [ busy, run ] = useAction();
+	 *           return el( Part, { title: … , state: … }, el( Edit, { values: … , fields: [ … ], onSave: save } ) );
+	 *   };
+	 *
+	 * The block is a component of its own, so it may use hooks; give it a name with a capital letter,
+	 * because the lint rule for the hooks looks at it. It stands on the page of every show of that
+	 * type, right below "Content", and gets:
+	 *
+	 *   show    the whole show as GET /sendungen/<id> returns it; show.can.edit tells whether the
+	 *           person may change it, and the block may then show nothing
+	 *   format  its entry from GET /sendungen/formate: id, label, duration, max_items, presenters,
+	 *           focus, focus_optional, positions, roles, commentary, source, section, hidden
+	 *   save( values )  stores fields of the show like the parts of this page: it posts them to the
+	 *           show, puts the answer on the page and throws the message of the server on failure
+	 *   Part, Edit, Action, useAction, post, notify  the building blocks of this page, so that the block
+	 *           looks like the rest and needs nothing of its own
+	 *
+	 * A block that returns nothing shows nothing, so one block may serve several types. The part sets
+	 * its block when it is loaded and this page reads it when it renders; the order of the scripts does
+	 * not matter.
+	 */
 	function Show( { id, newsrooms } ) {
 		const loaded = useData( REST + '/' + id );
 		const formats = useData( REST + '/formate' );
@@ -1405,6 +1433,9 @@ audio.anh-s-media { background: none; }
 			}
 		}
 		const format = formats.data.find( ( entry ) => entry.id === show.format ) || null;
+		// The block that a part brought along for this show type (see the comment above).
+		const ofType = ( window.anhSendungenTypen || {} )[ show.format ];
+		const save = async ( values ) => onShow( await post( '/' + show.id, values ) );
 		const props = { show, onShow };
 		return el(
 			Page,
@@ -1452,6 +1483,8 @@ audio.anh-s-media { background: none; }
 			),
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, format, newsroom: newsroom.data, newsrooms } ),
+			// The settings that came with this show type (see the comment above).
+			ofType ? el( ofType, { key: show.format, show, format, save, Part, Edit, Action, useAction, post, notify } ) : null,
 			el( Times, { ...props, format } ),
 			show.eilmeldung && el( Breaking, props ),
 			// A show that stays ready chooses its people there.
