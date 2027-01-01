@@ -76,6 +76,26 @@ trait OpenHandsJobs {
 	}
 
 	/**
+	 * Hands a job to a conversation of its own below "Video" (#557, Umsetzung 3).
+	 *
+	 * @param string                             $sandbox_id Sandbox.
+	 * @param string                             $text       Job message.
+	 * @param array{episode:int,part:int,of:int} $scene      Scene, see Api\Jobs.
+	 * @return string Conversation id.
+	 * @throws AiException On failure.
+	 */
+	public function job_start_scene( string $sandbox_id, string $text, array $scene ): string {
+		$parent = $this->conversation_id_of( OpenHands::SLOT_VIDEO );
+		if ( '' === $parent ) {
+			throw new AiException( esc_html__( 'OpenHands: the conversation "Video" is missing. Please initialize again.', 'autonewshost' ) );
+		}
+		$conversation_id = $this->create_scene( $sandbox_id, $parent, self::scene_title( $scene ) );
+		// Not a fixed conversation: a failure here must not forget one of the three.
+		$this->send( $conversation_id, $text, '' );
+		return $conversation_id;
+	}
+
+	/**
 	 * Record and events of a job conversation.
 	 *
 	 * The events are read from the end of the log back to the marker of the job, because a

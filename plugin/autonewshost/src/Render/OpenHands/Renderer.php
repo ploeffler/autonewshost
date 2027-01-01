@@ -63,18 +63,19 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	private const INSTALL = 'python3 setup/install.py';
 	private const TOOLS   = 'command -v python3 >/dev/null && command -v ffmpeg >/dev/null';
 
-	private const TASK = 'Run exactly this command in the job folder and change no files: '
-		. 'python3 setup/anh-render.py in/job.json --out work --zip out/episode.zip --progress out/progress.json' . "\n"
-		. 'If it fails, end the job as failed and give the last line of its error output as message.';
+	private const COMMAND = 'Run exactly this command in the job folder and change no files: python3 setup/anh-render.py in/job.json --out work';
+	private const FAILING = "\n" . 'If it fails, end the job as failed and give the last line of its error output as message.';
+	private const TASK    = self::COMMAND . ' --zip out/episode.zip --progress out/progress.json' . self::FAILING;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param Jobs         $jobs    File jobs.
-	 * @param Package|null $package Default: the scripts of this installation.
+	 * @param Jobs         $jobs     File jobs.
+	 * @param Package|null $package  Default: the scripts of this installation.
 	 * @param Excerpts     $excerpts Prepares own videos.
+	 * @param Sections     $sections Cuts a long episode into sections.
 	 */
-	public function __construct( private readonly Jobs $jobs, private ?Package $package = null, private readonly Excerpts $excerpts = new Excerpts() ) {}
+	public function __construct( private readonly Jobs $jobs, private ?Package $package = null, private readonly Excerpts $excerpts = new Excerpts(), private readonly Sections $sections = new Sections() ) {}
 
 	public function id(): string {
 		return self::ID;
@@ -140,20 +141,54 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	/**
 	 * Creates the job at OpenHands.
 	 *
+	 * A long episode is cut into sections that run in conversations of their own (#557); it
+	 * starts with the state of the sections and gets its one job only after all of them.
+	 *
 	 * @param RenderJob         $job    Job.
 	 * @param array<int,string> $sounds Sound of the service by position of the block, may be empty.
 	 * @return string Id there.
 	 * @throws RenderException|RenderLimit If it is refused.
 	 */
 	private function order( RenderJob $job, array $sounds ): string {
+		$parts = $this->sections->plan( $job );
+		if ( $parts ) {
+			return $this->hold_sections( $job, $parts );
+		}
+		list( $data, $media ) = $this->bundled( $job, $sounds );
+		return $this->create( $job, $data, $media, self::TASK, self::RESULT );
+	}
+
+	/**
+	 * job.json and the media that go with it: the pictures of the studio and the sound of the blocks.
+	 *
+	 * @param RenderJob         $job    Job.
+	 * @param array<int,string> $sounds Sound by position of the block, may be empty.
+	 * @return array{0:array<string,mixed>,1:array<int,array{name:string,path:string}>} Both.
+	 */
+	private function bundled( RenderJob $job, array $sounds ): array {
 		// The media files of the studio travel next to job.json.
 		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
 		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
-		list( $data, $media ) = Voiceover::attach( $data, $media, $sounds );
-		$request              = array(
+		return Voiceover::attach( $data, $media, $sounds );
+	}
+
+	/**
+	 * Hands one job to OpenHands.
+	 *
+	 * @param RenderJob                     $job      Job.
+	 * @param array<string,mixed>           $data     job.json of this job.
+	 * @param array<int,array<string,mixed>> $inputs  Files next to job.json.
+	 * @param string                        $task     What the agent does.
+	 * @param string                        $filename Name of the result file.
+	 * @param array<string,int>             $scene    Scene fields, empty for the fixed conversation "Video".
+	 * @return string Id there.
+	 * @throws RenderException|RenderLimit If it is refused.
+	 */
+	private function create( RenderJob $job, array $data, array $inputs, string $task, string $filename, array $scene = array() ): string {
+		$request = array(
 			'caller'  => 'autonewshost',
 			'purpose' => 'video',
-			'task'    => self::TASK,
+			'task'    => $task,
 			'inputs'  => array_merge(
 				array(
 					array(
@@ -161,10 +196,10 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 						'text' => (string) wp_json_encode( $data ),
 					),
 				),
-				$media
+				$inputs
 			),
 			'output'  => array(
-				'filename'  => self::RESULT,
+				'filename'  => $filename,
 				'max_bytes' => min( self::MAX_RESULT, Media::max_bytes() ),
 			),
 			'setup'   => array(
@@ -174,7 +209,11 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 			),
 			'timeout' => min( self::TIMEOUT, Runner::timeout() ),
 		);
-		$created              = $this->jobs->create( $request );
+		if ( $scene ) {
+			// The job interface starts this one in a conversation of its own below "Video" (#557).
+			$request['scene'] = $scene;
+		}
+		$created = $this->jobs->create( $request );
 		if ( is_wp_error( $created ) ) {
 			$this->refused( $created );
 		}
@@ -217,10 +256,23 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 			}
 			update_option( $name, $held, false );
 		}
-		$job = $this->jobs->get( self::job_id( $remote ) );
+		$remote = self::job_id( $remote );
+		if ( str_starts_with( $remote, Sections::MARK ) ) {
+			return $this->poll_sections( substr( $remote, strlen( Sections::MARK ) ) );
+		}
+		$job = $this->jobs->get( $remote );
 		if ( is_wp_error( $job ) ) {
 			return new Status( Status::FAILED, 0, 'OpenHands: ' . $job->get_error_message() );
 		}
+		return $this->status_of( $job );
+	}
+
+	/**
+	 * What one job at OpenHands says about the work.
+	 *
+	 * @param array<string,mixed> $job Result of Jobs::get().
+	 */
+	private function status_of( array $job ): Status {
 		$progress = (int) ( $job['progress']['percent'] ?? 0 );
 		$message  = (string) ( $job['progress']['message'] ?? '' );
 		$cause    = match ( $job['hold'] ?? '' ) {
@@ -247,6 +299,9 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 	}
 
 	public function fetch( string $remote ): Result {
+		if ( str_starts_with( $remote, Sections::MARK ) ) {
+			return $this->fetch_sections( substr( $remote, strlen( Sections::MARK ) ) );
+		}
 		$job = $this->jobs->get( self::job_id( $remote ) );
 		$id  = is_wp_error( $job ) ? 0 : (int) ( $job['result']['attachment_id'] ?? 0 );
 		if ( ! $id ) {
@@ -263,6 +318,15 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		if ( '' === $id ) {
 			return;
 		}
+		if ( str_starts_with( $id, Sections::MARK ) ) {
+			$name  = substr( $id, strlen( Sections::MARK ) );
+			$state = Sections::load( $name );
+			if ( null !== $state ) {
+				$this->cancel_sections( $state );
+			}
+			Sections::forget( $name );
+			return;
+		}
 		$remote = $id;
 		$job    = $this->jobs->cancel( $remote );
 		if ( is_wp_error( $job ) ) {
@@ -274,6 +338,309 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		if ( $id && in_array( $remote, $owners, true ) && ! get_post_meta( $id, '_anh_episode_id', true ) ) {
 			wp_delete_attachment( $id, true );
 		}
+	}
+
+	/**
+	 * Keeps a cut episode: its sections, the jobs that render them and the joined result.
+	 *
+	 * @param RenderJob                      $job   Job.
+	 * @param array<int,array{first:int,last:int}> $parts Sections, see Sections::plan().
+	 * @return string Id at OpenHands, here the state of the sections.
+	 */
+	private function hold_sections( RenderJob $job, array $parts ): string {
+		$name = Sections::name( $job );
+		Sections::store(
+			$name,
+			array(
+				'job'    => get_object_vars( $job ),
+				'parts'  => $parts,
+				'jobs'   => array(),
+				'join'   => '',
+				'result' => 0,
+			)
+		);
+		return Sections::MARK . $name;
+	}
+
+	/**
+	 * Polls the sections of a cut episode, orders what is still missing and joins them at the end.
+	 *
+	 * @param string $name Name of the state.
+	 */
+	private function poll_sections( string $name ): Status {
+		$state = Sections::load( $name );
+		if ( null === $state ) {
+			return new Status( Status::FAILED, 0, 'The sections of this job are not known any more.' );
+		}
+		$of   = count( $state['parts'] );
+		$done = 0;
+		foreach ( array_keys( $state['parts'] ) as $index ) {
+			$id = (string) ( $state['jobs'][ $index ] ?? '' );
+			if ( '' === $id ) {
+				continue;
+			}
+			$section = $this->jobs->get( $id );
+			if ( is_wp_error( $section ) ) {
+				return $this->stop_sections( $state, $of, $done, 'OpenHands: ' . $section->get_error_message() );
+			}
+			$report = $this->status_of( $section );
+			if ( Status::DONE === $report->state ) {
+				++$done;
+				continue;
+			}
+			if ( Status::FAILED === $report->state ) {
+				return $this->stop_sections( $state, $of, $done, 'Section ' . ( $index + 1 ) . ' of ' . $of . ': ' . $report->message );
+			}
+			if ( Status::WAITING === $report->state ) {
+				// A section that waits holds the whole episode back; the next look is soon.
+				return new Status( Status::WAITING, $this->percent( $done, $of ), $report->message, $report->cause );
+			}
+		}
+		if ( $done < $of ) {
+			return $this->order_sections( $name, $state, new RenderJob( ...$state['job'] ), $done, $of );
+		}
+		return $this->poll_join( $name, $state, $of );
+	}
+
+	/**
+	 * Orders the sections that have no job yet.
+	 *
+	 * @param string              $name  Name of the state.
+	 * @param array<string,mixed> $state State, with the jobs ordered so far.
+	 * @param RenderJob           $job   Job.
+	 * @param int                 $done  Sections that are finished.
+	 * @param int                 $of    Sections.
+	 */
+	private function order_sections( string $name, array $state, RenderJob $job, int $done, int $of ): Status {
+		$voice = $this->voice_of( $job );
+		if ( Voiceover::WAITING === $voice['state'] ) {
+			return new Status( Status::WAITING, $this->percent( $done, $of ), 'speaking' );
+		}
+		foreach ( array_keys( $state['parts'] ) as $index ) {
+			if ( '' !== (string) ( $state['jobs'][ $index ] ?? '' ) ) {
+				continue;
+			}
+			try {
+				$state['jobs'][ $index ] = $this->order_section( $job, $voice['files'], $index + 1, $of, $state['parts'][ $index ] );
+			} catch ( RenderLimit $limit ) {
+				return new Status( Status::WAITING, $this->percent( $done, $of ), $limit->getMessage() );
+			} catch ( RenderException $error ) {
+				return $this->stop_sections( $state, $of, $done, $error->getMessage() );
+			}
+			Sections::store( $name, $state );
+		}
+		return new Status( Status::RUNNING, $this->percent( $done, $of ), 'sections ' . $done . '/' . $of );
+	}
+
+	/**
+	 * Orders one section: its own job, in a conversation of its own below "Video".
+	 *
+	 * Only the sound of its own blocks travels with it; the scripts cut job.json themselves.
+	 *
+	 * @param RenderJob                 $job    Job.
+	 * @param array<int,string>         $sounds Sound by position of the block.
+	 * @param int                       $part   Number of the section, counted from 1.
+	 * @param int                       $of     Sections.
+	 * @param array{first:int,last:int} $range  Blocks of the section.
+	 * @return string Id at OpenHands.
+	 * @throws RenderException|RenderLimit If it is refused.
+	 */
+	private function order_section( RenderJob $job, array $sounds, int $part, int $of, array $range ): string {
+		$first                = (int) $range['first'];
+		$last                 = (int) $range['last'];
+		$name                 = sprintf( 'part-%d.zip', $part );
+		list( $data, $media ) = $this->bundled( $job, array_intersect_key( $sounds, array_flip( range( $first, $last ) ) ) );
+		$task                 = self::COMMAND . ' --part ' . $part . '/' . $of . ' --first ' . $first . ' --last ' . $last . ' --zip out/' . $name . ' --progress out/progress.json' . self::FAILING;
+		return $this->create( $job, $data, $media, $task, $name, Sections::scene( $job, $part, $of ) );
+	}
+
+	/**
+	 * Orders the job that joins the finished sections into the episode, in the conversation "Video".
+	 *
+	 * @param RenderJob           $job   Job.
+	 * @param array<string,mixed> $state State with the finished sections.
+	 * @return string Id at OpenHands.
+	 * @throws RenderException|RenderLimit If a section delivered no file or the job is refused.
+	 */
+	private function order_join( RenderJob $job, array $state ): string {
+		$inputs = array();
+		$names  = array();
+		foreach ( array_keys( $state['parts'] ) as $index ) {
+			$name = sprintf( 'part-%d.zip', $index + 1 );
+			$file = $this->result_file( (string) ( $state['jobs'][ $index ] ?? '' ) );
+			if ( '' === $file ) {
+				throw new RenderException( 'A section of the episode delivered no file.' );
+			}
+			$inputs[] = array(
+				'name' => $name,
+				'path' => $file,
+			);
+			$names[]  = 'in/' . $name;
+		}
+		$task = 'Run exactly this command in the job folder and change no files: '
+			. 'python3 setup/anh-render.py join in/job.json --parts ' . implode( ' ', $names ) . ' --out work --zip out/' . self::RESULT . ' --progress out/progress.json' . "\n"
+			. 'If it fails, end the job as failed and give the last line of its error output as message.';
+		return $this->create( $job, self::join_data( $job ), $inputs, $task, self::RESULT );
+	}
+
+	/**
+	 * Polls the job that joins the sections.
+	 *
+	 * @param string              $name  Name of the state.
+	 * @param array<string,mixed> $state State.
+	 * @param int                 $of    Sections.
+	 */
+	private function poll_join( string $name, array $state, int $of ): Status {
+		if ( '' === (string) $state['join'] ) {
+			try {
+				$state['join'] = $this->order_join( new RenderJob( ...$state['job'] ), $state );
+			} catch ( RenderLimit $limit ) {
+				return new Status( Status::WAITING, $this->percent( $of, $of ), $limit->getMessage() );
+			} catch ( RenderException $error ) {
+				return $this->stop_sections( $state, $of, $of, $error->getMessage() );
+			}
+			Sections::store( $name, $state );
+		}
+		$joined = $this->jobs->get( (string) $state['join'] );
+		if ( is_wp_error( $joined ) ) {
+			return $this->stop_sections( $state, $of, $of, 'OpenHands: ' . $joined->get_error_message() );
+		}
+		$report = $this->status_of( $joined );
+		if ( Status::DONE !== $report->state ) {
+			return new Status( $report->state, $this->percent( $of, $of, $report->progress ), $report->message, $report->cause );
+		}
+		$state['result'] = (int) ( $joined['result']['attachment_id'] ?? 0 );
+		Sections::store( $name, $state );
+		$this->drop_parts( $state );
+		return new Status( Status::DONE, 100 );
+	}
+
+	/**
+	 * The joined episode and the end of the sections.
+	 *
+	 * @param string $name Name of the state.
+	 * @throws RenderException If there is no result.
+	 */
+	private function fetch_sections( string $name ): Result {
+		$state = Sections::load( $name );
+		$id    = null === $state ? 0 : (int) ( $state['result'] ?? 0 );
+		if ( ! $id ) {
+			throw new RenderException( 'OpenHands delivered no file.' );
+		}
+		$this->drop_parts( $state );
+		Sections::forget( $name );
+		return Result::attachment( $id );
+	}
+
+	/**
+	 * Stops the sections of a cut episode and reports why.
+	 *
+	 * @param array<string,mixed> $state   State.
+	 * @param int                 $of      Sections.
+	 * @param int                 $done    Sections that are finished.
+	 * @param string              $message Reason for people.
+	 */
+	private function stop_sections( array $state, int $of, int $done, string $message ): Status {
+		$this->cancel_sections( $state );
+		return new Status( Status::FAILED, $this->percent( $done, $of ), $message );
+	}
+
+	/**
+	 * Stops every job of a cut episode. The three fixed conversations stay.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	private function cancel_sections( array $state ): void {
+		foreach ( array_keys( $state['parts'] ) as $index ) {
+			$id = (string) ( $state['jobs'][ $index ] ?? '' );
+			if ( '' !== $id ) {
+				$this->jobs->cancel( $id );
+			}
+		}
+		if ( '' !== (string) ( $state['join'] ?? '' ) ) {
+			$this->jobs->cancel( (string) $state['join'] );
+		}
+		$this->drop_parts( $state );
+	}
+
+	/**
+	 * Removes the files of the sections from the media library; only what a job of this episode made.
+	 *
+	 * @param array<string,mixed> $state State.
+	 */
+	private function drop_parts( array $state ): void {
+		foreach ( array_keys( $state['parts'] ) as $index ) {
+			$id     = (string) ( $state['jobs'][ $index ] ?? '' );
+			$file   = $this->result_file( $id );
+			$job    = '' === $id ? null : $this->jobs->get( $id );
+			$result = is_array( $job ) ? (int) ( $job['result']['attachment_id'] ?? 0 ) : 0;
+			if ( '' === $file || ! $result ) {
+				continue;
+			}
+			$owners = array_map( static fn( string $field ): string => (string) get_post_meta( $result, $field, true ), self::JOB_FIELDS );
+			if ( in_array( $id, $owners, true ) && ! get_post_meta( $result, '_anh_episode_id', true ) ) {
+				wp_delete_attachment( $result, true );
+			}
+		}
+	}
+
+	/**
+	 * The file of a finished job in the media library.
+	 *
+	 * @param string $id Job at the interface.
+	 */
+	private function result_file( string $id ): string {
+		$job        = '' === $id ? null : $this->jobs->get( $id );
+		$attachment = is_array( $job ) ? (int) ( $job['result']['attachment_id'] ?? 0 ) : 0;
+		$file       = $attachment ? (string) get_attached_file( $attachment ) : '';
+		return '' !== $file && is_readable( $file ) ? $file : '';
+	}
+
+	/**
+	 * Progress of a cut episode: the sections up to 90, the joining up to 99.
+	 *
+	 * @param int $done   Sections that are finished.
+	 * @param int $of     Sections.
+	 * @param int $joined Progress of the joining job, 0 to 100.
+	 */
+	private function percent( int $done, int $of, int $joined = 0 ): int {
+		return (int) max( 0, min( 99, (int) round( 90 * $done / max( 1, $of ) ) + (int) round( 9 * $joined / 100 ) ) );
+	}
+
+	/**
+	 * The job.json of the joining job: what joining needs, without pictures and sound of the blocks.
+	 *
+	 * @param RenderJob $job Job.
+	 * @return array<string,mixed>
+	 */
+	private static function join_data( RenderJob $job ): array {
+		$segments = array();
+		foreach ( $job->segments as $segment ) {
+			$segments[] = array(
+				'type'     => (string) $segment['type'],
+				'text'     => (string) $segment['text'],
+				'event_id' => (int) ( $segment['event_id'] ?? 0 ),
+			);
+		}
+		return array(
+			'version'        => RenderJob::VERSION,
+			'job_id'         => (string) $job->job_id,
+			'episode_id'     => $job->episode_id,
+			'script_hash'    => $job->script_hash,
+			'script_version' => $job->script_version,
+			'language'       => $job->language,
+			'format'         => $job->format,
+			'title'          => mb_substr( $job->title, 0, 200 ),
+			'segments'       => $segments,
+			'presenter'      => array(
+				'name'  => (string) ( $job->presenter['name'] ?? '' ),
+				'voice' => self::voice( $job->language, $job->presenter ),
+			),
+			'studio'         => (object) array(),
+			'sources'        => array(),
+			'subtitles'      => $job->subtitles,
+			'disclosure'     => $job->disclosure,
+		);
 	}
 
 	/**

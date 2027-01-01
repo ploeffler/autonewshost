@@ -242,6 +242,52 @@ trait OpenHandsConversations {
 	}
 
 	/**
+	 * Title of the conversation of one section of an episode, for example "Sender:Video:123:1/2".
+	 *
+	 * @param array{episode:int,part:int,of:int} $scene Scene, see Api\Jobs.
+	 */
+	public static function scene_title( array $scene ): string {
+		$labels = self::slot_labels();
+		$title  = self::sender_name() . ':' . ( $labels[ OpenHands::SLOT_VIDEO ] ?? 'Video' ) . ':' . (int) $scene['episode'] . ':' . (int) $scene['part'] . '/' . (int) $scene['of'];
+		return mb_substr( $title, 0, 120 );
+	}
+
+	/**
+	 * Starts a conversation of its own below "Video", for one section of an episode (#557).
+	 *
+	 * It is not one of the three fixed conversations: the job that runs in it holds its id and
+	 * deletes it when the job is over (Api\Jobs::cleanup()).
+	 *
+	 * @param string $sandbox   Sandbox of the connection.
+	 * @param string $parent_id Conversation "Video".
+	 * @param string $title     Title, see scene_title().
+	 * @return string Conversation id.
+	 * @throws AiException On failure.
+	 */
+	public function create_scene( string $sandbox, string $parent_id, string $title ): string {
+		$body  = array(
+			'sandbox_id'             => $sandbox,
+			'parent_conversation_id' => $parent_id,
+			'title'                  => mb_substr( $title, 0, 120 ),
+			'initial_message'        => array(
+				'content' => array(
+					array(
+						'type' => 'text',
+						'text' => self::service_prompt( OpenHands::SLOT_VIDEO ),
+					),
+				),
+				'run'     => true,
+			),
+		);
+		$model = trim( (string) $this->setting( 'llm_model' ) );
+		if ( '' !== $model ) {
+			$body['llm_model'] = $model;
+		}
+		$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
+		return $this->await_start( is_array( $start ) ? $start : array() );
+	}
+
+	/**
 	 * Renames the conversations of the current sender when the sender or the wording changed.
 	 * Best effort: a failed rename only shows in OpenHands, tasks do not depend on it.
 	 */

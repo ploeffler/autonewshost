@@ -82,6 +82,9 @@ final class Jobs {
 	/** What a finished job could not clean up: its folder and the conversations of its scenes. */
 	public const LEFTOVER = 'anh_nd_jobs_leftover';
 
+	/** Most sections an episode is cut into; the render scripts take no more (worker/anh_render/sections.py). */
+	private const MAX_SECTIONS = 4;
+
 	/**
 	 * Registers the cron tick.
 	 */
@@ -124,7 +127,14 @@ final class Jobs {
 			return new \WP_Error( 'anh_nd_too_large', 'Inline inputs are too large; hand them over as url or path.', array( 'status' => 413 ) );
 		}
 		$video = self::VIDEO === ( $request['purpose'] ?? '' );
-		$off   = $video ? self::videos_off() : '';
+		$scene = self::scene( $request['scene'] ?? null );
+		if ( is_wp_error( $scene ) ) {
+			return $scene;
+		}
+		if ( $scene && ! $video ) {
+			return self::invalid( 'A scene is a video job and needs purpose video.' );
+		}
+		$off = $video ? self::videos_off() : '';
 		if ( '' !== $off ) {
 			return new \WP_Error( 'anh_nd_videos_off', $off, array( 'status' => 409 ) );
 		}
@@ -154,6 +164,8 @@ final class Jobs {
 			'user'       => get_current_user_id(),
 			'connection' => $c->id,
 			'video'      => $video,
+			'scene'      => $scene,
+			'scenes'     => array(),
 			'progress'   => array(
 				'percent' => 0,
 				'message' => '',
@@ -373,6 +385,7 @@ final class Jobs {
 		}
 		$job['connection'] = $c->id;
 		$driver            = new OpenHands( $c );
+		$scene_ids         = (array) ( $job['scene'] ?? array() );
 		$running           = $driver->running_sessions();
 		if ( null !== $running && $running >= OpenHands::MAX_RUNNING ) {
 			return self::wait( $job, __( 'Waiting: too many OpenHands sessions are running.', 'autonewshost' ) );
@@ -380,8 +393,11 @@ final class Jobs {
 		if ( ! $driver->has_credit() ) {
 			return self::wait( $job, $driver->no_credit_text(), self::NO_CREDIT );
 		}
-		if ( self::busy( $driver, (string) $job['id'] ) ) {
+		if ( ! $scene_ids && self::busy( $driver, (string) $job['id'] ) ) {
 			return self::wait( $job, __( 'Waiting: the conversation "Video" is still working on an earlier job.', 'autonewshost' ) );
+		}
+		if ( $scene_ids && self::scenes_running( (string) $job['id'] ) >= OpenHands::MAX_SCENES ) {
+			return self::wait( $job, __( 'Waiting: too many sections of an episode are running.', 'autonewshost' ) );
 		}
 		$token  = 'upload' === $job['delivery'] ? wp_generate_password( 48, false ) : '';
 		$marker = 'fc-job-' . $job['id'];
@@ -422,7 +438,14 @@ final class Jobs {
 					$prompt          = self::prompt( $job, $marker, $token, rest_url( Rest::NS . '/jobs/' . $job['id'] . '/result' ) );
 					$job['request']  = null;
 					self::write( $job );
-					$job['conversation'] = $driver->job_start( $runtime['sandbox_id'], $prompt );
+					if ( ! $scene_ids ) {
+						$job['conversation'] = $driver->job_start( $runtime['sandbox_id'], $prompt );
+					} else {
+						// A section of an episode runs in a conversation of its own below "Video" (#557).
+						$job['conversation'] = $driver->job_start_scene( $runtime['sandbox_id'], $prompt, (array) $job['scene'] );
+						$job['scenes']       = array( $job['conversation'] );
+						self::write( $job );
+					}
 				}
 			);
 		} catch ( LimitException $e ) {
@@ -679,6 +702,49 @@ final class Jobs {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * The scene of a request: the section of an episode that runs in a conversation of its own.
+	 *
+	 * @param mixed $value Value of `scene` in the request.
+	 * @return array{episode:int,part:int,of:int}|\WP_Error Empty when no scene was asked for.
+	 */
+	private static function scene( $value ) {
+		if ( empty( $value ) ) {
+			return array();
+		}
+		$value   = (array) $value;
+		$episode = (int) ( $value['episode'] ?? -1 );
+		$part    = (int) ( $value['part'] ?? 0 );
+		$of      = (int) ( $value['of'] ?? 0 );
+		if ( $episode < 0 || $of < 2 || $of > self::MAX_SECTIONS || $part < 1 || $part > $of ) {
+			return self::invalid( 'scene needs episode, part and of, with 1 <= part <= of <= ' . self::MAX_SECTIONS . '.' );
+		}
+		return array(
+			'episode' => $episode,
+			'part'    => $part,
+			'of'      => $of,
+		);
+	}
+
+	/**
+	 * How many sections of episodes run right now; they share the sandbox of the conversation "Video".
+	 *
+	 * @param string $job_id Id of the job that asks.
+	 */
+	private static function scenes_running( string $job_id ): int {
+		$running = 0;
+		foreach ( (array) get_option( self::INDEX, array() ) as $id ) {
+			if ( (string) $id === $job_id ) {
+				continue;
+			}
+			$other = self::read( (string) $id );
+			if ( null !== $other && self::RUNNING === $other['status'] && ! empty( $other['scene'] ) ) {
+				++$running;
+			}
+		}
+		return $running;
 	}
 
 	/**
