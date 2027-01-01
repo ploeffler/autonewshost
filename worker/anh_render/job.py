@@ -275,6 +275,8 @@ def _weather(value, name):
         "service": _text(data.get("service"), f"{name}: service", 60, required=True),
         "attribution": _text(data.get("attribution"), f"{name}: attribution", 200, required=True),
         "updated": _text(data.get("updated"), f"{name}: updated", 40),
+        # The place of a board of days; the map names its places in every dot.
+        "place": _text(data.get("place"), f"{name}: place", 60),
         "places": [],
         "days": [],
     }

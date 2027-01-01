@@ -19,8 +19,13 @@ from anh_render.cards import _font, badge_layer, fit
 INK = "#f4f7fc"
 SOFT = (244, 247, 252, 190)
 MARGIN = 48
-# The heading of a weather picture; other languages get the English words.
+# The heading of a weather picture; other languages get the English words. A board of days names
+# the place it speaks about.
 HEADINGS = {
+    "de": ("Heute", "Die nächsten Tage in %s"),
+    "en": ("Today", "The next days in %s"),
+}
+PLAIN = {
     "de": ("Heute", "Die nächsten Tage"),
     "en": ("Today", "The next days"),
 }
@@ -44,10 +49,11 @@ def picture(job, segment, size):
     return image.convert("RGB")
 
 
-def _heading(draw, job, index):
+def _heading(draw, job, index, place=""):
     """The heading of the picture, in the language of the episode."""
     words = HEADINGS.get(job.language, HEADINGS["en"])
-    draw.text((MARGIN, 96), words[index], font=_font(46, True), fill=INK)
+    text = words[index] % place if place else PLAIN.get(job.language, PLAIN["en"])[index]
+    draw.text((MARGIN, 96), text, font=_font(46, True), fill=INK)
     draw.rectangle((MARGIN, 156, MARGIN + 140, 162), fill=job.accent_color)
 
 
@@ -72,7 +78,7 @@ def _days(draw, data, size, job, bottom):
     """The next days side by side: day, symbol, highest and lowest, rain, and the gust where known."""
     width, height = size
     portrait = height > width
-    _heading(draw, job, 1)
+    _heading(draw, job, 1, data["place"])
     top = 190
     days = data["days"][: 3 if portrait else 4]
     count = max(1, len(days))

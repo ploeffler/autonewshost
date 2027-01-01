@@ -1,0 +1,40 @@
+{
+        "id": "weather",
+        "title": "Weather report",
+        "kind": "regular",
+        "duration": {
+                "target": 60,
+                "min": 30,
+                "max": 150
+        },
+        "max_items": 1,
+        "presenters": {
+                "min": 1,
+                "max": 1
+        },
+        "source": "weather",
+        "fields": {
+                "min_rating": false,
+                "include_contradictory": false,
+                "include_unverifiable": false,
+                "sections": false,
+                "max_items": false,
+                "commentary": false,
+                "comment_author": false,
+                "commentary_section": false,
+                "focus": false,
+                "blocked_sources": false,
+                "together": false
+        },
+        "segments": [
+                {
+                        "type": "intro"
+                },
+                {
+                        "type": "weather"
+                },
+                {
+                        "type": "outro"
+                }
+        ]
+}
