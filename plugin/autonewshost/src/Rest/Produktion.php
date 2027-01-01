@@ -164,7 +164,7 @@ final class Produktion extends Controller {
 				? $own
 				: ( $show > 0 ? Models::for_show( $template, $id ) : Models::for_newsroom( $newsroom, $id ) );
 			$from    = '' !== (string) ( $applies['model'] ?? '' ) ? ( $own ? 'own' : 'newsroom' ) : 'website';
-			$card    = Models::card( $id, $own, $applies, $from, $may );
+			$card    = Models::card( $id, $own, $applies, $from, $may, $newsroom );
 			if ( Models::VIDEO === ( $card['kind'] ?? '' ) && $show > 0 ) {
 				$card['estimate'] = Readiness::costs( $template, $applies );
 			}

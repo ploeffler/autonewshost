@@ -8,6 +8,7 @@
 namespace Autonewshost\Render\Core;
 
 use Autonewshost\Admin\NewsroomGuard;
+use Autonewshost\Ai\Models as AiModels;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Avatar\Config;
@@ -147,7 +148,60 @@ final class Models {
 		if ( AvatarRenderer::ID === $way ) {
 			return self::VIDEO;
 		}
-		return in_array( $way, array( 'sandbox-anthropic', 'sandbox-openai' ), true ) ? self::AGENT : '';
+		return in_array( $way, array( 'openhands', 'sandbox-anthropic', 'sandbox-openai' ), true ) ? self::AGENT : '';
+	}
+
+	/**
+	 * The models of the OpenHands connection, as the page "Skriptredaktion" reads them (#590), and
+	 * whether that connection has a limit for calls. A server that does not name its models leaves the
+	 * typed name usable, as under "Connections".
+	 *
+	 * @param int $newsroom Newsroom whose own connection may count, 0 for none.
+	 * @return array{models:array<string,array<string,mixed>>,error:string,has_limit:bool}
+	 */
+	public static function openhands( int $newsroom = 0 ): array {
+		$models = array();
+		$error  = '';
+		$limit  = false;
+		foreach ( AiModels::all( false, $newsroom ) as $group ) {
+			if ( 'openhands' !== (string) ( $group['driver'] ?? '' ) ) {
+				continue;
+			}
+			$limit = $limit || ! empty( $group['has_limit'] );
+			$error = '' !== $error ? $error : (string) ( $group['error'] ?? '' );
+			foreach ( (array) ( $group['models'] ?? array() ) as $entry ) {
+				$id = self::model_id( $entry['id'] ?? '' );
+				if ( '' !== $id && ! isset( $models[ $id ] ) ) {
+					$models[ $id ] = $entry;
+				}
+			}
+		}
+		return array(
+			'models'    => $models,
+			'error'     => $models ? '' : $error,
+			'has_limit' => $limit,
+		);
+	}
+
+	/**
+	 * Why a model of the OpenHands connection cannot be chosen here, empty when it can. OpenHands names
+	 * no price: a free model costs nothing, and any other one needs a limit for calls (#590).
+	 *
+	 * @param string $model    Model id.
+	 * @param int    $newsroom Newsroom whose own connection may count, 0 for none.
+	 */
+	private static function openhands_refusal( string $model, int $newsroom ): string {
+		$list = self::openhands( $newsroom );
+		if ( ! $list['models'] ) {
+			return '';
+		}
+		if ( ! isset( $list['models'][ $model ] ) ) {
+			return __( 'The OpenHands connection does not name this model.', 'autonewshost' );
+		}
+		if ( null === ( $list['models'][ $model ]['price'] ?? null ) && ! $list['has_limit'] ) {
+			return __( 'The price of this model is unknown, and the connection has no limit for calls.', 'autonewshost' );
+		}
+		return '';
 	}
 
 	/**
@@ -161,7 +215,7 @@ final class Models {
 		if ( ! Repository::find( $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $models );
+		$checked = self::check( $models, $newsroom );
 		if ( is_wp_error( $checked ) ) {
 			return $checked;
 		}
@@ -177,10 +231,11 @@ final class Models {
 	 * @return array<string,array{model:string,size:string}>|\WP_Error The stored choice.
 	 */
 	public static function save_show( int $show, array $models ) {
-		if ( ! Template::get( $show ) ) {
+		$template = Template::get( $show );
+		if ( ! $template ) {
 			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $models );
+		$checked = self::check( $models, (int) ( $template['newsroom_id'] ?? 0 ) );
 		if ( is_wp_error( $checked ) ) {
 			return $checked;
 		}
@@ -192,11 +247,12 @@ final class Models {
 	 * Why a model cannot be chosen here, empty when it can. Only a model whose price the
 	 * administration confirmed may be chosen, so that no episode costs more than it says.
 	 *
-	 * @param string $way   Way id.
-	 * @param string $model Model id.
-	 * @param string $size  Picture size, empty for the usual one.
+	 * @param string $way      Way id.
+	 * @param string $model    Model id.
+	 * @param string $size     Picture size, empty for the usual one.
+	 * @param int    $newsroom Newsroom whose own connection may count, 0 for none.
 	 */
-	public static function refusal( string $way, string $model, string $size ): string {
+	public static function refusal( string $way, string $model, string $size, int $newsroom = 0 ): string {
 		$kind = self::kind( $way );
 		if ( self::VIDEO === $kind ) {
 			$driver = Config::driver();
@@ -217,6 +273,9 @@ final class Models {
 			return '';
 		}
 		if ( self::AGENT === $kind ) {
+			if ( 'openhands' === $way ) {
+				return self::openhands_refusal( $model, $newsroom );
+			}
 			$pattern = 'sandbox-anthropic' === $way ? '/^claude-[a-z0-9.-]+$/D' : '/^gpt-[a-z0-9.-]+$/D';
 			return preg_match( $pattern, $model ) ? '' : __( 'This is not the name of a model of this sandbox.', 'autonewshost' );
 		}
@@ -232,9 +291,10 @@ final class Models {
 	 * @param array{model:string,size:string} $applies  Model and size that count here, empty for the website's.
 	 * @param string                          $from     Where the model that counts comes from: own, newsroom or website.
 	 * @param bool                            $may_edit Whether the actor may change this choice.
+	 * @param int                             $newsroom Newsroom whose own connection may count, 0 for none.
 	 * @return array<string,mixed>
 	 */
-	public static function card( string $way, array $chosen, array $applies, string $from, bool $may_edit ): array {
+	public static function card( string $way, array $chosen, array $applies, string $from, bool $may_edit, int $newsroom = 0 ): array {
 		$kind = self::kind( $way );
 		if ( '' === $kind ) {
 			return array( 'kind' => '' );
@@ -245,6 +305,7 @@ final class Models {
 		$models = $driver instanceof SoundDriver ? $driver->models() : array();
 		if ( self::AGENT === $kind ) {
 			$current = self::site_agent( $way );
+			$options = 'openhands' === $way ? self::openhands_options( $newsroom ) : array();
 			return array(
 				'kind'     => $kind,
 				'chosen'   => array(
@@ -257,7 +318,7 @@ final class Models {
 					'label' => '' !== $model ? $model : $current,
 					'from'  => $from,
 				),
-				'options'  => array(),
+				'options'  => $options,
 				'may_edit' => $may_edit,
 			);
 		}
@@ -305,8 +366,36 @@ final class Models {
 				'from'  => $from,
 			),
 			'options'  => $options,
+			// How long one section of the video may be with the model that counts (issue #589, point 2).
+			'limit'    => array(
+				'seconds' => (int) ( $models[ $effective ]['max_seconds'] ?? 0 ),
+				'known'   => (bool) ( $models[ $effective ]['max_known'] ?? false ),
+			),
 			'may_edit' => $may_edit,
 		);
+	}
+
+	/**
+	 * The models of the OpenHands connection as the page offers them: free ones and those with a known
+	 * price are open, the others name why not (#589, point 5).
+	 *
+	 * @param int $newsroom Newsroom whose own connection may count, 0 for none.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function openhands_options( int $newsroom ): array {
+		$options = array();
+		foreach ( self::openhands( $newsroom )['models'] as $id => $entry ) {
+			$refusal = self::openhands_refusal( (string) $id, $newsroom );
+			$free    = null !== ( $entry['price'] ?? null );
+			$options[] = array(
+				'id'     => (string) $id,
+				'label'  => (string) ( $entry['name'] ?? $id ) . ' · ' . ( $free ? __( 'free at the moment', 'autonewshost' ) : __( 'price unknown', 'autonewshost' ) ),
+				'price'  => $free ? 0 : null,
+				'ok'     => '' === $refusal,
+				'reason' => $refusal,
+			);
+		}
+		return $options;
 	}
 
 	/**
@@ -328,6 +417,9 @@ final class Models {
 	 * @param string $way Way id.
 	 */
 	private static function site_agent( string $way ): string {
+		if ( 'openhands' === $way ) {
+			return (string) get_option( \Autonewshost\Newsdesk\AI\OpenHands::OPT_MODEL, '' );
+		}
 		if ( 'sandbox-anthropic' === $way ) {
 			return (string) AnthropicConfig::all()['model'];
 		}
@@ -337,10 +429,11 @@ final class Models {
 	/**
 	 * The choice, checked and cleaned. A way without a model is left out.
 	 *
-	 * @param array<string,mixed> $models Way id => model and size as sent.
+	 * @param array<string,mixed> $models   Way id => model and size as sent.
+	 * @param int                 $newsroom Newsroom whose own connection may count, 0 for none.
 	 * @return array<string,array{model:string,size:string}>|\WP_Error
 	 */
-	private static function check( array $models ) {
+	private static function check( array $models, int $newsroom = 0 ) {
 		$ways  = self::WAYS;
 		$clean = array();
 		foreach ( $models as $way => $entry ) {
@@ -358,7 +451,7 @@ final class Models {
 				return NewsroomGuard::invalid( array( __( 'This is not the name of a model.', 'autonewshost' ) ) );
 			}
 			$size    = self::size_id( $entry['size'] ?? '' );
-			$refusal = self::refusal( $id, $model, $size );
+			$refusal = self::refusal( $id, $model, $size, $newsroom );
 			if ( '' !== $refusal ) {
 				return NewsroomGuard::invalid( array( $refusal ) );
 			}

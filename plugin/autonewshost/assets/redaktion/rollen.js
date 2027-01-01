@@ -276,6 +276,39 @@
 	 * offers only models whose price an administrator confirmed, so that a video never starts on a
 	 * price nobody knows.
 	 */
+	/* What one episode of this show would cost with the model that counts (issue #589, point 2). */
+	function estimateText( estimate ) {
+		return estimate.ok
+			? sprintf(
+					/* translators: %s: amount in US dollars. */
+					__( 'Estimated cost of one episode: %s US dollars', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 )
+			  )
+			: sprintf(
+					/* translators: %1$s: amount in US dollars, %2$s: reason. */
+					__( 'Estimated cost of one episode: %1$s US dollars, but not possible: %2$s', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 ),
+					estimate.reason
+			  );
+	}
+
+	/* How long one section of the video may be with the model that counts. */
+	function limitText( limit ) {
+		return limit.known
+			? sprintf(
+					/* translators: %d: seconds. */
+					__( 'Length limit per section: %d seconds', 'autonewshost' ),
+					limit.seconds
+			  )
+			: __( 'Length limit per section: unknown', 'autonewshost' );
+	}
+
+	/*
+	 * The model of one way and its picture size (issue #589). What counts is always read; the choice
+	 * offers only models whose price an administrator confirmed, so that a video never starts on a
+	 * price nobody knows. A model of a way that only starts the render is folded away under "Advanced":
+	 * it changes nothing about the look of the video.
+	 */
 	function WayModel( { way, card, note, save } ) {
 		const [ model, setModel ] = useState( card.chosen.model );
 		const [ size, setSize ] = useState( card.chosen.size );
@@ -303,6 +336,41 @@
 			setSize( '' );
 		};
 
+		// OpenHands names its models; a sandbox takes a name written by hand.
+		const field =
+			'openhands' === way && options.length
+				? el(
+						'p',
+						{ className: 'anh-red-way-model-field' },
+						el(
+							'label',
+							null,
+							__( 'Model', 'autonewshost' ),
+							el(
+								'select',
+								{ value: model, disabled: busy, onChange: ( event ) => choose( event.target.value ) },
+								el( 'option', { value: '' }, __( 'As under "Connections"', 'autonewshost' ) ),
+								options.map( ( one ) =>
+									el( 'option', { key: one.id, value: one.id, disabled: ! one.ok }, one.ok ? one.label : one.label + ' · ' + one.reason )
+								)
+							)
+						)
+				  )
+				: el( TextControl, {
+						label: __( 'Model', 'autonewshost' ),
+						value: model,
+						disabled: busy,
+						onChange: setModel,
+						help: __( 'As the provider writes it. Empty means: as the website.', 'autonewshost' ),
+				  } );
+
+		const actions = el(
+			'div',
+			{ className: 'anh-r-actions' },
+			el( Button, { variant: 'primary', isBusy: busy, disabled: ! dirty, onClick: () => submit( model ? { model, size } : null ) }, __( 'Save the model of this way', 'autonewshost' ) ),
+			dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) )
+		);
+
 		return el(
 			'div',
 			{ className: 'anh-red-way-model' },
@@ -316,63 +384,65 @@
 					FROM[ card.applies.from ] || card.applies.from
 				)
 			),
+			'video' === card.kind && card.estimate && el( 'p', { className: 'anh-r-sub' }, estimateText( card.estimate ) ),
+			'video' === card.kind && card.limit && el( 'p', { className: 'anh-r-sub' }, limitText( card.limit ) ),
 			card.may_edit &&
 				el(
 					Fragment,
 					null,
 					'agent' === card.kind
-						? el( TextControl, {
-								label: __( 'Model', 'autonewshost' ),
-								value: model,
-								disabled: busy,
-								onChange: setModel,
-								help: __( 'As the provider writes it. Empty means: as the website.', 'autonewshost' ),
-						  } )
+						? el(
+								'details',
+								{ className: 'anh-red-more' },
+								el( 'summary', null, __( 'Advanced', 'autonewshost' ) ),
+								el( 'p', { className: 'anh-r-sub' }, __( 'Starts only the render and does not change the look of the video.', 'autonewshost' ) ),
+								field,
+								actions
+						  )
 						: el(
-							'p',
-							{ className: 'anh-red-way-model-field' },
-							el(
-								'label',
+								Fragment,
 								null,
-								__( 'Model', 'autonewshost' ),
 								el(
-									'select',
-									{ value: model, disabled: busy, onChange: ( event ) => choose( event.target.value ) },
-									el( 'option', { value: '' }, __( 'As the website\'s', 'autonewshost' ) ),
-									options.map( ( one ) =>
-										el( 'option', { key: one.id, value: one.id, disabled: ! one.ok }, one.ok ? modelText( one ) : one.label + ' · ' + one.reason )
-									)
-								)
-							)
-						  ),
-					1 < sizes.length &&
-						el(
-							'p',
-							{ className: 'anh-red-way-model-field' },
-							el(
-								'label',
-								null,
-								__( 'Picture size', 'autonewshost' ),
-								el(
-									'select',
-									{ value: size, disabled: busy, onChange: ( event ) => setSize( event.target.value ) },
-									el( 'option', { value: '' }, __( 'The usual size of the model', 'autonewshost' ) ),
-									sizes.map( ( one ) =>
+									'p',
+									{ className: 'anh-red-way-model-field' },
+									el(
+										'label',
+										null,
+										__( 'Model', 'autonewshost' ),
 										el(
-											'option',
-											{ key: one.id, value: one.id, disabled: ! one.ok },
-											one.label + ( one.price ? ' · ' + one.price + ' USD/min' : ' · ' + __( 'price unknown', 'autonewshost' ) )
+											'select',
+											{ value: model, disabled: busy, onChange: ( event ) => choose( event.target.value ) },
+											el( 'option', { value: '' }, __( 'As the website\'s', 'autonewshost' ) ),
+											options.map( ( one ) =>
+												el( 'option', { key: one.id, value: one.id, disabled: ! one.ok }, one.ok ? modelText( one ) : one.label + ' · ' + one.reason )
+											)
 										)
 									)
-								)
-							)
-						),
-					el(
-						'div',
-						{ className: 'anh-r-actions' },
-						el( Button, { variant: 'primary', isBusy: busy, disabled: ! dirty, onClick: () => submit( model ? { model, size } : null ) }, __( 'Save the model of this way', 'autonewshost' ) ),
-						dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) )
-					)
+								),
+								1 < sizes.length &&
+									el(
+										'p',
+										{ className: 'anh-red-way-model-field' },
+										el(
+											'label',
+											null,
+											__( 'Picture size', 'autonewshost' ),
+											el(
+												'select',
+												{ value: size, disabled: busy, onChange: ( event ) => setSize( event.target.value ) },
+												el( 'option', { value: '' }, __( 'The usual size of the model', 'autonewshost' ) ),
+												sizes.map( ( one ) =>
+													el(
+														'option',
+														{ key: one.id, value: one.id, disabled: ! one.ok },
+														one.label + ( one.price ? ' · ' + one.price + ' USD/min' : ' · ' + __( 'price unknown', 'autonewshost' ) )
+													)
+												)
+											)
+										)
+									),
+								actions
+						  )
 				),
 			! card.may_edit && el( 'p', { className: 'anh-r-sub' }, note )
 		);
