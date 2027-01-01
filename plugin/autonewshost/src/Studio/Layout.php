@@ -161,7 +161,7 @@ final class Layout {
          */
         public static function disclosure( int $width, int $height, string $text ): array {
                 $table = (array) self::table()['disclosure'];
-                $size  = (int) $table['padding'] * 2 + (int) round( mb_strlen( $text ) * (float) $table['per_char'] );
+                $size  = (int) $table['padding'] * 2 + (int) round( (int) preg_match_all( '/./u', $text ) * (float) $table['per_char'] );
                 $size  = min( $size, $width - 2 * (int) ( self::table()['margin'] ?? 48 ) - 32 );
                 return self::box(
                         $width - (int) $table['right'] - $size,
