@@ -182,7 +182,7 @@ trait OpenHandsConversations {
 			array(
 				'id'      => $id,
 				'name'    => self::slot_title( $slot ),
-				'model'   => trim( (string) $this->setting( 'llm_model' ) ),
+				'model'   => $this->slot_model( $slot ),
 				'created' => 0 !== $created ? $created : self::now(),
 				'tasks'   => $tasks,
 			)
@@ -231,14 +231,32 @@ trait OpenHandsConversations {
 				'run'     => true,
 			),
 		);
-		$model = trim( (string) $this->setting( 'llm_model' ) );
+		$model = $this->slot_model( $slot );
 		if ( '' !== $model ) {
 			$body['llm_model'] = $model;
 		}
-		$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
-		$id    = $this->await_start( is_array( $start ) ? $start : array() );
+		try {
+			$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
+		} catch ( AiException $e ) {
+			/* translators: %s: model */
+			$model_text = sprintf( __( 'OpenHands did not start the conversation with the model %s.', 'autonewshost' ), self::model_label( $model ) );
+			// The reason stays the start of the message: Api\Jobs knows a refused payment by its "HTTP 402 ".
+			throw new AiException( esc_html( html_entity_decode( $e->getMessage(), ENT_QUOTES ) . ' ' . $model_text ) );
+		}
+		$id = $this->await_start( is_array( $start ) ? $start : array() );
 		$this->adopt_slot( $slot, $id );
 		return $id;
+	}
+
+	/**
+	 * Model a conversation of this slot is started with: the one the task asks for, else the one of
+	 * the connection. Only writing takes a model of its own; checking and video keep the model of
+	 * the connection (#590, Umsetzung 2).
+	 *
+	 * @param string $slot Slot.
+	 */
+	public function slot_model( string $slot ): string {
+		return OpenHands::SLOT_WRITE === $slot ? trim( $this->model() ) : trim( (string) $this->setting( 'llm_model' ) );
 	}
 
 	/**
@@ -279,7 +297,7 @@ trait OpenHandsConversations {
 				'run'     => true,
 			),
 		);
-		$model = trim( (string) $this->setting( 'llm_model' ) );
+		$model = $this->slot_model( OpenHands::SLOT_VIDEO );
 		if ( '' !== $model ) {
 			$body['llm_model'] = $model;
 		}
@@ -320,7 +338,9 @@ trait OpenHandsConversations {
 
 	/**
 	 * Whether a conversation should be replaced before the next task: it took enough tasks,
-	 * it is older than a working day, or it was started with another model.
+	 * it is older than a working day, or it was started with another model than this task asks for.
+	 * A task with a model of its own therefore gets a conversation of that model, and the one that
+	 * is there keeps running until no task waits in it (see ask()).
 	 *
 	 * @param string $slot Slot.
 	 */
@@ -333,7 +353,7 @@ trait OpenHandsConversations {
 		$age   = (int) ( $record['created'] ?? 0 );
 		return (int) ( $record['tasks'] ?? 0 ) >= $limit
 			|| ( $age > 0 && self::now() - $age >= OpenHands::RENEW_AGE )
-			|| (string) ( $record['model'] ?? '' ) !== trim( (string) $this->setting( 'llm_model' ) );
+			|| (string) ( $record['model'] ?? '' ) !== $this->slot_model( $slot );
 	}
 
 	/**

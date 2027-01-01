@@ -270,8 +270,43 @@ final class OpenHands extends Base {
 	 * @param Connection $c Connection.
 	 */
 	public static function costs_credit( Connection $c ): bool {
-		$model = trim( $c->get( 'llm_model' ) );
+		return self::model_costs_credit( $c, (string) $c->get( 'llm_model' ) );
+	}
+
+	/**
+	 * Whether one model of a connection is paid with the credit of the account. A text may be
+	 * written with a model of its own (#590), so the question is asked for the model of the task
+	 * and not for the one the connection keeps.
+	 *
+	 * @param Connection $c     Connection.
+	 * @param string     $model Model, for example openhands/deepseek-v4.1-flash.
+	 */
+	public static function model_costs_credit( Connection $c, string $model ): bool {
+		$model = trim( $model );
 		return self::is_cloud( $c ) && str_starts_with( $model, 'openhands/' ) && ! in_array( $model, self::FREE_MODELS, true );
+	}
+
+	/**
+	 * Whether the account can pay for the model of this task: yes if that model costs no credit
+	 * (see model_costs_credit()) or the balance is unknown.
+	 *
+	 * Overrides OpenHandsJobs, which asks for the model of the connection: a text that a show
+	 * writes with a model of its own is checked for that model.
+	 */
+	public function has_credit(): bool {
+		if ( ! self::model_costs_credit( $this->connection, $this->model() ) ) {
+			return true;
+		}
+		$credits = $this->credits();
+		return null === $credits || $credits['usd'] > 0;
+	}
+
+	/**
+	 * What is missing and what helps when the account cannot pay for the model of this task.
+	 */
+	public function no_credit_text(): string {
+		/* translators: %s: model, or "the account default" */
+		return sprintf( __( 'The model needs credit the OpenHands account does not have (%s). Choose a free model under Connections, or top up at OpenHands.', 'autonewshost' ), self::model_label( trim( $this->model() ) ) );
 	}
 
 	/**
@@ -307,7 +342,7 @@ final class OpenHands extends Base {
 	/**
 	 * {@inheritDoc}
 	 *
-	 * The models of an account cannot be read. Missing credit only counts where costs_credit().
+	 * Missing credit only counts for a model that costs some, see has_credit().
 	 */
 	public function verify(): array {
 		$key   = trim( $this->setting( 'api_key' ) );
@@ -1297,8 +1332,10 @@ final class OpenHands extends Base {
 			$conversation_id = $this->conversation_id_of( $slot );
 			if ( '' === $conversation_id ) {
 				// Checking wakes the sandbox; writing and video start their conversation on it.
+				$this->require_credit( $slot );
 				$conversation_id = $this->ensure_conversation( $this->ensure_running( self::SLOT_CHECK ), $slot );
 			} elseif ( $this->renew_due( $slot ) ) {
+				$this->require_credit( $slot );
 				$conversation_id = $this->renew_or_restart( $slot );
 			} else {
 				$this->ensure_running( $slot );
@@ -1340,6 +1377,19 @@ final class OpenHands extends Base {
 	}
 
 	/**
+	 * Refuses a task whose model the account cannot pay for, before a conversation is started for
+	 * it. A task without a model of its own keeps the model of the connection, as before.
+	 *
+	 * @param string $slot Slot.
+	 * @throws AiException When the model needs credit the account does not have.
+	 */
+	private function require_credit( string $slot ): void {
+		if ( '' !== $this->slot_model( $slot ) && ! $this->has_credit() ) {
+			throw new AiException( esc_html( $this->no_credit_text() ) );
+		}
+	}
+
+	/**
 	 * A fresh conversation for a slot: first on the same sandbox, only if that fails on a new
 	 * sandbox. The old conversation is deleted by renew() once the new one runs.
 	 *
@@ -1351,6 +1401,11 @@ final class OpenHands extends Base {
 		try {
 			return $this->renew( $slot );
 		} catch ( AiException $e ) {
+			if ( $this->slot_model( $slot ) !== trim( (string) $this->setting( 'llm_model' ) ) ) {
+				// A model of the task that OpenHands refuses (#590): a new sandbox would refuse it
+				// too and cost a start, so the task goes on to its fallback (see Api\Ai).
+				throw $e;
+			}
 			$fresh = $this->initialize();
 			return self::SLOT_CHECK === $slot ? (string) $fresh['conversation_id'] : $this->create_conversation( (string) $fresh['sandbox_id'], $slot );
 		}
@@ -1752,16 +1807,109 @@ final class OpenHands extends Base {
 	}
 
 	/**
-	 * OpenHands has no list: the model hangs on the conversation, not on a task. A text for a
-	 * newsroom is written in the conversation "Writing", whose model is chosen there (see #557).
+	 * The models of the account (GET /api/v1/config/models/search, provider openhands, page by
+	 * page, without hidden ones, verified first). Only reads; no model is called.
+	 *
+	 * OpenHands names no price. A model the answer calls free is priced 0, so that it can be
+	 * chosen without a limit for calls; every other one keeps no price, and the card then says
+	 * that the price is unknown. A server that does not know the search names the reason, and
+	 * "model as provider/model" of the connection stays usable.
 	 *
 	 * @return array{models:array<int,array<string,mixed>>,error:string}
 	 */
 	public function catalog(): array {
-		return array(
-			'models' => array(),
-			'error'  => __( 'OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations.', 'autonewshost' ),
+		if ( '' === trim( $this->setting( 'api_key' ) ) ) {
+			return array(
+				'models' => array(),
+				'error'  => __( 'No key entered.', 'autonewshost' ),
+			);
+		}
+		$base   = $this->base() . '/api/v1/config/models/search?limit=100&provider__eq=openhands';
+		$url    = $base;
+		$models = array();
+		for ( $page = 0; $page < self::SEARCH_PAGES; $page++ ) {
+			try {
+				list( $status, $data ) = Http::request( 'GET', $url, $this->headers(), null, 15 );
+			} catch ( AiException $e ) {
+				return array(
+					'models' => array(),
+					'error'  => self::friendly( \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $this->connection ) ),
+				);
+			}
+			if ( $status < 200 || $status >= 300 ) {
+				/* translators: %d: HTTP status */
+				$error = sprintf( __( 'This server does not show its models (HTTP %d). The model entered at the connection stays usable.', 'autonewshost' ), $status );
+				return array(
+					'models' => array(),
+					'error'  => $error,
+				);
+			}
+			foreach ( is_array( $data ) && is_array( $data['items'] ?? null ) ? $data['items'] : array() as $item ) {
+				$entry = self::model_entry( $item );
+				if ( null !== $entry ) {
+					$models[ $entry['id'] ] = $entry;
+				}
+			}
+			$next = is_array( $data ) ? ( $data['next_page_id'] ?? null ) : null;
+			if ( ! is_string( $next ) || '' === $next ) {
+				break;
+			}
+			$url = $base . '&page_id=' . rawurlencode( $next );
+		}
+		if ( ! $models ) {
+			return array(
+				'models' => array(),
+				'error'  => __( 'The account named no models of OpenHands.', 'autonewshost' ),
+			);
+		}
+		$models = array_values( $models );
+		usort(
+			$models,
+			static function ( array $a, array $b ): int {
+				if ( $a['verified'] !== $b['verified'] ) {
+					return $a['verified'] ? -1 : 1;
+				}
+				return strcasecmp( $a['name'], $b['name'] );
+			}
 		);
+		return array(
+			'models' => array_map(
+				static function ( array $entry ): array {
+					unset( $entry['verified'] );
+					return $entry;
+				},
+				$models
+			),
+			'error'  => '',
+		);
+	}
+
+	/**
+	 * One model of the search answer, null when it is hidden or has no name.
+	 *
+	 * @param mixed $item One entry of the answer.
+	 * @return array<string,mixed>|null id, name, free, and the price where it is known.
+	 */
+	private static function model_entry( $item ): ?array {
+		if ( ! is_array( $item ) || ! empty( $item['hidden'] ) ) {
+			return null;
+		}
+		$name = is_string( $item['name'] ?? null ) ? trim( $item['name'] ) : '';
+		if ( '' === $name ) {
+			return null;
+		}
+		$provider = is_string( $item['provider'] ?? null ) && '' !== trim( $item['provider'] ) ? trim( $item['provider'] ) : 'openhands';
+		$free     = ! empty( $item['free'] );
+		$entry    = array(
+			'id'       => str_contains( $name, '/' ) ? $name : $provider . '/' . $name,
+			'name'     => $name,
+			'verified' => ! empty( $item['verified'] ),
+			'free'     => $free,
+		);
+		if ( $free ) {
+			$entry['price'] = array( 0.0, 0.0 );
+		}
+		return $entry;
 	}
 
 	/** {@inheritDoc} */
