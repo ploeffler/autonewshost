@@ -74,6 +74,8 @@
 .anh-r2-item.is-on { border-color: var(--accent, #1fd0ea); }
 .anh-r2-soft { color: var(--ink-soft, #5b6b7c); }
 .anh-r2-warn { margin: 0; padding: 10px 14px; border: 1px solid var(--line, #d0d7de); border-radius: 12px; background: var(--paper, #edf1f5); max-width: 760px; }
+.anh-r2-axis { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.anh-r2-axis line { stroke: var(--accent, #1fd0ea); stroke-width: 2; stroke-dasharray: 7 7; vector-effect: non-scaling-stroke; }
 .anh-r2-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .anh-r2-choice { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line, #d0d7de); border-radius: 10px; font-weight: 400; cursor: pointer; }
 .anh-r2-choice.is-on { border-color: var(--field, #7b8a99); background: var(--active, #f3f6f9); font-weight: 700; }
@@ -642,6 +644,17 @@
 				{ className: 'anh-r2-stage' },
 				el( 'div', { className: 'anh-r2-floor', 'aria-hidden': 'true' } ),
 				cameras.map( ( camera ) => el( 'div', { key: 'cone-' + camera.id, className: 'anh-r2-cone' + ( shown === camera.id ? ' is-on' : '' ), style: cone( camera ), 'aria-hidden': 'true' } ) ),
+				// The line of the conversation of a discussion: every camera belongs on one side of it.
+				base.discussion && base.discussion.axis && el(
+					'svg',
+					{ className: 'anh-r2-axis', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' },
+					el( 'line', {
+						x1: 100 * base.discussion.axis.from.x,
+						y1: 100 * base.discussion.axis.from.y,
+						x2: 100 * base.discussion.axis.to.x,
+						y2: 100 * base.discussion.axis.to.y,
+					} )
+				),
 				places.map( ( place ) => el(
 					'button',
 					{
@@ -679,6 +692,28 @@
 				'p',
 				{ className: 'anh-r2-warn' },
 				__( 'This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint.', 'autonewshost' )
+			),
+			( base.discussion && ( base.discussion.missing.length > 0 || base.discussion.crossing.length > 0 ) ) && el(
+				'ul',
+				{ className: 'anh-r2-warn', role: 'status' },
+				base.discussion.missing.length > 0 && el(
+					'li',
+					null,
+					sprintf(
+						/* translators: %s: seats of the discussion. */
+						__( 'For a discussion these places of the room plan are missing: %s. Add them with the template for the round.', 'autonewshost' ),
+						base.discussion.missing.join( ', ' )
+					)
+				),
+				base.discussion.crossing.length > 0 && el(
+					'li',
+					null,
+					sprintf(
+						/* translators: %s: names of the cameras. */
+						__( 'These cameras stand on the other side of the line of the conversation: %s. In a discussion they should all stand on one side, so that left and right do not swap between the shots.', 'autonewshost' ),
+						base.discussion.crossing.map( ( id ) => ( base.cameras[ id ] ? base.cameras[ id ].name : id ) ).join( ', ' )
+					)
+				)
 			),
 			el(
 				'div',
