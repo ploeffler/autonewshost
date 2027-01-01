@@ -106,11 +106,10 @@ final class Zip {
 			return NewsroomGuard::invalid( array( __( 'The archive could not be read. Is it a complete ZIP file?', 'autonewshost' ) ) );
 		}
 		$count = (int) $zip->numFiles; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- a property of the ZipArchive.
-		$zip->close();
 		if ( $count > $max_entries ) {
+			$zip->close();
 			return NewsroomGuard::invalid( array( self::message( self::TOO_MANY, $max_entries ) ) );
 		}
-		$zip->open( $archive, \ZipArchive::RDONLY );
 		$files   = array();
 		$refused = array();
 		$total   = 0;

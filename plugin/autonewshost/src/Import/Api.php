@@ -135,7 +135,9 @@ final class Api extends Controller {
 		if ( ! $taken['left'] ) {
 			Stash::remove( (string) $index['token'] );
 		} elseif ( ! Stash::save( $index ) ) {
-			return self::missing();
+			// The pictures are taken; the rest of the import cannot stay for a second round.
+			Stash::remove( (string) $index['token'] );
+			$taken['errors'][] = __( 'The rest of the import could not be kept. Take the remaining pictures again.', 'autonewshost' );
 		}
 		if ( $taken['files'] ) {
 			NewsroomGuard::log(
