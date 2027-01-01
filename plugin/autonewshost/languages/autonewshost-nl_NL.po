@@ -3819,11 +3819,11 @@ msgstr "Valuta opgeslagen."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:668
 msgid "Each amount must be a number from 0 to 1000. Nothing was saved."
-msgstr ""
+msgstr "Elk bedrag moet een getal van 0 tot 1000 zijn. Er is niets opgeslagen."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:705
 msgid "Limits of the counter research saved."
-msgstr ""
+msgstr "Grenzen van de tegenresearch opgeslagen."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:735
 msgid "Key and rights checked."
@@ -3995,11 +3995,11 @@ msgstr "Sandbox %1$s en ankergesprek %2$s aangemaakt."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1029
 msgid "Nothing deleted: the job is unknown or its conversation and folder are not reachable right now."
-msgstr ""
+msgstr "Niets verwijderd: de taak is onbekend of de conversatie en map ervan zijn nu niet bereikbaar."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1031
 msgid "Conversation and working folder of the job are gone."
-msgstr ""
+msgstr "De conversatie en de werkmap van de taak zijn weg."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:1068
@@ -4463,7 +4463,7 @@ msgstr "Op dit moment gratis. De aanbieder kan dat altijd wijzigen."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2028
 msgid "OpenHands: sandbox and its three conversations"
-msgstr ""
+msgstr "OpenHands: sandbox en de drie conversaties"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2031
 msgid "Enter the key and save. Once OpenHands accepts it, the session is prepared by itself."
@@ -4471,13 +4471,13 @@ msgstr "Voer de sleutel in en sla op. Zodra OpenHands hem accepteert, wordt de s
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2033
 msgid "Not initialized yet. Initializing creates a sandbox and starts the conversation \"Check\" on it. \"Write\" and \"Video\" start with their first task on the same sandbox."
-msgstr ""
+msgstr "Nog niet ingericht. Inrichten maakt een sandbox aan en start daar de conversatie 'Check'. 'Write' en 'Video' beginnen met hun eerste taak op dezelfde sandbox."
 
 #. translators: %s: sandbox id
 #: src/Newsdesk/Admin/ConnectionsPage.php:2037
 #, php-format
 msgid "Sandbox %s."
-msgstr ""
+msgstr "Sandbox %s."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2040
 msgid "Open in OpenHands"
@@ -4486,12 +4486,12 @@ msgstr "Openen in OpenHands"
 #: src/Newsdesk/Admin/ConnectionsPage.php:2052
 #, php-format
 msgid "%s: not started yet"
-msgstr ""
+msgstr "%s: nog niet gestart"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2054
 #, php-format
 msgid "%1$s: %2$s, %3$d task(s) so far"
-msgstr ""
+msgstr "%1$s: %2$s, tot nu toe %3$d taak/taken"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2071
 msgid "Warm-up at run start:"
@@ -4507,7 +4507,7 @@ msgstr "Laatste poging om %s UTC."
 #: src/Newsdesk/Admin/ConnectionsPage.php:2085
 #, php-format
 msgid "%1$s waits for an answer since %2$s UTC. No second task is sent to it while it waits; a late answer is picked up by the next run."
-msgstr ""
+msgstr "%1$s wacht sinds %2$s UTC op een antwoord. Zolang het wacht, wordt er geen tweede taak naartoe gestuurd; een laat antwoord wordt door de volgende ronde opgepakt."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2100
 #: assets/redaktion/annahme.js:380
@@ -4534,21 +4534,21 @@ msgstr "Opnieuw opbouwen"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2111
 msgid "Conversations of earlier jobs"
-msgstr ""
+msgstr "Conversaties van eerdere taken"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2112
 msgid "The last jobs this plugin started, each with its conversation. Nothing is deleted on its own: the button removes the conversation and the working folder of that one job. Older conversations are removed at OpenHands."
-msgstr ""
+msgstr "De laatste taken die deze plugin startte, elk met hun conversatie. Niets wordt vanzelf verwijderd: de knop verwijdert de conversatie en de werkmap van die ene taak. Oudere conversaties worden bij OpenHands verwijderd."
 
 #. translators: 1: caller, 2: job id, 3: status, 4: conversation id, 5: date and time
 #: src/Newsdesk/Admin/ConnectionsPage.php:2118
 #, php-format
 msgid "%1$s, job %2$s (%3$s, %5$s): conversation %4$s"
-msgstr ""
+msgstr "%1$s, taak %2$s (%3$s, %5$s): conversatie %4$s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2121
 msgid "One of the three fixed conversations: kept."
-msgstr ""
+msgstr "Een van de drie vaste conversaties: blijft."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2128
 #: assets/redaktion/sendungen.js:2045
@@ -4940,45 +4940,45 @@ msgstr "Valuta opslaan"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2683
 msgid "Limits of the counter research"
-msgstr ""
+msgstr "Grenzen van de tegenresearch"
 
 #. translators: 1: searches today, 2: amount today (approx.)
 #: src/Newsdesk/Admin/ConnectionsPage.php:2687
 #, php-format
 msgid "Today: %1$d searches, %2$s for search and article texts in total (approximate, converted from US dollars). Empty or 0 = no limit; each newsroom has a limit of its own, and so has each story."
-msgstr ""
+msgstr "Vandaag: %1$d zoekopdrachten, %2$s in totaal voor zoeken en artikelteksten (bij benadering, omgerekend uit Amerikaanse dollars). Leeg of 0 = geen grens; elke redactie heeft een eigen grens, en elk nieuwsitem ook."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2695
 msgid "Searches per story and day"
-msgstr ""
+msgstr "Zoekopdrachten per nieuwsitem en dag"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2698
 msgid "0 = no limit. Only administrators reach this field."
-msgstr ""
+msgstr "0 = geen grens. Alleen beheerders bereiken dit veld."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2702
 #, php-format
 msgid "Amount per story and day in %s"
-msgstr ""
+msgstr "Bedrag per nieuwsitem en dag in %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2705
 msgid "Empty or 0 = no limit."
-msgstr ""
+msgstr "Leeg of 0 = geen grens."
 
 #. translators: %s: currency code
 #: src/Newsdesk/Admin/ConnectionsPage.php:2709
 #, php-format
 msgid "Amount of the whole website per day in %s"
-msgstr ""
+msgstr "Bedrag van de hele website per dag in %s"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2712
 msgid "Empty or 0 = no limit. It applies on top of the amount of each story and of each newsroom."
-msgstr ""
+msgstr "Leeg of 0 = geen grens. Het geldt bovenop het bedrag van elk nieuwsitem en van elke redactie."
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2716
 msgid "Save limits"
-msgstr ""
+msgstr "Grenzen opslaan"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:2726
 msgid "External services"
@@ -6378,11 +6378,11 @@ msgstr "Claude: geen tekstblok in het antwoord."
 #: src/Newsdesk/AI/OpenAICompatible.php:433
 #, php-format
 msgid "The list of models could not be read (HTTP %d)."
-msgstr ""
+msgstr "De lijst met modellen kon niet worden gelezen (HTTP %d)."
 
 #: src/Newsdesk/AI/Anthropic.php:503
 msgid "The account named no models."
-msgstr ""
+msgstr "Het account noemde geen modellen."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Anthropic.php:519
@@ -6392,7 +6392,7 @@ msgstr "Sleutel geldig, model %s beschikbaar."
 
 #: src/Newsdesk/AI/Base.php:139
 msgid "This connection has no list of models; the model is typed in under \"Connections\"."
-msgstr ""
+msgstr "Deze verbinding heeft geen lijst met modellen; het model wordt onder 'Verbindingen' ingevuld."
 
 #: src/Newsdesk/AI/Base.php:325
 #: src/Newsdesk/Connections/Gate.php:73
@@ -6477,15 +6477,15 @@ msgstr "server niet bereikbaar"
 
 #: src/Newsdesk/AI/Connectors.php:433
 msgid "the service is slowing down, try again later"
-msgstr ""
+msgstr "de dienst vertraagt, probeer het later opnieuw"
 
 #: src/Newsdesk/AI/Connectors.php:435
 msgid "the service is disturbed"
-msgstr ""
+msgstr "de dienst is gestoord"
 
 #: src/Newsdesk/AI/Connectors.php:437
 msgid "the server does not know the session any more"
-msgstr ""
+msgstr "de server kent de sessie niet meer"
 
 #: src/Newsdesk/AI/Connectors.php:439
 msgid "answer is no tool list"
@@ -6635,7 +6635,7 @@ msgstr "Ollama: leeg antwoord."
 #: src/Newsdesk/AI/Ollama.php:286
 #: src/Newsdesk/AI/OpenAICompatible.php:465
 msgid "The server named no models."
-msgstr ""
+msgstr "De server noemde geen modellen."
 
 #. translators: %s: model name
 #: src/Newsdesk/AI/Ollama.php:300
@@ -6734,7 +6734,7 @@ msgstr "Server bereikbaar, maar model %s wordt niet aangeboden."
 
 #: src/Newsdesk/AI/OpenAICompatible.php:420
 msgid "No address entered."
-msgstr ""
+msgstr "Geen adres ingevuld."
 
 #. translators: %d: number of models
 #: src/Newsdesk/AI/OpenAICompatible.php:476
@@ -6983,7 +6983,7 @@ msgstr "OpenHands: sandbox wekken mislukt (HTTP %d)."
 
 #: src/Newsdesk/AI/OpenHands.php:1251
 msgid "OpenHands: the conversation is gone. Please initialize again."
-msgstr ""
+msgstr "OpenHands: de conversatie is weg. Richt opnieuw in."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1255
@@ -7005,7 +7005,7 @@ msgstr "OpenHands: geen antwoord en geen teken van leven gedurende %d minuten. D
 
 #: src/Newsdesk/AI/OpenHands.php:1763
 msgid "OpenHands writes with the model of its conversation, not of a single task. The model is chosen with the conversations."
-msgstr ""
+msgstr "OpenHands schrijft met het model van zijn conversatie, niet van één taak. Het model wordt met de conversaties gekozen."
 
 #: src/Newsdesk/AI/OpenHands.php:1772
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7027,13 +7027,13 @@ msgstr "OpenHands: de server geeft geen adres voor de sandbox op."
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:90
 msgid "OpenHands: the conversation \"Video\" is missing. Please initialize again."
-msgstr ""
+msgstr "OpenHands: de conversatie 'Video' ontbreekt. Richt opnieuw in."
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHandsJobs.php:126
 #, php-format
 msgid "OpenHands: sending to the section failed (HTTP %d)."
-msgstr ""
+msgstr "OpenHands: het versturen naar de sectie is mislukt (HTTP %d)."
 
 #. translators: %s: model, or "the account default"
 #: src/Newsdesk/AI/OpenHandsJobs.php:187
@@ -7129,11 +7129,11 @@ msgstr "Wachten: er draaien te veel OpenHands-sessies."
 
 #: src/Newsdesk/Api/Jobs.php:397
 msgid "Waiting: the conversation \"Video\" is still working on an earlier job."
-msgstr ""
+msgstr "Wacht: de conversatie 'Video' werkt nog aan een eerdere taak."
 
 #: src/Newsdesk/Api/Jobs.php:400
 msgid "Waiting: too many sections of an episode are running."
-msgstr ""
+msgstr "Wacht: er lopen te veel secties van een aflevering."
 
 #: src/Newsdesk/Api/Jobs.php:1106
 msgid "\"Use for videos\" is switched off at the OpenHands connection."
@@ -7284,19 +7284,19 @@ msgstr "Vastgehouden"
 
 #: src/Newsdesk/Check/ResearchLimits.php:57
 msgid "The limit of searches per story and day is used up."
-msgstr ""
+msgstr "De grens van zoekopdrachten per nieuwsitem en dag is opgebruikt."
 
 #: src/Newsdesk/Check/ResearchLimits.php:59
 msgid "The amount for search and article texts of one story per day is used up."
-msgstr ""
+msgstr "Het bedrag voor zoeken en artikelteksten van één nieuwsitem per dag is opgebruikt."
 
 #: src/Newsdesk/Check/ResearchLimits.php:61
 msgid "The amount for search and article texts of this newsroom per day is used up."
-msgstr ""
+msgstr "Het bedrag voor zoeken en artikelteksten van deze redactie per dag is opgebruikt."
 
 #: src/Newsdesk/Check/ResearchLimits.php:63
 msgid "The amount for search and article texts of the whole website per day is used up."
-msgstr ""
+msgstr "Het bedrag voor zoeken en artikelteksten van de hele website per dag is opgebruikt."
 
 #: src/Newsdesk/Check/ResearchLimits.php:65
 #: assets/redaktion/meldungen.js:815
@@ -7523,15 +7523,15 @@ msgstr "De server heeft het token geweigerd."
 
 #: src/Newsdesk/Connectors/Admin.php:387
 msgid "The service is slowing down. Try again later."
-msgstr ""
+msgstr "De dienst vertraagt. Probeer het later opnieuw."
 
 #: src/Newsdesk/Connectors/Admin.php:389
 msgid "The service is disturbed."
-msgstr ""
+msgstr "De dienst is gestoord."
 
 #: src/Newsdesk/Connectors/Admin.php:391
 msgid "The server does not know the session or the address any more."
-msgstr ""
+msgstr "De server kent de sessie of het adres niet meer."
 
 #: src/Newsdesk/Connectors/Admin.php:393
 msgid "The server is not reachable."
@@ -9159,7 +9159,7 @@ msgstr "Dagcijfers per bron. Standaard uit."
 #: src/Newsdesk/Mcp/Client.php:123
 #, php-format
 msgid "The connector did not accept the connection (HTTP %d)."
-msgstr ""
+msgstr "De connector heeft de verbinding niet aangenomen (HTTP %d)."
 
 #: src/Newsdesk/Mcp/Client.php:202
 msgid "The connector returned no tool list."
@@ -9177,43 +9177,43 @@ msgstr "De connector gaf geen resultaat terug."
 #: src/Newsdesk/Mcp/Client.php:276
 #, php-format
 msgid "The connector answer cannot be read (HTTP %d)."
-msgstr ""
+msgstr "Het antwoord van de connector kan niet worden gelezen (HTTP %d)."
 
 #. translators: %s: what the server said
 #: src/Newsdesk/Mcp/Client.php:282
 #, php-format
 msgid "The connector refused the request: %s"
-msgstr ""
+msgstr "De connector weigerde het verzoek: %s"
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:308
 #, php-format
 msgid "The connector rejected the token (HTTP %d)."
-msgstr ""
+msgstr "De connector wees het token af (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:312
 #, php-format
 msgid "The service is slowing down (HTTP %d): it asks for fewer calls. Try again later."
-msgstr ""
+msgstr "De dienst vertraagt (HTTP %d): hij vraagt om minder aanroepen. Probeer het later opnieuw."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:316
 #, php-format
 msgid "The service is disturbed (HTTP %d)."
-msgstr ""
+msgstr "De dienst is gestoord (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:320
 #, php-format
 msgid "The server does not know this session or this address any more (HTTP %d)."
-msgstr ""
+msgstr "De server kent deze sessie of dit adres niet meer (HTTP %d)."
 
 #. translators: %d: HTTP status of the answer
 #: src/Newsdesk/Mcp/Client.php:324
 #, php-format
 msgid "The connector answered with HTTP %d."
-msgstr ""
+msgstr "De connector antwoordde met HTTP %d."
 
 #: src/Newsdesk/Mcp/Loop.php:65
 msgid "No tools are available."
