@@ -105,6 +105,9 @@
    ],
    "Keys, prices and limits stay with the administration under \"Connections\". The model of the fact check does not change.": [
     "Schlüssel, Preise und Grenzen bleiben bei der Administration unter „Verbindungen“. Das Modell der Quellenprüfung ändert sich nicht."
+   ],
+   "This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.": [
+    "Diese Redaktion hat eine eigene Verbindung zum Schreiben: Das erste Modell kommt von ihr, das Ersatzmodell darf von einer anderen kommen."
    ]
   }
  }

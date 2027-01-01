@@ -198,6 +198,15 @@
 		return '';
 	}
 
+	/*
+	 * The groups a field offers: a newsroom with a writing connection of its own writes only with
+	 * its models, the model that stands in may come from another connection (issue #564, point 7).
+	 */
+	function offered( data, field ) {
+		const own = 'model' === field && data.own ? data.own : '';
+		return data.models.filter( ( group ) => ! own || group.id === own );
+	}
+
 	/* The choice as stored, also when the server sent an empty list. */
 	function stored( data ) {
 		return Array.isArray( data.chosen ) ? {} : data.chosen;
@@ -211,7 +220,7 @@
 		const chosen = stored( data );
 		const needle = search.trim().toLowerCase();
 		const current = chosen[ field ] ? ( chosen[ connectionField ] || chosen.connection || '' ) + PAIR + chosen[ field ] : '';
-		const groups = data.models.map( ( group ) => {
+		const groups = offered( data, field ).map( ( group ) => {
 			const list = group.models.filter( ( model ) => ! needle || model.id.toLowerCase().includes( needle ) || model.name.toLowerCase().includes( needle ) );
 			if ( ! list.length ) {
 				return null;
@@ -304,6 +313,7 @@
 						none: __( 'No model stands in', 'autonewshost' ),
 						onChange: changeTo,
 					} ),
+					data.own && el( 'p', { className: 'anh-r-sub' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
 					el(
 						'p',
 						{ className: 'anh-r-sub' },

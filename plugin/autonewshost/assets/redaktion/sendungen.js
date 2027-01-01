@@ -492,6 +492,7 @@ audio.anh-s-media { background: none; }
 				none: __( 'No model stands in', 'autonewshost' ),
 				onChange: changeTo,
 			} ),
+			data.own && el( 'p', { className: 'anh-s-soft' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
 			! data.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'It can be changed by those who manage shows.', 'autonewshost' ) ),
 			data.models
 				.filter( ( group ) => ! group.ok )
