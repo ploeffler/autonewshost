@@ -78,8 +78,11 @@ trait OpenHandsJobs {
 	/**
 	 * The conversation a job of this task starts in: one that runs with another model is exchanged
 	 * first, so that the chosen model of the way is the one that starts the render (#589, point 3).
-	 * Video jobs run one after another (Api\Jobs::busy), so the conversation is idle here; the old one
-	 * is deleted once the new one runs.
+	 * That holds both ways: a job with a choice leaves the conversation of the connection behind, and a
+	 * job without a choice leaves the one of a former choice, which would otherwise keep counting with
+	 * that model. Video jobs run one after another (Api\Jobs::busy), so the conversation is idle here;
+	 * the old one is deleted once the new one runs. Without any choice nothing differs, so nothing is
+	 * exchanged.
 	 *
 	 * @param string $sandbox_id Sandbox.
 	 * @param string $slot       Slot.
@@ -88,7 +91,7 @@ trait OpenHandsJobs {
 	 */
 	private function job_conversation( string $sandbox_id, string $slot ): string {
 		$record = $this->conversation_record( $slot );
-		if ( null !== $record && '' !== trim( $this->requested_model() ) && (string) ( $record['model'] ?? '' ) !== $this->slot_model( $slot ) ) {
+		if ( null !== $record && (string) ( $record['model'] ?? '' ) !== $this->slot_model( $slot ) ) {
 			return $this->renew( $slot, $sandbox_id );
 		}
 		return $this->ensure_conversation( $sandbox_id, $slot );

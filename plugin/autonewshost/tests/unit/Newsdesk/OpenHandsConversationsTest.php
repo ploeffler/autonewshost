@@ -460,6 +460,33 @@ final class OpenHandsConversationsTest extends TestCase {
 		$this->assertFalse( Jobs::busy( $driver, 'job1' ) );
 	}
 
+	public function test_a_job_without_a_choice_leaves_the_conversation_of_a_chosen_model(): void {
+		$driver = $this->provider();
+
+		$chosen = $driver->with_model( 'openhands/paid-b' )->job_start( 'sb-1', 'Job A' );
+		$this->assertSame( 'conv-2', $chosen );
+		$this->assertSame( 'openhands/paid-b', $this->bodies[0]['llm_model'] ?? null, 'the conversation runs with the chosen model' );
+
+		$plain = $driver->job_start( 'sb-1', 'Job B' );
+
+		$this->assertSame( 'conv-3', $plain, 'a job without a choice gets a conversation without that model' );
+		$this->assertArrayNotHasKey( 'llm_model', $this->bodies[1], 'and that one takes the model of the connection' );
+		$this->assertContains( 'conv-2', $this->deleted, 'the conversation of the former choice is deleted' );
+		$this->assertSame( array( array( 'conv-2', 'Job A' ), array( 'conv-3', 'Job B' ) ), $this->sent );
+	}
+
+	public function test_a_job_without_any_choice_keeps_its_conversation(): void {
+		$driver = $this->provider();
+
+		$first  = $driver->job_start( 'sb-1', 'Job A' );
+		$second = $driver->job_start( 'sb-1', 'Job B' );
+		$third  = $driver->job_start( 'sb-1', 'Job C' );
+
+		$this->assertSame( array( $first, $first, $first ), array( $first, $second, $third ) );
+		$this->assertSame( array(), $this->deleted, 'nothing is exchanged while no choice is made' );
+		$this->assertCount( 2, $this->created );
+	}
+
 	public function test_a_scene_of_an_episode_runs_in_a_conversation_of_its_own(): void {
 		OpenHands::store_record(
 			OpenHands::SLOT_VIDEO,
