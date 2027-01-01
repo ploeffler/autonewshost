@@ -76,6 +76,58 @@ trait OpenHandsJobs {
 	}
 
 	/**
+	 * Hands a job to a conversation of its own below "Video" (#557, Umsetzung 3).
+	 *
+	 * @param string                             $sandbox_id Sandbox.
+	 * @param string                             $text       Job message.
+	 * @param array{episode:int,part:int,of:int} $scene      Scene, see Api\Jobs.
+	 * @return string Conversation id.
+	 * @throws AiException On failure.
+	 */
+	public function job_start_scene( string $sandbox_id, string $text, array $scene ): string {
+		$parent = $this->conversation_id_of( OpenHands::SLOT_VIDEO );
+		if ( '' === $parent ) {
+			throw new AiException( esc_html__( 'OpenHands: the conversation "Video" is missing. Please initialize again.', 'autonewshost' ) );
+		}
+		$conversation_id = $this->create_scene( $sandbox_id, $parent, self::scene_title( $scene ) );
+		$this->scene_send( $conversation_id, $text );
+		return $conversation_id;
+	}
+
+	/**
+	 * Sends one message to the conversation of a scene.
+	 *
+	 * It belongs to none of the three fixed conversations: a lost scene is dropped by
+	 * Api\Jobs::cleanup() together with the job, never by clearing a slot here.
+	 *
+	 * @param string $conversation_id Conversation.
+	 * @param string $text            Message.
+	 * @throws AiException On failure.
+	 */
+	private function scene_send( string $conversation_id, string $text ): void {
+		list( $status ) = Http::request(
+			'POST',
+			$this->base() . '/api/v1/app-conversations/' . rawurlencode( $conversation_id ) . '/send-message',
+			$this->headers(),
+			array(
+				'role'    => 'user',
+				'content' => array(
+					array(
+						'type' => 'text',
+						'text' => $text,
+					),
+				),
+				'run'     => true,
+			),
+			60
+		);
+		if ( $status < 200 || $status >= 300 ) {
+			/* translators: %d: HTTP status */
+			throw new AiException( esc_html( sprintf( __( 'OpenHands: sending to the section failed (HTTP %d).', 'autonewshost' ), $status ) ) );
+		}
+	}
+
+	/**
 	 * Record and events of a job conversation.
 	 *
 	 * The events are read from the end of the log back to the marker of the job, because a
