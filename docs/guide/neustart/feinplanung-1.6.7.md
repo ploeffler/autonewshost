@@ -1,0 +1,110 @@
+# Feinplanung 1.6.7
+
+**Stand:** **nur geplant.** Bau, Merge und Release sind nicht freigegeben. Umfang: Entscheidung Peter, 01.01.2027 (Karte „Wie soll der Umfang von 1.6.7 aussehen?“, Antwort: **„Alles Vorgemerkte, Fehler zuerst“**).
+
+Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit die späteren Feinplanungen und diese Datei sie nicht ändern. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `c637752` (v1.6.5), nichts ausprobiert. Vor jeder Welle erneut prüfen. Namen neuer Dateien und Zeilen sind Vorschläge.
+
+## 1. Umfang
+
+| Zeile | Inhalt | Issue | Größe |
+|---|---|---|---|
+| FX-A | Studioseite öffnet sich wieder; Studioseite in eigene Datei; Erweiterungsstelle für Einstellungen je Sendungstyp; Prüfregel für React-Hooks | #592 | M |
+| PB-A | „Produktion“: Boxen der Videowege, Zurücksetzen auf die Wahl der Website speicherbar | #588 | M |
+| ML-A | Meldungen: eine Lampe je Aussage | #591 | M |
+| SB-A | „Initialisieren“ für die Sandbox von Anthropic und OpenAI, samt „Probelauf“, „Neu aufbauen“, „Entfernen“ | #586 | L |
+| OM-A | Grundlage „Folge ohne Meldungen“ für die neuen Sendungstypen | aus #593 | L |
+| SP-A | Sendungstyp „Spruch des Tages“ | #593 | L |
+| PR-A | Akkordeon je Sendung bei „Produktion“ und „Skriptredaktion“, Einstellung an der Sendung entfällt | #589, #590 (Vorschlag A) | L |
+| OH-C | Modelle von OpenHands in der Auswahl der Skriptredaktion | #590 (Vorschlag B) | M |
+| RP-A | Studio: Raumplan mit Plätzen und Kameras | #562, Teil B | L |
+| WE-A | Sendungstyp „Wetterbericht“ (GeoSphere Austria und MET Norway) | #594 | L |
+| HV-A | Sendungstyp „Heute vor … Jahren“ | #596 | M |
+| PR-B | Videomodell und Bildgröße je Redaktion und Sendung | #589 | L |
+| DK-A | Diskussion: Sitzordnung, Gruppenbild, Schnittfolge | #562, Teil C | L |
+| TB-A | Ton und Bild je Redaktion | #563, Teil B | L |
+| SF-A | Startbilder je Folge mit wechselndem Outfit | #561, Punkte 1, 4, 5 und 6 | L |
+| X-A | Übersetzungen, Doku, Gesamtabnahme | neu | L |
+| R-A | Versions-PR 1.6.7 | – | S |
+
+**Nicht in 1.6.7:** #595 „Faktencheck der Woche“ und #597 „Warnungen und Rückrufe“ (2.0.0); bei #594 weitere Wetterdienste und Flächenkarten aus GRIB-Daten (2.0.0). Handprüfungen aus 1.5 bis 1.6.5 bleiben bei Peter.
+
+**Vorab:** [PR #565](https://github.com/ploeffler/autonewshost/pull/565) (FFmpeg in der CI) ist offen, grün und konfliktfrei. Er gehört vor Welle 45, damit die Videotests in der CI laufen, und braucht Peters eigenes Ja zum Mergen.
+
+## 2. Wellen
+
+| Welle | Zeilen | Start, wenn |
+|---|---|---|
+| 45 | FX-A, PB-A, ML-A, SB-A, OM-A | Bau freigegeben, dieser Plan gemergt, PR #565 gemergt oder von Peter zurückgestellt |
+| 46 | SP-A, PR-A, OH-C, RP-A | Welle 45 gemergt |
+| 47 | WE-A, HV-A, PR-B, DK-A | Welle 46 gemergt |
+| 48 | TB-A | Welle 47 gemergt |
+| 49 | SF-A | Welle 48 gemergt |
+| 50 | X-A | Welle 49 gemergt |
+| 51 | R-A | Gesamtabnahme bestanden, Peters Ja zum Release |
+
+Die Wellen 48 und 49 haben je nur eine Zeile: TB-A und SF-A ändern beide, welcher Bilddienst Startbilder und Outfits erzeugt, und SF-A hängt am Videoweg, den PR-B und TB-A ändern.
+
+HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45), nicht SP-A.
+
+## 3. Dateieigner
+
+| Zeile | Dateien |
+|---|---|
+| FX-A | `assets/redaktion/sendungen.js`, neu `studio-seite.js`, `src/Redaktion/Page.php`, `.github/workflows/ci.yml`, neue Lint-Konfiguration |
+| PB-A | `assets/redaktion/rollen.js`, `redaktion.css` |
+| ML-A | `src/Rest/Meldungen.php`, `assets/redaktion/meldungen.js`, neuer Baustein mit eigenem Stylesheet, eingebunden über den Filter `anh_redaktion_parts` |
+| SB-A | `src/Render/Sandbox/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `uninstall.php`, `docs/sandbox.md` |
+| OM-A | `src/Show/Formats.php`, `src/Selection/`, `src/Script/`, `src/Approval/`, `src/Rest/Sendungen*.php`, `src/Plugin.php` |
+| SP-A | neu `src/Saying/`, neu `assets/show-formats/saying.json`, neu `assets/redaktion/spruch.js`, `worker/` |
+| PR-A | `assets/redaktion/rollen.js`, `sendungen.js`, `src/Rest/Produktion.php`, `Schreiben.php`, `Sendungen*.php`, `src/Render/Core/Ways.php`, `src/Ai/Writing.php`, `src/Newsroom/` |
+| OH-C | `src/Newsdesk/AI/OpenHands.php`, `OpenHandsConversations.php`, `docs/ki-anbieter.md` |
+| RP-A | `src/Studio/`, `src/Startbild/Prompts.php`, `assets/redaktion/studio-seite.js`, `studio-vorschau.js`, `assets/studio-layout.json` |
+| WE-A | neu `src/Weather/`, neu `assets/show-formats/weather.json`, neu `assets/redaktion/wetter.js`, `worker/anh_render/cards.py`, neu `weather.py`, `pipeline.py` |
+| HV-A | neu `src/OnThisDay/`, neu `assets/show-formats/on_this_day.json`, neu `assets/redaktion/heute-vor.js` |
+| PR-B | `src/Render/Core/`, `src/Render/Avatar/`, `src/Render/Sandbox/`, `src/Clip/Way.php`, `src/Anchor/TestVideo.php`, `src/Show/Readiness.php`, `src/Rest/Produktion.php`, `assets/redaktion/rollen.js` |
+| DK-A | `src/Show/Scenes.php`, `src/Startbild/`, `src/Studio/`, `assets/show-formats/discussion.json`, `assets/redaktion/studio-seite.js`, `worker/anh_render/studio.py`, `sections.py` |
+| TB-A, SF-A | allein in ihrer Welle; Dateien vor dem Start festlegen |
+
+- **`src/Plugin.php`:** OM-A trägt die Module der drei neuen Sendungstypen schon ein (mit Prüfung, ob die Klasse da ist). SP-A, WE-A und HV-A ändern die Datei nicht.
+- **`worker/anh_render/pipeline.py`:** Braucht DK-A eine Änderung darin, wartet sie auf den Merge von WE-A.
+- **`src/Newsdesk/AI/`:** Braucht SP-A für fortune eine Änderung darin, wartet sie auf den Merge von OH-C.
+- `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A. Jede Zeile nennt ihre Texte im PR unter „Doku“ und ergänzt die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
+
+## 4. Zusätze zu den Issues
+
+Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis zu einer anderen Entscheidung von Peter ihr eigener Vorschlag.
+
+- **#592 (FX-A):** Der Hook `useState` für den Entwurf steht in `StudioPage()` nach dem frühen `return`. Das Repo hat keine JavaScript-Tests. Statt des im Issue genannten Tests prüft die CI die Regel `react-hooks/rules-of-hooks` über `assets/redaktion/` (feste Versionen, Actions auf SHA), sie muss am heutigen Stand scheitern. Die Seite wird zusätzlich im Browser mit verzögerten Daten geöffnet; Ergebnis in den PR. Die übrigen Skripte der Redaktion werden mit derselben Regel geprüft und Funde behoben; Funde in Dateien anderer Zeilen gehen an den Codeboss.
+- **#592, Aufteilung:** Die Studioseite zieht ohne sonstige Änderung nach `studio-seite.js`. Erst der Fehlerbehebungs-Commit, dann das Verschieben, damit der Fehler nachvollziehbar bleibt.
+- **#593, Aufteilung:** OM-A baut den Weg „Folge ohne Meldungen“ (Abschnittsart, Stoffquelle je Sendungstyp, eigene Freigaberegeln, ausgeblendete Felder) mit Filtern, an die sich die Typen hängen. Alle vorhandenen Sendungstypen ergeben denselben Sprechtext und dieselben Prüfungen wie vorher (Test). Die KI-Kennzeichnung bleibt Pflicht.
+- **#593 (SP-A):** Erste Fassung mit eigener Liste, Bauernregeln-API, Beleidigungs-API (nur mit eigener Einschaltung und Freigabe je Spruch), KI (abschaltbar), Import einer fortune-Datei und Abruf über die OpenHands-Sandbox. Die Auswahl aus alten Sprichwortsammlungen braucht eine Person, die sie prüft; bis Peter jemanden nennt, wird sie nicht mitgeliefert.
+- **#589 und #590 (PR-A):** zuerst nur das Akkordeon mit den heutigen Einstellungen. Das Modell je Sendung beim Video ist PR-B.
+- **#590, Vorschlag B (OH-C):** Die offenen Punkte zum echten Konto klärt ein Versuch mit dem kostenlosen Modell vor Welle 46, nur mit Peters Ja.
+- **#586 (SB-A):** nur nachgestellte Antworten. Die Versuche am echten Konto brauchen Peters Ja samt Höchstbetrag und stehen bis dahin als „nicht live geprüft“.
+- **#562, Teil B und C:** Vor Welle 46 wird festgehalten, was bei #92 bleibt. Das Gruppenbild mit drei oder vier Personen braucht einen bezahlten Versuch mit Peters Ja; ohne ihn bleibt die Totale leer wie heute.
+- **#561 (SF-A):** Neue Bilder kommen zuerst nur nach Ansehen in eine Sendung; ein durchgefallenes Bild führt ohne automatisches Nachbestellen zu den festen Startbildern; das Outfit wird der Reihe nach aus der Garderobe gewählt.
+- **#594 (WE-A):** Vor dem Bau die Parameternamen bei GeoSphere Austria prüfen und einige Orte mit MET Norway vergleichen (kostenlos).
+- **#596 (HV-A):** Vor dem Bau den Abruf des Tagesartikels prüfen (kostenlos).
+- **#591:** Die Lampen erscheinen zuerst nur in der Redaktion.
+
+Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf**. Was sich nur mit echtem Dienst prüfen lässt, steht im PR als „nicht live geprüft“ und in der Gesamtabnahme bei Peter.
+
+## 5. Ablauf
+
+Annahme, bis Peter etwas anderes sagt: wie bei 1.6.5 ([Feinplanung 1.6.5](feinplanung-1.6.5.md), Abschnitte 5 und 6). Coder und Merger bei OpenHands, Codeboss bei Claude, 3-Minuten-Takt, nur das kostenlose Modell.
+
+- **Je Zeile ein eigenes offenes Issue.** Wo eine Zeile nur einen Teil eines Issues baut (OM-A, OH-C, PR-B, RP-A, DK-A, TB-A, SF-A) legt der Codeboss es an, wenn die Welle fällig ist.
+- **Gegenlesen** durch den Codeboss vor dem Merge: SB-A, OM-A, PR-A, PR-B, TB-A, SF-A (Rechte, Kosten, Freigaberegeln).
+- **Große Zeilen:** Das kostenlose Modell meldet große Aufträge teils mit Lücken als fertig (Erfahrung 1.6.5). Der Codeboss prüft die Abnahmeliste des Issues, bevor er „Gegengelesen“ schreibt, und die Zahlen bei X-A selbst.
+- **Freigaben:** Mergen und Release sind nicht freigegeben. Der Codeboss fragt Peter vor dem Bau per Karte und trägt die Antwort in den Arbeitsregeln, Abschnitt 6, ein.
+- **Release:** R-A erstellt den Versions-PR. Sein Merge ist die Veröffentlichung. Keine Docker-Images.
+
+## 6. Was Peter vor dem jeweiligen Schritt entscheidet
+
+| Wann | Entscheidung |
+|---|---|
+| jetzt | Merge dieses Plans; Merge von PR #565 |
+| vor Welle 45 | Bau freigeben, mit oder ohne Dauerfreigabe zum Mergen |
+| vor Welle 46 | Versuch mit den OpenHands-Modellen (kostenloses Modell); Was bleibt bei #92 |
+| vor Welle 47 | bezahlter Versuch für das Gruppenbild (#562) |
+| jederzeit, ohne Eile | Versuche am echten Konto für die Sandboxen (#586); wer die Sprichwörter prüft (#593) |
