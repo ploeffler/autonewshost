@@ -45,7 +45,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread bzw. eine Unterhaltung = ein Issue = ein Branch = ein PR.** Je Welle arbeiten bis zu fünf Coder plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Nur für 1.6.5 gilt eine Dauerfreigabe (grüne PRs samt Release v1.6.5); sonst braucht jeder Merge Peters Freigabe. Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Nur für 1.6.7 gilt eine Dauerfreigabe (grüne PRs samt Release v1.6.7); sonst braucht jeder Merge Peters Freigabe. Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
