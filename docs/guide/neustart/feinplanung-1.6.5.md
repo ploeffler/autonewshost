@@ -10,10 +10,10 @@ Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin
 |---|---|---|---|
 | S-A | `composer i18n` baut vollständige `.mo` (mit `msgfmt`), Test vergleicht `.po` und `.mo` | #552, Teil 1 | S |
 | S-B | Konnektor-Prüfung nennt den wahren Grund, Sitzung wird beendet | #558 | M |
-| P-A | Rolle „Produktion“: Videowege je Redaktion | #563, Teil A | L |
+| P-A | Rolle „Produktion“: Videowege je Redaktion, je Sendung abweichend | #563, Teil A | L |
 | I-A | Gemeinsamer Bild-Import: mehrere Dateien oder ZIP, Prüfung, Zuordnung | aus #559 und #560 | M |
 | F-A | Studio: Flächen im Bild statt Auswahllisten | #562, Teil A | L |
-| R-B | Rolle „Skriptredaktion“: Sprachmodell je Redaktion, mit Ersatzmodell | #564 | L |
+| R-B | Rolle „Skriptredaktion“: Sprachmodell je Redaktion, mit Ersatzmodell, je Sendung abweichend; Oberfläche an der Sendung für beide Rollen | #564 | L |
 | ST-A | Assistent „Studio erstellen“, samt Probe mit Person | #559 | L |
 | O-A | Outfit-Assistent und Garderobe | #561, Punkte 2 und 3 | L |
 | A-A | „Anchor erstellen“ ergänzen | #560 | M |
@@ -50,7 +50,7 @@ Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame D
 | I-A | neu `src/Import/`, neu `assets/redaktion/bild-import.js` |
 | F-A | `assets/redaktion/sendungen.js`, `szenen.js`, `startbilder.js`, neu `studio-vorschau.js`, `src/Studio/`, `worker/anh_render/cards.py` |
 | OH-A | `src/Newsdesk/AI/OpenHands*.php`, `src/Newsdesk/Api/Jobs.php`, `src/Newsdesk/Admin/ConnectionsPage.php` |
-| R-B | `src/Newsroom/`, `src/Ai/`, `src/Newsdesk/AI/` (ohne `OpenHandsJobs.php`), `src/Script/`, `src/Clip/Text.php`, `assets/redaktion/rollen.js` |
+| R-B | `src/Newsroom/`, `src/Ai/`, `src/Newsdesk/AI/` (ohne `OpenHandsJobs.php`), `src/Script/`, `src/Clip/Text.php`, `src/Show/`, `src/Rest/Sendungen*.php`, `assets/redaktion/rollen.js`, `sendungen.js` |
 | ST-A | `src/Studio/`, `src/Startbild/Prompts.php`, neu `assets/redaktion/studio-assistent.js`, `sendungen.js` |
 | OH-B | `src/Render/OpenHands/`, `worker/`, `src/Newsdesk/AI/OpenHandsJobs.php` |
 | O-A | `src/Anchor/`, `assets/redaktion/anchor.js`, `redaktion.js` |
@@ -62,6 +62,7 @@ Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame D
 
 Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis zu einer anderen Entscheidung von Peter ihr eigener Vorschlag:
 
+- **#563 und #564, je Sendung** (Entscheidung Peter, 01.01.2027: „je sendung konfigurierbar machen“): Die Auswahl gilt je Redaktion als Vorgabe und ist je Sendung abweichend einstellbar (Sendung vor Redaktion vor Website). Rechte und Kostenregeln gelten wie je Redaktion. P-A baut die Auflösung samt Vorgabe je Sendung ein, aber keine Oberfläche an der Sendung, weil `sendungen.js` in Welle 40 bei F-A liegt; R-B baut sie in Welle 42 für beide Rollen.
 - **#560:** Bildprüfung nur zum Abhaken, keine KI.
 - **#561:** Die eingerichtete Text-KI beschreibt das Kleidungsbild, sofern sie Bilder lesen kann, sonst schreibt man selbst.
 - **#562:** Der Platz der eingebetteten Figur bleibt im Studio.
