@@ -55,7 +55,7 @@ final class LayoutRest extends Controller {
 		if ( ! $studio ) {
 			return self::missing();
 		}
-		$edit = $id > 0
+		$edit     = $id > 0
 			? null === StudioActions::deny( $actor, $id )
 			: null === NewsroomGuard::deny( $actor, Capabilities::MANAGE_STUDIO, null );
 		$label    = Label::for( Label::KIND_EPISODE, array( 'language' => determine_locale() ) );
@@ -76,8 +76,8 @@ final class LayoutRest extends Controller {
 			}
 			$pictures['logo'] = Files::describe( (int) $studio['media']['logo']['id'] );
 		}
-		$out           = array();
-		$out['studio'] = array(
+		$out                = array();
+		$out['studio']      = array(
 			'id'               => $id,
 			'title'            => (string) ( $studio['title'] ?? '' ),
 			'background_color' => (string) $studio['background_color'],
@@ -90,11 +90,11 @@ final class LayoutRest extends Controller {
 				'subtitle_position'  => (string) $studio['subtitle_position'],
 			),
 		) + $pictures;
-		$out['shows']    = $shows;
-		$out['show']     = self::show( $shows, $chosen );
-		$out['renderer'] = (string) ( array_key_first( Renderers::all( array() ) ) ?? '' );
-		$out['frames']   = (array) ( Layout::table()['frames'] ?? array() );
-		$out['formats']  = array(
+		$out['shows']       = $shows;
+		$out['show']        = self::show( $shows, $chosen );
+		$out['renderer']    = (string) ( array_key_first( Renderers::all( array() ) ) ?? '' );
+		$out['frames']      = (array) ( Layout::table()['frames'] ?? array() );
+		$out['formats']     = array(
 			'landscape' => Layout::areas( 'landscape', $disclose ),
 			'portrait'  => Layout::areas( 'portrait', $disclose ),
 		);
