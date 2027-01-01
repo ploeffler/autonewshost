@@ -125,6 +125,102 @@ final class Seating {
 	}
 
 	/**
+	 * How a prompt calls the seat of a person.
+	 */
+	public const WORDS = array(
+		self::LEADER => 'in the middle',
+		self::LEFT   => 'on the left',
+		self::RIGHT  => 'on the right',
+		self::FRONT  => 'opposite the moderation',
+	);
+
+	/**
+	 * Where the nth person of the cast sits, from the room plan.
+	 *
+	 * @param int                               $person Which person of the cast, counted from 1.
+	 * @param array<string,array<string,mixed>> $places Places of the room plan.
+	 * @return array{person:int,seat:string,place:string,label:string,side:int,facing:string,posture:string}|array{}
+	 */
+	public static function seat( int $person, array $places ): array {
+		return self::order( count( self::SEATS ), $places )[ max( 0, $person - 1 ) ] ?? array();
+	}
+
+	/**
+	 * Where the nth person of the cast sits and where she or he looks, for a prompt. The close-up of a
+	 * discussion takes its place from here, not from the camera, because the person moves from seat to
+	 * seat and the camera does not.
+	 *
+	 * @param int                               $person Which person of the cast, counted from 1.
+	 * @param array<string,array<string,mixed>> $places Places of the room plan.
+	 */
+	public static function words( int $person, array $places ): string {
+		$seat = self::seat( $person, $places );
+		if ( ! $seat ) {
+			return '';
+		}
+		return sprintf(
+			'The person sits %1$s, at the place "%2$s" of the room plan, %3$s.',
+			self::WORDS[ $seat['seat'] ] ?? '',
+			Room::place_labels()[ $seat['place'] ] ?? $seat['place'],
+			self::facing_words( (string) $seat['facing'], (string) $seat['posture'] )
+		);
+	}
+
+	/**
+	 * Where the people of a group picture sit, for a prompt: one sentence per person, in the order of
+	 * the cast, so that the model puts the same person in the same place as the video.
+	 *
+	 * @param int[]                             $people Staff ids, in the order of the cast.
+	 * @param array<string,array<string,mixed>> $places Places of the room plan.
+	 * @return string[] Empty when the plan has no seats.
+	 */
+	public static function group_words( array $people, array $places ): array {
+		$words = array();
+		foreach ( array_values( $people ) as $index => $person ) {
+			$seat = self::seat( $index + 1, $places );
+			if ( $seat ) {
+				$words[] = ucfirst(
+					sprintf(
+						'%1$s sits %2$s, at the place "%3$s" of the room plan.',
+						self::person_words( $index ),
+						self::WORDS[ $seat['seat'] ] ?? '',
+						Room::place_labels()[ $seat['place'] ] ?? $seat['place']
+					)
+				);
+			}
+		}
+		return $words;
+	}
+
+	/**
+	 * How a prompt calls the nth person of a group picture.
+	 *
+	 * @param int $index Which person, counted from 0.
+	 */
+	private static function person_words( int $index ): string {
+		if ( 0 === $index ) {
+			return 'the person from image 1';
+		}
+		return sprintf( 'the person from image %d', $index + 1 );
+	}
+
+	/**
+	 * How the person sits or stands and where she or he looks, in the words of a prompt.
+	 *
+	 * @param string $facing  Where the person looks, see Room.
+	 * @param string $posture Seated or standing, see Room.
+	 */
+	private static function facing_words( string $facing, string $posture ): string {
+		$look = array(
+			Room::FRONT => 'looking into the camera',
+			Room::LEFT  => 'looking towards the left of the picture',
+			Room::RIGHT => 'looking towards the right of the picture',
+			Room::ROUND => 'turned towards the others at the table',
+		);
+		return ( Room::STANDING === $posture ? 'standing' : 'seated' ) . ', ' . ( $look[ $facing ] ?? $look[ Room::FRONT ] );
+	}
+
+	/**
 	 * The seats a plan cannot offer, because its places are not in it.
 	 *
 	 * @param array<string,array<string,mixed>> $places Places of the room plan.

@@ -16,6 +16,7 @@ use Autonewshost\Show\Scenes;
 use Autonewshost\Show\Together;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Rotation;
+use Autonewshost\Studio\Seating;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -66,18 +67,35 @@ final class Needs {
 	}
 
 	/**
+	 * Name of a picture that shows three or four presenters together, the group of a discussion. The
+	 * people are part of the name, in the order they sit: the first is the leader, the second sits on
+	 * the left, the third on the right, the fourth opposite the leader.
+	 *
+	 * @param int[]  $people Staff ids, in the order of the cast.
+	 * @param string $scene  Scene.
+	 * @param string $format One of Settings::FORMATS.
+	 * @return string Empty if it is not a group of three or more different people.
+	 */
+	public static function group_key( array $people, string $scene, string $format ): string {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $people ), static fn( int $id ): bool => $id > 0 ) ) );
+		return count( $ids ) > 2 ? implode( '+', $ids ) . '-' . $scene . '-' . $format : '';
+	}
+
+	/**
 	 * Parts of a name.
 	 *
-	 * @param string $key Result of key() or pair_key().
-	 * @return array{person:int,partner:int,scene:string,format:string} `partner`: the second presenter
-	 *         of a pair picture, 0 for a picture of one person.
+	 * @param string $key Result of key(), pair_key() or group_key().
+	 * @return array{person:int,partner:int,people:int[],scene:string,format:string} `people`: all staff ids
+	 *         of the picture, in the order they sit; `partner`: the second of them, 0 for a picture of
+	 *         one person.
 	 */
 	public static function parts( string $key ): array {
 		$parts = explode( '-', $key ) + array( '', '', '' );
-		$two   = explode( '+', $parts[0] ) + array( '', '' );
+		$ids   = array_values( array_filter( array_map( 'intval', explode( '+', $parts[0] ) ) ) );
 		return array(
-			'person'  => (int) $two[0],
-			'partner' => (int) $two[1],
+			'person'  => $ids[0] ?? 0,
+			'partner' => $ids[1] ?? 0,
+			'people'  => $ids,
 			'scene'   => $parts[1],
 			'format'  => $parts[2],
 		);
@@ -116,6 +134,11 @@ final class Needs {
 			}
 		}
 		foreach ( self::pairs( $show ) as $key ) {
+			if ( in_array( self::parts( $key )['format'], $formats, true ) ) {
+				$found[] = $key;
+			}
+		}
+		foreach ( self::groups( $show ) as $key ) {
 			if ( in_array( self::parts( $key )['format'], $formats, true ) ) {
 				$found[] = $key;
 			}
@@ -174,11 +197,60 @@ final class Needs {
 	}
 
 	/**
+	 * The people of the show in the order of the cast: the leader first, then the sides of the
+	 * conversation, see Studio\Seating.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return int[] Staff ids.
+	 */
+	public static function cast( array $show ): array {
+		$choice = Presenters::of_show( (int) $show['id'] );
+		if ( $choice['ids'] ) {
+			return $choice['ids'];
+		}
+		return array_values( array_map( static fn( object $member ): int => (int) $member->id, Repository::staff( (int) $show['newsroom_id'], Roles::PRESENTER ) ) );
+	}
+
+	/**
+	 * Which of the cast a person is, counted from 1; 0 if she or he is not of the cast.
+	 *
+	 * @param array<string,mixed> $show   Show.
+	 * @param int                 $person Staff id.
+	 */
+	public static function place_in_cast( array $show, int $person ): int {
+		$index = array_search( $person, self::cast( $show ), true );
+		return false === $index ? 0 : (int) $index + 1;
+	}
+
+	/**
+	 * Pictures with the whole group of a discussion, for each group the moderation can bring on air, in
+	 * the wide shot and in 16:9 only: in 9:16 short videos keep one person.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return string[] Names from group_key().
+	 */
+	public static function groups( array $show ): array {
+		$turn = self::rotation( $show );
+		if ( ! $turn || ! $turn['groups'] || (int) ( $turn['format']['presenters']['min'] ?? 1 ) < 3 ) {
+			return array();
+		}
+		$found = array();
+		foreach ( $turn['groups'] as $group ) {
+			$key = self::group_key( $group, Seating::TOTAL, Settings::LANDSCAPE );
+			if ( '' !== $key ) {
+				$found[] = $key;
+			}
+		}
+		return array_values( array_unique( $found ) );
+	}
+
+	/**
 	 * Who can be on air on which day, in which scenes, and which pairs occur.
 	 *
 	 * @param array<string,mixed> $show Show.
-	 * @return array{format:array<string,mixed>,days:array<int,int[]>,count:int,first:array<int,bool>,others:array<int,bool>,pairs:array<int,int[]>,shared:bool}|array{}
+	 * @return array{format:array<string,mixed>,days:array<int,int[]>,count:int,first:array<int,bool>,others:array<int,bool>,pairs:array<int,int[]>,groups:array<int,int[]>,shared:bool}|array{}
 	 *         `pairs`: staff ids of each pair that can occur, left first.
+	 *         `groups`: staff ids of each group of three or more that can occur, in the order they sit.
 	 */
 	private static function rotation( array $show ): array {
 		$format = Formats::load()[ $show['format'] ?? '' ] ?? null;
@@ -195,6 +267,7 @@ final class Needs {
 		$first  = array();
 		$others = array();
 		$pairs  = array();
+		$groups = array();
 		foreach ( range( 1, 7 ) as $day ) {
 			foreach ( Rotation::ROTATE === $choice['mode'] ? array( 0, ...array_keys( $days ) ) : array( 0 ) as $last ) {
 				$picked = Rotation::pick_several( $days, $choice['ids'], $choice['mode'], $day, $last, $count, $range['min'] );
@@ -209,6 +282,10 @@ final class Needs {
 					$two                              = array_slice( array_values( $picked ), 0, 2 );
 					$pairs[ $two[0] . '+' . $two[1] ] = $two;
 				}
+				if ( count( $picked ) > 2 ) {
+					$group                            = array_values( $picked );
+					$groups[ implode( '+', $group ) ] = $group;
+				}
 			}
 		}
 		if ( Breaking::applies( $show ) ) {
@@ -222,6 +299,7 @@ final class Needs {
 			'first'  => $first,
 			'others' => $others,
 			'pairs'  => array_values( $pairs ),
+			'groups' => array_values( $groups ),
 			'shared' => Together::applies( $show, $format, $count ),
 		);
 	}
