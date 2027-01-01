@@ -185,7 +185,11 @@ final class HeuteVorTest extends RestCase {
 			$answer = $this->call( 'POST', '/heute-vor/ereignis/' . $id, array( 'text' => 'Im Jahr 1438 nahm ein Habsburger die Krone eines Nachbarlandes an, ohne dass das Reich geeint war.' ) );
 
 			$this->assertSame( 400, $answer->get_status() );
-			$this->assertSame( '', Store::find( $id )->text );
+			$this->assertSame(
+				'Albrecht II. nimmt die ungarische Krone an, ohne dass das Reich geeint war.',
+				Store::find( $id )->text,
+				'Ein Text mit einer Jahreszahl wird nicht übernommen.'
+			);
 	}
 
 	public function test_the_events_of_the_day_come_with_link_rights_and_years(): void {
