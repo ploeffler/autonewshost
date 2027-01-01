@@ -263,18 +263,36 @@ final class WaysTest extends TestCase {
 
 	public function test_a_way_that_costs_money_needs_the_administration(): void {
 		$this->producing( 7 );
+		$this->assertTrue( Ways::save_newsroom( 7, array( 'local' ), false ), 'Abwählen darf jeder.' );
 		$refused = Ways::save_newsroom( 7, array( 'local', 'avatar' ), false );
 		$this->assertInstanceOf( WP_Error::class, $refused );
 		$this->assertStringContainsString( 'administrator', $refused->get_error_message() );
-		$this->assertTrue( Ways::save_newsroom( 7, array( 'local' ), false ) );
 		$this->assertTrue( Ways::save_newsroom( 7, array( 'local', 'avatar' ), true ) );
 		$this->assertSame( array( 'local', 'avatar' ), Ways::of_newsroom( 7 ) );
+	}
+
+	public function test_a_paid_way_that_is_already_allowed_may_be_reordered_and_dropped(): void {
+		$this->producing( 7 );
+		$this->meta[ '7:' . Ways::NEWSROOM_META ] = array( 'avatar', 'local' );
+		$this->assertTrue( Ways::save_newsroom( 7, array( 'local', 'avatar' ), false ), 'Umsortieren.' );
+		$this->assertTrue( Ways::save_newsroom( 7, array( 'local' ), false ), 'Abwählen.' );
+		$this->assertSame( array( 'local' ), Ways::of_newsroom( 7 ) );
+	}
+
+	public function test_a_reset_that_brings_a_paid_way_back_needs_the_administration(): void {
+		$this->producing( 7 );
+		$this->assertTrue( Ways::save_newsroom( 7, array( 'local' ), false ) );
+		$refused = Ways::save_newsroom( 7, array(), false );
+		$this->assertInstanceOf( WP_Error::class, $refused, 'Die Website erlaubt bezahlte Wege wieder.' );
+		$this->assertSame( array( 'local' ), Ways::of_newsroom( 7 ) );
+		$this->assertTrue( Ways::save_newsroom( 7, array(), true ) );
+		$this->assertSame( array(), Ways::of_newsroom( 7 ) );
 	}
 
 	public function test_an_empty_list_removes_the_choice(): void {
 		$this->producing( 7 );
 		$this->assertTrue( Ways::save_newsroom( 7, array( 'local' ), false ) );
-		$this->assertTrue( Ways::save_newsroom( 7, array(), false ) );
+		$this->assertTrue( Ways::save_newsroom( 7, array(), true ) );
 		$this->assertSame( array(), Ways::of_newsroom( 7 ) );
 		$this->assertArrayNotHasKey( '7:' . Ways::NEWSROOM_META, $this->meta );
 	}

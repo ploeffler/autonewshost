@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Render\Local\LocalRenderer;
+use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -150,7 +151,8 @@ final class Ways {
 		if ( ! Repository::find( $newsroom ) ) {
 			return NewsroomGuard::invalid( array( __( 'This newsroom does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $ids, $may_pay );
+		$before  = self::chosen( array( 'newsroom_id' => $newsroom ) );
+		$checked = self::check( $ids, $may_pay, $before ? $before : array_keys( Renderers::all() ) );
 		return is_wp_error( $checked ) ? $checked : self::store( $newsroom, self::NEWSROOM_META, $checked );
 	}
 
@@ -163,10 +165,12 @@ final class Ways {
 	 * @return true|\WP_Error
 	 */
 	public static function save_show( int $show, array $ids, bool $may_pay ) {
-		if ( $show <= 0 ) {
+		$data = Template::get( $show );
+		if ( ! $data ) {
 			return NewsroomGuard::invalid( array( __( 'This show does not exist.', 'autonewshost' ) ) );
 		}
-		$checked = self::check( $ids, $may_pay );
+		$before  = self::chosen( $data );
+		$checked = self::check( $ids, $may_pay, $before ? $before : array_keys( Renderers::all() ) );
 		return is_wp_error( $checked ) ? $checked : self::store( $show, self::SHOW_META, $checked );
 	}
 
@@ -208,18 +212,31 @@ final class Ways {
 	 *
 	 * @param array<int|string,mixed> $ids     Ids.
 	 * @param bool                    $may_pay Whether the actor may switch on a way that costs money.
+	 * @param string[]                $before  Ways that are allowed now; empty stands for the website's.
 	 * @return string[]|\WP_Error
 	 */
-	private static function check( array $ids, bool $may_pay ) {
+	private static function check( array $ids, bool $may_pay, array $before ) {
 		$missing = false;
 		$kept    = self::known( $ids, $missing );
 		if ( $missing ) {
 			return NewsroomGuard::invalid( array( __( 'One of the ways to a video does not exist.', 'autonewshost' ) ) );
 		}
-		if ( ! $may_pay && array_filter( $kept, static fn( string $id ): bool => self::PAID === self::cost( $id ) ) ) {
+		// An empty list means the website's ways again, so it can bring a paid way back.
+		$after = $kept ? $kept : array_keys( Renderers::all() );
+		if ( ! $may_pay && array_diff( self::paid( $after ), self::paid( $before ) ) ) {
 			return NewsroomGuard::invalid( array( __( 'Only an administrator may switch on a way that costs money for every video.', 'autonewshost' ) ) );
 		}
 		return $kept;
+	}
+
+	/**
+	 * The ways of a list that cost money for every video.
+	 *
+	 * @param string[] $ids Ids.
+	 * @return string[]
+	 */
+	private static function paid( array $ids ): array {
+		return array_values( array_filter( $ids, static fn( string $id ): bool => self::PAID === self::cost( $id ) ) );
 	}
 
 	/**
