@@ -66,7 +66,12 @@ final class Models {
 	public static function all( bool $refresh = false ): array {
 		$groups = array();
 		foreach ( self::connections() as $c ) {
-			$groups[] = array( 'id' => $c->id, 'label' => $c->label ) + self::of( $c->id, $refresh );
+			$groups[] = array(
+				'id'        => $c->id,
+				'label'     => '' === $c->label ? $c->driver : $c->label,
+				'driver'    => $c->driver,
+				'has_limit' => $c->has_limit(),
+			) + self::of( $c->id, $refresh );
 		}
 		return $groups;
 	}
@@ -133,7 +138,10 @@ final class Models {
 			return self::failed( $stored, __( 'The service of this connection is not available any more.', 'autonewshost' ) );
 		}
 		$provider = new $class( $connection );
-		$answer   = $provider instanceof Base ? $provider->catalog() : array( 'models' => array(), 'error' => __( 'This connection cannot list its models.', 'autonewshost' ) );
+		$answer   = $provider instanceof Base ? $provider->catalog() : array(
+			'models' => array(),
+			'error'  => __( 'This connection cannot list its models.', 'autonewshost' ),
+		);
 		$models   = self::clean( $answer['models'] ?? array() );
 		if ( '' !== (string) ( $answer['error'] ?? '' ) || ! $models ) {
 			return self::failed( $stored, (string) ( $answer['error'] ?? __( 'This connection did not answer with a list of models.', 'autonewshost' ) ) );
@@ -146,7 +154,14 @@ final class Models {
 			'last_good' => time(),
 			'models'    => $models,
 		);
-		update_option( self::OPTION . $connection->id, array( 'checked' => $list['checked'], 'models' => $models ), false );
+		update_option(
+			self::OPTION . $connection->id,
+			array(
+				'checked' => $list['checked'],
+				'models'  => $models,
+			),
+			false
+		);
 		return $list;
 	}
 
@@ -213,8 +228,8 @@ final class Models {
 			if ( '' === $id || isset( $clean[ $id ] ) ) {
 				continue;
 			}
-			$price = $entry['price'] ?? null;
-			$known = is_array( $price ) && 2 === count( $price ) && is_numeric( $price[0] ) && is_numeric( $price[1] );
+			$price        = $entry['price'] ?? null;
+			$known        = is_array( $price ) && 2 === count( $price ) && is_numeric( $price[0] ) && is_numeric( $price[1] );
 			$clean[ $id ] = array(
 				'id'         => $id,
 				'name'       => is_string( $entry['name'] ?? null ) && '' !== trim( $entry['name'] ) ? sanitize_text_field( $entry['name'] ) : $id,

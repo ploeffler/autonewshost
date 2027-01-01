@@ -251,7 +251,9 @@ final class Writing {
 		if ( null === Pricing::price( $model ) && ! $c->has_limit() ) {
 			return __( 'The price of this model is unknown, and the connection has no limit for calls.', 'autonewshost' );
 		}
-		if ( $choice && $connection === ( $choice['connection'] ?? '' ) && $model === ( $choice['model'] ?? '' ) && '' !== ( $choice['fallback_model'] ?? '' ) ) {
+		$own_connection = (string) ( $choice['connection'] ?? '' );
+		$own_model      = (string) ( $choice['model'] ?? '' );
+		if ( $choice && $connection === $own_connection && $model === $own_model && '' !== ( $choice['fallback_model'] ?? '' ) ) {
 			return __( 'The same model of the same connection cannot stand in for itself.', 'autonewshost' );
 		}
 		return '';
@@ -267,7 +269,7 @@ final class Writing {
 	private static function check( array $choice, bool $may_all ) {
 		$clean = array();
 		foreach ( self::FIELDS as $field ) {
-			$value = $choice[ $field ] ?? '';
+			$value           = $choice[ $field ] ?? '';
 			$clean[ $field ] = 'model' === $field || 'fallback_model' === $field
 				? self::model_id( $value )
 				: sanitize_key( is_string( $value ) ? $value : '' );
@@ -325,7 +327,8 @@ final class Writing {
 	 * @param string $id Connection id.
 	 */
 	public static function connection( string $id ): ?Connection {
-		foreach ( Models::connections() as $c ) {
+		// Also a connection that is switched off, so that its refusal can say so.
+		foreach ( Registry::connections() as $c ) {
 			if ( $c->id === $id ) {
 				return $c;
 			}
@@ -339,7 +342,7 @@ final class Writing {
 	 * @param mixed $model Model as sent or stored.
 	 */
 	public static function model_id( $model ): string {
-		return is_string( $model ) && preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ? $model : '';
+		return is_string( $model ) && preg_match( '#\A~?[A-Za-z0-9][A-Za-z0-9._:/~-]{0,190}\z#', $model ) ? $model : '';
 	}
 
 	/**

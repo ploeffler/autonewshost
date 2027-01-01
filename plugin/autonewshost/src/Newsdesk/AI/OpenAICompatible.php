@@ -415,7 +415,10 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 	 */
 	public function catalog(): array {
 		if ( 'openai' !== static::id() && '' === trim( $this->base() ) ) {
-			return array( 'models' => array(), 'error' => __( 'No address entered.', 'autonewshost' ) );
+			return array(
+				'models' => array(),
+				'error'  => __( 'No address entered.', 'autonewshost' ),
+			);
 		}
 		try {
 			list( $status, $data ) = Http::request( 'GET', $this->base() . '/models', $this->headers(), null, 15 );
@@ -427,7 +430,11 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 		}
 		if ( $status < 200 || $status >= 300 ) {
 			/* translators: %d: HTTP status. */
-			return array( 'models' => array(), 'error' => sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status ) );
+			$error = sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status );
+			return array(
+				'models' => array(),
+				'error'  => $error,
+			);
 		}
 		$models = array();
 		foreach ( (array) ( is_array( $data ) ? ( $data['data'] ?? array() ) : array() ) as $model ) {
@@ -449,8 +456,14 @@ class OpenAICompatible extends Base implements ToolCapable, ToolChat {
 			$models[] = $entry;
 		}
 		return $models
-			? array( 'models' => $models, 'error' => '' )
-			: array( 'models' => array(), 'error' => __( 'The server named no models.', 'autonewshost' ) );
+			? array(
+				'models' => $models,
+				'error'  => '',
+			)
+			: array(
+				'models' => array(),
+				'error'  => __( 'The server named no models.', 'autonewshost' ),
+			);
 	}
 
 	/** {@inheritDoc} */

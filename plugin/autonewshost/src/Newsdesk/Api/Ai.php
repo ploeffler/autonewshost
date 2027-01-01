@@ -62,7 +62,7 @@ final class Ai {
 		if ( ! self::valid_images( $images ) ) {
 			return new \WP_Error( 'anh_nd_invalid', 'images must be a short list of small JPEG, PNG or WebP pictures.', array( 'status' => 400 ) );
 		}
-		$schema      = isset( $request['schema'] ) && is_array( $request['schema'] ) && $request['schema'] ? $request['schema'] : array(
+		$schema = isset( $request['schema'] ) && is_array( $request['schema'] ) && $request['schema'] ? $request['schema'] : array(
 			'type'                 => 'object',
 			'properties'           => array( 'text' => array( 'type' => 'string' ) ),
 			'required'             => array( 'text' ),

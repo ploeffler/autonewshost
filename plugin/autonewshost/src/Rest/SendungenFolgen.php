@@ -519,7 +519,16 @@ final class SendungenFolgen extends Controller {
 		$result = PreviewActions::run( $actor, 'anh_episode_' . $decision, $found[0]->id, $input );
 		if ( ! is_wp_error( $result ) && 'approve' === $decision ) {
 			$production = self::production( $found[0], $found[1] );
-			NewsroomGuard::log( $actor, 'episode', $found[0]->id, 'production', array( 'name' => $production['name'], 'way' => $production['way'] ) );
+			NewsroomGuard::log(
+				$actor,
+				'episode',
+				$found[0]->id,
+				'production',
+				array(
+					'name' => $production['name'],
+					'way'  => $production['way'],
+				)
+			);
 		}
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
 	}
@@ -637,7 +646,10 @@ final class SendungenFolgen extends Controller {
 	 * @return array{model:string,reason:string}
 	 */
 	private static function writing_fallback( int $episode_id ): array {
-		$found = array( 'model' => '', 'reason' => '' );
+		$found = array(
+			'model'  => '',
+			'reason' => '',
+		);
 		foreach ( Log::of( 'episode', $episode_id ) as $row ) {
 			if ( 'writing_fallback' === ( $row['action'] ?? '' ) && is_array( $row['details'] ?? null ) ) {
 				$found = array(

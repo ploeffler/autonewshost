@@ -54,7 +54,7 @@ final class AiImagesTest extends TestCase {
 		foreach ( array( 'anthropic', 'openai', 'openai_compatible' ) as $driver ) {
 			$GLOBALS['anh_nd_ai_calls'] = array();
 			$result                     = $this->ask( $driver );
-			$this->assertSame( array( 'data', 'connection', 'provider', 'usage' ), array_keys( $result ), $driver );
+			$this->assertSame( array( 'data', 'connection', 'provider', 'model', 'fallback', 'usage' ), array_keys( $result ), $driver );
 			$this->assertSame( file_get_contents( __DIR__ . '/fixtures/ai-body-' . $driver . '.json' ), $GLOBALS['anh_nd_ai_calls'][0]['args']['body'], $driver );
 		}
 	}

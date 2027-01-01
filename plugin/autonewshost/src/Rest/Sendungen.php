@@ -502,6 +502,55 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Where the model of this show's texts comes from, for the line at its card: itself, its
+	 * newsroom, or the page "Connections".
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{own:bool,model:string,source:string,text:string}
+	 */
+	private static function writing_state( array $show ): array {
+		$choice = WritingModel::chosen( $show );
+		$own    = (bool) WritingModel::of_show( (int) $show['id'] );
+		$model  = (string) ( $choice['model'] ?? '' );
+		if ( '' === $model ) {
+			$source = 'site';
+			$text   = __( 'What "Connections" sets', 'autonewshost' );
+		} elseif ( $own ) {
+			$source = 'show';
+			$text   = $model;
+		} else {
+			$source = 'newsroom';
+			$text   = $model . ' ' . __( '(from the newsroom)', 'autonewshost' );
+		}
+		return array(
+			'own'    => $own,
+			'model'  => $model,
+			'source' => $source,
+			'text'   => $text,
+		);
+	}
+
+	/**
+	 * Which ways this show goes, for the line at its card.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{own:bool,text:string}
+	 */
+	private static function ways_state( array $show ): array {
+		$own = Ways::of_show( (int) $show['id'] );
+		if ( ! $own ) {
+			return array(
+				'own'  => false,
+				'text' => __( 'As in the newsroom', 'autonewshost' ),
+			);
+		}
+		return array(
+			'own'  => true,
+			'text' => implode( ', ', array_map( array( self::class, 'way_label' ), $own ) ),
+		);
+	}
+
+	/**
 	 * What the texts of this show are written with: its own choice, and when it has none, the
 	 * choice of its newsroom and of the website. `refresh=1` reads the lists of models again.
 	 *
@@ -775,6 +824,8 @@ final class Sendungen extends Controller {
 	private static function full( Actor $actor, array $show ): array {
 		return self::data( $actor, $show ) + array(
 			'makes'       => self::makes( $actor, $show ),
+			'writing'     => self::writing_state( $show ),
+			'ways_state'  => self::ways_state( $show ),
 			'startbilder' => StartActions::summary( $show ) + array(
 				// Where to set up the avatar service, without which nobody can be in the scene.
 				'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',

@@ -472,7 +472,11 @@ final class Anthropic extends Base implements ToolCapable, ImageCapable {
 			}
 			if ( $status < 200 || $status >= 300 ) {
 				/* translators: %d: HTTP status. */
-				return array( 'models' => array(), 'error' => sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status ) );
+				$error = sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status );
+				return array(
+					'models' => array(),
+					'error'  => $error,
+				);
 			}
 			$list = is_array( $data ) ? (array) ( $data['data'] ?? array() ) : array();
 			foreach ( $list as $model ) {
@@ -490,8 +494,14 @@ final class Anthropic extends Base implements ToolCapable, ImageCapable {
 			}
 		}
 		return $models
-			? array( 'models' => $models, 'error' => '' )
-			: array( 'models' => array(), 'error' => __( 'The account named no models.', 'autonewshost' ) );
+			? array(
+				'models' => $models,
+				'error'  => '',
+			)
+			: array(
+				'models' => array(),
+				'error'  => __( 'The account named no models.', 'autonewshost' ),
+			);
 	}
 
 	/** {@inheritDoc} */

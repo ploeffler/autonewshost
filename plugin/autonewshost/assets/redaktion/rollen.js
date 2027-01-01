@@ -8,7 +8,7 @@
  */
 ( function ( wp ) {
 	const { createElement: el, Fragment, useState } = wp.element;
-	const { Button, CheckboxControl } = wp.components;
+	const { Button, CheckboxControl, TextControl } = wp.components;
 	const { __, sprintf } = wp.i18n;
 	const api = window.anhRedaktion;
 	const { Failure, Loading, notify } = api;
@@ -179,5 +179,166 @@
 		);
 	}
 
+	/*
+	 * Which model writes the texts of this newsroom (issue #564). The list holds the models of all
+	 * switched-on connections, grouped by connection, with their price where it is known. Only an
+	 * administrator may choose a model nobody chose before, because a model can cost money; a model
+	 * without a known price is only offered with a connection that limits its calls.
+	 */
+	const PAIR = '|';
+
+	/* Why a model cannot be chosen here, empty when it can. */
+	function refusal( group, model, can ) {
+		if ( ! can.all && ! can.released.includes( group.id + PAIR + model.id ) ) {
+			return __( 'only an administrator', 'autonewshost' );
+		}
+		if ( ! model.price && ! group.has_limit ) {
+			return __( 'price unknown and no limit for calls', 'autonewshost' );
+		}
+		return '';
+	}
+
+	/* The choice as stored, also when the server sent an empty list. */
+	function stored( data ) {
+		return Array.isArray( data.chosen ) ? {} : data.chosen;
+	}
+
+	/*
+	 * One model of one connection. `field` is model or fallback_model, `connectionField` the
+	 * connection that belongs to it; an empty value means: no choice of its own.
+	 */
+	function Picker( { data, field, connectionField, search, label, none, onChange } ) {
+		const chosen = stored( data );
+		const needle = search.trim().toLowerCase();
+		const current = chosen[ field ] ? ( chosen[ connectionField ] || chosen.connection || '' ) + PAIR + chosen[ field ] : '';
+		const groups = data.models.map( ( group ) => {
+			const list = group.models.filter( ( model ) => ! needle || model.id.toLowerCase().includes( needle ) || model.name.toLowerCase().includes( needle ) );
+			if ( ! list.length ) {
+				return null;
+			}
+			return el(
+				'optgroup',
+				{ key: group.id, label: group.label },
+				list.map( ( model ) => {
+					const why = refusal( group, model, data.can );
+					return el(
+						'option',
+						{ key: model.id, value: group.id + PAIR + model.id, disabled: ! data.can.edit || '' !== why },
+						model.name + ( model.price ? '' : ' · ' + __( 'price unknown', 'autonewshost' ) ) + ( why ? ' · ' + why : '' )
+					);
+				} )
+			);
+		} );
+		return el(
+			'p',
+			{ className: 'anh-r-field' },
+			el( 'label', null, label ),
+			el(
+				'select',
+				{
+					value: current,
+					disabled: ! data.can.edit,
+					onChange: ( event ) => {
+						const parts = event.target.value.split( PAIR );
+						onChange( parts[ 1 ] ? { [ field ]: parts[ 1 ], [ connectionField ]: parts[ 0 ] } : { [ field ]: '', [ connectionField ]: '' } );
+					},
+				},
+				el( 'option', { value: '' }, none ),
+				groups
+			)
+		);
+	}
+
+	function Writing( { member } ) {
+		const [ again, setAgain ] = useState( 0 );
+		const loaded = api.useData( BASE + member.id + '/schreiben' + ( again ? '?refresh=1' : '' ) );
+		const [ changed, setChanged ] = useState( null );
+		const [ draft, setDraft ] = useState( null );
+		const [ search, setSearch ] = useState( '' );
+		const action = useAction();
+		const data = changed || loaded.data;
+		const choice = draft || ( data ? stored( data ) : {} );
+		const changeTo = ( change ) => setDraft( { ...choice, ...change } );
+
+		const save = () =>
+			action.run( async () => {
+				setChanged( await wp.apiFetch( { path: BASE + member.id + '/schreiben', method: 'POST', data: choice } ) );
+				setDraft( null );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+
+		return el(
+			'section',
+			{ className: 'anh-red-section' },
+			el( 'h2', null, __( 'Which model writes the texts', 'autonewshost' ) ),
+			! data && loaded.error && el( Failure, { error: loaded.error, retry: loaded.reload } ),
+			! data && ! loaded.error && el( Loading ),
+			data &&
+				el(
+					Fragment,
+					null,
+					action.error && el( Failure, { error: action.error } ),
+					data.hint
+						? el( 'p', { className: 'anh-r-note' }, data.hint )
+						: el(
+							'p',
+							null,
+							choice.model
+								? __( 'This newsroom writes with its own choice. The fact check keeps the model of the website.', 'autonewshost' )
+								: __( 'Without a choice of its own this newsroom writes with what "Connections" sets for the whole site.', 'autonewshost' )
+						),
+					el( TextControl, {
+						label: __( 'Search a model', 'autonewshost' ),
+						value: search,
+						onChange: setSearch,
+						help: __( 'Name or part of it. The list holds the models of all switched-on connections, not only of the one in use.', 'autonewshost' ),
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( Picker, { data, field: 'model', connectionField: 'connection', search, label: __( 'Model for texts', 'autonewshost' ), none: __( 'No choice of its own', 'autonewshost' ), onChange: changeTo } ),
+					el( Picker, {
+						data,
+						field: 'fallback_model',
+						connectionField: 'fallback_connection',
+						search,
+						label: __( 'Model that stands in', 'autonewshost' ),
+						none: __( 'No model stands in', 'autonewshost' ),
+						onChange: changeTo,
+					} ),
+					el(
+						'p',
+						{ className: 'anh-r-sub' },
+						__( 'It stands in when the first model does not answer: a fault, a reached limit, no credit, a model that is gone. A text the AI refuses is asked again instead, never given to another model.', 'autonewshost' )
+					),
+					data.models
+						.filter( ( group ) => ! group.ok )
+						.map( ( group ) => el( 'p', { key: group.id, className: 'anh-r-note' }, group.label + ': ' + group.error ) ),
+					data.can.edit &&
+						el(
+							'div',
+							{ className: 'anh-r-actions' },
+							el( Button, { variant: 'primary', isBusy: action.busy, onClick: save }, __( 'Save the model', 'autonewshost' ) ),
+							el(
+								Button,
+								{
+									variant: 'secondary',
+									disabled: action.busy,
+									onClick: () => setDraft( { connection: '', model: '', fallback_connection: '', fallback_model: '' } ),
+								},
+								__( 'Back to the choice of the website', 'autonewshost' )
+							),
+							el( Button, { variant: 'tertiary', disabled: action.busy, onClick: () => setAgain( again + 1 ) }, __( 'Fetch the lists again', 'autonewshost' ) )
+						),
+					! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) ),
+					! data.can.all && el( 'p', { className: 'anh-r-sub' }, __( 'An administrator may choose any model of the list; the others choose what an administrator chose before.', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-r-sub' }, __( 'Keys, prices and limits stay with the administration under "Connections". The model of the fact check does not change.', 'autonewshost' ) )
+				)
+		);
+	}
+
+	api.ScriptWriting = ( { member } ) => ( 'script_editor' === member.role ? el( Writing, { key: member.id, member } ) : null );
+
+	api.WritingModelPicker = Picker;
+
 	api.ProductionWays = ( { member } ) => ( 'producer' === member.role ? el( Ways, { key: member.id, member } ) : null );
 }( window.wp ) );
+

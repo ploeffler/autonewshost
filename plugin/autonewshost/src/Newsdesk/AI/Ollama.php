@@ -254,11 +254,18 @@ final class Ollama extends Base implements ToolCapable, ToolChat {
 		try {
 			list( $status, $data ) = Http::request( 'GET', $this->base() . '/api/tags', array(), null, 15 );
 		} catch ( AiException $e ) {
-			return array( 'models' => array(), 'error' => esc_html( $e->getMessage() ) );
+			return array(
+				'models' => array(),
+				'error'  => esc_html( $e->getMessage() ),
+			);
 		}
 		if ( $status < 200 || $status >= 300 ) {
 			/* translators: %d: HTTP status. */
-			return array( 'models' => array(), 'error' => sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status ) );
+			$error = sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status );
+			return array(
+				'models' => array(),
+				'error'  => $error,
+			);
 		}
 		$models = array();
 		foreach ( (array) ( is_array( $data ) ? ( $data['models'] ?? array() ) : array() ) as $model ) {
@@ -270,8 +277,14 @@ final class Ollama extends Base implements ToolCapable, ToolChat {
 			}
 		}
 		return $models
-			? array( 'models' => $models, 'error' => '' )
-			: array( 'models' => array(), 'error' => __( 'The server named no models.', 'autonewshost' ) );
+			? array(
+				'models' => $models,
+				'error'  => '',
+			)
+			: array(
+				'models' => array(),
+				'error'  => __( 'The server named no models.', 'autonewshost' ),
+			);
 	}
 
 	/** {@inheritDoc} */
