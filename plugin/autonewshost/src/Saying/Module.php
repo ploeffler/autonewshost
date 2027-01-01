@@ -8,6 +8,7 @@
 namespace Autonewshost\Saying;
 
 use Autonewshost\Approval\Episode;
+use Autonewshost\Roles\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,6 +19,11 @@ defined( 'ABSPATH' ) || exit;
 final class Module {
 
 	/**
+	 * Key of the area of this show type in the workspace.
+	 */
+	public const AREA = 'spruch';
+
+	/**
 	 * Hooks everything.
 	 */
 	public static function register(): void {
@@ -25,6 +31,7 @@ final class Module {
 		add_filter( 'anh_show_sources', array( self::class, 'sources' ) );
 		add_filter( 'anh_approval_checks', array( self::class, 'checks' ), 10, 3 );
 		add_filter( 'anh_redaktion_parts', array( self::class, 'parts' ) );
+		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
 		add_action( 'rest_api_init', array( Api::class, 'register_routes' ) );
 	}
 
@@ -68,5 +75,23 @@ final class Module {
 	public static function parts( array $parts ): array {
 		$parts[] = 'spruch';
 		return $parts;
+	}
+
+	/**
+	 * Adds the area of this show type: its settings, its collection and the import.
+	 *
+	 * @param mixed $areas Areas by key.
+	 * @return array<string,array{title:string,capability:string,nav:bool}>
+	 */
+	public static function add_area( $areas ): array {
+		$areas = (array) $areas;
+	
+		$areas[ self::AREA ] = array(
+			'title'      => __( 'Sayings of the day', 'autonewshost' ),
+			'capability' => Capabilities::VIEW,
+			'nav'        => true,
+		);
+	
+		return $areas;
 	}
 }
