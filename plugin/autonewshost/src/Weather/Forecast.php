@@ -121,9 +121,9 @@ final class Forecast {
 	 * @return array<int,array{date:string,label:string,tmin:int,tmax:int,rain:float,wind:int,symbol:string,hours:int}>
 	 */
 	public function days( \DateTimeImmutable $now, int $count ): array {
-		$days   = array();
-		$zone   = wp_timezone();
-		$today  = $now->setTimezone( $zone )->format( 'Y-m-d' );
+		$days  = array();
+		$zone  = wp_timezone();
+		$today = $now->setTimezone( $zone )->format( 'Y-m-d' );
 		foreach ( $this->by_day() as $date => $hours ) {
 			if ( $date <= $today || ! self::complete( $date, $hours ) ) {
 				continue;
@@ -189,10 +189,10 @@ final class Forecast {
 	 * @return array{date:string,label:string,tmin:int,tmax:int,rain:float,wind:int,symbol:string,hours:int}
 	 */
 	private function summarise( array $hours, string $date ): array {
-		$temps   = array_column( $hours, 'temp' );
-		$winds   = array_column( $hours, 'wind' );
-		$gusts   = array_filter( array_column( $hours, 'gust' ), static fn( $gust ): bool => null !== $gust );
-		$midday  = new \DateTimeImmutable( $date . ' 12:00:00', wp_timezone() );
+		$temps  = array_column( $hours, 'temp' );
+		$winds  = array_column( $hours, 'wind' );
+		$gusts  = array_filter( array_column( $hours, 'gust' ), static fn( $gust ): bool => null !== $gust );
+		$midday = new \DateTimeImmutable( $date . ' 12:00:00', wp_timezone() );
 		return array(
 			'date'   => $date,
 			'label'  => wp_date( 'D', $midday->getTimestamp(), wp_timezone() ),

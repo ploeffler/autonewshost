@@ -22,77 +22,77 @@ final class Places {
 	 * @var array<string,array{name:string,lat:float,lon:float,altitude:int,country:string}>
 	 */
 	public const CITIES = array(
-		'wien'          => array(
+		'wien'            => array(
 			'name'     => 'Wien',
 			'lat'      => 48.2082,
 			'lon'      => 16.3738,
 			'altitude' => 171,
 			'country'  => 'AT',
 		),
-		'st-poelten'    => array(
+		'st-poelten'      => array(
 			'name'     => 'St. Pölten',
 			'lat'      => 48.2047,
 			'lon'      => 15.6256,
 			'altitude' => 267,
 			'country'  => 'AT',
 		),
-		'linz'          => array(
+		'linz'            => array(
 			'name'     => 'Linz',
 			'lat'      => 48.3064,
 			'lon'      => 14.2858,
 			'altitude' => 266,
 			'country'  => 'AT',
 		),
-		'salzburg'      => array(
+		'salzburg'        => array(
 			'name'     => 'Salzburg',
 			'lat'      => 47.8095,
 			'lon'      => 13.0550,
 			'altitude' => 424,
 			'country'  => 'AT',
 		),
-		'innsbruck'     => array(
+		'innsbruck'       => array(
 			'name'     => 'Innsbruck',
 			'lat'      => 47.2692,
 			'lon'      => 11.4041,
 			'altitude' => 574,
 			'country'  => 'AT',
 		),
-		'klagenfurt'    => array(
+		'klagenfurt'      => array(
 			'name'     => 'Klagenfurt',
 			'lat'      => 46.6247,
 			'lon'      => 14.3050,
 			'altitude' => 446,
 			'country'  => 'AT',
 		),
-		'graz'          => array(
+		'graz'            => array(
 			'name'     => 'Graz',
 			'lat'      => 47.0707,
 			'lon'      => 15.4395,
 			'altitude' => 353,
 			'country'  => 'AT',
 		),
-		'eisenstadt'    => array(
+		'eisenstadt'      => array(
 			'name'     => 'Eisenstadt',
 			'lat'      => 47.8456,
 			'lon'      => 16.5233,
 			'altitude' => 182,
 			'country'  => 'AT',
 		),
-		'bregenz'       => array(
+		'bregenz'         => array(
 			'name'     => 'Bregenz',
 			'lat'      => 47.5031,
 			'lon'      => 9.7471,
 			'altitude' => 398,
 			'country'  => 'AT',
 		),
-		'wels'          => array(
+		'wels'            => array(
 			'name'     => 'Wels',
 			'lat'      => 48.1575,
 			'lon'      => 14.0367,
 			'altitude' => 317,
 			'country'  => 'AT',
 		),
-		'villach'       => array(
+		'villach'         => array(
 			'name'     => 'Villach',
 			'lat'      => 46.6103,
 			'lon'      => 13.8558,
@@ -166,7 +166,14 @@ final class Places {
 		$lats = array_column( $places, 'lat' );
 		$lons = array_column( $places, 'lon' );
 		if ( count( $places ) < 2 ) {
-			return array_fill( 0, max( 1, count( $places ) ), array( 'x' => 0.5, 'y' => 0.5 ) );
+			return array_fill(
+				0,
+				max( 1, count( $places ) ),
+				array(
+					'x' => 0.5,
+					'y' => 0.5,
+				)
+			);
 		}
 		$min_lat = min( $lats );
 		$max_lat = max( $lats );

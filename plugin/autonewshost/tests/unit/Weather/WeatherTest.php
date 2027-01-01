@@ -9,6 +9,7 @@
 namespace Autonewshost\Weather\Tests;
 
 use Autonewshost\Weather\Checks;
+use Autonewshost\Weather\Fetcher;
 use Autonewshost\Weather\Forecast;
 use Autonewshost\Weather\MetNorway;
 use Autonewshost\Weather\Places;
@@ -75,6 +76,7 @@ final class WeatherTest extends TestCase {
 		parent::setUp();
 		Monkey\setUp();
 		Functions\when( '__' )->returnArg();
+		Functions\when( 'sanitize_key' )->alias( static fn( string $key ): string => strtolower( preg_replace( '/[^a-z0-9_-]/', '', $key ) ) );
 		Functions\when( 'wp_timezone' )->justReturn( new \DateTimeZone( 'Europe/Vienna' ) );
 		Functions\when( 'wp_date' )->alias(
 			static fn( string $format, int $timestamp, \DateTimeZone $zone ): string => ( new \DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $zone )->format( $format )
@@ -90,6 +92,7 @@ final class WeatherTest extends TestCase {
 	 * The answer of the service as it was recorded on 1 January 2027 for Vienna.
 	 */
 	private function answer(): string {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test reads a file of its own, not a remote address.
 		return (string) file_get_contents( __DIR__ . '/met-no.json' );
 	}
 
@@ -97,6 +100,25 @@ final class WeatherTest extends TestCase {
 		$forecast = MetNorway::read( self::PLACE, $this->answer(), (int) strtotime( '2027-01-01T12:00:00Z' ) );
 		$this->assertInstanceOf( Forecast::class, $forecast );
 		return $forecast;
+	}
+
+	/**
+	 * Two full local days from the midnight of 1 January 2027, built here and not from a service.
+	 */
+	private function sample(): Forecast {
+		$hours = array();
+		$start = (int) strtotime( '2027-01-01T00:00:00+01:00' );
+		for ( $number = 0; $number < 48; $number++ ) {
+			$hours[] = array(
+				'time'   => $start + $number * HOUR_IN_SECONDS,
+				'temp'   => 5.0 + $number / 10,
+				'wind'   => 12.0,
+				'gust'   => null,
+				'rain'   => 0.0,
+				'symbol' => 'cloudy',
+			);
+		}
+		return new Forecast( self::PLACE, MetNorway::NAME, 'Test', $start, $hours );
 	}
 
 	public function test_the_answer_is_read_into_hours(): void {
@@ -114,8 +136,8 @@ final class WeatherTest extends TestCase {
 	}
 
 	public function test_today_and_the_next_days_are_cut_from_the_hours(): void {
-		$now      = new \DateTimeImmutable( '2027-01-01T12:00:00Z' );
-		$forecast = $this->forecast();
+		$now      = new \DateTimeImmutable( '2027-01-01T12:00:00+01:00' );
+		$forecast = $this->sample();
 		$today    = $forecast->today( $now );
 		$this->assertNotNull( $today );
 		$this->assertGreaterThanOrEqual( $today['tmin'], $today['tmax'] );
@@ -138,8 +160,8 @@ final class WeatherTest extends TestCase {
 	}
 
 	public function test_the_words_hold_only_the_numbers_of_the_data(): void {
-		$forecast = $this->forecast();
-		$now      = new \DateTimeImmutable( '2027-01-01T12:00:00Z' );
+		$forecast = $this->sample();
+		$now      = new \DateTimeImmutable( '2027-01-01T12:00:00+01:00' );
 		$today    = $forecast->today( $now );
 		$rows     = array(
 			array(
@@ -189,7 +211,15 @@ final class WeatherTest extends TestCase {
 	public function test_a_place_that_is_not_on_the_list_is_not_asked(): void {
 		$this->assertNull( Places::get( 'nirgendwo' ) );
 		$this->assertSame( 'Wien', Places::get( 'wien' )['name'] );
-		$spots = Places::spots( array( self::PLACE, array( 'lat' => 47.0707, 'lon' => 15.4395 ) ) );
+		$spots = Places::spots(
+			array(
+				self::PLACE,
+				array(
+					'lat' => 47.0707,
+					'lon' => 15.4395,
+				),
+			)
+		);
 		$this->assertCount( 2, $spots );
 		// Graz lies south and east of Vienna.
 		$this->assertLessThan( $spots[1]['y'], $spots[0]['y'] );
@@ -206,9 +236,9 @@ final class WeatherTest extends TestCase {
 	 */
 	public function test_a_day_with_the_change_of_the_clocks_is_one_day(): void {
 		$hours = array();
-		$start = (int) strtotime( '2027-03-26T23:00:00Z' );
-		// From the local midnight of 27 March to the end of 29 March: 24, 23 and 24 hours.
-		for ( $number = 0; $number < 71; $number++ ) {
+		$start = (int) strtotime( '2027-03-25T23:00:00Z' );
+		// Four local days from the midnight of 26 March: 24, 24, 23 and 24 hours.
+		for ( $number = 0; $number < 95; $number++ ) {
 			$hours[] = array(
 				'time'   => $start + $number * HOUR_IN_SECONDS,
 				'temp'   => 5.0,
@@ -231,10 +261,10 @@ final class WeatherTest extends TestCase {
 	public function test_an_austrian_place_falls_back_without_gusts(): void {
 		Functions\when( 'get_transient' )->justReturn( false );
 		Functions\when( 'set_transient' )->justReturn( true );
-		$met     = new CountingService( $this->forecast() );
-		$failing = new FailingService();
-		$fetcher = new Fetcher( $met, $failing );
-		$place   = array(
+		$met      = new CountingService( $this->forecast() );
+		$failing  = new FailingService();
+		$fetcher  = new Fetcher( $met, $failing );
+		$place    = array(
 			'id'      => 'wien',
 			'name'    => 'Wien',
 			'lat'     => 48.2082,
@@ -282,14 +312,15 @@ final class WeatherTest extends TestCase {
 	 */
 	public function test_the_austrian_answer_is_read_with_gusts(): void {
 		$times = array( '2027-01-01T12:00:00+00:00', '2027-01-01T13:00:00+00:00', '2027-01-01T14:00:00+00:00', '2027-01-01T15:00:00+00:00', '2027-01-01T16:00:00+00:00', '2027-01-01T17:00:00+00:00' );
-		$body  = (string) json_encode(
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Tests run without WordPress.
+		$body     = (string) json_encode(
 			array(
 				'features' => array(
 					array(
 						'properties' => array(
 							'reference_time' => '2027-01-01T10:00:00+00:00',
-							'timestamps'     => $times,
-							'parameters'     => array(
+							'timestamps' => $times,
+							'parameters' => array(
 								'2t'   => array(
 									'unit' => '°C',
 									'data' => array( 5.4, 5.6, 6.0, 6.2, 5.9, 5.1 ),
@@ -344,6 +375,13 @@ if ( ! class_exists( 'Autonewshost\\Weather\\Tests\\CountingService', false ) ) 
 		public int $calls = 0;
 
 		/**
+		 * What the service was asked for.
+		 *
+		 * @var array<int,mixed>
+		 */
+		public array $asked = array();
+
+		/**
 		 * Constructor.
 		 *
 		 * @param Forecast $forecast What the service answers.
@@ -359,6 +397,7 @@ if ( ! class_exists( 'Autonewshost\\Weather\\Tests\\CountingService', false ) ) 
 		 */
 		public function forecast( array $place, \DateTimeImmutable $now ): Forecast {
 			++$this->calls;
+			$this->asked[] = array( $place, $now );
 			return $this->forecast;
 		}
 	}
@@ -375,6 +414,13 @@ if ( ! class_exists( 'Autonewshost\\Weather\\Tests\\CountingService', false ) ) 
 		public int $calls = 0;
 
 		/**
+		 * What the service was asked for.
+		 *
+		 * @var array<int,mixed>
+		 */
+		public array $asked = array();
+
+		/**
 		 * The answer: a failure.
 		 *
 		 * @param array<string,mixed> $place Place.
@@ -383,6 +429,7 @@ if ( ! class_exists( 'Autonewshost\\Weather\\Tests\\CountingService', false ) ) 
 		 */
 		public function forecast( array $place, \DateTimeImmutable $now ) {
 			++$this->calls;
+			$this->asked[] = array( $place, $now );
 			return new \WP_Error( 'anh_weather_unreachable', 'not reachable' );
 		}
 	}

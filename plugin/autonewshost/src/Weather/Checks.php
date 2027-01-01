@@ -58,9 +58,9 @@ final class Checks {
 		if ( ! $fresh ) {
 			return array_merge( $checks, self::unchecked( __( 'the weather data cannot be compared', 'autonewshost' ) ) );
 		}
-		$text    = implode( ' ', array_map( static fn( $block ): string => (string) $block->text, $blocks ) );
-		$allowed = self::numbers( (array) $used['blocks'], $used['updated'] );
-		$strange = self::strangers( $text, $allowed );
+		$text     = implode( ' ', array_map( static fn( $block ): string => (string) $block->text, $blocks ) );
+		$allowed  = self::numbers( (array) $used['blocks'], $used['updated'] );
+		$strange  = self::strangers( $text, $allowed );
 		$checks[] = new Check(
 			'wea_numbers',
 			array() === $strange,
@@ -71,8 +71,8 @@ final class Checks {
 				implode( ', ', $strange )
 			)
 		);
-		$last  = $blocks[ count( $blocks ) - 1 ];
-		$named = '' !== $used['service'] && str_contains( (string) $last->text, $used['service'] );
+		$last     = $blocks[ count( $blocks ) - 1 ];
+		$named    = '' !== $used['service'] && str_contains( (string) $last->text, $used['service'] );
 		$checks[] = new Check(
 			'wea_source',
 			$named,

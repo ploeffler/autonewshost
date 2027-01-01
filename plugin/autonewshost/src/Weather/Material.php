@@ -92,9 +92,9 @@ final class Material {
 			return new \WP_Error( 'anh_weather_none', __( 'No weather for this episode: the service has no complete data for today and none for the next days.', 'autonewshost' ) );
 		}
 		// The services are named in the last block, and a check makes sure they stay there.
-		$first  = $found['forecasts'][0];
-		$last   = $blocks[ count( $blocks ) - 1 ];
-		$source = Speech::source( $services, ( new \DateTimeImmutable( '@' . $first->updated ) )->setTimezone( wp_timezone() ), $language );
+		$first                          = $found['forecasts'][0];
+		$last                           = $blocks[ count( $blocks ) - 1 ];
+		$source                         = Speech::source( $services, ( new \DateTimeImmutable( '@' . $first->updated ) )->setTimezone( wp_timezone() ), $language );
 		$blocks[ count( $blocks ) - 1 ] = $last->reworded( trim( $last->text . ' ' . $source ), Segment::ORIGIN_SOURCE );
 		Used::remember( $show_id, array_values( array_map( static fn( Segment $block ): array => $block->data, $blocks ) ), $first->updated, $services, $now->getTimestamp() );
 		return $blocks;
@@ -121,7 +121,7 @@ final class Material {
 				'tmax'   => $today['tmax'],
 				'rain'   => $today['rain'],
 				'wind'   => $today['wind'],
-			'gust'   => $today['gust'] ?? null,
+				'gust'   => $today['gust'] ?? null,
 				'symbol' => $today['symbol'],
 			);
 		}

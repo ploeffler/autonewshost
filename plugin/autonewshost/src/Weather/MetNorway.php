@@ -121,8 +121,8 @@ final class MetNorway {
 				? (float) $next['details']['precipitation_amount']
 				: 0.0;
 			$hours[] = array(
-				'time'   => $time,
-				'temp'   => (float) $details['air_temperature'],
+				'time' => $time,
+				'temp' => (float) $details['air_temperature'],
 				// The service gives metres per second, the report speaks kilometres per hour.
 				'wind'   => isset( $details['wind_speed'] ) && is_numeric( $details['wind_speed'] ) ? (float) $details['wind_speed'] * 3.6 : 0.0,
 				'rain'   => $rain,
