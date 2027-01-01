@@ -159,7 +159,7 @@ final class OpenHandsModelsTest extends TestCase {
         private function create( array $args ): array {
                 if ( $this->refuse_start ) {
                         $this->bodies[] = (array) json_decode( (string) ( $args['body'] ?? '' ), true );
-                        return $this->body( array( 'detail' => 'This model is not available for this account.' ), 422 );
+                        return $this->body( array( 'detail' => 'Insufficient credit' ), 402 );
                 }
                 $body            = json_decode( (string) ( $args['body'] ?? '' ), true );
                 $this->bodies[]  = (array) $body;
@@ -429,8 +429,9 @@ final class OpenHandsModelsTest extends TestCase {
                         $driver->for_slot( OpenHands::SLOT_WRITE )->with_model( 'openhands/paid-c' )->complete( 'system', 'Zweite', array( 'type' => 'object' ) );
                         $this->fail( 'A model that OpenHands turns down must end in an exception.' );
                 } catch ( AiException $e ) {
+                        $this->assertStringStartsWith( 'HTTP 402 ', $e->getMessage(), 'Api\\Jobs knows a refused payment by this start of the message' );
+                        $this->assertStringContainsString( 'Insufficient credit', $e->getMessage() );
                         $this->assertStringContainsString( 'did not start the conversation with the model openhands/paid-c', $e->getMessage() );
-                        $this->assertStringContainsString( 'not available for this account', $e->getMessage(), 'the reason of OpenHands comes with it' );
                 }
 
                 $this->assertSame( array(), $this->deleted, 'the old conversation stays' );

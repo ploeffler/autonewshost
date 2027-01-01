@@ -238,8 +238,10 @@ trait OpenHandsConversations {
 		try {
 			$start = Http::ok( 'POST', $this->base() . '/api/v1/app-conversations', $this->headers(), $body, 60 );
 		} catch ( AiException $e ) {
-			/* translators: 1: model, 2: reason */
-			throw new AiException( esc_html( sprintf( __( 'OpenHands did not start the conversation with the model %1$s: %2$s', 'autonewshost' ), self::model_label( $model ), $e->getMessage() ) ) );
+			/* translators: %s: model */
+			$model_text = sprintf( __( 'OpenHands did not start the conversation with the model %s.', 'autonewshost' ), self::model_label( $model ) );
+			// The reason stays the start of the message: Api\Jobs knows a refused payment by its "HTTP 402 ".
+			throw new AiException( esc_html( html_entity_decode( $e->getMessage(), ENT_QUOTES ) . ' ' . $model_text ) );
 		}
 		$id = $this->await_start( is_array( $start ) ? $start : array() );
 		$this->adopt_slot( $slot, $id );
