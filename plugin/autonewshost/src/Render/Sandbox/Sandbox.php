@@ -185,7 +185,7 @@ final class Sandbox {
 	public function open( string $driver = '' ): int {
 		$count = 0;
 		foreach ( self::orders() as $order ) {
-			if ( '' === $driver || $driver === $order['driver'] ) {
+			if ( '' === $driver || (string) ( $order['driver'] ?? '' ) === $driver ) {
 				++$count;
 			}
 		}
