@@ -56,8 +56,8 @@ final class Api extends Controller {
 			'can'      => array( 'edit' => self::may_edit( $actor, $show ) ),
 			'offer'    => array(
 				'places' => Places::offer(),
-				'days' => Settings::DAYS,
-				'max'  => Settings::MAX_PLACES,
+				'days'   => Settings::DAYS,
+				'max'    => Settings::MAX_PLACES,
 			),
 			'last'     => array(
 				'time'    => $used['time'],

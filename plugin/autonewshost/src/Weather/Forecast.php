@@ -175,7 +175,7 @@ final class Forecast {
 		$zone  = wp_timezone();
 		$found = array();
 		foreach ( $this->hours as $hour ) {
-			$local           = ( new \DateTimeImmutable( '@' . $hour['time'] ) )->setTimezone( $zone );
+			$local                                = ( new \DateTimeImmutable( '@' . $hour['time'] ) )->setTimezone( $zone );
 			$found[ $local->format( 'Y-m-d' ) ][] = $hour;
 		}
 		return $found;

@@ -129,15 +129,15 @@ final class Geosphere {
 			if ( ! is_numeric( $temp ) || false === $time || $time < $now - DAY_IN_SECONDS ) {
 				continue;
 			}
-			$degree = (float) $temp - ( $kelvin ? 273.15 : 0.0 );
-			$speed  = ( is_numeric( $u[ $number ] ?? null ) && is_numeric( $v[ $number ] ?? null ) )
+			$degree  = (float) $temp - ( $kelvin ? 273.15 : 0.0 );
+			$speed   = ( is_numeric( $u[ $number ] ?? null ) && is_numeric( $v[ $number ] ?? null ) )
 				? sqrt( ( (float) $u[ $number ] ) ** 2 + ( (float) $v[ $number ] ) ** 2 )
 				: 0.0;
 			$wet     = is_numeric( $rain[ $number ] ?? null ) ? (float) $rain[ $number ] : 0.0;
 			$sky     = is_numeric( $cloud[ $number ] ?? null ) ? (float) $cloud[ $number ] : null;
 			$hours[] = array(
-				'time' => $time,
-				'temp' => $degree,
+				'time'   => $time,
+				'temp'   => $degree,
 				// The service gives metres per second, the report speaks kilometres per hour.
 				'wind'   => $speed * 3.6,
 				'gust'   => is_numeric( $gusts[ $number ] ?? null ) ? (float) $gusts[ $number ] * 3.6 : null,

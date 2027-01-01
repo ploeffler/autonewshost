@@ -44,8 +44,8 @@ final class Checks {
 		if ( ! $blocks ) {
 			return array_merge( $checks, self::unchecked( __( 'no weather block to check', 'autonewshost' ) ) );
 		}
-		$used  = Used::last( (int) ( $show['id'] ?? 0 ) );
-		$fresh = $used['time'] > 0
+		$used     = Used::last( (int) ( $show['id'] ?? 0 ) );
+		$fresh    = $used['time'] > 0
 			&& time() - $used['time'] <= self::MAX_AGE
 			&& $used['updated'] > 0
 			&& time() - $used['updated'] <= self::MAX_AGE;

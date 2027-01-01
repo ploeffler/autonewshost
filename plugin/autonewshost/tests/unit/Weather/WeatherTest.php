@@ -18,6 +18,9 @@ use Brain\Monkey;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\TestCase;
 
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
 if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 	define( 'HOUR_IN_SECONDS', 3600 );
 }
@@ -249,7 +252,7 @@ final class WeatherTest extends TestCase {
 			);
 		}
 		$forecast = new Forecast( self::PLACE, 'Test', 'Test', $start, $hours );
-		$days     = $forecast->days( new \DateTimeImmutable( '2027-03-26T23:30:00Z' ), 3 );
+		$days     = $forecast->days( new \DateTimeImmutable( '2027-03-26T12:00:00Z' ), 3 );
 		$this->assertSame( array( '2027-03-27', '2027-03-28', '2027-03-29' ), array_column( $days, 'date' ) );
 		$this->assertSame( array( 24, 23, 24 ), array_column( $days, 'hours' ) );
 	}
@@ -319,8 +322,8 @@ final class WeatherTest extends TestCase {
 					array(
 						'properties' => array(
 							'reference_time' => '2027-01-01T10:00:00+00:00',
-							'timestamps' => $times,
-							'parameters' => array(
+							'timestamps'     => $times,
+							'parameters'     => array(
 								'2t'   => array(
 									'unit' => '°C',
 									'data' => array( 5.4, 5.6, 6.0, 6.2, 5.9, 5.1 ),

@@ -116,13 +116,13 @@ final class MetNorway {
 			if ( $time < $now - DAY_IN_SECONDS ) {
 				continue;
 			}
-			$next = $entry['data']['next_1_hours'] ?? $entry['data']['next_6_hours'] ?? array();
-			$rain = is_array( $next ) && isset( $next['details']['precipitation_amount'] ) && is_numeric( $next['details']['precipitation_amount'] )
+			$next    = $entry['data']['next_1_hours'] ?? $entry['data']['next_6_hours'] ?? array();
+			$rain    = is_array( $next ) && isset( $next['details']['precipitation_amount'] ) && is_numeric( $next['details']['precipitation_amount'] )
 				? (float) $next['details']['precipitation_amount']
 				: 0.0;
 			$hours[] = array(
-				'time' => $time,
-				'temp' => (float) $details['air_temperature'],
+				'time'   => $time,
+				'temp'   => (float) $details['air_temperature'],
 				// The service gives metres per second, the report speaks kilometres per hour.
 				'wind'   => isset( $details['wind_speed'] ) && is_numeric( $details['wind_speed'] ) ? (float) $details['wind_speed'] * 3.6 : 0.0,
 				'rain'   => $rain,
