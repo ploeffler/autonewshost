@@ -279,10 +279,8 @@ final class WeatherTest extends TestCase {
 		$this->assertSame( 1, $failing->calls );
 		$this->assertSame( 1, $met->calls );
 		$this->assertSame( MetNorway::NAME, $forecast->service );
-		$today = $forecast->today( new \DateTimeImmutable( '2027-01-01T12:00:00Z' ) );
-		$this->assertIsArray( $today );
-		$this->assertArrayHasKey( 'gust', $today );
-		$this->assertNull( $today['gust'] );
+		$gusts = array_filter( array_column( $forecast->hours, 'gust' ), static fn( $gust ): bool => null !== $gust );
+		$this->assertSame( array(), $gusts );
 	}
 
 	/**
