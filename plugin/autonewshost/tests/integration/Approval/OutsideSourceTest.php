@@ -7,9 +7,11 @@
 
 use Autonewshost\Ai\FakeAi;
 use Autonewshost\Ai\Request;
+use Autonewshost\Approval\Check;
 use Autonewshost\Approval\Engine;
 use Autonewshost\Approval\Episode;
 use Autonewshost\Approval\Producer;
+use Autonewshost\Approval\Rules;
 use Autonewshost\Approval\Store;
 use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
@@ -196,6 +198,50 @@ class OutsideSourceTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'draft', $decision->status );
 		$this->assertContains( 'disclosure', $decision->reasons );
+	}
+
+	public function test_a_show_without_news_brings_its_own_rules(): void {
+		add_filter( 'anh_approval_checks', array( $this, 'failing_rule' ) );
+		$show = $this->show();
+		$id   = $this->episode( $show );
+		Jobs::enqueue( Schedule::JOB, array( 'show_id' => $show ), array( 'episode_id' => $id ) );
+
+		( new Producer( new ArrayEventSource( array() ), $this->ai() ) )->run();
+
+		$this->assertSame( 'draft', Episodes::get( $id )['status'] );
+		$draft = array_values( array_filter( Log::of( 'episode', $id ), static fn( array $entry ): bool => 'draft' === $entry['action'] ) );
+		$this->assertSame( array( 'own_rule' ), $draft[0]['details']['rules'] );
+	}
+
+	public function test_the_own_rules_do_not_count_for_a_show_with_news(): void {
+		add_filter( 'anh_approval_checks', array( $this, 'failing_rule' ) );
+		$show    = (int) Template::save(
+			array(
+				'title'       => 'Kurz',
+				'newsroom_id' => $this->newsroom,
+				'format'      => 'short',
+				'language'    => 'de',
+			)
+		);
+		$episode = $this->script( $this->episode( $show ), array( new Segment( 'story', 'Die Brücke in Salzburg ist wieder offen.' ) ) );
+		$rules   = array_map(
+			static fn( Check $check ): string => $check->rule,
+			( new Rules( new ArrayEventSource( array() ) ) )->check( $episode, Template::get( $show ) )
+		);
+
+		$this->assertNotContains( 'own_rule', $rules );
+		$this->assertContains( 'guard', $rules );
+	}
+
+	/**
+	 * A rule of a source that never passes.
+	 *
+	 * @param Check[] $checks Checks of the source.
+	 * @return Check[]
+	 */
+	public function failing_rule( array $checks ): array {
+		$checks[] = new Check( 'own_rule', false, true );
+		return $checks;
 	}
 
 	public function test_the_source_brings_the_text_without_a_story(): void {
