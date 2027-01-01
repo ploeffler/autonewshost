@@ -182,6 +182,26 @@ final class Prompts {
 	}
 
 	/**
+	 * Text to copy for another service: the person in the three views an import knows, packed into
+	 * one ZIP. Written for a model, so not translated.
+	 *
+	 * @param array<string,mixed> $draft Draft.
+	 */
+	public static function import_text( array $draft ): string {
+		$fields  = array_map( static fn( $text ): string => trim( (string) $text ), $draft['fields'] );
+		$looks   = array_filter( array( 'fictional news anchor', $fields['age'] ?? '', $fields['looks'] ?? '', $fields['hair'] ?? '' ) );
+		$clothes = trim( (string) ( $fields['clothing'] ?? '' ) );
+		return 'Make three pictures of one invented person: ' . implode( ', ', $looks ) . '. '
+			. ( '' === $clothes ? '' : 'Wearing ' . $clothes . '. ' )
+			. ucfirst( ( $fields['expression'] ?? '' ) ?: 'friendly, confident expression' ) . ', mouth closed, face fully visible, looking into the camera. '
+			. 'Plain, even background and the same light in all three pictures. The same person with the same face, hair and clothes in every picture. '
+			. '1) from the front, head and shoulders; 2) half profile, looking to the side; 3) the whole person standing, from head to feet. '
+			. 'No text, no logos, no other people. '
+			. 'Then put the three pictures into one ZIP file and name them front.png, side.png and full.png. '
+			. self::INVENTED;
+	}
+
+	/**
 	 * The description of the looks to store with the person, from the fields.
 	 *
 	 * @param array<string,mixed> $draft Draft.

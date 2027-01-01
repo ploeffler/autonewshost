@@ -906,7 +906,24 @@
 				/* translators: %s: name of a voice. */
 				presenter && el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'Voice: %s', 'autonewshost' ), member.voice || __( 'default', 'autonewshost' ) ) ),
 				/* translators: %s: days of the week. */
-				presenter && el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'On air: %s', 'autonewshost' ), onAir( member ) ) )
+				presenter && el( 'p', { className: 'anh-r-sub' }, sprintf( __( 'On air: %s', 'autonewshost' ), onAir( member ) ) ),
+				presenter && member.missing && member.missing.length > 0 && el(
+					'div',
+					{ className: 'anh-r-sub' },
+					el( 'span', null, __( 'Still missing:', 'autonewshost' ) ),
+					el(
+						'ul',
+						null,
+						member.missing.map( ( point ) =>
+							el(
+								'li',
+								{ key: point.key },
+								el( 'a', { href: link( ...point.parts ) }, point.label ),
+								point.needed ? null : ' (' + __( 'recommended', 'autonewshost' ) + ')'
+							)
+						)
+					)
+				)
 			)
 		);
 	}
