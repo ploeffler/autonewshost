@@ -69,6 +69,20 @@
 .anh-m-counts dt { color: var(--ink-soft); font-size: 15px; }
 .anh-m-counts dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.2; }
 .anh-r-list .anh-r-actions { flex-wrap: nowrap; }
+.anh-m-lamps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.anh-m-lamp-set { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.anh-m-lamp { position: relative; display: inline-flex; }
+.anh-m-lamp-dot { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 2px solid #56606b; border-radius: 50%; background: transparent; color: #56606b; font: 700 14px/1 system-ui, sans-serif; cursor: help; }
+.anh-m-lamp-dot.is-good { border-color: #14622f; border-radius: 50%; background: #14622f; color: #fff; }
+.anh-m-lamp-dot.is-warn { border-color: #7a4f00; border-radius: 7px; background: #7a4f00; color: #fff; }
+.anh-m-lamp-dot.is-bad { border-color: #8f1a10; border-radius: 5px; background: #8f1a10; color: #fff; transform: rotate(45deg); }
+.anh-m-lamp-dot.is-bad .anh-m-lamp-face { transform: rotate(-45deg); }
+.anh-m-lamp-dot.is-none { border-style: dashed; }
+.anh-m-lamp-dot:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.anh-m-lamp-face { display: block; }
+.anh-m-lamp-more { padding: 2px 8px; border-radius: 99px; background: var(--soft, #e6ebf0); color: var(--ink-soft); font-size: 14px; font-weight: 700; }
+.anh-m-lamp-box { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: flex; flex-direction: column; gap: 6px; width: max-content; min-width: 180px; max-width: 280px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.anh-m-lamp-box strong { font-weight: 700; }
 @media (max-width: 782px) {
 	.anh-m-filters { grid-template-columns: 1fr 1fr; }
 }
@@ -180,6 +194,118 @@
 	function Rating( { value, status } ) {
 		const rating = RATINGS[ value ];
 		return rating ? el( Badge, { tone: rating.tone }, rating.label ) : el( Badge, null, value || CHECKS[ status ] || CHECKS.new );
+	}
+
+	/* Colour and form of a lamp, so the rating also reads without colour. */
+	const LAMPS = {
+		multiple: { tone: 'is-good', symbol: '\u2713' },
+		official: { tone: 'is-good', symbol: '\u2713' },
+		single: { tone: 'is-warn', symbol: '!' },
+		contradictory: { tone: 'is-bad', symbol: '\u00d7' },
+		unverifiable: { tone: 'is-none', symbol: '?' },
+		held: { tone: 'is-bad', symbol: '\u00d7' },
+	};
+	/* Statements backed by more than one outlet, or by a secured source. */
+	const BACKED = [ 'multiple', 'official' ];
+	const LAMP_LIMIT = 6;
+	/* The stored rating "single" means: at least one statement rests on one source only. */
+	const NOT_ALL_BACKED = __( 'Not everything backed by several outlets', 'autonewshost' );
+	const RATINGS_FILTER = { ...RATINGS, single: { label: NOT_ALL_BACKED, tone: RATINGS.single.tone } };
+
+	/* The anchor of a statement in the opened story; a key is a long hash. */
+	const statementId = ( key ) => 'anh-m-aussage-' + String( key || '' ).slice( 0, 12 );
+
+	/* A lamp of the list opens one statement of the story and scrolls to it. */
+	let wantedStatement = '';
+
+	/* Scrolls to a statement of the story that is open; otherwise the story is opened first. */
+	function goToStatement( key ) {
+		const target = document.getElementById( statementId( key ) );
+		if ( target ) {
+			target.scrollIntoView( { block: 'center' } );
+			return;
+		}
+		wantedStatement = key;
+	}
+
+	function Lamp( { claim, story } ) {
+		const [ open, setOpen ] = useState( false );
+		const lamp = LAMPS[ claim.rating ] || { tone: 'is-none', symbol: '?' };
+		const rating = RATINGS[ claim.rating ];
+		const name = rating ? rating.label : claim.rating;
+		const flags = [ ...new Set( ( claim.flags || [] ).map( ( flag ) => FLAGS[ flag ] ).filter( Boolean ) ) ];
+		const box = 'anh-m-lamp-' + String( claim.key || '' ).slice( 0, 12 );
+		return el(
+			'span',
+			{
+				className: 'anh-m-lamp',
+				onMouseEnter: () => setOpen( true ),
+				onMouseLeave: () => setOpen( false ),
+				onBlur: ( event ) => event.currentTarget.contains( event.relatedTarget ) || setOpen( false ),
+			},
+			el(
+				'button',
+				{
+					type: 'button',
+					className: 'anh-m-lamp-dot ' + lamp.tone,
+					'aria-label': name + ': ' + claim.text,
+					'aria-expanded': open,
+					'aria-describedby': open ? box : undefined,
+					onFocus: () => setOpen( true ),
+					onClick: () => setOpen( ! open ),
+					onKeyDown: ( event ) => 'Escape' === event.key && setOpen( false ),
+				},
+				el( 'span', { className: 'anh-m-lamp-face', 'aria-hidden': 'true' }, lamp.symbol )
+			),
+			open &&
+				el(
+					'span',
+					{ className: 'anh-m-lamp-box', id: box },
+					el( 'strong', null, claim.text ),
+					el( 'span', null, name ),
+					claim.publishers && claim.publishers.length > 0 && el( 'span', { className: 'anh-m-soft' }, sprintf( __( 'Outlets: %s', 'autonewshost' ), claim.publishers.join( ', ' ) ) ),
+					flags.length > 0 && el( 'span', { className: 'anh-m-soft' }, flags.join( ' ' ) ),
+					el( 'a', { href: link( AREA, story.id ), onClick: () => goToStatement( claim.key ) }, __( 'Go to the statement', 'autonewshost' ) )
+				)
+		);
+	}
+
+	/* One lamp per statement, in the order of the opened story, and how many are well backed. */
+	function Lamps( { claims, story } ) {
+		if ( ! claims || claims.length === 0 ) {
+			return null;
+		}
+		const shown = claims.slice( 0, LAMP_LIMIT );
+		const rest = claims.slice( LAMP_LIMIT );
+		if ( rest.length > 0 ) {
+			/* Red and yellow stay visible when the row is cut short. */
+			const worst = rest.find( ( claim ) => 'contradictory' === claim.rating ) || rest.find( ( claim ) => 'single' === claim.rating );
+			if ( worst ) {
+				shown[ shown.length - 1 ] = worst;
+			}
+		}
+		const hidden = claims.length - shown.length;
+		const backed = claims.filter( ( claim ) => BACKED.includes( claim.rating ) ).length;
+		return el(
+			'span',
+			{ className: 'anh-m-lamps' },
+			el(
+				'span',
+				{ className: 'anh-m-lamp-set' },
+				shown.map( ( claim ) => el( Lamp, { key: claim.key, claim, story } ) ),
+				hidden > 0 && el( 'span', { className: 'anh-m-lamp-more', 'aria-label': sprintf( _n( '%d further statement', '%d further statements', hidden, 'autonewshost' ), hidden ) }, '+' + hidden )
+			),
+			/* translators: 1: number of statements, 2: number of statements. */
+			el( 'span', { className: 'anh-m-soft' }, sprintf( __( '%1$d of %2$d statements well backed', 'autonewshost' ), backed, claims.length ) )
+		);
+	}
+
+	/* "Single source" only when a single outlet reported the story. */
+	function StoryRating( { story } ) {
+		if ( 'single' === story.rating && story.publishers > 1 ) {
+			return el( Badge, { tone: 'is-warn' }, NOT_ALL_BACKED );
+		}
+		return el( Rating, { value: story.rating, status: story.status } );
 	}
 
 	function Tabs( { current } ) {
@@ -302,7 +428,7 @@
 					{ className: 'is-wide' },
 					el( TextControl, { type: 'search', label: __( 'Search', 'autonewshost' ), value: filters.search, onChange: change( 'search' ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } )
 				),
-				select( 'rating', __( 'Rating', 'autonewshost' ), choices( RATINGS, __( 'All', 'autonewshost' ) ) ),
+				select( 'rating', __( 'Rating', 'autonewshost' ), choices( RATINGS_FILTER, __( 'All', 'autonewshost' ) ) ),
 				select( 'status', __( 'Check', 'autonewshost' ), choices( CHECKS, __( 'All', 'autonewshost' ) ) ),
 				select( 'post', __( 'Post', 'autonewshost' ), [
 					{ value: '', label: __( 'All', 'autonewshost' ) },
@@ -329,7 +455,7 @@
 						{
 							key: 'rating',
 							label: __( 'Rating', 'autonewshost' ),
-							render: ( story ) => el( 'span', { className: 'anh-m-line' }, el( Rating, { value: story.rating, status: story.status } ), story.breaking && el( Badge, { tone: 'is-bad' }, __( 'Breaking', 'autonewshost' ) ) ),
+							render: ( story ) => el( 'span', { className: 'anh-m-line' }, el( Lamps, { claims: 'checked' === story.status ? story.claims : null, story } ), el( StoryRating, { story } ), story.breaking && el( Badge, { tone: 'is-bad' }, __( 'Breaking', 'autonewshost' ) ) ),
 						},
 						{ key: 'publishers', label: __( 'Outlets', 'autonewshost' ) },
 						{ key: 'post', label: __( 'Post', 'autonewshost' ), render: ( story ) => ( story.post ? POSTS[ story.post.status ] || story.post.status : '–' ) },
@@ -372,7 +498,7 @@
 		return el(
 			'li',
 			{ className: 'anh-m-claim' },
-			el( 'div', { className: 'anh-m-line' }, el( Badge, { tone: state.tone }, state.label ), ( story.state !== 'held' || story.rating !== 'held' ) && el( Rating, { value: story.rating, status: story.status } ) ),
+			el( 'div', { className: 'anh-m-line' }, el( Badge, { tone: state.tone }, state.label ), ( story.state !== 'held' || story.rating !== 'held' ) && el( StoryRating, { story } ) ),
 			el( 'h3', null, el( 'a', { href: link( AREA, story.id ) }, titleOf( story ) ) ),
 			story.state !== 'in' && el( 'p', null, reasonText( story ) ),
 			story.summary && el( 'p', { className: 'anh-m-soft' }, story.summary ),
@@ -603,7 +729,7 @@
 		const flags = [ ...new Set( claim.flags.map( ( flag ) => FLAGS[ flag ] ).filter( Boolean ) ) ];
 		return el(
 			'li',
-			{ className: 'anh-m-claim' + ( claim.hidden ? ' is-hidden' : '' ) },
+			{ id: statementId( claim.key ), className: 'anh-m-claim' + ( claim.hidden ? ' is-hidden' : '' ) },
 			el(
 				'div',
 				{ className: 'anh-m-line' },
@@ -1264,6 +1390,17 @@
 		const [ details, setDetails ] = useState( false );
 		const [ round, setRound ] = useState( 0 );
 		const story = changed || loaded.data;
+		/* Coming from a lamp of the list: show the statement it stood for. */
+		useEffect( () => {
+			if ( ! wantedStatement || ! story ) {
+				return;
+			}
+			const target = document.getElementById( statementId( wantedStatement ) );
+			if ( target ) {
+				target.scrollIntoView( { block: 'center' } );
+			}
+			wantedStatement = '';
+		}, [ story ] );
 		const back = { href: link( AREA ), label: __( 'All stories', 'autonewshost' ) };
 		if ( ! story ) {
 			return el( Fragment, null, el( Header, { title: __( 'Story', 'autonewshost' ), back } ), loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading ) );
@@ -1377,7 +1514,8 @@
 			el(
 				'div',
 				{ className: 'anh-m-line' },
-				el( Rating, { value: story.rating, status: story.status } ),
+				el( StoryRating, { story } ),
+				el( Lamps, { claims: 'checked' === story.status ? story.claims.filter( ( claim ) => ! claim.hidden ) : null, story } ),
 				/* translators: %s: time. */
 				story.breaking && el( Badge, { tone: 'is-bad' }, sprintf( __( 'Breaking until %s', 'autonewshost' ), when( story.breaking_until ) ) ),
 				el( Badge, { tone: waits ? 'is-warn' : '' }, post ? POSTS[ post.status ] || post.status : __( 'No post', 'autonewshost' ) ),
