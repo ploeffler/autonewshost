@@ -285,13 +285,16 @@
 		const sizes = ( picked && picked.sizes ) || [];
 		const dirty = model !== card.chosen.model || size !== card.chosen.size;
 
+		// The answer carries the cards of all ways, not the choice of this one; the old reading of
+		// answer.chosen left the field dirty, and a second click took the saved choice back.
 		const submit = async ( next ) => {
 			setBusy( true );
 			const answer = await save( way, next );
 			setBusy( false );
-			if ( answer ) {
-				setModel( answer.chosen.model );
-				setSize( answer.chosen.size );
+			const saved = answer && answer.models ? answer.models[ way ] : null;
+			if ( saved ) {
+				setModel( saved.chosen.model );
+				setSize( saved.chosen.size );
 			}
 		};
 
