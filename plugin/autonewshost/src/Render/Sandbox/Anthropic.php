@@ -115,7 +115,7 @@ final class Anthropic implements Driver, Preparable {
 			$created = $this->session_call(
 				$connection,
 				array( $this->agent_what(), self::environment_what( $task->hosts ) ),
-				static fn(): array => array(
+				fn(): array => array(
 					'agent'          => $this->agent( $connection ),
 					'environment_id' => $this->environment( $connection, $task->hosts ),
 					'resources'      => $resources,

@@ -67,7 +67,7 @@ final class Probe {
 				'text' => (string) wp_json_encode( array( 'plan' => $plan ) ),
 			),
 		);
-		foreach ( ( new Package() )->files() as $file ) {
+		foreach ( Package::locate()->files() as $file ) {
 			if ( 'install.py' === $file['name'] ) {
 				$files[] = array( 'name' => 'setup/' . $file['name'] ) + $file;
 			}

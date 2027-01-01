@@ -297,7 +297,7 @@ final class Prepare {
 		$old = self::state( $driver ) ?? array();
 		update_option(
 			self::option( $driver ),
-			$state + $old + array(
+			array( 'busy' => false ) + $state + $old + array(
 				'step'  => 'run',
 				'busy'  => false,
 				'note'  => '',
