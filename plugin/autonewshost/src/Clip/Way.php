@@ -156,7 +156,10 @@ final class Way {
 	 * @return string self::AVATAR, self::OPENHANDS or empty.
 	 */
 	private static function first( array $chosen, bool $avatar, ?Renderer $renderer ): string {
-		foreach ( $chosen ? $chosen : array( self::AVATAR, self::OPENHANDS ) as $id ) {
+		if ( ! $chosen ) {
+			return $avatar ? self::AVATAR : ( $renderer ? self::OPENHANDS : '' );
+		}
+		foreach ( $chosen as $id ) {
 			if ( self::AVATAR === $id && $avatar ) {
 				return self::AVATAR;
 			}
