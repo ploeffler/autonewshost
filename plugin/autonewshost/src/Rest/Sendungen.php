@@ -16,6 +16,8 @@ use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Admin\ShowActions;
 use Autonewshost\Admin\StaffActions;
 use Autonewshost\Admin\StudioActions;
+use Autonewshost\Ai\Writing as WritingModel;
+use Autonewshost\Clip\Way as ClipWay;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Approval\Videos as OwnVideos;
 use Autonewshost\Newsroom\Actor;
@@ -24,6 +26,10 @@ use Autonewshost\Publish\Telegram\Actions as TelegramActions;
 use Autonewshost\Publish\Telegram\Config as Telegram;
 use Autonewshost\Render\Avatar\Voiceover;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Core\Ways;
+use Autonewshost\Render\Local\LocalRenderer;
+use Autonewshost\Render\OpenHands\Renderer as OpenHandsRenderer;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Schedule\Plan;
@@ -76,6 +82,10 @@ final class Sendungen extends Controller {
 			array( 'POST', $show . '/studio', Capabilities::MANAGE_STUDIO, 'studio' ),
 			array( 'POST', $show . '/telegram', Capabilities::MANAGE_DISTRIBUTION, 'telegram' ),
 			array( 'POST', $show . '/folge', Capabilities::RUN_JOBS, 'produce' ),
+			array( 'GET', $show . '/schreiben', Capabilities::VIEW, 'writing' ),
+			array( 'POST', $show . '/schreiben', Capabilities::MANAGE_SHOWS, 'writing_save' ),
+			array( 'GET', $show . '/wege', Capabilities::VIEW, 'ways' ),
+			array( 'POST', $show . '/wege', Capabilities::MANAGE_SHOWS, 'ways_save' ),
 		);
 	}
 
@@ -492,6 +502,208 @@ final class Sendungen extends Controller {
 	}
 
 	/**
+	 * Where the model of this show's texts comes from, for the line at its card: itself, its
+	 * newsroom, or the page "Connections".
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{own:bool,model:string,source:string,text:string}
+	 */
+	private static function writing_state( array $show ): array {
+		$choice = WritingModel::chosen( $show );
+		$own    = (bool) WritingModel::of_show( (int) $show['id'] );
+		$model  = (string) ( $choice['model'] ?? '' );
+		if ( '' === $model ) {
+			$source = 'site';
+			$text   = __( 'What "Connections" sets', 'autonewshost' );
+		} elseif ( $own ) {
+			$source = 'show';
+			$text   = $model;
+		} else {
+			$source = 'newsroom';
+			$text   = $model . ' ' . __( '(from the newsroom)', 'autonewshost' );
+		}
+		return array(
+			'own'    => $own,
+			'model'  => $model,
+			'source' => $source,
+			'text'   => $text,
+		);
+	}
+
+	/**
+	 * Which ways this show goes, for the line at its card.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array{own:bool,text:string}
+	 */
+	private static function ways_state( array $show ): array {
+		$own = Ways::of_show( (int) $show['id'] );
+		if ( ! $own ) {
+			return array(
+				'own'  => false,
+				'text' => __( 'As in the newsroom', 'autonewshost' ),
+			);
+		}
+		return array(
+			'own'  => true,
+			'text' => implode( ', ', array_map( array( self::class, 'way_label' ), $own ) ),
+		);
+	}
+
+	/**
+	 * What the texts of this show are written with: its own choice, and when it has none, the
+	 * choice of its newsroom and of the website. `refresh=1` reads the lists of models again.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function writing( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ) );
+		return is_wp_error( $show ) ? $show : self::writing_data( $actor, $show, rest_sanitize_boolean( $request->get_param( 'refresh' ) ) );
+	}
+
+	/**
+	 * Stores the writing model of one show; an empty `model` removes it, so that the choice of the
+	 * newsroom counts again.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from writing().
+	 */
+	public static function writing_save( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$saved = WritingModel::save_show( (int) $show['id'], self::input( $request ), current_user_can( 'manage_options' ) );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log( $actor, 'show', (int) $show['id'], 'writing_model', $saved );
+		return self::writing_data( $actor, $show );
+	}
+
+	/**
+	 * The choice of the show, the choice of its newsroom that applies without one, and the models
+	 * of all switched-on connections.
+	 *
+	 * @param Actor               $actor   Who asks.
+	 * @param array<string,mixed> $show    Show.
+	 * @param bool                $refresh Whether the lists are read again.
+	 * @return array<string,mixed>
+	 */
+	private static function writing_data( Actor $actor, array $show, bool $refresh = false ): array {
+		$newsroom = (int) $show['newsroom_id'];
+		$choice   = WritingModel::of_show( (int) $show['id'] );
+		return array(
+			'show'            => (int) $show['id'],
+			'newsroom'        => $newsroom,
+			'newsroom_choice' => WritingModel::of_newsroom( $newsroom ),
+			'effective'       => WritingModel::chosen( $show ),
+			'hint'            => WritingModel::hint( $newsroom ),
+		) + WritingModel::card( $choice, $newsroom, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ), $refresh );
+	}
+
+	/**
+	 * The ways of this show: its own choice, and when it has none, the choice of its newsroom and
+	 * of the website, in that order.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function ways( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ) );
+		return is_wp_error( $show ) ? $show : self::ways_data( $actor, $show );
+	}
+
+	/**
+	 * Stores the ways of one show; an empty `ways` removes the choice, so that the newsroom's and
+	 * the website's count again. Switching on a way that costs money needs an administrator (Ways).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from ways().
+	 */
+	public static function ways_save( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$input = self::input( $request );
+		if ( ! isset( $input['ways'] ) || ! is_array( $input['ways'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'The field "ways" must be a list of ways to a video.', 'autonewshost' ) ) );
+		}
+		$saved = Ways::save_show( (int) $show['id'], $input['ways'], current_user_can( 'manage_options' ) );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log( $actor, 'show', (int) $show['id'], 'show_ways', array( 'ways' => Ways::of_show( (int) $show['id'] ) ) );
+		return self::ways_data( $actor, $show );
+	}
+
+	/**
+	 * The choice of the show, the choice of its newsroom, every way with its state, and what the
+	 * actor may do with it.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Show.
+	 * @return array<string,mixed>
+	 */
+	private static function ways_data( Actor $actor, array $show ): array {
+		$newsroom = (int) $show['newsroom_id'];
+		$chosen   = Ways::of_show( (int) $show['id'] );
+		$all      = Renderers::all();
+		$listed   = Ways::only( $all, $chosen );
+		foreach ( $all as $id => $renderer ) {
+			if ( ! isset( $listed[ $id ] ) ) {
+				$listed[ $id ] = $renderer;
+			}
+		}
+		$ways = array();
+		foreach ( $listed as $id => $renderer ) {
+			$available = $renderer->available();
+			$ways[]    = array(
+				'id'        => $id,
+				'label'     => self::way_label( (string) $id ),
+				'cost'      => Ways::cost( (string) $id ),
+				'clips'     => ClipWay::AVATAR === $id || in_array( $id, ClipWay::clip_ids(), true ),
+				'chosen'    => in_array( $id, $chosen, true ),
+				'available' => $available->ok,
+				'reason'    => $available->reason,
+			);
+		}
+		return array(
+			'show'            => (int) $show['id'],
+			'newsroom'        => $newsroom,
+			'chosen'          => $chosen,
+			'newsroom_choice' => Ways::of_newsroom( $newsroom ),
+			'effective'       => Ways::chosen( $show ),
+			'hint'            => Ways::hint( $newsroom ),
+			'ways'            => $ways,
+			'can_edit'        => Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
+			'can_pay'         => current_user_can( 'manage_options' ),
+		);
+	}
+
+	/**
+	 * Name of a way, as the page "Connections" and the card at the "Producer" name it.
+	 *
+	 * @param string $id Renderer id.
+	 */
+	public static function way_label( string $id ): string {
+		$names = array(
+			AvatarRenderer::ID    => __( 'Avatar service', 'autonewshost' ),
+			OpenHandsRenderer::ID => 'OpenHands',
+			LocalRenderer::ID     => __( 'This server', 'autonewshost' ),
+			'sandbox-anthropic'   => __( 'Anthropic sandbox (untested)', 'autonewshost' ),
+			'sandbox-openai'      => __( 'OpenAI sandbox (untested)', 'autonewshost' ),
+		);
+		return (string) ( $names[ $id ] ?? $id );
+	}
+
+	/**
 	 * Budget of a show: `max_cost_usd` per day and `max_month_usd`, null for no monthly limit.
 	 *
 	 * @param Actor            $actor   Who asks.
@@ -611,6 +823,8 @@ final class Sendungen extends Controller {
 	private static function full( Actor $actor, array $show ): array {
 		return self::data( $actor, $show ) + array(
 			'makes'       => self::makes( $actor, $show ),
+			'writing'     => self::writing_state( $show ),
+			'ways_state'  => self::ways_state( $show ),
 			'startbilder' => StartActions::summary( $show ) + array(
 				// Where to set up the avatar service, without which nobody can be in the scene.
 				'service' => Matrix::allowed( $actor, Capabilities::MANAGE_SETTINGS, null ) ? Backend::url( Backend::CONNECTIONS, 'avatar-service' ) : '',

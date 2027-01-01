@@ -452,6 +452,58 @@ final class Anthropic extends Base implements ToolCapable, ImageCapable {
 		throw new AiException( esc_html__( 'Claude: no text block in the answer.', 'autonewshost' ) );
 	}
 
+	/**
+	 * The models the account may use (GET /v1/models), read page by page. Only reads; no model is called.
+	 *
+	 * @return array{models:array<int,array<string,mixed>>,error:string}
+	 */
+	public function catalog(): array {
+		$models = array();
+		$after  = '';
+		for ( $page = 0; $page < 20; $page++ ) {
+			$url = self::API . '/v1/models?limit=1000' . ( '' === $after ? '' : '&after_id=' . rawurlencode( $after ) );
+			try {
+				list( $status, $data ) = Http::request( 'GET', $url, $this->headers(), null, 15 );
+			} catch ( AiException $e ) {
+				return array(
+					'models' => array(),
+					'error'  => self::friendly( \Autonewshost\Newsdesk\Connections\Secrets::mask( $e->getMessage(), $this->connection ) ),
+				);
+			}
+			if ( $status < 200 || $status >= 300 ) {
+				/* translators: %d: HTTP status. */
+				$error = sprintf( __( 'The list of models could not be read (HTTP %d).', 'autonewshost' ), $status );
+				return array(
+					'models' => array(),
+					'error'  => $error,
+				);
+			}
+			$list = is_array( $data ) ? (array) ( $data['data'] ?? array() ) : array();
+			foreach ( $list as $model ) {
+				if ( is_array( $model ) ) {
+					$models[] = array(
+						'id'         => (string) ( $model['id'] ?? '' ),
+						'name'       => (string) ( $model['display_name'] ?? $model['id'] ?? '' ),
+						'retires_at' => (string) ( $model['retires_at'] ?? '' ),
+					);
+				}
+			}
+			$after = is_array( $data ) ? (string) ( $data['last_id'] ?? '' ) : '';
+			if ( ! $list || ! ( $data['has_more'] ?? false ) || '' === $after ) {
+				break;
+			}
+		}
+		return $models
+			? array(
+				'models' => $models,
+				'error'  => '',
+			)
+			: array(
+				'models' => array(),
+				'error'  => __( 'The account named no models.', 'autonewshost' ),
+			);
+	}
+
 	/** {@inheritDoc} */
 	public function test(): string {
 		$kind = self::key_kind( $this->setting( 'api_key' ) );

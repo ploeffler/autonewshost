@@ -51,6 +51,63 @@
    ],
    "Move %s down": [
     "%s nach unten"
+   ],
+   "Which model writes the texts": [
+    "Welches Modell die Texte schreibt"
+   ],
+   "This newsroom writes with its own choice. The fact check keeps the model of the website.": [
+    "Diese Redaktion schreibt mit eigener Wahl. Die Quellenprüfung behält das Modell der Website."
+   ],
+   "Without a choice of its own this newsroom writes with what \"Connections\" sets for the whole site.": [
+    "Ohne eigene Wahl schreibt diese Redaktion mit dem, was „Verbindungen“ für die ganze Website setzt."
+   ],
+   "Search a model": [
+    "Modell suchen"
+   ],
+   "Name or part of it. The list holds the models of all switched-on connections, not only of the one in use.": [
+    "Name oder ein Teil davon. Die Liste enthält die Modelle aller eingeschalteten Verbindungen, nicht nur der gerade genutzten."
+   ],
+   "Model for texts": [
+    "Modell für Texte"
+   ],
+   "No choice of its own": [
+    "Keine eigene Wahl"
+   ],
+   "Model that stands in": [
+    "Modell, das einspringt"
+   ],
+   "No model stands in": [
+    "Kein Modell springt ein"
+   ],
+   "It stands in when the first model does not answer: a fault, a reached limit, no credit, a model that is gone. A text the AI refuses is asked again instead, never given to another model.": [
+    "Es springt ein, wenn das erste Modell nicht antwortet: ein Fehler, eine erreichte Grenze, kein Guthaben, ein verschwundenes Modell. Einen Text, den die KI verweigert, wird erneut gefragt, nie an ein anderes Modell gegeben."
+   ],
+   "price unknown": [
+    "Preis unbekannt"
+   ],
+   "price unknown and no limit for calls": [
+    "Preis unbekannt und keine Grenze für Aufrufe"
+   ],
+   "only an administrator": [
+    "nur die Administration"
+   ],
+   "Save the model": [
+    "Modell speichern"
+   ],
+   "Back to the choice of the website": [
+    "Zurück zur Wahl der Website"
+   ],
+   "Fetch the lists again": [
+    "Listen neu abrufen"
+   ],
+   "An administrator may choose any model of the list; the others choose what an administrator chose before.": [
+    "Die Administration darf jedes Modell der Liste wählen; alle anderen wählen, was die Administration zuvor gewählt hat."
+   ],
+   "Keys, prices and limits stay with the administration under \"Connections\". The model of the fact check does not change.": [
+    "Schlüssel, Preise und Grenzen bleiben bei der Administration unter „Verbindungen“. Das Modell der Quellenprüfung ändert sich nicht."
+   ],
+   "This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.": [
+    "Diese Redaktion hat eine eigene Verbindung zum Schreiben: Das erste Modell kommt von ihr, das Ersatzmodell darf von einer anderen kommen."
    ]
   }
  }

@@ -10,7 +10,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, RadioControl, TextareaControl, TextControl } = wp.components;
+	const { Button, CheckboxControl, RadioControl, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, Running, Skipped, StylePicker, TelegramTest, Waits, Working, link, go, notify, skipReason, useData } = api;
 
@@ -447,6 +447,166 @@ audio.anh-s-media { background: none; }
 			/* translators: %s: name of an address. */
 			el( Button, { variant: 'secondary', onClick: copy, 'aria-label': sprintf( __( 'Copy: %s', 'autonewshost' ), label ) }, __( 'Copy', 'autonewshost' ) )
 		);
+	}
+
+	/* Which model writes the texts of this show (issue #564), before the choice of its newsroom. */
+	function ShowWriting( { id } ) {
+		const loaded = useData( REST + '/' + id + '/schreiben' );
+		const [ changed, setChanged ] = useState( null );
+		const [ draft, setDraft ] = useState( null );
+		const [ search, setSearch ] = useState( '' );
+		const [ busy, setBusy ] = useState( false );
+		const [ error, setError ] = useState( null );
+		const data = changed || loaded.data;
+		const choice = draft || ( data && data.chosen ? data.chosen : {} );
+		const changeTo = ( change ) => setDraft( { ...choice, ...change } );
+		async function save() {
+			setBusy( true );
+			setError( null );
+			try {
+				setChanged( await post( '/' + id + '/schreiben', choice ) );
+				setDraft( null );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} catch ( failure ) {
+				setError( failure );
+			} finally {
+				setBusy( false );
+			}
+		}
+		if ( ! data ) {
+			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+		}
+		return el(
+			Fragment,
+			null,
+			error && el( Failure, { error } ),
+			data.hint ? el( 'p', { className: 'anh-s-soft' }, data.hint ) : null,
+			el( TextControl, { label: __( 'Search a model', 'autonewshost' ), value: search, onChange: setSearch, __nextHasNoMarginBottom: true } ),
+			el( api.WritingModelPicker, { data, field: 'model', connectionField: 'connection', search, label: __( 'Model for the texts of this show', 'autonewshost' ), none: __( 'As in the newsroom', 'autonewshost' ), onChange: changeTo } ),
+			el( api.WritingModelPicker, {
+				data,
+				field: 'fallback_model',
+				connectionField: 'fallback_connection',
+				search,
+				label: __( 'Model that stands in', 'autonewshost' ),
+				none: __( 'No model stands in', 'autonewshost' ),
+				onChange: changeTo,
+			} ),
+			data.own && el( 'p', { className: 'anh-s-soft' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
+			! data.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'It can be changed by those who manage shows.', 'autonewshost' ) ),
+			data.models
+				.filter( ( group ) => ! group.ok )
+				.map( ( group ) => el( 'p', { key: group.id, className: 'anh-s-soft' }, group.label + ': ' + group.error ) ),
+			data.can.edit &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', isBusy: busy, onClick: save }, __( 'Save the model', 'autonewshost' ) ),
+					el( Button, { variant: 'secondary', disabled: busy, onClick: () => setDraft( { connection: '', model: '', fallback_connection: '', fallback_model: '' } ) }, __( 'As in the newsroom', 'autonewshost' ) )
+				)
+		);
+	}
+
+	/* Which ways to a video this show goes, before the choice of its newsroom (issue #563). */
+	function ShowWays( { id } ) {
+		const loaded = useData( REST + '/' + id + '/wege' );
+		const [ changed, setChanged ] = useState( null );
+		const [ draft, setDraft ] = useState( null );
+		const [ busy, setBusy ] = useState( false );
+		const [ error, setError ] = useState( null );
+		const data = changed || loaded.data;
+		const chosen = draft || ( data ? data.chosen : [] );
+		function toggle( way ) {
+			setDraft( chosen.includes( way ) ? chosen.filter( ( each ) => each !== way ) : chosen.concat( [ way ] ) );
+		}
+		function move( position, step ) {
+			const next = chosen.slice();
+			const to = position + step;
+			if ( to < 0 || to >= next.length ) {
+				return;
+			}
+			next[ position ] = chosen[ to ];
+			next[ to ] = chosen[ position ];
+			setDraft( next );
+		}
+		async function save() {
+			setBusy( true );
+			setError( null );
+			try {
+				setChanged( await post( '/' + id + '/wege', { ways: chosen } ) );
+				setDraft( null );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} catch ( failure ) {
+				setError( failure );
+			} finally {
+				setBusy( false );
+			}
+		}
+		if ( ! data ) {
+			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+		}
+		const order = chosen.map( ( way ) => data.ways.find( ( each ) => each.id === way ) ).filter( Boolean );
+		return el(
+			Fragment,
+			null,
+			error && el( Failure, { error } ),
+			data.hint ? el( 'p', { className: 'anh-s-soft' }, data.hint ) : null,
+			data.ways.map( ( way ) =>
+				el(
+					'div',
+					{ key: way.id, className: 'anh-s-soft' },
+					el( CheckboxControl, {
+						label: way.label + ' · ' + ( 'paid' === way.cost ? __( 'costs money for every video', 'autonewshost' ) : __( 'costs nothing per video', 'autonewshost' ) ),
+						checked: chosen.includes( way.id ),
+						disabled: ! data.can_edit || ( 'paid' === way.cost && ! data.can_pay ),
+						onChange: () => toggle( way.id ),
+						__nextHasNoMarginBottom: true,
+					} ),
+					! way.available && way.reason ? el( 'p', { className: 'anh-s-soft' }, way.reason ) : null
+				)
+			),
+			order.length > 1 &&
+				el(
+					'ol',
+					{ className: 'anh-s-list' },
+					order.map( ( way, position ) =>
+						el(
+							'li',
+							{ key: way.id },
+							way.label,
+							' ',
+							el( Button, { variant: 'tertiary', disabled: ! data.can_edit || 0 === position, onClick: () => move( position, -1 ), 'aria-label': sprintf( __( 'Move %s up', 'autonewshost' ), way.label ) }, '↑' ),
+							el( Button, { variant: 'tertiary', disabled: ! data.can_edit || position === order.length - 1, onClick: () => move( position, 1 ), 'aria-label': sprintf( __( 'Move %s down', 'autonewshost' ), way.label ) }, '↓' )
+						)
+					)
+				),
+			data.can_edit &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', isBusy: busy, onClick: save }, __( 'Save the ways', 'autonewshost' ) ),
+					el( Button, { variant: 'secondary', disabled: busy, onClick: () => setDraft( [] ) }, __( 'As in the newsroom', 'autonewshost' ) )
+				)
+		);
+	}
+
+	/* Who wrote the text with which model and who produced the video (issues #563, #564). */
+	function ByWhom( { writing, production } ) {
+		const lines = [];
+		if ( writing && writing.name ) {
+			lines.push( sprintf( __( 'Text: %1$s, model %2$s.', 'autonewshost' ), writing.name, writing.model || __( 'as on the website', 'autonewshost' ) ) );
+			if ( writing.fallback && writing.fallback.model ) {
+				/* translators: 1: model, 2: reason. */
+				lines.push( sprintf( __( 'It stood in for the text: %1$s (%2$s).', 'autonewshost' ), writing.fallback.model, writing.fallback.reason ) );
+			}
+		}
+		if ( production && production.name ) {
+			lines.push( production.way ? sprintf( __( 'Video: %1$s over %2$s.', 'autonewshost' ), production.name, production.way ) : sprintf( __( 'Video: %s.', 'autonewshost' ), production.name ) );
+			if ( production.reason ) {
+				lines.push( production.reason );
+			}
+		}
+		return lines.length ? el( 'p', { className: 'anh-s-soft' }, lines.join( ' ' ) ) : null;
 	}
 
 	/* List of shows. */
@@ -1254,6 +1414,17 @@ audio.anh-s-media { background: none; }
 					)
 			),
 			show.can.produce && el( WhoMakes, { makes: show.makes } ),
+			// Both roles read here which model writes the texts and which ways the show goes.
+			el(
+				Part,
+				{ title: __( 'Who writes the texts', 'autonewshost' ), state: show.writing ? show.writing.text : '' },
+				el( ShowWriting, { id: show.id } )
+			),
+			el(
+				Part,
+				{ title: __( 'How the videos are made', 'autonewshost' ), state: show.ways_state ? show.ways_state.text : '' },
+				el( ShowWays, { id: show.id } )
+			),
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, newsroom: newsroom.data, newsrooms } ),
 			el( Times, props ),
@@ -1873,6 +2044,7 @@ audio.anh-s-media { background: none; }
 				data.can.reject && ! data.can.withdraw && el( Action, { name: 'reject', busy, onClick: () => decide( 'reject', '/ablehnen', __( 'Episode rejected.', 'autonewshost' ) ) }, __( 'Reject', 'autonewshost' ) ),
 				data.can.delete && el( Careful, { name: 'delete', busy, label: __( 'Delete', 'autonewshost' ), question: __( 'Delete for good', 'autonewshost' ), onClick: () => decide( 'delete', '', __( 'Episode deleted.', 'autonewshost' ), 'DELETE' ) } )
 			),
+			el( ByWhom, { writing: data.writing, production: data.production } ),
 			waiting && el( 'div', { className: 'anh-r-note', role: 'status' }, el( Waits, { job: waiting, reload: episode.reload } ) ),
 			text && ! waiting && el( Working, { running: working && ! ( data.status === 'planned' && work.error ), error: work.status === 'failed' }, text ),
 			data.can.retry && el( 'p', null, el( Action, { name: 'retry', busy, onClick: () => decide( 'retry', '/video-neu', __( 'The video is being made again.', 'autonewshost' ) ) }, __( 'Try the video again', 'autonewshost' ) ) ),
