@@ -1,0 +1,90 @@
+# Feinplanung 1.6.5
+
+**Stand:** Planung, **nicht zum Bauen freigegeben.** Es gibt keine Freigabe zum Bauen, Mergen oder Veröffentlichen. Auftrag (Peter, 01.01.2027): „bis zu 1.6.5 feinplanen lassen. 5 coder, alle bei openhands, merge auch dort. codeboss in claude“.
+
+Es gelten die gemeinsamen Regeln der [Feinplanung bis 1.0](feinplanung-wp-plugin-bis-1.0.md), soweit [1.1](feinplanung-1.1.md), [1.2](feinplanung-1.2.md) (Abschnitt 3), [1.5](feinplanung-1.5.md) und diese Datei sie nicht ändern. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`, gesichtet am Stand `bb7c679` (v1.6 mit schnelleren Tests); vor jeder Welle erneut prüfen. Namen neuer Dateien und Zeilen sind Vorschläge.
+
+## 1. Umfang
+
+| Zeile | Inhalt | Issue | Größe |
+|---|---|---|---|
+| S-A | `composer i18n` baut vollständige `.mo` (mit `msgfmt`), Test vergleicht `.po` und `.mo` | #552, Teil 1 | S |
+| S-B | Konnektor-Prüfung nennt den wahren Grund, Sitzung wird beendet | #558 | M |
+| P-A | Rolle „Produktion“: Videowege je Redaktion | #563, Teil A | L |
+| I-A | Gemeinsamer Bild-Import: mehrere Dateien oder ZIP, Prüfung, Zuordnung | aus #559 und #560 | M |
+| F-A | Studio: Flächen im Bild statt Auswahllisten | #562, Teil A | L |
+| R-B | Rolle „Skriptredaktion“: Sprachmodell je Redaktion, mit Ersatzmodell | #564 | L |
+| ST-A | Assistent „Studio erstellen“, samt Probe mit Person | #559 | L |
+| O-A | Outfit-Assistent und Garderobe | #561, Punkte 2 und 3 | L |
+| A-A | „Anchor erstellen“ ergänzen | #560 | M |
+| X-A | Übersetzungen (auch die in 1.6 offenen 208 Texte in 22 Sprachen), Doku, Gesamtabnahme | #552, Teil 2 | L |
+| R-A | Versions-PR 1.6.5 | – | S |
+
+**Nicht in 1.6.5:** die Punkte, die Peter auf 1.6.7 gelegt hat (#561 Startbilder je Folge, #562 Raumplan und Diskussion, #563 Ton und Bild); #557 (drei feste OpenHands-Conversations), weil keine Version festgelegt ist. Handprüfungen aus 1.5 und 1.6 an offenen Issues bleiben bei Peter.
+
+#558 ist im Issue als „1.6.1“ vorgeschlagen. Hier ist es Teil von 1.6.5; eine eigene Version 1.6.1 ist nicht geplant.
+
+## 2. Wellen
+
+| Welle | Zeilen | Start, wenn |
+|---|---|---|
+| 40 | S-A, S-B, P-A, I-A, F-A | Bau freigegeben, dieser Plan gemergt, Wecker umgestellt |
+| 41 | R-B, ST-A, O-A | Welle 40 gemergt |
+| 42 | A-A | Welle 41 gemergt |
+| 43 | X-A | Welle 42 gemergt |
+| 44 | R-A | Gesamtabnahme bestanden, Peters Ja zum Release |
+
+Fünf Coder arbeiten nur in Welle 40 gleichzeitig. Danach begrenzen gemeinsame Dateien: R-B baut auf der Karte aus P-A auf, ST-A auf I-A und F-A, A-A auf I-A, ST-A (Probe im Studio) und O-A (`anchor.js`).
+
+## 3. Dateieigner
+
+| Zeile | Dateien |
+|---|---|
+| S-A | `composer.json`, `languages/*.mo`, neuer Test |
+| S-B | `src/Newsdesk/Connectors/ToolList.php`, `src/Newsdesk/Mcp/` |
+| P-A | `src/Render/Core/`, `src/Render/Avatar/Module.php`, `src/Clip/Way.php`, `src/Newsroom/`, neue Karte `assets/redaktion/rollen.js` samt Einbindung in `redaktion.js` |
+| I-A | neu `src/Import/`, neu `assets/redaktion/bild-import.js` |
+| F-A | `assets/redaktion/sendungen.js`, `szenen.js`, `startbilder.js`, neu `studio-vorschau.js`, `src/Studio/`, `worker/anh_render/cards.py` |
+| R-B | `src/Newsroom/`, `src/Ai/`, `src/Newsdesk/AI/`, `src/Script/`, `src/Clip/Text.php`, `assets/redaktion/rollen.js` |
+| ST-A | `src/Studio/`, `src/Startbild/Prompts.php`, neu `assets/redaktion/studio-assistent.js`, `sendungen.js` |
+| O-A | `src/Anchor/`, `assets/redaktion/anchor.js`, `redaktion.js` |
+| A-A | `src/Anchor/`, `assets/redaktion/anchor.js`, `redaktion.js` |
+
+`.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nach S-A nur X-A. Jede Zeile nennt ihre Texte im PR unter „Doku“ und ergänzt die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
+
+## 4. Zusätze zu den Issues
+
+Die Issues sind die Auftragsbeschreibung. Wo sie Fragen offen lassen, gilt bis zu einer anderen Entscheidung von Peter ihr eigener Vorschlag:
+
+- **#560:** Bildprüfung nur zum Abhaken, keine KI.
+- **#561:** Die eingerichtete Text-KI beschreibt das Kleidungsbild, sofern sie Bilder lesen kann, sonst schreibt man selbst.
+- **#562:** Der Platz der eingebetteten Figur bleibt im Studio.
+- **#564:** Bei OpenHands gilt das Modell der Verbindung; die Auswahl folgt mit #557.
+- **#559:** #91 bleibt offen, Peter entscheidet später.
+
+Für alle Zeilen: nachgestellte Antworten, **kein bezahlter Aufruf** (auch keine Bilder bei fal). Was sich nur mit echtem Dienst prüfen lässt, steht im PR als „nicht live geprüft“ und in der Gesamtabnahme bei Peter. X-A übersetzt ohne bezahlten Dienst, mit dem kostenlosen Modell.
+
+## 5. Ablauf mit OpenHands
+
+- **Coder:** je Zeile eine Unterhaltung, höchstens fünf gleichzeitig, Branch `openhands/<Issue>-<zeile>`. Jede Zeile hat ein **eigenes offenes Issue** (S-A und I-A bekommen neue Issues; #552 bleibt für X-A). ANH-CODEBOSS legt sie an, wenn die Welle fällig ist.
+- **Merger:** eine weitere OpenHands-Unterhaltung (ANH-MERGE), die nie selbst an einer Zeile gearbeitet hat. Bedingungen: Arbeitsregeln, Abschnitt 6. Sie mergt nur, was eine in `main` stehende Freigabe deckt.
+- **Freigabe:** ANH-CODEBOSS fragt Peter vor dem Bau per Karte und trägt die Antwort in Abschnitt 6 der Arbeitsregeln ein. Ein Kommentar im Issue ist keine Freigabe, weil alle Sitzungen unter demselben GitHub-Konto schreiben. Ohne Dauerfreigabe nennt Peter jeden PR.
+- **Codeboss (Claude):** legt Issues an, setzt die Labels, verfolgt Stand und PRs, beantwortet Rückfragen mit „AN-OPENHANDS:“, schreibt keinen Code und mergt nicht.
+- **Gegenlesen (Vorschlag):** Die PRs von I-A (fremde Archive), P-A und R-B (Rechte, Kosten) liest ANH-CODEBOSS vor dem Merge und kommentiert Befunde. Der Merger wartet bei diesen drei auf den Kommentar „Gegengelesen“.
+- **Scheitern:** Nach zwei erfolglosen Versuchen hält die Zeile an und Peter entscheidet. Kein stiller Wechsel zu Claude.
+- **Grenzen:** nur das kostenlose Modell, Halt bei Kosten über 0, höchstens 30 Läufe und 20 Sandbox-Starts am Tag. Reicht das nicht, verschiebt sich die Welle.
+
+## 6. Wecker
+
+Der Wecker auf Peters PC (`~/.openhands-wecker/anh/`) kennt nur Zeilen von 1.5 und 1.6, meldet keine PRs und weckt keinen Merger. Vor Welle 40:
+
+1. Zeilen dieser Feinplanung aufnehmen (Label `openhands:<Zeile>`, auch `openhands:ST-A`, `openhands:O-A`).
+2. Merger starten und wecken, sobald ein PR einer Zeile offen und grün ist, bei I-A, P-A und R-B erst nach „Gegengelesen“.
+3. Offene PRs und Fehlschläge als „Wecker:“-Kommentar ins Issue schreiben, damit der Codeboss sie sieht.
+4. Nächste Welle erst wecken, wenn die vorige gemergt ist (heute prüft er das nicht).
+
+Vorab zu prüfen: ob eine OpenHands-Unterhaltung mit ihrem GitHub-Zugang mergen darf. Nicht ausprobiert. Geht es nicht, entscheidet Peter über den Weg, bevor Welle 40 beginnt. Der PC muss laufen.
+
+## 7. Release
+
+R-A erstellt den Versions-PR. Sein Merge ist die Veröffentlichung und braucht Peters eigenes Ja („v1.6.5 veröffentlichen“), auch bei einer Dauerfreigabe zum Mergen. Keine Docker-Images.
