@@ -110,7 +110,9 @@ final class Api extends Controller {
 	}
 
 	/**
-	 * Takes the placed pictures into the media library. The rest of the import stays.
+	 * Takes the placed pictures into the media library. The rest of the import stays. The body may
+	 * name the place of each picture and its own source and rights, as `assign` does; what it says
+	 * counts, so a picture can be placed while it is taken over.
 	 *
 	 * @param Actor|null       $actor   Who asks.
 	 * @param \WP_REST_Request $request Request.
@@ -127,6 +129,18 @@ final class Api extends Controller {
 		$denied = NewsroomGuard::deny( $actor, Targets::capability( (string) $index['group'] ), null );
 		if ( $denied ) {
 			return $denied;
+		}
+		$changed = Assign::apply( $index, self::input( $request ) );
+		if ( is_wp_error( $changed ) ) {
+			return $changed;
+		}
+		$index = $changed;
+		$use   = self::without_use( $index );
+		if ( $use ) {
+			return NewsroomGuard::invalid( $use );
+		}
+		if ( ! Stash::save( $index ) ) {
+			return self::missing();
 		}
 		$taken = Store::take( $actor, $index );
 		if ( ! $taken['files'] && $taken['errors'] ) {
@@ -204,6 +218,34 @@ final class Api extends Controller {
 			'target' => (string) ( $item['target'] ?? '' ),
 			'note'   => (string) ( $item['note'] ?? '' ),
 		);
+	}
+
+	/**
+	 * The pictures that would go into the media library without a source or without the rights of
+	 * use; empty when every picture brings both. A studio needs both at its scenes, so they are
+	 * asked for before a file is stored, and nothing has to be taken again.
+	 *
+	 * @param array<string,mixed> $index Data of the import.
+	 * @return string[]
+	 */
+	private static function without_use( array $index ): array {
+		if ( Targets::STUDIO !== (string) ( $index['group'] ?? '' ) ) {
+			return array();
+		}
+		$names = array();
+		foreach ( (array) ( $index['items'] ?? array() ) as $item ) {
+			if ( ! is_array( $item ) || '' === (string) ( $item['target'] ?? '' ) ) {
+				continue;
+			}
+			if ( '' === Assign::source( $index, $item ) || '' === Assign::rights( $index, $item ) ) {
+				$names[] = (string) ( $item['name'] ?? $item['target'] );
+			}
+		}
+		if ( ! $names ) {
+			return array();
+		}
+		/* translators: %s: names of the pictures. */
+		return array( sprintf( __( 'Enter the source and the rights of use: %s goes into the media library only with both.', 'autonewshost' ), implode( ', ', $names ) ) );
 	}
 
 	/**

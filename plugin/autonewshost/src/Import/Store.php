@@ -28,7 +28,7 @@ final class Store {
 	 *
 	 * @param Actor               $actor Who takes them over.
 	 * @param array<string,mixed> $index Data of the import; the pictures taken over leave it.
-	 * @return array{files:array<int,array{target:string,id:int,name:string,url:string}>,left:array<int,array<string,mixed>>,errors:string[]}
+	 * @return array{files:array<int,array{target:string,id:int,name:string,url:string,source:string,rights:string}>,left:array<int,array<string,mixed>>,errors:string[]}
 	 */
 	public static function take( Actor $actor, array &$index ): array {
 		self::load();
@@ -67,7 +67,7 @@ final class Store {
 	 * @param array<string,mixed> $index  Data of the import.
 	 * @param array<string,mixed> $item   Picture.
 	 * @param string              $target Its place.
-	 * @return array{target:string,id:int,name:string,url:string}|\WP_Error
+	 * @return array{target:string,id:int,name:string,url:string,source:string,rights:string}|\WP_Error
 	 */
 	private static function one( Actor $actor, array $index, array $item, string $target ) {
 		$key  = (string) ( $item['key'] ?? '' );
@@ -104,14 +104,19 @@ final class Store {
 		if ( is_wp_error( $image ) ) {
 			return new \WP_Error( 'anh_invalid', $image->get_error_message() );
 		}
-		update_post_meta( (int) $image, self::META . '_source', Assign::source( $index, $item ) );
-		update_post_meta( (int) $image, self::META . '_rights', Assign::rights( $index, $item ) );
+		$source = Assign::source( $index, $item );
+		$rights = Assign::rights( $index, $item );
+		update_post_meta( (int) $image, self::META . '_source', $source );
+		update_post_meta( (int) $image, self::META . '_rights', $rights );
 		update_post_meta( (int) $image, self::META . '_target', $target );
+		// The caller needs both to store the picture at its scene, so the answer says them.
 		return array(
 			'target' => $target,
 			'id'     => (int) $image,
 			'name'   => (string) wp_basename( (string) get_attached_file( (int) $image ) ),
 			'url'    => (string) wp_get_attachment_url( (int) $image ),
+			'source' => $source,
+			'rights' => $rights,
 		);
 	}
 

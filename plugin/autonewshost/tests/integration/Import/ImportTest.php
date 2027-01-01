@@ -9,6 +9,7 @@ use Autonewshost\Import\Stash;
 use Autonewshost\Import\Store;
 use Autonewshost\Import\Upload;
 use Autonewshost\Import\Zip;
+use Autonewshost\Studio\Repository as Studios;
 
 require_once dirname( __DIR__ ) . '/Rest/RestCase.php';
 
@@ -101,6 +102,19 @@ class ImportTest extends RestCase {
 	}
 
 	/**
+	 * The fields of an import into a studio, with one source and one set of rights for all.
+	 *
+	 * @return array<string,string>
+	 */
+	private function fields(): array {
+		return array(
+			'group'  => 'studio',
+			'source' => 'Own photographs',
+			'rights' => 'All rights with the newsroom',
+		);
+	}
+
+	/**
 	 * The places of the pictures of an answer, by their names.
 	 *
 	 * @param array<string,mixed> $answer Answer.
@@ -168,7 +182,7 @@ class ImportTest extends RestCase {
 
 	public function test_a_picture_without_a_place_can_be_placed_afterwards(): void {
 		$this->chief();
-		list( , $answer )   = $this->post( self::PATH, array( 'group' => 'studio' ), $this->files( array( 'urlaub.png' => null ) ) );
+		list( , $answer )   = $this->post( self::PATH, $this->fields(), $this->files( array( 'urlaub.png' => null ) ) );
 		$token              = (string) $answer['token'];
 		$key                = (string) $answer['files'][0]['key'];
 		list( , $assigned ) = $this->post(
@@ -451,5 +465,175 @@ class ImportTest extends RestCase {
 		$this->assertSame( array(), $answer['files'] );
 		$this->assertSame( 'size', $answer['refused'][0]['reason'] ?? '' );
 		$this->assertSame( array(), (array) glob( $folder . '/*' ) );
+	}
+
+	public function test_the_place_of_the_request_replaces_the_one_the_name_asks_for(): void {
+		$this->chief();
+		list( , $answer ) = $this->post(
+			self::PATH,
+			$this->fields(),
+			$this->files(
+				array(
+					'desk.png'  => null,
+					'foto1.png' => null,
+				)
+			)
+		);
+		$keys             = array_column( $answer['files'], 'key' );
+		$token            = (string) $answer['token'];
+
+		list( $status, $taken ) = $this->post(
+			self::PATH . '/' . $token . '/uebernehmen',
+			array(
+				'files' => array(
+					$keys[0] => array(
+						'target' => 'talk',
+						'source' => 'Own photograph of Anna',
+					),
+					$keys[1] => array( 'target' => 'desk' ),
+				),
+			)
+		);
+		$this->assertSame( 200, $status, (string) wp_json_encode( $taken ) );
+		$this->assertSame( array( 'talk', 'desk' ), array_column( $taken['files'], 'target' ) );
+		$this->assertSame( array(), $taken['left'] );
+
+		$by_place = array_column( $taken['files'], null, 'target' );
+		$this->assertSame( 'Own photograph of Anna', get_post_meta( (int) $by_place['talk']['id'], Store::META . '_source', true ) );
+		$this->assertSame( 'All rights with the newsroom', get_post_meta( (int) $by_place['talk']['id'], Store::META . '_rights', true ) );
+		// The picture without an own source keeps the one of the whole import.
+		$this->assertSame( 'Own photographs', get_post_meta( (int) $by_place['desk']['id'], Store::META . '_source', true ) );
+	}
+
+	public function test_two_pictures_for_the_same_place_in_the_request_are_refused(): void {
+		$this->chief();
+		list( , $answer ) = $this->post(
+			self::PATH,
+			$this->fields(),
+			$this->files(
+				array(
+					'foto1.png' => null,
+					'foto2.png' => null,
+				)
+			)
+		);
+		$keys             = array_column( $answer['files'], 'key' );
+		$token            = (string) $answer['token'];
+
+		list( $status, $refused ) = $this->post(
+			self::PATH . '/' . $token . '/uebernehmen',
+			array(
+				'files' => array(
+					$keys[0] => array( 'target' => 'desk' ),
+					$keys[1] => array( 'target' => 'desk' ),
+				),
+			)
+		);
+		$this->assertSame( 400, $status, (string) wp_json_encode( $refused ) );
+		$this->assertStringContainsString( 'place "desk"', (string) ( $refused['message'] ?? '' ) );
+		// Nothing was taken, and the pictures stay for a second try.
+		$this->assertCount( 2, (array) ( Stash::read( $token )['items'] ?? array() ) );
+	}
+
+	public function test_a_place_of_another_group_in_the_request_is_refused(): void {
+		$this->chief();
+		list( , $answer ) = $this->post( self::PATH, array( 'group' => 'person' ), $this->files( array( 'foto1.png' => null ) ) );
+		$key              = (string) $answer['files'][0]['key'];
+		$token            = (string) $answer['token'];
+
+		list( $status, $refused ) = $this->post(
+			self::PATH . '/' . $token . '/uebernehmen',
+			array(
+				'files' => array(
+					$key => array( 'target' => 'desk' ),
+				),
+			)
+		);
+		// The desk belongs to a studio, not to a person.
+		$this->assertSame( 400, $status, (string) wp_json_encode( $refused ) );
+		$this->assertStringContainsString( 'place "desk"', (string) ( $refused['message'] ?? '' ) );
+	}
+
+	/**
+	* From the ZIP to the scene of the studio, the way the assistant goes: the pictures may only be
+	* taken over with a source and the rights, and the answer says which ones each picture got.
+	*/
+	public function test_a_zip_of_five_pictures_fills_the_scenes_after_source_and_rights_arrive(): void {
+		$this->chief();
+		// As the assistant sent it: the two fields beside the scenes were left empty.
+		list( , $answer ) = $this->post(
+			self::PATH,
+			array( 'group' => 'studio' ),
+			$this->archive(
+				array(
+					'total.png'  => null,
+					'desk.png'   => null,
+					'screen.png' => null,
+					'pair.png'   => null,
+					'talk.png'   => null,
+				)
+			)
+		);
+		$token            = (string) $answer['token'];
+		$pictures         = count( $this->attachments() );
+
+		list( $status, $refused ) = $this->post( self::PATH . '/' . $token . '/uebernehmen' );
+		$this->assertSame( 400, $status, (string) wp_json_encode( $refused ) );
+		$this->assertStringContainsString( 'source', (string) ( $refused['message'] ?? '' ) );
+		$this->assertStringContainsString( 'rights', (string) ( $refused['message'] ?? '' ) );
+		// Nothing came into the media library, and nothing has to be uploaded again.
+		$this->assertCount( $pictures, $this->attachments() );
+		$this->assertCount( 5, (array) ( Stash::read( $token )['items'] ?? array() ) );
+
+		list( $at, $taken ) = $this->post(
+			self::PATH . '/' . $token . '/uebernehmen',
+			array(
+				'source' => 'Own photographs',
+				'rights' => 'All rights with the newsroom',
+			)
+		);
+		$this->assertSame( 200, $at, (string) wp_json_encode( $taken ) );
+		$this->assertCount( 5, $taken['files'] );
+		$this->assertSame(
+			array( 'total', 'desk', 'screen', 'pair', 'talk' ),
+			array_column( $taken['files'], 'target' )
+		);
+
+		$scenes = array();
+		foreach ( $taken['files'] as $file ) {
+			$this->assertSame( 'Own photographs', $file['source'] );
+			$this->assertSame( 'All rights with the newsroom', $file['rights'] );
+			$scenes[ $file['target'] ] = array(
+				'id'     => (int) $file['id'],
+				'source' => (string) $file['source'],
+				'rights' => (string) $file['rights'],
+			);
+		}
+
+		// The assistant stores the pictures with what the import answered for them.
+		$saved = $this->call( 'POST', '/sendungen/studios/{studio}', array( 'scenes' => $scenes ) );
+		$this->assertSame( 200, $saved->get_status(), (string) wp_json_encode( $saved->get_data() ) );
+		$studio = Studios::get( (int) $this->ids['studio'] );
+		foreach ( $scenes as $scene => $entry ) {
+			$this->assertSame( $entry['id'], (int) $studio['scenes'][ $scene ]['id'], $scene );
+			$this->assertSame( $entry['source'], (string) $studio['scenes'][ $scene ]['source'], $scene );
+			$this->assertSame( $entry['rights'], (string) $studio['scenes'][ $scene ]['rights'], $scene );
+		}
+	}
+
+	/**
+	* The pictures in the media library.
+	*
+	* @return int[]
+	*/
+	private function attachments(): array {
+		return get_posts(
+			array(
+				'post_type'   => 'attachment',
+				'post_status' => 'any',
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
 	}
 }

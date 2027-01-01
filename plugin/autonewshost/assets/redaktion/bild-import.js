@@ -2,11 +2,16 @@
  * The common picture import: several pictures or one ZIP, checked, matched to fixed names,
  * previewed, and only then taken into the media library.
  *
- *   window.anhBildImport.Import( { group, targets, source, rights, onTaken, onClose } )
- *     group    'studio' or 'person', see Import\Targets
- *     targets  optional: the places of the caller, as [ 'desk', ... ] or [ { key, label } ];
- *              without it the places of the server are shown
- *     onTaken  called with [ { target, id, name, url } ] after taking over
+ *   window.anhBildImport.Import( { group, targets, source, rights, ownFields, onTaken, onClose } )
+ *     group     'studio' or 'person', see Import\Targets
+ *     targets   optional: the places of the caller, as [ 'desk', ... ] or [ { key, label } ];
+ *               without it the places of the server are shown
+ *     ownFields false when the caller asks for the source and the rights itself; then only its
+ *               values count, and the import shows no fields of its own
+ *     onTaken   awaited after taking over, with [ { target, id, name, url, source, rights } ];
+ *               only when it is done are the pictures in their place, and only then does the
+ *               import say that it worked. A failed call leaves the pictures in the media
+ *               library, and the import offers to put them in their place without a new upload.
  *
  * Whoever offers the import only has to render the component, for example in a scene of a
  * studio or in the page of a person; the routes live under /autonewshost/v1/bilder/import.
@@ -64,16 +69,27 @@
                 return Object.keys( all ).map( ( key ) => ( { key, label: all[ key ] || key } ) );
         }
 
-        function Import( { group, targets, source = '', rights = '', onTaken, onClose } ) {
+        function Import( { group, targets, source = '', rights = '', ownFields = true, onTaken, onClose } ) {
                 const [ pictures, setPictures ] = useState( [] );
                 const [ archive, setArchive ] = useState( null );
-                const [ fields, setFields ] = useState( { source, rights } );
+                const [ own, setOwn ] = useState( { source, rights } );
+                // With ownFields false the caller holds the values, so they follow it as it changes them.
+                const fields = ownFields ? own : { source: source || '', rights: rights || '' };
                 const [ answer, setAnswer ] = useState( null );
                 const [ choices, setChoices ] = useState( {} );
                 const [ errors, setErrors ] = useState( [] );
                 const [ busy, setBusy ] = useState( '' );
                 const [ failed, setFailed ] = useState( null );
                 const [ taken, setTaken ] = useState( [] );
+                const [ unsaved, setUnsaved ] = useState( false );
+
+                function changeField( name ) {
+                        return ( value ) => {
+                                if ( ownFields ) {
+                                        setOwn( ( current ) => ( { ...current, [ name ]: value } ) );
+                                }
+                        };
+                }
 
                 /* Pictures are shown from the browser itself, not from the server. */
                 const previews = useMemo( () => {
@@ -130,13 +146,22 @@
                         }
                 }
 
+                /* Hands the pictures to the caller; without one they are only in the media library. */
+                async function handOver( files ) {
+                        if ( ! files.length || ! onTaken ) {
+                                return;
+                        }
+                        await onTaken( files );
+                }
+
                 async function take() {
                         setBusy( 'take' );
                         setFailed( null );
+                        let files = [];
                         try {
-                                const files = {};
+                                const choicesToSend = {};
                                 Object.keys( choices ).forEach( ( key ) => {
-                                        files[ key ] = {
+                                        choicesToSend[ key ] = {
                                                 target: choices[ key ].target,
                                                 source: choices[ key ].source,
                                                 rights: choices[ key ].rights,
@@ -145,14 +170,15 @@
                                 const data = await wp.apiFetch( {
                                         path: REST + '/' + answer.token + '/uebernehmen',
                                         method: 'POST',
-                                        data: { files, source: fields.source, rights: fields.rights },
+                                        data: { files: choicesToSend, source: fields.source, rights: fields.rights },
                                 } );
                                 const left = data.left || [];
                                 const rest = {};
                                 left.forEach( ( file ) => {
                                         rest[ file.key ] = { target: file.target || '', source: '', rights: '' };
                                 } );
-                                setTaken( data.files || [] );
+                                files = data.files || [];
+                                setTaken( files );
                                 setErrors( data.errors || [] );
                                 setAnswer( left.length ? ( current ) => ( { ...current, files: left } ) : null );
                                 setChoices( rest );
@@ -160,12 +186,27 @@
                                         setPictures( [] );
                                         setArchive( null );
                                 }
-                                if ( data.files && data.files.length ) {
-                                        notify( sprintf( __( '%d pictures taken over.', 'autonewshost' ), data.files.length ) );
-                                        if ( onTaken ) {
-                                                onTaken( data.files );
-                                        }
+                                // What the server answered for each picture is what its place needs.
+                                await handOver( files );
+                                setUnsaved( false );
+                                if ( files.length && ! onTaken ) {
+                                        notify( sprintf( __( '%d pictures taken over.', 'autonewshost' ), files.length ) );
                                 }
+                        } catch ( error ) {
+                                setFailed( error );
+                                setUnsaved( files.length > 0 );
+                        } finally {
+                                setBusy( '' );
+                        }
+                }
+
+                /* The pictures are in the media library already; only their place is missing. */
+                async function handOverAgain() {
+                        setBusy( 'again' );
+                        setFailed( null );
+                        try {
+                                await handOver( taken );
+                                setUnsaved( false );
                         } catch ( error ) {
                                 setFailed( error );
                         } finally {
@@ -284,6 +325,19 @@
                                                                 )
                                                         )
                                                 )
+                                                : null,
+                                        unsaved && taken.length
+                                                ? el(
+                                                        'div',
+                                                        { className: 'anh-i-text' },
+                                                        el( 'span', null, __( 'The pictures are in the media library, but not yet in their place.', 'autonewshost' ) ),
+                                                        el( Button, {
+                                                                variant: 'secondary',
+                                                                disabled: busy === 'again',
+                                                                isBusy: busy === 'again',
+                                                                onClick: handOverAgain,
+                                                        }, __( 'Put them in their place again, without a new upload', 'autonewshost' ) )
+                                                )
                                                 : null
                                 )
                                 : null,
@@ -353,21 +407,23 @@
                                                         },
                                                 } )
                                         ),
-                                        el(
-                                                'div',
-                                                { className: 'anh-i-fields' },
-                                                el( TextControl, {
-                                                        label: __( 'Source', 'autonewshost' ),
-                                                        help: __( 'For all pictures; each one may have its own.', 'autonewshost' ),
-                                                        value: fields.source,
-                                                        onChange: ( value ) => setFields( ( current ) => ( { ...current, source: value } ) ),
-                                                } ),
-                                                el( TextControl, {
-                                                        label: __( 'Rights of use', 'autonewshost' ),
-                                                        value: fields.rights,
-                                                        onChange: ( value ) => setFields( ( current ) => ( { ...current, rights: value } ) ),
-                                                } )
-                                        ),
+                                        ownFields
+                                                ? el(
+                                                        'div',
+                                                        { className: 'anh-i-fields' },
+                                                        el( TextControl, {
+                                                                label: __( 'Source', 'autonewshost' ),
+                                                                help: __( 'For all pictures; each one may have its own.', 'autonewshost' ),
+                                                                value: fields.source,
+                                                                onChange: changeField( 'source' ),
+                                                        } ),
+                                                        el( TextControl, {
+                                                                label: __( 'Rights of use', 'autonewshost' ),
+                                                                value: fields.rights,
+                                                                onChange: changeField( 'rights' ),
+                                                        } )
+                                                )
+                                                : null,
                                         el( Button, {
                                                 variant: 'primary',
                                                 disabled: ( ! pictures.length && ! archive ) || busy === 'upload',

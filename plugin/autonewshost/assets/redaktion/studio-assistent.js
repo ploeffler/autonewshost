@@ -357,30 +357,33 @@
 		const [ source, setSource ] = useState( '' );
 		const [ rights, setRights ] = useState( '' );
 		const [ open, setOpen ] = useState( '' );
-		const [ failed, setFailed ] = useState( null );
 		const Import = ( window.anhBildImport || {} ).Import;
 
 		const missing = Object.keys( data.scenes ).filter( ( scene ) => ! data.scenes[ scene ].file.url );
 
-		/* Pictures from the import go to the scene their name asks for. */
+		/*
+		 * Pictures from the import come into the scene their name asks for, each one with the source
+		 * and the rights the import answered for it; the two fields above count for all pictures and
+		 * are only the fallback. What goes wrong is thrown, so the import shows it beside the upload
+		 * and offers a second try without a new upload.
+		 */
 		async function taken( files ) {
 			const scenes = {};
-			files.forEach( ( file ) => {
+			( files || [] ).forEach( ( file ) => {
 				if ( file.target && data.scenes[ file.target ] ) {
-					scenes[ file.target ] = { id: file.id, source, rights };
+					scenes[ file.target ] = {
+						id: file.id,
+						source: file.source || source,
+						rights: file.rights || rights,
+					};
 				}
 			} );
 			if ( ! Object.keys( scenes ).length ) {
-				notify( __( 'No picture had the name of a scene. Assign them on the scene page of the studio.', 'autonewshost' ), 'error' );
-				return;
+				throw new Error( __( 'No picture had the name of a scene. Assign them on the scene page of the studio.', 'autonewshost' ) );
 			}
-			try {
-				await post( '/' + data.id, { scenes } );
-				notify( sprintf( __( '%d pictures are in the studio.', 'autonewshost' ), Object.keys( scenes ).length ) );
-				reload();
-			} catch ( error ) {
-				setFailed( error );
-			}
+			await post( '/' + data.id, { scenes } );
+			notify( sprintf( __( '%d pictures are in the studio.', 'autonewshost' ), Object.keys( scenes ).length ) );
+			reload();
 		}
 
 		return el(
@@ -388,13 +391,15 @@
 			{ className: 'anh-w-part' },
 			el( 'h2', null, steps[ 3 ] ),
 			el( 'p', { className: 'anh-w-soft' }, __( 'Two ways, also mixed: make the pictures with fal, or have them made elsewhere with the prompts and upload them. Source and rights are entered once here and apply to every picture.', 'autonewshost' ) ),
-			failed && el( Failure, { error: failed, retry: null } ),
 			el(
 				'div',
 				{ className: 'anh-w-fields' },
 				el( TextControl, { ...select, label: __( 'Source', 'autonewshost' ), value: source, onChange: setSource } ),
 				el( TextControl, { ...select, label: __( 'Rights of use', 'autonewshost' ), help: __( 'For example: made with AI in our own account.', 'autonewshost' ), value: rights, onChange: setRights } )
 			),
+			! source.trim() || ! rights.trim()
+				? el( 'p', { className: 'anh-w-note' }, __( 'Without a source and the rights of use no picture comes into a scene.', 'autonewshost' ) )
+				: null,
 			missing.length
 				? el( 'p', { className: 'anh-w-note' }, sprintf( __( 'Still without a picture: %s.', 'autonewshost' ), missing.map( ( scene ) => data.scenes[ scene ].label ).join( ', ' ) ) )
 				: el( 'p', { className: 'anh-w-soft' }, __( 'Every scene has a picture.', 'autonewshost' ) ),
@@ -450,6 +455,7 @@
 					targets: Object.keys( data.scenes ).map( ( scene ) => ( { key: scene, label: data.scenes[ scene ].label } ) ),
 					source,
 					rights,
+					ownFields: false,
 					onTaken: taken,
 				} )
 				: el( 'p', { className: 'anh-w-soft' }, __( 'The upload is not available in this browser.', 'autonewshost' ) )
