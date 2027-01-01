@@ -977,7 +977,8 @@ audio.anh-s-media { background: none; }
 					{ className: 'anh-r-actions' },
 					studio && el( Button, { variant: 'secondary', href: link( AREA, 'studios', studio.id, show.id ) }, __( 'Edit this studio', 'autonewshost' ) ),
 					studio && studio.can.edit && HAS_FAL && el( Button, { variant: 'secondary', href: link( 'fal', 'studio', studio.id, 'background' ) }, __( 'Choose from fal', 'autonewshost' ) ),
-					el( Button, { variant: 'secondary', href: link( AREA, 'studios', 'neu', show.id ) }, __( 'Add studio', 'autonewshost' ) )
+					el( Button, { variant: 'secondary', href: link( AREA, 'studios', 'assistent', show.id ) }, __( 'Create a studio', 'autonewshost' ) ),
+					el( Button, { variant: 'tertiary', href: link( AREA, 'studios' ) }, __( 'All studios', 'autonewshost' ) )
 				)
 		);
 	}
@@ -2107,6 +2108,52 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* The assistant for studios, from the shared script of the workspace. */
+	function Assistent( { studio, from } ) {
+		const Wizard = ( window.anhStudioAssistent || {} ).Wizard;
+		const title = __( 'Create a studio', 'autonewshost' );
+		const back = from ? { href: link( AREA, from ), label: __( 'Back to the show', 'autonewshost' ) } : { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) };
+		if ( ! Wizard ) {
+			return el( Header, { title, back }, el( 'p', { className: 'anh-s-soft' }, __( 'The assistant is not loaded. Please reload the page.', 'autonewshost' ) ) );
+		}
+		return el( Wizard, { studio: Number( studio ) || 0, from: Number( from ) || 0 } );
+	}
+
+	/* All studios, also those no show uses. */
+	function Studios() {
+		const studios = useData( REST + '/studios?per_page=100' );
+		const title = __( 'All studios', 'autonewshost' );
+		const back = { href: link( AREA ), label: __( 'All shows', 'autonewshost' ) };
+		if ( studios.error ) {
+			return el( 'div', null, el( Header, { title, back } ), el( Failure, { error: studios.error, retry: studios.reload } ) );
+		}
+		if ( ! studios.data ) {
+			return el( 'div', null, el( Header, { title, back } ), el( Loading ) );
+		}
+		return el(
+			'div',
+			null,
+			el( Header, { title, intro: __( 'Every studio belongs to all newsrooms together. A studio no show uses is here as well.', 'autonewshost' ), back },
+				el( Button, { variant: 'primary', href: link( AREA, 'studios', 'assistent' ) }, __( 'Create a studio', 'autonewshost' ) )
+			),
+			! studios.data.length && el( 'p', null, __( 'There is no studio yet.', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ className: 'anh-s-list' },
+				studios.data.map( ( entry ) => el(
+					'li',
+					{ key: entry.id },
+					el( 'a', { href: link( AREA, 'studios', entry.id ) }, entry.title ),
+					el( 'span', { className: 'anh-s-soft' }, ' · ' + ( entry.shows.length
+						/* translators: %d: number of shows. */
+						? sprintf( _n( '%d show uses it', '%d shows use it', entry.shows.length, 'autonewshost' ), entry.shows.length )
+						: __( 'no show uses it yet', 'autonewshost' ) ) ),
+					entry.can.edit && el( Button, { variant: 'tertiary', href: link( AREA, 'studios', entry.id, 'assistent' ) }, __( 'Continue the assistant', 'autonewshost' ) )
+				) )
+			)
+		);
+	}
+
 	function StudioPage( { id, from } ) {
 		const isNew = id === 'neu';
 		const loaded = useData( isNew ? '' : REST + '/studios/' + id );
@@ -2253,8 +2300,17 @@ audio.anh-s-media { background: none; }
 		if ( first === 'folgen' && second ) {
 			return el( Episode, { id: second } );
 		}
+		if ( first === 'studios' && second === 'assistent' ) {
+			return el( Assistent, { studio: 0, from: third } );
+		}
+		if ( first === 'studios' && third === 'assistent' ) {
+			return el( Assistent, { studio: second, from: path[ 3 ] } );
+		}
 		if ( first === 'studios' && second ) {
 			return el( StudioPage, { id: second, from: third } );
+		}
+		if ( first === 'studios' ) {
+			return el( Studios );
 		}
 		return el( Show, { id: first, newsrooms } );
 	} );

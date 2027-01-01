@@ -20,6 +20,7 @@ use Autonewshost\Render\Core\Media;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
 use Autonewshost\Studio\Files;
+use Autonewshost\Studio\Kind;
 use Autonewshost\Studio\Repository as Studios;
 
 defined( 'ABSPATH' ) || exit;
@@ -585,8 +586,8 @@ final class Actions {
 		}
 		$place  = Places::of( Settings::get( (int) $show['id'] ), $parts['scene'], $cell );
 		$prompt = $pair
-			? Prompts::pair_snapshot( Material::pair_layers( $show, $parts['person'], $parts['partner'] ), $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )['text']
-			: Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place )['text'];
+			? Prompts::pair_snapshot( Material::pair_layers( $show, $parts['person'], $parts['partner'] ), $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose, Kind::of( (int) $show['studio_id'] ) )['text']
+			: Prompts::snapshot( Material::layers( $show, $parts['person'] ), $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place, Kind::of( (int) $show['studio_id'] ) )['text'];
 		return array(
 			'pieces'  => Prompts::pieces( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
 			'unknown' => Prompts::unknown( $text, $pair ? Prompts::BLOCKS_PAIR : Prompts::BLOCKS ),
@@ -796,8 +797,8 @@ final class Actions {
 				}
 				$place     = Places::of( Settings::get( $id ), $parts['scene'], $cell );
 				$style     = $pair
-					? Prompts::pair_snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose )
-					: Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place );
+					? Prompts::pair_snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::pair_word( $show, $parts['person'], $parts['partner'] ), $pose, Kind::of( (int) $show['studio_id'] ) )
+					: Prompts::snapshot( $layers, $text, $parts['scene'], $parts['format'], Material::word( $show, $parts['person'] ), $pose, $place, Kind::of( (int) $show['studio_id'] ) );
 				$templates = $used;
 				if ( ! empty( $pose['picture'] ) ) {
 					$templates[] = (int) $pose['picture'];

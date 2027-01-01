@@ -23,12 +23,18 @@ final class Module {
 	public const AREA = 'szenen';
 
 	/**
+	 * Name of the assistant among the parts of the workspace, see Redaktion\Page.
+	 */
+	public const PART = 'studio-assistent';
+
+	/**
 	 * Hooks everything.
 	 */
 	public static function register(): void {
 		add_action( 'init', array( PostType::class, 'register_post_type' ) );
 		add_filter( 'anh_render_studio', array( self::class, 'render_studio' ), 10, 2 );
 		add_filter( 'anh_redaktion_areas', array( self::class, 'add_area' ) );
+		add_filter( 'anh_redaktion_parts', array( self::class, 'add_part' ) );
 		Fal::register();
 		StudioShelf::register();
 	}
@@ -47,6 +53,20 @@ final class Module {
 			'nav'        => false,
 		);
 		return $areas;
+	}
+
+	/**
+	 * Loads the assistant with the other parts, before the area "shows" uses it.
+	 *
+	 * @param mixed $parts Names of the parts.
+	 * @return string[]
+	 */
+	public static function add_part( $parts ): array {
+		$parts = is_array( $parts ) ? array_values( array_filter( $parts, 'is_string' ) ) : array();
+		if ( ! in_array( self::PART, $parts, true ) ) {
+			$parts[] = self::PART;
+		}
+		return $parts;
 	}
 
 	/**

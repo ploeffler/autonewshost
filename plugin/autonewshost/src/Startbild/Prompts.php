@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Startbild;
 
+use Autonewshost\Studio\Kind;
 use Autonewshost\Style\Prompt;
 use Autonewshost\Style\Styles;
 
@@ -208,10 +209,11 @@ final class Prompts {
 	 * @param string                            $word   Result of Material::word().
 	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
+	 * @param string|null                       $kind  Kind of the studio, see Studio\Kind; null for a studio with a news desk.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false );
+	public static function snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $place = null, ?string $kind = null ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, $place, false, $kind );
 	}
 
 	/**
@@ -224,10 +226,11 @@ final class Prompts {
 	 * @param string                            $format One of Settings::FORMATS.
 	 * @param string                            $word   Result of Material::pair_word().
 	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose Result of Poses::words(), null for the pose of the scene.
+	 * @param string|null                       $kind  Kind of the studio, see Studio\Kind; null for a studio with a news desk.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	public static function pair_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null ): array {
-		return self::build( $layers, $text, $scene, $format, $word, $pose, null, true );
+	public static function pair_snapshot( array $layers, string $text, string $scene, string $format, string $word = Styles::REAL, ?array $pose = null, ?string $kind = null ): array {
+		return self::build( $layers, $text, $scene, $format, $word, $pose, null, true, $kind );
 	}
 
 	/**
@@ -241,15 +244,20 @@ final class Prompts {
 	 * @param array{text:string,nodesk:bool,picture?:int}|null $pose  Result of Poses::words(), null for the pose of the scene.
 	 * @param string|null                       $place Result of Places::of(), null for the place of the scene.
 	 * @param bool                              $pair  Whether two presenters are in the picture.
+	 * @param string|null                       $kind  Kind of the studio, null for one with a news desk.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair ): array {
+	private static function build( array $layers, string $text, string $scene, string $format, string $word, ?array $pose, ?string $place, bool $pair, ?string $kind = null ): array {
 		$text   = '' === $text ? ( $pair ? self::TEXT_PAIR : self::TEXT ) : $text;
 		$pose   = $pose && self::uses_scene( $text ) ? $pose : null;
 		$studio = $pair ? 'the studio from image 3' : 'the studio from image 2';
 		// Two presenters keep their fixed places, and a picture in 9:16 has none.
 		$place = $pair || Settings::PORTRAIT === $format || ! self::uses_scene( $text ) ? null : $place;
+		// A studio without a desk says where the person is instead, see Studio\Kind.
 		$usual = ( $pair ? self::PAIR_POSES : self::POSES )[ $scene ] ?? self::POSES['desk'];
+		if ( null !== $kind && '' !== Kind::pose( $kind, $scene, $pair ) ) {
+			$usual = Kind::pose( $kind, $scene, $pair );
+		}
 		if ( null === $pose && Places::CENTER === $place && 'screen' === $scene ) {
 			$usual = Places::without_sideways( $usual );
 		}

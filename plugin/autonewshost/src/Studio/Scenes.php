@@ -65,7 +65,7 @@ final class Scenes {
 	private const TEMPLATE_NO_DESK = 'The attached picture shows the same studio. Keep its room, materials, colours and light and all furniture except desks and tables, which are left out; the viewpoint of the camera changes.';
 	private const RESTYLE_NO_DESK  = 'The attached picture shows the same studio. Keep its room and materials and all furniture except desks and tables recognisable as far as the visual style of the scene given below allows, and show all of it in that style, even if the attached picture looks different. The viewpoint of the camera changes too.';
 
-	private const TASK     = '%s picture of an empty television news studio, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
+	private const TASK     = '%1$s picture of %2$s, used as the background of a broadcast. Nobody is in the picture: no people, no figures, no reflections of people. No readable text, letters, numbers, logos or watermarks anywhere; screens show soft abstract shapes only.';
 	private const TEMPLATE = 'The attached picture shows the same studio. Keep its room, furniture, materials, colours and light; only the viewpoint of the camera changes.';
 
 	/**
@@ -87,13 +87,23 @@ final class Scenes {
 			return $show;
 		}
 		$studio = Repository::get( $id );
+		$kind   = Kind::sanitize( $studio['kind'] ?? '' );
+		$names  = Kind::labels( $kind );
+		$hints  = Kind::hints( $kind );
+		$views  = Kind::viewpoints( $kind );
+		$desk   = Kind::has_desk( $kind );
 		$scenes = array();
 		foreach ( $studio['scenes'] as $scene => $entry ) {
 			$scenes[ $scene ] = $entry + array(
 				'file'      => self::file( $entry['id'] ),
 				'origin'    => self::origin( $entry['id'] ),
-				'viewpoint' => self::VIEWPOINTS[ $scene ],
-				'deskless'  => self::DESKLESS[ $scene ] ?? '',
+				'viewpoint' => $views[ $scene ] ?? '',
+				'deskless'  => $desk ? ( self::DESKLESS[ $scene ] ?? '' ) : '',
+				'label'     => $names[ $scene ] ?? $scene,
+				'hint'      => $hints[ $scene ] ?? '',
+				'shown'     => self::shown( $studio, $scene ),
+				// Ready to copy into another service: no order, no cost.
+				'copy'      => self::prompt( $studio, '' !== (string) $entry['prompt'] ? (string) $entry['prompt'] : ( $views[ $scene ] ?? '' ), false, $show, ! $desk )['text'],
 			);
 		}
 		$edit  = null === StudioActions::deny( $actor, $id );
@@ -101,6 +111,14 @@ final class Scenes {
 		return array(
 			'id'          => $id,
 			'title'       => $studio['title'],
+			'kind'        => $kind,
+			'kind_name'   => Kind::catalogue()[ $kind ],
+			'kinds'       => Kind::catalogue(),
+			'look'        => (object) ( $studio['look'] ?? array() ),
+			'look_fields' => Kind::fields(),
+			'look_pieces' => Kind::suggestions(),
+			'appearance'  => Kind::appearance( (array) ( $studio['look'] ?? array() ) ),
+			'zip_prompt'  => self::zip_prompt( $kind, $views ),
 			'show'        => $show ? array(
 				'id'         => $show_id,
 				'title'      => $show['title'],
@@ -207,6 +225,13 @@ final class Scenes {
 					'rights' => (string) ( $entry['rights'] ?? '' ),
 				);
 			}
+		}
+		$taken = array();
+		foreach ( array( 'source', 'rights' ) as $field ) {
+			$taken[ $field ] = (string) get_post_meta( $image, \Autonewshost\Import\Store::META . '_' . $field, true );
+		}
+		if ( '' !== $taken['source'] || '' !== $taken['rights'] ) {
+			return $taken;
 		}
 		$origin = get_post_meta( $image, Importer::META, true );
 		if ( is_array( $origin ) && '' !== (string) ( $origin['kind'] ?? '' ) ) {
@@ -356,9 +381,15 @@ final class Scenes {
 			}
 		}
 		$viewpoint = trim( sanitize_textarea_field( NewsroomGuard::text( $input['prompt'] ?? '' ) ) );
-		$nodesk    = isset( self::DESKLESS[ $scene ] ) && filter_var( $input['nodesk'] ?? false, FILTER_VALIDATE_BOOLEAN );
-		$usual     = $nodesk ? self::DESKLESS[ $scene ] : self::VIEWPOINTS[ $scene ];
-		$style     = self::prompt( $id, '' === $viewpoint ? $usual : $viewpoint, $picture > 0, $show, $nodesk );
+		$kind      = Kind::sanitize( $studio['kind'] ?? '' );
+		$usual     = Kind::viewpoints( $kind )[ $scene ] ?? '';
+		// Without a desk in the studio there is none in the picture, whatever the scene is called.
+		$nodesk = ! Kind::has_desk( $kind );
+		if ( ! $nodesk ) {
+			$nodesk = isset( self::DESKLESS[ $scene ] ) && filter_var( $input['nodesk'] ?? false, FILTER_VALIDATE_BOOLEAN );
+			$usual  = $nodesk ? ( self::DESKLESS[ $scene ] ?? $usual ) : $usual;
+		}
+		$style = self::prompt( $studio, '' === $viewpoint ? $usual : $viewpoint, $picture > 0, $show, $nodesk );
 		if ( mb_strlen( $style['text'] ) > ImageMaker::MAX_PROMPT ) {
 			/* translators: 1: number of characters, 2: highest number of characters. */
 			return NewsroomGuard::invalid( array( sprintf( __( 'Station style, studio texts and viewpoint are too long together: %1$d of at most %2$d characters. Shorten one of them.', 'autonewshost' ), mb_strlen( $style['text'] ), ImageMaker::MAX_PROMPT ) ) );
@@ -385,12 +416,17 @@ final class Scenes {
 	 * @param bool                $nodesk    Whether desk and table are left out.
 	 * @return array<string,mixed> As from Prompt::snapshot().
 	 */
-	private static function prompt( int $id, string $viewpoint, bool $template, array $show, bool $nodesk ): array {
-		$layers = Layers::studio( $id, (int) ( $show['id'] ?? 0 ) );
-		$style  = Prompt::snapshot( $layers + array( Prompt::EPISODE => array( 'framing' => $viewpoint ) ) );
+	private static function prompt( array $studio, string $viewpoint, bool $template, array $show, bool $nodesk ): array {
+		$layers = Layers::studio( (int) ( $studio['id'] ?? 0 ), (int) ( $show['id'] ?? 0 ) );
+		// What was clicked together in the assistant belongs in front of the written environment.
+		$look = Kind::appearance( (array) ( $studio['look'] ?? array() ) );
+		if ( '' !== $look ) {
+			$layers[ Prompt::STUDIO ]['environment'] = trim( $look . ' ' . (string) ( $layers[ Prompt::STUDIO ]['environment'] ?? '' ) );
+		}
+		$style = Prompt::snapshot( $layers + array( Prompt::EPISODE => array( 'framing' => $viewpoint ) ) );
 		// Only the scene counts: a style with another word for the person would describe somebody.
 		$word = Styles::all()[ $show['style'] ?? '' ]['scene']['word'] ?? Styles::word( $show );
-		$task = sprintf( self::TASK, ucfirst( $word ) );
+		$task = sprintf( self::TASK, ucfirst( $word ), Kind::setting( Kind::sanitize( $studio['kind'] ?? '' ) ) );
 		if ( $template ) {
 			$keep  = $nodesk ? array( self::TEMPLATE_NO_DESK, self::RESTYLE_NO_DESK ) : array( self::TEMPLATE, self::RESTYLE );
 			$task .= ' ' . $keep[ isset( $layers[ Prompt::SHOW ] ) ? 1 : 0 ];
@@ -410,6 +446,42 @@ final class Scenes {
 		);
 		$style['text'] = implode( "\n", array_column( $style['parts'], 'line' ) );
 		return $style;
+	}
+
+	/**
+	 * What an episode shows in a scene, by the rule of the renderer: its own picture, else the desk,
+	 * else the background, else the background colour.
+	 *
+	 * @param array<string,mixed> $studio Result of Repository::get().
+	 * @param string              $scene  Scene.
+	 * @return string "own", "desk", "background" or "colour".
+	 */
+	private static function shown( array $studio, string $scene ): string {
+		if ( (int) ( $studio['scenes'][ $scene ]['id'] ?? 0 ) > 0 ) {
+			return 'own';
+		}
+		if ( (int) ( $studio['scenes'][ Repository::FALLBACK_SCENE ]['id'] ?? 0 ) > 0 ) {
+			return 'desk';
+		}
+		return (int) ( $studio['media']['background']['id'] ?? 0 ) > 0 ? 'background' : 'colour';
+	}
+
+	/**
+	 * One text that asks another service for all pictures of the studio under the names an import
+	 * knows. Nothing is ordered here.
+	 *
+	 * @param string                $kind  Kind.
+	 * @param array<string,string>  $views Viewpoints by scene.
+	 */
+	public static function zip_prompt( string $kind, array $views ): string {
+		$lines = array();
+		foreach ( Repository::SCENES as $scene ) {
+			$lines[] = $scene . '.png: ' . (string) ( $views[ $scene ] ?? '' );
+		}
+		return 'Make ' . count( $lines ) . ' pictures of ' . Kind::setting( $kind ) . ', all in 16:9 and at least 1664 x 936 pixels. '
+			. 'Keep the room, the furniture, the materials, the colours and the light the same in every picture; only the camera position changes. '
+			. 'Nobody is in the pictures: no people, no figures, no readable text, letters, numbers, logos or watermarks. Screens show soft abstract shapes only. '
+			. "Give the files exactly these names, then pack them into one ZIP file without folders:\n" . implode( "\n", $lines );
 	}
 
 	/**

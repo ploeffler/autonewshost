@@ -84,6 +84,8 @@ final class Repository {
 		}
 		return array(
 			'title'              => '',
+			'kind'               => Kind::DESK,
+			'look'               => array(),
 			'background_color'   => '#13243a',
 			'accent_color'       => '#19b9b0',
 			'station_name'       => '',
@@ -205,7 +207,9 @@ final class Repository {
 		foreach ( array( 'logo_mode', 'presenter_position', 'source_position', 'subtitle_position' ) as $key ) {
 			$data[ $key ] = sanitize_key( self::text( $input[ $key ] ?? $data[ $key ] ) );
 		}
-		$media = is_array( $input['media'] ?? null ) ? $input['media'] : array();
+		$data['kind'] = Kind::sanitize( $input['kind'] ?? $data['kind'] );
+		$data['look'] = Kind::look( $input['look'] ?? $data['look'] );
+		$media        = is_array( $input['media'] ?? null ) ? $input['media'] : array();
 		foreach ( array_keys( self::SLOTS ) as $slot ) {
 			$data['media'][ $slot ] = self::file( $media[ $slot ] ?? null );
 		}
@@ -264,6 +268,9 @@ final class Repository {
 				$errors[] = __( 'Colours must look like #13243a.', 'autonewshost' );
 				break;
 			}
+		}
+		if ( ! Kind::exists( (string) ( $data['kind'] ?? '' ) ) ) {
+			$errors[] = __( 'There is no such kind of studio.', 'autonewshost' );
 		}
 		$choices = array(
 			'logo_mode'          => self::LOGO_MODES,
