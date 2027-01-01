@@ -39,9 +39,26 @@ final class Page {
 	public const GUIDE = 'https://github.com/ploeffler/autonewshost/blob/main/docs/redaktion-als-app.md';
 
 	/**
-	 * Parts that several areas use: files in assets/redaktion, loaded before the areas.
+	 * Parts that several areas use: files in assets/redaktion, loaded before the areas. A component
+	 * adds its own part with the filter `anh_redaktion_parts`.
 	 */
 	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter' );
+
+	/**
+	 * The parts, with those other components add.
+	 *
+	 * @return string[]
+	 */
+	private static function parts(): array {
+		$added = apply_filters( 'anh_redaktion_parts', array() );
+		$parts = self::PARTS;
+		foreach ( is_array( $added ) ? $added : array() as $part ) {
+			if ( is_string( $part ) && preg_match( '/^[a-z0-9-]+$/', $part ) && ! in_array( $part, $parts, true ) ) {
+				$parts[] = $part;
+			}
+		}
+		return $parts;
+	}
 
 	/**
 	 * Sends the page.
@@ -210,7 +227,7 @@ final class Page {
 			'before'
 		);
 		$handles = array( self::HANDLE );
-		foreach ( array( ...self::PARTS, ...array_keys( Areas::of_user( $user->ID ) ) ) as $key ) {
+		foreach ( array( ...self::parts(), ...array_keys( Areas::of_user( $user->ID ) ) ) as $key ) {
 			$handles[] = self::HANDLE . '-' . $key;
 		}
 		$handles[] = self::HANDLE . '-app';
@@ -315,7 +332,7 @@ final class Page {
 		self::register_telegram_test();
 		wp_register_script( self::HANDLE, $url . 'bausteine.js', array( 'wp-element', 'wp-components', 'wp-api-fetch', 'wp-date', 'wp-i18n', self::TELEGRAM_TEST ), ANH_VERSION, true );
 		$scripts = array( self::HANDLE );
-		foreach ( array( ...self::PARTS, ...array_keys( Areas::all() ) ) as $key ) {
+		foreach ( array( ...self::parts(), ...array_keys( Areas::all() ) ) as $key ) {
 			$scripts[] = self::HANDLE . '-' . $key;
 			wp_register_script( self::HANDLE . '-' . $key, $url . $key . '.js', array( self::HANDLE ), ANH_VERSION, true );
 		}
