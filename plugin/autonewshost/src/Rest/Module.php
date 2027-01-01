@@ -39,6 +39,7 @@ final class Module {
 		Gegenrecherche::class,
 		Meldungsclip::class,
 		Newsletter::class,
+		Produktion::class,
 	);
 
 	/**
