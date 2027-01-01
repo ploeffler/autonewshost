@@ -86,6 +86,17 @@ final class OnThisDayModelTest extends TestCase {
 			$this->assertSame( 'anh_otd_ai_text', $answer->get_error_code() );
 	}
 
+	public function test_the_reason_for_a_refused_wording_names_no_model(): void {
+		// Eine Person schreibt ihren Text durch dieselbe Prüfung; der Grund darf niemanden beschuldigen.
+		$year  = Model::fault( 'Im Jahr 1438 übernahm ein Habsburger die Herrschaft über ein Nachbarland, was die Fürsten im Reich nur zögernd hinnahmen.', self::events()[0] );
+		$short = Model::fault( 'Zu kurz.', self::events()[0] );
+
+		$this->assertNotSame( '', $year );
+		$this->assertNotSame( '', $short );
+		$this->assertStringNotContainsString( 'model', strtolower( $year ) );
+		$this->assertStringNotContainsString( 'model', strtolower( $short ) );
+	}
+
 	public function test_a_copied_wording_is_refused(): void {
 			$this->assertNotSame( '', Model::fault( 'Albrecht II. wird in Stuhlweißenburg zum König gewählt und regiert danach lange im Reich.', self::events()[0] ) );
 	}

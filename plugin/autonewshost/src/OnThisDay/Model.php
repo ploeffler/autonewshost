@@ -125,21 +125,22 @@ final class Model {
 	}
 
 		/**
-		 * What is wrong with a wording, empty if nothing is.
+		 * What is wrong with a wording, empty if nothing is. The text of the model and the text of a
+		 * person are checked alike, so the reason names neither.
 		 *
-		 * @param string $text  Wording of the model.
+		 * @param string $text  Wording of the model or of a person.
 		 * @param Event  $event Event it words.
 		 */
 	public static function fault( string $text, Event $event ): string {
 			$words = count( Similarity::words( $text ) );
 		if ( $words < 15 || $words > 90 ) {
-				return __( 'The model did not word the event in the right length.', 'autonewshost' );
+				return __( 'The wording is too short or too long: 15 to 90 words.', 'autonewshost' );
 		}
 		if ( Similarity::too_close( $text, $event->headline ) ) {
-				return __( 'The model copied the wording of Wikipedia.', 'autonewshost' );
+				return __( 'These words are copied from Wikipedia.', 'autonewshost' );
 		}
 		if ( preg_match( '/\b(?:1[0-9]{3}|20[0-9]{2})\b/u', $text ) ) {
-				return __( 'The model named a year. The number of years is calculated, not worded.', 'autonewshost' );
+				return __( 'The wording names a year. The number of years is calculated, not worded.', 'autonewshost' );
 		}
 			return '';
 	}
