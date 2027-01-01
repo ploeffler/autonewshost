@@ -41,6 +41,22 @@ final class Speech {
 	}
 
 	/**
+	 * The saying alone, out of a block read back from a script.
+	 *
+	 * @param string $block Spoken block.
+	 */
+	public static function saying( string $block ): string {
+		$block = trim( $block );
+		foreach ( self::ANNOUNCEMENT as $announcement ) {
+			$prefix = $announcement . ':';
+			if ( str_starts_with( $block, $prefix ) ) {
+				return trim( substr( $block, strlen( $prefix ) ) );
+			}
+		}
+		return $block;
+	}
+
+	/**
 	 * What a viewer reads as the origin of the saying, for lists and offers.
 	 *
 	 * @param Saying $saying Saying.

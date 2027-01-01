@@ -50,7 +50,8 @@ final class Checks {
 		if ( ! $saying || $used['text'] !== $text ) {
 			return array_merge( $again, self::unreleased( __( 'this saying is not one of the release collection, or its words were changed by hand', 'autonewshost' ) ) );
 		}
-		$again[] = new Check( 'say_rights', '' !== trim( $saying->rights ), true, '' );
+		$agree   = Saying::KIND_AI === $saying->kind || '' !== trim( $saying->rights );
+		$again[] = new Check( 'say_rights', $agree, true, $agree ? '' : __( 'the rights of use are not noted', 'autonewshost' ) );
 		$again[] = new Check( 'say_release', $saying->approved && ! $saying->blocked, true, $saying->approved ? '' : __( 'a person has not released it', 'autonewshost' ) );
 		$names   = Names::found( $saying->text );
 		$again[] = new Check(

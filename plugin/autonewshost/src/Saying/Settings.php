@@ -111,13 +111,13 @@ final class Settings {
 			}
 		}
 		$data['sources']     = $sources;
-		$selection           = is_string( $input['selection'] ?? '' ) ? sanitize_key( $input['selection'] ) : '';
+		$selection = is_string( $input['selection'] ?? null ) ? sanitize_key( (string) $input['selection'] ) : '';
 		$data['selection']   = in_array( $selection, Pick::SELECTIONS, true ) ? $selection : $data['selection'];
 		$data['repeat_days'] = max( 1, min( 3650, (int) ( $input['repeat_days'] ?? $data['repeat_days'] ) ) );
 		$data['explanation'] = (bool) ( $input['explanation'] ?? $data['explanation'] );
-		$dialect             = is_string( $input['dialect'] ?? '' ) ? sanitize_key( $input['dialect'] ) : '';
+		$dialect = is_string( $input['dialect'] ?? null ) ? sanitize_key( (string) $input['dialect'] ) : '';
 		$data['dialect']     = in_array( $dialect, self::DIALECTS, true ) ? $dialect : $data['dialect'];
-		$style               = is_string( $input['style'] ?? '' ) ? sanitize_key( $input['style'] ) : '';
+		$style = is_string( $input['style'] ?? null ) ? sanitize_key( (string) $input['style'] ) : '';
 		$data['style']       = in_array( $style, self::STYLES, true ) ? $style : $data['style'];
 		$data['ai']          = (bool) ( $input['ai'] ?? $data['ai'] );
 		return $data;

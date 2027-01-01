@@ -17,6 +17,11 @@ final class Store {
 
 	public const META = '_anh_saying';
 
+/**
+ * The hash of the text in a meta key of its own, so that an import can tell a known saying.
+ */
+public const HASH = '_anh_saying_hash';
+
 	/**
 	 * All fields of the meta of one saying.
 	 */
@@ -37,7 +42,7 @@ final class Store {
 		}
 		$known = self::by_hash( $saying->hash() );
 		if ( $known ) {
-			return $known;
+			return $known->id;
 		}
 		$id = wp_insert_post(
 			array(
@@ -46,6 +51,7 @@ final class Store {
 				'post_title'   => mb_substr( $text, 0, 200 ),
 				'post_content' => $text,
 				'meta_input'   => array(
+					self::HASH => $saying->hash(),
 					self::META => array(
 						'kind'     => $saying->kind,
 						'language' => $saying->language,
@@ -82,7 +88,12 @@ final class Store {
 	 * @param string $text Spoken or stored text.
 	 */
 	public static function by_text( string $text ): ?Saying {
-		return self::by_hash( hash( 'sha256', Dict::normal( $text ) ) );
+		$saying = self::by_hash( hash( 'sha256', Dict::normal( $text ) ) );
+		if ( $saying ) {
+			return $saying;
+		}
+		$bare = Speech::saying( $text );
+		return $bare === trim( $text ) ? null : self::by_hash( hash( 'sha256', Dict::normal( $bare ) ) );
 	}
 
 	/**
@@ -199,13 +210,8 @@ final class Store {
 				'post_status' => 'publish',
 				'numberposts' => 1,
 				'fields'      => 'ids',
-				'meta_key'    => self::META,
-				'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One key of the collection.
-					array(
-						'key'   => self::META,
-						'value' => $hash,
-					),
-				),
+				'meta_key'    => self::HASH, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One key of the collection.
+				'meta_value'  => $hash, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One key of the collection.
 			)
 		);
 		$post  = $posts ? (int) $posts[0] : 0;

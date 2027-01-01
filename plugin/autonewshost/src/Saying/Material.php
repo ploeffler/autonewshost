@@ -24,11 +24,11 @@ defined( 'ABSPATH' ) || exit;
 final class Material {
 
 	/**
-	 * How the sayings of one source are read.
+	 * How the sayings of one public source are read (tests replace it).
 	 *
-	 * @var Endpoints
+	 * @var callable
 	 */
-	private readonly Endpoints $endpoints;
+	private $endpoints;
 
 	/**
 	 * Replaces the written saying of the model (tests).
@@ -47,11 +47,13 @@ final class Material {
 	/**
 	 * Constructor.
 	 *
-	 * @param callable|null $ai  Replaces Model::write() (tests).
-	 * @param callable|null $now Replaces the current time (tests).
+	 * @param callable|null $endpoints Replaces Endpoints::fetch() (tests).
+	 * @param callable|null $ai        Replaces Model::write() (tests).
+	 * @param callable|null $now       Replaces the current time (tests).
 	 */
-	public function __construct( ?callable $ai = null, ?callable $now = null ) {
-		$this->endpoints = new Endpoints();
+	public function __construct( ?callable $endpoints = null, ?callable $ai = null, ?callable $now = null ) {
+		$reader          = new Endpoints();
+		$this->endpoints = $endpoints ?? static fn( string $source, array $settings, \DateTimeImmutable $now ): array => $reader->fetch( $source, $settings, $now );
 		$this->ai        = $ai ?? array( self::class, 'write' );
 		$this->now       = $now ?? static fn(): \DateTimeImmutable => new \DateTimeImmutable( 'now', wp_timezone() );
 	}
@@ -111,7 +113,7 @@ final class Material {
 	 */
 	private function offer( string $source, array $settings, array $show, string $language, \DateTimeImmutable $now ) {
 		if ( Endpoints::BAUERNREGELN === $source || Endpoints::INSULT === $source ) {
-			$fetched = $this->endpoints->fetch( $source, $settings, $now );
+			$fetched = ( $this->endpoints )( $source, $settings, $now );
 			if ( is_wp_error( $fetched ) ) {
 				return $fetched;
 			}
@@ -160,6 +162,8 @@ final class Material {
 			if ( is_wp_error( $written ) ) {
 				return $written;
 			}
+			// A written saying waits for a person, so it is kept before the episode says so.
+			Store::add( $written, false );
 			return new \WP_Error( 'anh_saying_ai_waiting', __( 'a written saying waits for a person to release it', 'autonewshost' ) );
 		}
 		return new \WP_Error( 'anh_saying_source', __( 'Unknown source of sayings.', 'autonewshost' ) );

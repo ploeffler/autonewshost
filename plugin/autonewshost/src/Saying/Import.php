@@ -78,7 +78,10 @@ final class Import {
 	 * @param array<string,mixed>                                 $fields   "source", "kind", "origin", "rights", "approved", "language".
 	 * @return array{added:int,known:int}
 	 */
-	public static function store( array $items, array $fields ): array {
+	public static function store( array $items, array $fields ) {
+		if ( '' === trim( (string) ( $fields['rights'] ?? '' ) ) ) {
+			return new \WP_Error( 'anh_saying_rights', __( 'Enter the rights of use first, once for the whole file.', 'autonewshost' ) );
+		}
 		$added = 0;
 		$known = 0;
 		foreach ( $items as $item ) {
