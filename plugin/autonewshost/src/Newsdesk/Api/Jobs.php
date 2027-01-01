@@ -385,7 +385,7 @@ final class Jobs {
 		}
 		$job['connection'] = $c->id;
 		$driver            = new OpenHands( $c );
-		$scene_ids         = (array) ( $job['scene'] ?? array() );
+		$scene             = (array) ( $job['scene'] ?? array() );
 		$running           = $driver->running_sessions();
 		if ( null !== $running && $running >= OpenHands::MAX_RUNNING ) {
 			return self::wait( $job, __( 'Waiting: too many OpenHands sessions are running.', 'autonewshost' ) );
@@ -393,10 +393,10 @@ final class Jobs {
 		if ( ! $driver->has_credit() ) {
 			return self::wait( $job, $driver->no_credit_text(), self::NO_CREDIT );
 		}
-		if ( ! $scene_ids && self::busy( $driver, (string) $job['id'] ) ) {
+		if ( ! $scene && self::busy( $driver, (string) $job['id'] ) ) {
 			return self::wait( $job, __( 'Waiting: the conversation "Video" is still working on an earlier job.', 'autonewshost' ) );
 		}
-		if ( $scene_ids && self::scenes_running( (string) $job['id'] ) >= OpenHands::MAX_SCENES ) {
+		if ( $scene && self::scenes_running( (string) $job['id'] ) >= OpenHands::MAX_SCENES ) {
 			return self::wait( $job, __( 'Waiting: too many sections of an episode are running.', 'autonewshost' ) );
 		}
 		$token  = 'upload' === $job['delivery'] ? wp_generate_password( 48, false ) : '';
@@ -404,7 +404,7 @@ final class Jobs {
 		try {
 			Gate::call(
 				$c,
-				static function () use ( $driver, &$job, $token, $marker ) {
+				static function () use ( $driver, &$job, $token, $marker, $scene ) {
 					$runtime = $driver->job_runtime();
 					self::retry_leftovers( $driver, $runtime );
 					$dir     = self::WORK_DIR . $job['id'];
@@ -438,11 +438,11 @@ final class Jobs {
 					$prompt          = self::prompt( $job, $marker, $token, rest_url( Rest::NS . '/jobs/' . $job['id'] . '/result' ) );
 					$job['request']  = null;
 					self::write( $job );
-					if ( ! $scene_ids ) {
+					if ( ! $scene ) {
 						$job['conversation'] = $driver->job_start( $runtime['sandbox_id'], $prompt );
 					} else {
 						// A section of an episode runs in a conversation of its own below "Video" (#557).
-						$job['conversation'] = $driver->job_start_scene( $runtime['sandbox_id'], $prompt, (array) $job['scene'] );
+						$job['conversation'] = $driver->job_start_scene( $runtime['sandbox_id'], $prompt, $scene );
 						$job['scenes']       = array( $job['conversation'] );
 						self::write( $job );
 					}

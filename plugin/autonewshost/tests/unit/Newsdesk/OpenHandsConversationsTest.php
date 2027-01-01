@@ -43,6 +43,9 @@ final class OpenHandsConversationsTest extends TestCase {
 	/** @var array<int,array<string,mixed>> */
 	private array $bodies = array();
 
+	/** @var string[] Conversations that answer 404 when a message is sent. */
+	private array $gone = array();
+
 	/** @var array<int,string> */
 	private array $commands = array();
 
@@ -206,6 +209,9 @@ final class OpenHandsConversationsTest extends TestCase {
 	private function send_message( string $url, array $args ): array {
 		preg_match( '#/app-conversations/([A-Za-z0-9._-]+)/send-message#', $url, $m );
 		$id   = $m[1] ?? '';
+		if ( in_array( $id, $this->gone, true ) ) {
+			return $this->body( array( 'detail' => 'gone' ), 404 );
+		}
 		$body = json_decode( (string) ( $args['body'] ?? '' ), true );
 		$text = (string) ( $body['content'][0]['text'] ?? '' );
 		$this->sent[] = array( $id, $text );
@@ -485,6 +491,31 @@ final class OpenHandsConversationsTest extends TestCase {
 		$this->assertSame( array( array( 'conv-2', 'Job A' ) ), $this->sent );
 		$this->assertSame( 'conv-9', $driver->conversation_id_of( OpenHands::SLOT_VIDEO ), 'the fixed conversation stays' );
 		$this->assertSame( array(), $this->deleted );
+	}
+
+	public function test_a_lost_scene_does_not_forget_the_fixed_conversations(): void {
+		OpenHands::store_record(
+			OpenHands::SLOT_VIDEO,
+			array(
+				'id'      => 'conv-9',
+				'name'    => 'Sender:Video',
+				'model'   => '',
+				'created' => 1,
+				'tasks'   => 1,
+			)
+		);
+		$this->records['conv-9'] = $this->record( 'conv-9', 'sb-1' );
+		$this->gone[]            = 'conv-2';
+
+		$driver = $this->provider();
+		try {
+			$driver->job_start_scene( 'sb-1', 'Job A', array( 'episode' => 42, 'part' => 1, 'of' => 2 ) );
+			$this->fail( 'a lost scene must be reported' );
+		} catch ( AiException $error ) {
+			$this->assertStringContainsString( 'HTTP 404', $error->getMessage() );
+		}
+
+		$this->assertSame( 'conv-9', $driver->conversation_id_of( OpenHands::SLOT_VIDEO ), 'the fixed conversation stays' );
 	}
 
 	public function test_a_scene_without_the_conversation_video_is_refused(): void {

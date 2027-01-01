@@ -1246,11 +1246,8 @@ final class OpenHands extends Base {
 			60
 		);
 		if ( 404 === $status || 410 === $status ) {
-			if ( '' !== $slot ) {
-				// Only one of the three fixed conversations is forgotten; a scene of a job is none of them.
-				self::forget_slot( $slot );
-				self::save_pending( null, $slot );
-			}
+			self::forget_slot( $slot );
+			self::save_pending( null, $slot );
 			throw new AiException( esc_html__( 'OpenHands: the conversation is gone. Please initialize again.', 'autonewshost' ) );
 		}
 		if ( $status < 200 || $status >= 300 ) {
