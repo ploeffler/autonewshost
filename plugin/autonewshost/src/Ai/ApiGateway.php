@@ -79,7 +79,9 @@ abstract class ApiGateway implements Gateway {
 			(string) ( $result['connection'] ?? '' ),
 			(string) ( $result['provider'] ?? '' ),
 			(float) ( $result['usage']['usd'] ?? 0 ),
-			$request->images && ! empty( $result['images'] )
+			$request->images && ! empty( $result['images'] ),
+			(string) ( $result['model'] ?? '' ),
+			(string) ( $result['fallback'] ?? '' )
 		);
 		( $this->record ?? array( \Autonewshost\Data\Usage::class, 'add' ) )(
 			'ai',

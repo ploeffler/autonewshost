@@ -7,6 +7,7 @@
 
 namespace Autonewshost\Newsdesk\Api;
 
+use Autonewshost\Ai\Models;
 use Autonewshost\Newsdesk\AI\AiException;
 use Autonewshost\Newsdesk\AI\Base;
 use Autonewshost\Newsdesk\AI\ImageCapable;
@@ -15,6 +16,7 @@ use Autonewshost\Newsdesk\AI\Registry;
 use Autonewshost\Newsdesk\Connections\CallerUsage;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Gate;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsdesk\Connections\Secrets;
 use Autonewshost\Newsdesk\Connections\StandIn;
 use Autonewshost\Newsdesk\Connections\Usage;
@@ -62,32 +64,40 @@ final class Ai {
 		if ( ! self::valid_images( $images ) ) {
 			return new \WP_Error( 'anh_nd_invalid', 'images must be a short list of small JPEG, PNG or WebP pictures.', array( 'status' => 400 ) );
 		}
-		$schema      = isset( $request['schema'] ) && is_array( $request['schema'] ) && $request['schema'] ? $request['schema'] : array(
+		$schema = isset( $request['schema'] ) && is_array( $request['schema'] ) && $request['schema'] ? $request['schema'] : array(
 			'type'                 => 'object',
 			'properties'           => array( 'text' => array( 'type' => 'string' ) ),
 			'required'             => array( 'text' ),
 			'additionalProperties' => false,
 		);
-		$connections = self::connections( absint( $request['newsroom'] ?? 0 ) );
-		$errors      = array();
-		$spent       = null;
+		$reason = '';
+		$tries  = self::tries( $request, $reason );
+		$errors = '' === $reason ? array() : array( $reason );
+		$spent  = null;
 		try {
 			$result = Usage::measure(
-				static function () use ( $request, $connections, $system, $prompt, $schema, $images, &$errors ) {
+				static function () use ( $request, $tries, $system, $prompt, $schema, $images, &$errors ) {
 					$providers = Registry::providers();
-					foreach ( $connections as $c ) {
+					foreach ( $tries as $try ) {
+						$c = $try[0];
 						if ( ! $c->enabled || ! isset( $providers[ $c->driver ] ) ) { // Only the one of a newsroom can be like that.
 							$errors[] = $c->label . ': ' . Gate::reason_text( 'inactive', $c );
 							continue;
 						}
 						try {
 							$provider = Base::tiered( new $providers[ $c->driver ]( $c ), (string) ( $request['tier'] ?? 'check' ) );
-							$seen     = false;
-							$data     = $images ? self::complete_with_images( $provider, $system, $prompt, $schema, $images, $seen ) : $provider->complete( $system, $prompt, $schema );
+							if ( '' !== $try[1] && $provider instanceof Base ) {
+								$provider = $provider->with_model( $try[1] );
+							}
+							$seen = false;
+							$data = $images ? self::complete_with_images( $provider, $system, $prompt, $schema, $images, $seen ) : $provider->complete( $system, $prompt, $schema );
 							return array(
 								'data'       => $data,
 								'connection' => $c->id,
 								'provider'   => $c->driver,
+								'model'      => $provider instanceof Base ? $provider->model() : '',
+								// The model that stood in, and why it had to: the first attempt did not answer.
+								'fallback'   => $try[2] ? implode( ' | ', $errors ) : '',
 							) + ( $images ? array( 'images' => $seen ) : array() );
 						} catch ( AiException $e ) {
 							$errors[] = $c->label . ': ' . Secrets::mask( $e->getMessage(), $c );
@@ -181,6 +191,85 @@ final class Ai {
 			);
 		}
 		return null;
+	}
+
+	/**
+	 * What is asked, in the order it is asked: the chosen connection and model first, then the
+	 * fallback model. Without a chosen model the connections are tried as before.
+	 *
+	 * @param array<string,mixed> $request Task.
+	 * @param string              $reason  Set to why nothing is asked besides the model that stands in.
+	 * @return array<int,array{0:Connection,1:string,2:bool}> Connection, model (empty: its own), is fallback.
+	 */
+	private static function tries( array $request, string &$reason ): array {
+		$newsroom = absint( $request['newsroom'] ?? 0 );
+		$model    = self::model_id( $request['model'] ?? '' );
+		$own      = self::connection( $model, $request['connection'] ?? '', $newsroom );
+		$tries    = array();
+		if ( $own ) {
+			// The chosen connection alone: the stored connection is not changed, and no other one answers instead.
+			$tries[] = array( $own, $model, false );
+		} elseif ( '' !== $model ) {
+			// A chosen model never gives way to the model of the website (#564, #533): only the one that stands in may answer.
+			$chosen = is_string( $request['connection'] ?? '' ) ? sanitize_key( $request['connection'] ) : '';
+			$reason = self::elsewhere( $chosen ) ? 'The chosen connection writes for another newsroom.' : 'The chosen model is gone with its connection.';
+		} else {
+			foreach ( self::connections( $newsroom ) as $c ) {
+				$tries[] = array( $c, '', false );
+			}
+		}
+		$fallback = self::model_id( $request['fallback_model'] ?? '' );
+		$second   = '' === $fallback ? null : self::connection( $fallback, $request['fallback_connection'] ?? '', $newsroom );
+		if ( '' !== $fallback && $second && ! ( $own && $second->id === $own->id && $fallback === $model ) ) {
+			$tries[] = array( $second, $fallback, true );
+		}
+		return $tries;
+	}
+
+	/**
+	 * The connection a task names, null for none, an unknown one or one of another newsroom.
+	 *
+	 * @param string $model    Model of the task, empty for none.
+	 * @param mixed  $id       Connection id as sent.
+	 * @param int    $newsroom Newsroom the task is written for, 0 for none.
+	 */
+	private static function connection( string $model, $id, int $newsroom = 0 ): ?Connection {
+		$id = is_string( $id ) ? sanitize_key( $id ) : '';
+		if ( '' === $model || '' === $id ) {
+			return null;
+		}
+		foreach ( Models::selectable( $newsroom ) as $c ) {
+			if ( $c->id === $id ) {
+				return $c;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Model id as providers write it, empty for anything else.
+	 *
+	 * @param mixed $model Model as sent.
+	 */
+	private static function model_id( $model ): string {
+		return is_string( $model ) && preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ? $model : '';
+	}
+
+	/**
+	 * Whether a connection exists but is not one this task may use.
+	 *
+	 * @param string $id Connection id.
+	 */
+	private static function elsewhere( string $id ): bool {
+		if ( '' === $id ) {
+			return false;
+		}
+		foreach ( Connections::all() as $c ) {
+			if ( $c->id === $id ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
