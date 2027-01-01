@@ -194,6 +194,25 @@ final class SeatingTest extends TestCase {
 		$this->assertSame( array( 'total', 'total', 'close' ), array_column( $plan['block'], 'shot' ) );
 	}
 
+	public function test_the_words_of_a_group_picture_follow_the_places_of_the_plan(): void {
+		$words = Seating::group_words(
+			array( 11, 12, 13, 14 ),
+			$this->places( array( 'round_1', 'round_2', 'round_3', 'round_4' ) )
+		);
+		$this->assertCount( 4, $words );
+		$this->assertStringContainsString( 'The person from image 1 sits in the middle', $words[0] );
+		$this->assertStringContainsString( 'The person from image 2 sits on the left', $words[1] );
+		$this->assertStringContainsString( 'The person from image 3 sits on the right', $words[2] );
+		$this->assertStringContainsString( 'The person from image 4 sits opposite the moderation', $words[3] );
+		$this->assertSame( array(), Seating::group_words( array( 11, 12, 13 ), array() ), 'ohne Plätze im Raumplan keine Sätze' );
+	}
+
+	public function test_a_group_of_three_leaves_the_place_opposite_empty(): void {
+		$words = Seating::group_words( array( 11, 12, 13 ), $this->places( array( 'round_1', 'round_2', 'round_3' ) ) );
+		$this->assertCount( 3, $words );
+		$this->assertStringContainsString( 'The person from image 3 sits on the right', $words[2] );
+	}
+
 	public function test_the_room_plan_hands_the_discussion_out(): void {
 		$studio = array(
 			'id'     => 7,
