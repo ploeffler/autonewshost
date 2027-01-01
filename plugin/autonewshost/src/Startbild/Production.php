@@ -19,7 +19,9 @@ use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Runner;
 use Autonewshost\Render\Core\State;
+use Autonewshost\Show\Template;
 use Autonewshost\Studio\RenderData;
+use Autonewshost\Studio\Seating;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -110,7 +112,34 @@ final class Production {
 		if ( ! Settings::uses( $job->show_id, Settings::LANDSCAPE ) || self::with_portrait( $job->episode_id ) ) {
 			return null;
 		}
-		return static fn( int $person, string $scene ): int => Pictures::picture( $job->show_id, $person, $scene );
+		// The wide shot of a discussion shows the group picture, if there is one (issue #562).
+		$group = self::group_picture( $job->show_id );
+		return static fn( int $person, string $scene ): int => $group > 0 && Seating::TOTAL === $scene
+			? $group
+			: Pictures::picture( $job->show_id, $person, $scene );
+	}
+
+	/**
+	 * The picture that shows the whole group of a discussion, the wide shot of the video.
+	 *
+	 * @param int $show Show.
+	 * @return int Attachment, 0 if the show is no discussion of three or four or the picture is missing.
+	 */
+	private static function group_picture( int $show ): int {
+		$data = Template::get( $show );
+		if ( ! $data ) {
+			return 0;
+		}
+		$cast = Needs::cast( $data );
+		sort( $cast );
+		foreach ( Needs::groups( $data ) as $key ) {
+			$people = Needs::parts( $key )['people'];
+			sort( $people );
+			if ( $people === $cast ) {
+				return (int) Pictures::image( $show, $key );
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -201,6 +230,25 @@ final class Production {
 		return array_values(
 			array_filter(
 				Needs::pairs( $show ),
+				static fn( string $key ): bool => ! Pictures::image( (int) $show['id'], $key )
+			)
+		);
+	}
+
+	/**
+	 * Group pictures a show still lacks, the wide shot of a discussion with three or four people.
+	 * Nothing waits for them either: without one an episode runs as before, and the workspace says so.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return string[] Names from Needs::group_key().
+	 */
+	public static function groups_missing( array $show ): array {
+		if ( ! Settings::uses( (int) $show['id'], Settings::LANDSCAPE ) ) {
+			return array();
+		}
+		return array_values(
+			array_filter(
+				Needs::groups( $show ),
 				static fn( string $key ): bool => ! Pictures::image( (int) $show['id'], $key )
 			)
 		);

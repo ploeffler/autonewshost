@@ -166,12 +166,18 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	const errorText = ( error ) => ( error && error.message ) || __( 'Something went wrong.', 'autonewshost' );
 	/* translators: %s: amount of money. */
 	const dollars = ( amount ) => sprintf( __( '%s US dollars', 'autonewshost' ), amount.toLocaleString( document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 } ) );
-	const label = ( cell ) => ( cell.partner ? who( cell ) + ': ' : '' ) + scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
 	const cellPath = ( show, cell ) => show.id + '/bilder/' + cell.key;
-	/* Both presenters of a picture, in the order they stand in it. */
-	const who = ( cell ) => [ cell.left, cell.right ].filter( Boolean ).join( ' + ' );
-	/* Whether the person who is shown agrees; with two presenters both have to. */
-	const agree = ( cell ) => ( cell.partner ? __( 'I may use this picture, and both people shown agree.', 'autonewshost' ) : __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ) );
+	/* All people of a picture, in the order they sit or stand in it. */
+	const who = ( cell ) => ( cell.group ? cell.names || [] : [ cell.left, cell.right ] ).filter( Boolean ).join( ' + ' );
+	/* Whether more than one person is in the picture: two presenters, or the group of a discussion. */
+	const several = ( cell ) => Boolean( cell.partner || cell.group );
+	const what = ( cell ) => scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
+	/* A group has its own heading with all names, so its tile leaves them out. */
+	const label = ( cell ) => ( cell.group ? '' : several( cell ) ? who( cell ) + ': ' : '' ) + what( cell );
+	/* Whether the people who are shown agree; with two or more all of them have to. */
+	const agree = ( cell ) => cell.group
+		? __( 'I may use this picture, and all people shown agree.', 'autonewshost' )
+		: ( cell.partner ? __( 'I may use this picture, and both people shown agree.', 'autonewshost' ) : __( 'I may use this picture, and the person shown agrees.', 'autonewshost' ) );
 
 	/* Number of an order. crypto.randomUUID() is missing on sites without https. */
 	function uuid() {
@@ -405,11 +411,16 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	}
 
 	function ListPage( { show, onChange } ) {
-		const alone = ( cell ) => ! cell.partner;
-		const pairs = show.cells.filter( ( cell ) => cell.partner );
+		const alone = ( cell ) => ! several( cell );
+		const pairs = show.cells.filter( ( cell ) => cell.partner && ! cell.group );
 		const groups = {};
 		for ( const cell of pairs ) {
 			groups[ cell.person + '+' + cell.partner ] = [ ...( groups[ cell.person + '+' + cell.partner ] || [] ), cell ];
+		}
+		const parties = {};
+		for ( const cell of show.cells.filter( ( one ) => one.group ) ) {
+			const name = ( cell.names || [] ).join( '+' );
+			parties[ name ] = [ ...( parties[ name ] || [] ), cell ];
 		}
 		return el(
 			Fragment,
@@ -444,6 +455,19 @@ a.anh-b-tile:hover { border-color: var(--field); }
 						{ key: name },
 						el( 'h3', null, who( groups[ name ][ 0 ] ) ),
 						el( 'ul', { className: 'anh-b-grid' }, groups[ name ].map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
+					)
+				)
+			),
+			Object.keys( parties ).length > 0 && el(
+				Part,
+				{ title: __( 'Several presenters together', 'autonewshost' ) },
+				el( 'p', { className: 'anh-b-soft' }, __( 'One picture with everybody, for the wide shot of a discussion. Each keeps her or his place of the room plan in every picture. A discussion needs three or four people; in 9:16 everybody stays alone.', 'autonewshost' ) ),
+				Object.keys( parties ).map( ( name ) =>
+					el(
+						Fragment,
+						{ key: name },
+						el( 'h3', null, who( parties[ name ][ 0 ] ) ),
+						el( 'ul', { className: 'anh-b-grid' }, parties[ name ].map( ( cell ) => el( Tile, { key: cell.key, show, cell } ) ) )
 					)
 				)
 			),
@@ -812,7 +836,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	}
 
 	function Make( { show, cell, onChange } ) {
-		const usual = cell.partner ? show.usual_pair : show.usual;
+		const usual = cell.group ? show.usual_group : ( cell.partner ? show.usual_pair : show.usual );
 		const stored = {
 			text: cell.text || usual,
 			pose: cell.pose,
@@ -937,7 +961,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			Fragment,
 			null,
 			el( Header, {
-				title: cell.partner ? label( cell ) : person.name + ': ' + label( cell ),
+				title: ( several( cell ) ? who( cell ) : person.name ) + ': ' + what( cell ),
 				/* translators: %s: name of a show. */
 				back: { href: link( AREA, show.id ), label: sprintf( __( 'All start pictures of “%s”', 'autonewshost' ), show.title ) },
 			} ),

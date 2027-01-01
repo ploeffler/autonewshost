@@ -1,0 +1,40 @@
+{
+        "id": "on_this_day",
+        "title": "On this day",
+        "kind": "regular",
+        "duration": {
+                "target": 35,
+                "min": 20,
+                "max": 60
+        },
+        "max_items": 1,
+        "presenters": {
+                "min": 1,
+                "max": 1
+        },
+        "source": "on_this_day",
+        "fields": {
+                "min_rating": false,
+                "include_contradictory": false,
+                "include_unverifiable": false,
+                "sections": false,
+                "max_items": false,
+                "commentary": false,
+                "comment_author": false,
+                "commentary_section": false,
+                "focus": false,
+                "blocked_sources": false,
+                "together": false
+        },
+        "segments": [
+                {
+                        "type": "intro"
+                },
+                {
+                        "type": "on_this_day"
+                },
+                {
+                        "type": "outro"
+                }
+        ]
+}

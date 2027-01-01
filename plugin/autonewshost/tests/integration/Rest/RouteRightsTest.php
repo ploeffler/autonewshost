@@ -1045,7 +1045,7 @@ class RouteRightsTest extends RestCase {
 	 */
 	private static function start_pictures(): array {
 		$show = '/startbilder/(?P<id>\d+)';
-		$cell = $show . '/bilder/(?P<cell>\d+(?:\+\d+)?-[a-z]+-(?:landscape|portrait))';
+		$cell = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';
 		$one  = '/startbilder/{show}/bilder/{member}-desk-landscape';
 		return array(
 			'GET /startbilder'                     => array(
