@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Rest;
 
+use Autonewshost\Studio\LayoutRest;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,6 +41,7 @@ final class Module {
 		Gegenrecherche::class,
 		Meldungsclip::class,
 		Newsletter::class,
+		LayoutRest::class,
 	);
 
 	/**
