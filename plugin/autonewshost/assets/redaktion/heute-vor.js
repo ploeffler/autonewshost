@@ -135,8 +135,10 @@
                                 await wp.apiFetch( { path: REST + '/ereignis/' + row.id, method: 'POST', data } );
                                 api.notify( data.approved === false ? __( 'Taken back.', 'autonewshost' ) : __( 'Saved.', 'autonewshost' ) );
                                 onChanged();
+                                return true;
                         } catch ( error ) {
                                 api.notify( error.message || __( 'Not changed.', 'autonewshost' ), 'error' );
+                                return false;
                         } finally {
                                 setBusy( false );
                         }
@@ -191,7 +193,22 @@
                                                 : el( Button, { variant: 'primary', isBusy: busy, disabled: busy, onClick: () => send( { approved: true } ) }, __( 'Release', 'autonewshost' ) ),
                                         el(
                                                 Button,
-                                                { variant: 'tertiary', isBusy: busy, disabled: busy, onClick: () => ( writing ? send( { text } ).then( () => setWriting( false ) ) : setWriting( true ) ) },
+                                                {
+                                                        variant: 'tertiary',
+                                                        isBusy: busy,
+                                                        disabled: busy,
+                                                        onClick: () => {
+                                                                if ( ! writing ) {
+                                                                        setWriting( true );
+                                                                        return;
+                                                                }
+                                                                send( { text } ).then( ( ok ) => {
+                                                                        if ( ok ) {
+                                                                                setWriting( false );
+                                                                        }
+                                                                } );
+                                                        },
+                                                },
                                                 writing ? __( 'Save wording', 'autonewshost' ) : __( 'Write the wording', 'autonewshost' )
                                         ),
                                         el(
