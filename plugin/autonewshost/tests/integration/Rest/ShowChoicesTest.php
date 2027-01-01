@@ -1,0 +1,265 @@
+<?php
+/**
+ * The ways and the model of one show, chosen at the member of the role that owns them (issues #589, #590).
+ *
+ * @package Autonewshost
+ */
+
+use Autonewshost\Ai\Models;
+use Autonewshost\Ai\Writing;
+use Autonewshost\Newsdesk\Connections\Connection;
+use Autonewshost\Newsdesk\Connections\Repository as Connections;
+use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Core\Ways;
+use Autonewshost\Roles\Capabilities;
+use Autonewshost\Show\Template;
+
+require_once __DIR__ . '/RestCase.php';
+
+/**
+ * The card at "Production" and at "Script editor" lists every show of its newsroom once, with what
+ * applies to it; changing one show changes no other.
+ */
+class ShowChoicesTest extends RestCase {
+
+	/**
+	 * The card at the virtual member "Producer" of a newsroom.
+	 */
+	private const PRODUCER = '/redaktion/mitarbeiter/{producer}/wege';
+
+	/**
+	 * The card at the virtual member "Script editor" of a newsroom.
+	 */
+	private const WRITER = '/redaktion/mitarbeiter/{writer}/schreiben';
+
+	public function set_up(): void {
+		parent::set_up();
+		$this->ids['producer'] = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->ids['home'],
+				'role'        => 'producer',
+				'name'        => 'Geheim Produktion',
+			)
+		);
+		$this->ids['writer']   = Repository::save_staff(
+			array(
+				'newsroom_id' => $this->ids['home'],
+				'role'        => 'script_editor',
+				'name'        => 'Geheim Skript',
+			)
+		);
+		// A second show of the same newsroom, so that a change can be seen to stay with one show.
+		$this->ids['second'] = (int) Template::save(
+			array(
+				'title'       => 'Geheim Zweitsendung',
+				'newsroom_id' => $this->ids['home'],
+				'format'      => 'short',
+				'language'    => 'de',
+			)
+		);
+		Ways::forget();
+		Writing::forget();
+		Models::forget();
+	}
+
+	public function tear_down(): void {
+		Ways::forget();
+		Writing::forget();
+		Models::forget();
+		parent::tear_down();
+	}
+
+	/**
+	 * The shows of a card, by id.
+	 *
+	 * @param array<string,mixed> $data Card.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function by_id( array $data ): array {
+		$shows = array();
+		foreach ( $data['shows'] as $show ) {
+			$shows[ (int) $show['id'] ] = $show;
+		}
+		return $shows;
+	}
+
+	/**
+	 * An AI connection that answers from the test, for all newsrooms.
+	 *
+	 * @param string $name Name, host and model.
+	 */
+	private function connection( string $name ): Connection {
+		return Connections::save(
+			new Connection(
+				'',
+				'openai_compatible',
+				ucfirst( $name ),
+				true,
+				array( 'check', 'group', 'translate', 'categorize' ),
+				array(
+					'base_url' => "https://$name.example.org/v1",
+					'api_key'  => "key-of-$name",
+					'model'    => "model-of-$name",
+				),
+				50
+			)
+		);
+	}
+
+	public function test_the_card_at_the_production_lists_the_shows_of_its_newsroom_once(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$answer = self::call( 'GET', self::PRODUCER );
+		$this->assertSame( 200, $answer->get_status() );
+
+		$shows = self::by_id( $answer->get_data() );
+		$this->assertCount( 2, $shows, 'Every show of the newsroom exactly once.' );
+		$this->assertArrayHasKey( $this->ids['show'], $shows );
+		$this->assertSame( 'Geheim Show', $shows[ $this->ids['show'] ]['title'] );
+		$this->assertArrayNotHasKey( $this->ids['other'], $shows, 'A show of another newsroom does not appear.' );
+	}
+
+	public function test_the_card_at_the_script_editor_lists_the_shows_with_their_model(): void {
+		$connection = $this->connection( 'geheim' );
+		$saved      = Writing::save_show(
+			$this->ids['show'],
+			array(
+				'connection' => $connection->id,
+				'model'      => 'model-of-geheim',
+			),
+			true
+		);
+		$this->assertIsArray( $saved, 'The choice of the show is stored.' );
+		Writing::forget();
+
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$shows = self::by_id( self::call( 'GET', self::WRITER )->get_data() );
+
+		$this->assertCount( 2, $shows, 'Every show of the newsroom exactly once.' );
+		$this->assertSame( 'model-of-geheim', $shows[ $this->ids['show'] ]['chosen']['model'] );
+		$this->assertSame( 'model-of-geheim', $shows[ $this->ids['show'] ]['effective']['model'], 'Its own choice applies to this show.' );
+		$this->assertSame( array(), $shows[ $this->ids['second'] ]['chosen'], 'The other show has no choice of its own.' );
+	}
+
+	public function test_a_show_keeps_its_own_ways_and_the_default_stays_with_the_others(): void {
+		self::login( 'anh_administrator' );
+		$own = self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
+		$this->assertSame( 200, $own->get_status() );
+		$this->assertSame( array( 'local' ), $own->get_data()['chosen'] );
+
+		$default = self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'openhands' ) ) );
+		$this->assertSame( 200, $default->get_status() );
+		Ways::forget();
+
+		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
+		$this->assertSame( array( 'local' ), $shows[ $this->ids['show'] ]['chosen'] );
+		$this->assertSame( array( 'local' ), $shows[ $this->ids['show'] ]['effective'], 'The own choice beats a changed default.' );
+		$this->assertSame( array(), $shows[ $this->ids['second'] ]['chosen'] );
+		$this->assertSame( array( 'openhands' ), $shows[ $this->ids['second'] ]['effective'], 'A show without a choice follows the default.' );
+	}
+
+	public function test_back_to_the_default_takes_the_own_choice_away_for_that_show_alone(): void {
+		self::login( 'anh_administrator' );
+		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
+		self::call( 'POST', '/sendungen/{second}/wege', array( 'ways' => array( 'openhands' ) ) );
+
+		$taken = self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array() ) );
+		$this->assertSame( 200, $taken->get_status() );
+		$this->assertSame( array(), $taken->get_data()['chosen'] );
+
+		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
+		$this->assertSame( array(), $shows[ $this->ids['show'] ]['chosen'] );
+		$this->assertSame( array( 'openhands' ), $shows[ $this->ids['second'] ]['chosen'], 'The other show keeps its choice.' );
+	}
+
+	public function test_only_those_who_manage_shows_change_a_show_but_read_the_default(): void {
+		self::login( 'anh_editor', $this->ids['home'] );
+		$card  = self::call( 'GET', self::PRODUCER )->get_data();
+		$shows = self::by_id( $card );
+
+		$this->assertTrue( $shows[ $this->ids['show'] ]['can']['edit'], 'Those who manage shows change the section of a show.' );
+		$this->assertFalse( $card['can']['edit'], 'The default belongs to those who manage staff.' );
+		$this->assertSame( 200, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+		$this->assertSame(
+			403,
+			self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'local' ) ) )->get_status(),
+			'A show editor does not set the default.'
+		);
+	}
+
+	public function test_those_who_manage_staff_change_the_default_and_read_the_shows(): void {
+		$user = self::login( 'anh_observer', $this->ids['home'] );
+		// Only the right to manage staff, which no standard role beside the editor-in-chief has.
+		$grant = static function ( array $caps, array $all, array $args ) use ( $user ): array {
+			$asking = (int) ( $args[0] ?? 0 );
+			if ( $asking === $user ) {
+				$caps[ Capabilities::MANAGE_STAFF ] = true;
+			}
+			return $caps;
+		};
+		add_filter( 'user_has_cap', $grant, 10, 3 );
+
+		$card  = self::call( 'GET', self::PRODUCER )->get_data();
+		$shows = self::by_id( $card );
+		$this->assertTrue( $card['can']['edit'] );
+		$this->assertFalse( $shows[ $this->ids['show'] ]['can']['edit'], 'The shows stay with those who manage shows.' );
+		$this->assertSame( 200, self::call( 'POST', self::PRODUCER, array( 'ways' => array( 'local' ) ) )->get_status() );
+		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+		remove_filter( 'user_has_cap', $grant, 10 );
+	}
+
+	public function test_reading_alone_shows_the_choices_without_the_way_to_change_them(): void {
+		self::login( 'anh_observer', $this->ids['home'] );
+		$card  = self::call( 'GET', self::PRODUCER )->get_data();
+		$shows = self::by_id( $card );
+
+		$this->assertFalse( $card['can']['edit'] );
+		$this->assertFalse( $shows[ $this->ids['show'] ]['can']['edit'] );
+		$this->assertArrayHasKey( 'chosen', $shows[ $this->ids['show'] ] );
+		$this->assertSame( 403, self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) )->get_status() );
+	}
+
+	public function test_the_show_names_the_member_where_both_choices_are_set(): void {
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$show = self::call( 'GET', '/sendungen/{show}' )->get_data();
+
+		$this->assertSame( $this->ids['producer'], $show['ways_state']['member'], 'The ways are chosen at the producer.' );
+		$this->assertSame( $this->ids['writer'], $show['writing']['member'], 'The model is chosen at the script editor.' );
+	}
+
+	public function test_without_an_active_producer_the_hint_appears_for_a_show_that_has_a_choice(): void {
+		self::login( 'anh_administrator' );
+		self::call( 'POST', '/sendungen/{show}/wege', array( 'ways' => array( 'local' ) ) );
+		Repository::set_active( $this->ids['producer'], false );
+		Ways::forget();
+
+		$ways = self::call( 'GET', '/sendungen/{show}/wege' )->get_data();
+		$this->assertNotSame( '', $ways['hint'], 'A show with a choice of its own needs the hint too.' );
+		$this->assertSame( array(), $ways['effective'], 'Without the role the ways of the website count.' );
+
+		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
+		$this->assertNotSame( '', $shows[ $this->ids['show'] ]['hint'] );
+		$this->assertSame( '', $shows[ $this->ids['second'] ]['hint'], 'A show without a choice needs no hint.' );
+	}
+
+	public function test_without_an_active_script_editor_the_hint_appears_for_a_show_that_has_a_choice(): void {
+		$connection = $this->connection( 'geheim' );
+		Writing::save_show(
+			$this->ids['show'],
+			array(
+				'connection' => $connection->id,
+				'model'      => 'model-of-geheim',
+			),
+			true
+		);
+		Repository::set_active( $this->ids['writer'], false );
+		Writing::forget();
+
+		self::login( 'anh_editor_in_chief', $this->ids['home'] );
+		$writing = self::call( 'GET', '/sendungen/{show}/schreiben' )->get_data();
+		$this->assertNotSame( '', $writing['hint'] );
+		$this->assertSame( array(), $writing['effective'] );
+
+		$shows = self::by_id( self::call( 'GET', self::WRITER )->get_data() );
+		$this->assertNotSame( '', $shows[ $this->ids['show'] ]['hint'] );
+	}
+}

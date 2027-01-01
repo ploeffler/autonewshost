@@ -171,6 +171,24 @@ final class WaysTest extends TestCase {
 		$this->meta[ ( 100 + $newsroom ) . ':' . Repository::META_ACTIVE ] = $active ? '1' : '';
 	}
 
+	public function test_a_choice_of_a_show_brings_the_hint_too(): void {
+		$this->producing( 7, false );
+		$this->meta[ '9:' . Ways::SHOW_META ] = array( 'local' );
+
+		$this->assertSame( '', Ways::hint( 7 ), 'The newsroom alone has no choice of its own.' );
+		$this->assertNotSame( '', Ways::hint( 7, 9 ), 'A show with a choice of its own needs the hint as well.' );
+		$this->assertSame( '', Ways::hint( 7, 10 ), 'A show without a choice needs none.' );
+	}
+
+	public function test_the_member_that_sets_the_ways_is_named(): void {
+		$this->producing( 7 );
+		$this->assertSame( 107, Ways::member_id( 7 ), 'The active member "Producer" of the newsroom.' );
+
+		$this->producing( 7, false );
+		Ways::forget();
+		$this->assertSame( 0, Ways::member_id( 7 ), 'A deactivated member sets nothing.' );
+	}
+
 	public function test_without_a_choice_the_website_order_stays(): void {
 		$this->assertSame( array( 'openhands', 'local', 'avatar' ), array_keys( Renderers::all() ) );
 		$this->assertSame(

@@ -99,7 +99,7 @@ final class Produktion extends Controller {
 			'chosen'   => $chosen,
 			'ways'     => $ways,
 			'hint'     => Ways::hint( $newsroom ),
-			'shows'    => self::shows( $actor, $newsroom ),
+			'shows'    => self::show_list( $actor, $newsroom ),
 			'can'      => array(
 				'edit' => Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ),
 				'pay'  => current_user_can( 'manage_options' ),
@@ -116,7 +116,7 @@ final class Produktion extends Controller {
 	 * @param int   $newsroom Newsroom id.
 	 * @return array<int,array<string,mixed>>
 	 */
-	private static function shows( Actor $actor, int $newsroom ): array {
+	private static function show_list( Actor $actor, int $newsroom ): array {
 		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
 		$may_pay  = current_user_can( 'manage_options' );
 		$shows    = array();

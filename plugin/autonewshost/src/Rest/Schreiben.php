@@ -87,7 +87,7 @@ final class Schreiben extends Controller {
 			'newsroom' => $newsroom,
 			'member'   => $member->name,
 			'hint'     => Writing::hint( $newsroom ),
-			'shows'    => self::shows( $actor, $newsroom ),
+			'shows'    => self::show_list( $actor, $newsroom ),
 		) + Writing::card( $choice, $newsroom, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ), $refresh );
 	}
 
@@ -101,7 +101,7 @@ final class Schreiben extends Controller {
 	 * @param int   $newsroom Newsroom id.
 	 * @return array<int,array<string,mixed>>
 	 */
-	private static function shows( Actor $actor, int $newsroom ): array {
+	private static function show_list( Actor $actor, int $newsroom ): array {
 		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
 		$shows    = array();
 		foreach ( Repository::shows( $newsroom ) as $id ) {

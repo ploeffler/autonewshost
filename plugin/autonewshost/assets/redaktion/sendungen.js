@@ -456,144 +456,19 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
-	/* Which model writes the texts of this show (issue #564), before the choice of its newsroom. */
-	function ShowWriting( { id } ) {
-		const loaded = useData( REST + '/' + id + '/schreiben' );
-		const [ changed, setChanged ] = useState( null );
-		const [ draft, setDraft ] = useState( null );
-		const [ search, setSearch ] = useState( '' );
-		const [ busy, setBusy ] = useState( false );
-		const [ error, setError ] = useState( null );
-		const data = changed || loaded.data;
-		const choice = draft || ( data && data.chosen ? data.chosen : {} );
-		const changeTo = ( change ) => setDraft( { ...choice, ...change } );
-		async function save() {
-			setBusy( true );
-			setError( null );
-			try {
-				setChanged( await post( '/' + id + '/schreiben', choice ) );
-				setDraft( null );
-				notify( __( 'Saved.', 'autonewshost' ) );
-			} catch ( failure ) {
-				setError( failure );
-			} finally {
-				setBusy( false );
-			}
-		}
-		if ( ! data ) {
-			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
+	/*
+	 * Where the model of this show and where its ways are chosen: at the virtual member of that role
+	 * in the team, whose page opens the section of this show (issues #589, #590). Nothing is changed
+	 * here, so that both places never show two editors for the same choice.
+	 */
+	function SetAt( { member, show, kind, label, none } ) {
+		if ( ! member ) {
+			return el( 'p', { className: 'anh-s-soft' }, none );
 		}
 		return el(
-			Fragment,
+			'p',
 			null,
-			error && el( Failure, { error } ),
-			data.hint ? el( 'p', { className: 'anh-s-soft' }, data.hint ) : null,
-			el( TextControl, { label: __( 'Search a model', 'autonewshost' ), value: search, onChange: setSearch, __nextHasNoMarginBottom: true } ),
-			el( api.WritingModelPicker, { data, field: 'model', connectionField: 'connection', search, label: __( 'Model for the texts of this show', 'autonewshost' ), none: __( 'As in the newsroom', 'autonewshost' ), onChange: changeTo } ),
-			el( api.WritingModelPicker, {
-				data,
-				field: 'fallback_model',
-				connectionField: 'fallback_connection',
-				search,
-				label: __( 'Model that stands in', 'autonewshost' ),
-				none: __( 'No model stands in', 'autonewshost' ),
-				onChange: changeTo,
-			} ),
-			data.own && el( 'p', { className: 'anh-s-soft' }, __( 'This newsroom has its own connection for writing: the first model comes from it, the model that stands in may come from another connection.', 'autonewshost' ) ),
-			! data.can.edit && el( 'p', { className: 'anh-s-soft' }, __( 'It can be changed by those who manage shows.', 'autonewshost' ) ),
-			data.models
-				.filter( ( group ) => ! group.ok )
-				.map( ( group ) => el( 'p', { key: group.id, className: 'anh-s-soft' }, group.label + ': ' + group.error ) ),
-			data.can.edit &&
-				el(
-					'div',
-					{ className: 'anh-r-actions' },
-					el( Button, { variant: 'primary', isBusy: busy, onClick: save }, __( 'Save the model', 'autonewshost' ) ),
-					el( Button, { variant: 'secondary', disabled: busy, onClick: () => setDraft( { connection: '', model: '', fallback_connection: '', fallback_model: '' } ) }, __( 'As in the newsroom', 'autonewshost' ) )
-				)
-		);
-	}
-
-	/* Which ways to a video this show goes, before the choice of its newsroom (issue #563). */
-	function ShowWays( { id } ) {
-		const loaded = useData( REST + '/' + id + '/wege' );
-		const [ changed, setChanged ] = useState( null );
-		const [ draft, setDraft ] = useState( null );
-		const [ busy, setBusy ] = useState( false );
-		const [ error, setError ] = useState( null );
-		const data = changed || loaded.data;
-		const chosen = draft || ( data ? data.chosen : [] );
-		function toggle( way ) {
-			setDraft( chosen.includes( way ) ? chosen.filter( ( each ) => each !== way ) : chosen.concat( [ way ] ) );
-		}
-		function move( position, step ) {
-			const next = chosen.slice();
-			const to = position + step;
-			if ( to < 0 || to >= next.length ) {
-				return;
-			}
-			next[ position ] = chosen[ to ];
-			next[ to ] = chosen[ position ];
-			setDraft( next );
-		}
-		async function save() {
-			setBusy( true );
-			setError( null );
-			try {
-				setChanged( await post( '/' + id + '/wege', { ways: chosen } ) );
-				setDraft( null );
-				notify( __( 'Saved.', 'autonewshost' ) );
-			} catch ( failure ) {
-				setError( failure );
-			} finally {
-				setBusy( false );
-			}
-		}
-		if ( ! data ) {
-			return loaded.error ? el( Failure, { error: loaded.error, retry: loaded.reload } ) : el( Loading );
-		}
-		const order = chosen.map( ( way ) => data.ways.find( ( each ) => each.id === way ) ).filter( Boolean );
-		return el(
-			Fragment,
-			null,
-			error && el( Failure, { error } ),
-			data.hint ? el( 'p', { className: 'anh-s-soft' }, data.hint ) : null,
-			data.ways.map( ( way ) =>
-				el(
-					'div',
-					{ key: way.id, className: 'anh-s-soft' },
-					el( CheckboxControl, {
-						label: way.label + ' · ' + ( 'paid' === way.cost ? __( 'costs money for every video', 'autonewshost' ) : __( 'costs nothing per video', 'autonewshost' ) ),
-						checked: chosen.includes( way.id ),
-						disabled: ! data.can_edit || ( 'paid' === way.cost && ! data.can_pay ),
-						onChange: () => toggle( way.id ),
-						__nextHasNoMarginBottom: true,
-					} ),
-					! way.available && way.reason ? el( 'p', { className: 'anh-s-soft' }, way.reason ) : null
-				)
-			),
-			order.length > 1 &&
-				el(
-					'ol',
-					{ className: 'anh-s-list' },
-					order.map( ( way, position ) =>
-						el(
-							'li',
-							{ key: way.id },
-							way.label,
-							' ',
-							el( Button, { variant: 'tertiary', disabled: ! data.can_edit || 0 === position, onClick: () => move( position, -1 ), 'aria-label': sprintf( __( 'Move %s up', 'autonewshost' ), way.label ) }, '↑' ),
-							el( Button, { variant: 'tertiary', disabled: ! data.can_edit || position === order.length - 1, onClick: () => move( position, 1 ), 'aria-label': sprintf( __( 'Move %s down', 'autonewshost' ), way.label ) }, '↓' )
-						)
-					)
-				),
-			data.can_edit &&
-				el(
-					'div',
-					{ className: 'anh-r-actions' },
-					el( Button, { variant: 'primary', isBusy: busy, onClick: save }, __( 'Save the ways', 'autonewshost' ) ),
-					el( Button, { variant: 'secondary', disabled: busy, onClick: () => setDraft( [] ) }, __( 'As in the newsroom', 'autonewshost' ) )
-				)
+			el( Button, { variant: 'secondary', href: link( 'redaktion', 'team', member, kind + '-' + show ) }, label )
 		);
 	}
 
@@ -1469,16 +1344,29 @@ audio.anh-s-media { background: none; }
 					)
 			),
 			show.can.produce && el( WhoMakes, { makes: show.makes } ),
-			// Both roles read here which model writes the texts and which ways the show goes.
+			// Both roles read here which model writes the texts and which ways the show goes; chosen
+			// are both at their member in the team (issues 589 and 590).
 			el(
 				Part,
 				{ title: __( 'Who writes the texts', 'autonewshost' ), state: show.writing ? show.writing.text : '' },
-				el( ShowWriting, { id: show.id } )
+				el( SetAt, {
+					member: show.writing ? show.writing.member : 0,
+					show: show.id,
+					kind: 'schreiben',
+					label: __( 'Change at the script editor', 'autonewshost' ),
+					none: __( 'This newsroom has no active member "Script editor": what "Connections" sets counts. Add the role in the team.', 'autonewshost' ),
+				} )
 			),
 			el(
 				Part,
 				{ title: __( 'How the videos are made', 'autonewshost' ), state: show.ways_state ? show.ways_state.text : '' },
-				el( ShowWays, { id: show.id } )
+				el( SetAt, {
+					member: show.ways_state ? show.ways_state.member : 0,
+					show: show.id,
+					kind: 'wege',
+					label: __( 'Change at the production', 'autonewshost' ),
+					none: __( 'This newsroom has no active member "Producer": the website\'s choice counts. Add the role in the team.', 'autonewshost' ),
+				} )
 			),
 			el( Episodes, props ),
 			el( Content, { ...props, formats: formats.data, format, newsroom: newsroom.data, newsrooms } ),
