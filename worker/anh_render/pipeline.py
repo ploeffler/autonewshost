@@ -250,10 +250,11 @@ def _match_voices(job, parts):
     speech.match(list(spoken.values()))
 
 
-def render(job, out, synthesize=None, progress=None, voices=None):
+def render(job, out, synthesize=None, progress=None, voices=None, cues_path=None):
     """Writes media, subtitles and result.json to ``out`` and returns the result.
 
     ``synthesize(text, wav_path)`` defaults to Piper with the voice of each presenter.
+    ``cues_path`` writes the cues with their speaker names for joining sections (#557).
     """
     def report(percent, message):
         if progress:
@@ -314,6 +315,8 @@ def render(job, out, synthesize=None, progress=None, voices=None):
             parted.sort(key=lambda cue: cue[0])
             shown = [cue[:3] for cue in parted]
             shown_names = {n: cue[3] for n, cue in enumerate(parted) if cue[3]}
+        if cues_path:
+            write_json(cues_path, {"cues": [[round(a, 3), round(b, 3), text] for a, b, text in subtitles.named(shown, shown_names)]})
         top = job.subtitle_position == "top" and not job.reel
         for kind, text in (("srt", subtitles.to_srt(shown, shown_names)), ("vtt", subtitles.to_vtt(shown, top, shown_names))):
             name = "subtitles." + kind
