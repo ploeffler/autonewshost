@@ -42,6 +42,9 @@ final class OpenHandsModelsTest extends TestCase {
         /** Status of every answer of the model search; 200 unless a test asks for a server without it. */
         private int $search_code = 200;
 
+        /** Whether OpenHands turns the start of a conversation down, as with a model it does not offer. */
+        private bool $refuse_start = false;
+
         private int $counter = 0;
 
         private float $credits = 5.0;
@@ -154,6 +157,10 @@ final class OpenHandsModelsTest extends TestCase {
         }
 
         private function create( array $args ): array {
+                if ( $this->refuse_start ) {
+                        $this->bodies[] = (array) json_decode( (string) ( $args['body'] ?? '' ), true );
+                        return $this->body( array( 'detail' => 'This model is not available for this account.' ), 422 );
+                }
                 $body            = json_decode( (string) ( $args['body'] ?? '' ), true );
                 $this->bodies[]  = (array) $body;
                 $id              = 'conv-' . ( 1 + count( $this->bodies ) );
@@ -410,6 +417,26 @@ final class OpenHandsModelsTest extends TestCase {
                 $this->assertCount( 1, $this->bodies, 'no second conversation while a task waits' );
                 $this->assertSame( array(), $this->deleted );
                 $this->assertSame( 'conv-2', $driver->conversation_id_of( OpenHands::SLOT_WRITE ) );
+        }
+
+        public function test_a_refused_model_leaves_the_old_conversation_and_needs_no_new_sandbox(): void {
+                $this->answers['conv-2'] = array( '{"ok":true}' );
+                $driver                  = $this->provider();
+                $driver->for_slot( OpenHands::SLOT_WRITE )->with_model( 'openhands/paid-b' )->complete( 'system', 'Erste', array( 'type' => 'object' ) );
+                $this->refuse_start = true;
+
+                try {
+                        $driver->for_slot( OpenHands::SLOT_WRITE )->with_model( 'openhands/paid-c' )->complete( 'system', 'Zweite', array( 'type' => 'object' ) );
+                        $this->fail( 'A model that OpenHands turns down must end in an exception.' );
+                } catch ( AiException $e ) {
+                        $this->assertStringContainsString( 'did not start the conversation with the model openhands/paid-c', $e->getMessage() );
+                        $this->assertStringContainsString( 'not available for this account', $e->getMessage(), 'the reason of OpenHands comes with it' );
+                }
+
+                $this->assertSame( array(), $this->deleted, 'the old conversation stays' );
+                $this->assertSame( 'conv-2', $driver->conversation_id_of( OpenHands::SLOT_WRITE ) );
+                $sandboxes = array_filter( $this->calls, static fn( array $call ): bool => str_contains( $call['url'], '/api/v1/sandboxes' ) && 'POST' === $call['method'] );
+                $this->assertSame( array(), array_values( $sandboxes ), 'a model of the task does not cost a new sandbox' );
         }
 
         public function test_a_paid_model_without_credit_is_refused_before_a_conversation_starts(): void {

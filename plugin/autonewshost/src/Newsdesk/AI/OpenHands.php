@@ -1401,6 +1401,11 @@ final class OpenHands extends Base {
 		try {
 			return $this->renew( $slot );
 		} catch ( AiException $e ) {
+			if ( $this->slot_model( $slot ) !== trim( (string) $this->setting( 'llm_model' ) ) ) {
+				// A model of the task that OpenHands refuses (#590): a new sandbox would refuse it
+				// too and cost a start, so the task goes on to its fallback (see Api\Ai).
+				throw $e;
+			}
 			$fresh = $this->initialize();
 			return self::SLOT_CHECK === $slot ? (string) $fresh['conversation_id'] : $this->create_conversation( (string) $fresh['sandbox_id'], $slot );
 		}
