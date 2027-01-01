@@ -63,7 +63,8 @@ final class JobFactory {
 				'text'     => $s->text,
 				'event_id' => $s->event_id,
 				'scene'    => Scenes::of( $s, $breaking, $script->is_talk(), count( $cast ) > 1, $this->has_picture( $s->event_id ), $script->is_discussion() ),
-			) + ( '' === $insert ? array() : array( 'insert' => $insert ) ),
+			) + ( '' === $insert ? array() : array( 'insert' => $insert ) )
+				+ ( $s->data ? array( 'data' => $s->data ) : array() ),
 			$script->segments,
 			Scenes::inserts( $script->segments, $type )
 		);

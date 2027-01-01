@@ -10,7 +10,9 @@ from anh_render import RenderError, disclosure
 VERSION = 1
 FORMATS = ("video", "audio")
 ORIENTATIONS = ("landscape", "portrait")
-SEGMENT_TYPES = ("intro", "alert", "headlines", "story", "recap", "outro")
+# A block of a source outside the newsdesk, such as the weather report, brings its values in
+# "data"; the card draws them, see weather.py.
+SEGMENT_TYPES = ("intro", "alert", "headlines", "story", "recap", "outro", "weather")
 # Installed by install.py. The lists match plugin/autonewshost/src/I18n/Voices.php.
 VOICES = {"de": "de_DE-thorsten-medium", "en": "en_US-joe-medium"}
 # Fetched by "install.py <language>".
@@ -66,6 +68,10 @@ MAX_VIDEO_BYTES = 1024 * 1024 * 1024
 MAX_VIDEO_SECONDS = 1800
 MAX_VOLUME = 150
 MAX_CUES = 2000
+MAX_WEATHER_PLACES = 12
+MAX_WEATHER_DAYS = 5
+# The symbols weather.py can draw, as plugin/autonewshost/src/Weather/Symbols.php names them.
+WEATHER_SYMBOLS = ("clear", "partly", "cloudy", "overcast", "rain", "showers", "snow", "thunder")
 
 _FILE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.(png|jpe?g|webp)", re.I)
 _AUDIO = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}\.wav", re.I)
@@ -115,6 +121,8 @@ class Segment:
     insert: str = ""
     # The finished sound of the text, 16 bit PCM WAV; None: Piper speaks it.
     audio: Path | None = None
+    # Only a weather block: what the card shows, checked by _weather().
+    weather: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -246,6 +254,68 @@ def _number(value, name):
     if type(value) is not int or value < 0:
         raise RenderError(f"{name} must be a whole number of 0 or more.")
     return value
+
+
+def _real(value, name, low, high):
+    """A measured value the card prints; a missing one stays None."""
+    if value is None:
+        return None
+    if type(value) not in (int, float) or not low <= value <= high:
+        raise RenderError(f"{name} must be a number between {low} and {high}.")
+    return float(value)
+
+
+def _weather(value, name):
+    """The values of a weather block: what the card shows, and nothing it could draw harm with."""
+    data = _object(value, name)
+    kind = _choice(data.get("kind"), f"{name}: kind", ("map", "days"))
+    found = {
+        "kind": kind,
+        # The service that answered, as the plugin got it: the card names it, it cannot be switched off.
+        "service": _text(data.get("service"), f"{name}: service", 60, required=True),
+        "attribution": _text(data.get("attribution"), f"{name}: attribution", 200, required=True),
+        "updated": _text(data.get("updated"), f"{name}: updated", 40),
+        "places": [],
+        "days": [],
+    }
+    places = data.get("places") or []
+    if not isinstance(places, list) or len(places) > MAX_WEATHER_PLACES:
+        raise RenderError(f"{name}: places must be a list of at most {MAX_WEATHER_PLACES} entries.")
+    for number, place in enumerate(places, 1):
+        place = _object(place, f"{name}: place {number}")
+        found["places"].append({
+            "name": _text(place.get("name"), f"{name}: place {number}: name", 60, required=True),
+            # Where the dot goes on the map, 0 to 1 of its width and height.
+            "x": _real(place.get("x"), f"{name}: place {number}: x", 0, 1),
+            "y": _real(place.get("y"), f"{name}: place {number}: y", 0, 1),
+            "temp": _real(place.get("temp"), f"{name}: place {number}: temp", -80, 60),
+            "tmin": _real(place.get("tmin"), f"{name}: place {number}: tmin", -80, 60),
+            "tmax": _real(place.get("tmax"), f"{name}: place {number}: tmax", -80, 60),
+            "wind": _real(place.get("wind"), f"{name}: place {number}: wind", 0, 400),
+            "gust": _real(place.get("gust"), f"{name}: place {number}: gust", 0, 400),
+            "rain": _real(place.get("rain"), f"{name}: place {number}: rain", 0, 500),
+            "symbol": _choice(place.get("symbol"), f"{name}: place {number}: symbol", WEATHER_SYMBOLS),
+        })
+    days = data.get("days") or []
+    if not isinstance(days, list) or len(days) > MAX_WEATHER_DAYS:
+        raise RenderError(f"{name}: days must be a list of at most {MAX_WEATHER_DAYS} entries.")
+    for number, day in enumerate(days, 1):
+        day = _object(day, f"{name}: day {number}")
+        found["days"].append({
+            "label": _text(day.get("label"), f"{name}: day {number}: label", 20, required=True),
+            "date": _text(day.get("date"), f"{name}: day {number}: date", 10),
+            "symbol": _choice(day.get("symbol"), f"{name}: day {number}: symbol", WEATHER_SYMBOLS),
+            "tmax": _real(day.get("tmax"), f"{name}: day {number}: tmax", -80, 60),
+            "tmin": _real(day.get("tmin"), f"{name}: day {number}: tmin", -80, 60),
+            "rain": _real(day.get("rain"), f"{name}: day {number}: rain", 0, 500),
+            "wind": _real(day.get("wind"), f"{name}: day {number}: wind", 0, 400),
+            "gust": _real(day.get("gust"), f"{name}: day {number}: gust", 0, 400),
+        })
+    if "map" == kind and not found["places"]:
+        raise RenderError(f"{name}: a map needs at least one place.")
+    if "days" == kind and not found["days"]:
+        raise RenderError(f"{name}: a board of days needs at least one day.")
+    return found
 
 
 def _sources(value):
@@ -409,6 +479,7 @@ def parse(data, base):
             continue
         if entry.get("type") not in SEGMENT_TYPES:
             raise RenderError(f"segment {number}: unknown type.")
+        weather = _weather(entry.get("data"), f"segment {number}: data") if entry["type"] == "weather" else None
         event_id = _number(entry.get("event_id", 0), f"segment {number}: event_id")
         publishers, first_title = sources.get(event_id, ((), "")) if event_id else ((), "")
         segments.append(Segment(
@@ -423,6 +494,7 @@ def parse(data, base):
             # Only an ornament, so an unknown one is left out.
             insert=entry.get("insert") if entry.get("insert") in INSERTS else "",
             audio=_asset(entry.get("audio"), f"segment {number}: audio", base, _AUDIO, "WAV", MAX_AUDIO_BYTES),
+            weather=weather,
         ))
         if segments[-1].presenter >= len(presenters):
             raise RenderError(f"segment {number}: there is no such presenter.")
