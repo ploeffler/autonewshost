@@ -10,6 +10,8 @@
  * this page uses are handed in, so that the area keeps them in one place:
  *
  *   window.anhStudioSeite.Page( { AREA, REST, Page, Part, Action, useAction, post, options, HAS_FAL } )
+ *     gives { StudioPage, Studios, Assistent }: the page of one studio, the list of all studios and
+ *     the assistant, all three routed by sendungen.js.
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useState } = wp.element;
@@ -359,7 +361,7 @@
 			);
 		}
 
-		return StudioPage;
+		return { StudioPage, Studios, Assistent };
 	}
 
 	window.anhStudioSeite = { Page: page };
