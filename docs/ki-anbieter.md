@@ -6,6 +6,7 @@ AutoNewsHost braucht für das Prüfen der Meldungen und das Schreiben der Sprech
 - **Abo:** Ein Abo ist bei keinem dieser Anbieter nötig. Unter *Abo* steht, welches Guthaben für die Schnittstelle (API) manche Abos je Monat enthalten.
 - **Stand:** Jede Angabe nennt ihre offizielle Quelle und den Tag, an dem sie dort nachgesehen wurde. Was sich dort nicht belegen ließ, steht als „nicht bestätigt“ da. Es gilt immer, was der Anbieter auf seiner Seite nennt.
 - **Tageslimit:** Kostenpflichtige KI läuft in AutoNewsHost nur mit einem Tageslimit an der Verbindung.
+- **Modelle:** Die Liste holt AutoNewsHost bei jeder eingeschalteten Verbindung selbst und behält sie einen Tag lang. Bei OpenHands fragt es die Modelle des Kontos ab; was dort als frei gilt, steht als kostenlos da, alle anderen Modelle kosten Guthaben. Auf einem eigenen Server gibt es keine freien Modelle. Eine Sendung darf ein Modell wählen, das von dem der Verbindung abweicht; der Text entsteht dann in einer eigenen Unterhaltung „Schreiben“.
 
 Welche Daten ein Anbieter bekommt, steht in [datenschutz.md](datenschutz.md).
 
