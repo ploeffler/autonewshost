@@ -171,7 +171,9 @@ a.anh-b-tile:hover { border-color: var(--field); }
 	const who = ( cell ) => ( cell.group ? cell.names || [] : [ cell.left, cell.right ] ).filter( Boolean ).join( ' + ' );
 	/* Whether more than one person is in the picture: two presenters, or the group of a discussion. */
 	const several = ( cell ) => Boolean( cell.partner || cell.group );
-	const label = ( cell ) => ( several( cell ) ? who( cell ) + ': ' : '' ) + scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
+	const what = ( cell ) => scenes[ cell.scene ] + ', ' + shapes[ cell.format ];
+	/* A group has its own heading with all names, so its tile leaves them out. */
+	const label = ( cell ) => ( cell.group ? '' : several( cell ) ? who( cell ) + ': ' : '' ) + what( cell );
 	/* Whether the people who are shown agree; with two or more all of them have to. */
 	const agree = ( cell ) => cell.group
 		? __( 'I may use this picture, and all people shown agree.', 'autonewshost' )
@@ -959,7 +961,7 @@ a.anh-b-tile:hover { border-color: var(--field); }
 			Fragment,
 			null,
 			el( Header, {
-				title: cell.partner ? label( cell ) : person.name + ': ' + label( cell ),
+				title: ( several( cell ) ? who( cell ) : person.name ) + ': ' + what( cell ),
 				/* translators: %s: name of a show. */
 				back: { href: link( AREA, show.id ), label: sprintf( __( 'All start pictures of “%s”', 'autonewshost' ), show.title ) },
 			} ),
