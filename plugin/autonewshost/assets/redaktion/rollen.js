@@ -271,6 +271,33 @@
 			: one.label + ' · ' + __( 'price unknown', 'autonewshost' );
 	}
 
+	/* What one episode of this show would cost with the model that counts (issue #589, point 2). */
+	function estimateText( estimate ) {
+		return estimate.ok
+			? sprintf(
+					/* translators: %s: amount in US dollars. */
+					__( 'Estimated cost of one episode: %s US dollars', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 )
+			  )
+			: sprintf(
+					/* translators: %1$s: amount in US dollars, %2$s: reason. */
+					__( 'Estimated cost of one episode: %1$s US dollars, but not possible: %2$s', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 ),
+					estimate.reason
+			  );
+	}
+
+	/* How long one section of the video may be with the model that counts. */
+	function limitText( limit ) {
+		return limit.known
+			? sprintf(
+					/* translators: %d: seconds. */
+					__( 'Length limit per section: %d seconds', 'autonewshost' ),
+					limit.seconds
+			  )
+			: __( 'Length limit per section: unknown', 'autonewshost' );
+	}
+
 	/*
 	 * The model of one way and its picture size (issue #589). What counts is always read; the choice
 	 * offers only models whose price an administrator confirmed, so that a video never starts on a
