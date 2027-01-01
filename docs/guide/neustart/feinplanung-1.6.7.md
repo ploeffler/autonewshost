@@ -57,7 +57,7 @@ HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45
 | SB-A | `src/Render/Sandbox/`, `src/Newsdesk/Admin/ConnectionsPage.php`, `uninstall.php`, `docs/sandbox.md` |
 | OM-A | `src/Show/Formats.php`, `src/Selection/`, `src/Script/`, `src/Approval/`, `src/Rest/Sendungen*.php`, `src/Plugin.php` |
 | IM-A | `assets/redaktion/studio-assistent.js`, `bild-import.js`, `src/Import/` |
-| SP-A | neu `src/Saying/`, neu `assets/show-formats/saying.json`, neu `assets/redaktion/spruch.js`, `worker/` |
+| SP-A | neu `src/Saying/` (Sammlung, Quellen, Auswahl, Regeln, Import, Sprechtext, `Api.php`, `Module.php`), neu `assets/show-formats/saying.json`, neu `assets/redaktion/spruch.js` samt deutscher JSON, `worker/`, Tests `tests/unit/Saying/`, `tests/integration/Saying/`, `tests/integration/Rest/SpruchTest.php` |
 | PR-A | `assets/redaktion/rollen.js`, `sendungen.js`, `src/Rest/Produktion.php`, `Schreiben.php`, `Sendungen*.php`, `src/Render/Core/Ways.php`, `src/Ai/Writing.php`, `src/Newsroom/` |
 | OH-C | `src/Newsdesk/AI/OpenHands.php`, `OpenHandsConversations.php`, `docs/ki-anbieter.md` |
 | RP-A | `src/Studio/`, `src/Startbild/Prompts.php`, `assets/redaktion/studio-seite.js`, `studio-vorschau.js`, `assets/studio-layout.json` |
@@ -68,6 +68,7 @@ HV-A baut laut #596 auf dem Clip ohne Meldungen auf. Das ist hier OM-A (Welle 45
 | TB-A, SF-A | allein in ihrer Welle; Dateien vor dem Start festlegen |
 
 - **`src/Plugin.php`:** OM-A trägt die Module der drei neuen Sendungstypen schon ein (mit Prüfung, ob die Klasse da ist). SP-A, WE-A und HV-A ändern die Datei nicht.
+- **Gemeinsame Dateien der neuen Sendungstypen:** `tests/unit/Show/FormatsTest.php` prüft jede ausgelieferte Formatdatei. Ein Typ mit eigener Stoffquelle meldet seine Quelle dort an; SP-A hat das für `saying.json` getan, WE-A und HV-A ergänzen ihre Quelle in derselben Prüfung. Die Kostenstelle eines neuen Typs braucht einen Namen in `assets/redaktion/auswertung.js` samt deutscher JSON; SP-A hat `saying_writing` dort eingetragen.
 - **`worker/anh_render/pipeline.py`:** Braucht DK-A eine Änderung darin, wartet sie auf den Merge von WE-A.
 - **`src/Newsdesk/AI/`:** Braucht SP-A für fortune eine Änderung darin, wartet sie auf den Merge von OH-C.
 - `.pot`, `.po`, `.mo`, `readme.txt`, `docs/rest.md` und `docs/datenschutz.md` ändert nur X-A. Jede Zeile nennt ihre Texte im PR unter „Doku“ und ergänzt die deutschen JSON-Dateien ihrer eigenen Skripte sofort.
