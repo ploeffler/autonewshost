@@ -1638,6 +1638,8 @@
 				member.can.edit && presenter && el( PersonStyle, { member, onSaved: setChanged } ),
 				// From stimme.js.
 				api.VoiceSettings && el( api.VoiceSettings, { member, onSaved: setChanged } ),
+				// From rollen.js: with which model the texts of the newsroom and of each show are written.
+				api.ScriptWriting && el( api.ScriptWriting, { member } ),
 				// From rollen.js: with which ways the videos of the newsroom are made.
 				api.ProductionWays && el( api.ProductionWays, { member } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),

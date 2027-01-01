@@ -555,8 +555,9 @@
 		const [ choice, setChoice ] = useState( stored( show ) );
 		const dirty = [ 'connection', 'model', 'fallback_connection', 'fallback_model' ].some( ( field ) => ( choice[ field ] || '' ) !== ( stored( show )[ field ] || '' ) );
 		const changeTo = ( change ) => setChoice( { ...choice, ...change } );
-		// The lists of models come with the card of the newsroom, once for the whole page.
-		const card = { ...data, chosen: choice };
+		// The lists of models come with the card of the newsroom, once for the whole page; whether this
+		// show may be changed is its own right, not the right to manage the staff of the newsroom.
+		const card = { ...data, chosen: choice, can: { ...data.can, edit: show.can.edit } };
 
 		const save = () =>
 			action.run( async () => {
