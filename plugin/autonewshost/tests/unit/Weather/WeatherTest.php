@@ -279,7 +279,10 @@ final class WeatherTest extends TestCase {
 		$this->assertSame( 1, $failing->calls );
 		$this->assertSame( 1, $met->calls );
 		$this->assertSame( MetNorway::NAME, $forecast->service );
-		$this->assertNull( $forecast->today( new \DateTimeImmutable( '2027-01-01T12:00:00Z' ) )['gust'] );
+		$today = $forecast->today( new \DateTimeImmutable( '2027-01-01T12:00:00Z' ) );
+		$this->assertIsArray( $today );
+		$this->assertArrayHasKey( 'gust', $today );
+		$this->assertNull( $today['gust'] );
 	}
 
 	/**
@@ -287,7 +290,11 @@ final class WeatherTest extends TestCase {
 	 */
 	public function test_an_answer_within_its_validity_is_not_asked_again(): void {
 		$store = array();
-		Functions\when( 'get_transient' )->alias( static fn( string $key ) => $store[ $key ] ?? false );
+		Functions\when( 'get_transient' )->alias(
+			static function ( string $key ) use ( &$store ) {
+				return $store[ $key ] ?? false;
+			}
+		);
 		Functions\when( 'set_transient' )->alias(
 			static function ( string $key, $value ) use ( &$store ): bool {
 				$store[ $key ] = $value;
