@@ -511,7 +511,7 @@ final class Sendungen extends Controller {
 	 * newsroom, or the page "Connections".
 	 *
 	 * @param array<string,mixed> $show Show.
-	 * @return array{own:bool,model:string,source:string,text:string}
+	 * @return array{own:bool,model:string,source:string,text:string,member:int}
 	 */
 	private static function writing_state( array $show ): array {
 		$choice = WritingModel::chosen( $show );
@@ -532,6 +532,8 @@ final class Sendungen extends Controller {
 			'model'  => $model,
 			'source' => $source,
 			'text'   => $text,
+			// Where the model is chosen now: at the member "Script editor" of this newsroom (issue #590).
+			'member' => WritingModel::member_id( (int) ( $show['newsroom_id'] ?? 0 ) ),
 		);
 	}
 
@@ -539,19 +541,23 @@ final class Sendungen extends Controller {
 	 * Which ways this show goes, for the line at its card.
 	 *
 	 * @param array<string,mixed> $show Show.
-	 * @return array{own:bool,text:string}
+	 * @return array{own:bool,text:string,member:int}
 	 */
 	private static function ways_state( array $show ): array {
 		$own = Ways::of_show( (int) $show['id'] );
+		// Where the ways are chosen now: at the member "Producer" of this newsroom (issue #589).
+		$member = Ways::member_id( (int) ( $show['newsroom_id'] ?? 0 ) );
 		if ( ! $own ) {
 			return array(
-				'own'  => false,
-				'text' => __( 'As in the newsroom', 'autonewshost' ),
+				'own'    => false,
+				'text'   => __( 'As in the newsroom', 'autonewshost' ),
+				'member' => $member,
 			);
 		}
 		return array(
-			'own'  => true,
-			'text' => implode( ', ', array_map( array( self::class, 'way_label' ), $own ) ),
+			'own'    => true,
+			'text'   => implode( ', ', array_map( array( self::class, 'way_label' ), $own ) ),
+			'member' => $member,
 		);
 	}
 
@@ -606,7 +612,7 @@ final class Sendungen extends Controller {
 			'newsroom'        => $newsroom,
 			'newsroom_choice' => WritingModel::of_newsroom( $newsroom ),
 			'effective'       => WritingModel::chosen( $show ),
-			'hint'            => WritingModel::hint( $newsroom ),
+			'hint'            => WritingModel::hint( $newsroom, (int) $show['id'] ),
 		) + WritingModel::card( $choice, $newsroom, current_user_can( 'manage_options' ), Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ), $refresh );
 	}
 
@@ -685,7 +691,7 @@ final class Sendungen extends Controller {
 			'chosen'          => $chosen,
 			'newsroom_choice' => Ways::of_newsroom( $newsroom ),
 			'effective'       => Ways::chosen( $show ),
-			'hint'            => Ways::hint( $newsroom ),
+			'hint'            => Ways::hint( $newsroom, (int) $show['id'] ),
 			'ways'            => $ways,
 			'can_edit'        => Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
 			'can_pay'         => current_user_can( 'manage_options' ),

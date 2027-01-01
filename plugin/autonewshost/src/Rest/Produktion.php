@@ -20,6 +20,7 @@ use Autonewshost\Render\Local\LocalRenderer;
 use Autonewshost\Render\OpenHands\Renderer as OpenHandsRenderer;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -98,11 +99,46 @@ final class Produktion extends Controller {
 			'chosen'   => $chosen,
 			'ways'     => $ways,
 			'hint'     => Ways::hint( $newsroom ),
+			'shows'    => self::shows( $actor, $newsroom ),
 			'can'      => array(
 				'edit' => Matrix::allowed( $actor, Capabilities::MANAGE_STAFF, $newsroom ),
 				'pay'  => current_user_can( 'manage_options' ),
 			),
 		);
+	}
+
+	/**
+	 * The shows of this newsroom with the ways each one goes, for the accordion per show (issue #589):
+	 * everything is here, so that the page needs one request. The choice of a show is changed with the
+	 * route of that show, which asks for the right to manage shows (Sendungen::ways_save).
+	 *
+	 * @param Actor $actor    Who asks.
+	 * @param int   $newsroom Newsroom id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function shows( Actor $actor, int $newsroom ): array {
+		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
+		$may_pay  = current_user_can( 'manage_options' );
+		$shows    = array();
+		foreach ( Repository::shows( $newsroom ) as $id ) {
+			$show = Template::get( $id );
+			if ( ! $show ) {
+				continue;
+			}
+			$shows[] = array(
+				'id'        => $id,
+				'title'     => (string) $show['title'],
+				'active'    => (bool) ( $show['active'] ?? false ),
+				'chosen'    => Ways::of_show( $id ),
+				'effective' => Ways::chosen( $show ),
+				'hint'      => Ways::hint( $newsroom, $id ),
+				'can'       => array(
+					'edit' => $may_edit,
+					'pay'  => $may_pay,
+				),
+			);
+		}
+		return $shows;
 	}
 
 	/**
