@@ -7,6 +7,8 @@
 
 use Autonewshost\Anchor\TestVideo;
 use Autonewshost\Anchor\Lora;
+use Autonewshost\Anchor\OutfitAssistant;
+use Autonewshost\Anchor\Wardrobe;
 use Autonewshost\Anchor\Wizard;
 use Autonewshost\Data\Jobs;
 use Autonewshost\Einladung\Store;
@@ -571,7 +573,7 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos();
+		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos() + self::wardrobe_cases();
 	}
 
 	/**
@@ -724,6 +726,61 @@ class RouteRightsTest extends RestCase {
 	}
 
 	/**
+	 * Routes of the wardrobe and of the outfit assistant, with a person that has a picture, a
+	 * picture of clothes, an outfit and a failed order.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function wardrobe_cases(): array {
+		$base  = '/redaktion/anchor/garderobe/(?P<member>\d+)';
+		$url   = '/redaktion/anchor/garderobe/{member}';
+		$cases = array(
+			"GET $base"                              => array( 'url' => $url ),
+			"POST $base/hochladen"                   => array(
+				'url'   => "$url/hochladen",
+				'body'  => array( 'confirmed' => true ),
+				'files' => true,
+			),
+			"DELETE $base/vorlage/(?P<file>\d+)"     => array( 'url' => "$url/vorlage/{template}" ),
+			"POST $base/beschreiben"                 => array(
+				'url'  => "$url/beschreiben",
+				'body' => array( 'template' => '{template}' ),
+			),
+			"POST $base/preis"                       => array(
+				'url'  => "$url/preis",
+				'body' => array(
+					'template'    => '{template}',
+					'description' => 'a grey suit',
+				),
+			),
+			"POST $base/bild"                        => array(
+				'url'  => "$url/bild",
+				'body' => array(
+					'id'          => '88888888-2222-4333-8444-555555555555',
+					'template'    => '{template}',
+					'description' => 'a grey suit',
+					'usd'         => '{usd}',
+				),
+			),
+			"POST $base/bild/(?P<job>[0-9a-f-]{36})" => array( 'url' => "$url/bild/{job}" ),
+			"POST $base/speichern"                   => array(
+				'url'  => "$url/speichern",
+				'body' => array(
+					'name'        => 'Geheim Anzug',
+					'description' => 'a grey suit',
+					'occasion'    => 'alltag',
+				),
+			),
+			"POST $base/regeln"                      => array(
+				'url'  => "$url/regeln",
+				'body' => array( 'rules' => 'Geheim rules' ),
+			),
+			"DELETE $base/eintrag/(?P<entry>[0-9a-f-]{36})" => array( 'url' => "$url/eintrag/{outfit}" ),
+		);
+		return array_map( static fn( array $spec ): array => $spec + array( 'wardrobe' => true ), $cases );
+	}
+
+	/**
 	 * A draft in the newsroom "home" with everything the routes need.
 	 */
 	private function anchor(): void {
@@ -780,6 +837,65 @@ class RouteRightsTest extends RestCase {
 			)
 		);
 		TestVideo::run( $id );
+	}
+
+	/**
+	 * A person with a picture and a picture of clothes, an outfit in the wardrobe and an order whose
+	 * picture could not be stored; the price of an outfit is noted for the body of a case.
+	 */
+	private function wardrobe(): void {
+		$this->connect_fal();
+		ImageMaker::save_limits( '1', '2' );
+		$actor = Actor::real( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Repository::save_staff(
+			array(
+				'id'     => $this->ids['member'],
+				'images' => array( (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' ) ),
+			)
+		);
+		$member                = Repository::member( $this->ids['member'] );
+		$this->ids['template'] = (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		update_post_meta( $this->ids['template'], OutfitAssistant::TEMPLATE, $this->ids['member'] );
+		$outfit = Wardrobe::add(
+			$member,
+			array(
+				'name'        => 'Geheim Anzug',
+				'description' => 'a grey suit',
+				'occasion'    => 'alltag',
+				'shows'       => array(),
+				'image'       => 0,
+				'source'      => 0,
+			)
+		);
+		$this->assertIsArray( $outfit );
+		$this->ids['outfit'] = $outfit['id'];
+		$price               = OutfitAssistant::price(
+			$member,
+			array(
+				'template'    => $this->ids['template'],
+				'description' => 'a grey suit',
+			)
+		);
+		$this->assertIsArray( $price );
+		$this->assertIsFloat( $price['usd'] );
+		$this->ids['usd']               = $price['usd'];
+		$this->ids['job']               = wp_generate_uuid4();
+		$this->answers['files/new.png'] = array( 500, '' );
+		$this->assertIsArray(
+			OutfitAssistant::order(
+				$actor,
+				$member,
+				array(
+					'id'          => $this->ids['job'],
+					'template'    => $this->ids['template'],
+					'description' => 'a grey suit',
+					'usd'         => $price['usd'],
+				)
+			)
+		);
+		for ( $i = 0; $i < 4; $i++ ) {
+			ImageMaker::run( $this->ids['job'] );
+		}
 	}
 
 	/**
@@ -1194,6 +1310,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
+		}
+		if ( ! empty( $case['wardrobe'] ) ) {
+			$this->wardrobe();
 		}
 		if ( ! empty( $case['lora'] ) ) {
 			$this->connect_sources();

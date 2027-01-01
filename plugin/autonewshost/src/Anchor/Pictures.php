@@ -67,7 +67,9 @@ final class Pictures {
 		foreach ( Repository::member( $draft['member_id'] )->images ?? array() as $image ) {
 			$all += array( $image => 'member' );
 		}
-		$all = array_filter( $all, 'wp_attachment_is_image', ARRAY_FILTER_USE_KEY );
+		// Outfits of the wardrobe are pictures of the person, so a show can wear one of them.
+		$all += Wardrobe::pictures( (int) $draft['member_id'] );
+		$all  = array_filter( $all, 'wp_attachment_is_image', ARRAY_FILTER_USE_KEY );
 		krsort( $all );
 		return $all;
 	}
@@ -342,7 +344,7 @@ final class Pictures {
 	 * @param Actor  $actor Author.
 	 * @return int|\WP_Error Attachment.
 	 */
-	private static function store( string $path, string $name, string $title, Actor $actor ) {
+	public static function store( string $path, string $name, string $title, Actor $actor ) {
 		Media::load_admin();
 		$image = media_handle_sideload(
 			array(
@@ -460,7 +462,7 @@ final class Pictures {
 	 *
 	 * @param int $image Attachment.
 	 */
-	private static function format_of( int $image ): string {
+	public static function format_of( int $image ): string {
 		$meta  = wp_get_attachment_metadata( $image );
 		$share = empty( $meta['width'] ) || empty( $meta['height'] ) ? 16 / 9 : $meta['width'] / $meta['height'];
 		$best  = 'landscape';
