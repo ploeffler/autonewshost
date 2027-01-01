@@ -96,40 +96,21 @@ final class Prepare {
 	}
 
 	/**
-	 * Does all steps and waits in between, for browsers without scripts.
+	 * Does at most one step before an order and never waits, throws or keeps the order back:
+	 * what is not ready is set up by the order itself, as it was before there was anything to
+	 * prepare. Only a run that somebody started by a click goes on step by step.
 	 *
 	 * @param Preparable $driver Provider.
-	 * @return array{state:string,since:int,note:string,text:string,running:bool,failed:bool,until:int} See view().
 	 */
-	public static function run( Preparable $driver ): array {
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( self::TOTAL + 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,Squiz.PHP.DiscouragedFunctions.Discouraged -- waits for a provider.
-		}
-		self::begin( $driver );
-		$view = self::view( $driver );
-		while ( Prep::PREPARING === $view['state'] && time() < $view['until'] ) {
-			sleep( 3 );
-			$view = self::advance( $driver );
-		}
-		return $view;
-	}
-
-	/**
-	 * Builds a template that is out of date anew, before the next order uses it. One that is
-	 * missing costs nothing: the order sets it up as before.
-	 *
-	 * @param Preparable $driver Provider.
-	 * @throws RenderException If it stays out of date.
-	 */
-	public static function refresh( Preparable $driver ): void {
-		if ( Prep::STALE !== $driver->prepared()->state ) {
-			return;
-		}
-		self::begin( $driver, true );
-		$view = self::run( $driver );
-		if ( Prep::READY !== $view['state'] ) {
-			/* translators: %s: reason */
-			throw new RenderException( esc_html( sprintf( __( 'The sandbox could not be built anew: %s', 'autonewshost' ), $view['text'] ) ) );
+	public static function catch_up( Preparable $driver ): void {
+		try {
+			if ( Prep::STALE !== $driver->prepared()->state ) {
+				return;
+			}
+			self::begin( $driver, true );
+			self::advance( $driver );
+		} catch ( \Throwable $ignored ) {
+			unset( $ignored ); // An order never fails because preparing did.
 		}
 	}
 

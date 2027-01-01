@@ -79,7 +79,11 @@ Wer nicht auf den ersten Auftrag warten will, richtet die Sandbox vorher ein: in
 - **Entfernen** löscht nur, was dieses Plugin angelegt hat: Umgebung, Agent, Vorlage und die vorgewärmte Sandbox. Was Menschen dort selbst gebaut haben, bleibt.
 - **Probelauf** schickt einen festen Befehl durch die Sandbox: `install.py`, dann FFmpeg mit `drawtext`, libx264 und aac, die Schrift, die Stimme (piper) und die KI-Kennzeichnung in Bild und Metadaten. Er geht durch `Sandbox`, also gelten Grenzen und Kostenzählung; er steht als `sandbox_probe` in der Verbrauchsliste.
 
-Der Zustand steht an der Einstellung und in der Liste der Videowege: nicht initialisiert, wird eingerichtet, bereit seit …, veraltet, fehlgeschlagen mit Grund. „Veraltet“ heißt: Modell, Skript, Pakete oder Verbindung haben sich geändert. Der nächste Auftrag baut dann neu auf, bevor er startet.
+Kein Klick lässt eine Seite warten: ein Klick macht einen kurzen Schritt, und die Seite fragt den nächsten selbst an, bis der Lauf fertig ist. Solange etwas läuft, steht an den Knöpfen „Weiter“ (und ein zweiter Klick oder ein Neuladen setzt fort, statt neu zu beginnen). Der Probelauf läuft genauso in Schritten: der erste Schritt startet den Auftrag, die nächsten fragen seinen Zustand ab, holen das Ergebnis und prüfen es. So bleibt keine Sitzung offen, wenn ein Aufruf abbricht.
+
+Der Zustand steht an der Einstellung und in der Liste der Videowege: nicht initialisiert, wird eingerichtet, bereit seit …, veraltet, fehlgeschlagen mit Grund. „Veraltet“ heißt: Modell, Skript, Pakete oder Verbindung haben sich geändert. Die Signatur der Render-Skripte kommt über den Inhalt, nicht über die Änderungszeit: ein Update, das nur die Zeit der Dateien mitbringt, macht nichts veraltet.
+
+Ein Auftrag scheitert nie an der Vorbereitung und wartet nie darauf. Ist etwas veraltet, macht er höchstens einen Schritt in Richtung Neuaufbau und startet dann; gelingt der Neuaufbau nicht, läuft die Folge wie früher ohne Vorlage, und der Grund steht an der Einstellung.
 
 Ohne Initialisieren ändert sich nichts: der erste Auftrag richtet weiterhin selbst ein, was er braucht. Fehlt beim Anbieter später eines der Objekte (etwa nach einer Aufräumaktion dort), legt der Auftrag es einmal neu an und öffnet die Sitzung noch einmal; ein zweites Scheitern wird gemeldet. Grenzen und Preise bleiben, wie sie sind.
 

@@ -19,13 +19,18 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The buttons below the settings of a sandbox. Nothing happens without a click: an installation
- * that is in use keeps running as before, and an order sets up what is missing by itself.
+ * that is in use keeps running as before, and an order sets up what is missing by itself. No
+ * request waits for the provider: a click does one step, and the page asks for the next one until
+ * it is done, as the first start of OpenHands does.
  */
 final class PrepForm {
 
 	public const ACTION = 'anh_sandbox_prep';
 
 	private const NOTE = 'anh_sandbox_prep_note_';
+
+	/** Seconds between two steps that the page asks for. */
+	private const NEXT = 3;
 
 	/**
 	 * The preparable drivers by id.
@@ -43,7 +48,7 @@ final class PrepForm {
 	}
 
 	/**
-	 * Takes a click and redirects back to the section.
+	 * Takes a click, does one step and redirects back to the section.
 	 */
 	public static function handle(): void {
 		check_admin_referer( self::ACTION );
@@ -74,7 +79,7 @@ final class PrepForm {
 					self::back( $id, false, __( 'Nothing rebuilt: a render is running in this sandbox. Try again when it is done.', 'autonewshost' ) );
 				}
 				Prepare::begin( $driver, 'rebuild' === $todo );
-				$view = Prepare::run( $driver );
+				$view = Prepare::advance( $driver );
 				self::back( $id, Prep::READY === $view['state'], $view['text'] );
 			}
 			if ( 'remove' === $todo ) {
@@ -86,22 +91,17 @@ final class PrepForm {
 				}
 				$driver->discard();
 				Prepare::forget( $id );
+				Probe::forget( $id );
 				self::back( $id, true, __( 'Removed what this plugin had set up at the provider.', 'autonewshost' ) );
 			}
 			if ( 'probe' === $todo ) {
 				if ( ! $driver->available()->ok ) {
 					self::back( $id, false, __( 'Nothing probed: switch the sandbox on and choose its connection first.', 'autonewshost' ) );
 				}
-				$result = ( new Probe() )->run( $driver );
-				self::back(
-					$id,
-					true,
-					$result['text'] . ' ' . sprintf(
-						/* translators: %d: seconds */
-						_n( 'It took %d second.', 'It took %d seconds.', $result['seconds'], 'autonewshost' ),
-						$result['seconds']
-					)
-				);
+				Probe::begin( $driver );
+				Probe::advance( $driver );
+				$probe = Probe::view( $id );
+				self::back( $id, $probe['ok'], $probe['text'] );
 			}
 			self::back( $id, false, __( 'Nothing done: the request was not understood.', 'autonewshost' ) );
 		} catch ( RenderLimit $limit ) {
@@ -127,21 +127,25 @@ final class PrepForm {
 		if ( $note ) {
 			echo '<div class="notice notice-' . ( $note['ok'] ? 'success' : 'error' ) . ' inline"><p>' . esc_html( $note['text'] ) . '</p></div>';
 		}
-		$view = Prepare::view( $driver );
+		$view  = Prepare::view( $driver );
+		$tried = Probe::view( $id );
 		echo '<h3>' . esc_html__( 'Prepare the sandbox', 'autonewshost' ) . '</h3>';
 		echo '<p class="fc-starts fc-starts-' . esc_attr( self::tone( $view['state'] ) ) . '">' . esc_html( $view['text'] ) . '</p>';
+		if ( '' !== $tried['text'] ) {
+			echo '<p class="fc-starts fc-starts-' . esc_attr( $tried['failed'] ? 'bad' : ( $tried['running'] ? 'wait' : 'ok' ) ) . '">' . esc_html( $tried['text'] ) . '</p>';
+		}
 		echo '<p class="description">' . esc_html__( 'Setting it up asks no model and starts no container, so it costs nothing according to the documentation of the providers. That is not yet confirmed at a real account. Without preparing, the first order sets everything up by itself, as before.', 'autonewshost' ) . '</p>';
 		if ( ! $on ) {
 			return;
 		}
-		$blocked = $view['running'] ? array( 'disabled' => 'disabled' ) : null;
-		self::form(
-			$id,
-			'prepare',
-			'',
-			$view['failed'] ? __( 'Try again', 'autonewshost' ) : __( 'Initialize', 'autonewshost' ),
-			$blocked
-		);
+		$blocked = $view['running'] || $tried['running'] ? array( 'disabled' => 'disabled' ) : null;
+
+		// One step per request: the page asks for the next one until the run is done.
+		if ( $view['running'] ) {
+			self::form( $id, 'prepare', '', __( 'Continue', 'autonewshost' ), null, true );
+		} else {
+			self::form( $id, 'prepare', '', $view['failed'] ? __( 'Try again', 'autonewshost' ) : __( 'Initialize', 'autonewshost' ), null );
+		}
 		self::form(
 			$id,
 			'rebuild',
@@ -157,6 +161,10 @@ final class PrepForm {
 			$blocked
 		);
 		if ( $probe ) {
+			if ( $tried['running'] ) {
+				self::form( $id, 'probe', '', __( 'Continue', 'autonewshost' ), null, true );
+				return;
+			}
 			$ceiling = $driver->ceiling( new Task( array(), 'true', 'out/probe.zip', 1, Probe::TIMEOUT ) );
 			self::form(
 				$id,
@@ -166,7 +174,8 @@ final class PrepForm {
 					__( 'A probe run costs up to %s US dollars and counts against the limits.', 'autonewshost' ),
 					number_format_i18n( max( 0, $ceiling ) / 1000000, 2 )
 				),
-				__( 'Probe run', 'autonewshost' )
+				__( 'Probe run', 'autonewshost' ),
+				$blocked
 			);
 		}
 	}
@@ -179,9 +188,11 @@ final class PrepForm {
 	 * @param string                    $note    Text next to the button.
 	 * @param string                    $label   Text of the button.
 	 * @param array<string,string>|null $blocked Attributes that block the button, null for none.
+	 * @param bool                      $ask     Whether the page sends the form again by itself.
 	 */
-	private static function form( string $id, string $todo, string $note, string $label, ?array $blocked = null ): void {
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="fc-inline">';
+	private static function form( string $id, string $todo, string $note, string $label, ?array $blocked = null, bool $ask = false ): void {
+		$name = 'anh-prep-' . $todo . '-' . $id;
+		echo '<form method="post"' . ( $ask ? ' id="' . esc_attr( $name ) . '"' : '' ) . ' action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="fc-inline">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">';
 		echo '<input type="hidden" name="driver" value="' . esc_attr( $id ) . '">';
 		echo '<input type="hidden" name="todo" value="' . esc_attr( $todo ) . '">';
@@ -193,6 +204,9 @@ final class PrepForm {
 		}
 		submit_button( $label, 'secondary', 'submit', false, $blocked );
 		echo '</form>';
+		if ( $ask ) {
+			wp_print_inline_script_tag( 'setTimeout(function(){var f=document.getElementById(' . wp_json_encode( $name ) . ');if(f){f.submit();}},' . ( self::NEXT * 1000 ) . ');' );
+		}
 	}
 
 	/**

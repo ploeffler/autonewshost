@@ -565,16 +565,19 @@ final class Anthropic implements Driver, Preparable {
 		}
 		if ( $found ) {
 			$ids  = (array) get_option( self::SHARED, array() );
-			$what = array( self::agent_what(), self::environment_what( EpisodeTask::HOSTS ) );
-			foreach ( $what as $one ) {
+			$what = array(
+				self::agent_what() => '/v1/agents/',
+				self::environment_what( EpisodeTask::HOSTS ) => '/v1/environments/',
+			);
+			foreach ( $what as $one => $path ) {
 				$stored_id = (string) ( $ids[ self::shared_key( $found, $one ) ] ?? '' );
 				if ( '' !== $stored_id ) {
-					$this->call( $found, 'DELETE', '/v1/environments/' . rawurlencode( $stored_id ), null, false, array( 404 ) );
-					$this->call( $found, 'DELETE', '/v1/agents/' . rawurlencode( $stored_id ), null, false, array( 404 ) );
+					// Only the endpoint that made an id can delete it; 404 means it is gone already.
+					$this->call( $found, 'DELETE', $path . rawurlencode( $stored_id ), null, false, array( 404 ) );
 				}
 			}
 			$this->drop_probe( $found, $stored );
-			$this->forget_shared( $found, $what );
+			$this->forget_shared( $found, array_keys( $what ) );
 		}
 		delete_option( self::PREP );
 	}

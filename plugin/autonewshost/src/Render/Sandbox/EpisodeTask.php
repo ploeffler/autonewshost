@@ -53,13 +53,14 @@ final class EpisodeTask {
 	}
 
 	/**
-	 * Short value over the render scripts: names, sizes and times. It changes when they change,
-	 * which makes a prepared sandbox out of date.
+	 * Short value over the content of the render scripts. It changes when they change, which makes
+	 * a prepared sandbox out of date, and it stays the same when only the time of a file moved, as
+	 * it does with every update.
 	 */
 	public function signature(): string {
 		$parts = array();
 		foreach ( self::script_files() as $path ) {
-			$parts[] = basename( $path ) . ':' . (int) filesize( $path ) . ':' . (int) filemtime( $path );
+			$parts[] = basename( $path ) . ':' . (string) md5_file( $path );
 		}
 		return md5( implode( '|', $parts ) );
 	}

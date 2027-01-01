@@ -9,7 +9,6 @@ namespace Autonewshost\Render\Sandbox;
 
 use Autonewshost\Disclosure\Label;
 use Autonewshost\Render\Core\RenderException;
-use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\OpenHands\Package;
 
@@ -19,7 +18,8 @@ defined( 'ABSPATH' ) || exit;
  * Runs the fixed install command and a short example once, and checks what a render needs:
  * FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure in the
  * picture and in the metadata. It is an order like any other: the limits apply and the costs
- * are counted. Only the button in the settings starts it.
+ * are counted. Only the button in the settings starts it, and no request waits for it: one call
+ * starts the order, and the page asks for the next step until the result is there.
  */
 final class Probe {
 
@@ -29,42 +29,176 @@ final class Probe {
 	/** Longest the probe may run and the longest time limit it asks for. */
 	public const TIMEOUT = 1800;
 
+	private const OPTION = 'anh_sandbox_probe_';
 	private const RESULT = 'out/probe.zip';
 	private const MAX    = 20971520; // A short video and five stills.
 
 	private const FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
 
+	/** How it stands. */
+	private const RUN  = 'run';
+	private const TAKE = 'take';
+	private const DONE = 'done';
+	private const BAD  = 'failed';
+
 	/**
-	 * Runs the probe and checks its result.
+	 * Name of the option of a provider.
+	 *
+	 * @param string $driver Id of the driver.
+	 */
+	public static function option( string $driver ): string {
+		return self::OPTION . $driver;
+	}
+
+	/**
+	 * Plans the run: starts the order, unless one is on its way already.
 	 *
 	 * @param Driver $driver Provider.
-	 * @return array{ok:bool,text:string,seconds:int}
-	 * @throws RenderLimit     If the limits say the run has to wait.
-	 * @throws RenderException If the sandbox cannot make a video with the disclosure.
 	 */
-	public function run( Driver $driver ): array {
-		$label   = Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) );
-		$overlay = (string) $label['overlay'];
-		$words   = (string) $label['description'];
-		$script  = self::script();
-		$plan    = md5( $script . '|' . $overlay . '|' . $words );
+	public static function begin( Driver $driver ): void {
+		$state = self::state( $driver->id() );
+		if ( $state && in_array( (string) $state['step'], array( self::RUN, self::TAKE ), true ) ) {
+			return; // Already running.
+		}
+		try {
+			$handle = ( new Sandbox() )->start( $driver, self::task() );
+		} catch ( \Throwable $error ) {
+			self::save(
+				$driver->id(),
+				array(
+					'step' => self::BAD,
+					'text' => self::reason( $error ),
+				)
+			);
+			return;
+		}
+		self::save(
+			$driver->id(),
+			array(
+				'step'    => self::RUN,
+				'handle'  => $handle,
+				'started' => time(),
+				'text'    => __( 'The probe is running in the sandbox.', 'autonewshost' ),
+			)
+		);
+	}
 
+	/**
+	 * Does the next step: looks at the order, then fetches and checks what came out.
+	 *
+	 * @param Driver $driver Provider.
+	 */
+	public static function advance( Driver $driver ): void {
+		$state = self::state( $driver->id() );
+		if ( ! $state || ! in_array( (string) $state['step'], array( self::RUN, self::TAKE ), true ) ) {
+			return;
+		}
+		$sandbox = new Sandbox();
+		$handle  = (string) $state['handle'];
+		try {
+			if ( self::RUN === $state['step'] ) {
+				$status = $sandbox->state( $handle );
+				if ( Status::FAILED === $status->state ) {
+					/* translators: %s: what the provider said */
+					throw new RenderException( esc_html( sprintf( __( 'The probe did not finish: %s', 'autonewshost' ), '' === $status->message ? __( 'the sandbox gave no reason.', 'autonewshost' ) : $status->message ) ) );
+				}
+				if ( Status::DONE !== $status->state ) {
+					if ( time() - (int) $state['started'] > self::TIMEOUT ) {
+						/* translators: %d: minutes */
+						throw new RenderException( esc_html( sprintf( __( 'The probe did not finish within %d minutes.', 'autonewshost' ), (int) ( self::TIMEOUT / 60 ) ) ) );
+					}
+					return; // The page asks again.
+				}
+				self::save(
+					$driver->id(),
+					array(
+						'step' => self::TAKE,
+						'text' => __( 'The result is there and is being checked.', 'autonewshost' ),
+					) + $state
+				);
+				return;
+			}
+
+			$zip    = $sandbox->fetch( $handle );
+			$target = get_temp_dir() . 'anh-probe-' . wp_generate_uuid4() . '.mp4';
+			try {
+				Proof::video( $zip, self::plan(), self::overlay(), self::words(), $target );
+			} finally {
+				wp_delete_file( $zip );
+				wp_delete_file( $target );
+			}
+			self::save(
+				$driver->id(),
+				array(
+					'step'    => self::DONE,
+					'text'    => __( 'The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there.', 'autonewshost' ),
+					'seconds' => max( 1, time() - (int) $state['started'] ),
+				)
+			);
+			$sandbox->close( $handle );
+		} catch ( \Throwable $error ) {
+			self::save(
+				$driver->id(),
+				array(
+					'step' => self::BAD,
+					'text' => self::reason( $error ),
+				)
+			);
+			try {
+				$sandbox->close( $handle );
+			} catch ( \Throwable $second ) {
+				unset( $second ); // Nothing is left to do about it.
+			}
+		}
+	}
+
+	/**
+	 * How it stands, in words for the page.
+	 *
+	 * @param string $id Id of the driver.
+	 * @return array{text:string,running:bool,ok:bool,failed:bool,seconds:int}
+	 */
+	public static function view( string $id ): array {
+		$state = self::state( $id );
+		$step  = $state ? (string) $state['step'] : '';
+		return array(
+			'text'    => $state ? (string) $state['text'] : '',
+			'running' => in_array( $step, array( self::RUN, self::TAKE ), true ),
+			'ok'      => self::DONE === $step,
+			'failed'  => self::BAD === $step,
+			'seconds' => $state ? (int) $state['seconds'] : 0,
+		);
+	}
+
+	/**
+	 * Forgets the run of a provider.
+	 *
+	 * @param string $id Id of the driver.
+	 */
+	public static function forget( string $id ): void {
+		delete_option( self::option( $id ) );
+	}
+
+	/**
+	 * The order of the probe: the fixed script, the disclosure and the render scripts.
+	 */
+	private static function task(): Task {
 		$files = array(
 			array(
 				'name' => 'setup/probe.sh',
-				'text' => $script,
+				'text' => self::script(),
 			),
 			array(
 				'name' => 'in/overlay.txt',
-				'text' => $overlay,
+				'text' => self::overlay(),
 			),
 			array(
 				'name' => 'in/words.txt',
-				'text' => $words,
+				'text' => self::words(),
 			),
 			array(
 				'name' => 'in/receipt.json',
-				'text' => (string) wp_json_encode( array( 'plan' => $plan ) ),
+				'text' => (string) wp_json_encode( array( 'plan' => self::plan() ) ),
 			),
 		);
 		foreach ( Package::locate()->files() as $file ) {
@@ -72,58 +206,86 @@ final class Probe {
 				$files[] = array( 'name' => 'setup/' . $file['name'] ) + $file;
 			}
 		}
-
-		$sandbox = new Sandbox();
-		$started = time();
-		$handle  = $sandbox->start(
-			$driver,
-			new Task(
-				$files,
-				'sh setup/probe.sh',
-				self::RESULT,
-				self::MAX,
-				self::TIMEOUT,
-				EpisodeTask::HOSTS,
-				'',
-				0,
-				0,
-				0,
-				self::PURPOSE
-			)
+		return new Task(
+			$files,
+			'sh setup/probe.sh',
+			self::RESULT,
+			self::MAX,
+			self::TIMEOUT,
+			EpisodeTask::HOSTS,
+			'',
+			0,
+			0,
+			0,
+			self::PURPOSE
 		);
-		try {
-			$status = $sandbox->state( $handle );
-			while ( in_array( $status->state, array( Status::RUNNING, Status::WAITING ), true ) && time() - $started < self::TIMEOUT ) {
-				sleep( 5 );
-				$status = $sandbox->state( $handle );
-			}
-			if ( Status::DONE !== $status->state ) {
-				throw new RenderException(
-					esc_html(
-						sprintf(
-							/* translators: %s: what the provider said */
-							__( 'The probe did not finish: %s', 'autonewshost' ),
-							'' === $status->message ? __( 'the sandbox gave no reason.', 'autonewshost' ) : $status->message
-						)
-					)
-				);
-			}
-			$zip    = $sandbox->fetch( $handle );
-			$target = get_temp_dir() . 'anh-probe-' . wp_generate_uuid4() . '.mp4';
-			try {
-				Proof::video( $zip, $plan, $overlay, $words, $target );
-			} finally {
-				wp_delete_file( $zip );
-				wp_delete_file( $target );
-			}
-		} finally {
-			$sandbox->close( $handle );
-		}
+	}
 
-		return array(
-			'ok'      => true,
-			'seconds' => max( 1, time() - $started ),
-			'text'    => __( 'The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there.', 'autonewshost' ),
+	/**
+	 * Tells a result apart from the one of another order.
+	 */
+	private static function plan(): string {
+		return md5( self::script() . '|' . self::overlay() . '|' . self::words() );
+	}
+
+	/**
+	 * The AI disclosure that has to be in the picture.
+	 */
+	private static function overlay(): string {
+		return (string) Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) )['overlay'];
+	}
+
+	/**
+	 * The AI disclosure that has to be in the metadata.
+	 */
+	private static function words(): string {
+		return (string) Label::for( Label::KIND_EPISODE, array( 'language' => 'de' ) )['description'];
+	}
+
+	/**
+	 * Why it did not work, without a key.
+	 *
+	 * @param \Throwable $error Error.
+	 */
+	private static function reason( \Throwable $error ): string {
+		return $error instanceof RenderException ? $error->getMessage() : __( 'The provider did not answer.', 'autonewshost' );
+	}
+
+	/**
+	 * Stored state with all fields.
+	 *
+	 * @param string $id Id of the driver.
+	 * @return array<string,mixed>|null
+	 */
+	private static function state( string $id ): ?array {
+		$state = get_option( self::option( $id ) );
+		if ( ! is_array( $state ) ) {
+			return null;
+		}
+		return $state + array(
+			'step'    => '',
+			'handle'  => '',
+			'started' => 0,
+			'text'    => '',
+			'seconds' => 0,
+		);
+	}
+
+	/**
+	 * Stores the state.
+	 *
+	 * @param string              $id    Id of the driver.
+	 * @param array<string,mixed> $state State.
+	 */
+	private static function save( string $id, array $state ): void {
+		update_option(
+			self::option( $id ),
+			$state + array(
+				'handle'  => '',
+				'started' => 0,
+				'seconds' => 0,
+			),
+			false
 		);
 	}
 

@@ -40,6 +40,8 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 
 	private int $refuse_first_session = 0;
 
+	private int $refuse_delete = 0;
+
 	public function set_up(): void {
 		parent::set_up();
 		$anthropic = Connections::save( new Connection( '', 'anthropic', 'Claude', true, array(), array( 'api_key' => 'test-key' ) ) );
@@ -56,6 +58,8 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		delete_option( 'anh_sandbox_anthropic_shared' );
 		delete_option( Prepare::option( Anthropic::ID ) );
 		delete_option( Prepare::option( OpenAi::ID ) );
+		delete_option( Probe::option( Anthropic::ID ) );
+		delete_option( Probe::option( OpenAi::ID ) );
 		parent::tear_down();
 	}
 
@@ -67,9 +71,16 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 			'path'   => $path,
 			'body'   => (string) ( $args['body'] ?? '' ),
 		);
-		$code          = 200;
-		$data          = array( 'id' => 'id_' . count( $this->calls ) );
-		$sessions      = in_array( $path, array( '/v1/sessions', '/agents/sessions' ), true );
+		if ( 'DELETE' === $method && $this->refuse_delete ) {
+				return array(
+					'response' => array( 'code' => $this->refuse_delete ),
+					'body'     => wp_json_encode( array( 'error' => array( 'message' => 'not here' ) ) ),
+					'headers'  => array(),
+				);
+		}
+		$code     = 200;
+		$data     = array( 'id' => 'id_' . count( $this->calls ) );
+		$sessions = in_array( $path, array( '/v1/sessions', '/agents/sessions' ), true );
 		if ( $sessions && $this->refuse ) {
 			$code = $this->refuse;
 			$data = array( 'error' => array( 'message' => 'no test-key here' ) );
@@ -132,6 +143,21 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		$view = Prepare::view( $driver );
 		for ( $guard = 0; Prep::PREPARING === $view['state'] && $guard < 20; $guard++ ) {
 			$view = Prepare::advance( $driver );
+		}
+		return $view;
+	}
+
+	/**
+	 * Runs the probe in steps, as the page does, but without waiting in between.
+	 *
+	 * @param \Autonewshost\Render\Sandbox\Driver $driver Provider.
+	 */
+	private function probe( $driver ): array {
+		Probe::begin( $driver );
+		$view = Probe::view( $driver->id() );
+		for ( $guard = 0; $view['running'] && $guard < 20; $guard++ ) {
+				Probe::advance( $driver );
+				$view = Probe::view( $driver->id() );
 		}
 		return $view;
 	}
@@ -234,7 +260,32 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		$driver->discard();
 		$this->assertCount( 1, $this->sent( 'DELETE', '/v1/environments/id_2' ) );
 		$this->assertCount( 1, $this->sent( 'DELETE', '/v1/agents/id_1' ) );
+		$this->assertCount( 0, $this->sent( 'DELETE', '/v1/environments/id_1' ), 'The agent is not asked of the environments.' );
+		$this->assertCount( 0, $this->sent( 'DELETE', '/v1/agents/id_2' ), 'The environment is not asked of the agents.' );
 		$this->assertSame( Prep::NONE, $driver->prepared()->state );
+	}
+
+	public function test_remove_reports_what_the_provider_refuses(): void {
+		$driver = new Anthropic();
+		$this->prepare( $driver );
+		$this->refuse_delete = 400;
+		$this->expectException( RenderException::class );
+		$driver->discard();
+	}
+
+	public function test_an_out_of_date_template_never_stops_an_order(): void {
+		$driver = new Anthropic();
+		$this->prepare( $driver );
+		$connection = AnthropicConfig::connection();
+		AnthropicConfig::save( true, (string) $connection->id, 'claude-sonnet-5-5', 0.5 );
+		$this->assertSame( Prep::STALE, $driver->prepared()->state );
+		$this->calls         = array();
+		$this->refuse_delete = 400; // Building it anew fails.
+		Prepare::catch_up( $driver ); // Neither waits nor throws.
+		$this->assertNotSame( Prep::READY, Prepare::view( $driver )['state'] );
+		$this->refuse_delete = 0;
+		$session             = $driver->start( $this->task(), 500000 );
+		$this->assertNotEmpty( $session, 'The episode runs all the same.' );
 	}
 
 	public function test_openai_prepares_a_template_and_runs_from_it(): void {
@@ -270,9 +321,10 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 			'anh-exit.txt' => "0\n",
 			'probe.zip'    => $this->zip(),
 		);
-		$result        = ( new Probe() )->run( new Anthropic() );
+		$result        = $this->probe( new Anthropic() );
 		$this->assertTrue( $result['ok'] );
 		$this->assertNotSame( '', $result['text'] );
+		$this->assertGreaterThan( 0, $result['seconds'] );
 
 		global $wpdb;
 		$table   = Schema::table( 'usage' );
@@ -290,8 +342,9 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 			),
 			false
 		);
-		$this->expectException( RenderException::class );
-		( new Probe() )->run( new Anthropic() );
+		$result = $this->probe( new Anthropic() );
+		$this->assertTrue( $result['failed'] );
+		$this->assertStringNotContainsString( 'test-key', $result['text'] );
 	}
 
 	public function test_the_probe_rejects_a_result_without_the_disclosure(): void {
@@ -299,8 +352,9 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 			'anh-exit.txt' => "0\n",
 			'probe.zip'    => $this->zip( '' ),
 		);
-		$this->expectException( RenderException::class );
-		( new Probe() )->run( new Anthropic() );
+		$result        = $this->probe( new Anthropic() );
+		$this->assertTrue( $result['failed'] );
+		$this->assertStringContainsString( 'disclosure', strtolower( $result['text'] ) );
 	}
 
 	/**
