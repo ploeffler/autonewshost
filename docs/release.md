@@ -16,7 +16,8 @@ Beide enthalten `worker/` (Skripte ohne Tests und Beispiele), aber keine Tests, 
 **Nur mit ausdrücklicher Freigabe von Peter.** Eine Dauerfreigabe für grüne PRs umfasst das nicht.
 
 1. Version ohne Zusatz, zweistellig (z. B. `1.2`, nicht `1.2.0`) oder dreistellig für Korrekturen (z. B. `1.2.1`), an vier Stellen setzen: Plugin-Kopf, `ANH_VERSION`, `Stable tag` und ein Changelog-Abschnitt `= 1.2 =` in `readme.txt`. Ein Unit-Test prüft, dass sie übereinstimmen.
-2. **Der Merge dieses PR nach `main` ist die Veröffentlichung:** `.github/workflows/release.yml` legt den Tag (`v1.2` bzw. `v1.2.1`) und die Release mit beiden ZIPs an.
+2. **Die Vollprobe vorher:** Der Versions-PR löst in `ci.yml` die Vollprobe aus (reine Versionsnummer ohne Tag `v<Version>`, Bedingung `bin/vollprobe.sh`): WP-Testsuite, `docker/dev` und Portainer-Stack. Erst mergen, wenn sie grün ist; sonst steht die Veröffentlichung auf einem ungeprüften Stand.
+3. **Der Merge dieses PR nach `main` ist die Veröffentlichung:** `.github/workflows/release.yml` legt den Tag (`v1.2` bzw. `v1.2.1`) und die Release mit beiden ZIPs an.
 
 Versionen mit Zusatz (`-dev`) erzeugen nie eine Release. In Pull Requests baut und prüft der Workflow nur die ZIPs. Docker-Images entstehen dabei nicht, sie sind ein [eigener Schritt](portainer.md#images-veröffentlichen): das nächste Mal zu Version 2.0, zu keiner Version 1.x mehr (Entscheidung Peter, 30.12.2026).
 

@@ -84,11 +84,13 @@ Grundregeln für alle:
 
 ### 4.3 Prüfen vor dem PR
 
-- **Prüfbericht:** `bin/verify.sh` (Lint plus Tests); die vollständige Ausgabe kommt unter „Belege“ in den PR. Gezielte Tests laufen mit `composer test -- --filter <Name>` in `plugin/autonewshost`. Die WP-Testsuite läuft mit `composer test:wp` auf mehreren Prozessen (`bin/test-wp.sh`, je Prozess eigene Datenbank und eigenes WordPress, rund 6 statt 15 Minuten); gezielt mit `composer test:wp -- --filter <Name>`, `ANH_TEST_PROCESSES` setzt die Zahl der Prozesse. Die ganze Suite nicht am Stück mit `phpunit` starten und nicht wiederholen, wenn sich seit dem letzten grünen Lauf nichts geändert hat; bei reinen Dokumenten zusätzlich Verweise und Widersprüche von Hand prüfen. Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
+- **Prüfbericht:** `bin/verify.sh` fährt Lint und Unit-Tests; die vollständige Ausgabe kommt unter „Belege“ in den PR. Gezielte Tests laufen mit `composer test -- --filter <Name>` in `plugin/autonewshost`. Die ganze Suite nicht am Stück mit `phpunit` starten und nicht wiederholen, wenn sich seit dem letzten grünen Lauf nichts geändert hat; bei reinen Dokumenten zusätzlich Verweise und Widersprüche von Hand prüfen. Was nicht lief, steht im PR als „nicht gelaufen“, nie als bestanden.
+- **Keine volle WP-Testsuite lokal** (Entscheidung Peter, 02.01.2027: „Je PR nur Lint und Unit-Tests“): `bin/verify.sh` lässt sie ohne `ANH_VOLLPROBE=1` aus. Einzelne Fälle laufen gezielt mit `composer test:wp -- --filter <Name>`; die WP-Testsuite läuft auf mehreren Prozessen (`bin/test-wp.sh`, je Prozess eigene Datenbank und eigenes WordPress, `ANH_TEST_PROCESSES` setzt die Zahl).
+- **Vollprobe nur vor dem Release:** Die volle WP-Testsuite, `docker/dev` und der Portainer-Stack laufen in der CI nur als Vollprobe – auf Anruf (`workflow_dispatch`) und im Versions-PR, also bei reiner Versionsnummer ohne Tag `v<Version>`; die Bedingung prüft `bin/vollprobe.sh`. Vor dem Merge des Versions-PR muss sie grün sein ([`docs/release.md`](../release.md)).
 - **Tests:** PHPUnit: Unit-Tests mit Brain Monkey und die WP-Testsuite. Tests nie überspringen oder abschalten.
 - Actions in Workflows auf Commit-SHA pinnen. Workflow-Dateien zu ändern ist sensibel und im PR ausdrücklich zu nennen.
 - Den Diff von Hand durchsehen: unerwünschte Änderungen, Fehlerbehandlung, Randfälle, keine Secret-Werte.
-- Die CI auf GitHub muss für den aktuellen Kopf grün sein. Der Code-Thread wartet nicht darauf, sondern bessert bei Rot nach.
+- Die CI auf GitHub muss für den aktuellen Kopf grün sein; je PR prüft sie Lint, React-Hooks, Unit-Tests und das Render-Skriptpaket. Der Code-Thread wartet nicht darauf, sondern bessert bei Rot nach.
 - **Sicherheit** in jeder Zeile nach der Feinplanung: Eingaben bereinigen, Ausgaben escapen, Nonce plus Capability bei jeder Aktion und REST-Route, `$wpdb->prepare`, keine Schlüssel im Quelltext, gespeicherte nur verschlüsselt (KI und andere Dienste nur über die Verbindungen des Plugins), KI-Kennzeichnung nie abschaltbar. Nicht live oder am Gerät Prüfbares steht im PR als „nicht live geprüft“ und wird nie als bestanden gemeldet.
 
 ### 4.4 Pull Request
