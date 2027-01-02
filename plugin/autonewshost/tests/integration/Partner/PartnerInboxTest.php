@@ -136,6 +136,34 @@ class PartnerInboxTest extends WP_UnitTestCase {
 		$this->assertSame( 'Doppelt', Inbox::item( $this->newsroom, $article )['note'] );
 	}
 
+	public function test_a_text_cannot_be_decided_twice(): void {
+		$ai = new FakeAi(
+			array(
+				'title' => 'Brücke bleibt bis Freitag gesperrt',
+				'body'  => '<p>Seit Montag ist die Brücke dicht. Erst am Freitag soll sie wieder offen sein.</p>',
+			)
+		);
+		add_filter( 'anh_ai_gateway', static fn() => $ai );
+		$id = $this->partner( Partner::USE_MATERIAL );
+		Repository::assign_sources( $id, array( $this->source ) );
+		$article = $this->article( 'https://partner.example.org/bruecke', 'Brücke gesperrt', $this->source );
+
+		$first = Inbox::decide( $this->newsroom, $article, 'work_in', array(), 1 );
+		$this->assertIsArray( $first );
+		$drafts = wp_count_posts( 'post' )->draft;
+
+		$second = Inbox::decide( $this->newsroom, $article, 'work_in', array(), 1 );
+
+		$this->assertWPError( $second );
+		$this->assertSame( Inbox::DECIDED, $second->get_error_code() );
+		$this->assertSame( $drafts, wp_count_posts( 'post' )->draft );
+		$this->assertCount( 1, $ai->requests );
+
+		$item = Inbox::item( $this->newsroom, $article );
+		$this->assertSame( Inbox::WORKED_IN, $item['state'] );
+		$this->assertSame( (int) $first['post_id'], (int) $item['post_id'] );
+	}
+
 	public function test_a_partner_that_summarises_never_confirms_a_claim(): void {
 		$id = $this->partner( Partner::USE_LINK );
 		Repository::assign_sources( $id, array( $this->source ) );

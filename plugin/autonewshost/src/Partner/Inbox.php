@@ -56,6 +56,17 @@ final class Inbox {
 	public const REJECTED = 'rejected';
 
 	/**
+	 * State of a text nobody decided about yet.
+	 */
+	public const NEW = 'new';
+
+	/**
+	 * A person decided about this text already; a second decision would leave a second draft and,
+	 * for a text worked in, a second call to the AI (issue #657).
+	 */
+	public const DECIDED = 'anh_partner_decided';
+
+	/**
 	 * What a person may do with a text of a partner: action => state it leaves behind.
 	 */
 	public const ACTIONS = array(
@@ -189,6 +200,9 @@ final class Inbox {
 		if ( ! $item ) {
 			return new \WP_Error( 'anh_partner_item', __( 'This text did not come from a partner of this newsroom.', 'autonewshost' ) );
 		}
+		if ( self::NEW !== $item['state'] ) {
+			return new \WP_Error( self::DECIDED, __( 'This text is already decided.', 'autonewshost' ) );
+		}
 		$partner = Repository::get( (int) $item['partner_id'] );
 		if ( ! $partner ) {
 			return new \WP_Error( 'anh_partner_missing', __( 'This partner does not exist.', 'autonewshost' ) );
@@ -287,7 +301,7 @@ final class Inbox {
 			'published_at'   => (int) $row['published_at'],
 			'first_seen_at'  => (int) $row['first_seen_at'],
 			'event_id'       => (int) $row['event_id'],
-			'state'          => '' === $state ? 'new' : $state,
+			'state'          => '' === $state ? self::NEW : $state,
 			'state_label'    => self::states()[ $state ] ?? __( 'New', 'autonewshost' ),
 			'post_id'        => (int) ( $row['post_id'] ?? 0 ),
 			'rewrite'        => (string) ( $row['rewrite'] ?? '' ),
