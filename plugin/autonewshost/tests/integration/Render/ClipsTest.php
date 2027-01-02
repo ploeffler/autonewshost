@@ -35,6 +35,7 @@ require_once __DIR__ . '/ClipsCase.php';
 class ClipsTest extends ClipsCase {
 
 	public function test_several_clips_become_one_video(): void {
+		$this->real();
 		$this->report_picture( self::BLUE );
 		$this->service->sizes = array( '320x180', '640x360', '360x640' );
 
@@ -95,6 +96,7 @@ class ClipsTest extends ClipsCase {
 	}
 
 	public function test_disclosure_and_name_are_in_every_clip(): void {
+		$this->real();
 		$remote = ( new TalkRenderer() )->submit( $this->job( array( self::LONG, self::LONG ) ) );
 		$this->follow( $remote );
 		$result = ( new TalkRenderer() )->fetch( $remote );
@@ -358,6 +360,7 @@ class ClipsTest extends ClipsCase {
 	}
 
 	public function test_an_episode_with_three_people(): void {
+		$this->real();
 		$this->on( 50.0, array( 73 => 'Paid_C' ) );
 		$this->report_picture( self::BLUE );
 		$job    = $this->talk();
@@ -476,6 +479,7 @@ class ClipsTest extends ClipsCase {
 	 * @dataProvider inserts
 	 */
 	public function test_an_insert_without_a_picture_is_left_out( string $insert ): void {
+		$this->real();
 		$job    = $this->job(
 			array(
 				array(
@@ -628,6 +632,7 @@ class ClipsTest extends ClipsCase {
 	}
 
 	public function test_breaking_news_gets_opener_and_insert_in_wide_and_upright_clips(): void {
+		$this->real();
 		foreach ( array( '640x360', '360x640' ) as $size ) {
 			$this->service->sizes = array( $size );
 			$plain                = $this->job();
