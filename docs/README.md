@@ -8,6 +8,8 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Erzeugung: OpenHands und eigener Server](renderer.md): was vor dem ersten echten Lauf zu tun ist
 - [Sprachen: Ansagen, Stimmen, Polylang und WPML](sprachen.md)
 - [Sendungstypen: Themensendung, Presseschau, Fachgespräch, virtuelle Diskussion](sendungstypen.md)
+- [Spezialredakteur: eine feste Logik je Sendungstyp](spezialredakteur.md)
+- [Partnerredaktion: Texte anderer Redaktionen](partner.md)
 - [Eilmeldungen vorbereiten](eilmeldung.md)
 - [Backend: die Seite „AutoNewsHost“ und wohin jede alte Einstellung gezogen ist](backend.md)
 - [Rechte, Rollen und Freigabe](rechte-und-rollen.md)
@@ -26,6 +28,7 @@ Gilt für die [neueste Release](https://github.com/ploeffler/autonewshost/releas
 - [Sicherheitsprüfung vor Version 1.0 und 1.1](sicherheitspruefung.md)
 - [Datenschutz: welche Daten wohin gehen](datenschutz.md)
 - [Release, ZIP-Dateien und WordPress.org](release.md)
+- [Gesamtabnahme für Version 1.6.7: Ergebnisse, Handprüfungen, Offenes](abnahme-1.6.7.md)
 - [Gesamtabnahme für Version 1.6.5: Ergebnisse, Handprüfungen, Offenes](abnahme-1.6.5.md)
 - [Gesamtabnahme für Version 1.6: Ergebnisse, Handprüfungen, Offenes](abnahme-1.6.md)
 - [Gesamtabnahme für Version 1.5: Ergebnisse, Handprüfungen, Offenes](abnahme-1.5.md)

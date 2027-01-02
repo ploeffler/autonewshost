@@ -95,6 +95,22 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `DELETE` | `/sendungen/{id}/telegram/test` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/telegram/chats` | `anh_manage_distribution` |
 | `POST` | `/sendungen/{id}/folge` | `anh_run_jobs` |
+| `GET` | `/sendungen/{id}/medien` | `anh_view` |
+| `POST` | `/sendungen/{id}/medien` | `anh_manage_shows` |
+| `POST` | `/sendungen/{id}/modelle` | `anh_manage_shows` |
+| `GET` | `/wetter/{id}` | `anh_view` |
+| `POST` | `/wetter/{id}` | `anh_manage_shows` |
+| `GET` | `/wetter/{id}/vorschau` | `anh_view` |
+| `GET` | `/sprueche/{id}` | `anh_view` |
+| `POST` | `/sprueche/{id}` | `anh_manage_shows` |
+| `GET` | `/sprueche/{id}/vorrat` | `anh_view` |
+| `POST` | `/sprueche/{id}/import` | `anh_manage_shows` |
+| `POST` | `/sprueche/sammlung/{id}` | `anh_manage_shows` |
+| `GET` | `/heute-vor/{id}` | `anh_view` |
+| `POST` | `/heute-vor/{id}` | `anh_manage_shows` |
+| `GET` | `/heute-vor/{id}/vorrat` | `anh_view` |
+| `POST` | `/heute-vor/{id}/tag` | `anh_manage_shows` |
+| `POST` | `/heute-vor/ereignis/{id}` | `anh_manage_shows` |
 | `GET` | `/sendungen/zeitplaene` | `anh_view` |
 | `GET` | `/sendungen/zeitplaene/{id}` | `anh_view` |
 | `POST` | `/sendungen/zeitplaene` | `anh_manage_schedule` |
@@ -166,6 +182,19 @@ Unter `/wp-json/autonewshost/v1` liegen die Wege, über die die Seiten im Fronte
 | `POST` | `/redaktion/{id}/status` | `anh_manage_newsrooms` |
 | `GET` | `/redaktion/{id}/gegenrecherche` | `anh_view` |
 | `POST` | `/redaktion/{id}/gegenrecherche` | `anh_manage_newsrooms` |
+| `GET` | `/spezialredakteure` | `anh_view` |
+| `POST` | `/spezialredakteure` | `anh_manage_staff` |
+| `GET` | `/spezialredakteure/logiken` | `anh_view` |
+| `GET` | `/spezialredakteure/{id}` | `anh_view` |
+| `POST` | `/spezialredakteure/{id}` | `anh_manage_staff` |
+| `GET` | `/partner` | `anh_view` |
+| `POST` | `/partner` | `anh_manage_staff` |
+| `GET` | `/partner/quellen` | `anh_view` |
+| `GET` | `/partner/{id}` | `anh_view` |
+| `POST` | `/partner/{id}` | `anh_manage_staff` |
+| `POST` | `/partner/{id}/quellen` | `anh_manage_staff` |
+| `GET` | `/partner/eingang` | `anh_view` |
+| `POST` | `/partner/eingang/{id}` | `anh_edit_scripts` |
 | `GET` | `/redaktion/{id}/newsletter` | `anh_manage_newsletter` |
 | `POST` | `/redaktion/{id}/newsletter` | `anh_manage_newsletter` |
 | `POST` | `/redaktion/{id}/newsletter/{edition}/freigeben` | `anh_manage_newsletter` |
@@ -368,6 +397,41 @@ Genannt ist, was sich nicht von selbst versteht. Beträge bei fal, Clips und Sta
 - `/sendungen/{id}/eilmeldung`: `on`, `minutes` (1 bis 1440), `person`, `deputy`. Die einzelne Sendung zeigt unter `eilmeldung` dazu, was geprüft wurde; bei anderen Sendungstypen ist es `null`, Beträge gibt es nur mit dem Recht auf Kosten. Siehe [eilmeldung.md](eilmeldung.md).
 - `/sendungen/{id}/videos`: `videos`, die ganze Liste der eigenen Videos in ihrer Reihenfolge, je `id`, `place` (`start`, `intro`, `headlines`, `story_1` bis `story_20`, `close`, `end`), `start` und `end` in Sekunden (`end` 0: bis zum Schluss), `sound`, `volume` (1 bis 150), `fit` (`pad`, `crop`) und `missing` (`wait`, `skip`). In der Sendung steht unter `videos` neben `list` und `problems`, was möglich ist: `most`, `longest` (Sekunden), `loudest`, `places`, `may_wait` und `openhands` (was an OpenHands ginge: `excerpt`, `file` oder leer). Siehe [eigene-videos.md](eigene-videos.md#in-sendungen-und-folgen).
 - Die einzelne Sendung zeigt unter `startbilder` den Stand: `on`, `total`, `ready`, `stale`, `waits`. `POST /sendungen` nimmt `startbilder` beim Anlegen an.
+- `/sendungen/{id}/modelle` (`POST`): `models` nennt für jeden Weg ein Modell; fehlt das Feld oder ist ein Weg unbekannt, kommt 400. Was jetzt gilt, steht in der Sendung unter `models`, die Vorgabe der Redaktion in `/redaktion/mitarbeiter/{id}/wege`.
+- `/sendungen/{id}/medien` (`GET` und `POST`): Stimme und Bilddienst dieser einen Sendung als Karten wie auf der Seite „Produktion“ (`sound`, `picture`, je mit Wert, Herkunft und `can`). `POST` nimmt `sound` und `picture`; was fehlt, bleibt. Die Vorgabe der Redaktion steht in `/redaktion/mitarbeiter/{id}/medien`.
+
+### Spezialredakteur
+
+- `GET /spezialredakteure`: die Redakteure mit fester Logik, je `id`, `name`, `newsroom_id`, `logic`, `logic_label`, `active`, `settings` und `can.edit`; nur die Redaktionen, in denen die Person das Recht `anh_view` hat.
+- `GET /spezialredakteure/logiken`: die wählbaren Logiken, je `id`, `label` und `source` (die Quelle in der Auswahl der Meldungen: `saying`, `weather` oder `on_this_day`).
+- `POST /spezialredakteure`: `newsroom_id`, `name`, `logic` und `settings`. Die Logik bleibt für das Leben des Redakteurs; ein `POST /spezialredakteure/{id}` mit einer anderen `logic` kommt als `anh_special_logic_fixed` zurück. Derselbe Weg ändert sonst `name`, `active` und `settings`; ein fehlendes Feld bleibt.
+- Ein Spezialredakteur ist eine virtuelle Person, keine Anmeldung: er hat kein Passwort und steht nicht in der Liste der Menschen. Die Sendung nennt ihren Redakteur.
+
+### Partnerredaktion
+
+- `GET /partner`: die Partner der Redaktionen, die die Person sieht; je `id`, `newsroom_id`, `name`, `site`, `contact`, `use` (`accept`, `material` oder `link`), `use_label`, `note`, `active`, `confirms`, `images`, `image_credit`, `agreement_until`, `sources` und `can`. Filter: `newsroom`.
+- `POST /partner` legt einen Partner an (`newsroom_id`, `name`, `site`, `contact`, `use`, `note`, `active`, `confirms`, `images`, `image_credit`, `agreement_until`); `POST /partner/{id}` ändert dieselben Felder, ein fehlendes bleibt. Ohne Angabe ist `use` = `link` und der Partner eingeschaltet. `POST /partner/{id}/quellen` weist Quellen zu (`sources`), `GET /partner/quellen` nennt die Quellen, die zur Wahl stehen.
+- `GET /partner/eingang`: was die Partner in den letzten 30 Tagen geliefert haben, je Meldung `id`, `partner`, `use`, `confirms`, `title`, `text`, `url`, `publisher`, `published_at`, `state` (`new`, `accepted`, `worked_in`, `linked`, `rejected`), `state_label`, `post_id`, `rewrite` (`ai` oder `material`), `rewrite_reason`, `note`, `decided_at` und `can.decide`. Filter: `newsroom`.
+- `POST /partner/eingang/{id}` entscheidet über eine Meldung: `action` ist `accept`, `work_in`, `link` oder `reject`, dazu `note`, `author`, `license` und `image_url`. Jede Entscheidung außer `reject` legt einen Entwurf an und nie einen veröffentlichten Beitrag; `work_in` schreibt ihn mit der KI der Redaktion neu, ohne Verbindung oder über der Grenze bleibt der Text als Material. Die Entscheidung gilt je Redaktion und Meldung. **Über eine Meldung, über die schon entschieden wurde, entscheidet niemand ein zweites Mal:** die Antwort ist 409 mit `anh_partner_decided`, und es entsteht kein zweiter Entwurf und kein zweiter KI-Aufruf. Eine Entscheidung, die der Partner nicht erlaubt, ist `anh_partner_use`.
+
+### Wetterbericht
+
+- `GET /wetter/{id}` (Nummer der Sendung): `settings` (`places`, `days`), `offer` (`places` zur Wahl, `days` = 1, 2 oder 3, `max` = 12 Plätze), `last` (`time`, `service`, `blocks`) und `can.edit`.
+- `POST /wetter/{id}` nimmt `places` (Liste der Plätze) und `days`; ein fehlendes Feld bleibt. Ohne Platz wird nichts gespeichert.
+- `GET /wetter/{id}/vorschau` fragt die Dienste jetzt ab und antwortet mit `places` (`name`, `temp`, `tmin`, `tmax`, `rain`, `wind`, `symbol`, `stamp`) und `days`. Nichts wird dabei gespeichert und nichts bestellt.
+
+### Spruch des Tages
+
+- `GET /sprueche/{id}`: `settings` (`sources`, `selection`, `repeat_days`, `explanation`, `dialect`, `style`, `ai`), `offer` (`sources`, `selection`, `dialects`, `styles`), `stock` (`counts`, `waiting`, `used`) und `can.edit`.
+- `POST /sprueche/{id}` speichert dieselben Felder; `explanation` und `ai` sind Schalter.
+- `GET /sprueche/{id}/vorrat` ist die Sammlung mit Stand und Freigabe. `POST /sprueche/{id}/import` nimmt eigene Sprüche an, `POST /sprueche/sammlung/{id}` gibt einen Spruch frei oder nimmt die Freigabe zurück.
+
+### Heute vor … Jahren
+
+- `GET /heute-vor/{id}`: `settings` (`tone`, `repeat_years`, `ai`), die Ereignisse des Tages mit Stand, Prüfung und Freigabe, `can.edit`.
+- `POST /heute-vor/{id}` speichert `tone`, `repeat_years` und den Schalter `ai`; ein fehlendes Feld bleibt.
+- `POST /heute-vor/{id}/tag` liest den Tagesartikel jetzt, behält seine Ereignisse und prüft die ersten gegen ihre Artikel; die Antwort nennt `read` (`events`, `added`) und `checked` (je Ereignis `ok` und `reason`).
+- `GET /heute-vor/{id}/vorrat` ist der Vorrat des Tages; `POST /heute-vor/ereignis/{id}` gibt ein Ereignis frei, nimmt die Freigabe zurück, legt es weg oder schreibt seinen Wortlaut.
 
 ### Telegram testen und Kanäle suchen
 

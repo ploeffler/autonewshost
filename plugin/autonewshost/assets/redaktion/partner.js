@@ -229,6 +229,7 @@
 			item.url ? el( 'p', null, el( 'a', { href: item.url, target: '_blank', rel: 'nofollow noopener' }, __( 'To the original', 'autonewshost' ) ) ) : null,
 			error ? el( api.Failure, { error } ) : null,
 			item.can.decide &&
+				item.state === 'new' &&
 				el(
 					Fragment,
 					null,

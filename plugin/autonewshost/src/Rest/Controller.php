@@ -48,6 +48,7 @@ abstract class Controller {
 		Feeds::DUPLICATE         => 409,
 		'anh_approval_stale'     => 409,
 		'anh_approval_blocked'   => 409,
+		'anh_partner_decided'    => 409,
 		'anh_reel_not_released'  => 409,
 		'anh_send_unclear'       => 409,
 		Editions::STALE          => 409,
