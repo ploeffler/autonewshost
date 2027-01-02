@@ -10,6 +10,7 @@ use Autonewshost\Data\Episodes;
 use Autonewshost\Data\Installer as DataInstaller;
 use Autonewshost\Data\Schema;
 use Autonewshost\Disclosure\Label;
+use Autonewshost\Episode\Blocks;
 use Autonewshost\Episode\Broadcasts;
 use Autonewshost\Episode\Mentions;
 use Autonewshost\Episode\Module;
@@ -194,6 +195,51 @@ class BroadcastsTest extends WP_UnitTestCase {
 
 		preg_match_all( '/ id="([^"]+)"/', $html . do_shortcode( '[anh_sendungen]' ), $ids );
 		$this->assertSame( array_unique( $ids[1] ), $ids[1], 'Every id is used once.' );
+	}
+
+	/**
+	 * Choices for the settings of the block, as the editor script reads them.
+	 *
+	 * @return array{newsrooms:array<int,array<string,mixed>>,shows:array<int,array<string,mixed>>}
+	 */
+	private function editor_choices(): array {
+		Broadcasts::editor_choices();
+		$inline = (array) wp_scripts()->get_data( Blocks::EDITOR, 'before' );
+		$this->assertCount( 1, $inline, 'The block editor gets one set of choices.' );
+		preg_match( '/^window\.anhShowChoices = (\{.*\});$/', (string) $inline[0], $match );
+		return (array) json_decode( $match[1] ?? '{}', true );
+	}
+
+	public function test_the_editor_offers_only_the_shows_of_a_newsroom(): void {
+		$shows = array(
+			'Abend'  => 22,
+			'Morgen' => 21,
+			'Ohne'   => 0,
+		);
+		$ids   = array();
+		foreach ( $shows as $title => $newsroom ) {
+			$ids[ $title ] = self::factory()->post->create(
+				array(
+					'post_type'  => ShowPostType::NAME,
+					'post_title' => $title,
+				)
+			);
+			if ( $newsroom ) {
+				update_post_meta( $ids[ $title ], \Autonewshost\Show\Template::META, array( 'newsroom_id' => $newsroom ) );
+			}
+		}
+
+		$choices   = $this->editor_choices();
+		$newsrooms = array_column( $choices['shows'], 'newsroom', 'value' );
+		ksort( $newsrooms );
+		$expected = array();
+		foreach ( $shows as $title => $newsroom ) {
+			$expected[ $ids[ $title ] ] = $newsroom;
+		}
+		ksort( $expected );
+		$this->assertSame( $expected, $newsrooms );
+		$this->assertSame( array( 'value', 'label', 'newsroom' ), array_keys( $choices['shows'][0] ), 'The editor script reads value, label and newsroom.' );
+		$this->assertSame( 'Abend', $choices['shows'][0]['label'] );
 	}
 
 	public function test_without_javascript_every_entry_has_an_address(): void {
