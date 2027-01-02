@@ -56,6 +56,9 @@ class OwnVideosTest extends ClipsCase {
 	/** @var array<string,int> */
 	private array $films = array();
 
+	/** @var array<string,string> The film of the tests, by size, rate and sound. */
+	private static array $made = array();
+
 	private FakeOpenHands $sandbox;
 
 	private int $orders = 10;
@@ -92,6 +95,31 @@ class OwnVideosTest extends ClipsCase {
 	}
 
 	/**
+	 * The film of the tests, made once for all of them.
+	 *
+	 * @param string $size  Width and height.
+	 * @param int    $rate  Frames per second.
+	 * @param bool   $sound Whether it has a sound.
+	 */
+	private static function film_file( string $size, int $rate, bool $sound ): string {
+		$key = md5( $size . $rate . (int) $sound );
+		if ( ! isset( self::$made[ $key ] ) ) {
+			$file = get_temp_dir() . 'anh-ownvideo-' . $key . '.mp4';
+			( new Process() )->run(
+				array_merge(
+					array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', "color=c=0x0ac80a:s={$size}:r={$rate}:d=4,drawbox=t=fill:c=red:enable='lt(t,1)'" ),
+					$sound ? array( '-f', 'lavfi', '-i', 'sine=frequency=600:duration=4,volume=0.1' ) : array(),
+					array( '-pix_fmt', 'yuv420p', $file )
+				),
+				60
+			);
+			self::$made[ $key ] = $file;
+			register_shutdown_function( static fn() => @unlink( $file ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+		return self::$made[ $key ];
+	}
+
+	/**
 	 * An approved video of 4 seconds.
 	 *
 	 * @param string $size  Width and height.
@@ -101,15 +129,7 @@ class OwnVideosTest extends ClipsCase {
 	private function film( string $size = '320x180', int $rate = 30, bool $sound = true, bool $subtitles = false ): int {
 		$key = $size . $rate . $sound . $subtitles;
 		if ( ! isset( $this->films[ $key ] ) ) {
-			$file = $this->dir . '/film.mp4';
-			( new Process() )->run(
-				array_merge(
-					array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', "color=c=0x0ac80a:s={$size}:r={$rate}:d=4,drawbox=t=fill:c=red:enable='lt(t,1)'" ),
-					$sound ? array( '-f', 'lavfi', '-i', 'sine=frequency=600:duration=4,volume=0.1' ) : array(),
-					array( '-pix_fmt', 'yuv420p', $file )
-				),
-				60
-			);
+			$file  = self::film_file( $size, $rate, $sound );
 			$files = array( 'file' => self::upload_text( file_get_contents( $file ), 'film.mp4' ) );
 			if ( $subtitles ) {
 				$files['subtitles'] = self::upload_text( "WEBVTT\n\n00:00.500 --> 00:01.500\nVor und <i>im</i> Ausschnitt\n\n00:02.000 --> 00:02.500\nMittendrin\n\n00:03.500 --> 00:03.900\nDanach\n", 'film.vtt' );

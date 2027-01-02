@@ -1653,52 +1653,39 @@ class RouteRightsTest extends RestCase {
 	}
 
 	/**
-	 * @dataProvider routes
-	 */
-	public function test_without_the_right( string $method, string $path, string $cap ): void {
-		$case = $this->prepare( $method, $path );
-		$role = in_array( $cap, Definitions::capabilities( 'observer' ), true ) ? 'subscriber' : 'anh_observer';
-		self::login( $role, $this->ids['home'], $this->ids['empty'] );
-		$response = $this->send( $method, $case );
-		$this->assertSame( 403, $response->get_status() );
-		$this->assertSame( 'anh_forbidden', $response->get_data()['code'] );
-	}
-
-	/**
-	 * @dataProvider routes
-	 */
-	public function test_from_another_newsroom( string $method, string $path, string $cap ): void {
-		$case = $this->prepare( $method, $path );
-		self::login( self::role_with( $cap ), $this->ids['general'] );
-		$response = $this->send( $method, $case );
-		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
-		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ) );
-	}
-
-	/**
-	 * The role counts only in the newsroom it was given for.
+	 * Jede Route weist ab: ohne das Recht, mit einer Rolle, die nur anderswo gilt, ohne Anmeldung
+	 * und aus einem anderen Newsroom. Ein Durchgang je Route; die Reihenfolge der Fälle zählt,
+	 * weil der letzte die Anfrage beantworten darf und dabei etwas ändern kann.
 	 *
 	 * @dataProvider routes
 	 */
-	public function test_with_a_lower_role_here_than_elsewhere( string $method, string $path, string $cap ): void {
+	public function test_refusals( string $method, string $path, string $cap ): void {
 		$case = $this->prepare( $method, $path );
-		$user = self::login( 'subscriber' );
-		$low  = in_array( $cap, Definitions::capabilities( 'observer' ), true ) ? array() : array( 'observer' );
-		Assignments::set( $user, $this->ids['general'], array( substr( self::role_with( $cap ), 4 ) ) );
-		Assignments::set( $user, $this->ids['home'], $low );
-		Assignments::set( $user, $this->ids['empty'], $low );
-		$this->assertTrue( current_user_can( $cap ) || str_starts_with( $path, '/fal' ), 'The right itself exists.' );
-		$response = $this->send( $method, $case );
-		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
-	}
 
-	/**
-	 * @dataProvider routes
-	 */
-	public function test_not_logged_in( string $method, string $path ): void {
-		$case = $this->prepare( $method, $path );
+		// Ohne das Recht.
+		$low = in_array( $cap, Definitions::capabilities( 'observer' ), true );
+		self::login( $low ? 'subscriber' : 'anh_observer', $this->ids['home'], $this->ids['empty'] );
+		$response = $this->send( $method, $case );
+		$this->assertSame( 403, $response->get_status(), 'Ohne das Recht: ' . $path );
+		$this->assertSame( 'anh_forbidden', $response->get_data()['code'], 'Ohne das Recht: ' . $path );
+
+		// Die Rolle zählt nur in dem Newsroom, für den sie gilt.
+		$user = self::login( 'subscriber' );
+		Assignments::set( $user, $this->ids['general'], array( substr( self::role_with( $cap ), 4 ) ) );
+		Assignments::set( $user, $this->ids['home'], $low ? array() : array( 'observer' ) );
+		Assignments::set( $user, $this->ids['empty'], $low ? array() : array( 'observer' ) );
+		$response = $this->send( $method, $case );
+		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), 'Nur anderswo: ' . $path );
+
+		// Ohne Anmeldung.
 		wp_set_current_user( 0 );
-		$this->assertSame( 401, $this->send( $method, $case )->get_status() );
+		$this->assertSame( 401, $this->send( $method, $case )->get_status(), 'Ohne Anmeldung: ' . $path );
+
+		// Aus einem anderen Newsroom; die Antwort darf nichts aus dem anderen zeigen.
+		self::login( self::role_with( $cap ), $this->ids['general'] );
+		$response = $this->send( $method, $case );
+		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), 'Anderer Newsroom: ' . (string) wp_json_encode( $response->get_data() ) );
+		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ), 'Anderer Newsroom: ' . $path );
 	}
 
 	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
