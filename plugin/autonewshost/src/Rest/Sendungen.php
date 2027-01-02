@@ -40,6 +40,9 @@ use Autonewshost\Show\Formats;
 use Autonewshost\Show\Readiness;
 use Autonewshost\Show\Template;
 use Autonewshost\Show\Videos as ShowVideos;
+use Autonewshost\Special\Link;
+use Autonewshost\Special\Logics;
+use Autonewshost\Special\Repository;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Rotation;
 use Autonewshost\Startbild\Actions as StartActions;
@@ -230,30 +233,34 @@ final class Sendungen extends Controller {
 		$newsroom = (int) $show['newsroom_id'];
 		$rules    = Policy::show( $id );
 		$costs    = Matrix::allowed( $actor, Capabilities::VIEW_COSTS, $newsroom );
+		// The stored field holds the id of the editor only; the page needs the editor and its choices.
+		$editor = self::special_editor( $actor, $show );
+		unset( $show['special_editor'] );
 		return $show + array(
-			'presenters'    => Presenters::of_show( $id ),
-			'station_name'  => Station::name( $show ),
+			'presenters'     => Presenters::of_show( $id ),
+			'special_editor' => $editor,
+			'station_name'   => Station::name( $show ),
 			// Who speaks the announcement, empty if the style has no voice the service offers.
-			'station_voice' => Voiceover::station_voice_name(),
-			'release'       => $rules,
-			'level'         => Policy::level( $show, false ),
-			'next'          => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
-			'limits'        => $costs ? array(
+			'station_voice'  => Voiceover::station_voice_name(),
+			'release'        => $rules,
+			'level'          => Policy::level( $show, false ),
+			'next'           => $show['active'] ? self::next( (int) $show['schedule_id'] ) : 0,
+			'limits'         => $costs ? array(
 				'max_cost_usd'      => (float) $rules['max_cost_usd'],
 				'max_month_usd'     => Budget::monthly( $id ),
 				'spent_day_micro'   => Budget::spent( $id, Budget::day_start() ),
 				'spent_month_micro' => Budget::spent( $id, Budget::month_start() ),
 				'reached'           => ! Budget::check( $id )->ok,
 			) : null,
-			'telegram'      => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
+			'telegram'       => Matrix::allowed( $actor, Capabilities::MANAGE_DISTRIBUTION, $newsroom ) ? array(
 				'chat'    => (string) ( Telegram::all()['show_chats'][ $id ] ?? '' ),
 				'default' => self::default_chat( $newsroom ),
 			) : null,
-			'feeds'         => Rss::show( $id ) ? array(
+			'feeds'          => Rss::show( $id ) ? array(
 				'podcast' => Rss::url( $id, Rss::PODCAST ),
 				'video'   => Rss::url( $id, Rss::VIDEO ),
 			) : null,
-			'can'           => array(
+			'can'            => array(
 				'release' => PreviewActions::may_release( $actor, Capabilities::MANAGE_SHOWS, $newsroom ),
 				'limit'   => CostsActions::may_limit( $actor, $newsroom ),
 			) + self::can(
@@ -266,6 +273,38 @@ final class Sendungen extends Controller {
 					'produce'  => Capabilities::RUN_JOBS,
 				)
 			),
+		);
+	}
+
+	/**
+	 * The specialist editor of a show of a type without news: the one it names, the editors of
+	 * the newsroom that bring the material of that type, and whether the person may change it.
+	 * Null for a show that tells stories of the newsdesk.
+	 *
+	 * @param Actor               $actor Who asks.
+	 * @param array<string,mixed> $show  Show.
+	 * @return array<string,mixed>|null
+	 */
+	private static function special_editor( Actor $actor, array $show ): ?array {
+		$logic = Link::logic( $show );
+		if ( '' === $logic ) {
+			return null;
+		}
+		$choices = array();
+		foreach ( Repository::all( (int) $show['newsroom_id'], true ) as $editor ) {
+			if ( $editor['logic'] === $logic ) {
+				$choices[] = array(
+					'id'   => (int) $editor['id'],
+					'name' => (string) $editor['name'],
+				);
+			}
+		}
+		return array(
+			'logic'   => $logic,
+			'label'   => Logics::label( $logic ),
+			'id'      => (int) ( $show[ Template::FIELD_EDITOR ] ?? 0 ),
+			'choices' => $choices,
+			'can'     => Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, (int) $show['newsroom_id'] ),
 		);
 	}
 

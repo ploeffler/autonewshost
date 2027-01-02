@@ -7,6 +7,9 @@
 
 namespace Autonewshost\Show;
 
+use Autonewshost\Special\Link;
+use Autonewshost\Special\Migration;
+use Autonewshost\Special\Repository;
 use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
@@ -19,6 +22,11 @@ defined( 'ABSPATH' ) || exit;
 final class Template {
 
 	public const META = '_anh_show';
+
+	/**
+	 * Field of a show that names its specialist editor; empty for a show with news.
+	 */
+	public const FIELD_EDITOR = 'special_editor';
 
 	/**
 	 * Lowest rating a show can ask for, by rank. Keys are Cross-Source Fact Check ratings.
@@ -52,6 +60,8 @@ final class Template {
 			'title'                 => '',
 			'newsroom_id'           => 0,
 			'format'                => 'main',
+			// The specialist editor of a show type without news, 0 for none.
+			'special_editor'        => 0,
 			// For the format "analysis": "analysis" of the AI or "comment" of a named person.
 			'commentary'            => 'analysis',
 			'comment_author'        => '',
@@ -123,8 +133,11 @@ final class Template {
 	 * @return int|\WP_Error Post id.
 	 */
 	public static function save( array $data, int $id = 0 ) {
-		$data   = self::sanitize( $data );
-		$errors = self::validate( $data );
+		$given                      = array_key_exists( self::FIELD_EDITOR, $data ) ? max( 0, (int) $data[ self::FIELD_EDITOR ] ) : null;
+		$stored                     = $id ? max( 0, (int) ( self::get( $id )[ self::FIELD_EDITOR ] ?? 0 ) ) : 0;
+		$data                       = self::sanitize( $data );
+		$data[ self::FIELD_EDITOR ] = self::editor( $data, $given, $stored );
+		$errors                     = self::validate( $data );
 		if ( $id && ! self::get( $id ) ) {
 			$errors[] = __( 'This show does not exist.', 'autonewshost' );
 		}
@@ -148,7 +161,30 @@ final class Template {
 		}
 		unset( $data['title'] );
 		update_post_meta( $saved, self::META, wp_slash( $data ) );
+		// A show type without news names its specialist editor; a show that names none gets one.
+		Migration::for_show( (int) $saved );
 		return $saved;
+	}
+
+	/**
+	 * The editor a saved show names. One taken over from the stored show falls away when the show
+	 * type or the newsroom changed, so that Migration::for_show() brings a fitting one; a chosen
+	 * editor stays even when it does not fit, so that validate() reports it. A show whose editor is
+	 * gone counts as one without an editor.
+	 *
+	 * @param array<string,mixed> $data   Sanitised fields.
+	 * @param int|null            $given  Editor from the input, null when the input names none.
+	 * @param int                 $stored Editor of the stored show, 0 for a new one.
+	 */
+	private static function editor( array $data, ?int $given, int $stored ): int {
+		$editor = null === $given ? $stored : $given;
+		if ( $editor < 1 || ! Repository::get( $editor ) ) {
+			return 0;
+		}
+		if ( null === $given && ! Link::fits( $editor, $data ) ) {
+			return 0;
+		}
+		return $editor;
 	}
 
 	/**
@@ -170,6 +206,24 @@ final class Template {
 	}
 
 	/**
+	 * Names the specialist editor of a show. Nothing else changes, in particular not its state or date.
+	 *
+	 * Callers check capability and nonce.
+	 *
+	 * @param int $id     Show id.
+	 * @param int $editor Staff post id, 0 for none.
+	 */
+	public static function set_editor( int $id, int $editor ): void {
+		if ( ! self::get( $id ) ) {
+			return;
+		}
+		$meta                       = get_post_meta( $id, self::META, true );
+		$meta                       = is_array( $meta ) ? $meta : array();
+		$meta[ self::FIELD_EDITOR ] = max( 0, $editor );
+		update_post_meta( $id, self::META, wp_slash( $meta ) );
+	}
+
+	/**
 	 * Brings input into the shape of defaults(). Unknown keys are dropped; values that are
 	 * wrong but well formed stay, so that validate() can report them.
 	 *
@@ -181,7 +235,7 @@ final class Template {
 		$in   = array_merge( $data, array_intersect_key( $input, $data ) );
 
 		$data['title'] = sanitize_text_field( self::text( $in['title'] ) );
-		foreach ( array( 'newsroom_id', 'length', 'max_items', 'studio_id', 'schedule_id' ) as $key ) {
+		foreach ( array( 'newsroom_id', 'length', 'max_items', 'studio_id', 'schedule_id', 'special_editor' ) as $key ) {
 			$data[ $key ] = max( 0, (int) $in[ $key ] );
 		}
 		$data['comment_author'] = sanitize_text_field( self::text( $in['comment_author'] ) );
@@ -253,6 +307,9 @@ final class Template {
 		}
 		if ( array_diff( $data['channels'], self::CHANNELS ) ) {
 			$errors[] = __( 'Unknown distribution channel.', 'autonewshost' );
+		}
+		if ( $data['special_editor'] > 0 && ! Link::fits( (int) $data['special_editor'], $data ) ) {
+			$errors[] = __( 'This specialist editor does not bring the material of this show type, or it belongs to another newsroom.', 'autonewshost' );
 		}
 		return $errors;
 	}

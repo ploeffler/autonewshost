@@ -7,6 +7,8 @@
 
 namespace Autonewshost\OnThisDay;
 
+use Autonewshost\Special\Link;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -44,7 +46,7 @@ final class Settings {
 		 * @return array<string,mixed>
 		 */
 	public static function get( int $show_id ): array {
-			$stored = $show_id > 0 ? get_post_meta( $show_id, self::META, true ) : array();
+			$stored = $show_id > 0 ? Link::settings( $show_id, self::META ) : array();
 			return self::clean( is_array( $stored ) ? $stored : array() );
 	}
 
@@ -60,7 +62,7 @@ final class Settings {
 				return new \WP_Error( 'anh_otd_show', __( 'This show does not exist.', 'autonewshost' ) );
 		}
 			$settings = self::clean( array_merge( self::get( $show_id ), $input ) );
-			update_post_meta( $show_id, self::META, $settings );
+			Link::store( $show_id, self::META, $settings );
 			return $settings;
 	}
 

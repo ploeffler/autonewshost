@@ -92,6 +92,15 @@ final class ShowActions {
 			}
 		}
 
+		// A change of the show type or the newsroom leaves the editor behind; a newly chosen one
+		// stays and is checked below.
+		$carried = (int) ( $old[ Template::FIELD_EDITOR ] ?? 0 );
+		$chosen  = (int) $data[ Template::FIELD_EDITOR ];
+		$moved   = $old && ( $data['format'] !== $old['format'] || (int) $data['newsroom_id'] !== (int) $old['newsroom_id'] );
+		if ( $moved && $chosen === $carried ) {
+			$data[ Template::FIELD_EDITOR ] = 0;
+		}
+
 		$errors = array_merge( $errors, Template::validate( $data ) );
 		if ( $errors ) {
 			return NewsroomGuard::invalid( array_values( array_unique( $errors ) ) );

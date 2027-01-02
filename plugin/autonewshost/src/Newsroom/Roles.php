@@ -24,6 +24,7 @@ final class Roles {
 	public const OPERATOR        = 'operator';
 	public const PRESENTER       = 'presenter';
 	public const DEEP_SEARCH     = 'deep_search';
+	public const SPECIAL_EDITOR  = 'special_editor';
 
 	/**
 	 * All roles.
@@ -41,17 +42,25 @@ final class Roles {
 			self::OPERATOR        => __( 'Operations', 'autonewshost' ),
 			self::PRESENTER       => __( 'Presenter', 'autonewshost' ),
 			self::DEEP_SEARCH     => 'Deep-Search',
+			self::SPECIAL_EDITOR  => __( 'Specialist editor', 'autonewshost' ),
 		);
 	}
 
 	/**
 	 * The roles a new newsroom gets a virtual member for. Deep-Search joins a newsroom only
-	 * when it switches the counter research on.
+	 * when it switches the counter research on. A specialist editor comes when the newsroom adds
+	 * one, because it needs a logic of its own.
 	 *
 	 * @return array<string,string> Role key => label.
 	 */
 	public static function standard(): array {
-		return array_diff_key( self::all(), array( self::DEEP_SEARCH => true ) );
+		return array_diff_key(
+			self::all(),
+			array(
+				self::DEEP_SEARCH    => true,
+				self::SPECIAL_EDITOR => true,
+			)
+		);
 	}
 
 	/**
