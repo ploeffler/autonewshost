@@ -88,10 +88,10 @@ final class Batch {
 		$stored = is_array( $stored ) ? $stored : array();
 		return array(
 			'outfit'   => array(
-				'id'      => (string) ( $stored['outfit']['id'] ?? '' ),
-				'name'    => (string) ( $stored['outfit']['name'] ?? '' ),
-				'image'   => (int) ( $stored['outfit']['image'] ?? 0 ),
-				'usd'     => (float) ( $stored['outfit']['usd'] ?? 0.0 ),
+				'id'    => (string) ( $stored['outfit']['id'] ?? '' ),
+				'name'  => (string) ( $stored['outfit']['name'] ?? '' ),
+				'image' => (int) ( $stored['outfit']['image'] ?? 0 ),
+				'usd'   => (float) ( $stored['outfit']['usd'] ?? 0.0 ),
 			),
 			'keys'     => is_array( $stored['keys'] ?? null ) ? $stored['keys'] : array(),
 			'tries'    => is_array( $stored['tries'] ?? null ) ? array_map( 'intval', $stored['tries'] ) : array(),
@@ -328,7 +328,7 @@ final class Batch {
 	 * @return array{pictures:int,usd:float|null,usd_month:float|null,limit:float,refusal:string}
 	 */
 	public static function estimate( array $show ): array {
-		$keys  = array();
+		$keys = array();
 		foreach ( Needs::of( $show ) as $key ) {
 			$parts = Needs::parts( $key );
 			if ( Settings::LANDSCAPE === $parts['format'] && 1 === count( $parts['people'] ) ) {
@@ -624,7 +624,7 @@ final class Batch {
 	 */
 	private static function has( array $state, array $keys, string $kind ): bool {
 		foreach ( $keys as $key ) {
-			if ( $kind === ( $state['keys'][ $key ]['state'] ?? '' ) ) {
+			if ( ( $state['keys'][ $key ]['state'] ?? '' ) === $kind ) {
 				return true;
 			}
 		}
@@ -647,10 +647,10 @@ final class Batch {
 	 *
 	 * @param int    $episode Episode.
 	 * @param string $slot    What is ordered.
-	 * @param int    $try     Attempt of this picture, 0 for the first.
+	 * @param int    $attempt Attempt of this picture, 0 for the first.
 	 */
-	private static function number( int $episode, string $slot, int $try = 0 ): string {
-		$hash = md5( 'anh-startbild-' . $episode . '|' . $slot . ( $try > 0 ? '|' . $try : '' ) );
+	private static function number( int $episode, string $slot, int $attempt = 0 ): string {
+		$hash = md5( 'anh-startbild-' . $episode . '|' . $slot . ( $attempt > 0 ? '|' . $attempt : '' ) );
 		return substr( $hash, 0, 8 ) . '-' . substr( $hash, 8, 4 ) . '-4' . substr( $hash, 13, 3 ) . '-8' . substr( $hash, 17, 3 ) . '-' . substr( $hash, 20, 12 );
 	}
 
@@ -687,8 +687,8 @@ final class Batch {
 	private static function remember( int $show, string $slot, int $image ): void {
 		$index = self::index( $show );
 		unset( $index[ $slot ] );
-		$index          = array( $slot => $image ) + $index;
-		$index          = array_slice( $index, 0, self::KEEP, true );
+		$index = array( $slot => $image ) + $index;
+		$index = array_slice( $index, 0, self::KEEP, true );
 		update_option( self::REUSE . $show, $index, false );
 	}
 
@@ -750,14 +750,14 @@ final class Batch {
 		$parts = Needs::parts( $key );
 		$image = $taken > 0 ? $taken : (int) ( $order['image'] ?? 0 );
 		return array(
-			'key'     => $key,
-			'label'   => self::label( $key ),
-			'person'  => (string) Repository::member( $parts['person'] )?->name,
-			'scene'   => $parts['scene'],
-			'state'   => $taken > 0 ? self::TAKEN : (string) ( $order['state'] ?? '' ),
-			'usd'     => (float) ( $order['usd'] ?? 0.0 ),
-			'error'   => (string) ( $order['error'] ?? '' ),
-			'image'   => $taken > 0 || self::REVIEW === ( $order['state'] ?? '' ) ? self::preview( $image ) : null,
+			'key'    => $key,
+			'label'  => self::label( $key ),
+			'person' => (string) Repository::member( $parts['person'] )?->name,
+			'scene'  => $parts['scene'],
+			'state'  => $taken > 0 ? self::TAKEN : (string) ( $order['state'] ?? '' ),
+			'usd'    => (float) ( $order['usd'] ?? 0.0 ),
+			'error'  => (string) ( $order['error'] ?? '' ),
+			'image'  => $taken > 0 || self::REVIEW === ( $order['state'] ?? '' ) ? self::preview( $image ) : null,
 		);
 	}
 

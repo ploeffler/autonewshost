@@ -30,9 +30,14 @@ class OwnPicturesTest extends StartbilderCase {
 		parent::set_up();
 		$this->connect_fal();
 		ImageMaker::save_limits( '1', '10' );
-		$this->studio( array( 'desk' => $this->ids['room'], 'total' => $this->ids['room'] ) );
+		$this->studio(
+			array(
+				'desk'  => $this->ids['room'],
+				'total' => $this->ids['room'],
+			)
+		);
 		self::login( 'anh_editor_in_chief', $this->ids['home'] );
-		$added = Wardrobe::add(
+		$added        = Wardrobe::add(
 			Repository::member( $this->ids['member'] ),
 			array(
 				'name'        => 'Blaue Jacke',
@@ -109,7 +114,13 @@ class OwnPicturesTest extends StartbilderCase {
 	}
 
 	public function test_a_fixed_show_has_no_own_pictures(): void {
-		Settings::save( $this->ids['show'], array( 'on' => true, 'landscape' => true ) );
+		Settings::save(
+			$this->ids['show'],
+			array(
+				'on'        => true,
+				'landscape' => true,
+			)
+		);
 		$segments = $this->segments( 'desk' );
 		$state    = $this->step( $this->ids['episode'], $segments );
 		$this->assertSame( array(), $state['keys'], 'Nothing of a fixed show is planned.' );
@@ -174,7 +185,14 @@ class OwnPicturesTest extends StartbilderCase {
 		$this->assertGreaterThan( 0, $image, 'A finished picture is there to look at.' );
 		$this->assertSame( 0, Batch::picture( $this->ids['episode'], $this->ids['show'], $this->ids['member'], 'desk' ), 'Before somebody takes it, the episode has no own picture.' );
 
-		$data = $this->ask( 'POST', '/startbilder/folgen/{episode}/bilder/' . $key, array( 'action' => 'take', 'image' => $image ) );
+		$data = $this->ask(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'take',
+				'image'  => $image,
+			)
+		);
 		$this->assertSame( 'taken', $data['pictures'][0]['state'] );
 		$this->assertSame( $image, Batch::picture( $this->ids['episode'], $this->ids['show'], $this->ids['member'], 'desk' ), 'The video shows the picture a person took.' );
 		$this->assertTrue( Batch::complete( $this->ids['episode'], $this->show(), $segments, array( $this->ids['member'] => $this->ids['member'] ) ), 'Nothing is missing any more.' );
@@ -192,7 +210,14 @@ class OwnPicturesTest extends StartbilderCase {
 		$state    = $this->step( $this->ids['episode'], $segments );
 		$this->work( (string) $state['keys'][ $key ]['id'] );
 		$ready = $this->step( $this->ids['episode'], $segments );
-		$data  = $this->ask( 'POST', '/startbilder/folgen/{episode}/bilder/' . $key, array( 'action' => 'drop', 'image' => (int) $ready['keys'][ $key ]['image'] ) );
+		$data  = $this->ask(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'drop',
+				'image'  => (int) $ready['keys'][ $key ]['image'],
+			)
+		);
 		$this->assertNotSame( '', $data['fallback'], 'The reason is named.' );
 		$this->assertSame( 0, Batch::picture( $this->ids['episode'], $this->ids['show'], $this->ids['member'], 'desk' ), 'The episode shows the fixed pictures.' );
 		$this->assertFalse( Batch::complete( $this->ids['episode'], $this->show(), $segments, array( $this->ids['member'] => $this->ids['member'] ) ) );
@@ -207,7 +232,14 @@ class OwnPicturesTest extends StartbilderCase {
 		$this->work( (string) $state['keys'][ $key ]['id'] );
 		$ready = $this->step( $this->ids['episode'], $segments );
 
-		$refused = $this->call( 'POST', '/startbilder/folgen/{episode}/bilder/' . $key, array( 'action' => 'take', 'image' => (int) $ready['keys'][ $key ]['image'] + 1000 ) );
+		$refused = $this->call(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'take',
+				'image'  => (int) $ready['keys'][ $key ]['image'] + 1000,
+			)
+		);
 		$this->assertSame( 400, $refused->get_status(), 'Only the picture a person saw can be taken.' );
 		$this->assertSame( 0, Batch::picture( $this->ids['episode'], $this->ids['show'], $this->ids['member'], 'desk' ) );
 	}
@@ -222,10 +254,10 @@ class OwnPicturesTest extends StartbilderCase {
 
 	public function test_a_picture_that_failed_keeps_the_fixed_pictures_and_is_made_once_more(): void {
 		$this->on();
-		$segments = $this->segments( 'desk' );
-		$key      = $this->key( 'desk' );
-		$state    = $this->step( $this->ids['episode'], $segments );
-		$number   = (string) $state['keys'][ $key ]['id'];
+		$segments                    = $this->segments( 'desk' );
+		$key                         = $this->key( 'desk' );
+		$state                       = $this->step( $this->ids['episode'], $segments );
+		$number                      = (string) $state['keys'][ $key ]['id'];
 		$this->answers['requests/1'] = array( 422, array( 'detail' => 'unsafe' ) );
 		$this->work( $number );
 		$state = $this->step( $this->ids['episode'], $segments );

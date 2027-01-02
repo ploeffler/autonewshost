@@ -36,7 +36,7 @@ final class Startbilder extends Controller {
 	 * @return array<int,array{0:string,1:string,2:string,3:string}>
 	 */
 	public static function routes(): array {
-		$show = '/startbilder/(?P<id>\d+)';
+		$show    = '/startbilder/(?P<id>\d+)';
 		$episode = '/startbilder/folgen/(?P<id>\d+)';
 		// A picture of one person is "12-desk-landscape", one of two or more "12+34+56-total-landscape".
 		$one = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';

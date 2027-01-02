@@ -1171,7 +1171,7 @@ class RouteRightsTest extends RestCase {
 					'image'  => '{picture}',
 				),
 			),
-			"POST $episode/nochmal"                 => array( 'url' => '/startbilder/folgen/{episode}/nochmal' ),
+			"POST $episode/nochmal"                => array( 'url' => '/startbilder/folgen/{episode}/nochmal' ),
 		);
 	}
 
