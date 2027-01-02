@@ -22,30 +22,30 @@ use Autonewshost\Roles\Module;
  */
 class RolesTest extends WP_UnitTestCase {
 
-	private const ROLES = array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator', 'presenter', 'deep_search' );
+	private const ROLES = array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'operator', 'presenter', 'deep_search', 'special_editor' );
 
 	// One column per role, in the order of ROLES.
 	private const EXPECTED = array(
-		'anh_view'                => '111111101',
-		'anh_manage_settings'     => '000000100',
-		'anh_manage_newsrooms'    => '100000000',
-		'anh_manage_staff'        => '100000000',
-		'anh_manage_shows'        => '110000000',
-		'anh_edit_scripts'        => '111000000',
-		'anh_review_scripts'      => '111000000',
-		'anh_approve_episodes'    => '100010000',
-		'anh_publish_episodes'    => '100000000',
-		'anh_delete_episodes'     => '100000000',
-		'anh_manage_schedule'     => '110000000',
-		'anh_trigger_breaking'    => '110000000',
-		'anh_run_jobs'            => '100100100',
-		'anh_view_costs'          => '100000100',
-		'anh_manage_distribution' => '000000100',
-		'anh_view_log'            => '110101100',
-		'anh_manage_studio'       => '100100000',
-		'anh_manage_media'        => '110100000',
-		'anh_counter_research'    => '111000001',
-		'anh_manage_newsletter'   => '110000000',
+		'anh_view'                => '1111111011',
+		'anh_manage_settings'     => '0000001000',
+		'anh_manage_newsrooms'    => '1000000000',
+		'anh_manage_staff'        => '1000000000',
+		'anh_manage_shows'        => '1100000000',
+		'anh_edit_scripts'        => '1110000000',
+		'anh_review_scripts'      => '1110000000',
+		'anh_approve_episodes'    => '1000100000',
+		'anh_publish_episodes'    => '1000000000',
+		'anh_delete_episodes'     => '1000000000',
+		'anh_manage_schedule'     => '1100000000',
+		'anh_trigger_breaking'    => '1100000000',
+		'anh_run_jobs'            => '1001001000',
+		'anh_view_costs'          => '1000001000',
+		'anh_manage_distribution' => '0000001000',
+		'anh_view_log'            => '1101011000',
+		'anh_manage_studio'       => '1001000000',
+		'anh_manage_media'        => '1101000000',
+		'anh_counter_research'    => '1110000010',
+		'anh_manage_newsletter'   => '1100000000',
 	);
 
 	private int $newsroom;
@@ -66,6 +66,14 @@ class RolesTest extends WP_UnitTestCase {
 				'newsroom_id' => $this->newsroom,
 				'role'        => 'deep_search',
 				'name'        => 'Deep-Search',
+			)
+		);
+		// Comes per newsroom and not with the standard roles, so it is missing too.
+		Repository::save_staff(
+			array(
+				'newsroom_id' => $this->newsroom,
+				'role'        => 'special_editor',
+				'name'        => 'Spezialredakteur',
 			)
 		);
 		$this->other = Repository::save_newsroom( array( 'name' => 'Other' ) );

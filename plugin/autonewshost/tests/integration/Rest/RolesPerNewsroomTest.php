@@ -84,7 +84,7 @@ class RolesPerNewsroomTest extends RestCase {
 	public function test_with_the_switch_they_assign_change_and_remove(): void {
 		$chief = $this->chief( true );
 		$data  = $this->call( 'GET', '/redaktion/{home}/personen' )->get_data();
-		$this->assertSame( array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'deep_search' ), $data['roles'], 'Operations has rights that an editor-in-chief has not.' );
+		$this->assertSame( array( 'editor_in_chief', 'editor', 'script_editor', 'producer', 'approver', 'observer', 'deep_search', 'special_editor' ), $data['roles'], 'Operations has rights that an editor-in-chief has not.' );
 		$this->assertSame( '', $data['refusal'] );
 		$people = array_column( $data['people'], null, 'id' );
 		$this->assertTrue( $people[ $this->ids['colleague'] ]['can_edit_roles'] );
