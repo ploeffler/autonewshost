@@ -34,8 +34,8 @@ final class FastFilm {
 	 * around the mouth, not the disclosure and the name in the lower corners, not the lower
 	 * third.
 	 */
-	private const AT_X = 0.10;
-	private const AT_Y = 0.10;
+	private const AT_X    = 0.10;
+	private const AT_Y    = 0.10;
 	private const REACH_X = 0.08;
 	private const REACH_Y = 0.06;
 
@@ -244,5 +244,4 @@ final class FastFilm {
 			'format=yuv420p',
 		);
 	}
-
 }

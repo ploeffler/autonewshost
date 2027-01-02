@@ -1689,7 +1689,7 @@ class RouteRightsTest extends RestCase {
 	 * @dataProvider routes
 	 */
 	public function test_from_another_newsroom( string $method, string $path, string $cap ): void {
-		$case     = $this->prepare( $method, $path );
+		$case = $this->prepare( $method, $path );
 		self::login( self::role_with( $cap ), $this->ids['general'] );
 		$response = $this->send( $method, $case );
 		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
