@@ -21,7 +21,7 @@ final class FastFilm {
 	 * Side of the dot that shows that the picture does not stand still, in pixels. Grain would do
 	 * the same, but x264 cannot compress it: a still picture with grain takes seconds.
 	 */
-	private const DOT = 8;
+	private const DOT = 16;
 
 	/**
 	 * Frames per second of the stand-in. The renderer makes its own rate.
@@ -29,12 +29,15 @@ final class FastFilm {
 	private const RATE = 12;
 
 	/**
-	 * Where the dot moves, as a share of the width and the height of the picture. No test looks at
-	 * this part: not the colour in the upper middle, not the disclosure and the name in the lower
-	 * corners, not the brightness of the lower third.
+	 * Where the dot wanders, as a share of the width and the height of the picture, and how
+	 * far. No test looks at the upper left: not the colour in the upper middle, not the face
+	 * around the mouth, not the disclosure and the name in the lower corners, not the lower
+	 * third.
 	 */
-	private const AT_X = 0.62;
-	private const AT_Y = 0.40;
+	private const AT_X = 0.10;
+	private const AT_Y = 0.10;
+	private const REACH_X = 0.08;
+	private const REACH_Y = 0.06;
 
 	/** @var array<string,string> Films that are already made. */
 	private static array $films = array();
@@ -77,7 +80,7 @@ final class FastFilm {
 	 * @param string $size    Width and height, "320x180".
 	 */
 	public static function color( string $color, float $seconds, string $size ): string {
-		$source = 'color=c=' . $color . ':s=' . str_replace( 'x', ':', $size ) . ':r=' . self::RATE;
+		$source = 'color=c=' . $color . ':s=' . $size . ':r=' . self::RATE;
 		return self::make( $source, array( $color ), $seconds, $size, '' );
 	}
 
@@ -175,28 +178,44 @@ final class FastFilm {
 		if ( isset( self::$films[ $hash ] ) ) {
 			return self::$films[ $hash ];
 		}
-		$file    = self::dir() . $hash . '.mp4';
-		$dot     = sprintf( "drawbox=x='iw*%F+mod(n\\,4)*3':y='ih*%F':w=%d:h=%d:c=white:t=fill", self::AT_X, self::AT_Y, self::DOT, self::DOT );
-		$filters = array(
+		$file   = self::dir() . $hash . '.mp4';
+		$steps  = array(
 			'scale=' . str_replace( 'x', ':', $size ),
 			'setsar=1',
-			...( 'frozen' === $fault ? array() : array( $dot ) ),
-			...( 'black' === $fault ? array( "drawbox=c=black:t=fill:enable='gt(t,1)'" ) : array() ),
-			...( 'flicker' === $fault ? array( "drawbox=c=white:t=fill:enable='lt(mod(n,4),2)'" ) : array() ),
-			'format=yuv420p',
 		);
-		$input   = '' === $picture ? array( '-f', 'lavfi', '-i', $source ) : array( '-loop', '1', '-framerate', (string) self::RATE, '-i', $picture );
+		$inputs = '' === $picture ? array( '-f', 'lavfi', '-i', $source ) : array( '-loop', '1', '-framerate', (string) self::RATE, '-i', $picture );
+		if ( 'frozen' === $fault ) {
+			$graph = array( '-vf', implode( ',', array( ...$steps, ...self::fault( $fault ) ) ) );
+		} else {
+			// The dot is a second picture: only there is the time of the frame at hand here.
+			$inputs = array(
+				...$inputs,
+				'-f',
+				'lavfi',
+				'-i',
+				'color=c=white:s=' . self::DOT . 'x' . self::DOT . ':r=' . self::RATE,
+			);
+			$graph  = array(
+				'-filter_complex',
+				'[0:v]' . implode( ',', $steps ) . '[bg];[bg][1:v]' . sprintf(
+					"overlay=x='main_w*%F+main_w*%F*sin(2*t)':y='main_h*%F+main_h*%F*cos(2*t)'",
+					self::AT_X,
+					self::REACH_X,
+					self::AT_Y,
+					self::REACH_Y
+				) . ',' . implode( ',', self::fault( $fault ) ),
+			);
+		}
 		( new Process() )->run(
 			array(
 				( new Host() )->ffmpeg(),
 				'-y',
 				'-loglevel',
 				'error',
-				...$input,
+				...$inputs,
 				'-t',
 				sprintf( '%.3F', $seconds ),
-				'-vf',
-				implode( ',', $filters ),
+				...$graph,
 				'-an',
 				'-c:v',
 				'libx264',
@@ -211,4 +230,19 @@ final class FastFilm {
 		self::$films[ $hash ] = $file;
 		return $file;
 	}
+
+	/**
+	 * Filters that make the fault the tests expect.
+	 *
+	 * @param string $fault black, flicker or nothing.
+	 * @return array<int,string>
+	 */
+	private static function fault( string $fault ): array {
+		return array(
+			...( 'black' === $fault ? array( "drawbox=c=black:t=fill:enable='gt(t,1)'" ) : array() ),
+			...( 'flicker' === $fault ? array( "drawbox=c=white:t=fill:enable='lt(mod(n,4),2)'" ) : array() ),
+			'format=yuv420p',
+		);
+	}
+
 }

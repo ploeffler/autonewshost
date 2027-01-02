@@ -80,7 +80,7 @@ class FastFilmTest extends WP_UnitTestCase {
 			$film = FastFilm::film( $this->picture(), 3.0, '320x180' );
 			$file = get_temp_dir() . 'anh-fastfilm-mux-' . wp_generate_password( 6, false ) . '.mp4';
 			FastFilm::mux( $film, '', 3.0, $file, 'apad' );
-			$this->assertSame( 'h264,aac', trim( (string) shell_exec( 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 ' . escapeshellarg( $file ) ) ) );
+			$this->assertSame( array( 'h264', 'aac' ), preg_split( '/\R/', trim( (string) shell_exec( 'ffprobe -v error -show_entries stream=codec_name -of csv=p=0 ' . escapeshellarg( $file ) ) ) ) );
 			$this->assertEqualsWithDelta( 3.0, (float) trim( (string) shell_exec( 'ffprobe -v error -show_entries format=duration -of csv=p=0 ' . escapeshellarg( $file ) ) ), 0.1 );
 			unlink( $file );
 	}

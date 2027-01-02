@@ -1653,9 +1653,8 @@ class RouteRightsTest extends RestCase {
 	}
 
 	/**
-	 * Jede Route weist ab: ohne das Recht, mit einer Rolle, die nur anderswo gilt, ohne Anmeldung
-	 * und aus einem anderen Newsroom. Ein Durchgang je Route; die Reihenfolge der Fälle zählt,
-	 * weil der letzte die Anfrage beantworten darf und dabei etwas ändern kann.
+	 * Jede Route weist ab: ohne das Recht, mit einer Rolle, die nur anderswo gilt, und ohne
+	 * Anmeldung. Ein Durchgang je Route statt drei.
 	 *
 	 * @dataProvider routes
 	 */
@@ -1674,18 +1673,27 @@ class RouteRightsTest extends RestCase {
 		Assignments::set( $user, $this->ids['general'], array( substr( self::role_with( $cap ), 4 ) ) );
 		Assignments::set( $user, $this->ids['home'], $low ? array() : array( 'observer' ) );
 		Assignments::set( $user, $this->ids['empty'], $low ? array() : array( 'observer' ) );
+		$this->assertTrue( current_user_can( $cap ) || str_starts_with( $path, '/fal' ), 'The right itself exists.' );
 		$response = $this->send( $method, $case );
 		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), 'Nur anderswo: ' . $path );
 
 		// Ohne Anmeldung.
 		wp_set_current_user( 0 );
 		$this->assertSame( 401, $this->send( $method, $case )->get_status(), 'Ohne Anmeldung: ' . $path );
+	}
 
-		// Aus einem anderen Newsroom; die Antwort darf nichts aus dem anderen zeigen.
+	/**
+	 * Die Antwort aus einem anderen Newsroom darf nichts aus dem anderen zeigen. Eigener Durchgang,
+	 * weil diese Anfrage erlaubt sein kann und dann etwas anlegt.
+	 *
+	 * @dataProvider routes
+	 */
+	public function test_from_another_newsroom( string $method, string $path, string $cap ): void {
+		$case     = $this->prepare( $method, $path );
 		self::login( self::role_with( $cap ), $this->ids['general'] );
 		$response = $this->send( $method, $case );
-		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), 'Anderer Newsroom: ' . (string) wp_json_encode( $response->get_data() ) );
-		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ), 'Anderer Newsroom: ' . $path );
+		$this->assertSame( $case['foreign'] ?? 403, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		$this->assertStringNotContainsString( 'Geheim', (string) wp_json_encode( $response->get_data() ) );
 	}
 
 	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
