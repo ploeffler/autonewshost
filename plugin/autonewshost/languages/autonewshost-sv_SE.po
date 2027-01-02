@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Swedish (machine translation)\n"
 "Last-Translator: Machine translation (Claude), not yet reviewed by a native speaker\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2027-01-02T09:32:24+00:00\n"
+"PO-Revision-Date: 2027-01-02T09:47:28+00:00\n"
 "POT-Creation-Date: 2026-12-31T19:49:36+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Project-Id-Version: Autonewshost 1.6.5\n"
@@ -172,8 +172,8 @@ msgstr ""
 #: src/Render/Sandbox/AnthropicPage.php:37
 #: src/Render/Sandbox/OpenAiPage.php:37
 #: src/Render/Sandbox/PrepForm.php:57
-#: src/Rest/Controller.php:97
-#: src/Rest/Controller.php:294
+#: src/Rest/Controller.php:98
+#: src/Rest/Controller.php:295
 #: src/Roles/Grants.php:99
 #: src/Schedule/Health.php:73
 #: src/Social/Core/Page.php:38
@@ -209,7 +209,8 @@ msgstr ""
 #: src/Studio/Scenes.php:341
 #: src/Weather/Settings.php:66
 msgid "This show does not exist."
-msgstr ""
+msgstr "Det här programmet finns inte."
+
 
 #: src/Admin/EpisodeActions.php:43
 msgid "This show is deactivated."
@@ -328,7 +329,8 @@ msgstr ""
 #: src/Special/Repository.php:98
 #: src/Video/Actions.php:43
 msgid "This newsroom does not exist."
-msgstr ""
+msgstr "Den här redaktionen finns inte."
+
 
 #: src/Admin/NewsroomActions.php:158
 msgid "The default newsroom cannot be deactivated."
@@ -746,7 +748,7 @@ msgstr "Den här beställningen finns inte längre."
 #: assets/redaktion/fal.js:241
 #: assets/redaktion/meldungen.js:1691
 #: assets/redaktion/partner.js:143
-#: assets/redaktion/partner.js:301
+#: assets/redaktion/partner.js:302
 #: assets/redaktion/redaktion.js:752
 #: assets/redaktion/redaktion.js:1129
 #: assets/redaktion/redaktion.js:1528
@@ -1301,7 +1303,7 @@ msgstr ""
 #: src/Clip/Actions.php:470
 #: src/Newsletter/Editions.php:424
 #: src/Redaktion/SetupRest.php:289
-#: src/Rest/Controller.php:287
+#: src/Rest/Controller.php:288
 #: src/Rest/Meldungsclip.php:87
 #: src/Video/Actions.php:310
 msgid "Not found."
@@ -4250,7 +4252,7 @@ msgstr "Namn (valfritt)"
 
 #: src/Newsdesk/Admin/ConnectionsPage.php:1605
 #: src/Newsdesk/Connectors/Admin.php:800
-#: assets/redaktion/partner.js:306
+#: assets/redaktion/partner.js:307
 #: assets/redaktion/spezial.js:190
 msgid "Add"
 msgstr "Lägg till"
@@ -7081,11 +7083,13 @@ msgstr "OpenHands: inget svar och inget livstecken i %d minuter. Uppgiften förb
 #: src/Newsdesk/AI/OpenHands.php:1841
 #, php-format
 msgid "This server does not show its models (HTTP %d). The model entered at the connection stays usable."
-msgstr ""
+msgstr "Den här servern visar inte sina modeller (HTTP %d). Modellen som angetts i anslutningen går fortfarande att använda."
+
 
 #: src/Newsdesk/AI/OpenHands.php:1862
 msgid "The account named no models of OpenHands."
-msgstr ""
+msgstr "Kontot angav inga modeller från OpenHands."
+
 
 #: src/Newsdesk/AI/OpenHands.php:1920
 msgid "Key valid. Sandbox and anchor conversation are still missing: click \"Initialize\"."
@@ -7105,7 +7109,8 @@ msgstr "Nyckel giltig, ankarkonversationen finns, sandlåda %1$s, testuppgiften 
 #: src/Newsdesk/AI/OpenHandsConversations.php:242
 #, php-format
 msgid "OpenHands did not start the conversation with the model %s."
-msgstr ""
+msgstr "OpenHands startade inte samtalet med modellen %s."
+
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
 msgid "OpenHands: the server names no address for the sandbox."
@@ -10279,39 +10284,48 @@ msgstr "Det finns ingen aktiv medlem \"Producent\" i den här redaktionen: webbp
 #: src/Render/Core/Sound.php:214
 #: assets/redaktion/rollen.js:1008
 msgid "As the website"
-msgstr ""
+msgstr "Som webbplatsen"
+
 
 #: src/Newsdesk/Publish/ImageService.php:288
 msgid "The service chosen under \"Connections\" makes the pictures."
-msgstr ""
+msgstr "Bilderna görs av den tjänst som valts under ”Anslutningar”."
+
 
 #: src/Newsdesk/Publish/ImageService.php:293
 msgid "No image service"
-msgstr ""
+msgstr "Ingen bildtjänst"
+
 
 #: src/Newsdesk/Publish/ImageService.php:294
 msgid "No picture is ordered; the message appears without one."
-msgstr ""
+msgstr "Ingen bild beställs; meddelandet visas utan."
+
 
 #: src/Newsdesk/Publish/ImageService.php:302
 msgid "Ready."
-msgstr ""
+msgstr "Klart."
+
 
 #: src/Newsdesk/Publish/ImageService.php:331
 msgid "This image service does not exist."
-msgstr ""
+msgstr "Den här bildtjänsten finns inte."
+
 
 #: src/Newsdesk/Publish/ImageService.php:336
 msgid "Only an administrator may switch on an image service for a newsroom."
-msgstr ""
+msgstr "Bara en administratör kan slå på en bildtjänst för en redaktion."
+
 
 #: src/Newsdesk/Publish/ImageService.php:418
 msgid "This newsroom orders no picture: its image service is set to \"none\"."
-msgstr ""
+msgstr "Den här redaktionen beställer ingen bild: dess bildtjänst är inställd på ”ingen”."
+
 
 #: src/Newsdesk/Publish/ImageService.php:423
 msgid "The image service of this newsroom does not exist any more. Choose one under Connections."
-msgstr ""
+msgstr "Bildtjänsten för den här redaktionen finns inte längre. Välj en under Anslutningar."
+
 
 #: src/Newsdesk/Publish/ImageService.php:425
 msgid "The chosen image service does not exist any more. Choose one under Connections."
@@ -11534,44 +11548,48 @@ msgstr ""
 msgid "Day article of Wikipedia: %s"
 msgstr ""
 
-#: src/Partner/Inbox.php:119
+#: src/Partner/Inbox.php:130
 msgid "Taken over"
 msgstr ""
 
-#: src/Partner/Inbox.php:120
+#: src/Partner/Inbox.php:131
 msgid "Worked in"
 msgstr ""
 
-#: src/Partner/Inbox.php:121
+#: src/Partner/Inbox.php:132
 msgid "Linked"
 msgstr ""
 
-#: src/Partner/Inbox.php:122
+#: src/Partner/Inbox.php:133
 #: assets/redaktion/startbilder.js:108
 #: assets/redaktion/studio-seite.js:408
 msgid "Left"
 msgstr ""
 
-#: src/Partner/Inbox.php:186
+#: src/Partner/Inbox.php:197
 msgid "This action is not known."
 msgstr ""
 
-#: src/Partner/Inbox.php:190
+#: src/Partner/Inbox.php:201
 msgid "This text did not come from a partner of this newsroom."
 msgstr ""
 
-#: src/Partner/Inbox.php:194
+#: src/Partner/Inbox.php:204
+msgid "This text is already decided."
+msgstr ""
+
+#: src/Partner/Inbox.php:208
 #: src/Partner/Repository.php:139
 #: src/Partner/Repository.php:189
 #: src/Partner/Repository.php:246
 msgid "This partner does not exist."
 msgstr ""
 
-#: src/Partner/Inbox.php:204
+#: src/Partner/Inbox.php:218
 msgid "The newsroom agreed only another use with this partner."
 msgstr ""
 
-#: src/Partner/Inbox.php:291
+#: src/Partner/Inbox.php:305
 #: assets/redaktion/schreibhilfe.js:417
 msgid "New"
 msgstr ""
@@ -11602,7 +11620,7 @@ msgid "A text of our partner %s."
 msgstr ""
 
 #: src/Partner/Module.php:60
-#: assets/redaktion/partner.js:356
+#: assets/redaktion/partner.js:357
 msgid "Partner newsrooms"
 msgstr ""
 
@@ -11612,7 +11630,7 @@ msgstr ""
 #: assets/redaktion/fal.js:377
 #: assets/redaktion/fal.js:456
 #: assets/redaktion/partner.js:39
-#: assets/redaktion/partner.js:244
+#: assets/redaktion/partner.js:245
 #: assets/redaktion/spruch.js:400
 msgid "Take over"
 msgstr ""
@@ -11624,7 +11642,7 @@ msgstr ""
 
 #: src/Partner/Partner.php:80
 #: assets/redaktion/partner.js:41
-#: assets/redaktion/partner.js:246
+#: assets/redaktion/partner.js:247
 msgid "Only link"
 msgstr ""
 
@@ -12750,7 +12768,7 @@ msgid "There are no source lists for this country."
 msgstr ""
 
 #: src/Redaktion/SetupRest.php:296
-#: src/Rest/Controller.php:305
+#: src/Rest/Controller.php:306
 msgid "The newsdesk is not running on this site."
 msgstr ""
 
@@ -13553,7 +13571,7 @@ msgstr ""
 msgid "The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there."
 msgstr ""
 
-#: src/Rest/Controller.php:213
+#: src/Rest/Controller.php:214
 msgid "The field \"active\" must be true or false."
 msgstr ""
 
@@ -23077,7 +23095,7 @@ msgid "No feed of this partner yet."
 msgstr ""
 
 #: assets/redaktion/partner.js:144
-#: assets/redaktion/partner.js:302
+#: assets/redaktion/partner.js:303
 msgid "Address of the site"
 msgstr ""
 
@@ -23094,12 +23112,12 @@ msgid "Who answers when something is wrong with a text."
 msgstr ""
 
 #: assets/redaktion/partner.js:146
-#: assets/redaktion/partner.js:303
+#: assets/redaktion/partner.js:304
 msgid "What was agreed"
 msgstr ""
 
 #: assets/redaktion/partner.js:146
-#: assets/redaktion/partner.js:303
+#: assets/redaktion/partner.js:304
 msgid "Without an agreement a partner is only linked."
 msgstr ""
 
@@ -23172,67 +23190,67 @@ msgstr ""
 msgid "To the original"
 msgstr ""
 
-#: assets/redaktion/partner.js:238
+#: assets/redaktion/partner.js:239
 msgid "Author of the picture"
 msgstr ""
 
-#: assets/redaktion/partner.js:239
+#: assets/redaktion/partner.js:240
 msgid "Licence of the picture"
 msgstr ""
 
-#: assets/redaktion/partner.js:244
+#: assets/redaktion/partner.js:245
 msgid "The text is taken over as a draft, named after the partner."
 msgstr ""
 
-#: assets/redaktion/partner.js:245
+#: assets/redaktion/partner.js:246
 msgid "The text is in the draft, written anew in the structure of the newsroom and named after the partner."
 msgstr ""
 
-#: assets/redaktion/partner.js:245
+#: assets/redaktion/partner.js:246
 msgid "Work in"
 msgstr ""
 
-#: assets/redaktion/partner.js:246
+#: assets/redaktion/partner.js:247
 msgid "The draft only links to the text."
 msgstr ""
 
-#: assets/redaktion/partner.js:247
+#: assets/redaktion/partner.js:248
 msgid "The text is left."
 msgstr ""
 
-#: assets/redaktion/partner.js:247
+#: assets/redaktion/partner.js:248
 msgid "Leave"
 msgstr ""
 
-#: assets/redaktion/partner.js:270
+#: assets/redaktion/partner.js:271
 msgid "A partner is another newsroom, an association or a fact-checking service. The newsroom writes down what was agreed with it: take its texts over, use them as material, or only link to them. Until somebody writes that down, a partner is only linked."
 msgstr ""
 
-#: assets/redaktion/partner.js:271
+#: assets/redaktion/partner.js:272
 msgid "This newsroom has no partner yet."
 msgstr ""
 
-#: assets/redaktion/partner.js:298
+#: assets/redaktion/partner.js:299
 msgid "Add a partner"
 msgstr ""
 
-#: assets/redaktion/partner.js:309
+#: assets/redaktion/partner.js:310
 msgid "The partner is there."
 msgstr ""
 
-#: assets/redaktion/partner.js:331
+#: assets/redaktion/partner.js:332
 msgid "Inbox"
 msgstr ""
 
-#: assets/redaktion/partner.js:332
+#: assets/redaktion/partner.js:333
 msgid "Nothing of a partner appears before a person decides: taking it over, working it in or linking to it leaves a draft that is approved like any other."
 msgstr ""
 
-#: assets/redaktion/partner.js:333
+#: assets/redaktion/partner.js:334
 msgid "Nothing came in from the partners of this newsroom."
 msgstr ""
 
-#: assets/redaktion/partner.js:357
+#: assets/redaktion/partner.js:358
 msgid "Who delivers, what was agreed with them, and what came in."
 msgstr ""
 
