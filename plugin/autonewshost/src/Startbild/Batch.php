@@ -94,6 +94,7 @@ final class Batch {
 				'usd'     => (float) ( $stored['outfit']['usd'] ?? 0.0 ),
 			),
 			'keys'     => is_array( $stored['keys'] ?? null ) ? $stored['keys'] : array(),
+			'tries'    => is_array( $stored['tries'] ?? null ) ? array_map( 'intval', $stored['tries'] ) : array(),
 			'taken'    => is_array( $stored['taken'] ?? null ) ? array_map( 'intval', $stored['taken'] ) : array(),
 			'usd'      => (float) ( $stored['usd'] ?? 0.0 ),
 			'fallback' => (string) ( $stored['fallback'] ?? '' ),
@@ -298,6 +299,8 @@ final class Batch {
 		$state = self::state( $episode );
 		foreach ( $state['keys'] as $key => $order ) {
 			if ( self::FAILED === ( $order['state'] ?? '' ) ) {
+				// Every attempt of one picture has its own number, so an old order is never paid twice.
+				$state['tries'][ $key ] = (int) ( $state['tries'][ $key ] ?? 0 ) + 1;
 				unset( $state['keys'][ $key ] );
 			}
 		}
@@ -533,7 +536,7 @@ final class Batch {
 		}
 		$user = get_current_user_id();
 		foreach ( $keys as $key ) {
-			$number = self::number( $id, 'bild|' . $key );
+			$number = self::number( $id, 'bild|' . $key, (int) ( $state['tries'][ $key ] ?? 0 ) );
 			$job    = ImageMaker::submit(
 				$number,
 				$requests[ $key ]['request'],
@@ -639,13 +642,15 @@ final class Batch {
 
 	/**
 	 * The number an order of a picture of an episode carries: the same on every attempt, so that
-	 * Fal\ImageMaker finds the order that is there instead of paying a second time.
+	 * Fal\ImageMaker finds the order that is there instead of paying a second time. A new attempt after
+	 * a failure counts up, so that it is an order of its own.
 	 *
 	 * @param int    $episode Episode.
 	 * @param string $slot    What is ordered.
+	 * @param int    $try     Attempt of this picture, 0 for the first.
 	 */
-	private static function number( int $episode, string $slot ): string {
-		$hash = md5( 'anh-startbild-' . $episode . '|' . $slot );
+	private static function number( int $episode, string $slot, int $try = 0 ): string {
+		$hash = md5( 'anh-startbild-' . $episode . '|' . $slot . ( $try > 0 ? '|' . $try : '' ) );
 		return substr( $hash, 0, 8 ) . '-' . substr( $hash, 8, 4 ) . '-4' . substr( $hash, 13, 3 ) . '-8' . substr( $hash, 17, 3 ) . '-' . substr( $hash, 20, 12 );
 	}
 
