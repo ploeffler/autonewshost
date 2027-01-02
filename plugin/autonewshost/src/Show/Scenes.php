@@ -8,6 +8,7 @@
 namespace Autonewshost\Show;
 
 use Autonewshost\Script\Segment;
+use Autonewshost\Studio\Cut;
 use Autonewshost\Studio\Seating;
 
 defined( 'ABSPATH' ) || exit;
@@ -31,22 +32,6 @@ final class Scenes {
 	 */
 	public const INSERTS = array( self::TOTAL, self::TALK, self::ROUND );
 
-	private const ROLES = array(
-		'known'      => self::SCREEN,
-		'open'       => self::DESK,
-		'outlook'    => self::SCREEN,
-		'agreement'  => self::SCREEN,
-		'difference' => self::DESK,
-		'question'   => self::CLOSE,
-		'answer'     => self::CLOSE,
-		'facts'      => self::CLOSE,
-		'round'      => self::CLOSE,
-		'position'   => self::CLOSE,
-		'summary'    => self::CLOSE,
-		'analysis'   => self::DESK,
-		'comment'    => self::DESK,
-		'counter'    => self::DESK,
-	);
 
 	/**
 	 * Scene of a block.
@@ -62,8 +47,8 @@ final class Scenes {
 		if ( $breaking ) {
 			return self::BREAKING;
 		}
-		if ( isset( self::ROLES[ $segment->role ] ) ) {
-			return self::ROLES[ $segment->role ];
+		if ( isset( Cut::SHOTS[ $segment->role ] ) ) {
+			return Cut::SHOTS[ $segment->role ];
 		}
 		if ( 'story' === $segment->type ) {
 			return $picture ? self::SCREEN : self::DESK;

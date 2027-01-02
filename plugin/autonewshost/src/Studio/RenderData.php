@@ -76,6 +76,8 @@ final class RenderData {
 	 * @return array{0:array<string,mixed>,1:array<int,array{name:string,path:string}>} Job and files to put next to it.
 	 */
 	public static function bundle( array $job ): array {
+		// The cut of the episode: the camera a person gave a block, and the rules of the cut.
+		$job    = Cut::apply( $job );
 		$studio = (array) ( $job['studio'] ?? array() );
 		if ( ! isset( $studio['logo_mode'] ) ) {
 			// Studio data from elsewhere stays as it is.
