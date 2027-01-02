@@ -26,7 +26,7 @@ final class FastFilm {
 	/**
 	 * Frames per second of the stand-in. The renderer makes its own rate.
 	 */
-	private const RATE = 12;
+	public const RATE = 12;
 
 	/**
 	 * Where the dot wanders, as a share of the width and the height of the picture, and how
@@ -38,6 +38,44 @@ final class FastFilm {
 	private const AT_Y    = 0.10;
 	private const REACH_X = 0.08;
 	private const REACH_Y = 0.06;
+
+	/**
+	 * The dot as a second picture: only there is the time of the frame at hand.
+	 *
+	 * @return array<int,string> Arguments of the input.
+	 */
+	public static function dot(): array {
+		return array( '-f', 'lavfi', '-i', 'color=c=white:s=' . self::DOT . 'x' . self::DOT . ':r=' . self::RATE );
+	}
+
+	/**
+	 * Filter that lets the dot wander; no comma, drawbox would not know the time of the frame.
+	 */
+	public static function moving(): string {
+		return sprintf(
+			"overlay=x='main_w*%F+main_w*%F*sin(2*t)':y='main_h*%F+main_h*%F*cos(2*t)'",
+			self::AT_X,
+			self::REACH_X,
+			self::AT_Y,
+			self::REACH_Y
+		);
+	}
+
+	/**
+	 * The size of a film for a test: at most 320 on the longer side, the shape kept.
+	 *
+	 * A picture of 640 × 360 takes about four times the time of 320 × 180 and shows the same.
+	 *
+	 * @param string $size Width and height, "1280x720".
+	 */
+	public static function small( string $size ): string {
+		list( $width, $height ) = array_map( 'intval', explode( 'x', $size ) );
+		if ( $width <= 320 && $height <= 320 ) {
+			return $size;
+		}
+		$factor = 320 / max( $width, $height );
+		return ( 2 * (int) round( $width * $factor / 2 ) ) . 'x' . ( 2 * (int) round( $height * $factor / 2 ) );
+	}
 
 	/** @var array<string,string> Films that are already made. */
 	private static array $films = array();
@@ -185,26 +223,11 @@ final class FastFilm {
 		);
 		$inputs = '' === $picture ? array( '-f', 'lavfi', '-i', $source ) : array( '-loop', '1', '-framerate', (string) self::RATE, '-i', $picture );
 		if ( 'frozen' === $fault ) {
-			$graph = array( '-vf', implode( ',', array( ...$steps, ...self::fault( $fault ) ) ) );
+			$graph = array( '-vf', implode( ',', array( ...$steps, ...self::faults( $fault ) ) ) );
 		} else {
 			// The dot is a second picture: only there is the time of the frame at hand here.
-			$inputs = array(
-				...$inputs,
-				'-f',
-				'lavfi',
-				'-i',
-				'color=c=white:s=' . self::DOT . 'x' . self::DOT . ':r=' . self::RATE,
-			);
-			$graph  = array(
-				'-filter_complex',
-				'[0:v]' . implode( ',', $steps ) . '[bg];[bg][1:v]' . sprintf(
-					"overlay=x='main_w*%F+main_w*%F*sin(2*t)':y='main_h*%F+main_h*%F*cos(2*t)'",
-					self::AT_X,
-					self::REACH_X,
-					self::AT_Y,
-					self::REACH_Y
-				) . ',' . implode( ',', self::fault( $fault ) ),
-			);
+			$inputs = array( ...$inputs, ...self::dot() );
+			$graph  = array( '-filter_complex', '[0:v]' . implode( ',', $steps ) . '[bg];[bg][1:v]' . self::moving() . ',' . implode( ',', self::faults( $fault ) ) );
 		}
 		( new Process() )->run(
 			array(
@@ -237,7 +260,7 @@ final class FastFilm {
 	 * @param string $fault black, flicker or nothing.
 	 * @return array<int,string>
 	 */
-	private static function fault( string $fault ): array {
+	public static function faults( string $fault ): array {
 		return array(
 			...( 'black' === $fault ? array( "drawbox=c=black:t=fill:enable='gt(t,1)'" ) : array() ),
 			...( 'flicker' === $fault ? array( "drawbox=c=white:t=fill:enable='lt(mod(n,4),2)'" ) : array() ),

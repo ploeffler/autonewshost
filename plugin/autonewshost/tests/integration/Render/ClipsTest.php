@@ -64,7 +64,7 @@ class ClipsTest extends ClipsCase {
 		$this->assertSame( $job->disclosure, $result->disclosure );
 		$lengths = $this->column( 'length' );
 		$total   = array_sum( $lengths );
-		// The clips are 640 × 360 and are scaled up to 720 on the shorter side.
+		// The clips are small, of three shapes, and are scaled up to 720 on the shorter side.
 		$this->assertSame( '1280,720,25/1', self::probe( $result->path, 'stream=width,height,r_frame_rate' ) );
 		$this->assertEqualsWithDelta( $total, (float) self::probe( $result->path, 'stream=duration' ), 0.05 );
 		$this->assertEqualsWithDelta( $total, (float) self::probe( $result->path, 'stream=duration', 'a' ), 0.05 );
@@ -360,7 +360,6 @@ class ClipsTest extends ClipsCase {
 	}
 
 	public function test_an_episode_with_three_people(): void {
-		$this->real();
 		$this->on( 50.0, array( 73 => 'Paid_C' ) );
 		$this->report_picture( self::BLUE );
 		$job    = $this->talk();
@@ -479,7 +478,6 @@ class ClipsTest extends ClipsCase {
 	 * @dataProvider inserts
 	 */
 	public function test_an_insert_without_a_picture_is_left_out( string $insert ): void {
-		$this->real();
 		$job    = $this->job(
 			array(
 				array(
