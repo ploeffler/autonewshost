@@ -527,4 +527,25 @@ class StartbilderTest extends StartbilderCase {
 		$this->ask( 'POST', '/startbilder/{show}', array( 'on' => true ), 403 );
 		$this->assertFalse( Settings::get( $this->ids['show'] )['on'] );
 	}
+
+	public function test_the_monthly_limit_covers_the_own_pictures_of_the_episodes(): void {
+		$this->fal();
+		$this->ask( 'POST', '/startbilder/{show}', array( 'limit' => 0.06 ) );
+		// What the own pictures of the episodes of this show cost this month, as the episode step notes it.
+		update_option(
+			'anh_startbild_month_' . $this->ids['show'],
+			array(
+				'month' => gmdate( 'Y-m' ),
+				'usd'   => 0.04,
+			)
+		);
+		$refused = $this->order( array( 'desk' => self::A ), 0.04, 400 );
+		$this->assertStringContainsString( 'start pictures of this show', $refused['message'], 'One limit covers both kinds of pictures.' );
+		$this->assertNull( ImageMaker::poll( self::A ) );
+		$this->assertSame( array(), Pictures::all( $this->ids['show'] )['spent'], 'Nothing is noted.' );
+
+		// Without them the same order fits.
+		delete_option( 'anh_startbild_month_' . $this->ids['show'] );
+		$this->order( array( 'desk' => self::A ), 0.04 );
+	}
 }

@@ -72,7 +72,7 @@ final class Actions {
 		return array(
 			'id'             => $id,
 			'title'          => (string) $show['title'],
-			'settings'       => Settings::get( $id ) + array( 'spent' => Pictures::spent( $all ) ),
+			'settings'       => Settings::get( $id ) + array( 'spent' => Batch::spent_own( $id ) + Pictures::spent( $all ) ),
 			'service'        => self::suggested(),
 			'fal'            => Anchor::connected(),
 			'studio'         => array(
@@ -147,13 +147,19 @@ final class Actions {
 	 *
 	 * @param array<string,mixed> $show  Show.
 	 * @param array<string,mixed> $parts Result of Needs::parts().
-	 * @param array<string,mixed> $cell  Entry of the picture.
+	 * @param array<string,mixed> $cell   Entry of the picture.
+	 * @param int                 $outfit Picture of the person in this outfit, for one episode; 0 for the outfit of the show.
 	 * @return array<string,mixed> As from Material::state().
 	 */
-	private static function state_of( array $show, array $parts, array $cell ): array {
-		return count( $parts['people'] ) > 1
+	private static function state_of( array $show, array $parts, array $cell, int $outfit = 0 ): array {
+		$state = count( $parts['people'] ) > 1
 			? Material::group_state( $show, $parts['people'], $parts['scene'], $cell, $parts['format'] )
 			: Material::state( $show, $parts['person'], $parts['scene'], $cell, $parts['format'] );
+		if ( $outfit > 0 ) {
+			$state['picture'] = $outfit;
+			$state['outfit']  = $outfit;
+		}
+		return $state;
 	}
 
 	/**
@@ -249,7 +255,7 @@ final class Actions {
 	 *
 	 * @param Actor               $actor Who acts.
 	 * @param array<string,mixed> $show  Show.
-	 * @param array<string,mixed> $input on, landscape, portrait, limit, pose, own, nodesk, room, place; what is left out stays.
+	 * @param array<string,mixed> $input on, landscape, portrait, limit, mode, per_episode, pose, own, nodesk, room, place; what is left out stays.
 	 * @return true|\WP_Error
 	 */
 	public static function save( Actor $actor, array $show, array $input ) {
@@ -267,6 +273,31 @@ final class Actions {
 				$values['limit'] = (float) $limit;
 			}
 		}
+		if ( isset( $input['mode'] ) ) {
+			$mode = sanitize_key( is_string( $input['mode'] ) ? NewsroomGuard::text( $input['mode'] ) : '' );
+			if ( ! in_array( $mode, Settings::MODES, true ) ) {
+				return NewsroomGuard::invalid( array( __( 'Choose whether the start pictures stay as they are or are made anew for every episode.', 'autonewshost' ) ) );
+			}
+			if ( Settings::EPISODE === $mode ) {
+				$why = self::why_not_per_episode( $show );
+				if ( '' !== $why ) {
+					return NewsroomGuard::invalid( array( $why ) );
+				}
+			}
+			$values['mode'] = $mode;
+		}
+		if ( isset( $input['per_episode'] ) ) {
+			$per = str_replace( ',', '.', trim( NewsroomGuard::text( $input['per_episode'] ) ) );
+			if ( ! is_numeric( $per ) || ! is_finite( (float) $per ) || (float) $per < 0 ) {
+				return NewsroomGuard::invalid( array( __( 'The limit for one episode must be a number of 0 or more.', 'autonewshost' ) ) );
+			}
+			if ( Settings::get( $id )['per_episode'] !== (float) $per ) {
+				if ( ! CostsActions::may_limit( $actor, (int) $show['newsroom_id'] ) ) {
+					return new \WP_Error( NewsroomGuard::FORBIDDEN, __( 'You are not allowed to do this.', 'autonewshost' ) );
+				}
+				$values['per_episode'] = (float) $per;
+			}
+		}
 		$choice = Poses::check( $input, (int) $show['studio_id'], true, Settings::get( $id ) );
 		if ( is_wp_error( $choice ) ) {
 			return $choice;
@@ -280,10 +311,31 @@ final class Actions {
 		if ( $next['on'] && ! $next[ Settings::LANDSCAPE ] && ! $next[ Settings::PORTRAIT ] ) {
 			return NewsroomGuard::invalid( array( __( 'Choose at least one format.', 'autonewshost' ) ) );
 		}
+		if ( Settings::EPISODE === $next['mode'] && ! $next[ Settings::LANDSCAPE ] ) {
+			return NewsroomGuard::invalid( array( __( 'New pictures for every episode need 16:9 start pictures to fall back on.', 'autonewshost' ) ) );
+		}
 		Settings::save( $id, $values );
 		NewsroomGuard::log( $actor, 'show', $id, 'start_pictures_saved', $values );
 		Production::wake( $id );
 		return true;
+	}
+
+	/**
+	 * Why a show cannot make new pictures for every episode, or an empty string. The moderation has
+	 * to stand in the scene, the avatar service has to be set up, and the image service of the show
+	 * has to make start pictures at all (#561, #645).
+	 *
+	 * @param array<string,mixed> $show Show.
+	 */
+	private static function why_not_per_episode( array $show ): string {
+		if ( InPicture::SCENE !== InPicture::of( (int) $show['id'] ) ) {
+			return __( 'New pictures for every episode need the moderation in the scene.', 'autonewshost' );
+		}
+		if ( ! InPicture::possible() ) {
+			return InPicture::missing();
+		}
+		$service = Pictures::service( $show );
+		return is_wp_error( $service ) ? $service->get_error_message() : '';
 	}
 
 	/**
@@ -345,6 +397,18 @@ final class Actions {
 	}
 
 	/**
+	 * What the own pictures of one episode would cost, without ordering anything and without knowing
+	 * the script yet: every scene of the show in 16:9, from one outfit of the wardrobe (#561). The
+	 * kinds of scene are cheaper in practice, because a script has only some of them.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array<string,mixed>
+	 */
+	public static function estimate( array $show ): array {
+		return Batch::estimate( $show );
+	}
+
+	/**
 	 * Orders one or several pictures, all or none: the price must not be higher than the one
 	 * that was shown, and every limit must have room for all of them.
 	 *
@@ -376,10 +440,13 @@ final class Actions {
 			return NewsroomGuard::invalid( array( __( 'The price has changed. Look at it again before you order.', 'autonewshost' ) ) );
 		}
 		$limit = Settings::get( $id )['limit'];
-		$noted = Pictures::change(
+		// The own pictures of the episodes share this limit; read before the change, which keeps the
+		// fixed pictures atomic.
+		$episodes = Batch::spent_own( $id );
+		$noted    = Pictures::change(
 			$id,
-			static function ( array $all ) use ( $numbers, $requests, $total, $limit ): ?array {
-				if ( Pictures::spent( $all ) + $total['usd'] > $limit + 1e-9 ) {
+			static function ( array $all ) use ( $numbers, $requests, $total, $limit, $episodes ): ?array {
+				if ( $episodes + Pictures::spent( $all ) + $total['usd'] > $limit + 1e-9 ) {
 					return null;
 				}
 				foreach ( $numbers as $key => $number ) {
@@ -792,9 +859,10 @@ final class Actions {
 	 * @param array<string,mixed> $show  Show.
 	 * @param string[]            $keys  Names of the pictures.
 	 * @param array<string,mixed> $input `fix`: sentence that corrects one picture.
+	 * @param int                 $outfit Picture of the person in this outfit, for one episode; 0 for the outfit of the show.
 	 * @return array<string,array{request:array<string,mixed>,style:array<string,mixed>,state:array<string,mixed>}>|\WP_Error By name.
 	 */
-	private static function requests( array $show, array $keys, array $input ) {
+	private static function requests( array $show, array $keys, array $input, int $outfit = 0 ) {
 		$id = (int) $show['id'];
 		if ( ! $keys || array_diff( $keys, Needs::of( $show ) ) ) {
 			return NewsroomGuard::invalid( array( __( 'The list of pictures has changed. Load the page again.', 'autonewshost' ) ) );
@@ -820,7 +888,7 @@ final class Actions {
 			$group  = count( $people ) > 2;
 			$name   = (string) Repository::member( $parts['person'] )?->name;
 			$cell   = $cells[ $key ] ?? array();
-			$state  = self::state_of( $show, $parts, $cell );
+			$state  = self::state_of( $show, $parts, $cell, $outfit );
 			$look   = count( $people ) > 1 ? Material::group( $people, $id ) : array();
 			$layers = $group ? Material::group_layers( $show, $people ) : ( $pair ? Material::pair_layers( $show, $parts['person'], $parts['partner'] ) : Material::layers( $show, $parts['person'] ) );
 			$text   = (string) ( $cell['text'] ?? '' );
@@ -894,14 +962,25 @@ final class Actions {
 	}
 
 	/**
-	 * Price of all requests together, and why they cannot be made. fal is asked once for each
-	 * format, because the price does not depend on the text.
+	 * The requests of pictures of one episode, made of the outfit picture of that episode (issue #561).
 	 *
-	 * @param int                               $show     Show.
+	 * @param array<string,mixed> $show   Show.
+	 * @param string[]            $keys   Names of the pictures.
+	 * @param int                 $outfit Picture of the person in the outfit of the episode; 0 for the outfit of the show.
+	 * @return array<string,array{request:array<string,mixed>,style:array<string,mixed>,state:array<string,mixed>}>|\WP_Error By name.
+	 */
+	public static function requests_for( array $show, array $keys, int $outfit = 0 ) {
+		return self::requests( $show, $keys, array(), $outfit );
+	}
+
+	/**
+	 * Price of all requests together and what fal says about them, without the limits of a show. fal
+	 * is asked once for each format, because the price does not depend on the text.
+	 *
 	 * @param array<string,array<string,mixed>> $requests Result of requests().
 	 * @return array{usd:float|null,each:array<string,float>,refusal:string}
 	 */
-	private static function total( int $show, array $requests ): array {
+	public static function fal_price( array $requests ): array {
 		$prices = array();
 		$each   = array();
 		foreach ( $requests as $key => $entry ) {
@@ -917,12 +996,26 @@ final class Actions {
 			}
 			$each[ $key ] = $price['usd'];
 		}
-		$usd = array_sum( $each );
 		return array(
-			'usd'     => $usd,
+			'usd'     => array_sum( $each ),
 			'each'    => $each,
-			'refusal' => self::refusal( $show, $usd ),
+			'refusal' => '',
 		);
+	}
+
+	/**
+	 * Price of all requests together, and why they cannot be made.
+	 *
+	 * @param int                               $show     Show.
+	 * @param array<string,array<string,mixed>> $requests Result of requests().
+	 * @return array{usd:float|null,each:array<string,float>,refusal:string}
+	 */
+	private static function total( int $show, array $requests ): array {
+		$total = self::fal_price( $requests );
+		if ( '' !== $total['refusal'] || null === $total['usd'] ) {
+			return $total;
+		}
+		return array( 'refusal' => self::refusal( $show, $total['usd'] ) ) + $total;
 	}
 
 	/**
@@ -933,7 +1026,7 @@ final class Actions {
 	 * @param float $usd  Amount in US dollars.
 	 */
 	private static function refusal( int $show, float $usd ): string {
-		if ( Pictures::spent( Pictures::all( $show ) ) + $usd > Settings::get( $show )['limit'] + 1e-9 ) {
+		if ( Batch::spent( $show ) + $usd > Settings::get( $show )['limit'] + 1e-9 ) {
 			return __( 'The monthly limit for start pictures of this show would be exceeded.', 'autonewshost' );
 		}
 		$limits = ImageMaker::limits();

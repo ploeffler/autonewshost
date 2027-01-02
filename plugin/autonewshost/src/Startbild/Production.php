@@ -59,6 +59,13 @@ final class Production {
 		if ( ! Settings::uses( $episode->show_id, Settings::LANDSCAPE ) || self::with_portrait( $episode->id ) || ! self::by_clips( $episode, $show ) ) {
 			return;
 		}
+		if ( Settings::per_episode( (int) $show['id'] ) ) {
+			$own = Batch::run( $episode, $show, $segments, $people );
+			if ( '' === $own['fallback'] && Batch::complete( (int) $episode->id, $show, $segments, $people ) ) {
+				self::store( $episode->id, array( 'missing' => array() ) );
+				return;
+			}
+		}
 		$missing = array();
 		foreach ( $segments as $segment ) {
 			$person = $people[ (int) ( $segment['presenter'] ?? 0 ) ] ?? 0;
@@ -114,9 +121,13 @@ final class Production {
 		}
 		// The wide shot of a discussion shows the group picture, if there is one (issue #562).
 		$group = self::group_picture( $job->show_id );
-		return static fn( int $person, string $scene ): int => $group > 0 && Seating::TOTAL === $scene
-			? $group
-			: Pictures::picture( $job->show_id, $person, $scene );
+		return static function ( int $person, string $scene ) use ( $group, $job ): int {
+			if ( $group > 0 && Seating::TOTAL === $scene ) {
+				return $group;
+			}
+			$own = Batch::picture( $job->episode_id, $job->show_id, $person, $scene );
+			return $own > 0 ? $own : Pictures::picture( $job->show_id, $person, $scene );
+		};
 	}
 
 	/**
@@ -335,6 +346,7 @@ final class Production {
 	 */
 	public static function finish( $episode ): void {
 		delete_option( self::PREFIX . (int) $episode );
+		Batch::forget( (int) $episode );
 	}
 
 	/**

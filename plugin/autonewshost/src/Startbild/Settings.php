@@ -31,10 +31,30 @@ final class Settings {
 	public const LIMIT = 5.0;
 
 	/**
+	 * The pictures of a show stay as they are, and every episode reuses them.
+	 */
+	public const FIXED = 'fixed';
+
+	/**
+	 * Every episode gets its own pictures, made before its video (issue #561, points 1, 4, 5 and 6).
+	 */
+	public const EPISODE = 'episode';
+
+	/**
+	 * The two ways a show gets its pictures.
+	 */
+	public const MODES = array( self::FIXED, self::EPISODE );
+
+	/**
+	 * US dollars one episode may spend on its own pictures until somebody sets another one.
+	 */
+	public const PER_EPISODE = 0.50;
+
+	/**
 	 * Settings of a show.
 	 *
 	 * @param int $show Show.
-	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float,pose:string,own:string,nodesk:bool,room:string,place:string} The last five: see Poses and Places.
+	 * @return array{on:bool,landscape:bool,portrait:bool,limit:float,mode:string,per_episode:float,pose:string,own:string,nodesk:bool,room:string,place:string} The last five: see Poses and Places.
 	 */
 	public static function get( int $show ): array {
 		$meta = $show > 0 ? get_post_meta( $show, self::META, true ) : array();
@@ -44,6 +64,8 @@ final class Settings {
 			self::LANDSCAPE => (bool) ( $meta[ self::LANDSCAPE ] ?? true ),
 			self::PORTRAIT  => (bool) ( $meta[ self::PORTRAIT ] ?? false ),
 			'limit'         => max( 0.0, (float) ( $meta['limit'] ?? self::LIMIT ) ),
+			'mode'          => in_array( $meta['mode'] ?? '', self::MODES, true ) ? (string) $meta['mode'] : self::FIXED,
+			'per_episode'   => max( 0.0, (float) ( $meta['per_episode'] ?? self::PER_EPISODE ) ),
 			'pose'          => (string) ( $meta['pose'] ?? Poses::SCENE ),
 			'own'           => (string) ( $meta['own'] ?? '' ),
 			'nodesk'        => ! empty( $meta['nodesk'] ),
@@ -61,6 +83,16 @@ final class Settings {
 	public static function save( int $show, array $values ): void {
 		$stored = self::get( $show );
 		update_post_meta( $show, self::META, wp_slash( array_intersect_key( $values, $stored ) + $stored ) );
+	}
+
+	/**
+	 * Whether every episode of a show gets its own pictures. Without 16:9 start pictures the
+	 * episodes would have nothing to fall back on, so such a show counts as fixed.
+	 *
+	 * @param int $show Show.
+	 */
+	public static function per_episode( int $show ): bool {
+		return self::EPISODE === self::get( $show )['mode'] && self::uses( $show, self::LANDSCAPE );
 	}
 
 	/**

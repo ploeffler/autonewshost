@@ -55,6 +55,7 @@ use Autonewshost\Studio\Cut;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Speaker;
+use Autonewshost\Startbild\Batch;
 use Autonewshost\Startbild\Production as StartPictures;
 use Autonewshost\Usage\Report;
 
@@ -202,6 +203,8 @@ final class SendungenFolgen extends Controller {
 			'level'       => Policy::level( $show, $episode->breaking ),
 			'counter'     => self::counter_data( $actor, $episode, $newsroom ),
 			'cut'         => $episode->script ? self::cut_data( $actor, $episode, $show ) : null,
+			// Own start pictures of this episode: outfit, pictures, costs and a fallback with its reason (#561).
+			'startbilder' => Batch::describe( (int) $episode->id, $show ),
 			'eilmeldung'  => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
 			'script'      => $episode->script ? array(
 				'language' => $episode->script->language,

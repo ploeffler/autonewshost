@@ -28,6 +28,7 @@ use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Grants;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Production;
+use Autonewshost\Startbild\Settings;
 use Autonewshost\Studio\Repository as Studios;
 use Autonewshost\Video\Library;
 
@@ -1109,9 +1110,10 @@ class RouteRightsTest extends RestCase {
 	 * @return array<string,array<string,mixed>>
 	 */
 	private static function start_pictures(): array {
-		$show = '/startbilder/(?P<id>\d+)';
-		$cell = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';
-		$one  = '/startbilder/{show}/bilder/{member}-desk-landscape';
+		$show    = '/startbilder/(?P<id>\d+)';
+		$cell    = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';
+		$episode = '/startbilder/folgen/(?P<id>\d+)';
+		$one     = '/startbilder/{show}/bilder/{member}-desk-landscape';
 		return array(
 			'GET /startbilder'                     => array(
 				'url'     => '/startbilder',
@@ -1154,10 +1156,22 @@ class RouteRightsTest extends RestCase {
 			"GET $show/vorhanden"                  => array(
 				'url' => '/startbilder/{show}/vorhanden?cell={member}-desk-landscape&source=startbilder',
 			),
+			"GET $show/schaetzung"                 => array(
+				'url' => '/startbilder/{show}/schaetzung',
+			),
 			'POST /startbilder/folgen/(?P<id>\d+)' => array(
 				'url'      => '/startbilder/folgen/{episode}',
 				'approved' => true,
 			),
+			"GET $episode"                         => array( 'url' => '/startbilder/folgen/{episode}' ),
+			"POST $episode/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))" => array(
+				'url'  => '/startbilder/folgen/{episode}/bilder/{member}-desk-landscape',
+				'body' => array(
+					'action' => 'take',
+					'image'  => '{picture}',
+				),
+			),
+			"POST $episode/nochmal"                => array( 'url' => '/startbilder/folgen/{episode}/nochmal' ),
 		);
 	}
 
@@ -1238,6 +1252,57 @@ class RouteRightsTest extends RestCase {
 		$job = Jobs::enqueue( Queue::JOB, array(), array( 'episode_id' => $this->ids['episode'] ) );
 		$GLOBALS['wpdb']->update( Autonewshost\Data\Schema::table( 'jobs' ), array( 'error' => Production::WAITS . ': x' ), array( 'id' => $job ) );
 		update_option( 'anh_ep_startbild_' . $this->ids['episode'], array( 'missing' => array( $key ) ) );
+		return $spec;
+	}
+
+	/**
+	 * Own pictures of an episode: switched on, with one picture that waits for a person.
+	 *
+	 * @param array<string,mixed> $spec Case.
+	 * @return array<string,mixed>
+	 */
+	private function own_pictures( array $spec ): array {
+		$key = $this->ids['member'] . '-desk-landscape';
+		Settings::save(
+			$this->ids['show'],
+			array(
+				'on'          => true,
+				'landscape'   => true,
+				'mode'        => Settings::EPISODE,
+				'per_episode' => 1.0,
+			)
+		);
+		Wardrobe::add(
+			Repository::member( $this->ids['member'] ),
+			array(
+				'name'   => 'Blaue Jacke',
+				'image'  => $this->ids['picture'],
+				'source' => 'own photo',
+			)
+		);
+		update_option(
+			'anh_ep_startbild_batch_' . $this->ids['episode'],
+			array(
+				'outfit'   => array(
+					'id'    => 'outfit-1',
+					'name'  => 'Blaue Jacke',
+					'image' => $this->ids['picture'],
+					'usd'   => 0.0,
+				),
+				'keys'     => array(
+					$key => array(
+						'id'    => '44444444-2222-4333-8444-555555555555',
+						'usd'   => 0.04,
+						'image' => $this->ids['picture'],
+						'state' => 'review',
+					),
+				),
+				'taken'    => array(),
+				'usd'      => 0.04,
+				'fallback' => '',
+				'at'       => time(),
+			)
+		);
 		return $spec;
 	}
 
@@ -1385,6 +1450,9 @@ class RouteRightsTest extends RestCase {
 		}
 		if ( str_starts_with( $path, '/startbilder/' ) ) {
 			$case = $this->start( $case );
+		}
+		if ( str_starts_with( $path, '/startbilder/folgen/' ) ) {
+			$case = $this->own_pictures( $case );
 		}
 		if ( str_starts_with( $path, '/videos' ) ) {
 			$this->ids['video'] = $this->own_video( $this->ids['home'], array( 'subtitles' => self::upload_text( "1\n00:00:00,000 --> 00:00:01,000\nGeheim\n", 'a.srt' ) ) );

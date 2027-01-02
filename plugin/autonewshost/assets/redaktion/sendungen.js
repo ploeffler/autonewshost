@@ -62,6 +62,7 @@ summary.anh-s-head::after { content: ""; flex: none; align-self: center; width: 
 audio.anh-s-media { background: none; }
 .anh-s-reel { width: auto; max-width: 100%; max-height: 420px; }
 .anh-s-slot { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding-top: 16px; border-top: 1px solid var(--line); }
+.anh-s-own-image { display: block; max-width: 220px; border-radius: 8px; background: var(--base, #0b1b2c); }
 .anh-s-slot img { max-width: 220px; max-height: 120px; object-fit: contain; align-self: flex-start; border-radius: 8px; background: var(--base, #0b1b2c); }
 .anh-s-slot input[type="file"] { max-width: 100%; min-height: 44px; font: inherit; }
 .anh-s-slot .components-base-control__label { font-size: 15px; font-weight: 600; text-transform: none; }
@@ -2054,6 +2055,84 @@ audio.anh-s-media { background: none; }
 		);
 	}
 
+	/* The own start pictures of one episode: the outfit of this episode, the pictures its script needs,
+	what they cost, and why the episode keeps the fixed pictures when something went wrong (#561). */
+	function OwnPictures( { id, data, onSaved } ) {
+		const own = data.startbilder;
+		const [ busy, setBusy ] = useState( false );
+		const [ error, setError ] = useState( null );
+		const act = async ( path, body, message ) => {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			setError( null );
+			try {
+				await wp.apiFetch( { path: '/autonewshost/v1/startbilder/folgen/' + id + path, method: 'POST', data: body } );
+				notify( message );
+				onSaved();
+			} catch ( failure ) {
+				setError( failure );
+			}
+			setBusy( false );
+		};
+		const decide = ( picture, take ) => act(
+			'/bilder/' + picture.key,
+			{ action: take ? 'take' : 'drop', image: picture.image.id },
+			take ? __( 'Picture taken.', 'autonewshost' ) : __( 'Picture refused; the episode keeps the fixed start pictures.', 'autonewshost' )
+		);
+		const again = () => act( '/nochmal', {}, __( 'The episode tries again.', 'autonewshost' ) );
+		const states = {
+			new: __( 'being made', 'autonewshost' ),
+			review: __( 'ready to be looked at', 'autonewshost' ),
+			refused: __( 'not taken', 'autonewshost' ),
+			taken: __( 'taken', 'autonewshost' ),
+			failed: __( 'failed', 'autonewshost' ),
+		};
+
+		return el(
+			'div',
+			{ className: 'anh-s-body' },
+			error && el( Failure, { error } ),
+			own.mode !== 'episode' && el( 'p', { className: 'anh-s-soft' }, __( 'This show keeps its start pictures for every episode. Turn “new pictures for every episode” on at the start pictures of the show.', 'autonewshost' ) ),
+			own.mode === 'episode' && el(
+				Fragment,
+				null,
+				el( 'p', { className: 'anh-s-soft' }, __( 'Before the video one outfit is taken out of the wardrobe, and only the scenes this script needs are made from it. Look at every picture: what you do not take sends the whole episode to the fixed start pictures, and nothing is ordered again by itself.', 'autonewshost' ) ),
+				own.outfit.image && el( 'p', null, sprintf( /* translators: %s: name of the outfit. */ __( 'Outfit of this episode: %s', 'autonewshost' ), own.outfit.name || __( 'from the wardrobe', 'autonewshost' ) ) ),
+				own.outfit.image && el( 'img', { className: 'anh-s-own-image', src: own.outfit.image.preview, alt: '', width: 160 } ),
+				el( 'p', { className: 'anh-s-soft' }, sprintf(
+					/* translators: 1: amount spent, 2: limit per episode. */
+					__( 'These pictures cost %1$s US dollars so far; one episode may cost at most %2$s US dollars. The price is checked against every limit before anything is ordered.', 'autonewshost' ),
+					dollars( own.usd ),
+					dollars( own.per_episode )
+				) ),
+				own.fallback && el( 'p', { className: 'anh-r-note', role: 'status' }, sprintf( /* translators: %s: reason. */ __( 'This episode keeps the fixed start pictures: %s', 'autonewshost' ), own.fallback ) ),
+				own.fallback && el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: again }, __( 'Try again', 'autonewshost' ) ),
+				own.pictures.length === 0 && el( 'p', { className: 'anh-s-soft' }, __( 'No own picture of this episode yet. It is made before the next video.', 'autonewshost' ) ),
+				own.pictures.length > 0 && el( 'h3', null, __( 'Pictures of this episode', 'autonewshost' ) ),
+				own.pictures.length > 0 && el(
+					'ul',
+					{ className: 'anh-s-checks' },
+					own.pictures.map( ( picture ) => el(
+						'li',
+						{ key: picture.key },
+						el( 'strong', null, picture.label ),
+						el( 'span', { className: 'anh-s-soft' }, states[ picture.state ] || picture.state ),
+						picture.image && el( 'img', { className: 'anh-s-own-image', src: picture.image.preview, alt: '', width: 200 } ),
+						picture.error && el( 'span', { className: 'anh-s-soft' }, picture.error ),
+						picture.state === 'review' && el(
+							'span',
+							{ className: 'anh-r-actions' },
+							el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( picture, true ) }, __( 'Take', 'autonewshost' ) ),
+							el( Button, { variant: 'tertiary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( picture, false ) }, __( 'Do not take', 'autonewshost' ) )
+						)
+					) )
+				)
+			)
+		);
+	}
+
 	function Episode( { id } ) {
 		const episode = useData( REST + '/folgen/' + id );
 		const reels = useData( REST + '/folgen/' + id + '/reels' );
@@ -2189,6 +2268,15 @@ audio.anh-s-media { background: none; }
 						state: data.cut.own && ( Object.keys( data.cut.own.rules || {} ).length || Object.keys( data.cut.own.cameras || {} ).length ) ? __( 'with own rules', 'autonewshost' ) : __( 'as the script says', 'autonewshost' ),
 					},
 					el( Cut, { key: data.hash, id, data, onSaved: refresh } )
+				),
+			data.startbilder &&
+				el(
+					Part,
+					{
+						title: __( 'Start pictures of this episode', 'autonewshost' ),
+						state: data.startbilder.fallback ? __( 'fixed pictures', 'autonewshost' ) : ( data.startbilder.ready ? __( 'own pictures', 'autonewshost' ) : '' ),
+					},
+					el( OwnPictures, { key: data.hash, id, data, onSaved: refresh } )
 				),
 			data.rules.length > 0 &&
 				el(
