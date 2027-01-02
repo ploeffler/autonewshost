@@ -12,6 +12,7 @@ use Autonewshost\Approval\Episode;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Startbild\Actions;
+use Autonewshost\Startbild\Batch;
 use Autonewshost\Startbild\Needs;
 use Autonewshost\Startbild\Production;
 use Autonewshost\Startbild\Shelf;
@@ -36,6 +37,7 @@ final class Startbilder extends Controller {
 	 */
 	public static function routes(): array {
 		$show = '/startbilder/(?P<id>\d+)';
+		$episode = '/startbilder/folgen/(?P<id>\d+)';
 		// A picture of one person is "12-desk-landscape", one of two or more "12+34+56-total-landscape".
 		$one = $show . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))';
 		return array(
@@ -50,6 +52,9 @@ final class Startbilder extends Controller {
 			array( 'POST', $one . '/wahl', Capabilities::MANAGE_SHOWS, 'choose' ),
 			array( 'GET', $show . '/vorhanden', Capabilities::MANAGE_SHOWS, 'available' ),
 			array( 'POST', '/startbilder/folgen/(?P<id>\d+)', Capabilities::APPROVE_EPISODES, 'portrait' ),
+			array( 'GET', $episode, Capabilities::APPROVE_EPISODES, 'episode' ),
+			array( 'POST', $episode . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))', Capabilities::APPROVE_EPISODES, 'own' ),
+			array( 'POST', $episode . '/nochmal', Capabilities::APPROVE_EPISODES, 'again' ),
 		);
 	}
 
@@ -235,6 +240,75 @@ final class Startbilder extends Controller {
 		}
 		NewsroomGuard::log( $actor, 'episode', $episode->id, 'start_pictures_skipped' );
 		return array( 'done' => true );
+	}
+
+	/**
+	 * The own pictures of one episode: outfit, pictures, what they cost and why it keeps the fixed
+	 * ones (issue #561, points 4, 5 and 6).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function episode( Actor $actor, \WP_REST_Request $request ) {
+		$episode = Episode::load( self::id( $request ) );
+		if ( ! $episode ) {
+			return self::missing();
+		}
+		$show = self::show_for( $actor, $episode->show_id, Capabilities::APPROVE_EPISODES );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		return Batch::describe( (int) $episode->id, $show );
+	}
+
+	/**
+	 * Takes one own picture of an episode or refuses it: `action` take or drop, `image`.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function own( Actor $actor, \WP_REST_Request $request ) {
+		$episode = Episode::load( self::id( $request ) );
+		if ( ! $episode ) {
+			return self::missing();
+		}
+		$show = self::show_for( $actor, $episode->show_id, Capabilities::APPROVE_EPISODES );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$cell = self::cell( $request );
+		if ( ! in_array( $cell, Needs::of( $show ), true ) ) {
+			return self::missing();
+		}
+		$input  = self::input( $request );
+		$action = NewsroomGuard::text( $input['action'] ?? '' );
+		if ( ! in_array( $action, array( 'take', 'drop' ), true ) ) {
+			return NewsroomGuard::invalid( array( __( 'Say whether the picture is taken or not.', 'autonewshost' ) ) );
+		}
+		$done = Batch::decide( $actor, (int) $episode->id, $show, $cell, absint( NewsroomGuard::text( $input['image'] ?? 0 ) ), 'take' === $action );
+		return is_wp_error( $done ) ? $done : Batch::describe( (int) $episode->id, $show );
+	}
+
+	/**
+	 * Lets an episode try again after it fell back to the fixed pictures. What was paid stays paid.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function again( Actor $actor, \WP_REST_Request $request ) {
+		$episode = Episode::load( self::id( $request ) );
+		if ( ! $episode ) {
+			return self::missing();
+		}
+		$show = self::show_for( $actor, $episode->show_id, Capabilities::APPROVE_EPISODES );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$done = Batch::again( $actor, (int) $episode->id, $show );
+		return is_wp_error( $done ) ? $done : Batch::describe( (int) $episode->id, $show );
 	}
 
 	/**
