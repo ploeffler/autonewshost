@@ -13,13 +13,27 @@ use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
 
+require_once __DIR__ . '/FastFilm.php';
+
 /**
- * Makes a video per order, as long as its sound: the start picture with some noise, as nothing
- * a camera sees stands still. Class Quality finds nothing wrong with it.
+ * Makes a video per order, as long as its sound: the start picture, as nothing a camera sees
+ * stands still. Class Quality finds nothing wrong with it.
+ *
+ * Unless a test says otherwise the picture comes from FastFilm and only the sound is muxed in,
+ * so a test that never looks at the picture does not encode one. real() renders as before, with
+ * grain and thirty frames a second, for the tests that judge the finished film.
  */
 class MockSoundDriver implements SoundDriver {
 
 	public const MODEL = 'mock-15';
+
+	/** Whether the picture is really rendered, for the tests that look at it. */
+	public bool $real = false;
+
+	public function real(): self {
+		$this->real = true;
+		return $this;
+	}
 
 	/** @var array<string,Request> Orders of videos. */
 	public array $videos = array();
@@ -128,7 +142,11 @@ class MockSoundDriver implements SoundDriver {
 		$ffmpeg = array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error' );
 		if ( isset( $this->sounds[ $remote ] ) ) {
 			// 40 characters in a second, as fake-piper.php.
-			( new Process() )->run( array( ...$ffmpeg, '-f', 'lavfi', '-i', 'sine', '-t', (string) ( strlen( $this->sounds[ $remote ][0] ) / 40 ), $path ), 60 );
+			copy( FastFilm::tone( strlen( $this->sounds[ $remote ][0] ) / 40 ), $path );
+			return;
+		}
+		if ( ! $this->real ) {
+			$this->hand_out( $remote, $path );
 			return;
 		}
 		$request = $this->videos[ $remote ];
@@ -153,6 +171,28 @@ class MockSoundDriver implements SoundDriver {
 				...array( '-t', (string) ( $request->seconds + ( 'short' === $fault ? -1.0 : 0.4 ) ), '-vf', implode( ',', $filters ), $path ),
 			),
 			60
+		);
+	}
+
+	/**
+	 * Hands out a film of FastFilm and muxes the sound in, without encoding the picture.
+	 *
+	 * @param string $remote Order of a video.
+	 * @param string $path   Where the film goes.
+	 */
+	private function hand_out( string $remote, string $path ): void {
+		$request = $this->videos[ $remote ];
+		$fault   = $this->faults[ $remote ] ?? '';
+		$size    = $this->sizes[ ( (int) substr( $remote, 6 ) - 1 ) % count( $this->sizes ) ];
+		$seconds = $request->seconds + ( 'short' === $fault ? -1.0 : 0.4 );
+		$sound   = 'other' !== $fault && is_file( $request->sound ) ? $request->sound : '';
+		FastFilm::mux(
+			FastFilm::film( $request->start_picture, $seconds, $size, $fault ),
+			$sound,
+			$seconds,
+			$path,
+			'late' === $fault ? 'adelay=500:all=1,apad' : 'apad',
+			'silent' === $fault
 		);
 	}
 

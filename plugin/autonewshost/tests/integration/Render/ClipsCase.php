@@ -116,6 +116,14 @@ abstract class ClipsCase extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * The service really renders the picture, with grain: for the tests that judge the finished
+	 * film. All others take the stand-in of FastFilm and never encode a picture.
+	 */
+	protected function real(): void {
+		$this->service->real();
+	}
+
 	/** This server cannot speak, so the person needs a voice of the service. */
 	protected function without_piper(): void {
 		add_filter( 'anh_piper_path', '__return_empty_string', 20 );

@@ -224,6 +224,7 @@ class PairClipsTest extends ClipsCase {
 	}
 
 	public function test_a_clip_ordered_again_is_made_in_two_halves_and_costs_two(): void {
+		$this->real();
 		$job    = $this->episode( Together::ENDS );
 		$remote = ( new TalkRenderer() )->submit( $job );
 		// Both greeting and sign-off of the first order are held back so that the episode stays open.
