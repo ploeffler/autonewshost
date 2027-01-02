@@ -18,6 +18,7 @@ use Autonewshost\Render\Avatar\SoundDriver;
 use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Render\Core\Ways;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\Process;
@@ -283,11 +284,16 @@ final class Way {
 		if ( '' === $picture ) {
 			return __( 'This presenter has no picture.', 'autonewshost' );
 		}
-		$member = Repository::member( $person );
-		$server = PersonVoice::server_speaks( $this->host, $this->process );
-		$local  = PersonVoice::here( $person, $server );
-		$paid   = (string) ( Config::all()['voices'][ $person ] ?? '' );
-		$usd    = (float) Config::all()['usd_per_1000'];
+		$member    = Repository::member( $person );
+		$server    = PersonVoice::server_speaks( $this->host, $this->process );
+		$here_only = Sound::SERVER === Sound::choice( $newsroom );
+		// A newsroom that lets Piper speak orders no speech, not even after an error (issue #563, part B).
+		if ( $here_only && ! $server ) {
+			return __( 'The newsroom lets Piper speak, and this server cannot.', 'autonewshost' );
+		}
+		$local = $here_only || PersonVoice::here( $person, $server );
+		$paid  = (string) ( Config::all()['voices'][ $person ] ?? '' );
+		$usd   = (float) Config::all()['usd_per_1000'];
 		if ( ! $local && ( ! isset( $driver->speech()['voices'][ $paid ] ) || $usd <= 0 ) ) {
 			return __( 'No voice of the avatar service and no price of the speech are set for this presenter.', 'autonewshost' );
 		}
@@ -298,7 +304,7 @@ final class Way {
 			'paid_voice' => $paid,
 			'local'      => $local,
 			'motion'     => Motion::of( $person ),
-		) + ( $settings ? array( 'voice_settings' => $settings ) : array() );
+		) + ( $settings ? array( 'voice_settings' => $settings ) : array() ) + ( $here_only ? array( 'server' => true ) : array() );
 
 		$choice  = self::choice( $newsroom );
 		$picked  = Config::model_of( $choice );
