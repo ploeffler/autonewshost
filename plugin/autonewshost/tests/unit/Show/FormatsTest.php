@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Tests for the format catalogue.
  *
@@ -134,6 +135,19 @@ final class FormatsTest extends TestCase {
 		$this->assertSame( array( 'The format has no segment of type "saying" for its source.' ), Formats::validate_format( $format ) );
 	}
 
+	public function test_the_partner_format_tells_what_a_partner_delivered(): void {
+		$this->source( array() );
+		$format = Formats::load()['partner'];
+
+		$this->assertSame( array(), Formats::validate( array( 'partner' => $format ) ) );
+		$this->assertSame( 'partner', Formats::source( $format ) );
+		$this->assertSame( 'partner', Formats::section( $format ) );
+		$this->assertFalse( Formats::uses_stories( $format ) );
+		$this->assertContains( 'partner', Formats::segment_types() );
+		$this->assertSame( 'Partner newsroom', Formats::label( $format ) );
+		$this->assertSame( 1, Formats::presenters( $format )['max'] );
+	}
+
 	public function test_a_source_needs_a_block_of_its_own(): void {
 		$this->source( array( 'section' => 'intro' ) );
 
@@ -236,6 +250,11 @@ final class FormatsTest extends TestCase {
 					'on_this_day' => $extra + array(
 						'section'  => 'on_this_day',
 						'label'    => 'Heute vor … Jahren',
+						'material' => static fn(): array => array(),
+					),
+					'partner'     => $extra + array(
+						'section'  => 'partner',
+						'label'    => 'Partnerredaktion',
 						'material' => static fn(): array => array(),
 					),
 				);

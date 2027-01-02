@@ -172,6 +172,21 @@
 		);
 	}
 
+	/* What a decision leaves behind; a text worked in says whether the AI wrote it anew. */
+	function answer( action, message, item ) {
+		if ( 'work_in' !== action || 'material' !== item.rewrite ) {
+			return message;
+		}
+		const reasons = {
+			no_connection: __( 'The text is in the draft as material: the newsroom has no AI connection to write it anew.', 'autonewshost' ),
+			limit: __( 'The text is in the draft as material: the AI of the newsroom reached its limit.', 'autonewshost' ),
+			unavailable: __( 'The text is in the draft as material: the AI did not answer.', 'autonewshost' ),
+			failed: __( 'The text is in the draft as material: the AI did not answer.', 'autonewshost' ),
+			empty: __( 'The text is in the draft as material: the AI answered with nothing usable.', 'autonewshost' ),
+		};
+		return reasons[ item.rewrite_reason ] || __( 'The text is in the draft as material.', 'autonewshost' );
+	}
+
 	/* One text of a partner: what it is, and the four decisions. */
 	function Item( { item, newsroom, onChanged } ) {
 		const [ author, setAuthor ] = useState( '' );
@@ -183,12 +198,12 @@
 			setBusy( true );
 			setError( null );
 			try {
-				await wp.apiFetch( {
+				const decided = await wp.apiFetch( {
 					path: REST + '/eingang/' + item.id + '?newsroom=' + newsroom,
 					method: 'POST',
 					data: { action, author, license, image_url: '' },
 				} );
-				api.notify( message );
+				api.notify( answer( action, message, decided || {} ) );
 				onChanged();
 			} catch ( failure ) {
 				setError( failure );
@@ -206,6 +221,8 @@
 				' ',
 				el( 'span', { className: 'anh-pa-tag' }, item.partner ),
 				el( 'span', { className: 'anh-pa-tag' }, item.state_label ),
+				item.rewrite === 'ai' ? el( 'span', { className: 'anh-pa-tag' }, __( 'Written anew by the AI', 'autonewshost' ) ) : null,
+				item.rewrite === 'material' ? el( 'span', { className: 'anh-pa-tag' }, __( 'Material, not written anew', 'autonewshost' ) ) : null,
 				el( 'small', null, item.publisher )
 			),
 			el( 'p', null, item.text ),
@@ -225,7 +242,7 @@
 						'div',
 						{ className: 'anh-pa-actions' },
 						el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'accept', __( 'The text is taken over as a draft, named after the partner.', 'autonewshost' ) ) }, __( 'Take over', 'autonewshost' ) ),
-						el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'work_in', __( 'The text is in the draft as material, not checked and not worked in yet.', 'autonewshost' ) ) }, __( 'Work in', 'autonewshost' ) ),
+						el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'work_in', __( 'The text is in the draft, written anew in the structure of the newsroom and named after the partner.', 'autonewshost' ) ) }, __( 'Work in', 'autonewshost' ) ),
 						el( Button, { variant: 'secondary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'link', __( 'The draft only links to the text.', 'autonewshost' ) ) }, __( 'Only link', 'autonewshost' ) ),
 						el( Button, { variant: 'tertiary', isBusy: busy, 'aria-disabled': busy, onClick: () => decide( 'reject', __( 'The text is left.', 'autonewshost' ) ) }, __( 'Leave', 'autonewshost' ) )
 					)

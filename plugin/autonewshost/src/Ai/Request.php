@@ -18,7 +18,7 @@ final class Request {
 	 * Purposes that count as writing for one newsroom. Only these may use a connection of the
 	 * newsroom; every other purpose, also an unknown one, uses the shared connections.
 	 */
-	public const WRITING = array( 'script_story', 'writing_help', 'website_style' );
+	public const WRITING = array( 'script_story', 'writing_help', 'website_style', 'partner_writing' );
 
 	/**
 	 * Constructor.

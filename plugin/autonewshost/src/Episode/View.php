@@ -63,6 +63,9 @@ final class View {
 			}
 			$sources .= self::story( $story );
 		}
+		foreach ( (array) ( $record['partners'] ?? array() ) as $partner ) {
+			$sources .= self::partner( $partner );
+		}
 		foreach ( $videos as $video ) {
 			$chapters .= self::video_chapter( $video, $id, $url );
 		}
@@ -348,6 +351,21 @@ final class View {
 			$html .= '<li>' . ( '' !== $source['url'] ? '<a href="' . esc_url( $source['url'] ) . '" rel="nofollow noopener">' . esc_html( $text ) . '</a>' : esc_html( $text ) ) . '</li>';
 		}
 		return $html . '</ul></li>';
+	}
+
+	/**
+	 * One text of a partner newsroom in the list of sources.
+	 *
+	 * @param array<string,mixed> $partner Entry of a record, see Publisher::partners().
+	 */
+	private static function partner( array $partner ): string {
+		$name = (string) ( $partner['name'] ?? '' );
+		$url  = '' !== (string) ( $partner['url'] ?? '' ) ? (string) $partner['url'] : (string) ( $partner['site'] ?? '' );
+		$html = '<li><h3>' . ( '' !== $url ? '<a href="' . esc_url( $url ) . '" rel="nofollow noopener">' . esc_html( $name ) . '</a>' : esc_html( $name ) ) . '</h3>';
+		if ( '' !== (string) ( $partner['title'] ?? '' ) ) {
+			$html .= '<p>' . esc_html( (string) $partner['title'] ) . '</p>';
+		}
+		return $html . '</li>';
 	}
 
 	/**

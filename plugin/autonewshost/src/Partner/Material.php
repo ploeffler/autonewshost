@@ -46,7 +46,23 @@ final class Material {
 			if ( (int) $item['partner_id'] !== (int) $partner['id'] ) {
 				continue;
 			}
-			$segments[] = new Segment( Logic::SOURCE, self::text( $partner, $item ), 0, Segment::ORIGIN_SOURCE );
+			$segments[] = new Segment(
+				Logic::SOURCE,
+				self::text( $partner, $item ),
+				0,
+				Segment::ORIGIN_SOURCE,
+				0,
+				'',
+				array(),
+				array(),
+				false,
+				array(
+					'partner' => (string) $partner['name'],
+					'site'    => (string) ( $partner['site'] ?? '' ),
+					'title'   => trim( wp_strip_all_tags( (string) ( $item['title'] ?? '' ) ) ),
+					'url'     => (string) ( $item['url'] ?? '' ),
+				)
+			);
 			if ( count( $segments ) >= self::LIMIT ) {
 				break;
 			}
