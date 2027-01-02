@@ -208,8 +208,8 @@ class SpecialEditorTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_the_logics_of_this_version_are_the_three_show_types_without_news(): void {
-		$this->assertSame( array( 'saying', 'weather', 'on_this_day' ), Logics::ids() );
+	public function test_the_logics_of_this_version_are_the_show_types_without_news_and_the_partner(): void {
+		$this->assertSame( array( 'saying', 'weather', 'on_this_day', 'partner' ), Logics::ids() );
 		foreach ( Logics::ids() as $id ) {
 			$this->assertSame( $id, Logics::for_source( Logics::source( $id ) ) );
 		}

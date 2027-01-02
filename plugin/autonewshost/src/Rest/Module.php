@@ -8,6 +8,7 @@
 namespace Autonewshost\Rest;
 
 use Autonewshost\Anchor\WardrobeApi;
+use Autonewshost\Partner\Api as PartnerApi;
 use Autonewshost\Special\Api as SpecialApi;
 use Autonewshost\Studio\LayoutRest;
 
@@ -48,6 +49,7 @@ final class Module {
 		Schreiben::class,
 		WardrobeApi::class,
 		SpecialApi::class,
+		PartnerApi::class,
 	);
 
 	/**
