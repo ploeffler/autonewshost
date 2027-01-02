@@ -877,7 +877,14 @@ final class Checker {
 		foreach ( $sources as $source ) {
 			$secured[ $source['id'] ] = ! empty( $source['secured'] );
 			$anchors[ $source['id'] ] = $secured[ $source['id'] ] || Anchor::is_anchor( $source );
-			$weak[ $source['id'] ]    = isset( $source['tier'] ) && Tier::FULL !== $source['tier'];
+			/**
+			 * Filters whether a source counts as weak in the rating: a teaser or metadata only, and a
+			 * partner newsroom that summarises instead of reporting itself (issue #635).
+			 *
+			 * @param bool                $weak   Whether the source gave only a teaser or metadata.
+			 * @param array<string,mixed> $source The source of the event.
+			 */
+			$weak[ $source['id'] ] = (bool) apply_filters( 'anh_nd_source_weak', isset( $source['tier'] ) && Tier::FULL !== $source['tier'], $source );
 		}
 		$claims = self::statuses( $result['claims'], $clusters, $anchors, $weak );
 		$second = array(
