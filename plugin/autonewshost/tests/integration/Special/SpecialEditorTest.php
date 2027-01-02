@@ -399,7 +399,12 @@ class SpecialEditorTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_show_with_news_gets_no_editor_at_its_page(): void {
-		$show    = $this->show( array( 'title' => 'Nachrichten', 'format' => 'main' ) );
+		$show    = $this->show(
+			array(
+				'title'  => 'Nachrichten',
+				'format' => 'main',
+			)
+		);
 		$request = new \WP_REST_Request( 'GET', '/autonewshost/v1/sendungen/' . $show );
 		$request->set_url_params( array( 'id' => (string) $show ) );
 
