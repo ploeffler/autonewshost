@@ -45,6 +45,16 @@ final class Page {
 	private const PARTS = array( 'stile', 'einladungen', 'stimme', 'newsletter', 'rollen', 'studio-seite', 'studio-vorschau' );
 
 	/**
+	 * Pages of the area "sendungen" that stand in scripts of their own, each with the handle it
+	 * needs before it: the page of one show and the page of one episode. Both are long, and both use
+	 * the building blocks of the area (issue #677).
+	 */
+	private const PAGES = array(
+		'sendung' => self::HANDLE . '-sendungen',
+		'folge'   => self::HANDLE . '-sendung',
+	);
+
+	/**
 	 * The parts, with those other components add.
 	 *
 	 * @return string[]
@@ -230,6 +240,12 @@ final class Page {
 		foreach ( array( ...self::parts(), ...array_keys( Areas::of_user( $user->ID ) ) ) as $key ) {
 			$handles[] = self::HANDLE . '-' . $key;
 		}
+		// The pages of the area "sendungen" belong to that area; without it they are not loaded.
+		if ( in_array( self::HANDLE . '-sendungen', $handles, true ) ) {
+			foreach ( array_keys( self::PAGES ) as $page ) {
+				$handles[] = self::HANDLE . '-' . $page;
+			}
+		}
 		$handles[] = self::HANDLE . '-app';
 		wp_scripts()->do_items( $handles );
 	}
@@ -335,6 +351,10 @@ final class Page {
 		foreach ( array( ...self::parts(), ...array_keys( Areas::all() ) ) as $key ) {
 			$scripts[] = self::HANDLE . '-' . $key;
 			wp_register_script( self::HANDLE . '-' . $key, $url . $key . '.js', array( self::HANDLE ), ANH_VERSION, true );
+		}
+		foreach ( self::PAGES as $page => $after ) {
+			$scripts[] = self::HANDLE . '-' . $page;
+			wp_register_script( self::HANDLE . '-' . $page, $url . $page . '.js', array( $after ), ANH_VERSION, true );
 		}
 		$scripts[] = self::HANDLE . '-app';
 		wp_register_script( self::HANDLE . '-app', $url . 'app.js', array( self::HANDLE ), ANH_VERSION, true );
