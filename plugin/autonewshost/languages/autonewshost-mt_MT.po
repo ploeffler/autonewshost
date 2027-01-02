@@ -1464,7 +1464,7 @@ msgstr ""
 
 #: src/Clip/Way.php:292
 msgid "The newsroom lets Piper speak, and this server cannot."
-msgstr ""
+msgstr "Ir-redazzjoni tħalli lil Piper titkellem, u dan is-server ma jistax."
 
 #: src/Clip/Way.php:298
 msgid "No voice of the avatar service and no price of the speech are set for this presenter."
@@ -2576,9 +2576,8 @@ msgstr "Il-bqija tal-importazzjoni ma setgħetx tinżamm. Erġa' ħu l-istampi l
 
 #. translators: %s: names of the pictures.
 #: src/Import/Api.php:248
-#, php-format
 msgid "Enter the source and the rights of use: %s goes into the media library only with both."
-msgstr ""
+msgstr "Daħħal is-sors u d-drittijiet tal-użu: %s jidħol fil-librerija tal-midja biss bit-tnejn."
 
 #. translators: %s: name of the place.
 #: src/Import/Assign.php:50
@@ -7101,14 +7100,13 @@ msgstr "OpenHands: l-ebda tweġiba u l-ebda sinjal ta' ħajja għal %d minuti. I
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1841
-#, php-format
 msgid "This server does not show its models (HTTP %d). The model entered at the connection stays usable."
-msgstr "Dan is-server ma jurix il-mudelli tiegħu (HTTP %d). Il-mudell imdaħħal fil-konnessjoni jibqa’ jista’ jintuża."
+msgstr "Dan is-server ma jurix il-mudelli tiegħu (HTTP %d). Il-mudell imdaħħal fil-konnessjoni jibqa' jintuża."
 
 
 #: src/Newsdesk/AI/OpenHands.php:1862
 msgid "The account named no models of OpenHands."
-msgstr "Il-kont ma semma l-ebda mudell ta’ OpenHands."
+msgstr "Il-kont ma semma l-ebda mudell ta' OpenHands."
 
 
 #: src/Newsdesk/AI/OpenHands.php:1920
@@ -7127,9 +7125,8 @@ msgstr "Ċavetta valida, teżisti konverżazzjoni ta' ankra, sandbox %1$s, kompi
 
 #. translators: %s: model
 #: src/Newsdesk/AI/OpenHandsConversations.php:242
-#, php-format
 msgid "OpenHands did not start the conversation with the model %s."
-msgstr "OpenHands ma bediex id-diskors bil-mudell %s."
+msgstr "OpenHands ma bediex il-konverżazzjoni bil-mudell %s."
 
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
@@ -10322,12 +10319,12 @@ msgstr "M'hemmx membru attiv \"Produttur\" f'din ir-redazzjoni: tgħodd l-għaż
 #: src/Render/Core/Sound.php:214
 #: assets/redaktion/rollen.js:1008
 msgid "As the website"
-msgstr "Bħall-websajt"
+msgstr "Bħas-sit"
 
 
 #: src/Newsdesk/Publish/ImageService.php:288
 msgid "The service chosen under \"Connections\" makes the pictures."
-msgstr "L-istampi jagħmilhom is-servizz magħżul taħt “Konnessjonijiet”."
+msgstr "Is-servizz magħżul taħt \"Konnessjonijiet\" jagħmel l-istampi."
 
 
 #: src/Newsdesk/Publish/ImageService.php:293
@@ -10337,7 +10334,7 @@ msgstr "L-ebda servizz tal-istampi"
 
 #: src/Newsdesk/Publish/ImageService.php:294
 msgid "No picture is ordered; the message appears without one."
-msgstr "Ma jiġi ordnat l-ebda stampa; il-messaġġ jidher mingħajrha."
+msgstr "L-ebda stampa ma tiġi ordnata; l-aħbar tidher mingħajr stampa."
 
 
 #: src/Newsdesk/Publish/ImageService.php:302
@@ -10347,22 +10344,22 @@ msgstr "Lest."
 
 #: src/Newsdesk/Publish/ImageService.php:331
 msgid "This image service does not exist."
-msgstr "Dan is-servizz tal-istampi ma jezistix."
+msgstr "Dan is-servizz tal-istampi ma jeżistix."
 
 
 #: src/Newsdesk/Publish/ImageService.php:336
 msgid "Only an administrator may switch on an image service for a newsroom."
-msgstr "Amministratur biss jista’ jixgħel servizz tal-istampi għal dipartiment tal-aħbarijiet."
+msgstr "Biss amministratur jista' jixgħel servizz tal-istampi għal redazzjoni."
 
 
 #: src/Newsdesk/Publish/ImageService.php:418
 msgid "This newsroom orders no picture: its image service is set to \"none\"."
-msgstr "Dan id-dipartiment tal-aħbarijiet ma jordnax stampa: is-servizz tal-istampi tiegħu huwa stabbilit fuq “xejn”."
+msgstr "Din ir-redazzjoni ma tordnax stampi: is-servizz tal-istampi tagħha huwa ssettjat fuq \"l-ebda\"."
 
 
 #: src/Newsdesk/Publish/ImageService.php:423
 msgid "The image service of this newsroom does not exist any more. Choose one under Connections."
-msgstr "Is-servizz tal-istampi ta’ dan id-dipartiment tal-aħbarijiet m’għadux jezisti. Agħżel wieħed taħt Konnessjonijiet."
+msgstr "Is-servizz tal-istampi ta' din ir-redazzjoni m'għadux jeżisti. Agħżel wieħed taħt Konnessjonijiet."
 
 
 #: src/Newsdesk/Publish/ImageService.php:425
@@ -11417,7 +11414,7 @@ msgstr ""
 #: src/Newsroom/Roles.php:45
 #: assets/redaktion/sendungen.js:436
 msgid "Specialist editor"
-msgstr ""
+msgstr "Editur speċjalizzat"
 
 #: src/Newsroom/Seeder.php:87
 msgid "Default newsroom with virtual staff."
@@ -11433,121 +11430,117 @@ msgstr ""
 
 #: src/OnThisDay/Api.php:68
 msgid "Day articles of Wikipedia"
-msgstr ""
+msgstr "Artikli tal-ġurnata mill-Wikipedija"
 
 #: src/OnThisDay/Api.php:201
 msgid "An event needs a wording of its own before a person can release it."
-msgstr ""
+msgstr "Avveniment jeħtieġ kliem tiegħu qabel ma persuna tkun tista' tapprovah."
 
 #: src/OnThisDay/Api.php:285
 msgid "Sober, without jokes"
-msgstr ""
+msgstr "Bir-reqqa, mingħajr ċajt"
 
 #: src/OnThisDay/Api.php:286
 msgid "War, attacks and disasters are told plainly, without music and without a joke."
-msgstr ""
+msgstr "Gwerra, attakki u diżastri jiġu rrakkontati dritt, mingħajr mużika u mingħajr ċajta."
 
 #: src/OnThisDay/Api.php:290
 msgid "Leave them out"
-msgstr ""
+msgstr "Ħallihom barra"
 
 #: src/OnThisDay/Api.php:291
 msgid "An event of war, an attack or a disaster is not told at all."
-msgstr ""
+msgstr "Avveniment ta' gwerra, attakk jew diżastru ma jiġix irrakkontat xejn."
 
 #: src/OnThisDay/Checks.php:37
 msgid "the script tells no event or more than one"
-msgstr ""
+msgstr "l-iskript ma jirrakkonta l-ebda avveniment jew aktar minn wieħed"
 
 #: src/OnThisDay/Checks.php:44
 msgid "this event is not one of the collection, or its words were changed by hand"
-msgstr ""
+msgstr "dan l-avveniment mhuwiex fil-ġabra, jew il-kliem tiegħu nbidel bl-idejn"
 
 #: src/OnThisDay/Checks.php:48
 msgid "the event names no article of Wikipedia"
-msgstr ""
+msgstr "l-avveniment ma jsemmi l-ebda artiklu tal-Wikipedija"
 
 #: src/OnThisDay/Checks.php:50
 #: src/Saying/Checks.php:54
 msgid "the rights of use are not noted"
-msgstr ""
+msgstr "id-drittijiet tal-użu mhumiex imsemmija"
 
 #: src/OnThisDay/Checks.php:51
 #: src/Saying/Checks.php:55
 msgid "a person has not released it"
-msgstr ""
+msgstr "persuna ma approvathx"
 
 #. translators: %s: the words that stand in both texts.
 #: src/OnThisDay/Checks.php:59
-#, php-format
 msgid "these words are copied from Wikipedia: \"%s\""
-msgstr ""
+msgstr "dan il-kliem huwa kkupjat mill-Wikipedija: \"%s\""
 
 #. translators: 1: number in the script, 2: calculated number.
 #: src/OnThisDay/Checks.php:71
-#, php-format
 msgid "the script says %1$d years, the calculation gives %2$d"
-msgstr ""
+msgstr "l-iskript jgħid %1$d snin, il-kalkolu jagħti %2$d"
 
 #: src/OnThisDay/Checks.php:81
 msgid "the block does not name its source"
-msgstr ""
+msgstr "il-blokka ma ssemmix is-sors tagħha"
 
 #: src/OnThisDay/Material.php:85
 msgid "The day articles are German; this show speaks another language."
-msgstr ""
+msgstr "L-artikli tal-ġurnata huma bil-Ġermaniż; dan il-programm jitkellem b'lingwa oħra."
 
 #: src/OnThisDay/Material.php:99
 #: src/OnThisDay/Wikipedia.php:74
 msgid "The day article of Wikipedia lists no event that can be read."
-msgstr ""
+msgstr "L-artiklu tal-ġurnata tal-Wikipedija ma jelenkax avveniment li jista' jinqara."
 
 #: src/OnThisDay/Material.php:107
 msgid "the model"
-msgstr ""
+msgstr "il-mudell"
 
 #. translators: %d: number of events of the day in the collection.
 #: src/OnThisDay/Material.php:126
-#, php-format
 msgid "%d event of the day is in the collection, none of them released and confirmed"
 msgid_plural "%d events of the day are in the collection, none of them released and confirmed"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "%d avveniment tal-ġurnata huwa fil-ġabra, l-ebda wieħed approvat u kkonfermat"
+msgstr[1] "%d avvenimenti tal-ġurnata huma fil-ġabra, l-ebda wieħed approvat u kkonfermat"
+msgstr[2] "%d avvenimenti tal-ġurnata huma fil-ġabra, l-ebda wieħed approvat u kkonfermat"
+msgstr[3] "%d avvenimenti tal-ġurnata huma fil-ġabra, l-ebda wieħed approvat u kkonfermat"
 
 #. translators: %s: what stood in the way.
 #: src/OnThisDay/Material.php:133
-#, php-format
 msgid "No event for this episode: %s"
-msgstr ""
+msgstr "L-ebda avveniment għal dan l-episodju: %s"
 
 #: src/OnThisDay/Material.php:163
 #: src/OnThisDay/Model.php:94
 #: src/Saying/Material.php:189
 #: src/Saying/Model.php:72
 msgid "The model did not answer."
-msgstr ""
+msgstr "Il-mudell ma wieġeb."
 
 #: src/OnThisDay/Model.php:54
 msgid "The day article lists no event to suggest."
-msgstr ""
+msgstr "L-artiklu tal-ġurnata ma jelenkax avveniment x'jiġi propost."
 
 #: src/OnThisDay/Model.php:110
 msgid "The model chose an event that the day article does not list."
-msgstr ""
+msgstr "Il-mudell għażel avveniment li l-artiklu tal-ġurnata ma jelenkax."
 
 #: src/OnThisDay/Model.php:137
 msgid "The wording is too short or too long: 15 to 90 words."
-msgstr ""
+msgstr "Il-kliem huwa qasir wisq jew twil wisq: 15 sa 90 kelma."
 
 #: src/OnThisDay/Model.php:140
 msgid "These words are copied from Wikipedia."
-msgstr ""
+msgstr "Dan il-kliem huwa kkupjat mill-Wikipedija."
 
 #: src/OnThisDay/Model.php:143
 msgid "The wording names a year. The number of years is calculated, not worded."
-msgstr ""
+msgstr "Il-kliem isemmi sena. L-għadd ta' snin jiġi kkalkulat, mhux miktub."
 
 #: src/OnThisDay/Module.php:46
 #: src/OnThisDay/Module.php:78
@@ -11556,65 +11549,64 @@ msgstr ""
 #: assets/redaktion/auswertung.js:155
 #: assets/redaktion/heute-vor.js:348
 msgid "On this day"
-msgstr ""
+msgstr "F'dan il-jum"
 
 #: src/OnThisDay/PostType.php:41
 msgid "Event of the day"
-msgstr ""
+msgstr "Avveniment tal-ġurnata"
 
 #: src/OnThisDay/Verify.php:51
 msgid "The event links to no article."
-msgstr ""
+msgstr "L-avveniment ma jorbotx ma' l-ebda artiklu."
 
 #: src/OnThisDay/Verify.php:64
 msgid "The article does not name the day of the event."
-msgstr ""
+msgstr "L-artiklu ma jsemmix il-jum ta' l-avveniment."
 
 #: src/OnThisDay/Verify.php:70
 msgid "The article does not tell of this event."
-msgstr ""
+msgstr "L-artiklu ma jirrakkontax dan l-avveniment."
 
 #: src/OnThisDay/Wikipedia.php:70
 msgid "Wikipedia did not answer with the day article."
-msgstr ""
+msgstr "Il-Wikipedija ma wieġbet bl-artiklu tal-ġurnata."
 
 #: src/OnThisDay/Wikipedia.php:109
 msgid "Wikipedia did not answer with the article of this event."
-msgstr ""
+msgstr "Il-Wikipedija ma wieġbet bl-artiklu ta' dan l-avveniment."
 
 #: src/OnThisDay/Wikipedia.php:144
 msgid "The address of Wikipedia is not allowed."
-msgstr ""
+msgstr "L-indirizz tal-Wikipedija mhuwiex permess."
 
 #: src/OnThisDay/Wikipedia.php:147
 msgid "Wikipedia was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Il-Wikipedija ntalbet wisq spiss. L-episodju li jmiss jistaqsi mill-ġdid."
 
 #: src/OnThisDay/Wikipedia.php:156
 msgid "Wikipedia did not answer."
-msgstr ""
+msgstr "Il-Wikipedija ma wieġbet."
 
 #: src/OnThisDay/Wikipedia.php:178
 msgid "Wikipedia cannot be reached now."
-msgstr ""
+msgstr "Il-Wikipedija ma tistax tintlaħaq bħalissa."
 
 #. translators: %s: title of the day article.
 #: src/OnThisDay/Wikitext.php:160
-#, php-format
 msgid "Day article of Wikipedia: %s"
-msgstr ""
+msgstr "Artiklu tal-ġurnata tal-Wikipedija: %s"
 
 #: src/Partner/Inbox.php:130
 msgid "Taken over"
-msgstr ""
+msgstr "Meħud"
 
 #: src/Partner/Inbox.php:131
 msgid "Worked in"
-msgstr ""
+msgstr "Imdaħħal"
 
 #: src/Partner/Inbox.php:132
 msgid "Linked"
-msgstr ""
+msgstr "Imqabbad"
 
 #: src/Partner/Inbox.php:133
 #: assets/redaktion/startbilder.js:108
@@ -11624,26 +11616,26 @@ msgstr ""
 
 #: src/Partner/Inbox.php:197
 msgid "This action is not known."
-msgstr ""
+msgstr "Dan l-ammont mhux magħruf."
 
 #: src/Partner/Inbox.php:201
 msgid "This text did not come from a partner of this newsroom."
-msgstr ""
+msgstr "Dan it-test ma ġiex minn sieħeb ta' din ir-redazzjoni."
 
 #: src/Partner/Inbox.php:204
 msgid "This text is already decided."
-msgstr ""
+msgstr "Dan it-test huwa diġà deċiż."
 
 #: src/Partner/Inbox.php:208
 #: src/Partner/Repository.php:139
 #: src/Partner/Repository.php:189
 #: src/Partner/Repository.php:246
 msgid "This partner does not exist."
-msgstr ""
+msgstr "Dan is-sieħeb ma jeżistix."
 
 #: src/Partner/Inbox.php:218
 msgid "The newsroom agreed only another use with this partner."
-msgstr ""
+msgstr "Ir-redazzjoni ftehmet biss użu ieħor ma' dan is-sieħeb."
 
 #: src/Partner/Inbox.php:305
 #: assets/redaktion/schreibhilfe.js:417
@@ -11655,30 +11647,29 @@ msgstr ""
 #: src/Show/Formats.php:361
 #: assets/redaktion/spezial.js:97
 msgid "Partner newsroom"
-msgstr ""
+msgstr "Redazzjoni sieħba"
 
 #: src/Partner/Material.php:38
 msgid "This show names no partner newsroom."
-msgstr ""
+msgstr "Dan il-programm ma jsemmi l-ebda redazzjoni sieħba."
 
 #: src/Partner/Material.php:41
 msgid "This partner belongs to another newsroom."
-msgstr ""
+msgstr "Dan is-sieħeb jappartjeni lil redazzjoni oħra."
 
 #: src/Partner/Material.php:71
 msgid "This partner delivered nothing that the newsroom took over."
-msgstr ""
+msgstr "Dan is-sieħeb ma wassal xejn li r-redazzjoni ħadet."
 
 #. translators: %s: name of the partner newsroom.
 #: src/Partner/Material.php:90
-#, php-format
 msgid "A text of our partner %s."
-msgstr ""
+msgstr "Test tas-sieħeb tagħna %s."
 
 #: src/Partner/Module.php:60
 #: assets/redaktion/partner.js:357
 msgid "Partner newsrooms"
-msgstr ""
+msgstr "Redazzjonijiet sieħba"
 
 #: src/Partner/Partner.php:78
 #: assets/redaktion/bild-import.js:300
@@ -11694,41 +11685,37 @@ msgstr ""
 #: src/Partner/Partner.php:79
 #: assets/redaktion/partner.js:40
 msgid "Use as material"
-msgstr ""
+msgstr "Uża bħala materjal"
 
 #: src/Partner/Partner.php:80
 #: assets/redaktion/partner.js:41
 #: assets/redaktion/partner.js:247
 msgid "Only link"
-msgstr ""
+msgstr "Ittestja biss"
 
 #: src/Partner/Posts.php:108
 msgid "Text of a partner"
-msgstr ""
+msgstr "Test ta' sieħeb"
 
 #. translators: %s: title of the text of the partner.
 #: src/Partner/Posts.php:112
-#, php-format
 msgid "Link: %s"
-msgstr ""
+msgstr "Rabta: %s"
 
 #. translators: 1: name of the partner, 2: title of the text as a link.
 #: src/Partner/Posts.php:175
-#, php-format
 msgid "A text of %1$s: %2$s"
-msgstr ""
+msgstr "Test ta' %1$s: %2$s"
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:183
-#, php-format
 msgid "Material of %s: not checked, not worked in yet."
-msgstr ""
+msgstr "Materjal ta' %s: mhux iċċekkjat, għadu mhux imdaħħal."
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:186
-#, php-format
 msgid "Material of %s: not checked, as the partner delivered it."
-msgstr ""
+msgstr "Materjal ta' %s: mhux iċċekkjat, kif wasslu s-sieħeb."
 
 #. translators: %s: name of the partner with its address.
 #. translators: %s: author or source of a video.
@@ -11740,27 +11727,27 @@ msgstr ""
 
 #: src/Partner/Posts.php:219
 msgid "Original"
-msgstr ""
+msgstr "Oriġinal"
 
 #: src/Partner/Repository.php:62
 msgid "Partners"
-msgstr ""
+msgstr "Sħab"
 
 #: src/Partner/Repository.php:63
 msgid "Partner"
-msgstr ""
+msgstr "Sieħeb"
 
 #: src/Partner/Repository.php:147
 msgid "A partner needs a name."
-msgstr ""
+msgstr "Sieħeb jeħtieġ isem."
 
 #: src/Partner/Repository.php:254
 msgid "This source does not exist."
-msgstr ""
+msgstr "Dan is-sors ma jeżistix."
 
 #: src/Partner/Repository.php:257
 msgid "This source belongs to another newsroom."
-msgstr ""
+msgstr "Dan is-sors jappartjeni lil redazzjoni oħra."
 
 #: src/Plugin.php:80
 msgid "The active version of Cross-Source Fact Check is too old: Autonewshost gets no events from it, and the newsdesk of Autonewshost is off while it is active. Update or deactivate Cross-Source Fact Check."
@@ -13298,39 +13285,39 @@ msgstr "ANH jgħodd il-prezz biex ikun sigur. Jekk fal jiċċarġjah, jidher fil
 
 #: src/Render/Avatar/Voiceover.php:96
 msgid "The newsroom lets Piper speak: no speech is ordered."
-msgstr ""
+msgstr "Ir-redazzjoni tħalli lil Piper titkellem: l-ebda taħdita ma tiġi ordnata."
 
 #: src/Render/Core/Models.php:216
 msgid "The OpenHands connection does not name this model."
-msgstr ""
+msgstr "Il-konnessjoni ta' OpenHands ma ssemmix dan il-mudell."
 
 #: src/Render/Core/Models.php:278
 msgid "The avatar service is not set up under \"Connections\"."
-msgstr ""
+msgstr "Is-servizz tal-avatar mhuwiex imwaqqaf taħt \"Konnessjonijiet\"."
 
 #: src/Render/Core/Models.php:281
 msgid "The avatar service does not offer this model any more."
-msgstr ""
+msgstr "Is-servizz tal-avatar m'għadux joffri dan il-mudell."
 
 #: src/Render/Core/Models.php:285
 msgid "This picture size does not exist for this model."
-msgstr ""
+msgstr "Dan id-daqs ta' stampa ma jeżistix għal dan il-mudell."
 
 #: src/Render/Core/Models.php:288
 msgid "The price of this model is not confirmed. Only an administrator may confirm it under \"Connections\"."
-msgstr ""
+msgstr "Il-prezz ta' dan il-mudell mhuwiex ikkonfermat. Biss amministratur jista' jikkonfermah taħt \"Konnessjonijiet\"."
 
 #: src/Render/Core/Models.php:297
 msgid "This is not the name of a model of this sandbox."
-msgstr ""
+msgstr "Dan mhuwiex l-isem ta' mudell ta' dan is-sandbox."
 
 #: src/Render/Core/Models.php:299
 msgid "This way has no model of its own."
-msgstr ""
+msgstr "Din it-triq m'għandhiex mudell tagħha."
 
 #: src/Render/Core/Models.php:409
 msgid "free at the moment"
-msgstr ""
+msgstr "ħieles bħalissa"
 
 #: src/Render/Core/Models.php:459
 #: src/Render/Core/Ways.php:247
@@ -13339,35 +13326,35 @@ msgstr "Waħda mit-toroq lejn vidjow ma teżistix."
 
 #: src/Render/Core/Models.php:468
 msgid "This is not the name of a model."
-msgstr ""
+msgstr "Dan mhuwiex l-isem ta' mudell."
 
 #: src/Render/Core/Sound.php:215
 msgid "The speech service speaks when it is set up, Piper stands in when it cannot."
-msgstr ""
+msgstr "Is-servizz tat-taħdita jitkellem meta jkun imwaqqaf, Piper tieħu postu meta ma jistax."
 
 #: src/Render/Core/Sound.php:220
 msgid "Speech service"
-msgstr ""
+msgstr "Servizz tat-taħdita"
 
 #: src/Render/Core/Sound.php:221
 msgid "The voice comes from the service of the connections and costs money; Piper speaks when it cannot."
-msgstr ""
+msgstr "Il-leħen ġej mis-servizz tal-konnessjonijiet u jiswa flus; Piper titkellem meta ma jistax."
 
 #: src/Render/Core/Sound.php:226
 msgid "Piper on this server"
-msgstr ""
+msgstr "Piper fuq dan is-server"
 
 #: src/Render/Core/Sound.php:227
 msgid "No speech is ordered, not even after an error. Without a Piper voice the episode has no sound."
-msgstr ""
+msgstr "L-ebda taħdita ma tiġi ordnata, lanqas wara żball. Mingħajr leħen Piper l-episodju m'għandux ħoss."
 
 #: src/Render/Core/Sound.php:249
 msgid "This voice does not exist."
-msgstr ""
+msgstr "Dan il-leħen ma jeżistix."
 
 #: src/Render/Core/Sound.php:252
 msgid "Only an administrator may switch on the speech service for a newsroom."
-msgstr ""
+msgstr "Biss amministratur jista' jixgħel is-servizz tat-taħdita għal redazzjoni."
 
 #: src/Render/Core/Ways.php:252
 msgid "Only an administrator may switch on a way that costs money for every video."
@@ -13375,20 +13362,20 @@ msgstr "Biss amministratur jista' jixgħel triq li tiswa flus għal kull vidjow.
 
 #: src/Render/Sandbox/Anthropic.php:487
 msgid "The agent is there. The environment is next."
-msgstr ""
+msgstr "L-aġent hemm. Imbagħad l-ambjent."
 
 #: src/Render/Sandbox/Anthropic.php:493
 msgid "Environment and agent are there. A session without an order is opened to see whether both work."
-msgstr ""
+msgstr "L-ambjent u l-aġent hemm. Tinfetaħ sessjoni mingħajr ordni biex jara jekk it-tnejn jaħdmux."
 
 #: src/Render/Sandbox/Anthropic.php:512
 #: src/Render/Sandbox/Anthropic.php:526
 msgid "Waiting whether the session comes up."
-msgstr ""
+msgstr "Qed nistennew li s-sessjoni tqum."
 
 #: src/Render/Sandbox/Anthropic.php:518
 msgid "The session is opened again."
-msgstr ""
+msgstr "Is-sessjoni tinfetaħ mill-ġdid."
 
 #: src/Render/Sandbox/AnthropicPage.php:60
 #: src/Render/Sandbox/OpenAiPage.php:60
@@ -13454,16 +13441,16 @@ msgstr "Jekk dan is-server m'għandux FFmpeg, din is-sandbox taqta' wkoll il-vid
 
 #: src/Render/Sandbox/OpenAi.php:599
 msgid "The template is there. A sandbox is prewarmed from it now; OpenAI needs a few minutes for that."
-msgstr ""
+msgstr "Il-mudell hemm. Issa qed jiġi mħejji sandbox minnu; OpenAI jeħtieġ ftit minuti għal dan."
 
 #: src/Render/Sandbox/OpenAi.php:619
 #: src/Render/Sandbox/OpenAi.php:631
 msgid "Waiting until OpenAI reports the prewarmed sandbox as ready."
-msgstr ""
+msgstr "Qed nistennew li OpenAI jgħarraf is-sandbox imħejji bħala lest."
 
 #: src/Render/Sandbox/OpenAi.php:722
 msgid "OpenAI did not take the template; orders run as before. Press \"Initialize\" once more."
-msgstr ""
+msgstr "OpenAI ma ħa l-mudell; l-ordnijiet jimxu bħal qabel. Agħfas \"Inizjalizza\" darba oħra."
 
 #: src/Render/Sandbox/OpenAiPage.php:68
 msgid "This is not the name of a GPT model."
@@ -13501,131 +13488,125 @@ msgstr "Irrendi l-vidjows fis-sandbox ta' OpenAI"
 #: src/Render/Sandbox/Prepare.php:193
 #: src/Render/Sandbox/Probe.php:251
 msgid "The provider did not answer."
-msgstr ""
+msgstr "Il-fornitur ma wieġeb."
 
 #: src/Render/Sandbox/Prepare.php:129
 msgid "Starting."
-msgstr ""
+msgstr "Qed jibda."
 
 #: src/Render/Sandbox/Prepare.php:161
 msgid "Setting up was interrupted. Press \"Try again\"."
-msgstr ""
+msgstr "It-twaqqif tinterrompa. Agħfas \"Erġa' pprova\"."
 
 #: src/Render/Sandbox/Prepare.php:171
 msgid "Setting up takes too long. Press \"Try again\"."
-msgstr ""
+msgstr "It-twaqqif idum wisq. Agħfas \"Erġa' pprova\"."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:223
-#, php-format
 msgid "Prepared since %s UTC."
-msgstr ""
+msgstr "Imħejji minn %s UTC."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:230
-#, php-format
 msgid "Out of date: the key, the model, the packages or the render scripts changed. It is built anew before the next order. Prepared since %s UTC."
-msgstr ""
+msgstr "Skadut: il-muftieħ, il-mudell, il-pakketti jew l-iskripts tar-rendering inbidlu. Jinbena mill-ġdid qabel l-ordni li jmiss. Imħejji minn %s UTC."
 
 #. translators: %s: reason
 #: src/Render/Sandbox/Prepare.php:234
-#, php-format
 msgid "Failed: %s"
-msgstr ""
+msgstr "Ma rnexxiex: %s"
 
 #: src/Render/Sandbox/Prepare.php:237
 msgid "Not prepared yet. An order sets it up by itself, or press \"Initialize\" now."
-msgstr ""
+msgstr "Għadu mhux imħejji. Ordni jwaqqfu waħdu, jew agħfas \"Inizjalizza\" issa."
 
 #: src/Render/Sandbox/PrepForm.php:66
 msgid "Unknown sandbox."
-msgstr ""
+msgstr "Sandbox mhux magħruf."
 
 #: src/Render/Sandbox/PrepForm.php:73
 msgid "Nothing prepared: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Xejn imħejji: ixgħel is-sandbox u agħżel il-konnessjoni tiegħu l-ewwel."
 
 #: src/Render/Sandbox/PrepForm.php:76
 msgid "Nothing rebuilt: please confirm that the old one may be removed first."
-msgstr ""
+msgstr "Xejn mibni mill-ġdid: ikkonferma l-ewwel li dak antik jista' jitneħħa."
 
 #: src/Render/Sandbox/PrepForm.php:79
 msgid "Nothing rebuilt: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Xejn mibni mill-ġdid: qed isir rendering f'dan is-sandbox. Erġa' pprova meta jispiċċa."
 
 #: src/Render/Sandbox/PrepForm.php:87
 msgid "Nothing removed: please confirm first."
-msgstr ""
+msgstr "Xejn ma tneħħa: ikkonferma l-ewwel."
 
 #: src/Render/Sandbox/PrepForm.php:90
 msgid "Nothing removed: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Xejn ma tneħħa: qed isir rendering f'dan is-sandbox. Erġa' pprova meta jispiċċa."
 
 #: src/Render/Sandbox/PrepForm.php:95
 msgid "Removed what this plugin had set up at the provider."
-msgstr ""
+msgstr "Tneħħa dak li dan il-plugin kien waqqaf għand il-fornitur."
 
 #: src/Render/Sandbox/PrepForm.php:99
 msgid "Nothing probed: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Xejn ma ġie pprovat: ixgħel is-sandbox u agħżel il-konnessjoni tiegħu l-ewwel."
 
 #: src/Render/Sandbox/PrepForm.php:106
 msgid "Nothing done: the request was not understood."
-msgstr ""
+msgstr "Xejn ma sar: it-talba ma nfithmitx."
 
 #: src/Render/Sandbox/PrepForm.php:132
 msgid "Prepare the sandbox"
-msgstr ""
+msgstr "Ħejji s-sandbox"
 
 #: src/Render/Sandbox/PrepForm.php:137
 msgid "Setting it up asks no model and starts no container, so it costs nothing according to the documentation of the providers. That is not yet confirmed at a real account. Without preparing, the first order sets everything up by itself, as before."
-msgstr ""
+msgstr "It-twaqqif ma jistaqsi l-ebda mudell u ma jibdix ebda container, għalhekk skont id-dokumentazzjoni tal-fornituri ma jiswa xejn. Dan għadu mhux ikkonfermat fuq kont veru. Mingħajr tħejjija, l-ewwel ordni jwaqqaf kollox waħdu, bħal qabel."
 
 #: src/Render/Sandbox/PrepForm.php:152
 msgid "Yes, remove the old one and build it anew."
-msgstr ""
+msgstr "Iva, neħħi dak antik u ibnih mill-ġdid."
 
 #: src/Render/Sandbox/PrepForm.php:159
 msgid "Yes, remove what this plugin set up at the provider."
-msgstr ""
+msgstr "Iva, neħħi dak li dan il-plugin waqqaf għand il-fornitur."
 
 #. translators: %s: amount in US dollars
 #: src/Render/Sandbox/PrepForm.php:174
-#, php-format
 msgid "A probe run costs up to %s US dollars and counts against the limits."
-msgstr ""
+msgstr "Prova tiswa sa %s dollari Amerikani u tgħodd għall-limiti."
 
 #: src/Render/Sandbox/PrepForm.php:177
 msgid "Probe run"
-msgstr ""
+msgstr "Prova"
 
 #: src/Render/Sandbox/Probe.php:81
 msgid "The probe is running in the sandbox."
-msgstr ""
+msgstr "Il-prova qed issir fis-sandbox."
 
 #. translators: %s: what the provider said
 #: src/Render/Sandbox/Probe.php:103
-#, php-format
 msgid "The probe did not finish: %s"
-msgstr ""
+msgstr "Il-prova ma spiċċatx: %s"
 
 #: src/Render/Sandbox/Probe.php:103
 msgid "the sandbox gave no reason."
-msgstr ""
+msgstr "is-sandbox ma semma l-ebda raġuni."
 
 #. translators: %d: minutes
 #: src/Render/Sandbox/Probe.php:108
-#, php-format
 msgid "The probe did not finish within %d minutes."
-msgstr ""
+msgstr "Il-prova ma spiċċatx fi %d minuti."
 
 #: src/Render/Sandbox/Probe.php:116
 msgid "The result is there and is being checked."
-msgstr ""
+msgstr "Ir-riżultat hemm u qed jiġi ċċekkjat."
 
 #: src/Render/Sandbox/Probe.php:134
 msgid "The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there."
-msgstr ""
+msgstr "Il-prova għaddiet: FFmpeg bid-drawtext, libx264 u aac, il-font, il-leħen u l-immarkar tal-AI hemm."
 
 #: src/Rest/Controller.php:214
 msgid "The field \"active\" must be true or false."
@@ -13673,7 +13654,7 @@ msgstr "Il-qasam \"ways\" irid ikun lista ta' toroq lejn vidjow."
 #: src/Rest/Produktion.php:292
 #: src/Rest/Produktion.php:321
 msgid "The field \"models\" must name a model for each way."
-msgstr ""
+msgstr "Il-qasam \"models\" irid isemmi mudell għal kull triq."
 
 #: src/Rest/Produktion.php:465
 msgid "The voice may still come from the paid speech service."
@@ -13766,11 +13747,11 @@ msgstr ""
 
 #: src/Rest/SendungenFolgen.php:693
 msgid "This episode has no script yet."
-msgstr ""
+msgstr "Dan l-episodju għadu m'għandux skript."
 
 #: src/Rest/SendungenFolgen.php:701
 msgid "The script has changed since. Open the episode again."
-msgstr ""
+msgstr "L-iskript inbidel minn dakinhar. Iftaħ l-episodju mill-ġdid."
 
 #: src/Rest/SendungenFolgen.php:777
 msgid "The counter research needs the newsdesk of this site."
@@ -13790,7 +13771,7 @@ msgstr ""
 
 #: src/Rest/Startbilder.php:302
 msgid "Say whether the picture is taken or not."
-msgstr ""
+msgstr "Għid jekk l-istampa titteħidx jew le."
 
 #: src/Rest/Stimme.php:117
 msgid "Only a real person can agree. Say first that this person is real."
@@ -13823,83 +13804,82 @@ msgstr ""
 #: src/Saying/Api.php:145
 #: src/Saying/Import.php:83
 msgid "Enter the rights of use first, once for the whole file."
-msgstr ""
+msgstr "Daħħal l-ewwel id-drittijiet tal-użu, darba għall-fajl kollu."
 
 #: src/Saying/Api.php:230
 msgid "Farm rules of the day (bauernregeln-api.de)"
-msgstr ""
+msgstr "Regoli tal-ġurnata (bauernregeln-api.de)"
 
 #: src/Saying/Api.php:231
 msgid "Own collection"
-msgstr ""
+msgstr "Ġabra proprja"
 
 #: src/Saying/Api.php:232
 msgid "Imported fortune file"
-msgstr ""
+msgstr "Fajl fortune importat"
 
 #: src/Saying/Api.php:233
 msgid "Dialect source (beleidigungs-api.de)"
-msgstr ""
+msgstr "Sors tad-djalett (beleidigungs-api.de)"
 
 #: src/Saying/Api.php:234
 msgid "Written by a model"
-msgstr ""
+msgstr "Miktub minn mudell"
 
 #: src/Saying/Checks.php:36
 msgid "no saying in the script"
-msgstr ""
+msgstr "l-ebda qawl fl-iskript"
 
 #: src/Saying/Checks.php:38
 msgid "no saying to check"
-msgstr ""
+msgstr "l-ebda qawl x'jiġi ċċekkjat"
 
 #: src/Saying/Checks.php:46
 msgid "the announcement does not name what the saying is"
-msgstr ""
+msgstr "it-tħabbira ma ssemmix x'inhu l-qawl"
 
 #: src/Saying/Checks.php:51
 msgid "this saying is not one of the release collection, or its words were changed by hand"
-msgstr ""
+msgstr "dan il-qawl mhuwiex fil-ġabra tal-approvazzjonijiet, jew il-kliem tiegħu nbidel bl-idejn"
 
 #: src/Saying/Checks.php:67
 msgid "a text of a model names no person and is released by a person"
-msgstr ""
+msgstr "test ta' mudell ma jsemmi l-ebda persuna u jiġi approvat minn persuna"
 
 #: src/Saying/Endpoints.php:71
 #: src/Saying/Material.php:169
 msgid "Unknown source of sayings."
-msgstr ""
+msgstr "Sors tal-qwiel mhux magħruf."
 
 #: src/Saying/Endpoints.php:79
 msgid "The address of this source is not allowed."
-msgstr ""
+msgstr "L-indirizz ta' dan is-sors mhuwiex permess."
 
 #: src/Saying/Endpoints.php:82
 msgid "This source was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Dan is-sors intalab wisq spiss. L-episodju li jmiss jistaqsi mill-ġdid."
 
 #: src/Saying/Endpoints.php:90
 #: src/Saying/Endpoints.php:94
 msgid "This source did not answer with sayings."
-msgstr ""
+msgstr "Dan is-sors ma wieġeb bil-qwiel."
 
 #. translators: %1$s: dialect, %2$s: style.
 #: src/Saying/Endpoints.php:175
-#, php-format
 msgid "Dialect source beleidigungs-api.de (%1$s, %2$s)"
-msgstr ""
+msgstr "Sors tad-djalett beleidigungs-api.de (%1$s, %2$s)"
 
 #: src/Saying/Endpoints.php:179
 msgid "Farm rules of bauernregeln-api.de"
-msgstr ""
+msgstr "Regoli tal-ġurnata minn bauernregeln-api.de"
 
 #: src/Saying/Endpoints.php:254
 msgid "This source cannot be reached now."
-msgstr ""
+msgstr "Dan is-sors ma jistax jintlaħaq bħalissa."
 
 #: src/Saying/Import.php:37
 msgid "Unknown format of the file."
-msgstr ""
+msgstr "Format tal-fajl mhux magħruf."
 
 #: src/Saying/Import.php:41
 #: src/Video/Inspector.php:89
@@ -13908,108 +13888,105 @@ msgstr ""
 
 #: src/Saying/Import.php:66
 msgid "The file held no saying that could be taken over."
-msgstr ""
+msgstr "Il-fajl ma kien fih l-ebda qawl li seta' jittieħed."
 
 #: src/Saying/Material.php:74
 msgid "Sayings are offered in German; this show speaks another language."
-msgstr ""
+msgstr "Il-qwiel huma offruti bil-Ġermaniż; dan il-programm jitkellem b'lingwa oħra."
 
 #: src/Saying/Material.php:85
 msgid "nothing free to use"
-msgstr ""
+msgstr "xejn għall-użu ħieles"
 
 #. translators: %s: what each source said.
 #: src/Saying/Material.php:98
-#, php-format
 msgid "No saying for this episode: %s"
-msgstr ""
+msgstr "L-ebda qawl għal dan l-episodju: %s"
 
 #: src/Saying/Material.php:149
 msgid "sayings of a model are switched off"
-msgstr ""
+msgstr "il-qwiel ta' mudell huma mitfija"
 
 #: src/Saying/Material.php:167
 msgid "a written saying waits for a person to release it"
-msgstr ""
+msgstr "qawl miktub qed jistenna li persuna tapprovah"
 
 #. translators: %s: language of the episode.
 #: src/Saying/Model.php:54
-#, php-format
 msgid "Write one saying of the day in the language %s."
-msgstr ""
+msgstr "Ikteb qawl wieħed tal-ġurnata bil-lingwa %s."
 
 #: src/Saying/Model.php:78
 msgid "The model did not write a saying of the right length."
-msgstr ""
+msgstr "Il-mudell ma kitebx qawl tat-tul it-tajjeb."
 
 #. translators: %s: names found in the text.
 #: src/Saying/Model.php:86
-#, php-format
 msgid "The model named a person (%s). Such a saying is not taken over."
-msgstr ""
+msgstr "Il-mudell semma persuna (%s). Qawl bħal dan ma jittieħedx."
 
 #: src/Saying/Model.php:96
 msgid "Written by a model of this plugin"
-msgstr ""
+msgstr "Miktub minn mudell ta' dan il-plugin"
 
 #: src/Saying/Model.php:97
 msgid "New wording, no foreign source; the model is named in the episode"
-msgstr ""
+msgstr "Kliem ġdid, mingħajr sors barrani; il-mudell huwa msemmi fl-episodju"
 
 #: src/Saying/Model.php:101
 msgid "The model wrote a saying that the collection already has."
-msgstr ""
+msgstr "Il-mudell kiteb qawl li l-ġabra diġà għandha."
 
 #: src/Saying/Model.php:105
 msgid "The saying could not be kept."
-msgstr ""
+msgstr "Il-qawl ma setax jinżamm."
 
 #: src/Saying/Module.php:47
 #: src/Special/Logics.php:70
 #: assets/redaktion/spruch.js:422
 msgid "Saying of the day"
-msgstr ""
+msgstr "Qawl tal-ġurnata"
 
 #: src/Saying/Module.php:90
 #: assets/redaktion/auswertung.js:154
 #: assets/redaktion/spruch.js:461
 msgid "Sayings of the day"
-msgstr ""
+msgstr "Qwiel tal-ġurnata"
 
 #: src/Saying/PostType.php:39
 msgid "Sayings"
-msgstr ""
+msgstr "Qwiel"
 
 #: src/Saying/PostType.php:40
 msgid "Saying"
-msgstr ""
+msgstr "Qawl"
 
 #: src/Saying/Settings.php:83
 msgid "The rough style has to be switched on about the dialect."
-msgstr ""
+msgstr "L-istil aħrax irid jiġi mixgħul għad-djalett."
 
 #: src/Saying/Speech.php:66
 #: assets/redaktion/spruch.js:343
 msgid "Farm rule"
-msgstr ""
+msgstr "Regola tal-ġurnata"
 
 #: src/Saying/Speech.php:67
 msgid "Dialect, for fun"
-msgstr ""
+msgstr "Djalett, għaċ-ċajt"
 
 #: src/Saying/Speech.php:68
 #: assets/redaktion/spruch.js:342
 msgid "Proverb"
-msgstr ""
+msgstr "Qawl"
 
 #: src/Saying/Speech.php:69
 #: assets/redaktion/spruch.js:344
 msgid "Old collection"
-msgstr ""
+msgstr "Ġabra antika"
 
 #: src/Saying/Speech.php:70
 msgid "Written by AI"
-msgstr ""
+msgstr "Miktub mill-AI"
 
 #: src/Schedule/Health.php:91
 msgid "Cross-Source Fact Check run"
@@ -14110,7 +14087,7 @@ msgstr ""
 
 #: src/Selection/Sources.php:40
 msgid "Stories of the newsdesk"
-msgstr ""
+msgstr "Stejjer tar-redazzjoni tal-aħbarijiet"
 
 #: src/Settings/Page.php:56
 msgid "Remove data when uninstalling the plugin"
@@ -14156,11 +14133,11 @@ msgstr ""
 
 #: src/Show/Formats.php:145
 msgid "Unknown source of the material."
-msgstr ""
+msgstr "Sors tal-materjal mhux magħruf."
 
 #: src/Show/Formats.php:149
 msgid "fields may only name fields of a show and switch them off with false."
-msgstr ""
+msgstr "fields jista' jsemmi biss oqsma ta' programm u jitfihom b'false."
 
 #: src/Show/Formats.php:249
 msgid "A commentary section needs roles of blocks with the analysis among them, and a scene as insert."
@@ -14189,9 +14166,8 @@ msgid "The format has no segment for stories."
 msgstr ""
 
 #: src/Show/Formats.php:288
-#, php-format
 msgid "The format has no segment of type \"%s\" for its source."
-msgstr ""
+msgstr "Il-format m'għandux segment tat-tip \"%s\" għas-sors tiegħu."
 
 #: src/Show/Formats.php:352
 msgid "Main edition"
@@ -14305,7 +14281,7 @@ msgstr ""
 
 #: src/Show/Template.php:312
 msgid "This specialist editor does not bring the material of this show type, or it belongs to another newsroom."
-msgstr ""
+msgstr "Dan l-editur speċjalizzat ma jġibx il-materjal ta' dan it-tip ta' programm, jew jappartjeni lil redazzjoni oħra."
 
 #: src/Show/Videos.php:88
 msgid "Choose a video of this newsroom."
@@ -14677,37 +14653,37 @@ msgstr ""
 
 #: src/Special/Api.php:133
 msgid "The logic of a specialist editor never changes. Add another editor for another logic."
-msgstr ""
+msgstr "Il-loġika ta' editur speċjalizzat qatt ma tinbidel. Żid editur ieħor għal loġika oħra."
 
 #: src/Special/Logics.php:75
 #: src/Weather/Module.php:46
 #: assets/redaktion/wetter.js:185
 msgid "Weather report"
-msgstr ""
+msgstr "Rapport tat-temp"
 
 #: src/Special/Module.php:44
 #: assets/redaktion/spezial.js:205
 msgid "Specialist editors"
-msgstr ""
+msgstr "Edituri speċjalizzati"
 
 #: src/Special/Repository.php:101
 msgid "Unknown logic of a specialist editor."
-msgstr ""
+msgstr "Loġika ta' editur speċjalizzat mhux magħrufa."
 
 #: src/Special/Repository.php:104
 #: src/Special/Repository.php:136
 msgid "A specialist editor needs a name."
-msgstr ""
+msgstr "Editur speċjalizzat jeħtieġ isem."
 
 #: src/Special/Repository.php:115
 msgid "The specialist editor was not saved."
-msgstr ""
+msgstr "L-editur speċjalizzat ma ġiex salvat."
 
 #: src/Special/Repository.php:133
 #: src/Special/Repository.php:157
 #: src/Special/Repository.php:178
 msgid "This specialist editor does not exist."
-msgstr ""
+msgstr "Dan l-editur speċjalizzat ma jeżistix."
 
 #. translators: %s: name of a virtual presenter.
 #: src/Staff/Speaker.php:275
@@ -14733,11 +14709,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:279
 msgid "Choose whether the start pictures stay as they are or are made anew for every episode."
-msgstr ""
+msgstr "Agħżel jekk l-istampi tal-bidu jibqgħux kif inhuma jew isiru mill-ġdid għal kull episodju."
 
 #: src/Startbild/Actions.php:292
 msgid "The limit for one episode must be a number of 0 or more."
-msgstr ""
+msgstr "Il-limitu għal episodju wieħed irid ikun numru ta' 0 jew aktar."
 
 #: src/Startbild/Actions.php:312
 msgid "Choose at least one format."
@@ -14745,11 +14721,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:315
 msgid "New pictures for every episode need 16:9 start pictures to fall back on."
-msgstr ""
+msgstr "Stampi ġodda għal kull episodju jeħtieġu stampi tal-bidu 16:9 biex jaqgħu lura fuqhom."
 
 #: src/Startbild/Actions.php:332
 msgid "New pictures for every episode need the moderation in the scene."
-msgstr ""
+msgstr "Stampi ġodda għal kull episodju jeħtieġu lill-moderatur fix-xena."
 
 #: src/Startbild/Actions.php:355
 msgid "Choose whether the moderation stands in front of the studio or in the scene."
@@ -14783,9 +14759,8 @@ msgid "Choose another picture for the posture: both presenters and the studio ar
 msgstr "Agħżel stampa oħra għall-pożizzjoni: iż-żewġ preżentaturi u l-istudju huma diġà l-istampi 1 sa 3."
 
 #: src/Startbild/Actions.php:604
-#, php-format
 msgid "Choose another picture for the posture: the %1$d presenters and the studio are images 1 to %2$d already."
-msgstr ""
+msgstr "Agħżel stampa oħra għall-qagħda: il-%1$d preżentaturi u l-istudjo huma diġà l-istampi 1 sa %2$d."
 
 #: src/Startbild/Actions.php:605
 msgid "Choose another picture for the posture: the person and the studio are images 1 and 2 already."
@@ -14793,7 +14768,7 @@ msgstr ""
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that all people shown agree."
-msgstr ""
+msgstr "Ikkonferma li tista' tuża din l-istampa u li l-persuni kollha murija jaqblu."
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that both people shown agree."
@@ -14825,9 +14800,8 @@ msgstr ""
 
 #. translators: %s: names of two presenters or of a group of three or four.
 #: src/Startbild/Actions.php:901
-#, php-format
 msgid "%s: one of them has no picture yet. Add one in the team, or upload start pictures of your own."
-msgstr ""
+msgstr "%s: wieħed minnhom għadu m'għandux stampa. Żid waħda fit-tim, jew tellgħa stampi tal-bidu tiegħek."
 
 #: src/Startbild/Actions.php:901
 #, php-format
@@ -14860,61 +14834,58 @@ msgstr ""
 
 #: src/Startbild/Batch.php:143
 msgid "This episode has more than one person speaking, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "F'dan l-episodju jitkellem aktar minn persuna waħda, għalhekk iżomm l-istampi tal-bidu fissi."
 
 #: src/Startbild/Batch.php:155
 msgid "A breaking episode keeps the fixed start pictures, so that it does not wait."
-msgstr ""
+msgstr "Episodju ta' aħbar kbira jżomm l-istampi tal-bidu fissi, biex ma jistenna xejn."
 
 #: src/Startbild/Batch.php:285
 msgid "This picture is not there any more. Load the page again."
-msgstr ""
+msgstr "Din l-istampa m'għadhiex teżisti. Erġa' għabbi l-paġna."
 
 #: src/Startbild/Batch.php:291
 msgid "A picture was not taken, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Stampa waħda ma tteħditx, għalhekk dan l-episodju jżomm l-istampi tal-bidu fissi."
 
 #: src/Startbild/Batch.php:323
 msgid "This show keeps its start pictures. Turn \"new pictures for every episode\" on first."
-msgstr ""
+msgstr "Dan il-programm iżomm l-istampi tal-bidu tiegħu. Ixgħel l-ewwel \"stampi ġodda għal kull episodju\"."
 
 #: src/Startbild/Batch.php:373
 msgid "This show has no scene with a person yet."
-msgstr ""
+msgstr "Dan il-programm għad m'għandux xena b'persuna."
 
 #: src/Startbild/Batch.php:384
 msgid "fal does not tell the price of this picture in advance."
-msgstr ""
+msgstr "fal ma jgħidx il-prezz ta' din l-istampa bil-quddiem."
 
 #: src/Startbild/Batch.php:390
 msgid "The price of one episode is above its own limit."
-msgstr ""
+msgstr "Il-prezz ta' episodju wieħed huwa fuq il-limitu tiegħu stess."
 
 #: src/Startbild/Batch.php:452
 msgid "The wardrobe has no outfit with a picture for the person who speaks, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Il-gwardarobba m'għandhiex libsa b'stampa għall-persuna li titkellem, għalhekk dan l-episodju jżomm l-istampi tal-bidu fissi."
 
 #. translators: %s: name of a picture, such as "Ada (desk)".
 #: src/Startbild/Batch.php:535
-#, php-format
 msgid "The picture %s could not be made, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "L-istampa %s ma setgħetx issir, għalhekk dan l-episodju jżomm l-istampi tal-bidu fissi."
 
 #: src/Startbild/Batch.php:563
 msgid "fal does not tell the price of these pictures in advance, so they are not made."
-msgstr ""
+msgstr "fal ma jgħidx il-prezz ta' dawn l-istampi bil-quddiem, għalhekk ma jsirux."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:568
-#, php-format
 msgid "The own pictures of this episode would cost more than %s US dollars, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "L-istampi proprji ta' dan l-episodju jiswew aktar minn %s dollari Amerikani, għalhekk iżomm l-istampi tal-bidu fissi."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:572
-#, php-format
 msgid "The monthly limit for start pictures of this show of %s US dollars would be exceeded, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Il-limitu tax-xahar għall-istampi tal-bidu ta' dan il-programm ta' %s dollari Amerikani jinqabeż, għalhekk dan l-episodju jżomm l-istampi tal-bidu fissi."
 
 #: src/Startbild/Module.php:41
 #: assets/redaktion/einrichtung.js:1011
@@ -14927,17 +14898,16 @@ msgstr ""
 
 #: src/Startbild/Pictures.php:273
 msgid "This show orders no pictures: the image service of its newsroom is set to \"none\"."
-msgstr ""
+msgstr "Dan il-programm ma jordnax stampi: is-servizz tal-istampi tar-redazzjoni tiegħu huwa ssettjat fuq \"l-ebda\"."
 
 #: src/Startbild/Pictures.php:280
 msgid "The image service of this show does not exist any more. Choose one under Connections."
-msgstr ""
+msgstr "Is-servizz tal-istampi ta' dan il-programm m'għadux jeżisti. Agħżel wieħed taħt Konnessjonijiet."
 
 #. translators: %s: name of the connection.
 #: src/Startbild/Pictures.php:284
-#, php-format
 msgid "The image service “%s” does not make start pictures. Choose one that does, or \"as the website\"."
-msgstr ""
+msgstr "Is-servizz tal-istampi \"%s\" ma jagħmilx stampi tal-bidu. Agħżel wieħed li jagħmel, jew \"bħas-sit\"."
 
 #: src/Startbild/Places.php:121
 msgid "There is no such place in the scene."
@@ -15116,58 +15086,51 @@ msgstr "Pożizzjonijiet kontrarji"
 #: src/Studio/Cut.php:309
 #: src/Studio/Cut.php:324
 msgid "The cut has to be an object with rules and cameras."
-msgstr ""
+msgstr "Il-montaġġ irid ikun oġġett b'regoli u kameras."
 
 #: src/Studio/Cut.php:312
 msgid "This studio has no cameras yet. Make the pictures of its scenes first."
-msgstr ""
+msgstr "Dan l-istudjo għadu m'għandux kameras. Agħmel l-ewwel l-istampi tax-xeni tiegħu."
 
 #. translators: %s: kind of a section.
 #: src/Studio/Cut.php:320
-#, php-format
 msgid "There is no section kind \"%s\"."
-msgstr ""
+msgstr "M'hemmx tip ta' sezzjoni \"%s\"."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:331
-#, php-format
 msgid "Unknown camera: %s."
-msgstr ""
+msgstr "Kamera mhux magħrufa: %s."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:338
 #: src/Studio/Cut.php:387
-#, php-format
 msgid "The studio has no camera \"%s\" yet."
-msgstr ""
+msgstr "L-istudjo għadu m'għandux kamera \"%s\"."
 
 #. translators: %s: transition.
 #: src/Studio/Cut.php:346
-#, php-format
 msgid "The transition \"%s\" is not available: the renderer cuts from one picture to the next."
-msgstr ""
+msgstr "It-transizzjoni \"%s\" mhijiex disponibbli: ir-renderer jaqta' minn stampa għall-oħra."
 
 #: src/Studio/Cut.php:351
 msgid "The shortest hold has to be a number of seconds."
-msgstr ""
+msgstr "L-iqsar żamma trid tkun numru ta' sekondi."
 
 #. translators: 1: camera, 2: seconds.
 #: src/Studio/Cut.php:359
-#, php-format
 msgid "A shot on camera \"%1$s\" stays at least %2$s seconds; a rule may only make it longer."
-msgstr ""
+msgstr "Xoffa fuq il-kamera \"%1$s\" iddum mill-inqas %2$s sekondi; regola tista' biss ittawwalha."
 
 #. translators: %d: seconds.
 #: src/Studio/Cut.php:366
-#, php-format
 msgid "A shot stays at most %d seconds."
-msgstr ""
+msgstr "Xoffa iddum mill-aktar %d sekondi."
 
 #. translators: %d: number of the block.
 #: src/Studio/Cut.php:377
-#, php-format
 msgid "This episode has no block %d."
-msgstr ""
+msgstr "Dan l-episodju m'għandux blokka %d."
 
 #: src/Studio/FalEntries.php:136
 #: src/Studio/StudioShelf.php:242
@@ -15441,229 +15404,215 @@ msgstr ""
 
 #: src/Studio/Room.php:272
 msgid "Seated"
-msgstr ""
+msgstr "Bilqiegħda"
 
 #: src/Studio/Room.php:273
 msgid "Standing"
-msgstr ""
+msgstr "Wieqaf"
 
 #: src/Studio/Room.php:592
 msgid "There is no such template for the room plan."
-msgstr ""
+msgstr "M'hemmx mudell bħal dan għall-pjan tal-kamra."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:600
-#, php-format
 msgid "The place \"%s\" lies outside the room plan."
-msgstr ""
+msgstr "Il-post \"%s\" jinsab barra mill-pjan tal-kamra."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:605
-#, php-format
 msgid "The place \"%s\" has no direction to look to."
-msgstr ""
+msgstr "Il-post \"%s\" m'għandux direzzjoni fejn iħares."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:609
-#, php-format
 msgid "The place \"%s\" has no posture."
-msgstr ""
+msgstr "Il-post \"%s\" m'għandux qagħda."
 
 #: src/Studio/Room.php:615
 msgid "A studio needs at least one camera. Add a camera or leave the room plan as it is."
-msgstr ""
+msgstr "Studjo jeħtieġ mill-inqas kamera waħda. Żid kamera jew ħalli l-pjan tal-kamra kif inhu."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:624
-#, php-format
 msgid "The camera \"%s\" is set to 3D, which autonewshost does not have. Choose one of the other kinds of shot."
-msgstr ""
+msgstr "Il-kamera \"%s\" hija ssettjata fuq 3D, li autonewshost m'għandux. Agħżel wieħed mit-tipi l-oħra ta' xoffa."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:629
-#, php-format
 msgid "The camera \"%s\" has no kind of shot."
-msgstr ""
+msgstr "Il-kamera \"%s\" m'għandhiex tip ta' xoffa."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:634
-#, php-format
 msgid "The camera \"%s\" has no target."
-msgstr ""
+msgstr "Il-kamera \"%s\" m'għandhiex mira."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:637
-#, php-format
 msgid "The camera \"%s\" aims at a place that is not in the room plan."
-msgstr ""
+msgstr "Il-kamera \"%s\" hija mmirata lejn post li mhuwiex fil-pjan tal-kamra."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:641
-#, php-format
 msgid "The camera \"%s\" stands outside the room plan."
-msgstr ""
+msgstr "Il-kamera \"%s\" tinsab barra mill-pjan tal-kamra."
 
 #. translators: 1: name of the camera, 2: smallest angle, 3: largest angle.
 #: src/Studio/Room.php:645
-#, php-format
 msgid "The field of view of the camera \"%1$s\" must lie between %2$d and %3$d degrees."
-msgstr ""
+msgstr "Il-qasam tal-vista tal-kamera \"%1$s\" irid ikun bejn %2$d u %3$d gradi."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:649
-#, php-format
 msgid "The reach of the camera \"%s\" must lie between 0.1 and 3."
-msgstr ""
+msgstr "Il-firxa tal-kamera \"%s\" trid tkun bejn 0,1 u 3."
 
 #. translators: 1: name of the camera, 2: smallest zoom, 3: largest zoom.
 #: src/Studio/Room.php:653
-#, php-format
 msgid "The zoom of the camera \"%1$s\" must lie between %2$s and %3$s."
-msgstr ""
+msgstr "Iż-zoom tal-kamera \"%1$s\" irid ikun bejn %2$s u %3$s."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:657
-#, php-format
 msgid "The layer of the camera \"%s\" must lie between 0 and 1."
-msgstr ""
+msgstr "Is-saff tal-kamera \"%s\" irid ikun bejn 0 u 1."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:668
-#, php-format
 msgid "The crop of the camera \"%s\" does not lie inside the picture."
-msgstr ""
+msgstr "It-tqattigħ tal-kamera \"%s\" mhuwiex ġewwa l-istampa."
 
 #: src/Studio/Room.php:726
 msgid "One person at the desk"
-msgstr ""
+msgstr "Persuna waħda fuq l-iskrivanija"
 
 #: src/Studio/Room.php:727
 msgid "Two people at the desk"
-msgstr ""
+msgstr "Żewġ persuni fuq l-iskrivanija"
 
 #: src/Studio/Room.php:728
 msgid "One person standing"
-msgstr ""
+msgstr "Persuna waħda wieqfa"
 
 #: src/Studio/Room.php:729
 msgid "Couch for two"
-msgstr ""
+msgstr "Sofa għal tnejn"
 
 #: src/Studio/Room.php:730
 msgid "Two armchairs facing each other"
-msgstr ""
+msgstr "Żewġ pultruni wiċċ imb wiċċ"
 
 #: src/Studio/Room.php:731
 msgid "Round with three"
-msgstr ""
+msgstr "Mejda tonda għal tlieta"
 
 #: src/Studio/Room.php:732
 msgid "Round with four"
-msgstr ""
+msgstr "Mejda tonda għal erbgħa"
 
 #: src/Studio/Room.php:743
 msgid "Desk, centre"
-msgstr ""
+msgstr "Skrivanija, nofs"
 
 #: src/Studio/Room.php:744
 msgid "Desk, left"
-msgstr ""
+msgstr "Skrivanija, xellug"
 
 #: src/Studio/Room.php:745
 msgid "Desk, right"
-msgstr ""
+msgstr "Skrivanija, lemin"
 
 #: src/Studio/Room.php:746
 msgid "Free floor, centre"
-msgstr ""
+msgstr "Art ħielsa, nofs"
 
 #: src/Studio/Room.php:747
 msgid "Couch, left"
-msgstr ""
+msgstr "Sofa, xellug"
 
 #: src/Studio/Room.php:748
 msgid "Couch, right"
-msgstr ""
+msgstr "Sofa, lemin"
 
 #: src/Studio/Room.php:749
 msgid "Armchair, left"
-msgstr ""
+msgstr "Pultruna, xellug"
 
 #: src/Studio/Room.php:750
 msgid "Armchair, right"
-msgstr ""
+msgstr "Pultruna, lemin"
 
 #: src/Studio/Room.php:751
 msgid "Round, place 1"
-msgstr ""
+msgstr "Mejda tonda, post 1"
 
 #: src/Studio/Room.php:752
 msgid "Round, place 2"
-msgstr ""
+msgstr "Mejda tonda, post 2"
 
 #: src/Studio/Room.php:753
 msgid "Round, place 3"
-msgstr ""
+msgstr "Mejda tonda, post 3"
 
 #: src/Studio/Room.php:754
 msgid "Round, place 4"
-msgstr ""
+msgstr "Mejda tonda, post 4"
 
 #: src/Studio/Room.php:755
 msgid "Screen"
-msgstr ""
+msgstr "Skrin"
 
 #: src/Studio/Room.php:766
 msgid "Wide shot"
-msgstr ""
+msgstr "Xoffa wiesgħa"
 
 #: src/Studio/Room.php:767
 msgid "Medium shot"
-msgstr ""
+msgstr "Xoffa medja"
 
 #: src/Studio/Room.php:768
 msgid "Close shot"
-msgstr ""
+msgstr "Xoffa qrib"
 
 #: src/Studio/Room.php:769
 msgid "Two shot"
-msgstr ""
+msgstr "Xoffa ta' żewġ persuni"
 
 #: src/Studio/Room.php:770
 msgid "Screen shot"
-msgstr ""
+msgstr "Xoffa tal-iskrin"
 
 #. translators: %s: kind of shot that autonewshost does not have.
 #: src/Studio/Room.php:772
-#, php-format
 msgid "%s (not available)"
-msgstr ""
+msgstr "%s (mhux disponibbli)"
 
 #: src/Studio/Room.php:783
 msgid "To the front, into the camera"
-msgstr ""
+msgstr "Lil quddiem, fil-kamera"
 
 #: src/Studio/Room.php:784
 msgid "To the left in the picture"
-msgstr ""
+msgstr "Lejn ix-xellug fl-istampa"
 
 #: src/Studio/Room.php:785
 msgid "To the right in the picture"
-msgstr ""
+msgstr "Lejn il-lemin fl-istampa"
 
 #: src/Studio/Room.php:786
 msgid "To the others at the table"
-msgstr ""
+msgstr "Lejn l-oħrajn fuq il-mejda"
 
 #: src/Studio/Room.php:820
 #: assets/redaktion/studio-vorschau.js:615
 msgid "Everybody in the room"
-msgstr ""
+msgstr "Kulħadd fil-kamra"
 
 #: src/Studio/Room.php:823
 #: assets/redaktion/studio-vorschau.js:616
 msgid "The screen"
-msgstr ""
+msgstr "L-iskrin"
 
 #: src/Studio/Scenes.php:172
 #: src/Studio/Scenes.php:369
@@ -15696,19 +15645,19 @@ msgstr ""
 
 #: src/Studio/Seating.php:423
 msgid "Leader, in the middle"
-msgstr ""
+msgstr "Mexxej, fin-nofs"
 
 #: src/Studio/Seating.php:424
 msgid "Side A, left of the leader"
-msgstr ""
+msgstr "Naħa A, xellug tal-mexxej"
 
 #: src/Studio/Seating.php:425
 msgid "Side B, right of the leader"
-msgstr ""
+msgstr "Naħa B, lemin tal-mexxej"
 
 #: src/Studio/Seating.php:426
 msgid "Opposite the leader"
-msgstr ""
+msgstr "Napċeċ il-mexxej"
 
 #: src/Studio/StudioShelf.php:157
 msgid "No scene of this studio has a picture yet."
@@ -16318,90 +16267,88 @@ msgstr ""
 
 #: src/Weather/Checks.php:43
 msgid "no weather block in the script"
-msgstr ""
+msgstr "l-ebda blokka tat-temp fl-iskript"
 
 #: src/Weather/Checks.php:45
 msgid "no weather block to check"
-msgstr ""
+msgstr "l-ebda blokka tat-temp x'tiġi ċċekkjata"
 
 #: src/Weather/Checks.php:56
 msgid "the weather data are missing or older than half a day"
-msgstr ""
+msgstr "id-data tat-temp hija nieqsa jew eqdem minn nofs jum"
 
 #: src/Weather/Checks.php:59
 msgid "the weather data cannot be compared"
-msgstr ""
+msgstr "id-data tat-temp ma tistax tiġi mqabbla"
 
 #. translators: %s: the numbers that no measurement backs.
 #: src/Weather/Checks.php:70
-#, php-format
 msgid "these numbers were not in the data of the service: %s"
-msgstr ""
+msgstr "dawn in-numri ma kinux fid-data tas-servizz: %s"
 
 #: src/Weather/Checks.php:80
 msgid "the last block does not name the service the data come from"
-msgstr ""
+msgstr "l-aħħar blokka ma ssemmix is-servizz minn fejn ġiet id-data"
 
 #: src/Weather/Checks.php:87
 msgid "a weather block was added or taken out by hand"
-msgstr ""
+msgstr "blokka tat-temp ġiet miżjuda jew imneħħija bl-idejn"
 
 #: src/Weather/Fetcher.php:74
 msgid "The weather service was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Is-servizz tat-temp intalab wisq spiss. L-episodju li jmiss jistaqsi mill-ġdid."
 
 #: src/Weather/Geosphere.php:75
 #: src/Weather/MetNorway.php:68
 msgid "The address of this service is not allowed."
-msgstr ""
+msgstr "L-indirizz ta' dan is-servizz mhuwiex permess."
 
 #: src/Weather/Geosphere.php:84
 #: src/Weather/MetNorway.php:77
 msgid "The weather service did not answer."
-msgstr ""
+msgstr "Is-servizz tat-temp ma wieġeb."
 
 #: src/Weather/Geosphere.php:114
 #: src/Weather/Geosphere.php:118
 #: src/Weather/MetNorway.php:104
 msgid "The weather service did not answer with hours."
-msgstr ""
+msgstr "Is-servizz tat-temp ma wieġeb bl-sigħat."
 
 #: src/Weather/Geosphere.php:153
 #: src/Weather/MetNorway.php:136
 msgid "The weather service did not answer with enough hours."
-msgstr ""
+msgstr "Is-servizz tat-temp ma wieġeb biżżejjed sigħat."
 
 #: src/Weather/Geosphere.php:199
 #: src/Weather/MetNorway.php:170
 msgid "The weather service cannot be reached now."
-msgstr ""
+msgstr "Is-servizz tat-temp ma jistax jintlaħaq bħalissa."
 
 #: src/Weather/Material.php:61
 msgid "The weather report is offered in German and English; this show speaks another language."
-msgstr ""
+msgstr "Ir-rapport tat-temp huwa offrut bil-Ġermaniż u bl-Ingliż; dan il-programm jitkellem b'lingwa oħra."
 
 #: src/Weather/Material.php:65
 msgid "This show has chosen no place for its weather report."
-msgstr ""
+msgstr "Dan il-programm ma għażel l-ebda post għar-rapport tat-temp tiegħu."
 
 #. translators: %s: what the service said for each place.
 #: src/Weather/Material.php:74
-#, php-format
 msgid "No weather for this episode: %s"
-msgstr ""
+msgstr "L-ebda temp għal dan l-episodju: %s"
 
 #: src/Weather/Material.php:92
 msgid "No weather for this episode: the service has no complete data for today and none for the next days."
-msgstr ""
+msgstr "L-ebda temp għal dan l-episodju: is-servizz m'għandux data sħiħa għal-lum u lanqas għall-jiem li ġejjin."
 
 #: src/Weather/Module.php:89
 #: assets/redaktion/wetter.js:210
 msgid "Weather reports"
-msgstr ""
+msgstr "Rapporti tat-temp"
 
 #: src/Weather/Settings.php:70
 msgid "Choose at least one place."
-msgstr ""
+msgstr "Agħżel mill-inqas post wieħed."
 
 #: src/Webauftritt/Analysis.php:97
 msgid "The AI did not give a usable answer. Nothing was changed."
@@ -18785,7 +18732,7 @@ msgstr ""
 
 #: assets/redaktion/auswertung.js:156
 msgid "Texts of partners"
-msgstr ""
+msgstr "Testi tas-sħab"
 
 #: assets/redaktion/auswertung.js:157
 msgid "Style from the website"
@@ -19822,11 +19769,11 @@ msgstr "%1$s: meħuda bħala %2$s."
 
 #: assets/redaktion/bild-import.js:333
 msgid "The pictures are in the media library, but not yet in their place."
-msgstr ""
+msgstr "L-istampi huma fil-librerija tal-midja, imma għadhom mhux fil-post tagħhom."
 
 #: assets/redaktion/bild-import.js:339
 msgid "Put them in their place again, without a new upload"
-msgstr ""
+msgstr "Qegħedhom lura fil-post tagħhom, mingħajr upload ġdid"
 
 #: assets/redaktion/bild-import.js:352
 msgid "Not taken:"
@@ -21355,32 +21302,32 @@ msgstr ""
 #: assets/redaktion/spruch.js:85
 #: assets/redaktion/wetter.js:60
 msgid "Not saved."
-msgstr ""
+msgstr "Mhux salvat."
 
 #: assets/redaktion/heute-vor.js:87
 #: assets/redaktion/spruch.js:177
 msgid "Settings of this show"
-msgstr ""
+msgstr "Settings ta' dan il-programm"
 
 #: assets/redaktion/heute-vor.js:89
 msgid "War, attacks and disasters"
-msgstr ""
+msgstr "Gwerra, attakki u diżastri"
 
 #: assets/redaktion/heute-vor.js:101
 msgid "Years an event stays out after it ran"
-msgstr ""
+msgstr "Snin li avveniment jibqa' barra wara li jixxandar"
 
 #: assets/redaktion/heute-vor.js:102
 msgid "Never twice on one day. A round anniversary is suggested first."
-msgstr ""
+msgstr "Qatt darbtejn f'jum wieħed. L-ewwel jiġi propost anniversarju tond."
 
 #: assets/redaktion/heute-vor.js:109
 msgid "A model suggests the events and words the text"
-msgstr ""
+msgstr "Mudell jipproponi l-avvenimenti u jikteb it-test"
 
 #: assets/redaktion/heute-vor.js:110
 msgid "The model chooses only events of the day article and may not name a year. Its text waits here until a person releases it. Without a model, a person writes the text."
-msgstr ""
+msgstr "Il-mudell jagħżel biss avvenimenti mill-artiklu tal-ġurnata u ma jistax isemmi sena. It-test tiegħu jistenna hawn sakemm persuna tapprovah. Mingħajr mudell, persuna tikteb it-test."
 
 #: assets/redaktion/heute-vor.js:120
 #: assets/redaktion/meldungen.js:1155
@@ -21393,50 +21340,48 @@ msgstr ""
 #: assets/redaktion/spruch.js:186
 #: assets/redaktion/wetter.js:103
 msgid "You may look at these settings, but not change them."
-msgstr ""
+msgstr "Tista' tara dawn is-settings, imma ma tistax tibdilhom."
 
 #: assets/redaktion/heute-vor.js:136
 #: assets/redaktion/spruch.js:209
 msgid "Taken back."
-msgstr ""
+msgstr "Miġbud lura."
 
 #: assets/redaktion/heute-vor.js:140
 #: assets/redaktion/spruch.js:212
 msgid "Not changed."
-msgstr ""
+msgstr "Mhux mibdul."
 
 #. translators: %d: number of years.
 #: assets/redaktion/heute-vor.js:157
-#, js-format
 msgid "%d years ago"
-msgstr ""
+msgstr "%d snin ilu"
 
 #: assets/redaktion/heute-vor.js:161
 msgid "no article"
-msgstr ""
+msgstr "l-ebda artiklu"
 
 #: assets/redaktion/heute-vor.js:164
 msgid "War, an attack or a disaster: told plainly or left out, as the setting says."
-msgstr ""
+msgstr "Gwerra, attakk jew diżastru: irrakkontat dritt jew mħolli barra, kif jgħid is-setting."
 
 #. translators: 1: rights note, 2: when the event last ran.
 #: assets/redaktion/heute-vor.js:170
-#, js-format
 msgid "Source and rights: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Sors u drittijiet: %1$s · L-aħħar xandira: %2$s"
 
 #: assets/redaktion/heute-vor.js:178
 msgid "Wording of this event"
-msgstr ""
+msgstr "Kliem ta' dan l-avveniment"
 
 #: assets/redaktion/heute-vor.js:179
 msgid "Your own words, no sentence from Wikipedia and no year: the number of years is calculated."
-msgstr ""
+msgstr "Kliem tiegħek, l-ebda sentenza mill-Wikipedija u l-ebda sena: l-għadd ta' snin jiġi kkalkulat."
 
 #: assets/redaktion/heute-vor.js:192
 #: assets/redaktion/spruch.js:242
 msgid "Take the release back"
-msgstr ""
+msgstr "Iġbed lura l-approvazzjoni"
 
 #: assets/redaktion/heute-vor.js:193
 #: assets/redaktion/newsletter.js:152
@@ -21448,99 +21393,93 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Save wording"
-msgstr ""
+msgstr "Salva l-kliem"
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Write the wording"
-msgstr ""
+msgstr "Ikteb il-kliem"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Use again"
-msgstr ""
+msgstr "Uża mill-ġdid"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Take out of use"
-msgstr ""
+msgstr "Neħħi mill-użu"
 
 #. translators: %d: number of events read.
 #: assets/redaktion/heute-vor.js:246
-#, js-format
 msgid "%d events read."
-msgstr ""
+msgstr "%d avvenimenti moqrija."
 
 #: assets/redaktion/heute-vor.js:249
 msgid "The day article could not be read."
-msgstr ""
+msgstr "L-artiklu tal-ġurnata ma setax jinqara."
 
 #: assets/redaktion/heute-vor.js:257
 msgid "Events of this day"
-msgstr ""
+msgstr "Avvenimenti ta' dan il-jum"
 
 #. translators: %d: number of events.
 #: assets/redaktion/heute-vor.js:257
-#, js-format
 msgid "%d events"
-msgstr ""
+msgstr "%d avvenimenti"
 
 #: assets/redaktion/heute-vor.js:261
 msgid "Source:"
-msgstr ""
+msgstr "Sors:"
 
 #. translators: %s: title of the day article.
 #: assets/redaktion/heute-vor.js:263
-#, js-format
 msgid "Wikipedia, %s"
-msgstr ""
+msgstr "Wikipedija, %s"
 
 #: assets/redaktion/heute-vor.js:270
 msgid "Read the day article now"
-msgstr ""
+msgstr "Aqra l-artiklu tal-ġurnata issa"
 
 #. translators: 1: events read, 2: events new.
 #: assets/redaktion/heute-vor.js:272
-#, js-format
 msgid "%1$d events read, %2$d new."
-msgstr ""
+msgstr "%1$d avvenimenti moqrija, %2$d ġodda."
 
 #. translators: %d: number of events that wait for a person.
 #: assets/redaktion/heute-vor.js:281
-#, js-format
 msgid "%d events wait for a person to release them."
-msgstr ""
+msgstr "%d avvenimenti qed jistennew li persuna tapprovahom."
 
 #: assets/redaktion/heute-vor.js:285
 msgid "No event of this day in the collection yet."
-msgstr ""
+msgstr "Għad m'hemmx avveniment ta' dan il-jum fil-ġabra."
 
 #. translators: 1: when it ran, 2: whether a model worded it.
 #: assets/redaktion/heute-vor.js:306
-#, js-format
 msgid "Last on air: %1$s · Wording: %2$s"
-msgstr ""
+msgstr "L-aħħar xandira: %1$s · Kliem: %2$s"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a model, released by a person"
-msgstr ""
+msgstr "mudell, approvat minn persuna"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a person"
-msgstr ""
+msgstr "persuna"
 
 #: assets/redaktion/heute-vor.js:325
 msgid "One event that happened on this day in an earlier year, with its article and its rights, released by a person."
-msgstr ""
+msgstr "Avveniment li ġara f'dan il-jum f'sena preċedenti, bl-artiklu u d-drittijiet tiegħu, approvat minn persuna."
 
 #: assets/redaktion/heute-vor.js:349
 msgid "A show type without news: one event of the day per episode, from the day article of Wikipedia, with its source and its rights, released by a person."
-msgstr ""
+msgstr "Tip ta' programm mingħajr aħbarijiet: avveniment wieħed tal-ġurnata għal kull episodju, mill-artiklu tal-ġurnata tal-Wikipedija, bis-sors u d-drittijiet tiegħu, approvat minn persuna."
 
 #: assets/redaktion/heute-vor.js:356
 #: assets/redaktion/spruch.js:469
 #: assets/redaktion/wetter.js:214
 msgid "No show of this type yet."
-msgstr ""
+msgstr "Għad m'hemmx programm ta' dan it-tip."
 
 #: assets/redaktion/heute-vor.js:358
 #: assets/redaktion/sendungen.js:600
@@ -21551,7 +21490,7 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:362
 msgid "Shows with events of the day"
-msgstr ""
+msgstr "Programmi bl-avvenimenti tal-ġurnata"
 
 #: assets/redaktion/heute-vor.js:367
 #: assets/redaktion/redaktion.js:905
@@ -21904,31 +21843,28 @@ msgstr ""
 
 #: assets/redaktion/meldungen.js:212
 msgid "Not everything backed by several outlets"
-msgstr ""
+msgstr "Mhux kollox sostnut minn diversi mezzi"
 
 #: assets/redaktion/meldungen.js:291
-#, js-format
 msgid "Outlets: %s"
-msgstr ""
+msgstr "Mezzi: %s"
 
 #: assets/redaktion/meldungen.js:293
 msgid "Go to the statement"
-msgstr ""
+msgstr "Mur għall-istqarrija"
 
 #: assets/redaktion/meldungen.js:320
-#, js-format
 msgid "%d further statement"
 msgid_plural "%d further statements"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "%d stqarrija oħra"
+msgstr[1] "%d stqarrijiet oħra"
+msgstr[2] "%d stqarrijiet oħra"
+msgstr[3] "%d stqarrijiet oħra"
 
 #. translators: 1: number of statements, 2: number of statements.
 #: assets/redaktion/meldungen.js:323
-#, js-format
 msgid "%1$d of %2$d statements well backed"
-msgstr ""
+msgstr "%1$d minn %2$d stqarrijiet sostnuti tajjeb"
 
 #: assets/redaktion/meldungen.js:341
 #: assets/redaktion/meldungen.js:642
@@ -23192,23 +23128,23 @@ msgstr ""
 
 #: assets/redaktion/partner.js:57
 msgid "The sources are set."
-msgstr ""
+msgstr "Is-sorsi huma ssettjati."
 
 #: assets/redaktion/partner.js:66
 msgid "This newsroom has no source yet: a partner comes in through a feed of the newsroom."
-msgstr ""
+msgstr "Din ir-redazzjoni għadha m'għandhiex sors: sieħeb jidħol permezz ta' feed tar-redazzjoni."
 
 #: assets/redaktion/partner.js:77
 msgid "Which of the feeds of this newsroom deliver this partner?"
-msgstr ""
+msgstr "Liema mill-feeds ta' din ir-redazzjoni jwasslu lil dan is-sieħeb?"
 
 #: assets/redaktion/partner.js:96
 msgid "Set the sources"
-msgstr ""
+msgstr "Issettja s-sorsi"
 
 #: assets/redaktion/partner.js:112
 msgid "The partner is saved."
-msgstr ""
+msgstr "Is-sieħeb huwa salvat."
 
 #: assets/redaktion/partner.js:129
 #: assets/redaktion/sendungen.js:1104
@@ -23218,179 +23154,179 @@ msgstr ""
 
 #: assets/redaktion/partner.js:130
 msgid "Counts as its own reporting"
-msgstr ""
+msgstr "Jgħodd bħala ġurnaliżmu proprju"
 
 #: assets/redaktion/partner.js:130
 msgid "Never counts as confirmation"
-msgstr ""
+msgstr "Qatt ma jgħodd bħala konferma"
 
 #: assets/redaktion/partner.js:131
 msgid "Pictures allowed"
-msgstr ""
+msgstr "Stampi permessi"
 
 #: assets/redaktion/partner.js:132
 msgid "No feed of this partner yet."
-msgstr ""
+msgstr "Għad m'hemmx feed ta' dan is-sieħeb."
 
 #: assets/redaktion/partner.js:144
 #: assets/redaktion/partner.js:303
 msgid "Address of the site"
-msgstr ""
+msgstr "Indirizz tas-sit"
 
 #: assets/redaktion/partner.js:144
 msgid "Stands at every text that comes from this partner."
-msgstr ""
+msgstr "Jidher ma' kull test li ġej minn dan is-sieħeb."
 
 #: assets/redaktion/partner.js:145
 msgid "Contact"
-msgstr ""
+msgstr "Kuntatt"
 
 #: assets/redaktion/partner.js:145
 msgid "Who answers when something is wrong with a text."
-msgstr ""
+msgstr "Min iwieġeb meta jkun hemm xi ħaġa ħażina f'test."
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "What was agreed"
-msgstr ""
+msgstr "X'ġie miftiehem"
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "Without an agreement a partner is only linked."
-msgstr ""
+msgstr "Mingħajr ftehim sieħeb jiġi biss imqabbad."
 
 #: assets/redaktion/partner.js:147
 msgid "Agreement runs until"
-msgstr ""
+msgstr "Il-ftehim idum sal-"
 
 #: assets/redaktion/partner.js:147
 msgid "Empty means: without an end."
-msgstr ""
+msgstr "Vojt ifisser: mingħajr tmiem."
 
 #: assets/redaktion/partner.js:150
 msgid "This partner does its own reporting"
-msgstr ""
+msgstr "Dan is-sieħeb jagħmel ġurnaliżmu proprju"
 
 #: assets/redaktion/partner.js:150
 msgid "Only then do its texts count as a confirmation. A partner that summarises never lifts a rating."
-msgstr ""
+msgstr "Biss allura t-testi tiegħu jgħoddu bħala konferma. Sieħeb li jiġbor fil-qosor qatt ma jgħolli evalwazzjoni."
 
 #: assets/redaktion/partner.js:151
 msgid "Pictures of this partner may be used"
-msgstr ""
+msgstr "L-istampi ta' dan is-sieħeb jistgħu jintużaw"
 
 #: assets/redaktion/partner.js:151
 msgid "Only with the text for the credit below, and only when the author and the licence are known."
-msgstr ""
+msgstr "Biss bit-test għall-kreditu hawn taħt, u biss meta l-awtur u l-liċenzja jkunu magħrufa."
 
 #: assets/redaktion/partner.js:152
 msgid "Text of the credit"
-msgstr ""
+msgstr "Test għall-kreditu"
 
 #: assets/redaktion/partner.js:152
 msgid "Placeholders: %author%, %license%, %partner%."
-msgstr ""
+msgstr "Postijiet vojta: %author%, %license%, %partner%."
 
 #: assets/redaktion/partner.js:181
 msgid "The text is in the draft as material: the newsroom has no AI connection to write it anew."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz bħala materjal: ir-redazzjoni m'għandhiex konnessjoni tal-AI biex tikteb mill-ġdid."
 
 #: assets/redaktion/partner.js:182
 msgid "The text is in the draft as material: the AI of the newsroom reached its limit."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz bħala materjal: l-AI tar-redazzjoni laħqet il-limitu tagħha."
 
 #: assets/redaktion/partner.js:183
 #: assets/redaktion/partner.js:184
 msgid "The text is in the draft as material: the AI did not answer."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz bħala materjal: l-AI ma wieġbet."
 
 #: assets/redaktion/partner.js:185
 msgid "The text is in the draft as material: the AI answered with nothing usable."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz bħala materjal: l-AI wieġbet b'xejn utli."
 
 #: assets/redaktion/partner.js:187
 msgid "The text is in the draft as material."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz bħala materjal."
 
 #: assets/redaktion/partner.js:220
 msgid "A text of a partner"
-msgstr ""
+msgstr "Test ta' sieħeb"
 
 #: assets/redaktion/partner.js:224
 msgid "Written anew by the AI"
-msgstr ""
+msgstr "Miktub mill-ġdid mill-AI"
 
 #: assets/redaktion/partner.js:225
 msgid "Material, not written anew"
-msgstr ""
+msgstr "Materjal, mhux miktub mill-ġdid"
 
 #: assets/redaktion/partner.js:229
 msgid "To the original"
-msgstr ""
+msgstr "Għall-oriġinal"
 
 #: assets/redaktion/partner.js:239
 msgid "Author of the picture"
-msgstr ""
+msgstr "Awtur tal-istampa"
 
 #: assets/redaktion/partner.js:240
 msgid "Licence of the picture"
-msgstr ""
+msgstr "Liċenzja tal-istampa"
 
 #: assets/redaktion/partner.js:245
 msgid "The text is taken over as a draft, named after the partner."
-msgstr ""
+msgstr "It-test jittieħed bħala abbozz, imsemmi għas-sieħeb."
 
 #: assets/redaktion/partner.js:246
 msgid "The text is in the draft, written anew in the structure of the newsroom and named after the partner."
-msgstr ""
+msgstr "It-test jinsab fl-abbozz, miktub mill-ġdid fl-istruttura tar-redazzjoni u msemmi għas-sieħeb."
 
 #: assets/redaktion/partner.js:246
 msgid "Work in"
-msgstr ""
+msgstr "Daħħal"
 
 #: assets/redaktion/partner.js:247
 msgid "The draft only links to the text."
-msgstr ""
+msgstr "L-abbozz biss iqabbad mat-test."
 
 #: assets/redaktion/partner.js:248
 msgid "The text is left."
-msgstr ""
+msgstr "It-test jitħalla."
 
 #: assets/redaktion/partner.js:248
 msgid "Leave"
-msgstr ""
+msgstr "Ħalli"
 
 #: assets/redaktion/partner.js:271
 msgid "A partner is another newsroom, an association or a fact-checking service. The newsroom writes down what was agreed with it: take its texts over, use them as material, or only link to them. Until somebody writes that down, a partner is only linked."
-msgstr ""
+msgstr "Sieħeb huwa redazzjoni oħra, assoċjazzjoni jew servizz ta' verifika tal-fatti. Ir-redazzjoni tikteb x'ġie miftiehem miegħu: tieħu t-testi tiegħu, tużahom bħala materjal, jew biss tqabbad magħhom. Sakemm xi ħadd ma jikteb dan, sieħeb jiġi biss imqabbad."
 
 #: assets/redaktion/partner.js:272
 msgid "This newsroom has no partner yet."
-msgstr ""
+msgstr "Din ir-redazzjoni għadha m'għandhiex sieħeb."
 
 #: assets/redaktion/partner.js:299
 msgid "Add a partner"
-msgstr ""
+msgstr "Żid sieħeb"
 
 #: assets/redaktion/partner.js:310
 msgid "The partner is there."
-msgstr ""
+msgstr "Is-sieħeb hemm."
 
 #: assets/redaktion/partner.js:332
 msgid "Inbox"
-msgstr ""
+msgstr "Posta deħlin"
 
 #: assets/redaktion/partner.js:333
 msgid "Nothing of a partner appears before a person decides: taking it over, working it in or linking to it leaves a draft that is approved like any other."
-msgstr ""
+msgstr "Xejn minn sieħeb ma jidher qabel ma persuna tiddeċiedi: it-teħid, id-dħul jew it-tqabbid iħalli abbozz li jiġi approvat bħal kull ieħor."
 
 #: assets/redaktion/partner.js:334
 msgid "Nothing came in from the partners of this newsroom."
-msgstr ""
+msgstr "Xejn ma daħal mis-sħab ta' din ir-redazzjoni."
 
 #: assets/redaktion/partner.js:358
 msgid "Who delivers, what was agreed with them, and what came in."
-msgstr ""
+msgstr "Min iwassal, x'ġie miftiehem magħhom u x'daħal."
 
 #: assets/redaktion/redaktion.js:191
 #: assets/redaktion/redaktion.js:1708
@@ -24489,7 +24425,7 @@ msgstr "ma tiswa xejn kull vidjow"
 #: assets/redaktion/rollen.js:49
 #: assets/redaktion/rollen.js:612
 msgid "not ready"
-msgstr ""
+msgstr "mhux lest"
 
 #: assets/redaktion/rollen.js:55
 msgid "Only an administrator may switch it on."
@@ -24509,105 +24445,98 @@ msgstr "Mexxi %s 'l isfel"
 
 #. translators: %s: name of a way to a video.
 #: assets/redaktion/rollen.js:93
-#, js-format
 msgid "The next one that can takes over: %s"
-msgstr ""
+msgstr "Li jmiss li jista' jieħu: %s"
 
 #: assets/redaktion/rollen.js:96
 msgid "No other way of this choice can take over."
-msgstr ""
+msgstr "L-ebda triq oħra ta' din l-għażla ma tista' tieħu."
 
 #: assets/redaktion/rollen.js:123
 msgid "This way can make no short videos or clips."
-msgstr ""
+msgstr "Din it-triq ma tistax tagħmel vidjows qosra jew klips."
 
 #: assets/redaktion/rollen.js:195
 msgid "Used, in this order"
-msgstr ""
+msgstr "Użati, f'dan l-ordni"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:208
-#, js-format
 msgid "%d. First"
-msgstr ""
+msgstr "%d. L-ewwel"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:213
-#, js-format
 msgid "%d. Stands in"
-msgstr ""
+msgstr "%d. Tieħu post"
 
 #: assets/redaktion/rollen.js:228
 msgid "No way is chosen: the ways of the page \"Connections\" count."
-msgstr ""
+msgstr "L-ebda triq mhija magħżula: jgħoddu t-toroq tal-paġna \"Konnessjonijiet\"."
 
 #: assets/redaktion/rollen.js:229
 msgid "Not used"
-msgstr ""
+msgstr "Mhux użata"
 
 #: assets/redaktion/rollen.js:251
 msgid "Every way is used."
-msgstr ""
+msgstr "It-toroq kollha huma użati."
 
 #: assets/redaktion/rollen.js:257
 msgid "own choice"
-msgstr ""
+msgstr "għażla proprja"
 
 #: assets/redaktion/rollen.js:258
 msgid "from the newsroom"
-msgstr ""
+msgstr "mir-redazzjoni"
 
 #: assets/redaktion/rollen.js:259
 msgid "from the website"
-msgstr ""
+msgstr "mis-sit"
 
 #. translators: %1$s: name of a model, %2$s: price per minute.
 #: assets/redaktion/rollen.js:267
-#, js-format
 msgid "%1$s · %2$s US dollars per minute"
-msgstr ""
+msgstr "%1$s · %2$s dollari Amerikani fil-minuta"
 
 #. translators: %s: amount in US dollars.
 #: assets/redaktion/rollen.js:279
-#, js-format
 msgid "Estimated cost of one episode: %s US dollars"
-msgstr ""
+msgstr "Spiża stmata ta' episodju wieħed: %s dollari Amerikani"
 
 #. translators: %1$s: amount in US dollars, %2$s: reason.
 #: assets/redaktion/rollen.js:284
-#, js-format
 msgid "Estimated cost of one episode: %1$s US dollars, but not possible: %2$s"
-msgstr ""
+msgstr "Spiża stmata ta' episodju wieħed: %1$s dollari Amerikani, imma mhux possibbli: %2$s"
 
 #. translators: %d: seconds.
 #: assets/redaktion/rollen.js:295
-#, js-format
 msgid "Length limit per section: %d seconds"
-msgstr ""
+msgstr "Limitu tat-tul għal kull sezzjoni: %d sekondi"
 
 #: assets/redaktion/rollen.js:298
 msgid "Length limit per section: unknown"
-msgstr ""
+msgstr "Limitu tat-tul għal kull sezzjoni: mhux magħruf"
 
 #: assets/redaktion/rollen.js:348
 msgid "As under \"Connections\""
-msgstr ""
+msgstr "Bħal taħt \"Konnessjonijiet\""
 
 #: assets/redaktion/rollen.js:360
 msgid "As the provider writes it. Empty means: as the website."
-msgstr ""
+msgstr "Kif jiktibha l-fornitur. Vojt ifisser: bħas-sit."
 
 #: assets/redaktion/rollen.js:376
 msgid "As the website's"
-msgstr ""
+msgstr "Bħal tas-sit"
 
 #: assets/redaktion/rollen.js:394
 msgid "The usual size of the model"
-msgstr ""
+msgstr "Id-daqs tas-soltu tal-mudell"
 
 #: assets/redaktion/rollen.js:410
 msgid "Save the model of this way"
-msgstr ""
+msgstr "Salva l-mudell ta' din it-triq"
 
 #: assets/redaktion/rollen.js:411
 #: assets/redaktion/rollen.js:576
@@ -24616,29 +24545,28 @@ msgstr ""
 #: assets/redaktion/rollen.js:1102
 #: assets/redaktion/rollen.js:1166
 msgid "Not saved yet"
-msgstr ""
+msgstr "Għadu mhux salvat"
 
 #. translators: %1$s: model and picture size, %2$s: where the choice comes from.
 #: assets/redaktion/rollen.js:422
-#, js-format
 msgid "Now: %1$s (%2$s)"
-msgstr ""
+msgstr "Issa: %1$s (%2$s)"
 
 #: assets/redaktion/rollen.js:438
 msgid "Starts only the render and does not change the look of the video."
-msgstr ""
+msgstr "Ibeda biss ir-rendering u ma jibdilx id-dehra tal-vidjow."
 
 #: assets/redaktion/rollen.js:460
 msgid "Model and picture size"
-msgstr ""
+msgstr "Mudell u daqs tal-istampa"
 
 #: assets/redaktion/rollen.js:464
 msgid "Which model a way uses and the picture size of the videos. Only models whose price an administrator confirmed are offered."
-msgstr ""
+msgstr "Liema mudell tuża triq u d-daqs tal-istampa tal-vidjows. Jiġu offruti biss mudelli li l-prezz tagħhom ikkonferma amministratur."
 
 #: assets/redaktion/rollen.js:518
 msgid "deactivated"
-msgstr ""
+msgstr "mitfija"
 
 #: assets/redaktion/rollen.js:567
 msgid "This newsroom uses its own choice: the first way that can makes the video, the next one takes over."
@@ -24661,49 +24589,47 @@ msgstr "Jistgħu jbiddluha dawk li jmexxu l-persunal."
 
 #. translators: %s: ways to a video, in their order.
 #: assets/redaktion/rollen.js:600
-#, js-format
 msgid "Own choice: %s"
-msgstr ""
+msgstr "Għażla proprja: %s"
 
 #. translators: %s: ways to a video, in their order.
 #. translators: %s: model that writes the texts.
 #: assets/redaktion/rollen.js:605
 #: assets/redaktion/rollen.js:821
-#, js-format
 msgid "As the default: %s"
-msgstr ""
+msgstr "Bħall-predeful: %s"
 
 #: assets/redaktion/rollen.js:651
 msgid "This show goes its own ways: the first way that can makes the video, the next one takes over."
-msgstr ""
+msgstr "Dan il-programm jimxi t-toroq tiegħu: l-ewwel waħda li tista' tagħmel il-vidjow, dik li jmiss tieħu postha."
 
 #: assets/redaktion/rollen.js:652
 msgid "Without a choice of its own this show goes the ways of the newsroom."
-msgstr ""
+msgstr "Mingħajr għażla proprja dan il-programm jimxi t-toroq tar-redazzjoni."
 
 #: assets/redaktion/rollen.js:659
 msgid "Save the ways of this show"
-msgstr ""
+msgstr "Salva t-toroq ta' dan il-programm"
 
 #: assets/redaktion/rollen.js:661
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:864
 #: assets/redaktion/rollen.js:873
 msgid "As the default"
-msgstr ""
+msgstr "Bħall-predeful"
 
 #: assets/redaktion/rollen.js:663
 #: assets/redaktion/rollen.js:667
 #: assets/redaktion/rollen.js:875
 #: assets/redaktion/rollen.js:1104
 msgid "It can be changed by those who manage the shows."
-msgstr ""
+msgstr "Jista' jinbidel min dawk li jamministraw il-programmi."
 
 #: assets/redaktion/rollen.js:677
 #: assets/redaktion/rollen.js:883
 #: assets/redaktion/rollen.js:1194
 msgid "This newsroom has no shows yet."
-msgstr ""
+msgstr "Din ir-redazzjoni għadha m'għandhiex programmi."
 
 #: assets/redaktion/rollen.js:703
 #: assets/redaktion/sendungen.js:1425
@@ -24713,17 +24639,17 @@ msgstr "Kif isiru l-vidjows"
 #: assets/redaktion/rollen.js:711
 #: assets/redaktion/rollen.js:933
 msgid "Default for all shows"
-msgstr ""
+msgstr "Predeful għall-programmi kollha"
 
 #: assets/redaktion/rollen.js:713
 #: assets/redaktion/rollen.js:982
 #: assets/redaktion/rollen.js:1175
 msgid "Per show"
-msgstr ""
+msgstr "Għal kull programm"
 
 #: assets/redaktion/rollen.js:717
 msgid "A show with a choice of its own goes that one; every other show goes the default above."
-msgstr ""
+msgstr "Programm b'għażla proprja jimxi dik; kull programm ieħor jimxi l-predeful ta' fuq."
 
 #: assets/redaktion/rollen.js:723
 msgid "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either."
@@ -24739,17 +24665,16 @@ msgstr "prezz mhux magħruf u mingħajr limitu ta' sejħiet"
 
 #. translators: %s: model that writes the texts.
 #: assets/redaktion/rollen.js:813
-#, js-format
 msgid "Own model: %s"
-msgstr ""
+msgstr "Mudell proprju: %s"
 
 #: assets/redaktion/rollen.js:854
 msgid "This show writes with its own model."
-msgstr ""
+msgstr "Dan il-programm jikteb bil-mudell tiegħu."
 
 #: assets/redaktion/rollen.js:855
 msgid "Without a choice of its own this show writes with the model of the newsroom."
-msgstr ""
+msgstr "Mingħajr għażla proprja dan il-programm jikteb bil-mudell tar-redazzjoni."
 
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:944
@@ -24763,7 +24688,7 @@ msgstr "Mudell sostitut"
 
 #: assets/redaktion/rollen.js:871
 msgid "Save the model of this show"
-msgstr ""
+msgstr "Salva l-mudell ta' dan il-programm"
 
 #: assets/redaktion/rollen.js:924
 msgid "Which model writes the texts"
@@ -24823,58 +24748,57 @@ msgstr "Ċwievet, prezzijiet u limiti jibqgħu fl-amministrazzjoni taħt \"Konne
 
 #: assets/redaktion/rollen.js:986
 msgid "A show with a choice of its own writes with that one; every other show writes with the model above. The lists are loaded once for the whole page."
-msgstr ""
+msgstr "Programm b'għażla proprja jikteb biha; kull programm ieħor jikteb bil-mudell ta' fuq. Il-listi jitgħabbew darba għall-paġna kollha."
 
 #: assets/redaktion/rollen.js:989
 msgid "Search a model for the shows"
-msgstr ""
+msgstr "Fittex mudell għall-programmi"
 
 #: assets/redaktion/rollen.js:1009
 msgid "Own choice of this newsroom"
-msgstr ""
+msgstr "Għażla proprja ta' din ir-redazzjoni"
 
 #: assets/redaktion/rollen.js:1010
 msgid "Own choice of this show"
-msgstr ""
+msgstr "Għażla proprja ta' dan il-programm"
 
 #: assets/redaktion/rollen.js:1032
 msgid " · only an administrator"
-msgstr ""
+msgstr " · biss amministratur"
 
 #. translators: %s: where the choice that counts comes from.
 #: assets/redaktion/rollen.js:1043
-#, js-format
 msgid "It counts: %s"
-msgstr ""
+msgstr "Jgħodd: %s"
 
 #: assets/redaktion/rollen.js:1091
 #: assets/redaktion/rollen.js:1155
 msgid "Picture service"
-msgstr ""
+msgstr "Servizz tal-istampi"
 
 #: assets/redaktion/rollen.js:1101
 msgid "Save this show"
-msgstr ""
+msgstr "Salva dan il-programm"
 
 #: assets/redaktion/rollen.js:1134
 msgid "Sound and picture"
-msgstr ""
+msgstr "Ħoss u stampa"
 
 #: assets/redaktion/rollen.js:1144
 msgid "A show may deviate from this; without a choice of its own it takes what stands here, and without a choice here the website counts."
-msgstr ""
+msgstr "Programm jista' jitbiegħed minn dan; mingħajr għażla proprja jieħu dak li hemm hawn, u mingħajr għażla hawn jgħodd is-sit."
 
 #: assets/redaktion/rollen.js:1165
 msgid "Save sound and picture"
-msgstr ""
+msgstr "Salva ħoss u stampa"
 
 #: assets/redaktion/rollen.js:1169
 msgid "Keys, prices and limits stay with the administration under \"Connections\". An image service costs money, so only an administrator switches one on for a newsroom."
-msgstr ""
+msgstr "Muftiħiet, prezzijiet u limiti jibqgħu għand l-amministrazzjoni taħt \"Konnessjonijiet\". Servizz tal-istampi jiswa flus, għalhekk biss amministratur jixgħlu għal redazzjoni."
 
 #: assets/redaktion/rollen.js:1176
 msgid "A show without a choice of its own takes what stands above."
-msgstr ""
+msgstr "Programm mingħajr għażla proprja jieħu dak li hemm fuq."
 
 #: assets/redaktion/schreibhilfe.js:36
 msgid "Factual"
@@ -25604,31 +25528,29 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:435
 msgid "Nobody yet"
-msgstr ""
+msgstr "Għad ħadd"
 
 #: assets/redaktion/sendungen.js:437
 msgid "Add specialist editor"
-msgstr ""
+msgstr "Żid editur speċjalizzat"
 
 #: assets/redaktion/sendungen.js:439
 msgid "Nobody keeps the sources and the words of this kind of show yet."
-msgstr ""
+msgstr "Għad ħadd ma jieħu ħsieb is-sorsi u l-kliem ta' dan it-tip ta' programm."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:451
-#, js-format
 msgid "Who keeps the sources and the words: %s"
-msgstr ""
+msgstr "Min jieħu ħsieb is-sorsi u l-kliem: %s"
 
 #: assets/redaktion/sendungen.js:454
 msgid "The editor brings the material of this kind of show. Its sources and its words are set once, for every show that names it."
-msgstr ""
+msgstr "L-editur iġib il-materjal ta' dan it-tip ta' programm. Is-sorsi u l-kliem tiegħu jiġu ssettjati darba, għal kull programm li jsemmih."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:464
-#, js-format
 msgid "This newsroom has no specialist editor for “%s” yet: the show has no material until there is one."
-msgstr ""
+msgstr "Din ir-redazzjoni għadha m'għandhiex editur speċjalizzat għal \"%s\": il-programm m'għandux materjal sakemm ikun hemm wieħed."
 
 #. translators: %s: name of an address.
 #: assets/redaktion/sendungen.js:506
@@ -25658,9 +25580,8 @@ msgstr "Vidjow: %s."
 
 #. translators: 1: name, 2: way to the video, 3: model.
 #: assets/redaktion/sendungen.js:542
-#, js-format
 msgid "Video: %1$s over %2$s with model %3$s."
-msgstr ""
+msgstr "Vidjow: %1$s fuq %2$s bil-mudell %3$s."
 
 #: assets/redaktion/sendungen.js:548
 #, js-format
@@ -26374,19 +26295,19 @@ msgstr "Min jikteb it-testi"
 
 #: assets/redaktion/sendungen.js:1419
 msgid "Change at the script editor"
-msgstr ""
+msgstr "Bidla għand l-editur tal-iskript"
 
 #: assets/redaktion/sendungen.js:1420
 msgid "This newsroom has no active member \"Script editor\": what \"Connections\" sets counts. Add the role in the team."
-msgstr ""
+msgstr "Din ir-redazzjoni m'għandhiex membru attiv \"Editur tal-iskript\": jgħodd dak li jissettja \"Konnessjonijiet\". Żid ir-rwol fit-tim."
 
 #: assets/redaktion/sendungen.js:1430
 msgid "Change at the production"
-msgstr ""
+msgstr "Bidla fil-produzzjoni"
 
 #: assets/redaktion/sendungen.js:1431
 msgid "This newsroom has no active member \"Producer\": the website's choice counts. Add the role in the team."
-msgstr ""
+msgstr "Din ir-redazzjoni m'għandhiex membru attiv \"Produttur\": tgħodd l-għażla tas-sit. Żid ir-rwol fit-tim."
 
 #: assets/redaktion/sendungen.js:1449
 msgid "Moderation in the picture"
@@ -26835,130 +26756,125 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1950
 msgid "As the script says"
-msgstr ""
+msgstr "Kif jgħid l-iskript"
 
 #: assets/redaktion/sendungen.js:1972
 msgid "The cut is saved."
-msgstr ""
+msgstr "Il-montaġġ huwa salvat."
 
 #. translators: 1: number of the block, 2: what the block is.
 #: assets/redaktion/sendungen.js:1983
-#, js-format
 msgid "Block %1$d: %2$s"
-msgstr ""
+msgstr "Blokka %1$d: %2$s"
 
 #: assets/redaktion/sendungen.js:1991
 msgid "Every block shows a camera of the studio. Without an own rule the cut stays as the script says: each block shows its scene, and an establishing shot stands over its beginning. The renderer cuts from one picture to the next; it makes no other transition."
-msgstr ""
+msgstr "Kull blokka turi kamera tal-istudjo. Mingħajr regola proprja l-montaġġ jibqa' kif jgħid l-iskript: kull blokka turi x-xena tagħha, u xoffa ġenerali tistà fuq il-bidu tagħha. Ir-renderer jaqta' minn stampa għall-oħra; ma jagħmilx transizzjoni oħra."
 
 #: assets/redaktion/sendungen.js:1992
 msgid "This studio has no camera yet. Make the pictures of its scenes first; until then the cut stays as the script says."
-msgstr ""
+msgstr "Dan l-istudjo għadu m'għandux kameras. Agħmel l-ewwel l-istampi tax-xeni tiegħu; sadanittant il-montaġġ jibqa' kif jgħid l-iskript."
 
 #: assets/redaktion/sendungen.js:1993
 msgid "Rules for section kinds"
-msgstr ""
+msgstr "Regoli għat-tipi ta' sezzjoni"
 
 #: assets/redaktion/sendungen.js:2002
 #: assets/redaktion/sendungen.js:2038
 msgid "Camera"
-msgstr ""
+msgstr "Kamera"
 
 #: assets/redaktion/sendungen.js:2011
 msgid "Shortest hold in seconds"
-msgstr ""
+msgstr "L-iqsar żamma f'sekondi"
 
 #. translators: 1: camera, 2: seconds.
 #: assets/redaktion/sendungen.js:2022
-#, js-format
 msgid "The standard is %1$s with at least %2$s seconds. A rule may only make the hold longer."
-msgstr ""
+msgstr "L-istandard huwa %1$s b'mill-inqas %2$s sekondi. Regola tista' biss ittawwal iż-żamma."
 
 #: assets/redaktion/sendungen.js:2028
 msgid "Camera of each block"
-msgstr ""
+msgstr "Kamera ta' kull blokka"
 
 #: assets/redaktion/sendungen.js:2051
 msgid "Save the cut"
-msgstr ""
+msgstr "Salva l-montaġġ"
 
 #: assets/redaktion/sendungen.js:2052
 msgid "Back to the standard cut"
-msgstr ""
+msgstr "Lura għall-montaġġ standard"
 
 #: assets/redaktion/sendungen.js:2054
 msgid "The cut counts for the next video of this episode. A video that is already there is not made again."
-msgstr ""
+msgstr "Il-montaġġ jgħodd għall-vidjow li jmiss ta' dan l-episodju. Vidjow li diġà hemm ma jsirx mill-ġdid."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture taken."
-msgstr ""
+msgstr "Stampa meħuda."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture refused; the episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Stampa miċħuda; l-episodju jżomm l-istampi tal-bidu fissi."
 
 #: assets/redaktion/sendungen.js:2084
 msgid "The episode tries again."
-msgstr ""
+msgstr "L-episodju jerġa' jipprova."
 
 #: assets/redaktion/sendungen.js:2086
 msgid "being made"
-msgstr ""
+msgstr "qed issir"
 
 #: assets/redaktion/sendungen.js:2087
 msgid "ready to be looked at"
-msgstr ""
+msgstr "lesta biex tara"
 
 #: assets/redaktion/sendungen.js:2088
 msgid "not taken"
-msgstr ""
+msgstr "mhux meħuda"
 
 #: assets/redaktion/sendungen.js:2097
 msgid "This show keeps its start pictures for every episode. Turn “new pictures for every episode” on at the start pictures of the show."
-msgstr ""
+msgstr "Dan il-programm iżomm l-istampi tal-bidu tiegħu għal kull episodju. Ixgħel \"stampi ġodda għal kull episodju\" fl-istampi tal-bidu tal-programm."
 
 #: assets/redaktion/sendungen.js:2101
 msgid "Before the video one outfit is taken out of the wardrobe, and only the scenes this script needs are made from it. Look at every picture: what you do not take sends the whole episode to the fixed start pictures, and nothing is ordered again by itself."
-msgstr ""
+msgstr "Qabel il-vidjow tittieħed libsa waħda mill-gwardarobba, u minnha jsiru biss ix-xeni li jeħtieġ dan l-iskript. Ara kull stampa: dak li ma tieħux jibgħat l-episodju kollu lejn l-istampi tal-bidu fissi, u xejn ma jerġa' jiġi ordnat waħdu."
 
 #. translators: %s: name of the outfit.
 #: assets/redaktion/sendungen.js:2102
-#, js-format
 msgid "Outfit of this episode: %s"
-msgstr ""
+msgstr "Libsa ta' dan l-episodju: %s"
 
 #: assets/redaktion/sendungen.js:2102
 msgid "from the wardrobe"
-msgstr ""
+msgstr "mill-gwardarobba"
 
 #. translators: 1: amount spent, 2: limit per episode.
 #: assets/redaktion/sendungen.js:2106
-#, js-format
 msgid "These pictures cost %1$s US dollars so far; one episode may cost at most %2$s US dollars. The price is checked against every limit before anything is ordered."
-msgstr ""
+msgstr "Dawn l-istampi swew s'issa %1$s dollari Amerikani; episodju wieħed jista' jiswa mill-aktar %2$s dollari Amerikani. Il-prezz jiġi ċċekkjat ma' kull limitu qabel ma jiġi ordnat xejn."
 
 #. translators: %s: reason.
 #: assets/redaktion/sendungen.js:2110
-#, js-format
 msgid "This episode keeps the fixed start pictures: %s"
-msgstr ""
+msgstr "Dan l-episodju jżomm l-istampi tal-bidu fissi: %s"
 
 #: assets/redaktion/sendungen.js:2112
 msgid "No own picture of this episode yet. It is made before the next video."
-msgstr ""
+msgstr "Għadha m'hemmx stampa proprja ta' dan l-episodju. Issir qabel il-vidjow li jmiss."
 
 #: assets/redaktion/sendungen.js:2113
 msgid "Pictures of this episode"
-msgstr ""
+msgstr "Stampi ta' dan l-episodju"
 
 #: assets/redaktion/sendungen.js:2127
 msgid "Take"
-msgstr ""
+msgstr "Ħu"
 
 #: assets/redaktion/sendungen.js:2128
 msgid "Do not take"
-msgstr ""
+msgstr "Tiħux"
 
 #: assets/redaktion/sendungen.js:2186
 msgid "The reel has been requested."
@@ -27030,23 +26946,23 @@ msgstr "Is-servizz tal-kliem ma tkellimx, jagħmel Piper: %s"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "with own rules"
-msgstr ""
+msgstr "b'regoli proprji"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "as the script says"
-msgstr ""
+msgstr "kif jgħid l-iskript"
 
 #: assets/redaktion/sendungen.js:2276
 msgid "Start pictures of this episode"
-msgstr ""
+msgstr "Stampi tal-bidu ta' dan l-episodju"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "fixed pictures"
-msgstr ""
+msgstr "stampi fissi"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "own pictures"
-msgstr ""
+msgstr "stampi proprji"
 
 #: assets/redaktion/sendungen.js:2285
 msgid "Check rules"
@@ -27150,243 +27066,239 @@ msgstr ""
 
 #: assets/redaktion/spezial.js:40
 msgid "No show names this editor yet."
-msgstr ""
+msgstr "Għad ħadd programm ma jsemmi dan l-editur."
 
 #: assets/redaktion/spezial.js:89
 msgid "Rename"
-msgstr ""
+msgstr "Biddel l-isem"
 
 #: assets/redaktion/spezial.js:100
 msgid "Every show that names this editor tells what the newsroom took over from this partner. The partner is set here once for all of them."
-msgstr ""
+msgstr "Kull programm li jsemmi dan l-editur jgħid x'ħadet ir-redazzjoni minn dan is-sieħeb. Is-sieħeb jiġi ssettjat hawn darba għal kulħadd."
 
 #: assets/redaktion/spezial.js:104
 msgid "Save the partner"
-msgstr ""
+msgstr "Salva s-sieħeb"
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is deactivated: its shows have no material until someone switches it on again."
-msgstr ""
+msgstr "L-editur huwa mitfi: il-programmi tiegħu m'għandhomx materjal sakemm xi ħadd jerġa' jixgħlu."
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is active again."
-msgstr ""
+msgstr "L-editur huwa attiv mill-ġdid."
 
 #: assets/redaktion/spezial.js:143
 msgid "A specialist editor keeps the sources and the words of one kind of show without news: the sayings of the day, the weather report, the events of the day. Every show of that kind names its editor, so the team sets the sources once for all shows that live from them. The logic of an editor is fixed; whoever needs another one adds another editor."
-msgstr ""
+msgstr "Editur speċjalizzat jieħu ħsieb is-sorsi u l-kliem ta' tip wieħed ta' programm mingħajr aħbarijiet: il-qwiel tal-ġurnata, ir-rapport tat-temp, l-avvenimenti tal-ġurnata. Kull programm ta' dan it-tip isemmi l-editur tiegħu, għalhekk it-tim jissettja s-sorsi darba għall-programmi kollha li jgħixu minnhom. Il-loġika ta' editur hija fissa; min jeħtieġ oħra jżid editur ieħor."
 
 #: assets/redaktion/spezial.js:144
 msgid "This newsroom has no specialist editor yet."
-msgstr ""
+msgstr "Din ir-redazzjoni għadha m'għandhiex editur speċjalizzat."
 
 #: assets/redaktion/spezial.js:171
 msgid "No logic is available: a part that brings one has to be active."
-msgstr ""
+msgstr "L-ebda loġika mhija disponibbli: parti li ġġib waħda trid tkun attiva."
 
 #: assets/redaktion/spezial.js:176
 msgid "Add a specialist editor"
-msgstr ""
+msgstr "Żid editur speċjalizzat"
 
 #: assets/redaktion/spezial.js:179
 msgid "The team reads it in the list and on the shows that name this editor."
-msgstr ""
+msgstr "It-tim jaqrah fil-lista u fil-programmi li jsemmu dan l-editur."
 
 #: assets/redaktion/spezial.js:182
 msgid "Logic"
-msgstr ""
+msgstr "Loġika"
 
 #: assets/redaktion/spezial.js:186
 msgid "The logic stays for the life of the editor: it brings the material of that kind of show. It cannot be changed later."
-msgstr ""
+msgstr "Il-loġika tibqa' għal ħajjet l-editur kollha: iġġib il-materjal ta' dak it-tip ta' programm. Ma tistax tinbidel aktar tard."
 
 #: assets/redaktion/spezial.js:193
 msgid "The specialist editor is there."
-msgstr ""
+msgstr "L-editur speċjalizzat hemm."
 
 #: assets/redaktion/spezial.js:206
 msgid "One member per kind of show without news, with the sources and the words of that kind."
-msgstr ""
+msgstr "Membru wieħed għal kull tip ta' programm mingħajr aħbarijiet, bis-sorsi u l-kliem ta' dak it-tip."
 
 #: assets/redaktion/spezial.js:209
 msgid "To the shows"
-msgstr ""
+msgstr "Għall-programmi"
 
 #: assets/redaktion/spruch.js:38
 msgid "The saying for today, otherwise the one waiting longest"
-msgstr ""
+msgstr "Il-qawl ta' llum, inkella dak li ilu jistenna l-itwal"
 
 #: assets/redaktion/spruch.js:39
 msgid "The one waiting longest"
-msgstr ""
+msgstr "Dak li ilu jistenna l-itwal"
 
 #: assets/redaktion/spruch.js:40
 msgid "One of them, the same all day"
-msgstr ""
+msgstr "Wieħed minnhom, l-istess il-jum kollu"
 
 #: assets/redaktion/spruch.js:44
 msgid "Austrian"
-msgstr ""
+msgstr "Awstrijak"
 
 #: assets/redaktion/spruch.js:45
 msgid "German"
-msgstr ""
+msgstr "Ġermaniż"
 
 #: assets/redaktion/spruch.js:46
 msgid "Swiss"
-msgstr ""
+msgstr "Żvizzeru"
 
 #: assets/redaktion/spruch.js:50
 msgid "Good-humoured"
-msgstr ""
+msgstr "B'tabiiba tajba"
 
 #: assets/redaktion/spruch.js:51
 msgid "Rough"
-msgstr ""
+msgstr "Aħrax"
 
 #: assets/redaktion/spruch.js:95
 msgid "Where the sayings may come from"
-msgstr ""
+msgstr "Minn fejn jistgħu jiġu l-qwiel"
 
 #: assets/redaktion/spruch.js:99
 msgid "Tried in this order. A source that does not answer or has nothing free is followed by the next. A show without a saying says why in its script instead of going on air with an empty block."
-msgstr ""
+msgstr "Mippruvati f'dan l-ordni. Sors li ma jwieġibx jew li m'għandux xejn ħieles jiġi segwit minn dak li jmiss. Programm mingħajr qawl jgħid għaliex fl-iskript tiegħu minflok ma joħroġ bi blokka vojta."
 
 #: assets/redaktion/spruch.js:115
 msgid "A saying a model writes is new wording, names nobody and waits in the collection until a person releases it. The episode says in words and in the picture that a model wrote it."
-msgstr ""
+msgstr "Qawl li jikteb mudell huwa kliem ġdid, ma jsemmi lil ħadd u jistenna fil-ġabra sakemm persuna tapprovah. L-episodju jgħid bil-kliem u fl-istampa li kiteb mudell."
 
 #: assets/redaktion/spruch.js:120
 msgid "Which saying of a source"
-msgstr ""
+msgstr "Liema qawl ta' sors"
 
 #: assets/redaktion/spruch.js:132
 msgid "Days a saying stays out after it ran"
-msgstr ""
+msgstr "Jiem li qawl jibqa' barra wara li jixxandar"
 
 #: assets/redaktion/spruch.js:133
 msgid "A saying with a fixed day may come again every year on that day. Never twice on one day."
-msgstr ""
+msgstr "Qawl b'jum fiss jista' jerġa' jiġi kull sena f'dak il-jum. Qatt darbtejn f'jum wieħed."
 
 #: assets/redaktion/spruch.js:141
 msgid "One sentence of explanation after the saying"
-msgstr ""
+msgstr "Sentenza waħda ta' spjegazzjoni wara l-qawl"
 
 #: assets/redaktion/spruch.js:149
 msgid "Dialect"
-msgstr ""
+msgstr "Djalett"
 
 #: assets/redaktion/spruch.js:167
 msgid "I want the rough tone, and every saying of this source is released by a person before it runs"
-msgstr ""
+msgstr "Irrid it-ton aħrax, u kull qawl ta' dan is-sors jiġi approvat minn persuna qabel jixxandar"
 
 #: assets/redaktion/spruch.js:209
 msgid "Released."
-msgstr ""
+msgstr "Approvat."
 
 #. translators: 1: date of a fixed day or a dash, 2: when the saying last ran.
 #: assets/redaktion/spruch.js:231
-#, js-format
 msgid "Fixed day: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Jum fiss: %1$s · L-aħħar xandira: %2$s"
 
 #. translators: %d: number of sayings.
 #: assets/redaktion/spruch.js:268
-#, js-format
 msgid "%d sayings"
-msgstr ""
+msgstr "%d qwiel"
 
 #. translators: %d: number of sayings that wait for a person.
 #: assets/redaktion/spruch.js:275
-#, js-format
 msgid "%d sayings wait for a person to release them."
-msgstr ""
+msgstr "%d qwiel qed jistennew li persuna tapprovahom."
 
 #: assets/redaktion/spruch.js:280
 msgid "Only one source"
-msgstr ""
+msgstr "Sors wieħed biss"
 
 #: assets/redaktion/spruch.js:286
 msgid "Nothing in the collection yet."
-msgstr ""
+msgstr "Għad xejn fil-ġabra."
 
 #. translators: 1: number of new sayings, 2: number of sayings the collection already had.
 #: assets/redaktion/spruch.js:321
-#, js-format
 msgid "Taken over: %1$d new, %2$d already there."
-msgstr ""
+msgstr "Meħuda: %1$d ġodda, %2$d diġà kien hemm."
 
 #: assets/redaktion/spruch.js:329
 msgid "Not taken over."
-msgstr ""
+msgstr "Mhux meħud."
 
 #: assets/redaktion/spruch.js:336
 msgid "One saying per line"
-msgstr ""
+msgstr "Qawl wieħed f'kull linja"
 
 #: assets/redaktion/spruch.js:337
 msgid "CSV: text, day (MM-DD), explanation"
-msgstr ""
+msgstr "CSV: test, jum (MM-DD), spjegazzjoni"
 
 #: assets/redaktion/spruch.js:338
 msgid "A fortune file, entries separated by a line with %"
-msgstr ""
+msgstr "Fajl fortune, daħliet imqassma b'linja bil-%"
 
 #: assets/redaktion/spruch.js:349
 msgid "Take over a file"
-msgstr ""
+msgstr "Ħu fajl"
 
 #: assets/redaktion/spruch.js:353
 msgid "Only text you may use. The rights of use belong to the whole file, so they are entered once. Nothing goes on air without them."
-msgstr ""
+msgstr "Biss test li tista' tuża. Id-drittijiet tal-użu huma tal-fajl kollu, għalhekk jiddaħħlu darba. Xejn ma jixxandar mingħajrhom."
 
 #: assets/redaktion/spruch.js:356
 msgid "Form of the file"
-msgstr ""
+msgstr "Forma tal-fajl"
 
 #: assets/redaktion/spruch.js:363
 msgid "What the sayings are"
-msgstr ""
+msgstr "X'inhuma l-qwiel"
 
 #: assets/redaktion/spruch.js:370
 msgid "Where the sayings come from"
-msgstr ""
+msgstr "Minn fejn jiġu l-qwiel"
 
 #: assets/redaktion/spruch.js:377
 msgid "For example: own collection, all rights with the publisher. The sentence stands in the collection and in the review of the episode."
-msgstr ""
+msgstr "Pereżempju: ġabra proprja, id-drittijiet kollha għand il-pubblikatur. Is-sentenza tidher fil-ġabra u fil-verifika tal-episodju."
 
 #: assets/redaktion/spruch.js:384
 msgid "The file"
-msgstr ""
+msgstr "Il-fajl"
 
 #: assets/redaktion/spruch.js:391
 msgid "Release every saying of this file at once"
-msgstr ""
+msgstr "Approva f'daqqa l-qwiel kollha ta' dan il-fajl"
 
 #: assets/redaktion/spruch.js:392
 msgid "Leave it off and a person releases every saying in the collection first."
-msgstr ""
+msgstr "Ħalliha mitfija u persuna tapprova l-ewwel kull qawl fil-ġabra."
 
 #: assets/redaktion/spruch.js:423
 msgid "All shows with sayings"
-msgstr ""
+msgstr "Programmi kollha bil-qwiel"
 
 #: assets/redaktion/spruch.js:438
 msgid "Last on air:"
-msgstr ""
+msgstr "L-aħħar xandira:"
 
 #: assets/redaktion/spruch.js:438
 msgid "nothing yet"
-msgstr ""
+msgstr "għad xejn"
 
 #: assets/redaktion/spruch.js:462
 msgid "A show type without news: one saying per episode, with its origin, and every saying released by a person."
-msgstr ""
+msgstr "Tip ta' programm mingħajr aħbarijiet: qawl wieħed għal kull episodju, bl-oriġini tiegħu, u kull qawl approvat minn persuna."
 
 #: assets/redaktion/spruch.js:475
 msgid "Shows with sayings"
-msgstr ""
+msgstr "Programmi bil-qwiel"
 
 #: assets/redaktion/startbilder.js:85
 #: assets/redaktion/startbilder.js:107
@@ -27529,7 +27441,7 @@ msgstr "il-post fl-istampa"
 
 #: assets/redaktion/startbilder.js:179
 msgid "I may use this picture, and all people shown agree."
-msgstr ""
+msgstr "Nista' nuża din l-istampa u l-persuni kollha murija jaqblu."
 
 #: assets/redaktion/startbilder.js:180
 msgid "I may use this picture, and both people shown agree."
@@ -27546,13 +27458,12 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:317
 msgid "The price of the own pictures is not known yet."
-msgstr ""
+msgstr "Il-prezz tal-istampi proprji għadu mhux magħruf."
 
 #. translators: 1: number of pictures, 2: amount per episode, 3: amount per month.
 #: assets/redaktion/startbilder.js:320
-#, js-format
 msgid "One episode needs about %1$s pictures, about %2$s US dollars; with one episode a day that is about %3$s US dollars a month. The price is checked again against every limit before anything is ordered."
-msgstr ""
+msgstr "Episodju wieħed jeħtieġ madwar %1$s stampi, madwar %2$s dollari Amerikani; b'episodju kuljum dan huwa madwar %3$s dollari Amerikani fix-xahar. Il-prezz jerġa' jiġi ċċekkjat ma' kull limitu qabel ma jiġi ordnat xejn."
 
 #: assets/redaktion/startbilder.js:327
 msgid "Use start pictures in this show"
@@ -27564,24 +27475,24 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures are made once and every episode uses them. New pictures for every episode are made before its video, only for the scenes the script needs, and a person looks at them first. This needs the moderation in the scene and costs money for every episode."
-msgstr ""
+msgstr "L-istampi fissi jsiru darba u kull episodju jużahom. Stampi ġodda għal kull episodju jsiru qabel il-vidjow, biss għax-xeni li jeħtieġ l-iskript, u persuna tarahom l-ewwel. Dan jeħtieġ il-moderatur fix-xena u jiswa flus għal kull episodju."
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures for every episode"
-msgstr ""
+msgstr "Stampi fissi għal kull episodju"
 
 #: assets/redaktion/startbilder.js:328
 msgid "New pictures for every episode"
-msgstr ""
+msgstr "Stampi ġodda għal kull episodju"
 
 #. translators: %s: amount of money.
 #: assets/redaktion/startbilder.js:330
 msgid "Limit per episode in US dollars"
-msgstr ""
+msgstr "Limitu għal kull episodju f'dollari Amerikani"
 
 #: assets/redaktion/startbilder.js:330
 msgid "Only for the own pictures of one episode. The limits for pictures and the monthly limit of this show apply as well."
-msgstr ""
+msgstr "Biss għall-istampi proprji ta' episodju wieħed. Jgħoddu wkoll il-limiti għall-istampi u l-limitu tax-xahar ta' dan il-programm."
 
 #: assets/redaktion/startbilder.js:331
 msgid "16:9 for the episodes"
@@ -27791,11 +27702,11 @@ msgstr "Stampa waħda biż-żewġ, biex il-persuna li titkellem iċċaqlaq ħalq
 
 #: assets/redaktion/startbilder.js:487
 msgid "Several presenters together"
-msgstr ""
+msgstr "Diversi preżentaturi flimkien"
 
 #: assets/redaktion/startbilder.js:488
 msgid "One picture with everybody, for the wide shot of a discussion. Each keeps her or his place of the room plan in every picture. A discussion needs three or four people; in 9:16 everybody stays alone."
-msgstr ""
+msgstr "Stampa waħda b'kulħadd, għax-xoffa wiesgħa ta' diskussjoni. Kull wieħed iżomm il-post tiegħu mill-pjan tal-kamra f'kull stampa. Diskussjoni teħtieġ tliet jew erba' persuni; f'9:16 kulħadd jibqa' waħdu."
 
 #: assets/redaktion/startbilder.js:529
 msgid "New picture"
@@ -28257,7 +28168,7 @@ msgstr "Żewġ toroq, anki mħallta: tagħmel l-istampi ma' fal, jew tħallihom 
 
 #: assets/redaktion/studio-assistent.js:401
 msgid "Without a source and the rights of use no picture comes into a scene."
-msgstr ""
+msgstr "Mingħajr sors u drittijiet tal-użu l-ebda stampa ma tidħol f'xena."
 
 #: assets/redaktion/studio-assistent.js:404
 #, js-format
@@ -28435,69 +28346,64 @@ msgstr "Kompli l-assistent"
 #: assets/redaktion/studio-seite.js:226
 #: assets/redaktion/studio-seite.js:252
 msgid "Discussion"
-msgstr ""
+msgstr "Diskussjoni"
 
 #: assets/redaktion/studio-seite.js:227
 msgid "A discussion needs the places of the round table. Choose the template \"Round with three\" or \"Round with four\" above; then the seats, the cameras and the cut appear here."
-msgstr ""
+msgstr "Diskussjoni teħtieġ il-postijiet tal-mejda tonda. Agħżel il-mudell \"Mejda tonda għal tlieta\" jew \"Mejda tonda għal erbgħa\" fuq; imbagħad il-postijiet, il-kameras u l-montaġġ jidhru hawn."
 
 #. translators: 1: kind of shot, 2: shortest time in seconds.
 #: assets/redaktion/studio-seite.js:244
-#, js-format
 msgid "%1$s, at least %2$d seconds"
-msgstr ""
+msgstr "%1$s, mill-inqas %2$d sekondi"
 
 #: assets/redaktion/studio-seite.js:253
 msgid "The seating stays the same for the whole episode: the leader in the middle, the two sides left and right, the fourth person opposite the leader. Every round begins with everybody or with the leader and the person speaking, then comes the close-up of the person speaking."
-msgstr ""
+msgstr "Il-qagħda tibqa' l-istess għall-episodju kollu: il-mexxej fin-nofs, iż-żewġ naħat ix-xellug u l-lemin, ir-raba' persuna napċeċ il-mexxej. Kull dawra tibda b'kulħadd jew bil-mexxej u l-persuna li titkellem, imbagħad tiġi x-xoffa qrib tal-persuna li titkellem."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-seite.js:259
-#, js-format
 msgid "These places are missing in the room plan: %s."
-msgstr ""
+msgstr "Dawn il-postijiet huma nieqsa fil-pjan tal-kamra: %s."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-seite.js:268
-#, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. All cameras of a discussion belong on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Dawn il-kameras jinsabu fuq in-naħa l-oħra tal-linja tal-konverżazzjoni: %s. Il-kameras kollha ta' diskussjoni jmisshom ikunu fuq naħa waħda, biex ix-xellug u l-lemin ma jinbidlux bejn ix-xotti."
 
 #: assets/redaktion/studio-seite.js:272
 msgid "Who sits where"
-msgstr ""
+msgstr "Min joqgħod fejn"
 
 #: assets/redaktion/studio-seite.js:278
 msgid "Cameras the discussion starts with"
-msgstr ""
+msgstr "Kameras li bihom tibda d-diskussjoni"
 
 #: assets/redaktion/studio-seite.js:284
 msgid "How one block is cut"
-msgstr ""
+msgstr "Kif tinqata' blokka"
 
 #: assets/redaktion/studio-seite.js:285
 msgid "The first block of an episode starts with the wide shot; after that each round follows with everybody or with the leader and the person speaking. The stills are the pictures of the scenes of this studio, the same cameras the video uses."
-msgstr ""
+msgstr "L-ewwel blokka ta' episodju tibda bix-xoffa wiesgħa; wara kull dawra tkompli b'kulħadd jew bil-mexxej u l-persuna li titkellem. L-istampi fissi huma l-istampi tax-xeni ta' dan l-istudjo, l-istess kameras li juża l-vidjow."
 
 #: assets/redaktion/studio-seite.js:294
 msgid " (no picture for this scene yet)"
-msgstr ""
+msgstr " (għadha l-ebda stampa għal din ix-xena)"
 
 #: assets/redaktion/studio-seite.js:321
 msgid "These rules apply to every episode of this studio. One episode may get its own rules and its own camera per block on the page of that episode. The renderer cuts from one picture to the next; at the start of a block an establishing shot stands over it."
-msgstr ""
+msgstr "Dawn ir-regoli jgħoddu għal kull episodju ta' dan l-istudjo. Episodju jista' jkollu regoli proprji u kamera proprja għal kull blokka fil-paġna ta' dak l-episodju. Ir-renderer jaqta' minn stampa għall-oħra; fil-bidu ta' blokka xoffa ġenerali tistà fuqha."
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:330
-#, js-format
 msgid "at least %s seconds"
-msgstr ""
+msgstr "mill-inqas %s sekondi"
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:337
-#, js-format
 msgid "The establishing shot stands %s seconds over the beginning of a block."
-msgstr ""
+msgstr "Ix-xoffa ġenerali tistà %s sekondi fuq il-bidu ta' blokka."
 
 #: assets/redaktion/studio-seite.js:369
 msgid "The studio is deleted here. Delete these entries at fal yourself:"
@@ -28568,11 +28474,11 @@ msgstr ""
 
 #: assets/redaktion/studio-seite.js:455
 msgid "Picture and room"
-msgstr ""
+msgstr "Stampa u kamra"
 
 #: assets/redaktion/studio-seite.js:456
 msgid "The picture shows where the figure, the sources and the subtitles stand; the room shows the places of the people and the cameras from above."
-msgstr ""
+msgstr "L-istampa turi fejn joqogħdu l-figura, is-sorsi u s-sottotitli; il-kamra turi mill-fuq il-postijiet tal-persuni u l-kameras."
 
 #: assets/redaktion/studio-seite.js:470
 msgid "The picture cannot be shown in this browser."
@@ -28704,203 +28610,192 @@ msgstr "Fl-episodji l-post tas-sottotitli jinsab fil-fajl tas-sottotitli; maħru
 
 #: assets/redaktion/studio-vorschau.js:485
 msgid "Asking fal for the price …"
-msgstr ""
+msgstr "Qed nistaqsu lil fal għall-prezz …"
 
 #: assets/redaktion/studio-vorschau.js:488
 msgid "The price is not known right now."
-msgstr ""
+msgstr "Il-prezz mhux magħruf bħalissa."
 
 #: assets/redaktion/studio-vorschau.js:503
 msgid "Loading the room …"
-msgstr ""
+msgstr "Qed titgħabba l-kamra …"
 
 #. translators: 1: name of the place, 2: position from the left, 3: position from the top, 4: posture, 5: direction.
 #: assets/redaktion/studio-vorschau.js:577
-#, js-format
 msgid "%1$s: %2$d per cent from the left, %3$d from the top, %4$s, %5$s"
-msgstr ""
+msgstr "%1$s: %2$d fil-mija mix-xellug, %3$d mill-fuq, %4$s, %5$s"
 
 #: assets/redaktion/studio-vorschau.js:629
 msgid "Template for the places"
-msgstr ""
+msgstr "Mudell għall-postijiet"
 
 #: assets/redaktion/studio-vorschau.js:632
 msgid "No template"
-msgstr ""
+msgstr "L-ebda mudell"
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "Choose a template to start with; it replaces all places."
-msgstr ""
+msgstr "Agħżel mudell biex tibda; jieħu post il-postijiet kollha."
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "A template replaces all places of the plan."
-msgstr ""
+msgstr "Mudell jieħu post il-postijiet kollha tal-pjan."
 
 #: assets/redaktion/studio-vorschau.js:641
 msgid "This studio has no room plan yet. Without a plan everything stays as it was: the scenes are the cameras and the prompts do not change."
-msgstr ""
+msgstr "Dan l-istudjo għadu m'għandux pjan tal-kamra. Mingħajr pjan kollox jibqa' kif kien: ix-xeni huma l-kameras u l-prompts ma jinbidlux."
 
 #. translators: 1: name of the camera, 2: places that are in its picture.
 #: assets/redaktion/studio-vorschau.js:682
-#, js-format
 msgid "Camera %1$s, in the picture: %2$s"
-msgstr ""
+msgstr "Kamera %1$s, fl-istampa: %2$s"
 
 #: assets/redaktion/studio-vorschau.js:694
 msgid "This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint."
-msgstr ""
+msgstr "Dan huwa pjan mill-fuq, mhux kamra 3D. Iċ-ċaqliq ta' kamera jaqta', iżżumma u jsaqqaf l-istampa tagħha, imma ma jagħmilx stampa eżistenti punt ta' vista ieħor."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-vorschau.js:704
-#, js-format
 msgid "For a discussion these places of the room plan are missing: %s. Add them with the template for the round."
-msgstr ""
+msgstr "Għal diskussjoni dawn il-postijiet tal-pjan tal-kamra huma nieqsa: %s. Żidhom bil-mudell tal-mejda tonda."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-vorschau.js:713
-#, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. In a discussion they should all stand on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Dawn il-kameras jinsabu fuq in-naħa l-oħra tal-linja tal-konverżazzjoni: %s. F'diskussjoni jmisshom ikunu kollha fuq naħa waħda, biex ix-xellug u l-lemin ma jinbidlux bejn ix-xotti."
 
 #. translators: %s: name of the camera.
 #: assets/redaktion/studio-vorschau.js:721
-#, js-format
 msgid "Camera: %s"
-msgstr ""
+msgstr "Kamera: %s"
 
 #. translators: %s: places that are in the picture.
 #: assets/redaktion/studio-vorschau.js:722
 #: assets/redaktion/studio-vorschau.js:790
-#, js-format
 msgid "In the picture: %s"
-msgstr ""
+msgstr "Fl-istampa: %s"
 
 #: assets/redaktion/studio-vorschau.js:727
 msgid "Kind of shot"
-msgstr ""
+msgstr "Tip ta' xoffa"
 
 #: assets/redaktion/studio-vorschau.js:735
 msgid "Target"
-msgstr ""
+msgstr "Mira"
 
 #: assets/redaktion/studio-vorschau.js:743
 #: assets/redaktion/studio-vorschau.js:744
 msgid "Name of the camera"
-msgstr ""
+msgstr "Isem tal-kamera"
 
 #: assets/redaktion/studio-vorschau.js:750
 msgid "Standing from the left"
-msgstr ""
+msgstr "Wieqaf mix-xellug"
 
 #: assets/redaktion/studio-vorschau.js:751
 msgid "Standing from the back"
-msgstr ""
+msgstr "Wieqaf minn wara"
 
 #: assets/redaktion/studio-vorschau.js:752
 msgid "Looking to, in degrees"
-msgstr ""
+msgstr "Iħares lejn, fi gradi"
 
 #: assets/redaktion/studio-vorschau.js:753
 msgid "Field of view, in degrees"
-msgstr ""
+msgstr "Qasam tal-vista, fi gradi"
 
 #: assets/redaktion/studio-vorschau.js:758
 msgid "Zoom"
-msgstr ""
+msgstr "Żum"
 
 #: assets/redaktion/studio-vorschau.js:759
 msgid "Layer"
-msgstr ""
+msgstr "Saff"
 
 #: assets/redaktion/studio-vorschau.js:760
 msgid "Crop from the left"
-msgstr ""
+msgstr "Tqattigħ mix-xellug"
 
 #: assets/redaktion/studio-vorschau.js:761
 msgid "Crop from the top"
-msgstr ""
+msgstr "Tqattigħ mill-fuq"
 
 #: assets/redaktion/studio-vorschau.js:762
 msgid "Crop width"
-msgstr ""
+msgstr "Wisa' tat-tqattigħ"
 
 #: assets/redaktion/studio-vorschau.js:763
 msgid "Crop height"
-msgstr ""
+msgstr "Għoli tat-tqattigħ"
 
 #: assets/redaktion/studio-vorschau.js:768
 msgid "The picture no longer matches the plan."
-msgstr ""
+msgstr "L-istampa m'għadhiex taqbel mal-pjan."
 
 #: assets/redaktion/studio-vorschau.js:769
 msgid "The person stands somewhere else now, or the camera aims at another place. A new picture shows what the plan says."
-msgstr ""
+msgstr "Il-persuna issa tinsab x'imkien ieħor, jew il-kamera hija mmirata lejn post ieħor. Stampa ġdida turi dak li jgħid il-pjan."
 
 #. translators: %s: price of a picture.
 #: assets/redaktion/studio-vorschau.js:771
-#, js-format
 msgid "A new picture for this camera costs %s."
-msgstr ""
+msgstr "Stampa ġdida għal din il-kamera tiswa %s."
 
 #: assets/redaktion/studio-vorschau.js:772
 msgid "Connect fal to make a new picture."
-msgstr ""
+msgstr "Qabbad fal biex tagħmel stampa ġdida."
 
 #: assets/redaktion/studio-vorschau.js:774
 msgid "Make the picture anew"
-msgstr ""
+msgstr "Agħmel l-istampa mill-ġdid"
 
 #: assets/redaktion/studio-vorschau.js:775
 msgid "Open the scenes of this studio to make the picture anew."
-msgstr ""
+msgstr "Iftaħ ix-xeni ta' dan l-istudjo biex tagħmel l-istampa mill-ġdid."
 
 #: assets/redaktion/studio-vorschau.js:777
 msgid "To the picture of this camera"
-msgstr ""
+msgstr "Għall-istampa ta' din il-kamera"
 
 #: assets/redaktion/studio-vorschau.js:782
 msgid "Cameras"
-msgstr ""
+msgstr "Kameras"
 
 #: assets/redaktion/studio-vorschau.js:791
 msgid "Not available"
-msgstr ""
+msgstr "Mhux disponibbli"
 
 #: assets/redaktion/studio-vorschau.js:798
 msgid "Places"
-msgstr ""
+msgstr "Postijiet"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:806
-#, js-format
 msgid "From the left, %s"
-msgstr ""
+msgstr "Mix-xellug, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:807
-#, js-format
 msgid "From the top, %s"
-msgstr ""
+msgstr "Mill-fuq, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:809
-#, js-format
 msgid "Looking to, %s"
-msgstr ""
+msgstr "Iħares lejn, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:817
-#, js-format
 msgid "Posture, %s"
-msgstr ""
+msgstr "Qagħda, %s"
 
 #: assets/redaktion/studio-vorschau.js:826
 msgid "Arrow keys move a place; with Shift they move it further. Every field here is also reachable with the keyboard and readable for a screen reader."
-msgstr ""
+msgstr "Il-buttuni tal-vleġeġ iċaqalqu post; b'Shift iċaqalquh aktar. Kull qasam hawn jista' jintlaħaq ukoll bit-tastiera u jinqara minn qarrej tal-iskrin."
 
 #: assets/redaktion/studio-vorschau.js:839
 msgid "View"
-msgstr ""
+msgstr "Veduta"
 
 #: assets/redaktion/szenen.js:66
 msgid "The whole studio, for the opening."
@@ -29557,81 +29452,78 @@ msgstr ""
 
 #: assets/redaktion/wetter.js:68
 msgid "Places of this show"
-msgstr ""
+msgstr "Postijiet ta' dan il-programm"
 
 #: assets/redaktion/wetter.js:73
 msgid "The report speaks about these places, in this order. Every place costs one request to the service; twelve are the most."
-msgstr ""
+msgstr "Ir-rapport jitkellem dwar dawn il-postijiet, f'dan l-ordni. Kull post jiswa talba waħda lis-servizz; tnax huwa l-aktar."
 
 #: assets/redaktion/wetter.js:89
 msgid "Days on the board"
-msgstr ""
+msgstr "Jiem fuq it-tabella"
 
 #: assets/redaktion/wetter.js:90
 msgid "The board shows the days after today, so long as the service has complete data for them."
-msgstr ""
+msgstr "It-tabella turi l-jiem wara llum, sakemm is-servizz ikollu data sħiħa għalihom."
 
 #. translators: %d: number of days.
 #: assets/redaktion/wetter.js:93
-#, js-format
 msgid "%d days"
-msgstr ""
+msgstr "%d jiem"
 
 #: assets/redaktion/wetter.js:118
 msgid "The service did not answer."
-msgstr ""
+msgstr "Is-servizz ma wieġeb."
 
 #: assets/redaktion/wetter.js:128
 msgid "What the service says now"
-msgstr ""
+msgstr "X'jgħid is-servizz issa"
 
 #: assets/redaktion/wetter.js:133
 msgid "No values yet."
-msgstr ""
+msgstr "Għadhom l-ebda valuri."
 
 #: assets/redaktion/wetter.js:138
 msgid "High"
-msgstr ""
+msgstr "Għoli"
 
 #: assets/redaktion/wetter.js:138
 msgid "Low"
-msgstr ""
+msgstr "Baxx"
 
 #: assets/redaktion/wetter.js:138
 msgid "Rain"
-msgstr ""
+msgstr "Xita"
 
 #: assets/redaktion/wetter.js:138
 msgid "Wind"
-msgstr ""
+msgstr "Riħ"
 
 #. translators: 1: day, 2: high, 3: low.
 #: assets/redaktion/wetter.js:161
-#, js-format
 msgid "%1$s: up to %2$s degrees, down to %3$s degrees"
-msgstr ""
+msgstr "%1$s: sa %2$s gradi, jinżel sa %3$s gradi"
 
 #: assets/redaktion/wetter.js:165
 msgid "Ask again"
-msgstr ""
+msgstr "Staqsi mill-ġdid"
 
 #: assets/redaktion/wetter.js:186
 msgid "All weather reports"
-msgstr ""
+msgstr "Rapporti tat-temp kollha"
 
 #. translators: 1: service, 2: blocks.
 #: assets/redaktion/wetter.js:189
-#, js-format
 msgid "The last report came from %1$s, with %2$s blocks."
-msgstr ""
+msgstr "L-aħħar rapport ġie minn %1$s, b'%2$s blokki."
 
 #: assets/redaktion/wetter.js:211
 msgid "A show type without news: the forecast of the chosen places, hour by hour from a free service, with the map of today and the board of the next days."
-msgstr ""
+msgstr "Tip ta' programm mingħajr aħbarijiet: it-tbassir tal-postijiet magħżula, siegħa b'siegħa minn servizz b'xejn, bil-mappa ta' llum u t-tabella tal-jiem li ġejjin."
 
 #: assets/redaktion/wetter.js:217
 msgid "Shows with a weather report"
-msgstr ""
+msgstr "Programmi bir-rapport tat-temp"
 
 #: blocks/episode/block.json
 msgctxt "block title"
