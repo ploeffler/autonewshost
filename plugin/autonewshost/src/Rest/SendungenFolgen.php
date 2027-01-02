@@ -650,19 +650,22 @@ final class SendungenFolgen extends Controller {
 	 * @return array<int,array{type:string,role:string,scene:string,insert:string}>
 	 */
 	private static function cut_blocks( Episode $episode, array $show ): array {
-		$script  = $episode->script;
-		$format  = Formats::load()[ (string) ( $show['format'] ?? '' ) ] ?? array();
-		$cast    = Speaker::cast( $episode );
-		$source  = Provider::get();
-		$inserts = Scenes::inserts( $script->segments, $format );
-		$blocks  = array();
+		$script   = $episode->script;
+		$format   = Formats::load()[ (string) ( $show['format'] ?? '' ) ] ?? array();
+		$cast     = Speaker::cast( $episode );
+		$source   = Provider::get();
+		$inserts  = Scenes::inserts( $script->segments, $format );
+		$breaking = 'breaking' === ( $format['kind'] ?? '' );
+		$held     = (bool) ( $post && has_post_thumbnail( $post ) );
+		$two      = 1 < count( $cast );
+		$blocks   = array();
 		foreach ( $script->segments as $index => $segment ) {
 			$post     = $segment->event_id && $source ? $source->post_for( $segment->event_id ) : null;
 			$blocks[] = array(
 				'type'   => $segment->type,
 				'role'   => $segment->role,
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- no query, only the held picture of the story.
-				'scene'  => Scenes::of( $segment, 'breaking' === ( $format['kind'] ?? '' ), $script->is_talk(), count( $cast ) > 1, (bool) ( $post && has_post_thumbnail( $post ) ), $script->is_discussion() ),
+				'scene'  => Scenes::of( $segment, $breaking, $script->is_talk(), $two, $held, $script->is_discussion() ),
 				'insert' => (string) ( $inserts[ $index ] ?? '' ),
 			);
 		}

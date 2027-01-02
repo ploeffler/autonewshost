@@ -178,7 +178,7 @@ final class Cut {
 			if ( ! is_string( $kind ) || ! is_array( $rule ) ) {
 				continue;
 			}
-			$base = $rules[ $kind ] ?? array(
+			$base           = $rules[ $kind ] ?? array(
 				'shot'       => '',
 				'min'        => (float) self::INSERT,
 				'transition' => self::CUT,
@@ -207,13 +207,13 @@ final class Cut {
 		$rules = self::rules( $own );
 		$out   = array();
 		foreach ( array_values( $blocks ) as $index => $block ) {
-			$role  = (string) ( $block['role'] ?? '' );
-			$kind  = isset( $rules[ $role ] ) ? $role : '';
-			$shot  = (string) ( $block['scene'] ?? '' );
-			$rule  = '' !== $kind ? $rules[ $kind ] : null;
-			$by    = 'standard';
+			$role = (string) ( $block['role'] ?? '' );
+			$kind = isset( $rules[ $role ] ) ? $role : '';
+			$shot = (string) ( $block['scene'] ?? '' );
+			$rule = '' !== $kind ? $rules[ $kind ] : null;
+			$by   = 'standard';
 			if ( '' !== $kind && ! empty( $rule['own'] ) ) {
-				if ( (string) $rule['shot'] !== ( self::SHOTS[ $kind ] ?? '' ) ) {
+				if ( ( self::SHOTS[ $kind ] ?? '' ) !== (string) $rule['shot'] ) {
 					$shot = (string) $rule['shot'];
 					$by   = 'rule';
 				}
@@ -270,8 +270,8 @@ final class Cut {
 			}
 			$segments[ $index ]['scene'] = $block['camera'];
 		}
-		$job['segments']      = $segments;
-		$job['studio']        = $studio + array(
+		$job['segments'] = $segments;
+		$job['studio']   = $studio + array(
 			'cut' => array(
 				'insert'      => self::INSERT,
 				'transitions' => self::TRANSITIONS,
@@ -293,8 +293,8 @@ final class Cut {
 		if ( ! is_array( $input ) ) {
 			return new \WP_Error( 'anh_cut_invalid', __( 'The cut has to be an object with rules and cameras.', 'autonewshost' ) );
 		}
-		$rules   = $input['rules'] ?? array();
-		$manual  = $input['cameras'] ?? array();
+		$rules  = $input['rules'] ?? array();
+		$manual = $input['cameras'] ?? array();
 		if ( ! is_array( $rules ) || ! is_array( $manual ) ) {
 			return new \WP_Error( 'anh_cut_invalid', __( 'The cut has to be an object with rules and cameras.', 'autonewshost' ) );
 		}

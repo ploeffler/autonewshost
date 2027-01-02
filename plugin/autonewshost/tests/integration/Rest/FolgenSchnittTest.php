@@ -131,10 +131,47 @@ final class FolgenSchnittTest extends RestCase {
 		$this->cameras();
 
 		$episode = $this->answers( 200, 'GET', '' );
-		$this->answers( 400, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'rules' => array( 'known' => array( 'shot' => 'breaking' ) ) ) );
-		$this->answers( 400, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'cameras' => array( 0 => 'breaking' ) ) );
-		$this->answers( 400, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'cameras' => array( 999 => 'desk' ) ) );
-		$this->answers( 400, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'rules' => array( 'known' => array( 'shot' => 'desk', 'transition' => 'dissolve' ) ) ) );
+		$this->answers(
+			400,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'  => $episode['hash'],
+				'rules' => array( 'known' => array( 'shot' => 'breaking' ) ),
+			)
+		);
+		$this->answers(
+			400,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $episode['hash'],
+				'cameras' => array( 0 => 'breaking' ),
+			)
+		);
+		$this->answers(
+			400,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $episode['hash'],
+				'cameras' => array( 999 => 'desk' ),
+			)
+		);
+		$this->answers(
+			400,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'  => $episode['hash'],
+				'rules' => array(
+					'known' => array(
+						'shot'       => 'desk',
+						'transition' => 'dissolve',
+					),
+				),
+			)
+		);
 	}
 
 	public function test_an_empty_body_puts_the_standard_cut_back(): void {
@@ -142,7 +179,16 @@ final class FolgenSchnittTest extends RestCase {
 		$this->cameras();
 
 		$episode = $this->answers( 200, 'GET', '' );
-		$own     = $this->answers( 200, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'rules' => array( 'known' => array( 'shot' => 'desk' ) ), 'cameras' => array( 0 => 'desk' ) ) );
+		$own     = $this->answers(
+			200,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $episode['hash'],
+				'rules'   => array( 'known' => array( 'shot' => 'desk' ) ),
+				'cameras' => array( 0 => 'desk' ),
+			)
+		);
 		$this->assertTrue( self::rule( $own, 'known' )['own'] );
 
 		$back = $this->answers( 200, 'POST', '/schnitt', array( 'hash' => $episode['hash'] ) );
@@ -155,11 +201,19 @@ final class FolgenSchnittTest extends RestCase {
 		self::login( 'administrator' );
 		$this->cameras();
 
-		$episode = $this->answers( 200, 'GET', '' );
+		$episode  = $this->answers( 200, 'GET', '' );
 		$approved = $this->answers( 200, 'POST', '/freigeben', array( 'hash' => $episode['hash'] ) );
 		$this->assertSame( 'approved', $approved['status'] );
 		$this->assertFalse( $approved['cut']['can'] );
-		$this->answers( 403, 'POST', '/schnitt', array( 'hash' => $approved['hash'], 'cameras' => array( 0 => 'desk' ) ) );
+		$this->answers(
+			403,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $approved['hash'],
+				'cameras' => array( 0 => 'desk' ),
+			)
+		);
 	}
 
 	public function test_only_a_person_of_the_newsroom_may_cut(): void {
@@ -168,10 +222,26 @@ final class FolgenSchnittTest extends RestCase {
 		$episode = (array) $this->call( 'GET', self::URL )->get_data();
 
 		wp_set_current_user( 0 );
-		$this->answers( 401, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'cameras' => array( 0 => 'desk' ) ) );
+		$this->answers(
+			401,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $episode['hash'],
+				'cameras' => array( 0 => 'desk' ),
+			)
+		);
 
 		self::login( 'anh_editor', $this->ids['other'] );
-		$this->answers( 403, 'POST', '/schnitt', array( 'hash' => $episode['hash'], 'cameras' => array( 0 => 'desk' ) ) );
+		$this->answers(
+			403,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => $episode['hash'],
+				'cameras' => array( 0 => 'desk' ),
+			)
+		);
 	}
 
 	public function test_a_changed_script_refuses_the_old_hash(): void {
@@ -179,7 +249,15 @@ final class FolgenSchnittTest extends RestCase {
 		$this->cameras();
 
 		$episode = $this->answers( 200, 'GET', '' );
-		$this->answers( 400, 'POST', '/schnitt', array( 'hash' => 'veraltet', 'cameras' => array( 0 => 'desk' ) ) );
+		$this->answers(
+			400,
+			'POST',
+			'/schnitt',
+			array(
+				'hash'    => 'veraltet',
+				'cameras' => array( 0 => 'desk' ),
+			)
+		);
 		$this->assertSame( 'standard', $this->answers( 200, 'GET', '' )['cut']['blocks'][0]['by'] );
 	}
 
