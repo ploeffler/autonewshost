@@ -28,7 +28,7 @@ use Autonewshost\Render\Sandbox\Task;
  */
 class SandboxPrepareTest extends WP_UnitTestCase {
 
-	/** @var array<int,array{method:string,path:string,body:string}> */
+	/** @var array<int,array{method:string,path:string,body:string,headers:array<string,mixed>}> */
 	private array $calls = array();
 
 	private string $status = 'idle';
@@ -41,6 +41,8 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 	private int $refuse_first_session = 0;
 
 	private int $refuse_delete = 0;
+
+	private int $refuse_template = 0;
 
 	public function set_up(): void {
 		parent::set_up();
@@ -67,10 +69,19 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		$path          = str_replace( array( 'https://api.anthropic.com', 'https://api.openai.com/v1' ), '', $url );
 		$method        = $args['method'];
 		$this->calls[] = array(
-			'method' => $method,
-			'path'   => $path,
-			'body'   => (string) ( $args['body'] ?? '' ),
+			'method'  => $method,
+			'path'    => $path,
+			'body'    => (string) ( $args['body'] ?? '' ),
+			'headers' => is_array( $args['headers'] ?? null ) ? $args['headers'] : array(),
 		);
+		$unknown       = $this->unknown( $method, $path, (string) ( $args['body'] ?? '' ) );
+		if ( '' !== $unknown ) {
+			return array(
+				'response' => array( 'code' => 400 ),
+				'body'     => wp_json_encode( array( 'error' => array( 'message' => $unknown ) ) ),
+				'headers'  => array(),
+			);
+		}
 		if ( 'DELETE' === $method && $this->refuse_delete ) {
 				return array(
 					'response' => array( 'code' => $this->refuse_delete ),
@@ -124,7 +135,12 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 				),
 			);
 		} elseif ( str_starts_with( $path, '/agents/environments/templates' ) ) {
-			$data = array( 'id' => 'tpl_1' );
+			if ( $this->refuse_template ) {
+				$code = $this->refuse_template;
+				$data = array( 'error' => array( 'message' => 'no template here' ) );
+			} else {
+				$data = array( 'id' => 'tpl_1' );
+			}
 		}
 		return array(
 			'response' => array( 'code' => $code ),
@@ -169,6 +185,54 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 				static fn( array $call ): bool => $call['method'] === $method && $call['path'] === $path
 			)
 		);
+	}
+
+	/**
+	 * Refuses a field that the documentation of the call does not know, as the provider does:
+	 * that is how 'container_size' at the template was noticed.
+	 *
+	 * @param string $method Method.
+	 * @param string $path   Path.
+	 * @param string $body   Body that was sent.
+	 * @return string Message of the provider, or '' if the call only holds documented fields.
+	 */
+	private function unknown( string $method, string $path, string $body ): string {
+		$outer = array(
+			'/agents/environments/templates' => array( 'name', 'network', 'packages' ),
+			'/agents/environments'           => array( 'environment' ),
+			'/agents/sessions'               => array( 'agent', 'environment', 'input', 'spend_control', 'metadata' ),
+		);
+		$inner = array(
+			'/agents/environments' => array( 'type', 'environment_template_id' ),
+			'/agents/sessions'     => array( 'type', 'environment_template_id', 'container_size', 'network', 'packages', 'files' ),
+		);
+		$data  = json_decode( $body, true );
+		if ( 'POST' !== $method || ! isset( $outer[ $path ] ) || ! is_array( $data ) ) {
+			return '';
+		}
+		$unknown = array_diff( array_keys( $data ), $outer[ $path ] );
+		if ( ! $unknown && isset( $inner[ $path ] ) && is_array( $data['environment'] ?? null ) ) {
+			$unknown = array_diff( array_keys( $data['environment'] ), $inner[ $path ] );
+		}
+		return $unknown ? sprintf( "Unknown parameter: '%s'", (string) reset( $unknown ) ) : '';
+	}
+
+	/**
+	 * Idempotency keys of all calls to one path, in the order they were sent.
+	 *
+	 * @param string $method Method.
+	 * @param string $path   Path.
+	 * @return string[]
+	 */
+	private function keys( string $method, string $path ): array {
+		$keys = array();
+		foreach ( $this->calls as $call ) {
+			$headers = array_change_key_case( $call['headers'], CASE_LOWER );
+			if ( $call['method'] === $method && $call['path'] === $path ) {
+				$keys[] = (string) ( $headers['idempotency-key'] ?? '' );
+			}
+		}
+		return $keys;
 	}
 
 	private function task(): Task {
@@ -295,11 +359,49 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $this->sent( 'POST', '/agents/environments/templates' ) );
 		$this->assertCount( 1, $this->sent( 'POST', '/agents/environments' ) );
 
+		// Creating a template knows no size; the prewarmed environment names the template as documented.
+		$template = json_decode( $this->sent( 'POST', '/agents/environments/templates' )[0]['body'], true );
+		$this->assertArrayNotHasKey( 'container_size', $template );
+		$warm = json_decode( $this->sent( 'POST', '/agents/environments' )[0]['body'], true );
+		$this->assertSame(
+			array(
+				'environment' => array(
+					'type'                    => 'openai_hosted',
+					'environment_template_id' => 'tpl_1',
+				),
+			),
+			$warm
+		);
+		$this->assertNotSame( $this->keys( 'POST', '/agents/environments/templates' )[0], $this->keys( 'POST', '/agents/environments' )[0], 'Each request has a key of its own.' );
+
 		$this->calls = array();
 		$driver->start( $this->task(), 500000 );
 		$body = json_decode( $this->sent( 'POST', '/agents/sessions' )[0]['body'], true );
-		$this->assertSame( 'tpl_1', $body['environment']['template'] );
+		$this->assertSame( 'tpl_1', $body['environment']['environment_template_id'] );
+		$this->assertSame( 'medium', $body['environment']['container_size'], 'The size is sent along, not the default of the provider.' );
 		$this->assertArrayNotHasKey( 'packages', $body['environment'], 'The template holds the packages.' );
+	}
+
+	public function test_a_changed_request_to_the_template_gets_a_new_key(): void {
+		$driver                = new OpenAi();
+		$this->refuse_template = 400;
+		$this->assertSame( Prep::FAILED, $this->prepare( $driver )['state'] );
+
+		// Unchanged settings: the same key is used again, so no second template is made.
+		$this->prepare( $driver );
+		$keys = $this->keys( 'POST', '/agents/environments/templates' );
+		$this->assertCount( 2, $keys );
+		$this->assertNotSame( '', $keys[0] );
+		$this->assertSame( $keys[0], $keys[1] );
+
+		// Other settings: the request changes, so its key has to change as well.
+		$this->refuse_template = 0;
+		$connection            = OpenAiConfig::connection();
+		OpenAiConfig::save( true, (string) $connection->id, 'gpt-6-luna-gross', 0.5 );
+		$this->assertSame( Prep::READY, $this->prepare( $driver )['state'] );
+		$keys = $this->keys( 'POST', '/agents/environments/templates' );
+		$this->assertCount( 3, $keys );
+		$this->assertNotSame( $keys[1], $keys[2] );
 	}
 
 	public function test_openai_falls_back_to_the_old_way_when_the_template_is_refused(): void {
@@ -312,7 +414,7 @@ class SandboxPrepareTest extends WP_UnitTestCase {
 		$bodies = $this->sent( 'POST', '/agents/sessions' );
 		$this->assertCount( 2, $bodies );
 		$second = json_decode( $bodies[1]['body'], true );
-		$this->assertArrayNotHasKey( 'template', $second['environment'], 'Without a template the way is as before.' );
+		$this->assertArrayNotHasKey( 'environment_template_id', $second['environment'], 'Without a template the way is as before.' );
 		$this->assertSame( array( 'system' => array( 'ffmpeg', 'fonts-dejavu-core', 'python3-venv' ) ), $second['environment']['packages'] );
 	}
 
