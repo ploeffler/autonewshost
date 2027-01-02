@@ -263,7 +263,12 @@ final class CutTest extends TestCase {
 	public function test_a_rule_carries_its_hold_into_the_job(): void {
 		Functions\when( 'get_post_meta' )->justReturn(
 			array(
-				'rules'   => array( 'known' => array( 'shot' => 'total', 'min' => 6 ) ),
+				'rules'   => array(
+					'known' => array(
+						'shot' => 'total',
+						'min'  => 6,
+					),
+				),
 				'cameras' => array(),
 			)
 		);
@@ -271,9 +276,21 @@ final class CutTest extends TestCase {
 			'show_id'    => 4,
 			'episode_id' => 9,
 			'segments'   => array(
-				array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ),
-				array( 'type' => 'story', 'role' => '', 'scene' => 'desk' ),
-				array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ),
+				array(
+					'type'  => 'story',
+					'role'  => 'known',
+					'scene' => 'screen',
+				),
+				array(
+					'type'  => 'story',
+					'role'  => '',
+					'scene' => 'desk',
+				),
+				array(
+					'type'  => 'story',
+					'role'  => 'known',
+					'scene' => 'screen',
+				),
 			),
 			'studio'     => array(
 				'logo_mode' => 'plugin',
@@ -289,12 +306,25 @@ final class CutTest extends TestCase {
 
 	public function test_a_rule_without_a_longer_hold_leaves_the_pictures_as_they_are(): void {
 		Functions\when( 'get_post_meta' )->justReturn(
-			array( 'rules' => array( 'known' => array( 'shot' => 'total', 'min' => Cut::INSERT ) ) )
+			array(
+				'rules' => array(
+					'known' => array(
+						'shot' => 'total',
+						'min'  => Cut::INSERT,
+					),
+				),
+			)
 		);
 		$job = array(
 			'show_id'    => 4,
 			'episode_id' => 9,
-			'segments'   => array( array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ) ),
+			'segments'   => array(
+				array(
+					'type'  => 'story',
+					'role'  => 'known',
+					'scene' => 'screen',
+				),
+			),
 			'studio'     => array(
 				'logo_mode' => 'plugin',
 				'scenes'    => array( 'total' => array( 'attachment_id' => 5 ) ),
@@ -306,14 +336,25 @@ final class CutTest extends TestCase {
 	public function test_the_hold_of_a_rule_stands_where_a_person_gave_the_block_a_camera(): void {
 		Functions\when( 'get_post_meta' )->justReturn(
 			array(
-				'rules'   => array( 'known' => array( 'shot' => 'total', 'min' => 7 ) ),
+				'rules'   => array(
+					'known' => array(
+						'shot' => 'total',
+						'min'  => 7,
+					),
+				),
 				'cameras' => array( 0 => 'close' ),
 			)
 		);
 		$job = array(
 			'show_id'    => 4,
 			'episode_id' => 9,
-			'segments'   => array( array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ) ),
+			'segments'   => array(
+				array(
+					'type'  => 'story',
+					'role'  => 'known',
+					'scene' => 'screen',
+				),
+			),
 			'studio'     => array(
 				'logo_mode' => 'plugin',
 				'scenes'    => array(
