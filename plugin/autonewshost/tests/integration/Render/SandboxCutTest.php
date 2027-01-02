@@ -66,6 +66,7 @@ class SandboxCutTest extends ClipsCase {
 	}
 
 	public function test_the_sandbox_cuts_the_episode_and_the_disclosure_is_in_every_picture(): void {
+		$this->real();
 		$this->box->costs = 70000;
 		$this->assertTrue( AvatarModule::ready() );
 		$job    = $this->job( array( self::LONG, 'Morgen wird es im ganzen Land sonnig und warm. Am Abend kann es im Westen regnen.' ) );

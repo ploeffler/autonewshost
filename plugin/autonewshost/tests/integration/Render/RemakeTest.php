@@ -118,6 +118,7 @@ class RemakeTest extends ClipsCase {
 	}
 
 	public function test_a_clip_is_made_again_and_the_video_is_exchanged(): void {
+		$this->real();
 		$this->finished();
 		$orders = count( $this->service->videos );
 		$costs  = count( self::costs() );

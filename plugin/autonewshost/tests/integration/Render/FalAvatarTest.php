@@ -35,10 +35,10 @@ use Autonewshost\Render\Core\RenderJob;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
-use Autonewshost\Render\Local\Process;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Staff\Speaker;
 
+require_once __DIR__ . '/FastFilm.php';
 require_once __DIR__ . '/MockRenderer.php';
 
 /**
@@ -198,22 +198,19 @@ class FalAvatarTest extends WP_UnitTestCase {
 
 	/** A file of the service. A video moves a little and has the sound it was ordered with, if that came from here. */
 	private function media( string $kind, int $seconds ): string {
-		$file  = $this->dir . '/made.' . $kind;
-		$sound = array( '-f', 'lavfi', '-i', 'sine' );
-		$video = array();
-		if ( 'mp4' === $kind ) {
-			$video = array( '-f', 'lavfi', '-i', 'color=c=teal:s=320x240:r=25,noise=alls=12:allf=t' );
-			foreach ( $this->requests as $request ) {
-				if ( 'PUT' === $request['method'] && str_starts_with( $request['args']['body'], 'RIFF' ) ) {
-					file_put_contents( $this->dir . '/ordered.wav', $request['args']['body'] );
-					$sound = array( '-i', $this->dir . '/ordered.wav' );
-				}
+		$file = $this->dir . '/made.' . $kind;
+		if ( 'mp4' !== $kind ) {
+			copy( FastFilm::tone( $seconds, $kind ), $file );
+			return (string) file_get_contents( $file );
+		}
+		$sound = '';
+		foreach ( $this->requests as $request ) {
+			if ( 'PUT' === $request['method'] && str_starts_with( $request['args']['body'], 'RIFF' ) ) {
+				file_put_contents( $this->dir . '/ordered.wav', $request['args']['body'] );
+				$sound = $this->dir . '/ordered.wav';
 			}
 		}
-		( new Process() )->run(
-			array( ( new Host() )->ffmpeg(), '-y', '-loglevel', 'error', ...$video, ...$sound, '-t', (string) $seconds, $file ),
-			60
-		);
+		FastFilm::mux( FastFilm::color( 'teal', $seconds, '320x240' ), $sound, $seconds, $file );
 		return (string) file_get_contents( $file );
 	}
 

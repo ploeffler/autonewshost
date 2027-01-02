@@ -53,6 +53,7 @@ class ClipsCheckTest extends ClipsCase {
 	 * @dataProvider faults
 	 */
 	public function test_a_faulty_clip_is_replaced_and_the_good_ones_are_not( string $fault, string $feature ): void {
+		$this->real();
 		$this->service->faults = array( 'video-2' => $fault );
 		$job                   = $this->job( array( self::LONG, self::LONG ) );
 		$remote                = ( new TalkRenderer() )->submit( $job );
@@ -137,6 +138,7 @@ class ClipsCheckTest extends ClipsCase {
 	}
 
 	public function test_what_cannot_be_measured_is_not_checked_and_not_replaced(): void {
+		$this->real();
 		$real = ( new Autonewshost\Render\Local\Host() )->ffmpeg();
 		file_put_contents( $this->dir . '/ffmpeg', "#!/bin/sh\ncase \"\$*\" in *signalstats*|*mjpeg*) exit 1;; esac\nexec " . $real . " \"\$@\"\n" );
 		chmod( $this->dir . '/ffmpeg', 0755 );
