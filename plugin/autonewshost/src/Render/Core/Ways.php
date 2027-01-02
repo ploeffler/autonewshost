@@ -175,6 +175,16 @@ final class Ways {
 	}
 
 	/**
+	 * Whether a choice of this newsroom counts right now: it needs an active member "Producer".
+	 * The models of a way hang on the same condition (Models).
+	 *
+	 * @param int $newsroom Newsroom id.
+	 */
+	public static function counts( int $newsroom ): bool {
+		return self::produces( $newsroom );
+	}
+
+	/**
 	 * Why the choice of a newsroom does not count right now, empty when it does. A show with a choice
 	 * of its own is a choice too, so the hint appears for it as well (issue #589).
 	 *

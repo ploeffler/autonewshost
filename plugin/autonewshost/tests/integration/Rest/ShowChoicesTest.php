@@ -10,6 +10,7 @@ use Autonewshost\Ai\Writing;
 use Autonewshost\Newsdesk\Connections\Connection;
 use Autonewshost\Newsdesk\Connections\Repository as Connections;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Core\Models as VideoModels;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Ways;
 use Autonewshost\Roles\Assignments;
@@ -33,6 +34,16 @@ class ShowChoicesTest extends RestCase {
 	 * The card at the virtual member "Script editor" of a newsroom.
 	 */
 	private const WRITER = '/redaktion/mitarbeiter/{writer}/schreiben';
+
+	/**
+	 * The models of the ways of a newsroom (issue #589).
+	 */
+	private const MODELS = '/redaktion/mitarbeiter/{producer}/wege/modelle';
+
+	/**
+	 * The models of the ways of one show.
+	 */
+	private const SHOW_MODELS = '/sendungen/{show}/modelle';
 
 	public function set_up(): void {
 		parent::set_up();
@@ -62,12 +73,14 @@ class ShowChoicesTest extends RestCase {
 		Ways::forget();
 		Writing::forget();
 		Models::forget();
+		VideoModels::forget();
 	}
 
 	public function tear_down(): void {
 		Ways::forget();
 		Writing::forget();
 		Models::forget();
+		VideoModels::forget();
 		parent::tear_down();
 	}
 
@@ -293,5 +306,65 @@ class ShowChoicesTest extends RestCase {
 
 		$shows = self::by_id( self::call( 'GET', self::WRITER )->get_data() );
 		$this->assertNotSame( '', $shows[ $this->ids['show'] ]['hint'] );
+	}
+
+	/**
+	 * A sandbox whose model needs no confirmed price, so that a test may choose one.
+	 */
+	private static function sandbox(): string {
+		return 'sandbox-anthropic';
+	}
+
+	public function test_a_newsroom_keeps_a_model_of_its_own_and_a_show_beats_it(): void {
+		self::login( 'administrator', $this->ids['home'] );
+		$saved = self::call( 'POST', self::MODELS, array( 'models' => array( self::sandbox() => array( 'model' => 'claude-of-newsroom' ) ) ) );
+		$this->assertSame( 200, $saved->get_status() );
+		$this->assertSame( 'claude-of-newsroom', $saved->get_data()['models'][ self::sandbox() ]['chosen']['model'] );
+		$this->assertSame( 'own', $saved->get_data()['models'][ self::sandbox() ]['applies']['from'] );
+
+		$own = self::call( 'POST', self::SHOW_MODELS, array( 'models' => array( self::sandbox() => array( 'model' => 'claude-of-show' ) ) ) );
+		$this->assertSame( 200, $own->get_status() );
+		$this->assertSame( 'claude-of-show', $own->get_data()['models'][ self::sandbox() ]['applies']['model'] );
+
+		$shows = self::by_id( self::call( 'GET', self::PRODUCER )->get_data() );
+		$this->assertSame( 'claude-of-show', $shows[ $this->ids['show'] ]['models'][ self::sandbox() ]['applies']['model'], 'The own model counts for this show.' );
+		$this->assertSame( 'newsroom', $shows[ $this->ids['second'] ]['models'][ self::sandbox() ]['applies']['from'], 'The other show follows its newsroom.' );
+		$this->assertSame( 'claude-of-newsroom', $shows[ $this->ids['second'] ]['models'][ self::sandbox() ]['applies']['model'] );
+	}
+
+	public function test_back_to_the_website_takes_the_model_of_that_show_alone_away(): void {
+		self::login( 'administrator', $this->ids['home'] );
+		self::call( 'POST', self::SHOW_MODELS, array( 'models' => array( self::sandbox() => array( 'model' => 'claude-of-show' ) ) ) );
+
+		$taken = self::call( 'POST', self::SHOW_MODELS, array( 'models' => array() ) );
+		$this->assertSame( 200, $taken->get_status() );
+		$this->assertSame( array(), $taken->get_data()['chosen'] );
+		$this->assertSame( 'website', $taken->get_data()['models'][ self::sandbox() ]['applies']['from'] );
+	}
+
+	public function test_a_model_that_this_way_does_not_know_is_refused(): void {
+		self::login( 'administrator', $this->ids['home'] );
+		$answer = self::call( 'POST', self::MODELS, array( 'models' => array( 'local' => array( 'model' => 'gpt-of-local' ) ) ) );
+
+		$this->assertSame( 400, $answer->get_status(), 'This server has no model of its own.' );
+		$this->assertSame( array(), VideoModels::of_newsroom( $this->ids['home'] ), 'Nothing is stored.' );
+
+		$broken = self::call( 'POST', self::MODELS, array( 'models' => array( self::sandbox() => array( 'model' => '<script>' ) ) ) );
+		$this->assertSame( 400, $broken->get_status() );
+	}
+
+	public function test_a_way_that_does_not_exist_is_refused(): void {
+		self::login( 'administrator', $this->ids['home'] );
+		$answer = self::call( 'POST', self::MODELS, array( 'models' => array( 'erfunden' => array( 'model' => 'claude-x' ) ) ) );
+
+		$this->assertSame( 400, $answer->get_status() );
+	}
+
+	public function test_the_models_of_a_show_need_the_right_to_manage_shows(): void {
+		self::login( 'anh_script_editor', $this->ids['home'] );
+		$answer = self::call( 'POST', self::SHOW_MODELS, array( 'models' => array( self::sandbox() => array( 'model' => 'claude-of-show' ) ) ) );
+
+		$this->assertSame( 403, $answer->get_status() );
+		$this->assertSame( array(), VideoModels::of_show( $this->ids['show'] ) );
 	}
 }

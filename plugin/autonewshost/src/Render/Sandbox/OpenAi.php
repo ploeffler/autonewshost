@@ -185,7 +185,7 @@ final class OpenAi implements Driver, Preparable {
 	private function session_body( Task $task, array $environment, int $cents, string $request, bool $packed ): array {
 		return array(
 			'agent'         => array(
-				'model'        => OpenAiConfig::all()['model'],
+				'model'        => '' !== $task->model ? $task->model : OpenAiConfig::all()['model'],
 				'instructions' => self::SYSTEM,
 				'reasoning'    => array( 'effort' => 'low' ),
 				'multi_agent'  => array( 'enabled' => false ),

@@ -252,6 +252,244 @@
 		);
 	}
 
+	/* Where the model that counts comes from, as words. */
+	const FROM = {
+		own: __( 'own choice', 'autonewshost' ),
+		newsroom: __( 'from the newsroom', 'autonewshost' ),
+		website: __( 'from the website', 'autonewshost' ),
+	};
+
+	/* A model with its price, or why it cannot be chosen here. */
+	function modelText( one ) {
+		return one.price
+			? sprintf(
+					/* translators: %1$s: name of a model, %2$s: price per minute. */
+					__( '%1$s · %2$s US dollars per minute', 'autonewshost' ),
+					one.label,
+					one.price
+			  )
+			: one.label + ' · ' + __( 'price unknown', 'autonewshost' );
+	}
+
+	/* What one episode of this show would cost with the model that counts (issue #589, point 2). */
+	function estimateText( estimate ) {
+		return estimate.ok
+			? sprintf(
+					/* translators: %s: amount in US dollars. */
+					__( 'Estimated cost of one episode: %s US dollars', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 )
+			  )
+			: sprintf(
+					/* translators: %1$s: amount in US dollars, %2$s: reason. */
+					__( 'Estimated cost of one episode: %1$s US dollars, but not possible: %2$s', 'autonewshost' ),
+					Number( estimate.usd ).toFixed( 2 ),
+					estimate.reason
+			  );
+	}
+
+	/* How long one section of the video may be with the model that counts. */
+	function limitText( limit ) {
+		return limit.known
+			? sprintf(
+					/* translators: %d: seconds. */
+					__( 'Length limit per section: %d seconds', 'autonewshost' ),
+					limit.seconds
+			  )
+			: __( 'Length limit per section: unknown', 'autonewshost' );
+	}
+
+	/*
+	 * The model of one way and its picture size (issue #589). What counts is always read; the choice
+	 * offers only models whose price an administrator confirmed, so that a video never starts on a
+	 * price nobody knows. The model of a sandbox only starts the render and changes nothing about the
+	 * look of the video, so it is folded away under "Advanced" (point 3).
+	 */
+	function WayModel( { way, card, note, save } ) {
+		const [ model, setModel ] = useState( card.chosen.model );
+		const [ size, setSize ] = useState( card.chosen.size );
+		const [ busy, setBusy ] = useState( false );
+		const options = card.options || [];
+		const picked = options.filter( ( one ) => one.id === model )[ 0 ];
+		const sizes = ( picked && picked.sizes ) || [];
+		const dirty = model !== card.chosen.model || size !== card.chosen.size;
+		const agent = 'agent' === card.kind;
+		// OpenHands names its models, a sandbox takes a name written by hand.
+		const listed = 'openhands' === way && options.length > 0;
+
+		// The answer carries the cards of all ways, not the choice of this one; the old reading of
+		// answer.chosen left the field dirty, and a second click took the saved choice back.
+		const submit = async ( next ) => {
+			setBusy( true );
+			const answer = await save( way, next );
+			setBusy( false );
+			const saved = answer && answer.models ? answer.models[ way ] : null;
+			if ( saved ) {
+				setModel( saved.chosen.model );
+				setSize( saved.chosen.size );
+			}
+		};
+
+		const choose = ( value ) => {
+			setModel( value );
+			setSize( '' );
+		};
+
+		const field = listed
+			? el(
+					'p',
+					{ className: 'anh-red-way-model-field' },
+					el(
+						'label',
+						null,
+						__( 'Model', 'autonewshost' ),
+						el(
+							'select',
+							{ value: model, disabled: busy, onChange: ( event ) => choose( event.target.value ) },
+							el( 'option', { value: '' }, __( 'As under "Connections"', 'autonewshost' ) ),
+							options.map( ( one ) =>
+								el( 'option', { key: one.id, value: one.id, disabled: ! one.ok }, one.ok ? one.label : one.label + ' · ' + one.reason )
+							)
+						)
+					)
+			  )
+			: el( TextControl, {
+					label: __( 'Model', 'autonewshost' ),
+					value: model,
+					disabled: busy,
+					onChange: setModel,
+					help: __( 'As the provider writes it. Empty means: as the website.', 'autonewshost' ),
+			  } );
+
+		const videoField = el(
+			Fragment,
+			null,
+			el(
+				'p',
+				{ className: 'anh-red-way-model-field' },
+				el(
+					'label',
+					null,
+					__( 'Model', 'autonewshost' ),
+					el(
+						'select',
+						{ value: model, disabled: busy, onChange: ( event ) => choose( event.target.value ) },
+						el( 'option', { value: '' }, __( 'As the website\'s', 'autonewshost' ) ),
+						options.map( ( one ) =>
+							el( 'option', { key: one.id, value: one.id, disabled: ! one.ok }, one.ok ? modelText( one ) : one.label + ' · ' + one.reason )
+						)
+					)
+				)
+			),
+			1 < sizes.length &&
+				el(
+					'p',
+					{ className: 'anh-red-way-model-field' },
+					el(
+						'label',
+						null,
+						__( 'Picture size', 'autonewshost' ),
+						el(
+							'select',
+							{ value: size, disabled: busy, onChange: ( event ) => setSize( event.target.value ) },
+							el( 'option', { value: '' }, __( 'The usual size of the model', 'autonewshost' ) ),
+							sizes.map( ( one ) =>
+								el(
+									'option',
+									{ key: one.id, value: one.id, disabled: ! one.ok },
+									one.label + ( one.price ? ' · ' + one.price + ' USD/min' : ' · ' + __( 'price unknown', 'autonewshost' ) )
+								)
+							)
+						)
+					)
+				)
+		);
+
+		const actions = el(
+			'div',
+			{ className: 'anh-r-actions' },
+			el( Button, { variant: 'primary', isBusy: busy, disabled: ! dirty, onClick: () => submit( model ? { model, size } : null ) }, __( 'Save the model of this way', 'autonewshost' ) ),
+			dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) )
+		);
+
+		return el(
+			'div',
+			{ className: 'anh-red-way-model' },
+			el(
+				'p',
+				{ className: 'anh-red-way-model-now' },
+				sprintf(
+					/* translators: %1$s: model and picture size, %2$s: where the choice comes from. */
+					__( 'Now: %1$s (%2$s)', 'autonewshost' ),
+					card.applies.label,
+					FROM[ card.applies.from ] || card.applies.from
+				)
+			),
+			'video' === card.kind && card.estimate && el( 'p', { className: 'anh-r-sub' }, estimateText( card.estimate ) ),
+			'video' === card.kind && card.limit && el( 'p', { className: 'anh-r-sub' }, limitText( card.limit ) ),
+			card.may_edit &&
+				el(
+					Fragment,
+					null,
+					agent && 'openhands' !== way
+						? el(
+								'details',
+								{ className: 'anh-red-more' },
+								el( 'summary', null, __( 'Advanced', 'autonewshost' ) ),
+								el( 'p', { className: 'anh-r-sub' }, __( 'Starts only the render and does not change the look of the video.', 'autonewshost' ) ),
+								field,
+								actions
+						  )
+						: el( Fragment, null, agent ? field : videoField, actions )
+				),
+			! card.may_edit && el( 'p', { className: 'anh-r-sub' }, note )
+		);
+	}
+
+	/*
+	 * The models of all ways of one page: each way with a model once, with the name of the way above it.
+	 * A route replaces the whole choice, so a save sends every way that has one.
+	 */
+	function WayModels( { cards, ways, note, save } ) {
+		const withModel = ( ways || [] ).filter( ( way ) => cards && cards[ way.id ] && '' !== cards[ way.id ].kind );
+		if ( ! withModel.length ) {
+			return null;
+		}
+		return el(
+			Fragment,
+			null,
+			el( 'h3', { className: 'anh-red-way-title' }, __( 'Model and picture size', 'autonewshost' ) ),
+			el(
+				'p',
+				{ className: 'anh-r-sub' },
+				__( 'Which model a way uses and the picture size of the videos. Only models whose price an administrator confirmed are offered.', 'autonewshost' )
+			),
+			withModel.map( ( way ) =>
+				el(
+					'div',
+					{ key: way.id, className: 'anh-red-way-model-block' },
+					el( 'h4', { className: 'anh-red-way-model-name' }, way.label ),
+					el( WayModel, { way: way.id, card: cards[ way.id ], note, save } )
+				)
+			)
+		);
+	}
+
+	/* The whole choice of models as one map, with `way` set to `entry` or left out for null. */
+	function modelMap( cards, way, entry ) {
+		const map = {};
+		Object.entries( cards || {} ).forEach( ( [ id, card ] ) => {
+			if ( card.chosen && card.chosen.model ) {
+				map[ id ] = { model: card.chosen.model, size: card.chosen.size || '' };
+			}
+		} );
+		if ( entry && entry.model ) {
+			map[ way ] = { model: entry.model, size: entry.size || '' };
+		} else {
+			delete map[ way ];
+		}
+		return map;
+	}
+
 	/*
 	 * One show as an accordion: its name and what applies to it are always read, the choice opens with a
 	 * click or with the keyboard, which `details` and `summary` do themselves. A link from the show
@@ -294,6 +532,19 @@
 	function Choices( { data, member, onSaved } ) {
 		const action = useAction();
 		const [ chosen, setChosen ] = useState( data.chosen );
+		const [ models, setModels ] = useState( data.models || {} );
+
+		// The models of the ways, per way one (issue #589); a route takes the whole choice.
+		const saveModel = async ( way, entry ) => {
+			let answer = null;
+			await action.run( async () => {
+				answer = await wp.apiFetch( { path: BASE + member + '/wege/modelle', method: 'POST', data: { models: modelMap( models, way, entry ) } } );
+				setModels( answer.models );
+				onSaved( answer );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+			return answer;
+		};
 		const dirty = chosen.join( '|' ) !== data.chosen.join( '|' );
 
 		// An empty list removes the own choice, so the page "Connections" counts again (issue #588).
@@ -325,7 +576,13 @@
 					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
 					0 < chosen.length && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'Back to the website\'s choice', 'autonewshost' ) )
 				),
-			! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) )
+			! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) ),
+			el( WayModels, {
+				cards: models,
+				ways: data.ways,
+				note: __( 'It can be changed by those who manage staff.', 'autonewshost' ),
+				save: saveModel,
+			} )
 		);
 	}
 
@@ -359,6 +616,18 @@
 	function ShowWays( { show, ways, onSaved } ) {
 		const action = useAction();
 		const [ chosen, setChosen ] = useState( show.chosen );
+		const [ models, setModels ] = useState( show.models || {} );
+
+		// The models of the ways, per way one (issue #589); a route takes the whole choice.
+		const saveModel = async ( way, entry ) => {
+			let answer = null;
+			await action.run( async () => {
+				answer = await wp.apiFetch( { path: '/autonewshost/v1/sendungen/' + show.id + '/modelle', method: 'POST', data: { models: modelMap( models, way, entry ) } } );
+				setModels( answer.models );
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+			return answer;
+		};
 		const dirty = chosen.join( '|' ) !== show.chosen.join( '|' );
 
 		// The route of the show asks for the right to manage shows; an empty list takes the choice back.
@@ -391,7 +660,13 @@
 					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) ),
 					0 < chosen.length && el( Button, { variant: 'secondary', disabled: action.busy, onClick: () => setChosen( [] ) }, __( 'As the default', 'autonewshost' ) )
 				),
-			! show.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage the shows.', 'autonewshost' ) )
+			! show.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage the shows.', 'autonewshost' ) ),
+			el( WayModels, {
+				cards: models,
+				ways,
+				note: __( 'It can be changed by those who manage the shows.', 'autonewshost' ),
+				save: saveModel,
+			} )
 		);
 	}
 

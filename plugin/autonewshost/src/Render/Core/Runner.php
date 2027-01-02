@@ -298,6 +298,8 @@ final class Runner {
 			array(
 				'status'        => State::RUNNING,
 				'renderer'      => $renderer->id(),
+				// The models of this order, so that the episode can name them (issue #589, point 8).
+				'models'        => $prepare->models,
 				'submitted_at'  => $now,
 				'waiting_since' => 0,
 				'token_hash'    => $secret ? hash( 'sha256', $secret ) : '',

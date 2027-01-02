@@ -69,10 +69,32 @@ trait OpenHandsJobs {
 	 * @throws AiException On failure.
 	 */
 	public function job_start( string $sandbox_id, string $text, string $slot = OpenHands::SLOT_VIDEO ): string {
-		$conversation_id = $this->ensure_conversation( $sandbox_id, $slot );
+		$conversation_id = $this->job_conversation( $sandbox_id, $slot );
 		$this->send( $conversation_id, $text, $slot );
 		$this->count_task( $slot );
 		return $conversation_id;
+	}
+
+	/**
+	 * The conversation a job of this task starts in: one that runs with another model is exchanged
+	 * first, so that the chosen model of the way is the one that starts the render (#589, point 3).
+	 * That holds both ways: a job with a choice leaves the conversation of the connection behind, and a
+	 * job without a choice leaves the one of a former choice, which would otherwise keep counting with
+	 * that model. Video jobs run one after another (Api\Jobs::busy), so the conversation is idle here;
+	 * the old one is deleted once the new one runs. Without any choice nothing differs, so nothing is
+	 * exchanged.
+	 *
+	 * @param string $sandbox_id Sandbox.
+	 * @param string $slot       Slot.
+	 * @return string Conversation id.
+	 * @throws AiException On failure.
+	 */
+	private function job_conversation( string $sandbox_id, string $slot ): string {
+		$record = $this->conversation_record( $slot );
+		if ( null !== $record && (string) ( $record['model'] ?? '' ) !== $this->slot_model( $slot ) ) {
+			return $this->renew( $slot, $sandbox_id );
+		}
+		return $this->ensure_conversation( $sandbox_id, $slot );
 	}
 
 	/**

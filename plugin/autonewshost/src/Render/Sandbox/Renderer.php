@@ -143,6 +143,6 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 		if ( $this->driver instanceof Preparable && 0 === $this->sandbox->open( $this->driver->id() ) ) {
 			Prepare::catch_up( $this->driver );
 		}
-		return $this->sandbox->start( $this->driver, $this->tasks->build( $job, $this->driver->max_result_bytes(), $sounds ) );
+		return $this->sandbox->start( $this->driver, $this->tasks->build( $job, $this->driver->max_result_bytes(), $sounds, $this->id() ) );
 	}
 }

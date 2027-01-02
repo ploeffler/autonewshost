@@ -93,6 +93,35 @@ final class Config {
 	}
 
 	/**
+	 * Model that counts for a choice of a newsroom or a show: the chosen one, else the website's.
+	 * A chosen model that the service dropped is kept, so that the way fails with a reason instead of
+	 * quietly making the video with another model (issue #589, point 6).
+	 *
+	 * @param array{model:string,size:string} $choice Model and size of a way, empty for none.
+	 */
+	public static function model_of( array $choice ): string {
+		$chosen = (string) ( $choice['model'] ?? '' );
+		return '' !== $chosen ? $chosen : self::model();
+	}
+
+	/**
+	 * Picture size that counts for a choice: the chosen one while it belongs to this model, else the
+	 * one the page "Connections" set.
+	 *
+	 * @param array{model:string,size:string} $choice Model and size of a way, empty for none.
+	 * @param string                          $model  Model that counts.
+	 */
+	public static function size_of( array $choice, string $model ): string {
+		$size = (string) ( $choice['size'] ?? '' );
+		if ( '' === $size || (string) ( $choice['model'] ?? '' ) !== $model ) {
+			return self::size( $model );
+		}
+		$driver = self::driver();
+		$sizes  = $driver instanceof SoundDriver ? ( $driver->models()[ $model ]['sizes'] ?? array() ) : array();
+		return isset( $sizes[ $size ] ) && array_key_first( $sizes ) !== $size ? $size : '';
+	}
+
+	/**
 	 * Chosen picture size of a model, empty for the usual one (its first). Orders carry it, so
 	 * an order without a size is one of the usual size.
 	 *

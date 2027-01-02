@@ -24,6 +24,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Module;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\Renderers;
@@ -222,6 +223,26 @@ class OpenHandsTest extends WP_UnitTestCase {
 		$this->assertSame( 'audio/wav', $media['mime'] );
 		$this->assertNotSame( 0, $media['subtitles_id'] );
 		$this->assertNull( get_post( $zip ), 'The bundle must not stay in the media library.' );
+	}
+
+	public function test_the_order_carries_the_model_of_its_show_and_keeps_it(): void {
+		$e = $this->approved();
+		Models::save_show(
+			(int) $e->show_id,
+			array(
+				Renderer::ID => array( 'model' => 'qwen/qwen3-coder' ),
+			)
+		);
+		$this->runner()->run();
+
+		$this->assertSame( 'qwen/qwen3-coder', $this->server->requests[0]['model'], 'The way hands its model to the job.' );
+		$state = State::read( $e->id );
+		$this->assertSame( 'qwen/qwen3-coder', $state['models']['openhands']['model'], 'The episode keeps the model it was made with.' );
+
+		// A change of the choice after the order does not touch the running episode (issue #589, point 7).
+		Models::save_show( (int) $e->show_id, array( Renderer::ID => array( 'model' => 'qwen/qwen3-max' ) ) );
+		Models::forget();
+		$this->assertSame( 'qwen/qwen3-coder', State::read( $e->id )['models']['openhands']['model'] );
 	}
 
 	public function test_request_has_the_scripts_and_no_keys(): void {

@@ -380,14 +380,24 @@ final class OpenHandsModelsTest extends TestCase {
                 $this->assertCount( 2, $this->bodies, 'only the two starts of the model change' );
         }
 
-        public function test_video_keeps_the_model_of_the_connection(): void {
+        public function test_video_takes_the_model_of_its_task(): void {
                 $this->answers['conv-2'] = array( '{"ok":true}' );
 
                 $this->provider()->for_slot( OpenHands::SLOT_VIDEO )->with_model( 'openhands/paid-b' )->complete( 'system', 'Video', array( 'type' => 'object' ) );
 
                 $started = $this->started();
                 $this->assertArrayHasKey( 'Sender:Video', $started );
-                $this->assertSame( 'openhands/free-a', $started['Sender:Video']['llm_model'] );
+                $this->assertSame( 'openhands/paid-b', $started['Sender:Video']['llm_model'], 'The way hands its model to the conversation "Video" (#589, point 3).' );
+                $this->assertSame( 'openhands/paid-b', OpenHands::conversations()['Sender']['video']['model'] );
+        }
+
+        public function test_video_without_a_model_of_its_own_keeps_the_model_of_the_connection(): void {
+                $this->answers['conv-2'] = array( '{"ok":true}' );
+
+                $this->provider()->for_slot( OpenHands::SLOT_VIDEO )->complete( 'system', 'Video', array( 'type' => 'object' ) );
+
+                $started = $this->started();
+                $this->assertSame( 'openhands/free-a', $started['Sender:Video']['llm_model'], 'Empty means: the model of the connection, as before.' );
         }
 
         public function test_a_waiting_task_is_not_interrupted_by_another_model(): void {

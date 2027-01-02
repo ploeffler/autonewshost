@@ -59,7 +59,10 @@ final class Pieces {
 	 * @throws RenderException If this service cannot make the episode.
 	 */
 	public static function of( RenderJob $job, SoundDriver $driver, Host $host, Process $process ): array {
-		$model  = $driver->models()[ Config::model() ] ?? null;
+		// The model this episode keeps, so that a change of the choice never touches a running one.
+		$choice = $job->model( AvatarRenderer::ID );
+		$picked = Config::model_of( $choice );
+		$model  = $driver->models()[ $picked ] ?? null;
 		$starts = StartPictures::images( $job );
 		$people = self::people( $job, $driver, $host, $process, null !== $starts );
 		if ( ! $model ) {
@@ -92,12 +95,12 @@ final class Pieces {
 				$order = array(
 					'sentences' => $sentences,
 					'language'  => $job->language,
-					'model'     => Config::model(),
+					'model'     => $picked,
 					'title'     => $job->title,
 					'overlay'   => (string) ( $job->disclosure['overlay'] ?? '' ),
 					'person'    => $person['id'],
 				) + array_diff_key( $person, array( 'id' => 0 ) );
-				$size  = Config::size( Config::model() );
+				$size  = Config::size_of( $choice, $picked );
 				$order = $order + ( '' === $size ? array() : array( 'size' => $size ) );
 				$clip  = Clip::create( $order + ( $both ? array() : Figure::for_clip( $model, $person['id'], $person['picture'] ) ) );
 				if ( $both ) {

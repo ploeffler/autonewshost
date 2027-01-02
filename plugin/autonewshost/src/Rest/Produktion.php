@@ -13,6 +13,7 @@ use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\StaffMember;
 use Autonewshost\Render\Avatar\AvatarRenderer;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Ways;
@@ -20,6 +21,7 @@ use Autonewshost\Render\Local\LocalRenderer;
 use Autonewshost\Render\OpenHands\Renderer as OpenHandsRenderer;
 use Autonewshost\Roles\Capabilities;
 use Autonewshost\Roles\Matrix;
+use Autonewshost\Show\Readiness;
 use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,6 +43,8 @@ final class Produktion extends Controller {
 		return array(
 			array( 'GET', $ways, Capabilities::VIEW, 'show' ),
 			array( 'POST', $ways, Capabilities::MANAGE_STAFF, 'save' ),
+			array( 'POST', $ways . '/modelle', Capabilities::MANAGE_STAFF, 'save_models' ),
+			array( 'POST', '/sendungen/(?P<id>\d+)/modelle', Capabilities::MANAGE_SHOWS, 'save_show_models' ),
 		);
 	}
 
@@ -81,6 +85,110 @@ final class Produktion extends Controller {
 	}
 
 	/**
+	 * Stores the model and the picture size that a newsroom uses for its ways (issue #589).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from show().
+	 */
+	public static function save_models( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member( $actor, $request, Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		$input = self::input( $request );
+		if ( ! isset( $input['models'] ) || ! is_array( $input['models'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'The field "models" must name a model for each way.', 'autonewshost' ) ) );
+		}
+		$saved = Models::save_newsroom( $member->newsroom_id, $input['models'] );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log( $actor, 'newsroom', $member->newsroom_id, 'production_models', array( 'models' => Models::of_newsroom( $member->newsroom_id ) ) );
+		return self::data( $actor, $member );
+	}
+
+	/**
+	 * Stores the model and the picture size that one show uses instead of its newsroom's.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error The state of this show, as in the list.
+	 */
+	public static function save_show_models( Actor $actor, \WP_REST_Request $request ) {
+		$id   = (int) $request->get_param( 'id' );
+		$show = Template::get( $id );
+		if ( ! $show ) {
+			return self::missing();
+		}
+		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_SHOWS, (int) $show['newsroom_id'] );
+		if ( $denied ) {
+			return $denied;
+		}
+		$input = self::input( $request );
+		if ( ! isset( $input['models'] ) || ! is_array( $input['models'] ) ) {
+			return NewsroomGuard::invalid( array( __( 'The field "models" must name a model for each way.', 'autonewshost' ) ) );
+		}
+		$saved = Models::save_show( $id, $input['models'] );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log( $actor, 'show', $id, 'production_models', array( 'models' => Models::of_show( $id ) ) );
+		return array(
+			'id'        => $id,
+			'chosen'    => Models::of_show( $id ),
+			'effective' => Models::chosen( $show ),
+			'models'    => self::models( $actor, self::way_list( $id ), (int) $show['newsroom_id'], $id ),
+		);
+	}
+
+	/**
+	 * The model block of every way of a context: what it uses now, where that comes from and, for
+	 * the avatar service, every model with its price (issue #589, points 2, 3 and 6).
+	 *
+	 * @param Actor                          $actor    Who asks.
+	 * @param array<int,array<string,mixed>> $ways     Ways as the page shows them.
+	 * @param int                            $newsroom Newsroom id.
+	 * @param int                            $show     Show id, 0 for the newsroom itself.
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function models( Actor $actor, array $ways, int $newsroom, int $show ): array {
+		$template = $show > 0 ? Template::get( $show ) : array();
+		$chosen   = $show > 0 ? Models::of_show( $show ) : Models::of_newsroom( $newsroom );
+		$may      = Matrix::allowed( $actor, $show > 0 ? Capabilities::MANAGE_SHOWS : Capabilities::MANAGE_STAFF, $newsroom );
+		$cards    = array();
+		foreach ( $ways as $way ) {
+			$id      = (string) $way['id'];
+			$own     = $chosen[ $id ] ?? array();
+			$applies = '' !== (string) ( $own['model'] ?? '' )
+				? $own
+				: ( $show > 0 ? Models::for_show( $template, $id ) : Models::for_newsroom( $newsroom, $id ) );
+			$from    = '' !== (string) ( $applies['model'] ?? '' ) ? ( $own ? 'own' : 'newsroom' ) : 'website';
+			$card    = Models::card( $id, $own, $applies, $from, $may, $newsroom );
+			if ( Models::VIDEO === ( $card['kind'] ?? '' ) && $show > 0 ) {
+				$card['estimate'] = Readiness::costs( $template, $applies );
+			}
+			$cards[ $id ] = $card;
+		}
+		return $cards;
+	}
+
+	/**
+	 * The ways of a show, as the list shows them.
+	 *
+	 * @param int $show Show id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function way_list( int $show ): array {
+		$show = Template::get( $show );
+		$ways = array();
+		foreach ( self::order( Ways::chosen( $show ) ) as $renderer ) {
+			$ways[] = array( 'id' => $renderer->id() );
+		}
+		return $ways;
+	}
+
+	/**
 	 * The list, the choice and what the actor may do with it.
 	 *
 	 * @param Actor       $actor  Who asks.
@@ -98,6 +206,7 @@ final class Produktion extends Controller {
 			'newsroom' => $newsroom,
 			'chosen'   => $chosen,
 			'ways'     => $ways,
+			'models'   => self::models( $actor, $ways, $newsroom, 0 ),
 			'hint'     => Ways::hint( $newsroom ),
 			'shows'    => self::show_list( $actor, $newsroom ),
 			'can'      => array(
@@ -131,6 +240,7 @@ final class Produktion extends Controller {
 				'active'    => (bool) ( $show['active'] ?? false ),
 				'chosen'    => Ways::of_show( $id ),
 				'effective' => Ways::chosen( $show ),
+				'models'    => self::models( $actor, self::way_list( $id ), $newsroom, $id ),
 				'hint'      => Ways::hint( $newsroom, $id ),
 				'can'       => array(
 					'edit' => $may_edit,
