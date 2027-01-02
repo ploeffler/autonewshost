@@ -1,6 +1,6 @@
 # Feinplanung 1.7
 
-**Stand:** 02.01.2027, **nur Planung**. Bau, Merge und Release sind nicht freigegeben. Auftrag Peter, 02.01.2027: „bis zu v1.7 feinplanen lassen. auf möglichst kleine schnitte achten“.
+**Stand:** 02.01.2027, **wird gebaut**. Entscheidung Peter, 02.01.2027: „mergen / v1.6.8 als zwischenrelease herausbringen, danach gleich weitermachen bis 1.7 / automerge bis zum ziel / v1.7 dann auch veröffentlichen“. Bau, Automerge und die Releases v1.6.8 und v1.7 sind damit freigegeben ([Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6). Bezahlte Läufe und Löschen sind nicht freigegeben.
 
 Grundlage: `main` mit v1.6.7 (`a957363`). Der Code wurde nur gelesen, nichts ausprobiert. Dateinamen neuer Teile sind Vorschläge und werden vor jeder Welle erneut geprüft. Pfade ohne Zusatz sind relativ zu `plugin/autonewshost/`.
 
@@ -194,7 +194,7 @@ Eine Welle beginnt, wenn die vorige gemergt ist; höchstens fünf Coder und der 
 | 68 | X-2, X-3, X-4, X-5 |
 | 69 | R-A |
 
-Das sind 73 Zeilen. **Nach Welle 52 lässt sich ein Fehlerrelease 1.6.8** mit den vier Fehlern einschieben, wenn Peter das will.
+Das sind 73 Zeilen. **Nach Welle 52 kommt das Zwischenrelease 1.6.8** mit den vier Fehlern (Entscheidung Peter, 02.01.2027): eine Zeile R-B setzt die Version, ihr Merge ist nach grüner Vollprobe die Veröffentlichung. Welle 53 wartet darauf nicht.
 
 ## 5. Ablauf und Grenzen
 
@@ -202,7 +202,7 @@ Das sind 73 Zeilen. **Nach Welle 52 lässt sich ein Fehlerrelease 1.6.8** mit de
 - **Engpass:** höchstens 20 Sandbox-Starts und 30 Läufe am Tag (Arbeitsregeln, Abschnitt 1). 73 Zeilen brauchen damit mindestens vier Tage, mit Nachbesserungen mehr.
 - **Gegenlesen** durch den Codeboss: alle Zeilen mit Rechten, Kosten, Bestellungen, Uploads oder Freigaben (F-3, M-1, T-2 bis T-4, D-3, D-5, G-3 bis G-5, H-3, H-7, B-3, C-4, C-6).
 - **Je Zeile ein eigenes Issue**, angelegt vom Codeboss, wenn die Welle fällig ist, mit Dateiliste und Abnahmepunkten aus dem Sammelissue.
-- **Merge und Release:** Es gibt keine Dauerfreigabe.
+- **Merge und Release:** Dauerfreigabe bis v1.7 ([Arbeitsregeln](../arbeitsregeln.md), Abschnitt 6).
 
 ## 6. Was Peter vor dem jeweiligen Schritt entscheidet
 
@@ -210,8 +210,8 @@ Jede Frage kommt einzeln, wenn sie fällig ist.
 
 | Wann | Entscheidung | Vorschlag |
 |---|---|---|
-| vor Welle 52 | Bau freigeben, mit oder ohne Automerge und Release | – |
-| vor Welle 52 | Fehlerrelease 1.6.8 nach Welle 52? | ja |
+| vor Welle 52 | Bau freigeben, mit oder ohne Automerge und Release | entschieden: ja, mit beidem |
+| vor Welle 52 | Fehlerrelease 1.6.8 nach Welle 52? | entschieden: ja |
 | vor Welle 52 | Wellen beibehalten oder jede Zeile starten, sobald ihre Vorgänger gemergt sind | laufend starten, weil kleine Zeilen sonst oft warten |
 | vor Welle 56 | Kennung ohne Einstellung: keine oder weiter das Autonewshost-Logo | Logo wie heute |
 | vor Welle 58 | Bestehen „Intro“ und „Outro“ am Studio weiter, neben #109 bis #111 | bestehen lassen |
