@@ -2085,6 +2085,7 @@ audio.anh-s-media { background: none; }
 		const states = {
 			new: __( 'being made', 'autonewshost' ),
 			review: __( 'ready to be looked at', 'autonewshost' ),
+			refused: __( 'not taken', 'autonewshost' ),
 			taken: __( 'taken', 'autonewshost' ),
 			failed: __( 'failed', 'autonewshost' ),
 		};

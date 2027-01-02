@@ -78,6 +78,22 @@ final class Batch {
 	private const FAILED = 'failed';
 
 	/**
+	 * A person has not taken it; the next attempt drops it and orders a new one.
+	 */
+	private const REFUSED = 'refused';
+
+	/**
+	 * Seconds until the episode asks again while the image service is making a picture.
+	 */
+	private const POLL = 60;
+
+	/**
+	 * Seconds until the episode asks again while a person has to look at a picture. Taking one wakes the
+	 * episode at once, so this only keeps the episode alive.
+	 */
+	private const LOOK = 300;
+
+	/**
 	 * State of an episode.
 	 *
 	 * @param int $episode Episode.
@@ -150,8 +166,12 @@ final class Batch {
 		if ( ! $open ) {
 			return $state;
 		}
-		if ( self::has( $state, $open, self::NEW ) || self::has( $state, $open, self::REVIEW ) ) {
-			throw new RenderLimit( self::WAITS . ': ' . implode( ', ', self::names( $open ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; the runner cleans it.
+		if ( self::has( $state, $open, self::NEW ) ) {
+			// The image service is making it, so the episode asks again soon instead of sleeping through it.
+			throw new RenderLimit( self::WAITS . ': ' . implode( ', ', self::names( $open ) ), self::POLL ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; the runner cleans it.
+		}
+		if ( self::has( $state, $open, self::REVIEW ) ) {
+			throw new RenderLimit( self::WAITS . ': ' . implode( ', ', self::names( $open ) ), self::LOOK ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; the runner cleans it.
 		}
 		return self::order( $episode, $show, $open, $state );
 	}
@@ -212,8 +232,10 @@ final class Batch {
 	 * @return array<string,mixed>
 	 */
 	public static function describe( int $episode, array $show ): array {
-		$id      = (int) $show['id'];
-		$state   = self::state( $episode );
+		$id = (int) $show['id'];
+		// What fal answered by now, so that a made picture is on the page as soon as it is there, and not
+		// only once the waiting episode asks again.
+		$state   = self::polled( $episode, self::state( $episode ) );
 		$parts   = array();
 		$waiting = false;
 		foreach ( $state['keys'] as $key => $order ) {
@@ -263,6 +285,9 @@ final class Batch {
 			return NewsroomGuard::invalid( array( __( 'This picture is not there any more. Load the page again.', 'autonewshost' ) ) );
 		}
 		if ( ! $take ) {
+			$state['keys'][ $key ]['state'] = self::REFUSED;
+			$state['at']                    = time();
+			self::keep( $episode, $state );
 			return self::refuse( $actor, $episode, $show, __( 'A picture was not taken, so this episode keeps the fixed start pictures.', 'autonewshost' ) );
 		}
 		$state['keys'][ $key ]['state'] = self::TAKEN;
@@ -270,6 +295,7 @@ final class Batch {
 		$state['at']                    = time();
 		self::keep( $episode, $state );
 		self::remember( (int) $show['id'], self::slot( $show, $key, $state['outfit']['id'] ), $image );
+		Production::wake( (int) $show['id'], $episode );
 		NewsroomGuard::log(
 			$actor,
 			'episode',
@@ -298,7 +324,7 @@ final class Batch {
 		}
 		$state = self::state( $episode );
 		foreach ( $state['keys'] as $key => $order ) {
-			if ( self::FAILED === ( $order['state'] ?? '' ) ) {
+			if ( in_array( $order['state'] ?? '', array( self::FAILED, self::REFUSED ), true ) ) {
 				// Every attempt of one picture has its own number, so an old order is never paid twice.
 				$state['tries'][ $key ] = (int) ( $state['tries'][ $key ] ?? 0 ) + 1;
 				unset( $state['keys'][ $key ] );
@@ -308,6 +334,7 @@ final class Batch {
 		$state['at']       = time();
 		self::keep( $episode, $state );
 		NewsroomGuard::log( $actor, 'episode', $episode, 'start_pictures_again', array() );
+		Production::wake( (int) $show['id'], $episode );
 		return true;
 	}
 
@@ -366,11 +393,21 @@ final class Batch {
 	}
 
 	/**
-	 * What the own pictures of a show cost this month, as far as they were ordered.
+	 * What the start pictures of a show cost this month in US dollars: the own pictures of its episodes
+	 * and its fixed pictures, because one monthly limit of the show covers both.
 	 *
 	 * @param int $show Show.
 	 */
 	public static function spent( int $show ): float {
+		return self::spent_own( $show ) + Pictures::spent( Pictures::all( $show ) );
+	}
+
+	/**
+	 * What the own pictures of the episodes of a show cost this month, as far as they were ordered.
+	 *
+	 * @param int $show Show.
+	 */
+	public static function spent_own( int $show ): float {
 		$stored = $show > 0 ? get_option( self::MONTH . $show ) : array();
 		$stored = is_array( $stored ) ? $stored : array();
 		return (string) ( $stored['month'] ?? '' ) === gmdate( 'Y-m' ) ? (float) ( $stored['usd'] ?? 0.0 ) : 0.0;
@@ -465,7 +502,7 @@ final class Batch {
 	private static function polled( int $episode, array $state ): array {
 		$changed = false;
 		foreach ( $state['keys'] as $key => $order ) {
-			if ( in_array( $order['state'] ?? '', array( self::TAKEN, self::FAILED, self::REVIEW ), true ) ) {
+			if ( in_array( $order['state'] ?? '', array( self::TAKEN, self::FAILED, self::REVIEW, self::REFUSED ), true ) ) {
 				continue;
 			}
 			$job = ImageMaker::poll( (string) ( $order['id'] ?? '' ) );
@@ -551,7 +588,6 @@ final class Batch {
 				$requests[ $key ]['style']
 			);
 			if ( is_wp_error( $job ) ) {
-				self::keep( $id, $state );
 				return self::stop( $id, $state, $job->get_error_message() );
 			}
 			$state['keys'][ $key ] = array(
@@ -561,11 +597,11 @@ final class Batch {
 				'state' => self::NEW,
 			);
 			$state['usd']         += (float) $price['each'][ $key ];
+			// fal has it, so it is paid even if the next order of this run fails.
+			self::keep( $id, $state );
+			self::spend( (int) $show['id'], (float) $price['each'][ $key ] );
 		}
-		$state['at'] = time();
-		self::keep( $id, $state );
-		self::spend( (int) $show['id'], (float) $price['usd'] );
-		throw new RenderLimit( self::WAITS . ': ' . implode( ', ', self::names( $keys ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; the runner cleans it.
+		throw new RenderLimit( self::WAITS . ': ' . implode( ', ', self::names( $keys ) ), self::POLL ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; the runner cleans it.
 	}
 
 	/**
@@ -757,7 +793,7 @@ final class Batch {
 			'state'  => $taken > 0 ? self::TAKEN : (string) ( $order['state'] ?? '' ),
 			'usd'    => (float) ( $order['usd'] ?? 0.0 ),
 			'error'  => (string) ( $order['error'] ?? '' ),
-			'image'  => $taken > 0 || self::REVIEW === ( $order['state'] ?? '' ) ? self::preview( $image ) : null,
+			'image'  => $taken > 0 || in_array( $order['state'] ?? '', array( self::REVIEW, self::REFUSED ), true ) ? self::preview( $image ) : null,
 		);
 	}
 

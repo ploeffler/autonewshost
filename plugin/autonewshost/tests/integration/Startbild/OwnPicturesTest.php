@@ -8,12 +8,16 @@
 
 use Autonewshost\Anchor\Wardrobe;
 use Autonewshost\Approval\Episode;
+use Autonewshost\Data\Jobs;
+use Autonewshost\Data\Schema;
 use Autonewshost\Fal\ImageMaker;
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\RenderLimit;
 use Autonewshost\Show\Template;
 use Autonewshost\Startbild\Batch;
 use Autonewshost\Startbild\Needs;
+use Autonewshost\Startbild\Pictures;
 use Autonewshost\Startbild\Settings;
 
 require_once __DIR__ . '/StartbilderCase.php';
@@ -106,6 +110,25 @@ class OwnPicturesTest extends StartbilderCase {
 	/** The name of the picture of the one person in a scene. */
 	private function key( string $scene ): string {
 		return Needs::key( $this->ids['member'], $scene, Settings::LANDSCAPE );
+	}
+
+	/**
+	 * Money the fixed pictures of the show already cost this month, as the start pictures page notes it.
+	 *
+	 * @param float  $usd    Amount in US dollars.
+	 * @param string $number Order number.
+	 */
+	private function fixed( float $usd, string $number = '11111111-2222-4333-8444-555555555555' ): void {
+		Pictures::change(
+			$this->ids['show'],
+			static function ( array $all ) use ( $usd, $number ): array {
+				$all['spent'][ $number ] = array(
+					'at'  => time(),
+					'usd' => $usd,
+				);
+				return $all;
+			}
+		);
 	}
 
 	/** Orders that reached the paid queue of fal; nothing else of this step costs money. */
@@ -311,5 +334,140 @@ class OwnPicturesTest extends StartbilderCase {
 		$state = $this->step( $this->ids['episode'], $this->segments( 'desk' ) );
 		$this->assertSame( 0, $this->paid() );
 		$this->assertStringContainsString( 'wardrobe', $state['fallback'], 'The reason names the wardrobe.' );
+	}
+
+
+	public function test_the_monthly_limit_counts_the_fixed_and_the_own_pictures_together(): void {
+		$this->on( 1.0, 5.0 );
+		$this->fixed( 0.04 );
+		$this->assertEqualsWithDelta( 0.04, Batch::spent( $this->ids['show'] ), 1e-9, 'What the fixed pictures cost counts.' );
+		$this->assertEqualsWithDelta( 0.04, $this->ask( 'GET', '/startbilder/{show}' )['settings']['spent'], 1e-9, 'The page shows both.' );
+
+		$this->step( $this->ids['episode'], $this->segments( 'desk' ) );
+		$this->assertEqualsWithDelta( 0.04, Batch::spent_own( $this->ids['show'] ), 1e-9 );
+		$this->assertEqualsWithDelta( 0.08, Batch::spent( $this->ids['show'] ), 1e-9, 'One limit, both kinds of pictures.' );
+		$this->assertEqualsWithDelta( 0.08, $this->ask( 'GET', '/startbilder/{show}' )['settings']['spent'], 1e-9 );
+	}
+
+	public function test_a_monthly_limit_the_fixed_pictures_already_use_keeps_the_fixed_pictures(): void {
+		$this->on( 1.0, 0.06 );
+		$this->fixed( 0.04 );
+		$state = $this->step( $this->ids['episode'], $this->segments( 'desk' ) );
+		$this->assertSame( 0, $this->paid(), 'Nothing is ordered.' );
+		$this->assertStringContainsString( 'monthly limit', $state['fallback'], 'The reason names the monthly limit.' );
+		$this->assertSame( array(), $state['keys'] );
+		$this->assertEqualsWithDelta( 0.04, Batch::spent( $this->ids['show'] ), 1e-9, 'Only the fixed picture counts.' );
+	}
+
+	public function test_a_failed_second_order_leaves_the_first_one_noted(): void {
+		$this->studio(
+			array(
+				'desk'   => $this->ids['room'],
+				'screen' => $this->ids['room'],
+			)
+		);
+		$this->on( 1.0, 5.0 );
+		// fal tells a higher price for the second picture than the one on the list, so that order is
+		// refused. The first picture is already with fal and stays paid.
+		$prices                            = 0;
+		$this->answers['pricing/estimate'] = function () use ( &$prices ): array {
+			++$prices;
+			return array(
+				200,
+				array(
+					'status'     => 'complete',
+					'currency'   => 'USD',
+					'cost_total' => $prices > 2 ? '0.900000000' : '0.040000000',
+				),
+			);
+		};
+		$state                             = $this->step( $this->ids['episode'], $this->segments( 'desk', 'screen' ) );
+		$this->assertCount( 1, $state['keys'], 'Only the picture fal took is in the state.' );
+		$this->assertSame( 'new', $state['keys'][ $this->key( 'desk' ) ]['state'] );
+		$this->assertStringContainsString( 'price has changed', $state['fallback'], 'The episode keeps the fixed start pictures.' );
+		$this->assertEqualsWithDelta( 0.04, $state['usd'], 1e-9, 'The picture that was ordered is paid.' );
+		$this->assertEqualsWithDelta( 0.04, Batch::spent_own( $this->ids['show'] ), 1e-9, 'It is noted as spent, so the limit sees it.' );
+	}
+
+	public function test_taking_a_picture_wakes_the_waiting_episode(): void {
+		$this->on();
+		$segments = $this->segments( 'desk' );
+		$key      = $this->key( 'desk' );
+		$state    = $this->step( $this->ids['episode'], $segments );
+		$this->work( (string) $state['keys'][ $key ]['id'] );
+		$ready = $this->step( $this->ids['episode'], $segments );
+		$image = (int) $ready['keys'][ $key ]['image'];
+
+		$job = Jobs::enqueue(
+			Queue::JOB,
+			array(),
+			array(
+				'episode_id'   => $this->ids['episode'],
+				'available_at' => time() + 900,
+			)
+		);
+		$GLOBALS['wpdb']->update( Schema::table( 'jobs' ), array( 'error' => Batch::WAITS . ': Ada (desk)' ), array( 'id' => $job ) ); // phpcs:ignore WordPress.DB
+		$this->assertGreaterThan( time() + 600, Jobs::get( $job )['available_at'], 'The episode waits for the person.' );
+
+		$this->ask(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'take',
+				'image'  => $image,
+			)
+		);
+		$this->assertLessThanOrEqual( time(), Jobs::get( $job )['available_at'], 'Taking a picture wakes the episode.' );
+	}
+
+	public function test_a_refused_picture_is_dropped_and_ordered_again(): void {
+		$this->on();
+		$segments = $this->segments( 'desk' );
+		$key      = $this->key( 'desk' );
+		$state    = $this->step( $this->ids['episode'], $segments );
+		$first    = (string) $state['keys'][ $key ]['id'];
+		$this->work( $first );
+		$ready = $this->step( $this->ids['episode'], $segments );
+
+		$this->ask(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'drop',
+				'image'  => (int) $ready['keys'][ $key ]['image'],
+			)
+		);
+		$this->assertSame( 'refused', Batch::state( $this->ids['episode'] )['keys'][ $key ]['state'], 'The picture that was not taken is named as such.' );
+
+		$this->ask( 'POST', '/startbilder/folgen/{episode}/nochmal', array() );
+		$again = $this->step( $this->ids['episode'], $segments );
+		$this->assertSame( 'new', $again['keys'][ $key ]['state'], 'Trying again orders a new picture, it does not leave the old one waiting.' );
+		$this->assertNotSame( $first, (string) $again['keys'][ $key ]['id'], 'The new attempt has its own number.' );
+
+		$this->work( (string) $again['keys'][ $key ]['id'] );
+		$second = $this->step( $this->ids['episode'], $segments );
+		$this->assertSame( 'review', $second['keys'][ $key ]['state'], 'The new picture waits for a person.' );
+		$this->assertSame( 2, $this->paid(), 'The refused picture and the new one reached fal.' );
+	}
+
+	public function test_the_limit_of_one_episode_holds_after_a_refused_picture(): void {
+		$this->on( 0.05, 5.0 );
+		$segments = $this->segments( 'desk' );
+		$key      = $this->key( 'desk' );
+		$state    = $this->step( $this->ids['episode'], $segments );
+		$this->work( (string) $state['keys'][ $key ]['id'] );
+		$ready = $this->step( $this->ids['episode'], $segments );
+		$this->ask(
+			'POST',
+			'/startbilder/folgen/{episode}/bilder/' . $key,
+			array(
+				'action' => 'drop',
+				'image'  => (int) $ready['keys'][ $key ]['image'],
+			)
+		);
+		$this->ask( 'POST', '/startbilder/folgen/{episode}/nochmal', array() );
+		$again = $this->step( $this->ids['episode'], $segments );
+		$this->assertSame( 1, $this->paid(), 'A new picture above the limit of the episode is not ordered.' );
+		$this->assertStringContainsString( 'cost more than', $again['fallback'], 'The reason names the limit of the episode.' );
 	}
 }

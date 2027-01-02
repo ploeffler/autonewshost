@@ -72,7 +72,7 @@ final class Actions {
 		return array(
 			'id'             => $id,
 			'title'          => (string) $show['title'],
-			'settings'       => Settings::get( $id ) + array( 'spent' => Pictures::spent( $all ) ),
+			'settings'       => Settings::get( $id ) + array( 'spent' => Batch::spent_own( $id ) + Pictures::spent( $all ) ),
 			'service'        => self::suggested(),
 			'fal'            => Anchor::connected(),
 			'studio'         => array(
@@ -440,10 +440,13 @@ final class Actions {
 			return NewsroomGuard::invalid( array( __( 'The price has changed. Look at it again before you order.', 'autonewshost' ) ) );
 		}
 		$limit = Settings::get( $id )['limit'];
-		$noted = Pictures::change(
+		// The own pictures of the episodes share this limit; read before the change, which keeps the
+		// fixed pictures atomic.
+		$episodes = Batch::spent_own( $id );
+		$noted    = Pictures::change(
 			$id,
-			static function ( array $all ) use ( $numbers, $requests, $total, $limit ): ?array {
-				if ( Pictures::spent( $all ) + $total['usd'] > $limit + 1e-9 ) {
+			static function ( array $all ) use ( $numbers, $requests, $total, $limit, $episodes ): ?array {
+				if ( $episodes + Pictures::spent( $all ) + $total['usd'] > $limit + 1e-9 ) {
 					return null;
 				}
 				foreach ( $numbers as $key => $number ) {
@@ -1023,7 +1026,7 @@ final class Actions {
 	 * @param float $usd  Amount in US dollars.
 	 */
 	private static function refusal( int $show, float $usd ): string {
-		if ( Pictures::spent( Pictures::all( $show ) ) + $usd > Settings::get( $show )['limit'] + 1e-9 ) {
+		if ( Batch::spent( $show ) + $usd > Settings::get( $show )['limit'] + 1e-9 ) {
 			return __( 'The monthly limit for start pictures of this show would be exceeded.', 'autonewshost' );
 		}
 		$limits = ImageMaker::limits();

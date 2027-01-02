@@ -101,7 +101,7 @@ final class Runner {
 					$this->process( $job );
 				} catch ( RenderLimit $limit ) {
 					if ( ! $this->pass_on( $job, $limit->getMessage() ) ) {
-						$this->wait( $job, $limit->getMessage() );
+						$this->wait( $job, $limit->getMessage(), $limit->delay() );
 					}
 				} catch ( \Throwable $error ) {
 					$this->failed_attempt( $job, $error->getMessage() ? $error->getMessage() : get_class( $error ) );
@@ -574,8 +574,9 @@ final class Runner {
 	 *
 	 * @param array<string,mixed> $job    Job.
 	 * @param string              $reason Why.
+	 * @param int                 $delay  Seconds until the next attempt, 0 for the usual waiting time.
 	 */
-	private function wait( array $job, string $reason ): void {
+	private function wait( array $job, string $reason, int $delay = 0 ): void {
 		$episode_id = (int) $job['episode_id'];
 		$since      = (int) ( State::read( $episode_id )['waiting_since'] ?? 0 );
 		$breaking   = Fallback::applies( $episode_id );
@@ -593,7 +594,7 @@ final class Runner {
 				'waiting_since' => $since ? $since : time(),
 			)
 		);
-		Jobs::defer( $job['id'], $job['claim_token'], time() + self::WAIT, self::short( $reason ) );
+		Jobs::defer( $job['id'], $job['claim_token'], time() + ( $delay > 0 ? $delay : self::WAIT ), self::short( $reason ) );
 	}
 
 	/**
