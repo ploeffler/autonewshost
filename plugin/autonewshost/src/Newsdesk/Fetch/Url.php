@@ -28,7 +28,14 @@ final class Url {
 			$p     = parse_url( $url );
 			$pairs = array();
 			foreach ( explode( '&', $p['query'] ?? '' ) as $chunk ) {
-				if ( '' === $chunk || ! str_contains( $chunk, '=' ) ) {
+				if ( '' === $chunk ) {
+					continue;
+				}
+				if ( ! str_contains( $chunk, '=' ) ) {
+					// A path-like part of the query without "=" is the address itself: XenForo "?threads/titel.123/", WoltLab "?thread/123-titel/".
+					if ( str_contains( urldecode( $chunk ), '/' ) ) {
+						$pairs[] = self::plus( urldecode( $chunk ) );
+					}
 					continue;
 				}
 				[ $key, $value ] = array_map( 'urldecode', explode( '=', $chunk, 2 ) );
