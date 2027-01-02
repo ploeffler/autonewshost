@@ -3,11 +3,14 @@ name: CI
 # Prüft das WordPress-Plugin unter plugin/autonewshost/ (PHPCS, PHPUnit, WP-Testsuite),
 # die Skripte der Redaktion (Regel react-hooks/rules-of-hooks) und das Render-Skriptpaket
 # unter worker/ (pytest, Beispielauftrag).
+# Je PR laufen nur Lint, React-Hooks, Unit-Tests und worker/ (wenige Minuten). Die Vollprobe
+# (WP-Testsuite, docker/dev, Portainer-Stack) läuft auf Anruf und im Versions-PR; Bedingung: bin/vollprobe.sh.
 # Images werden nur gebaut und geprüft, nie veröffentlicht. Kein Release. Actions sind auf Commit-SHA gepinnt.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,6 +20,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Die Vollprobe wird nicht bei jedem Lauf gefahren, sondern nur, wenn bin/vollprobe.sh sie verlangt:
+  # auf Anruf (workflow_dispatch) und im Versions-PR, also bei reiner Versionsnummer ohne Tag v<Version>.
+  # Der Merge des Versions-PR ist die Veröffentlichung (docs/release.md), vorher muss sie grün sein.
+  vollprobe:
+    name: Vollprobe nötig?
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: check
+        name: Version und Tag prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "run=$(bin/vollprobe.sh)" >> "$GITHUB_OUTPUT"
+
   lint:
     name: PHPCS und Syntax
     runs-on: ubuntu-latest
@@ -75,6 +96,8 @@ jobs:
 
   integration:
     name: WP-Testsuite (PHP ${{ matrix.php }}, WP ${{ matrix.wp }})
+    needs: vollprobe
+    if: needs.vollprobe.outputs.run == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -148,6 +171,8 @@ jobs:
 
   docker-dev:
     name: Entwicklungsumgebung (docker/dev)
+    needs: vollprobe
+    if: needs.vollprobe.outputs.run == 'true'
     runs-on: ubuntu-latest
     env:
       FACTCHECKER_DIR: ${{ github.workspace }}/factchecker/plugin/cross-source-fact-check
@@ -182,6 +207,8 @@ jobs:
 
   docker-stack:
     name: Portainer-Stack (${{ matrix.mode }})
+    needs: vollprobe
+    if: needs.vollprobe.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
