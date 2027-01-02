@@ -271,7 +271,10 @@ class WritingConnectionsTest extends WP_UnitTestCase {
 			$gateway->complete( new Request( $purpose, 'x' ) ); // Of no newsroom: shared.
 			$gateway->complete( new Request( $purpose, 'x', newsroom_id: $this->home ) );
 		}
-		$this->assertEquals( array( 'shared' => 18, 'sport' => 6 ), $this->asked ); // phpcs:ignore WordPress.Arrays
+		// Je schreibender Aufgabe zwei Anfragen an die eigene Verbindung (Show und Nachrichtenraum) und
+		// zwei an die geteilte; dazu die zwölf der Prüfaufgaben oben.
+		$writing = 2 * count( Request::WRITING );
+		$this->assertEquals( array( 'shared' => 12 + $writing, 'sport' => $writing ), $this->asked ); // phpcs:ignore WordPress.Arrays
 	}
 
 	public function test_everything_shared_leaves_the_assigned_ones_out_also_as_a_reserve(): void {

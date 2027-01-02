@@ -43,7 +43,7 @@
 	}
 
 	/* One editor: name, logic, state, the shows that name it and the ways to change it. */
-	function Editor( { editor, onChanged } ) {
+	function Editor( { editor, partners, onChanged } ) {
 		const [ name, setName ] = useState( editor.name );
 		const [ busy, setBusy ] = useState( false );
 		const [ error, setError ] = useState( null );
@@ -89,6 +89,21 @@
 							submit: __( 'Rename', 'autonewshost' ),
 							onSave: ( values ) => send( { name: values.name } ),
 						} ),
+						editor.logic === 'partner' &&
+							el( api.Form, {
+								fields: [
+									{
+										name: 'partner_id',
+										label: __( 'Partner newsroom', 'autonewshost' ),
+										type: 'select',
+										options: [ { value: '', label: __( 'Please choose', 'autonewshost' ) }, ...partners.map( ( partner ) => ( { value: String( partner.id ), label: partner.name } ) ) ],
+										help: __( 'Every show that names this editor tells what the newsroom took over from this partner. The partner is set here once for all of them.', 'autonewshost' ),
+									},
+								],
+								values: { partner_id: String( editor.settings.partner_id || '' ) },
+								submit: __( 'Save the partner', 'autonewshost' ),
+								onSave: ( values ) => send( { settings: { partner_id: Number( values.partner_id ) || 0 } } ),
+							} ),
 						el(
 							Button,
 							{
@@ -111,6 +126,7 @@
 	function Editors( { newsroom } ) {
 		const editors = api.useData( REST + '?newsroom=' + newsroom + '&per_page=100' );
 		const logics = api.useData( REST + '/logiken' );
+		const partners = api.useData( '/autonewshost/v1/partner?newsroom=' + newsroom + '&per_page=100' );
 
 		if ( editors.loading && ! editors.data ) {
 			return el( api.Loading );
@@ -134,6 +150,7 @@
 						el( Editor, {
 							key: editor.id,
 							editor,
+							partners: partners.data || [],
 							onChanged: editors.reload,
 						} )
 					)

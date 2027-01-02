@@ -624,7 +624,50 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos() + self::wardrobe_cases() + self::special_cases();
+		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos() + self::wardrobe_cases() + self::special_cases() + self::partner_cases();
+	}
+
+	/**
+	 * The partner newsroom; prepare() creates a partner with a source and one of its texts.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function partner_cases(): array {
+		$all   = '/partner';
+		$id    = '/(?P<id>\d+)';
+		$one   = $all . $id;
+		$inbox = $all . '/eingang' . $id;
+		return array(
+			"GET $all"          => array( 'url' => $all . '?newsroom={home}' ),
+			"GET $all/eingang"  => array( 'url' => $all . '/eingang?newsroom={home}' ),
+			"POST $inbox"       => array(
+				'url'     => $all . '/eingang/{article}?newsroom={home}',
+				'body'    => array( 'action' => 'reject' ),
+				'partner' => true,
+			),
+			"GET $all/quellen"  => array( 'url' => $all . '/quellen?newsroom={home}' ),
+			"POST $all"         => array(
+				'url'  => $all,
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'name'        => 'Geheim Partner neu',
+				),
+			),
+			"GET $one"          => array(
+				'url'     => $all . '/{partner}',
+				'partner' => true,
+			),
+			"POST $one"         => array(
+				'url'     => $all . '/{partner}',
+				'body'    => array( 'note' => 'Geheim Notiz' ),
+				'partner' => true,
+			),
+			"POST $one/quellen" => array(
+				'url'     => $all . '/{partner}/quellen',
+				'body'    => array( 'sources' => array( '{source}' ) ),
+				'partner' => true,
+			),
+		);
 	}
 
 	/**
@@ -1466,6 +1509,9 @@ class RouteRightsTest extends RestCase {
 		if ( ! empty( $case['editor'] ) ) {
 			$this->ids['editor'] = $this->special_editor();
 		}
+		if ( ! empty( $case['partner'] ) ) {
+			$this->partner();
+		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
 		}
@@ -1538,6 +1584,44 @@ class RouteRightsTest extends RestCase {
 			$this->failed_message();
 		}
 		return $case;
+	}
+
+	/**
+	 * A partner of the home newsroom with the source of the fixtures and one of its texts, created once
+	 * per test.
+	 */
+	private function partner(): int {
+		if ( empty( $this->ids['partner'] ) ) {
+			$this->ids['partner'] = (int) Autonewshost\Partner\Repository::save(
+				array(
+					'newsroom_id' => $this->ids['home'],
+					'name'        => 'Geheim Partner',
+					'site'        => 'https://geheim.example.org/',
+					'use'         => Autonewshost\Partner\Partner::USE_ACCEPT,
+				)
+			);
+			Autonewshost\Partner\Repository::assign_sources( $this->ids['partner'], array( $this->ids['source'] ) );
+			$then                 = time() - HOUR_IN_SECONDS;
+			$this->ids['article'] = Autonewshost\Newsdesk\Data\Store::insert_article(
+				array(
+					'uid'           => 'geheim-partner',
+					'source_id'     => $this->ids['source'],
+					'publisher'     => 'Geheim Paper',
+					'url'           => 'https://geheim.example.org/partner',
+					'title'         => self::STATEMENT,
+					'rss_text'      => '',
+					'text'          => self::STATEMENT . '.',
+					'text_origin'   => 'linked_article',
+					'image_url'     => '',
+					'categories'    => '[]',
+					'published_at'  => $then,
+					'first_seen_at' => $then,
+					'updated_at'    => $then,
+					'event_id'      => 0,
+				)
+			);
+		}
+		return (int) $this->ids['partner'];
 	}
 
 	/**
@@ -1698,7 +1782,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
 		self::login( 'anh_editor_in_chief', $this->ids['general'] );
-		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/spezialredakteure', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/folgen/csv', '/auswertung/quellen', '/auswertung/quellen/csv', '/auswertung/eilmeldungen', '/auswertung/bestaetigung', '/auswertung/abdeckung', '/auswertung/verteilung', '/auswertung/bewertungen', '/auswertung/bilder', '/auswertung/zuverlaessigkeit' ) as $url ) {
+		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/spezialredakteure', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/folgen/csv', '/auswertung/quellen', '/auswertung/quellen/csv', '/auswertung/eilmeldungen', '/auswertung/bestaetigung', '/auswertung/abdeckung', '/auswertung/verteilung', '/auswertung/bewertungen', '/auswertung/bilder', '/auswertung/zuverlaessigkeit', '/partner', '/partner/eingang', '/partner/quellen' ) as $url ) {
 			$this->assertSame( 403, $this->call( 'GET', $url . '?newsroom={home}' )->get_status(), $url );
 			$this->assertSame( 200, $this->call( 'GET', $url . '?newsroom={general}' )->get_status(), $url );
 		}

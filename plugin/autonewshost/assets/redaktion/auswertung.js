@@ -153,6 +153,7 @@
 			writing_help: __( 'Writing help', 'autonewshost' ),
 			saying_writing: __( 'Sayings of the day', 'autonewshost' ),
 			on_this_day_writing: __( 'On this day', 'autonewshost' ),
+			partner_writing: __( 'Texts of partners', 'autonewshost' ),
 			website_style: __( 'Style from the website', 'autonewshost' ),
 			outfit_analysis: __( 'Outfits from a picture of clothes', 'autonewshost' ),
 		};

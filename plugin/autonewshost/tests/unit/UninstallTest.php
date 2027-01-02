@@ -83,6 +83,7 @@ final class UninstallTest extends TestCase {
 		Functions\expect( 'delete_option' )->once()->with( 'anh_db_version' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_ep_7' );
 		Functions\expect( 'delete_option' )->once()->with( 'anh_nd_db_version' );
+		Functions\expect( 'delete_option' )->once()->with( 'anh_partner_db_version' );
 		Functions\expect( 'remove_theme_mod' )->times( 3 );
 		Functions\expect( 'delete_metadata' )->once()->with( 'user', 0, 'anh_newsrooms', '', true );
 		Functions\expect( 'delete_metadata' )->once()->with( 'user', 0, 'wp_anh_newsroom_roles', '', true );
@@ -107,7 +108,8 @@ final class UninstallTest extends TestCase {
 		rmdir( $uploads );
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_jobs', $GLOBALS['wpdb']->queries );
 		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_nd_articles', $GLOBALS['wpdb']->queries );
-		$this->assertCount( 5, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_(?!nd_)/', $GLOBALS['wpdb']->queries ) );
+		$this->assertContains( 'DROP TABLE IF EXISTS wp_anh_partner_items', $GLOBALS['wpdb']->queries );
+		$this->assertCount( 6, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_(?!nd_)/', $GLOBALS['wpdb']->queries ) );
 		$this->assertCount( 15, preg_grep( '/^DROP TABLE IF EXISTS wp_anh_nd_/', $GLOBALS['wpdb']->queries ) );
 		// Data of Cross-Source Fact Check is never touched.
 		$this->assertSame( array(), preg_grep( '/(?<!anh_nd)_fc_|\bfc_|factchecker/', $GLOBALS['wpdb']->queries ) );

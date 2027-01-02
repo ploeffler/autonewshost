@@ -139,6 +139,7 @@ final class Publisher {
 			'language'      => $episode->script->language,
 			'media'         => $media ?? array(),
 			'stories'       => $stories,
+			'partners'      => self::partners( $episode ),
 			'transcript'    => $episode->script->text(),
 			'speakers'      => self::speakers( $episode, $cues ),
 		) + ( $media ? array() : array( 'text' => true ) ) + ( $shown ? array( 'videos' => self::videos( $episode, (int) $show['newsroom_id'], $shown ) ) : array() );
@@ -279,6 +280,30 @@ final class Publisher {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * What the episode tells from partner newsrooms, for the list of sources: a block of a source
+	 * outside the newsdesk that names a partner in its data. Without such a block the list is empty.
+	 *
+	 * @param Episode $episode Episode with script.
+	 * @return array<int,array{name:string,title:string,url:string,site:string}>
+	 */
+	private static function partners( Episode $episode ): array {
+		$partners = array();
+		foreach ( $episode->script->segments as $segment ) {
+			$name = (string) ( $segment->data['partner'] ?? '' );
+			if ( '' === $name ) {
+				continue;
+			}
+			$partners[] = array(
+				'name'  => $name,
+				'title' => (string) ( $segment->data['title'] ?? '' ),
+				'url'   => (string) ( $segment->data['url'] ?? '' ),
+				'site'  => (string) ( $segment->data['site'] ?? '' ),
+			);
+		}
+		return $partners;
 	}
 
 	/**
