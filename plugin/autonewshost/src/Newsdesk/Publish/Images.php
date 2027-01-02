@@ -25,6 +25,7 @@ use Autonewshost\Newsdesk\Publish\Image\ElevenLabs;
 use Autonewshost\Newsdesk\Publish\Image\Fal;
 use Autonewshost\Newsdesk\Publish\Image\OpenAIImage;
 use Autonewshost\Newsdesk\Publish\Image\UnclearOrder;
+use Autonewshost\Newsdesk\Sources\Feeds;
 use Autonewshost\Newsdesk\Sources\SourcePostType;
 
 defined( 'ABSPATH' ) || exit;
@@ -1034,12 +1035,58 @@ final class Images {
 	/**
 	 * Sets the featured image of a post when it has none of its own.
 	 *
+	 * The picture follows the choice of the newsroom it belongs to, or of its show: the newsrooms of
+	 * the event's sources decide it for the length of this run (ImageService, issue #563, part B).
+	 *
 	 * @param int  $post_id  Post id.
 	 * @param int  $event_id Event id.
 	 * @param bool $force    Repair run: ignore the pause between tries.
 	 * @param bool $allow_ai False: no AI image (free steps only).
+	 * @param bool $override Whether a decision of an earlier run may be overridden.
 	 */
 	public static function ensure( int $post_id, int $event_id, bool $force = false, bool $allow_ai = true, bool $override = false ): void {
+		self::with_newsrooms( $event_id, static fn() => self::ensure_picture( $post_id, $event_id, $force, $allow_ai, $override ) );
+	}
+
+	/**
+	 * Runs something with the picture choice of the newsrooms of an event in place.
+	 *
+	 * @param int      $event_id Event id.
+	 * @param callable $run      What to run.
+	 * @return mixed What $run returns.
+	 */
+	public static function with_newsrooms( int $event_id, callable $run ): mixed {
+		ImageService::context( self::newsrooms_of( $event_id ) );
+		try {
+			return $run();
+		} finally {
+			ImageService::forget_context();
+		}
+	}
+
+	/**
+	 * The newsrooms an event belongs to, those of the sources that report on it.
+	 *
+	 * @param int $event_id Event id.
+	 * @return int[]
+	 */
+	private static function newsrooms_of( int $event_id ): array {
+		if ( $event_id <= 0 ) {
+			return array();
+		}
+		return array_map( 'intval', (array) ( Feeds::newsrooms_of_events( array( $event_id ) )[ $event_id ] ?? array() ) );
+	}
+
+	/**
+	 * The work of ensure(), with the choice of the newsroom in place.
+	 *
+	 * @param int  $post_id  Post id.
+	 * @param int  $event_id Event id.
+	 * @param bool $force    Repair run: ignore the pause between tries.
+	 * @param bool $allow_ai False: no AI image (free steps only).
+	 * @param bool $override Whether a decision of an earlier run may be overridden.
+	 */
+	private static function ensure_picture( int $post_id, int $event_id, bool $force = false, bool $allow_ai = true, bool $override = false ): void {
 		$mode = self::mode();
 		if ( 'none' === $mode ) {
 			return;

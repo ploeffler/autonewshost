@@ -42,6 +42,17 @@ final class StoryImage {
 	 *         `overrule`: whether a try makes sense without and with overruling the softer reasons.
 	 */
 	public static function state( int $post_id, int $event_id ): array {
+		return Images::with_newsrooms( $event_id, static fn(): array => self::state_of( $post_id, $event_id ) );
+	}
+
+	/**
+	 * The work of state(), with the picture choice of the newsrooms in place.
+	 *
+	 * @param int $post_id  Post.
+	 * @param int $event_id Event.
+	 * @return array{next:string,reasons:array<int,array{text:string,overridable:bool}>,create:bool,overrule:bool}
+	 */
+	private static function state_of( int $post_id, int $event_id ): array {
 		$state = array(
 			'next'     => '',
 			'reasons'  => array(),
@@ -127,6 +138,17 @@ final class StoryImage {
 	 * @return array<int,array{code:string,text:string,overridable:bool}>
 	 */
 	public static function reasons( int $post_id, int $event_id ): array {
+		return Images::with_newsrooms( $event_id, static fn(): array => self::reasons_of( $post_id, $event_id ) );
+	}
+
+	/**
+	 * The work of reasons(), with the picture choice of the newsrooms in place.
+	 *
+	 * @param int $post_id  Post.
+	 * @param int $event_id Event.
+	 * @return array<int,array{code:string,text:string,overridable:bool}>
+	 */
+	private static function reasons_of( int $post_id, int $event_id ): array {
 		$event   = Store::event( $event_id );
 		$details = $event ? ( Store::check_details( array( (int) $event->check_id ) )[ (int) $event->check_id ] ?? array() ) : array();
 		$title   = (string) get_the_title( $post_id );
