@@ -228,6 +228,11 @@ final class FormatsTest extends TestCase {
 						'label'    => 'Spruch des Tages',
 						'material' => static fn(): array => array(),
 					),
+					'weather'     => $extra + array(
+						'section'  => 'weather',
+						'label'    => 'Wetterbericht',
+						'material' => static fn(): array => array(),
+					),
 					'on_this_day' => $extra + array(
 						'section'  => 'on_this_day',
 						'label'    => 'Heute vor … Jahren',

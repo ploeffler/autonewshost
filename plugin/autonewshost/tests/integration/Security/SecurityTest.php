@@ -162,7 +162,7 @@ class SecurityTest extends WP_UnitTestCase {
 		}
 		$this->assertSame( count( $public ), $open );
 		$this->assertSame( count( $invited ), $links );
-		$this->assertSame( 2 + $open + $links + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ) + count( Autonewshost\Import\Api::routes() ) + count( Autonewshost\Saying\Api::routes() ) + count( Autonewshost\OnThisDay\Api::routes() ), $found );
+		$this->assertSame( 2 + $open + $links + count( Rest\Module::routes() ) + count( Redaktion\SetupRest::ROUTES ) + count( Autonewshost\Import\Api::routes() ) + count( Autonewshost\Saying\Api::routes() ) + count( Autonewshost\OnThisDay\Api::routes() ) + count( Autonewshost\Weather\Api::routes() ), $found );
 	}
 
 	/**

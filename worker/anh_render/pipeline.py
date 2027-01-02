@@ -7,7 +7,7 @@ import wave
 import zipfile
 from pathlib import Path
 
-from anh_render import RenderError, __version__, avatar, cards, disclosure, media, reel, speech, studio, subtitles, videos
+from anh_render import RenderError, __version__, avatar, cards, disclosure, media, reel, speech, studio, subtitles, videos, weather
 
 
 def write_json(path, data):
@@ -65,11 +65,19 @@ def _stills(job, work, times):
     pictures, durations = [], []
     for index, (segment, (start, _, end)) in enumerate(zip(job.segments, times)):
         card = work / f"card-{index:03d}.png"
-        cards.card(job, segment, cards.SIZES[job.orientation]).save(card)
+        _still(job, segment, card)
         found = _with_insert(job, work, index, [card], [end - start])
         pictures += found[0]
         durations += found[1]
     return pictures, durations
+
+
+def _still(job, segment, path):
+    """The one picture of a block: its weather picture, otherwise the card with the presenter."""
+    if segment.weather:
+        weather.picture(job, segment, cards.SIZES[job.orientation]).save(path)
+        return
+    cards.card(job, segment, cards.SIZES[job.orientation]).save(path)
 
 
 def _animated(job, work, parts, times):
@@ -81,12 +89,13 @@ def _animated(job, work, parts, times):
     for index, (segment, part, (start, _, end)) in enumerate(zip(job.segments, parts, times)):
         begins.append(len(pictures))
         if segment.presenter not in puppets:
-            puppets[segment.presenter] = cards.puppet(job, segment, size)
+            # A weather block is a picture of its own; nobody stands in front of it.
+            puppets[segment.presenter] = None if segment.weather else cards.puppet(job, segment, size)
         puppet = puppets[segment.presenter]
         frames = round((end - start) * media.FPS)
         if not puppet:
             pictures.append(work / f"card-{index:03d}.png")
-            cards.card(job, segment, size).save(pictures[-1])
+            _still(job, segment, pictures[-1])
             durations.append(frames / media.FPS)
             continue
         view = (segment.presenter, job.background_of(segment))

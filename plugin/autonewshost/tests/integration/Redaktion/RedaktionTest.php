@@ -192,8 +192,8 @@ class RedaktionTest extends WP_UnitTestCase {
 	public function test_areas_without_the_right_are_hidden(): void {
 		$chief    = $this->user( 'anh_editor_in_chief' );
 		$observer = $this->user( 'anh_observer' );
-		$this->assertSame( array( 'heute', 'meldungen', 'sendungen', 'redaktion', 'auswertung', 'schreibhilfe', 'anchor', 'szenen', 'clips', 'startbilder', 'videos', 'spruch', 'heute-vor' ), array_keys( Areas::of_user( $chief->ID ) ) );
-		$this->assertSame( array( 'heute', 'meldungen', 'sendungen', 'redaktion', 'clips', 'videos', 'spruch', 'heute-vor' ), array_keys( Areas::of_user( $observer->ID ) ) );
+		$this->assertSame( array( 'heute', 'meldungen', 'sendungen', 'redaktion', 'auswertung', 'schreibhilfe', 'anchor', 'szenen', 'clips', 'startbilder', 'videos', 'spruch', 'wetter', 'heute-vor' ), array_keys( Areas::of_user( $chief->ID ) ) );
+		$this->assertSame( array( 'heute', 'meldungen', 'sendungen', 'redaktion', 'clips', 'videos', 'spruch', 'wetter', 'heute-vor' ), array_keys( Areas::of_user( $observer->ID ) ) );
 		$this->assertStringNotContainsString( 'auswertung.js', $this->html( $observer ) );
 		$this->assertSame( array( Capabilities::VIEW, Capabilities::VIEW_LOG ), Page::settings( $observer )['can'] );
 	}
