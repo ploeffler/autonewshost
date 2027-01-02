@@ -704,7 +704,7 @@ final class SendungenFolgen extends Controller {
 		foreach ( (array) ( $input['rules'] ?? array() ) as $kind => $rule ) {
 			$rules[ sanitize_key( (string) $kind ) ] = array(
 				'shot'       => sanitize_key( (string) ( $rule['shot'] ?? '' ) ),
-				'min'        => (int) ( $rule['min'] ?? 0 ),
+				'min'        => (float) ( $rule['min'] ?? 0 ),
 				'transition' => sanitize_key( (string) ( $rule['transition'] ?? Cut::CUT ) ),
 			);
 		}

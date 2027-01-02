@@ -337,16 +337,16 @@ final class Cut {
 				);
 			}
 			if ( array_key_exists( 'min', $rule ) ) {
-				if ( ! is_int( $rule['min'] ) && ! ( is_string( $rule['min'] ) && preg_match( '/^\d+$/', $rule['min'] ) ) ) {
-					return new \WP_Error( 'anh_cut_min', __( 'The shortest hold has to be a whole number of seconds.', 'autonewshost' ) );
+				if ( ! is_numeric( $rule['min'] ) ) {
+					return new \WP_Error( 'anh_cut_min', __( 'The shortest hold has to be a number of seconds.', 'autonewshost' ) );
 				}
-				$min   = (int) $rule['min'];
-				$floor = (int) ceil( $floors[ $shot ] ?? self::INSERT );
+				$min   = (float) $rule['min'];
+				$floor = (float) ( $floors[ $shot ] ?? self::INSERT );
 				if ( $min < $floor ) {
 					return new \WP_Error(
 						'anh_cut_min',
 						/* translators: 1: camera, 2: seconds. */
-						sprintf( __( 'A shot on camera "%1$s" stays at least %2$d seconds; a rule may only make it longer.', 'autonewshost' ), $shot, $floor )
+						sprintf( __( 'A shot on camera "%1$s" stays at least %2$s seconds; a rule may only make it longer.', 'autonewshost' ), $shot, self::clock( $floor ) )
 					);
 				}
 				if ( $min > self::LONGEST ) {
@@ -506,16 +506,22 @@ final class Cut {
 	}
 
 	/**
+	 * Seconds in the words of the workspace: a whole number without a decimal, otherwise one decimal.
+	 *
+	 * @param float $seconds Seconds.
+	 */
+	public static function clock( float $seconds ): string {
+		return floor( $seconds ) === $seconds ? (string) (int) $seconds : number_format( $seconds, 1, '.', '' );
+	}
+
+	/**
 	 * Seconds of a stored rule.
 	 *
 	 * @param mixed $min  Seconds from a stored rule.
 	 * @param float $usual Standard.
 	 */
 	private static function seconds( mixed $min, float $usual ): float {
-		if ( is_int( $min ) || is_float( $min ) ) {
-			return (float) $min;
-		}
-		return is_string( $min ) && preg_match( '/^\d+$/', $min ) ? (float) $min : $usual;
+		return is_numeric( $min ) ? (float) $min : $usual;
 	}
 
 	/**
