@@ -100,7 +100,7 @@ Die Zeilen der Wellen 44 bis 50, wie sie in der Feinplanung 1.6.7 stehen, mit de
 - **Konto ohne `anh_manage_staff` (#639, #635):** die Rechte sind in der Testsuite geprüft, nicht von Hand in der Oberfläche.
 - **Haltezeit und manuelle Kamera im echten Video (#630, #646):** nicht geprüft.
 - **Avatar-Anbieter bringt eigenen Ton auch bei „Nur Piper“ (#594-Nachbar):** nicht geprüft, kein echter Avatar-Aufruf.
-- **Oberfläche im Browser:** nicht durchgeklickt; die Prüfumgebung dieses PR hat keine Inhalte. Rechner und Handy, Safari, Polylang und WPML, Multisite und fremde Themes sind nicht geprüft.
+- **Oberfläche im Browser:** nicht durchgeklickt; die Prüfumgebung dieses Threads hat kein WordPress mit Inhalten (kein MySQL, keine Installation). Rechner (1280) und Handy (390), die Konsole, Safari, Polylang und WPML, Multisite und fremde Themes sind nicht geprüft; das steht als erste Handprüfung oben.
 - **Update von 1.6.5 auf 1.6.7:** nicht durchgespielt.
 
 ## Von Hand zu prüfen (Peter)
@@ -109,7 +109,7 @@ Wo Kosten entstehen können, vorher die Tagesgrenze eintragen und die Datenbank 
 
 **Ohne Kosten**
 
-1. #657: die Oberfläche auf Deutsch und in einer der 22 Sprachen ansehen; im Nachrichtenteil ist alles übersetzt, außerhalb steht Englisch.
+1. #657: die Oberfläche auf Deutsch und in einer der 22 Sprachen ansehen; im Nachrichtenteil ist alles übersetzt, außerhalb steht Englisch. Dabei Rechner (1280) und Handy (390) prüfen: keine Skriptfehler in der Konsole, kein seitlicher Überlauf. Diese Durchsicht konnte in diesem Thread nicht gemacht werden, weil die Prüfumgebung kein WordPress mit Inhalten hat.
 2. #639: einen Spezialredakteur anlegen, eine Sendung darauf umstellen und die Logik zu ändern versuchen (muss abgelehnt werden).
 3. #594: an der Wetterfolge Plätze und Tage eintragen und die Vorschau ansehen.
 4. #593: Sprüche sammeln, eine Quelle wählen und einen Spruch freigeben.
