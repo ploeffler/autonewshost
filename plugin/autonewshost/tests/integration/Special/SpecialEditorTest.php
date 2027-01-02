@@ -131,7 +131,12 @@ class SpecialEditorTest extends WP_UnitTestCase {
 	public function test_an_editor_of_another_newsroom_is_refused(): void {
 		$show   = $this->show();
 		$editor = $this->editor_of( $show );
-		$second = Newsrooms::save_newsroom( array( 'name' => 'Zweite Redaktion', 'key' => 'zweite' ) );
+		$second = Newsrooms::save_newsroom(
+			array(
+				'name' => 'Zweite Redaktion',
+				'key'  => 'zweite',
+			)
+		);
 		$this->assertGreaterThan( 0, $second );
 		$other = (int) Template::save(
 			array(

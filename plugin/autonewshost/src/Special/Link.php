@@ -103,8 +103,8 @@ final class Link {
 	public static function fits( int $editor_id, array $show ): bool {
 		$editor = Repository::get( $editor_id );
 		return $editor
-			&& (int) $editor['newsroom_id'] === (int) ( $show['newsroom_id'] ?? 0 )
-			&& $editor['logic'] === self::logic( $show )
+			&& (int) ( $show['newsroom_id'] ?? 0 ) === (int) $editor['newsroom_id']
+			&& self::logic( $show ) === $editor['logic']
 			&& '' !== (string) $editor['logic'];
 	}
 

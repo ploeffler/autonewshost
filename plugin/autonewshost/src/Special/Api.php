@@ -84,7 +84,7 @@ final class Api extends Controller {
 		if ( $actor->is_virtual() ) {
 			return self::forbidden();
 		}
-		$input = self::input( $request );
+		$input  = self::input( $request );
 		$denied = NewsroomGuard::deny( $actor, Capabilities::MANAGE_STAFF, (int) ( $input['newsroom_id'] ?? 0 ) );
 		if ( $denied ) {
 			return $denied;

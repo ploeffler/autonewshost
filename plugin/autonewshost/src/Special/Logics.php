@@ -204,14 +204,14 @@ final class Logics {
 	 * Whether a class can hold the settings of a logic: it needs a meta key, the defaults and the
 	 * cleaning of its fields.
 	 *
-	 * @param string $class Class name.
+	 * @param string $owner Class name of the settings class.
 	 */
-	private static function usable( string $class ): bool {
-		if ( '' === $class || ! class_exists( $class ) || ! defined( $class . '::META' ) ) {
+	private static function usable( string $owner ): bool {
+		if ( '' === $owner || ! class_exists( $owner ) || ! defined( $owner . '::META' ) ) {
 			return false;
 		}
 		foreach ( array( 'defaults', 'clean' ) as $method ) {
-			if ( ! is_callable( array( $class, $method ) ) ) {
+			if ( ! is_callable( array( $owner, $method ) ) ) {
 				return false;
 			}
 		}

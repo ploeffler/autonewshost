@@ -192,8 +192,8 @@ final class Template {
 		if ( ! self::get( $id ) ) {
 			return;
 		}
-		$meta                      = get_post_meta( $id, self::META, true );
-		$meta                      = is_array( $meta ) ? $meta : array();
+		$meta                       = get_post_meta( $id, self::META, true );
+		$meta                       = is_array( $meta ) ? $meta : array();
 		$meta[ self::FIELD_EDITOR ] = max( 0, $editor );
 		update_post_meta( $id, self::META, wp_slash( $meta ) );
 	}
