@@ -176,7 +176,7 @@ final class Produktion extends Controller {
 	private static function media_data( Actor $actor, int $newsroom, int $show = 0 ): array {
 		$may_edit = Matrix::allowed( $actor, $show > 0 ? Capabilities::MANAGE_SHOWS : Capabilities::MANAGE_STAFF, $newsroom );
 		$may_pay  = current_user_can( 'manage_options' );
-		return array(
+		$data     = array(
 			'newsroom' => $newsroom,
 			'show'     => $show,
 			'sound'    => Sound::card( $newsroom, $show, $may_edit, $may_pay ),
@@ -186,6 +186,41 @@ final class Produktion extends Controller {
 				'pay'  => $may_pay,
 			),
 		);
+		if ( 0 === $show ) {
+			$data['shows'] = self::show_media_list( $actor, $newsroom );
+		}
+		return $data;
+	}
+
+	/**
+	 * Every show of a newsroom with its own voice and picture service, so that the page needs one request.
+	 *
+	 * @param Actor $actor    Who asks.
+	 * @param int   $newsroom Newsroom id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function show_media_list( Actor $actor, int $newsroom ): array {
+		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
+		$may_pay  = current_user_can( 'manage_options' );
+		$shows    = array();
+		foreach ( Repository::shows( $newsroom ) as $id ) {
+			$show = Template::get( $id );
+			if ( ! $show ) {
+				continue;
+			}
+			$shows[] = array(
+				'id'      => $id,
+				'title'   => (string) $show['title'],
+				'active'  => (bool) ( $show['active'] ?? false ),
+				'sound'   => Sound::card( $newsroom, $id, $may_edit, $may_pay ),
+				'picture' => ImageService::card( $newsroom, $id, $may_edit, $may_pay ),
+				'can'     => array(
+					'edit' => $may_edit,
+					'pay'  => $may_pay,
+				),
+			);
+		}
+		return $shows;
 	}
 
 	/**

@@ -281,7 +281,7 @@ final class ImageService {
 		} elseif ( '' !== $room && self::produces( $newsroom ) ) {
 			$from = 'newsroom';
 		}
-		$options   = array(
+		$options = array(
 			array(
 				'id'    => '',
 				'label' => __( 'As the website', 'autonewshost' ),

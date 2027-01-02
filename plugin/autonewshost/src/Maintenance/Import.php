@@ -11,6 +11,7 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsdesk\Check\ResearchSettings;
+use Autonewshost\Newsdesk\Publish\ImageService;
 use Autonewshost\Newsletter\Settings as Newsletter;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\PostTypes;
@@ -19,6 +20,7 @@ use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
 use Autonewshost\Newsroom\ServiceAccount;
 use Autonewshost\Publish\Feed\Retention as Archive;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Roles\Assignments;
 use Autonewshost\Roles\Definitions;
 use Autonewshost\Roles\Grants;
@@ -93,6 +95,7 @@ final class Import {
 			}
 			// After the team: switching the research on may add a member who is missing.
 			self::research( $id, $entry );
+			self::media( $id, 0, $entry );
 			// Switched on here: no edition is made for a time before the import.
 			if ( is_array( $entry['newsletter'] ?? null ) ) {
 				Newsletter::save( $id, array_diff_key( $entry['newsletter'], array( 'since' => 0 ) ) );
@@ -274,6 +277,26 @@ final class Import {
 	}
 
 	/**
+	 * Takes over the sound and picture choice of a newsroom or of a show.
+	 *
+	 * A service that costs money is only switched on with the right to manage the site; a value the
+	 * plugin does not know is left out, so an older file cannot break the choice.
+	 *
+	 * @param int                 $newsroom Newsroom of the entry.
+	 * @param int                 $show     Show, 0 for the newsroom itself.
+	 * @param array<string,mixed> $entry    Entry of the file.
+	 */
+	private static function media( int $newsroom, int $show, array $entry ): void {
+		$may_pay = current_user_can( 'manage_options' );
+		if ( is_string( $entry['sound'] ?? null ) ) {
+			$show > 0 ? Sound::save_show( $show, $entry['sound'], $may_pay ) : Sound::save_newsroom( $newsroom, $entry['sound'], $may_pay );
+		}
+		if ( is_string( $entry['picture'] ?? null ) ) {
+			$show > 0 ? ImageService::save_show_choice( $show, $entry['picture'], $may_pay ) : ImageService::save_newsroom_choice( $newsroom, $entry['picture'], $may_pay );
+		}
+	}
+
+	/**
 	 * Creates or updates a virtual staff member.
 	 *
 	 * @param int                 $newsroom Newsroom.
@@ -395,6 +418,7 @@ final class Import {
 		Policy::save_show( $saved, (array) ( $entry['policy'] ?? array() ) );
 		// The daily limit is part of the policy; this adds the monthly one.
 		Budget::save( $saved, (string) Policy::show( $saved )['max_cost_usd'], self::text( $entry['max_month_usd'] ?? '' ) );
+		self::media( $newsroom, $saved, $entry );
 		if ( empty( $entry['active'] ) ) {
 			wp_update_post(
 				array(

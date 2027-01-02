@@ -100,13 +100,22 @@ final class Sound {
 	 * @param array<string,mixed> $show Show as Template::get() returns it.
 	 */
 	public static function chosen( array $show ): string {
-		$own = self::of_show( (int) ( $show['id'] ?? 0 ) );
+		return self::choice( (int) ( $show['newsroom_id'] ?? 0 ), (int) ( $show['id'] ?? 0 ) );
+	}
+
+	/**
+	 * The same for a newsroom and, if there is one, a show of it.
+	 *
+	 * @param int $newsroom Newsroom id.
+	 * @param int $show     Show id, 0 when there is none.
+	 */
+	public static function choice( int $newsroom, int $show = 0 ): string {
+		$own = self::of_show( $show );
 		if ( '' !== $own ) {
 			return $own;
 		}
-		$newsroom = (int) ( $show['newsroom_id'] ?? 0 );
-		$choice   = self::of_newsroom( $newsroom );
-		return '' !== $choice && self::produces( $newsroom ) ? $choice : '';
+		$room = self::of_newsroom( $newsroom );
+		return '' !== $room && self::produces( $newsroom ) ? $room : '';
 	}
 
 	/**
@@ -195,7 +204,7 @@ final class Sound {
 		}
 		return array(
 			'chosen'    => $own,
-			'effective' => $show > 0 ? self::for_show( $show ) : ( $from === 'newsroom' ? $room : '' ),
+			'effective' => self::choice( $newsroom, $show ),
 			'from'      => $from,
 			'newsroom'  => $room,
 			'hint'      => self::hint( $newsroom, $show ),
@@ -239,8 +248,7 @@ final class Sound {
 		if ( ! in_array( $value, self::choices(), true ) ) {
 			return NewsroomGuard::invalid( array( __( 'This voice does not exist.', 'autonewshost' ) ) );
 		}
-		$after = '' === $value ? self::SERVICE : $value;
-		if ( ! $may_pay && self::costs( $after ) && ! self::costs( '' === $before ? self::SERVICE : $before ) ) {
+		if ( ! $may_pay && self::SERVICE === $value && self::SERVICE !== $before ) {
 			return NewsroomGuard::invalid( array( __( 'Only an administrator may switch on the speech service for a newsroom.', 'autonewshost' ) ) );
 		}
 		return $value;
