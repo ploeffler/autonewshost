@@ -184,7 +184,7 @@ abstract class ClipsCase extends WP_UnitTestCase {
 		return new RenderJob(
 			$job,
 			self::EPISODE,
-			self::SHOW,
+			$show,
 			'hash' . $job,
 			1,
 			$language,
