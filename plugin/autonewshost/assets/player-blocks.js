@@ -30,6 +30,20 @@
 	/* Names of newsrooms and shows, see Episode\Broadcasts::editor_choices(). */
 	var choices = window.anhShowChoices || {};
 
+	/* Shows of a newsroom, all of them when no newsroom is chosen. */
+	function showsOf( newsroom ) {
+		return ( choices.shows || [] ).filter( function ( show ) {
+			return ! newsroom || Number( show.newsroom ) === newsroom;
+		} );
+	}
+
+	/* Whether a show belongs to a newsroom; a missing show fits everywhere. */
+	function fits( show, newsroom ) {
+		return ! show || showsOf( newsroom ).some( function ( item ) {
+			return Number( item.value ) === show;
+		} );
+	}
+
 	function select( props, key, label, all, list ) {
 		return el( components.SelectControl, {
 			key: key,
@@ -50,6 +64,14 @@
 
 	blocks.registerBlockType( 'autonewshost/sendungen', {
 		edit: function ( props ) {
+			var newsroom = Number( props.attributes.newsroom ) || 0;
+			var shows = showsOf( newsroom );
+			// Both filters apply, so a show of another newsroom would leave the playlist empty.
+			element.useEffect( function () {
+				if ( choices.shows && ! fits( Number( props.attributes.show ) || 0, newsroom ) ) {
+					props.setAttributes( { show: 0 } );
+				}
+			}, [ newsroom, props.attributes.show ] );
 			return el(
 				'div',
 				blockEditor.useBlockProps(),
@@ -60,7 +82,7 @@
 						components.PanelBody,
 						null,
 						select( props, 'newsroom', __( 'Newsroom', 'autonewshost' ), __( 'All newsrooms', 'autonewshost' ), choices.newsrooms ),
-						select( props, 'show', __( 'Show', 'autonewshost' ), __( 'All shows', 'autonewshost' ), choices.shows ),
+						select( props, 'show', __( 'Show', 'autonewshost' ), __( 'All shows', 'autonewshost' ), shows ),
 						el( components.RangeControl, {
 							label: __( 'Number of episodes', 'autonewshost' ),
 							min: 1,

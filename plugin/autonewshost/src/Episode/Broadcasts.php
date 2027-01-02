@@ -8,6 +8,7 @@
 namespace Autonewshost\Episode;
 
 use Autonewshost\Newsroom\Repository;
+use Autonewshost\Show\Template;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -47,7 +48,8 @@ final class Broadcasts {
 	}
 
 	/**
-	 * Names of newsrooms and shows for the settings of the block.
+	 * Names of newsrooms and shows for the settings of the block. A show names its newsroom,
+	 * so that the editor offers only the shows of the chosen newsroom.
 	 */
 	public static function editor_choices(): void {
 		$shows = get_posts(
@@ -69,8 +71,9 @@ final class Broadcasts {
 			),
 			'shows'     => array_map(
 				static fn( \WP_Post $show ): array => array(
-					'value' => $show->ID,
-					'label' => $show->post_title,
+					'value'    => $show->ID,
+					'label'    => $show->post_title,
+					'newsroom' => (int) ( Template::get( $show->ID )['newsroom_id'] ?? 0 ),
 				),
 				$shows
 			),
