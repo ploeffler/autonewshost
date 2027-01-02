@@ -1464,7 +1464,7 @@ msgstr ""
 
 #: src/Clip/Way.php:292
 msgid "The newsroom lets Piper speak, and this server cannot."
-msgstr ""
+msgstr "Toimetus laseb Piperil rääkida ja see server ei saa."
 
 #: src/Clip/Way.php:298
 msgid "No voice of the avatar service and no price of the speech are set for this presenter."
@@ -2574,7 +2574,7 @@ msgstr "Ülejäänud importi ei saanud alles hoida. Tee ülejäänud pildid uues
 #: src/Import/Api.php:248
 #, php-format
 msgid "Enter the source and the rights of use: %s goes into the media library only with both."
-msgstr ""
+msgstr "Sisesta allikas ja kasutusõigused: %s jõuab meediakogusse ainult mõlemaga."
 
 #. translators: %s: name of the place.
 #: src/Import/Assign.php:50
@@ -7083,7 +7083,7 @@ msgstr "OpenHands: %d minuti jooksul pole vastust ega elumärki. Ülesanne jää
 #: src/Newsdesk/AI/OpenHands.php:1841
 #, php-format
 msgid "This server does not show its models (HTTP %d). The model entered at the connection stays usable."
-msgstr "See server ei näita oma mudeleid (HTTP %d). Ühenduses sisestatud mudel jääb kasutatavaks."
+msgstr "See server ei näita oma mudeleid (HTTP %d). Ühenduses märgitud mudel jääb kasutatavaks."
 
 
 #: src/Newsdesk/AI/OpenHands.php:1862
@@ -10284,12 +10284,12 @@ msgstr "Selles toimetuses ei ole aktiivset liiget „Produtsent”: kehtib saidi
 #: src/Render/Core/Sound.php:214
 #: assets/redaktion/rollen.js:1008
 msgid "As the website"
-msgstr "Nagu veebisait"
+msgstr "Nagu veebileht"
 
 
 #: src/Newsdesk/Publish/ImageService.php:288
 msgid "The service chosen under \"Connections\" makes the pictures."
-msgstr "Pildid teeb teenus, mis on valitud jaotises „Ühendused“."
+msgstr "Piltide tegemise eest vastutab ühendustes valitud teenus."
 
 
 #: src/Newsdesk/Publish/ImageService.php:293
@@ -10299,7 +10299,7 @@ msgstr "Pilditeenus puudub"
 
 #: src/Newsdesk/Publish/ImageService.php:294
 msgid "No picture is ordered; the message appears without one."
-msgstr "Ühtegi pilti ei tellita; sõnum ilmub ilma pildita."
+msgstr "Pilti ei tellita; teade ilmub ilma selleta."
 
 
 #: src/Newsdesk/Publish/ImageService.php:302
@@ -10309,22 +10309,22 @@ msgstr "Valmis."
 
 #: src/Newsdesk/Publish/ImageService.php:331
 msgid "This image service does not exist."
-msgstr "Seda pilditeenust ei ole."
+msgstr "Seda pilditeenust ei ole olemas."
 
 
 #: src/Newsdesk/Publish/ImageService.php:336
 msgid "Only an administrator may switch on an image service for a newsroom."
-msgstr "Pilditeenuse saab toimetusele sisse lülitada ainult administraator."
+msgstr "Pilditeenust toimetuse jaoks tohib sisse lülitada ainult administraator."
 
 
 #: src/Newsdesk/Publish/ImageService.php:418
 msgid "This newsroom orders no picture: its image service is set to \"none\"."
-msgstr "See toimetus ei telli pilti: selle pilditeenuseks on „puudub“."
+msgstr "See toimetus ei telli pilti: tema pilditeenus on \"puudub\"."
 
 
 #: src/Newsdesk/Publish/ImageService.php:423
 msgid "The image service of this newsroom does not exist any more. Choose one under Connections."
-msgstr "Selle toimetuse pilditeenust enam ei ole. Vali üks jaotises Ühendused."
+msgstr "Selle toimetuse pilditeenust enam ei ole. Vali see ühendustes."
 
 
 #: src/Newsdesk/Publish/ImageService.php:425
@@ -11363,7 +11363,7 @@ msgstr ""
 #: src/Newsroom/Roles.php:45
 #: assets/redaktion/sendungen.js:436
 msgid "Specialist editor"
-msgstr ""
+msgstr "Erireporeporter"
 
 #: src/Newsroom/Seeder.php:87
 msgid "Default newsroom with virtual staff."
@@ -11379,119 +11379,119 @@ msgstr ""
 
 #: src/OnThisDay/Api.php:68
 msgid "Day articles of Wikipedia"
-msgstr ""
+msgstr "Wikipedia päevased artiklid"
 
 #: src/OnThisDay/Api.php:201
 msgid "An event needs a wording of its own before a person can release it."
-msgstr ""
+msgstr "Sündmus vajab oma sõnastust, enne kui inimene selle vabastab."
 
 #: src/OnThisDay/Api.php:285
 msgid "Sober, without jokes"
-msgstr ""
+msgstr "Asjalikult, ilma naljadeta"
 
 #: src/OnThisDay/Api.php:286
 msgid "War, attacks and disasters are told plainly, without music and without a joke."
-msgstr ""
+msgstr "Sõjast, rünnakutest ja katastroofidest räägitakse asjalikult, ilma muusika ja naljata."
 
 #: src/OnThisDay/Api.php:290
 msgid "Leave them out"
-msgstr ""
+msgstr "Jäta need välja"
 
 #: src/OnThisDay/Api.php:291
 msgid "An event of war, an attack or a disaster is not told at all."
-msgstr ""
+msgstr "Sõja, rünnaku või katastroofi sündmusest ei räägita üldse."
 
 #: src/OnThisDay/Checks.php:37
 msgid "the script tells no event or more than one"
-msgstr ""
+msgstr "stsenarium ei jutusta ühtegi sündmust või jutustab rohkem kui ühte"
 
 #: src/OnThisDay/Checks.php:44
 msgid "this event is not one of the collection, or its words were changed by hand"
-msgstr ""
+msgstr "see sündmus ei ole kogust või selle sõnu muudeti käsitsi"
 
 #: src/OnThisDay/Checks.php:48
 msgid "the event names no article of Wikipedia"
-msgstr ""
+msgstr "sündmus ei nimeta Wikipedia artiklit"
 
 #: src/OnThisDay/Checks.php:50
 #: src/Saying/Checks.php:54
 msgid "the rights of use are not noted"
-msgstr ""
+msgstr "kasutusõigused ei ole märgitud"
 
 #: src/OnThisDay/Checks.php:51
 #: src/Saying/Checks.php:55
 msgid "a person has not released it"
-msgstr ""
+msgstr "inimene ei ole seda vabastanud"
 
 #. translators: %s: the words that stand in both texts.
 #: src/OnThisDay/Checks.php:59
 #, php-format
 msgid "these words are copied from Wikipedia: \"%s\""
-msgstr ""
+msgstr "need sõnad on Wikipediast kopeeritud: \"%s\""
 
 #. translators: 1: number in the script, 2: calculated number.
 #: src/OnThisDay/Checks.php:71
 #, php-format
 msgid "the script says %1$d years, the calculation gives %2$d"
-msgstr ""
+msgstr "Stsenarium ütleb %1$d aastat, arvutus annab %2$d"
 
 #: src/OnThisDay/Checks.php:81
 msgid "the block does not name its source"
-msgstr ""
+msgstr "plokk ei nimeta oma allikat"
 
 #: src/OnThisDay/Material.php:85
 msgid "The day articles are German; this show speaks another language."
-msgstr ""
+msgstr "Päevased artiklid on saksa keeles; see saade räägib teist keelt."
 
 #: src/OnThisDay/Material.php:99
 #: src/OnThisDay/Wikipedia.php:74
 msgid "The day article of Wikipedia lists no event that can be read."
-msgstr ""
+msgstr "Wikipedia päevane artikkel ei loetle sündmust, mida saab lugeda."
 
 #: src/OnThisDay/Material.php:107
 msgid "the model"
-msgstr ""
+msgstr "mudel"
 
 #. translators: %d: number of events of the day in the collection.
 #: src/OnThisDay/Material.php:126
 #, php-format
 msgid "%d event of the day is in the collection, none of them released and confirmed"
 msgid_plural "%d events of the day are in the collection, none of them released and confirmed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d päeva sündmus on kogus, ükski ei ole vabastatud ja kinnitatud"
+msgstr[1] "%d päeva sündmust on kogus, ükski ei ole vabastatud ja kinnitatud"
 
 #. translators: %s: what stood in the way.
 #: src/OnThisDay/Material.php:133
 #, php-format
 msgid "No event for this episode: %s"
-msgstr ""
+msgstr "Selle episoodi jaoks sündmust ei ole: %s"
 
 #: src/OnThisDay/Material.php:163
 #: src/OnThisDay/Model.php:94
 #: src/Saying/Material.php:189
 #: src/Saying/Model.php:72
 msgid "The model did not answer."
-msgstr ""
+msgstr "Mudel ei vastanud."
 
 #: src/OnThisDay/Model.php:54
 msgid "The day article lists no event to suggest."
-msgstr ""
+msgstr "Päevane artikkel ei loetle sündmust, mida pakkuda."
 
 #: src/OnThisDay/Model.php:110
 msgid "The model chose an event that the day article does not list."
-msgstr ""
+msgstr "Mudel valis sündmuse, mida päevane artikkel ei loetle."
 
 #: src/OnThisDay/Model.php:137
 msgid "The wording is too short or too long: 15 to 90 words."
-msgstr ""
+msgstr "Sõnastus on liiga lühike või liiga pikk: 15 kuni 90 sõna."
 
 #: src/OnThisDay/Model.php:140
 msgid "These words are copied from Wikipedia."
-msgstr ""
+msgstr "Need sõnad on Wikipediast kopeeritud."
 
 #: src/OnThisDay/Model.php:143
 msgid "The wording names a year. The number of years is calculated, not worded."
-msgstr ""
+msgstr "Sõnastus nimetab aastat. Aastate arv arvutatakse, mitte ei öelda."
 
 #: src/OnThisDay/Module.php:46
 #: src/OnThisDay/Module.php:78
@@ -11500,65 +11500,65 @@ msgstr ""
 #: assets/redaktion/auswertung.js:155
 #: assets/redaktion/heute-vor.js:348
 msgid "On this day"
-msgstr ""
+msgstr "Sellel päeval"
 
 #: src/OnThisDay/PostType.php:41
 msgid "Event of the day"
-msgstr ""
+msgstr "Päeva sündmus"
 
 #: src/OnThisDay/Verify.php:51
 msgid "The event links to no article."
-msgstr ""
+msgstr "Sündmus ei viita artiklile."
 
 #: src/OnThisDay/Verify.php:64
 msgid "The article does not name the day of the event."
-msgstr ""
+msgstr "Artikkel ei nimeta sündmuse päeva."
 
 #: src/OnThisDay/Verify.php:70
 msgid "The article does not tell of this event."
-msgstr ""
+msgstr "Artikkel ei räägi sellest sündmusest."
 
 #: src/OnThisDay/Wikipedia.php:70
 msgid "Wikipedia did not answer with the day article."
-msgstr ""
+msgstr "Wikipedia ei vastanud päevase artikliga."
 
 #: src/OnThisDay/Wikipedia.php:109
 msgid "Wikipedia did not answer with the article of this event."
-msgstr ""
+msgstr "Wikipedia ei vastanud selle sündmuse artikliga."
 
 #: src/OnThisDay/Wikipedia.php:144
 msgid "The address of Wikipedia is not allowed."
-msgstr ""
+msgstr "Wikipedia aadress ei ole lubatud."
 
 #: src/OnThisDay/Wikipedia.php:147
 msgid "Wikipedia was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Wikipediat küsiti liiga tihti. Järgmine episood küsib uuesti."
 
 #: src/OnThisDay/Wikipedia.php:156
 msgid "Wikipedia did not answer."
-msgstr ""
+msgstr "Wikipedia ei vastanud."
 
 #: src/OnThisDay/Wikipedia.php:178
 msgid "Wikipedia cannot be reached now."
-msgstr ""
+msgstr "Wikipedia ei ole praegu kättesaadav."
 
 #. translators: %s: title of the day article.
 #: src/OnThisDay/Wikitext.php:160
 #, php-format
 msgid "Day article of Wikipedia: %s"
-msgstr ""
+msgstr "Wikipedia päevane artikkel: %s"
 
 #: src/Partner/Inbox.php:130
 msgid "Taken over"
-msgstr ""
+msgstr "Üle võetud"
 
 #: src/Partner/Inbox.php:131
 msgid "Worked in"
-msgstr ""
+msgstr "Töödeldud"
 
 #: src/Partner/Inbox.php:132
 msgid "Linked"
-msgstr ""
+msgstr "Lingitud"
 
 #: src/Partner/Inbox.php:133
 #: assets/redaktion/startbilder.js:108
@@ -11568,26 +11568,26 @@ msgstr ""
 
 #: src/Partner/Inbox.php:197
 msgid "This action is not known."
-msgstr ""
+msgstr "See toiming ei ole tuntud."
 
 #: src/Partner/Inbox.php:201
 msgid "This text did not come from a partner of this newsroom."
-msgstr ""
+msgstr "See tekst ei ole selle toimetuse partneri tekst."
 
 #: src/Partner/Inbox.php:204
 msgid "This text is already decided."
-msgstr ""
+msgstr "Selle teksti kohta on juba otsustatud."
 
 #: src/Partner/Inbox.php:208
 #: src/Partner/Repository.php:139
 #: src/Partner/Repository.php:189
 #: src/Partner/Repository.php:246
 msgid "This partner does not exist."
-msgstr ""
+msgstr "Seda partnerit ei ole olemas."
 
 #: src/Partner/Inbox.php:218
 msgid "The newsroom agreed only another use with this partner."
-msgstr ""
+msgstr "Toimetus leppis selle partneriga kokku ainult muu kasutuse."
 
 #: src/Partner/Inbox.php:305
 #: assets/redaktion/schreibhilfe.js:417
@@ -11599,30 +11599,30 @@ msgstr ""
 #: src/Show/Formats.php:361
 #: assets/redaktion/spezial.js:97
 msgid "Partner newsroom"
-msgstr ""
+msgstr "Partnertoimetus"
 
 #: src/Partner/Material.php:38
 msgid "This show names no partner newsroom."
-msgstr ""
+msgstr "See saade ei nimeta partnertoimetust."
 
 #: src/Partner/Material.php:41
 msgid "This partner belongs to another newsroom."
-msgstr ""
+msgstr "See partner kuulub teise toimetuse juurde."
 
 #: src/Partner/Material.php:71
 msgid "This partner delivered nothing that the newsroom took over."
-msgstr ""
+msgstr "See partner ei andnud midagi, mille toimetus üle võttis."
 
 #. translators: %s: name of the partner newsroom.
 #: src/Partner/Material.php:90
 #, php-format
 msgid "A text of our partner %s."
-msgstr ""
+msgstr "Tekst meie partnerilt %s."
 
 #: src/Partner/Module.php:60
 #: assets/redaktion/partner.js:357
 msgid "Partner newsrooms"
-msgstr ""
+msgstr "Partnertoimetused"
 
 #: src/Partner/Partner.php:78
 #: assets/redaktion/bild-import.js:300
@@ -11638,41 +11638,41 @@ msgstr ""
 #: src/Partner/Partner.php:79
 #: assets/redaktion/partner.js:40
 msgid "Use as material"
-msgstr ""
+msgstr "Kasuta materjalina"
 
 #: src/Partner/Partner.php:80
 #: assets/redaktion/partner.js:41
 #: assets/redaktion/partner.js:247
 msgid "Only link"
-msgstr ""
+msgstr "Ainult link"
 
 #: src/Partner/Posts.php:108
 msgid "Text of a partner"
-msgstr ""
+msgstr "Partneri tekst"
 
 #. translators: %s: title of the text of the partner.
 #: src/Partner/Posts.php:112
 #, php-format
 msgid "Link: %s"
-msgstr ""
+msgstr "Link: %s"
 
 #. translators: 1: name of the partner, 2: title of the text as a link.
 #: src/Partner/Posts.php:175
 #, php-format
 msgid "A text of %1$s: %2$s"
-msgstr ""
+msgstr "Tekst kasutajalt %1$s: %2$s"
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:183
 #, php-format
 msgid "Material of %s: not checked, not worked in yet."
-msgstr ""
+msgstr "Materjal kasutajalt %s: kontrollimata, veel töötlemata."
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:186
 #, php-format
 msgid "Material of %s: not checked, as the partner delivered it."
-msgstr ""
+msgstr "Materjal kasutajalt %s: kontrollimata, nii nagu partner selle andis."
 
 #. translators: %s: name of the partner with its address.
 #. translators: %s: author or source of a video.
@@ -11684,27 +11684,27 @@ msgstr ""
 
 #: src/Partner/Posts.php:219
 msgid "Original"
-msgstr ""
+msgstr "Originaal"
 
 #: src/Partner/Repository.php:62
 msgid "Partners"
-msgstr ""
+msgstr "Partnerid"
 
 #: src/Partner/Repository.php:63
 msgid "Partner"
-msgstr ""
+msgstr "Partner"
 
 #: src/Partner/Repository.php:147
 msgid "A partner needs a name."
-msgstr ""
+msgstr "Partner vajab nime."
 
 #: src/Partner/Repository.php:254
 msgid "This source does not exist."
-msgstr ""
+msgstr "Seda allikat ei ole olemas."
 
 #: src/Partner/Repository.php:257
 msgid "This source belongs to another newsroom."
-msgstr ""
+msgstr "See allikas kuulub teise toimetuse juurde."
 
 #: src/Plugin.php:80
 msgid "The active version of Cross-Source Fact Check is too old: Autonewshost gets no events from it, and the newsdesk of Autonewshost is off while it is active. Update or deactivate Cross-Source Fact Check."
@@ -13242,39 +13242,39 @@ msgstr "ANH arvestab hinda turvalisuse mõttes. Kas fal selle võtab, on näha f
 
 #: src/Render/Avatar/Voiceover.php:96
 msgid "The newsroom lets Piper speak: no speech is ordered."
-msgstr ""
+msgstr "Toimetus laseb Piperil rääkida: kõnet ei tellita."
 
 #: src/Render/Core/Models.php:216
 msgid "The OpenHands connection does not name this model."
-msgstr ""
+msgstr "OpenHandsi ühendus ei nimeta seda mudelit."
 
 #: src/Render/Core/Models.php:278
 msgid "The avatar service is not set up under \"Connections\"."
-msgstr ""
+msgstr "Avataariteenus ei ole ühendustes seadistatud."
 
 #: src/Render/Core/Models.php:281
 msgid "The avatar service does not offer this model any more."
-msgstr ""
+msgstr "Avataariteenus ei paku seda mudelit enam."
 
 #: src/Render/Core/Models.php:285
 msgid "This picture size does not exist for this model."
-msgstr ""
+msgstr "Seda pildisuurust selle mudeli jaoks ei ole."
 
 #: src/Render/Core/Models.php:288
 msgid "The price of this model is not confirmed. Only an administrator may confirm it under \"Connections\"."
-msgstr ""
+msgstr "Selle mudeli hinda ei ole kinnitatud. Seda tohib ühendustes kinnitada ainult administraator."
 
 #: src/Render/Core/Models.php:297
 msgid "This is not the name of a model of this sandbox."
-msgstr ""
+msgstr "See ei ole selle sandboxi mudeli nimi."
 
 #: src/Render/Core/Models.php:299
 msgid "This way has no model of its own."
-msgstr ""
+msgstr "Sellel teel ei ole oma mudelit."
 
 #: src/Render/Core/Models.php:409
 msgid "free at the moment"
-msgstr ""
+msgstr "praegu tasuta"
 
 #: src/Render/Core/Models.php:459
 #: src/Render/Core/Ways.php:247
@@ -13283,35 +13283,35 @@ msgstr "Üht teed videoni ei ole."
 
 #: src/Render/Core/Models.php:468
 msgid "This is not the name of a model."
-msgstr ""
+msgstr "See ei ole mudeli nimi."
 
 #: src/Render/Core/Sound.php:215
 msgid "The speech service speaks when it is set up, Piper stands in when it cannot."
-msgstr ""
+msgstr "Kõneteenus räägib, kui see on seadistatud, Piper astub sisse, kui see ei saa."
 
 #: src/Render/Core/Sound.php:220
 msgid "Speech service"
-msgstr ""
+msgstr "Kõneteenus"
 
 #: src/Render/Core/Sound.php:221
 msgid "The voice comes from the service of the connections and costs money; Piper speaks when it cannot."
-msgstr ""
+msgstr "Hääl tuleb ühenduste teenusest ja maksab raha; Piper räägib, kui see ei saa."
 
 #: src/Render/Core/Sound.php:226
 msgid "Piper on this server"
-msgstr ""
+msgstr "Piper selles serveris"
 
 #: src/Render/Core/Sound.php:227
 msgid "No speech is ordered, not even after an error. Without a Piper voice the episode has no sound."
-msgstr ""
+msgstr "Kõnet ei tellita ka pärast viga. Ilma Piperi hääleta on episood helitu."
 
 #: src/Render/Core/Sound.php:249
 msgid "This voice does not exist."
-msgstr ""
+msgstr "Seda häält ei ole olemas."
 
 #: src/Render/Core/Sound.php:252
 msgid "Only an administrator may switch on the speech service for a newsroom."
-msgstr ""
+msgstr "Kõneteenust toimetuse jaoks tohib sisse lülitada ainult administraator."
 
 #: src/Render/Core/Ways.php:252
 msgid "Only an administrator may switch on a way that costs money for every video."
@@ -13319,20 +13319,20 @@ msgstr "Ainult administraator tohib sisse lülitada tee, mis maksab iga video ee
 
 #: src/Render/Sandbox/Anthropic.php:487
 msgid "The agent is there. The environment is next."
-msgstr ""
+msgstr "Agent on olemas. Nüüd keskkond."
 
 #: src/Render/Sandbox/Anthropic.php:493
 msgid "Environment and agent are there. A session without an order is opened to see whether both work."
-msgstr ""
+msgstr "Keskkond ja agent on olemas. Avatakse sessioon ilma ülesandeta, et näha, kas mõlemad töötavad."
 
 #: src/Render/Sandbox/Anthropic.php:512
 #: src/Render/Sandbox/Anthropic.php:526
 msgid "Waiting whether the session comes up."
-msgstr ""
+msgstr "Oodatakse, kas sessioon tõuseb."
 
 #: src/Render/Sandbox/Anthropic.php:518
 msgid "The session is opened again."
-msgstr ""
+msgstr "Sessioon avatakse uuesti."
 
 #: src/Render/Sandbox/AnthropicPage.php:60
 #: src/Render/Sandbox/OpenAiPage.php:60
@@ -13398,16 +13398,16 @@ msgstr "Kui selles serveris ei ole FFmpegi, lõikab see liivakast ka avatariteen
 
 #: src/Render/Sandbox/OpenAi.php:599
 msgid "The template is there. A sandbox is prewarmed from it now; OpenAI needs a few minutes for that."
-msgstr ""
+msgstr "Mall on olemas. Nüüd eelsoojendatakse sellest sandboxi; OpenAI vajab paar minutit."
 
 #: src/Render/Sandbox/OpenAi.php:619
 #: src/Render/Sandbox/OpenAi.php:631
 msgid "Waiting until OpenAI reports the prewarmed sandbox as ready."
-msgstr ""
+msgstr "Oodatakse, kuni OpenAI kuulutab eelsoojendatud sandboxi valmis."
 
 #: src/Render/Sandbox/OpenAi.php:722
 msgid "OpenAI did not take the template; orders run as before. Press \"Initialize\" once more."
-msgstr ""
+msgstr "OpenAI ei võtnud malli vastu; tellimused kulgevad nagu varem. Vajuta veel kord \"Initsialiseeri\"."
 
 #: src/Render/Sandbox/OpenAiPage.php:68
 msgid "This is not the name of a GPT model."
@@ -13445,131 +13445,131 @@ msgstr "Renderda videod OpenAI liivakastis"
 #: src/Render/Sandbox/Prepare.php:193
 #: src/Render/Sandbox/Probe.php:251
 msgid "The provider did not answer."
-msgstr ""
+msgstr "Pakkuja ei vastanud."
 
 #: src/Render/Sandbox/Prepare.php:129
 msgid "Starting."
-msgstr ""
+msgstr "Käivitamine."
 
 #: src/Render/Sandbox/Prepare.php:161
 msgid "Setting up was interrupted. Press \"Try again\"."
-msgstr ""
+msgstr "Seadistamine katkes. Vajuta \"Proovi uuesti\"."
 
 #: src/Render/Sandbox/Prepare.php:171
 msgid "Setting up takes too long. Press \"Try again\"."
-msgstr ""
+msgstr "Seadistamine võtab liiga kaua. Vajuta \"Proovi uuesti\"."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:223
 #, php-format
 msgid "Prepared since %s UTC."
-msgstr ""
+msgstr "Ettevalmistatud alates %s UTC."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:230
 #, php-format
 msgid "Out of date: the key, the model, the packages or the render scripts changed. It is built anew before the next order. Prepared since %s UTC."
-msgstr ""
+msgstr "Aegunud: võti, mudel, paketid või renderdusskriptid on muutunud. See ehitatakse enne järgmist tellimust uuesti. Ettevalmistatud alates %s UTC."
 
 #. translators: %s: reason
 #: src/Render/Sandbox/Prepare.php:234
 #, php-format
 msgid "Failed: %s"
-msgstr ""
+msgstr "Ebaõnnestus: %s"
 
 #: src/Render/Sandbox/Prepare.php:237
 msgid "Not prepared yet. An order sets it up by itself, or press \"Initialize\" now."
-msgstr ""
+msgstr "Veel ettevalmistamata. Tellimus seadistab selle ise või vajuta kohe \"Initsialiseeri\"."
 
 #: src/Render/Sandbox/PrepForm.php:66
 msgid "Unknown sandbox."
-msgstr ""
+msgstr "Tundmatu sandbox."
 
 #: src/Render/Sandbox/PrepForm.php:73
 msgid "Nothing prepared: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Midagi ei ole ette valmistatud: lülita sandbox sisse ja vali selle ühendus."
 
 #: src/Render/Sandbox/PrepForm.php:76
 msgid "Nothing rebuilt: please confirm that the old one may be removed first."
-msgstr ""
+msgstr "Midagi ei ehitata uuesti: kinnita kõigepealt, et vana tohib eemaldada."
 
 #: src/Render/Sandbox/PrepForm.php:79
 msgid "Nothing rebuilt: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Midagi ei ehitata uuesti: selles sandboxis jookseb renderdus. Proovi uuesti, kui see on lõppenud."
 
 #: src/Render/Sandbox/PrepForm.php:87
 msgid "Nothing removed: please confirm first."
-msgstr ""
+msgstr "Midagi ei eemaldatud: kinnita kõigepealt."
 
 #: src/Render/Sandbox/PrepForm.php:90
 msgid "Nothing removed: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Midagi ei eemaldatud: selles sandboxis jookseb renderdus. Proovi uuesti, kui see on lõppenud."
 
 #: src/Render/Sandbox/PrepForm.php:95
 msgid "Removed what this plugin had set up at the provider."
-msgstr ""
+msgstr "Eemaldati see, mille see plugin oli pakkuja juures seadistanud."
 
 #: src/Render/Sandbox/PrepForm.php:99
 msgid "Nothing probed: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Midagi ei testitud: lülita sandbox sisse ja vali selle ühendus."
 
 #: src/Render/Sandbox/PrepForm.php:106
 msgid "Nothing done: the request was not understood."
-msgstr ""
+msgstr "Midagi ei tehtud: taotlust ei mõistetud."
 
 #: src/Render/Sandbox/PrepForm.php:132
 msgid "Prepare the sandbox"
-msgstr ""
+msgstr "Valmista sandbox ette"
 
 #: src/Render/Sandbox/PrepForm.php:137
 msgid "Setting it up asks no model and starts no container, so it costs nothing according to the documentation of the providers. That is not yet confirmed at a real account. Without preparing, the first order sets everything up by itself, as before."
-msgstr ""
+msgstr "Seadistamine ei vaja mudelit ega käivita konteinerit, seega pakkujate dokumentatsiooni järgi ei maksa see midagi. Päris kontoga ei ole see veel kinnitatud. Ilma ettevalmistuseta seadistab esimene tellimus kõik ise, nagu varem."
 
 #: src/Render/Sandbox/PrepForm.php:152
 msgid "Yes, remove the old one and build it anew."
-msgstr ""
+msgstr "Jah, eemalda vana ja ehita see uuesti."
 
 #: src/Render/Sandbox/PrepForm.php:159
 msgid "Yes, remove what this plugin set up at the provider."
-msgstr ""
+msgstr "Jah, eemalda see, mille see plugin pakkuja juures seadistas."
 
 #. translators: %s: amount in US dollars
 #: src/Render/Sandbox/PrepForm.php:174
 #, php-format
 msgid "A probe run costs up to %s US dollars and counts against the limits."
-msgstr ""
+msgstr "Proovijooks maksab kuni %s USA dollarit ja läheb limiitide arvestusse."
 
 #: src/Render/Sandbox/PrepForm.php:177
 msgid "Probe run"
-msgstr ""
+msgstr "Proovijooks"
 
 #: src/Render/Sandbox/Probe.php:81
 msgid "The probe is running in the sandbox."
-msgstr ""
+msgstr "Proov jookseb sandboxis."
 
 #. translators: %s: what the provider said
 #: src/Render/Sandbox/Probe.php:103
 #, php-format
 msgid "The probe did not finish: %s"
-msgstr ""
+msgstr "Proov ei lõppenud: %s"
 
 #: src/Render/Sandbox/Probe.php:103
 msgid "the sandbox gave no reason."
-msgstr ""
+msgstr "sandbox ei andnud põhjust."
 
 #. translators: %d: minutes
 #: src/Render/Sandbox/Probe.php:108
 #, php-format
 msgid "The probe did not finish within %d minutes."
-msgstr ""
+msgstr "Proov ei lõppenud %d minuti jooksul."
 
 #: src/Render/Sandbox/Probe.php:116
 msgid "The result is there and is being checked."
-msgstr ""
+msgstr "Tulemus on olemas ja seda kontrollitakse."
 
 #: src/Render/Sandbox/Probe.php:134
 msgid "The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there."
-msgstr ""
+msgstr "Proov läks läbi: FFmpeg koos drawtexti, libx264 ja aac-iga, kirjatüüp, hääl ja AI-märgistus on olemas."
 
 #: src/Rest/Controller.php:214
 msgid "The field \"active\" must be true or false."
@@ -13617,7 +13617,7 @@ msgstr "Väli „ways” peab olema videoni viivate teede loend."
 #: src/Rest/Produktion.php:292
 #: src/Rest/Produktion.php:321
 msgid "The field \"models\" must name a model for each way."
-msgstr ""
+msgstr "Väli \"models\" peab iga tee jaoks nimetama mudeli."
 
 #: src/Rest/Produktion.php:465
 msgid "The voice may still come from the paid speech service."
@@ -13710,11 +13710,11 @@ msgstr ""
 
 #: src/Rest/SendungenFolgen.php:693
 msgid "This episode has no script yet."
-msgstr ""
+msgstr "Sellel episoodil ei ole veel stsenariumi."
 
 #: src/Rest/SendungenFolgen.php:701
 msgid "The script has changed since. Open the episode again."
-msgstr ""
+msgstr "Stsenarium muutus vahepeal. Ava episood uuesti."
 
 #: src/Rest/SendungenFolgen.php:777
 msgid "The counter research needs the newsdesk of this site."
@@ -13734,7 +13734,7 @@ msgstr ""
 
 #: src/Rest/Startbilder.php:302
 msgid "Say whether the picture is taken or not."
-msgstr ""
+msgstr "Ütle, kas pilt võetakse üle või mitte."
 
 #: src/Rest/Stimme.php:117
 msgid "Only a real person can agree. Say first that this person is real."
@@ -13767,83 +13767,83 @@ msgstr ""
 #: src/Saying/Api.php:145
 #: src/Saying/Import.php:83
 msgid "Enter the rights of use first, once for the whole file."
-msgstr ""
+msgstr "Sisesta kõigepealt kasutusõigused, üks kord kogu faili kohta."
 
 #: src/Saying/Api.php:230
 msgid "Farm rules of the day (bauernregeln-api.de)"
-msgstr ""
+msgstr "Päeva talupojareeglid (bauernregeln-api.de)"
 
 #: src/Saying/Api.php:231
 msgid "Own collection"
-msgstr ""
+msgstr "Oma kogu"
 
 #: src/Saying/Api.php:232
 msgid "Imported fortune file"
-msgstr ""
+msgstr "Imporditud fortune-fail"
 
 #: src/Saying/Api.php:233
 msgid "Dialect source (beleidigungs-api.de)"
-msgstr ""
+msgstr "Murdeallikas (beleidigungs-api.de)"
 
 #: src/Saying/Api.php:234
 msgid "Written by a model"
-msgstr ""
+msgstr "Mudeli kirjutatud"
 
 #: src/Saying/Checks.php:36
 msgid "no saying in the script"
-msgstr ""
+msgstr "stsenariumis ei ole vanasõna"
 
 #: src/Saying/Checks.php:38
 msgid "no saying to check"
-msgstr ""
+msgstr "kontrollimiseks ei ole vanasõna"
 
 #: src/Saying/Checks.php:46
 msgid "the announcement does not name what the saying is"
-msgstr ""
+msgstr "teadaanne ei nimeta, mis vanasõna see on"
 
 #: src/Saying/Checks.php:51
 msgid "this saying is not one of the release collection, or its words were changed by hand"
-msgstr ""
+msgstr "see vanasõna ei ole vabastamiskogust või selle sõnu muudeti käsitsi"
 
 #: src/Saying/Checks.php:67
 msgid "a text of a model names no person and is released by a person"
-msgstr ""
+msgstr "mudeli tekst ei nimeta inimest ja seda vabastab inimene"
 
 #: src/Saying/Endpoints.php:71
 #: src/Saying/Material.php:169
 msgid "Unknown source of sayings."
-msgstr ""
+msgstr "Tundmatu vanasõnade allikas."
 
 #: src/Saying/Endpoints.php:79
 msgid "The address of this source is not allowed."
-msgstr ""
+msgstr "Selle allika aadress ei ole lubatud."
 
 #: src/Saying/Endpoints.php:82
 msgid "This source was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Seda allikat küsiti liiga tihti. Järgmine episood küsib uuesti."
 
 #: src/Saying/Endpoints.php:90
 #: src/Saying/Endpoints.php:94
 msgid "This source did not answer with sayings."
-msgstr ""
+msgstr "See allikas ei vastanud vanasõnadega."
 
 #. translators: %1$s: dialect, %2$s: style.
 #: src/Saying/Endpoints.php:175
 #, php-format
 msgid "Dialect source beleidigungs-api.de (%1$s, %2$s)"
-msgstr ""
+msgstr "Murdeallikas beleidigungs-api.de (%1$s, %2$s)"
 
 #: src/Saying/Endpoints.php:179
 msgid "Farm rules of bauernregeln-api.de"
-msgstr ""
+msgstr "Talupojareeglid saidilt bauernregeln-api.de"
 
 #: src/Saying/Endpoints.php:254
 msgid "This source cannot be reached now."
-msgstr ""
+msgstr "See allikas ei ole praegu kättesaadav."
 
 #: src/Saying/Import.php:37
 msgid "Unknown format of the file."
-msgstr ""
+msgstr "Tundmatu failivorming."
 
 #: src/Saying/Import.php:41
 #: src/Video/Inspector.php:89
@@ -13852,108 +13852,108 @@ msgstr ""
 
 #: src/Saying/Import.php:66
 msgid "The file held no saying that could be taken over."
-msgstr ""
+msgstr "Fail ei sisaldanud vanasõna, mida saaks üle võtta."
 
 #: src/Saying/Material.php:74
 msgid "Sayings are offered in German; this show speaks another language."
-msgstr ""
+msgstr "Vanasõnu pakutakse saksa keeles; see saade räägib teist keelt."
 
 #: src/Saying/Material.php:85
 msgid "nothing free to use"
-msgstr ""
+msgstr "midagi ei ole vabalt kasutada"
 
 #. translators: %s: what each source said.
 #: src/Saying/Material.php:98
 #, php-format
 msgid "No saying for this episode: %s"
-msgstr ""
+msgstr "Selle episoodi jaoks vanasõna ei ole: %s"
 
 #: src/Saying/Material.php:149
 msgid "sayings of a model are switched off"
-msgstr ""
+msgstr "mudeli vanasõnad on välja lülitatud"
 
 #: src/Saying/Material.php:167
 msgid "a written saying waits for a person to release it"
-msgstr ""
+msgstr "kirjutatud vanasõna ootab, kuni inimene selle vabastab"
 
 #. translators: %s: language of the episode.
 #: src/Saying/Model.php:54
 #, php-format
 msgid "Write one saying of the day in the language %s."
-msgstr ""
+msgstr "Kirjuta üks päeva vanasõna keeles %s."
 
 #: src/Saying/Model.php:78
 msgid "The model did not write a saying of the right length."
-msgstr ""
+msgstr "Mudel ei kirjutanud õige pikkusega vanasõna."
 
 #. translators: %s: names found in the text.
 #: src/Saying/Model.php:86
 #, php-format
 msgid "The model named a person (%s). Such a saying is not taken over."
-msgstr ""
+msgstr "Mudel nimetas inimest (%s). Sellist vanasõna üle ei võeta."
 
 #: src/Saying/Model.php:96
 msgid "Written by a model of this plugin"
-msgstr ""
+msgstr "Selle plugina mudeli kirjutatud"
 
 #: src/Saying/Model.php:97
 msgid "New wording, no foreign source; the model is named in the episode"
-msgstr ""
+msgstr "Uus sõnastus, ilma võõra allikata; mudel on episoodis nimetatud"
 
 #: src/Saying/Model.php:101
 msgid "The model wrote a saying that the collection already has."
-msgstr ""
+msgstr "Mudel kirjutas vanasõna, mis kogus juba on."
 
 #: src/Saying/Model.php:105
 msgid "The saying could not be kept."
-msgstr ""
+msgstr "Vanasõna ei saanud salvestada."
 
 #: src/Saying/Module.php:47
 #: src/Special/Logics.php:70
 #: assets/redaktion/spruch.js:422
 msgid "Saying of the day"
-msgstr ""
+msgstr "Päeva vanasõna"
 
 #: src/Saying/Module.php:90
 #: assets/redaktion/auswertung.js:154
 #: assets/redaktion/spruch.js:461
 msgid "Sayings of the day"
-msgstr ""
+msgstr "Päeva vanasõnad"
 
 #: src/Saying/PostType.php:39
 msgid "Sayings"
-msgstr ""
+msgstr "Vanasõnad"
 
 #: src/Saying/PostType.php:40
 msgid "Saying"
-msgstr ""
+msgstr "Vanasõna"
 
 #: src/Saying/Settings.php:83
 msgid "The rough style has to be switched on about the dialect."
-msgstr ""
+msgstr "Jäme stiil tuleb murde juures sisse lülitada."
 
 #: src/Saying/Speech.php:66
 #: assets/redaktion/spruch.js:343
 msgid "Farm rule"
-msgstr ""
+msgstr "Talupojareegel"
 
 #: src/Saying/Speech.php:67
 msgid "Dialect, for fun"
-msgstr ""
+msgstr "Murre, lõbu pärast"
 
 #: src/Saying/Speech.php:68
 #: assets/redaktion/spruch.js:342
 msgid "Proverb"
-msgstr ""
+msgstr "Vanasõna"
 
 #: src/Saying/Speech.php:69
 #: assets/redaktion/spruch.js:344
 msgid "Old collection"
-msgstr ""
+msgstr "Vana kogu"
 
 #: src/Saying/Speech.php:70
 msgid "Written by AI"
-msgstr ""
+msgstr "AI kirjutatud"
 
 #: src/Schedule/Health.php:91
 msgid "Cross-Source Fact Check run"
@@ -14054,7 +14054,7 @@ msgstr ""
 
 #: src/Selection/Sources.php:40
 msgid "Stories of the newsdesk"
-msgstr ""
+msgstr "Toimetuse lood"
 
 #: src/Settings/Page.php:56
 msgid "Remove data when uninstalling the plugin"
@@ -14100,11 +14100,11 @@ msgstr ""
 
 #: src/Show/Formats.php:145
 msgid "Unknown source of the material."
-msgstr ""
+msgstr "Tundmatu materjali allikas."
 
 #: src/Show/Formats.php:149
 msgid "fields may only name fields of a show and switch them off with false."
-msgstr ""
+msgstr "väljad tohivad nimetada ainult saate välju ja lülitada neid false-iga välja."
 
 #: src/Show/Formats.php:249
 msgid "A commentary section needs roles of blocks with the analysis among them, and a scene as insert."
@@ -14135,7 +14135,7 @@ msgstr ""
 #: src/Show/Formats.php:288
 #, php-format
 msgid "The format has no segment of type \"%s\" for its source."
-msgstr ""
+msgstr "Vormingul ei ole oma allika jaoks segmendi tüüpi \"%s\"."
 
 #: src/Show/Formats.php:352
 msgid "Main edition"
@@ -14249,7 +14249,7 @@ msgstr ""
 
 #: src/Show/Template.php:312
 msgid "This specialist editor does not bring the material of this show type, or it belongs to another newsroom."
-msgstr ""
+msgstr "See erireporter ei anna selle saate tüübi materjali või kuulub teise toimetuse juurde."
 
 #: src/Show/Videos.php:88
 msgid "Choose a video of this newsroom."
@@ -14621,37 +14621,37 @@ msgstr ""
 
 #: src/Special/Api.php:133
 msgid "The logic of a specialist editor never changes. Add another editor for another logic."
-msgstr ""
+msgstr "Erireporeporteri loogika ei muutu kunagi. Teise loogika jaoks lisa teine reporter."
 
 #: src/Special/Logics.php:75
 #: src/Weather/Module.php:46
 #: assets/redaktion/wetter.js:185
 msgid "Weather report"
-msgstr ""
+msgstr "Ilmateade"
 
 #: src/Special/Module.php:44
 #: assets/redaktion/spezial.js:205
 msgid "Specialist editors"
-msgstr ""
+msgstr "Erireporeporterid"
 
 #: src/Special/Repository.php:101
 msgid "Unknown logic of a specialist editor."
-msgstr ""
+msgstr "Tundmatu erireporteri loogika."
 
 #: src/Special/Repository.php:104
 #: src/Special/Repository.php:136
 msgid "A specialist editor needs a name."
-msgstr ""
+msgstr "Erireporeporter vajab nime."
 
 #: src/Special/Repository.php:115
 msgid "The specialist editor was not saved."
-msgstr ""
+msgstr "Erireporeporterit ei salvestatud."
 
 #: src/Special/Repository.php:133
 #: src/Special/Repository.php:157
 #: src/Special/Repository.php:178
 msgid "This specialist editor does not exist."
-msgstr ""
+msgstr "Seda erireporterit ei ole olemas."
 
 #. translators: %s: name of a virtual presenter.
 #: src/Staff/Speaker.php:275
@@ -14677,11 +14677,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:279
 msgid "Choose whether the start pictures stay as they are or are made anew for every episode."
-msgstr ""
+msgstr "Vali, kas algpildid jäävad nii, nagu on, või tehakse iga episoodi jaoks uuesti."
 
 #: src/Startbild/Actions.php:292
 msgid "The limit for one episode must be a number of 0 or more."
-msgstr ""
+msgstr "Ühe episoodi limiit peab olema arv 0 või suurem."
 
 #: src/Startbild/Actions.php:312
 msgid "Choose at least one format."
@@ -14689,11 +14689,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:315
 msgid "New pictures for every episode need 16:9 start pictures to fall back on."
-msgstr ""
+msgstr "Uued pildid iga episoodi jaoks vajavad 16:9 algpilte, mille juurde tagasi minna."
 
 #: src/Startbild/Actions.php:332
 msgid "New pictures for every episode need the moderation in the scene."
-msgstr ""
+msgstr "Uued pildid iga episoodi jaoks vajavad saatmist stseenis."
 
 #: src/Startbild/Actions.php:355
 msgid "Choose whether the moderation stands in front of the studio or in the scene."
@@ -14729,7 +14729,7 @@ msgstr "Vali asendile teine pilt: mõlemad saatejuhid ja stuudio on juba pildid 
 #: src/Startbild/Actions.php:604
 #, php-format
 msgid "Choose another picture for the posture: the %1$d presenters and the studio are images 1 to %2$d already."
-msgstr ""
+msgstr "Vali asendi jaoks teine pilt: %1$d saatejuhti ja stuudio on juba pildid 1 kuni %2$d."
 
 #: src/Startbild/Actions.php:605
 msgid "Choose another picture for the posture: the person and the studio are images 1 and 2 already."
@@ -14737,7 +14737,7 @@ msgstr ""
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that all people shown agree."
-msgstr ""
+msgstr "Kinnita, et tohid seda pilti kasutada ja et kõik kujutatud isikud on nõus."
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that both people shown agree."
@@ -14771,7 +14771,7 @@ msgstr ""
 #: src/Startbild/Actions.php:901
 #, php-format
 msgid "%s: one of them has no picture yet. Add one in the team, or upload start pictures of your own."
-msgstr ""
+msgstr "%s: ühel neist ei ole veel pilti. Lisa see meeskonnas või laadi üles oma algpildid."
 
 #: src/Startbild/Actions.php:901
 #, php-format
@@ -14804,61 +14804,61 @@ msgstr ""
 
 #: src/Startbild/Batch.php:143
 msgid "This episode has more than one person speaking, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "Selles episoodis räägib rohkem kui üks inimene, seega jäävad fikseeritud algpildid."
 
 #: src/Startbild/Batch.php:155
 msgid "A breaking episode keeps the fixed start pictures, so that it does not wait."
-msgstr ""
+msgstr "Eriolukorra teatega episoodil jäävad fikseeritud algpildid, et mitte oodata."
 
 #: src/Startbild/Batch.php:285
 msgid "This picture is not there any more. Load the page again."
-msgstr ""
+msgstr "Seda pilti enam ei ole. Laadi leht uuesti."
 
 #: src/Startbild/Batch.php:291
 msgid "A picture was not taken, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Pilti ei võetud üle, seega sellel episoodil jäävad fikseeritud algpildid."
 
 #: src/Startbild/Batch.php:323
 msgid "This show keeps its start pictures. Turn \"new pictures for every episode\" on first."
-msgstr ""
+msgstr "See saade jätab oma algpildid. Lülita kõigepealt sisse \"uued pildid iga episoodi jaoks\"."
 
 #: src/Startbild/Batch.php:373
 msgid "This show has no scene with a person yet."
-msgstr ""
+msgstr "Sellel saates ei ole veel inimest stseenis."
 
 #: src/Startbild/Batch.php:384
 msgid "fal does not tell the price of this picture in advance."
-msgstr ""
+msgstr "fal ei ütle selle pildi hinda ette."
 
 #: src/Startbild/Batch.php:390
 msgid "The price of one episode is above its own limit."
-msgstr ""
+msgstr "Ühe episoodi hind on üle tema enda limiidi."
 
 #: src/Startbild/Batch.php:452
 msgid "The wardrobe has no outfit with a picture for the person who speaks, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Garderoobis ei ole rääkija pildiga komplekti, seega sellel episoodil jäävad fikseeritud algpildid."
 
 #. translators: %s: name of a picture, such as "Ada (desk)".
 #: src/Startbild/Batch.php:535
 #, php-format
 msgid "The picture %s could not be made, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Pilti %s ei saanud teha, seega sellel episoodil jäävad fikseeritud algpildid."
 
 #: src/Startbild/Batch.php:563
 msgid "fal does not tell the price of these pictures in advance, so they are not made."
-msgstr ""
+msgstr "fal ei ütle nende piltide hinda ette, seega neid ei tehta."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:568
 #, php-format
 msgid "The own pictures of this episode would cost more than %s US dollars, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "Selle episoodi omad pildid maksaksid üle %s USA dollari, seega jäävad fikseeritud algpildid."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:572
 #, php-format
 msgid "The monthly limit for start pictures of this show of %s US dollars would be exceeded, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Selle saate algpiltide kuulimiit %s USA dollarit oleks ületatud, seega sellel episoodil jäävad fikseeritud algpildid."
 
 #: src/Startbild/Module.php:41
 #: assets/redaktion/einrichtung.js:1011
@@ -14871,17 +14871,17 @@ msgstr ""
 
 #: src/Startbild/Pictures.php:273
 msgid "This show orders no pictures: the image service of its newsroom is set to \"none\"."
-msgstr ""
+msgstr "See saade ei telli pilte: tema toimetuse pilditeenus on \"puudub\"."
 
 #: src/Startbild/Pictures.php:280
 msgid "The image service of this show does not exist any more. Choose one under Connections."
-msgstr ""
+msgstr "Selle saate pilditeenust enam ei ole. Vali see ühendustes."
 
 #. translators: %s: name of the connection.
 #: src/Startbild/Pictures.php:284
 #, php-format
 msgid "The image service “%s” does not make start pictures. Choose one that does, or \"as the website\"."
-msgstr ""
+msgstr "Pilditeenus \"%s\" ei tee algpilte. Vali selline, mis teeb, või \"nagu veebileht\"."
 
 #: src/Startbild/Places.php:121
 msgid "There is no such place in the scene."
@@ -15060,58 +15060,58 @@ msgstr "Vastandlikud seisukohad"
 #: src/Studio/Cut.php:309
 #: src/Studio/Cut.php:324
 msgid "The cut has to be an object with rules and cameras."
-msgstr ""
+msgstr "Montaaž peab olema objekt reeglite ja kaameratega."
 
 #: src/Studio/Cut.php:312
 msgid "This studio has no cameras yet. Make the pictures of its scenes first."
-msgstr ""
+msgstr "Sellel stuudiol ei ole veel kaameraid. Tee kõigepealt selle stseenide pildid."
 
 #. translators: %s: kind of a section.
 #: src/Studio/Cut.php:320
 #, php-format
 msgid "There is no section kind \"%s\"."
-msgstr ""
+msgstr "Sektsiooni tüüpi \"%s\" ei ole olemas."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:331
 #, php-format
 msgid "Unknown camera: %s."
-msgstr ""
+msgstr "Tundmatu kaamera: %s."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:338
 #: src/Studio/Cut.php:387
 #, php-format
 msgid "The studio has no camera \"%s\" yet."
-msgstr ""
+msgstr "Stuudiol ei ole veel kaamerat \"%s\"."
 
 #. translators: %s: transition.
 #: src/Studio/Cut.php:346
 #, php-format
 msgid "The transition \"%s\" is not available: the renderer cuts from one picture to the next."
-msgstr ""
+msgstr "Üleminek \"%s\" ei ole saadaval: renderdaja lõikab ühelt pildilt järgmisele."
 
 #: src/Studio/Cut.php:351
 msgid "The shortest hold has to be a number of seconds."
-msgstr ""
+msgstr "Lühim kestus peab olema sekundite arv."
 
 #. translators: 1: camera, 2: seconds.
 #: src/Studio/Cut.php:359
 #, php-format
 msgid "A shot on camera \"%1$s\" stays at least %2$s seconds; a rule may only make it longer."
-msgstr ""
+msgstr "Võte kaameraga \"%1$s\" kestab vähemalt %2$s sekundit; reegel tohib seda ainult pikendada."
 
 #. translators: %d: seconds.
 #: src/Studio/Cut.php:366
 #, php-format
 msgid "A shot stays at most %d seconds."
-msgstr ""
+msgstr "Võte kestab kõige rohkem %d sekundit."
 
 #. translators: %d: number of the block.
 #: src/Studio/Cut.php:377
 #, php-format
 msgid "This episode has no block %d."
-msgstr ""
+msgstr "Sellel episoodil ei ole plokki %d."
 
 #: src/Studio/FalEntries.php:136
 #: src/Studio/StudioShelf.php:242
@@ -15385,229 +15385,229 @@ msgstr ""
 
 #: src/Studio/Room.php:272
 msgid "Seated"
-msgstr ""
+msgstr "Istudes"
 
 #: src/Studio/Room.php:273
 msgid "Standing"
-msgstr ""
+msgstr "Seistes"
 
 #: src/Studio/Room.php:592
 msgid "There is no such template for the room plan."
-msgstr ""
+msgstr "Sellist ruumiplaani malli ei ole."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:600
 #, php-format
 msgid "The place \"%s\" lies outside the room plan."
-msgstr ""
+msgstr "Koht \"%s\" on ruumiplaanist väljas."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:605
 #, php-format
 msgid "The place \"%s\" has no direction to look to."
-msgstr ""
+msgstr "Kohal \"%s\" ei ole vaatesuunda."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:609
 #, php-format
 msgid "The place \"%s\" has no posture."
-msgstr ""
+msgstr "Kohal \"%s\" ei ole asendit."
 
 #: src/Studio/Room.php:615
 msgid "A studio needs at least one camera. Add a camera or leave the room plan as it is."
-msgstr ""
+msgstr "Stuudio vajab vähemalt ühte kaamerat. Lisa kaamera või jäta plaan nii, nagu on."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:624
 #, php-format
 msgid "The camera \"%s\" is set to 3D, which autonewshost does not have. Choose one of the other kinds of shot."
-msgstr ""
+msgstr "Kaamera \"%s\" on 3D-s, mida autonewshostil ei ole. Vali üks teistest võttetüüpidest."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:629
 #, php-format
 msgid "The camera \"%s\" has no kind of shot."
-msgstr ""
+msgstr "Kaameral \"%s\" ei ole võttetüüpi."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:634
 #, php-format
 msgid "The camera \"%s\" has no target."
-msgstr ""
+msgstr "Kaameral \"%s\" ei ole sihtmärki."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:637
 #, php-format
 msgid "The camera \"%s\" aims at a place that is not in the room plan."
-msgstr ""
+msgstr "Kaamera \"%s\" sihib kohta, mida plaanis ei ole."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:641
 #, php-format
 msgid "The camera \"%s\" stands outside the room plan."
-msgstr ""
+msgstr "Kaamera \"%s\" on ruumiplaanist väljas."
 
 #. translators: 1: name of the camera, 2: smallest angle, 3: largest angle.
 #: src/Studio/Room.php:645
 #, php-format
 msgid "The field of view of the camera \"%1$s\" must lie between %2$d and %3$d degrees."
-msgstr ""
+msgstr "Kaamera \"%1$s\" vaateväli peab olema %2$d kuni %3$d kraadi."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:649
 #, php-format
 msgid "The reach of the camera \"%s\" must lie between 0.1 and 3."
-msgstr ""
+msgstr "Kaamera \"%s\" ulatus peab olema 0,1 kuni 3."
 
 #. translators: 1: name of the camera, 2: smallest zoom, 3: largest zoom.
 #: src/Studio/Room.php:653
 #, php-format
 msgid "The zoom of the camera \"%1$s\" must lie between %2$s and %3$s."
-msgstr ""
+msgstr "Kaamera \"%1$s\" suum peab olema %2$s kuni %3$s."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:657
 #, php-format
 msgid "The layer of the camera \"%s\" must lie between 0 and 1."
-msgstr ""
+msgstr "Kaamera \"%s\" kiht peab olema 0 kuni 1."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:668
 #, php-format
 msgid "The crop of the camera \"%s\" does not lie inside the picture."
-msgstr ""
+msgstr "Kaamera \"%s\" lõige ei ole pildi sees."
 
 #: src/Studio/Room.php:726
 msgid "One person at the desk"
-msgstr ""
+msgstr "Üks inimene laua ääres"
 
 #: src/Studio/Room.php:727
 msgid "Two people at the desk"
-msgstr ""
+msgstr "Kaks inimest laua ääres"
 
 #: src/Studio/Room.php:728
 msgid "One person standing"
-msgstr ""
+msgstr "Üks inimene seistes"
 
 #: src/Studio/Room.php:729
 msgid "Couch for two"
-msgstr ""
+msgstr "Diivan kahele"
 
 #: src/Studio/Room.php:730
 msgid "Two armchairs facing each other"
-msgstr ""
+msgstr "Kaks tugitooli vastakuti"
 
 #: src/Studio/Room.php:731
 msgid "Round with three"
-msgstr ""
+msgstr "Ümmargune kolmele"
 
 #: src/Studio/Room.php:732
 msgid "Round with four"
-msgstr ""
+msgstr "Ümmargune neljale"
 
 #: src/Studio/Room.php:743
 msgid "Desk, centre"
-msgstr ""
+msgstr "Laud, keskel"
 
 #: src/Studio/Room.php:744
 msgid "Desk, left"
-msgstr ""
+msgstr "Laud, vasakul"
 
 #: src/Studio/Room.php:745
 msgid "Desk, right"
-msgstr ""
+msgstr "Laud, paremal"
 
 #: src/Studio/Room.php:746
 msgid "Free floor, centre"
-msgstr ""
+msgstr "Vaba põrand, keskel"
 
 #: src/Studio/Room.php:747
 msgid "Couch, left"
-msgstr ""
+msgstr "Diivan, vasakul"
 
 #: src/Studio/Room.php:748
 msgid "Couch, right"
-msgstr ""
+msgstr "Diivan, paremal"
 
 #: src/Studio/Room.php:749
 msgid "Armchair, left"
-msgstr ""
+msgstr "Tugitool, vasakul"
 
 #: src/Studio/Room.php:750
 msgid "Armchair, right"
-msgstr ""
+msgstr "Tugitool, paremal"
 
 #: src/Studio/Room.php:751
 msgid "Round, place 1"
-msgstr ""
+msgstr "Ümmargune, koht 1"
 
 #: src/Studio/Room.php:752
 msgid "Round, place 2"
-msgstr ""
+msgstr "Ümmargune, koht 2"
 
 #: src/Studio/Room.php:753
 msgid "Round, place 3"
-msgstr ""
+msgstr "Ümmargune, koht 3"
 
 #: src/Studio/Room.php:754
 msgid "Round, place 4"
-msgstr ""
+msgstr "Ümmargune, koht 4"
 
 #: src/Studio/Room.php:755
 msgid "Screen"
-msgstr ""
+msgstr "Ekraan"
 
 #: src/Studio/Room.php:766
 msgid "Wide shot"
-msgstr ""
+msgstr "Üldplaan"
 
 #: src/Studio/Room.php:767
 msgid "Medium shot"
-msgstr ""
+msgstr "Keskmine plaan"
 
 #: src/Studio/Room.php:768
 msgid "Close shot"
-msgstr ""
+msgstr "Lähivõte"
 
 #: src/Studio/Room.php:769
 msgid "Two shot"
-msgstr ""
+msgstr "Kahe inimese võte"
 
 #: src/Studio/Room.php:770
 msgid "Screen shot"
-msgstr ""
+msgstr "Ekraani võte"
 
 #. translators: %s: kind of shot that autonewshost does not have.
 #: src/Studio/Room.php:772
 #, php-format
 msgid "%s (not available)"
-msgstr ""
+msgstr "%s (ei ole saadaval)"
 
 #: src/Studio/Room.php:783
 msgid "To the front, into the camera"
-msgstr ""
+msgstr "Edasi, kaamerasse"
 
 #: src/Studio/Room.php:784
 msgid "To the left in the picture"
-msgstr ""
+msgstr "Vasakule pildis"
 
 #: src/Studio/Room.php:785
 msgid "To the right in the picture"
-msgstr ""
+msgstr "Paremale pildis"
 
 #: src/Studio/Room.php:786
 msgid "To the others at the table"
-msgstr ""
+msgstr "Teiste poole laua ääres"
 
 #: src/Studio/Room.php:820
 #: assets/redaktion/studio-vorschau.js:615
 msgid "Everybody in the room"
-msgstr ""
+msgstr "Kõik ruumis"
 
 #: src/Studio/Room.php:823
 #: assets/redaktion/studio-vorschau.js:616
 msgid "The screen"
-msgstr ""
+msgstr "Ekraan"
 
 #: src/Studio/Scenes.php:172
 #: src/Studio/Scenes.php:369
@@ -15640,19 +15640,19 @@ msgstr ""
 
 #: src/Studio/Seating.php:423
 msgid "Leader, in the middle"
-msgstr ""
+msgstr "Saatejuht, keskel"
 
 #: src/Studio/Seating.php:424
 msgid "Side A, left of the leader"
-msgstr ""
+msgstr "Pool A, saatejuhist vasakul"
 
 #: src/Studio/Seating.php:425
 msgid "Side B, right of the leader"
-msgstr ""
+msgstr "Pool B, saatejuhist paremal"
 
 #: src/Studio/Seating.php:426
 msgid "Opposite the leader"
-msgstr ""
+msgstr "Saatejuhi vastas"
 
 #: src/Studio/StudioShelf.php:157
 msgid "No scene of this studio has a picture yet."
@@ -16262,90 +16262,90 @@ msgstr ""
 
 #: src/Weather/Checks.php:43
 msgid "no weather block in the script"
-msgstr ""
+msgstr "stsenariumis ei ole ilmaplokki"
 
 #: src/Weather/Checks.php:45
 msgid "no weather block to check"
-msgstr ""
+msgstr "kontrollimiseks ei ole ilmaplokki"
 
 #: src/Weather/Checks.php:56
 msgid "the weather data are missing or older than half a day"
-msgstr ""
+msgstr "ilmaandmed puuduvad või on vanemad kui pool päeva"
 
 #: src/Weather/Checks.php:59
 msgid "the weather data cannot be compared"
-msgstr ""
+msgstr "ilmaandmeid ei saa võrrelda"
 
 #. translators: %s: the numbers that no measurement backs.
 #: src/Weather/Checks.php:70
 #, php-format
 msgid "these numbers were not in the data of the service: %s"
-msgstr ""
+msgstr "neid numbreid teenuse andmetes ei olnud: %s"
 
 #: src/Weather/Checks.php:80
 msgid "the last block does not name the service the data come from"
-msgstr ""
+msgstr "viimane plokk ei nimeta teenust, kust andmed tulevad"
 
 #: src/Weather/Checks.php:87
 msgid "a weather block was added or taken out by hand"
-msgstr ""
+msgstr "ilmaplokk lisati või eemaldati käsitsi"
 
 #: src/Weather/Fetcher.php:74
 msgid "The weather service was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Ilmateenust küsiti liiga tihti. Järgmine episood küsib uuesti."
 
 #: src/Weather/Geosphere.php:75
 #: src/Weather/MetNorway.php:68
 msgid "The address of this service is not allowed."
-msgstr ""
+msgstr "Selle teenuse aadress ei ole lubatud."
 
 #: src/Weather/Geosphere.php:84
 #: src/Weather/MetNorway.php:77
 msgid "The weather service did not answer."
-msgstr ""
+msgstr "Ilmateenus ei vastanud."
 
 #: src/Weather/Geosphere.php:114
 #: src/Weather/Geosphere.php:118
 #: src/Weather/MetNorway.php:104
 msgid "The weather service did not answer with hours."
-msgstr ""
+msgstr "Ilmateenus ei vastanud tundidega."
 
 #: src/Weather/Geosphere.php:153
 #: src/Weather/MetNorway.php:136
 msgid "The weather service did not answer with enough hours."
-msgstr ""
+msgstr "Ilmateenus ei vastanud piisavate tundidega."
 
 #: src/Weather/Geosphere.php:199
 #: src/Weather/MetNorway.php:170
 msgid "The weather service cannot be reached now."
-msgstr ""
+msgstr "Ilmateenus ei ole praegu kättesaadav."
 
 #: src/Weather/Material.php:61
 msgid "The weather report is offered in German and English; this show speaks another language."
-msgstr ""
+msgstr "Ilmateadet pakutakse saksa ja inglise keeles; see saade räägib teist keelt."
 
 #: src/Weather/Material.php:65
 msgid "This show has chosen no place for its weather report."
-msgstr ""
+msgstr "See saade ei ole oma ilmateate jaoks kohta valinud."
 
 #. translators: %s: what the service said for each place.
 #: src/Weather/Material.php:74
 #, php-format
 msgid "No weather for this episode: %s"
-msgstr ""
+msgstr "Selle episoodi jaoks ilma ei ole: %s"
 
 #: src/Weather/Material.php:92
 msgid "No weather for this episode: the service has no complete data for today and none for the next days."
-msgstr ""
+msgstr "Selle episoodi jaoks ilma ei ole: teenusel ei ole täielikke andmeid tänase ega järgnevate päevade kohta."
 
 #: src/Weather/Module.php:89
 #: assets/redaktion/wetter.js:210
 msgid "Weather reports"
-msgstr ""
+msgstr "Ilmateated"
 
 #: src/Weather/Settings.php:70
 msgid "Choose at least one place."
-msgstr ""
+msgstr "Vali vähemalt üks koht."
 
 #: src/Webauftritt/Analysis.php:97
 msgid "The AI did not give a usable answer. Nothing was changed."
@@ -18725,7 +18725,7 @@ msgstr ""
 
 #: assets/redaktion/auswertung.js:156
 msgid "Texts of partners"
-msgstr ""
+msgstr "Partnerite tekstid"
 
 #: assets/redaktion/auswertung.js:157
 msgid "Style from the website"
@@ -19720,11 +19720,11 @@ msgstr "%1$s: üle võetud kui %2$s."
 
 #: assets/redaktion/bild-import.js:333
 msgid "The pictures are in the media library, but not yet in their place."
-msgstr ""
+msgstr "Pildid on meediakogus, aga veel mitte omal kohal."
 
 #: assets/redaktion/bild-import.js:339
 msgid "Put them in their place again, without a new upload"
-msgstr ""
+msgstr "Aseta need uuesti oma kohale, ilma uue üleslaadimiseta"
 
 #: assets/redaktion/bild-import.js:352
 msgid "Not taken:"
@@ -21231,32 +21231,32 @@ msgstr ""
 #: assets/redaktion/spruch.js:85
 #: assets/redaktion/wetter.js:60
 msgid "Not saved."
-msgstr ""
+msgstr "Ei ole salvestatud."
 
 #: assets/redaktion/heute-vor.js:87
 #: assets/redaktion/spruch.js:177
 msgid "Settings of this show"
-msgstr ""
+msgstr "Selle saate seaded"
 
 #: assets/redaktion/heute-vor.js:89
 msgid "War, attacks and disasters"
-msgstr ""
+msgstr "Sõda, rünnakud ja katastroofid"
 
 #: assets/redaktion/heute-vor.js:101
 msgid "Years an event stays out after it ran"
-msgstr ""
+msgstr "Aastad, mille jooksul sündmus pärast eetrit välja jääb"
 
 #: assets/redaktion/heute-vor.js:102
 msgid "Never twice on one day. A round anniversary is suggested first."
-msgstr ""
+msgstr "Mitte kunagi kaks korda ühel päeval. Kõigepealt pakutakse ümmargust aastapäeva."
 
 #: assets/redaktion/heute-vor.js:109
 msgid "A model suggests the events and words the text"
-msgstr ""
+msgstr "Mudel pakub sündmused ja sõnastab teksti"
 
 #: assets/redaktion/heute-vor.js:110
 msgid "The model chooses only events of the day article and may not name a year. Its text waits here until a person releases it. Without a model, a person writes the text."
-msgstr ""
+msgstr "Mudel valib ainult päevase artikli sündmusi ega tohi aastat nimetada. Tema tekst ootab siin, kuni inimene selle vabastab. Ilma mudelita kirjutab teksti inimene."
 
 #: assets/redaktion/heute-vor.js:120
 #: assets/redaktion/meldungen.js:1155
@@ -21269,50 +21269,50 @@ msgstr ""
 #: assets/redaktion/spruch.js:186
 #: assets/redaktion/wetter.js:103
 msgid "You may look at these settings, but not change them."
-msgstr ""
+msgstr "Neid seadeid tohid vaadata, aga mitte muuta."
 
 #: assets/redaktion/heute-vor.js:136
 #: assets/redaktion/spruch.js:209
 msgid "Taken back."
-msgstr ""
+msgstr "Võetud tagasi."
 
 #: assets/redaktion/heute-vor.js:140
 #: assets/redaktion/spruch.js:212
 msgid "Not changed."
-msgstr ""
+msgstr "Ei ole muudetud."
 
 #. translators: %d: number of years.
 #: assets/redaktion/heute-vor.js:157
 #, js-format
 msgid "%d years ago"
-msgstr ""
+msgstr "%d aastat tagasi"
 
 #: assets/redaktion/heute-vor.js:161
 msgid "no article"
-msgstr ""
+msgstr "ilma artiklita"
 
 #: assets/redaktion/heute-vor.js:164
 msgid "War, an attack or a disaster: told plainly or left out, as the setting says."
-msgstr ""
+msgstr "Sõda, rünnak või katastroof: räägitud asjalikult või välja jäetud, nagu seade ütleb."
 
 #. translators: 1: rights note, 2: when the event last ran.
 #: assets/redaktion/heute-vor.js:170
 #, js-format
 msgid "Source and rights: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Allikas ja õigused: %1$s · Viimati eetris: %2$s"
 
 #: assets/redaktion/heute-vor.js:178
 msgid "Wording of this event"
-msgstr ""
+msgstr "Selle sündmuse sõnastus"
 
 #: assets/redaktion/heute-vor.js:179
 msgid "Your own words, no sentence from Wikipedia and no year: the number of years is calculated."
-msgstr ""
+msgstr "Oma sõnad, ilma Wikipedia lauseta ja ilma aastata: aastate arv arvutatakse."
 
 #: assets/redaktion/heute-vor.js:192
 #: assets/redaktion/spruch.js:242
 msgid "Take the release back"
-msgstr ""
+msgstr "Võta vabastamine tagasi"
 
 #: assets/redaktion/heute-vor.js:193
 #: assets/redaktion/newsletter.js:152
@@ -21324,99 +21324,99 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Save wording"
-msgstr ""
+msgstr "Salvesta sõnastus"
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Write the wording"
-msgstr ""
+msgstr "Kirjuta sõnastus"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Use again"
-msgstr ""
+msgstr "Kasuta uuesti"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Take out of use"
-msgstr ""
+msgstr "Võta kasutusest välja"
 
 #. translators: %d: number of events read.
 #: assets/redaktion/heute-vor.js:246
 #, js-format
 msgid "%d events read."
-msgstr ""
+msgstr "Loeti %d sündmust."
 
 #: assets/redaktion/heute-vor.js:249
 msgid "The day article could not be read."
-msgstr ""
+msgstr "Päevast artiklit ei saanud lugeda."
 
 #: assets/redaktion/heute-vor.js:257
 msgid "Events of this day"
-msgstr ""
+msgstr "Selle päeva sündmused"
 
 #. translators: %d: number of events.
 #: assets/redaktion/heute-vor.js:257
 #, js-format
 msgid "%d events"
-msgstr ""
+msgstr "%d sündmust"
 
 #: assets/redaktion/heute-vor.js:261
 msgid "Source:"
-msgstr ""
+msgstr "Allikas:"
 
 #. translators: %s: title of the day article.
 #: assets/redaktion/heute-vor.js:263
 #, js-format
 msgid "Wikipedia, %s"
-msgstr ""
+msgstr "Wikipedia, %s"
 
 #: assets/redaktion/heute-vor.js:270
 msgid "Read the day article now"
-msgstr ""
+msgstr "Loe päevane artikkel kohe"
 
 #. translators: 1: events read, 2: events new.
 #: assets/redaktion/heute-vor.js:272
 #, js-format
 msgid "%1$d events read, %2$d new."
-msgstr ""
+msgstr "Loeti %1$d sündmust, %2$d uut."
 
 #. translators: %d: number of events that wait for a person.
 #: assets/redaktion/heute-vor.js:281
 #, js-format
 msgid "%d events wait for a person to release them."
-msgstr ""
+msgstr "%d sündmust ootavad, kuni inimene need vabastab."
 
 #: assets/redaktion/heute-vor.js:285
 msgid "No event of this day in the collection yet."
-msgstr ""
+msgstr "Selle päeva sündmust kogus veel ei ole."
 
 #. translators: 1: when it ran, 2: whether a model worded it.
 #: assets/redaktion/heute-vor.js:306
 #, js-format
 msgid "Last on air: %1$s · Wording: %2$s"
-msgstr ""
+msgstr "Viimati eetris: %1$s · Sõnastus: %2$s"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a model, released by a person"
-msgstr ""
+msgstr "mudel, inimese vabastatud"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a person"
-msgstr ""
+msgstr "inimene"
 
 #: assets/redaktion/heute-vor.js:325
 msgid "One event that happened on this day in an earlier year, with its article and its rights, released by a person."
-msgstr ""
+msgstr "Üks sündmus, mis juhtus sellel päeval varasemal aastal, oma artikli ja õigustega, inimese vabastatud."
 
 #: assets/redaktion/heute-vor.js:349
 msgid "A show type without news: one event of the day per episode, from the day article of Wikipedia, with its source and its rights, released by a person."
-msgstr ""
+msgstr "Uudistevaba saate tüüp: üks päeva sündmus episoodi kohta, Wikipedia päevasest artiklist, oma allika ja õigustega, inimese vabastatud."
 
 #: assets/redaktion/heute-vor.js:356
 #: assets/redaktion/spruch.js:469
 #: assets/redaktion/wetter.js:214
 msgid "No show of this type yet."
-msgstr ""
+msgstr "Seda tüüpi saadet veel ei ole."
 
 #: assets/redaktion/heute-vor.js:358
 #: assets/redaktion/sendungen.js:600
@@ -21427,7 +21427,7 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:362
 msgid "Shows with events of the day"
-msgstr ""
+msgstr "Saated päeva sündmustega"
 
 #: assets/redaktion/heute-vor.js:367
 #: assets/redaktion/redaktion.js:905
@@ -21776,29 +21776,29 @@ msgstr ""
 
 #: assets/redaktion/meldungen.js:212
 msgid "Not everything backed by several outlets"
-msgstr ""
+msgstr "Kõik ei ole mitme meedia poolt kaetud"
 
 #: assets/redaktion/meldungen.js:291
 #, js-format
 msgid "Outlets: %s"
-msgstr ""
+msgstr "Meediad: %s"
 
 #: assets/redaktion/meldungen.js:293
 msgid "Go to the statement"
-msgstr ""
+msgstr "Väiteni"
 
 #: assets/redaktion/meldungen.js:320
 #, js-format
 msgid "%d further statement"
 msgid_plural "%d further statements"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d järgmine väide"
+msgstr[1] "%d järgmist väidet"
 
 #. translators: 1: number of statements, 2: number of statements.
 #: assets/redaktion/meldungen.js:323
 #, js-format
 msgid "%1$d of %2$d statements well backed"
-msgstr ""
+msgstr "%1$d %2$d väitest on hästi kaetud"
 
 #: assets/redaktion/meldungen.js:341
 #: assets/redaktion/meldungen.js:642
@@ -23054,23 +23054,23 @@ msgstr ""
 
 #: assets/redaktion/partner.js:57
 msgid "The sources are set."
-msgstr ""
+msgstr "Allikad on seatud."
 
 #: assets/redaktion/partner.js:66
 msgid "This newsroom has no source yet: a partner comes in through a feed of the newsroom."
-msgstr ""
+msgstr "Sellel toimetusel ei ole veel allikat: partner tuleb toimetuse voo kaudu."
 
 #: assets/redaktion/partner.js:77
 msgid "Which of the feeds of this newsroom deliver this partner?"
-msgstr ""
+msgstr "Millised selle toimetuse vood annavad selle partneri?"
 
 #: assets/redaktion/partner.js:96
 msgid "Set the sources"
-msgstr ""
+msgstr "Sea allikad"
 
 #: assets/redaktion/partner.js:112
 msgid "The partner is saved."
-msgstr ""
+msgstr "Partner on salvestatud."
 
 #: assets/redaktion/partner.js:129
 #: assets/redaktion/sendungen.js:1104
@@ -23080,179 +23080,179 @@ msgstr ""
 
 #: assets/redaktion/partner.js:130
 msgid "Counts as its own reporting"
-msgstr ""
+msgstr "Loetakse oma ajakirjanduseks"
 
 #: assets/redaktion/partner.js:130
 msgid "Never counts as confirmation"
-msgstr ""
+msgstr "Ei loeta kunagi kinnituseks"
 
 #: assets/redaktion/partner.js:131
 msgid "Pictures allowed"
-msgstr ""
+msgstr "Pildid lubatud"
 
 #: assets/redaktion/partner.js:132
 msgid "No feed of this partner yet."
-msgstr ""
+msgstr "Selle partneri voogu veel ei ole."
 
 #: assets/redaktion/partner.js:144
 #: assets/redaktion/partner.js:303
 msgid "Address of the site"
-msgstr ""
+msgstr "Veebilehe aadress"
 
 #: assets/redaktion/partner.js:144
 msgid "Stands at every text that comes from this partner."
-msgstr ""
+msgstr "Seisab iga teksti juures, mis tuleb sellelt partnerilt."
 
 #: assets/redaktion/partner.js:145
 msgid "Contact"
-msgstr ""
+msgstr "Kontakt"
 
 #: assets/redaktion/partner.js:145
 msgid "Who answers when something is wrong with a text."
-msgstr ""
+msgstr "Kes vastab, kui tekstiga on midagi valesti."
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "What was agreed"
-msgstr ""
+msgstr "Mis on kokku lepitud"
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "Without an agreement a partner is only linked."
-msgstr ""
+msgstr "Kokkuleppeta partnerit ainult lingitakse."
 
 #: assets/redaktion/partner.js:147
 msgid "Agreement runs until"
-msgstr ""
+msgstr "Kokkulepe kehtib kuni"
 
 #: assets/redaktion/partner.js:147
 msgid "Empty means: without an end."
-msgstr ""
+msgstr "Tühi tähendab: ilma lõputa."
 
 #: assets/redaktion/partner.js:150
 msgid "This partner does its own reporting"
-msgstr ""
+msgstr "See partner teeb oma ajakirjandust"
 
 #: assets/redaktion/partner.js:150
 msgid "Only then do its texts count as a confirmation. A partner that summarises never lifts a rating."
-msgstr ""
+msgstr "Ainult siis loetakse tema tekste kinnituseks. Partner, kes teeb kokkuvõtteid, ei tõsta kunagi hinnangut."
 
 #: assets/redaktion/partner.js:151
 msgid "Pictures of this partner may be used"
-msgstr ""
+msgstr "Selle partneri pilte tohib kasutada"
 
 #: assets/redaktion/partner.js:151
 msgid "Only with the text for the credit below, and only when the author and the licence are known."
-msgstr ""
+msgstr "Ainult alloleva viitetekstiga ja ainult siis, kui autor ja litsents on teada."
 
 #: assets/redaktion/partner.js:152
 msgid "Text of the credit"
-msgstr ""
+msgstr "Viitetekst"
 
 #: assets/redaktion/partner.js:152
 msgid "Placeholders: %author%, %license%, %partner%."
-msgstr ""
+msgstr "Kohahoidjad: %author%, %license%, %partner%."
 
 #: assets/redaktion/partner.js:181
 msgid "The text is in the draft as material: the newsroom has no AI connection to write it anew."
-msgstr ""
+msgstr "Tekst on mustandis materjalina: toimetusel ei ole AI-ühendust, et see uuesti kirjutada."
 
 #: assets/redaktion/partner.js:182
 msgid "The text is in the draft as material: the AI of the newsroom reached its limit."
-msgstr ""
+msgstr "Tekst on mustandis materjalina: toimetuse AI jõudis oma limiidini."
 
 #: assets/redaktion/partner.js:183
 #: assets/redaktion/partner.js:184
 msgid "The text is in the draft as material: the AI did not answer."
-msgstr ""
+msgstr "Tekst on mustandis materjalina: AI ei vastanud."
 
 #: assets/redaktion/partner.js:185
 msgid "The text is in the draft as material: the AI answered with nothing usable."
-msgstr ""
+msgstr "Tekst on mustandis materjalina: AI vastas millegi kasutuskõlbmatuga."
 
 #: assets/redaktion/partner.js:187
 msgid "The text is in the draft as material."
-msgstr ""
+msgstr "Tekst on mustandis materjalina."
 
 #: assets/redaktion/partner.js:220
 msgid "A text of a partner"
-msgstr ""
+msgstr "Partneri tekst"
 
 #: assets/redaktion/partner.js:224
 msgid "Written anew by the AI"
-msgstr ""
+msgstr "AI poolt uuesti kirjutatud"
 
 #: assets/redaktion/partner.js:225
 msgid "Material, not written anew"
-msgstr ""
+msgstr "Materjal, ei ole uuesti kirjutatud"
 
 #: assets/redaktion/partner.js:229
 msgid "To the original"
-msgstr ""
+msgstr "Originaali juurde"
 
 #: assets/redaktion/partner.js:239
 msgid "Author of the picture"
-msgstr ""
+msgstr "Pildi autor"
 
 #: assets/redaktion/partner.js:240
 msgid "Licence of the picture"
-msgstr ""
+msgstr "Pildi litsents"
 
 #: assets/redaktion/partner.js:245
 msgid "The text is taken over as a draft, named after the partner."
-msgstr ""
+msgstr "Tekst võetakse üle mustandina, partneri nimega."
 
 #: assets/redaktion/partner.js:246
 msgid "The text is in the draft, written anew in the structure of the newsroom and named after the partner."
-msgstr ""
+msgstr "Tekst on mustandis, toimetuse struktuuris uuesti kirjutatud ja partneri nimega."
 
 #: assets/redaktion/partner.js:246
 msgid "Work in"
-msgstr ""
+msgstr "Töötle"
 
 #: assets/redaktion/partner.js:247
 msgid "The draft only links to the text."
-msgstr ""
+msgstr "Mustand ainult lingib tekstile."
 
 #: assets/redaktion/partner.js:248
 msgid "The text is left."
-msgstr ""
+msgstr "Tekst jääb alles."
 
 #: assets/redaktion/partner.js:248
 msgid "Leave"
-msgstr ""
+msgstr "Jäta alles"
 
 #: assets/redaktion/partner.js:271
 msgid "A partner is another newsroom, an association or a fact-checking service. The newsroom writes down what was agreed with it: take its texts over, use them as material, or only link to them. Until somebody writes that down, a partner is only linked."
-msgstr ""
+msgstr "Partner on teine toimetus, ühing või faktikontrolliteenus. Toimetus kirjutab üles, mis on temaga kokku lepitud: tema tekstide ülevõtmine, kasutamine materjalina või ainult lingitamine. Kuni keegi seda üles ei kirjuta, partnerit ainult lingitakse."
 
 #: assets/redaktion/partner.js:272
 msgid "This newsroom has no partner yet."
-msgstr ""
+msgstr "Sellel toimetusel ei ole veel partnerit."
 
 #: assets/redaktion/partner.js:299
 msgid "Add a partner"
-msgstr ""
+msgstr "Lisa partner"
 
 #: assets/redaktion/partner.js:310
 msgid "The partner is there."
-msgstr ""
+msgstr "Partner on olemas."
 
 #: assets/redaktion/partner.js:332
 msgid "Inbox"
-msgstr ""
+msgstr "Sissetulnud"
 
 #: assets/redaktion/partner.js:333
 msgid "Nothing of a partner appears before a person decides: taking it over, working it in or linking to it leaves a draft that is approved like any other."
-msgstr ""
+msgstr "Midagi partnerilt ei ilmu enne, kui inimene otsustab: ülevõtmine, töötlemine või lingitamine jätab mustandi, mis kinnitatakse nagu iga teine."
 
 #: assets/redaktion/partner.js:334
 msgid "Nothing came in from the partners of this newsroom."
-msgstr ""
+msgstr "Selle toimetuse partneritelt ei tulnud midagi."
 
 #: assets/redaktion/partner.js:358
 msgid "Who delivers, what was agreed with them, and what came in."
-msgstr ""
+msgstr "Kes annab, mis on temaga kokku lepitud ja mis tuli."
 
 #: assets/redaktion/redaktion.js:191
 #: assets/redaktion/redaktion.js:1708
@@ -24329,7 +24329,7 @@ msgstr "ei maksa video eest midagi"
 #: assets/redaktion/rollen.js:49
 #: assets/redaktion/rollen.js:612
 msgid "not ready"
-msgstr ""
+msgstr "ei ole valmis"
 
 #: assets/redaktion/rollen.js:55
 msgid "Only an administrator may switch it on."
@@ -24351,103 +24351,103 @@ msgstr "Liiguta %s alla"
 #: assets/redaktion/rollen.js:93
 #, js-format
 msgid "The next one that can takes over: %s"
-msgstr ""
+msgstr "Järgmine, kes saab, võtab üle: %s"
 
 #: assets/redaktion/rollen.js:96
 msgid "No other way of this choice can take over."
-msgstr ""
+msgstr "Ükski teine selle valiku tee ei saa üle võtta."
 
 #: assets/redaktion/rollen.js:123
 msgid "This way can make no short videos or clips."
-msgstr ""
+msgstr "See tee ei tee lühivideoid ega klippe."
 
 #: assets/redaktion/rollen.js:195
 msgid "Used, in this order"
-msgstr ""
+msgstr "Kasutatud, selles järjekorras"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:208
 #, js-format
 msgid "%d. First"
-msgstr ""
+msgstr "%d. Esimene"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:213
 #, js-format
 msgid "%d. Stands in"
-msgstr ""
+msgstr "%d. Astub sisse"
 
 #: assets/redaktion/rollen.js:228
 msgid "No way is chosen: the ways of the page \"Connections\" count."
-msgstr ""
+msgstr "Ühtegi teed ei ole valitud: loetakse lehe \"Ühendused\" teid."
 
 #: assets/redaktion/rollen.js:229
 msgid "Not used"
-msgstr ""
+msgstr "Ei ole kasutatud"
 
 #: assets/redaktion/rollen.js:251
 msgid "Every way is used."
-msgstr ""
+msgstr "Kasutatakse iga teed."
 
 #: assets/redaktion/rollen.js:257
 msgid "own choice"
-msgstr ""
+msgstr "oma valik"
 
 #: assets/redaktion/rollen.js:258
 msgid "from the newsroom"
-msgstr ""
+msgstr "toimetusest"
 
 #: assets/redaktion/rollen.js:259
 msgid "from the website"
-msgstr ""
+msgstr "veebilehelt"
 
 #. translators: %1$s: name of a model, %2$s: price per minute.
 #: assets/redaktion/rollen.js:267
 #, js-format
 msgid "%1$s · %2$s US dollars per minute"
-msgstr ""
+msgstr "%1$s · %2$s USA dollarit minuti kohta"
 
 #. translators: %s: amount in US dollars.
 #: assets/redaktion/rollen.js:279
 #, js-format
 msgid "Estimated cost of one episode: %s US dollars"
-msgstr ""
+msgstr "Ühe episoodi hinnanguline hind: %s USA dollarit"
 
 #. translators: %1$s: amount in US dollars, %2$s: reason.
 #: assets/redaktion/rollen.js:284
 #, js-format
 msgid "Estimated cost of one episode: %1$s US dollars, but not possible: %2$s"
-msgstr ""
+msgstr "Ühe episoodi hinnanguline hind: %1$s USA dollarit, aga ei ole võimalik: %2$s"
 
 #. translators: %d: seconds.
 #: assets/redaktion/rollen.js:295
 #, js-format
 msgid "Length limit per section: %d seconds"
-msgstr ""
+msgstr "Sektsiooni pikkuse limiit: %d sekundit"
 
 #: assets/redaktion/rollen.js:298
 msgid "Length limit per section: unknown"
-msgstr ""
+msgstr "Sektsiooni pikkuse limiit: tundmatu"
 
 #: assets/redaktion/rollen.js:348
 msgid "As under \"Connections\""
-msgstr ""
+msgstr "Nagu jaotises \"Ühendused\""
 
 #: assets/redaktion/rollen.js:360
 msgid "As the provider writes it. Empty means: as the website."
-msgstr ""
+msgstr "Nagu pakkuja seda kirjutab. Tühi tähendab: nagu veebileht."
 
 #: assets/redaktion/rollen.js:376
 msgid "As the website's"
-msgstr ""
+msgstr "Nagu veebilehe oma"
 
 #: assets/redaktion/rollen.js:394
 msgid "The usual size of the model"
-msgstr ""
+msgstr "Mudeli tavaline suurus"
 
 #: assets/redaktion/rollen.js:410
 msgid "Save the model of this way"
-msgstr ""
+msgstr "Salvesta selle tee mudel"
 
 #: assets/redaktion/rollen.js:411
 #: assets/redaktion/rollen.js:576
@@ -24456,29 +24456,29 @@ msgstr ""
 #: assets/redaktion/rollen.js:1102
 #: assets/redaktion/rollen.js:1166
 msgid "Not saved yet"
-msgstr ""
+msgstr "Veel ei ole salvestatud"
 
 #. translators: %1$s: model and picture size, %2$s: where the choice comes from.
 #: assets/redaktion/rollen.js:422
 #, js-format
 msgid "Now: %1$s (%2$s)"
-msgstr ""
+msgstr "Nüüd: %1$s (%2$s)"
 
 #: assets/redaktion/rollen.js:438
 msgid "Starts only the render and does not change the look of the video."
-msgstr ""
+msgstr "Käivitab ainult renderduse ega muuda video ilmet."
 
 #: assets/redaktion/rollen.js:460
 msgid "Model and picture size"
-msgstr ""
+msgstr "Mudel ja pildi suurus"
 
 #: assets/redaktion/rollen.js:464
 msgid "Which model a way uses and the picture size of the videos. Only models whose price an administrator confirmed are offered."
-msgstr ""
+msgstr "Millist mudelit tee kasutab ja videote pildi suurus. Pakutakse ainult mudeleid, mille hinna administraator kinnitas."
 
 #: assets/redaktion/rollen.js:518
 msgid "deactivated"
-msgstr ""
+msgstr "välja lülitatud"
 
 #: assets/redaktion/rollen.js:567
 msgid "This newsroom uses its own choice: the first way that can makes the video, the next one takes over."
@@ -24503,7 +24503,7 @@ msgstr "Muuta saavad need, kes personali juhivad."
 #: assets/redaktion/rollen.js:600
 #, js-format
 msgid "Own choice: %s"
-msgstr ""
+msgstr "Oma valik: %s"
 
 #. translators: %s: ways to a video, in their order.
 #. translators: %s: model that writes the texts.
@@ -24511,39 +24511,39 @@ msgstr ""
 #: assets/redaktion/rollen.js:821
 #, js-format
 msgid "As the default: %s"
-msgstr ""
+msgstr "Nagu vaikeväärtus: %s"
 
 #: assets/redaktion/rollen.js:651
 msgid "This show goes its own ways: the first way that can makes the video, the next one takes over."
-msgstr ""
+msgstr "See saade käib oma teid: esimene, kes saab, teeb video, järgmine astub sisse."
 
 #: assets/redaktion/rollen.js:652
 msgid "Without a choice of its own this show goes the ways of the newsroom."
-msgstr ""
+msgstr "Ilma oma valikuta käib see saade toimetuse teid."
 
 #: assets/redaktion/rollen.js:659
 msgid "Save the ways of this show"
-msgstr ""
+msgstr "Salvesta selle saate teed"
 
 #: assets/redaktion/rollen.js:661
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:864
 #: assets/redaktion/rollen.js:873
 msgid "As the default"
-msgstr ""
+msgstr "Nagu vaikeväärtus"
 
 #: assets/redaktion/rollen.js:663
 #: assets/redaktion/rollen.js:667
 #: assets/redaktion/rollen.js:875
 #: assets/redaktion/rollen.js:1104
 msgid "It can be changed by those who manage the shows."
-msgstr ""
+msgstr "Seda tohivad muuta need, kes saateid juhivad."
 
 #: assets/redaktion/rollen.js:677
 #: assets/redaktion/rollen.js:883
 #: assets/redaktion/rollen.js:1194
 msgid "This newsroom has no shows yet."
-msgstr ""
+msgstr "Sellel toimetusel ei ole veel saateid."
 
 #: assets/redaktion/rollen.js:703
 #: assets/redaktion/sendungen.js:1425
@@ -24553,17 +24553,17 @@ msgstr "Kuidas videod valmivad"
 #: assets/redaktion/rollen.js:711
 #: assets/redaktion/rollen.js:933
 msgid "Default for all shows"
-msgstr ""
+msgstr "Vaikeväärtus kõikidele saadetele"
 
 #: assets/redaktion/rollen.js:713
 #: assets/redaktion/rollen.js:982
 #: assets/redaktion/rollen.js:1175
 msgid "Per show"
-msgstr ""
+msgstr "Saate kohta"
 
 #: assets/redaktion/rollen.js:717
 msgid "A show with a choice of its own goes that one; every other show goes the default above."
-msgstr ""
+msgstr "Oma valikuga saade käib selle järgi; iga teine saade käib ülaloleva vaikeväärtuse järgi."
 
 #: assets/redaktion/rollen.js:723
 msgid "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either."
@@ -24581,15 +24581,15 @@ msgstr "hind teadmata ja kõnepiiranguta"
 #: assets/redaktion/rollen.js:813
 #, js-format
 msgid "Own model: %s"
-msgstr ""
+msgstr "Oma mudel: %s"
 
 #: assets/redaktion/rollen.js:854
 msgid "This show writes with its own model."
-msgstr ""
+msgstr "See saade kirjutab oma mudeliga."
 
 #: assets/redaktion/rollen.js:855
 msgid "Without a choice of its own this show writes with the model of the newsroom."
-msgstr ""
+msgstr "Ilma oma valikuta kirjutab see saade toimetuse mudeliga."
 
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:944
@@ -24603,7 +24603,7 @@ msgstr "Asendav mudel"
 
 #: assets/redaktion/rollen.js:871
 msgid "Save the model of this show"
-msgstr ""
+msgstr "Salvesta selle saate mudel"
 
 #: assets/redaktion/rollen.js:924
 msgid "Which model writes the texts"
@@ -24663,58 +24663,58 @@ msgstr "Võtmed, hinnad ja piirid jäävad haldusele jaotises „Ühendused”. 
 
 #: assets/redaktion/rollen.js:986
 msgid "A show with a choice of its own writes with that one; every other show writes with the model above. The lists are loaded once for the whole page."
-msgstr ""
+msgstr "Oma valikuga saade kirjutab sellega; iga teine saade kirjutab ülaloleva mudeliga. Loendid laaditakse üks kord kogu lehe jaoks."
 
 #: assets/redaktion/rollen.js:989
 msgid "Search a model for the shows"
-msgstr ""
+msgstr "Otsi saadetele mudelit"
 
 #: assets/redaktion/rollen.js:1009
 msgid "Own choice of this newsroom"
-msgstr ""
+msgstr "Selle toimetuse oma valik"
 
 #: assets/redaktion/rollen.js:1010
 msgid "Own choice of this show"
-msgstr ""
+msgstr "Selle saate oma valik"
 
 #: assets/redaktion/rollen.js:1032
 msgid " · only an administrator"
-msgstr ""
+msgstr " · ainult administraator"
 
 #. translators: %s: where the choice that counts comes from.
 #: assets/redaktion/rollen.js:1043
 #, js-format
 msgid "It counts: %s"
-msgstr ""
+msgstr "Loetakse: %s"
 
 #: assets/redaktion/rollen.js:1091
 #: assets/redaktion/rollen.js:1155
 msgid "Picture service"
-msgstr ""
+msgstr "Pilditeenus"
 
 #: assets/redaktion/rollen.js:1101
 msgid "Save this show"
-msgstr ""
+msgstr "Salvesta see saade"
 
 #: assets/redaktion/rollen.js:1134
 msgid "Sound and picture"
-msgstr ""
+msgstr "Heli ja pilt"
 
 #: assets/redaktion/rollen.js:1144
 msgid "A show may deviate from this; without a choice of its own it takes what stands here, and without a choice here the website counts."
-msgstr ""
+msgstr "Saade tohib sellest kõrvale kalduda; ilma oma valikuta võtab see selle, mis siin seisab, ja ilma siinse valikuta loetakse veebilehte."
 
 #: assets/redaktion/rollen.js:1165
 msgid "Save sound and picture"
-msgstr ""
+msgstr "Salvesta heli ja pilt"
 
 #: assets/redaktion/rollen.js:1169
 msgid "Keys, prices and limits stay with the administration under \"Connections\". An image service costs money, so only an administrator switches one on for a newsroom."
-msgstr ""
+msgstr "Võtmed, hinnad ja limiidid jäävad administratsiooni juurde jaotisesse \"Ühendused\". Pilditeenus maksab raha, seega lülitab selle toimetuse jaoks sisse ainult administraator."
 
 #: assets/redaktion/rollen.js:1176
 msgid "A show without a choice of its own takes what stands above."
-msgstr ""
+msgstr "Ilma oma valikuta saade võtab selle, mis seisab ülal."
 
 #: assets/redaktion/schreibhilfe.js:36
 msgid "Factual"
@@ -25442,31 +25442,31 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:435
 msgid "Nobody yet"
-msgstr ""
+msgstr "Veel mitte keegi"
 
 #: assets/redaktion/sendungen.js:437
 msgid "Add specialist editor"
-msgstr ""
+msgstr "Lisa erireporter"
 
 #: assets/redaktion/sendungen.js:439
 msgid "Nobody keeps the sources and the words of this kind of show yet."
-msgstr ""
+msgstr "Selle saate tüübi allikaid ja sõnu ei juhi veel keegi."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:451
 #, js-format
 msgid "Who keeps the sources and the words: %s"
-msgstr ""
+msgstr "Kes juhib allikaid ja sõnu: %s"
 
 #: assets/redaktion/sendungen.js:454
 msgid "The editor brings the material of this kind of show. Its sources and its words are set once, for every show that names it."
-msgstr ""
+msgstr "Reporter annab selle saate tüübi materjali. Tema allikad ja sõnad seatakse üks kord, iga saate jaoks, mis teda nimetab."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:464
 #, js-format
 msgid "This newsroom has no specialist editor for “%s” yet: the show has no material until there is one."
-msgstr ""
+msgstr "Sellel toimetusel ei ole veel erireporterit \"%s\" jaoks: saates ei ole materjali, kuni seda ei ole."
 
 #. translators: %s: name of an address.
 #: assets/redaktion/sendungen.js:506
@@ -25498,7 +25498,7 @@ msgstr "Video: %s."
 #: assets/redaktion/sendungen.js:542
 #, js-format
 msgid "Video: %1$s over %2$s with model %3$s."
-msgstr ""
+msgstr "Video: %1$s teenuse %2$s kaudu mudeliga %3$s."
 
 #: assets/redaktion/sendungen.js:548
 #, js-format
@@ -26202,19 +26202,19 @@ msgstr "Kes tekste kirjutab"
 
 #: assets/redaktion/sendungen.js:1419
 msgid "Change at the script editor"
-msgstr ""
+msgstr "Muudatus stsenariumireporteri juures"
 
 #: assets/redaktion/sendungen.js:1420
 msgid "This newsroom has no active member \"Script editor\": what \"Connections\" sets counts. Add the role in the team."
-msgstr ""
+msgstr "Sellel toimetusel ei ole aktiivset liiget \"Stsenariumireporter\": loetakse seda, mille määrab \"Ühendused\". Lisa roll meeskonnas."
 
 #: assets/redaktion/sendungen.js:1430
 msgid "Change at the production"
-msgstr ""
+msgstr "Muudatus produktsioonis"
 
 #: assets/redaktion/sendungen.js:1431
 msgid "This newsroom has no active member \"Producer\": the website's choice counts. Add the role in the team."
-msgstr ""
+msgstr "Sellel toimetusel ei ole aktiivset liiget \"Produtsent\": loetakse veebilehe valikut. Lisa roll meeskonnas."
 
 #: assets/redaktion/sendungen.js:1449
 msgid "Moderation in the picture"
@@ -26657,130 +26657,130 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1950
 msgid "As the script says"
-msgstr ""
+msgstr "Nagu stsenarium ütleb"
 
 #: assets/redaktion/sendungen.js:1972
 msgid "The cut is saved."
-msgstr ""
+msgstr "Montaaž on salvestatud."
 
 #. translators: 1: number of the block, 2: what the block is.
 #: assets/redaktion/sendungen.js:1983
 #, js-format
 msgid "Block %1$d: %2$s"
-msgstr ""
+msgstr "Plokk %1$d: %2$s"
 
 #: assets/redaktion/sendungen.js:1991
 msgid "Every block shows a camera of the studio. Without an own rule the cut stays as the script says: each block shows its scene, and an establishing shot stands over its beginning. The renderer cuts from one picture to the next; it makes no other transition."
-msgstr ""
+msgstr "Iga plokk näitab stuudio kaamerat. Ilma oma reeglita jääb montaaž nii, nagu stsenarium ütleb: iga plokk näitab oma stseeni ja üldplaan seisab selle alguse kohal. Renderdaja lõikab ühelt pildilt järgmisele; muud üleminekut ta ei tee."
 
 #: assets/redaktion/sendungen.js:1992
 msgid "This studio has no camera yet. Make the pictures of its scenes first; until then the cut stays as the script says."
-msgstr ""
+msgstr "Sellel stuudiol ei ole veel kaamerat. Tee kõigepealt selle stseenide pildid; seni jääb montaaž nii, nagu stsenarium ütleb."
 
 #: assets/redaktion/sendungen.js:1993
 msgid "Rules for section kinds"
-msgstr ""
+msgstr "Reeglid sektsiooni tüüpide jaoks"
 
 #: assets/redaktion/sendungen.js:2002
 #: assets/redaktion/sendungen.js:2038
 msgid "Camera"
-msgstr ""
+msgstr "Kaamera"
 
 #: assets/redaktion/sendungen.js:2011
 msgid "Shortest hold in seconds"
-msgstr ""
+msgstr "Lühim kestus sekundites"
 
 #. translators: 1: camera, 2: seconds.
 #: assets/redaktion/sendungen.js:2022
 #, js-format
 msgid "The standard is %1$s with at least %2$s seconds. A rule may only make the hold longer."
-msgstr ""
+msgstr "Standard on %1$s vähemalt %2$s sekundiga. Reegel tohib kestust ainult pikendada."
 
 #: assets/redaktion/sendungen.js:2028
 msgid "Camera of each block"
-msgstr ""
+msgstr "Iga ploki kaamera"
 
 #: assets/redaktion/sendungen.js:2051
 msgid "Save the cut"
-msgstr ""
+msgstr "Salvesta montaaž"
 
 #: assets/redaktion/sendungen.js:2052
 msgid "Back to the standard cut"
-msgstr ""
+msgstr "Tagasi standardmontaaži juurde"
 
 #: assets/redaktion/sendungen.js:2054
 msgid "The cut counts for the next video of this episode. A video that is already there is not made again."
-msgstr ""
+msgstr "Montaaž kehtib selle episoodi järgmise video jaoks. Video, mis on juba olemas, ei tehta uuesti."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture taken."
-msgstr ""
+msgstr "Pilt on üle võetud."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture refused; the episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Pilt on tagasi lükatud; episoodil jäävad fikseeritud algpildid."
 
 #: assets/redaktion/sendungen.js:2084
 msgid "The episode tries again."
-msgstr ""
+msgstr "Episood proovib uuesti."
 
 #: assets/redaktion/sendungen.js:2086
 msgid "being made"
-msgstr ""
+msgstr "tehakse"
 
 #: assets/redaktion/sendungen.js:2087
 msgid "ready to be looked at"
-msgstr ""
+msgstr "vaatamiseks valmis"
 
 #: assets/redaktion/sendungen.js:2088
 msgid "not taken"
-msgstr ""
+msgstr "ei ole üle võetud"
 
 #: assets/redaktion/sendungen.js:2097
 msgid "This show keeps its start pictures for every episode. Turn “new pictures for every episode” on at the start pictures of the show."
-msgstr ""
+msgstr "See saade jätab algpildid iga episoodi jaoks. Lülita saate algpiltide juures sisse \"uued pildid iga episoodi jaoks\"."
 
 #: assets/redaktion/sendungen.js:2101
 msgid "Before the video one outfit is taken out of the wardrobe, and only the scenes this script needs are made from it. Look at every picture: what you do not take sends the whole episode to the fixed start pictures, and nothing is ordered again by itself."
-msgstr ""
+msgstr "Enne videot võetakse garderoobist üks komplekt ja sellest tehakse ainult need stseenid, mida see stsenarium nõuab. Vaata iga pilti: see, mida üle ei võta, saadab kogu episoodi fikseeritud algpiltide juurde ja midagi ei tellita ise uuesti."
 
 #. translators: %s: name of the outfit.
 #: assets/redaktion/sendungen.js:2102
 #, js-format
 msgid "Outfit of this episode: %s"
-msgstr ""
+msgstr "Selle episoodi komplekt: %s"
 
 #: assets/redaktion/sendungen.js:2102
 msgid "from the wardrobe"
-msgstr ""
+msgstr "garderoobist"
 
 #. translators: 1: amount spent, 2: limit per episode.
 #: assets/redaktion/sendungen.js:2106
 #, js-format
 msgid "These pictures cost %1$s US dollars so far; one episode may cost at most %2$s US dollars. The price is checked against every limit before anything is ordered."
-msgstr ""
+msgstr "Need pildid maksavad seni %1$s USA dollarit; üks episood tohib maksta kõige rohkem %2$s USA dollarit. Hinda kontrollitakse iga limiidi vastu enne, kui midagi tellitakse."
 
 #. translators: %s: reason.
 #: assets/redaktion/sendungen.js:2110
 #, js-format
 msgid "This episode keeps the fixed start pictures: %s"
-msgstr ""
+msgstr "Sellel episoodil jäävad fikseeritud algpildid: %s"
 
 #: assets/redaktion/sendungen.js:2112
 msgid "No own picture of this episode yet. It is made before the next video."
-msgstr ""
+msgstr "Selle episoodi oma pilti veel ei ole. See tehakse enne järgmist videot."
 
 #: assets/redaktion/sendungen.js:2113
 msgid "Pictures of this episode"
-msgstr ""
+msgstr "Selle episoodi pildid"
 
 #: assets/redaktion/sendungen.js:2127
 msgid "Take"
-msgstr ""
+msgstr "Võta üle"
 
 #: assets/redaktion/sendungen.js:2128
 msgid "Do not take"
-msgstr ""
+msgstr "Ära võta üle"
 
 #: assets/redaktion/sendungen.js:2186
 msgid "The reel has been requested."
@@ -26852,23 +26852,23 @@ msgstr "Kõneteenus ei rääkinud, seda teeb Piper: %s"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "with own rules"
-msgstr ""
+msgstr "oma reeglitega"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "as the script says"
-msgstr ""
+msgstr "nagu stsenarium ütleb"
 
 #: assets/redaktion/sendungen.js:2276
 msgid "Start pictures of this episode"
-msgstr ""
+msgstr "Selle episoodi algpildid"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "fixed pictures"
-msgstr ""
+msgstr "fikseeritud pildid"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "own pictures"
-msgstr ""
+msgstr "omad pildid"
 
 #: assets/redaktion/sendungen.js:2285
 msgid "Check rules"
@@ -26968,243 +26968,243 @@ msgstr ""
 
 #: assets/redaktion/spezial.js:40
 msgid "No show names this editor yet."
-msgstr ""
+msgstr "Ükski saade ei nimeta veel seda reporterit."
 
 #: assets/redaktion/spezial.js:89
 msgid "Rename"
-msgstr ""
+msgstr "Nimeta ümber"
 
 #: assets/redaktion/spezial.js:100
 msgid "Every show that names this editor tells what the newsroom took over from this partner. The partner is set here once for all of them."
-msgstr ""
+msgstr "Iga saade, mis seda reporterit nimetab, jutustab, mida toimetus sellelt partnerilt üle võttis. Partner seatakse siin üks kord kõigi jaoks."
 
 #: assets/redaktion/spezial.js:104
 msgid "Save the partner"
-msgstr ""
+msgstr "Salvesta partner"
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is deactivated: its shows have no material until someone switches it on again."
-msgstr ""
+msgstr "Reporter on välja lülitatud: tema saadetel ei ole materjali, kuni keegi ta uuesti sisse lülitab."
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is active again."
-msgstr ""
+msgstr "Reporter on jälle aktiivne."
 
 #: assets/redaktion/spezial.js:143
 msgid "A specialist editor keeps the sources and the words of one kind of show without news: the sayings of the day, the weather report, the events of the day. Every show of that kind names its editor, so the team sets the sources once for all shows that live from them. The logic of an editor is fixed; whoever needs another one adds another editor."
-msgstr ""
+msgstr "Erireporeporter juhib ühe uudistevaba saate tüübi allikaid ja sõnu: päeva vanasõnad, ilmateade, päeva sündmused. Iga selle tüübi saade nimetab oma reporterit, nii et meeskond seab allikad üks kord kõigi saadete jaoks, mis neist elavad. Reporteri loogika on fikseeritud; kes vajab teist, lisab teise reporteri."
 
 #: assets/redaktion/spezial.js:144
 msgid "This newsroom has no specialist editor yet."
-msgstr ""
+msgstr "Sellel toimetusel ei ole veel erireporterit."
 
 #: assets/redaktion/spezial.js:171
 msgid "No logic is available: a part that brings one has to be active."
-msgstr ""
+msgstr "Ühtegi loogikat ei ole saadaval: osa, mis selle toob, peab olema aktiivne."
 
 #: assets/redaktion/spezial.js:176
 msgid "Add a specialist editor"
-msgstr ""
+msgstr "Lisa erireporter"
 
 #: assets/redaktion/spezial.js:179
 msgid "The team reads it in the list and on the shows that name this editor."
-msgstr ""
+msgstr "Meeskond loeb seda loendis ja saadetes, mis seda reporterit nimetavad."
 
 #: assets/redaktion/spezial.js:182
 msgid "Logic"
-msgstr ""
+msgstr "Loogika"
 
 #: assets/redaktion/spezial.js:186
 msgid "The logic stays for the life of the editor: it brings the material of that kind of show. It cannot be changed later."
-msgstr ""
+msgstr "Loogika jääb nii kauaks, kuni reporter on olemas: see annab selle saate tüübi materjali. Hiljem ei saa seda muuta."
 
 #: assets/redaktion/spezial.js:193
 msgid "The specialist editor is there."
-msgstr ""
+msgstr "Erireporeporter on olemas."
 
 #: assets/redaktion/spezial.js:206
 msgid "One member per kind of show without news, with the sources and the words of that kind."
-msgstr ""
+msgstr "Üks liige uudistevaba saate tüübi kohta, selle tüübi allikate ja sõnadega."
 
 #: assets/redaktion/spezial.js:209
 msgid "To the shows"
-msgstr ""
+msgstr "Saadete juurde"
 
 #: assets/redaktion/spruch.js:38
 msgid "The saying for today, otherwise the one waiting longest"
-msgstr ""
+msgstr "Tänane vanasõna, muidu see, mis on kõige kauem oodanud"
 
 #: assets/redaktion/spruch.js:39
 msgid "The one waiting longest"
-msgstr ""
+msgstr "See, mis on kõige kauem oodanud"
 
 #: assets/redaktion/spruch.js:40
 msgid "One of them, the same all day"
-msgstr ""
+msgstr "Üks neist, terve päeva sama"
 
 #: assets/redaktion/spruch.js:44
 msgid "Austrian"
-msgstr ""
+msgstr "austria"
 
 #: assets/redaktion/spruch.js:45
 msgid "German"
-msgstr ""
+msgstr "saksa"
 
 #: assets/redaktion/spruch.js:46
 msgid "Swiss"
-msgstr ""
+msgstr "šveitsi"
 
 #: assets/redaktion/spruch.js:50
 msgid "Good-humoured"
-msgstr ""
+msgstr "Sõbralik"
 
 #: assets/redaktion/spruch.js:51
 msgid "Rough"
-msgstr ""
+msgstr "Jäme"
 
 #: assets/redaktion/spruch.js:95
 msgid "Where the sayings may come from"
-msgstr ""
+msgstr "Kust vanasõnad tulla tohivad"
 
 #: assets/redaktion/spruch.js:99
 msgid "Tried in this order. A source that does not answer or has nothing free is followed by the next. A show without a saying says why in its script instead of going on air with an empty block."
-msgstr ""
+msgstr "Proovitakse selles järjekorras. Allikale, mis ei vasta või millel ei ole midagi vaba, järgneb järgmine. Vanasõnata saade ütleb stsenariumis, miks, selle asemel et minna eetrisse tühja plokiga."
 
 #: assets/redaktion/spruch.js:115
 msgid "A saying a model writes is new wording, names nobody and waits in the collection until a person releases it. The episode says in words and in the picture that a model wrote it."
-msgstr ""
+msgstr "Mudeli kirjutatud vanasõna on uus sõnastus, ei nimeta kedagi ja ootab kogus, kuni inimene selle vabastab. Episood ütleb sõnadega ja pildis, et selle kirjutas mudel."
 
 #: assets/redaktion/spruch.js:120
 msgid "Which saying of a source"
-msgstr ""
+msgstr "Milline vanasõna allikast"
 
 #: assets/redaktion/spruch.js:132
 msgid "Days a saying stays out after it ran"
-msgstr ""
+msgstr "Päevad, mille jooksul vanasõna pärast eetrit välja jääb"
 
 #: assets/redaktion/spruch.js:133
 msgid "A saying with a fixed day may come again every year on that day. Never twice on one day."
-msgstr ""
+msgstr "Fikseeritud päevaga vanasõna tohib igal aastal sellel päeval tagasi tulla. Mitte kunagi kaks korda ühel päeval."
 
 #: assets/redaktion/spruch.js:141
 msgid "One sentence of explanation after the saying"
-msgstr ""
+msgstr "Üks lause selgitust vanasõna järel"
 
 #: assets/redaktion/spruch.js:149
 msgid "Dialect"
-msgstr ""
+msgstr "Murre"
 
 #: assets/redaktion/spruch.js:167
 msgid "I want the rough tone, and every saying of this source is released by a person before it runs"
-msgstr ""
+msgstr "Tahan jämedat tooni ja iga selle allika vanasõna vabastab enne eetrit inimene"
 
 #: assets/redaktion/spruch.js:209
 msgid "Released."
-msgstr ""
+msgstr "Vabastatud."
 
 #. translators: 1: date of a fixed day or a dash, 2: when the saying last ran.
 #: assets/redaktion/spruch.js:231
 #, js-format
 msgid "Fixed day: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Fikseeritud päev: %1$s · Viimati eetris: %2$s"
 
 #. translators: %d: number of sayings.
 #: assets/redaktion/spruch.js:268
 #, js-format
 msgid "%d sayings"
-msgstr ""
+msgstr "%d vanasõna"
 
 #. translators: %d: number of sayings that wait for a person.
 #: assets/redaktion/spruch.js:275
 #, js-format
 msgid "%d sayings wait for a person to release them."
-msgstr ""
+msgstr "%d vanasõna ootavad, kuni inimene need vabastab."
 
 #: assets/redaktion/spruch.js:280
 msgid "Only one source"
-msgstr ""
+msgstr "Ainult üks allikas"
 
 #: assets/redaktion/spruch.js:286
 msgid "Nothing in the collection yet."
-msgstr ""
+msgstr "Kogus veel midagi ei ole."
 
 #. translators: 1: number of new sayings, 2: number of sayings the collection already had.
 #: assets/redaktion/spruch.js:321
 #, js-format
 msgid "Taken over: %1$d new, %2$d already there."
-msgstr ""
+msgstr "Üle võetud: %1$d uut, %2$d oli juba olemas."
 
 #: assets/redaktion/spruch.js:329
 msgid "Not taken over."
-msgstr ""
+msgstr "Ei ole üle võetud."
 
 #: assets/redaktion/spruch.js:336
 msgid "One saying per line"
-msgstr ""
+msgstr "Üks vanasõna rea kohta"
 
 #: assets/redaktion/spruch.js:337
 msgid "CSV: text, day (MM-DD), explanation"
-msgstr ""
+msgstr "CSV: tekst, päev (MM-DD), selgitus"
 
 #: assets/redaktion/spruch.js:338
 msgid "A fortune file, entries separated by a line with %"
-msgstr ""
+msgstr "Fortune-fail, kirjed eraldatud reaga, milles on %"
 
 #: assets/redaktion/spruch.js:349
 msgid "Take over a file"
-msgstr ""
+msgstr "Võta fail üle"
 
 #: assets/redaktion/spruch.js:353
 msgid "Only text you may use. The rights of use belong to the whole file, so they are entered once. Nothing goes on air without them."
-msgstr ""
+msgstr "Ainult tekst, mida tohid kasutada. Kasutusõigused kehtivad kogu faili kohta, seega sisestatakse need üks kord. Ilma nendeta ei lähe midagi eetrisse."
 
 #: assets/redaktion/spruch.js:356
 msgid "Form of the file"
-msgstr ""
+msgstr "Faili vorm"
 
 #: assets/redaktion/spruch.js:363
 msgid "What the sayings are"
-msgstr ""
+msgstr "Mis vanasõnad on"
 
 #: assets/redaktion/spruch.js:370
 msgid "Where the sayings come from"
-msgstr ""
+msgstr "Kust vanasõnad tulevad"
 
 #: assets/redaktion/spruch.js:377
 msgid "For example: own collection, all rights with the publisher. The sentence stands in the collection and in the review of the episode."
-msgstr ""
+msgstr "Näiteks: oma kogu, kõik õigused kirjastajal. Lause seisab kogus ja episoodi kontrollis."
 
 #: assets/redaktion/spruch.js:384
 msgid "The file"
-msgstr ""
+msgstr "Fail"
 
 #: assets/redaktion/spruch.js:391
 msgid "Release every saying of this file at once"
-msgstr ""
+msgstr "Vabasta kõik selle faili vanasõnad korraga"
 
 #: assets/redaktion/spruch.js:392
 msgid "Leave it off and a person releases every saying in the collection first."
-msgstr ""
+msgstr "Jäta see välja lülitatuks ja inimene vabastab kõigepealt iga vanasõna kogus."
 
 #: assets/redaktion/spruch.js:423
 msgid "All shows with sayings"
-msgstr ""
+msgstr "Kõik saated vanasõnadega"
 
 #: assets/redaktion/spruch.js:438
 msgid "Last on air:"
-msgstr ""
+msgstr "Viimati eetris:"
 
 #: assets/redaktion/spruch.js:438
 msgid "nothing yet"
-msgstr ""
+msgstr "veel mitte midagi"
 
 #: assets/redaktion/spruch.js:462
 msgid "A show type without news: one saying per episode, with its origin, and every saying released by a person."
-msgstr ""
+msgstr "Uudistevaba saate tüüp: üks vanasõna episoodi kohta, oma päritoluga, ja iga vanasõna inimese poolt vabastatud."
 
 #: assets/redaktion/spruch.js:475
 msgid "Shows with sayings"
-msgstr ""
+msgstr "Saated vanasõnadega"
 
 #: assets/redaktion/startbilder.js:85
 #: assets/redaktion/startbilder.js:107
@@ -27347,7 +27347,7 @@ msgstr "koht pildil"
 
 #: assets/redaktion/startbilder.js:179
 msgid "I may use this picture, and all people shown agree."
-msgstr ""
+msgstr "Tohin seda pilti kasutada ja kõik kujutatud isikud on nõus."
 
 #: assets/redaktion/startbilder.js:180
 msgid "I may use this picture, and both people shown agree."
@@ -27364,13 +27364,13 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:317
 msgid "The price of the own pictures is not known yet."
-msgstr ""
+msgstr "Omade piltide hind ei ole veel teada."
 
 #. translators: 1: number of pictures, 2: amount per episode, 3: amount per month.
 #: assets/redaktion/startbilder.js:320
 #, js-format
 msgid "One episode needs about %1$s pictures, about %2$s US dollars; with one episode a day that is about %3$s US dollars a month. The price is checked again against every limit before anything is ordered."
-msgstr ""
+msgstr "Üks episood vajab umbes %1$s pilti, umbes %2$s USA dollarit; ühe episoodiga päevas on see umbes %3$s USA dollarit kuus. Hinda kontrollitakse enne tellimist uuesti iga limiidi vastu."
 
 #: assets/redaktion/startbilder.js:327
 msgid "Use start pictures in this show"
@@ -27382,24 +27382,24 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures are made once and every episode uses them. New pictures for every episode are made before its video, only for the scenes the script needs, and a person looks at them first. This needs the moderation in the scene and costs money for every episode."
-msgstr ""
+msgstr "Fikseeritud pildid tehakse üks kord ja iga episood kasutab neid. Uued pildid iga episoodi jaoks tehakse enne selle videot, ainult stseenid, mida stsenarium nõuab, ja inimene vaatab need enne üle. See nõuab saatmist stseenis ja maksab iga episoodi eest raha."
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures for every episode"
-msgstr ""
+msgstr "Fikseeritud pildid iga episoodi jaoks"
 
 #: assets/redaktion/startbilder.js:328
 msgid "New pictures for every episode"
-msgstr ""
+msgstr "Uued pildid iga episoodi jaoks"
 
 #. translators: %s: amount of money.
 #: assets/redaktion/startbilder.js:330
 msgid "Limit per episode in US dollars"
-msgstr ""
+msgstr "Limiit episoodi kohta USA dollarites"
 
 #: assets/redaktion/startbilder.js:330
 msgid "Only for the own pictures of one episode. The limits for pictures and the monthly limit of this show apply as well."
-msgstr ""
+msgstr "Ainult ühe episoodi omade piltide jaoks. Kehtivad ka piltide limiidid ja selle saate kuulimiit."
 
 #: assets/redaktion/startbilder.js:331
 msgid "16:9 for the episodes"
@@ -27599,11 +27599,11 @@ msgstr "Üks pilt mõlemaga, et rääkiv inimene liigutaks suud, kuni teine on r
 
 #: assets/redaktion/startbilder.js:487
 msgid "Several presenters together"
-msgstr ""
+msgstr "Mitu saatejuhti koos"
 
 #: assets/redaktion/startbilder.js:488
 msgid "One picture with everybody, for the wide shot of a discussion. Each keeps her or his place of the room plan in every picture. A discussion needs three or four people; in 9:16 everybody stays alone."
-msgstr ""
+msgstr "Üks pilt kõigiga, vestluse üldplaani jaoks. Igaüks hoiab igal pildil oma kohta ruumiplaanist. Vestlus vajab kolme või nelja inimest; 9:16 puhul jääb igaüks üksi."
 
 #: assets/redaktion/startbilder.js:529
 msgid "New picture"
@@ -28065,7 +28065,7 @@ msgstr "Kaks teed, ka segamini: teha pildid faliga või lasta need mujal vihjete
 
 #: assets/redaktion/studio-assistent.js:401
 msgid "Without a source and the rights of use no picture comes into a scene."
-msgstr ""
+msgstr "Ilma allika ja kasutusõigusteta ei jõua pilt stseeni."
 
 #: assets/redaktion/studio-assistent.js:404
 #, js-format
@@ -28239,69 +28239,69 @@ msgstr "Jätka assistenti"
 #: assets/redaktion/studio-seite.js:226
 #: assets/redaktion/studio-seite.js:252
 msgid "Discussion"
-msgstr ""
+msgstr "Vestlus"
 
 #: assets/redaktion/studio-seite.js:227
 msgid "A discussion needs the places of the round table. Choose the template \"Round with three\" or \"Round with four\" above; then the seats, the cameras and the cut appear here."
-msgstr ""
+msgstr "Vestlus vajab ümmarguse laua kohti. Vali ülal mall \"Ümmargune kolmele\" või \"Ümmargune neljale\"; siis ilmuvad siia kohad, kaamerad ja montaaž."
 
 #. translators: 1: kind of shot, 2: shortest time in seconds.
 #: assets/redaktion/studio-seite.js:244
 #, js-format
 msgid "%1$s, at least %2$d seconds"
-msgstr ""
+msgstr "%1$s, vähemalt %2$d sekundit"
 
 #: assets/redaktion/studio-seite.js:253
 msgid "The seating stays the same for the whole episode: the leader in the middle, the two sides left and right, the fourth person opposite the leader. Every round begins with everybody or with the leader and the person speaking, then comes the close-up of the person speaking."
-msgstr ""
+msgstr "Paigutus jääb terveks episoodiks samaks: saatejuht keskel, kaks poolt vasakul ja paremal, neljas inimene saatejuhi vastas. Iga ring algab kõigiga või saatejuhi ja rääkijaga, siis tuleb rääkija lähivõte."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-seite.js:259
 #, js-format
 msgid "These places are missing in the room plan: %s."
-msgstr ""
+msgstr "Need kohad puuduvad ruumiplaanist: %s."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-seite.js:268
 #, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. All cameras of a discussion belong on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Need kaamerad seisavad vestlusjoone teisel poolel: %s. Kõik vestluse kaamerad kuuluvad ühele poolele, et vasak ja parem ei vahetuks võtete vahel."
 
 #: assets/redaktion/studio-seite.js:272
 msgid "Who sits where"
-msgstr ""
+msgstr "Kes kus istub"
 
 #: assets/redaktion/studio-seite.js:278
 msgid "Cameras the discussion starts with"
-msgstr ""
+msgstr "Kaamerad, millega vestlus algab"
 
 #: assets/redaktion/studio-seite.js:284
 msgid "How one block is cut"
-msgstr ""
+msgstr "Kuidas ühte plokki monteeritakse"
 
 #: assets/redaktion/studio-seite.js:285
 msgid "The first block of an episode starts with the wide shot; after that each round follows with everybody or with the leader and the person speaking. The stills are the pictures of the scenes of this studio, the same cameras the video uses."
-msgstr ""
+msgstr "Episoodi esimene plokk algab üldplaaniga; siis jätkab iga ring kõigiga või saatejuhi ja rääkijaga. Liikumatud pildid on selle stuudio stseenide pildid, samad kaamerad, mida video kasutab."
 
 #: assets/redaktion/studio-seite.js:294
 msgid " (no picture for this scene yet)"
-msgstr ""
+msgstr " (selle stseeni jaoks veel pilti ei ole)"
 
 #: assets/redaktion/studio-seite.js:321
 msgid "These rules apply to every episode of this studio. One episode may get its own rules and its own camera per block on the page of that episode. The renderer cuts from one picture to the next; at the start of a block an establishing shot stands over it."
-msgstr ""
+msgstr "Need reeglid kehtivad selle stuudio iga episoodi jaoks. Üks episood tohib oma lehel saada omad reeglid ja oma kaamera ploki kohta. Renderdaja lõikab ühelt pildilt järgmisele; ploki alguses seisab üldplaan selle kohal."
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:330
 #, js-format
 msgid "at least %s seconds"
-msgstr ""
+msgstr "vähemalt %s sekundit"
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:337
 #, js-format
 msgid "The establishing shot stands %s seconds over the beginning of a block."
-msgstr ""
+msgstr "Üldplaan seisab %s sekundit ploki alguse kohal."
 
 #: assets/redaktion/studio-seite.js:369
 msgid "The studio is deleted here. Delete these entries at fal yourself:"
@@ -28372,11 +28372,11 @@ msgstr ""
 
 #: assets/redaktion/studio-seite.js:455
 msgid "Picture and room"
-msgstr ""
+msgstr "Pilt ja ruum"
 
 #: assets/redaktion/studio-seite.js:456
 msgid "The picture shows where the figure, the sources and the subtitles stand; the room shows the places of the people and the cameras from above."
-msgstr ""
+msgstr "Pilt näitab, kus seisavad kuju, allikad ja subtiitrid; ruum näitab ülalt inimeste kohti ja kaameraid."
 
 #: assets/redaktion/studio-seite.js:470
 msgid "The picture cannot be shown in this browser."
@@ -28508,203 +28508,203 @@ msgstr "Episoodides on subtiitrite koht subtiitrifailis; pildile põletatud ainu
 
 #: assets/redaktion/studio-vorschau.js:485
 msgid "Asking fal for the price …"
-msgstr ""
+msgstr "Küsime fal-ilt hinda …"
 
 #: assets/redaktion/studio-vorschau.js:488
 msgid "The price is not known right now."
-msgstr ""
+msgstr "Hind ei ole praegu teada."
 
 #: assets/redaktion/studio-vorschau.js:503
 msgid "Loading the room …"
-msgstr ""
+msgstr "Laadin ruumi …"
 
 #. translators: 1: name of the place, 2: position from the left, 3: position from the top, 4: posture, 5: direction.
 #: assets/redaktion/studio-vorschau.js:577
 #, js-format
 msgid "%1$s: %2$d per cent from the left, %3$d from the top, %4$s, %5$s"
-msgstr ""
+msgstr "%1$s: %2$d protsenti vasakult, %3$d ülalt, %4$s, %5$s"
 
 #: assets/redaktion/studio-vorschau.js:629
 msgid "Template for the places"
-msgstr ""
+msgstr "Mall kohtade jaoks"
 
 #: assets/redaktion/studio-vorschau.js:632
 msgid "No template"
-msgstr ""
+msgstr "Mallita"
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "Choose a template to start with; it replaces all places."
-msgstr ""
+msgstr "Vali alguseks mall; see asendab kõik kohad."
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "A template replaces all places of the plan."
-msgstr ""
+msgstr "Mall asendab kõik plaanis olevad kohad."
 
 #: assets/redaktion/studio-vorschau.js:641
 msgid "This studio has no room plan yet. Without a plan everything stays as it was: the scenes are the cameras and the prompts do not change."
-msgstr ""
+msgstr "Sellel stuudiol ei ole veel ruumiplaani. Ilma plaanita jääb kõik nii, nagu oli: stseenid on kaamerad ja vihjed ei muutu."
 
 #. translators: 1: name of the camera, 2: places that are in its picture.
 #: assets/redaktion/studio-vorschau.js:682
 #, js-format
 msgid "Camera %1$s, in the picture: %2$s"
-msgstr ""
+msgstr "Kaamera %1$s, pildis: %2$s"
 
 #: assets/redaktion/studio-vorschau.js:694
 msgid "This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint."
-msgstr ""
+msgstr "See on ülaltvaade, mitte 3D-ruum. Kaamera liigutamine lõikab, suumib ja kihistab tema pilti, aga ei tee olemasolevast pildist teist vaatenurka."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-vorschau.js:704
 #, js-format
 msgid "For a discussion these places of the room plan are missing: %s. Add them with the template for the round."
-msgstr ""
+msgstr "Vestluse jaoks puuduvad need ruumiplaani kohad: %s. Lisa need ümmarguse laua malliga."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-vorschau.js:713
 #, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. In a discussion they should all stand on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Need kaamerad seisavad vestlusjoone teisel poolel: %s. Vestluses peaksid need kõik olema ühel poolel, et vasak ja parem ei vahetuks võtete vahel."
 
 #. translators: %s: name of the camera.
 #: assets/redaktion/studio-vorschau.js:721
 #, js-format
 msgid "Camera: %s"
-msgstr ""
+msgstr "Kaamera: %s"
 
 #. translators: %s: places that are in the picture.
 #: assets/redaktion/studio-vorschau.js:722
 #: assets/redaktion/studio-vorschau.js:790
 #, js-format
 msgid "In the picture: %s"
-msgstr ""
+msgstr "Pildis: %s"
 
 #: assets/redaktion/studio-vorschau.js:727
 msgid "Kind of shot"
-msgstr ""
+msgstr "Võttetüüp"
 
 #: assets/redaktion/studio-vorschau.js:735
 msgid "Target"
-msgstr ""
+msgstr "Sihtmärk"
 
 #: assets/redaktion/studio-vorschau.js:743
 #: assets/redaktion/studio-vorschau.js:744
 msgid "Name of the camera"
-msgstr ""
+msgstr "Kaamera nimi"
 
 #: assets/redaktion/studio-vorschau.js:750
 msgid "Standing from the left"
-msgstr ""
+msgstr "Seistes vasakult"
 
 #: assets/redaktion/studio-vorschau.js:751
 msgid "Standing from the back"
-msgstr ""
+msgstr "Seistes tagant"
 
 #: assets/redaktion/studio-vorschau.js:752
 msgid "Looking to, in degrees"
-msgstr ""
+msgstr "Vaatesuund, kraadides"
 
 #: assets/redaktion/studio-vorschau.js:753
 msgid "Field of view, in degrees"
-msgstr ""
+msgstr "Vaateväli, kraadides"
 
 #: assets/redaktion/studio-vorschau.js:758
 msgid "Zoom"
-msgstr ""
+msgstr "Suum"
 
 #: assets/redaktion/studio-vorschau.js:759
 msgid "Layer"
-msgstr ""
+msgstr "Kiht"
 
 #: assets/redaktion/studio-vorschau.js:760
 msgid "Crop from the left"
-msgstr ""
+msgstr "Lõige vasakult"
 
 #: assets/redaktion/studio-vorschau.js:761
 msgid "Crop from the top"
-msgstr ""
+msgstr "Lõige ülalt"
 
 #: assets/redaktion/studio-vorschau.js:762
 msgid "Crop width"
-msgstr ""
+msgstr "Lõike laius"
 
 #: assets/redaktion/studio-vorschau.js:763
 msgid "Crop height"
-msgstr ""
+msgstr "Lõike kõrgus"
 
 #: assets/redaktion/studio-vorschau.js:768
 msgid "The picture no longer matches the plan."
-msgstr ""
+msgstr "Pilt ei vasta enam plaanile."
 
 #: assets/redaktion/studio-vorschau.js:769
 msgid "The person stands somewhere else now, or the camera aims at another place. A new picture shows what the plan says."
-msgstr ""
+msgstr "Inimene seisab nüüd mujal või kaamera sihib teist kohta. Uus pilt näitab, mida plaan ütleb."
 
 #. translators: %s: price of a picture.
 #: assets/redaktion/studio-vorschau.js:771
 #, js-format
 msgid "A new picture for this camera costs %s."
-msgstr ""
+msgstr "Uus pilt sellele kaamerale maksab %s."
 
 #: assets/redaktion/studio-vorschau.js:772
 msgid "Connect fal to make a new picture."
-msgstr ""
+msgstr "Ühenda fal, et uus pilt tehtaks."
 
 #: assets/redaktion/studio-vorschau.js:774
 msgid "Make the picture anew"
-msgstr ""
+msgstr "Tee pilt uuesti"
 
 #: assets/redaktion/studio-vorschau.js:775
 msgid "Open the scenes of this studio to make the picture anew."
-msgstr ""
+msgstr "Ava selle stuudio stseenid, et pilt uuesti teha."
 
 #: assets/redaktion/studio-vorschau.js:777
 msgid "To the picture of this camera"
-msgstr ""
+msgstr "Selle kaamera pildi juurde"
 
 #: assets/redaktion/studio-vorschau.js:782
 msgid "Cameras"
-msgstr ""
+msgstr "Kaamerad"
 
 #: assets/redaktion/studio-vorschau.js:791
 msgid "Not available"
-msgstr ""
+msgstr "Ei ole saadaval"
 
 #: assets/redaktion/studio-vorschau.js:798
 msgid "Places"
-msgstr ""
+msgstr "Kohad"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:806
 #, js-format
 msgid "From the left, %s"
-msgstr ""
+msgstr "Vasakult, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:807
 #, js-format
 msgid "From the top, %s"
-msgstr ""
+msgstr "Ülalt, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:809
 #, js-format
 msgid "Looking to, %s"
-msgstr ""
+msgstr "Vaatesuund, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:817
 #, js-format
 msgid "Posture, %s"
-msgstr ""
+msgstr "Asend, %s"
 
 #: assets/redaktion/studio-vorschau.js:826
 msgid "Arrow keys move a place; with Shift they move it further. Every field here is also reachable with the keyboard and readable for a screen reader."
-msgstr ""
+msgstr "Nooled liigutavad kohta; Shiftiga liigutavad rohkem. Iga väli on siin kättesaadav ka klaviatuuriga ja ekraanilugeja loeb seda."
 
 #: assets/redaktion/studio-vorschau.js:839
 msgid "View"
-msgstr ""
+msgstr "Vaade"
 
 #: assets/redaktion/szenen.js:66
 msgid "The whole studio, for the opening."
@@ -29361,81 +29361,81 @@ msgstr ""
 
 #: assets/redaktion/wetter.js:68
 msgid "Places of this show"
-msgstr ""
+msgstr "Selle saate kohad"
 
 #: assets/redaktion/wetter.js:73
 msgid "The report speaks about these places, in this order. Every place costs one request to the service; twelve are the most."
-msgstr ""
+msgstr "Teade räägib nendest kohtadest, selles järjekorras. Iga koht maksab ühe päringu teenusele; kaksteist on maksimum."
 
 #: assets/redaktion/wetter.js:89
 msgid "Days on the board"
-msgstr ""
+msgstr "Päevad tahvlil"
 
 #: assets/redaktion/wetter.js:90
 msgid "The board shows the days after today, so long as the service has complete data for them."
-msgstr ""
+msgstr "Tahvel näitab päevi pärast tänast, seni kuni teenusel on nende kohta täielikud andmed."
 
 #. translators: %d: number of days.
 #: assets/redaktion/wetter.js:93
 #, js-format
 msgid "%d days"
-msgstr ""
+msgstr "%d päeva"
 
 #: assets/redaktion/wetter.js:118
 msgid "The service did not answer."
-msgstr ""
+msgstr "Teenus ei vastanud."
 
 #: assets/redaktion/wetter.js:128
 msgid "What the service says now"
-msgstr ""
+msgstr "Mida teenus praegu ütleb"
 
 #: assets/redaktion/wetter.js:133
 msgid "No values yet."
-msgstr ""
+msgstr "Veel väärtusi ei ole."
 
 #: assets/redaktion/wetter.js:138
 msgid "High"
-msgstr ""
+msgstr "Kõrge"
 
 #: assets/redaktion/wetter.js:138
 msgid "Low"
-msgstr ""
+msgstr "Madal"
 
 #: assets/redaktion/wetter.js:138
 msgid "Rain"
-msgstr ""
+msgstr "Vihm"
 
 #: assets/redaktion/wetter.js:138
 msgid "Wind"
-msgstr ""
+msgstr "Tuul"
 
 #. translators: 1: day, 2: high, 3: low.
 #: assets/redaktion/wetter.js:161
 #, js-format
 msgid "%1$s: up to %2$s degrees, down to %3$s degrees"
-msgstr ""
+msgstr "%1$s: kuni %2$s kraadi, alla kuni %3$s kraadi"
 
 #: assets/redaktion/wetter.js:165
 msgid "Ask again"
-msgstr ""
+msgstr "Küsi uuesti"
 
 #: assets/redaktion/wetter.js:186
 msgid "All weather reports"
-msgstr ""
+msgstr "Kõik ilmateated"
 
 #. translators: 1: service, 2: blocks.
 #: assets/redaktion/wetter.js:189
 #, js-format
 msgid "The last report came from %1$s, with %2$s blocks."
-msgstr ""
+msgstr "Viimane teade tuli allikast %1$s, %2$s plokiga."
 
 #: assets/redaktion/wetter.js:211
 msgid "A show type without news: the forecast of the chosen places, hour by hour from a free service, with the map of today and the board of the next days."
-msgstr ""
+msgstr "Uudistevaba saate tüüp: valitud kohtade prognoos, tund-tunni haaval tasuta teenusest, tänase kaardi ja järgnevate päevade tahvliga."
 
 #: assets/redaktion/wetter.js:217
 msgid "Shows with a weather report"
-msgstr ""
+msgstr "Saated ilmateatega"
 
 #: blocks/episode/block.json
 msgctxt "block title"
