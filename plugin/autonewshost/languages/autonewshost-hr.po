@@ -24527,7 +24527,7 @@ msgstr "Uobičajena veličina modela"
 
 #: assets/redaktion/rollen.js:410
 msgid "Save the model of this way"
-msgstr ""
+msgstr "Spremi model ovog puta"
 
 #: assets/redaktion/rollen.js:411
 #: assets/redaktion/rollen.js:576
@@ -24536,29 +24536,29 @@ msgstr ""
 #: assets/redaktion/rollen.js:1102
 #: assets/redaktion/rollen.js:1166
 msgid "Not saved yet"
-msgstr ""
+msgstr "Još nije spremljeno"
 
 #. translators: %1$s: model and picture size, %2$s: where the choice comes from.
 #: assets/redaktion/rollen.js:422
 #, js-format
 msgid "Now: %1$s (%2$s)"
-msgstr ""
+msgstr "Sada: %1$s (%2$s)"
 
 #: assets/redaktion/rollen.js:438
 msgid "Starts only the render and does not change the look of the video."
-msgstr ""
+msgstr "Pokreće samo renderiranje i ne mijenja izgled videozapisa."
 
 #: assets/redaktion/rollen.js:460
 msgid "Model and picture size"
-msgstr ""
+msgstr "Model i veličina slike"
 
 #: assets/redaktion/rollen.js:464
 msgid "Which model a way uses and the picture size of the videos. Only models whose price an administrator confirmed are offered."
-msgstr ""
+msgstr "Koji model koristi neki put i veličina slika videozapisa. Nude se samo modeli čiju je cijenu potvrdio administrator."
 
 #: assets/redaktion/rollen.js:518
 msgid "deactivated"
-msgstr ""
+msgstr "isključeno"
 
 #: assets/redaktion/rollen.js:567
 msgid "This newsroom uses its own choice: the first way that can makes the video, the next one takes over."
@@ -24583,7 +24583,7 @@ msgstr "Mijenjati to mogu oni koji vode osoblje."
 #: assets/redaktion/rollen.js:600
 #, js-format
 msgid "Own choice: %s"
-msgstr ""
+msgstr "Vlastiti izbor: %s"
 
 #. translators: %s: ways to a video, in their order.
 #. translators: %s: model that writes the texts.
@@ -24591,39 +24591,39 @@ msgstr ""
 #: assets/redaktion/rollen.js:821
 #, js-format
 msgid "As the default: %s"
-msgstr ""
+msgstr "Kao zadano: %s"
 
 #: assets/redaktion/rollen.js:651
 msgid "This show goes its own ways: the first way that can makes the video, the next one takes over."
-msgstr ""
+msgstr "Ova emisija ide svojim putevima: prvi koji može izrađuje videozapis, sljedeći preuzima."
 
 #: assets/redaktion/rollen.js:652
 msgid "Without a choice of its own this show goes the ways of the newsroom."
-msgstr ""
+msgstr "Bez vlastitog izbora ova emisija ide putevima redakcije."
 
 #: assets/redaktion/rollen.js:659
 msgid "Save the ways of this show"
-msgstr ""
+msgstr "Spremi puteve ove emisije"
 
 #: assets/redaktion/rollen.js:661
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:864
 #: assets/redaktion/rollen.js:873
 msgid "As the default"
-msgstr ""
+msgstr "Kao zadano"
 
 #: assets/redaktion/rollen.js:663
 #: assets/redaktion/rollen.js:667
 #: assets/redaktion/rollen.js:875
 #: assets/redaktion/rollen.js:1104
 msgid "It can be changed by those who manage the shows."
-msgstr ""
+msgstr "Mijenjati mogu oni koji upravljaju emisijama."
 
 #: assets/redaktion/rollen.js:677
 #: assets/redaktion/rollen.js:883
 #: assets/redaktion/rollen.js:1194
 msgid "This newsroom has no shows yet."
-msgstr ""
+msgstr "Ova redakcija još nema emisija."
 
 #: assets/redaktion/rollen.js:703
 #: assets/redaktion/sendungen.js:1425
@@ -24633,17 +24633,17 @@ msgstr "Kako nastaju videozapisi"
 #: assets/redaktion/rollen.js:711
 #: assets/redaktion/rollen.js:933
 msgid "Default for all shows"
-msgstr ""
+msgstr "Zadano za sve emisije"
 
 #: assets/redaktion/rollen.js:713
 #: assets/redaktion/rollen.js:982
 #: assets/redaktion/rollen.js:1175
 msgid "Per show"
-msgstr ""
+msgstr "Po emisiji"
 
 #: assets/redaktion/rollen.js:717
 msgid "A show with a choice of its own goes that one; every other show goes the default above."
-msgstr ""
+msgstr "Emisija s vlastitim izborom ide tim izborom; svaka druga emisija ide gore navedenim zadanim."
 
 #: assets/redaktion/rollen.js:723
 msgid "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either."
@@ -24661,15 +24661,15 @@ msgstr "cijena nepoznata i bez ograničenja poziva"
 #: assets/redaktion/rollen.js:813
 #, js-format
 msgid "Own model: %s"
-msgstr ""
+msgstr "Vlastiti model: %s"
 
 #: assets/redaktion/rollen.js:854
 msgid "This show writes with its own model."
-msgstr ""
+msgstr "Ova emisija piše vlastitim modelom."
 
 #: assets/redaktion/rollen.js:855
 msgid "Without a choice of its own this show writes with the model of the newsroom."
-msgstr ""
+msgstr "Bez vlastitog izbora ova emisija piše modelom redakcije."
 
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:944
@@ -24683,7 +24683,7 @@ msgstr "Zamjenski model"
 
 #: assets/redaktion/rollen.js:871
 msgid "Save the model of this show"
-msgstr ""
+msgstr "Spremi model ove emisije"
 
 #: assets/redaktion/rollen.js:924
 msgid "Which model writes the texts"
@@ -24743,58 +24743,58 @@ msgstr "Ključevi, cijene i ograničenja ostaju administraciji pod „Veze”. M
 
 #: assets/redaktion/rollen.js:986
 msgid "A show with a choice of its own writes with that one; every other show writes with the model above. The lists are loaded once for the whole page."
-msgstr ""
+msgstr "Emisija s vlastitim izborom piše tim modelom; svaka druga emisija piše gore navedenim modelom. Popisi se učitavaju jednom za cijelu stranicu."
 
 #: assets/redaktion/rollen.js:989
 msgid "Search a model for the shows"
-msgstr ""
+msgstr "Traži model za emisije"
 
 #: assets/redaktion/rollen.js:1009
 msgid "Own choice of this newsroom"
-msgstr ""
+msgstr "Vlastiti izbor ove redakcije"
 
 #: assets/redaktion/rollen.js:1010
 msgid "Own choice of this show"
-msgstr ""
+msgstr "Vlastiti izbor ove emisije"
 
 #: assets/redaktion/rollen.js:1032
 msgid " · only an administrator"
-msgstr ""
+msgstr " · samo administrator"
 
 #. translators: %s: where the choice that counts comes from.
 #: assets/redaktion/rollen.js:1043
 #, js-format
 msgid "It counts: %s"
-msgstr ""
+msgstr "Vrijedi: %s"
 
 #: assets/redaktion/rollen.js:1091
 #: assets/redaktion/rollen.js:1155
 msgid "Picture service"
-msgstr ""
+msgstr "Usluga slika"
 
 #: assets/redaktion/rollen.js:1101
 msgid "Save this show"
-msgstr ""
+msgstr "Spremi ovu emisiju"
 
 #: assets/redaktion/rollen.js:1134
 msgid "Sound and picture"
-msgstr ""
+msgstr "Zvuk i slika"
 
 #: assets/redaktion/rollen.js:1144
 msgid "A show may deviate from this; without a choice of its own it takes what stands here, and without a choice here the website counts."
-msgstr ""
+msgstr "Emisija može odstupiti od ovoga; bez vlastitog izbora uzima ono što ovdje stoji, a bez izbora ovdje vrijedi web-mjesto."
 
 #: assets/redaktion/rollen.js:1165
 msgid "Save sound and picture"
-msgstr ""
+msgstr "Spremi zvuk i sliku"
 
 #: assets/redaktion/rollen.js:1169
 msgid "Keys, prices and limits stay with the administration under \"Connections\". An image service costs money, so only an administrator switches one on for a newsroom."
-msgstr ""
+msgstr "Ključevi, cijene i ograničenja ostaju administraciji pod „Vezama”. Usluga slika stoji novac, pa je samo administrator uključuje za redakciju."
 
 #: assets/redaktion/rollen.js:1176
 msgid "A show without a choice of its own takes what stands above."
-msgstr ""
+msgstr "Emisija bez vlastitog izbora uzima ono što stoji gore."
 
 #: assets/redaktion/schreibhilfe.js:36
 msgid "Factual"
@@ -25523,31 +25523,31 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:435
 msgid "Nobody yet"
-msgstr ""
+msgstr "Još nitko"
 
 #: assets/redaktion/sendungen.js:437
 msgid "Add specialist editor"
-msgstr ""
+msgstr "Dodaj stručnog urednika"
 
 #: assets/redaktion/sendungen.js:439
 msgid "Nobody keeps the sources and the words of this kind of show yet."
-msgstr ""
+msgstr "Još nitko ne vodi izvore i riječi ove vrste emisije."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:451
 #, js-format
 msgid "Who keeps the sources and the words: %s"
-msgstr ""
+msgstr "Tko vodi izvore i riječi: %s"
 
 #: assets/redaktion/sendungen.js:454
 msgid "The editor brings the material of this kind of show. Its sources and its words are set once, for every show that names it."
-msgstr ""
+msgstr "Urednik donosi materijal ove vrste emisije. Njegovi izvori i njegove riječi postavljaju se jednom, za svaku emisiju koja ga imenuje."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:464
 #, js-format
 msgid "This newsroom has no specialist editor for “%s” yet: the show has no material until there is one."
-msgstr ""
+msgstr "Ova redakcija još nema stručnog urednika za „%s”: emisija nema materijala dok ga nema."
 
 #. translators: %s: name of an address.
 #: assets/redaktion/sendungen.js:506
@@ -25579,7 +25579,7 @@ msgstr "Videozapis: %s."
 #: assets/redaktion/sendungen.js:542
 #, js-format
 msgid "Video: %1$s over %2$s with model %3$s."
-msgstr ""
+msgstr "Videozapis: %1$s preko %2$s s modelom %3$s."
 
 #: assets/redaktion/sendungen.js:548
 #, js-format
@@ -26288,19 +26288,19 @@ msgstr "Tko piše tekstove"
 
 #: assets/redaktion/sendungen.js:1419
 msgid "Change at the script editor"
-msgstr ""
+msgstr "Promijeni kod urednika scenarija"
 
 #: assets/redaktion/sendungen.js:1420
 msgid "This newsroom has no active member \"Script editor\": what \"Connections\" sets counts. Add the role in the team."
-msgstr ""
+msgstr "Ova redakcija nema aktivnog člana „Urednik scenarija”: vrijedi ono što postavlja „Veze”. Dodajte ulogu u timu."
 
 #: assets/redaktion/sendungen.js:1430
 msgid "Change at the production"
-msgstr ""
+msgstr "Promijeni kod produkcije"
 
 #: assets/redaktion/sendungen.js:1431
 msgid "This newsroom has no active member \"Producer\": the website's choice counts. Add the role in the team."
-msgstr ""
+msgstr "Ova redakcija nema aktivnog člana „Producent”: vrijedi izbor web-mjesta. Dodajte ulogu u timu."
 
 #: assets/redaktion/sendungen.js:1449
 msgid "Moderation in the picture"
@@ -26746,130 +26746,130 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1950
 msgid "As the script says"
-msgstr ""
+msgstr "Kako kaže scenarij"
 
 #: assets/redaktion/sendungen.js:1972
 msgid "The cut is saved."
-msgstr ""
+msgstr "Rez je spremljen."
 
 #. translators: 1: number of the block, 2: what the block is.
 #: assets/redaktion/sendungen.js:1983
 #, js-format
 msgid "Block %1$d: %2$s"
-msgstr ""
+msgstr "Blok %1$d: %2$s"
 
 #: assets/redaktion/sendungen.js:1991
 msgid "Every block shows a camera of the studio. Without an own rule the cut stays as the script says: each block shows its scene, and an establishing shot stands over its beginning. The renderer cuts from one picture to the next; it makes no other transition."
-msgstr ""
+msgstr "Svaki blok pokazuje kameru studija. Bez vlastitog pravila rez ostaje kako kaže scenarij: svaki blok pokazuje svoju scenu, a široki snimak stoji nad njegovim početkom. Renderer reže s jedne slike na sljedeću; drugih prijelaza ne pravi."
 
 #: assets/redaktion/sendungen.js:1992
 msgid "This studio has no camera yet. Make the pictures of its scenes first; until then the cut stays as the script says."
-msgstr ""
+msgstr "Ovaj studio još nema kamere. Najprije izradite slike njegovih scena; do tada rez ostaje kako kaže scenarij."
 
 #: assets/redaktion/sendungen.js:1993
 msgid "Rules for section kinds"
-msgstr ""
+msgstr "Pravila po vrsti odjeljka"
 
 #: assets/redaktion/sendungen.js:2002
 #: assets/redaktion/sendungen.js:2038
 msgid "Camera"
-msgstr ""
+msgstr "Kamera"
 
 #: assets/redaktion/sendungen.js:2011
 msgid "Shortest hold in seconds"
-msgstr ""
+msgstr "Najkraće zadržavanje u sekundama"
 
 #. translators: 1: camera, 2: seconds.
 #: assets/redaktion/sendungen.js:2022
 #, js-format
 msgid "The standard is %1$s with at least %2$s seconds. A rule may only make the hold longer."
-msgstr ""
+msgstr "Standard je %1$s s najmanje %2$s sekundi. Pravilo može samo produljiti zadržavanje."
 
 #: assets/redaktion/sendungen.js:2028
 msgid "Camera of each block"
-msgstr ""
+msgstr "Kamera svakog bloka"
 
 #: assets/redaktion/sendungen.js:2051
 msgid "Save the cut"
-msgstr ""
+msgstr "Spremi rez"
 
 #: assets/redaktion/sendungen.js:2052
 msgid "Back to the standard cut"
-msgstr ""
+msgstr "Natrag na standardni rez"
 
 #: assets/redaktion/sendungen.js:2054
 msgid "The cut counts for the next video of this episode. A video that is already there is not made again."
-msgstr ""
+msgstr "Rez vrijedi za sljedeći videozapis ove epizode. Videozapis koji već postoji ne izrađuje se ponovno."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture taken."
-msgstr ""
+msgstr "Slika prihvaćena."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture refused; the episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Slika odbijena; epizoda zadržava stalne početne slike."
 
 #: assets/redaktion/sendungen.js:2084
 msgid "The episode tries again."
-msgstr ""
+msgstr "Epizoda pokušava ponovno."
 
 #: assets/redaktion/sendungen.js:2086
 msgid "being made"
-msgstr ""
+msgstr "nastaje"
 
 #: assets/redaktion/sendungen.js:2087
 msgid "ready to be looked at"
-msgstr ""
+msgstr "spremno za pregled"
 
 #: assets/redaktion/sendungen.js:2088
 msgid "not taken"
-msgstr ""
+msgstr "nije prihvaćeno"
 
 #: assets/redaktion/sendungen.js:2097
 msgid "This show keeps its start pictures for every episode. Turn “new pictures for every episode” on at the start pictures of the show."
-msgstr ""
+msgstr "Ova emisija zadržava svoje početne slike za svaku epizodu. Uključite „nove slike za svaku epizodu” kod početnih slika emisije."
 
 #: assets/redaktion/sendungen.js:2101
 msgid "Before the video one outfit is taken out of the wardrobe, and only the scenes this script needs are made from it. Look at every picture: what you do not take sends the whole episode to the fixed start pictures, and nothing is ordered again by itself."
-msgstr ""
+msgstr "Prije videozapisa iz garderobe se uzima jedna odjeća i od nje nastaju samo scene koje ovaj scenarij treba. Pogledajte svaku sliku: ono što ne prihvatite šalje cijelu epizodu na stalne početne slike i ništa se samo ne naručuje ponovno."
 
 #. translators: %s: name of the outfit.
 #: assets/redaktion/sendungen.js:2102
 #, js-format
 msgid "Outfit of this episode: %s"
-msgstr ""
+msgstr "Odjeća ove epizode: %s"
 
 #: assets/redaktion/sendungen.js:2102
 msgid "from the wardrobe"
-msgstr ""
+msgstr "iz garderobe"
 
 #. translators: 1: amount spent, 2: limit per episode.
 #: assets/redaktion/sendungen.js:2106
 #, js-format
 msgid "These pictures cost %1$s US dollars so far; one episode may cost at most %2$s US dollars. The price is checked against every limit before anything is ordered."
-msgstr ""
+msgstr "Ove slike dosad stoje %1$s američkih dolara; jedna epizoda smije stajati najviše %2$s američkih dolara. Cijena se provjerava prema svakom ograničenju prije svakog naloga."
 
 #. translators: %s: reason.
 #: assets/redaktion/sendungen.js:2110
 #, js-format
 msgid "This episode keeps the fixed start pictures: %s"
-msgstr ""
+msgstr "Ova epizoda zadržava stalne početne slike: %s"
 
 #: assets/redaktion/sendungen.js:2112
 msgid "No own picture of this episode yet. It is made before the next video."
-msgstr ""
+msgstr "Još nema vlastite slike ove epizode. Nastaje prije sljedećeg videozapisa."
 
 #: assets/redaktion/sendungen.js:2113
 msgid "Pictures of this episode"
-msgstr ""
+msgstr "Slike ove epizode"
 
 #: assets/redaktion/sendungen.js:2127
 msgid "Take"
-msgstr ""
+msgstr "Prihvati"
 
 #: assets/redaktion/sendungen.js:2128
 msgid "Do not take"
-msgstr ""
+msgstr "Ne prihvati"
 
 #: assets/redaktion/sendungen.js:2186
 msgid "The reel has been requested."
@@ -26941,23 +26941,23 @@ msgstr "Govorna usluga nije govorila, Piper govori: %s"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "with own rules"
-msgstr ""
+msgstr "s vlastitim pravilima"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "as the script says"
-msgstr ""
+msgstr "kako kaže scenarij"
 
 #: assets/redaktion/sendungen.js:2276
 msgid "Start pictures of this episode"
-msgstr ""
+msgstr "Početne slike ove epizode"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "fixed pictures"
-msgstr ""
+msgstr "stalne slike"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "own pictures"
-msgstr ""
+msgstr "vlastite slike"
 
 #: assets/redaktion/sendungen.js:2285
 msgid "Check rules"
@@ -27059,243 +27059,243 @@ msgstr ""
 
 #: assets/redaktion/spezial.js:40
 msgid "No show names this editor yet."
-msgstr ""
+msgstr "Nijedna emisija još ne imenuje ovog urednika."
 
 #: assets/redaktion/spezial.js:89
 msgid "Rename"
-msgstr ""
+msgstr "Preimenuj"
 
 #: assets/redaktion/spezial.js:100
 msgid "Every show that names this editor tells what the newsroom took over from this partner. The partner is set here once for all of them."
-msgstr ""
+msgstr "Svaka emisija koja imenuje ovog urednika govori što je redakcija preuzela od ovog partnera. Partner se ovdje postavlja jednom za sve njih."
 
 #: assets/redaktion/spezial.js:104
 msgid "Save the partner"
-msgstr ""
+msgstr "Spremi partnera"
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is deactivated: its shows have no material until someone switches it on again."
-msgstr ""
+msgstr "Urednik je isključen: njegove emisije nemaju materijala dok ga netko ponovno ne uključi."
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is active again."
-msgstr ""
+msgstr "Urednik je ponovno aktivan."
 
 #: assets/redaktion/spezial.js:143
 msgid "A specialist editor keeps the sources and the words of one kind of show without news: the sayings of the day, the weather report, the events of the day. Every show of that kind names its editor, so the team sets the sources once for all shows that live from them. The logic of an editor is fixed; whoever needs another one adds another editor."
-msgstr ""
+msgstr "Stručni urednik vodi izvore i riječi jedne vrste emisije bez vijesti: izreke dana, vremensku prognozu, događaje dana. Svaka emisija te vrste imenuje svog urednika, pa tim postavlja izvore jednom za sve emisije koje od njih žive. Logika urednika je stalna; kome treba druga, dodaje drugog urednika."
 
 #: assets/redaktion/spezial.js:144
 msgid "This newsroom has no specialist editor yet."
-msgstr ""
+msgstr "Ova redakcija još nema stručnog urednika."
 
 #: assets/redaktion/spezial.js:171
 msgid "No logic is available: a part that brings one has to be active."
-msgstr ""
+msgstr "Nema dostupne logike: dio koji je donosi mora biti aktivan."
 
 #: assets/redaktion/spezial.js:176
 msgid "Add a specialist editor"
-msgstr ""
+msgstr "Dodaj stručnog urednika"
 
 #: assets/redaktion/spezial.js:179
 msgid "The team reads it in the list and on the shows that name this editor."
-msgstr ""
+msgstr "Tim to čita na popisu i na emisijama koje imenuju ovog urednika."
 
 #: assets/redaktion/spezial.js:182
 msgid "Logic"
-msgstr ""
+msgstr "Logika"
 
 #: assets/redaktion/spezial.js:186
 msgid "The logic stays for the life of the editor: it brings the material of that kind of show. It cannot be changed later."
-msgstr ""
+msgstr "Logika ostaje za cijeli život urednika: donosi materijal te vrste emisije. Poslije se ne može mijenjati."
 
 #: assets/redaktion/spezial.js:193
 msgid "The specialist editor is there."
-msgstr ""
+msgstr "Stručni urednik je tu."
 
 #: assets/redaktion/spezial.js:206
 msgid "One member per kind of show without news, with the sources and the words of that kind."
-msgstr ""
+msgstr "Jedan član po vrsti emisije bez vijesti, s izvorima i riječima te vrste."
 
 #: assets/redaktion/spezial.js:209
 msgid "To the shows"
-msgstr ""
+msgstr "Na emisije"
 
 #: assets/redaktion/spruch.js:38
 msgid "The saying for today, otherwise the one waiting longest"
-msgstr ""
+msgstr "Izreka za danas, inače ona koja najdulje čeka"
 
 #: assets/redaktion/spruch.js:39
 msgid "The one waiting longest"
-msgstr ""
+msgstr "Ona koja najdulje čeka"
 
 #: assets/redaktion/spruch.js:40
 msgid "One of them, the same all day"
-msgstr ""
+msgstr "Jedna od njih, ista cijeli dan"
 
 #: assets/redaktion/spruch.js:44
 msgid "Austrian"
-msgstr ""
+msgstr "Austrijski"
 
 #: assets/redaktion/spruch.js:45
 msgid "German"
-msgstr ""
+msgstr "Njemački"
 
 #: assets/redaktion/spruch.js:46
 msgid "Swiss"
-msgstr ""
+msgstr "Švicarski"
 
 #: assets/redaktion/spruch.js:50
 msgid "Good-humoured"
-msgstr ""
+msgstr "Vedro"
 
 #: assets/redaktion/spruch.js:51
 msgid "Rough"
-msgstr ""
+msgstr "Sirovo"
 
 #: assets/redaktion/spruch.js:95
 msgid "Where the sayings may come from"
-msgstr ""
+msgstr "Odakle izreke smiju doći"
 
 #: assets/redaktion/spruch.js:99
 msgid "Tried in this order. A source that does not answer or has nothing free is followed by the next. A show without a saying says why in its script instead of going on air with an empty block."
-msgstr ""
+msgstr "Probaju se ovim redom. Ako izvor ne odgovori ili nema ništa slobodno, slijedi sljedeći. Emisija bez izreke u svom scenariju kaže zašto, umjesto da ide u eter s praznim blokom."
 
 #: assets/redaktion/spruch.js:115
 msgid "A saying a model writes is new wording, names nobody and waits in the collection until a person releases it. The episode says in words and in the picture that a model wrote it."
-msgstr ""
+msgstr "Izreka koju napiše model nova je formulacija, nikoga ne imenuje i čeka u zbirci da je osoba odobri. Epizoda riječima i slikom kaže da ju je napisao model."
 
 #: assets/redaktion/spruch.js:120
 msgid "Which saying of a source"
-msgstr ""
+msgstr "Koja izreka nekog izvora"
 
 #: assets/redaktion/spruch.js:132
 msgid "Days a saying stays out after it ran"
-msgstr ""
+msgstr "Dani u kojima izreka izostaje nakon emitiranja"
 
 #: assets/redaktion/spruch.js:133
 msgid "A saying with a fixed day may come again every year on that day. Never twice on one day."
-msgstr ""
+msgstr "Izreka sa stalnim danom može se vraćati svake godine na taj dan. Nikad dvaput u jednom danu."
 
 #: assets/redaktion/spruch.js:141
 msgid "One sentence of explanation after the saying"
-msgstr ""
+msgstr "Jedna rečenica objašnjenja nakon izreke"
 
 #: assets/redaktion/spruch.js:149
 msgid "Dialect"
-msgstr ""
+msgstr "Dijalekt"
 
 #: assets/redaktion/spruch.js:167
 msgid "I want the rough tone, and every saying of this source is released by a person before it runs"
-msgstr ""
+msgstr "Želim sirovi ton, a svaku izreku ovog izvora osoba odobrava prije emitiranja"
 
 #: assets/redaktion/spruch.js:209
 msgid "Released."
-msgstr ""
+msgstr "Odobreno."
 
 #. translators: 1: date of a fixed day or a dash, 2: when the saying last ran.
 #: assets/redaktion/spruch.js:231
 #, js-format
 msgid "Fixed day: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Stalni dan: %1$s · Posljednje emitiranje: %2$s"
 
 #. translators: %d: number of sayings.
 #: assets/redaktion/spruch.js:268
 #, js-format
 msgid "%d sayings"
-msgstr ""
+msgstr "%d izreka"
 
 #. translators: %d: number of sayings that wait for a person.
 #: assets/redaktion/spruch.js:275
 #, js-format
 msgid "%d sayings wait for a person to release them."
-msgstr ""
+msgstr "%d izreka čeka da ih osoba odobri."
 
 #: assets/redaktion/spruch.js:280
 msgid "Only one source"
-msgstr ""
+msgstr "Samo jedan izvor"
 
 #: assets/redaktion/spruch.js:286
 msgid "Nothing in the collection yet."
-msgstr ""
+msgstr "Još ništa u zbirci."
 
 #. translators: 1: number of new sayings, 2: number of sayings the collection already had.
 #: assets/redaktion/spruch.js:321
 #, js-format
 msgid "Taken over: %1$d new, %2$d already there."
-msgstr ""
+msgstr "Preuzeto: %1$d novih, %2$d već bilo."
 
 #: assets/redaktion/spruch.js:329
 msgid "Not taken over."
-msgstr ""
+msgstr "Nije preuzeto."
 
 #: assets/redaktion/spruch.js:336
 msgid "One saying per line"
-msgstr ""
+msgstr "Jedna izreka po retku"
 
 #: assets/redaktion/spruch.js:337
 msgid "CSV: text, day (MM-DD), explanation"
-msgstr ""
+msgstr "CSV: tekst, dan (MM-DD), objašnjenje"
 
 #: assets/redaktion/spruch.js:338
 msgid "A fortune file, entries separated by a line with %"
-msgstr ""
+msgstr "Fortune datoteka, unosi odvojeni retkom s %"
 
 #: assets/redaktion/spruch.js:349
 msgid "Take over a file"
-msgstr ""
+msgstr "Preuzmi datoteku"
 
 #: assets/redaktion/spruch.js:353
 msgid "Only text you may use. The rights of use belong to the whole file, so they are entered once. Nothing goes on air without them."
-msgstr ""
+msgstr "Samo tekst koji smijete koristiti. Prava korištenja vrijede za cijelu datoteku, pa se unose jednom. Bez njih ništa ne ide u eter."
 
 #: assets/redaktion/spruch.js:356
 msgid "Form of the file"
-msgstr ""
+msgstr "Oblik datoteke"
 
 #: assets/redaktion/spruch.js:363
 msgid "What the sayings are"
-msgstr ""
+msgstr "Što su izreke"
 
 #: assets/redaktion/spruch.js:370
 msgid "Where the sayings come from"
-msgstr ""
+msgstr "Odakle dolaze izreke"
 
 #: assets/redaktion/spruch.js:377
 msgid "For example: own collection, all rights with the publisher. The sentence stands in the collection and in the review of the episode."
-msgstr ""
+msgstr "Na primjer: vlastita zbirka, sva prava kod izdavača. Rečenica stoji u zbirci i u pregledu epizode."
 
 #: assets/redaktion/spruch.js:384
 msgid "The file"
-msgstr ""
+msgstr "Datoteka"
 
 #: assets/redaktion/spruch.js:391
 msgid "Release every saying of this file at once"
-msgstr ""
+msgstr "Odobri odjednom sve izreke ove datoteke"
 
 #: assets/redaktion/spruch.js:392
 msgid "Leave it off and a person releases every saying in the collection first."
-msgstr ""
+msgstr "Ostavite isključeno i osoba najprije odobrava svaku izreku u zbirci."
 
 #: assets/redaktion/spruch.js:423
 msgid "All shows with sayings"
-msgstr ""
+msgstr "Sve emisije s izrekama"
 
 #: assets/redaktion/spruch.js:438
 msgid "Last on air:"
-msgstr ""
+msgstr "Posljednje emitiranje:"
 
 #: assets/redaktion/spruch.js:438
 msgid "nothing yet"
-msgstr ""
+msgstr "još ništa"
 
 #: assets/redaktion/spruch.js:462
 msgid "A show type without news: one saying per episode, with its origin, and every saying released by a person."
-msgstr ""
+msgstr "Vrsta emisije bez vijesti: jedna izreka po epizodi, s podrijetlom, i svaku izreku odobrava osoba."
 
 #: assets/redaktion/spruch.js:475
 msgid "Shows with sayings"
-msgstr ""
+msgstr "Emisije s izrekama"
 
 #: assets/redaktion/startbilder.js:85
 #: assets/redaktion/startbilder.js:107
@@ -27438,7 +27438,7 @@ msgstr "mjesto u slici"
 
 #: assets/redaktion/startbilder.js:179
 msgid "I may use this picture, and all people shown agree."
-msgstr ""
+msgstr "Smijem koristiti ovu sliku i sve se prikazane osobe slažu."
 
 #: assets/redaktion/startbilder.js:180
 msgid "I may use this picture, and both people shown agree."
@@ -27455,13 +27455,13 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:317
 msgid "The price of the own pictures is not known yet."
-msgstr ""
+msgstr "Cijena vlastitih slika još nije poznata."
 
 #. translators: 1: number of pictures, 2: amount per episode, 3: amount per month.
 #: assets/redaktion/startbilder.js:320
 #, js-format
 msgid "One episode needs about %1$s pictures, about %2$s US dollars; with one episode a day that is about %3$s US dollars a month. The price is checked again against every limit before anything is ordered."
-msgstr ""
+msgstr "Jedna epizoda treba oko %1$s slika, oko %2$s američkih dolara; s jednom epizodom na dan to je oko %3$s američkih dolara mjesečno. Cijena se prije svakog naloga ponovno provjerava prema svakom ograničenju."
 
 #: assets/redaktion/startbilder.js:327
 msgid "Use start pictures in this show"
@@ -27473,24 +27473,24 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures are made once and every episode uses them. New pictures for every episode are made before its video, only for the scenes the script needs, and a person looks at them first. This needs the moderation in the scene and costs money for every episode."
-msgstr ""
+msgstr "Stalne slike izrađuju se jednom i svaka ih epizoda koristi. Nove slike za svaku epizodu nastaju prije njezina videozapisa, samo za scene koje scenarij treba, i osoba ih najprije pogleda. To traži moderaciju u sceni i stoji novac za svaku epizodu."
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures for every episode"
-msgstr ""
+msgstr "Stalne slike za svaku epizodu"
 
 #: assets/redaktion/startbilder.js:328
 msgid "New pictures for every episode"
-msgstr ""
+msgstr "Nove slike za svaku epizodu"
 
 #. translators: %s: amount of money.
 #: assets/redaktion/startbilder.js:330
 msgid "Limit per episode in US dollars"
-msgstr ""
+msgstr "Ograničenje po epizodi u američkim dolarima"
 
 #: assets/redaktion/startbilder.js:330
 msgid "Only for the own pictures of one episode. The limits for pictures and the monthly limit of this show apply as well."
-msgstr ""
+msgstr "Samo za vlastite slike jedne epizode. Vrijede i ograničenja za slike i mjesečno ograničenje ove emisije."
 
 #: assets/redaktion/startbilder.js:331
 msgid "16:9 for the episodes"
@@ -27695,11 +27695,11 @@ msgstr "Jedna slika s obje, da osoba koja govori pomiče usta dok druga ostaje m
 
 #: assets/redaktion/startbilder.js:487
 msgid "Several presenters together"
-msgstr ""
+msgstr "Više voditelja zajedno"
 
 #: assets/redaktion/startbilder.js:488
 msgid "One picture with everybody, for the wide shot of a discussion. Each keeps her or his place of the room plan in every picture. A discussion needs three or four people; in 9:16 everybody stays alone."
-msgstr ""
+msgstr "Jedna slika sa svima, za široki snimak rasprave. Svatko zadržava svoje mjesto iz tlocrta na svakoj slici. Rasprava treba tri ili četiri osobe; u 9:16 svatko ostaje sam."
 
 #: assets/redaktion/startbilder.js:529
 msgid "New picture"
@@ -28161,7 +28161,7 @@ msgstr "Dva puta, i miješano: izraditi slike s fal ili ih dati izraditi drugdje
 
 #: assets/redaktion/studio-assistent.js:401
 msgid "Without a source and the rights of use no picture comes into a scene."
-msgstr ""
+msgstr "Bez izvora i prava korištenja nijedna slika ne ulazi u scenu."
 
 #: assets/redaktion/studio-assistent.js:404
 #, js-format
@@ -28337,69 +28337,69 @@ msgstr "Nastavi asistenta"
 #: assets/redaktion/studio-seite.js:226
 #: assets/redaktion/studio-seite.js:252
 msgid "Discussion"
-msgstr ""
+msgstr "Rasprava"
 
 #: assets/redaktion/studio-seite.js:227
 msgid "A discussion needs the places of the round table. Choose the template \"Round with three\" or \"Round with four\" above; then the seats, the cameras and the cut appear here."
-msgstr ""
+msgstr "Rasprava treba mjesta okruglog stola. Gore odaberite predložak „Okrugli stol za troje” ili „Okrugli stol za četvero”; zatim se ovdje pojavljuju sjedala, kamere i rez."
 
 #. translators: 1: kind of shot, 2: shortest time in seconds.
 #: assets/redaktion/studio-seite.js:244
 #, js-format
 msgid "%1$s, at least %2$d seconds"
-msgstr ""
+msgstr "%1$s, najmanje %2$d sekundi"
 
 #: assets/redaktion/studio-seite.js:253
 msgid "The seating stays the same for the whole episode: the leader in the middle, the two sides left and right, the fourth person opposite the leader. Every round begins with everybody or with the leader and the person speaking, then comes the close-up of the person speaking."
-msgstr ""
+msgstr "Raspored sjedenja ostaje isti za cijelu epizodu: voditelj u sredini, dvije strane lijevo i desno, četvrta osoba nasuprot voditelju. Svaki krug počinje sa svima ili s voditeljem i osobom koja govori, a zatim dolazi bliski snimak osobe koja govori."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-seite.js:259
 #, js-format
 msgid "These places are missing in the room plan: %s."
-msgstr ""
+msgstr "Ova mjesta nedostaju u tlocrtu: %s."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-seite.js:268
 #, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. All cameras of a discussion belong on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Ove kamere stoje s druge strane linije razgovora: %s. Sve kamere rasprave pripadaju na jednu stranu, da se lijevo i desno ne zamijene među snimcima."
 
 #: assets/redaktion/studio-seite.js:272
 msgid "Who sits where"
-msgstr ""
+msgstr "Tko sjedi gdje"
 
 #: assets/redaktion/studio-seite.js:278
 msgid "Cameras the discussion starts with"
-msgstr ""
+msgstr "Kamere s kojima rasprava počinje"
 
 #: assets/redaktion/studio-seite.js:284
 msgid "How one block is cut"
-msgstr ""
+msgstr "Kako se reže jedan blok"
 
 #: assets/redaktion/studio-seite.js:285
 msgid "The first block of an episode starts with the wide shot; after that each round follows with everybody or with the leader and the person speaking. The stills are the pictures of the scenes of this studio, the same cameras the video uses."
-msgstr ""
+msgstr "Prvi blok epizode počinje širokim snimkom; zatim svaki krug slijedi sa svima ili s voditeljem i osobom koja govori. Stalne slike su slike scena ovog studija, iste kamere koje koristi videozapis."
 
 #: assets/redaktion/studio-seite.js:294
 msgid " (no picture for this scene yet)"
-msgstr ""
+msgstr " (još nema slike za ovu scenu)"
 
 #: assets/redaktion/studio-seite.js:321
 msgid "These rules apply to every episode of this studio. One episode may get its own rules and its own camera per block on the page of that episode. The renderer cuts from one picture to the next; at the start of a block an establishing shot stands over it."
-msgstr ""
+msgstr "Ova pravila vrijede za svaku epizodu ovog studija. Epizoda može dobiti vlastita pravila i vlastitu kameru po bloku na svojoj stranici. Renderer reže s jedne slike na sljedeću; na početku bloka široki snimak stoji nad njim."
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:330
 #, js-format
 msgid "at least %s seconds"
-msgstr ""
+msgstr "najmanje %s sekundi"
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:337
 #, js-format
 msgid "The establishing shot stands %s seconds over the beginning of a block."
-msgstr ""
+msgstr "Široki snimak stoji %s sekundi nad početkom bloka."
 
 #: assets/redaktion/studio-seite.js:369
 msgid "The studio is deleted here. Delete these entries at fal yourself:"
@@ -28470,11 +28470,11 @@ msgstr ""
 
 #: assets/redaktion/studio-seite.js:455
 msgid "Picture and room"
-msgstr ""
+msgstr "Slika i prostorija"
 
 #: assets/redaktion/studio-seite.js:456
 msgid "The picture shows where the figure, the sources and the subtitles stand; the room shows the places of the people and the cameras from above."
-msgstr ""
+msgstr "Slika pokazuje gdje stoje figura, izvori i titlovi; prostorija odozgo pokazuje mjesta osoba i kamera."
 
 #: assets/redaktion/studio-seite.js:470
 msgid "The picture cannot be shown in this browser."
@@ -28606,203 +28606,203 @@ msgstr "U epizodama mjesto titlova stoji u datoteci titlova; u sliku urezano sam
 
 #: assets/redaktion/studio-vorschau.js:485
 msgid "Asking fal for the price …"
-msgstr ""
+msgstr "Traženje cijene od fala …"
 
 #: assets/redaktion/studio-vorschau.js:488
 msgid "The price is not known right now."
-msgstr ""
+msgstr "Cijena sada nije poznata."
 
 #: assets/redaktion/studio-vorschau.js:503
 msgid "Loading the room …"
-msgstr ""
+msgstr "Učitavanje prostorije …"
 
 #. translators: 1: name of the place, 2: position from the left, 3: position from the top, 4: posture, 5: direction.
 #: assets/redaktion/studio-vorschau.js:577
 #, js-format
 msgid "%1$s: %2$d per cent from the left, %3$d from the top, %4$s, %5$s"
-msgstr ""
+msgstr "%1$s: %2$d posto slijeva, %3$d odozgo, %4$s, %5$s"
 
 #: assets/redaktion/studio-vorschau.js:629
 msgid "Template for the places"
-msgstr ""
+msgstr "Predložak za mjesta"
 
 #: assets/redaktion/studio-vorschau.js:632
 msgid "No template"
-msgstr ""
+msgstr "Bez predloška"
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "Choose a template to start with; it replaces all places."
-msgstr ""
+msgstr "Odaberite predložak za početak; on zamjenjuje sva mjesta."
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "A template replaces all places of the plan."
-msgstr ""
+msgstr "Predložak zamjenjuje sva mjesta u tlocrtu."
 
 #: assets/redaktion/studio-vorschau.js:641
 msgid "This studio has no room plan yet. Without a plan everything stays as it was: the scenes are the cameras and the prompts do not change."
-msgstr ""
+msgstr "Ovaj studio još nema tlocrt. Bez tlocrta sve ostaje kako je bilo: scene su kamere i upiti se ne mijenjaju."
 
 #. translators: 1: name of the camera, 2: places that are in its picture.
 #: assets/redaktion/studio-vorschau.js:682
 #, js-format
 msgid "Camera %1$s, in the picture: %2$s"
-msgstr ""
+msgstr "Kamera %1$s, u slici: %2$s"
 
 #: assets/redaktion/studio-vorschau.js:694
 msgid "This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint."
-msgstr ""
+msgstr "Ovo je tlocrt odozgo, ne 3D prostorija. Pomicanje kamere izrezuje, zumira i slaže njezinu sliku, ali ne pretvara postojeću sliku u drugi kut gledanja."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-vorschau.js:704
 #, js-format
 msgid "For a discussion these places of the room plan are missing: %s. Add them with the template for the round."
-msgstr ""
+msgstr "Za raspravu nedostaju ova mjesta tlocrta: %s. Dodajte ih predloškom okruglog stola."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-vorschau.js:713
 #, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. In a discussion they should all stand on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "Ove kamere stoje s druge strane linije razgovora: %s. U raspravi bi sve trebale stajati s jedne strane, da se lijevo i desno ne zamijene među snimcima."
 
 #. translators: %s: name of the camera.
 #: assets/redaktion/studio-vorschau.js:721
 #, js-format
 msgid "Camera: %s"
-msgstr ""
+msgstr "Kamera: %s"
 
 #. translators: %s: places that are in the picture.
 #: assets/redaktion/studio-vorschau.js:722
 #: assets/redaktion/studio-vorschau.js:790
 #, js-format
 msgid "In the picture: %s"
-msgstr ""
+msgstr "U slici: %s"
 
 #: assets/redaktion/studio-vorschau.js:727
 msgid "Kind of shot"
-msgstr ""
+msgstr "Vrsta snimka"
 
 #: assets/redaktion/studio-vorschau.js:735
 msgid "Target"
-msgstr ""
+msgstr "Cilj"
 
 #: assets/redaktion/studio-vorschau.js:743
 #: assets/redaktion/studio-vorschau.js:744
 msgid "Name of the camera"
-msgstr ""
+msgstr "Ime kamere"
 
 #: assets/redaktion/studio-vorschau.js:750
 msgid "Standing from the left"
-msgstr ""
+msgstr "Položaj slijeva"
 
 #: assets/redaktion/studio-vorschau.js:751
 msgid "Standing from the back"
-msgstr ""
+msgstr "Položaj odostraga"
 
 #: assets/redaktion/studio-vorschau.js:752
 msgid "Looking to, in degrees"
-msgstr ""
+msgstr "Smjer gledanja, u stupnjevima"
 
 #: assets/redaktion/studio-vorschau.js:753
 msgid "Field of view, in degrees"
-msgstr ""
+msgstr "Vidno polje, u stupnjevima"
 
 #: assets/redaktion/studio-vorschau.js:758
 msgid "Zoom"
-msgstr ""
+msgstr "Zum"
 
 #: assets/redaktion/studio-vorschau.js:759
 msgid "Layer"
-msgstr ""
+msgstr "Sloj"
 
 #: assets/redaktion/studio-vorschau.js:760
 msgid "Crop from the left"
-msgstr ""
+msgstr "Izrez slijeva"
 
 #: assets/redaktion/studio-vorschau.js:761
 msgid "Crop from the top"
-msgstr ""
+msgstr "Izrez odozgo"
 
 #: assets/redaktion/studio-vorschau.js:762
 msgid "Crop width"
-msgstr ""
+msgstr "Širina izreza"
 
 #: assets/redaktion/studio-vorschau.js:763
 msgid "Crop height"
-msgstr ""
+msgstr "Visina izreza"
 
 #: assets/redaktion/studio-vorschau.js:768
 msgid "The picture no longer matches the plan."
-msgstr ""
+msgstr "Slika se više ne slaže s tlocrtom."
 
 #: assets/redaktion/studio-vorschau.js:769
 msgid "The person stands somewhere else now, or the camera aims at another place. A new picture shows what the plan says."
-msgstr ""
+msgstr "Osoba sada stoji drugdje ili kamera cilja drugo mjesto. Nova slika pokazuje što kaže tlocrt."
 
 #. translators: %s: price of a picture.
 #: assets/redaktion/studio-vorschau.js:771
 #, js-format
 msgid "A new picture for this camera costs %s."
-msgstr ""
+msgstr "Nova slika za ovu kameru stoji %s."
 
 #: assets/redaktion/studio-vorschau.js:772
 msgid "Connect fal to make a new picture."
-msgstr ""
+msgstr "Povežite fal za novu sliku."
 
 #: assets/redaktion/studio-vorschau.js:774
 msgid "Make the picture anew"
-msgstr ""
+msgstr "Izradi sliku iznova"
 
 #: assets/redaktion/studio-vorschau.js:775
 msgid "Open the scenes of this studio to make the picture anew."
-msgstr ""
+msgstr "Otvorite scene ovog studija da se slika izradi iznova."
 
 #: assets/redaktion/studio-vorschau.js:777
 msgid "To the picture of this camera"
-msgstr ""
+msgstr "Na sliku ove kamere"
 
 #: assets/redaktion/studio-vorschau.js:782
 msgid "Cameras"
-msgstr ""
+msgstr "Kamere"
 
 #: assets/redaktion/studio-vorschau.js:791
 msgid "Not available"
-msgstr ""
+msgstr "Nije dostupno"
 
 #: assets/redaktion/studio-vorschau.js:798
 msgid "Places"
-msgstr ""
+msgstr "Mjesta"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:806
 #, js-format
 msgid "From the left, %s"
-msgstr ""
+msgstr "Slijeva, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:807
 #, js-format
 msgid "From the top, %s"
-msgstr ""
+msgstr "Odozgo, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:809
 #, js-format
 msgid "Looking to, %s"
-msgstr ""
+msgstr "Smjer gledanja, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:817
 #, js-format
 msgid "Posture, %s"
-msgstr ""
+msgstr "Držanje, %s"
 
 #: assets/redaktion/studio-vorschau.js:826
 msgid "Arrow keys move a place; with Shift they move it further. Every field here is also reachable with the keyboard and readable for a screen reader."
-msgstr ""
+msgstr "Strelice pomiču mjesto; uz Shift pomiču dalje. Svako je polje ovdje dostupno i tipkovnicom i čitljivo čitaču zaslona."
 
 #: assets/redaktion/studio-vorschau.js:839
 msgid "View"
-msgstr ""
+msgstr "Pogled"
 
 #: assets/redaktion/szenen.js:66
 msgid "The whole studio, for the opening."
@@ -29459,81 +29459,81 @@ msgstr ""
 
 #: assets/redaktion/wetter.js:68
 msgid "Places of this show"
-msgstr ""
+msgstr "Mjesta ove emisije"
 
 #: assets/redaktion/wetter.js:73
 msgid "The report speaks about these places, in this order. Every place costs one request to the service; twelve are the most."
-msgstr ""
+msgstr "Izvještaj govori o tim mjestima, ovim redom. Svako mjesto stoji jedan zahtjev prema usluzi; najviše dvanaest."
 
 #: assets/redaktion/wetter.js:89
 msgid "Days on the board"
-msgstr ""
+msgstr "Dani na ploči"
 
 #: assets/redaktion/wetter.js:90
 msgid "The board shows the days after today, so long as the service has complete data for them."
-msgstr ""
+msgstr "Ploča pokazuje dane nakon danas, dokle usluga ima potpune podatke za njih."
 
 #. translators: %d: number of days.
 #: assets/redaktion/wetter.js:93
 #, js-format
 msgid "%d days"
-msgstr ""
+msgstr "%d dana"
 
 #: assets/redaktion/wetter.js:118
 msgid "The service did not answer."
-msgstr ""
+msgstr "Usluga nije odgovorila."
 
 #: assets/redaktion/wetter.js:128
 msgid "What the service says now"
-msgstr ""
+msgstr "Što usluga sada javlja"
 
 #: assets/redaktion/wetter.js:133
 msgid "No values yet."
-msgstr ""
+msgstr "Još nema vrijednosti."
 
 #: assets/redaktion/wetter.js:138
 msgid "High"
-msgstr ""
+msgstr "Najviše"
 
 #: assets/redaktion/wetter.js:138
 msgid "Low"
-msgstr ""
+msgstr "Najniže"
 
 #: assets/redaktion/wetter.js:138
 msgid "Rain"
-msgstr ""
+msgstr "Kiša"
 
 #: assets/redaktion/wetter.js:138
 msgid "Wind"
-msgstr ""
+msgstr "Vjetar"
 
 #. translators: 1: day, 2: high, 3: low.
 #: assets/redaktion/wetter.js:161
 #, js-format
 msgid "%1$s: up to %2$s degrees, down to %3$s degrees"
-msgstr ""
+msgstr "%1$s: do %2$s stupnjeva, najniže %3$s stupnjeva"
 
 #: assets/redaktion/wetter.js:165
 msgid "Ask again"
-msgstr ""
+msgstr "Pitaj ponovno"
 
 #: assets/redaktion/wetter.js:186
 msgid "All weather reports"
-msgstr ""
+msgstr "Sve vremenske prognoze"
 
 #. translators: 1: service, 2: blocks.
 #: assets/redaktion/wetter.js:189
 #, js-format
 msgid "The last report came from %1$s, with %2$s blocks."
-msgstr ""
+msgstr "Posljednja prognoza došla je od %1$s, s %2$s blokova."
 
 #: assets/redaktion/wetter.js:211
 msgid "A show type without news: the forecast of the chosen places, hour by hour from a free service, with the map of today and the board of the next days."
-msgstr ""
+msgstr "Vrsta emisije bez vijesti: prognoza odabranih mjesta, iz sata u sat iz besplatne usluge, s kartom za danas i pločom sljedećih dana."
 
 #: assets/redaktion/wetter.js:217
 msgid "Shows with a weather report"
-msgstr ""
+msgstr "Emisije s vremenskom prognozom"
 
 #: blocks/episode/block.json
 msgctxt "block title"
