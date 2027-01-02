@@ -27,7 +27,7 @@ final class Module {
 	 * Hooks everything.
 	 */
 	public static function register(): void {
-		Repository::register();
+		add_action( 'init', array( Repository::class, 'register' ), 5 );
 		Logic::register();
 		Source::register();
 		add_action( 'init', array( Inbox::class, 'install' ), 5 );

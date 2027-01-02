@@ -84,10 +84,10 @@ final class Partner {
 	/**
 	 * Name of one use for people; its id when the use is unknown.
 	 *
-	 * @param string $use Id of the use.
+	 * @param string $kind Id of the use.
 	 */
-	public static function use_label( string $use ): string {
-		return self::uses()[ $use ] ?? $use;
+	public static function use_label( string $kind ): string {
+		return self::uses()[ $kind ] ?? $kind;
 	}
 
 	/**
@@ -167,16 +167,16 @@ final class Partner {
 	 * Whether the newsroom may use a text of this partner in this way, at a time.
 	 *
 	 * @param array<string,mixed> $partner Partner.
-	 * @param string              $use     What the newsroom wants to do with the text.
+	 * @param string              $kind    What the newsroom wants to do with the text.
 	 * @param int                 $now     Time to check, 0 for now.
 	 */
-	public static function allows( array $partner, string $use, int $now = 0 ): bool {
+	public static function allows( array $partner, string $kind, int $now = 0 ): bool {
 		if ( empty( $partner['active'] ) || ! self::agreed( $partner, $now ) ) {
 			return false;
 		}
-		if ( self::USE_LINK === $use ) {
+		if ( self::USE_LINK === $kind ) {
 			return true;
 		}
-		return ( $partner['use'] ?? self::DEFAULT_USE ) === $use;
+		return ( $partner['use'] ?? self::DEFAULT_USE ) === $kind;
 	}
 }
