@@ -47,6 +47,9 @@ if ( is_array( $anh_settings ) && ! empty( $anh_settings['delete_data_on_uninsta
 	// Newsdesk: tables, terms and post fields.
 	require_once __DIR__ . '/src/Newsdesk/Uninstall.php';
 	\Autonewshost\Newsdesk\Uninstall::run();
+	// Partner newsrooms: the decisions about the texts of the partners.
+	require_once __DIR__ . '/src/Partner/Uninstall.php';
+	\Autonewshost\Partner\Uninstall::run();
 	// Shows, episodes and everything else the plugin has created.
 	require_once __DIR__ . '/src/Maintenance/Uninstall.php';
 	\Autonewshost\Maintenance\Uninstall::run();

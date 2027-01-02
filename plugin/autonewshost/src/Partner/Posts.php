@@ -68,13 +68,29 @@ final class Posts {
 	public const META_IMAGE_CREDIT = '_anh_partner_image_credit';
 
 	/**
+	 * How the draft came about: written by the AI of the newsroom, or the material as it came.
+	 */
+	public const META_REWRITE = '_anh_partner_rewrite';
+
+	/**
+	 * The AI of the newsroom wrote the draft in the own structure.
+	 */
+	public const REWRITE_AI = 'ai';
+
+	/**
+	 * The draft is the material of the partner, as it came.
+	 */
+	public const REWRITE_MATERIAL = 'material';
+
+	/**
 	 * Creates the draft of a decision. The status is always draft: nothing of a partner appears
 	 * without the approval of a person.
 	 *
 	 * @param array<string,mixed> $partner Partner.
 	 * @param array<string,mixed> $item    Text of the partner, see Inbox::items().
 	 * @param string              $action  accept, work_in or link.
-	 * @param array<string,mixed> $data    Further fields: author, license, image_url.
+	 * @param array<string,mixed> $data    Further fields: author, license, image_url, and for a text
+	 *                                     worked in `written` (title and body of the AI, see Rewrite).
 	 * @param int                 $user_id Who decides.
 	 * @return int|\WP_Error Post id.
 	 */
@@ -86,7 +102,8 @@ final class Posts {
 			$use = Partner::USE_MATERIAL;
 		}
 
-		$title = (string) ( $item['title'] ?? '' );
+		$written = is_array( $data['written'] ?? null ) ? $data['written'] : array();
+		$title   = (string) ( $item['title'] ?? '' );
 		if ( '' === $title ) {
 			$title = __( 'Text of a partner', 'autonewshost' );
 		}
@@ -94,13 +111,16 @@ final class Posts {
 			/* translators: %s: title of the text of the partner. */
 			$title = sprintf( __( 'Link: %s', 'autonewshost' ), $title );
 		}
+		if ( '' !== trim( (string) ( $written['title'] ?? '' ) ) ) {
+			$title = (string) $written['title'];
+		}
 
 		$credit = self::credit( $partner, $data );
 		$post   = array(
 			'post_type'    => 'post',
 			'post_status'  => 'draft',
 			'post_title'   => wp_strip_all_tags( $title ),
-			'post_content' => self::content( $partner, $item, $use, $credit ),
+			'post_content' => self::content( $partner, $item, $use, $credit, (string) ( $written['body'] ?? '' ) ),
 			'post_author'  => $user_id > 0 ? $user_id : 0,
 		);
 		$id     = wp_insert_post( wp_slash( $post ), true );
@@ -115,6 +135,10 @@ final class Posts {
 		update_post_meta( $id, self::META_USE, $use );
 		update_post_meta( $id, self::META_URL, esc_url_raw( (string) ( $item['url'] ?? '' ) ) );
 		update_post_meta( $id, self::META_ORIGIN, Partner::attribution( $partner ) );
+		if ( 'work_in' === $action ) {
+			$rewritten = '' !== trim( (string) ( $written['body'] ?? '' ) );
+			update_post_meta( $id, self::META_REWRITE, $rewritten ? self::REWRITE_AI : self::REWRITE_MATERIAL );
+		}
 		if ( '' !== $credit ) {
 			update_post_meta( $id, self::META_IMAGE_URL, esc_url_raw( (string) ( $data['image_url'] ?? '' ) ) );
 			update_post_meta( $id, self::META_IMAGE_AUTHOR, sanitize_text_field( (string) ( $data['author'] ?? '' ) ) );
@@ -134,8 +158,9 @@ final class Posts {
 	 * @param array<string,mixed> $item    Text of the partner.
 	 * @param string              $kind    One of Partner::USES.
 	 * @param string              $credit  Credit of a picture, empty for none.
+	 * @param string              $written Body the AI wrote, empty when the draft is the material.
 	 */
-	public static function content( array $partner, array $item, string $kind, string $credit = '' ): string {
+	public static function content( array $partner, array $item, string $kind, string $credit = '', string $written = '' ): string {
 		$text  = wp_kses_post( (string) ( $item['text'] ?? '' ) );
 		$url   = esc_url( (string) ( $item['url'] ?? '' ) );
 		$name  = esc_html( (string) ( $partner['name'] ?? '' ) );
@@ -152,11 +177,16 @@ final class Posts {
 				$link
 			) . '</p>';
 		} elseif ( Partner::USE_MATERIAL === $kind ) {
-			$body = '<blockquote class="anh-partner-material"><p><strong>' . sprintf(
+			// The material stays in the draft, so a person sees what the draft was written from.
+			if ( '' === trim( $written ) ) {
 				/* translators: %s: name of the partner. */
-				esc_html__( 'Material of %s: not checked, not worked in yet.', 'autonewshost' ),
-				$name
-			) . '</strong></p>' . $text . '</blockquote>';
+				$label = __( 'Material of %s: not checked, not worked in yet.', 'autonewshost' );
+			} else {
+				/* translators: %s: name of the partner. */
+				$label = __( 'Material of %s: not checked, as the partner delivered it.', 'autonewshost' );
+			}
+			$block = '<blockquote class="anh-partner-material"><p><strong>' . sprintf( esc_html( $label ), $name ) . '</strong></p>' . $text . '</blockquote>';
+			$body  = '' === trim( $written ) ? $block : wp_kses_post( $written ) . $block;
 		} else {
 			$body = $text;
 		}

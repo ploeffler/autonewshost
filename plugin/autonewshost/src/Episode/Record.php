@@ -24,9 +24,11 @@ final class Record {
 	 *
 	 * @param int $post_id Post.
 	 * @return array<string,mixed> Keys episode_id, script_hash, auto_approved, language, media,
-	 *                             stories, transcript, speakers (see Publisher::speakers()); `text`
-	 *                             if breaking news came out before its media, see is_text();
-	 *                             `videos` for own videos, see Publisher::videos().
+	 *                             stories, partners (texts of partner newsrooms, see
+	 *                             Publisher::partners()), transcript, speakers (see
+	 *                             Publisher::speakers()); `text` if breaking news came out before
+	 *                             its media, see is_text(); `videos` for own videos, see
+	 *                             Publisher::videos().
 	 */
 	public static function get( int $post_id ): array {
 		$data = get_post_meta( $post_id, PostType::RECORD, true );

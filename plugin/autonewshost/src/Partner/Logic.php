@@ -7,6 +7,8 @@
 
 namespace Autonewshost\Partner;
 
+use Autonewshost\Newsdesk\Module;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -35,7 +37,10 @@ final class Logic {
 	 */
 	public static function register(): void {
 		add_filter( 'anh_specialist_logics', array( self::class, 'logics' ) );
-		add_filter( 'anh_nd_source_weak', array( self::class, 'weak' ), 10, 2 );
+		// While Cross-Source Fact Check runs, the newsdesk takes no hook at all (W8-A).
+		if ( ! Module::blocked() ) {
+			add_filter( 'anh_nd_source_weak', array( self::class, 'weak' ), 10, 2 );
+		}
 	}
 
 	/**

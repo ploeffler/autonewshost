@@ -358,6 +358,7 @@ final class Formats {
 			'talk'       => __( 'Expert talk', 'autonewshost' ),
 			'discussion' => __( 'Virtual discussion', 'autonewshost' ),
 			'analysis'   => __( 'Commentary and analysis', 'autonewshost' ),
+			'partner'    => __( 'Partner newsroom', 'autonewshost' ),
 		);
 		return $labels[ $format['id'] ?? '' ] ?? (string) ( $format['title'] ?? '' );
 	}
