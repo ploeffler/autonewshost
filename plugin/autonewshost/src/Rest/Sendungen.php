@@ -233,9 +233,12 @@ final class Sendungen extends Controller {
 		$newsroom = (int) $show['newsroom_id'];
 		$rules    = Policy::show( $id );
 		$costs    = Matrix::allowed( $actor, Capabilities::VIEW_COSTS, $newsroom );
+		// The stored field holds the id of the editor only; the page needs the editor and its choices.
+		$editor = self::special_editor( $actor, $show );
+		unset( $show['special_editor'] );
 		return $show + array(
 			'presenters'     => Presenters::of_show( $id ),
-			'special_editor' => self::special_editor( $actor, $show ),
+			'special_editor' => $editor,
 			'station_name'   => Station::name( $show ),
 			// Who speaks the announcement, empty if the style has no voice the service offers.
 			'station_voice'  => Voiceover::station_voice_name(),

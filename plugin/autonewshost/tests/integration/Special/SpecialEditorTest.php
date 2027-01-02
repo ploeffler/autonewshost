@@ -15,6 +15,7 @@ use Autonewshost\Newsroom\PostTypes;
 use Autonewshost\Newsroom\Repository as Newsrooms;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Newsroom\Seeder;
+use Autonewshost\Rest\Sendungen as Shows;
 use Autonewshost\Roles\Installer;
 use Autonewshost\Saying\Settings as SayingSettings;
 use Autonewshost\Show\PostType as ShowPostType;
@@ -381,5 +382,27 @@ class SpecialEditorTest extends WP_UnitTestCase {
 
 		$this->assertSame( $editor, $this->editor_of( $show ) );
 		$this->assertCount( $count, Repository::all( $this->newsroom, false ) );
+	}
+
+	public function test_the_page_of_a_show_gets_the_editor_and_its_choices(): void {
+		$show    = $this->show();
+		$editor  = $this->editor_of( $show );
+		$request = new \WP_REST_Request( 'GET', '/autonewshost/v1/sendungen/' . $show );
+		$request->set_url_params( array( 'id' => (string) $show ) );
+
+		$data = Shows::show( $this->chief(), $request );
+
+		$this->assertIsArray( $data['special_editor'], 'The page gets the editor, not only its id.' );
+		$this->assertSame( $editor, $data['special_editor']['id'] );
+		$this->assertSame( 'saying', $data['special_editor']['logic'] );
+		$this->assertContains( $editor, array_column( $data['special_editor']['choices'], 'id' ) );
+	}
+
+	public function test_a_show_with_news_gets_no_editor_at_its_page(): void {
+		$show    = $this->show( array( 'title' => 'Nachrichten', 'format' => 'main' ) );
+		$request = new \WP_REST_Request( 'GET', '/autonewshost/v1/sendungen/' . $show );
+		$request->set_url_params( array( 'id' => (string) $show ) );
+
+		$this->assertNull( Shows::show( $this->chief(), $request )['special_editor'] );
 	}
 }
