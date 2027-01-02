@@ -51,6 +51,7 @@ final class Startbilder extends Controller {
 			array( 'POST', $one . '/datei', Capabilities::MANAGE_SHOWS, 'upload' ),
 			array( 'POST', $one . '/wahl', Capabilities::MANAGE_SHOWS, 'choose' ),
 			array( 'GET', $show . '/vorhanden', Capabilities::MANAGE_SHOWS, 'available' ),
+			array( 'GET', $show . '/schaetzung', Capabilities::MANAGE_SHOWS, 'estimate' ),
 			array( 'POST', '/startbilder/folgen/(?P<id>\d+)', Capabilities::APPROVE_EPISODES, 'portrait' ),
 			array( 'GET', $episode, Capabilities::APPROVE_EPISODES, 'episode' ),
 			array( 'POST', $episode . '/bilder/(?P<cell>\d+(?:\+\d+)*-[a-z]+-(?:landscape|portrait))', Capabilities::APPROVE_EPISODES, 'own' ),
@@ -240,6 +241,19 @@ final class Startbilder extends Controller {
 		}
 		NewsroomGuard::log( $actor, 'episode', $episode->id, 'start_pictures_skipped' );
 		return array( 'done' => true );
+	}
+
+	/**
+	 * What the own pictures of one episode would cost, before the switch is set and before the script
+	 * is known. Nothing is ordered (issue #561).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function estimate( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::show_for( $actor, self::id( $request ), Capabilities::MANAGE_SHOWS );
+		return is_wp_error( $show ) ? $show : Actions::estimate( $show );
 	}
 
 	/**

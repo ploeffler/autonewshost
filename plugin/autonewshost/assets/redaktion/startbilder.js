@@ -295,16 +295,39 @@ a.anh-b-tile:hover { border-color: var(--field); }
 
 	function Settings( { show, onChange } ) {
 		const { settings } = show;
-		const stored = { on: settings.on, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit, pose: settings.pose, own: settings.own, nodesk: settings.nodesk, room: settings.room, place: settings.place };
+		const stored = { on: settings.on, mode: settings.mode, per_episode: settings.per_episode, landscape: settings.landscape, portrait: settings.portrait, limit: settings.limit, pose: settings.pose, own: settings.own, nodesk: settings.nodesk, room: settings.room, place: settings.place };
 		const [ values, setValues ] = useState( stored );
 		const key = JSON.stringify( stored );
 		useEffect( () => setValues( stored ), [ key ] );
+		/* What the own pictures of one episode and of a month cost, before anything is ordered (issue #561). */
+		const [ estimate, setEstimate ] = useState( null );
+		useEffect( () => {
+			if ( values.mode !== 'episode' ) {
+				setEstimate( null );
+				return undefined;
+			}
+			let live = true;
+			wp.apiFetch( { path: REST + String( show.id ) + '/schaetzung' } ).then( ( data ) => live && setEstimate( data ), () => {} );
+			return () => {
+				live = false;
+			};
+		}, [ values.mode, show.id ] );
+		const priceNote = ( data ) => {
+			if ( ! data || null === data.usd ) {
+				return data && data.refusal ? data.refusal : __( 'The price of the own pictures is not known yet.', 'autonewshost' );
+			}
+			/* translators: 1: number of pictures, 2: amount per episode, 3: amount per month. */
+			return sprintf( __( 'One episode needs about %1$s pictures, about %2$s US dollars; with one episode a day that is about %3$s US dollars a month. The price is checked again against every limit before anything is ordered.', 'autonewshost' ), String( data.pictures ), dollars( data.usd ), dollars( data.usd_month ) );
+		};
 		return el(
 			Part,
 			{ title: __( 'Settings', 'autonewshost' ) },
 			el( Form, {
 				fields: [
 					{ name: 'on', type: 'checkbox', label: __( 'Use start pictures in this show', 'autonewshost' ), help: __( 'If one is missing, the video waits. Episodes are made with the avatar service only.', 'autonewshost' ) },
+					{ name: 'mode', type: 'select', label: __( 'Start pictures', 'autonewshost' ), help: __( 'Fixed pictures are made once and every episode uses them. New pictures for every episode are made before its video, only for the scenes the script needs, and a person looks at them first. This needs the moderation in the scene and costs money for every episode.', 'autonewshost' ), options: [ { value: 'fixed', label: __( 'Fixed pictures for every episode', 'autonewshost' ) }, { value: 'episode', label: __( 'New pictures for every episode', 'autonewshost' ) } ] },
+					/* translators: %s: amount of money. */
+					...( show.can.limit ? [ { name: 'per_episode', type: 'number', min: 0, step: '0.01', label: __( 'Limit per episode in US dollars', 'autonewshost' ), help: __( 'Only for the own pictures of one episode. The limits for pictures and the monthly limit of this show apply as well.', 'autonewshost' ) } ] : [] ),
 					{ name: 'landscape', type: 'checkbox', label: __( '16:9 for the episodes', 'autonewshost' ) },
 					{ name: 'portrait', type: 'checkbox', label: __( '9:16 for short videos', 'autonewshost' ), help: __( 'The picture fills the background, the person in it does not move. Without one a short video looks as before. Whether face and studio come out the same in both formats has not been tried yet, so compare them.', 'autonewshost' ) },
 					{ name: 'pose', type: 'select', label: __( 'Pose', 'autonewshost' ), help: __( 'For the wide view, the desk scenes and breaking news. Each picture can have its own.', 'autonewshost' ) + ' ' + poseNotes[ values.pose ], options: Object.entries( poses ).map( ( [ value, label ] ) => ( { value, label } ) ) },
@@ -322,7 +345,8 @@ a.anh-b-tile:hover { border-color: var(--field); }
 				onSave: async ( all ) => onChange( await post( String( show.id ), all ) ),
 			} ),
 			/* translators: 1: amount spent, 2: limit. */
-			! show.can.limit && el( 'p', { className: 'anh-b-soft' }, sprintf( __( 'This month: %1$s of %2$s.', 'autonewshost' ), dollars( settings.spent ), dollars( settings.limit ) ) )
+			! show.can.limit && el( 'p', { className: 'anh-b-soft' }, sprintf( __( 'This month: %1$s of %2$s.', 'autonewshost' ), dollars( settings.spent ), dollars( settings.limit ) ) ),
+			values.mode === 'episode' && estimate && el( 'p', { className: 'anh-b-soft', role: 'status' }, priceNote( estimate ) )
 		);
 	}
 

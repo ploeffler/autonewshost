@@ -73,7 +73,6 @@ final class Actions {
 			'id'             => $id,
 			'title'          => (string) $show['title'],
 			'settings'       => Settings::get( $id ) + array( 'spent' => Pictures::spent( $all ) ),
-			'estimate'       => Batch::estimate( $show ),
 			'service'        => self::suggested(),
 			'fal'            => Anchor::connected(),
 			'studio'         => array(
@@ -395,6 +394,18 @@ final class Actions {
 			'usd'     => $total['usd'],
 			'refusal' => $total['refusal'],
 		);
+	}
+
+	/**
+	 * What the own pictures of one episode would cost, without ordering anything and without knowing
+	 * the script yet: every scene of the show in 16:9, from one outfit of the wardrobe (#561). The
+	 * kinds of scene are cheaper in practice, because a script has only some of them.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return array<string,mixed>
+	 */
+	public static function estimate( array $show ): array {
+		return Batch::estimate( $show );
 	}
 
 	/**
