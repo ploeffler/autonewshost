@@ -215,7 +215,7 @@ final class Logics {
 				return false;
 			}
 		}
-		$meta = constant( $class . '::META' );
+		$meta = constant( $owner . '::META' );
 		return is_string( $meta ) && '' !== $meta;
 	}
 }

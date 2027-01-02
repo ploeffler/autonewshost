@@ -9,6 +9,7 @@ namespace Autonewshost\Show;
 
 use Autonewshost\Special\Link;
 use Autonewshost\Special\Migration;
+use Autonewshost\Special\Repository;
 use Autonewshost\Style\Styles;
 
 defined( 'ABSPATH' ) || exit;
@@ -132,8 +133,11 @@ final class Template {
 	 * @return int|\WP_Error Post id.
 	 */
 	public static function save( array $data, int $id = 0 ) {
-		$data   = self::sanitize( $data );
-		$errors = self::validate( $data );
+		$given                      = array_key_exists( self::FIELD_EDITOR, $data ) ? max( 0, (int) $data[ self::FIELD_EDITOR ] ) : null;
+		$stored                     = $id ? max( 0, (int) ( self::get( $id )[ self::FIELD_EDITOR ] ?? 0 ) ) : 0;
+		$data                       = self::sanitize( $data );
+		$data[ self::FIELD_EDITOR ] = self::editor( $data, $given, $stored );
+		$errors                     = self::validate( $data );
 		if ( $id && ! self::get( $id ) ) {
 			$errors[] = __( 'This show does not exist.', 'autonewshost' );
 		}
@@ -160,6 +164,27 @@ final class Template {
 		// A show type without news names its specialist editor; a show that names none gets one.
 		Migration::for_show( (int) $saved );
 		return $saved;
+	}
+
+	/**
+	 * The editor a saved show names. One taken over from the stored show falls away when the show
+	 * type or the newsroom changed, so that Migration::for_show() brings a fitting one; a chosen
+	 * editor stays even when it does not fit, so that validate() reports it. A show whose editor is
+	 * gone counts as one without an editor.
+	 *
+	 * @param array<string,mixed> $data   Sanitised fields.
+	 * @param int|null            $given  Editor from the input, null when the input names none.
+	 * @param int                 $stored Editor of the stored show, 0 for a new one.
+	 */
+	private static function editor( array $data, ?int $given, int $stored ): int {
+		$editor = null === $given ? $stored : $given;
+		if ( $editor < 1 || ! Repository::get( $editor ) ) {
+			return 0;
+		}
+		if ( null === $given && ! Link::fits( $editor, $data ) ) {
+			return 0;
+		}
+		return $editor;
 	}
 
 	/**
