@@ -49,7 +49,7 @@ Grundregeln für alle:
 
 ## 2. Wellen, Zeilen und Aufträge
 
-- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (bisher 0 bis 25) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist.
+- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (bisher 0 bis 25) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist. Ausnahme 1.7 (Entscheidung Peter, 02.01.2027): jede Zeile startet, sobald ihre Vorgänger gemergt sind ([Feinplanung 1.7](neustart/feinplanung-1.7.md), Abschnitt 4).
 - **Aufträge sind GitHub-Issues.** Ein Issue je Zeile (Umsetzungsvorlage: Abschnitt 5.1), ein Thread, ein Branch, ein PR. Größere Vorhaben werden in Zeilen mit je eigenem Issue geschnitten. Die Übersicht der Wellen führt der Koordinator (ANH-CODEBOSS), etwa als Tabelle in einem Sammel-Issue je Welle (Zeile, Issue, Thread, Stand, PR); er ändert sie, die Code-Threads nur die eigene Zeile. Aufträge ohne Freigabe von Peter werden nicht begonnen.
 - **Stände einer Zeile:** `angelegt, nicht freigegeben` → `bereit` (nach Freigabe von Peter) → `in Arbeit (Rolle, Branch)` → `PR #… offen` → `erledigt (PR #…, Merge sha)`; außerdem `wartet (auf …)` und `zurückgestellt (bis …)`.
 - **Größen** S, M, L (1, 2, 3 Punkte) ohne Zeitangabe, wie in der Feinplanung; keine Terminzusagen.
@@ -189,7 +189,7 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 - Ausgeführt von **ANH-MERGE** (ab Welle 40 eine eigene OpenHands-Unterhaltung), nie von der Sitzung, die den PR geschrieben hat.
 - **Bedingungen:** die CI (`.github/workflows/ci.yml`) für den aktuellen Kopf ist grün, der Merge-Zustand ist sauber, kein offener Änderungswunsch, kein Label `braucht-entscheidung`, im Issue steht kein offener Merge-Vorbehalt. Das Ergebnis für den aktuellen Kopf wird vor dem Merge nachgewiesen, nicht angenommen. Bei Rot, Konflikt oder unbekanntem Zustand mergt niemand, es wird gemeldet.
 - **Methode:** immer **Merge-Commit**; nie squashen oder rebasen, nie Force-Push.
-- **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt; PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.
+- **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt (nicht bei 1.7, Abschnitt 2); PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.
 - **Nach dem Merge:** beide Labels entfernen, Zeile in der Wellenübersicht auf „erledigt (PR #…, Merge sha)“, Übergabe aktualisieren, Issue schließen; Branches nicht löschen, sondern die Liste zur Bereinigung an Peter nennen.
 
 ## 7. Releases

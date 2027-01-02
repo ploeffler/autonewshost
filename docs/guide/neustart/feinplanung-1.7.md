@@ -171,7 +171,7 @@ Die Texte von #107 und #108 stammen aus der Python-Fassung. Vor Welle 60 übertr
 
 ## 4. Wellen
 
-Eine Welle beginnt, wenn die vorige gemergt ist; höchstens fünf Coder und der Merger.
+**Laufender Start** (Entscheidung Peter, 02.01.2027, Karte „Zeilen laufend starten oder Wellen beibehalten?“: „Laufend starten“): Jede Zeile startet, sobald ihre Vorgänger gemergt sind und keine laufende Zeile dieselben Dateien ändert; höchstens fünf Coder und der Merger. Die Wellen unten geben nur noch die Reihenfolge an, und welche Zeilen Vorgänger sein können.
 
 | Welle | Zeilen |
 |---|---|
@@ -212,7 +212,7 @@ Jede Frage kommt einzeln, wenn sie fällig ist.
 |---|---|---|
 | vor Welle 52 | Bau freigeben, mit oder ohne Automerge und Release | entschieden: ja, mit beidem |
 | vor Welle 52 | Fehlerrelease 1.6.8 nach Welle 52? | entschieden: ja |
-| vor Welle 52 | Wellen beibehalten oder jede Zeile starten, sobald ihre Vorgänger gemergt sind | laufend starten, weil kleine Zeilen sonst oft warten |
+| vor Welle 52 | Wellen beibehalten oder jede Zeile starten, sobald ihre Vorgänger gemergt sind | entschieden: laufend starten |
 | vor Welle 56 | Kennung ohne Einstellung: keine oder weiter das Autonewshost-Logo | Logo wie heute |
 | vor Welle 58 | Bestehen „Intro“ und „Outro“ am Studio weiter, neben #109 bis #111 | bestehen lassen |
 | vor Welle 60 | Bezahlter Versuch zur eigenen Stimme (rund 1,60 USD) | ja, vor T-3 |
