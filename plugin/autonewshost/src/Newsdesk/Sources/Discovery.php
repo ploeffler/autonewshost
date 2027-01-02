@@ -67,7 +67,9 @@ final class Discovery {
 	 * @param string $body Response body.
 	 */
 	public static function is_feed( string $body ): bool {
-		return (bool) preg_match( '/^\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*|<\?xml-stylesheet[^>]*>\s*)*<(?:rss|feed|rdf:RDF)\b/is', substr( $body, 0, 4096 ) );
+		// Whitespace and a byte order mark in front of the XML declaration are tolerated, as in
+		// Fetcher::clean_feed(): the feed search must not reject what the fetch later reads.
+		return (bool) preg_match( '/^(?:\xEF\xBB\xBF|\s)*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*|<\?xml-stylesheet[^>]*>\s*)*<(?:rss|feed|rdf:RDF)\b/is', substr( $body, 0, 4096 ) );
 	}
 
 	/**

@@ -52,18 +52,52 @@ final class Fetcher {
 	 * default "WordPress/x" user agent. The name is set for this call only, so
 	 * feeds read by WordPress or other plugins stay as they are.
 	 *
+	 * Whitespace and a byte order mark in front of the XML declaration are dropped
+	 * for this call only: libxml refuses such a document with "Reserved XML Name",
+	 * although many sites deliver it.
+	 *
 	 * @param string $url Feed address.
 	 * @return \SimplePie|\SimplePie\SimplePie|\WP_Error
 	 */
 	public static function read_feed( string $url ) {
 		require_once ABSPATH . WPINC . '/feed.php';
 		$agent = array( self::class, 'identify' );
+		$clean = array( self::class, 'clean_response' );
 		add_action( 'wp_feed_options', $agent );
+		add_filter( 'http_response', $clean );
 		try {
 			return fetch_feed( $url );
 		} finally {
 			remove_action( 'wp_feed_options', $agent );
+			remove_filter( 'http_response', $clean );
 		}
+	}
+
+	/**
+	 * Cleans the body of a feed download on its way to SimplePie. WordPress's feed
+	 * reader fetches through the HTTP API, so the filter catches exactly the body
+	 * that is parsed next.
+	 *
+	 * @param mixed $response Response of the HTTP API.
+	 * @return mixed
+	 */
+	public static function clean_response( $response ) {
+		if ( is_array( $response ) && isset( $response['body'] ) && is_string( $response['body'] ) ) {
+			$response['body'] = self::clean_feed( $response['body'] );
+		}
+		return $response;
+	}
+
+	/**
+	 * Feed text without a byte order mark and without whitespace in front of the
+	 * XML declaration. Nothing else of the body changes, so a broken document stays
+	 * broken and is reported as before.
+	 *
+	 * @param string $body Downloaded feed text.
+	 */
+	public static function clean_feed( string $body ): string {
+		$clean = (string) preg_replace( '/^(?:\xEF\xBB\xBF|[ \t\r\n])+(?=<\?xml)/i', '', $body );
+		return (string) preg_replace( '/^(?:\xEF\xBB\xBF)+/', '', $clean );
 	}
 
 	/**
