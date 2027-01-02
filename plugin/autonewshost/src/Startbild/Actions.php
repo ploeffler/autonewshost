@@ -802,6 +802,10 @@ final class Actions {
 		if ( ! Anchor::connected() ) {
 			return NewsroomGuard::invalid( array( __( 'There is no fal connection with a key that is switched on.', 'autonewshost' ) ) );
 		}
+		$picture = Pictures::service( $show );
+		if ( is_wp_error( $picture ) ) {
+			return $picture;
+		}
 		$fix = isset( $input['fix'] ) ? self::text( NewsroomGuard::text( $input['fix'] ) ) : null;
 		if ( null !== $fix && ( '' === $fix || mb_strlen( $fix ) > Prompts::MAX_FIX || 1 !== count( $keys ) ) ) {
 			/* translators: %d: number of characters. */

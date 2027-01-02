@@ -14,6 +14,7 @@ use Autonewshost\Newsdesk\Connections\Usage as ConnectionUsage;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\Roles;
 use Autonewshost\Render\Core\RenderException;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Render\Core\State;
 use Autonewshost\Render\Core\Status;
 use Autonewshost\Render\Local\Host;
@@ -90,6 +91,11 @@ final class Voiceover {
 	 * @return array{state:string,reason:string,files:array<int,string>} files: path by position of the block.
 	 */
 	public function of( array $job ): array {
+		// A newsroom that lets Piper speak never orders speech, not even after an error (issue #563, part B).
+		if ( Sound::SERVER === Sound::for_show( (int) ( $job['show_id'] ?? 0 ) ) ) {
+			self::note( (int) ( $job['episode_id'] ?? 0 ), __( 'The newsroom lets Piper speak: no speech is ordered.', 'autonewshost' ) );
+			return self::answer( self::NONE );
+		}
 		$driver = Config::driver();
 		if ( ! Config::all()['enabled'] || ! $driver instanceof SoundDriver ) {
 			return self::answer( self::NONE );

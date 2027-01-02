@@ -996,7 +996,209 @@
 		);
 	}
 
+	/*
+	 * Voice and picture of the newsroom (issue #563, part B): whether the speech service or Piper speaks,
+	 * and which image service makes the pictures or none. The server sends both blocks with their
+	 * choices, where each one comes from and what the person may do; a choice that costs money is for
+	 * administrators, as with the ways.
+	 */
+	function Block( { title, block, value, onChange, disabled } ) {
+		const current = block.options.find( ( option ) => option.id === value ) || block.options[ 0 ];
+		const from = {
+			website: __( 'As the website', 'autonewshost' ),
+			newsroom: __( 'Own choice of this newsroom', 'autonewshost' ),
+			own: __( 'Own choice of this show', 'autonewshost' ),
+		};
+		return el(
+			'div',
+			{ className: 'anh-red-way-block' },
+			el( 'h3', { className: 'anh-red-way-title' }, title ),
+			el(
+				'p',
+				{ className: 'anh-r-field' },
+				el(
+					'label',
+					null,
+					title
+				),
+				el(
+					'select',
+					{
+						value,
+						disabled,
+						onChange: ( event ) => onChange( event.target.value ),
+					},
+					block.options.map( ( option ) => {
+						const why = option.paid && ! block.can.pay && option.id !== block.chosen ? __( ' · only an administrator', 'autonewshost' ) : '';
+						return el( 'option', { key: option.id || 'website', value: option.id, disabled: ! block.can.edit || '' !== why }, option.label + why );
+					} )
+				)
+			),
+			current && current.note && el( 'p', { className: 'anh-r-sub' }, current.note ),
+			el(
+				'p',
+				{ className: 'anh-r-sub' },
+				sprintf(
+					/* translators: %s: where the choice that counts comes from. */
+					__( 'It counts: %s', 'autonewshost' ),
+					from[ block.from ] || from.website
+				)
+			),
+			block.hint && el( 'p', { className: 'anh-r-note' }, block.hint )
+		);
+	}
+
+	/* The label of the choice that counts for a block, for the head of a show. */
+	function mediaNow( block ) {
+		const own = block.options.find( ( option ) => option.id === block.effective );
+		return own ? own.label : '';
+	}
+
+	/* The voice and the picture service of one show, changed with the route of that show. */
+	function ShowMedia( { show, onSaved } ) {
+		const action = useAction();
+		const [ sound, setSound ] = useState( null );
+		const [ picture, setPicture ] = useState( null );
+		const now = {
+			sound: null === sound ? show.sound.chosen : sound,
+			picture: null === picture ? show.picture.chosen : picture,
+		};
+		const dirty = now.sound !== show.sound.chosen || now.picture !== show.picture.chosen;
+		const save = () =>
+			action.run( async () => {
+				await wp.apiFetch( {
+					path: '/autonewshost/v1/sendungen/' + show.id + '/medien',
+					method: 'POST',
+					data: { sound: now.sound, picture: now.picture },
+				} );
+				setSound( null );
+				setPicture( null );
+				onSaved();
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+		return el(
+			Fragment,
+			null,
+			action.error && el( Failure, { error: action.error } ),
+			el( Block, {
+				title: __( 'Voice', 'autonewshost' ),
+				block: show.sound,
+				value: now.sound,
+				disabled: ! show.sound.can.edit || action.busy,
+				onChange: setSound,
+			} ),
+			el( Block, {
+				title: __( 'Picture service', 'autonewshost' ),
+				block: show.picture,
+				value: now.picture,
+				disabled: ! show.picture.can.edit || action.busy,
+				onChange: setPicture,
+			} ),
+			show.can.edit &&
+				el(
+					'div',
+					{ className: 'anh-r-actions' },
+					el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save this show', 'autonewshost' ) ),
+					dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) )
+				),
+			! show.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage the shows.', 'autonewshost' ) )
+		);
+	}
+
+	function Media( { member } ) {
+		const loaded = api.useData( BASE + member.id + '/medien' );
+		const [ sound, setSound ] = useState( null );
+		const [ picture, setPicture ] = useState( null );
+		const action = useAction();
+		const data = loaded.data;
+		const now = {
+			sound: null === sound ? ( data ? data.sound.chosen : '' ) : sound,
+			picture: null === picture ? ( data ? data.picture.chosen : '' ) : picture,
+		};
+		const dirty = data && ( now.sound !== data.sound.chosen || now.picture !== data.picture.chosen );
+		const save = () =>
+			action.run( async () => {
+				await wp.apiFetch( {
+					path: BASE + member.id + '/medien',
+					method: 'POST',
+					data: { sound: now.sound, picture: now.picture },
+				} );
+				setSound( null );
+				setPicture( null );
+				loaded.reload();
+				notify( __( 'Saved.', 'autonewshost' ) );
+			} );
+		return el(
+			'section',
+			{ className: 'anh-red-section' },
+			el( 'h2', null, __( 'Sound and picture', 'autonewshost' ) ),
+			! data && loaded.error && el( Failure, { error: loaded.error, retry: loaded.reload } ),
+			! data && ! loaded.error && el( Loading ),
+			data &&
+				el(
+					Fragment,
+					null,
+					el(
+						'p',
+						{ className: 'anh-r-sub' },
+						__( 'A show may deviate from this; without a choice of its own it takes what stands here, and without a choice here the website counts.', 'autonewshost' )
+					),
+					action.error && el( Failure, { error: action.error } ),
+					el( Block, {
+						title: __( 'Voice', 'autonewshost' ),
+						block: data.sound,
+						value: now.sound,
+						disabled: ! data.sound.can.edit || action.busy,
+						onChange: setSound,
+					} ),
+					el( Block, {
+						title: __( 'Picture service', 'autonewshost' ),
+						block: data.picture,
+						value: now.picture,
+						disabled: ! data.picture.can.edit || action.busy,
+						onChange: setPicture,
+					} ),
+					data.can.edit &&
+						el(
+							'div',
+							{ className: 'anh-r-actions' },
+							el( Button, { variant: 'primary', isBusy: action.busy, disabled: ! dirty, onClick: save }, __( 'Save sound and picture', 'autonewshost' ) ),
+							dirty && el( 'span', { className: 'anh-red-way-unsaved', role: 'status' }, __( 'Not saved yet', 'autonewshost' ) )
+						),
+					! data.can.edit && el( 'p', { className: 'anh-r-sub' }, __( 'It can be changed by those who manage staff.', 'autonewshost' ) ),
+					el( 'p', { className: 'anh-r-sub' }, __( 'Keys, prices and limits stay with the administration under "Connections". An image service costs money, so only an administrator switches one on for a newsroom.', 'autonewshost' ) ),
+					data.shows &&
+						data.shows.length > 0 &&
+						el(
+							Fragment,
+							null,
+							el( 'h3', { className: 'anh-red-way-title' }, __( 'Per show', 'autonewshost' ) ),
+							el( 'p', { className: 'anh-r-sub' }, __( 'A show without a choice of its own takes what stands above.', 'autonewshost' ) ),
+							el(
+								'div',
+								{ className: 'anh-red-shows' },
+								data.shows.map( ( show ) =>
+									el(
+										ShowSection,
+										{
+											key: show.id,
+											show,
+											open: wantedShow( 'medien' ) === show.id,
+											now: [ mediaNow( show.sound ), mediaNow( show.picture ) ].filter( Boolean ).join( ' · ' ),
+										},
+										el( ShowMedia, { show, onSaved: loaded.reload } )
+									)
+								)
+							)
+						),
+					data.shows && ! data.shows.length && el( 'p', { className: 'anh-r-empty' }, __( 'This newsroom has no shows yet.', 'autonewshost' ) )
+				)
+		);
+	}
+
 	api.ScriptWriting = ( { member } ) => ( 'script_editor' === member.role ? el( Writing, { key: member.id, member } ) : null );
+
+	api.ProductionMedia = ( { member } ) => ( 'producer' === member.role ? el( Media, { key: member.id, member } ) : null );
 
 	api.ProductionWays = ( { member } ) => ( 'producer' === member.role ? el( Ways, { key: member.id, member } ) : null );
 }( window.wp ) );

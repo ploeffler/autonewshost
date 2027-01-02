@@ -11,9 +11,11 @@ use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Admin\ScheduleActions;
 use Autonewshost\Approval\Policy;
 use Autonewshost\Newsdesk\Check\ResearchSettings;
+use Autonewshost\Newsdesk\Publish\ImageService;
 use Autonewshost\Newsletter\Settings as Newsletter;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Publish\Feed\Retention as Archive;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Roles\Assignments;
 use Autonewshost\Schedule\Schedules;
 use Autonewshost\Show\Videos;
@@ -84,6 +86,8 @@ final class Export {
 				'active'        => 'publish' === get_post_status( $id ),
 				'policy'        => Policy::show( $id ),
 				'max_month_usd' => Budget::monthly( $id ),
+				'sound'         => Sound::of_show( (int) $id ),
+				'picture'       => ImageService::of_show( (int) $id ),
 				'videos'        => array_map( static fn( array $video ): array => array_diff_key( $video, array( 'id' => 0 ) ), Videos::get( $id ) ),
 			);
 		}
@@ -141,6 +145,8 @@ final class Export {
 			'policy'      => Policy::newsroom( $id ),
 			'research'    => ResearchSettings::get( $id ),
 			'newsletter'  => array_diff_key( Newsletter::get( $id ), array( 'since' => 0 ) ),
+			'sound'       => Sound::of_newsroom( $id ),
+			'picture'     => ImageService::of_newsroom( $id ),
 			'staff'       => $staff,
 		) + ( current_user_can( 'manage_options' ) ? array( 'people' => self::people( $id ) ) : array() );
 	}

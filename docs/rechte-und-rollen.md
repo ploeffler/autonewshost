@@ -75,6 +75,16 @@ Moderationsfiguren sind virtuelle Mitarbeiter mit der Rolle *Moderation*.
 
 Wer deaktiviert ist oder an dem Tag nicht auftritt, wird ersetzt; kann keine der ausgewählten Personen, springt eine andere der Redaktion ein. Die Folgenseite nennt Moderation und Redaktion. Die Stimme wirkt beim Weg *local*; der Weg *openhands* nutzt eine Stimme je Sprache. Die Beschreibung des Aussehens wird noch nicht an die Erzeugung übergeben, und *Export* enthält diese Angaben noch nicht.
 
+## Ton und Bild je Redaktion
+
+Unter **Redaktion → Team → Produktion** stehen zwei Karten, die für die ganze Redaktion gelten; jede Sendung kann davon abweichen. Es gilt: Sendung vor Redaktion vor Website. Die Wahl einer Redaktion zählt nur, solange sie ein aktives Mitglied *Produktion* hat.
+
+- **Stimme:** *Wie die Website* (der Sprachdienst der Verbindungen, Piper springt ein, wenn er nicht kann), *Sprachdienst* (kostenpflichtig, Piper springt ein) oder *Piper auf diesem Server* (es wird nie Sprache bestellt, auch nicht nach einem Fehler). Ohne Piper-Stimme hat die Folge dann keinen Ton. Ein Video des Avatardienstes bringt seinen eigenen Ton mit.
+- **Bilddienst:** *Wie die Website*, *kein Bilddienst* (es wird kein Bild bestellt) oder einer der eingerichteten Bilddienste. Es wird nie stillschweigend gewechselt: Ist der gewählte Dienst weg oder am Limit, sagt die Meldung das, statt einen anderen zu nehmen. Gehört eine Meldung zu mehreren Redaktionen, gilt deren Wahl nur, solange sie übereinstimmen.
+- Startbilder einer Sendung entstehen mit fal. Eine Redaktion ohne eigene Wahl behält fal; *kein Bilddienst* bestellt auch keine Startbilder, und ein anderer Bilddienst kann sie nicht machen, weil er sie nicht baut.
+
+Eine Wahl, die Geld kostet, schaltet nur ein Administrator ein; ändern dürfen sie, wer das Team verwaltet, an der Sendung, wer die Sendungen verwaltet.
+
 ## Freigabestufen
 
 Feld *Freigabe* der Sendung, Abschnitt *Freigeben*:

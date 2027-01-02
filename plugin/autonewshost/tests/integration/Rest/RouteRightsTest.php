@@ -314,6 +314,14 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/{show}/modelle',
 				'body' => array( 'models' => array() ),
 			),
+			"GET $show/medien"                           => array( 'url' => '/sendungen/{show}/medien' ),
+			"POST $show/medien"                          => array(
+				'url'  => '/sendungen/{show}/medien',
+				'body' => array(
+					'sound'   => '',
+					'picture' => '',
+				),
+			),
 
 			// Schedules and studios belong to no newsroom; the shows that use them do.
 			'GET /sendungen/zeitplaene'                  => $list( '/sendungen/zeitplaene' ),
@@ -522,6 +530,14 @@ class RouteRightsTest extends RestCase {
 			"POST $staff/$id/wege/modelle"               => array(
 				'url'  => "$staff/{member}/wege/modelle",
 				'body' => array( 'models' => array() ),
+			),
+			"GET $staff/$id/medien"                      => array( 'url' => "$staff/{member}/medien" ),
+			"POST $staff/$id/medien"                     => array(
+				'url'  => "$staff/{member}/medien",
+				'body' => array(
+					'sound'   => '',
+					'picture' => '',
+				),
 			),
 			"GET $staff/$id/stimme"                      => array( 'url' => "$staff/{member}/stimme" ),
 			"POST $staff/$id/stimme"                     => array(

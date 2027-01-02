@@ -1642,6 +1642,8 @@
 				api.ScriptWriting && el( api.ScriptWriting, { member } ),
 				// From rollen.js: with which ways the videos of the newsroom are made.
 				api.ProductionWays && el( api.ProductionWays, { member } ),
+				// From rollen.js: which voice speaks and which image service makes the pictures (issue 563, part B).
+				api.ProductionMedia && el( api.ProductionMedia, { member } ),
 				member.can.edit && el( Pictures, { member, onSaved: setChanged } ),
 				member.can.edit && presenter && member.figure && el( DigitalFigure, { member, onSaved: setChanged } ),
 				member.shelf && el( PersonShelf, { member, onSaved: setChanged } ),

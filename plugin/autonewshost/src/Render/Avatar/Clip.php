@@ -96,9 +96,10 @@ final class Clip {
 	 *                                   must not speak it, optional; stand_in: false if it must
 	 *                                   not speak it either when the service gives no sound,
 	 *                                   optional; voice_settings: speed, pitch and emotion of the paid voice, only if there are some
-	 *                                   (PersonVoice::for_order()); attachment and person: where
-	 *                                   the picture comes from and who is in it, optional; figure,
-	 *                                   appearance and extra_micro: see Figure::for_clip(), optional.
+	 *                                   (PersonVoice::for_order()); server: true if the newsroom lets Piper
+	 *                                   speak, so that the service is never asked, optional; attachment and
+	 *                                   person: where the picture comes from and who is in it, optional;
+	 *                                   figure, appearance and extra_micro: see Figure::for_clip(), optional.
 	 * @return array<string,mixed>
 	 */
 	public static function create( array $order ): array {
@@ -369,6 +370,14 @@ final class Clip {
 		$text  = implode( ' ', $clip['sentences'] );
 		$rough = mb_strlen( $text ) * 60 / self::FASTEST;
 		$local = self::local_speech( $this->host, $this->process );
+		// A newsroom that lets Piper speak never orders speech, not even after an error (issue #563, part B).
+		if ( ! empty( $clip['server'] ) ) {
+			if ( '' !== $local->unavailable_reason() ) {
+				throw new RenderException( 'The newsroom lets Piper speak, and this server cannot: ' . $local->unavailable_reason() );
+			}
+			$this->fits( $clip, $rough );
+			return $this->keep( $this->speak_here( $clip, $local ) );
+		}
 		if ( false !== ( $clip['local'] ?? true ) && '' === $local->unavailable_reason() ) {
 			$this->fits( $clip, $rough );
 			try {

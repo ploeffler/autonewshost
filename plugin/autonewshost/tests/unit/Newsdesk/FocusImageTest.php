@@ -102,7 +102,7 @@ final class FocusImageTest extends TestCase {
 	}
 
 	public function test_ensure_sideloads_the_focus_image_and_remembers_its_source(): void {
-		$method = new ReflectionMethod( Images::class, 'ensure' );
+		$method = new ReflectionMethod( Images::class, 'ensure_picture' );
 		$code   = implode( '', array_slice( file( $method->getFileName() ), $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1 ) );
 		$focus  = strpos( $code, "if ( 'focus' === \$stage && \$focus )" );
 		$this->assertNotFalse( $focus );

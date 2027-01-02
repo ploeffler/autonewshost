@@ -153,8 +153,9 @@ abstract class ClipsCase extends WP_UnitTestCase {
 	 *
 	 * @param array<int,string|array<string,mixed>> $blocks Texts, or fields of a block.
 	 * @param array<int,array<string,mixed>>        $people Changes for the presenters.
+	 * @param int                                   $show   Show the episode belongs to.
 	 */
-	protected function job( array $blocks = array( self::LONG ), int $job = 3, array $people = array( array() ), array $scenes = array(), string $language = 'de' ): RenderJob {
+	protected function job( array $blocks = array( self::LONG ), int $job = 3, array $people = array( array() ), array $scenes = array(), string $language = 'de', int $show = self::SHOW ): RenderJob {
 		$label    = Label::for( Label::KIND_EPISODE, array( 'language' => $language ) );
 		$segments = array(
 			array(
@@ -183,7 +184,7 @@ abstract class ClipsCase extends WP_UnitTestCase {
 		return new RenderJob(
 			$job,
 			self::EPISODE,
-			self::SHOW,
+			$show,
 			'hash' . $job,
 			1,
 			$language,

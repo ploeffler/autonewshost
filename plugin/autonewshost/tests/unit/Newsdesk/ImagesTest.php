@@ -107,7 +107,7 @@ final class ImagesTest extends TestCase {
 	}
 
 	public function test_ensure_tries_the_stages_in_their_order(): void {
-		$m    = new ReflectionMethod( Images::class, 'ensure' );
+		$m    = new ReflectionMethod( Images::class, 'ensure_picture' );
 		$code = implode( '', array_slice( file( $m->getFileName() ), $m->getStartLine() - 1, $m->getEndLine() - $m->getStartLine() + 1 ) );
 		$loop   = strpos( $code, 'foreach ( $order as $stage )' );
 		$source = strpos( $code, 'self::download( $source' );
@@ -243,7 +243,7 @@ final class ImagesTest extends TestCase {
 	}
 
 	public function test_default_image_is_set_before_the_slow_steps_and_the_try_is_noted_after_them(): void {
-		$m    = new ReflectionMethod( Images::class, 'ensure' );
+		$m    = new ReflectionMethod( Images::class, 'ensure_picture' );
 		$code = implode( '', array_slice( file( $m->getFileName() ), $m->getStartLine() - 1, $m->getEndLine() - $m->getStartLine() + 1 ) );
 		$default = strpos( $code, 'set_post_thumbnail( $post_id, $default )' );
 		$this->assertNotFalse( $default );

@@ -9,6 +9,7 @@ namespace Autonewshost\Rest;
 
 use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Clip\Way;
+use Autonewshost\Newsdesk\Publish\ImageService;
 use Autonewshost\Newsroom\Actor;
 use Autonewshost\Newsroom\Repository;
 use Autonewshost\Newsroom\StaffMember;
@@ -16,6 +17,7 @@ use Autonewshost\Render\Avatar\AvatarRenderer;
 use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Renderers;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Render\Core\Ways;
 use Autonewshost\Render\Local\LocalRenderer;
 use Autonewshost\Render\OpenHands\Renderer as OpenHandsRenderer;
@@ -39,13 +41,202 @@ final class Produktion extends Controller {
 	 * @return array<int,array{0:string,1:string,2:string,3:string}>
 	 */
 	public static function routes(): array {
-		$ways = '/redaktion/mitarbeiter/(?P<id>\d+)/wege';
+		$ways  = '/redaktion/mitarbeiter/(?P<id>\d+)/wege';
+		$media = '/redaktion/mitarbeiter/(?P<id>\d+)/medien';
 		return array(
 			array( 'GET', $ways, Capabilities::VIEW, 'show' ),
 			array( 'POST', $ways, Capabilities::MANAGE_STAFF, 'save' ),
 			array( 'POST', $ways . '/modelle', Capabilities::MANAGE_STAFF, 'save_models' ),
 			array( 'POST', '/sendungen/(?P<id>\d+)/modelle', Capabilities::MANAGE_SHOWS, 'save_show_models' ),
+			array( 'GET', $media, Capabilities::VIEW, 'media' ),
+			array( 'POST', $media, Capabilities::MANAGE_STAFF, 'save_media' ),
+			array( 'GET', '/sendungen/(?P<id>\d+)/medien', Capabilities::VIEW, 'show_media' ),
+			array( 'POST', '/sendungen/(?P<id>\d+)/medien', Capabilities::MANAGE_SHOWS, 'save_show_media' ),
 		);
+	}
+
+	/**
+	 * Voice and picture service of the newsroom of the member (issue #563, part B).
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function media( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member( $actor, $request, Capabilities::VIEW );
+		return is_wp_error( $member ) ? $member : self::media_data( $actor, $member->newsroom_id );
+	}
+
+	/**
+	 * Stores voice and picture service of a newsroom; what is not sent stays.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from media().
+	 */
+	public static function save_media( Actor $actor, \WP_REST_Request $request ) {
+		$member = self::member( $actor, $request, Capabilities::MANAGE_STAFF );
+		if ( is_wp_error( $member ) ) {
+			return $member;
+		}
+		$saved = self::save_values( $member->newsroom_id, 0, self::input( $request ) );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log(
+			$actor,
+			'newsroom',
+			$member->newsroom_id,
+			'production_media',
+			array(
+				'sound'   => Sound::of_newsroom( $member->newsroom_id ),
+				'picture' => ImageService::of_newsroom( $member->newsroom_id ),
+			)
+		);
+		return self::media_data( $actor, $member->newsroom_id );
+	}
+
+	/**
+	 * Voice and picture service of one show, with the choice of its newsroom and of the website.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function show_media( Actor $actor, \WP_REST_Request $request ) {
+		$show = self::template( $actor, (int) $request->get_param( 'id' ), Capabilities::VIEW );
+		return is_wp_error( $show ) ? $show : self::media_data( $actor, (int) $show['newsroom_id'], (int) $show['id'] );
+	}
+
+	/**
+	 * Stores voice and picture service of one show; what is not sent stays.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error As from show_media().
+	 */
+	public static function save_show_media( Actor $actor, \WP_REST_Request $request ) {
+		$id   = (int) $request->get_param( 'id' );
+		$show = self::template( $actor, $id, Capabilities::MANAGE_SHOWS );
+		if ( is_wp_error( $show ) ) {
+			return $show;
+		}
+		$saved = self::save_values( (int) $show['newsroom_id'], $id, self::input( $request ) );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		NewsroomGuard::log(
+			$actor,
+			'show',
+			$id,
+			'production_media',
+			array(
+				'sound'   => Sound::of_show( $id ),
+				'picture' => ImageService::of_show( $id ),
+			)
+		);
+		return self::media_data( $actor, (int) $show['newsroom_id'], $id );
+	}
+
+	/**
+	 * Stores what a request sends, for a newsroom or for one show of it.
+	 *
+	 * @param int                 $newsroom Newsroom id.
+	 * @param int                 $show     Show id, 0 for the newsroom itself.
+	 * @param array<string,mixed> $input    `sound` and `picture`, each optional.
+	 * @return true|\WP_Error
+	 */
+	private static function save_values( int $newsroom, int $show, array $input ) {
+		$may_pay = current_user_can( 'manage_options' );
+		if ( array_key_exists( 'sound', $input ) ) {
+			$saved = $show > 0 ? Sound::save_show( $show, $input['sound'], $may_pay ) : Sound::save_newsroom( $newsroom, $input['sound'], $may_pay );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+		}
+		if ( array_key_exists( 'picture', $input ) ) {
+			$saved = $show > 0
+				? ImageService::save_show_choice( $show, $input['picture'], $may_pay )
+				: ImageService::save_newsroom_choice( $newsroom, $input['picture'], $may_pay );
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The blocks of a newsroom or of one of its shows.
+	 *
+	 * @param Actor $actor    Who asks.
+	 * @param int   $newsroom Newsroom id.
+	 * @param int   $show     Show id, 0 for the newsroom itself.
+	 * @return array<string,mixed>
+	 */
+	private static function media_data( Actor $actor, int $newsroom, int $show = 0 ): array {
+		$may_edit = Matrix::allowed( $actor, $show > 0 ? Capabilities::MANAGE_SHOWS : Capabilities::MANAGE_STAFF, $newsroom );
+		$may_pay  = current_user_can( 'manage_options' );
+		$data     = array(
+			'newsroom' => $newsroom,
+			'show'     => $show,
+			'sound'    => Sound::card( $newsroom, $show, $may_edit, $may_pay ),
+			'picture'  => ImageService::card( $newsroom, $show, $may_edit, $may_pay ),
+			'can'      => array(
+				'edit' => $may_edit,
+				'pay'  => $may_pay,
+			),
+		);
+		if ( 0 === $show ) {
+			$data['shows'] = self::show_media_list( $actor, $newsroom );
+		}
+		return $data;
+	}
+
+	/**
+	 * Every show of a newsroom with its own voice and picture service, so that the page needs one request.
+	 *
+	 * @param Actor $actor    Who asks.
+	 * @param int   $newsroom Newsroom id.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function show_media_list( Actor $actor, int $newsroom ): array {
+		$may_edit = Matrix::allowed( $actor, Capabilities::MANAGE_SHOWS, $newsroom );
+		$may_pay  = current_user_can( 'manage_options' );
+		$shows    = array();
+		foreach ( Repository::shows( $newsroom ) as $id ) {
+			$show = Template::get( $id );
+			if ( ! $show ) {
+				continue;
+			}
+			$shows[] = array(
+				'id'      => $id,
+				'title'   => (string) $show['title'],
+				'active'  => (bool) ( $show['active'] ?? false ),
+				'sound'   => Sound::card( $newsroom, $id, $may_edit, $may_pay ),
+				'picture' => ImageService::card( $newsroom, $id, $may_edit, $may_pay ),
+				'can'     => array(
+					'edit' => $may_edit,
+					'pay'  => $may_pay,
+				),
+			);
+		}
+		return $shows;
+	}
+
+	/**
+	 * A show of the route, if the actor holds the right in its newsroom.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param int              $id      Show id.
+	 * @param string           $cap     Capability.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function template( Actor $actor, int $id, string $cap ) {
+		$show = Template::get( $id );
+		if ( ! $show ) {
+			return self::missing();
+		}
+		return NewsroomGuard::deny( $actor, $cap, (int) $show['newsroom_id'] ) ?? $show;
 	}
 
 	/**

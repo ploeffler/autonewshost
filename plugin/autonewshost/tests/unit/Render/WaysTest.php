@@ -21,7 +21,7 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	/**
 	 * What NewsroomGuard::invalid() returns; the unit tests run without WordPress.
 	 */
-	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
+	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound, Generic.Classes.DuplicateClassName.Found
 	class WP_Error {
 
 		/**

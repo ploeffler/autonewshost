@@ -7,7 +7,10 @@
 
 namespace Autonewshost\Startbild;
 
+use Autonewshost\Admin\NewsroomGuard;
 use Autonewshost\Fal\ImageMaker;
+use Autonewshost\Newsdesk\Publish\Image\Fal;
+use Autonewshost\Newsdesk\Publish\ImageService;
 use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Usage\Budget;
 
@@ -250,5 +253,37 @@ final class Pictures {
 	public static function spent( array $all ): float {
 		$since = Budget::month_start();
 		return array_sum( array_map( static fn( array $order ): float => $order['at'] >= $since ? (float) $order['usd'] : 0.0, $all['spent'] ) );
+	}
+
+	/**
+	 * Whether the image service of a show may make its start pictures, and why not (issue #563, part B).
+	 *
+	 * Start pictures are made with fal. A show without a choice of its own keeps fal, as before. A show
+	 * whose newsroom orders no picture orders none, and one whose newsroom chose another service cannot
+	 * have start pictures made, because that service does not build them.
+	 *
+	 * @param array<string,mixed> $show Show.
+	 * @return true|\WP_Error
+	 */
+	public static function service( array $show ) {
+		$newsroom = (int) ( $show['newsroom_id'] ?? 0 );
+		$id       = (int) ( $show['id'] ?? 0 );
+		$choice   = ImageService::choice( array( $newsroom ), $id );
+		if ( ImageService::NONE === $choice ) {
+			return NewsroomGuard::invalid( array( __( 'This show orders no pictures: the image service of its newsroom is set to "none".', 'autonewshost' ) ) );
+		}
+		if ( '' === $choice ) {
+			return true;
+		}
+		$connection = ImageService::chosen_for( array( $newsroom ), $id );
+		if ( ! $connection ) {
+			return NewsroomGuard::invalid( array( __( 'The image service of this show does not exist any more. Choose one under Connections.', 'autonewshost' ) ) );
+		}
+		if ( Fal::id() !== $connection->driver ) {
+			/* translators: %s: name of the connection. */
+			return NewsroomGuard::invalid( array( sprintf( __( 'The image service “%s” does not make start pictures. Choose one that does, or "as the website".', 'autonewshost' ), $connection->label ) ) );
+		}
+		$why = ImageService::blocker_of( $connection );
+		return null === $why ? true : NewsroomGuard::invalid( array( $why ) );
 	}
 }

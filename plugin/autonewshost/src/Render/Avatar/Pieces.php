@@ -9,6 +9,7 @@ namespace Autonewshost\Render\Avatar;
 
 use Autonewshost\Render\Core\RenderException;
 use Autonewshost\Render\Core\RenderJob;
+use Autonewshost\Render\Core\Sound;
 use Autonewshost\Render\Local\Host;
 use Autonewshost\Render\Local\PiperSpeech;
 use Autonewshost\Render\Local\Process;
@@ -64,7 +65,8 @@ final class Pieces {
 		$picked = Config::model_of( $choice );
 		$model  = $driver->models()[ $picked ] ?? null;
 		$starts = StartPictures::images( $job );
-		$people = self::people( $job, $driver, $host, $process, null !== $starts );
+		$here   = Sound::for_show( $job->show_id );
+		$people = self::people( $job, $driver, $host, $process, null !== $starts, Sound::SERVER === $here );
 		if ( ! $model ) {
 			throw new RenderException( 'The model of the avatar service does not exist any more.' );
 		}
@@ -294,11 +296,12 @@ final class Pieces {
 	 * @param Host        $host    Programs.
 	 * @param Process     $process Starts programs.
 	 * @param bool        $starts  Whether the clips begin with start pictures, so that nobody needs a portrait.
+	 * @param bool        $here_only Whether the newsroom lets Piper speak, so that nobody is ordered.
 	 * @return array<int,array<string,mixed>> id, presenter, picture, attachment, motion, voice, paid_voice, local,
 	 *                                        and voice_settings if there are some.
 	 * @throws Missing If somebody lacks one of them.
 	 */
-	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts ): array {
+	private static function people( RenderJob $job, SoundDriver $driver, Host $host, Process $process, bool $starts, bool $here_only = false ): array {
 		$stored = Speaker::stored( $job->episode_id );
 		$ids    = array_keys( (array) ( $stored['speakers'] ?? array() ) );
 		$people = $job->people();
@@ -321,7 +324,7 @@ final class Pieces {
 			// Alone, any voice of the language will do. In a talk everybody needs a voice of their
 			// own, so another one must not stand in unnoticed.
 			$here  = PersonVoice::here( $id, $server );
-			$local = $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) );
+			$local = $here_only || ( $here && ( $single || ( ! isset( $used[ $voice ] ) && ( ! $speech instanceof PiperSpeech || in_array( $voice, $host->voices(), true ) ) ) ) );
 			// Two people never share a voice of the service; this server then speaks for the second.
 			if ( ! $local && $server && ! $here && isset( $used[ $paid ] ) ) {
 				$local = true;
@@ -335,7 +338,7 @@ final class Pieces {
 				}
 			}
 			$used[ $local ? $voice : $paid ] = true;
-			if ( $server && ! $here ) {
+			if ( $server && ! $here && ! $here_only ) {
 				$wanted[] = $paid;
 			}
 			$settings = PersonVoice::for_order( $id, $driver );
@@ -349,7 +352,7 @@ final class Pieces {
 				'voice'      => $voice,
 				'paid_voice' => $paid,
 				'local'      => $local,
-			) + ( $settings ? array( 'voice_settings' => $settings ) : array() );
+			) + ( $settings ? array( 'voice_settings' => $settings ) : array() ) + ( $here_only ? array( 'server' => true ) : array() );
 		}
 		foreach ( $result as $i => $person ) {
 			// Should this server fail, nobody may go on in the voice another person has by choice.
