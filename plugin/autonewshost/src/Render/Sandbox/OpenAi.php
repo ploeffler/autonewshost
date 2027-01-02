@@ -34,7 +34,7 @@ final class OpenAi implements Driver, Preparable {
 
 	/**
 	 * What the template was built from and how far setting it up is. Stored as
-	 * {connection, fingerprint, since, step, template, environment, uuid, note}.
+	 * {connection, fingerprint, since, step, template, environment, uuid, warm_uuid, asked, note}.
 	 */
 	public const PREP = 'anh_sandbox_openai_prep';
 
@@ -135,7 +135,7 @@ final class OpenAi implements Driver, Preparable {
 				$created = $this->call( $connection, 'POST', '/agents/sessions', $this->session_body( $task, $environment, $cents, $request, '' !== $pack ) );
 			} catch ( RenderException $error ) {
 				// The template is gone or was not accepted: forget it and run as before, this once.
-				if ( '' === (string) ( $environment['template'] ?? '' ) || ! in_array( $this->code, array( 400, 404, 409, 422 ), true ) ) {
+				if ( '' === (string) ( $environment['environment_template_id'] ?? '' ) || ! in_array( $this->code, array( 400, 404, 409, 422 ), true ) ) {
 					throw $error;
 				}
 				$this->unuse_template();
@@ -207,11 +207,12 @@ final class OpenAi implements Driver, Preparable {
 	private function environment( array $hosts, array $mounted ): array {
 		$template = Prep::READY === $this->prepared()->state ? (string) ( $this->prep()['template'] ?? '' ) : '';
 		if ( '' !== $template ) {
-			// Size, network and packages are in the template; only the files of this session come along.
+			// Network and packages are in the template; the size and the files of this session come along.
 			return array(
-				'type'     => 'openai_hosted',
-				'template' => $template,
-				'files'    => $mounted,
+				'type'                    => 'openai_hosted',
+				'environment_template_id' => $template,
+				'container_size'          => self::SIZE,
+				'files'                   => $mounted,
 			);
 		}
 		return array(
@@ -565,6 +566,8 @@ final class OpenAi implements Driver, Preparable {
 				'template'    => '',
 				'environment' => '',
 				'uuid'        => wp_generate_uuid4(),
+				'warm_uuid'   => '',
+				'asked'       => '',
 				'note'        => '',
 			);
 			$this->save_prep( $stored );
@@ -574,15 +577,21 @@ final class OpenAi implements Driver, Preparable {
 			return $this->prepared();
 		}
 		if ( 'template' === $step ) {
+			$fingerprint = $this->fingerprint();
+			if ( (string) ( $stored['asked'] ?? '' ) !== $fingerprint ) {
+				// The request is not the one the key was made for: OpenAI would answer it from memory for a day.
+				$stored['asked'] = $fingerprint;
+				$stored['uuid']  = wp_generate_uuid4();
+				$this->save_prep( $stored );
+			}
 			$created  = $this->call(
 				$connection,
 				'POST',
 				'/agents/environments/templates',
 				array(
-					'name'           => 'autonewshost-' . substr( md5( home_url() . $connection->id ), 0, 12 ),
-					'container_size' => self::SIZE,
-					'network'        => self::network( EpisodeTask::HOSTS ),
-					'packages'       => array( 'system' => self::PACKAGES ),
+					'name'     => 'autonewshost-' . substr( md5( home_url() . $connection->id ), 0, 12 ),
+					'network'  => self::network( EpisodeTask::HOSTS ),
+					'packages' => array( 'system' => self::PACKAGES ),
 				),
 				array(),
 				false,
@@ -599,15 +608,24 @@ final class OpenAi implements Driver, Preparable {
 			return Prep::preparing( __( 'The template is there. A sandbox is prewarmed from it now; OpenAI needs a few minutes for that.', 'autonewshost' ) );
 		}
 		if ( 'warm' === $step ) {
+			if ( '' === (string) ( $stored['warm_uuid'] ?? '' ) ) {
+				$stored['warm_uuid'] = wp_generate_uuid4();
+				$this->save_prep( $stored );
+			}
 			$created = $this->call(
 				$connection,
 				'POST',
 				'/agents/environments',
-				array( 'template' => (string) $stored['template'] ),
+				array(
+					'environment' => array(
+						'type'                    => 'openai_hosted',
+						'environment_template_id' => (string) $stored['template'],
+					),
+				),
 				array(),
 				false,
 				'application/json',
-				array( 'idempotency-key' => (string) $stored['uuid'] )
+				array( 'idempotency-key' => (string) $stored['warm_uuid'] )
 			);
 			$warm    = (string) ( $created['id'] ?? '' );
 			if ( ! preg_match( '/^[A-Za-z0-9_-]+$/D', $warm ) ) {
@@ -662,7 +680,7 @@ final class OpenAi implements Driver, Preparable {
 			implode(
 				'|',
 				array(
-					'openai-1',
+					'openai-2',
 					$connection ? $connection->id : '',
 					$connection ? md5( (string) $connection->get( 'api_key' ) ) : '',
 					OpenAiConfig::all()['model'],
@@ -717,6 +735,9 @@ final class OpenAi implements Driver, Preparable {
 		}
 		$stored['template']    = '';
 		$stored['fingerprint'] = '';
+		$stored['uuid']        = wp_generate_uuid4();
+		$stored['warm_uuid']   = '';
+		$stored['asked']       = '';
 		$stored['since']       = 0;
 		$stored['step']        = 'template';
 		$stored['note']        = __( 'OpenAI did not take the template; orders run as before. Press "Initialize" once more.', 'autonewshost' );
