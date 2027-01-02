@@ -614,6 +614,8 @@ final class SendungenFolgen extends Controller {
 			'can'         => self::may_cut( $actor, $episode, $show ),
 			'cameras'     => $offered,
 			'rules'       => Cut::rules( $own['rules'] ),
+			'list'        => Cut::list( $own['rules'] ),
+			'labels'      => Cut::camera_labels(),
 			'own'         => $own,
 			'blocks'      => Cut::blocks( self::cut_blocks( $episode, $show ), $own['rules'], $own['cameras'] ),
 			'insert'      => Cut::INSERT,
