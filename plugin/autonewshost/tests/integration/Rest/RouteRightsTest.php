@@ -603,7 +603,44 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/auswertung/berechnen',
 				'role' => 'administrator',
 			),
-		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos() + self::wardrobe_cases();
+		) + self::invitations() + self::fal_cases() + self::writing_cases() + self::anchor_cases() + self::own_videos() + self::wardrobe_cases() + self::special_cases();
+	}
+
+	/**
+	 * The specialist editors of a newsroom; prepare() creates one.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function special_cases(): array {
+		$all = '/spezialredakteure';
+		$one = $all . '/(?P<id>\d+)';
+		return array(
+			"GET $all"         => array(
+				'url'     => $all,
+				'foreign' => 200,
+			),
+			"GET $all/logiken" => array(
+				'url'     => $all . '/logiken',
+				'foreign' => 200,
+			),
+			"POST $all"        => array(
+				'url'  => $all,
+				'body' => array(
+					'newsroom_id' => '{home}',
+					'name'        => 'Geheim Wetterredakteur',
+					'logic'       => 'weather',
+				),
+			),
+			"GET $one"         => array(
+				'url'    => $all . '/{editor}',
+				'editor' => true,
+			),
+			"POST $one"        => array(
+				'url'    => $all . '/{editor}',
+				'editor' => true,
+				'body'   => array( 'name' => 'Geheim Spezialredakteur neu' ),
+			),
+		);
 	}
 
 	/**
@@ -1338,6 +1375,9 @@ class RouteRightsTest extends RestCase {
 			$this->ids['invitation'] = Store::create( $this->ids['home'], self::factory()->user->create( array( 'role' => 'administrator' ) ), 'geheim@example.org', 'observer', 'Geheim', 'de' );
 			Store::renew( $this->ids['invitation'], (int) get_post_field( 'post_author', $this->ids['invitation'] ) );
 		}
+		if ( ! empty( $case['editor'] ) ) {
+			$this->ids['editor'] = $this->special_editor();
+		}
 		if ( ! empty( $case['anchor'] ) ) {
 			$this->anchor();
 		}
@@ -1410,6 +1450,22 @@ class RouteRightsTest extends RestCase {
 			$this->failed_message();
 		}
 		return $case;
+	}
+
+	/**
+	 * A specialist editor of the home newsroom, created once per test.
+	 */
+	private function special_editor(): int {
+		if ( empty( $this->ids['editor'] ) ) {
+			$this->ids['editor'] = (int) Autonewshost\Special\Repository::create(
+				array(
+					'newsroom_id' => $this->ids['home'],
+					'name'        => 'Geheim Spezialredakteur',
+					'logic'       => 'saying',
+				)
+			);
+		}
+		return (int) $this->ids['editor'];
 	}
 
 	/**
@@ -1559,7 +1615,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_lists_refuse_the_filter_for_another_newsroom(): void {
 		self::login( 'anh_editor_in_chief', $this->ids['general'] );
-		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/folgen/csv', '/auswertung/quellen', '/auswertung/quellen/csv', '/auswertung/eilmeldungen', '/auswertung/bestaetigung', '/auswertung/abdeckung', '/auswertung/verteilung', '/auswertung/bewertungen', '/auswertung/bilder', '/auswertung/zuverlaessigkeit' ) as $url ) {
+		foreach ( array( '/heute', '/meldungen', '/sendungen', '/sendungen/folgen', '/spezialredakteure', '/redaktion/mitarbeiter', '/redaktion/quellen', '/auswertung/kosten', '/auswertung/folgen', '/auswertung/betrieb', '/auswertung/folgen/csv', '/auswertung/quellen', '/auswertung/quellen/csv', '/auswertung/eilmeldungen', '/auswertung/bestaetigung', '/auswertung/abdeckung', '/auswertung/verteilung', '/auswertung/bewertungen', '/auswertung/bilder', '/auswertung/zuverlaessigkeit' ) as $url ) {
 			$this->assertSame( 403, $this->call( 'GET', $url . '?newsroom={home}' )->get_status(), $url );
 			$this->assertSame( 200, $this->call( 'GET', $url . '?newsroom={general}' )->get_status(), $url );
 		}
@@ -1574,7 +1630,7 @@ class RouteRightsTest extends RestCase {
 
 	public function test_unknown_objects_are_not_found(): void {
 		self::login( 'administrator' );
-		foreach ( array( '/meldungen/999999', '/meldungen/folgen/999999', '/meldungen/folgen/999999/meldungen', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/startbilder/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
+		foreach ( array( '/meldungen/999999', '/meldungen/folgen/999999', '/meldungen/folgen/999999/meldungen', '/meldungen/schwerpunkte/999999', '/sendungen/999999', '/sendungen/zeitplaene/999999', '/sendungen/studios/999999', '/sendungen/studios/999999/szenen', '/sendungen/folgen/999999', '/startbilder/999999', '/redaktion/999999', '/redaktion/mitarbeiter/999999', '/spezialredakteure/999999', '/redaktion/quellen/999999', '/redaktion/quellen/{show}', '/auswertung/quellen/999999' ) as $url ) {
 			$this->assertSame( 404, $this->call( 'GET', $url )->get_status(), $url );
 		}
 	}

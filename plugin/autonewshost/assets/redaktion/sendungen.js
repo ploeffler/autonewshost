@@ -417,6 +417,56 @@ audio.anh-s-media { background: none; }
 		return el( Form, { ...props, values, key: JSON.stringify( values ) } );
 	}
 
+	/* Whether the app has the area "spezial", where the specialist editors are kept. */
+	const HAS_SPECIAL = ( window.anhRedaktionSettings.areas || [] ).some( ( area ) => area.key === 'spezial' );
+
+	/*
+	 * The specialist editor of a show of a type without news: one member of the newsroom who keeps the
+	 * sources and the words of this kind of show. The logic is fixed, so a show chooses only among the
+	 * editors that bring the material of its type (issue #639).
+	 */
+	function Specialist( { show, save } ) {
+		const editor = show.special_editor;
+		if ( ! editor ) {
+			return null;
+		}
+		const chosen = editor.choices.find( ( choice ) => choice.id === editor.id );
+		const state = chosen ? chosen.name : __( 'Nobody yet', 'autonewshost' );
+		const title = __( 'Specialist editor', 'autonewshost' );
+		const add = HAS_SPECIAL && el( Button, { variant: 'secondary', href: link( 'spezial' ) }, __( 'Add specialist editor', 'autonewshost' ) );
+		if ( ! editor.can ) {
+			return el( Part, { title, state }, el( 'p', null, chosen ? chosen.name : __( 'Nobody keeps the sources and the words of this kind of show yet.', 'autonewshost' ) ) );
+		}
+		return el(
+			Part,
+			{ title, state },
+			editor.choices.length > 0 &&
+				el( Edit, {
+					values: { special_editor: String( editor.id ) },
+					fields: [
+						{
+							name: 'special_editor',
+							/* translators: %s: kind of show, such as weather report. */
+							label: sprintf( __( 'Who keeps the sources and the words: %s', 'autonewshost' ), editor.label ),
+							type: 'select',
+							options: editor.choices.map( ( choice ) => ( { value: String( choice.id ), label: choice.name } ) ),
+							help: __( 'The editor brings the material of this kind of show. Its sources and its words are set once, for every show that names it.', 'autonewshost' ),
+						},
+					],
+					onSave: ( values ) => save( { special_editor: Number( values.special_editor ) } ),
+				} ),
+			editor.choices.length === 0 &&
+				el(
+					'p',
+					{ className: 'anh-r-note' },
+					/* translators: %s: kind of show, such as weather report. */
+					sprintf( __( 'This newsroom has no specialist editor for “%s” yet: the show has no material until there is one.', 'autonewshost' ), editor.label ),
+					' ',
+					add
+				)
+		);
+	}
+
 	/* Whether the show type of a show does without this field of it (GET /sendungen/formate, `hidden`). */
 	const without = ( format, name ) => Boolean( format && ( format.hidden || [] ).includes( name ) );
 
@@ -1384,6 +1434,8 @@ audio.anh-s-media { background: none; }
 			el( Content, { ...props, formats: formats.data, format, newsroom: newsroom.data, newsrooms } ),
 			// The settings that came with this show type (see the comment above).
 			ofType ? el( ofType, { key: show.format, show, format, save, Part, Edit, Action, useAction, post, notify } ) : null,
+			// A show of a type without news names the member who keeps its sources and its words.
+			el( Specialist, { show, save } ),
 			el( Times, { ...props, format } ),
 			show.eilmeldung && el( Breaking, props ),
 			// A show that stays ready chooses its people there.
