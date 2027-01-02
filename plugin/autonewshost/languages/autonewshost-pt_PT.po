@@ -26900,7 +26900,7 @@ msgstr "Guardar o parceiro"
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is deactivated: its shows have no material until someone switches it on again."
-msgstr "O editor está des<｜begin▁of▁sentence｜>#ativado: os seus programas não têm material até alguém o ativar novamente."
+msgstr "O editor está desativado: os seus programas não têm material até alguém o ativar novamente."
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is active again."
