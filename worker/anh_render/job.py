@@ -60,6 +60,8 @@ SCENES = ("total", "desk", "screen", "pair", "talk", "round", "close", "breaking
 FALLBACK_SCENE = "desk"
 # Scenes that may lie over the beginning of a block, as Studio\RenderData::INSERTS of the plugin.
 INSERTS = ("total", "talk", "round")
+# Longest hold of a shot a rule of the cut may ask for, as Studio\Cut::LONGEST and some slack.
+MAX_HOLD = 30.0
 MAX_CLIP_BYTES = 50 * 1024 * 1024
 # Own videos, as Show\Videos::MOST and the upper limits of Video\Limits of the plugin.
 VIDEO_FITS = ("pad", "crop")
@@ -119,6 +121,8 @@ class Segment:
     presenter: int = 0
     scene: str = ""
     insert: str = ""
+    # Seconds the picture of this block stays at least, from a rule of the cut; 0: only as long as the speech.
+    hold: float = 0.0
     # The finished sound of the text, 16 bit PCM WAV; None: Piper speaks it.
     audio: Path | None = None
     # Only a weather block: what the card shows, checked by _weather().
@@ -254,6 +258,15 @@ def _number(value, name):
     if type(value) is not int or value < 0:
         raise RenderError(f"{name} must be a whole number of 0 or more.")
     return value
+
+
+def _hold(value):
+    """Seconds a shot stays at least; what is no such number leaves the picture as it is."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0.0
+    if value != value or value < 0:  # NaN, or a negative hold that has no meaning
+        return 0.0
+    return min(float(value), MAX_HOLD)
 
 
 def _real(value, name, low, high):
@@ -495,6 +508,7 @@ def parse(data, base):
             scene=_choice(entry.get("scene"), f"segment {number}: scene", ("",) + SCENES),
             # Only an ornament, so an unknown one is left out.
             insert=entry.get("insert") if entry.get("insert") in INSERTS else "",
+            hold=_hold(entry.get("hold")),
             audio=_asset(entry.get("audio"), f"segment {number}: audio", base, _AUDIO, "WAV", MAX_AUDIO_BYTES),
             weather=weather,
         ))

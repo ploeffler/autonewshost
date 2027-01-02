@@ -392,6 +392,10 @@ class RouteRightsTest extends RestCase {
 				'url'  => '/sendungen/folgen/{episode}/gegenpositionen',
 				'body' => $hash + array( 'event_id' => 1 ),
 			),
+			"POST $folge/schnitt"                        => array(
+				'url'  => '/sendungen/folgen/{episode}/schnitt',
+				'body' => $hash,
+			),
 			"GET $folge/versand"                         => array( 'url' => '/sendungen/folgen/{episode}/versand' ),
 			"POST $folge/versand"                        => array(
 				'url'      => '/sendungen/folgen/{episode}/versand',

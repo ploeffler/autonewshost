@@ -38,3 +38,19 @@ def test_link_out_of_the_job_folder_is_refused(data, tmp_path):
     data["station"]["logo"] = "logo.png"
     with pytest.raises(RenderError):
         job.parse(data, tmp_path)
+
+
+def test_the_hold_of_a_rule_is_read(data, tmp_path):
+    data["segments"][0]["hold"] = 6.5
+    assert job.parse(data, tmp_path).segments[0].hold == 6.5
+
+
+@pytest.mark.parametrize("value", [None, "sechs", -2, True, float("nan")])
+def test_a_hold_that_is_no_number_leaves_the_picture_as_it_is(data, tmp_path, value):
+    data["segments"][0]["hold"] = value
+    assert job.parse(data, tmp_path).segments[0].hold == 0.0
+
+
+def test_a_hold_is_kept_in_reach(data, tmp_path):
+    data["segments"][0]["hold"] = 500
+    assert job.parse(data, tmp_path).segments[0].hold == job.MAX_HOLD

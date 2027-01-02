@@ -297,7 +297,50 @@
 			);
 		}
 
-		function StudioPage( { id, from } ) {
+		/* The cut of the studio: which camera a section kind shows, how long a shot stays, and which
+	transitions the renderer makes (Studio\Cut). It only shows the standard; the rules of one episode
+	are set on the page of that episode. */
+	function Cut( { studio } ) {
+		const { data, error } = useData( REST + '/studios/flaechen?studio=' + studio );
+
+		if ( error ) {
+			return el( Failure, { error } );
+		}
+		if ( ! data ) {
+			return el( Loading );
+		}
+		const cut = data.cut;
+		if ( ! cut ) {
+			return null;
+		}
+
+		return el(
+			'section',
+			{ className: 'anh-s-card anh-s-body' },
+			el( 'h2', { style: { marginTop: 0 } }, __( 'Cut', 'autonewshost' ) ),
+			el( 'p', { className: 'anh-s-soft' }, __( 'These rules apply to every episode of this studio. One episode may get its own rules and its own camera per block on the page of that episode. The renderer cuts from one picture to the next; at the start of a block an establishing shot stands over it.', 'autonewshost' ) ),
+			el(
+				'ul',
+				{ className: 'anh-s-list' },
+				cut.list.map( ( entry ) => el(
+					'li',
+					{ key: entry.kind },
+					entry.label + ': ' + entry.shot_label + ' · ' + sprintf(
+						/* translators: %s: seconds. */
+						__( 'at least %s seconds', 'autonewshost' ),
+						String( entry.min )
+					)
+				) )
+			),
+			el( 'p', { className: 'anh-s-soft' }, sprintf(
+				/* translators: %s: seconds. */
+				__( 'The establishing shot stands %s seconds over the beginning of a block.', 'autonewshost' ),
+				String( cut.insert )
+			) )
+		);
+	}
+
+	function StudioPage( { id, from } ) {
 			const isNew = id === 'neu';
 			const loaded = useData( isNew ? '' : REST + '/studios/' + id );
 			const [ saved, setSaved ] = useState( null );
@@ -442,6 +485,7 @@
 							},
 						} ) ),
 				! isNew && el( Discussion, { studio: Number( id ) } ),
+				! isNew && el( Cut, { studio: Number( id ) } ),
 				isNew
 					? el( 'p', { className: 'anh-s-soft' }, __( 'Logo, pictures, intro and sounds can be added once the studio exists.', 'autonewshost' ) )
 					: el(

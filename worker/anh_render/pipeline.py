@@ -124,6 +124,28 @@ def _animated(job, work, parts, times):
     return [picture for part, _ in parted for picture in part], [seconds for _, part in parted for seconds in part]
 
 
+def _held_part(part, hold):
+    """``part`` with silence at its end, so that the picture of its block stays ``hold`` seconds.
+
+    A block already lasts one gap longer than its speech (media.join_audio), so only the rest is added.
+    Returns the file to join and the seconds of its speech, which the subtitles keep to.
+    """
+    with wave.open(str(part), "rb") as sound:
+        shape = sound.getparams()
+        data = sound.readframes(shape.nframes)
+    spoken = shape.nframes / shape.framerate
+    wanted = round((hold - media.GAP_SECONDS) * shape.framerate)
+    if hold <= 0 or wanted <= shape.nframes:
+        return part, spoken
+    target = part.with_name(part.stem + "-hold.wav")
+    with wave.open(str(target), "wb") as out:
+        out.setnchannels(shape.nchannels)
+        out.setsampwidth(shape.sampwidth)
+        out.setframerate(shape.framerate)
+        out.writeframes(data + bytes((wanted - shape.nframes) * shape.nchannels * shape.sampwidth))
+    return target, spoken
+
+
 def _held(durations, lead):
     """The first picture also stands while the jingle plays."""
     return [durations[0] + lead] + durations[1:]
@@ -291,6 +313,11 @@ def render(job, out, synthesize=None, progress=None, voices=None, cues_path=None
             else:
                 (synthesize or engines[segment.presenter])(segment.text, parts[-1])
         _match_voices(job, parts)
+        # A rule of the cut may keep the picture of a block longer than its speech: the sound pauses,
+        # the picture stays. Both are counted from the same parts, so subtitles and chapters follow.
+        speaking = list(parts)
+        held = [_held_part(part, segment.hold) for part, segment in zip(parts, job.segments)]
+        parts = [part for part, _ in held]
         audio = work / "audio.wav"
         skipped = []
         jingle = _studio_sound(job, work, parts, skipped)
@@ -301,8 +328,8 @@ def render(job, out, synthesize=None, progress=None, voices=None, cues_path=None
             width = reel.CUE_WIDTH
 
         cues, firsts = [], []
-        for segment, part, (start, spoken_end, _) in zip(job.segments, parts, times):
-            found = subtitles.aligned_cues(segment.text, part, offset=start, limit=spoken_end, width=width)
+        for segment, part, (start, _, _), (_, spoken) in zip(job.segments, speaking, times, held):
+            found = subtitles.aligned_cues(segment.text, part, offset=start, limit=start + spoken, width=width)
             firsts.append(len(cues) if found else None)
             cues += found
         names = _names(job, firsts)

@@ -47,8 +47,11 @@ use Autonewshost\Script\Commentary;
 use Autonewshost\Script\Editor;
 use Autonewshost\Script\Segment;
 use Autonewshost\Show\Breaking;
+use Autonewshost\Show\Formats;
+use Autonewshost\Show\Scenes;
 use Autonewshost\Show\Template;
 use Autonewshost\Show\Videos as ShowVideos;
+use Autonewshost\Studio\Cut;
 use Autonewshost\Source\Provider;
 use Autonewshost\Staff\Presenters;
 use Autonewshost\Staff\Speaker;
@@ -79,6 +82,7 @@ final class SendungenFolgen extends Controller {
 			array( 'DELETE', $episode, Capabilities::DELETE_EPISODES, 'delete' ),
 			array( 'POST', $episode . '/sprechtext', Capabilities::EDIT_SCRIPTS, 'edit' ),
 			array( 'POST', $episode . '/videos', Capabilities::EDIT_SCRIPTS, 'videos' ),
+			array( 'POST', $episode . '/schnitt', Capabilities::EDIT_SCRIPTS, 'cut' ),
 			array( 'GET', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribution' ),
 			array( 'POST', $episode . '/versand', Capabilities::MANAGE_DISTRIBUTION, 'distribute' ),
 			array( 'POST', $episode . '/gegenpositionen', Capabilities::EDIT_SCRIPTS, 'counter' ),
@@ -197,6 +201,7 @@ final class SendungenFolgen extends Controller {
 			'why'         => Status::SKIPPED === $episode->status ? Summary::of_skipped( $episode->id, $show ) : null,
 			'level'       => Policy::level( $show, $episode->breaking ),
 			'counter'     => self::counter_data( $actor, $episode, $newsroom ),
+			'cut'         => $episode->script ? self::cut_data( $actor, $episode, $show ) : null,
 			'eilmeldung'  => Breaking::applies( $show ) ? self::breaking( $episode ) : null,
 			'script'      => $episode->script ? array(
 				'language' => $episode->script->language,
@@ -464,7 +469,12 @@ final class SendungenFolgen extends Controller {
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function delete( Actor $actor, \WP_REST_Request $request ) {
-		return self::decide( $actor, $request, 'delete', Capabilities::DELETE_EPISODES );
+		$found  = self::find( $actor, self::id( $request ), Capabilities::DELETE_EPISODES );
+		$result = self::decide( $actor, $request, 'delete', Capabilities::DELETE_EPISODES );
+		if ( ! is_wp_error( $result ) && ! is_wp_error( $found ) ) {
+			Cut::forget( (int) $found[0]->show_id, $found[0]->id );
+		}
+		return $result;
 	}
 
 	/**
@@ -582,6 +592,141 @@ final class SendungenFolgen extends Controller {
 		$input  = self::input( $request );
 		$result = ( new Engine( $source, $gateway ) )->arrange( $actor, $found[0]->id, sanitize_text_field( NewsroomGuard::text( $input['hash'] ?? '' ) ), $input['order'] ?? null );
 		return is_wp_error( $result ) ? $result : self::show( $actor, $request );
+	}
+
+	/**
+	 * The cut of an episode: its rules, its blocks with the camera each one shows, and the cameras
+	 * the studio of the show offers. Only the cameras that the studio has a picture for are offered.
+	 *
+	 * @param Actor               $actor   Who asks.
+	 * @param Episode             $episode Episode with script.
+	 * @param array<string,mixed> $show    Result of Template::get().
+	 * @return array<string,mixed>
+	 */
+	private static function cut_data( Actor $actor, Episode $episode, array $show ): array {
+		$own     = Cut::settings( (int) $episode->show_id, $episode->id );
+		$labels  = Cut::camera_labels();
+		$offered = array();
+		foreach ( Cut::cameras( (int) ( $show['studio_id'] ?? 0 ) ) as $camera ) {
+			$offered[ $camera ] = (string) ( $labels[ $camera ] ?? $camera );
+		}
+		return array(
+			'can'         => self::may_cut( $actor, $episode, $show ),
+			'cameras'     => $offered,
+			'rules'       => Cut::rules( $own['rules'] ),
+			'list'        => Cut::list( $own['rules'] ),
+			'labels'      => Cut::camera_labels(),
+			'own'         => $own,
+			'blocks'      => Cut::blocks( self::cut_blocks( $episode, $show ), $own['rules'], $own['cameras'] ),
+			'insert'      => Cut::INSERT,
+			'limits'      => array(
+				'shortest' => Cut::SHORTEST,
+				'longest'  => Cut::LONGEST,
+			),
+			'transitions' => Cut::TRANSITIONS,
+		);
+	}
+
+	/**
+	 * Whether this person may change the cut of this episode: a script that can still be changed, and
+	 * the right to change scripts in the newsroom of the show.
+	 *
+	 * @param Actor               $actor   Who asks.
+	 * @param Episode             $episode Episode.
+	 * @param array<string,mixed> $show    Result of Template::get().
+	 */
+	private static function may_cut( Actor $actor, Episode $episode, array $show ): bool {
+		return (bool) $episode->script
+			&& in_array( $episode->status, Status::EDITABLE, true )
+			&& Matrix::allowed( $actor, Capabilities::EDIT_SCRIPTS, (int) ( $show['newsroom_id'] ?? 0 ) );
+	}
+
+	/**
+	 * The blocks of an episode with the scene and the establishing shot the renderer would give them,
+	 * built the same way as Render\Core\JobFactory does, so that the workspace shows the real cut.
+	 *
+	 * @param Episode             $episode Episode with script.
+	 * @param array<string,mixed> $show    Result of Template::get().
+	 * @return array<int,array{type:string,role:string,scene:string,insert:string}>
+	 */
+	private static function cut_blocks( Episode $episode, array $show ): array {
+		$script   = $episode->script;
+		$format   = Formats::load()[ (string) ( $show['format'] ?? '' ) ] ?? array();
+		$cast     = Speaker::cast( $episode );
+		$source   = Provider::get();
+		$inserts  = Scenes::inserts( $script->segments, $format );
+		$breaking = 'breaking' === ( $format['kind'] ?? '' );
+		$two      = 1 < count( $cast );
+		$blocks   = array();
+		foreach ( $script->segments as $index => $segment ) {
+			$post     = $segment->event_id && $source ? $source->post_for( $segment->event_id ) : null;
+			$held     = (bool) ( $post && has_post_thumbnail( $post ) );
+			$blocks[] = array(
+				'type'   => $segment->type,
+				'role'   => $segment->role,
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- no query, only the held picture of the story.
+				'scene'  => Scenes::of( $segment, $breaking, $script->is_talk(), $two, $held, $script->is_discussion() ),
+				'insert' => (string) ( $inserts[ $index ] ?? '' ),
+			);
+		}
+		return $blocks;
+	}
+
+	/**
+	 * The cut of one episode: `hash`, `rules` (section kind => camera, shortest hold and transition) and
+	 * `cameras` (block => camera). Sending neither sets the standard cut back.
+	 *
+	 * @param Actor            $actor   Who asks.
+	 * @param \WP_REST_Request $request Request.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function cut( Actor $actor, \WP_REST_Request $request ) {
+		$found = self::find( $actor, self::id( $request ), Capabilities::EDIT_SCRIPTS );
+		if ( is_wp_error( $found ) ) {
+			return $found;
+		}
+		list( $episode, $show ) = $found;
+		if ( ! $episode->script ) {
+			return new \WP_Error( 'anh_cut_script', __( 'This episode has no script yet.', 'autonewshost' ) );
+		}
+		if ( ! self::may_cut( $actor, $episode, $show ) ) {
+			return self::forbidden();
+		}
+		$input = self::input( $request );
+		$hash  = sanitize_text_field( (string) ( $input['hash'] ?? '' ) );
+		if ( '' !== $hash && $hash !== $episode->script_hash ) {
+			return new \WP_Error( 'anh_cut_hash', __( 'The script has changed since. Open the episode again.', 'autonewshost' ) );
+		}
+		$cameras = Cut::cameras( (int) ( $show['studio_id'] ?? 0 ) );
+		$wrong   = Cut::check( $input, $cameras, count( $episode->script->segments ) );
+		if ( $wrong ) {
+			return $wrong;
+		}
+		$rules  = array();
+		$manual = array();
+		foreach ( (array) ( $input['rules'] ?? array() ) as $kind => $rule ) {
+			$rules[ sanitize_key( (string) $kind ) ] = array(
+				'shot'       => sanitize_key( (string) ( $rule['shot'] ?? '' ) ),
+				'min'        => (float) ( $rule['min'] ?? 0 ),
+				'transition' => sanitize_key( (string) ( $rule['transition'] ?? Cut::CUT ) ),
+			);
+		}
+		foreach ( (array) ( $input['cameras'] ?? array() ) as $block => $camera ) {
+			$name = sanitize_key( (string) $camera );
+			if ( '' !== $name ) {
+				$manual[ (int) $block ] = $name;
+			}
+		}
+		Cut::save(
+			(int) $episode->show_id,
+			$episode->id,
+			array(
+				'rules'   => $rules,
+				'cameras' => $manual,
+			)
+		);
+		NewsroomGuard::log( $actor, 'episode', $episode->id, 'cut', array( 'cameras' => $manual ) );
+		return self::show( $actor, $request );
 	}
 
 	/**

@@ -1,3 +1,4 @@
+import copy
 import json
 import re
 import subprocess
@@ -63,6 +64,48 @@ def test_disclosure_is_visible_in_every_frame(data, tmp_path):
         difference = [abs(a - b) for a, b in zip(seen.tobytes(), expected.tobytes())]
         assert sum(difference) / len(difference) < 6
         assert max(seen.tobytes()) > 220 and min(seen.tobytes()) < 30
+
+
+@needs_ffmpeg
+def test_a_longer_hold_keeps_the_picture_of_a_block(data, tmp_path):
+    plain = pipeline.render(job.parse(copy.deepcopy(data), tmp_path), tmp_path / "plain", synthesize=fake_speech)
+    asked = copy.deepcopy(data)
+    asked["segments"][0]["hold"] = 8.0
+    parsed = job.parse(asked, tmp_path)
+    longer = pipeline.render(parsed, tmp_path / "held", synthesize=fake_speech)
+
+    before, after = plain["segments"][0], longer["segments"][0]
+    # The block lasts what the rule asks for, its picture as well as its sound.
+    assert after["end"] - after["start"] >= 8.0 - 1 / 25
+    assert after["end"] - after["start"] > before["end"] - before["start"] + 1
+    # No other block changes, and the whole episode grows by exactly the hold.
+    rest = [s["end"] - s["start"] for s in plain["segments"][1:]]
+    assert [s["end"] - s["start"] for s in longer["segments"][1:]] == pytest.approx(rest, abs=0.001)
+    grown = (after["end"] - after["start"]) - (before["end"] - before["start"])
+    assert longer["duration"] == pytest.approx(plain["duration"] + grown, abs=0.01)
+
+    # Late in the hold the first picture still stands: the camera does not cut away when the speech ends.
+    size = cards.SIZES["landscape"]
+    box, _ = cards.badge_box(size, parsed.disclosure["overlay"])
+    expected = cards.card(parsed, parsed.segments[0], size).crop(box).convert("L")
+    frame = tmp_path / "held.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", str(after["start"] + 6.5), "-i", str(tmp_path / "held/media.mp4"),
+                    "-frames:v", "1", str(frame)], check=True)
+    seen = Image.open(frame).crop(box).convert("L")
+    difference = [abs(a - b) for a, b in zip(seen.tobytes(), expected.tobytes())]
+    assert sum(difference) / len(difference) < 6
+
+
+@needs_ffmpeg
+def test_without_a_rule_the_pictures_are_the_ones_of_before(data, tmp_path):
+    plain = pipeline.render(job.parse(copy.deepcopy(data), tmp_path), tmp_path / "plain", synthesize=fake_speech)
+    zero = copy.deepcopy(data)
+    for segment in zero["segments"]:
+        segment["hold"] = 0
+    same = pipeline.render(job.parse(zero, tmp_path), tmp_path / "zero", synthesize=fake_speech)
+    assert same["duration"] == plain["duration"]
+    assert same["segments"] == plain["segments"]
+    assert same["files"] == plain["files"]
 
 
 @needs_ffmpeg
