@@ -37,6 +37,7 @@ final class RenderJob {
 	 * @param string                                                       $upload_token   Secret, header X-Anh-Token. Never log or store it.
 	 * @param array<int,array<string,mixed>>                               $co_presenters  Who else speaks, fields as in $presenter; empty with one speaker.
 	 * @param string                                                       $breaking       Words of the insert and the opener for breaking news (Show\Breaking), empty for all other shows.
+	 * @param array<string,array{model:string,size:string}>                $models         Model and picture size of each way this episode keeps (Models); empty for the website's.
 	 */
 	public function __construct(
 		public readonly int $job_id,
@@ -56,7 +57,8 @@ final class RenderJob {
 		public readonly string $upload_url = '',
 		public readonly string $upload_token = '',
 		public readonly array $co_presenters = array(),
-		public readonly string $breaking = ''
+		public readonly string $breaking = '',
+		public readonly array $models = array()
 	) {}
 
 	/**
@@ -88,6 +90,21 @@ final class RenderJob {
 			$data['breaking'] = $this->breaking;
 		}
 		return $data;
+	}
+
+
+	/**
+	 * Model and picture size of one way that this episode keeps.
+	 *
+	 * @param string $way Way id.
+	 * @return array{model:string,size:string}
+	 */
+	public function model( string $way ): array {
+		$chosen = (array) ( $this->models[ $way ] ?? array() );
+		return array(
+			'model' => (string) ( $chosen['model'] ?? '' ),
+			'size'  => (string) ( $chosen['size'] ?? '' ),
+		);
 	}
 
 	/**

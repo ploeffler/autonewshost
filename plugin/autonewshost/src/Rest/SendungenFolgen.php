@@ -36,6 +36,7 @@ use Autonewshost\Reel\Reels;
 use Autonewshost\Reel\Runner;
 use Autonewshost\Render\Avatar\Missing;
 use Autonewshost\Render\Avatar\Production as AvatarProduction;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Queue;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\State;
@@ -667,16 +668,19 @@ final class SendungenFolgen extends Controller {
 	 *
 	 * @param Episode             $episode Episode.
 	 * @param array<string,mixed> $show    Show.
-	 * @return array{name:string,virtual:bool,way:string,reason:string}
+	 * @return array{name:string,virtual:bool,way:string,model:string,reason:string}
 	 */
 	private static function production( Episode $episode, array $show ): array {
 		$members = Repository::staff( (int) $show['newsroom_id'], Roles::PRODUCER );
 		$state   = State::read( $episode->id );
 		$way     = (string) ( $state['renderer'] ?? '' );
+		$made    = (string) ( $state['models'][ $way ]['model'] ?? '' );
 		return array(
 			'name'    => $members ? (string) $members[0]->name : '',
 			'virtual' => true,
 			'way'     => '' === $way ? '' : Sendungen::way_label( $way ),
+			// What the order was made with; a job that is still running keeps it (issue #589, points 7, 8).
+			'model'   => '' === $way ? '' : ( '' !== $made ? $made : Models::effective( $show, $way ) ),
 			'reason'  => '' === $way ? '' : (string) ( $state['passed'][ $way ] ?? '' ),
 		);
 	}

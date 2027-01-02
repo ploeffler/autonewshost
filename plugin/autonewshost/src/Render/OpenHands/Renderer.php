@@ -213,6 +213,11 @@ final class Renderer implements SeveralSpeakers, ShowsVideos {
 			// The job interface starts this one in a conversation of its own below "Video" (#557).
 			$request['scene'] = $scene;
 		}
+		$model = $job->model( self::ID )['model'];
+		if ( '' !== $model ) {
+			// Empty means: the model of the connection, as before (issue #589, point 3).
+			$request['model'] = $model;
+		}
 		$created = $this->jobs->create( $request );
 		if ( is_wp_error( $created ) ) {
 			$this->refused( $created );

@@ -100,7 +100,7 @@ final class EpisodeTask {
 	 * @param array<int,string> $sounds Sound of the service by position of the block, may be empty.
 	 * @throws \Autonewshost\Render\Core\RenderException If a file is missing.
 	 */
-	public function build( RenderJob $job, int $max, array $sounds = array() ): Task {
+	public function build( RenderJob $job, int $max, array $sounds = array(), string $way = '' ): Task {
 		list( $data, $media ) = RenderData::bundle( self::job_data( $job ) );
 		list( $data, $media ) = $this->excerpts->add( $data, $media, $job->show_id );
 		list( $data, $media ) = Voiceover::attach( $data, $media, $sounds );
@@ -127,7 +127,10 @@ final class EpisodeTask {
 			self::PROGRESS,
 			$job->show_id,
 			$job->episode_id,
-			$job->job_id
+			$job->job_id,
+			'episode',
+			// The model this episode keeps, so that a change of the choice does not touch it.
+			'' === $way ? '' : $job->model( $way )['model']
 		);
 	}
 

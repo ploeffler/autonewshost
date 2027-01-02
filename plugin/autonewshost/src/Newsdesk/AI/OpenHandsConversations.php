@@ -256,7 +256,12 @@ trait OpenHandsConversations {
 	 * @param string $slot Slot.
 	 */
 	public function slot_model( string $slot ): string {
-		return OpenHands::SLOT_WRITE === $slot ? trim( $this->model() ) : trim( (string) $this->setting( 'llm_model' ) );
+		if ( OpenHands::SLOT_WRITE === $slot ) {
+			return trim( $this->model() );
+		}
+		// A video job may name the model of the conversation "Video" (#589, point 3).
+		$requested = trim( $this->requested_model() );
+		return '' !== $requested ? $requested : trim( (string) $this->setting( 'llm_model' ) );
 	}
 
 	/**
@@ -359,12 +364,13 @@ trait OpenHandsConversations {
 	/**
 	 * Replaces a conversation: the new one is started first, the old one is deleted afterwards.
 	 *
-	 * @param string $slot Slot.
+	 * @param string $slot    Slot.
+	 * @param string $sandbox Sandbox to start it on, empty for the one of the anchor.
 	 * @return string Id of the new conversation.
 	 * @throws AiException When the new one does not start; the old one stays untouched then.
 	 */
-	public function renew( string $slot ): string {
-		$sandbox = (string) get_option( OpenHands::OPT_SANDBOX, '' );
+	public function renew( string $slot, string $sandbox = '' ): string {
+		$sandbox = '' !== $sandbox ? $sandbox : (string) get_option( OpenHands::OPT_SANDBOX, '' );
 		if ( '' === $sandbox ) {
 			throw new AiException( esc_html__( 'OpenHands: there is no sandbox yet. Press "Rebuild" to create one.', 'autonewshost' ) );
 		}

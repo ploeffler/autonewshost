@@ -29,6 +29,17 @@ final class Anthropic implements Driver, Preparable {
 
 	public const ID = 'anthropic';
 
+	/**
+	 * What tells the agents this plugin created apart, so that every one of them is deleted again
+	 * when a show brought its own model (Models).
+	 */
+	private const AGENTS = 'anh_sandbox_anthropic_agents';
+
+	/**
+	 * Model of the order that runs right now, empty for the one the settings name.
+	 */
+	private string $model = '';
+
 	private const BASE    = 'https://api.anthropic.com';
 	private const VERSION = '2026-10-21';
 	private const BETA    = 'managed-agents-2026-04-01';
@@ -82,7 +93,9 @@ final class Anthropic implements Driver, Preparable {
 	}
 
 	public function start( Task $task, int $budget ): string {
-		$connection = AnthropicConfig::connection();
+		// The model this episode keeps, so that a change of the choice does not touch it.
+		$this->model = (string) $task->model;
+		$connection  = AnthropicConfig::connection();
 		if ( ! $connection ) {
 			throw new RenderException( 'There is no Anthropic connection with a key that is switched on.' );
 		}
@@ -365,10 +378,10 @@ final class Anthropic implements Driver, Preparable {
 	 * @param Connection $connection Connection.
 	 */
 	private function agent( Connection $connection ): string {
-		$model = AnthropicConfig::all()['model'];
+		$model = $this->model();
 		return $this->shared(
 			$connection,
-			self::agent_what(),
+			$this->agent_what(),
 			'/v1/agents',
 			array(
 				'name'   => 'autonewshost-render',
@@ -430,6 +443,13 @@ final class Anthropic implements Driver, Preparable {
 		}
 		$stored[ $key ] = $id;
 		update_option( self::SHARED, $stored, false );
+		if ( '/v1/agents' === $path ) {
+			$known = (array) get_option( self::AGENTS, array() );
+			if ( ! in_array( $what, $known, true ) ) {
+				$known[] = $what;
+				update_option( self::AGENTS, $known, false );
+			}
+		}
 		return $id;
 	}
 
@@ -565,10 +585,10 @@ final class Anthropic implements Driver, Preparable {
 		}
 		if ( $found ) {
 			$ids  = (array) get_option( self::SHARED, array() );
-			$what = array(
-				self::agent_what() => '/v1/agents/',
-				self::environment_what( EpisodeTask::HOSTS ) => '/v1/environments/',
-			);
+			$what = array( self::environment_what( EpisodeTask::HOSTS ) => '/v1/environments/' );
+			foreach ( (array) get_option( self::AGENTS, array() ) as $one ) {
+				$what[ (string) $one ] = '/v1/agents/';
+			}
 			foreach ( $what as $one => $path ) {
 				$stored_id = (string) ( $ids[ self::shared_key( $found, $one ) ] ?? '' );
 				if ( '' !== $stored_id ) {
@@ -579,14 +599,22 @@ final class Anthropic implements Driver, Preparable {
 			$this->drop_probe( $found, $stored );
 			$this->forget_shared( $found, array_keys( $what ) );
 		}
+		delete_option( self::AGENTS );
 		delete_option( self::PREP );
 	}
 
 	/**
 	 * What tells the agent apart, for the key of the stored id.
 	 */
-	private static function agent_what(): string {
-		return 'agent ' . AnthropicConfig::all()['model'] . ' ' . self::SYSTEM;
+	private function agent_what(): string {
+		return 'agent ' . $this->model() . ' ' . self::SYSTEM;
+	}
+
+	/**
+	 * Model of the agent: the one of this order, else the one the settings name.
+	 */
+	private function model(): string {
+		return '' !== $this->model ? $this->model : (string) AnthropicConfig::all()['model'];
 	}
 
 	/**

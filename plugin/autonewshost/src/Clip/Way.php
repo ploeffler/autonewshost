@@ -15,6 +15,7 @@ use Autonewshost\Render\Avatar\Looks;
 use Autonewshost\Render\Avatar\Motion;
 use Autonewshost\Render\Avatar\PersonVoice;
 use Autonewshost\Render\Avatar\SoundDriver;
+use Autonewshost\Render\Core\Models;
 use Autonewshost\Render\Core\Renderer;
 use Autonewshost\Render\Core\Renderers;
 use Autonewshost\Render\Core\Ways;
@@ -71,7 +72,7 @@ final class Way {
 		$picture  = $this->picture( $newsroom, (int) $record['person'], (int) $record['studio'], $record['format'] );
 		$chosen   = Ways::chosen_for_newsroom( $newsroom );
 		$avatar   = self::wants( $chosen, self::AVATAR )
-			? $this->avatar( (int) $record['person'], $record, $picture['path'] )
+			? $this->avatar( (int) $record['person'], $record, $picture['path'], $newsroom )
 			: __( 'This newsroom does not use the avatar service for videos.', 'autonewshost' );
 		$renderer = $this->renderer( $chosen );
 		$first    = self::first( $chosen, is_array( $avatar ), $renderer );
@@ -206,13 +207,24 @@ final class Way {
 	}
 
 	/**
-	 * The entry of the chosen model, empty if the service has none.
+	 * The entry of a model, empty if the service has none.
 	 *
+	 * @param string $model Model id.
 	 * @return array<string,mixed>
 	 */
-	private static function model(): array {
+	private static function model( string $model ): array {
 		$driver = Config::driver();
-		return $driver instanceof SoundDriver ? ( $driver->models()[ Config::model() ] ?? array() ) : array();
+		return $driver instanceof SoundDriver ? ( $driver->models()[ $model ] ?? array() ) : array();
+	}
+
+	/**
+	 * Model and picture size that count for a newsroom, empty for the website's (issue #589).
+	 *
+	 * @param int $newsroom Newsroom.
+	 * @return array{model:string,size:string}
+	 */
+	private static function choice( int $newsroom ): array {
+		return Models::for_newsroom( $newsroom, self::AVATAR );
 	}
 
 	/**
@@ -224,29 +236,39 @@ final class Way {
 	 * @return array<string,mixed> Result of Render\Avatar\Clip::create().
 	 */
 	public function piece( array $record, array $voice, array $picture ): array {
+		// An offer carries the model it was priced with, so that a change of the choice meanwhile
+		// never makes the order another one than the quote said (issue #589, point 7).
+		$choice = array(
+			'model' => (string) ( $record['quote']['model'] ?? '' ),
+			'size'  => (string) ( $record['quote']['size'] ?? '' ),
+		);
+		$choice = '' !== $choice['model'] ? $choice : self::choice( (int) ( $record['newsroom'] ?? 0 ) );
+		$model  = Config::model_of( $choice );
+		$size   = Config::size_of( $choice, $model );
 		return Piece::create(
 			array(
 				'sentences'  => \Autonewshost\Render\Local\Text::sentences( $record['text'] ),
 				'language'   => $record['language'],
-				'model'      => Config::model(),
+				'model'      => $model,
 				'picture'    => $picture['path'],
 				'title'      => $record['title'],
 				'overlay'    => $record['overlay'],
 				'attachment' => $picture['attachment'],
 				'person'     => (int) $record['person'],
-			) + ( '' === Config::size( Config::model() ) ? array() : array( 'size' => Config::size( Config::model() ) ) ) + $voice + Figure::for_clip( self::model(), (int) $record['person'], $picture['path'] )
+			) + ( '' === $size ? array() : array( 'size' => $size ) ) + $voice + Figure::for_clip( self::model( $model ), (int) $record['person'], $picture['path'] )
 		);
 	}
 
 	/**
 	 * The voice and price of a person at the avatar service.
 	 *
-	 * @param int                 $person  Staff id.
-	 * @param array<string,mixed> $record  Record.
-	 * @param string              $picture Picture file.
-	 * @return array<string,mixed>|string estimate, most and voice, or why the service cannot.
+	 * @param int                 $person   Staff id.
+	 * @param array<string,mixed> $record   Record.
+	 * @param string              $picture  Picture file.
+	 * @param int                 $newsroom Newsroom whose choice counts.
+	 * @return array<string,mixed>|string estimate, most, voice, model and size, or why the service cannot.
 	 */
-	private function avatar( int $person, array $record, string $picture ) {
+	private function avatar( int $person, array $record, string $picture, int $newsroom ) {
 		$missing = Config::missing();
 		if ( '' !== $missing ) {
 			return $missing;
@@ -278,8 +300,20 @@ final class Way {
 			'motion'     => Motion::of( $person ),
 		) + ( $settings ? array( 'voice_settings' => $settings ) : array() );
 
-		$clip    = $this->piece( $record, $voice, array( 'path' => $picture, 'attachment' => 0 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
-		$pricer  = $this->clip( static function (): void {}, static function (): void {}, static function (): void {} );
+		$choice  = self::choice( $newsroom );
+		$picked  = Config::model_of( $choice );
+		$size    = Config::size_of( $choice, $picked );
+		$clip    = $this->piece( $record + array( 'quote' => array( 'model' => $picked, 'size' => $size ) ), $voice, array( 'path' => $picture, 'attachment' => 0 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		$pricer  = $this->clip(
+			static function (): void {},
+			static function (): void {},
+			static function (): void {},
+			array(),
+			array(
+				'model' => $picked,
+				'size'  => $size,
+			)
+		);
 		$seconds = max( Piece::MIN_SECONDS, Text::seconds( $record['text'] ) / ( $local ? 1 : (float) ( $settings['speed'] ?? 1 ) ) );
 		$usual   = $pricer->price( $clip, $seconds );
 		$worst   = $pricer->price( $clip, min( self::LONGEST, $seconds * self::RESERVE ) );
@@ -287,6 +321,9 @@ final class Way {
 			'estimate' => $usual['video'] + ( $local ? 0 : $usual['sound'] ),
 			'most'     => $worst['video'] + ( $local ? 0 : $worst['sound'] ),
 			'voice'    => $voice,
+			// The order keeps what the offer was priced with (issue #589, point 7).
+			'model'    => $picked,
+			'size'     => $size,
 		);
 	}
 
@@ -296,14 +333,15 @@ final class Way {
 	 * @param \Closure $check Gets a price; throws if it does not fit.
 	 * @param \Closure $count Records a cost.
 	 * @param \Closure $save  Stores the piece.
-	 * @param array<string,mixed> $piece An order that exists: its model and size set the price.
+	 * @param array<string,mixed> $piece  An order that exists: its model and size set the price.
+	 * @param array<string,mixed> $choice Model and size of a way, empty for the website's.
 	 */
-	public function clip( \Closure $check, \Closure $count, \Closure $save, array $piece = array() ): Piece {
+	public function clip( \Closure $check, \Closure $count, \Closure $save, array $piece = array(), array $choice = array() ): Piece {
 		return new Piece(
 			Config::driver(), // @phpstan-ignore-line -- checked by avatar().
 			Config::key(),
 			array(
-				'usd_per_minute' => $piece ? Config::price( (string) $piece['model'], (string) ( $piece['size'] ?? '' ) ) : Config::price( Config::model() ),
+				'usd_per_minute' => $piece ? Config::price( (string) $piece['model'], (string) ( $piece['size'] ?? '' ) ) : Config::price( Config::model_of( $choice ), Config::size_of( $choice, Config::model_of( $choice ) ) ),
 				'usd_per_1000'   => (float) Config::all()['usd_per_1000'],
 			),
 			$check,

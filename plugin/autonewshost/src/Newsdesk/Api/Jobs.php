@@ -95,7 +95,7 @@ final class Jobs {
 	/**
 	 * Creates a queued job.
 	 *
-	 * @param array<string,mixed> $request caller, task, purpose, inputs, settings, output, setup, timeout.
+	 * @param array<string,mixed> $request caller, task, purpose, model, inputs, settings, output, setup, timeout.
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function create( array $request ) {
@@ -125,6 +125,10 @@ final class Jobs {
 		}
 		if ( $inline > self::MAX_INLINE ) {
 			return new \WP_Error( 'anh_nd_too_large', 'Inline inputs are too large; hand them over as url or path.', array( 'status' => 413 ) );
+		}
+		$model = is_string( $request['model'] ?? null ) ? trim( $request['model'] ) : '';
+		if ( '' !== $model && ! preg_match( '~\A[A-Za-z0-9][A-Za-z0-9._:/-]{0,190}\z~', $model ) ) {
+			return self::invalid( 'model is not the name of a model.' );
 		}
 		$video = self::VIDEO === ( $request['purpose'] ?? '' );
 		$scene = self::scene( $request['scene'] ?? null );
@@ -163,6 +167,7 @@ final class Jobs {
 			'delivery'   => in_array( $delivery, array( 'upload', 'pickup' ), true ) ? $delivery : ( self::reachable( rest_url() ) ? 'upload' : 'pickup' ),
 			'user'       => get_current_user_id(),
 			'connection' => $c->id,
+			'model'      => $model,
 			'video'      => $video,
 			'scene'      => $scene,
 			'scenes'     => array(),
@@ -385,8 +390,12 @@ final class Jobs {
 		}
 		$job['connection'] = $c->id;
 		$driver            = new OpenHands( $c );
-		$scene             = (array) ( $job['scene'] ?? array() );
-		$running           = $driver->running_sessions();
+		if ( '' !== (string) ( $job['model'] ?? '' ) ) {
+			// The conversation of this job runs with the model the order chose (#589, point 3).
+			$driver = $driver->with_model( (string) $job['model'] );
+		}
+		$scene   = (array) ( $job['scene'] ?? array() );
+		$running = $driver->running_sessions();
 		if ( null !== $running && $running >= OpenHands::MAX_RUNNING ) {
 			return self::wait( $job, __( 'Waiting: too many OpenHands sessions are running.', 'autonewshost' ) );
 		}

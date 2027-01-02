@@ -127,6 +127,13 @@ abstract class Base implements Provider, Driver {
 	}
 
 	/**
+	 * The model this task asked for, empty when it takes the one of the connection.
+	 */
+	public function requested_model(): string {
+		return $this->requested;
+	}
+
+	/**
 	 * The models this connection offers, without calling one. Drivers that can read a list
 	 * override this; the others say why they cannot.
 	 *
