@@ -20,8 +20,10 @@ require_once __DIR__ . '/FastFilm.php';
  * stands still. Class Quality finds nothing wrong with it.
  *
  * Unless a test says otherwise the picture comes from FastFilm and only the sound is muxed in,
- * so a test that never looks at the picture does not encode one. real() renders as before, with
- * grain and thirty frames a second, for the tests that judge the finished film.
+ * so a test that never looks at the picture does not encode one. real() renders the picture for
+ * the tests that judge the finished film, small and without grain. Only like_the_service() makes
+ * the material the service itself sends: grain, thirty frames a second, the size that was asked
+ * for. Both live here, in the tests: the plugin has no switch for it.
  */
 class MockSoundDriver implements SoundDriver {
 
@@ -30,8 +32,21 @@ class MockSoundDriver implements SoundDriver {
 	/** Whether the picture is really rendered, for the tests that look at it. */
 	public bool $real = false;
 
+	/** Whether the film is the service's own material: grain, thirty frames, the size that was asked for. */
+	public bool $service_material = false;
+
 	public function real(): self {
 		$this->real = true;
+		return $this;
+	}
+
+	/**
+	 * Asks for the material the service itself sends, for the tests that need grain or the full
+	 * size: the video service does not render without grain.
+	 */
+	public function like_the_service(): self {
+		$this->real             = true;
+		$this->service_material = true;
 		return $this;
 	}
 
@@ -152,23 +167,37 @@ class MockSoundDriver implements SoundDriver {
 		$request = $this->videos[ $remote ];
 		$fault   = $this->faults[ $remote ] ?? '';
 		$size    = $this->sizes[ ( (int) substr( $remote, 6 ) - 1 ) % count( $this->sizes ) ];
-		$sound   = 'other' !== $fault && is_file( $request->sound ) ? array( '-i', $request->sound ) : array( '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2000*t)*gt(sin(5*t+t*t)\\,0):s=16000' );
-		$filters = array(
+		// The service's own material, or a picture for a test: small, without grain, quickly made.
+		$material = $this->service_material;
+		$size     = $material ? $size : FastFilm::small( $size );
+		$moving   = ! $material && 'frozen' !== $fault;
+		$sound    = 'other' !== $fault && is_file( $request->sound ) ? array( '-i', $request->sound ) : array( '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2000*t)*gt(sin(5*t+t*t)\\,0):s=16000' );
+		$before   = array(
 			'scale=' . str_replace( 'x', ':', $size ),
 			'setsar=1',
-			...( 'frozen' === $fault ? array() : array( 'noise=alls=12:allf=t' ) ),
-			...( 'black' === $fault ? array( "drawbox=c=black:t=fill:enable='gt(t,1)'" ) : array() ),
-			...( 'flicker' === $fault ? array( "drawbox=c=white:t=fill:enable='lt(mod(n,4),2)'" ) : array() ),
-			'format=yuv420p',
 		);
+		$filters  = array(
+			...$before,
+			...( $material && 'frozen' !== $fault ? array( 'noise=alls=12:allf=t' ) : array() ),
+			...FastFilm::faults( $fault ),
+		);
+		$inputs   = array( '-loop', '1', '-framerate', (string) ( $material ? 30 : FastFilm::RATE ), '-i', $request->start_picture, ...$sound );
+		$graph    = array( '-vf', implode( ',', $filters ), '-map', '0:v' );
+		if ( $moving ) {
+			// The dot is a second picture: only there is the time of the frame at hand here.
+			$inputs = array( ...$inputs, ...FastFilm::dot() );
+			$graph  = array( '-filter_complex', '[0:v]' . implode( ',', $before ) . '[bg];[bg][2:v]' . FastFilm::moving() . ',' . implode( ',', FastFilm::faults( $fault ) ) . '[v]', '-map', '[v]' );
+		}
 		( new Process() )->run(
 			array(
 				...$ffmpeg,
-				...array( '-loop', '1', '-framerate', '30', '-i', $request->start_picture ),
-				...$sound,
-				...( 'silent' === $fault ? array( '-an' ) : array( '-af', 'late' === $fault ? 'adelay=500:all=1,apad' : 'apad' ) ),
+				...$inputs,
+				...$graph,
+				...( 'silent' === $fault ? array( '-an' ) : array( '-map', '1:a', '-af', 'late' === $fault ? 'adelay=500:all=1,apad' : 'apad' ) ),
 				// Services round the length up.
-				...array( '-t', (string) ( $request->seconds + ( 'short' === $fault ? -1.0 : 0.4 ) ), '-vf', implode( ',', $filters ), $path ),
+				...array( '-t', (string) ( $request->seconds + ( 'short' === $fault ? -1.0 : 0.4 ) ) ),
+				...( $material ? array() : array( '-preset', 'ultrafast', '-crf', '30' ) ),
+				$path,
 			),
 			60
 		);
