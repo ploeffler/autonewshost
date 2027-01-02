@@ -7,13 +7,15 @@
 
 namespace Autonewshost\Saying;
 
+use Autonewshost\Special\Link;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The settings of one show of the type "saying": where the sayings may come from and in what order,
  * how one is chosen, how long it stays out of use, whether one sentence of explanation is wanted,
- * and the dialect and style of the dialect source. They belong to the show, not to the type, so two
- * shows of this type may live from different sources.
+ * and the dialect and style of the dialect source. They belong to the specialist editor of the
+ * show, so two shows that name the same editor live from the same sources.
  */
 final class Settings {
 
@@ -59,7 +61,7 @@ final class Settings {
 	 * @return array<string,mixed>
 	 */
 	public static function get( int $show_id ): array {
-		$stored = $show_id > 0 ? get_post_meta( $show_id, self::META, true ) : array();
+		$stored = $show_id > 0 ? Link::settings( $show_id, self::META ) : array();
 		return self::clean( is_array( $stored ) ? $stored : array() );
 	}
 
@@ -80,7 +82,7 @@ final class Settings {
 		if ( in_array( 'insult', $settings['sources'], true ) && 'derb' === $settings['style'] && empty( $input['derb_confirmed'] ) ) {
 			return new \WP_Error( 'anh_saying_derb', __( 'The rough style has to be switched on about the dialect.', 'autonewshost' ) );
 		}
-		update_post_meta( $show_id, self::META, $settings );
+		Link::store( $show_id, self::META, $settings );
 		return $settings;
 	}
 

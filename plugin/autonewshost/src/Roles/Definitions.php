@@ -139,6 +139,10 @@ final class Definitions {
 				Capabilities::VIEW,
 				Capabilities::COUNTER_RESEARCH,
 			),
+			// Brings material and its words for one logic; approves and produces nothing.
+			StaffRoles::SPECIAL_EDITOR  => array(
+				Capabilities::VIEW,
+			),
 		);
 		$roles = array();
 		foreach ( $caps as $key => $list ) {

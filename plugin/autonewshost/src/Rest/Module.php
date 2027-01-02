@@ -8,6 +8,7 @@
 namespace Autonewshost\Rest;
 
 use Autonewshost\Anchor\WardrobeApi;
+use Autonewshost\Special\Api as SpecialApi;
 use Autonewshost\Studio\LayoutRest;
 
 defined( 'ABSPATH' ) || exit;
@@ -46,6 +47,7 @@ final class Module {
 		Produktion::class,
 		Schreiben::class,
 		WardrobeApi::class,
+		SpecialApi::class,
 	);
 
 	/**

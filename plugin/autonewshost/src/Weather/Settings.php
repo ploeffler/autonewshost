@@ -7,12 +7,14 @@
 
 namespace Autonewshost\Weather;
 
+use Autonewshost\Special\Link;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * The settings of one show of the type "weather": the places it speaks about and how many days the
- * board shows. They belong to the show, so two weather reports may cover different parts of the
- * country.
+ * board shows. They belong to the specialist editor of the show, so two weather reports may cover
+ * different parts of the country.
  */
 final class Settings {
 
@@ -47,7 +49,7 @@ final class Settings {
 	 * @return array<string,mixed>
 	 */
 	public static function get( int $show_id ): array {
-		$stored = $show_id > 0 ? get_post_meta( $show_id, self::META, true ) : array();
+		$stored = $show_id > 0 ? Link::settings( $show_id, self::META ) : array();
 		return self::clean( is_array( $stored ) ? $stored : array() );
 	}
 
@@ -67,7 +69,7 @@ final class Settings {
 		if ( ! $settings['places'] ) {
 			return new \WP_Error( 'anh_weather_places', __( 'Choose at least one place.', 'autonewshost' ) );
 		}
-		update_post_meta( $show_id, self::META, $settings );
+		Link::store( $show_id, self::META, $settings );
 		return $settings;
 	}
 
