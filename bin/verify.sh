@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Prüfbericht für Pull Requests: Lint, Unit-Tests und (falls eingerichtet) WP-Testsuite.
+# Prüfbericht für Pull Requests: Lint und Unit-Tests, die WP-Testsuite nur als Vollprobe.
 # Ausgabe vollständig in den PR unter „Belege“ übernehmen. Endet mit 1, wenn etwas fehlschlägt.
-# WP-Testsuite einrichten: plugin/autonewshost/bin/install-wp-tests.sh, dann WP_TESTS_DIR setzen.
+# Vollprobe (nur vor dem Release, docs/release.md): ANH_VOLLPROBE=1 bin/verify.sh mit WP_TESTS_DIR.
+# Gezielt statt der ganzen Suite: composer test:wp -- --filter <Name> in plugin/autonewshost.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -32,10 +33,14 @@ fi
 
 run "Lint (PHPCS)" composer lint
 run "Unit-Tests" composer test
-if [ -n "${WP_TESTS_DIR:-}" ]; then
+# Die volle WP-Testsuite ist die Vollprobe und läuft nur auf ausdrückliche Anforderung; sonst gezielt
+# mit composer test:wp -- --filter <Name>. Vor dem Release ist sie Pflicht (docs/release.md).
+if [ "${ANH_VOLLPROBE:-0}" != 1 ]; then
+	summary+=("nicht gelaufen  WP-Testsuite (Vollprobe nur mit ANH_VOLLPROBE=1)")
+elif [ -n "${WP_TESTS_DIR:-}" ]; then
 	run "WP-Testsuite" composer test:wp
 else
-	summary+=("nicht gelaufen  WP-Testsuite (WP_TESTS_DIR nicht gesetzt)")
+	summary+=("nicht gelaufen  WP-Testsuite (ANH_VOLLPROBE=1, aber WP_TESTS_DIR nicht gesetzt)")
 fi
 
 dirty=""

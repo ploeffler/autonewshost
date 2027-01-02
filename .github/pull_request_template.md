@@ -16,7 +16,7 @@ Prüfbericht (`bin/verify.sh`):
 <vollständige Ausgabe>
 ```
 Gezielte Tests: <!-- z. B. composer test -- --filter <Name>, mit Ergebnis -->
-Nicht gelaufen / nicht live geprüft: <!-- was, warum, wer prüft von Hand -->
+Nicht gelaufen / nicht live geprüft: <!-- was, warum, wer prüft von Hand; die Vollprobe (WP-Testsuite, docker/dev, Portainer-Stack) läuft nur vor dem Release, nicht je PR -->
 
 ## Doku
 <!-- Betroffene Anleitungen; für das nächste Release vorgemerkt oder „keine“. -->
