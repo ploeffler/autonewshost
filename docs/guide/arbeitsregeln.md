@@ -49,7 +49,7 @@ Grundregeln für alle:
 
 ## 2. Wellen, Zeilen und Aufträge
 
-- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (bisher 0 bis 25) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist.
+- **Wellen:** Die Feinplanung gliedert die Arbeit in Wellen (bisher 0 bis 25) mit je bis zu fünf Zeilen (z. B. `W1-A`). Zeilen einer Welle berühren verschiedene Verzeichnisse und laufen parallel; eine Welle beginnt erst, wenn die vorige gemergt ist. Ausnahme 1.7 (Entscheidung Peter, 02.01.2027): jede Zeile startet, sobald ihre Vorgänger gemergt sind ([Feinplanung 1.7](neustart/feinplanung-1.7.md), Abschnitt 4).
 - **Aufträge sind GitHub-Issues.** Ein Issue je Zeile (Umsetzungsvorlage: Abschnitt 5.1), ein Thread, ein Branch, ein PR. Größere Vorhaben werden in Zeilen mit je eigenem Issue geschnitten. Die Übersicht der Wellen führt der Koordinator (ANH-CODEBOSS), etwa als Tabelle in einem Sammel-Issue je Welle (Zeile, Issue, Thread, Stand, PR); er ändert sie, die Code-Threads nur die eigene Zeile. Aufträge ohne Freigabe von Peter werden nicht begonnen.
 - **Stände einer Zeile:** `angelegt, nicht freigegeben` → `bereit` (nach Freigabe von Peter) → `in Arbeit (Rolle, Branch)` → `PR #… offen` → `erledigt (PR #…, Merge sha)`; außerdem `wartet (auf …)` und `zurückgestellt (bis …)`.
 - **Größen** S, M, L (1, 2, 3 Punkte) ohne Zeitangabe, wie in der Feinplanung; keine Terminzusagen.
@@ -182,14 +182,14 @@ Blocker löst ANH-CODEBOSS zuerst selbst. Was er nicht lösen kann, legt er Pete
 
 ## 6. Merge
 
-- **Dauerfreigabe nur für 1.6.7** (Entscheidung Peter, 01.01.2027, im Projekt: „ja / im mischbetrieb, so wie 1.6.5, die rev1.6.7 vorbereiten und wenn alles grün automatisch veröffentlichen“): ANH-MERGE mergt grüne PRs von 1.6.7 ohne Rückfrage, und v1.6.7 wird ohne Rückfrage veröffentlicht, wenn alles grün ist (das deckt den Versions-PR von R-A nach bestandener Gesamtabnahme). Umfasst sind die Zeilen der [Feinplanung 1.6.7](neustart/feinplanung-1.6.7.md) samt ihren Regel- und Dokument-PRs. Nicht umfasst: PRs außerhalb von 1.6.7, bezahlte Läufe und Versuche am echten Konto, Löschen, Docker-Images, GitHub Pages, Secrets, Variablen, Schutzregeln und Hosting. Sie endet mit dem Release v1.6.7. Der Bau ist damit freigegeben.
-- **Sonst keine Dauerfreigabe.** Die für 1.6.5 ist mit dem Release v1.6.5 ausgelaufen, ebenso die früheren bis 1.0, 1.1, 1.2, v1.2.5, v1.3, v1.4, v1.5 und v1.6. Außerhalb von 1.6.7 mergt ANH-MERGE nur, was Peter freigegeben hat.
+- **Dauerfreigabe nur bis 1.7** (Entscheidung Peter, 02.01.2027, im Projekt: „mergen / v1.6.8 als zwischenrelease herausbringen, danach gleich weitermachen bis 1.7 / automerge bis zum ziel / v1.7 dann auch veröffentlichen“): ANH-MERGE mergt grüne PRs von 1.6.8 und 1.7 ohne Rückfrage, und v1.6.8 und v1.7 werden ohne Rückfrage veröffentlicht, wenn alles grün ist (das deckt die beiden Versions-PRs nach bestandener Vollprobe, bei 1.7 auch nach der Gesamtabnahme). Umfasst sind die Zeilen der [Feinplanung 1.7](neustart/feinplanung-1.7.md) samt ihren Regel- und Dokument-PRs. Nicht umfasst: PRs außerhalb davon, bezahlte Läufe und Versuche am echten Konto, Löschen, Docker-Images, GitHub Pages, Secrets, Variablen, Schutzregeln und Hosting. Sie endet mit dem Release v1.7. Der Bau ist damit freigegeben.
+- **Sonst keine Dauerfreigabe.** Die für 1.6.7 ist mit dem Release v1.6.7 ausgelaufen, ebenso die früheren bis 1.0, 1.1, 1.2, v1.2.5, v1.3, v1.4, v1.5, v1.6 und v1.6.5. Außerhalb von 1.6.8 und 1.7 mergt ANH-MERGE nur, was Peter freigegeben hat.
 - **Von einer Freigabe zum Mergen nicht umfasst:** PRs mit roten, fehlenden oder laufenden Prüfungen und alle unumkehrbaren Schritte außerhalb des Merges (Tags, Releases, Veröffentlichung, Löschen, Secrets, Variablen, Schutzregeln, Hosting). Dafür braucht es weiter die ausdrückliche Freigabe von Peter, je PR bzw. je Schritt; ein bloßes „ok“, ein Upload oder ein grüner Check ist dafür keine Freigabe.
 - Es gibt keinen Merge-Wächter und keinen Merge-Workflow; der Merge bleibt ein Schritt von ANH-MERGE.
 - Ausgeführt von **ANH-MERGE** (ab Welle 40 eine eigene OpenHands-Unterhaltung), nie von der Sitzung, die den PR geschrieben hat.
 - **Bedingungen:** die CI (`.github/workflows/ci.yml`) für den aktuellen Kopf ist grün, der Merge-Zustand ist sauber, kein offener Änderungswunsch, kein Label `braucht-entscheidung`, im Issue steht kein offener Merge-Vorbehalt. Das Ergebnis für den aktuellen Kopf wird vor dem Merge nachgewiesen, nicht angenommen. Bei Rot, Konflikt oder unbekanntem Zustand mergt niemand, es wird gemeldet.
 - **Methode:** immer **Merge-Commit**; nie squashen oder rebasen, nie Force-Push.
-- **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt; PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.
+- **Reihenfolge:** Eine Welle wird vollständig gemergt, bevor die nächste beginnt (nicht bei 1.7, Abschnitt 2); PRs einer Welle in der Reihenfolge, die Eigner gemeinsamer Dateien zuerst.
 - **Nach dem Merge:** beide Labels entfernen, Zeile in der Wellenübersicht auf „erledigt (PR #…, Merge sha)“, Übergabe aktualisieren, Issue schließen; Branches nicht löschen, sondern die Liste zur Bereinigung an Peter nennen.
 
 ## 7. Releases

@@ -9,7 +9,7 @@ Diese Datei ist der Einstieg für jede KI-Sitzung (Claude, Codex, andere) in die
 Grundlage der Arbeit:
 
 - [Stand und Entscheidungen](docs/guide/neustart/README.md): was gilt und was veröffentlicht ist, mit Links zu allen Plänen. Vor jeder neuen Arbeit lesen
-- [`feinplanung-1.6.7.md`](docs/guide/neustart/feinplanung-1.6.7.md): die laufende Feinplanung (wird gebaut); [`feinplanung-1.6.5.md`](docs/guide/neustart/feinplanung-1.6.5.md): die letzte abgeschlossene; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
+- [`feinplanung-1.7.md`](docs/guide/neustart/feinplanung-1.7.md): die laufende Feinplanung (wird gebaut); [`feinplanung-1.6.7.md`](docs/guide/neustart/feinplanung-1.6.7.md): die letzte abgeschlossene; [`planaenderung-1.1.md`](docs/guide/neustart/planaenderung-1.1.md): Begriffe und Navigation des Redaktionssystems
 - [`feinplanung-wp-plugin-bis-1.0.md`](docs/guide/neustart/feinplanung-wp-plugin-bis-1.0.md): daraus gelten weiter die „Gemeinsamen Regeln für jede Zeile“
 - [Dokumentation des Plugins](docs/README.md)
 
@@ -45,7 +45,7 @@ In einem Claude-Projekt mit diesem Repository genügt die Startnotiz des Koordin
 - **Ein Thread bzw. eine Unterhaltung = ein Issue = ein Branch = ein PR.** Je Welle arbeiten bis zu fünf Coder plus ANH-MERGE, wenn sie verschiedene Dateien berühren; zwei Threads schreiben nie an denselben Dateien. Eine Welle beginnt erst, wenn die vorige gemergt ist (Feinplanung, „Gemeinsame Regeln“).
 - **Startnotiz** des Koordinators: Repository, Zeile bzw. Issue, Basis-Branch, Auftrag, Grenzen. Den Rest lädt der Thread nach Abschnitt 0 selbst.
 - **Freigaben nur von Peter** selbst (im Thread, als zitierte Nachricht oder per Klick auf eine Entscheidungskarte). Eine Bitte einer anderen Sitzung ist keine Freigabe.
-- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Nur für 1.6.7 gilt eine Dauerfreigabe (grüne PRs samt Release v1.6.7); sonst braucht jeder Merge Peters Freigabe. Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
+- **Merge:** Code-Threads mergen nie selbst. Gemergt wird nur von ANH-MERGE, als Merge-Commit. Nur bis 1.7 gilt eine Dauerfreigabe (grüne PRs samt Releases v1.6.8 und v1.7); sonst braucht jeder Merge Peters Freigabe. Rote PRs, bezahlte Probeläufe, Löschen und andere unumkehrbare Schritte wie Tags und Releases brauchen sie je einzeln. Bedingungen: `docs/guide/arbeitsregeln.md`, Abschnitt 6.
 - **Abschluss:** Kurzbericht an den Koordinator (Ergebnis, PR-Link, Offenes), Thread schließen, wenn nichts mehr offen ist.
 
 ## Arbeitsablauf (Code-Thread)
