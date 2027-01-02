@@ -10,7 +10,7 @@
  */
 ( function ( wp, api ) {
 	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
-	const { Button, CheckboxControl, RadioControl, TextareaControl, TextControl } = wp.components;
+	const { Button, CheckboxControl, RadioControl, SelectControl, TextareaControl, TextControl } = wp.components;
 	const { __, _n, sprintf } = wp.i18n;
 	const { Failure, Form, Header, List, Loading, Running, Skipped, StylePicker, TelegramTest, Waits, Working, link, go, notify, skipReason, useData } = api;
 
@@ -1936,6 +1936,124 @@ audio.anh-s-media { background: none; }
 	const HAS_START = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'startbilder' );
 	const HAS_CLIPS = window.anhRedaktionSettings.areas.some( ( area ) => area.key === 'clips' );
 
+	/* The cut of one episode: the camera of each section kind, its shortest hold, and the camera a
+	person gives one block. Without an own rule the cut stays the one the script gives the blocks
+	(Studio\Cut), so nothing changes for an episode nobody touched. */
+	function Cut( { id, data, onSaved } ) {
+		const cut = data.cut;
+		const [ draft, setDraft ] = useState( () => ( { rules: cut.own.rules || {}, cameras: cut.own.cameras || {} } ) );
+		const [ busy, setBusy ] = useState( false );
+		const [ error, setError ] = useState( null );
+		const cameras = Object.keys( cut.cameras );
+		const choices = [
+			{ value: '', label: __( 'As the script says', 'autonewshost' ) },
+			...cameras.map( ( camera ) => ( { value: camera, label: cut.cameras[ camera ] } ) ),
+		];
+		const rule = ( kind ) => draft.rules[ kind ] || {};
+		const change = ( kind, value ) => setDraft( ( before ) => ( { ...before, rules: { ...before.rules, [ kind ]: { ...before.rules[ kind ], ...value } } } ) );
+		const give = ( block, camera ) => setDraft( ( before ) => {
+			const next = { ...before.cameras };
+			if ( camera ) {
+				next[ block ] = camera;
+			} else {
+				delete next[ block ];
+			}
+			return { ...before, cameras: next };
+		} );
+		const save = async ( send ) => {
+			if ( busy ) {
+				return;
+			}
+			setBusy( true );
+			setError( null );
+			try {
+				await post( '/folgen/' + id + '/schnitt', { hash: data.hash, ...send } );
+				notify( __( 'The cut is saved.', 'autonewshost' ) );
+				onSaved();
+			} catch ( failure ) {
+				setError( failure );
+			}
+			setBusy( false );
+		};
+		const name = ( block ) => {
+			const segment = data.script.segments[ block.block ] || {};
+			const what = roles[ block.role ] || segments[ segment.type ] || segment.type;
+			/* translators: 1: number of the block, 2: what the block is. */
+			return sprintf( __( 'Block %1$d: %2$s', 'autonewshost' ), block.block + 1, what );
+		};
+		const used = cut.list.filter( ( entry ) => cut.blocks.some( ( block ) => block.role === entry.kind ) );
+
+		return el(
+			'div',
+			{ className: 'anh-s-body' },
+			error && el( Failure, { error } ),
+			el( 'p', { className: 'anh-s-soft' }, __( 'Every block shows a camera of the studio. Without an own rule the cut stays as the script says: each block shows its scene, and an establishing shot stands over its beginning. The renderer cuts from one picture to the next; it makes no other transition.', 'autonewshost' ) ),
+			cameras.length === 0 && el( 'p', { className: 'anh-r-note', role: 'status' }, __( 'This studio has no camera yet. Make the pictures of its scenes first; until then the cut stays as the script says.', 'autonewshost' ) ),
+			used.length > 0 && el( 'h3', null, __( 'Rules for section kinds', 'autonewshost' ) ),
+			used.length > 0 && el(
+				'ul',
+				{ className: 'anh-s-checks' },
+				used.map( ( entry ) => el(
+					'li',
+					{ key: entry.kind },
+					el( 'strong', null, entry.label ),
+					el( SelectControl, {
+						label: __( 'Camera', 'autonewshost' ),
+						value: rule( entry.kind ).shot || entry.shot,
+						options: choices,
+						onChange: ( value ) => change( entry.kind, { shot: value } ),
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} ),
+					el( TextControl, {
+						type: 'number',
+						label: __( 'Shortest hold in seconds', 'autonewshost' ),
+						min: entry.min,
+						max: cut.limits.longest,
+						step: 'any',
+						value: rule( entry.kind ).min === undefined ? String( entry.min ) : String( rule( entry.kind ).min ),
+						onChange: ( value ) => change( entry.kind, { min: value } ),
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} ),
+					el( 'span', { className: 'anh-s-soft' }, sprintf(
+						/* translators: 1: camera, 2: seconds. */
+						__( 'The standard is %1$s with at least %2$s seconds. A rule may only make the hold longer.', 'autonewshost' ),
+						entry.shot_label,
+						String( entry.min )
+					) )
+				) )
+			),
+			el( 'h3', null, __( 'Camera of each block', 'autonewshost' ) ),
+			el(
+				'ol',
+				{ className: 'anh-s-list' },
+				cut.blocks.map( ( block ) => el(
+					'li',
+					{ key: block.block },
+					name( block ),
+					( cut.labels[ block.automatic ] || block.automatic ) + ( block.insert ? ' · + ' + ( cut.labels[ block.insert ] || block.insert ) : '' ),
+					el( SelectControl, {
+						label: __( 'Camera', 'autonewshost' ),
+						hideLabelFromVision: true,
+						value: draft.cameras[ block.block ] || '',
+						options: choices,
+						onChange: ( value ) => give( block.block, value ),
+						__nextHasNoMarginBottom: true,
+						__next40pxDefaultSize: true,
+					} )
+				) )
+			),
+			el(
+				'div',
+				{ className: 'anh-r-actions' },
+				el( Button, { variant: 'primary', isBusy: busy, 'aria-disabled': busy, onClick: () => save( { rules: draft.rules, cameras: draft.cameras } ) }, __( 'Save the cut', 'autonewshost' ) ),
+				el( Button, { variant: 'tertiary', isBusy: busy, onClick: () => save( { rules: {}, cameras: {} } ) }, __( 'Back to the standard cut', 'autonewshost' ) )
+			),
+			el( 'p', { className: 'anh-s-soft' }, __( 'The cut counts for the next video of this episode. A video that is already there is not made again.', 'autonewshost' ) )
+		);
+	}
+
 	function Episode( { id } ) {
 		const episode = useData( REST + '/folgen/' + id );
 		const reels = useData( REST + '/folgen/' + id + '/reels' );
@@ -2063,6 +2181,15 @@ audio.anh-s-media { background: none; }
 			data.media &&
 				el( data.media.mime.startsWith( 'audio/' ) ? 'audio' : 'video', { className: 'anh-s-media', src: data.media.url, controls: true, preload: 'metadata', 'aria-label': __( 'Episode', 'autonewshost' ) } ),
 			data.eilmeldung && el( Took, { times: data.eilmeldung.times } ),
+			data.cut && data.cut.can &&
+				el(
+					Part,
+					{
+						title: __( 'Cut', 'autonewshost' ),
+						state: data.cut.own && ( Object.keys( data.cut.own.rules || {} ).length || Object.keys( data.cut.own.cameras || {} ).length ) ? __( 'with own rules', 'autonewshost' ) : __( 'as the script says', 'autonewshost' ),
+					},
+					el( Cut, { key: data.hash, id, data, onSaved: refresh } )
+				),
 			data.rules.length > 0 &&
 				el(
 					Part,
