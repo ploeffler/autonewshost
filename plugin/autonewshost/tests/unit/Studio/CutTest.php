@@ -260,6 +260,73 @@ final class CutTest extends TestCase {
 		$this->assertSame( 'screen', Cut::apply( $job )['segments'][0]['scene'] );
 	}
 
+	public function test_a_rule_carries_its_hold_into_the_job(): void {
+		Functions\when( 'get_post_meta' )->justReturn(
+			array(
+				'rules'   => array( 'known' => array( 'shot' => 'total', 'min' => 6 ) ),
+				'cameras' => array(),
+			)
+		);
+		$job = array(
+			'show_id'    => 4,
+			'episode_id' => 9,
+			'segments'   => array(
+				array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ),
+				array( 'type' => 'story', 'role' => '', 'scene' => 'desk' ),
+				array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ),
+			),
+			'studio'     => array(
+				'logo_mode' => 'plugin',
+				'scenes'    => array( 'total' => array( 'attachment_id' => 5 ) ),
+			),
+		);
+		$cut = Cut::apply( $job );
+		// The renderer keeps the picture of these blocks for six seconds instead of the standard hold.
+		$this->assertSame( 6.0, $cut['segments'][0]['hold'] );
+		$this->assertSame( 6.0, $cut['segments'][2]['hold'] );
+		$this->assertArrayNotHasKey( 'hold', $cut['segments'][1] );
+	}
+
+	public function test_a_rule_without_a_longer_hold_leaves_the_pictures_as_they_are(): void {
+		Functions\when( 'get_post_meta' )->justReturn(
+			array( 'rules' => array( 'known' => array( 'shot' => 'total', 'min' => Cut::INSERT ) ) )
+		);
+		$job = array(
+			'show_id'    => 4,
+			'episode_id' => 9,
+			'segments'   => array( array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ) ),
+			'studio'     => array(
+				'logo_mode' => 'plugin',
+				'scenes'    => array( 'total' => array( 'attachment_id' => 5 ) ),
+			),
+		);
+		$this->assertArrayNotHasKey( 'hold', Cut::apply( $job )['segments'][0] );
+	}
+
+	public function test_the_hold_of_a_rule_stands_where_a_person_gave_the_block_a_camera(): void {
+		Functions\when( 'get_post_meta' )->justReturn(
+			array(
+				'rules'   => array( 'known' => array( 'shot' => 'total', 'min' => 7 ) ),
+				'cameras' => array( 0 => 'close' ),
+			)
+		);
+		$job = array(
+			'show_id'    => 4,
+			'episode_id' => 9,
+			'segments'   => array( array( 'type' => 'story', 'role' => 'known', 'scene' => 'screen' ) ),
+			'studio'     => array(
+				'logo_mode' => 'plugin',
+				'scenes'    => array(
+					'total' => array( 'attachment_id' => 5 ),
+					'close' => array( 'attachment_id' => 6 ),
+				),
+			),
+		);
+		$cut = Cut::apply( $job );
+		$this->assertSame( 'close', $cut['segments'][0]['scene'] );
+		$this->assertSame( 7.0, $cut['segments'][0]['hold'] );
+	}
+
 	public function test_the_cameras_of_a_studio_are_the_scenes_it_has_a_picture_for(): void {
 		Functions\when( 'get_post_meta' )->justReturn( array() );
 		Functions\when( 'get_post' )->justReturn( null );

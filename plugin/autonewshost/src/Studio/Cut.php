@@ -20,6 +20,9 @@ defined( 'ABSPATH' ) || exit;
  * renderers hold it for INSERT seconds). A rule per section kind may name another camera and a longer
  * hold; a person may also give one block of one episode its own camera (the manual assignment).
  *
+ * A longer hold reaches the picture: the rule travels as `segments[].hold` in job.json, and the renderer
+ * keeps the picture of that block at least that long (the sound of the block pauses at its end).
+ *
  * What the renderer of this version really does is the hard cut: a shot changes from one picture to
  * the next. A dissolve is therefore not offered, and a rule that asks for one is refused instead of
  * being promised and not delivered (issue #92).
@@ -240,11 +243,13 @@ final class Cut {
 	}
 
 	/**
-	 * The same job with the cut of its episode: the camera a person gave a block, and the rules.
+	 * The same job with the cut of its episode: the camera a person gave a block, the rules, and the hold
+	 * a rule asks for. Every segment carries its hold as `hold`, in seconds, so that the renderer keeps the
+	 * picture of that block at least that long.
 	 *
 	 * Nothing happens without an own rule or a manual camera, so every job that was made before
-	 * this exists renders as it did. The values travel in job.json as `studio.cut`, so that a
-	 * renderer that keeps a shot longer can read them without asking the episode again.
+	 * this exists renders as it did. The values travel in job.json as `studio.cut` and `segments[].hold`,
+	 * so that a renderer that keeps a shot longer can read them without asking the episode again.
 	 *
 	 * @param array<string,mixed> $job job.json.
 	 * @return array<string,mixed>
@@ -264,11 +269,16 @@ final class Cut {
 		$cameras = array_flip( self::known( array_keys( (array) ( $studio['scenes'] ?? array() ) ) ) );
 		$manual  = array_filter( $own['cameras'], static fn( string $scene ): bool => isset( $cameras[ $scene ] ) );
 		$blocks  = self::blocks( array_map( static fn( $segment ): array => is_array( $segment ) ? $segment : array(), $segments ), $own['rules'], $manual );
+		$rules   = self::rules( $own['rules'] );
 		foreach ( $blocks as $index => $block ) {
-			if ( 'standard' === $block['by'] ) {
-				continue;
+			if ( 'standard' !== $block['by'] ) {
+				$segments[ $index ]['scene'] = $block['camera'];
 			}
-			$segments[ $index ]['scene'] = $block['camera'];
+			// The hold belongs to the section kind, so it also stands where a person gave the block a camera.
+			$kind = (string) $block['kind'];
+			if ( '' !== $kind && ! empty( $rules[ $kind ]['own'] ) && (float) $block['min'] > self::INSERT ) {
+				$segments[ $index ]['hold'] = (float) $block['min'];
+			}
 		}
 		$job['segments'] = $segments;
 		$job['studio']   = $studio + array(
