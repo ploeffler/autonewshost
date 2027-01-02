@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The national service for places in Austria, which is the only one of the two that gives gusts.
- * Its answer is a GeoJSON with one row of values per parameter and a list of times, foreign input
- * that is read strictly.
+ * Its answer is a GeoJSON: the list of times on the top level, next to the features, and one row of
+ * values per parameter under the first feature. Foreign input, read strictly.
  *
  * The service calls its forecast an advance version that may change (issue #594), so a place it does
  * not answer for falls back to MET Norway, without gusts.
@@ -31,9 +31,10 @@ final class Geosphere {
 	public const ENDPOINT = 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nwp-v2-1h-1km';
 
 	/**
-	 * The values the report needs: temperature, wind, gusts, rain, clouds.
+	 * The values the report needs: temperature, wind, gusts, rain, clouds. The service names the
+	 * rain of the last interval tp, in kg m-2, which is the same as millimetres.
 	 */
-	public const PARAMETERS = '2t,10u,10v,10fg,rr,tcc';
+	public const PARAMETERS = '2t,10u,10v,10fg,tp,tcc';
 
 	/**
 	 * How many hours of the answer are kept: three days are enough for the board.
@@ -106,8 +107,8 @@ final class Geosphere {
 	 */
 	public static function read( array $place, string $body, int $now ) {
 		$data    = json_decode( $body, true );
+		$times   = is_array( $data ) ? ( $data['timestamps'] ?? null ) : null;
 		$feature = is_array( $data ) ? ( $data['features'][0]['properties'] ?? null ) : null;
-		$times   = is_array( $feature ) ? ( $feature['timestamps'] ?? null ) : null;
 		$values  = is_array( $feature ) ? ( $feature['parameters'] ?? null ) : null;
 		if ( ! is_array( $times ) || ! is_array( $values ) ) {
 			return new \WP_Error( 'anh_weather_answer', __( 'The weather service did not answer with hours.', 'autonewshost' ) );
@@ -121,7 +122,7 @@ final class Geosphere {
 		$gusts  = self::row( $values, '10fg' );
 		$u      = self::row( $values, '10u' );
 		$v      = self::row( $values, '10v' );
-		$rain   = self::row( $values, 'rr' );
+		$rain   = self::row( $values, 'tp' );
 		$cloud  = self::row( $values, 'tcc' );
 		$hours  = array();
 		foreach ( $temps as $number => $temp ) {
@@ -151,7 +152,7 @@ final class Geosphere {
 		if ( count( $hours ) < self::MIN_HOURS ) {
 			return new \WP_Error( 'anh_weather_answer', __( 'The weather service did not answer with enough hours.', 'autonewshost' ) );
 		}
-		$created = strtotime( (string) ( $feature['reference_time'] ?? '' ) );
+		$created = strtotime( (string) ( $data['reference_time'] ?? $feature['reference_time'] ?? '' ) );
 		return new Forecast(
 			array(
 				'id'   => (string) ( $place['id'] ?? '' ),

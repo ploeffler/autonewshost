@@ -315,50 +315,69 @@ final class WeatherTest extends TestCase {
 	}
 
 	/**
-	 * The Austrian service answers with a GeoJSON. Its shape follows the documentation of the service;
-	 * the service could not be reached from the sandbox on 1 January 2027, so these values are made up.
+	 * The Austrian service answers with a GeoJSON. Its shape follows the service as the Codeboss read
+	 * it on 1 January 2027 (the metadata of nwp-v2-1h-1km and a real answer of a sister model): the
+	 * times stand on the top level next to the features, the values under
+	 * features[0].properties.parameters.<name>.data, and the rain of the last interval is tp in
+	 * kg m-2, which is the same as millimetres. The values themselves are made up.
 	 */
 	public function test_the_austrian_answer_is_read_with_gusts(): void {
 		$times = array( '2027-01-01T12:00:00+00:00', '2027-01-01T13:00:00+00:00', '2027-01-01T14:00:00+00:00', '2027-01-01T15:00:00+00:00', '2027-01-01T16:00:00+00:00', '2027-01-01T17:00:00+00:00' );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- Tests run without WordPress.
-		$body     = (string) json_encode(
+		$body = (string) json_encode(
 			array(
-				'features' => array(
+				'reference_time' => '2027-01-01T10:00:00+00:00',
+				'media_type'     => 'application/geo+json',
+				'type'           => 'FeatureCollection',
+				'version'        => '1.0',
+				'timestamps'     => $times,
+				'features'       => array(
 					array(
+						'type'       => 'Feature',
 						'properties' => array(
-							'reference_time' => '2027-01-01T10:00:00+00:00',
-							'timestamps'     => $times,
-							'parameters'     => array(
+							'parameters' => array(
 								'2t'   => array(
+									'name' => 't',
 									'unit' => '°C',
 									'data' => array( 5.4, 5.6, 6.0, 6.2, 5.9, 5.1 ),
 								),
 								'10u'  => array(
+									'name' => 'u',
 									'unit' => 'm/s',
 									'data' => array( 3.0, 3.0, 3.0, 3.0, 3.0, 3.0 ),
 								),
 								'10v'  => array(
+									'name' => 'v',
 									'unit' => 'm/s',
 									'data' => array( 4.0, 4.0, 4.0, 4.0, 4.0, 4.0 ),
 								),
 								'10fg' => array(
+									'name' => 'fg',
 									'unit' => 'm/s',
 									'data' => array( 19.7, 19.7, 18.0, 18.0, 17.0, 16.0 ),
 								),
-								'rr'   => array(
-									'unit' => 'mm',
+								'tp'   => array(
+									'name' => 'tp',
+									'unit' => 'kg m-2',
 									'data' => array( 0.0, 0.4, 0.0, 0.0, 0.0, 0.0 ),
 								),
 								'tcc'  => array(
+									'name' => 'tcc',
 									'unit' => '%',
 									'data' => array( 90.0, 90.0, 40.0, 10.0, 10.0, 20.0 ),
 								),
 							),
 						),
+						'geometry'   => array(
+							'type'        => 'Point',
+							'coordinates' => array( 16.3738, 48.2082 ),
+						),
 					),
 				),
+				'datapoints'     => 6,
 			)
 		);
+
 		$forecast = \Autonewshost\Weather\Geosphere::read( self::PLACE, $body, (int) strtotime( '2027-01-01T11:00:00Z' ) );
 		$this->assertInstanceOf( Forecast::class, $forecast );
 		$this->assertSame( \Autonewshost\Weather\Geosphere::NAME, $forecast->service );
