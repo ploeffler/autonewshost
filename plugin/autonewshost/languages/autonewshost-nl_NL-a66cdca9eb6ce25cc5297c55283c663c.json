@@ -1,1 +1,57 @@
-{"translation-revision-date":"2027-01-02T09:47:29+00:00","generator":"WP-CLI\/3.0.1","source":"assets\/redaktion\/app.js","domain":"messages","locale_data":{"messages":{"":{"domain":"messages","lang":"nl_NL","plural-forms":"nplurals=2; plural=(n != 1);"},"Newsroom":["Redactie"],"Log out":[""],"This area could not be shown.":[""],"Areas":[""],"Install as an app":["Als app installeren"],"To install: tap \u201cShare\u201d and then \u201cAdd to Home Screen\u201d.":["Installeren: tik op \"Deel\" en dan op \"Zet op beginscherm\"."],"To install: choose \u201cInstall app\u201d or \u201cAdd to Home Screen\u201d in the browser menu.":["Installeren: kies \"App installeren\" of \"Zet op beginscherm\" in het browsermenu."],"Installing as an app needs a trusted HTTPS address.":["Installeren als app heeft een vertrouwd HTTPS-adres nodig."],"Guide":["Gids"],"View website":[""],"WordPress admin":[""],"Change password":[""],"This area has no content yet.":[""],"You are not assigned to a newsroom yet. Ask an administrator to assign you.":[""]}}}
+{
+    "translation-revision-date": "2027-01-02T09:47:29+00:00",
+    "generator": "WP-CLI\/3.0.1",
+    "source": "assets\/redaktion\/app.js",
+    "domain": "messages",
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "nl_NL",
+                "plural-forms": "nplurals=2; plural=(n != 1);"
+            },
+            "Newsroom": [
+                "Redactie"
+            ],
+            "Log out": [
+                ""
+            ],
+            "This area could not be shown.": [
+                ""
+            ],
+            "Areas": [
+                ""
+            ],
+            "Install as an app": [
+                "Als app installeren"
+            ],
+            "To install: tap \u201cShare\u201d and then \u201cAdd to Home Screen\u201d.": [
+                "Installeren: tik op \"Deel\" en dan op \"Zet op beginscherm\"."
+            ],
+            "To install: choose \u201cInstall app\u201d or \u201cAdd to Home Screen\u201d in the browser menu.": [
+                "Installeren: kies \"App installeren\" of \"Zet op beginscherm\" in het browsermenu."
+            ],
+            "Installing as an app needs a trusted HTTPS address.": [
+                "Installeren als app heeft een vertrouwd HTTPS-adres nodig."
+            ],
+            "Guide": [
+                "Gids"
+            ],
+            "View website": [
+                ""
+            ],
+            "WordPress admin": [
+                ""
+            ],
+            "Change password": [
+                ""
+            ],
+            "This area has no content yet.": [
+                ""
+            ],
+            "You are not assigned to a newsroom yet. Ask an administrator to assign you.": [
+                ""
+            ]
+        }
+    }
+}
