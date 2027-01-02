@@ -4,7 +4,7 @@ Tags: news, fact check, ai, aggregator
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.6.5
+Stable tag: 1.6.7
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -50,7 +50,7 @@ The collecting and checking came from the plugin Cross-Source Fact Check. That p
 
 The interface is in English and German; 22 more languages follow, machine translated, with the whole news part, its new texts and every text new since 1.5. Full documentation (German) is in the folder `docs/` of the repository: https://github.com/ploeffler/autonewshost/tree/main/docs
 
-What is translated, and what is not: German is complete in all three files (6,340 texts). Each of the 22 machine translated languages has 2,389 of 6,340: the whole news part and every text of the news part new in 1.6.7. The remaining 3,951 texts still appear in English there and fall back to English, among them all 638 texts that came in since 1.6.5 (setup, newsroom workspace, shows, costs) - 14,036 entries over the 22 languages. That gap is named here on purpose: nothing is claimed that is not in the files.
+What is translated, and what is not: German is complete in all three files (6,340 texts). Each of the 22 machine translated languages has 3,015 of 6,340: the whole news part, all 638 texts that came in since 1.6.5, and the 14 texts of the news part new in 1.6.7. The remaining 3,325 texts still appear in English there and fall back to English (setup, newsroom workspace, shows, costs) - 73,150 entries over the 22 languages. That gap is named here on purpose: nothing is claimed that is not in the files.
 
 == External services ==
 
@@ -153,7 +153,7 @@ Nothing, unless "Remove data when uninstalling the plugin" is on. It then remove
 * Lamps per claim instead of "one single source" in the list of reports: each claim says how many sources carry it and which ones are missing.
 * The sandbox at Anthropic and OpenAI can be initialised, built anew, removed and tried out from the settings page, with what each step costs.
 * The studio page and the preview take their buttons from `wp.components`, so they look and behave like the rest of the editorial system.
-* Translations: the template (`.pot`) is rebuilt and holds 6,340 entries; comparing the `msgid` with the state of 1.6.5 leaves 638 texts new since 1.6.5. German is complete in `de_DE`, `de_AT` and `de_DE_formal` (6,340 each). Each of the 22 machine translated languages has 2,389 of 6,340: the whole news part including its 14 texts new in 1.6.7. The remaining 3,951 texts still appear in English there, among them the 638 texts new since 1.6.5. The `.mo` files are built with GNU `msgfmt` and the JSON files are renewed, so every text in a `.po` is in the `.mo` too.
+* Translations: the template (`.pot`) is rebuilt and holds 6,340 entries; comparing the `msgid` with the state of 1.6.5 leaves 638 texts new since 1.6.5 (two of them with plural forms). German is complete in `de_DE`, `de_AT` and `de_DE_formal` (6,340 each). Each of the 22 machine translated languages has 3,015 of 6,340: the whole news part including its 14 texts new in 1.6.7, and all 638 texts new since 1.6.5. The remaining 3,325 texts still appear in English there. The `.mo` files are built with GNU `msgfmt` and the JSON files are renewed, so every text in a `.po` is in the `.mo` too.
 * Documentation up to date: this readme, the REST interface with every route of the specialist editors, partners, weather report, saying of the day and "on this day", the privacy page with the weather services, Wikipedia, the table of partner decisions and the time a change of the OpenHands model needs, the two new pages `docs/spezialredakteur.md` and `docs/partner.md`, and the acceptance for 1.6.7 in `docs/abnahme-1.6.7.md`.
 * Not yet checked against the real services: the weather report with a live call of MET Norway and GeoSphere, the day article of Wikipedia with a real release, sayings with a real source, partners with a real AI for a text worked in, start pictures per episode with paid fal pictures, the room plan and the camera cut in a real video, and the model of OpenHands at a live connection. Those hand checks follow after Peter's release, and they are listed in `docs/abnahme-1.6.7.md`.
 

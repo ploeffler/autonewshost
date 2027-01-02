@@ -7,7 +7,7 @@ Stand 01.01.2027, `main` mit allen Zeilen der Wellen 44 bis 50 (`origin/main` na
 Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 und den Abhängigkeiten aus `composer install`.
 
 - **Prüfbericht:** `bin/verify.sh` (Lint, Unit-Tests), vollständige Ausgabe im PR. `composer` fehlt in der Prüfumgebung dieses Threads, deshalb wurden dieselben Befehle einzeln gefahren: `vendor/bin/phpcs` (Lint) und `vendor/bin/phpunit` sowie `vendor/bin/phpunit -c phpunit.newsdesk.xml.dist` (Unit-Tests). Die WP-Testsuite läuft nur als Vollprobe vor dem Release und nicht lokal; die CI fährt sie am PR.
-- **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt. `msgfmt` zählt 6.340 Einträge; der Vergleich der `msgid` gegen den Stand von 1.6.5 ergibt 5.697 alte und 6.328 neue Texte, also **638 Texte, die seit 1.6.5 dazugekommen sind** (zwei davon mit Pluralformen; die Differenz zu 6.340 sind Einträge mit Kontext und Pluralformen). Alle 25 `.po` mit `wp i18n update-po` nachgezogen. Deutsch vollständig in `de_DE`, `de_AT` und `de_DE_formal` (je 6.340 von 6.340). Die 22 maschinellen Sprachen hatten je 2.389 von 6.340. Übersetzt sind dort der ganze Nachrichtenteil samt der 14 Texte, die in 1.6.7 neu sind (Modellwahl bei OpenHands, Bilddienst je Redaktion). **`nl_NL` ist vollständig**: alle 638 seit 1.6.5 neuen Texte sind übersetzt, 3.015 von 6.340, 3.325 offen. Die übrigen **21 Sprachen haben die 638 neuen Texte noch nicht** und stehen bei 2.389 von 6.340 (3.951 offen); das sind 13.398 offene Einträge. Ein früherer Stand dieses Dokuments behauptete, die neuen Texte außerhalb des Nachrichtenteils seien übersetzt; das war falsch. Übersetzt wurde selbst, ohne bezahlten Dienst. Jede Sprache einzeln mit `msgfmt -c` geprüft, die Zahlen stehen unten und im PR.
+- **Übersetzungen:** `.pot` neu aus dem Quelltext erzeugt. `msgfmt` zählt 6.340 Einträge; der Vergleich der `msgid` gegen den Stand von 1.6.5 ergibt 5.697 alte und 6.328 neue Texte, also **638 Texte, die seit 1.6.5 dazugekommen sind** (zwei davon mit Pluralformen; die Differenz zu 6.340 sind Einträge mit Kontext und Pluralformen). Alle 25 `.po` mit `wp i18n update-po` nachgezogen. Deutsch vollständig in `de_DE`, `de_AT` und `de_DE_formal` (je 6.340 von 6.340). **Alle 22 maschinellen Sprachen sind bei den neuen Texten vollständig:** alle 638 seit 1.6.5 neuen Texte sind übersetzt, je 3.015 von 6.340, 3.325 offen (Zeilen #660, #661 und #662). Übersetzt sind dort außerdem der ganze Nachrichtenteil samt der 14 Texte, die in 1.6.7 neu sind (Modellwahl bei OpenHands, Bilddienst je Redaktion). Offen bleiben je Sprache 3.325 Texte außerhalb des Nachrichtenteils, die dort schon vor 1.6.5 englisch standen; über die 22 Sprachen sind das 73.150 Einträge. Ein früherer Stand dieses Dokuments behauptete, die neuen Texte außerhalb des Nachrichtenteils seien übersetzt; das war falsch, und ein Zwischenstand nannte nur `nl_NL` vollständig. Übersetzt wurde selbst, ohne bezahlten Dienst. Jede Sprache einzeln mit `msgfmt -c` geprüft, die Zahlen stehen unten und im PR.
 - **`.mo` und JSON:** alle 25 `.mo` mit GNU `msgfmt` über `bin/make-mo.sh` gebaut, alle 1.000 JSON-Dateien mit `wp i18n make-json` neu erzeugt.
 - **Doku gegen den Code:** `docs/rest.md` wurde gegen die in `src/Rest/`, `src/Partner/`, `src/Special/`, `src/Weather/`, `src/Saying/` und `src/OnThisDay/` angemeldeten Wege abgeglichen; dabei kamen 29 Wege dazu, die dort fehlten. `readme.txt`, `docs/datenschutz.md` und `docs/README.md` wurden gegen die Zeilen der Wellen 44 bis 50 gezogen, `docs/spezialredakteur.md` und `docs/partner.md` sind neu.
 
@@ -23,10 +23,10 @@ Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 
 | `TranslationTest` | vorher rot: in allen 22 maschinellen Sprachen fehlten 14 Texte des Nachrichtenteils, die in 1.6.7 neu sind. Nach dem Übersetzen grün: 32 Tests, 496 Zusicherungen |
 | `ImageDriversTest` | Fehler `Call to undefined function imagecreatetruecolor()`: die Prüfumgebung dieses Threads hat kein GD. Der Test selbst ist unverändert; in der CI mit GD läuft er |
 | WP-Testsuite | hier nicht gelaufen (Vollprobe nur mit `ANH_VOLLPROBE=1`); die CI fährt sie am PR |
-| Übersetzungen | Deutsch 6.340 von 6.340 in allen drei Dateien; `nl_NL` 3.015 von 6.340 (alle 638 seit 1.6.5 neuen Texte), die übrigen 21 maschinellen Sprachen 2.389 von 6.340 (Tabelle unten) |
+| Übersetzungen | Deutsch 6.340 von 6.340 in allen drei Dateien; alle 22 maschinellen Sprachen 3.015 von 6.340 (3.325 offen), alle 638 seit 1.6.5 neuen Texte übersetzt (Tabelle unten) |
 | `.mo` und JSON | alle 25 `.mo` mit `msgfmt` gebaut, jede enthält alle Texte ihrer `.po`; 1.000 JSON-Dateien neu erzeugt |
 | `docs/rest.md` | 29 fehlende Wege eingetragen: `/partner` samt `/quellen`, `/{id}`, `/{id}/quellen`, `/eingang`, `/eingang/{id}`; `/spezialredakteure` samt `/logiken` und `/{id}`; `/wetter/{id}` samt `/vorschau`; `/sprueche/{id}` samt `/vorrat`, `/import` und `/sammlung/{id}`; `/heute-vor/{id}` samt `/vorrat`, `/tag` und `/ereignis/{id}`; `/sendungen/{id}/medien` und `/sendungen/{id}/modelle`. Dazu fünf neue Abschnitte unter „Felder je Bereich“ |
-| `readme.txt` | Änderungsliste `= 1.6.7 =` eingetragen, ohne die Versionsnummer anzuheben (`Stable tag` bleibt 1.6.5); die Lücke bei den maschinellen Sprachen ist mit den neuen Zahlen benannt; MET Norway, GeoSphere Austria und Wikipedia stehen bei den externen Diensten |
+| `readme.txt` | Änderungsliste `= 1.6.7 =` eingetragen, ohne die Versionsnummer anzuheben (`Stable tag` stand damals auf 1.6.5; die Nummer hebt R-A auf 1.6.7); die Lücke bei den maschinellen Sprachen ist mit den neuen Zahlen benannt; MET Norway, GeoSphere Austria und Wikipedia stehen bei den externen Diensten |
 | `docs/datenschutz.md` | Wetterdienste und Wikipedia als neue Dienste; Partnerentscheidungen in `anh_partner_items`, Spezialredakteure und der Vorrat der drei Sendungstypen als gespeicherte Daten; Startbilder je Folge und der Modellwechsel bei OpenHands als Übertragung bzw. Wartezeit |
 | `docs/spezialredakteur.md`, `docs/partner.md` | neu: die beiden Rollen, die in 1.6.7 dazukamen, mit Rechten, Wegen und Verhalten |
 
@@ -39,29 +39,30 @@ Geprüft wurde der Stand, der in diesem PR liegt, auf einem Rechner mit PHP 8.4 
 | de_DE | 6.340 | 0 |
 | de_AT | 6.340 | 0 |
 | de_DE_formal | 6.340 | 0 |
-| bg_BG | 2.389 | 3.951 |
-| cs_CZ | 2.389 | 3.951 |
-| da_DK | 2.389 | 3.951 |
-| el | 2.389 | 3.951 |
-| es_ES | 2.389 | 3.951 |
-| et | 2.389 | 3.951 |
-| fi | 2.389 | 3.951 |
-| fr_FR | 2.389 | 3.951 |
-| ga_IE | 2.389 | 3.951 |
-| hr | 2.389 | 3.951 |
-| hu_HU | 2.389 | 3.951 |
-| it_IT | 2.389 | 3.951 |
-| lt_LT | 2.389 | 3.951 |
-| lv | 2.389 | 3.951 |
-| mt_MT | 2.389 | 3.951 |
+| bg_BG | 3.015 | 3.325 |
+| cs_CZ | 3.015 | 3.325 |
+| da_DK | 3.015 | 3.325 |
+| el | 3.015 | 3.325 |
+| es_ES | 3.015 | 3.325 |
+| et | 3.015 | 3.325 |
+| fi | 3.015 | 3.325 |
+| fr_FR | 3.015 | 3.325 |
+| ga_IE | 3.015 | 3.325 |
+| hr | 3.015 | 3.325 |
+| hu_HU | 3.015 | 3.325 |
+| it_IT | 3.015 | 3.325 |
+| lt_LT | 3.015 | 3.325 |
+| lv | 3.015 | 3.325 |
+| mt_MT | 3.015 | 3.325 |
 | nl_NL | 3.015 | 3.325 |
-| pt_PT | 2.389 | 3.951 |
-| ro_RO | 2.389 | 3.951 |
-| sk_SK | 2.389 | 3.951 |
-| sl_SI | 2.389 | 3.951 |
-| sv_SE | 2.389 | 3.951 |
+| pl_PL | 3.015 | 3.325 |
+| pt_PT | 3.015 | 3.325 |
+| ro_RO | 3.015 | 3.325 |
+| sk_SK | 3.015 | 3.325 |
+| sl_SI | 3.015 | 3.325 |
+| sv_SE | 3.015 | 3.325 |
 
-Die 14 Texte, die in den 22 maschinellen Sprachen fehlten und hier ergänzt wurden: „This show does not exist.“, „This newsroom does not exist.“, „This server does not show its models (HTTP %d). …“, „The account named no models of OpenHands.“, „OpenHands did not start the conversation with the model %s.“, „As the website“, „The service chosen under „Connections“ makes the pictures.“, „No image service“, „No picture is ordered; the message appears without one.“, „Ready.“, „This image service does not exist.“, „Only an administrator may switch on an image service for a newsroom.“, „This newsroom orders no picture: its image service is set to „none“.“ und „The image service of this newsroom does not exist any more. Choose one under Connections.“
+Nach den Zeilen #660 (fr_FR, ga_IE, hr, hu_HU, it_IT, lt_LT, lv), #661 (die übrigen maschinellen Sprachen) und #662 (`pt_PT`) sind in allen 22 maschinellen Sprachen alle 638 seit 1.6.5 neuen Texte übersetzt; die 14 Texte des Nachrichtenteils, die in 1.6.7 dazukamen, waren schon vorher dort. Offen sind je Sprache 3.325 Texte außerhalb des Nachrichtenteils, die englisch bleiben und auf Englisch zurückfallen.
 
 ## Was in 1.6.7 dazukam
 
@@ -133,7 +134,7 @@ Wo Kosten entstehen können, vorher die Tagesgrenze eintragen und die Datenbank 
 
 ## Bekannte Grenzen
 
-- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst. Sie decken den Nachrichtenteil samt seiner 14 neuen Texte ab. `nl_NL` deckt zusätzlich alle 638 seit 1.6.5 neuen Texte ab (3.015 von 6.340). In den übrigen 21 Sprachen stehen die 3.951 offenen Texte englisch und fallen auf Englisch zurück, darunter **alle 638 Texte, die seit 1.6.5 dazugekommen sind** (Einrichtung, Redaktionsoberfläche, Sendungen, Kosten); das sind 13.398 offene Einträge. Die Zahl steht so in `readme.txt`. Übersetzt wurde selbst, ohne bezahlten Dienst.
+- **Maschinelle Übersetzungen:** die 22 Sprachen außer Deutsch sind maschinell übersetzt und nicht von Muttersprachlern geprüft; die Sprachdateien sagen das selbst. Sie decken den Nachrichtenteil samt seiner 14 neuen Texte ab und – seit #660, #661 und #662 – **alle 638 Texte, die seit 1.6.5 dazugekommen sind**; je Sprache stehen 3.015 von 6.340, 3.325 offen. Die 3.325 offenen Texte außerhalb des Nachrichtenteils (Einrichtung, Redaktionsoberfläche, Sendungen, Kosten) stehen englisch und fallen auf Englisch zurück, über die 22 Sprachen 73.150 Einträge. Die Zahl steht so in `readme.txt`. Übersetzt wurde selbst, ohne bezahlten Dienst.
 - **`.pot` neu erzeugt:** dadurch ändern sich alle `POT-Creation-Date`- und `PO-Revision-Date`-Köpfe, und `wp i18n make-json` schreibt den Zeitstempel in alle JSON-Dateien. Ein Lauf ohne Textänderung erzeugt deshalb einen großen Diff.
 - **Spezialredakteur:** die Logik eines Redakteurs ist fest; ein zweiter Stoff braucht einen zweiten Redakteur. Szenen mit eigener Conversation sind weiterhin nicht Teil der Version.
 - **Partnerentscheidung:** sie gilt je Redaktion und Meldung; es gibt keine Entscheidung für alle Redaktionen auf einmal.
