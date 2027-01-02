@@ -656,11 +656,11 @@ final class SendungenFolgen extends Controller {
 		$source   = Provider::get();
 		$inserts  = Scenes::inserts( $script->segments, $format );
 		$breaking = 'breaking' === ( $format['kind'] ?? '' );
-		$held     = (bool) ( $post && has_post_thumbnail( $post ) );
 		$two      = 1 < count( $cast );
 		$blocks   = array();
 		foreach ( $script->segments as $index => $segment ) {
 			$post     = $segment->event_id && $source ? $source->post_for( $segment->event_id ) : null;
+			$held     = (bool) ( $post && has_post_thumbnail( $post ) );
 			$blocks[] = array(
 				'type'   => $segment->type,
 				'role'   => $segment->role,
