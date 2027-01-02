@@ -1464,7 +1464,7 @@ msgstr ""
 
 #: src/Clip/Way.php:292
 msgid "The newsroom lets Piper speak, and this server cannot."
-msgstr ""
+msgstr "Redaktionen låter Piper tala, men den här servern kan inte."
 
 #: src/Clip/Way.php:298
 msgid "No voice of the avatar service and no price of the speech are set for this presenter."
@@ -2572,9 +2572,8 @@ msgstr "Resten av importen kunde inte behållas. Ta om de återstående bilderna
 
 #. translators: %s: names of the pictures.
 #: src/Import/Api.php:248
-#, php-format
 msgid "Enter the source and the rights of use: %s goes into the media library only with both."
-msgstr ""
+msgstr "Ange källa och nyttjanderätt: %s hamnar bara i mediebiblioteket med båda."
 
 #. translators: %s: name of the place.
 #: src/Import/Assign.php:50
@@ -7081,7 +7080,6 @@ msgstr "OpenHands: inget svar och inget livstecken i %d minuter. Uppgiften förb
 
 #. translators: %d: HTTP status
 #: src/Newsdesk/AI/OpenHands.php:1841
-#, php-format
 msgid "This server does not show its models (HTTP %d). The model entered at the connection stays usable."
 msgstr "Den här servern visar inte sina modeller (HTTP %d). Modellen som angetts i anslutningen går fortfarande att använda."
 
@@ -7107,9 +7105,8 @@ msgstr "Nyckel giltig, ankarkonversationen finns, sandlåda %1$s, testuppgiften 
 
 #. translators: %s: model
 #: src/Newsdesk/AI/OpenHandsConversations.php:242
-#, php-format
 msgid "OpenHands did not start the conversation with the model %s."
-msgstr "OpenHands startade inte samtalet med modellen %s."
+msgstr "OpenHands startade inte konversationen med modellen %s."
 
 
 #: src/Newsdesk/AI/OpenHandsJobs.php:34
@@ -10289,7 +10286,7 @@ msgstr "Som webbplatsen"
 
 #: src/Newsdesk/Publish/ImageService.php:288
 msgid "The service chosen under \"Connections\" makes the pictures."
-msgstr "Bilderna görs av den tjänst som valts under ”Anslutningar”."
+msgstr "Tjänsten som valts under \"Anslutningar\" skapar bilderna."
 
 
 #: src/Newsdesk/Publish/ImageService.php:293
@@ -10299,7 +10296,7 @@ msgstr "Ingen bildtjänst"
 
 #: src/Newsdesk/Publish/ImageService.php:294
 msgid "No picture is ordered; the message appears without one."
-msgstr "Ingen bild beställs; meddelandet visas utan."
+msgstr "Ingen bild beställs; inslaget visas utan bild."
 
 
 #: src/Newsdesk/Publish/ImageService.php:302
@@ -10314,17 +10311,17 @@ msgstr "Den här bildtjänsten finns inte."
 
 #: src/Newsdesk/Publish/ImageService.php:336
 msgid "Only an administrator may switch on an image service for a newsroom."
-msgstr "Bara en administratör kan slå på en bildtjänst för en redaktion."
+msgstr "Bara en administratör får slå på en bildtjänst för en redaktion."
 
 
 #: src/Newsdesk/Publish/ImageService.php:418
 msgid "This newsroom orders no picture: its image service is set to \"none\"."
-msgstr "Den här redaktionen beställer ingen bild: dess bildtjänst är inställd på ”ingen”."
+msgstr "Den här redaktionen beställer ingen bild: dess bildtjänst är inställd på \"ingen\"."
 
 
 #: src/Newsdesk/Publish/ImageService.php:423
 msgid "The image service of this newsroom does not exist any more. Choose one under Connections."
-msgstr "Bildtjänsten för den här redaktionen finns inte längre. Välj en under Anslutningar."
+msgstr "Den här redaktionens bildtjänst finns inte längre. Välj en under Anslutningar."
 
 
 #: src/Newsdesk/Publish/ImageService.php:425
@@ -11363,7 +11360,7 @@ msgstr ""
 #: src/Newsroom/Roles.php:45
 #: assets/redaktion/sendungen.js:436
 msgid "Specialist editor"
-msgstr ""
+msgstr "Specialredaktör"
 
 #: src/Newsroom/Seeder.php:87
 msgid "Default newsroom with virtual staff."
@@ -11379,119 +11376,115 @@ msgstr ""
 
 #: src/OnThisDay/Api.php:68
 msgid "Day articles of Wikipedia"
-msgstr ""
+msgstr "Wikipedias dagartiklar"
 
 #: src/OnThisDay/Api.php:201
 msgid "An event needs a wording of its own before a person can release it."
-msgstr ""
+msgstr "En händelse behöver en egen formulering innan en person kan godkänna den."
 
 #: src/OnThisDay/Api.php:285
 msgid "Sober, without jokes"
-msgstr ""
+msgstr "Sakligt, utan skämt"
 
 #: src/OnThisDay/Api.php:286
 msgid "War, attacks and disasters are told plainly, without music and without a joke."
-msgstr ""
+msgstr "Krig, attacker och katastrofer berättas rakt, utan musik och utan skämt."
 
 #: src/OnThisDay/Api.php:290
 msgid "Leave them out"
-msgstr ""
+msgstr "Lämna bort dem"
 
 #: src/OnThisDay/Api.php:291
 msgid "An event of war, an attack or a disaster is not told at all."
-msgstr ""
+msgstr "En händelse om krig, attack eller katastrof berättas inte alls."
 
 #: src/OnThisDay/Checks.php:37
 msgid "the script tells no event or more than one"
-msgstr ""
+msgstr "manuset berättar inte om någon händelse eller om fler än en"
 
 #: src/OnThisDay/Checks.php:44
 msgid "this event is not one of the collection, or its words were changed by hand"
-msgstr ""
+msgstr "den här händelsen finns inte i samlingen, eller så har orden ändrats för hand"
 
 #: src/OnThisDay/Checks.php:48
 msgid "the event names no article of Wikipedia"
-msgstr ""
+msgstr "händelsen anger ingen artikel i Wikipedia"
 
 #: src/OnThisDay/Checks.php:50
 #: src/Saying/Checks.php:54
 msgid "the rights of use are not noted"
-msgstr ""
+msgstr "nyttjanderätten är inte angiven"
 
 #: src/OnThisDay/Checks.php:51
 #: src/Saying/Checks.php:55
 msgid "a person has not released it"
-msgstr ""
+msgstr "en person har inte godkänt den"
 
 #. translators: %s: the words that stand in both texts.
 #: src/OnThisDay/Checks.php:59
-#, php-format
 msgid "these words are copied from Wikipedia: \"%s\""
-msgstr ""
+msgstr "de här orden är kopierade från Wikipedia: \"%s\""
 
 #. translators: 1: number in the script, 2: calculated number.
 #: src/OnThisDay/Checks.php:71
-#, php-format
 msgid "the script says %1$d years, the calculation gives %2$d"
-msgstr ""
+msgstr "manuset säger %1$d år, beräkningen ger %2$d"
 
 #: src/OnThisDay/Checks.php:81
 msgid "the block does not name its source"
-msgstr ""
+msgstr "blocket anger inte sin källa"
 
 #: src/OnThisDay/Material.php:85
 msgid "The day articles are German; this show speaks another language."
-msgstr ""
+msgstr "Dagartiklarna är tyska; det här programmet talar ett annat språk."
 
 #: src/OnThisDay/Material.php:99
 #: src/OnThisDay/Wikipedia.php:74
 msgid "The day article of Wikipedia lists no event that can be read."
-msgstr ""
+msgstr "Wikipedias dagartikel listar ingen händelse som går att läsa."
 
 #: src/OnThisDay/Material.php:107
 msgid "the model"
-msgstr ""
+msgstr "modellen"
 
 #. translators: %d: number of events of the day in the collection.
 #: src/OnThisDay/Material.php:126
-#, php-format
 msgid "%d event of the day is in the collection, none of them released and confirmed"
 msgid_plural "%d events of the day are in the collection, none of them released and confirmed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d händelse från dagen finns i samlingen, ingen av dem godkänd och bekräftad"
+msgstr[1] "%d händelser från dagen finns i samlingen, ingen av dem godkänd och bekräftad"
 
 #. translators: %s: what stood in the way.
 #: src/OnThisDay/Material.php:133
-#, php-format
 msgid "No event for this episode: %s"
-msgstr ""
+msgstr "Ingen händelse för det här avsnittet: %s"
 
 #: src/OnThisDay/Material.php:163
 #: src/OnThisDay/Model.php:94
 #: src/Saying/Material.php:189
 #: src/Saying/Model.php:72
 msgid "The model did not answer."
-msgstr ""
+msgstr "Modellen svarade inte."
 
 #: src/OnThisDay/Model.php:54
 msgid "The day article lists no event to suggest."
-msgstr ""
+msgstr "Dagartikeln listar ingen händelse att föreslå."
 
 #: src/OnThisDay/Model.php:110
 msgid "The model chose an event that the day article does not list."
-msgstr ""
+msgstr "Modellen valde en händelse som dagartikeln inte listar."
 
 #: src/OnThisDay/Model.php:137
 msgid "The wording is too short or too long: 15 to 90 words."
-msgstr ""
+msgstr "Formuleringen är för kort eller för lång: 15 till 90 ord."
 
 #: src/OnThisDay/Model.php:140
 msgid "These words are copied from Wikipedia."
-msgstr ""
+msgstr "De här orden är kopierade från Wikipedia."
 
 #: src/OnThisDay/Model.php:143
 msgid "The wording names a year. The number of years is calculated, not worded."
-msgstr ""
+msgstr "Formuleringen anger ett årtal. Antalet år beräknas, det skrivs inte ut."
 
 #: src/OnThisDay/Module.php:46
 #: src/OnThisDay/Module.php:78
@@ -11500,65 +11493,64 @@ msgstr ""
 #: assets/redaktion/auswertung.js:155
 #: assets/redaktion/heute-vor.js:348
 msgid "On this day"
-msgstr ""
+msgstr "På dagen"
 
 #: src/OnThisDay/PostType.php:41
 msgid "Event of the day"
-msgstr ""
+msgstr "Dagens händelse"
 
 #: src/OnThisDay/Verify.php:51
 msgid "The event links to no article."
-msgstr ""
+msgstr "Händelsen länkar till ingen artikel."
 
 #: src/OnThisDay/Verify.php:64
 msgid "The article does not name the day of the event."
-msgstr ""
+msgstr "Artikeln anger inte vilken dag händelsen inträffade."
 
 #: src/OnThisDay/Verify.php:70
 msgid "The article does not tell of this event."
-msgstr ""
+msgstr "Artikeln berättar inte om den här händelsen."
 
 #: src/OnThisDay/Wikipedia.php:70
 msgid "Wikipedia did not answer with the day article."
-msgstr ""
+msgstr "Wikipedia svarade inte med dagartikeln."
 
 #: src/OnThisDay/Wikipedia.php:109
 msgid "Wikipedia did not answer with the article of this event."
-msgstr ""
+msgstr "Wikipedia svarade inte med artikeln om den här händelsen."
 
 #: src/OnThisDay/Wikipedia.php:144
 msgid "The address of Wikipedia is not allowed."
-msgstr ""
+msgstr "Adressen till Wikipedia är inte tillåten."
 
 #: src/OnThisDay/Wikipedia.php:147
 msgid "Wikipedia was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Wikipedia tillfrågades för ofta. Nästa avsnitt frågar igen."
 
 #: src/OnThisDay/Wikipedia.php:156
 msgid "Wikipedia did not answer."
-msgstr ""
+msgstr "Wikipedia svarade inte."
 
 #: src/OnThisDay/Wikipedia.php:178
 msgid "Wikipedia cannot be reached now."
-msgstr ""
+msgstr "Wikipedia går inte att nå just nu."
 
 #. translators: %s: title of the day article.
 #: src/OnThisDay/Wikitext.php:160
-#, php-format
 msgid "Day article of Wikipedia: %s"
-msgstr ""
+msgstr "Wikipedias dagartikel: %s"
 
 #: src/Partner/Inbox.php:130
 msgid "Taken over"
-msgstr ""
+msgstr "Övertagen"
 
 #: src/Partner/Inbox.php:131
 msgid "Worked in"
-msgstr ""
+msgstr "Inarbetad"
 
 #: src/Partner/Inbox.php:132
 msgid "Linked"
-msgstr ""
+msgstr "Länkad"
 
 #: src/Partner/Inbox.php:133
 #: assets/redaktion/startbilder.js:108
@@ -11568,26 +11560,26 @@ msgstr ""
 
 #: src/Partner/Inbox.php:197
 msgid "This action is not known."
-msgstr ""
+msgstr "Den här åtgärden är okänd."
 
 #: src/Partner/Inbox.php:201
 msgid "This text did not come from a partner of this newsroom."
-msgstr ""
+msgstr "Den här texten kommer inte från en partner till den här redaktionen."
 
 #: src/Partner/Inbox.php:204
 msgid "This text is already decided."
-msgstr ""
+msgstr "Den här texten är redan avgjord."
 
 #: src/Partner/Inbox.php:208
 #: src/Partner/Repository.php:139
 #: src/Partner/Repository.php:189
 #: src/Partner/Repository.php:246
 msgid "This partner does not exist."
-msgstr ""
+msgstr "Den här partnern finns inte."
 
 #: src/Partner/Inbox.php:218
 msgid "The newsroom agreed only another use with this partner."
-msgstr ""
+msgstr "Redaktionen har kommit överens om en annan användning med den här partnern."
 
 #: src/Partner/Inbox.php:305
 #: assets/redaktion/schreibhilfe.js:417
@@ -11599,30 +11591,29 @@ msgstr ""
 #: src/Show/Formats.php:361
 #: assets/redaktion/spezial.js:97
 msgid "Partner newsroom"
-msgstr ""
+msgstr "Partnerredaktion"
 
 #: src/Partner/Material.php:38
 msgid "This show names no partner newsroom."
-msgstr ""
+msgstr "Det här programmet anger ingen partnerredaktion."
 
 #: src/Partner/Material.php:41
 msgid "This partner belongs to another newsroom."
-msgstr ""
+msgstr "Den här partnern hör till en annan redaktion."
 
 #: src/Partner/Material.php:71
 msgid "This partner delivered nothing that the newsroom took over."
-msgstr ""
+msgstr "Den här partnern levererade inget som redaktionen tog över."
 
 #. translators: %s: name of the partner newsroom.
 #: src/Partner/Material.php:90
-#, php-format
 msgid "A text of our partner %s."
-msgstr ""
+msgstr "En text av vår partner %s."
 
 #: src/Partner/Module.php:60
 #: assets/redaktion/partner.js:357
 msgid "Partner newsrooms"
-msgstr ""
+msgstr "Partnerredaktioner"
 
 #: src/Partner/Partner.php:78
 #: assets/redaktion/bild-import.js:300
@@ -11638,41 +11629,37 @@ msgstr ""
 #: src/Partner/Partner.php:79
 #: assets/redaktion/partner.js:40
 msgid "Use as material"
-msgstr ""
+msgstr "Använd som material"
 
 #: src/Partner/Partner.php:80
 #: assets/redaktion/partner.js:41
 #: assets/redaktion/partner.js:247
 msgid "Only link"
-msgstr ""
+msgstr "Bara länka"
 
 #: src/Partner/Posts.php:108
 msgid "Text of a partner"
-msgstr ""
+msgstr "Text av en partner"
 
 #. translators: %s: title of the text of the partner.
 #: src/Partner/Posts.php:112
-#, php-format
 msgid "Link: %s"
-msgstr ""
+msgstr "Länk: %s"
 
 #. translators: 1: name of the partner, 2: title of the text as a link.
 #: src/Partner/Posts.php:175
-#, php-format
 msgid "A text of %1$s: %2$s"
-msgstr ""
+msgstr "En text av %1$s: %2$s"
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:183
-#, php-format
 msgid "Material of %s: not checked, not worked in yet."
-msgstr ""
+msgstr "Material av %s: inte kontrollerat, ännu inte inarbetat."
 
 #. translators: %s: name of the partner.
 #: src/Partner/Posts.php:186
-#, php-format
 msgid "Material of %s: not checked, as the partner delivered it."
-msgstr ""
+msgstr "Material av %s: inte kontrollerat, som partnern levererade det."
 
 #. translators: %s: name of the partner with its address.
 #. translators: %s: author or source of a video.
@@ -11684,27 +11671,27 @@ msgstr ""
 
 #: src/Partner/Posts.php:219
 msgid "Original"
-msgstr ""
+msgstr "Original"
 
 #: src/Partner/Repository.php:62
 msgid "Partners"
-msgstr ""
+msgstr "Partner"
 
 #: src/Partner/Repository.php:63
 msgid "Partner"
-msgstr ""
+msgstr "Partner"
 
 #: src/Partner/Repository.php:147
 msgid "A partner needs a name."
-msgstr ""
+msgstr "En partner behöver ett namn."
 
 #: src/Partner/Repository.php:254
 msgid "This source does not exist."
-msgstr ""
+msgstr "Den här källan finns inte."
 
 #: src/Partner/Repository.php:257
 msgid "This source belongs to another newsroom."
-msgstr ""
+msgstr "Den här källan hör till en annan redaktion."
 
 #: src/Plugin.php:80
 msgid "The active version of Cross-Source Fact Check is too old: Autonewshost gets no events from it, and the newsdesk of Autonewshost is off while it is active. Update or deactivate Cross-Source Fact Check."
@@ -13242,39 +13229,39 @@ msgstr "ANH räknar med priset för säkerhets skull. Om fal debiterar det syns 
 
 #: src/Render/Avatar/Voiceover.php:96
 msgid "The newsroom lets Piper speak: no speech is ordered."
-msgstr ""
+msgstr "Redaktionen låter Piper tala: ingen talröst beställs."
 
 #: src/Render/Core/Models.php:216
 msgid "The OpenHands connection does not name this model."
-msgstr ""
+msgstr "OpenHands-anslutningen anger inte den här modellen."
 
 #: src/Render/Core/Models.php:278
 msgid "The avatar service is not set up under \"Connections\"."
-msgstr ""
+msgstr "Avatartjänsten är inte inställd under \"Anslutningar\"."
 
 #: src/Render/Core/Models.php:281
 msgid "The avatar service does not offer this model any more."
-msgstr ""
+msgstr "Avatartjänsten erbjuder inte den här modellen längre."
 
 #: src/Render/Core/Models.php:285
 msgid "This picture size does not exist for this model."
-msgstr ""
+msgstr "Den här bildstorleken finns inte för den här modellen."
 
 #: src/Render/Core/Models.php:288
 msgid "The price of this model is not confirmed. Only an administrator may confirm it under \"Connections\"."
-msgstr ""
+msgstr "Priset för den här modellen är inte bekräftat. Bara en administratör får bekräfta det under \"Anslutningar\"."
 
 #: src/Render/Core/Models.php:297
 msgid "This is not the name of a model of this sandbox."
-msgstr ""
+msgstr "Det här är inte namnet på en modell i den här sandlådan."
 
 #: src/Render/Core/Models.php:299
 msgid "This way has no model of its own."
-msgstr ""
+msgstr "Det här sättet har ingen egen modell."
 
 #: src/Render/Core/Models.php:409
 msgid "free at the moment"
-msgstr ""
+msgstr "ledig just nu"
 
 #: src/Render/Core/Models.php:459
 #: src/Render/Core/Ways.php:247
@@ -13283,35 +13270,35 @@ msgstr "En av vägarna till en video finns inte."
 
 #: src/Render/Core/Models.php:468
 msgid "This is not the name of a model."
-msgstr ""
+msgstr "Det här är inte namnet på en modell."
 
 #: src/Render/Core/Sound.php:215
 msgid "The speech service speaks when it is set up, Piper stands in when it cannot."
-msgstr ""
+msgstr "Taltjänsten talar när den är inställd, Piper hoppar in när den inte kan."
 
 #: src/Render/Core/Sound.php:220
 msgid "Speech service"
-msgstr ""
+msgstr "Taltjänst"
 
 #: src/Render/Core/Sound.php:221
 msgid "The voice comes from the service of the connections and costs money; Piper speaks when it cannot."
-msgstr ""
+msgstr "Rösten kommer från anslutningarnas tjänst och kostar pengar; Piper talar när den inte kan."
 
 #: src/Render/Core/Sound.php:226
 msgid "Piper on this server"
-msgstr ""
+msgstr "Piper på den här servern"
 
 #: src/Render/Core/Sound.php:227
 msgid "No speech is ordered, not even after an error. Without a Piper voice the episode has no sound."
-msgstr ""
+msgstr "Ingen talröst beställs, inte ens efter ett fel. Utan Piper-röst har avsnittet inget ljud."
 
 #: src/Render/Core/Sound.php:249
 msgid "This voice does not exist."
-msgstr ""
+msgstr "Den här rösten finns inte."
 
 #: src/Render/Core/Sound.php:252
 msgid "Only an administrator may switch on the speech service for a newsroom."
-msgstr ""
+msgstr "Bara en administratör får slå på taltjänsten för en redaktion."
 
 #: src/Render/Core/Ways.php:252
 msgid "Only an administrator may switch on a way that costs money for every video."
@@ -13319,20 +13306,20 @@ msgstr "Bara en administratör får slå på en väg som kostar pengar för varj
 
 #: src/Render/Sandbox/Anthropic.php:487
 msgid "The agent is there. The environment is next."
-msgstr ""
+msgstr "Agenten finns. Miljön kommer härnäst."
 
 #: src/Render/Sandbox/Anthropic.php:493
 msgid "Environment and agent are there. A session without an order is opened to see whether both work."
-msgstr ""
+msgstr "Miljö och agent finns. En session utan uppdrag öppnas för att se om båda fungerar."
 
 #: src/Render/Sandbox/Anthropic.php:512
 #: src/Render/Sandbox/Anthropic.php:526
 msgid "Waiting whether the session comes up."
-msgstr ""
+msgstr "Väntar på att sessionen ska komma upp."
 
 #: src/Render/Sandbox/Anthropic.php:518
 msgid "The session is opened again."
-msgstr ""
+msgstr "Sessionen öppnas igen."
 
 #: src/Render/Sandbox/AnthropicPage.php:60
 #: src/Render/Sandbox/OpenAiPage.php:60
@@ -13398,16 +13385,16 @@ msgstr "Om den här servern inte har FFmpeg klipper den här sandlådan också a
 
 #: src/Render/Sandbox/OpenAi.php:599
 msgid "The template is there. A sandbox is prewarmed from it now; OpenAI needs a few minutes for that."
-msgstr ""
+msgstr "Mallen finns. En sandlåda förvärms nu från den; OpenAI behöver några minuter för det."
 
 #: src/Render/Sandbox/OpenAi.php:619
 #: src/Render/Sandbox/OpenAi.php:631
 msgid "Waiting until OpenAI reports the prewarmed sandbox as ready."
-msgstr ""
+msgstr "Väntar på att OpenAI rapporterar den förvärmda sandlådan som klar."
 
 #: src/Render/Sandbox/OpenAi.php:722
 msgid "OpenAI did not take the template; orders run as before. Press \"Initialize\" once more."
-msgstr ""
+msgstr "OpenAI tog inte mallen; uppdragen går som förut. Tryck på \"Initiera\" en gång till."
 
 #: src/Render/Sandbox/OpenAiPage.php:68
 msgid "This is not the name of a GPT model."
@@ -13445,131 +13432,125 @@ msgstr "Rendera videor i OpenAIs sandlåda"
 #: src/Render/Sandbox/Prepare.php:193
 #: src/Render/Sandbox/Probe.php:251
 msgid "The provider did not answer."
-msgstr ""
+msgstr "Leverantören svarade inte."
 
 #: src/Render/Sandbox/Prepare.php:129
 msgid "Starting."
-msgstr ""
+msgstr "Startar."
 
 #: src/Render/Sandbox/Prepare.php:161
 msgid "Setting up was interrupted. Press \"Try again\"."
-msgstr ""
+msgstr "Inställningen avbröts. Tryck på \"Försök igen\"."
 
 #: src/Render/Sandbox/Prepare.php:171
 msgid "Setting up takes too long. Press \"Try again\"."
-msgstr ""
+msgstr "Inställningen tar för lång tid. Tryck på \"Försök igen\"."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:223
-#, php-format
 msgid "Prepared since %s UTC."
-msgstr ""
+msgstr "Förberedd sedan %s UTC."
 
 #. translators: %s: date and time (UTC)
 #: src/Render/Sandbox/Prepare.php:230
-#, php-format
 msgid "Out of date: the key, the model, the packages or the render scripts changed. It is built anew before the next order. Prepared since %s UTC."
-msgstr ""
+msgstr "Föråldrad: nyckeln, modellen, paketen eller renderingsskripten har ändrats. Den byggs på nytt före nästa uppdrag. Förberedd sedan %s UTC."
 
 #. translators: %s: reason
 #: src/Render/Sandbox/Prepare.php:234
-#, php-format
 msgid "Failed: %s"
-msgstr ""
+msgstr "Misslyckades: %s"
 
 #: src/Render/Sandbox/Prepare.php:237
 msgid "Not prepared yet. An order sets it up by itself, or press \"Initialize\" now."
-msgstr ""
+msgstr "Inte förberedd än. Ett uppdrag ställer in den själv, eller tryck på \"Initiera\" nu."
 
 #: src/Render/Sandbox/PrepForm.php:66
 msgid "Unknown sandbox."
-msgstr ""
+msgstr "Okänd sandlåda."
 
 #: src/Render/Sandbox/PrepForm.php:73
 msgid "Nothing prepared: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Inget förberett: slå på sandlådan och välj dess anslutning först."
 
 #: src/Render/Sandbox/PrepForm.php:76
 msgid "Nothing rebuilt: please confirm that the old one may be removed first."
-msgstr ""
+msgstr "Inget ombyggt: bekräfta först att den gamla får tas bort."
 
 #: src/Render/Sandbox/PrepForm.php:79
 msgid "Nothing rebuilt: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Inget ombyggt: en rendering körs i den här sandlådan. Försök igen när den är klar."
 
 #: src/Render/Sandbox/PrepForm.php:87
 msgid "Nothing removed: please confirm first."
-msgstr ""
+msgstr "Inget borttaget: bekräfta först."
 
 #: src/Render/Sandbox/PrepForm.php:90
 msgid "Nothing removed: a render is running in this sandbox. Try again when it is done."
-msgstr ""
+msgstr "Inget borttaget: en rendering körs i den här sandlådan. Försök igen när den är klar."
 
 #: src/Render/Sandbox/PrepForm.php:95
 msgid "Removed what this plugin had set up at the provider."
-msgstr ""
+msgstr "Det som pluginmodulen hade ställt in hos leverantören har tagits bort."
 
 #: src/Render/Sandbox/PrepForm.php:99
 msgid "Nothing probed: switch the sandbox on and choose its connection first."
-msgstr ""
+msgstr "Inget provkört: slå på sandlådan och välj dess anslutning först."
 
 #: src/Render/Sandbox/PrepForm.php:106
 msgid "Nothing done: the request was not understood."
-msgstr ""
+msgstr "Inget gjort: begäran förstods inte."
 
 #: src/Render/Sandbox/PrepForm.php:132
 msgid "Prepare the sandbox"
-msgstr ""
+msgstr "Förbered sandlådan"
 
 #: src/Render/Sandbox/PrepForm.php:137
 msgid "Setting it up asks no model and starts no container, so it costs nothing according to the documentation of the providers. That is not yet confirmed at a real account. Without preparing, the first order sets everything up by itself, as before."
-msgstr ""
+msgstr "Inställningen frågar ingen modell och startar ingen container, så enligt leverantörernas dokumentation kostar den inget. Det är ännu inte bekräftat mot ett riktigt konto. Utan förberedelse ställer det första uppdraget in allt själv, som förut."
 
 #: src/Render/Sandbox/PrepForm.php:152
 msgid "Yes, remove the old one and build it anew."
-msgstr ""
+msgstr "Ja, ta bort den gamla och bygg den på nytt."
 
 #: src/Render/Sandbox/PrepForm.php:159
 msgid "Yes, remove what this plugin set up at the provider."
-msgstr ""
+msgstr "Ja, ta bort det som pluginmodulen ställde in hos leverantören."
 
 #. translators: %s: amount in US dollars
 #: src/Render/Sandbox/PrepForm.php:174
-#, php-format
 msgid "A probe run costs up to %s US dollars and counts against the limits."
-msgstr ""
+msgstr "En provkörning kostar upp till %s US-dollar och räknas mot gränserna."
 
 #: src/Render/Sandbox/PrepForm.php:177
 msgid "Probe run"
-msgstr ""
+msgstr "Provkörning"
 
 #: src/Render/Sandbox/Probe.php:81
 msgid "The probe is running in the sandbox."
-msgstr ""
+msgstr "Provkörningen körs i sandlådan."
 
 #. translators: %s: what the provider said
 #: src/Render/Sandbox/Probe.php:103
-#, php-format
 msgid "The probe did not finish: %s"
-msgstr ""
+msgstr "Provkörningen blev inte klar: %s"
 
 #: src/Render/Sandbox/Probe.php:103
 msgid "the sandbox gave no reason."
-msgstr ""
+msgstr "sandlådan angav ingen orsak."
 
 #. translators: %d: minutes
 #: src/Render/Sandbox/Probe.php:108
-#, php-format
 msgid "The probe did not finish within %d minutes."
-msgstr ""
+msgstr "Provkörningen blev inte klar inom %d minuter."
 
 #: src/Render/Sandbox/Probe.php:116
 msgid "The result is there and is being checked."
-msgstr ""
+msgstr "Resultatet finns och kontrolleras."
 
 #: src/Render/Sandbox/Probe.php:134
 msgid "The probe passed: FFmpeg with drawtext, libx264 and aac, the font, the voice and the AI disclosure are there."
-msgstr ""
+msgstr "Provkörningen gick igenom: FFmpeg med drawtext, libx264 och aac, typsnittet, rösten och AI-märkningen finns."
 
 #: src/Rest/Controller.php:214
 msgid "The field \"active\" must be true or false."
@@ -13617,7 +13598,7 @@ msgstr "Fältet \"ways\" måste vara en lista över vägar till en video."
 #: src/Rest/Produktion.php:292
 #: src/Rest/Produktion.php:321
 msgid "The field \"models\" must name a model for each way."
-msgstr ""
+msgstr "Fältet \"models\" måste ange en modell för varje sätt."
 
 #: src/Rest/Produktion.php:465
 msgid "The voice may still come from the paid speech service."
@@ -13710,11 +13691,11 @@ msgstr ""
 
 #: src/Rest/SendungenFolgen.php:693
 msgid "This episode has no script yet."
-msgstr ""
+msgstr "Det här avsnittet har inget manus än."
 
 #: src/Rest/SendungenFolgen.php:701
 msgid "The script has changed since. Open the episode again."
-msgstr ""
+msgstr "Manuset har ändrats sedan dess. Öppna avsnittet igen."
 
 #: src/Rest/SendungenFolgen.php:777
 msgid "The counter research needs the newsdesk of this site."
@@ -13734,7 +13715,7 @@ msgstr ""
 
 #: src/Rest/Startbilder.php:302
 msgid "Say whether the picture is taken or not."
-msgstr ""
+msgstr "Ange om bilden tas eller inte."
 
 #: src/Rest/Stimme.php:117
 msgid "Only a real person can agree. Say first that this person is real."
@@ -13767,83 +13748,82 @@ msgstr ""
 #: src/Saying/Api.php:145
 #: src/Saying/Import.php:83
 msgid "Enter the rights of use first, once for the whole file."
-msgstr ""
+msgstr "Ange nyttjanderätten först, en gång för hela filen."
 
 #: src/Saying/Api.php:230
 msgid "Farm rules of the day (bauernregeln-api.de)"
-msgstr ""
+msgstr "Dagens bonderegler (bauernregeln-api.de)"
 
 #: src/Saying/Api.php:231
 msgid "Own collection"
-msgstr ""
+msgstr "Egen samling"
 
 #: src/Saying/Api.php:232
 msgid "Imported fortune file"
-msgstr ""
+msgstr "Importerad fortune-fil"
 
 #: src/Saying/Api.php:233
 msgid "Dialect source (beleidigungs-api.de)"
-msgstr ""
+msgstr "Dialektkälla (beleidigungs-api.de)"
 
 #: src/Saying/Api.php:234
 msgid "Written by a model"
-msgstr ""
+msgstr "Skriven av en modell"
 
 #: src/Saying/Checks.php:36
 msgid "no saying in the script"
-msgstr ""
+msgstr "inget ordspråk i manuset"
 
 #: src/Saying/Checks.php:38
 msgid "no saying to check"
-msgstr ""
+msgstr "inget ordspråk att kontrollera"
 
 #: src/Saying/Checks.php:46
 msgid "the announcement does not name what the saying is"
-msgstr ""
+msgstr "tillkännagivandet anger inte vad ordspråket är"
 
 #: src/Saying/Checks.php:51
 msgid "this saying is not one of the release collection, or its words were changed by hand"
-msgstr ""
+msgstr "det här ordspråket finns inte i godkännandesamlingen, eller så har orden ändrats för hand"
 
 #: src/Saying/Checks.php:67
 msgid "a text of a model names no person and is released by a person"
-msgstr ""
+msgstr "en text av en modell anger ingen person och godkänns av en person"
 
 #: src/Saying/Endpoints.php:71
 #: src/Saying/Material.php:169
 msgid "Unknown source of sayings."
-msgstr ""
+msgstr "Okänd källa för ordspråk."
 
 #: src/Saying/Endpoints.php:79
 msgid "The address of this source is not allowed."
-msgstr ""
+msgstr "Adressen till den här källan är inte tillåten."
 
 #: src/Saying/Endpoints.php:82
 msgid "This source was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Den här källan tillfrågades för ofta. Nästa avsnitt frågar igen."
 
 #: src/Saying/Endpoints.php:90
 #: src/Saying/Endpoints.php:94
 msgid "This source did not answer with sayings."
-msgstr ""
+msgstr "Den här källan svarade inte med ordspråk."
 
 #. translators: %1$s: dialect, %2$s: style.
 #: src/Saying/Endpoints.php:175
-#, php-format
 msgid "Dialect source beleidigungs-api.de (%1$s, %2$s)"
-msgstr ""
+msgstr "Dialektkälla beleidigungs-api.de (%1$s, %2$s)"
 
 #: src/Saying/Endpoints.php:179
 msgid "Farm rules of bauernregeln-api.de"
-msgstr ""
+msgstr "Bonderegler från bauernregeln-api.de"
 
 #: src/Saying/Endpoints.php:254
 msgid "This source cannot be reached now."
-msgstr ""
+msgstr "Den här källan går inte att nå just nu."
 
 #: src/Saying/Import.php:37
 msgid "Unknown format of the file."
-msgstr ""
+msgstr "Okänt format på filen."
 
 #: src/Saying/Import.php:41
 #: src/Video/Inspector.php:89
@@ -13852,108 +13832,105 @@ msgstr ""
 
 #: src/Saying/Import.php:66
 msgid "The file held no saying that could be taken over."
-msgstr ""
+msgstr "Filen innehöll inget ordspråk som gick att ta över."
 
 #: src/Saying/Material.php:74
 msgid "Sayings are offered in German; this show speaks another language."
-msgstr ""
+msgstr "Ordspråk erbjuds på tyska; det här programmet talar ett annat språk."
 
 #: src/Saying/Material.php:85
 msgid "nothing free to use"
-msgstr ""
+msgstr "inget fritt att använda"
 
 #. translators: %s: what each source said.
 #: src/Saying/Material.php:98
-#, php-format
 msgid "No saying for this episode: %s"
-msgstr ""
+msgstr "Inget ordspråk för det här avsnittet: %s"
 
 #: src/Saying/Material.php:149
 msgid "sayings of a model are switched off"
-msgstr ""
+msgstr "ordspråk från en modell är avstängda"
 
 #: src/Saying/Material.php:167
 msgid "a written saying waits for a person to release it"
-msgstr ""
+msgstr "ett skrivet ordspråk väntar på att en person godkänner det"
 
 #. translators: %s: language of the episode.
 #: src/Saying/Model.php:54
-#, php-format
 msgid "Write one saying of the day in the language %s."
-msgstr ""
+msgstr "Skriv ett ordspråk för dagen på språket %s."
 
 #: src/Saying/Model.php:78
 msgid "The model did not write a saying of the right length."
-msgstr ""
+msgstr "Modellen skrev inget ordspråk med rätt längd."
 
 #. translators: %s: names found in the text.
 #: src/Saying/Model.php:86
-#, php-format
 msgid "The model named a person (%s). Such a saying is not taken over."
-msgstr ""
+msgstr "Modellen angav en person (%s). Ett sådant ordspråk tas inte över."
 
 #: src/Saying/Model.php:96
 msgid "Written by a model of this plugin"
-msgstr ""
+msgstr "Skriven av en modell i den här pluginmodulen"
 
 #: src/Saying/Model.php:97
 msgid "New wording, no foreign source; the model is named in the episode"
-msgstr ""
+msgstr "Ny formulering, ingen främmande källa; modellen anges i avsnittet"
 
 #: src/Saying/Model.php:101
 msgid "The model wrote a saying that the collection already has."
-msgstr ""
+msgstr "Modellen skrev ett ordspråk som samlingen redan har."
 
 #: src/Saying/Model.php:105
 msgid "The saying could not be kept."
-msgstr ""
+msgstr "Ordspråket kunde inte sparas."
 
 #: src/Saying/Module.php:47
 #: src/Special/Logics.php:70
 #: assets/redaktion/spruch.js:422
 msgid "Saying of the day"
-msgstr ""
+msgstr "Dagens ordspråk"
 
 #: src/Saying/Module.php:90
 #: assets/redaktion/auswertung.js:154
 #: assets/redaktion/spruch.js:461
 msgid "Sayings of the day"
-msgstr ""
+msgstr "Dagens ordspråk"
 
 #: src/Saying/PostType.php:39
 msgid "Sayings"
-msgstr ""
+msgstr "Ordspråk"
 
 #: src/Saying/PostType.php:40
 msgid "Saying"
-msgstr ""
+msgstr "Ordspråk"
 
 #: src/Saying/Settings.php:83
 msgid "The rough style has to be switched on about the dialect."
-msgstr ""
+msgstr "Den råa stilen måste slås på för dialekten."
 
 #: src/Saying/Speech.php:66
 #: assets/redaktion/spruch.js:343
 msgid "Farm rule"
-msgstr ""
+msgstr "Bonderegel"
 
 #: src/Saying/Speech.php:67
 msgid "Dialect, for fun"
-msgstr ""
+msgstr "Dialekt, på skoj"
 
 #: src/Saying/Speech.php:68
 #: assets/redaktion/spruch.js:342
 msgid "Proverb"
-msgstr ""
+msgstr "Ordspråk"
 
 #: src/Saying/Speech.php:69
 #: assets/redaktion/spruch.js:344
 msgid "Old collection"
-msgstr ""
+msgstr "Gammal samling"
 
 #: src/Saying/Speech.php:70
 msgid "Written by AI"
-msgstr ""
+msgstr "Skriven av AI"
 
 #: src/Schedule/Health.php:91
 msgid "Cross-Source Fact Check run"
@@ -14054,7 +14031,7 @@ msgstr ""
 
 #: src/Selection/Sources.php:40
 msgid "Stories of the newsdesk"
-msgstr ""
+msgstr "Berättelser från nyhetsredaktionen"
 
 #: src/Settings/Page.php:56
 msgid "Remove data when uninstalling the plugin"
@@ -14100,11 +14077,11 @@ msgstr ""
 
 #: src/Show/Formats.php:145
 msgid "Unknown source of the material."
-msgstr ""
+msgstr "Okänd källa för materialet."
 
 #: src/Show/Formats.php:149
 msgid "fields may only name fields of a show and switch them off with false."
-msgstr ""
+msgstr "fields får bara ange fält i ett program och stänga av dem med false."
 
 #: src/Show/Formats.php:249
 msgid "A commentary section needs roles of blocks with the analysis among them, and a scene as insert."
@@ -14133,9 +14110,8 @@ msgid "The format has no segment for stories."
 msgstr ""
 
 #: src/Show/Formats.php:288
-#, php-format
 msgid "The format has no segment of type \"%s\" for its source."
-msgstr ""
+msgstr "Formatet har inget segment av typen \"%s\" för sin källa."
 
 #: src/Show/Formats.php:352
 msgid "Main edition"
@@ -14249,7 +14225,7 @@ msgstr ""
 
 #: src/Show/Template.php:312
 msgid "This specialist editor does not bring the material of this show type, or it belongs to another newsroom."
-msgstr ""
+msgstr "Den här specialredaktören levererar inte materialet för den här programtypen, eller så hör den till en annan redaktion."
 
 #: src/Show/Videos.php:88
 msgid "Choose a video of this newsroom."
@@ -14621,37 +14597,37 @@ msgstr ""
 
 #: src/Special/Api.php:133
 msgid "The logic of a specialist editor never changes. Add another editor for another logic."
-msgstr ""
+msgstr "Logiken för en specialredaktör ändras aldrig. Lägg till en annan redaktör för en annan logik."
 
 #: src/Special/Logics.php:75
 #: src/Weather/Module.php:46
 #: assets/redaktion/wetter.js:185
 msgid "Weather report"
-msgstr ""
+msgstr "Väderrapport"
 
 #: src/Special/Module.php:44
 #: assets/redaktion/spezial.js:205
 msgid "Specialist editors"
-msgstr ""
+msgstr "Specialredaktörer"
 
 #: src/Special/Repository.php:101
 msgid "Unknown logic of a specialist editor."
-msgstr ""
+msgstr "Okänd logik för en specialredaktör."
 
 #: src/Special/Repository.php:104
 #: src/Special/Repository.php:136
 msgid "A specialist editor needs a name."
-msgstr ""
+msgstr "En specialredaktör behöver ett namn."
 
 #: src/Special/Repository.php:115
 msgid "The specialist editor was not saved."
-msgstr ""
+msgstr "Specialredaktören sparades inte."
 
 #: src/Special/Repository.php:133
 #: src/Special/Repository.php:157
 #: src/Special/Repository.php:178
 msgid "This specialist editor does not exist."
-msgstr ""
+msgstr "Den här specialredaktören finns inte."
 
 #. translators: %s: name of a virtual presenter.
 #: src/Staff/Speaker.php:275
@@ -14677,11 +14653,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:279
 msgid "Choose whether the start pictures stay as they are or are made anew for every episode."
-msgstr ""
+msgstr "Välj om startbilderna ska vara som de är eller skapas på nytt för varje avsnitt."
 
 #: src/Startbild/Actions.php:292
 msgid "The limit for one episode must be a number of 0 or more."
-msgstr ""
+msgstr "Gränsen för ett avsnitt måste vara ett tal på 0 eller mer."
 
 #: src/Startbild/Actions.php:312
 msgid "Choose at least one format."
@@ -14689,11 +14665,11 @@ msgstr ""
 
 #: src/Startbild/Actions.php:315
 msgid "New pictures for every episode need 16:9 start pictures to fall back on."
-msgstr ""
+msgstr "Nya bilder för varje avsnitt behöver startbilder i 16:9 att falla tillbaka på."
 
 #: src/Startbild/Actions.php:332
 msgid "New pictures for every episode need the moderation in the scene."
-msgstr ""
+msgstr "Nya bilder för varje avsnitt behöver moderatorn i scenen."
 
 #: src/Startbild/Actions.php:355
 msgid "Choose whether the moderation stands in front of the studio or in the scene."
@@ -14727,9 +14703,8 @@ msgid "Choose another picture for the posture: both presenters and the studio ar
 msgstr "Välj en annan bild för hållningen: båda programledarna och studion är redan bild 1 till 3."
 
 #: src/Startbild/Actions.php:604
-#, php-format
 msgid "Choose another picture for the posture: the %1$d presenters and the studio are images 1 to %2$d already."
-msgstr ""
+msgstr "Välj en annan bild för hållningen: de %1$d programledarna och studion är redan bild 1 till %2$d."
 
 #: src/Startbild/Actions.php:605
 msgid "Choose another picture for the posture: the person and the studio are images 1 and 2 already."
@@ -14737,7 +14712,7 @@ msgstr ""
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that all people shown agree."
-msgstr ""
+msgstr "Bekräfta att du får använda den här bilden och att alla som syns samtycker."
 
 #: src/Startbild/Actions.php:744
 msgid "Confirm that you may use this picture, and that both people shown agree."
@@ -14769,9 +14744,8 @@ msgstr ""
 
 #. translators: %s: names of two presenters or of a group of three or four.
 #: src/Startbild/Actions.php:901
-#, php-format
 msgid "%s: one of them has no picture yet. Add one in the team, or upload start pictures of your own."
-msgstr ""
+msgstr "%s: en av dem har ingen bild än. Lägg till en i teamet, eller ladda upp egna startbilder."
 
 #: src/Startbild/Actions.php:901
 #, php-format
@@ -14804,61 +14778,58 @@ msgstr ""
 
 #: src/Startbild/Batch.php:143
 msgid "This episode has more than one person speaking, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "I det här avsnittet talar mer än en person, så det behåller de fasta startbilderna."
 
 #: src/Startbild/Batch.php:155
 msgid "A breaking episode keeps the fixed start pictures, so that it does not wait."
-msgstr ""
+msgstr "Ett breaking-avsnitt behåller de fasta startbilderna så att det inte väntar."
 
 #: src/Startbild/Batch.php:285
 msgid "This picture is not there any more. Load the page again."
-msgstr ""
+msgstr "Den här bilden finns inte längre. Ladda sidan igen."
 
 #: src/Startbild/Batch.php:291
 msgid "A picture was not taken, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "En bild togs inte, så det här avsnittet behåller de fasta startbilderna."
 
 #: src/Startbild/Batch.php:323
 msgid "This show keeps its start pictures. Turn \"new pictures for every episode\" on first."
-msgstr ""
+msgstr "Det här programmet behåller sina startbilder. Slå först på \"nya bilder för varje avsnitt\"."
 
 #: src/Startbild/Batch.php:373
 msgid "This show has no scene with a person yet."
-msgstr ""
+msgstr "Det här programmet har ingen scen med en person än."
 
 #: src/Startbild/Batch.php:384
 msgid "fal does not tell the price of this picture in advance."
-msgstr ""
+msgstr "fal anger inte priset för den här bilden i förväg."
 
 #: src/Startbild/Batch.php:390
 msgid "The price of one episode is above its own limit."
-msgstr ""
+msgstr "Priset för ett avsnitt ligger över dess egen gräns."
 
 #: src/Startbild/Batch.php:452
 msgid "The wardrobe has no outfit with a picture for the person who speaks, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Garderoben har ingen klädsel med bild för personen som talar, så det här avsnittet behåller de fasta startbilderna."
 
 #. translators: %s: name of a picture, such as "Ada (desk)".
 #: src/Startbild/Batch.php:535
-#, php-format
 msgid "The picture %s could not be made, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Bilden %s kunde inte skapas, så det här avsnittet behåller de fasta startbilderna."
 
 #: src/Startbild/Batch.php:563
 msgid "fal does not tell the price of these pictures in advance, so they are not made."
-msgstr ""
+msgstr "fal anger inte priset för de här bilderna i förväg, så de skapas inte."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:568
-#, php-format
 msgid "The own pictures of this episode would cost more than %s US dollars, so it keeps the fixed start pictures."
-msgstr ""
+msgstr "Avsnittets egna bilder skulle kosta mer än %s US-dollar, så det behåller de fasta startbilderna."
 
 #. translators: %s: amount in US dollars.
 #: src/Startbild/Batch.php:572
-#, php-format
 msgid "The monthly limit for start pictures of this show of %s US dollars would be exceeded, so this episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Månadsgränsen för startbilder i det här programmet på %s US-dollar skulle överskridas, så det här avsnittet behåller de fasta startbilderna."
 
 #: src/Startbild/Module.php:41
 #: assets/redaktion/einrichtung.js:1011
@@ -14871,17 +14842,16 @@ msgstr ""
 
 #: src/Startbild/Pictures.php:273
 msgid "This show orders no pictures: the image service of its newsroom is set to \"none\"."
-msgstr ""
+msgstr "Det här programmet beställer inga bilder: bildtjänsten för dess redaktion är inställd på \"ingen\"."
 
 #: src/Startbild/Pictures.php:280
 msgid "The image service of this show does not exist any more. Choose one under Connections."
-msgstr ""
+msgstr "Bildtjänsten för det här programmet finns inte längre. Välj en under Anslutningar."
 
 #. translators: %s: name of the connection.
 #: src/Startbild/Pictures.php:284
-#, php-format
 msgid "The image service “%s” does not make start pictures. Choose one that does, or \"as the website\"."
-msgstr ""
+msgstr "Bildtjänsten ”%s” skapar inga startbilder. Välj en som gör det, eller \"som webbplatsen\"."
 
 #: src/Startbild/Places.php:121
 msgid "There is no such place in the scene."
@@ -15060,58 +15030,51 @@ msgstr "Motpositioner"
 #: src/Studio/Cut.php:309
 #: src/Studio/Cut.php:324
 msgid "The cut has to be an object with rules and cameras."
-msgstr ""
+msgstr "Klippningen måste vara ett objekt med regler och kameror."
 
 #: src/Studio/Cut.php:312
 msgid "This studio has no cameras yet. Make the pictures of its scenes first."
-msgstr ""
+msgstr "Den här studion har inga kameror än. Skapa först bilderna för dess scener."
 
 #. translators: %s: kind of a section.
 #: src/Studio/Cut.php:320
-#, php-format
 msgid "There is no section kind \"%s\"."
-msgstr ""
+msgstr "Det finns ingen sektionstyp \"%s\"."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:331
-#, php-format
 msgid "Unknown camera: %s."
-msgstr ""
+msgstr "Okänd kamera: %s."
 
 #. translators: %s: camera.
 #: src/Studio/Cut.php:338
 #: src/Studio/Cut.php:387
-#, php-format
 msgid "The studio has no camera \"%s\" yet."
-msgstr ""
+msgstr "Studion har ingen kamera \"%s\" än."
 
 #. translators: %s: transition.
 #: src/Studio/Cut.php:346
-#, php-format
 msgid "The transition \"%s\" is not available: the renderer cuts from one picture to the next."
-msgstr ""
+msgstr "Övergången \"%s\" finns inte: renderaren klipper från en bild till nästa."
 
 #: src/Studio/Cut.php:351
 msgid "The shortest hold has to be a number of seconds."
-msgstr ""
+msgstr "Den kortaste hålltiden måste vara ett antal sekunder."
 
 #. translators: 1: camera, 2: seconds.
 #: src/Studio/Cut.php:359
-#, php-format
 msgid "A shot on camera \"%1$s\" stays at least %2$s seconds; a rule may only make it longer."
-msgstr ""
+msgstr "En tagning på kamera \"%1$s\" varar minst %2$s sekunder; en regel får bara göra den längre."
 
 #. translators: %d: seconds.
 #: src/Studio/Cut.php:366
-#, php-format
 msgid "A shot stays at most %d seconds."
-msgstr ""
+msgstr "En tagning varar högst %d sekunder."
 
 #. translators: %d: number of the block.
 #: src/Studio/Cut.php:377
-#, php-format
 msgid "This episode has no block %d."
-msgstr ""
+msgstr "Det här avsnittet har inget block %d."
 
 #: src/Studio/FalEntries.php:136
 #: src/Studio/StudioShelf.php:242
@@ -15385,229 +15348,215 @@ msgstr ""
 
 #: src/Studio/Room.php:272
 msgid "Seated"
-msgstr ""
+msgstr "Sittande"
 
 #: src/Studio/Room.php:273
 msgid "Standing"
-msgstr ""
+msgstr "Stående"
 
 #: src/Studio/Room.php:592
 msgid "There is no such template for the room plan."
-msgstr ""
+msgstr "Det finns ingen sådan mall för rumsplanen."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:600
-#, php-format
 msgid "The place \"%s\" lies outside the room plan."
-msgstr ""
+msgstr "Platsen \"%s\" ligger utanför rumsplanen."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:605
-#, php-format
 msgid "The place \"%s\" has no direction to look to."
-msgstr ""
+msgstr "Platsen \"%s\" har ingen riktning att titta åt."
 
 #. translators: %s: place of the room plan.
 #: src/Studio/Room.php:609
-#, php-format
 msgid "The place \"%s\" has no posture."
-msgstr ""
+msgstr "Platsen \"%s\" har ingen hållning."
 
 #: src/Studio/Room.php:615
 msgid "A studio needs at least one camera. Add a camera or leave the room plan as it is."
-msgstr ""
+msgstr "En studio behöver minst en kamera. Lägg till en kamera eller lämna rumsplanen som den är."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:624
-#, php-format
 msgid "The camera \"%s\" is set to 3D, which autonewshost does not have. Choose one of the other kinds of shot."
-msgstr ""
+msgstr "Kameran \"%s\" är inställd på 3D, vilket autonewshost inte har. Välj en av de andra bildtyperna."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:629
-#, php-format
 msgid "The camera \"%s\" has no kind of shot."
-msgstr ""
+msgstr "Kameran \"%s\" har ingen bildtyp."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:634
-#, php-format
 msgid "The camera \"%s\" has no target."
-msgstr ""
+msgstr "Kameran \"%s\" har inget mål."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:637
-#, php-format
 msgid "The camera \"%s\" aims at a place that is not in the room plan."
-msgstr ""
+msgstr "Kameran \"%s\" riktas mot en plats som inte finns i rumsplanen."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:641
-#, php-format
 msgid "The camera \"%s\" stands outside the room plan."
-msgstr ""
+msgstr "Kameran \"%s\" står utanför rumsplanen."
 
 #. translators: 1: name of the camera, 2: smallest angle, 3: largest angle.
 #: src/Studio/Room.php:645
-#, php-format
 msgid "The field of view of the camera \"%1$s\" must lie between %2$d and %3$d degrees."
-msgstr ""
+msgstr "Bildvinkeln för kameran \"%1$s\" måste ligga mellan %2$d och %3$d grader."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:649
-#, php-format
 msgid "The reach of the camera \"%s\" must lie between 0.1 and 3."
-msgstr ""
+msgstr "Räckvidden för kameran \"%s\" måste ligga mellan 0,1 och 3."
 
 #. translators: 1: name of the camera, 2: smallest zoom, 3: largest zoom.
 #: src/Studio/Room.php:653
-#, php-format
 msgid "The zoom of the camera \"%1$s\" must lie between %2$s and %3$s."
-msgstr ""
+msgstr "Zoomen för kameran \"%1$s\" måste ligga mellan %2$s och %3$s."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:657
-#, php-format
 msgid "The layer of the camera \"%s\" must lie between 0 and 1."
-msgstr ""
+msgstr "Lagret för kameran \"%s\" måste ligga mellan 0 och 1."
 
 #. translators: %s: name of the camera.
 #: src/Studio/Room.php:668
-#, php-format
 msgid "The crop of the camera \"%s\" does not lie inside the picture."
-msgstr ""
+msgstr "Beskärningen för kameran \"%s\" ligger inte inom bilden."
 
 #: src/Studio/Room.php:726
 msgid "One person at the desk"
-msgstr ""
+msgstr "En person vid bordet"
 
 #: src/Studio/Room.php:727
 msgid "Two people at the desk"
-msgstr ""
+msgstr "Två personer vid bordet"
 
 #: src/Studio/Room.php:728
 msgid "One person standing"
-msgstr ""
+msgstr "En person stående"
 
 #: src/Studio/Room.php:729
 msgid "Couch for two"
-msgstr ""
+msgstr "Soffa för två"
 
 #: src/Studio/Room.php:730
 msgid "Two armchairs facing each other"
-msgstr ""
+msgstr "Två fåtöljer mot varandra"
 
 #: src/Studio/Room.php:731
 msgid "Round with three"
-msgstr ""
+msgstr "Runt bord med tre"
 
 #: src/Studio/Room.php:732
 msgid "Round with four"
-msgstr ""
+msgstr "Runt bord med fyra"
 
 #: src/Studio/Room.php:743
 msgid "Desk, centre"
-msgstr ""
+msgstr "Bord, mitten"
 
 #: src/Studio/Room.php:744
 msgid "Desk, left"
-msgstr ""
+msgstr "Bord, vänster"
 
 #: src/Studio/Room.php:745
 msgid "Desk, right"
-msgstr ""
+msgstr "Bord, höger"
 
 #: src/Studio/Room.php:746
 msgid "Free floor, centre"
-msgstr ""
+msgstr "Fri golvyta, mitten"
 
 #: src/Studio/Room.php:747
 msgid "Couch, left"
-msgstr ""
+msgstr "Soffa, vänster"
 
 #: src/Studio/Room.php:748
 msgid "Couch, right"
-msgstr ""
+msgstr "Soffa, höger"
 
 #: src/Studio/Room.php:749
 msgid "Armchair, left"
-msgstr ""
+msgstr "Fåtölj, vänster"
 
 #: src/Studio/Room.php:750
 msgid "Armchair, right"
-msgstr ""
+msgstr "Fåtölj, höger"
 
 #: src/Studio/Room.php:751
 msgid "Round, place 1"
-msgstr ""
+msgstr "Runt bord, plats 1"
 
 #: src/Studio/Room.php:752
 msgid "Round, place 2"
-msgstr ""
+msgstr "Runt bord, plats 2"
 
 #: src/Studio/Room.php:753
 msgid "Round, place 3"
-msgstr ""
+msgstr "Runt bord, plats 3"
 
 #: src/Studio/Room.php:754
 msgid "Round, place 4"
-msgstr ""
+msgstr "Runt bord, plats 4"
 
 #: src/Studio/Room.php:755
 msgid "Screen"
-msgstr ""
+msgstr "Skärm"
 
 #: src/Studio/Room.php:766
 msgid "Wide shot"
-msgstr ""
+msgstr "Vid bild"
 
 #: src/Studio/Room.php:767
 msgid "Medium shot"
-msgstr ""
+msgstr "Halvbild"
 
 #: src/Studio/Room.php:768
 msgid "Close shot"
-msgstr ""
+msgstr "Närbild"
 
 #: src/Studio/Room.php:769
 msgid "Two shot"
-msgstr ""
+msgstr "Tvåbild"
 
 #: src/Studio/Room.php:770
 msgid "Screen shot"
-msgstr ""
+msgstr "Skärmbild"
 
 #. translators: %s: kind of shot that autonewshost does not have.
 #: src/Studio/Room.php:772
-#, php-format
 msgid "%s (not available)"
-msgstr ""
+msgstr "%s (inte tillgänglig)"
 
 #: src/Studio/Room.php:783
 msgid "To the front, into the camera"
-msgstr ""
+msgstr "Framåt, in i kameran"
 
 #: src/Studio/Room.php:784
 msgid "To the left in the picture"
-msgstr ""
+msgstr "Till vänster i bilden"
 
 #: src/Studio/Room.php:785
 msgid "To the right in the picture"
-msgstr ""
+msgstr "Till höger i bilden"
 
 #: src/Studio/Room.php:786
 msgid "To the others at the table"
-msgstr ""
+msgstr "Mot de andra vid bordet"
 
 #: src/Studio/Room.php:820
 #: assets/redaktion/studio-vorschau.js:615
 msgid "Everybody in the room"
-msgstr ""
+msgstr "Alla i rummet"
 
 #: src/Studio/Room.php:823
 #: assets/redaktion/studio-vorschau.js:616
 msgid "The screen"
-msgstr ""
+msgstr "Skärmen"
 
 #: src/Studio/Scenes.php:172
 #: src/Studio/Scenes.php:369
@@ -15640,19 +15589,19 @@ msgstr ""
 
 #: src/Studio/Seating.php:423
 msgid "Leader, in the middle"
-msgstr ""
+msgstr "Uppläsare, i mitten"
 
 #: src/Studio/Seating.php:424
 msgid "Side A, left of the leader"
-msgstr ""
+msgstr "Sida A, till vänster om uppläsaren"
 
 #: src/Studio/Seating.php:425
 msgid "Side B, right of the leader"
-msgstr ""
+msgstr "Sida B, till höger om uppläsaren"
 
 #: src/Studio/Seating.php:426
 msgid "Opposite the leader"
-msgstr ""
+msgstr "Mittemot uppläsaren"
 
 #: src/Studio/StudioShelf.php:157
 msgid "No scene of this studio has a picture yet."
@@ -16262,90 +16211,88 @@ msgstr ""
 
 #: src/Weather/Checks.php:43
 msgid "no weather block in the script"
-msgstr ""
+msgstr "inget väderblock i manuset"
 
 #: src/Weather/Checks.php:45
 msgid "no weather block to check"
-msgstr ""
+msgstr "inget väderblock att kontrollera"
 
 #: src/Weather/Checks.php:56
 msgid "the weather data are missing or older than half a day"
-msgstr ""
+msgstr "väderuppgifterna saknas eller är äldre än ett halvt dygn"
 
 #: src/Weather/Checks.php:59
 msgid "the weather data cannot be compared"
-msgstr ""
+msgstr "väderuppgifterna går inte att jämföra"
 
 #. translators: %s: the numbers that no measurement backs.
 #: src/Weather/Checks.php:70
-#, php-format
 msgid "these numbers were not in the data of the service: %s"
-msgstr ""
+msgstr "de här siffrorna fanns inte i tjänstens data: %s"
 
 #: src/Weather/Checks.php:80
 msgid "the last block does not name the service the data come from"
-msgstr ""
+msgstr "det sista blocket anger inte vilken tjänst uppgifterna kommer från"
 
 #: src/Weather/Checks.php:87
 msgid "a weather block was added or taken out by hand"
-msgstr ""
+msgstr "ett väderblock har lagts till eller tagits bort för hand"
 
 #: src/Weather/Fetcher.php:74
 msgid "The weather service was asked too often. The next episode asks again."
-msgstr ""
+msgstr "Vädertjänsten tillfrågades för ofta. Nästa avsnitt frågar igen."
 
 #: src/Weather/Geosphere.php:75
 #: src/Weather/MetNorway.php:68
 msgid "The address of this service is not allowed."
-msgstr ""
+msgstr "Adressen till den här tjänsten är inte tillåten."
 
 #: src/Weather/Geosphere.php:84
 #: src/Weather/MetNorway.php:77
 msgid "The weather service did not answer."
-msgstr ""
+msgstr "Vädertjänsten svarade inte."
 
 #: src/Weather/Geosphere.php:114
 #: src/Weather/Geosphere.php:118
 #: src/Weather/MetNorway.php:104
 msgid "The weather service did not answer with hours."
-msgstr ""
+msgstr "Vädertjänsten svarade inte med timmar."
 
 #: src/Weather/Geosphere.php:153
 #: src/Weather/MetNorway.php:136
 msgid "The weather service did not answer with enough hours."
-msgstr ""
+msgstr "Vädertjänsten svarade inte med tillräckligt många timmar."
 
 #: src/Weather/Geosphere.php:199
 #: src/Weather/MetNorway.php:170
 msgid "The weather service cannot be reached now."
-msgstr ""
+msgstr "Vädertjänsten går inte att nå just nu."
 
 #: src/Weather/Material.php:61
 msgid "The weather report is offered in German and English; this show speaks another language."
-msgstr ""
+msgstr "Väderrapporten erbjuds på tyska och engelska; det här programmet talar ett annat språk."
 
 #: src/Weather/Material.php:65
 msgid "This show has chosen no place for its weather report."
-msgstr ""
+msgstr "Det här programmet har inte valt någon plats för sin väderrapport."
 
 #. translators: %s: what the service said for each place.
 #: src/Weather/Material.php:74
-#, php-format
 msgid "No weather for this episode: %s"
-msgstr ""
+msgstr "Inget väder för det här avsnittet: %s"
 
 #: src/Weather/Material.php:92
 msgid "No weather for this episode: the service has no complete data for today and none for the next days."
-msgstr ""
+msgstr "Inget väder för det här avsnittet: tjänsten har inga fullständiga data för i dag och inga för de närmaste dagarna."
 
 #: src/Weather/Module.php:89
 #: assets/redaktion/wetter.js:210
 msgid "Weather reports"
-msgstr ""
+msgstr "Väderrapporter"
 
 #: src/Weather/Settings.php:70
 msgid "Choose at least one place."
-msgstr ""
+msgstr "Välj minst en plats."
 
 #: src/Webauftritt/Analysis.php:97
 msgid "The AI did not give a usable answer. Nothing was changed."
@@ -18725,7 +18672,7 @@ msgstr ""
 
 #: assets/redaktion/auswertung.js:156
 msgid "Texts of partners"
-msgstr ""
+msgstr "Partnertexter"
 
 #: assets/redaktion/auswertung.js:157
 msgid "Style from the website"
@@ -19720,11 +19667,11 @@ msgstr "%1$s: övertagen som %2$s."
 
 #: assets/redaktion/bild-import.js:333
 msgid "The pictures are in the media library, but not yet in their place."
-msgstr ""
+msgstr "Bilderna finns i mediebiblioteket, men ännu inte på sin plats."
 
 #: assets/redaktion/bild-import.js:339
 msgid "Put them in their place again, without a new upload"
-msgstr ""
+msgstr "Sätt tillbaka dem på sin plats, utan ny uppladdning"
 
 #: assets/redaktion/bild-import.js:352
 msgid "Not taken:"
@@ -21231,32 +21178,32 @@ msgstr ""
 #: assets/redaktion/spruch.js:85
 #: assets/redaktion/wetter.js:60
 msgid "Not saved."
-msgstr ""
+msgstr "Inte sparat."
 
 #: assets/redaktion/heute-vor.js:87
 #: assets/redaktion/spruch.js:177
 msgid "Settings of this show"
-msgstr ""
+msgstr "Inställningar för det här programmet"
 
 #: assets/redaktion/heute-vor.js:89
 msgid "War, attacks and disasters"
-msgstr ""
+msgstr "Krig, attacker och katastrofer"
 
 #: assets/redaktion/heute-vor.js:101
 msgid "Years an event stays out after it ran"
-msgstr ""
+msgstr "År en händelse hålls borta efter att den sänts"
 
 #: assets/redaktion/heute-vor.js:102
 msgid "Never twice on one day. A round anniversary is suggested first."
-msgstr ""
+msgstr "Aldrig två gånger samma dag. Ett jämnt jubileum föreslås först."
 
 #: assets/redaktion/heute-vor.js:109
 msgid "A model suggests the events and words the text"
-msgstr ""
+msgstr "En modell föreslår händelserna och skriver texten"
 
 #: assets/redaktion/heute-vor.js:110
 msgid "The model chooses only events of the day article and may not name a year. Its text waits here until a person releases it. Without a model, a person writes the text."
-msgstr ""
+msgstr "Modellen väljer bara händelser från dagartikeln och får inte ange ett årtal. Dess text väntar här tills en person godkänner den. Utan modell skriver en person texten."
 
 #: assets/redaktion/heute-vor.js:120
 #: assets/redaktion/meldungen.js:1155
@@ -21269,50 +21216,48 @@ msgstr ""
 #: assets/redaktion/spruch.js:186
 #: assets/redaktion/wetter.js:103
 msgid "You may look at these settings, but not change them."
-msgstr ""
+msgstr "Du får titta på de här inställningarna, men inte ändra dem."
 
 #: assets/redaktion/heute-vor.js:136
 #: assets/redaktion/spruch.js:209
 msgid "Taken back."
-msgstr ""
+msgstr "Återtaget."
 
 #: assets/redaktion/heute-vor.js:140
 #: assets/redaktion/spruch.js:212
 msgid "Not changed."
-msgstr ""
+msgstr "Inte ändrat."
 
 #. translators: %d: number of years.
 #: assets/redaktion/heute-vor.js:157
-#, js-format
 msgid "%d years ago"
-msgstr ""
+msgstr "%d år sedan"
 
 #: assets/redaktion/heute-vor.js:161
 msgid "no article"
-msgstr ""
+msgstr "ingen artikel"
 
 #: assets/redaktion/heute-vor.js:164
 msgid "War, an attack or a disaster: told plainly or left out, as the setting says."
-msgstr ""
+msgstr "Krig, en attack eller en katastrof: berättas rakt eller lämnas bort, som inställningen säger."
 
 #. translators: 1: rights note, 2: when the event last ran.
 #: assets/redaktion/heute-vor.js:170
-#, js-format
 msgid "Source and rights: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Källa och rättigheter: %1$s · Senast sänt: %2$s"
 
 #: assets/redaktion/heute-vor.js:178
 msgid "Wording of this event"
-msgstr ""
+msgstr "Formulering av den här händelsen"
 
 #: assets/redaktion/heute-vor.js:179
 msgid "Your own words, no sentence from Wikipedia and no year: the number of years is calculated."
-msgstr ""
+msgstr "Dina egna ord, ingen mening från Wikipedia och inget årtal: antalet år beräknas."
 
 #: assets/redaktion/heute-vor.js:192
 #: assets/redaktion/spruch.js:242
 msgid "Take the release back"
-msgstr ""
+msgstr "Ta tillbaka godkännandet"
 
 #: assets/redaktion/heute-vor.js:193
 #: assets/redaktion/newsletter.js:152
@@ -21324,99 +21269,93 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Save wording"
-msgstr ""
+msgstr "Spara formulering"
 
 #: assets/redaktion/heute-vor.js:212
 msgid "Write the wording"
-msgstr ""
+msgstr "Skriv formuleringen"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Use again"
-msgstr ""
+msgstr "Använd igen"
 
 #: assets/redaktion/heute-vor.js:217
 #: assets/redaktion/spruch.js:247
 msgid "Take out of use"
-msgstr ""
+msgstr "Ta ur bruk"
 
 #. translators: %d: number of events read.
 #: assets/redaktion/heute-vor.js:246
-#, js-format
 msgid "%d events read."
-msgstr ""
+msgstr "%d händelser lästa."
 
 #: assets/redaktion/heute-vor.js:249
 msgid "The day article could not be read."
-msgstr ""
+msgstr "Dagartikeln kunde inte läsas."
 
 #: assets/redaktion/heute-vor.js:257
 msgid "Events of this day"
-msgstr ""
+msgstr "Händelser den här dagen"
 
 #. translators: %d: number of events.
 #: assets/redaktion/heute-vor.js:257
-#, js-format
 msgid "%d events"
-msgstr ""
+msgstr "%d händelser"
 
 #: assets/redaktion/heute-vor.js:261
 msgid "Source:"
-msgstr ""
+msgstr "Källa:"
 
 #. translators: %s: title of the day article.
 #: assets/redaktion/heute-vor.js:263
-#, js-format
 msgid "Wikipedia, %s"
-msgstr ""
+msgstr "Wikipedia, %s"
 
 #: assets/redaktion/heute-vor.js:270
 msgid "Read the day article now"
-msgstr ""
+msgstr "Läs dagartikeln nu"
 
 #. translators: 1: events read, 2: events new.
 #: assets/redaktion/heute-vor.js:272
-#, js-format
 msgid "%1$d events read, %2$d new."
-msgstr ""
+msgstr "%1$d händelser lästa, %2$d nya."
 
 #. translators: %d: number of events that wait for a person.
 #: assets/redaktion/heute-vor.js:281
-#, js-format
 msgid "%d events wait for a person to release them."
-msgstr ""
+msgstr "%d händelser väntar på att en person godkänner dem."
 
 #: assets/redaktion/heute-vor.js:285
 msgid "No event of this day in the collection yet."
-msgstr ""
+msgstr "Ingen händelse den här dagen i samlingen än."
 
 #. translators: 1: when it ran, 2: whether a model worded it.
 #: assets/redaktion/heute-vor.js:306
-#, js-format
 msgid "Last on air: %1$s · Wording: %2$s"
-msgstr ""
+msgstr "Senast sänt: %1$s · Formulering: %2$s"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a model, released by a person"
-msgstr ""
+msgstr "en modell, godkänd av en person"
 
 #: assets/redaktion/heute-vor.js:308
 msgid "a person"
-msgstr ""
+msgstr "en person"
 
 #: assets/redaktion/heute-vor.js:325
 msgid "One event that happened on this day in an earlier year, with its article and its rights, released by a person."
-msgstr ""
+msgstr "En händelse som inträffade den här dagen ett tidigare år, med sin artikel och sina rättigheter, godkänd av en person."
 
 #: assets/redaktion/heute-vor.js:349
 msgid "A show type without news: one event of the day per episode, from the day article of Wikipedia, with its source and its rights, released by a person."
-msgstr ""
+msgstr "En programtyp utan nyheter: en händelse från dagen per avsnitt, från Wikipedias dagartikel, med sin källa och sina rättigheter, godkänd av en person."
 
 #: assets/redaktion/heute-vor.js:356
 #: assets/redaktion/spruch.js:469
 #: assets/redaktion/wetter.js:214
 msgid "No show of this type yet."
-msgstr ""
+msgstr "Inget program av den här typen än."
 
 #: assets/redaktion/heute-vor.js:358
 #: assets/redaktion/sendungen.js:600
@@ -21427,7 +21366,7 @@ msgstr ""
 
 #: assets/redaktion/heute-vor.js:362
 msgid "Shows with events of the day"
-msgstr ""
+msgstr "Program med dagens händelser"
 
 #: assets/redaktion/heute-vor.js:367
 #: assets/redaktion/redaktion.js:905
@@ -21776,29 +21715,26 @@ msgstr ""
 
 #: assets/redaktion/meldungen.js:212
 msgid "Not everything backed by several outlets"
-msgstr ""
+msgstr "Inte allt styrkt av flera medier"
 
 #: assets/redaktion/meldungen.js:291
-#, js-format
 msgid "Outlets: %s"
-msgstr ""
+msgstr "Medier: %s"
 
 #: assets/redaktion/meldungen.js:293
 msgid "Go to the statement"
-msgstr ""
+msgstr "Gå till påståendet"
 
 #: assets/redaktion/meldungen.js:320
-#, js-format
 msgid "%d further statement"
 msgid_plural "%d further statements"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d ytterligare påstående"
+msgstr[1] "%d ytterligare påståenden"
 
 #. translators: 1: number of statements, 2: number of statements.
 #: assets/redaktion/meldungen.js:323
-#, js-format
 msgid "%1$d of %2$d statements well backed"
-msgstr ""
+msgstr "%1$d av %2$d påståenden väl styrkta"
 
 #: assets/redaktion/meldungen.js:341
 #: assets/redaktion/meldungen.js:642
@@ -23054,23 +22990,23 @@ msgstr ""
 
 #: assets/redaktion/partner.js:57
 msgid "The sources are set."
-msgstr ""
+msgstr "Källorna är inställda."
 
 #: assets/redaktion/partner.js:66
 msgid "This newsroom has no source yet: a partner comes in through a feed of the newsroom."
-msgstr ""
+msgstr "Den här redaktionen har ingen källa än: en partner kommer in via ett flöde från redaktionen."
 
 #: assets/redaktion/partner.js:77
 msgid "Which of the feeds of this newsroom deliver this partner?"
-msgstr ""
+msgstr "Vilka av den här redaktionens flöden levererar den här partnern?"
 
 #: assets/redaktion/partner.js:96
 msgid "Set the sources"
-msgstr ""
+msgstr "Ställ in källorna"
 
 #: assets/redaktion/partner.js:112
 msgid "The partner is saved."
-msgstr ""
+msgstr "Partnern är sparad."
 
 #: assets/redaktion/partner.js:129
 #: assets/redaktion/sendungen.js:1104
@@ -23080,179 +23016,179 @@ msgstr ""
 
 #: assets/redaktion/partner.js:130
 msgid "Counts as its own reporting"
-msgstr ""
+msgstr "Räknas som egen rapportering"
 
 #: assets/redaktion/partner.js:130
 msgid "Never counts as confirmation"
-msgstr ""
+msgstr "Räknas aldrig som bekräftelse"
 
 #: assets/redaktion/partner.js:131
 msgid "Pictures allowed"
-msgstr ""
+msgstr "Bilder tillåtna"
 
 #: assets/redaktion/partner.js:132
 msgid "No feed of this partner yet."
-msgstr ""
+msgstr "Inget flöde från den här partnern än."
 
 #: assets/redaktion/partner.js:144
 #: assets/redaktion/partner.js:303
 msgid "Address of the site"
-msgstr ""
+msgstr "Adress till webbplatsen"
 
 #: assets/redaktion/partner.js:144
 msgid "Stands at every text that comes from this partner."
-msgstr ""
+msgstr "Står vid varje text som kommer från den här partnern."
 
 #: assets/redaktion/partner.js:145
 msgid "Contact"
-msgstr ""
+msgstr "Kontakt"
 
 #: assets/redaktion/partner.js:145
 msgid "Who answers when something is wrong with a text."
-msgstr ""
+msgstr "Vem som svarar när något är fel i en text."
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "What was agreed"
-msgstr ""
+msgstr "Vad som avtalats"
 
 #: assets/redaktion/partner.js:146
 #: assets/redaktion/partner.js:304
 msgid "Without an agreement a partner is only linked."
-msgstr ""
+msgstr "Utan avtal länkas en partner bara."
 
 #: assets/redaktion/partner.js:147
 msgid "Agreement runs until"
-msgstr ""
+msgstr "Avtalet gäller till"
 
 #: assets/redaktion/partner.js:147
 msgid "Empty means: without an end."
-msgstr ""
+msgstr "Tomt betyder: utan slut."
 
 #: assets/redaktion/partner.js:150
 msgid "This partner does its own reporting"
-msgstr ""
+msgstr "Den här partnern gör egen rapportering"
 
 #: assets/redaktion/partner.js:150
 msgid "Only then do its texts count as a confirmation. A partner that summarises never lifts a rating."
-msgstr ""
+msgstr "Först då räknas dess texter som bekräftelse. En partner som sammanfattar höjer aldrig en bedömning."
 
 #: assets/redaktion/partner.js:151
 msgid "Pictures of this partner may be used"
-msgstr ""
+msgstr "Bilder från den här partnern får användas"
 
 #: assets/redaktion/partner.js:151
 msgid "Only with the text for the credit below, and only when the author and the licence are known."
-msgstr ""
+msgstr "Bara med texten för bildkrediten nedan, och bara när upphovsperson och licens är kända."
 
 #: assets/redaktion/partner.js:152
 msgid "Text of the credit"
-msgstr ""
+msgstr "Text för bildkrediten"
 
 #: assets/redaktion/partner.js:152
 msgid "Placeholders: %author%, %license%, %partner%."
-msgstr ""
+msgstr "Platshållare: %author%, %license%, %partner%."
 
 #: assets/redaktion/partner.js:181
 msgid "The text is in the draft as material: the newsroom has no AI connection to write it anew."
-msgstr ""
+msgstr "Texten ligger i utkastet som material: redaktionen har ingen AI-anslutning för att skriva den på nytt."
 
 #: assets/redaktion/partner.js:182
 msgid "The text is in the draft as material: the AI of the newsroom reached its limit."
-msgstr ""
+msgstr "Texten ligger i utkastet som material: redaktionens AI nådde sin gräns."
 
 #: assets/redaktion/partner.js:183
 #: assets/redaktion/partner.js:184
 msgid "The text is in the draft as material: the AI did not answer."
-msgstr ""
+msgstr "Texten ligger i utkastet som material: AI:n svarade inte."
 
 #: assets/redaktion/partner.js:185
 msgid "The text is in the draft as material: the AI answered with nothing usable."
-msgstr ""
+msgstr "Texten ligger i utkastet som material: AI:n svarade med inget användbart."
 
 #: assets/redaktion/partner.js:187
 msgid "The text is in the draft as material."
-msgstr ""
+msgstr "Texten ligger i utkastet som material."
 
 #: assets/redaktion/partner.js:220
 msgid "A text of a partner"
-msgstr ""
+msgstr "En text av en partner"
 
 #: assets/redaktion/partner.js:224
 msgid "Written anew by the AI"
-msgstr ""
+msgstr "Skriven på nytt av AI:n"
 
 #: assets/redaktion/partner.js:225
 msgid "Material, not written anew"
-msgstr ""
+msgstr "Material, inte omskriven"
 
 #: assets/redaktion/partner.js:229
 msgid "To the original"
-msgstr ""
+msgstr "Till originalet"
 
 #: assets/redaktion/partner.js:239
 msgid "Author of the picture"
-msgstr ""
+msgstr "Upphovsperson till bilden"
 
 #: assets/redaktion/partner.js:240
 msgid "Licence of the picture"
-msgstr ""
+msgstr "Licens för bilden"
 
 #: assets/redaktion/partner.js:245
 msgid "The text is taken over as a draft, named after the partner."
-msgstr ""
+msgstr "Texten tas över som utkast, namngiven efter partnern."
 
 #: assets/redaktion/partner.js:246
 msgid "The text is in the draft, written anew in the structure of the newsroom and named after the partner."
-msgstr ""
+msgstr "Texten ligger i utkastet, skriven på nytt i redaktionens struktur och namngiven efter partnern."
 
 #: assets/redaktion/partner.js:246
 msgid "Work in"
-msgstr ""
+msgstr "Arbeta in"
 
 #: assets/redaktion/partner.js:247
 msgid "The draft only links to the text."
-msgstr ""
+msgstr "Utkastet länkar bara till texten."
 
 #: assets/redaktion/partner.js:248
 msgid "The text is left."
-msgstr ""
+msgstr "Texten lämnas."
 
 #: assets/redaktion/partner.js:248
 msgid "Leave"
-msgstr ""
+msgstr "Lämna"
 
 #: assets/redaktion/partner.js:271
 msgid "A partner is another newsroom, an association or a fact-checking service. The newsroom writes down what was agreed with it: take its texts over, use them as material, or only link to them. Until somebody writes that down, a partner is only linked."
-msgstr ""
+msgstr "En partner är en annan redaktion, en förening eller en faktagranskningstjänst. Redaktionen skriver ned vad som avtalats med den: ta över dess texter, använda dem som material eller bara länka till dem. Tills någon skriver ned det länkas en partner bara."
 
 #: assets/redaktion/partner.js:272
 msgid "This newsroom has no partner yet."
-msgstr ""
+msgstr "Den här redaktionen har ingen partner än."
 
 #: assets/redaktion/partner.js:299
 msgid "Add a partner"
-msgstr ""
+msgstr "Lägg till en partner"
 
 #: assets/redaktion/partner.js:310
 msgid "The partner is there."
-msgstr ""
+msgstr "Partnern finns."
 
 #: assets/redaktion/partner.js:332
 msgid "Inbox"
-msgstr ""
+msgstr "Inkorg"
 
 #: assets/redaktion/partner.js:333
 msgid "Nothing of a partner appears before a person decides: taking it over, working it in or linking to it leaves a draft that is approved like any other."
-msgstr ""
+msgstr "Inget från en partner visas innan en person bestämmer: att ta över, arbeta in eller länka lämnar ett utkast som godkänns som alla andra."
 
 #: assets/redaktion/partner.js:334
 msgid "Nothing came in from the partners of this newsroom."
-msgstr ""
+msgstr "Inget kom in från den här redaktionens partner."
 
 #: assets/redaktion/partner.js:358
 msgid "Who delivers, what was agreed with them, and what came in."
-msgstr ""
+msgstr "Vem som levererar, vad som avtalats med dem och vad som kom in."
 
 #: assets/redaktion/redaktion.js:191
 #: assets/redaktion/redaktion.js:1708
@@ -24329,7 +24265,7 @@ msgstr "kostar inget per video"
 #: assets/redaktion/rollen.js:49
 #: assets/redaktion/rollen.js:612
 msgid "not ready"
-msgstr ""
+msgstr "inte klar"
 
 #: assets/redaktion/rollen.js:55
 msgid "Only an administrator may switch it on."
@@ -24349,105 +24285,98 @@ msgstr "Flytta %s ner"
 
 #. translators: %s: name of a way to a video.
 #: assets/redaktion/rollen.js:93
-#, js-format
 msgid "The next one that can takes over: %s"
-msgstr ""
+msgstr "Nästa som kan tar över: %s"
 
 #: assets/redaktion/rollen.js:96
 msgid "No other way of this choice can take over."
-msgstr ""
+msgstr "Inget annat sätt i det här valet kan ta över."
 
 #: assets/redaktion/rollen.js:123
 msgid "This way can make no short videos or clips."
-msgstr ""
+msgstr "Det här sättet kan inte göra några kortfilmer eller klipp."
 
 #: assets/redaktion/rollen.js:195
 msgid "Used, in this order"
-msgstr ""
+msgstr "Används, i den här ordningen"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:208
-#, js-format
 msgid "%d. First"
-msgstr ""
+msgstr "%d. Först"
 
 #. translators: %d: place of the way in the order.
 #: assets/redaktion/rollen.js:213
-#, js-format
 msgid "%d. Stands in"
-msgstr ""
+msgstr "%d. Hoppar in"
 
 #: assets/redaktion/rollen.js:228
 msgid "No way is chosen: the ways of the page \"Connections\" count."
-msgstr ""
+msgstr "Inget sätt är valt: sätten på sidan \"Anslutningar\" räknas."
 
 #: assets/redaktion/rollen.js:229
 msgid "Not used"
-msgstr ""
+msgstr "Används inte"
 
 #: assets/redaktion/rollen.js:251
 msgid "Every way is used."
-msgstr ""
+msgstr "Alla sätt används."
 
 #: assets/redaktion/rollen.js:257
 msgid "own choice"
-msgstr ""
+msgstr "eget val"
 
 #: assets/redaktion/rollen.js:258
 msgid "from the newsroom"
-msgstr ""
+msgstr "från redaktionen"
 
 #: assets/redaktion/rollen.js:259
 msgid "from the website"
-msgstr ""
+msgstr "från webbplatsen"
 
 #. translators: %1$s: name of a model, %2$s: price per minute.
 #: assets/redaktion/rollen.js:267
-#, js-format
 msgid "%1$s · %2$s US dollars per minute"
-msgstr ""
+msgstr "%1$s · %2$s US-dollar per minut"
 
 #. translators: %s: amount in US dollars.
 #: assets/redaktion/rollen.js:279
-#, js-format
 msgid "Estimated cost of one episode: %s US dollars"
-msgstr ""
+msgstr "Beräknad kostnad för ett avsnitt: %s US-dollar"
 
 #. translators: %1$s: amount in US dollars, %2$s: reason.
 #: assets/redaktion/rollen.js:284
-#, js-format
 msgid "Estimated cost of one episode: %1$s US dollars, but not possible: %2$s"
-msgstr ""
+msgstr "Beräknad kostnad för ett avsnitt: %1$s US-dollar, men inte möjligt: %2$s"
 
 #. translators: %d: seconds.
 #: assets/redaktion/rollen.js:295
-#, js-format
 msgid "Length limit per section: %d seconds"
-msgstr ""
+msgstr "Längdgräns per sektion: %d sekunder"
 
 #: assets/redaktion/rollen.js:298
 msgid "Length limit per section: unknown"
-msgstr ""
+msgstr "Längdgräns per sektion: okänd"
 
 #: assets/redaktion/rollen.js:348
 msgid "As under \"Connections\""
-msgstr ""
+msgstr "Som under \"Anslutningar\""
 
 #: assets/redaktion/rollen.js:360
 msgid "As the provider writes it. Empty means: as the website."
-msgstr ""
+msgstr "Som leverantören skriver det. Tomt betyder: som webbplatsen."
 
 #: assets/redaktion/rollen.js:376
 msgid "As the website's"
-msgstr ""
+msgstr "Som webbplatsens"
 
 #: assets/redaktion/rollen.js:394
 msgid "The usual size of the model"
-msgstr ""
+msgstr "Modellens vanliga storlek"
 
 #: assets/redaktion/rollen.js:410
 msgid "Save the model of this way"
-msgstr ""
+msgstr "Spara modellen för det här sättet"
 
 #: assets/redaktion/rollen.js:411
 #: assets/redaktion/rollen.js:576
@@ -24456,29 +24385,28 @@ msgstr ""
 #: assets/redaktion/rollen.js:1102
 #: assets/redaktion/rollen.js:1166
 msgid "Not saved yet"
-msgstr ""
+msgstr "Inte sparat än"
 
 #. translators: %1$s: model and picture size, %2$s: where the choice comes from.
 #: assets/redaktion/rollen.js:422
-#, js-format
 msgid "Now: %1$s (%2$s)"
-msgstr ""
+msgstr "Nu: %1$s (%2$s)"
 
 #: assets/redaktion/rollen.js:438
 msgid "Starts only the render and does not change the look of the video."
-msgstr ""
+msgstr "Startar bara renderingen och ändrar inte videons utseende."
 
 #: assets/redaktion/rollen.js:460
 msgid "Model and picture size"
-msgstr ""
+msgstr "Modell och bildstorlek"
 
 #: assets/redaktion/rollen.js:464
 msgid "Which model a way uses and the picture size of the videos. Only models whose price an administrator confirmed are offered."
-msgstr ""
+msgstr "Vilken modell ett sätt använder och videornas bildstorlek. Bara modeller vars pris en administratör har bekräftat erbjuds."
 
 #: assets/redaktion/rollen.js:518
 msgid "deactivated"
-msgstr ""
+msgstr "avaktiverad"
 
 #: assets/redaktion/rollen.js:567
 msgid "This newsroom uses its own choice: the first way that can makes the video, the next one takes over."
@@ -24501,49 +24429,47 @@ msgstr "Det kan ändras av den som sköter personalen."
 
 #. translators: %s: ways to a video, in their order.
 #: assets/redaktion/rollen.js:600
-#, js-format
 msgid "Own choice: %s"
-msgstr ""
+msgstr "Eget val: %s"
 
 #. translators: %s: ways to a video, in their order.
 #. translators: %s: model that writes the texts.
 #: assets/redaktion/rollen.js:605
 #: assets/redaktion/rollen.js:821
-#, js-format
 msgid "As the default: %s"
-msgstr ""
+msgstr "Som standard: %s"
 
 #: assets/redaktion/rollen.js:651
 msgid "This show goes its own ways: the first way that can makes the video, the next one takes over."
-msgstr ""
+msgstr "Det här programmet går sina egna vägar: det första sättet som kan skapar videon, nästa hoppar in."
 
 #: assets/redaktion/rollen.js:652
 msgid "Without a choice of its own this show goes the ways of the newsroom."
-msgstr ""
+msgstr "Utan eget val går det här programmet redaktionens sätt."
 
 #: assets/redaktion/rollen.js:659
 msgid "Save the ways of this show"
-msgstr ""
+msgstr "Spara sätten för det här programmet"
 
 #: assets/redaktion/rollen.js:661
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:864
 #: assets/redaktion/rollen.js:873
 msgid "As the default"
-msgstr ""
+msgstr "Som standard"
 
 #: assets/redaktion/rollen.js:663
 #: assets/redaktion/rollen.js:667
 #: assets/redaktion/rollen.js:875
 #: assets/redaktion/rollen.js:1104
 msgid "It can be changed by those who manage the shows."
-msgstr ""
+msgstr "Det kan ändras av dem som sköter programmen."
 
 #: assets/redaktion/rollen.js:677
 #: assets/redaktion/rollen.js:883
 #: assets/redaktion/rollen.js:1194
 msgid "This newsroom has no shows yet."
-msgstr ""
+msgstr "Den här redaktionen har inga program än."
 
 #: assets/redaktion/rollen.js:703
 #: assets/redaktion/sendungen.js:1425
@@ -24553,17 +24479,17 @@ msgstr "Hur videorna görs"
 #: assets/redaktion/rollen.js:711
 #: assets/redaktion/rollen.js:933
 msgid "Default for all shows"
-msgstr ""
+msgstr "Standard för alla program"
 
 #: assets/redaktion/rollen.js:713
 #: assets/redaktion/rollen.js:982
 #: assets/redaktion/rollen.js:1175
 msgid "Per show"
-msgstr ""
+msgstr "Per program"
 
 #: assets/redaktion/rollen.js:717
 msgid "A show with a choice of its own goes that one; every other show goes the default above."
-msgstr ""
+msgstr "Ett program med eget val går det; alla andra program går standarden ovan."
 
 #: assets/redaktion/rollen.js:723
 msgid "Connections, prices and limits stay with the administration under \"Connections\". What is not chosen is not used as a stand-in either."
@@ -24579,17 +24505,16 @@ msgstr "pris okänt och ingen gräns för anrop"
 
 #. translators: %s: model that writes the texts.
 #: assets/redaktion/rollen.js:813
-#, js-format
 msgid "Own model: %s"
-msgstr ""
+msgstr "Egen modell: %s"
 
 #: assets/redaktion/rollen.js:854
 msgid "This show writes with its own model."
-msgstr ""
+msgstr "Det här programmet skriver med sin egen modell."
 
 #: assets/redaktion/rollen.js:855
 msgid "Without a choice of its own this show writes with the model of the newsroom."
-msgstr ""
+msgstr "Utan eget val skriver det här programmet med redaktionens modell."
 
 #: assets/redaktion/rollen.js:857
 #: assets/redaktion/rollen.js:944
@@ -24603,7 +24528,7 @@ msgstr "Modell som ersätter"
 
 #: assets/redaktion/rollen.js:871
 msgid "Save the model of this show"
-msgstr ""
+msgstr "Spara modellen för det här programmet"
 
 #: assets/redaktion/rollen.js:924
 msgid "Which model writes the texts"
@@ -24663,58 +24588,57 @@ msgstr "Nycklar, priser och gränser stannar hos administrationen under \"Anslut
 
 #: assets/redaktion/rollen.js:986
 msgid "A show with a choice of its own writes with that one; every other show writes with the model above. The lists are loaded once for the whole page."
-msgstr ""
+msgstr "Ett program med eget val skriver med det; alla andra program skriver med modellen ovan. Listorna laddas en gång för hela sidan."
 
 #: assets/redaktion/rollen.js:989
 msgid "Search a model for the shows"
-msgstr ""
+msgstr "Sök en modell för programmen"
 
 #: assets/redaktion/rollen.js:1009
 msgid "Own choice of this newsroom"
-msgstr ""
+msgstr "Den här redaktionens eget val"
 
 #: assets/redaktion/rollen.js:1010
 msgid "Own choice of this show"
-msgstr ""
+msgstr "Det här programmets eget val"
 
 #: assets/redaktion/rollen.js:1032
 msgid " · only an administrator"
-msgstr ""
+msgstr " · bara en administratör"
 
 #. translators: %s: where the choice that counts comes from.
 #: assets/redaktion/rollen.js:1043
-#, js-format
 msgid "It counts: %s"
-msgstr ""
+msgstr "Det räknas: %s"
 
 #: assets/redaktion/rollen.js:1091
 #: assets/redaktion/rollen.js:1155
 msgid "Picture service"
-msgstr ""
+msgstr "Bildtjänst"
 
 #: assets/redaktion/rollen.js:1101
 msgid "Save this show"
-msgstr ""
+msgstr "Spara det här programmet"
 
 #: assets/redaktion/rollen.js:1134
 msgid "Sound and picture"
-msgstr ""
+msgstr "Ljud och bild"
 
 #: assets/redaktion/rollen.js:1144
 msgid "A show may deviate from this; without a choice of its own it takes what stands here, and without a choice here the website counts."
-msgstr ""
+msgstr "Ett program får avvika från det här; utan eget val tar det vad som står här, och utan val här räknas webbplatsen."
 
 #: assets/redaktion/rollen.js:1165
 msgid "Save sound and picture"
-msgstr ""
+msgstr "Spara ljud och bild"
 
 #: assets/redaktion/rollen.js:1169
 msgid "Keys, prices and limits stay with the administration under \"Connections\". An image service costs money, so only an administrator switches one on for a newsroom."
-msgstr ""
+msgstr "Nycklar, priser och gränser stannar hos administrationen under \"Anslutningar\". En bildtjänst kostar pengar, så bara en administratör slår på en för en redaktion."
 
 #: assets/redaktion/rollen.js:1176
 msgid "A show without a choice of its own takes what stands above."
-msgstr ""
+msgstr "Ett program utan eget val tar vad som står ovan."
 
 #: assets/redaktion/schreibhilfe.js:36
 msgid "Factual"
@@ -25442,31 +25366,29 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:435
 msgid "Nobody yet"
-msgstr ""
+msgstr "Ingen än"
 
 #: assets/redaktion/sendungen.js:437
 msgid "Add specialist editor"
-msgstr ""
+msgstr "Lägg till specialredaktör"
 
 #: assets/redaktion/sendungen.js:439
 msgid "Nobody keeps the sources and the words of this kind of show yet."
-msgstr ""
+msgstr "Ingen håller källorna och orden för den här programtypen än."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:451
-#, js-format
 msgid "Who keeps the sources and the words: %s"
-msgstr ""
+msgstr "Vem som håller källorna och orden: %s"
 
 #: assets/redaktion/sendungen.js:454
 msgid "The editor brings the material of this kind of show. Its sources and its words are set once, for every show that names it."
-msgstr ""
+msgstr "Redaktören levererar materialet för den här programtypen. Dess källor och ord ställs in en gång, för varje program som anger den."
 
 #. translators: %s: kind of show, such as weather report.
 #: assets/redaktion/sendungen.js:464
-#, js-format
 msgid "This newsroom has no specialist editor for “%s” yet: the show has no material until there is one."
-msgstr ""
+msgstr "Den här redaktionen har ingen specialredaktör för ”%s” än: programmet har inget material förrän det finns en."
 
 #. translators: %s: name of an address.
 #: assets/redaktion/sendungen.js:506
@@ -25496,9 +25418,8 @@ msgstr "Video: %s."
 
 #. translators: 1: name, 2: way to the video, 3: model.
 #: assets/redaktion/sendungen.js:542
-#, js-format
 msgid "Video: %1$s over %2$s with model %3$s."
-msgstr ""
+msgstr "Video: %1$s över %2$s med modellen %3$s."
 
 #: assets/redaktion/sendungen.js:548
 #, js-format
@@ -26202,19 +26123,19 @@ msgstr "Vem som skriver texterna"
 
 #: assets/redaktion/sendungen.js:1419
 msgid "Change at the script editor"
-msgstr ""
+msgstr "Ändring hos manusredaktören"
 
 #: assets/redaktion/sendungen.js:1420
 msgid "This newsroom has no active member \"Script editor\": what \"Connections\" sets counts. Add the role in the team."
-msgstr ""
+msgstr "Den här redaktionen har ingen aktiv medlem \"Manusredaktör\": det som \"Anslutningar\" ställer in gäller. Lägg till rollen i teamet."
 
 #: assets/redaktion/sendungen.js:1430
 msgid "Change at the production"
-msgstr ""
+msgstr "Ändring hos produktionen"
 
 #: assets/redaktion/sendungen.js:1431
 msgid "This newsroom has no active member \"Producer\": the website's choice counts. Add the role in the team."
-msgstr ""
+msgstr "Den här redaktionen har ingen aktiv medlem \"Producent\": webbplatsens val gäller. Lägg till rollen i teamet."
 
 #: assets/redaktion/sendungen.js:1449
 msgid "Moderation in the picture"
@@ -26657,130 +26578,125 @@ msgstr ""
 
 #: assets/redaktion/sendungen.js:1950
 msgid "As the script says"
-msgstr ""
+msgstr "Som manuset säger"
 
 #: assets/redaktion/sendungen.js:1972
 msgid "The cut is saved."
-msgstr ""
+msgstr "Klippningen är sparad."
 
 #. translators: 1: number of the block, 2: what the block is.
 #: assets/redaktion/sendungen.js:1983
-#, js-format
 msgid "Block %1$d: %2$s"
-msgstr ""
+msgstr "Block %1$d: %2$s"
 
 #: assets/redaktion/sendungen.js:1991
 msgid "Every block shows a camera of the studio. Without an own rule the cut stays as the script says: each block shows its scene, and an establishing shot stands over its beginning. The renderer cuts from one picture to the next; it makes no other transition."
-msgstr ""
+msgstr "Varje block visar en kamera i studion. Utan egen regel stannar klippningen som manuset säger: varje block visar sin scen, och en översiktsbild står över dess början. Renderaren klipper från en bild till nästa; den gör ingen annan övergång."
 
 #: assets/redaktion/sendungen.js:1992
 msgid "This studio has no camera yet. Make the pictures of its scenes first; until then the cut stays as the script says."
-msgstr ""
+msgstr "Den här studion har ingen kamera än. Skapa först bilderna för dess scener; tills dess stannar klippningen som manuset säger."
 
 #: assets/redaktion/sendungen.js:1993
 msgid "Rules for section kinds"
-msgstr ""
+msgstr "Regler för sektionstyper"
 
 #: assets/redaktion/sendungen.js:2002
 #: assets/redaktion/sendungen.js:2038
 msgid "Camera"
-msgstr ""
+msgstr "Kamera"
 
 #: assets/redaktion/sendungen.js:2011
 msgid "Shortest hold in seconds"
-msgstr ""
+msgstr "Kortaste hålltid i sekunder"
 
 #. translators: 1: camera, 2: seconds.
 #: assets/redaktion/sendungen.js:2022
-#, js-format
 msgid "The standard is %1$s with at least %2$s seconds. A rule may only make the hold longer."
-msgstr ""
+msgstr "Standarden är %1$s med minst %2$s sekunder. En regel får bara göra hålltiden längre."
 
 #: assets/redaktion/sendungen.js:2028
 msgid "Camera of each block"
-msgstr ""
+msgstr "Kamera för varje block"
 
 #: assets/redaktion/sendungen.js:2051
 msgid "Save the cut"
-msgstr ""
+msgstr "Spara klippningen"
 
 #: assets/redaktion/sendungen.js:2052
 msgid "Back to the standard cut"
-msgstr ""
+msgstr "Tillbaka till standardklippningen"
 
 #: assets/redaktion/sendungen.js:2054
 msgid "The cut counts for the next video of this episode. A video that is already there is not made again."
-msgstr ""
+msgstr "Klippningen gäller för nästa video i det här avsnittet. En video som redan finns skapas inte igen."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture taken."
-msgstr ""
+msgstr "Bild tagen."
 
 #: assets/redaktion/sendungen.js:2082
 msgid "Picture refused; the episode keeps the fixed start pictures."
-msgstr ""
+msgstr "Bild nekad; avsnittet behåller de fasta startbilderna."
 
 #: assets/redaktion/sendungen.js:2084
 msgid "The episode tries again."
-msgstr ""
+msgstr "Avsnittet försöker igen."
 
 #: assets/redaktion/sendungen.js:2086
 msgid "being made"
-msgstr ""
+msgstr "skapas"
 
 #: assets/redaktion/sendungen.js:2087
 msgid "ready to be looked at"
-msgstr ""
+msgstr "klar att titta på"
 
 #: assets/redaktion/sendungen.js:2088
 msgid "not taken"
-msgstr ""
+msgstr "inte tagen"
 
 #: assets/redaktion/sendungen.js:2097
 msgid "This show keeps its start pictures for every episode. Turn “new pictures for every episode” on at the start pictures of the show."
-msgstr ""
+msgstr "Det här programmet behåller sina startbilder för varje avsnitt. Slå på ”nya bilder för varje avsnitt” vid programmets startbilder."
 
 #: assets/redaktion/sendungen.js:2101
 msgid "Before the video one outfit is taken out of the wardrobe, and only the scenes this script needs are made from it. Look at every picture: what you do not take sends the whole episode to the fixed start pictures, and nothing is ordered again by itself."
-msgstr ""
+msgstr "Före videon tas en klädsel ut ur garderoben, och bara de scener som det här manuset behöver skapas från den. Titta på varje bild: det du inte tar skickar hela avsnittet till de fasta startbilderna, och inget beställs igen av sig själv."
 
 #. translators: %s: name of the outfit.
 #: assets/redaktion/sendungen.js:2102
-#, js-format
 msgid "Outfit of this episode: %s"
-msgstr ""
+msgstr "Klädsel för det här avsnittet: %s"
 
 #: assets/redaktion/sendungen.js:2102
 msgid "from the wardrobe"
-msgstr ""
+msgstr "från garderoben"
 
 #. translators: 1: amount spent, 2: limit per episode.
 #: assets/redaktion/sendungen.js:2106
-#, js-format
 msgid "These pictures cost %1$s US dollars so far; one episode may cost at most %2$s US dollars. The price is checked against every limit before anything is ordered."
-msgstr ""
+msgstr "De här bilderna har hittills kostat %1$s US-dollar; ett avsnitt får kosta högst %2$s US-dollar. Priset kontrolleras mot varje gräns innan något beställs."
 
 #. translators: %s: reason.
 #: assets/redaktion/sendungen.js:2110
-#, js-format
 msgid "This episode keeps the fixed start pictures: %s"
-msgstr ""
+msgstr "Det här avsnittet behåller de fasta startbilderna: %s"
 
 #: assets/redaktion/sendungen.js:2112
 msgid "No own picture of this episode yet. It is made before the next video."
-msgstr ""
+msgstr "Ingen egen bild för det här avsnittet än. Den skapas före nästa video."
 
 #: assets/redaktion/sendungen.js:2113
 msgid "Pictures of this episode"
-msgstr ""
+msgstr "Bilder för det här avsnittet"
 
 #: assets/redaktion/sendungen.js:2127
 msgid "Take"
-msgstr ""
+msgstr "Ta"
 
 #: assets/redaktion/sendungen.js:2128
 msgid "Do not take"
-msgstr ""
+msgstr "Ta inte"
 
 #: assets/redaktion/sendungen.js:2186
 msgid "The reel has been requested."
@@ -26852,23 +26768,23 @@ msgstr "Taltjänsten talade inte, Piper gör det: %s"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "with own rules"
-msgstr ""
+msgstr "med egna regler"
 
 #: assets/redaktion/sendungen.js:2268
 msgid "as the script says"
-msgstr ""
+msgstr "som manuset säger"
 
 #: assets/redaktion/sendungen.js:2276
 msgid "Start pictures of this episode"
-msgstr ""
+msgstr "Startbilder för det här avsnittet"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "fixed pictures"
-msgstr ""
+msgstr "fasta bilder"
 
 #: assets/redaktion/sendungen.js:2277
 msgid "own pictures"
-msgstr ""
+msgstr "egna bilder"
 
 #: assets/redaktion/sendungen.js:2285
 msgid "Check rules"
@@ -26968,243 +26884,239 @@ msgstr ""
 
 #: assets/redaktion/spezial.js:40
 msgid "No show names this editor yet."
-msgstr ""
+msgstr "Inget program anger den här redaktören än."
 
 #: assets/redaktion/spezial.js:89
 msgid "Rename"
-msgstr ""
+msgstr "Byt namn"
 
 #: assets/redaktion/spezial.js:100
 msgid "Every show that names this editor tells what the newsroom took over from this partner. The partner is set here once for all of them."
-msgstr ""
+msgstr "Varje program som anger den här redaktören berättar vad redaktionen tog över från den här partnern. Partnern ställs in här en gång för alla."
 
 #: assets/redaktion/spezial.js:104
 msgid "Save the partner"
-msgstr ""
+msgstr "Spara partnern"
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is deactivated: its shows have no material until someone switches it on again."
-msgstr ""
+msgstr "Redaktören är avaktiverad: dess program har inget material förrän någon slår på den igen."
 
 #: assets/redaktion/spezial.js:115
 msgid "The editor is active again."
-msgstr ""
+msgstr "Redaktören är aktiv igen."
 
 #: assets/redaktion/spezial.js:143
 msgid "A specialist editor keeps the sources and the words of one kind of show without news: the sayings of the day, the weather report, the events of the day. Every show of that kind names its editor, so the team sets the sources once for all shows that live from them. The logic of an editor is fixed; whoever needs another one adds another editor."
-msgstr ""
+msgstr "En specialredaktör håller källorna och orden för en programtyp utan nyheter: dagens ordspråk, väderrapporten, dagens händelser. Varje program av den typen anger sin redaktör, så teamet ställer in källorna en gång för alla program som lever av dem. Logiken för en redaktör är fast; den som behöver en annan lägger till en annan redaktör."
 
 #: assets/redaktion/spezial.js:144
 msgid "This newsroom has no specialist editor yet."
-msgstr ""
+msgstr "Den här redaktionen har ingen specialredaktör än."
 
 #: assets/redaktion/spezial.js:171
 msgid "No logic is available: a part that brings one has to be active."
-msgstr ""
+msgstr "Ingen logik är tillgänglig: en del som levererar en måste vara aktiv."
 
 #: assets/redaktion/spezial.js:176
 msgid "Add a specialist editor"
-msgstr ""
+msgstr "Lägg till en specialredaktör"
 
 #: assets/redaktion/spezial.js:179
 msgid "The team reads it in the list and on the shows that name this editor."
-msgstr ""
+msgstr "Teamet läser det i listan och på de program som anger den här redaktören."
 
 #: assets/redaktion/spezial.js:182
 msgid "Logic"
-msgstr ""
+msgstr "Logik"
 
 #: assets/redaktion/spezial.js:186
 msgid "The logic stays for the life of the editor: it brings the material of that kind of show. It cannot be changed later."
-msgstr ""
+msgstr "Logiken stannar under redaktörens hela liv: den levererar materialet för den programtypen. Den kan inte ändras senare."
 
 #: assets/redaktion/spezial.js:193
 msgid "The specialist editor is there."
-msgstr ""
+msgstr "Specialredaktören finns."
 
 #: assets/redaktion/spezial.js:206
 msgid "One member per kind of show without news, with the sources and the words of that kind."
-msgstr ""
+msgstr "En medlem per programtyp utan nyheter, med källorna och orden för den typen."
 
 #: assets/redaktion/spezial.js:209
 msgid "To the shows"
-msgstr ""
+msgstr "Till programmen"
 
 #: assets/redaktion/spruch.js:38
 msgid "The saying for today, otherwise the one waiting longest"
-msgstr ""
+msgstr "Ordspråket för i dag, annars det som väntat längst"
 
 #: assets/redaktion/spruch.js:39
 msgid "The one waiting longest"
-msgstr ""
+msgstr "Det som väntat längst"
 
 #: assets/redaktion/spruch.js:40
 msgid "One of them, the same all day"
-msgstr ""
+msgstr "Ett av dem, samma hela dagen"
 
 #: assets/redaktion/spruch.js:44
 msgid "Austrian"
-msgstr ""
+msgstr "Österrikisk"
 
 #: assets/redaktion/spruch.js:45
 msgid "German"
-msgstr ""
+msgstr "Tysk"
 
 #: assets/redaktion/spruch.js:46
 msgid "Swiss"
-msgstr ""
+msgstr "Schweizisk"
 
 #: assets/redaktion/spruch.js:50
 msgid "Good-humoured"
-msgstr ""
+msgstr "Godmodig"
 
 #: assets/redaktion/spruch.js:51
 msgid "Rough"
-msgstr ""
+msgstr "Rå"
 
 #: assets/redaktion/spruch.js:95
 msgid "Where the sayings may come from"
-msgstr ""
+msgstr "Varifrån ordspråken får komma"
 
 #: assets/redaktion/spruch.js:99
 msgid "Tried in this order. A source that does not answer or has nothing free is followed by the next. A show without a saying says why in its script instead of going on air with an empty block."
-msgstr ""
+msgstr "Prövas i den här ordningen. En källa som inte svarar eller inte har något fritt följs av nästa. Ett program utan ordspråk säger varför i sitt manus i stället för att gå ut med ett tomt block."
 
 #: assets/redaktion/spruch.js:115
 msgid "A saying a model writes is new wording, names nobody and waits in the collection until a person releases it. The episode says in words and in the picture that a model wrote it."
-msgstr ""
+msgstr "Ett ordspråk som en modell skriver är en ny formulering, anger ingen och väntar i samlingen tills en person godkänner det. Avsnittet säger i ord och i bild att en modell skrev det."
 
 #: assets/redaktion/spruch.js:120
 msgid "Which saying of a source"
-msgstr ""
+msgstr "Vilket ordspråk från en källa"
 
 #: assets/redaktion/spruch.js:132
 msgid "Days a saying stays out after it ran"
-msgstr ""
+msgstr "Dagar ett ordspråk hålls borta efter att det sänts"
 
 #: assets/redaktion/spruch.js:133
 msgid "A saying with a fixed day may come again every year on that day. Never twice on one day."
-msgstr ""
+msgstr "Ett ordspråk med fast dag får komma igen varje år på den dagen. Aldrig två gånger samma dag."
 
 #: assets/redaktion/spruch.js:141
 msgid "One sentence of explanation after the saying"
-msgstr ""
+msgstr "En förklarande mening efter ordspråket"
 
 #: assets/redaktion/spruch.js:149
 msgid "Dialect"
-msgstr ""
+msgstr "Dialekt"
 
 #: assets/redaktion/spruch.js:167
 msgid "I want the rough tone, and every saying of this source is released by a person before it runs"
-msgstr ""
+msgstr "Jag vill ha den råa tonen, och varje ordspråk från den här källan godkänns av en person innan det sänds"
 
 #: assets/redaktion/spruch.js:209
 msgid "Released."
-msgstr ""
+msgstr "Godkänt."
 
 #. translators: 1: date of a fixed day or a dash, 2: when the saying last ran.
 #: assets/redaktion/spruch.js:231
-#, js-format
 msgid "Fixed day: %1$s · Last on air: %2$s"
-msgstr ""
+msgstr "Fast dag: %1$s · Senast sänt: %2$s"
 
 #. translators: %d: number of sayings.
 #: assets/redaktion/spruch.js:268
-#, js-format
 msgid "%d sayings"
-msgstr ""
+msgstr "%d ordspråk"
 
 #. translators: %d: number of sayings that wait for a person.
 #: assets/redaktion/spruch.js:275
-#, js-format
 msgid "%d sayings wait for a person to release them."
-msgstr ""
+msgstr "%d ordspråk väntar på att en person godkänner dem."
 
 #: assets/redaktion/spruch.js:280
 msgid "Only one source"
-msgstr ""
+msgstr "Bara en källa"
 
 #: assets/redaktion/spruch.js:286
 msgid "Nothing in the collection yet."
-msgstr ""
+msgstr "Inget i samlingen än."
 
 #. translators: 1: number of new sayings, 2: number of sayings the collection already had.
 #: assets/redaktion/spruch.js:321
-#, js-format
 msgid "Taken over: %1$d new, %2$d already there."
-msgstr ""
+msgstr "Övertaget: %1$d nya, %2$d fanns redan."
 
 #: assets/redaktion/spruch.js:329
 msgid "Not taken over."
-msgstr ""
+msgstr "Inte övertaget."
 
 #: assets/redaktion/spruch.js:336
 msgid "One saying per line"
-msgstr ""
+msgstr "Ett ordspråk per rad"
 
 #: assets/redaktion/spruch.js:337
 msgid "CSV: text, day (MM-DD), explanation"
-msgstr ""
+msgstr "CSV: text, dag (MM-DD), förklaring"
 
 #: assets/redaktion/spruch.js:338
 msgid "A fortune file, entries separated by a line with %"
-msgstr ""
+msgstr "En fortune-fil, poster åtskilda av en rad med %"
 
 #: assets/redaktion/spruch.js:349
 msgid "Take over a file"
-msgstr ""
+msgstr "Ta över en fil"
 
 #: assets/redaktion/spruch.js:353
 msgid "Only text you may use. The rights of use belong to the whole file, so they are entered once. Nothing goes on air without them."
-msgstr ""
+msgstr "Bara text du får använda. Nyttjanderätten gäller hela filen, så den anges en gång. Inget sänds utan den."
 
 #: assets/redaktion/spruch.js:356
 msgid "Form of the file"
-msgstr ""
+msgstr "Filens form"
 
 #: assets/redaktion/spruch.js:363
 msgid "What the sayings are"
-msgstr ""
+msgstr "Vad ordspråken är"
 
 #: assets/redaktion/spruch.js:370
 msgid "Where the sayings come from"
-msgstr ""
+msgstr "Varifrån ordspråken kommer"
 
 #: assets/redaktion/spruch.js:377
 msgid "For example: own collection, all rights with the publisher. The sentence stands in the collection and in the review of the episode."
-msgstr ""
+msgstr "Till exempel: egen samling, alla rättigheter hos utgivaren. Meningen står i samlingen och i granskningen av avsnittet."
 
 #: assets/redaktion/spruch.js:384
 msgid "The file"
-msgstr ""
+msgstr "Filen"
 
 #: assets/redaktion/spruch.js:391
 msgid "Release every saying of this file at once"
-msgstr ""
+msgstr "Godkänn alla ordspråk i den här filen på en gång"
 
 #: assets/redaktion/spruch.js:392
 msgid "Leave it off and a person releases every saying in the collection first."
-msgstr ""
+msgstr "Låt det vara av och en person godkänner varje ordspråk i samlingen först."
 
 #: assets/redaktion/spruch.js:423
 msgid "All shows with sayings"
-msgstr ""
+msgstr "Alla program med ordspråk"
 
 #: assets/redaktion/spruch.js:438
 msgid "Last on air:"
-msgstr ""
+msgstr "Senast sänt:"
 
 #: assets/redaktion/spruch.js:438
 msgid "nothing yet"
-msgstr ""
+msgstr "inget än"
 
 #: assets/redaktion/spruch.js:462
 msgid "A show type without news: one saying per episode, with its origin, and every saying released by a person."
-msgstr ""
+msgstr "En programtyp utan nyheter: ett ordspråk per avsnitt, med sitt ursprung, och varje ordspråk godkänt av en person."
 
 #: assets/redaktion/spruch.js:475
 msgid "Shows with sayings"
-msgstr ""
+msgstr "Program med ordspråk"
 
 #: assets/redaktion/startbilder.js:85
 #: assets/redaktion/startbilder.js:107
@@ -27347,7 +27259,7 @@ msgstr "platsen i bilden"
 
 #: assets/redaktion/startbilder.js:179
 msgid "I may use this picture, and all people shown agree."
-msgstr ""
+msgstr "Jag får använda den här bilden och alla som syns samtycker."
 
 #: assets/redaktion/startbilder.js:180
 msgid "I may use this picture, and both people shown agree."
@@ -27364,13 +27276,12 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:317
 msgid "The price of the own pictures is not known yet."
-msgstr ""
+msgstr "Priset för de egna bilderna är inte känt än."
 
 #. translators: 1: number of pictures, 2: amount per episode, 3: amount per month.
 #: assets/redaktion/startbilder.js:320
-#, js-format
 msgid "One episode needs about %1$s pictures, about %2$s US dollars; with one episode a day that is about %3$s US dollars a month. The price is checked again against every limit before anything is ordered."
-msgstr ""
+msgstr "Ett avsnitt behöver ungefär %1$s bilder, cirka %2$s US-dollar; med ett avsnitt om dagen blir det ungefär %3$s US-dollar i månaden. Priset kontrolleras igen mot varje gräns innan något beställs."
 
 #: assets/redaktion/startbilder.js:327
 msgid "Use start pictures in this show"
@@ -27382,24 +27293,24 @@ msgstr ""
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures are made once and every episode uses them. New pictures for every episode are made before its video, only for the scenes the script needs, and a person looks at them first. This needs the moderation in the scene and costs money for every episode."
-msgstr ""
+msgstr "Fasta bilder skapas en gång och varje avsnitt använder dem. Nya bilder för varje avsnitt skapas före videon, bara för de scener manuset behöver, och en person tittar på dem först. Det kräver moderatorn i scenen och kostar pengar för varje avsnitt."
 
 #: assets/redaktion/startbilder.js:328
 msgid "Fixed pictures for every episode"
-msgstr ""
+msgstr "Fasta bilder för varje avsnitt"
 
 #: assets/redaktion/startbilder.js:328
 msgid "New pictures for every episode"
-msgstr ""
+msgstr "Nya bilder för varje avsnitt"
 
 #. translators: %s: amount of money.
 #: assets/redaktion/startbilder.js:330
 msgid "Limit per episode in US dollars"
-msgstr ""
+msgstr "Gräns per avsnitt i US-dollar"
 
 #: assets/redaktion/startbilder.js:330
 msgid "Only for the own pictures of one episode. The limits for pictures and the monthly limit of this show apply as well."
-msgstr ""
+msgstr "Bara för de egna bilderna i ett avsnitt. Gränserna för bilder och programmets månadsgräns gäller också."
 
 #: assets/redaktion/startbilder.js:331
 msgid "16:9 for the episodes"
@@ -27599,11 +27510,11 @@ msgstr "En bild med båda, så att personen som talar rör munnen medan den andr
 
 #: assets/redaktion/startbilder.js:487
 msgid "Several presenters together"
-msgstr ""
+msgstr "Flera programledare tillsammans"
 
 #: assets/redaktion/startbilder.js:488
 msgid "One picture with everybody, for the wide shot of a discussion. Each keeps her or his place of the room plan in every picture. A discussion needs three or four people; in 9:16 everybody stays alone."
-msgstr ""
+msgstr "En bild med alla, för vid bild i en diskussion. Var och en behåller sin plats från rumsplanen i varje bild. En diskussion behöver tre eller fyra personer; i 9:16 står alla ensamma."
 
 #: assets/redaktion/startbilder.js:529
 msgid "New picture"
@@ -28065,7 +27976,7 @@ msgstr "Två vägar, också blandade: göra bilderna med fal, eller låta göra 
 
 #: assets/redaktion/studio-assistent.js:401
 msgid "Without a source and the rights of use no picture comes into a scene."
-msgstr ""
+msgstr "Utan källa och nyttjanderätt kommer ingen bild in i en scen."
 
 #: assets/redaktion/studio-assistent.js:404
 #, js-format
@@ -28239,69 +28150,64 @@ msgstr "Fortsätt assistenten"
 #: assets/redaktion/studio-seite.js:226
 #: assets/redaktion/studio-seite.js:252
 msgid "Discussion"
-msgstr ""
+msgstr "Diskussion"
 
 #: assets/redaktion/studio-seite.js:227
 msgid "A discussion needs the places of the round table. Choose the template \"Round with three\" or \"Round with four\" above; then the seats, the cameras and the cut appear here."
-msgstr ""
+msgstr "En diskussion behöver platserna vid det runda bordet. Välj mallen \"Runt bord med tre\" eller \"Runt bord med fyra\" ovan; då visar sig platserna, kamerorna och klippningen här."
 
 #. translators: 1: kind of shot, 2: shortest time in seconds.
 #: assets/redaktion/studio-seite.js:244
-#, js-format
 msgid "%1$s, at least %2$d seconds"
-msgstr ""
+msgstr "%1$s, minst %2$d sekunder"
 
 #: assets/redaktion/studio-seite.js:253
 msgid "The seating stays the same for the whole episode: the leader in the middle, the two sides left and right, the fourth person opposite the leader. Every round begins with everybody or with the leader and the person speaking, then comes the close-up of the person speaking."
-msgstr ""
+msgstr "Placeringen är densamma under hela avsnittet: uppläsaren i mitten, de två sidorna till vänster och höger, den fjärde personen mittemot uppläsaren. Varje omgång börjar med alla eller med uppläsaren och personen som talar, sedan kommer närbilden av personen som talar."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-seite.js:259
-#, js-format
 msgid "These places are missing in the room plan: %s."
-msgstr ""
+msgstr "De här platserna saknas i rumsplanen: %s."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-seite.js:268
-#, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. All cameras of a discussion belong on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "De här kamerorna står på andra sidan samtalslinjen: %s. Alla kamror i en diskussion hör till en sida, så att vänster och höger inte byter plats mellan tagningarna."
 
 #: assets/redaktion/studio-seite.js:272
 msgid "Who sits where"
-msgstr ""
+msgstr "Vem som sitter var"
 
 #: assets/redaktion/studio-seite.js:278
 msgid "Cameras the discussion starts with"
-msgstr ""
+msgstr "Kameror som diskussionen börjar med"
 
 #: assets/redaktion/studio-seite.js:284
 msgid "How one block is cut"
-msgstr ""
+msgstr "Hur ett block klipps"
 
 #: assets/redaktion/studio-seite.js:285
 msgid "The first block of an episode starts with the wide shot; after that each round follows with everybody or with the leader and the person speaking. The stills are the pictures of the scenes of this studio, the same cameras the video uses."
-msgstr ""
+msgstr "Det första blokket i ett avsnitt börjar med vid bild; därefter följer varje omgång med alla eller med uppläsaren och personen som talar. Stillbilderna är bilderna av den här studions scener, samma kamror som videon använder."
 
 #: assets/redaktion/studio-seite.js:294
 msgid " (no picture for this scene yet)"
-msgstr ""
+msgstr " (ingen bild för den här scenen än)"
 
 #: assets/redaktion/studio-seite.js:321
 msgid "These rules apply to every episode of this studio. One episode may get its own rules and its own camera per block on the page of that episode. The renderer cuts from one picture to the next; at the start of a block an establishing shot stands over it."
-msgstr ""
+msgstr "De här reglerna gäller för varje avsnitt i den här studion. Ett avsnitt får sina egna regler och sin egna kamra per blokk på sidan för det avsnittet. Renderaren klipper från en bild till nästa; vid början av ett blokk står en översiktsbild över det."
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:330
-#, js-format
 msgid "at least %s seconds"
-msgstr ""
+msgstr "minst %s sekunder"
 
 #. translators: %s: seconds.
 #: assets/redaktion/studio-seite.js:337
-#, js-format
 msgid "The establishing shot stands %s seconds over the beginning of a block."
-msgstr ""
+msgstr "Översiktsbilden står %s sekunder över början av ett block."
 
 #: assets/redaktion/studio-seite.js:369
 msgid "The studio is deleted here. Delete these entries at fal yourself:"
@@ -28372,11 +28278,11 @@ msgstr ""
 
 #: assets/redaktion/studio-seite.js:455
 msgid "Picture and room"
-msgstr ""
+msgstr "Bild och rum"
 
 #: assets/redaktion/studio-seite.js:456
 msgid "The picture shows where the figure, the sources and the subtitles stand; the room shows the places of the people and the cameras from above."
-msgstr ""
+msgstr "Bilden visar var figuren, källorna och undertexterna står; rummet visar platserna för personerna och kamerorna ovanifrån."
 
 #: assets/redaktion/studio-seite.js:470
 msgid "The picture cannot be shown in this browser."
@@ -28508,203 +28414,192 @@ msgstr "I avsnitt står undertexternas plats i undertextfilen; inbränt i bild b
 
 #: assets/redaktion/studio-vorschau.js:485
 msgid "Asking fal for the price …"
-msgstr ""
+msgstr "Frågar fal om priset …"
 
 #: assets/redaktion/studio-vorschau.js:488
 msgid "The price is not known right now."
-msgstr ""
+msgstr "Priset är inte känt just nu."
 
 #: assets/redaktion/studio-vorschau.js:503
 msgid "Loading the room …"
-msgstr ""
+msgstr "Laddar rummet …"
 
 #. translators: 1: name of the place, 2: position from the left, 3: position from the top, 4: posture, 5: direction.
 #: assets/redaktion/studio-vorschau.js:577
-#, js-format
 msgid "%1$s: %2$d per cent from the left, %3$d from the top, %4$s, %5$s"
-msgstr ""
+msgstr "%1$s: %2$d procent från vänster, %3$d från toppen, %4$s, %5$s"
 
 #: assets/redaktion/studio-vorschau.js:629
 msgid "Template for the places"
-msgstr ""
+msgstr "Mall för platserna"
 
 #: assets/redaktion/studio-vorschau.js:632
 msgid "No template"
-msgstr ""
+msgstr "Ingen mall"
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "Choose a template to start with; it replaces all places."
-msgstr ""
+msgstr "Välj en mall att börja med; den ersätter alla platser."
 
 #: assets/redaktion/studio-vorschau.js:637
 msgid "A template replaces all places of the plan."
-msgstr ""
+msgstr "En mall ersätter alla platser i planen."
 
 #: assets/redaktion/studio-vorschau.js:641
 msgid "This studio has no room plan yet. Without a plan everything stays as it was: the scenes are the cameras and the prompts do not change."
-msgstr ""
+msgstr "Den här studion har ingen rumsplan än. Utan plan stannar allt som det var: scenerna är kamerorna och prompterna ändras inte."
 
 #. translators: 1: name of the camera, 2: places that are in its picture.
 #: assets/redaktion/studio-vorschau.js:682
-#, js-format
 msgid "Camera %1$s, in the picture: %2$s"
-msgstr ""
+msgstr "Kamera %1$s, i bilden: %2$s"
 
 #: assets/redaktion/studio-vorschau.js:694
 msgid "This is a plan from above, not a 3D room. Moving a camera crops, zooms and layers its picture, but it does not turn an existing picture into another viewpoint."
-msgstr ""
+msgstr "Det här är en plan ovanifrån, inte ett 3D-rum. Att flytta en kamera beskär, zoomar och lägger lager på bilden, men det gör inte en befintlig bild till en annan vinkel."
 
 #. translators: %s: seats of the discussion.
 #: assets/redaktion/studio-vorschau.js:704
-#, js-format
 msgid "For a discussion these places of the room plan are missing: %s. Add them with the template for the round."
-msgstr ""
+msgstr "För en diskussion saknas de här platserna i rumsplanen: %s. Lägg till dem med mallen för det runda bordet."
 
 #. translators: %s: names of the cameras.
 #: assets/redaktion/studio-vorschau.js:713
-#, js-format
 msgid "These cameras stand on the other side of the line of the conversation: %s. In a discussion they should all stand on one side, so that left and right do not swap between the shots."
-msgstr ""
+msgstr "De här kamerorna står på andra sidan samtalslinjen: %s. I en diskussion bör de alla stå på en sida, så att vänster och höger inte byter plats mellan tagningarna."
 
 #. translators: %s: name of the camera.
 #: assets/redaktion/studio-vorschau.js:721
-#, js-format
 msgid "Camera: %s"
-msgstr ""
+msgstr "Kamera: %s"
 
 #. translators: %s: places that are in the picture.
 #: assets/redaktion/studio-vorschau.js:722
 #: assets/redaktion/studio-vorschau.js:790
-#, js-format
 msgid "In the picture: %s"
-msgstr ""
+msgstr "I bilden: %s"
 
 #: assets/redaktion/studio-vorschau.js:727
 msgid "Kind of shot"
-msgstr ""
+msgstr "Bildtyp"
 
 #: assets/redaktion/studio-vorschau.js:735
 msgid "Target"
-msgstr ""
+msgstr "Mål"
 
 #: assets/redaktion/studio-vorschau.js:743
 #: assets/redaktion/studio-vorschau.js:744
 msgid "Name of the camera"
-msgstr ""
+msgstr "Kamerans namn"
 
 #: assets/redaktion/studio-vorschau.js:750
 msgid "Standing from the left"
-msgstr ""
+msgstr "Stående från vänster"
 
 #: assets/redaktion/studio-vorschau.js:751
 msgid "Standing from the back"
-msgstr ""
+msgstr "Stående från baksidan"
 
 #: assets/redaktion/studio-vorschau.js:752
 msgid "Looking to, in degrees"
-msgstr ""
+msgstr "Tittar åt, i grader"
 
 #: assets/redaktion/studio-vorschau.js:753
 msgid "Field of view, in degrees"
-msgstr ""
+msgstr "Bildvinkel, i grader"
 
 #: assets/redaktion/studio-vorschau.js:758
 msgid "Zoom"
-msgstr ""
+msgstr "Zoom"
 
 #: assets/redaktion/studio-vorschau.js:759
 msgid "Layer"
-msgstr ""
+msgstr "Lager"
 
 #: assets/redaktion/studio-vorschau.js:760
 msgid "Crop from the left"
-msgstr ""
+msgstr "Beskärning från vänster"
 
 #: assets/redaktion/studio-vorschau.js:761
 msgid "Crop from the top"
-msgstr ""
+msgstr "Beskärning från toppen"
 
 #: assets/redaktion/studio-vorschau.js:762
 msgid "Crop width"
-msgstr ""
+msgstr "Beskärningens bredd"
 
 #: assets/redaktion/studio-vorschau.js:763
 msgid "Crop height"
-msgstr ""
+msgstr "Beskärningens höjd"
 
 #: assets/redaktion/studio-vorschau.js:768
 msgid "The picture no longer matches the plan."
-msgstr ""
+msgstr "Bilden stämmer inte längre med planen."
 
 #: assets/redaktion/studio-vorschau.js:769
 msgid "The person stands somewhere else now, or the camera aims at another place. A new picture shows what the plan says."
-msgstr ""
+msgstr "Personen står någon annanstans nu, eller kameran riktas mot en annan plats. En ny bild visar vad planen säger."
 
 #. translators: %s: price of a picture.
 #: assets/redaktion/studio-vorschau.js:771
-#, js-format
 msgid "A new picture for this camera costs %s."
-msgstr ""
+msgstr "En ny bild för den här kameran kostar %s."
 
 #: assets/redaktion/studio-vorschau.js:772
 msgid "Connect fal to make a new picture."
-msgstr ""
+msgstr "Anslut fal för att skapa en ny bild."
 
 #: assets/redaktion/studio-vorschau.js:774
 msgid "Make the picture anew"
-msgstr ""
+msgstr "Skapa bilden på nytt"
 
 #: assets/redaktion/studio-vorschau.js:775
 msgid "Open the scenes of this studio to make the picture anew."
-msgstr ""
+msgstr "Öppna den här studions scener för att skapa bilden på nytt."
 
 #: assets/redaktion/studio-vorschau.js:777
 msgid "To the picture of this camera"
-msgstr ""
+msgstr "Till bilden för den här kameran"
 
 #: assets/redaktion/studio-vorschau.js:782
 msgid "Cameras"
-msgstr ""
+msgstr "Kameror"
 
 #: assets/redaktion/studio-vorschau.js:791
 msgid "Not available"
-msgstr ""
+msgstr "Inte tillgänglig"
 
 #: assets/redaktion/studio-vorschau.js:798
 msgid "Places"
-msgstr ""
+msgstr "Platser"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:806
-#, js-format
 msgid "From the left, %s"
-msgstr ""
+msgstr "Från vänster, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:807
-#, js-format
 msgid "From the top, %s"
-msgstr ""
+msgstr "Från toppen, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:809
-#, js-format
 msgid "Looking to, %s"
-msgstr ""
+msgstr "Tittar åt, %s"
 
 #. translators: %s: name of the place.
 #: assets/redaktion/studio-vorschau.js:817
-#, js-format
 msgid "Posture, %s"
-msgstr ""
+msgstr "Hållning, %s"
 
 #: assets/redaktion/studio-vorschau.js:826
 msgid "Arrow keys move a place; with Shift they move it further. Every field here is also reachable with the keyboard and readable for a screen reader."
-msgstr ""
+msgstr "Piltangenterna flyttar en plats; med Skift flyttas den längre. Varje fält här går också att nå med tangentbordet och går att läsa med en skärmläsare."
 
 #: assets/redaktion/studio-vorschau.js:839
 msgid "View"
-msgstr ""
+msgstr "Vy"
 
 #: assets/redaktion/szenen.js:66
 msgid "The whole studio, for the opening."
@@ -29361,81 +29256,78 @@ msgstr ""
 
 #: assets/redaktion/wetter.js:68
 msgid "Places of this show"
-msgstr ""
+msgstr "Platser för det här programmet"
 
 #: assets/redaktion/wetter.js:73
 msgid "The report speaks about these places, in this order. Every place costs one request to the service; twelve are the most."
-msgstr ""
+msgstr "Rapporten talar om de här platserna, i den här ordningen. Varje plats kostar en förfrågan till tjänsten; tolv är det mesta."
 
 #: assets/redaktion/wetter.js:89
 msgid "Days on the board"
-msgstr ""
+msgstr "Dagar på tavlan"
 
 #: assets/redaktion/wetter.js:90
 msgid "The board shows the days after today, so long as the service has complete data for them."
-msgstr ""
+msgstr "Tavlan visar dagarna efter i dag, så länge tjänsten har fullständiga data för dem."
 
 #. translators: %d: number of days.
 #: assets/redaktion/wetter.js:93
-#, js-format
 msgid "%d days"
-msgstr ""
+msgstr "%d dagar"
 
 #: assets/redaktion/wetter.js:118
 msgid "The service did not answer."
-msgstr ""
+msgstr "Tjänsten svarade inte."
 
 #: assets/redaktion/wetter.js:128
 msgid "What the service says now"
-msgstr ""
+msgstr "Vad tjänsten säger nu"
 
 #: assets/redaktion/wetter.js:133
 msgid "No values yet."
-msgstr ""
+msgstr "Inga värden än."
 
 #: assets/redaktion/wetter.js:138
 msgid "High"
-msgstr ""
+msgstr "Hög"
 
 #: assets/redaktion/wetter.js:138
 msgid "Low"
-msgstr ""
+msgstr "Låg"
 
 #: assets/redaktion/wetter.js:138
 msgid "Rain"
-msgstr ""
+msgstr "Regn"
 
 #: assets/redaktion/wetter.js:138
 msgid "Wind"
-msgstr ""
+msgstr "Vind"
 
 #. translators: 1: day, 2: high, 3: low.
 #: assets/redaktion/wetter.js:161
-#, js-format
 msgid "%1$s: up to %2$s degrees, down to %3$s degrees"
-msgstr ""
+msgstr "%1$s: upp till %2$s grader, ned till %3$s grader"
 
 #: assets/redaktion/wetter.js:165
 msgid "Ask again"
-msgstr ""
+msgstr "Fråga igen"
 
 #: assets/redaktion/wetter.js:186
 msgid "All weather reports"
-msgstr ""
+msgstr "Alla väderrapporter"
 
 #. translators: 1: service, 2: blocks.
 #: assets/redaktion/wetter.js:189
-#, js-format
 msgid "The last report came from %1$s, with %2$s blocks."
-msgstr ""
+msgstr "Den senaste rapporten kom från %1$s, med %2$s block."
 
 #: assets/redaktion/wetter.js:211
 msgid "A show type without news: the forecast of the chosen places, hour by hour from a free service, with the map of today and the board of the next days."
-msgstr ""
+msgstr "En programtyp utan nyheter: prognosen för de valda platserna, timme för timme från en gratis tjänst, med dagens karta och tavlan för de närmaste dagarna."
 
 #: assets/redaktion/wetter.js:217
 msgid "Shows with a weather report"
-msgstr ""
+msgstr "Program med väderrapport"
 
 #: blocks/episode/block.json
 msgctxt "block title"
